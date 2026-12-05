@@ -66,7 +66,7 @@ describe("the required summary command", () => {
 describe("the merge queue proof command", () => {
   const scratch = mkdtempSync(join(tmpdir(), "pubmax-queue-proof-"));
   afterAll(() => rmSync(scratch, { recursive: true, force: true }));
-  describe.each(["ci.yml", "e2e.yml", "rls-session.yml", "security-ci.yml"])("%s queue proof", (file) => {
+  describe.each(["ci.yml"])("%s queue proof", (file) => {
     const otherPath = `.github/workflows/${file === "ci.yml" ? "e2e.yml" : "ci.yml"}`;
     it.each<{ runs: Array<{ path: string }> | "error"; passed: string }>([
       { runs: [{ path: otherPath }, { path: `.github/workflows/${file}` }], passed: "true" },
@@ -97,11 +97,11 @@ describe("the merge queue proof command", () => {
 });
 
 describe("the freshness gate commands", () => {
-  const parsed = workflow("freshness.yml");
+  const parsed = workflow("ci.yml");
   const expectedCommands = ["node scripts/check_freshness.mjs --artifacts-only", "node scripts/check-production-store-freshness.mjs"];
   const scratch = mkdtempSync(join(tmpdir(), "pubmax-freshness-ci-"));
   afterAll(() => rmSync(scratch, { recursive: true, force: true }));
-  const detection = defined(parsed.jobs.check);
+  const detection = defined(parsed.jobs.freshness);
   const classify = defined(detection.steps?.find((step) => step.id === "scope"));
   const gateSteps = (detection.steps ?? []).slice((detection.steps ?? []).indexOf(classify) + 1);
 
@@ -124,7 +124,7 @@ describe("the freshness gate commands", () => {
     { path: "data/new.json", run: true }, { path: "public/data/new.json", run: true },
     { path: "data/freshness_registry.json", run: true }, { path: "data/feed.csv", run: true },
     { path: "docs/readme.md", run: false }, { path: "scripts/check_freshness.mjs", run: false },
-    { path: "scripts/check-production-store-freshness.mjs", run: false }, { path: ".github/workflows/freshness.yml", run: false },
+    { path: "scripts/check-production-store-freshness.mjs", run: false }, { path: ".github/workflows/ci.yml", run: false },
     { path: "data-other/feed.json", run: false }, { path: "public/database.json", run: false },
     { path: "data/existing.json", moveTo: "docs/moved.json", run: true },
     { path: "public/data/existing.json", remove: true, run: true }, { path: "", run: false },

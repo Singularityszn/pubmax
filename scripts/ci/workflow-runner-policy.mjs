@@ -12,7 +12,7 @@ const MACOS_JOBS = {
   "prod-smoke.yml / smoke": "proved on macOS, one run per deploy",
 };
 const PINNED_LINUX = {
-  "rls-session.yml / check": {
+  "ci.yml / rls-session": {
     runner: "ubuntu-24.04",
     reason: "installs postgresql-16 from the Ubuntu archive, which ubuntu-26.04 does not carry",
   },
@@ -34,9 +34,9 @@ const MERGE_QUEUE_LINUX_JOBS = new Set([
   "ci.yml / production-build",
   "ci.yml / unit-tests",
   "ci.yml / check",
-  "rls-session.yml / check",
-  "security-ci.yml / check",
-  "freshness.yml / check",
+  "ci.yml / rls-session",
+  "ci.yml / security",
+  "ci.yml / freshness",
 ]);
 export const workflowExpressions = (value) => {
   if (typeof value === "string") return [...value.matchAll(/\$\{\{([\s\S]*?)\}\}/g)].map((match) => match[1]);

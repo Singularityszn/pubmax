@@ -2,9 +2,15 @@ import assert from "node:assert/strict";
 import { PERF_AB_JOB_WALL_MS } from "../../lib/performanceAbEvidence.ts";
 import { browserJobCondition, browserJobName } from "./githubExpressions.ts";
 
-export const REQUIRED_CHECKS = {
-  "ci.yml": "CI check", "e2e.yml": "Browser tests check", "rls-session.yml": "RLS session check",
-  "security-ci.yml": "Security CI check", "freshness.yml": "Freshness check",
+// The summary job of each pull request workflow. It needs every pull request
+// job of its workflow. CI check is the one aggregate the merge needs.
+export const AGGREGATE_CHECKS = { "ci.yml": "CI check", "e2e.yml": "Browser tests check" };
+// The check names the main ruleset requires, by "file / job". The last three
+// are jobs CI check also needs; they keep their old names only until the
+// ruleset requires CI check alone (docs/CI_RUNBOOK.md).
+const REQUIRED_CHECKS = {
+  "ci.yml / check": "CI check", "ci.yml / rls-session": "RLS session check",
+  "ci.yml / security": "Security CI check", "ci.yml / freshness": "Freshness check",
 };
 const needsOf = (job) => job.needs === undefined ? [] : Array.isArray(job.needs) ? job.needs : [job.needs];
 const step = (job, name) => {
@@ -23,7 +29,7 @@ export function releasePolicy(workflows, check) {
       assert.equal(step(build, "Build").run.trim(), "npm run build");
       // The build starts beside lint and still runs on a proved main push, to save the build cache.
       assert.deepEqual(needsOf(build), ["queue-proof"]);
-      assert.equal(build.if, "${{ !cancelled() }}");
+      assert.equal(build.if, "${{ !cancelled() && github.event_name != 'schedule' }}");
       for (const id of ["lint-and-types", "unit-tests"]) assert.deepEqual(needsOf(ci[id]), ["queue-proof"]);
       assert.equal(ci["unit-tests"].strategy?.["max-parallel"], undefined);
       assert.equal(step(build, "Build").env?.PUBMAX_CI_SKIP_BUILD_TYPECHECK, "1");
@@ -45,7 +51,7 @@ export function releasePolicy(workflows, check) {
       assert(runs.indexOf("npm run build:venue-details") < runs.indexOf("npm run validate-data"));
       for (const entry of [details, validate]) assert.equal(entry.if, "${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}");
       // A proved main push runs Lint alone, to save the ESLint cache.
-      assert.equal(job.if, "${{ !cancelled() }}");
+      assert.equal(job.if, "${{ !cancelled() && github.event_name != 'schedule' }}");
       for (const name of ["Typecheck", "Typecheck e2e"]) {
         assert.equal(step(job, name).if, "steps.scope.outputs.scope != 'docs' && needs.queue-proof.outputs.passed != 'true'");
       }
@@ -122,16 +128,30 @@ export function releasePolicy(workflows, check) {
     assert.equal(wall * 60_000, PERF_AB_JOB_WALL_MS);
     assert.equal(heapSteps.find((entry) => entry.name === "Tell a red route apart from a slow box")?.env?.PUBMAX_PERF_AB_JOB_WALL_MS, String(wall * 60_000));
   });
-  const summarySteps = Object.keys(REQUIRED_CHECKS).flatMap((file) => {
-    const steps = all[file]?.jobs?.check?.steps ?? [];
-    if (steps.length === 0 || needsOf(all[file].jobs.check).length === 0) return [];
-    const last = { ...steps.at(-1) };
+  const jobAt = (where) => {
+    const [file, id] = where.split(" / ");
+    return all[file]?.jobs?.[id];
+  };
+  const summarized = [...Object.keys(AGGREGATE_CHECKS).map((file) => `${file} / check`), ...Object.keys(REQUIRED_CHECKS)];
+  const summarySteps = [...new Set(summarized)].flatMap((where) => {
+    const job = jobAt(where);
+    if (!job?.steps?.length || needsOf(job).length === 0) return [];
+    const last = { ...job.steps.at(-1) };
     delete last.if;
     return [last];
   });
-  const names = Object.keys(REQUIRED_CHECKS).flatMap((file) => Object.values(all[file]?.jobs ?? {}).map((job) => browserJobName(job.name)));
-  for (const [file, name] of Object.entries(REQUIRED_CHECKS)) {
-    check(file, "required summary covers every pull request job and always reports", () => {
+  const names = Object.keys(AGGREGATE_CHECKS).flatMap((file) => Object.values(all[file]?.jobs ?? {}).map((job) => browserJobName(job.name)));
+  // A job that does work and then reports for others ends with the same
+  // summary step as every summary, and that step runs even after a failed step.
+  const endsWithSummary = (job) => {
+    if (needsOf(job).length === 0 || job.steps.length === 0) return;
+    const { if: condition, ...last } = job.steps.at(-1);
+    if (job.steps.length > 1) assert.equal(condition, "${{ always() }}");
+    else assert.equal(condition, undefined);
+    for (const other of summarySteps) assert.deepEqual(last, other);
+  };
+  for (const [file, name] of Object.entries(AGGREGATE_CHECKS)) {
+    check(file, "aggregate summary covers every pull request job and always reports", () => {
       const { jobs } = all[file];
       const summary = jobs.check;
       assert.equal(browserJobName(summary.name), name);
@@ -145,25 +165,30 @@ export function releasePolicy(workflows, check) {
           assert.equal(browserJobCondition(summary.if, { results: needs.map((id) => id === dependency ? result : "success"), cancelled: result === "cancelled" }), true);
         }
       }
-      // A summary that only reads results stops after 5 minutes. A required
-      // check that also does its workflow's work ends with the same summary
-      // step as every other required check, and that step runs even after a
-      // failed step.
+      // A summary that only reads results stops after 5 minutes.
       if (summary.steps.length === 1) assert.equal(summary["timeout-minutes"], 5);
-      if (needs.length > 0 && summary.steps.length > 0) {
-        const { if: condition, ...last } = summary.steps.at(-1);
-        if (summary.steps.length > 1) assert.equal(condition, "${{ always() }}");
-        else assert.equal(condition, undefined);
-        for (const other of summarySteps) assert.deepEqual(last, other);
-      }
+      endsWithSummary(summary);
     });
-    if (file !== "freshness.yml") {
-      check(file, "queue proof is read-only and runs on pushes only", () => {
-        const proof = all[file].jobs["queue-proof"];
-        assert.equal(proof.if, "github.event_name == 'push'");
-        assert.deepEqual(proof.permissions, { actions: "read" });
-        assert.deepEqual(proof.outputs, { passed: "${{ steps.proof.outputs.passed }}" });
-      });
-    }
   }
+  for (const [where, name] of Object.entries(REQUIRED_CHECKS)) {
+    check(where, "required check keeps its name and reports for pull requests and merge groups", () => {
+      const job = jobAt(where);
+      assert(job, `missing ${where}`);
+      assert.equal(browserJobName(job.name), name);
+      assert.equal(names.filter((entry) => entry === name).length, 1);
+      for (const event of ["pull_request", "merge_group"]) {
+        // A job that needs nothing only waits for its own event.
+        for (const result of needsOf(job).length === 0 ? ["success"] : ["success", "failure", "cancelled", "skipped"]) {
+          assert.equal(browserJobCondition(job.if, { event, results: needsOf(job).map(() => result), cancelled: result === "cancelled" }), true, `${event} / ${result}`);
+        }
+      }
+      endsWithSummary(job);
+    });
+  }
+  check("ci.yml", "queue proof is read-only and runs on pushes only", () => {
+    const proof = all["ci.yml"].jobs["queue-proof"];
+    assert.equal(proof.if, "github.event_name == 'push'");
+    assert.deepEqual(proof.permissions, { actions: "read" });
+    assert.deepEqual(proof.outputs, { passed: "${{ steps.proof.outputs.passed }}" });
+  });
 }

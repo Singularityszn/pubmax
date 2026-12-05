@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 
 function downloadPolicy(workflows, check) {
-  for (const file of ["security-ci.yml", "rls-session.yml"]) check(file, "active pinned installers use verified sources and content-addressed caches", () => {
-    const jobs = workflows.find((entry) => entry.file === file).parsed.jobs;
+  for (const id of ["security", "rls-session"]) check(`ci.yml / ${id}`, "active pinned installers use verified sources and content-addressed caches", () => {
+    const jobs = [workflows.find((entry) => entry.file === "ci.yml").parsed.jobs[id]];
     const installers = Object.values(jobs).flatMap((job) => (job.steps ?? []).flatMap((step, index) => {
       const lines = (step.run ?? "").replace(/\\\n/g, " ").split("\n").map((line) => line.trim());
       return lines.some((line) => line.split(/\s+/)[0] === "scripts/ci/install-pinned-tool.sh") ? [{ step, before: job.steps[index - 1] }] : [];
     }));
     assert(installers.length > 0);
-    if (file === "rls-session.yml") assert(Object.values(jobs).some((job) => job.steps?.some((step) => /\b(curl|apt-get)\b/.test(step.run ?? ""))));
+    if (id === "rls-session") assert(Object.values(jobs).some((job) => job.steps?.some((step) => /\b(curl|apt-get)\b/.test(step.run ?? ""))));
     for (const { step, before } of installers) {
       const env = step.env;
       assert.match(before.uses, /^actions\/cache@[0-9a-f]{40}$/);
@@ -34,17 +34,11 @@ function downloadPolicy(workflows, check) {
 export function commandPolicy(workflows, check) {
   downloadPolicy(workflows, check);
   const all = Object.fromEntries(workflows.map(({ file, parsed }) => [file, parsed]));
-  check("freshness.yml", "freshness detects data changes and fails closed", () => {
-    const workflow = all["freshness.yml"];
-    assert.deepEqual(Object.keys(workflow.jobs), ["check"]);
-    const detection = workflow.jobs.check;
+  check("ci.yml / freshness", "freshness detects data changes and fails closed", () => {
+    const detection = all["ci.yml"].jobs.freshness;
     const classify = detection.steps.find((entry) => entry.id === "scope");
     const fetch = detection.steps.find((entry) => entry.name === "Fetch the queue range");
-    assert(!Object.hasOwn(all["ci.yml"].jobs, "freshness"));
-    assert.deepEqual(Object.keys(workflow.on).sort(), ["merge_group", "pull_request", "schedule", "workflow_dispatch"]);
-    assert.equal(workflow.on.pull_request, null);
-    assert.equal(workflow.on.merge_group, null);
-    assert.deepEqual(workflow.on.schedule, [{ cron: "47 7 * * *" }]);
+    assert(all["ci.yml"].on.schedule.some((entry) => entry.cron === "47 7 * * *"));
     // A failed classifier fails the check: it never reads as "no data changed".
     assert.equal(classify.if, undefined);
     assert.equal(classify["continue-on-error"], undefined);
@@ -53,15 +47,14 @@ export function commandPolicy(workflows, check) {
     assert.deepEqual(classify.env, { EVENT_NAME: "${{ github.event_name }}", ...range });
     assert.equal(fetch.if, "github.event_name == 'merge_group'");
     assert.deepEqual(fetch.env, range);
-    assert.equal(detection.if, undefined);
     assert.equal(detection.needs, undefined);
     const gated = detection.steps.slice(detection.steps.indexOf(classify) + 1);
     assert.deepEqual(gated.map((entry) => entry.name), ["Setup Node", "Check every tracked feed"]);
     for (const entry of gated) assert.equal(entry.if, "steps.scope.outputs.run == 'true'");
     assert.deepEqual(detection.steps.filter((entry) => entry.uses).map((entry) => entry.uses.split("@")[0]), ["actions/checkout", "actions/setup-node"]);
   });
-  check("security-ci.yml / check", "gitleaks receives the event and the exact range of each event", () => {
-    const step = all["security-ci.yml"].jobs.check.steps.find((entry) => entry.name === "gitleaks");
+  check("ci.yml / security", "gitleaks receives the event and the exact range of each event", () => {
+    const step = all["ci.yml"].jobs.security.steps.find((entry) => entry.name === "gitleaks");
     assert.deepEqual(step.env, {
       EVENT_NAME: "${{ github.event_name }}",
       BASE_SHA: "${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}",
@@ -88,8 +81,9 @@ export function commandPolicy(workflows, check) {
     assert.equal(step.env.EVENT_NAME, "${{ github.event_name }}");
     assert.equal(step.env.EXPECTED_SHA, "${{ github.event.deployment.sha }}");
   });
-  check("e2e.yml", "the Playwright report gate runs where the report is produced", () => {
-    const steps = Object.values(all["e2e.yml"].jobs).flatMap((job) => job.steps);
+  for (const [file, id] of [["e2e.yml"], ["ci.yml", "law-pins"]]) check(id ? `${file} / ${id}` : file, "the Playwright report gate runs where the report is produced", () => {
+    const jobs = id ? [all[file].jobs[id]] : Object.values(all[file].jobs);
+    const steps = jobs.flatMap((job) => job.steps);
     assert(steps.some((entry) => Object.hasOwn(entry.env ?? {}, "PLAYWRIGHT_JSON_OUTPUT_NAME")));
     assert(steps.some((entry) => (entry.run ?? "").includes("scripts/assert-playwright-gate.mjs")));
   });

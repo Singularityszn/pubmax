@@ -19,7 +19,7 @@ own the Vercel build contract and local pre-push gate. The
 
 The captain decides runner changes.
 
-Effective RLS stays in `.github/workflows/rls-session.yml` (Postgres 16 + PostgREST 14). Keep both workflows green on every pull request.
+Effective RLS runs in the `RLS session check` job of `.github/workflows/ci.yml` (Postgres 16 + PostgREST 14). Keep both workflows green on every pull request.
 
 ### 1.2 Release to production
 
@@ -236,7 +236,7 @@ Migrations before `0065` have no rollback files at all. Treat any rollback need 
 | Supabase logs | Postgres and PostgREST request logs | Supabase dashboard → project → Logs |
 | Supabase advisors | Security and performance lint findings on the live schema | Supabase dashboard → project → Advisors |
 | PostHog | Product analytics, funnels, sign-up conversion | `https://eu.posthog.com/project/219466` |
-| RLS session tests | Effective row-level-security proof on every push | `gh run list --repo Singularityszn/pubmax --workflow=rls-session.yml` |
+| RLS session tests | Effective row-level-security proof on every push | `gh run list --repo Singularityszn/pubmax --workflow=ci.yml` |
 
 ### First 48 hours, watch for
 
@@ -548,7 +548,7 @@ Every merge to `main` after the release means a new release (8.3.3) and a new wa
 
    ```sh
    gh run list --repo Singularityszn/pubmax --workflow ci.yml --branch main --limit 1
-   gh run list --repo Singularityszn/pubmax --workflow rls-session.yml --branch main --limit 1
+   gh run list --repo Singularityszn/pubmax --workflow ci.yml --branch main --limit 1
    gh run list --repo Singularityszn/pubmax --workflow e2e.yml --branch main --limit 1
    ```
 

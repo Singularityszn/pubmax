@@ -57,7 +57,7 @@ describe("workflow policy lint", () => {
         build: { name: "Build", steps: [] },
         check: { name: "CI check", needs, if: "always()", "timeout-minutes": 5, steps: [] },
       },
-    }, "required summary covers")).toHaveLength(expected);
+    }, "aggregate summary covers")).toHaveLength(expected);
   });
 
   it.each([

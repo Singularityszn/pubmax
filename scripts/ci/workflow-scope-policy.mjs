@@ -44,7 +44,7 @@ export function scopePolicy(workflows, check) {
     .filter(([, job]) => job.steps?.some((entry) => entry.name === "Classify the change"))
     .map(([id, job]) => ({ where: `${file} / ${id}`, job })));
   check(".github/workflows", "heavy jobs use one identical change classifier", () => {
-    assert.deepEqual(gated.map(({ where }) => where).sort(), ["ci.yml / check", "ci.yml / lint-and-types", "ci.yml / production-build", "ci.yml / reliability-smoke", "ci.yml / unit-tests", "e2e.yml / change-scope", "e2e.yml / law-pins", "rls-session.yml / check"]);
+    assert.deepEqual(gated.map(({ where }) => where).sort(), ["ci.yml / check", "ci.yml / lint-and-types", "ci.yml / production-build", "ci.yml / reliability-smoke", "ci.yml / rls-session", "ci.yml / unit-tests", "e2e.yml / change-scope"]);
     const canonical = gated[0].job.steps.find((entry) => entry.name === "Classify the change").run;
     for (const { where, job } of gated) {
       const classify = job.steps.find((entry) => entry.name === "Classify the change");
@@ -61,9 +61,9 @@ export function scopePolicy(workflows, check) {
         assert.equal(where.startsWith("e2e.yml") ? browserJobCondition(job.if, { labels: ["layout-pins"] }) : scopeCondition(job.if, scope, shard), true);
         const classifier = job.steps.findIndex((entry) => entry.name === "Classify the change");
         for (const [index, entry] of job.steps.entries()) {
-          if (["e2e.yml / law-pins", "ci.yml / reliability-smoke"].includes(where) && entry.uses?.startsWith("actions/upload-artifact@")) {
+          if (where === "ci.yml / reliability-smoke" && entry.uses?.startsWith("actions/upload-artifact@")) {
             assert.equal(scopeCondition(entry.if, scope, shard), false);
-            assert.equal(scopeCondition(entry.if, scope, shard, true), where === "ci.yml / reliability-smoke" ? types : heavy);
+            assert.equal(scopeCondition(entry.if, scope, shard, true), types);
             continue;
           }
           let expected = heavy;
@@ -85,21 +85,23 @@ export function scopePolicy(workflows, check) {
       }
     }
   });
-  check("ci.yml / security-ci.yml", "data validation, review scope and security remain eligible for every scope", () => {
+  check("ci.yml / security", "data validation, review scope and security remain eligible for every scope", () => {
     const ci = all["ci.yml"].jobs;
     const named = (job, names) => job.steps.filter((entry) => names.includes(entry.name));
     for (const scope of ["code", "data", "docs"]) {
       const steps = [
         ...named(ci["lint-and-types"], ["Generate the gitignored venue detail files", "Validate every bundled dataset"]),
         ...named(ci["production-build"], ["Fetch the full history for the review scope", "Check changed-file scope"]),
-        ...all["security-ci.yml"].jobs.check.steps,
+        ...ci.security.steps,
       ];
-      assert.equal(steps.length, 4 + all["security-ci.yml"].jobs.check.steps.length);
-      for (const job of [ci["lint-and-types"], ci["production-build"], all["security-ci.yml"].jobs.check]) assert.equal(scopeCondition(job.if, scope), true);
+      assert.equal(steps.length, 4 + ci.security.steps.length);
+      for (const job of [ci["lint-and-types"], ci["production-build"], ci.security]) assert.equal(scopeCondition(job.if, scope), true);
       for (const entry of steps) assert.equal(scopeCondition(entry.if, scope), true, entry.name);
     }
   });
-  const mainOnly = { "ci.yml": ["lint-and-types", "production-build"], "e2e.yml": [], "rls-session.yml": [], "security-ci.yml": [] };
+  // RLS and Security CI report on every push: their last step fails the check
+  // when Merge queue proof failed. The freshness gate never runs on a push.
+  const mainOnly = { "ci.yml": ["lint-and-types", "production-build", "rls-session", "security"] };
   for (const [file, kept] of Object.entries(mainOnly)) check(file, "main skips only work proved by a green merge queue run", () => {
     const jobs = all[file].jobs;
     assert.deepEqual(jobsThatRun(jobs, "push", { result: "success", passed: "true" }), ["check", "queue-proof", ...kept].sort());

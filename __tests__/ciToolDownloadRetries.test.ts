@@ -25,7 +25,7 @@ type Workflow = { jobs: Record<string, { steps?: Step[] }> };
 
 const ROOT = process.cwd();
 const INSTALLER = join(ROOT, "scripts/ci/install-pinned-tool.sh");
-const REQUIRED_WORKFLOWS = ["ci.yml", "e2e.yml", "rls-session.yml", "security-ci.yml", "freshness.yml"];
+const REQUIRED_WORKFLOWS = ["ci.yml", "e2e.yml"];
 
 const scratch = mkdtempSync(join(tmpdir(), "ci-tool-install-"));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
@@ -72,14 +72,13 @@ function commands(step: Step): string[] {
 }
 
 describe("the required workflows", () => {
-  const installerSteps = ["security-ci.yml", "rls-session.yml"].flatMap((file) =>
-    Object.values(workflow(file).jobs).flatMap(({ steps = [] }) =>
-      steps.flatMap((step, index) =>
-        commands(step).some((line) => line.split(/\s+/)[0] === "scripts/ci/install-pinned-tool.sh")
-          ? [{ file, step, before: steps[index - 1] }] : [],
-      ),
-    ),
-  );
+  const installerSteps = ["security", "rls-session"].flatMap((id) => {
+    const steps = defined(workflow("ci.yml").jobs[id]).steps ?? [];
+    return steps.flatMap((step, index) =>
+      commands(step).some((line) => line.split(/\s+/)[0] === "scripts/ci/install-pinned-tool.sh")
+        ? [{ step, before: steps[index - 1] }] : [],
+    );
+  });
 
   it.each(installerSteps.map((entry) => [entry.step.env?.TOOL_NAME, entry] as const))(
     "%s retries its release download and never caches fallback output",
@@ -153,7 +152,7 @@ describe("the required workflows", () => {
   );
 
   it("installs PostgreSQL 16 without apt when the runner image has it", () => {
-    const entry = curlSteps.find(({ file, step }) => file === "rls-session.yml" && step.name === "Install PostgreSQL 16");
+    const entry = curlSteps.find(({ file, step }) => file === "ci.yml" && step.name === "Install PostgreSQL 16");
     const step = defined(entry?.step);
     const pgBin = dir("postgres-bin");
     for (const tool of ["initdb", "postgres", "psql"]) script(join(pgBin, tool), "exit 0");

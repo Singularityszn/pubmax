@@ -114,12 +114,15 @@ function playwrightCalls(calls: CommandCall[]): CommandCall[] {
   return calls.filter((call) => call.command === "npx" && call.args[0] === "playwright" && call.args[1] === "test");
 }
 
+const workflowPath = join(process.cwd(), ".github", "workflows", "e2e.yml");
+
 describe("browser CI policy", () => {
-  const workflowPath = join(process.cwd(), ".github", "workflows", "e2e.yml");
   const recordings = new Map<string, CommandCall[]>();
   function callsFor(id: string): CommandCall[] {
     if (!recordings.has(id)) {
-      const { jobs } = parse(readFileSync(workflowPath, "utf8")) as Workflow;
+      // The law pins are part of CI check; the other browser jobs live in e2e.yml.
+      const file = id === "law-pins" ? "ci.yml" : "e2e.yml";
+      const { jobs } = parse(readFileSync(join(process.cwd(), ".github", "workflows", file), "utf8")) as Workflow;
       recordings.set(id, recordBrowserJob(defined(jobs[id], id)));
     }
     return defined(recordings.get(id));

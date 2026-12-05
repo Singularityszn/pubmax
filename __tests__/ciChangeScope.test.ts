@@ -162,12 +162,59 @@ describe("the change scope", () => {
   });
 });
 
+// THE BROWSER AREA (owner decision, 5 Dec 2026). A pull request runs the law
+// pins unless every changed file is server-only or outside the app: docs,
+// data, supabase, unit tests, scripts other than the browser harness, or
+// lib/**/*.server.*. Every other path, an empty diff and an unreadable diff
+// run them, so the gate fails open.
+describe("the browser area", () => {
+  const lawPins = defined(workflows.find(({ file }) => file === "ci.yml")).parsed.jobs["law-pins"];
+  const AREA_RUN = defined(defined(lawPins, "law-pins").steps.find((entry) => entry.name === "Classify the browser area")?.run, "area run");
+  function areaOf(files: string[], env: Record<string, string> = {}): string {
+    const result = runStep(AREA_RUN, { EVENT_NAME: "pull_request", FAKE_DIFF: files.join("\n") + (files.length ? "\n" : ""), ...env });
+    expect(result.status, result.stderr).toBe(0);
+    return defined(/^run=(\w+)$/m.exec(result.output)?.[1], `run in ${result.output}`);
+  }
+
+  it.each([
+    { files: ["docs/CI_RUNBOOK.md"], run: "false" },
+    { files: ["README.md", "e2e/AGENTS.md"], run: "false" },
+    { files: ["data/freshness_registry.json", "public/data/london/venues.slim.json"], run: "false" },
+    { files: ["supabase/migrations/0001_a.sql", "__tests__/osvGate.test.ts"], run: "false" },
+    { files: ["scripts/ci/osv-gate.mjs", "lib/pintStore.server.ts"], run: "false" },
+    { files: ["app/page.tsx"], run: "true" },
+    { files: ["components/PubMap.tsx", "docs/CI_RUNBOOK.md"], run: "true" },
+    { files: ["e2e/smoke.spec.ts"], run: "true" },
+    { files: ["scripts/e2e/build-playwright-servers.ts"], run: "true" },
+    { files: ["proxy.ts"], run: "true" },
+    { files: ["next.config.mjs"], run: "true" },
+    { files: ["package.json", "package-lock.json"], run: "true" },
+    { files: ["lib/venues.ts"], run: "true" },
+    { files: [".github/workflows/ci.yml"], run: "true" },
+    { files: ["public/sw.js"], run: "true" },
+    { files: [], run: "true" },
+  ])("reads $files as run=$run", ({ files, run }) => {
+    expect(areaOf(files)).toBe(run);
+  });
+
+  it("runs the law pins when the diff cannot be read", () => {
+    expect(areaOf(["docs/CI_RUNBOOK.md"], { FAKE_GIT_STATUS: "1" })).toBe("true");
+  });
+
+  it("runs the law pins on every event other than a pull request, without asking git", () => {
+    for (const event of ["merge_group", "push", "workflow_dispatch"]) {
+      expect(areaOf(["docs/CI_RUNBOOK.md"], { EVENT_NAME: event, FAKE_GIT_STATUS: "2" })).toBe("true");
+    }
+  });
+});
+
 // The job that only classifies, for the macOS layout pins to read.
 const SCOPE_JOB = "e2e.yml / change-scope";
 const LAYOUT_PIN_JOBS = ["layout-pins-1", "layout-pins-2", "layout-pins-3"];
 
 describe("what each scope runs", () => {
-  const e2eJobs = () => defined(workflows.find(({ file }) => file === "e2e.yml")).parsed.jobs;
+  const jobsOf = (file: string) => defined(workflows.find((entry) => entry.file === file)).parsed.jobs;
+  const e2eJobs = (): Record<string, Job | undefined> => ({ ...jobsOf("e2e.yml"), "law-pins": jobsOf("ci.yml")["law-pins"] });
 
   /** The spec files one job's Playwright step runs, with a stand-in npx. */
   function specsRun(jobId: string, name: string): string[] {

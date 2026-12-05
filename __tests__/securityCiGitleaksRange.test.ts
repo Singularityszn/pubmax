@@ -23,10 +23,10 @@ type Step = { name?: string; run?: string; env?: Record<string, string> };
 type Workflow = { jobs: Record<string, { steps: Step[] }> };
 
 const workflow = parse(
-  readFileSync(join(process.cwd(), ".github/workflows/security-ci.yml"), "utf8"),
+  readFileSync(join(process.cwd(), ".github/workflows/ci.yml"), "utf8"),
 ) as Workflow;
 const gitleaksStep = defined(
-  defined(workflow.jobs.check, "security check job").steps.find((step) => step.name === "gitleaks"),
+  defined(workflow.jobs.security, "Security CI check job").steps.find((step) => step.name === "gitleaks"),
   "gitleaks step",
 );
 const RUN = defined(gitleaksStep.run, "gitleaks run");
