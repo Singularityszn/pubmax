@@ -5,8 +5,6 @@ import { beforeEach, expect, it, vi } from "vitest";
 const accounts = vi.hoisted(() => new Map([
   ["local-host", "11111111-1111-4111-8111-111111111111"],
   ["local-guest", "22222222-2222-4222-8222-222222222222"],
-  ["local-stranger", "33333333-3333-4333-8333-333333333333"],
-  ["local-mate", "44444444-4444-4444-8444-444444444444"],
 ]));
 
 vi.mock("@/lib/supabase", async (importOriginal) => {
@@ -45,12 +43,12 @@ beforeEach(async () => {
   __resetMemoryNotifications();
   __resetMemoryProfiles();
   clearSocialMemoryBlocks();
-  for (const handle of ["host", "guest", "stranger", "mate"]) {
+  for (const handle of ["host", "guest"]) {
     await memoryProfileStore.createOwned(handle, accounts.get(`local-${handle}`)!);
   }
 });
 
-async function createPlan(claimHost = true) {
+async function createPlan() {
   const created = await memoryPlanStore.create({
     title: "A local night together",
     creatorName: "Host",
@@ -61,18 +59,16 @@ async function createPlan(claimHost = true) {
   const id = created.plan.plan.id;
   const identity = await planMemberIdentity(id, created.memberToken);
   expect(identity).not.toBeNull();
-  if (claimHost) {
-    expect(await claimPlanMembership(id, identity!.memberId, accounts.get("local-host")!)).toBe("claimed");
-  }
+  expect(await claimPlanMembership(id, identity!.memberId, accounts.get("local-host")!)).toBe("claimed");
   const invite = await planInviteToken(id);
   if (!invite.ok || !invite.inviteToken) throw new Error("Missing local invite");
   return { id, inviteToken: invite.inviteToken, memberToken: created.memberToken };
 }
 
-function join(id: string, inviteToken: string, key: string = crypto.randomUUID(), token: string | null = "local-guest") {
+function join(id: string, inviteToken: string, key: string = crypto.randomUUID()) {
   return JOIN(new Request(`http://localhost/api/plans/${id}/join`, {
     method: "POST",
-    headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), "idempotency-key": key },
+    headers: { authorization: "Bearer local-guest", "idempotency-key": key },
     body: JSON.stringify({ name: "Guest", inviteToken }),
   }), { params: Promise.resolve({ id }) });
 }

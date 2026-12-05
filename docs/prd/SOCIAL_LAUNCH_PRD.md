@@ -336,9 +336,8 @@ then chooses whom to follow.
 3. **Invite links.** Surface the existing invite-link path in the social
    shell so a user can pull a friend in with one link.
 
-**Files to touch:** crew join path (`lib/socialCrewHttp.ts` and the crew
-routes), `lib/followStore.ts` (edge creation honouring blocks),
-`app/social/SocialPageClient.tsx` (search + invite entry points).
+**Files to touch:** `app/social/SocialPageClient.tsx` (search + invite
+entry points).
 New search route obeys
 `isLimited` + `publicApiError`.
 
