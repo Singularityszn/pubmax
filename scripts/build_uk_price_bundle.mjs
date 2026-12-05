@@ -498,6 +498,19 @@ function curatedBaselineDays() {
 }
 
 /**
+ * Why a PubWatch row may not name the pub at its OSM reference, or null. The
+ * page must sit at that reference in one of the packs' regions, and its pub name
+ * must agree with the OSM name there. A reference with no OSM name is held back.
+ */
+function pubWatchRowRefusal(pathname, baseRef, pubIdentities) {
+  if (!baseRef || !Object.keys(PUBWATCH_PACKS).some((pack) => pubWatchVenueRef(pathname, pack) === baseRef)) return "droppedOtherBranch";
+  const osmId = baseRef.replace(/^([nwr])(\d+)$/, (_, type, id) => `${{ n: "node", w: "way", r: "relation" }[type]}/${id}`);
+  const name = pubIdentities.get(osmId)?.name;
+  if (typeof name !== "string" || !name.trim()) return "droppedUnnamed";
+  return pubWatchPageNamesPub(pathname, name) ? null : "droppedOtherBranch";
+}
+
+/**
  * Lane three: a third party's price listing, such as the Guinndex UK.
  *
  * THE REGISTRY STILL BINDS. A row reaches the bundle only while the listing's
@@ -532,19 +545,9 @@ export function addListingSiteRows(
       continue;
     }
     if (listing.sourceId === PUBWATCH_SOURCE_ID) {
-      const validRef = baseRef && Object.keys(PUBWATCH_PACKS).some((pack) => pubWatchVenueRef(url.pathname, pack) === baseRef);
-      const osmId = baseRef?.replace(/^([nwr])(\d+)$/, (_, type, id) => `${{ n: "node", w: "way", r: "relation" }[type]}/${id}`);
-      const name = pubIdentities.get(osmId)?.name;
-      if (!validRef) {
-        report.droppedOtherBranch += 1;
-        continue;
-      }
-      if (typeof name !== "string" || !name.trim()) {
-        report.droppedUnnamed = (report.droppedUnnamed ?? 0) + 1;
-        continue;
-      }
-      if (!pubWatchPageNamesPub(url.pathname, name)) {
-        report.droppedOtherBranch += 1;
+      const refusal = pubWatchRowRefusal(url.pathname, baseRef, pubIdentities);
+      if (refusal) {
+        report[refusal] = (report[refusal] ?? 0) + 1;
         continue;
       }
     }

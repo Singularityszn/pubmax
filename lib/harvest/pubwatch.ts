@@ -70,13 +70,15 @@ function nameWords(slug: string): string[] {
 }
 
 /**
- * Whether the pub a venue path names is the pub OSM names at that reference.
- * A renamed business keeps its OSM element, so a page under the old name
- * prices a pub that is gone. Distinctive words must agree sufficiently.
+ * The page turns an apostrophe and an accented letter alike into a hyphen, so `o-malley` is "O'Malley" and `c-pages`
+ * is "Cépages". Both readings are tried: as printed, and with each lone letter joined to the next word.
  */
-export function pubWatchPageNamesPub(pathname: string, osmName: string): boolean {
-  const pageWords = nameWords(pathname.split("/").pop()?.split("--")[1] ?? "");
-  const osmWords = nameWords(pubNameSlug(osmName.normalize("NFKD").replace(/\p{M}/gu, "")));
+function pageNameReadings(slug: string): string[][] {
+  const joined = slug.replace(/-s(?=-|$)/g, "s").replace(/(^|-)([b-z])-(?=[a-z])/g, "$1$2");
+  return [nameWords(slug), nameWords(joined)];
+}
+
+function namesAgree(pageWords: readonly string[], osmWords: readonly string[]): boolean {
   const pageJoined = pageWords.join("");
   const osmJoined = osmWords.join("");
   if (pageJoined === osmJoined) return true;
@@ -89,6 +91,22 @@ export function pubWatchPageNamesPub(pathname: string, osmName: string): boolean
   const osm = new Set(osmWords.filter((word) => !COMMON_NAME_WORDS.has(word)));
   const shared = [...page].filter((word) => osm.has(word)).length;
   return shared > 0 && (shared >= 2 || shared === page.size || shared === osm.size);
+}
+
+/**
+ * Whether the pub a venue path names is the pub OSM names at that reference.
+ * A renamed business keeps its OSM element, so a page under the old name
+ * prices a pub that is gone. Distinctive words must agree sufficiently.
+ * The OSM name is also read as the page writes it, each accented letter a hyphen ("Òran Mór" as `ran-m-r`).
+ */
+export function pubWatchPageNamesPub(pathname: string, osmName: string): boolean {
+  const osmReadings = [
+    nameWords(pubNameSlug(osmName.normalize("NFKD").replace(/\p{M}/gu, ""))),
+    nameWords(pubNameSlug(osmName.normalize("NFC").replace(/[^\x00-\x7f]/g, "-"))),
+  ];
+  return pageNameReadings(pathname.split("/").pop()?.split("--")[1] ?? "").some((pageWords) =>
+    osmReadings.some((osmWords) => namesAgree(pageWords, osmWords)),
+  );
 }
 
 function isElement(node: Html.ChildNode): node is Html.Element {

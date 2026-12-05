@@ -30,6 +30,7 @@ describe("readPubWatchVenue", () => {
     expect(pubWatchPageNamesPub(path("o-malley-s-irish-bar-kitchen"), "O'Malley's Irish Bar & Kitchen")).toBe(true);
     expect(pubWatchPageNamesPub(path("bar-am-ricain"), "Bar Américain")).toBe(true);
     expect(pubWatchPageNamesPub(path("c-page-s"), "Cépages")).toBe(true);
+    expect(pubWatchPageNamesPub(path("ran-m-r"), "Òran Mór")).toBe(true);
     expect(pubWatchPageNamesPub(path("the-white-swan"), "The Wild Swan")).toBe(false);
   });
   it("takes only drinks with their own dated stamp, a printed measure and a plausible price", () => {
