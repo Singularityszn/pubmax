@@ -71,7 +71,11 @@ describe("clean-main CI release commands", () => {
     const fullResolved = resolved("tsconfig.json");
     const buildResolved = resolved("tsconfig.build.json");
     const fullFiles = new Set(fullResolved.files ?? []);
-    const uncovered = (buildResolved.files ?? []).filter((file) => !fullFiles.has(file));
+    // Types that a local NEXT_DIST_DIR=.next-prod build generates. CI never
+    // writes that directory, and the wider check skips it on purpose.
+    const uncovered = (buildResolved.files ?? []).filter(
+      (file) => !fullFiles.has(file) && !file.startsWith("./.next-prod/types/"),
+    );
     expect(buildResolved.files?.length ?? 0).toBeGreaterThan(0);
     expect(uncovered).toEqual([]);
     expect(buildResolved.compilerOptions).toEqual(fullResolved.compilerOptions);
