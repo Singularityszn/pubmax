@@ -253,6 +253,15 @@ describe("clearDeliveredNativeMessagePush", () => {
     expect(removeDeliveredNotifications).toHaveBeenCalledExactlyOnceWith({ notifications: account });
   });
 
+  it("clears every account alert on Android, where the tray reports the tag and not the kind", async () => {
+    const tagged = ["message:c1", "follows", "host-rsvp:plan-1", "plans", "crew:crew-1", "crew-invite:invite-1"]
+      .map(tag => ({ id: tag, tag, data: {} }));
+    const publicTagged = ["night-signals", "daily-brief", "price-alert"].map(tag => ({ id: tag, tag, data: {} }));
+    getDeliveredNotifications.mockResolvedValue({ notifications: [...tagged, ...publicTagged] });
+    await clearDeliveredNativeMessagePush(new AbortController().signal);
+    expect(removeDeliveredNotifications).toHaveBeenCalledExactlyOnceWith({ notifications: tagged });
+  });
+
   it("clears only the open conversation when one is named", async () => {
     const thread = { id: "thread", tag: "message:c1", data: { kind: "message", url: "/messages/c1" } };
     getDeliveredNotifications.mockResolvedValue({ notifications: [...account, thread] });
