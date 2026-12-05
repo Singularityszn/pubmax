@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
   writes: [] as string[],
+  completions: [] as string[],
   reservation: null as null | { id: string; request_digest: string; state: string; created_at: string },
 }));
 
@@ -33,6 +34,11 @@ vi.mock("@/lib/socialPostStore", () => ({
   }),
 }));
 
+vi.mock("@/lib/socialPostVideoStore", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/socialPostVideoStore")>(),
+  prepareSocialStoryClip: async () => ({ bytes: new Uint8Array([1, 2, 3]), durationSeconds: 1 }),
+}));
+
 vi.mock("@/lib/uploadedImage.server", () => ({
   uploadUploadedImageObject: async () => {
     state.writes.push("upload-story");
@@ -54,11 +60,14 @@ vi.mock("@/lib/storeBackend", () => ({
     };
     return {
       from: () => query,
-      storage: { from: () => ({ exists: async () => ({ data: true }) }) },
-      rpc: async (name: string) => {
+      storage: { from: () => ({ exists: async () => ({ data: true }), upload: async () => ({ error: null }) }) },
+      rpc: async (name: string, args: { p_state?: string; p_upload?: string | null }) => {
         if (name === "read_social_stories") return { data: [], error: null };
         state.writes.push(name);
-        return { data: true, error: null };
+        if (name !== "complete_social_story_upload") return { data: true, error: null };
+        state.completions.push(String(args.p_state));
+        // The function before migration 0303 completes a video story only as 'pending'.
+        return { data: !(args.p_upload && args.p_state === "approved"), error: null };
       },
     };
   },
@@ -72,6 +81,7 @@ const photo = () => new File([Buffer.from([0xff, 0xd8, 0xff])], "night.jpg", { t
 
 beforeEach(() => {
   state.writes = [];
+  state.completions = [];
   state.reservation = null;
 });
 
@@ -80,6 +90,12 @@ describe("Social photo publication", () => {
     const story = { id: "11111111-1111-4111-8111-111111111111", caption: "Out", venueId: null, photo: photo(), uploadId: null };
     await createSocialStory(actor, story);
     expect(state.writes).toEqual(["reserve-story", "upload-story", "complete_social_story_upload"]);
+  });
+
+  it("completes a video story on a database that migration 0303 has not reached", async () => {
+    const story = { id: "22222222-2222-4222-8222-222222222222", caption: "Out", venueId: null, photo: null, uploadId: "33333333-3333-4333-8333-333333333333" };
+    await createSocialStory(actor, story);
+    expect(state.completions).toEqual(["approved", "pending"]);
   });
 
   it("publishes a wall photo crosspost without an automated content check", async () => {
