@@ -1,0 +1,177 @@
+#!/usr/bin/env node
+// Drink prices from PubWatch UK's London venue pages, matched to PubMaxx pubs.
+//
+//   npm run build:pubwatch-prices -- --collect     read the site, then build
+//   npm run build:pubwatch-prices                  build from the cache only
+//
+// THE REGISTRY IS THE PERMISSION. Every URL comes from `openDataSourceUrl` with
+// the `pubwatch-uk` row (lib/harvest/sourceRegistry.ts), so no URL here names a
+// host. The row's delay sets the pace, one session, redirects refused. A 403, a
+// 429 or a page that is not HTML stops the run without replacing the price pack.
+// Earlier cache writes remain, and a rerun reads only the pages still missing.
+//
+// THE PAGE NAMES THE PUB. A London venue path ends in the pub's OSM reference,
+// and the bundle builder resolves `venue-uk-<ref>` to the PubMaxx venue that
+// serves it. No name or distance matching is done here.
+//
+// FACTS ONLY. The cache in data-harvest/pubwatch, which is never committed,
+// keeps each page's priced-row facts and the read time. The committed file,
+// data/uk_prices/pubwatch.json, holds the price, the stamped day, the drink, the
+// measure, the PubWatch page and the venue. A price without its own dated stamp
+// is skipped (lib/harvest/pubwatch.ts).
+
+import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import process from "node:process";
+import { fileURLToPath } from "node:url";
+
+import {
+  PUBWATCH_PUBLISHER,
+  PUBWATCH_SOURCE_ID,
+  pubWatchPriceRows,
+  pubWatchVenueRef,
+  readPubWatchVenue,
+} from "@/lib/harvest/pubwatch";
+import { harvestSource, openDataSourceUrl } from "@/lib/harvest/sourcePolicy";
+import { CONTACT_EMAIL } from "../lib/siteContact.mjs";
+
+const ROOT = process.cwd();
+const OUT_FILE = path.join(ROOT, "data/uk_prices/pubwatch.json");
+const CACHE_DIR = path.join(ROOT, "data-harvest/pubwatch");
+const USER_AGENT = `PUBMAXX/1 (+https://pubmaxxing.com; contact ${CONTACT_EMAIL})`;
+
+class StopRun extends Error {}
+
+function createSession(gapMs) {
+  let last = 0;
+  let requests = 0;
+  return {
+    get requests() {
+      return requests;
+    },
+    async get(pathname) {
+      const url = openDataSourceUrl(PUBWATCH_SOURCE_ID, pathname);
+      const wait = last + gapMs - Date.now();
+      if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+      last = Date.now();
+      requests += 1;
+      const response = await fetch(url.href, { redirect: "error", headers: { "user-agent": USER_AGENT } });
+      if (response.status === 403 || response.status === 429) {
+        throw new StopRun(`HTTP ${response.status} on ${url.pathname} after ${requests} request(s): stopping`);
+      }
+      if (response.status === 404) return null;
+      if (!response.ok) throw new Error(`HTTP ${response.status} on ${url.pathname}`);
+      const type = response.headers.get("content-type") ?? "";
+      const body = await response.text();
+      if (!/xml|html/.test(type) || /cf-chl|challenge-platform/.test(body)) {
+        throw new StopRun(`${url.pathname} answered ${type || "no content type"} or a challenge: stopping`);
+      }
+      return body;
+    },
+  };
+}
+
+const cacheFile = (ref) => path.join(CACHE_DIR, `${ref}.json`);
+
+/** The London venue paths the sitemap lists, keyed by OSM reference. */
+export function londonVenuePaths(sitemap) {
+  const paths = new Map();
+  for (const match of String(sitemap).matchAll(/<loc>([^<]+)<\/loc>/g)) {
+    let pathname;
+    try {
+      pathname = new URL(match[1]).pathname;
+    } catch {
+      continue;
+    }
+    const ref = pubWatchVenueRef(pathname);
+    if (ref && !paths.has(ref)) paths.set(ref, pathname);
+  }
+  return paths;
+}
+
+async function collect(log) {
+  const source = harvestSource(PUBWATCH_SOURCE_ID);
+  const session = createSession((source?.crawlDelaySeconds ?? 1) * 1000);
+  const venues = londonVenuePaths((await session.get("/sitemap.xml")) ?? "");
+  if (venues.size === 0) throw new StopRun("The sitemap listed no London venue pages: stopping");
+  mkdirSync(CACHE_DIR, { recursive: true });
+  const progressFile = path.join(CACHE_DIR, "progress.json");
+  const completed = new Set(existsSync(progressFile) ? JSON.parse(readFileSync(progressFile, "utf8")) : []);
+  let read = 0;
+  let missing = 0;
+  for (const [ref, pathname] of venues) {
+    if (completed.has(ref)) continue;
+    const html = await session.get(pathname);
+    if (html === null) {
+      missing += 1;
+      if (existsSync(cacheFile(ref))) unlinkSync(cacheFile(ref));
+      completed.add(ref);
+      writeFileSync(progressFile, JSON.stringify([...completed]));
+      continue;
+    }
+    const facts = { path: pathname, readAt: new Date().toISOString(), rows: pubWatchPriceRows(html) };
+    writeFileSync(cacheFile(ref), `${JSON.stringify(facts)}\n`);
+    completed.add(ref);
+    writeFileSync(progressFile, JSON.stringify([...completed]));
+    read += 1;
+    if (read % 100 === 0) log(`${read} venue page(s) read (${session.requests} requests so far)`);
+  }
+  for (const file of readdirSync(CACHE_DIR)) {
+    if (file !== "progress.json" && file.endsWith(".json") && !venues.has(file.slice(0, -".json".length))) {
+      unlinkSync(path.join(CACHE_DIR, file));
+    }
+  }
+  unlinkSync(progressFile);
+  return { listed: venues.size, read, missing, requests: session.requests };
+}
+
+/** The price pack the cached pages support. */
+export function buildPubWatchPack(cached, origin) {
+  const rows = [];
+  let readAt = "";
+  let pricedPages = 0;
+  for (const { ref, facts } of cached) {
+    if (typeof facts?.path !== "string" || typeof facts.readAt !== "string" || !Array.isArray(facts.rows)) continue;
+    if (pubWatchVenueRef(facts.path) !== ref) continue;
+    if (facts.readAt > readAt) readAt = facts.readAt;
+    const observations = readPubWatchVenue(facts.rows, facts.readAt);
+    if (observations.length > 0) pricedPages += 1;
+    const sourceUrl = new URL(facts.path, origin).href;
+    for (const observation of observations) rows.push({ venueId: `venue-uk-${ref}`, sourceUrl, ...observation });
+  }
+  rows.sort((a, b) => a.venueId.localeCompare(b.venueId) || a.category.localeCompare(b.category) || a.drinkLabel.localeCompare(b.drinkLabel));
+  return {
+    source: PUBWATCH_PUBLISHER,
+    sourceId: PUBWATCH_SOURCE_ID,
+    readAt,
+    counts: { pagesRead: cached.length, pricedPages, rows: rows.length },
+    rows,
+  };
+}
+
+async function main() {
+  const log = (line) => console.log(`[pubwatch] ${line}`);
+  if (process.argv.includes("--collect")) {
+    try {
+      log(JSON.stringify(await collect(log)));
+    } catch (error) {
+      if (error instanceof StopRun) {
+        console.error(`[pubwatch] ${error.message}. The price pack was not written.`);
+        process.exit(1);
+      }
+      throw error;
+    }
+  }
+  if (!existsSync(CACHE_DIR)) throw new Error(`No cache at ${path.relative(ROOT, CACHE_DIR)}: run with --collect first`);
+  const cached = readdirSync(CACHE_DIR)
+    .filter((file) => file.endsWith(".json") && file !== "progress.json")
+    .map((file) => ({ ref: file.slice(0, -".json".length), facts: JSON.parse(readFileSync(path.join(CACHE_DIR, file), "utf8")) }));
+  const pack = buildPubWatchPack(cached, openDataSourceUrl(PUBWATCH_SOURCE_ID, "/").origin);
+  if (pack.rows.length === 0) throw new Error("The cache supports no dated price: the price pack was left unchanged");
+  writeFileSync(OUT_FILE, `${JSON.stringify(pack, null, 2)}\n`);
+  log(`${pack.rows.length} row(s) from ${pack.counts.pricedPages} priced page(s) written to ${path.relative(ROOT, OUT_FILE)}`);
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  await main();
+}

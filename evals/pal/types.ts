@@ -8,6 +8,8 @@ export type PalEvalPublicCase = {
 };
 
 export type PalEvalAnswerExpectations = {
+  // The instant this case is asked, when its data covers another evening than the suite's `now`.
+  askedAt?: string;
   expectedTools?: string[];
   anyTools?: string[];
   minCards?: number;
