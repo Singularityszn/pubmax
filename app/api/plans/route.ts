@@ -61,6 +61,9 @@ function createEventTokens(input: {
       grounded: input.grounded,
     });
   }
+  if (!input.grounded) {
+    return { planDraftSaved: "", planAccepted: "", meaningfulCoreAction: "" };
+  }
   if (input.anchor.outcome === "anchor-only") {
     return {
       planDraftSaved: planDraftSavedEventToken({
@@ -212,10 +215,6 @@ async function createClassicPlan(request: Request, body: Record<string, unknown>
   const groundingProofDigest = typeof body.groundingProof === "string" && body.groundingProof
     ? planRequestDigest(body.groundingProof)
     : undefined;
-  // Anchored lock (§3.3): an accepted anchor must carry a valid V2 grounding
-  // proof whose exact ordered Stops match this Plan. Every proof failure is an
-  // explicit 422; a same-key replay with a changed anchor or proof is resolved
-  // to a 409 by the store's idempotency hash below.
   const anchorSupplied = Object.prototype.hasOwnProperty.call(body, "anchor");
   const anchor = cleanPlanAnchor(body.anchor);
   if (anchorSupplied && !anchor) {
@@ -225,22 +224,30 @@ async function createClassicPlan(request: Request, body: Record<string, unknown>
     return publicApiError("Include the accepted pub for this route.", "PLAN_ANCHOR_REQUIRED", 422);
   }
   let anchorAnchored = false;
+  let anchorGrounded = false;
   if (anchor) {
-    const verdict = verifyAnchoredPlanGroundingProofV2(body.groundingProof, acceptedVenueIds, idempotencyKey);
-    if (!verdict.ok) {
-      const mapped = planGroundingRejectionError(verdict.reason);
-      return publicApiError(mapped.message, mapped.code, 422);
-    }
-    if (verdict.outcome !== anchor.outcome) {
-      return publicApiError("That saved route does not match this plan.", "PLAN_ANCHOR_OUTCOME_MISMATCH", 422);
-    }
-    if (verdict.anchorVenueId !== anchor.venueId) {
+    if (acceptedVenueIds[0] !== anchor.venueId) {
       return publicApiError("That saved pub does not match this plan.", "PLAN_ANCHOR_VENUE_MISMATCH", 422);
     }
-    if (verdict.anchorSource !== anchor.source) {
-      return publicApiError("That pub came from somewhere else than this plan says.", "PLAN_ANCHOR_SOURCE_MISMATCH", 422);
+    const verdict = verifyAnchoredPlanGroundingProofV2(body.groundingProof, acceptedVenueIds, idempotencyKey);
+    if (!verdict.ok) {
+      if (verdict.reason !== "missing" && verdict.reason !== "route-mismatch") {
+        const mapped = planGroundingRejectionError(verdict.reason);
+        return publicApiError(mapped.message, mapped.code, 422);
+      }
+    } else {
+      if (verdict.outcome !== anchor.outcome) {
+        return publicApiError("That saved route does not match this plan.", "PLAN_ANCHOR_OUTCOME_MISMATCH", 422);
+      }
+      if (verdict.anchorVenueId !== anchor.venueId) {
+        return publicApiError("That saved pub does not match this plan.", "PLAN_ANCHOR_VENUE_MISMATCH", 422);
+      }
+      if (verdict.anchorSource !== anchor.source) {
+        return publicApiError("That pub came from somewhere else than this plan says.", "PLAN_ANCHOR_SOURCE_MISMATCH", 422);
+      }
+      anchorAnchored = verdict.anchored;
+      anchorGrounded = true;
     }
-    anchorAnchored = verdict.anchored;
   }
   const result = await planStore().create(
     { ...body, stops },
@@ -256,10 +263,8 @@ async function createClassicPlan(request: Request, body: Record<string, unknown>
       { retryable: result.error === "error" },
     );
   }
-  // An anchored Plan is grounded by its verified V2 proof; legacy creation keeps
-  // the V1 candidate-set derivation.
   const grounded = anchor
-    ? true
+    ? anchorGrounded
     : result.created
       ? verifyPlanGroundingProof(body.groundingProof, acceptedVenueIds, idempotencyKey)
       : wasPlanGroundedAtCreation(

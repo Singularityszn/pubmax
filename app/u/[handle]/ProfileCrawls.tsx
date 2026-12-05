@@ -133,22 +133,28 @@ export function ProfileCrawls({ saved, authored, unlisted, retry }: {
   return (
     <section id={PROFILE_CRAWLS_SECTION} ref={scrollToCrawlsOnMount} className="profileDropsSection" aria-labelledby="crawlStoriesHeading">
       <h2 id="crawlStoriesHeading" className="profileSectionHeading">Crawls</h2>
-      {saved.unavailable ? <ReadUnavailable subject="your saved plans" onRetry={retry} /> : null}
-      {page && (page.plans.length > 0 || offset > 0) ? (
+      {saved.unavailable ? <ReadUnavailable subject="your crawls" onRetry={retry} /> : null}
+      {page ? (
         <>
-          <ul className="profileCrawlList" aria-label="Saved plans">
-            {page.plans.map((plan) => (
-              <li key={plan.id} className="profileCrawlRow">
-                <Link href={`/plan/${plan.id}`} prefetch={false}>{plan.title}</Link>
-                <time className="profileCrawlStops" dateTime={plan.startTime}>{formatPlanStartLabel(plan.startTime)}</time>
-              </li>
-            ))}
-          </ul>
-          {offset > 0 ? (
-            <button type="button" className="profileCrawlMore" onClick={() => saved.goTo(offset - SAVED_PLAN_PAGE_SIZE)}>Newer plans</button>
-          ) : null}
-          {offset + SAVED_PLAN_PAGE_SIZE < page.total ? (
-            <button type="button" className="profileCrawlMore" onClick={() => saved.goTo(offset + SAVED_PLAN_PAGE_SIZE)}>Older plans</button>
+          <h3 id="my-crawls-heading" className="profileSectionHeading">My crawls</h3>
+          {page.plans.length === 0 && offset === 0 ? <p className="profileEmpty">Plans you make or join show up here.</p> : null}
+          {page.plans.length > 0 || offset > 0 ? (
+            <>
+              <ul className="profileCrawlList" aria-labelledby="my-crawls-heading">
+                {page.plans.map((plan) => (
+                  <li key={plan.id} className="profileCrawlRow">
+                    <Link href={`/plan/${plan.id}`} prefetch={false}>{plan.title}</Link>
+                    <time className="profileCrawlStops" dateTime={plan.startTime}>{formatPlanStartLabel(plan.startTime)}</time>
+                  </li>
+                ))}
+              </ul>
+              {offset > 0 ? (
+                <button type="button" className="profileCrawlMore" onClick={() => saved.goTo(offset - SAVED_PLAN_PAGE_SIZE)}>Newer plans</button>
+              ) : null}
+              {offset + SAVED_PLAN_PAGE_SIZE < page.total ? (
+                <button type="button" className="profileCrawlMore" onClick={() => saved.goTo(offset + SAVED_PLAN_PAGE_SIZE)}>Older plans</button>
+              ) : null}
+            </>
           ) : null}
         </>
       ) : null}
