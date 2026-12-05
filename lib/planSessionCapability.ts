@@ -7,7 +7,7 @@ import {
   readProviderAuthState,
 } from "@/lib/authProviderRevision";
 import { browserResumePersistence } from "@/lib/authResumePersistence";
-import { clearPersistedSession, readResumePersistedAccount } from "@/lib/authSessionResumeClient";
+import { readResumePersistedAccount } from "@/lib/authSessionResumeClient";
 import { discardBody } from "@/lib/responseBody";
 
 type VolatileCapability = { token: string; collaborationAuthorized: boolean; role: PlanMemberRole | null };
@@ -50,7 +50,7 @@ async function settlePlanAccountCookie(): Promise<void> {
   if (!answered()) return;
   const current = named();
   if (current === null || providerOwnsSession("supabase", current)) return;
-  if (!(await clearPersistedSession())) throw new PlanSessionUnavailableError();
+  if (!(await browserResumePersistence.clearCookie())) throw new PlanSessionUnavailableError();
 }
 
 /** The account wait shares the Plan session limit, so a stalled save cannot hold a Plan request. */
