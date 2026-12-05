@@ -362,6 +362,17 @@ describe("which of two readings of the same pub and drink the bundle keeps", () 
     expect(bundleRowSupersedes(reading("2026-09-04T00:00:00.000Z", 5.4), held)).toBe(true);
     expect(bundleRowSupersedes(reading("2026-09-04T00:00:00.000Z", 7.1), held)).toBe(false);
   });
+
+  it("uses the cheapest price when both observation dates are uncertain", () => {
+    const cheap = reading("", 5);
+    const dear = reading("invalid", 8);
+    expect(bundleRowSupersedes(dear, cheap)).toBe(false);
+    expect(bundleRowSupersedes(cheap, dear)).toBe(true);
+    const valid = reading("2020-01-01T00:00:00.000Z", 8);
+    const future = reading("2999-01-01T00:00:00.000Z", 5);
+    expect(bundleRowSupersedes(future, valid)).toBe(false);
+    expect(bundleRowSupersedes(valid, future)).toBe(true);
+  });
 });
 // THE READ SIDE PICKS WHAT THE BUILD SIDE KEEPS. While the bundle holds one row
 // per pub, drink and lane, cheapest-wins on the way out reaches the same figure
