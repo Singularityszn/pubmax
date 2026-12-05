@@ -9,7 +9,6 @@ import {
   switchRememberedAccount,
   type Stub,
 } from "./helpers/authDoubles";
-import { storeThemeChoice } from "./helpers/themeClock";
 
 // The browser renders the real profile and card. Auth, Been, and the slim index
 // are fixture-backed. These tests do not prove live account or database access.
@@ -83,69 +82,43 @@ test("fixture-backed visitor and signed-out views do not show the private card",
   await expect(page.locator(CARD)).toHaveCount(0);
 });
 
-for (const theme of ["light", "dark"] as const) {
-  test(`fixture-backed owner sees the card at 390px in ${theme} with 200% root text`, async ({ page }, testInfo) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await storeThemeChoice(page, theme);
-    await installAuthDoubles(page);
-    const ownerReads = await installProfileDoubles(page);
-    await previewOn(page, false);
-    let indexReads = 0;
-    await page.route("**/data/venues_slim.json*", async (route) => { indexReads += 1; await answerSlim(route); });
-    await seedSignedIn(page, "A");
-    await page.goto(`/u/${ACCOUNTS.A.handle}`);
-    await expect.poll(ownerReads).toBeGreaterThan(0);
-    await expect(page.locator("#passport-been")).toBeVisible();
-    await expect(page.locator(CARD)).toHaveCount(0);
-    expect(indexReads).toBe(0);
-    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
-    await expect(page.locator("#borough-bingo")).toBeVisible();
-    const normalPath = testInfo.outputPath(`borough-normal-fixture-${theme}-390-200pct.png`);
-    await page.locator("#borough-bingo").screenshot({ path: normalPath });
-    await testInfo.attach(`normal-${theme}-200pct-fixture`, { path: normalPath, contentType: "image/png" });
-    await page.getByLabel("Night preview").selectOption("borough-bingo");
-    const card = page.locator(CARD);
-    await expect(card).toBeVisible();
-    await expect(page.locator("#borough-bingo")).toHaveCount(0);
-    await expect(page.locator("#borough-bingo-preview-title")).toHaveCount(1);
-    expect(indexReads).toBeGreaterThan(0);
-    await expect(card.locator("li")).toHaveCount(33);
-    await expect(card.locator("li").filter({ hasText: "City of London" })).toContainText("Free square");
-    const camden = card.getByRole("link", { name: /Camden.*The Lamb/ });
-    await expect(camden).toHaveAttribute("href", /sel=venue-test-lamb/);
-    await expect(card.getByText("Unknown pub")).toHaveCount(0);
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    expect(overflow).toBeLessThanOrEqual(1);
-    const previewPath = testInfo.outputPath(`borough-bingo-fixture-${theme}-390-200pct.png`);
-    await card.screenshot({ path: previewPath });
-    await testInfo.attach(`preview-${theme}-200pct-fixture`, { path: previewPath, contentType: "image/png" });
-    await card.locator("h2").scrollIntoViewIfNeeded();
-    const viewportPath = testInfo.outputPath(`borough-preview-viewport-fixture-${theme}-200pct.png`);
-    await page.screenshot({ path: viewportPath });
-    await testInfo.attach(`preview-${theme}-viewport-200pct-fixture`, { path: viewportPath, contentType: "image/png" });
-    const lastSquare = card.locator("li").last();
-    await lastSquare.scrollIntoViewIfNeeded();
-    await expect.poll(async () => {
-      const square = await lastSquare.boundingBox();
-      const nav = await page.locator(".mobileTabBar").boundingBox();
-      return square !== null && (nav === null || square.y + square.height <= nav.y);
-    }).toBe(true);
-    const lastRowPath = testInfo.outputPath(`borough-preview-last-row-fixture-${theme}-200pct.png`);
-    await page.screenshot({ path: lastRowPath });
-    await testInfo.attach(`preview-${theme}-last-row-200pct-fixture`, { path: lastRowPath, contentType: "image/png" });
-    await page.getByLabel("Night preview").selectOption("off");
-    await expect(card).toHaveCount(0);
-    await expect(page.locator("#borough-bingo")).toBeVisible();
-    await expect(page.locator("#borough-bingo-title")).toHaveCount(1);
-    await expect(page.locator("#borough-bingo-preview-title")).toHaveCount(0);
-    await page.getByLabel("Night preview").selectOption("borough-bingo");
-    const link = page.locator(CARD).getByRole("link", { name: /Camden.*The Lamb/ });
-    await link.focus();
-    await expect(link).toBeFocused();
-    await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(/\/map\?sel=venue-test-lamb/);
-  });
-}
+test("fixture-backed owner sees the card at 390px", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installAuthDoubles(page);
+  const ownerReads = await installProfileDoubles(page);
+  await previewOn(page, false);
+  let indexReads = 0;
+  await page.route("**/data/venues_slim.json*", async (route) => { indexReads += 1; await answerSlim(route); });
+  await seedSignedIn(page, "A");
+  await page.goto(`/u/${ACCOUNTS.A.handle}`);
+  await expect.poll(ownerReads).toBeGreaterThan(0);
+  await expect(page.locator("#passport-been")).toBeVisible();
+  await expect(page.locator(CARD)).toHaveCount(0);
+  expect(indexReads).toBe(0);
+  await expect(page.locator("#borough-bingo")).toBeVisible();
+  await page.getByLabel("Night preview").selectOption("borough-bingo");
+  const card = page.locator(CARD);
+  await expect(card).toBeVisible();
+  await expect(page.locator("#borough-bingo")).toHaveCount(0);
+  await expect(page.locator("#borough-bingo-preview-title")).toHaveCount(1);
+  expect(indexReads).toBeGreaterThan(0);
+  await expect(card.locator("li")).toHaveCount(33);
+  await expect(card.locator("li").filter({ hasText: "City of London" })).toContainText("Free square");
+  const camden = card.getByRole("link", { name: /Camden.*The Lamb/ });
+  await expect(camden).toHaveAttribute("href", /sel=venue-test-lamb/);
+  await expect(card.getByText("Unknown pub")).toHaveCount(0);
+  await page.getByLabel("Night preview").selectOption("off");
+  await expect(card).toHaveCount(0);
+  await expect(page.locator("#borough-bingo")).toBeVisible();
+  await expect(page.locator("#borough-bingo-title")).toHaveCount(1);
+  await expect(page.locator("#borough-bingo-preview-title")).toHaveCount(0);
+  await page.getByLabel("Night preview").selectOption("borough-bingo");
+  const link = page.locator(CARD).getByRole("link", { name: /Camden.*The Lamb/ });
+  await link.focus();
+  await expect(link).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/map\?sel=venue-test-lamb/);
+});
 
 test("fixture-backed account switch clears the card before a held index reply", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });

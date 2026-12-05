@@ -4572,8 +4572,7 @@ body:has(.nightCrawl) .analyticsConsentPrompt {
    and dark, and 390 at dpr 3 (site audit 13 Sep 2026). A layer below full opacity is never
    an occluder, and 0.999 changes no visible pixel. isolation: isolate,
    transform: translateZ(0), will-change: transform or opacity and
-   backface-visibility: hidden each left the hole; opacity alone cleared it.
-   Fence: e2e/map-consent-canvas-band.spec.ts. */
+   backface-visibility: hidden each left the hole; opacity alone cleared it. */
 body:has(.maplibregl-canvas) .analyticsConsentPrompt {
   opacity: 0.999;
 }
@@ -4734,9 +4733,7 @@ body:has(.maplibregl-canvas) .analyticsConsentPrompt {
    NEVER OUT OF THE WORDS. Measured on a production build at 320x844 (17 Sep
    2026): the sentence was handed a 141px column and the disclosure plus its
    Privacy link took FOUR 14.4px lines there, so the card stood 69.56px against
-   its own 56px row and every 320px consent fence failed
-   (e2e/first-run-chrome-share.spec.ts:270 and :347,
-   e2e/ux-consent-chrome.spec.ts:342). The wrap turns at 147px - at 146 it is
+   its own 56px row and overflowed it. The wrap turns at 147px - at 146 it is
    four lines and at 147 it is three - which is why 360px (181px) and every
    width above it already fitted and 320 alone did not.
 

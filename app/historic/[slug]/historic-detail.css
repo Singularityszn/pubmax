@@ -286,8 +286,7 @@
 }
 
 /* The credits link sits inside a sentence. It stays inline so the line keeps
-   its height, and its padding gives the thumb the 44px the phone tap-target
-   pin measures (e2e/phone-tap-targets.spec.ts). */
+   its height, and its padding gives the thumb 44px. */
 .historicCreditsLink {
   display: inline-block;
   padding-block: var(--space-3);

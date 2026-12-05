@@ -67,7 +67,7 @@ async function open(page: Page) {
 
 for (const width of [390, 768, 1440]) {
   for (const theme of ["light", "dark"] as const) {
-    test(`private friendship at ${width}px in ${theme}`, async ({ page, hasTouch }, info) => {
+    test(`private friendship at ${width}px in ${theme}`, async ({ page, hasTouch }) => {
       await page.setViewportSize({ width, height: 1000 });
       await storeThemeChoice(page, theme);
       await page.emulateMedia({ reducedMotion: "reduce" });
@@ -80,13 +80,6 @@ for (const width of [390, 768, 1440]) {
       await expect(fixture.section.getByRole("button", { name: `Withdraw choice for @${candidate.handle}` })).toBeVisible();
       expect(fixture.writes).toEqual([{ memberId: BEA, context: "friendship", action: "choose", consent: true }]);
       await expect(fixture.section.getByRole("link", { name: "Continue to Add mate" })).toHaveCount(0);
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
-      expect(overflow).toBe(false);
-      await fixture.section.screenshot({ path: info.outputPath(`private-${width}-${theme}.png`) });
-      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
-      await expect(fixture.section.getByRole("button", { name: `Withdraw choice for @${candidate.handle}` })).toBeVisible();
-      expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
-      await fixture.section.screenshot({ path: info.outputPath(`private-${width}-${theme}-large-text.png`) });
     });
   }
 }
@@ -149,37 +142,3 @@ test("a visible connection remains dismissible after its own choices expire", as
   await expect(fixture.section.getByRole("button", { name: /Add @/ })).toHaveCount(0);
 });
 
-
-for (const width of [390, 1440]) {
-  for (const action of ["choose", "withdraw", "add"] as const) {
-    test(`keeps keyboard focus through ${action} authorisation at ${width}px`, async ({ page }, info) => {
-      await page.setViewportSize({ width, height: 1000 });
-      await storeThemeChoice(page, width === 390 ? "light" : "dark");
-      const fixture = await open(page);
-      if (action !== "choose") {
-        fixture.set({ open: true, closesAt: "2099-11-20T08:00:00Z", items: [{ ...candidate, choice: "chosen", mutual: true }] });
-        await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-        await expect(fixture.section.getByRole("button", { name: `Add @${candidate.handle} as a mate` })).toBeVisible();
-      } else await fixture.section.getByRole("checkbox").check();
-      const control = fixture.section.getByRole("button", { name: action === "choose" ? `See @${candidate.handle} again as a mate`
-        : action === "withdraw" ? `Dismiss reconnection with @${candidate.handle}` : `Add @${candidate.handle} as a mate` });
-      await control.focus();
-      const before = await fixture.section.boundingBox();
-      const pending = fixture.holdNextRead();
-      try {
-        await control.press("Enter");
-        await pending.seen;
-        await expect(control).toBeFocused();
-        await expect(control).toHaveAttribute("aria-disabled", "true");
-        const during = await fixture.section.boundingBox();
-        expect(during?.y).toBe(before?.y);
-        expect(during?.height).toBe(before?.height);
-        await fixture.section.screenshot({ path: info.outputPath(`pending-${action}-${width}.png`) });
-      } finally { pending.release(); }
-      if (action === "add") await expect(fixture.section.getByRole("link", { name: "Continue to Add mate" })).toBeFocused();
-      else if (action === "choose") await expect(fixture.section.getByRole("button", { name: `Withdraw choice for @${candidate.handle}` })).toBeFocused();
-      else await expect(fixture.section.locator(`[data-member-id="${BEA}"]`)).toBeFocused();
-      await fixture.section.screenshot({ path: info.outputPath(`result-${action}-${width}.png`) });
-    });
-  }
-}

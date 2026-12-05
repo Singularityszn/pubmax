@@ -105,7 +105,7 @@ body:has(.lp) {
   gap: var(--space-3);
 }
 
-/* 56px to 64px on a desktop (e2e/design-taste-wave-1.spec.ts), two lines. */
+/* 56px to 64px on a desktop, two lines. */
 .lpHero .screenTitle {
   max-width: 18ch;
   font-size: clamp(2.75rem, 4.45vw, 4rem);
@@ -673,8 +673,8 @@ a.lpPubPint, .lpPhotoCredit a, .landingPhotoCredit a {
 }
 
 /* Each link is a 44px target that reaches past its line rather than
-   spacing the sentence out (e2e/ui-ux-battle-test.spec.ts, the same pattern
-   as app/today/today.css `.todayProvenanceLink`). */
+   spacing the sentence out (the same pattern as app/today/today.css
+   `.todayProvenanceLink`). */
 .lpHuntWhere a,
 .lpHuntCityPub a,
 .lpHuntCityEmpty a {

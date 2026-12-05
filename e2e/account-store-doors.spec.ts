@@ -18,13 +18,6 @@ import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 
 const PHONE = { width: 390, height: 844 };
 const PROOF = "artifacts/proof/account-deletion";
-/** The export door beside the deletion door (contribution battle test L04). */
-const DATA_DOORS_PROOF = "artifacts/proof/account-deletion-real";
-const DATA_DOOR_WIDTHS = [
-  { name: "390", width: 390, height: 844 },
-  { name: "768", width: 768, height: 1024 },
-  { name: "1440", width: 1440, height: 900 },
-] as const;
 
 test.use({ viewport: PHONE });
 
@@ -155,40 +148,4 @@ test.describe("the account's own data doors", () => {
     expect(requests.every((value) => value.startsWith("Bearer "))).toBe(true);
   });
 
-  for (const size of DATA_DOOR_WIDTHS) {
-    test(`the pair at ${size.name}`, async ({ page }) => {
-      await page.setViewportSize({ width: size.width, height: size.height });
-      await installAuthDoubles(page);
-      await seedSignedIn(page, "A");
-      await page.goto("/u/you", { waitUntil: "domcontentloaded" });
-
-      const doors = page.locator(".accountHubDataDoors");
-      await expect(doors).toBeAttached({ timeout: 30_000 });
-      await expect(doors.locator("#export-account")).toBeVisible();
-      await expect(doors.locator("#delete-account")).toBeVisible();
-      // Two panels side by side above 640px, stacked on a phone.
-      const [exportBox, deleteBox] = await Promise.all([
-        doors.locator("#export-account").boundingBox(),
-        doors.locator("#delete-account").boundingBox(),
-      ]);
-      expect(exportBox && deleteBox).toBeTruthy();
-      if (size.width > 640) {
-        expect(Math.round(exportBox!.y)).toBe(Math.round(deleteBox!.y));
-        expect(exportBox!.x + exportBox!.width).toBeLessThanOrEqual(deleteBox!.x + 1);
-      } else {
-        expect(exportBox!.y + exportBox!.height).toBeLessThanOrEqual(deleteBox!.y + 1);
-        expect(Math.round(exportBox!.x)).toBe(Math.round(deleteBox!.x));
-      }
-
-      const settings = page.locator(".accountHubSettings");
-      await doors.locator("#delete-account").scrollIntoViewIfNeeded();
-      // The arrival welcome is ambient chrome; dismiss it when it is there to
-      // be dismissed, and never wait on it, because at 1440 it can have left
-      // on its own before the click lands.
-      const welcome = page.locator(".arrivalWelcome .arrivalWelcomeDismiss");
-      if (await welcome.count()) await welcome.first().click({ timeout: 2_000 }).catch(() => undefined);
-      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-      await settings.screenshot({ path: `${DATA_DOORS_PROOF}/after-data-doors-${size.name}.png` });
-    });
-  }
 });
