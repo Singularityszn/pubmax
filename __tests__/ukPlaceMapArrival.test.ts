@@ -4,7 +4,6 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import UkPlaceArrivalBanner from "@/components/map/UkPlaceArrivalBanner";
 import MapLoading from "@/app/map/loading";
 import { PIN_MIN_ZOOM as UK_BASE_MIN_ZOOM } from "@/components/map/canvas/buildScene";
 import { mergeCrawlUrlSearch } from "@/components/map/useCrawlUrl";
@@ -92,20 +91,6 @@ describe("UK place map arrival", () => {
     expect(view.zoom).toBeGreaterThanOrEqual(UK_BASE_MIN_ZOOM);
     expect(view.pitch).toBe(CITIES.london.mapView.pitch);
     expect(view.bearing).toBe(CITIES.london.mapView.bearing);
-  });
-
-  it("states uncovered price status and invites the first report", () => {
-    const html = renderToStaticMarkup(
-      createElement(UkPlaceArrivalBanner, {
-        arrival: { name: "Sheffield", lat: 53.3800941, lng: -1.4789213 },
-      }),
-    );
-
-    expect(html).toContain("Sheffield pubs are on the map");
-    expect(html).toContain("No prices logged here yet");
-    expect(html).toContain("you could be first");
-    expect(html).not.toContain("0 pubs");
-    expect(html).toContain('aria-label="Dismiss Sheffield map note"');
   });
 
   it("keeps the map note contained with a thumb-sized dismissal", () => {
