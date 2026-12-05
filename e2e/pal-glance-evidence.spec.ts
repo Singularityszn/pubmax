@@ -66,7 +66,7 @@ for (const width of [390, 1440]) {
           await expect(tonight.locator(".palGlanceReceipt")).toContainText("Sources: J D Wetherspoon - Food & drink. Oldest listing observed 2 October 2026.");
         }
         await expect(tonight.getByRole("link", { name: "See listings and sources.", exact: true })).toHaveAttribute("href", "/tonight");
-        const venue = price.getByRole("link", { name: "Price source and venue details.", exact: true });
+        const venue = price.getByRole("link", { name: "Venue details.", exact: true });
         await expect(venue).toHaveAttribute("href", /^\/map\?sel=venue-[a-z0-9]+$/);
         const venueHref = (await venue.getAttribute("href"))!;
         const venueUrl = new URL(venueHref, page.url());
@@ -119,10 +119,8 @@ for (const width of [390, 1440]) {
           await expect(ask).toBeDisabled();
           const listingsLink = tonight.getByRole("link", { name: "See listings and sources.", exact: true });
           await listingsLink.scrollIntoViewIfNeeded();
-          await expect(async () => {
-            await listingsLink.click();
-            await expect(page).toHaveURL(/\/tonight$/, { timeout: 1_000 });
-          }).toPass({ timeout: 20_000 });
+          await listingsLink.click();
+          await expect(page).toHaveURL(/\/tonight$/, { timeout: 20_000 });
         }
       });
     }

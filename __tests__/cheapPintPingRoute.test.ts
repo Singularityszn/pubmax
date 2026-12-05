@@ -60,24 +60,24 @@ beforeEach(() => {
 });
 
 describe("GET/POST /api/cheap-pint-ping", () => {
-  it("answers the age gate on a read as data at 200, and a write as 409", async () => {
+  it("answers the handle gate on a read as data at 200, and a write as 409", async () => {
     // A read of your own settings on every profile load must not log a console
-    // error for an account that has not tapped "I'm 18 or over" yet. The write
-    // is still refused.
+    // error for an account that has not claimed a handle yet. The write is
+    // still refused.
     vi.mocked(resolveContributionIdentity).mockResolvedValue({
       ok: false,
       accountId: "user-gated",
       body: {
-        status: "adult_check_required",
-        error: "Confirm you are 18 or over before contributing.",
+        status: "onboarding_required",
+        error: "Choose a public handle before contributing.",
       },
       httpStatus: 409,
     });
     const read = await GET(new Request("http://localhost/api/cheap-pint-ping"));
     expect(read.status).toBe(200);
     await expect(read.json()).resolves.toEqual({
-      status: "adult_check_required",
-      error: "Confirm you are 18 or over before contributing.",
+      status: "onboarding_required",
+      error: "Choose a public handle before contributing.",
     });
 
     const write = await POST(

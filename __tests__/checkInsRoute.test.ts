@@ -40,7 +40,6 @@ vi.mock("@/lib/authServer", async (importOriginal) => ({
 }));
 
 import { DELETE, GET, POST } from "@/app/api/check-ins/route";
-import { __resetMemoryAdultSelfAssertions, memoryAdultSelfAssertionStore } from "@/lib/adultSelfAssertionStore";
 import type { NormalizedCheckInInput } from "@/lib/checkIn";
 import { __resetMemoryCheckIns, checkInStore } from "@/lib/checkInStore";
 import { __resetMemoryFollows, followStore } from "@/lib/followStore";
@@ -120,7 +119,6 @@ afterEach(() => {
   vi.restoreAllMocks();
   clearSocialMemoryBlocks();
   __resetMemoryPrivateIdentities();
-  __resetMemoryAdultSelfAssertions();
 });
 
 describe("GET /api/check-ins?mine=1", () => {
@@ -134,8 +132,7 @@ describe("GET /api/check-ins?mine=1", () => {
     __seedMemoryOwnedProfile("owner", "user-owner");
     __seedMemoryOwnedProfile("other", "user-other");
     await friendsCheckIn("owner");
-    routeState.access = { ok: false, status: 403, code: "SOCIAL_ADULT_VERIFICATION_REQUIRED", error: "Adult verification is needed for Social." };
-    await memoryPrivateIdentityStore.updateDetails("user-owner", { dateOfBirth: "2012-01-01" });
+    routeState.access = { ok: false, status: 403, code: "SOCIAL_ACCOUNT_SUSPENDED", error: "Social access is suspended." };
     const res = await read("owner");
     expect(res.status).toBe(200);
     expect(res.headers.get("Cache-Control")).toBe("private, no-store");
@@ -240,7 +237,7 @@ describe("POST /api/check-ins", () => {
   });
 });
 
-describe("POST /api/check-ins adult gate", () => {
+describe("POST /api/check-ins asks no age question", () => {
   function signedInPost(handle: string): Request {
     return new Request("http://localhost/api/check-ins", {
       method: "POST",
@@ -249,31 +246,19 @@ describe("POST /api/check-ins adult gate", () => {
     });
   }
 
-  it("refuses an account whose stored date of birth is under 18, and stores nothing", async () => {
+  it("checks in an account with no age answer and stores the check-in", async () => {
+    __seedMemoryOwnedProfile("newbie", "user-newbie");
+
+    expect((await POST(signedInPost("newbie"))).status).toBe(201);
+    expect((await checkInStore().listByHandles(["newbie"], Date.now())).map((row) => row.handle)).toEqual(["newbie"]);
+  });
+
+  it("checks in an account whose stored date of birth is under 18 and stores the check-in", async () => {
     __seedMemoryOwnedProfile("kid", "user-kid");
     await memoryPrivateIdentityStore.updateDetails("user-kid", { dateOfBirth: "2012-01-01" });
 
-    const res = await POST(signedInPost("kid"));
-    expect(res.status).toBe(403);
-    await expect(res.json()).resolves.toMatchObject({ code: "ADULT_REQUIRED", status: "adult_check_failed" });
-    expect(await checkInStore().listByHandles(["kid"], Date.now())).toEqual([]);
-  });
-
-  it("asks an account that has not answered the age question for the one tap", async () => {
-    __seedMemoryOwnedProfile("newbie", "user-newbie");
-
-    const res = await POST(signedInPost("newbie"));
-    expect(res.status).toBe(403);
-    await expect(res.json()).resolves.toMatchObject({ code: "ADULT_REQUIRED", status: "adult_check_required" });
-    expect(await checkInStore().listByHandles(["newbie"], Date.now())).toEqual([]);
-  });
-
-  it("lets an adult account check in", async () => {
-    __seedMemoryOwnedProfile("grown", "user-grown");
-    await memoryAdultSelfAssertionStore.record("user-grown");
-
-    const res = await POST(signedInPost("grown"));
-    expect(res.status).toBe(201);
+    expect((await POST(signedInPost("kid"))).status).toBe(201);
+    expect((await checkInStore().listByHandles(["kid"], Date.now())).map((row) => row.handle)).toEqual(["kid"]);
   });
 });
 
@@ -341,14 +326,13 @@ describe("GET /api/check-ins", () => {
     expect(await readHandles()).toEqual([]);
   });
 
-  it("shows nothing to a reader who is signed out, under the adult check, suspended or unverifiable", async () => {
+  it("shows nothing to a reader who is signed out, suspended or unverifiable", async () => {
     __seedMemoryOwnedProfile("ana", "user-ana");
     await mutual("ben", "ana");
     await friendsCheckIn("ana");
 
     for (const access of [
       signedOut,
-      { ok: false, status: 403, code: "SOCIAL_ADULT_VERIFICATION_REQUIRED", error: "Adult verification is needed for Social." },
       { ok: false, status: 403, code: "SOCIAL_ACCOUNT_SUSPENDED", error: "Social access is suspended." },
       { ok: false, status: 503, code: "SOCIAL_ACCESS_UNAVAILABLE", error: "Social is not open yet.", retryable: true },
     ]) {

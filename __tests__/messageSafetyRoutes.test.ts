@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// DMs respect blocks and the adult gate (launch review 2026-10-30, item 8).
 // Same house pattern as messagesRoute: the in-memory stores, pinned at the
 // @/lib/supabase seam, and the caller set through the authServer seam.
 vi.mock("@/lib/supabase", async (importOriginal) => {
@@ -18,10 +17,6 @@ vi.mock("@/lib/authServer", async (importOriginal) => {
 import { POST as POST_INBOX } from "@/app/api/messages/route";
 import { POST as POST_THREAD } from "@/app/api/messages/[id]/route";
 import * as accountPublicAccess from "@/lib/accountPublicAccess.server";
-import {
-  __resetMemoryAdultSelfAssertions,
-  memoryAdultSelfAssertionStore,
-} from "@/lib/adultSelfAssertionStore";
 import { __resetMemoryFollows, memoryFollowStore } from "@/lib/followStore";
 import { MESSAGE_BLOCKED_LINE, MESSAGE_MATES_ONLY_LINE } from "@/lib/messageSafety";
 import { __resetMemoryMessages, memoryMessagesStore } from "@/lib/messagesStore";
@@ -35,6 +30,9 @@ import {
   __seedMemoryOwnedProfile,
   memoryProfileStore,
 } from "@/lib/profileStore";
+import * as socialAccess from "@/lib/socialAccessServer";
+import * as storyStore from "@/lib/socialStoryStore.server";
+import type { SocialStory } from "@/lib/socialStories";
 import { clearSocialMemoryBlocks, setSocialMemoryBlock } from "@/lib/socialBlockMemory";
 
 const BASE = "http://localhost/api/messages";
@@ -84,17 +82,13 @@ beforeEach(async () => {
   __resetMemoryMessages();
   __resetMemoryProfiles();
   __resetPintDrops();
-  __resetMemoryAdultSelfAssertions();
   __resetMemoryPrivateIdentities();
   accountPublicAccess.__resetMemoryProfileWithdrawals();
   clearSocialMemoryBlocks();
   __resetMemoryFollows();
   for (const handle of PEOPLE) {
     __seedMemoryOwnedProfile(handle, `user-${handle}`);
-    await memoryAdultSelfAssertionStore.record(`user-${handle}`);
   }
-  // Everybody here starts as mates, so each block and adult test proves its
-  // own door. The mates-only describe below takes edges away to prove that one.
   for (const from of PEOPLE) {
     for (const to of PEOPLE) {
       if (from !== to) await memoryFollowStore.follow(from, to);
@@ -210,47 +204,75 @@ describe("a block closes DMs both ways and names nobody", () => {
   });
 });
 
-describe("messaging asks the one adult gate", () => {
-  it("refuses an account that has not answered, with the dialog's status", async () => {
-    __resetMemoryAdultSelfAssertions();
-    await memoryAdultSelfAssertionStore.record("user-sam");
+describe.each([null, "2015-01-01"])("messaging without an age check (%s)", (dateOfBirth) => {
+  beforeEach(async () => {
+    if (dateOfBirth) {
+      await memoryPrivateIdentityStore.updateDetails("user-ken", { dateOfBirth });
+    }
     asUser("ken");
+  });
+
+  it("opens a conversation with only a claimed handle", async () => {
     const res = await postInbox({ action: "open", handle: "ken", other: "sam" });
-    expect(res.status).toBe(403);
-    expect(await res.json()).toMatchObject({
-      status: "adult_check_required",
-      code: "ADULT_REQUIRED",
+    expect(res.status).toBe(200);
+    expect((await memoryMessagesStore.listConversations("ken")).conversations).toHaveLength(1);
+  });
+
+  it("sends by handle and stores the reply", async () => {
+    const res = await postInbox({ action: "send", handle: "ken", other: "sam", body: "See you there" });
+    expect(res.status).toBe(201);
+    const { conversationId } = await res.json();
+    expect(await memoryMessagesStore.listMessages(conversationId, "sam")).toMatchObject([
+      { body: "See you there", senderHandle: "ken" },
+    ]);
+  });
+
+  it("replies to a readable story without an age answer", async () => {
+    const storyId = "10000000-0000-4000-8000-000000000001";
+    vi.spyOn(socialAccess, "requireVerifiedSocialActor").mockResolvedValue({
+      ok: true,
+      authUserId: "user-ken",
+      actor: { accountId: "user-ken", profileId: await profileId("ken"), handle: "ken" },
     });
+    const story: SocialStory = {
+      id: storyId, authorHandle: "sam", authorName: null, avatarUrl: null,
+      kind: "video", caption: "Friday", venueName: null, durationSeconds: 10,
+      state: "approved", createdAt: new Date().toISOString(),
+      expiresAt: new Date(Date.now() + 60_000).toISOString(), owned: false, seen: false,
+    };
+    const readStory = vi.spyOn(storyStore, "readSocialStory").mockResolvedValue(story);
+    const body = { action: "send", handle: "ken", other: "sam", body: "See you there", storyId };
+    const res = await postInbox(body);
+    expect(res.status).toBe(201);
+    const { conversationId } = await res.json();
+    expect(await memoryMessagesStore.listMessages(conversationId, "sam")).toMatchObject([
+      { body: "Reply to your story: See you there", senderHandle: "ken" },
+    ]);
+    readStory.mockResolvedValue(undefined);
+    expect((await postInbox(body)).status).toBe(404);
+    expect(await memoryMessagesStore.listMessages(conversationId, "sam")).toHaveLength(1);
   });
 
-  it("refuses a stored under-18 date of birth with no tap offered", async () => {
-    await memoryPrivateIdentityStore.updateDetails("user-ken", { dateOfBirth: "2015-01-01" });
-    asUser("ken");
-    const res = await postInbox({ action: "send", handle: "ken", other: "sam", body: "hi" });
-    expect(res.status).toBe(403);
-    expect((await res.json()).status).toBe("adult_check_failed");
-  });
-
-  it("refuses a thread send from an account that has not answered", async () => {
+  it("shares a Social post link into an existing thread", async () => {
     const conversationId = await openPair("ken", "sam");
-    __resetMemoryAdultSelfAssertions();
-    asUser("ken");
-    const res = await postThread(conversationId, { action: "send", handle: "ken", body: "hi" });
-    expect(res.status).toBe(403);
-    expect((await res.json()).status).toBe("adult_check_required");
+    const body = "/social?post=10000000-0000-4000-8000-000000000001";
+    const res = await postThread(conversationId, { action: "send", handle: "ken", body });
+    expect(res.status).toBe(201);
+    expect(await memoryMessagesStore.listMessages(conversationId, "sam")).toMatchObject([{ body }]);
   });
 
-  it("refuses opening a group from an account that has not answered", async () => {
-    __resetMemoryAdultSelfAssertions();
-    asUser("ken");
+  it("opens a group, sends and changes its details", async () => {
     const res = await postInbox({ action: "open-group", handle: "ken", participants: ["sam", "max"] });
-    expect(res.status).toBe(403);
-    expect((await res.json()).status).toBe("adult_check_required");
+    expect(res.status).toBe(201);
+    const { conversationId } = await res.json();
+    expect((await postThread(conversationId, { action: "send", handle: "ken", body: "Group plans" })).status).toBe(201);
+    expect((await postThread(conversationId, { action: "rename-group", handle: "ken", title: "Friday plans" })).status).toBe(200);
+    expect(await memoryMessagesStore.membership(conversationId)).toMatchObject({ title: "Friday plans" });
   });
 });
 
 describe("the happy path is unchanged", () => {
-  it("opens, sends and replies between two adult mates with no block", async () => {
+  it("opens, sends and replies between two mates with no block", async () => {
     const conversationId = await openPair("ken", "sam");
     asUser("ken");
     expect((await postThread(conversationId, { action: "send", handle: "ken", body: "Pint?" })).status).toBe(201);
@@ -269,7 +291,7 @@ describe("the happy path is unchanged", () => {
   });
 });
 
-describe("a new conversation needs mates until the age check is live", () => {
+describe("a new conversation needs mates", () => {
   it("refuses to open a conversation when the other side does not follow back", async () => {
     await memoryFollowStore.unfollow("sam", "ken");
 

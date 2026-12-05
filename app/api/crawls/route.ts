@@ -132,11 +132,11 @@ export async function POST(request: Request): Promise<Response> {
   if (stops.length === 0) {
     return publicApiError("A crawl needs at least one stop.", "INVALID_REQUEST", 400);
   }
-  // A STOP PRICE IS A PRICE SUBMISSION. Privacy and Terms promise that a price
-  // needs a signed-in account, a claimed handle and an 18+ answer, so a crawl
-  // that carries one asks the price door's own question and spends its own
-  // refusal body, which ContributionGateDialog already answers. Unpriced saves
-  // still require the authentication checks below.
+  // A STOP PRICE IS A PRICE SUBMISSION. A price needs a signed-in account and
+  // a claimed handle, so a crawl that carries one asks the price door's own
+  // question and spends its own refusal body, which ContributionGateDialog
+  // already answers. Unpriced saves still require the authentication checks
+  // below.
   if (stops.some((stop) => stop.priceGbp !== null)) {
     const contributor = await resolveContributionIdentity(request);
     if (!contributor.ok) {
