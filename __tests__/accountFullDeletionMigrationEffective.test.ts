@@ -204,8 +204,8 @@ describe.skipIf(skipReason)("0306: deleting an account deletes the profile and e
 
     it("a renamed account deletes cleanly when its old and new handles share a contribution key", () => {
       const alias = scalar(`select handle from public.pint_drops where id = 'd0000000-0000-4000-8000-000000000020'`);
-      expect(scalar(`select string_agg(rating::text, ',') from public.venue_ratings where venue_id = 'venue-1' and handle = '${alias}'`)).toBe("4");
-      expect(scalar(`select string_agg(rating::text, ',') from public.drink_ratings where drink_ref = 'drink-1' and handle = '${alias}'`)).toBe("4");
+      expect(scalar(`select string_agg(rating::int::text, ',') from public.venue_ratings where venue_id = 'venue-1' and handle = '${alias}'`)).toBe("4");
+      expect(scalar(`select string_agg(rating::int::text, ',') from public.drink_ratings where drink_ref = 'drink-1' and handle = '${alias}'`)).toBe("4");
       expect(scalar(`select string_agg(reason, ',') from public.weather_recommendations where venue_id = 'venue-1' and condition = 'warm' and contributor_handle = '${alias}'`)).toBe("great garden");
       expect(count(`select count(*) from public.deleted_account_records where source_table = 'weather_recommendations' and source_id = 'd0000000-0000-4000-8000-00000000002a'`)).toBe(1);
       const drops = scalar(`select string_agg(handle, ',' order by created_at desc) from public.pint_drops where id in ('d0000000-0000-4000-8000-00000000002c', 'd0000000-0000-4000-8000-00000000002d')`).split(",");
@@ -225,7 +225,7 @@ describe.skipIf(skipReason)("0306: deleting an account deletes the profile and e
       ])).toEqual([JSON.stringify({ ok: true, crews: 1, released: 1 }).replace(/,/g, ", ").replace(/:/g, ": "), "left"]);
       expect(inRolledBackTransaction([
         `update public.private_social_accounts set supabase_user_id = null where id = 'e0000000-0000-4000-8000-000000000002'`,
-        `update public.social_crew_members set state = 'left' where social_account_id = '${LEAVER_SOCIAL}'`,
+        `update public.social_crew_members set state = 'left', ended_at = now() where social_account_id = '${LEAVER_SOCIAL}'`,
         `select public.release_departed_social_crew_places(20)->>'crews'`,
       ])).toEqual(["0"]);
     });

@@ -5,6 +5,8 @@
 -- retained record is lost. retired_handles remains in force. The columns
 -- 0306 made nullable stay nullable, because kept rows now hold nulls there; their
 -- foreign keys get their old delete actions back.
+-- The crew release and crew write guard keep 0306's departed-account predicate, because
+-- accounts deleted under 0306 still have a null profile_id and must stay departed.
 
 begin;
 

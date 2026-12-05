@@ -18,6 +18,9 @@
 --   5. deletes the profile row, so every cascade fires;
 --   6. reserves each handle they held in retired_handles, with no link to them.
 --
+-- The crew release and the crew write guard learn that a deleted profile means a departed
+-- account, so a deleted member's place is freed and their late crew write is refused.
+--
 -- Profiles that were tombstoned before this file stay as they are.
 -- The ledger keeps its writes until the Story reader moves to the new table.
 --
@@ -347,6 +350,8 @@ declare
   v_member_ids uuid[];
   v_shared record;
   v_archive record;
+  v_dup record;
+  v_extra text;
 begin
   select p.id, p.handle, p.display_name
     into v_profile_id, v_handle, v_display_name
@@ -501,6 +506,54 @@ begin
   on conflict (handle) do nothing;
 
   if cardinality(v_handles) > 0 then
+    -- A renamed account can hold one contribution key under two handles. A rating or a
+    -- weather tip keeps only the newest, as the app's own upsert does. A Pint Drop or a
+    -- visit report keeps every row: an older duplicate gets its own extra pseudonym.
+    delete from public.venue_ratings r
+     where r.handle = any(v_handles)
+       and exists (select 1 from public.venue_ratings n
+                    where n.venue_id = r.venue_id and n.handle = any(v_handles)
+                      and (n.created_at, n.id) > (r.created_at, r.id));
+    delete from public.drink_ratings r
+     where r.handle = any(v_handles)
+       and exists (select 1 from public.drink_ratings n
+                    where n.drink_ref = r.drink_ref and n.handle = any(v_handles)
+                      and (n.created_at, n.id) > (r.created_at, r.id));
+    delete from public.weather_recommendations r
+     where r.contributor_handle = any(v_handles)
+       and exists (select 1 from public.weather_recommendations n
+                    where n.venue_id = r.venue_id and n.condition = r.condition
+                      and n.contributor_handle = any(v_handles)
+                      and (n.submitted_at, n.id) > (r.submitted_at, r.id));
+    for v_dup in
+      select 'pint_drops' as tbl, d.id from public.pint_drops d
+       where d.handle = any(v_handles)
+         and d.price_gbp is not null and d.status <> 'hidden' and d.price_day is not null
+         and exists (select 1 from public.pint_drops n
+                      where n.venue_id = d.venue_id and n.price_day = d.price_day
+                        and n.handle = any(v_handles)
+                        and n.price_gbp is not null and n.status <> 'hidden'
+                        and (n.created_at, n.id) > (d.created_at, d.id))
+      union all
+      select 'structured_visit_reports', v.id from public.structured_visit_reports v
+       where v.handle = any(v_handles)
+         and exists (select 1 from public.structured_visit_reports n
+                      where n.venue_id = v.venue_id and n.visited_at = v.visited_at
+                        and n.handle = any(v_handles)
+                        and (n.created_at, n.id) > (v.created_at, v.id))
+    loop
+      v_extra := 'x' || substr(md5(random()::text || clock_timestamp()::text || v_dup.id::text), 1, 20);
+      insert into public.retired_handles (handle) values (v_extra) on conflict (handle) do nothing;
+      if v_dup.tbl = 'pint_drops' then
+        update public.pint_drops
+           set handle = v_extra, author_retired_at = coalesce(author_retired_at, now())
+         where id = v_dup.id;
+      else
+        update public.structured_visit_reports
+           set handle = v_extra, author_retired_at = coalesce(author_retired_at, now())
+         where id = v_dup.id;
+      end if;
+    end loop;
     update public.pint_drops
        set handle = v_alias, author_retired_at = coalesce(author_retired_at, now())
      where handle = any(v_handles);
@@ -702,6 +755,110 @@ end;
 $$;
 
 revoke all on function public.delete_account_on_auth_user_delete() from public, anon, authenticated;
+
+-- A departed Social account: unbound, with its profile deleted (0306) or tombstoned (before
+-- 0306). profile_id was NOT NULL before 0306, so null can only mean a deletion. Suspended
+-- and unbound legacy accounts keep a live profile and stay out.
+create or replace function public._release_departed_crew_places(p_crew uuid)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_member record; v_changed integer := 0;
+begin
+  perform 1 from public.social_crews where id=p_crew for update;
+  if not found then return 0; end if;
+  for v_member in
+    select member.id, member.role, crew.plan_id
+    from public.social_crew_members member
+    join public.social_crews crew on crew.id=member.crew_id
+    join public.private_social_accounts account on account.id=member.social_account_id
+    where member.crew_id=p_crew and member.state='active'
+      and account.supabase_user_id is null
+        and (account.profile_id is null or exists(select 1 from public.profiles profile
+          where profile.id=account.profile_id and profile.tombstoned_at is not null))
+    order by member.id
+    for update of member
+  loop
+    if v_member.role<>'owner' then
+      update public.social_crew_members set state='left',ended_at=now(),updated_at=now() where id=v_member.id;
+      v_changed:=v_changed+1;
+    else
+      update public.plans set status='abandoned'
+      where id=v_member.plan_id and status in ('draft','ready','active','ending');
+      if found then
+        update public.social_crew_join_requests set state='expired',decided_at=now()
+        where crew_id=p_crew and state='pending';
+        update public.social_crew_invitations set state='expired',decided_at=now()
+        where crew_id=p_crew and state='pending';
+        v_changed:=v_changed+1;
+      end if;
+    end if;
+  end loop;
+  if v_changed>0 then
+    update public.social_crews set authority_revision=authority_revision+1,updated_at=now() where id=p_crew;
+  end if;
+  return v_changed;
+end;
+$function$;
+
+create or replace function public.release_departed_social_crew_places(p_limit integer DEFAULT 20)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_batch uuid[]; v_crew uuid; v_crews integer := 0; v_changed integer := 0;
+begin
+  select coalesce(array_agg(locked.id order by locked.plan_id),array[]::uuid[]) into v_batch
+  from (
+    select crew.id, crew.plan_id from public.social_crews crew
+    where exists (
+      select 1 from public.social_crew_members member
+      join public.plans plan on plan.id=crew.plan_id
+      join public.private_social_accounts account on account.id=member.social_account_id
+      where member.crew_id=crew.id and member.state='active'
+        and account.supabase_user_id is null
+        and (account.profile_id is null or exists(select 1 from public.profiles profile
+          where profile.id=account.profile_id and profile.tombstoned_at is not null))
+        and (member.role<>'owner' or plan.status in ('draft','ready','active','ending'))
+    )
+    order by crew.plan_id
+    limit greatest(1,least(coalesce(p_limit,20),100))
+    for update of crew skip locked
+  ) locked;
+  foreach v_crew in array v_batch
+  loop
+    v_changed:=v_changed+public._release_departed_crew_places(v_crew);
+    v_crews:=v_crews+1;
+  end loop;
+  return jsonb_build_object('ok',true,'crews',v_crews,'released',v_changed);
+end;
+$function$;
+
+create or replace function public._social_crew_finish_write(p_actor uuid, p_operation text, p_key text, p_digest text, p_response jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  perform 1 from public.private_social_accounts where id=p_actor for key share;
+  if exists(select 1 from public.private_social_accounts account
+      where account.id=p_actor and account.supabase_user_id is null
+        and (account.profile_id is null or exists(select 1 from public.profiles profile
+          where profile.id=account.profile_id and profile.tombstoned_at is not null))) then
+    if p_response @> '{"ok":false}'::jsonb then return p_response; end if;
+    raise exception 'social crew write refused: the account was deleted' using errcode='55000';
+  end if;
+  insert into public.private_social_crew_write_receipts(
+    actor_account_id,operation,idempotency_key,payload_digest,response
+  ) values(p_actor,p_operation,p_key,p_digest,p_response);
+  return p_response;
+end;
+$function$;
+
 
 drop trigger if exists profiles_tombstone_on_auth_user_delete on auth.users;
 drop trigger if exists profiles_delete_on_auth_user_delete on auth.users;
