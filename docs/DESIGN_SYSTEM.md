@@ -135,9 +135,9 @@ semantic names are `--color-surface-panel`, `--color-surface`,
 (dark ink on coral), `--color-on-accent-strong`, `--color-on-inverse` (cream
 on ink-deep), `--color-on-photo` (white on a scrim).
 
-**Edges.** `--line`, `--line-soft`, `--hairline`, `--hairline-strong`;
-Use `--color-border-input` for field edges. Use `--color-border` and
-`--color-border-soft` for structure (see "Edges: the de-box rule").
+**Edges.** Use `--color-border-input` for field edges. Use `--color-border`,
+`--color-border-soft`, `--hairline`, and `--hairline-strong` for structure.
+See "Edges: the de-box rule".
 
 **Accent.** One coral: `--brass` as `--color-accent` and `--accent-action`,
 `--brass-bright` as `--color-accent-strong` and `--accent-action-strong`.
