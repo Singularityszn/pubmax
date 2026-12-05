@@ -39,9 +39,12 @@ describe("readPubWatchVenue", () => {
     ]);
   });
 
-  it("reads the OSM reference only from a London venue path", () => {
+  it("reads the OSM reference only from a venue path in the pack's own regions", () => {
     expect(pubWatchVenueRef("/london/venue/london--brewdog-paddington--n2492718707")).toBe("n2492718707");
     expect(pubWatchVenueRef("/manchester/venue/manchester--the-pub--w12")).toBeNull();
+    expect(pubWatchVenueRef("/yorkshire/venue/leeds--the-pub--w12")).toBeNull();
+    expect(pubWatchVenueRef("/yorkshire/venue/leeds--the-pub--w12", "north-midlands")).toBe("w12");
+    expect(pubWatchVenueRef("/london/venue/london--brewdog-paddington--n2492718707", "north-midlands")).toBeNull();
   });
 });
 
@@ -58,6 +61,20 @@ describe("buildPubWatchPack", () => {
     expect(pack.counts).toEqual({ pagesRead: 2, pricedPages: 1, rows: 3 });
     expect(new Set(pack.rows.map((row) => row.venueId))).toEqual(new Set(["venue-uk-w257334015"]));
     expect(pack.rows[0]?.sourceUrl).toBe("https://pubwatchuk.co.uk/london/venue/london--the-brown-bear--w257334015");
+  });
+
+  it("builds a regional pack only from pages in that pack's regions", () => {
+    const rows = pubWatchPriceRows(PAGE);
+    const readAt = "2026-12-04T10:00:00.000Z";
+    const pack = buildPubWatchPack(
+      [
+        { ref: "w12", facts: { path: "/north-west/venue/manchester--the-pub--w12", readAt, rows } },
+        { ref: "n3", facts: { path: "/london/venue/london--the-other--n3", readAt, rows } },
+      ],
+      "https://pubwatchuk.co.uk",
+      "north-midlands",
+    );
+    expect(new Set(pack.rows.map((row) => row.venueId))).toEqual(new Set(["venue-uk-w12"]));
   });
 });
 

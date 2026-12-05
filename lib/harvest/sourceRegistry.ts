@@ -584,7 +584,7 @@ export const HARVEST_SOURCES: readonly HarvestSource[] = [
     },
     crawlDelaySeconds: 1,
     notes:
-      "Read by scripts/build_pubwatch_prices.mjs into data/uk_prices/pubwatch.json: the sitemap's London venue pages, one session, the registry delay between requests, a User-Agent naming PubMaxx and redirects refused. Each page's trailing OSM reference names the PubMaxx pub, so no name matching is done. The cache in data-harvest/pubwatch keeps only priced-row facts. A 403, a 429 or a challenge page stops the run before the price pack is written. scripts/build_uk_price_bundle.mjs carries the rows into the bundle as `listing-site` rows.",
+      "Read by scripts/build_pubwatch_prices.mjs into one file per pack in PUBWATCH_PACKS (lib/harvest/pubwatch.ts): the sitemap's venue pages in that pack's regions, one session, the registry delay between requests, a User-Agent naming PubMaxx and redirects refused. Each page's trailing OSM reference names the PubMaxx pub, so no name matching is done. The cache in data-harvest/pubwatch keeps only priced-row facts. A 403, a 429 or a challenge page stops the run before the price pack is written. scripts/build_uk_price_bundle.mjs carries the rows into the bundle as `listing-site` rows.",
   },
   {
     id: "pubexchange-uk",
