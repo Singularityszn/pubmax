@@ -7,6 +7,7 @@
 // Contract note: unlike drink updates, `source` here is { label, url } ONLY —
 // no licence field (per the B1 row contract).
 
+import { isFiniteNumber } from "@/lib/finiteNumber";
 import { londonWallParts, londonWallTimeToUtcMs } from "@/lib/londonWallTime";
 import {
   NIGHT_SERVICE_END_HOUR as SERVICE_DAY_ROLLBACK_HOUR,
@@ -15,10 +16,10 @@ import {
 
 import {
   eventIdentityKey,
-  isCalendarDate as isCalendarDateShape,
+  isCalendarDate,
   isHttpUrl,
-  isValidIso as isValidIsoShape,
-  isValidObservedAt as isValidObservedAtShape,
+  isValidIso,
+  isValidObservedAt,
   isValidWhatsOnRow as isValidWhatsOnRowShape,
   timedRowEffectiveEnd,
 } from "@/lib/whatsOnRowShape.mjs";
@@ -75,24 +76,7 @@ export type WhatsOnRow = {
   confidence: WhatsOnConfidence;
 };
 
-export { isHttpUrl };
-
-// A parseable ISO timestamp (no future constraint — startsAt may be future).
-export function isValidIso(value: unknown): value is string {
-  return isValidIsoShape(value);
-}
-
-// A London calendar date, exactly YYYY-MM-DD, that names a real day. This is
-// what a listing carries when it publishes a DAY and no clock time.
-function isCalendarDate(value: unknown): value is string {
-  return isCalendarDateShape(value);
-}
-
-// A valid ISO timestamp that is not in the future (you cannot have observed an
-// event that hasn't happened yet).
-export function isValidObservedAt(value: unknown, now: number): value is string {
-  return isValidObservedAtShape(value, now);
-}
+export { isHttpUrl, isValidIso, isValidObservedAt };
 
 export function isWhatsOnKind(value: unknown): value is WhatsOnKind {
   return (WHATS_ON_KINDS as readonly string[]).includes(value as string);
@@ -152,10 +136,6 @@ export function parseKindObservedAt(value: unknown): WhatsOnKindObservedAt {
 
 function isNonEmptyString(value: unknown): value is string {
   return typeof value === "string" && value.length > 0;
-}
-
-function isFiniteNumber(value: unknown): value is number {
-  return typeof value === "number" && Number.isFinite(value);
 }
 
 // Hand-rolled row guard — drop malformed rows rather than throw. `now` is

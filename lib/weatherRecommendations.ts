@@ -6,7 +6,7 @@
 // lets the venue card and API enforce the same boundary.
 
 import { normalizeHandle } from "@/lib/profiles";
-import { presentableDescription } from "@/lib/slopFilter";
+import { presentableNightOutPlaceDescription as presentableDescription } from "@/lib/nightOutPlaceContract.mjs";
 
 export const WEATHER_RECOMMENDATION_CONDITIONS = [
   "warm",
