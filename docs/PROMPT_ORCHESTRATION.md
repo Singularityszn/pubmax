@@ -107,8 +107,6 @@ accepted at runtime; keep these stable:
     `claimTourPromptBudget()` (thin, injectable wrappers over `promptBudget`).
   - `components/onboarding/FirstRunTour.tsx` gates `active` on
     `tourHasPromptBudget()` and claims via a `useEffect` when it shows.
-- Adds `__tests__/firstRunTour.test.ts` covering the tour's budget adoption
-  (respect, claim, sibling arbitration, and consent-priority stand-down).
 
 ---
 
@@ -163,8 +161,6 @@ The component claims `"native-push"` only when the ask can show.
 Undecided consent and another surface's session claim still block it.
 Dismissal waits for another qualifying action, and a fresh document never revives
 a stored action sequence.
-[The render regression](../__tests__/nativePushPromptRender.test.tsx) covers gate
-release, consent priority, and dismissal.
 [The browser regression](../e2e/native-push-ask-lifecycle.spec.ts) covers the
 Map-to-Tonight transition after both onboarding finish choices and a fresh boot.
 

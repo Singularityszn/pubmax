@@ -44,7 +44,7 @@ export type NightModeSheetRouteModel = {
   arrived: CrewMemberDTO[];
 };
 
-export function rankKeepGoingExtensions(
+function rankKeepGoingExtensions(
   coords: readonly VenueCoord[],
   currentCoord: VenueCoord,
   routeVenueIds: ReadonlySet<string>,

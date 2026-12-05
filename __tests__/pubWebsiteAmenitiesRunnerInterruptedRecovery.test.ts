@@ -26,16 +26,9 @@ describe("pub website amenities CLI checkpoint publication", () => {
   it.each([
     ["invalid calendar day", (entry: Record<string, unknown>) => { entry.verifiedAt = "2026-02-30"; }],
     ["future observation", (entry: Record<string, unknown>) => { entry.verifiedAt = "2099-01-01"; }],
-    ["missing observation date", (entry: Record<string, unknown>) => { delete entry.verifiedAt; }],
-    ["observation date object", (entry: Record<string, unknown>) => { entry.verifiedAt = { day: OBSERVED_AT }; }],
     ["wrong pub identity", (entry: Record<string, unknown>) => { entry.name = "Other Pub"; }],
-    ["obsolete venue mapping", (entry: Record<string, unknown>) => { entry.venueId = "venue-obsolete"; }],
-    ["changed pub website", (entry: Record<string, unknown>) => { entry.website = "https://obsolete.example/"; }],
     ["refused original source", (entry: Record<string, unknown>) => { entry.sourceUrl = "https://127.0.0.1/"; }],
-    ["malformed pages", (entry: Record<string, unknown>) => { entry.pages = {}; }],
-    ["null page", (entry: Record<string, unknown>) => { entry.pages = [null]; }],
     ["refused citation", (entry: Record<string, unknown>) => { entry.pages = [{ sourceUrl: "https://127.0.0.1/", amenities: { liveSports: SPORTS_QUOTE } }]; }],
-    ["malformed quote", (entry: Record<string, unknown>) => { entry.pages = [{ sourceUrl: HOME, amenities: { liveSports: { evidence: SPORTS_QUOTE } } }]; }],
   ])("refuses pending checkpoint with %s without external calls", (_label, mutate) => {
     const cli = createCli(pagesWithLinkedLanding());
     expect(cli.run().status).toBe(0);

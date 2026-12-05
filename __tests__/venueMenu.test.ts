@@ -49,7 +49,7 @@ function withDemoDrinks(): void {
   process.env.NEXT_PUBLIC_DEMO_DRINKS = "on";
 }
 
-// A seeded heritage venue id (Prospect of Whitby) — see __tests__/drinkSeeds.test.ts.
+// A seeded heritage venue id (Prospect of Whitby).
 const SEEDED_VENUE_ID = "venue-16pnwmm";
 
 /** Pinned Manchester OSM pub: empty prices[], coords-keyed overlay target. */

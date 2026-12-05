@@ -23,7 +23,7 @@ function isSubsequence(query: string, target: string): boolean {
  * "map" surfaces the Map command above anything that merely lists "map" as a
  * keyword.
  */
-export function scoreCommand(command: Command, query: string): number {
+function scoreCommand(command: Command, query: string): number {
   if (query === "") return 1; // empty query → everything matches (order kept by caller)
 
   const label = command.label.toLowerCase();

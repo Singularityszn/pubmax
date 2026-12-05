@@ -110,6 +110,11 @@ The trigger determines the expected deployment:
 - A dispatch without `deployment_id` tests whatever production serves when the
   initial check runs.
 
+After binding the deployment, a GET-only check verifies database health,
+public page HTML and venue data. It checks the deployment ID before and after
+those requests. A failure stops the browser suite. Run this check on its own
+with `npm run test:postdeploy-smoke`. It always targets production.
+
 Unless the run is cancelled, the workflow checks the live deployment ID after
 the suite, even if the suite failed. A changed or missing ID fails the run.
 The named deployment remains unverified because the suite cannot provide a

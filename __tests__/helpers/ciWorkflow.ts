@@ -21,12 +21,12 @@ type CiJob = {
 };
 
 /** The jobs in `.github/workflows/ci.yml`, as GitHub reads them. */
-export function ciJobs(): Record<string, CiJob> {
+function ciJobs(): Record<string, CiJob> {
   const workflow = readFileSync(join(process.cwd(), ".github/workflows/ci.yml"), "utf8");
   return (parse(workflow) as { jobs: Record<string, CiJob> }).jobs;
 }
 
-export function jobStep(job: CiJob, name: string): CiStep {
+function jobStep(job: CiJob, name: string): CiStep {
   return defined(
     job.steps?.find((step) => step.name === name),
     `step "${name}"`,

@@ -50,7 +50,7 @@ Empty states, errors, the morning after, the return visit: each earns a human li
 
 ## House law (non-negotiable)
 
-- **No em dashes. Anywhere in product copy.** Use a full stop, a comma, or a colon. (Enforced tree-wide by `__tests__/emDashLaw.test.ts`, the em-dash law below. Never reintroduce one.)
+- **No em dashes. Anywhere in product copy.** Use a full stop, a comma, or a colon. (See the em-dash law below. Never reintroduce one.)
 - **No exclamation marks.** A Londoner doesn't oversell. One confident line beats a shouted one.
 - **No fake counts, no invented data.** If a number isn't real, don't show it. "No price logged here yet" beats "0 observations". (Taste doctrine.)
 - **Name alcohol-free choices in words.** Controls and prose say "alcohol-free", never bare "0.0" category shorthand that reads like broken number formatting. A real drink name may keep its branded wording.
@@ -59,7 +59,7 @@ Empty states, errors, the morning after, the return visit: each earns a human li
 
 ## The em-dash law
 
-An em dash in product copy is the single loudest tell that a machine wrote it. So the ban is not a style note, it is a fence: `__tests__/emDashLaw.test.ts` reads the source of every user-facing surface and fails the build if a reader could ever see one.
+An em dash in product copy is the single loudest tell that a machine wrote it. So the ban is not a style note. It covers every user-facing surface a reader could ever see.
 
 **What it scans.** Every `.tsx` under `app/` and `components/`, plus the `lib` files that export copy a person reads (API errors, the freeze wall, TfL disruption phrasing, weather nudges, the OG card). It parses each file to an AST and inspects only JSX text, string literals, and template literals, so the words on a screen are judged and nothing else.
 
@@ -98,7 +98,7 @@ is. When you add a surface for one of these, print the right-hand column.
 
 ## Template patterns
 
-Captain, 3 September 2026: "I don't want AI slop; remove anything that looks AI generated." The tells are not a matter of taste. They are shapes a template generator reaches for and a person at the bar never asked for. `__tests__/templatePatterns.test.ts` reads the source of every file under `components/` and `app/` and fails on nine of them. The fence keeps a backlog (`PENDING_REMOVAL`) that names the file, the pattern and the PR that removes it, and the backlog may only shrink.
+Captain, 3 September 2026: "I don't want AI slop; remove anything that looks AI generated." The tells are not a matter of taste. They are shapes a template generator reaches for and a person at the bar never asked for. Nine of them are banned in every file under `components/` and `app/`.
 
 | Pattern | What it looks like | What to do instead |
 |---|---|---|
@@ -159,8 +159,7 @@ map.` The visible line is free to carry an aside and the announced one never is,
 because a joke in an accessible name is a joke at someone's expense. This frame's
 visible line stays plain on purpose - it is the first thing a cold arrival reads
 and it says which city is loading - so the split here is one of shape rather than
-of wit. `__tests__/mapLoadingFrame.test.ts` pins the accessible name and
-`__tests__/mapLoadingCopy.test.ts` pins the visible line.
+of wit.
 
 The lines under **The north star** are settled. Each already carries its aside on
 a surface that allows one, so a later sweep copies their rhythm and leaves the

@@ -15,7 +15,7 @@ const PAL_VOICE_AVAILABILITY_TIMEOUT_MS = 8_000;
  * Only an explicit `available: true` enables the /pal voice panel.
  * Probe failures offer writing rather than a Start button that would fail.
  */
-export function palVoiceAvailabilityFrom(
+function palVoiceAvailabilityFrom(
   ok: boolean,
   body: unknown,
 ): PalVoiceAvailability {

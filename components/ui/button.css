@@ -11,7 +11,7 @@
    order or the specificity, so the primitive rendered at the inherited 16px
    and weight 400 on every surface (measured 5 Sep 2026: the landmark story's
    "Start a crawl here" beside a venue sheet whose text buttons wear 13.76px at
-   700). __tests__/buttonPrimitive.test.tsx holds this file outside any layer. */
+   700). This file stays outside any layer. */
 
 .uiButton {
   display: inline-flex;
@@ -41,8 +41,7 @@
    var(--press-scale)) }`, under prefers-reduced-motion: no-preference), and a
    control that wants its own says so through --shared-press-scale. The
    primitive used to carry Tailwind's `active:scale-[0.98]`, a second owner
-   that escaped the sweep by living in a class list rather than a stylesheet.
-   __tests__/designCraftCss.test.ts is the sweep. */
+   that hid in a class list rather than a stylesheet. */
 .uiButton:focus-visible {
   outline: 2px solid var(--color-text);
   outline-offset: 2px;

@@ -22,7 +22,7 @@
 
 import { useSyncExternalStore } from "react";
 
-export type ViewportEvidence = {
+type ViewportEvidence = {
   /** `window.innerHeight`: the layout viewport. */
   layoutHeight: number;
   /** `visualViewport.height`: what is on screen. */
@@ -36,7 +36,7 @@ export type ViewportEvidence = {
  * never fractional (a fractional inset makes a pinned bar shimmer on scroll).
  * A reading with a nonsense value answers zero rather than a guess.
  */
-export function keyboardInsetPx(evidence: ViewportEvidence): number {
+function keyboardInsetPx(evidence: ViewportEvidence): number {
   const { layoutHeight, viewportHeight, offsetTop } = evidence;
   if (![layoutHeight, viewportHeight, offsetTop].every(Number.isFinite)) return 0;
   return Math.max(0, Math.round(layoutHeight - viewportHeight - offsetTop));
@@ -63,11 +63,11 @@ function refresh(): void {
 }
 
 /** Current answer. Zero on the server and before the first subscriber. */
-export function readKeyboardInset(): number {
+function readKeyboardInset(): number {
   return inset;
 }
 
-export function serverKeyboardInset(): number {
+function serverKeyboardInset(): number {
   return 0;
 }
 
@@ -76,7 +76,7 @@ export function serverKeyboardInset(): number {
  * with the last. `resize` is the keyboard itself; `scroll` is iOS reporting
  * the visible part being pushed up the page.
  */
-export function subscribeKeyboardInset(onStoreChange: () => void): () => void {
+function subscribeKeyboardInset(onStoreChange: () => void): () => void {
   if (typeof window === "undefined") return () => {};
   listeners.add(onStoreChange);
   if (listeners.size === 1) {

@@ -14,20 +14,17 @@
 
 import type { WhatsOnRow } from "@/lib/whatsOn";
 
-export const OUT_LISTING_KINDS = [
-  "gig",
-  "club-night",
-  "comedy",
-  "theatre",
-  "food",
-  "market",
-  "other",
-] as const;
-
-export type OutListingKind = (typeof OUT_LISTING_KINDS)[number];
+export type OutListingKind =
+  | "gig"
+  | "club-night"
+  | "comedy"
+  | "theatre"
+  | "food"
+  | "market"
+  | "other";
 
 /** The one spelling of each kind. The chip, the filter and the test share it. */
-export const OUT_LISTING_KIND_LABEL: Record<OutListingKind, string> = {
+const OUT_LISTING_KIND_LABEL: Record<OutListingKind, string> = {
   gig: "Gig",
   "club-night": "Club night",
   comedy: "Comedy",

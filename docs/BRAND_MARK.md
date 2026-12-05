@@ -37,8 +37,6 @@ component (`MARK_GEOMETRY` in `components/brand/PubmaxxMark.tsx`), the satori
 share cards (`MARK_POLYGONS` in `lib/ogBrand.tsx`), and the two asset
 generators. Each used to write the coordinates down itself, which is how the
 shipped home-screen icon could drift off the brand with no test failing.
-`__tests__/brandIconAssets.test.ts` holds all of them together and fails on a
-generator that restates a polygon.
 
 ```svg
 <!-- bare X (transparent): favicon / PWA "any" icons. No ember on the icon. -->
@@ -132,9 +130,7 @@ the app's CSS. `mono` inherits theme ink via `currentColor`.
 
 Run `npm run gen:brand-assets` (`node scripts/gen-brand-assets.mjs`); it needs
 `sharp` (already a dependency). The script is only the WRITER: what each file is
-lives in `lib/brandIconAssets.mjs` as a table of tiers, and
-`__tests__/brandIconAssets.test.ts` regenerates that same table in memory and
-fails when a committed file no longer matches. Never hand-edit an icon.
+lives in `lib/brandIconAssets.mjs` as a table of tiers. Never hand-edit an icon.
 
 **Two fields, one mark.** The LIGHT tile is a white field with the coral mark
 and is what every linked icon ships as. The DARK tile is the same mark on
@@ -224,7 +220,7 @@ the `<polygon>` subset natively.
 ## Pending: store-listing masters
 
 The store-listing masters under `public/store-assets/` (rendered by
-`scripts/gen-store-assets.mjs`, pinned by `__tests__/storeAssets.test.ts`, issue
+`scripts/gen-store-assets.mjs`, issue
 #440) still carry the retired Clink polygons and are **out of scope for this
 lane**. They need a follow-up pass to the double-struck construction so the App
 Store / Play icons match; until then the store icons will lag the web/native/OG

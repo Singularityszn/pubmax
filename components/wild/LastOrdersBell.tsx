@@ -141,7 +141,7 @@ export default function LastOrdersBell({ venueId, venueName, lat = null, lng = n
 }
 
 /** The card itself: the bell, the close, the pub open later and the source. */
-export function LastOrdersBellCard({
+function LastOrdersBellCard({
   answer,
   venueName,
   readOn: readOnDay,

@@ -9,9 +9,8 @@
    `button { font: inherit }` unlayered, and an unlayered declaration outranks
    every layered one whatever the order, so the Tailwind `text-sm font-bold`
    this primitive used to carry rendered as the inherited 16px at weight 400 on
-   every surface it was mounted on. __tests__/chipPrimitive.test.tsx holds this
-   file outside any layer and holds both number-square surfaces to one
-   component. */
+   every surface it was mounted on. This file stays outside any layer, and
+   both number-square surfaces use one component. */
 
 .uiChip {
   display: inline-flex;
