@@ -4,7 +4,7 @@ import { pubWatchPriceRows, pubWatchVenueRef, readPubWatchVenue } from "@/lib/ha
 import { applySlimListingPrices } from "@/lib/slimListingPrices.mjs";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import type { SlimVenue } from "@/lib/venuesSlim";
-import { buildPubWatchPack } from "../scripts/build_pubwatch_prices.mjs";
+import { buildPubWatchPack, recheckPubWatchPack } from "../scripts/build_pubwatch_prices.mjs";
 import { addListingSiteRows, curatedBaselineDays, ownReadingDays, ownReadingKey } from "../scripts/build_uk_price_bundle.mjs";
 
 const stamp = (day: string) =>
@@ -87,6 +87,23 @@ describe("buildPubWatchPack", () => {
     expect(pack.counts).toEqual({ pagesRead: 2, pricedPages: 1, rows: 3 });
     expect(new Set(pack.rows.map((row) => row.venueId))).toEqual(new Set(["venue-uk-w257334015"]));
     expect(pack.rows[0]?.sourceUrl).toBe("https://pubwatchuk.co.uk/london/venue/london--the-brown-bear--w257334015");
+  });
+
+  it("rechecks a committed pack through the reading rules without a cache", () => {
+    const row = (venueId: string, drinkLabel: string, servingSize: string) => ({
+      venueId, sourceUrl: `https://pubwatchuk.co.uk/london/venue/london--pub--${venueId.slice(9)}`,
+      category: "wine" as const, drinkLabel, servingSize, priceGbp: 7.5, observedAt: "2026-10-19",
+    });
+    const kept = row("venue-uk-n1", "La Colombe Merlot", "175ml");
+    const pack = {
+      source: "PubWatch UK", sourceId: "pubwatch-uk", readAt: "2026-12-04T20:10:26.393Z",
+      counts: { pagesRead: 3, pricedPages: 3, rows: 5 },
+      rows: [kept, { ...kept }, row("venue-uk-n2", "Blanc Vé 2024", "25ml"), row("venue-uk-n3", "unknown", "125ml"), row("venue-uk-n1", "Rosé", "750ml")],
+    };
+    const rechecked = recheckPubWatchPack(pack);
+    expect(rechecked.rows).toEqual([kept]);
+    expect(rechecked.counts).toEqual({ pagesRead: 3, pricedPages: 1, rows: 1 });
+    expect(recheckPubWatchPack(rechecked)).toEqual(rechecked);
   });
 });
 
