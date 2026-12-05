@@ -15,7 +15,7 @@ import {
 import { socialPostStore, SocialPostStoreError, type SocialPostActor } from "@/lib/socialPostStore";
 import { socialPostReviewStore, SocialPostReviewError } from "@/lib/socialPostReviewStore";
 import { SocialPostVideoError, socialPostVideoStore } from "@/lib/socialPostVideoStore";
-import { projectSocialPostPage, projectSocialPostVideo } from "@/lib/socialPostProjection.server";
+import { projectSocialPostPage, projectSocialPostVideo, withApprovedTags } from "@/lib/socialPostProjection.server";
 import { parseSocialCreateSubmission } from "@/lib/socialPostSubmission";
 import { projectSocialVenueName, resolveSocialVenueId, type SocialVenueResolution } from "@/lib/socialPostVenue.server";
 import { isSocialPostArea, normalizeSocialHashtag, type SocialPostDTO, type SocialPostFields } from "@/lib/socialPosts";
@@ -50,7 +50,7 @@ async function submissionBody(request: Request): Promise<{
       return { input: await boundedJson(request), photo: null, poster: null };
     }
     const form = await boundedFormData(request, SOCIAL_PHOTO_MAX_BYTES + 64 * 1024);
-    if ([...form.keys()].some((key) => key !== "post" && key !== "photo" && key !== "poster")) return null;
+    if ([...form.keys()].some((key) => key !== "post" && key !== "photo" && key !== "poster" && key !== "frame")) return null;
     const postParts = form.getAll("post");
     const photoParts = form.getAll("photo");
     const posterParts = form.getAll("poster");
@@ -74,8 +74,8 @@ function accessError(access: Exclude<Awaited<ReturnType<typeof requireVerifiedSo
 }
 
 function storeError(error: unknown): Response {
-  if (error instanceof Error && /invalid Social tags/i.test(error.message)) {
-    return publicApiError("Photo tags are not valid.", "INVALID_TAGS", 400, { headers: { "Cache-Control": "private, no-store" } });
+  if (error !== null && typeof error === "object" && "message" in error && typeof error.message === "string" && /invalid Social tags/i.test(error.message)) {
+    return publicApiError("Tags are not valid.", "INVALID_TAGS", 400, { headers: { "Cache-Control": "private, no-store" } });
   }
   if (error instanceof SocialPostStoreError) {
     const status = error.code === "FORBIDDEN" ? 403
@@ -235,7 +235,7 @@ export async function POST(request: Request): Promise<Response> {
   let uploaded: UploadedSocialPhoto | null = null;
   let reserved: UploadedSocialPhoto | null = null;
   let replayExistingMedia = false;
-  let requestDigest = socialPostRequestDigest(fields, null, [], validation.video?.uploadId);
+  let requestDigest = socialPostRequestDigest(fields, null, validation.tagHandles, validation.video?.uploadId);
   try {
     const video = validation.video && submitted.poster
       ? { uploadId: validation.video.uploadId, ...await socialPostVideoStore().prepareClip(access.actor, validation.video.uploadId, submitted.poster) }
@@ -281,10 +281,12 @@ export async function POST(request: Request): Promise<Response> {
       : await socialPostStore().create(access.actor, fields, {
           idempotencyKey,
           requestDigest,
+          tagHandles: validation.tagHandles,
           video,
           ...(replayExistingMedia ? { replayExistingMedia: true } : {}),
         });
-    let projected: SocialPostDTO = await projectSocialVenueName(post, resolvedVenue);
+    const [tagged] = await withApprovedTags([post], access.actor);
+    let projected: SocialPostDTO = await projectSocialVenueName(tagged ?? post, resolvedVenue);
     if (video) projected = await projectSocialPostVideo(projected, access.actor);
     if (validation.reviewRating !== null && fields.venueId) {
       const review = await socialPostReviewStore().attach(access.actor, { id: post.id, venueId: fields.venueId }, validation.reviewRating);

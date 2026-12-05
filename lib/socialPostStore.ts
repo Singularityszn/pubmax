@@ -8,27 +8,23 @@ import { normalizeHandle } from "@/lib/profiles";
 import { profileStore } from "@/lib/profileStore";
 import {
   featureRequestFromLatestUpdate,
-  socialPostModerationClaim,
   socialPostDTO,
   type SocialPost,
   type SocialPostFeatureRequest,
   type SocialPostDTO,
   type SocialPostFields,
-  type SocialPostModerationState,
-  type SocialPostStatus,
 } from "@/lib/socialPosts";
 import { requireSupabaseAdmin, requiresSupabaseStore } from "@/lib/supabase";
 import { isMissingTableSchema, onMissingDurableWrite, selectStore } from "@/lib/storeBackend";
-import { moderationJobShouldRetry, moderationRetryBackoffMs } from "@/lib/moderationRetry";
 import { trustedSigningKey } from "@/lib/trustedSigningKey.server";
 import { socialRelationshipBetweenProfiles } from "@/lib/socialRelationships.server";
-import { signSocialPhotoObject } from "@/lib/socialPostMedia.server";
 import { socialMemoryBlockedProfiles, socialMemoryMutedProfiles } from "@/lib/socialBlockMemory";
+import { socialPostExtraPhotoStore } from "@/lib/socialPostExtraPhotoStore";
 import { matchesSocialPostFeedSelection, type SocialPostFeedLane } from "@/lib/socialPostFeedMembership";
 import { compareSocialPostPositions, type SocialPostPage } from "@/lib/socialPostWindow";
 import {
   contentActuallyChanged, createPostRpc, hiddenNameCreateError,
-  mergedEditFields, refuseHiddenNameTags, SocialPostStoreError,
+  mergedEditFields, SocialPostStoreError,
 } from "@/lib/socialPostWriteRules";
 import {
   createDurableShortVideoPost, memoryVideoUploadReceiver, socialPostVideoStore, SocialPostVideoError, type SocialVideoPublication,
@@ -88,27 +84,6 @@ export type SocialPostServerProjection = {
    * the name comes off, and it never reaches a viewer.
    */
   authorHandle: string;
-};
-
-export type SocialPostModerationAdapter = {
-  moderate(input: { postId: string; text: string; imageUrl?: string }): Promise<{
-    decision: "approved" | "needs_review";
-  }>;
-};
-
-export type SocialPostModerationResult = {
-  processed: number;
-  approved: number;
-  needsReview: number;
-  retried: number;
-  terminalErrors: number;
-};
-
-/** Operator view of the moderation job queue (Social Launch WP4 alert lane). */
-type SocialPostModerationBacklog = {
-  pending: number;
-  strandedTerminal: number;
-  oldestPendingAgeMs: number | null;
 };
 
 type SocialPostWriteMedia = {
@@ -179,16 +154,6 @@ export type SocialPostStore = {
     author: SocialPostAuthor,
     input: SocialPostAuthorInput,
   ): Promise<SocialPostFeedPage & { totalCount?: number }>;
-  processModerationQueue(
-    adapter: SocialPostModerationAdapter,
-    limit?: number,
-  ): Promise<SocialPostModerationResult>;
-  requeueTerminalModeration(limit?: number): Promise<number>;
-  /**
-   * Count pending and stranded-terminal moderation jobs for the operator alert
-   * lane. A growing backlog or exhausted retries must never read as silence.
-   */
-  inspectModerationBacklog(nowMs?: number): Promise<SocialPostModerationBacklog>;
   applyFeatureRequestUpdate(
     id: string,
     status: "planned" | "shipped" | "declined",
@@ -457,21 +422,11 @@ function makePage(
   };
 }
 
-type MemoryJob = {
-  postId: string;
-  revision: number;
-  mediaId: string | null;
-  objectKey: string | null;
-  nextAttemptAt: number;
-  attempts: number;
-};
-
 export function createMemorySocialPostStore(options: {
   now?: () => Date;
   relationships?: RelationshipResolver;
 } = {}): SocialPostStore {
   const rows = new Map<string, SocialPost>();
-  const jobs = new Map<string, MemoryJob>();
   const removeRequests = new Map<string, string>();
   const videoRequests = new Map<string, { postId: string; digest: string }>();
   const featureUpdates = new Map<string, SocialPostFeatureRequest>();
@@ -485,7 +440,6 @@ export function createMemorySocialPostStore(options: {
         .map((post) => post.createdAt);
     },
     async create(actor, fields, createOptions = {}) {
-      refuseHiddenNameTags(fields, createOptions.tagHandles);
       const { video, idempotencyKey, requestDigest } = createOptions;
       const requestKey = `${actor.profileId}:${idempotencyKey}`;
       if (video) {
@@ -502,14 +456,14 @@ export function createMemorySocialPostStore(options: {
         ...fields,
         ...(video ? { hasVideo: true } : {}),
         status: "visible",
-        moderationState: "pending",
+        moderationState: "approved",
         featureRequest: fields.kind === "feature_request"
           ? { status: "submitted", staffResponse: null }
           : null,
         revision: 0,
         mutationVersion: 0,
         editedAt: null,
-        moderatedAt: null,
+        moderatedAt: timestamp,
         createdAt: timestamp,
         updatedAt: timestamp,
       };
@@ -520,14 +474,6 @@ export function createMemorySocialPostStore(options: {
         videoRequests.set(requestKey, { postId: post.id, digest: requestDigest });
       }
       rows.set(post.id, post);
-      jobs.set(post.id, {
-        postId: post.id,
-        revision: 0,
-        mediaId: fields.photo?.mediaId ?? null,
-        objectKey: createOptions.media?.objectKey ?? null,
-        nextAttemptAt: 0,
-        attempts: 0,
-      });
       return socialPostDTO(post, { exactVenue: true, viewerProfileId: actor.profileId });
     },
     async edit(id, actor, expectedMutationVersion, changes, moderationSensitive, editOptions) {
@@ -552,21 +498,9 @@ export function createMemorySocialPostStore(options: {
         revision: actualContentChange ? current.revision + 1 : current.revision,
         mutationVersion: current.mutationVersion + 1,
         editedAt: actualContentChange ? timestamp : current.editedAt,
-        moderationState: actualContentChange ? "pending" : current.moderationState,
-        moderatedAt: actualContentChange ? null : current.moderatedAt,
         updatedAt: timestamp,
       };
       rows.set(id, post);
-      if (actualContentChange) {
-        jobs.set(id, {
-          postId: id,
-          revision: post.revision,
-          mediaId: post.photo?.mediaId ?? null,
-          objectKey: null,
-          nextAttemptAt: 0,
-          attempts: 0,
-        });
-      }
       return socialPostDTO(post, { exactVenue: true, viewerProfileId: actor.profileId });
     },
     async remove(id, actor, expectedMutationVersion, idempotencyKey) {
@@ -582,7 +516,6 @@ export function createMemorySocialPostStore(options: {
       if (post.status === "removed") return false;
       if (post.mutationVersion !== expectedMutationVersion) return false;
       rows.set(id, { ...post, status: "removed", mutationVersion: post.mutationVersion + 1, updatedAt: now().toISOString() });
-      jobs.delete(id);
       removeRequests.set(requestKey, id);
       return true;
     },
@@ -640,7 +573,11 @@ export function createMemorySocialPostStore(options: {
       const videos = await socialPostVideoStore().forPosts(
         candidates.filter((post) => !post.body && !post.photo).map((post) => post.id), viewer,
       );
-      const readable = candidates.filter((post) => post.body || post.photo || videos.has(post.id));
+      const photos = await socialPostExtraPhotoStore().forPosts(
+        candidates.filter((post) => !post.body && !post.photo && !videos.has(post.id)).map((post) => post.id), viewer,
+      );
+      const readable = candidates.filter((post) => post.body || post.photo || videos.has(post.id) ||
+        photos.get(post.id)?.some((photo) => relationship === "self" || photo.moderationState === "approved"));
       const matches = readable.filter((post) => isBefore(post, cursor))
         .sort(compareSocialPostPositions);
       const pageRows = matches.slice(0, limit);
@@ -664,102 +601,6 @@ export function createMemorySocialPostStore(options: {
         featureRequest: featureRequestFromLatestUpdate(featureUpdates.get(id)),
         updatedAt: now().toISOString(),
       });
-    },
-    async processModerationQueue(adapter, limit = 20) {
-      const result: SocialPostModerationResult = {
-        processed: 0,
-        approved: 0,
-        needsReview: 0,
-        retried: 0,
-        terminalErrors: 0,
-      };
-      const currentTime = now().getTime();
-      const pending = [...jobs.values()]
-        .filter((job) => job.nextAttemptAt <= currentTime)
-        .slice(0, Math.min(Math.max(limit, 1), 50));
-      await Promise.all(pending.map(async (job) => {
-        const post = rows.get(job.postId);
-        if (!post || post.status !== "visible" || post.moderationState !== "pending") {
-          jobs.delete(job.postId);
-          return;
-        }
-        result.processed += 1;
-        try {
-          const moderation = await adapter.moderate({
-            postId: post.id,
-            text: socialPostModerationClaim(post),
-            ...(job.objectKey ? { imageUrl: job.objectKey } : {}),
-          });
-          const currentPost = rows.get(post.id);
-          const currentJob = jobs.get(post.id);
-          if (
-            !currentPost || !currentJob || currentPost.revision !== job.revision ||
-            currentJob.revision !== job.revision || currentPost.moderationState !== "pending"
-          ) return;
-          rows.set(post.id, {
-            ...currentPost,
-            moderationState: moderation.decision,
-            moderatedAt: now().toISOString(),
-          });
-          jobs.delete(post.id);
-          if (moderation.decision === "approved") result.approved += 1;
-          else result.needsReview += 1;
-        } catch (error) {
-          const currentJob = jobs.get(post.id);
-          if (!currentJob || currentJob.revision !== job.revision) return;
-          const attempts = job.attempts + 1;
-          const retryable = moderationJobShouldRetry(error, attempts);
-          jobs.set(post.id, {
-            ...currentJob,
-            attempts,
-            nextAttemptAt: retryable
-              ? currentTime + moderationRetryBackoffMs(attempts)
-              : Number.POSITIVE_INFINITY,
-          });
-          if (retryable) result.retried += 1;
-          else result.terminalErrors += 1;
-        }
-      }));
-      return result;
-    },
-    async requeueTerminalModeration(limit = 20) {
-      const boundedLimit = Math.min(Math.max(limit, 1), 50);
-      let requeued = 0;
-      for (const job of jobs.values()) {
-        if (requeued >= boundedLimit) break;
-        const post = rows.get(job.postId);
-        if (job.nextAttemptAt !== Number.POSITIVE_INFINITY || post?.moderationState !== "pending") continue;
-        jobs.set(job.postId, {
-          ...job,
-          attempts: 0,
-          nextAttemptAt: now().getTime(),
-        });
-        requeued += 1;
-      }
-      return requeued;
-    },
-    async inspectModerationBacklog(nowMs) {
-      const current = typeof nowMs === "number" ? nowMs : now().getTime();
-      let pending = 0;
-      let strandedTerminal = 0;
-      let oldestCreatedAt: number | null = null;
-      for (const job of jobs.values()) {
-        const post = rows.get(job.postId);
-        if (!post || post.status !== "visible" || post.moderationState !== "pending") continue;
-        pending += 1;
-        if (job.nextAttemptAt === Number.POSITIVE_INFINITY) strandedTerminal += 1;
-        const created = Date.parse(post.createdAt);
-        if (Number.isFinite(created)) {
-          oldestCreatedAt =
-            oldestCreatedAt == null ? created : Math.min(oldestCreatedAt, created);
-        }
-      }
-      return {
-        pending,
-        strandedTerminal,
-        oldestPendingAgeMs:
-          oldestCreatedAt == null ? null : Math.max(0, current - oldestCreatedAt),
-      };
     },
   };
 }
@@ -847,6 +688,7 @@ async function taggedDiscoverPage(
     limit,
   );
   const shown = await dropWithdrawnHiddenNamePosts(matched, viewer);
+  await restoreOwnedPhotos(shown, viewer);
   return {
     posts: shown.map((post) => socialPostDTO(post, {
       exactVenue: Boolean(post.venueId),
@@ -857,6 +699,28 @@ async function taggedDiscoverPage(
       ? encodeCursor({ v: 1, lane: "discover", area: null, createdAt: before.createdAt, id: before.id }, viewer.profileId)
       : null,
   };
+}
+
+async function restoreOwnedPhotos(posts: SocialPost[], viewer: SocialPostActor): Promise<void> {
+  const candidates = posts.filter((post) => post.authorProfileId === viewer.profileId && !post.photo);
+  if (candidates.length === 0) return;
+  const { data, error } = await requireSupabaseAdmin().from("social_posts")
+    .select("id,photo_media_id,photo_alt_text,readable_photo:social_post_media(id,moderation_state)")
+    .eq("author_profile_id", viewer.profileId)
+    .in("id", candidates.map((post) => post.id))
+    .not("photo_media_id", "is", null);
+  if (error) throw error;
+  const photos = new Map((data ?? []).map((row) => [row.id, row]));
+  for (const post of candidates) {
+    const row = photos.get(post.id);
+    if (!row?.readable_photo || !row.photo_media_id || !row.photo_alt_text) continue;
+    const state = row.readable_photo.moderation_state;
+    post.photo = {
+      mediaId: row.photo_media_id,
+      altText: row.photo_alt_text,
+      moderationState: state === "approved" || state === "needs_review" ? state : "pending",
+    };
+  }
 }
 
 export const supabaseSocialPostStore: SocialPostStore = {
@@ -942,7 +806,7 @@ export const supabaseSocialPostStore: SocialPostStore = {
       }
       const actualContentChange = moderationSensitive && contentActuallyChanged(current, merged);
       const media = options?.media;
-      const { data, error } = await requireSupabaseAdmin().rpc(media ? "edit_social_post_with_media" : "edit_social_post", {
+      const { data, error } = await requireSupabaseAdmin().rpc(media ? "edit_social_post_with_media" : options?.tagHandles !== undefined ? "edit_social_post_with_tags" : "edit_social_post", {
         p_post_id: id,
         p_author_profile_id: actor.profileId,
         p_expected_mutation_version: expectedMutationVersion,
@@ -956,10 +820,11 @@ export const supabaseSocialPostStore: SocialPostStore = {
         p_photo_media_id: merged.photo?.mediaId ?? null,
         p_photo_alt_text: merged.photo?.altText ?? null,
         p_content_changed: actualContentChange,
+        ...(!media && options?.tagHandles !== undefined ? { p_tag_handles: options.tagHandles } : {}),
         ...(media ? {
           p_object_key: media.objectKey, p_sha256: media.sha256, p_width: media.width,
           p_height: media.height, p_byte_size: media.byteSize,
-          p_tag_handles: options?.tagHandles ?? [],
+          p_tag_handles: options?.tagHandles ?? null,
         } : {}),
       });
       if (error) {
@@ -1023,6 +888,7 @@ export const supabaseSocialPostStore: SocialPostStore = {
       if (!row) return null;
       const post = socialPostFromRow(row);
       if ((await dropWithdrawnHiddenNamePosts([post], viewer)).length === 0) return null;
+      await restoreOwnedPhotos([post], viewer);
       return socialPostDTO(post, { exactVenue: Boolean(post.venueId), viewerProfileId: viewer.profileId });
     }, () => memorySocialPostStore.read(id, viewer), false);
   },
@@ -1035,7 +901,16 @@ export const supabaseSocialPostStore: SocialPostStore = {
       if (error) throw error;
       const row = (data ?? [])[0];
       if (!row) return null;
-      return socialPostDTO(socialPostFromRow(row), {
+      const post = socialPostFromRow(row);
+      if (post.photo) {
+        const { data: media, error: mediaError } = await requireSupabaseAdmin()
+          .from("social_post_media").select("moderation_state").eq("id", post.photo.mediaId).maybeSingle();
+        if (mediaError) throw mediaError;
+        if (!media) post.photo = null;
+        else post.photo.moderationState = media.moderation_state === "approved" || media.moderation_state === "needs_review"
+          ? media.moderation_state : "pending";
+      }
+      return socialPostDTO(post, {
         exactVenue: true,
         viewerProfileId: owner.profileId,
       });
@@ -1097,6 +972,7 @@ export const supabaseSocialPostStore: SocialPostStore = {
       // the next page skip or repeat a post.
       const last = pageRows.at(-1);
       const shown = await dropWithdrawnHiddenNamePosts(pageRows, viewer);
+      await restoreOwnedPhotos(shown, viewer);
       return {
         posts: shown.map((post) => socialPostDTO(post, {
           exactVenue: Boolean(post.venueId),
@@ -1117,7 +993,9 @@ export const supabaseSocialPostStore: SocialPostStore = {
         p_limit: limit,
       });
       if (error) throw error;
-      return (data ?? []).map((row) => socialPostDTO(socialPostFromRow(row), {
+      const posts = (data ?? []).map(socialPostFromRow);
+      await restoreOwnedPhotos(posts, viewer);
+      return posts.map((post) => socialPostDTO(post, {
         exactVenue: true,
         viewerProfileId: viewer.profileId,
       }));
@@ -1134,13 +1012,18 @@ export const supabaseSocialPostStore: SocialPostStore = {
       if (relationship === "blocked") return { posts: [], nextCursor: null, ...(!cursor ? { totalCount: 0 } : {}) };
       let query = requireSupabaseAdmin()
         .from("social_posts")
-        .select("*,readable_video:social_post_videos(post_id)", !cursor ? { count: "exact" } : {})
+        .select(
+          "*,readable_photo:social_post_media(id,moderation_state),readable_gallery:social_post_extra_photos(media_id),readable_video:social_post_videos(post_id)",
+          !cursor ? { count: "exact" } : {},
+        )
         .eq("author_profile_id", author.profileId)
         .eq("status", "visible")
-        .or("body.neq.,photo_media_id.not.is.null,readable_video.not.is.null");
+        .or("body.neq.,readable_photo.not.is.null,readable_gallery.not.is.null,readable_video.not.is.null");
       query = query.or(`review_state.eq.approved,author_profile_id.eq.${viewer.profileId}`, { referencedTable: "readable_video" });
       if (relationship !== "self") {
         query = query
+          .or("moderation_state.eq.approved", { referencedTable: "readable_photo" })
+          .or("moderation_state.eq.approved", { referencedTable: "readable_gallery" })
           .eq("author_name_hidden", false)
           .eq("moderation_state", "approved")
           .in("visibility", relationship === "mutual" ? ["public", "friends"] : ["public"]);
@@ -1156,7 +1039,14 @@ export const supabaseSocialPostStore: SocialPostStore = {
         .limit(limit + 1);
       if (error) throw error;
       if (!cursor && count === null) throw new Error("Author post count is unavailable.");
-      const posts: SocialPost[] = (data ?? []).map(socialPostFromRow);
+      const posts: SocialPost[] = (data ?? []).map((row) => {
+        const post = socialPostFromRow(row.readable_photo ? row : { ...row, photo_media_id: null, photo_alt_text: null });
+        if (post.photo && row.readable_photo) {
+          const state = row.readable_photo.moderation_state;
+          post.photo.moderationState = state === "approved" || state === "needs_review" ? state : "pending";
+        }
+        return post;
+      });
       const pageRows = posts.slice(0, limit);
       const last = pageRows.at(-1);
       return {
@@ -1172,126 +1062,6 @@ export const supabaseSocialPostStore: SocialPostStore = {
       };
     }, () => memorySocialPostStore.authorFeed(viewer, author, input), false);
   },
-  async processModerationQueue(adapter, limit = 20) {
-    return durableOrMemory(async () => {
-      const { data, error } = await requireSupabaseAdmin().rpc("claim_social_post_moderation_jobs", {
-        p_limit: Math.min(Math.max(limit, 1), 50),
-      });
-      if (error) throw error;
-      const result: SocialPostModerationResult = {
-        processed: 0,
-        approved: 0,
-        needsReview: 0,
-        retried: 0,
-        terminalErrors: 0,
-      };
-      const settlements = await Promise.allSettled((data ?? []).map(async (value: unknown) => {
-        const job = rowObject(value);
-        const postId = String(job.post_id);
-        const revision = Number(job.revision);
-        const mediaId = typeof job.media_id === "string" ? job.media_id : null;
-        const leaseToken = typeof job.lease_token === "string" ? job.lease_token : "";
-        if (!leaseToken) throw new Error("Social post moderation lease is unavailable.");
-        result.processed += 1;
-        let moderation: Awaited<ReturnType<SocialPostModerationAdapter["moderate"]>>;
-        try {
-          const objectKey = typeof job.object_key === "string" ? job.object_key : null;
-          const imageUrl = objectKey ? await signSocialPhotoObject(objectKey) : null;
-          if (objectKey && !imageUrl) {
-            throw new Error("Social photo could not be authorised for moderation.");
-          }
-          moderation = await adapter.moderate({
-            postId,
-            text: typeof job.moderation_claim === "string" ? job.moderation_claim : "",
-            ...(imageUrl ? { imageUrl } : {}),
-          });
-        } catch (moderationError) {
-          const attempts = Number(job.attempts ?? 1);
-          const retryable = moderationJobShouldRetry(moderationError, attempts);
-          const retryAt = new Date(Date.now() + moderationRetryBackoffMs(attempts)).toISOString();
-          const completion = await requireSupabaseAdmin().rpc("complete_social_post_moderation_job", {
-            p_post_id: postId,
-            p_revision: revision,
-            p_media_id: mediaId,
-            p_lease_token: leaseToken,
-            p_decision: null,
-            p_error_code: moderationError instanceof Error ? moderationError.name.slice(0, 80) : "provider_error",
-            p_retry_at: retryable ? retryAt : null,
-          });
-          if (completion.error) throw completion.error;
-          if (completion.data !== true) return;
-          if (retryable) result.retried += 1;
-          else result.terminalErrors += 1;
-          return;
-        }
-        const completion = await requireSupabaseAdmin().rpc("complete_social_post_moderation_job", {
-          p_post_id: postId,
-          p_revision: revision,
-          p_media_id: mediaId,
-          p_lease_token: leaseToken,
-          p_decision: moderation.decision,
-          p_error_code: null,
-          p_retry_at: null,
-        });
-        if (completion.error) throw completion.error;
-        if (completion.data !== true) return;
-        if (moderation.decision === "approved") result.approved += 1;
-        else result.needsReview += 1;
-      }));
-      const failedItems = settlements.filter((settlement) => settlement.status === "rejected");
-      if (failedItems.length > 0) {
-        throw new Error(`${failedItems.length} Social post moderation item(s) could not persist.`);
-      }
-      return result;
-    }, () => memorySocialPostStore.processModerationQueue(adapter, limit), true);
-  },
-  async requeueTerminalModeration(limit = 20) {
-    return durableOrMemory(async () => {
-      const { data, error } = await requireSupabaseAdmin().rpc(
-        "requeue_social_post_moderation_errors",
-        { p_limit: Math.min(Math.max(limit, 1), 50) },
-      );
-      if (error) throw error;
-      return Number(data ?? 0);
-    }, () => memorySocialPostStore.requeueTerminalModeration(limit), true);
-  },
-  async inspectModerationBacklog(nowMs) {
-    return durableOrMemory(async () => {
-      const current = typeof nowMs === "number" ? nowMs : Date.now();
-      const { data, error } = await requireSupabaseAdmin()
-        .from("social_post_moderation_jobs")
-        .select("state, created_at, social_posts!inner(moderation_state, status, created_at)")
-        .in("state", ["pending", "processing", "error"]);
-      if (error) throw error;
-      let pending = 0;
-      let strandedTerminal = 0;
-      let oldestCreatedAt: number | null = null;
-      for (const raw of data ?? []) {
-        const row = raw as {
-          state?: string;
-          created_at?: string;
-          social_posts?:
-            | { moderation_state?: SocialPostModerationState; status?: SocialPostStatus; created_at?: string }
-            | Array<{ moderation_state?: SocialPostModerationState; status?: SocialPostStatus; created_at?: string }>;
-        };
-        const post = Array.isArray(row.social_posts) ? row.social_posts[0] : row.social_posts;
-        if (!post || post.status !== "visible" || post.moderation_state !== "pending") continue;
-        pending += 1;
-        if (row.state === "error") strandedTerminal += 1;
-        const created = Date.parse(post.created_at ?? row.created_at ?? "");
-        if (Number.isFinite(created)) {
-          oldestCreatedAt =
-            oldestCreatedAt == null ? created : Math.min(oldestCreatedAt, created);
-        }
-      }
-      return {
-        pending,
-        strandedTerminal,
-        oldestPendingAgeMs:
-          oldestCreatedAt == null ? null : Math.max(0, current - oldestCreatedAt),
-      };
-    }, () => memorySocialPostStore.inspectModerationBacklog(nowMs), false);
-  },
 };
 
 export function socialPostStore(): SocialPostStore {
@@ -1303,9 +1073,9 @@ export function socialPostStore(): SocialPostStore {
  * A card the server writes for its author on their say-so ("Tell your lot"):
  * "@sam was at the Lamb", "@sam ranked the Lamb above the Harp". It is an
  * ordinary post in every way that matters: mutuals only, carries the venue,
- * starts `pending` in the same moderation queue, and its author edits or
- * deletes it like any other. Only the words are the server's, so no tag, no
- * photo, no hashtag and never a hidden name. The caller decides consent and
+ * publishes immediately, and its author edits or deletes it like any other.
+ * Only the words are the server's, so no tag, no photo, no hashtag and never
+ * a hidden name. The caller decides consent and
  * verifies the actor; this writes exactly one post.
  */
 export async function createSystemSocialPostCard(

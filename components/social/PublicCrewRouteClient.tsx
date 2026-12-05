@@ -156,6 +156,10 @@ function crewJoinReturnQuery(invitationId: string | null, accessQuery: string, s
   return invitationId ? accessQuery.slice(1) : `there=1${share ? `&share=${share}` : ""}`;
 }
 
+function crewAccountKey(accountRevision: number, handle: string | null | undefined): string {
+  return `${accountRevision}:${handle ?? ""}`;
+}
+
 export default function PublicCrewRouteClient({
   crewId,
   invitationId,
@@ -172,7 +176,7 @@ export default function PublicCrewRouteClient({
   const { signedIn, signedOut, unresolved } = useViewerSession();
   const canReadPrivate = signedIn && identityResolved && Boolean(handle);
   const friendsLaunchEnabled = useSocialFriendsLaunch();
-  const scope = crewAuthScope(crewId, String(accountRevision), identityResolved);
+  const scope = crewAuthScope(crewId, crewAccountKey(accountRevision, handle), identityResolved);
   const apiPath = `/api/social/crews/${encodeURIComponent(crewId)}`;
   const { shareQuery, accessQuery } = crewAccessQueries(invitationId, share);
   const joinReturnQuery = crewJoinReturnQuery(invitationId, accessQuery, share);

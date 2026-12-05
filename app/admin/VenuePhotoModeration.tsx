@@ -9,6 +9,7 @@
 // lists and their copy.
 
 import Image from "next/image";
+import { useState } from "react";
 
 import { DRINK_WALL_CATEGORY_LABEL, photoServePath, type DrinkWallCategory } from "@/lib/venuePhotos";
 
@@ -36,6 +37,7 @@ export type VenuePhotoModerationProps = {
     photo: ModeratorVenuePhoto,
     action: "restore" | "hide",
     lane: "reported" | "hidden",
+    category?: string,
   ) => void;
 };
 
@@ -56,12 +58,13 @@ export default function VenuePhotoModeration({
   pendingId,
   onDecide,
 }: VenuePhotoModerationProps) {
+  const [categories, setCategories] = useState<Record<string, string>>({});
   return (
     <>
       <h2 className="admin-section">Reported wall photos</h2>
       <p className="admin-sub">
-        Check reported photos from pub walls. Keep the good ones up, hide the
-        rest. A report never takes a photo off a wall on its own.
+        Check reported photos from pub walls. Remove clearly illegal content.
+        A report never takes a photo off a wall on its own.
       </p>
       {reported.length === 0 ? (
         <div className="admin-empty">
@@ -109,10 +112,17 @@ export default function VenuePhotoModeration({
                 >
                   {pendingId === photo.id ? "Working…" : "Keep visible"}
                 </button>
+                <label>Illegal content category
+                  <select value={categories[photo.id] ?? ""} onChange={(event) => setCategories((current) => ({ ...current, [photo.id]: event.target.value }))}>
+                    <option value="">Choose a category</option>
+                    <option value="child_abuse_imagery">Child abuse imagery</option>
+                    <option value="terrorism">Terrorism</option>
+                  </select>
+                </label>
                 <button
                   className="admin-btn admin-keep"
-                  onClick={() => onDecide(photo, "hide", "reported")}
-                  disabled={pendingId === photo.id}
+                  onClick={() => onDecide(photo, "hide", "reported", categories[photo.id])}
+                  disabled={pendingId === photo.id || !categories[photo.id]}
                 >
                   {pendingId === photo.id ? "Working…" : "Hide"}
                 </button>

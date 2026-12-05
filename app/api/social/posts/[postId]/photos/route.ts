@@ -26,7 +26,7 @@ function cleanAlt(value: FormDataEntryValue | null): string | null {
  * POST /api/social/posts/:postId/photos (multipart: photo, altText, slot):
  * adds photo 2, 3 or 4 to the caller's own post. One photo a request, so no
  * request nears a serverless body limit. The photo is normalised by the same
- * pipeline as the first, then screened on its own before anybody else sees it.
+ * pipeline as the first and publishes immediately.
  */
 export async function POST(request: Request, context: Context): Promise<Response> {
   const frozen = socialFreezeResponse();

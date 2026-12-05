@@ -2,8 +2,6 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { GET } from "@/app/api/social/media/[mediaId]/route";
 import { GET as readStories } from "@/app/api/social/stories/route";
-import { GET as adminGET } from "@/app/api/admin/social-posts/media/[mediaId]/route";
-import { POST as createModeratorSession } from "@/app/api/admin/session/route";
 import { POST as createSocialPost } from "@/app/api/social/posts/route";
 import {
   AUTH_READ_COOKIE,
@@ -219,20 +217,6 @@ it("serves authorized bytes and refuses the retained route URL after permission 
   expect(downloads()).toHaveLength(1);
 });
 
-it("serves moderator bytes and checks the staff role again before the next download", async () => {
-  const preview = () => adminGET(new Request(`https://app.test/api/admin/social-posts/media/${MEDIA_ID}`, {
-    headers: { "x-admin-token": "fixture-admin-token" },
-  }), { params: Promise.resolve({ mediaId: MEDIA_ID }) });
-  await expectPhoto(await preview());
-  state.staffActive = false;
-  const revoked = await preview();
-  expect(revoked.status).toBe(503);
-  expect(revoked.headers.get("location")).toBeNull();
-  expect(revoked.headers.get("cache-control")).toBe("private, no-store");
-  expect(await revoked.text()).not.toContain(OBJECT_KEY);
-  expect(downloads()).toHaveLength(1);
-});
-
 it("preserves native image requests authenticated by the read credential", async () => {
   await expectPhoto(await serve(readCookie()));
   // The credential verifies locally: the refresh grant is never touched.
@@ -249,20 +233,6 @@ it("never spends the refresh token an ambient GET carries in the resume cookie",
   const response = await serve({ cookie: `${AUTH_RESUME_COOKIE}=${cookie}` });
   expect(response.status).toBe(404);
   expect(state.paths).not.toContain("/auth/v1/token");
-});
-
-it("preserves the moderator session-cookie image request", async () => {
-  const session = await createModeratorSession(new Request("https://app.test/api/admin/session", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ token: "fixture-admin-token" }),
-  }));
-  expect(session.status).toBe(200);
-  const cookie = session.headers.get("set-cookie")?.split(";")[0];
-  expect(cookie).toBeTruthy();
-  await expectPhoto(await adminGET(new Request(`https://app.test/api/admin/social-posts/media/${MEDIA_ID}`, {
-    headers: { cookie: cookie! },
-  }), { params: Promise.resolve({ mediaId: MEDIA_ID }) }));
 });
 
 it("refuses former guest photo links before media authorization or Storage", async () => {

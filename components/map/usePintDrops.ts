@@ -706,9 +706,9 @@ export function usePintDrops(
     // and on the map only once a second drinker agrees. Nothing is refused and
     // nothing nags; the composer's one line says what the bill buys.
     const passedDownNote = appendWithSuffix(dropForm.note, dropForm.withWho);
-    // "With" handles become tag proposals once the drop has an id; they are
+    // "With" handles become tags once the drop has an id; they are
     // never part of the note (lib/pintDropWithTags.ts). They ride the retry
-    // payload too, so a retried save still asks the people tagged.
+    // payload too, so a retried save retains the selected tags.
     const submittedWithHandles = withTagHandlesFor(dropForm.withWho, visibility);
     // Wave G1: only stamp leave-by + decision when a LIVE Last Pint verdict is
     // on screen — never attach live_data_unavailable or a missing leave-by.
@@ -881,7 +881,7 @@ export function usePintDrops(
     body.set("measureLabel", submittedMeasure.measureLabel);
     body.set("priceGbp", submittedPrice);
     // Free-text "with" names are folded into the note ("with Jo, Dan");
-    // @handles are consented tags sent after the drop saves. See
+    // @handles are structured tags sent after the drop saves. See
     // lib/spill.ts and lib/pintDropWithTags.ts.
     body.set("passedDownNote", passedDownNote);
     body.set("era", submittedEra);

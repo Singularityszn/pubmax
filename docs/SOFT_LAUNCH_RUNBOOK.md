@@ -133,7 +133,7 @@ Social ships behind one server-checked launch switch:
 **Live-state verification (captain act):**
 
 1. Confirm `PUBMAX_SOCIAL_FRIENDS_LAUNCH` is unset, empty, `1`, or `true` in Vercel **Production** environment variables.
-2. Confirm `OPENAI_API_KEY`, `SUPABASE_*`, `ADMIN_TOKEN`, and `RATE_LIMIT_SALT` are already set (avatar scan + moderation queue).
+2. Confirm `OPENAI_API_KEY`, `SUPABASE_*`, `ADMIN_TOKEN`, and `RATE_LIMIT_SALT` are already set (avatar scan).
 3. Follow the [gated API deploy](DEPLOYMENT.md#gated-api-deploy) to release the environment change.
 4. Run the captain demo script below on the production host (or a staging env with the same flag and secrets).
 5. Follow the [freeze runbook](OPS_FREEZE_RUNBOOK.md) for write and public-lane availability.
@@ -159,7 +159,7 @@ Run after a fresh deployment with `PUBMAX_SOCIAL_FRIENDS_LAUNCH` unset, empty, `
 **Live default check (full loop):**
 
 1. **Sign in** at `/login` with a fresh Supabase test account (magic link).
-2. **Claim a handle.** No age answer is needed.
+2. **Claim a handle**. Social needs only a claimed handle.
 3. Confirm `/social` lands in **verified** state (compose + Posts lane visible).
 4. **Upload a profile photo** on `/u/<handle>` → Edit profile. A normal photo should appear on the public profile after one request.
 5. **Join a plan crew** with a second account and confirm the mutual follow edge forms (WP7); search handles from Social if needed.
@@ -264,7 +264,8 @@ Only the captain applies it after explicitly saying `apply 0224`.
 1. Open `/admin` and find **Reports from people** or **Flagged DMs**.
 2. Use **View reported post**, **View reported comment**, **View reported quote**, or **View reported attachment** to inspect the reported item.
 3. Use **Suspend** with a reason when an account needs suspension. A suspended account's card offers **Reinstate** with a reason.
-4. Use **Close report** or **Mark reviewed** when review is complete. These controls clear queue entries without removing the reported content.
+4. Use **Remove reported content** for reported illegal posts, comments, or quotes. Use **Remove story** for an illegal story.
+5. Use **Close report** or **Mark reviewed** when the content can stay public.
 
 The [permission matrix](security/PERMISSION_MATRIX.md) owns the evidence-access
 and audit limits. The historical
@@ -411,14 +412,9 @@ Do all of 8.2 by Sunday 15 November. The one exception is the last migrations, w
 Migration 0225 has a separate approval condition in its [header](../supabase/migrations/20261108090000_0225_open_crawl_share_card.sql).
 Without that approval, do not apply it or proceed with a release that requires it.
 
-Migration [0236](../supabase/migrations/20261111060000_0236_social_moderation_remainder.sql)
-is expand-only, so it follows the apply-first steps below: apply 0236, then
-release the code that claims interaction jobs with a lease token. The code served
-before it keeps its tokenless claim and completion, and neither door can finish a
-job the other door holds. Apply the later contract migration only after that code
-is live. That migration drops the tokenless claim and completion, adds the lease-pair CHECK,
-and narrows the comment and quote CHECKs. See the 0236 header for the deferred
-permission change.
+Migration [0303](../supabase/migrations/20261205130000_0303_social_direct_publication.sql)
+depends on migration [0236](../supabase/migrations/20261111060000_0236_social_moderation_remainder.sql).
+If 0236 is not applied, apply 0236 first. Then apply 0303. Apply a migration only on the captain's word. Migration 0303 makes previously pending Social photos visible without screening. Photos already removed by staff remain removed.
 
 The [gated API deploy](DEPLOYMENT.md#gated-api-deploy) owns the required migration check before Monday's release.
 

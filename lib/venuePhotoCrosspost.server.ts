@@ -2,18 +2,8 @@ import "server-only";
 
 // "Also share to your feed", and the honest answer to it.
 //
-// A crosspost is a SECOND write to a different product with its own gate. The
-// wall takes any signed-in account with a claimed handle; the friends-launch
-// Social feed takes a VERIFIED Social actor, which is a narrower set. So the
-// checkbox is a request, never a guarantee, and this module returns which of
-// the three things really happened (`VenuePhotoCrosspostState`).
-//
-// WHY IT REUSES THE SOCIAL POST MACHINERY WHOLE: a photo on a feed has to carry
-// that feed's moderation queue, its media reservation and cleanup, its
-// idempotency and its venue projection. Writing a shortcut row would give the
-// wall a lane through Social's safety work, which is the one thing a second
-// path must never buy. The wall's own scan has already passed here; the feed
-// still runs its own, because they answer to different moderators.
+// A crosspost needs separate Social authority. Reusing the post flow preserves
+// media reservations, cleanup, idempotency and venue projection.
 //
 // A CROSSPOST FAILURE NEVER FAILS THE WALL. The photo is already approved and
 // stored; taking the whole request down because a feed was unavailable would

@@ -80,7 +80,7 @@ all at once. Restoring a row reverses all three together.
 **No-alcohol prices.** `lib/drinks.ts` owns the closed drink taxonomy. Every
 new category needs a matching database migration, because the taxonomy is
 mirrored by database CHECK constraints. Soft-drink and alcohol-free reports
-pass through the same corroboration and age gates as beer. They never gain
+pass through the same corroboration and freshness gates as beer. They never gain
 pint authority. `lib/mapExperienceLens.ts` keeps every non-pint category's
 `MapLensPrice` out of `VenueSignal`, out of cheapest-pint buckets, and out
 of the Pint Index.

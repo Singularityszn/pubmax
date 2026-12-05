@@ -16,7 +16,6 @@ const store = {
   setCommentPolicy: vi.fn(),
   createQuote: vi.fn(),
   listDerivatives: vi.fn(),
-  processModerationQueue: vi.fn(),
   setBlock: vi.fn(),
   setMute: vi.fn(),
   relationship: vi.fn(),

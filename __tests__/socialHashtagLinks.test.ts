@@ -42,6 +42,14 @@ const post: SocialPostDTO = {
 };
 
 describe("a hashtag on a post card is a way in", () => {
+  it("shows an approved gallery photo when the primary photo is held", () => {
+    const html = renderToStaticMarkup(createElement(SocialPostCard, { post: {
+      ...post, body: "", photo: null,
+      extraPhotos: [{ mediaId: "gallery-photo", slot: 2, altText: "The snug", url: "/api/social/photos/gallery-photo", moderationState: "approved" }],
+    } }));
+    expect(html).toContain('src="/api/social/photos/gallery-photo"');
+    expect(html).toContain('alt="The snug"');
+  });
   it("renders each hashtag as a link to Across town filtered to it", () => {
     const html = renderToStaticMarkup(createElement(SocialPostCard, { post }));
     expect(html).toContain('href="/social?feed=discover&amp;tag=quietpint"');

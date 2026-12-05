@@ -24,3 +24,9 @@ export function loadPalEvalSuite(root = process.cwd()): PalEvalSuite {
   }
   return { cases: cases.cases, answerKey: answerKey.cases, now };
 }
+
+/** The instant a case is asked: its own `askedAt`, or the suite's `now`. */
+export function caseAskedAt(expectations: PalEvalAnswerExpectations | undefined, now: number): number {
+  const askedAt = Date.parse(expectations?.askedAt ?? "");
+  return Number.isFinite(askedAt) ? askedAt : now;
+}

@@ -223,8 +223,8 @@ The deliberately published social expression of a Night Memory and the primary s
 _Avoid_: Night Memory, automatic activity feed, unreviewed archive
 
 **Social Post**:
-A handle-authored Social item with text, an optional private Photo, an optional Night Area, an optional exact Venue, and author-selected visibility. It stores a comment policy that no control sets while posts take no comments. It stays out of reads until moderation approves its current revision. Exact Venue is visible only to its author and current Mutuals, and a Social Post never carries venue or price authority.
-_Avoid_: Night Story, Pint Drop, Night Moment, public venue fact, price observation, unmoderated draft
+A Social item by a Pubmaxxer with verified Social access, with text, an optional private Photo, an optional Night Area, an optional exact Venue, and author-selected visibility. It publishes when posted. Comments follow the post's comment policy. Photos publish without automated content screening, and staff can remove reported illegal content. Exact Venue is visible only to its author and current Mutuals, and a Social Post never carries venue or price authority.
+_Avoid_: Night Story, Pint Drop, Night Moment, public venue fact, price observation, draft
 
 **Hidden-Name Post**:
 A public Social Post whose author chose, when posting, that readers see "a PUBMAXXER" instead of their handle. It is hidden from readers and never from PUBMAXX: the PUBMAXX User ID stays on the post for moderation, reports and blocks. It names no exact Venue, tags nobody and never appears in the Following lane. `lib/socialHiddenName.ts`.

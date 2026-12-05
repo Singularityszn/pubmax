@@ -23,6 +23,7 @@ const state = vi.hoisted(() => ({
     | "unavailable",
   socialLaunchEnabled: true,
   accountRevision: 1,
+  handle: "reader" as string | null,
   privateState: "none" as "none" | "pending" | "member",
   privateStatus: 200,
   privateCode: "not_found",
@@ -122,9 +123,9 @@ vi.mock("@/components/auth/AuthProvider", () => ({
     // must use the provider-neutral revision seam for both providers.
     identityResolved: state.identityResolved,
     identityUnavailable: state.identityUnavailable,
-    handle: state.providerUserId && state.hasHandle ? "crew_member" : null,
     providerAuthState: state.providerAuthState,
     accountRevision: state.accountRevision,
+    handle: state.providerUserId && state.hasHandle ? state.handle : null,
     session:
       state.provider === "supabase" && state.providerUserId
         ? { user: { id: state.providerUserId } }
@@ -184,9 +185,9 @@ async function settle(): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, 15));
   });
 }
-async function renderCrew(): Promise<void> {
+async function renderCrew(props: Partial<Parameters<typeof PublicCrewRouteClient>[0]> = {}): Promise<void> {
   await act(async () => {
-    root.render(createElement(PublicCrewRouteClient, { crewId: CREW_A, invitationId: null }));
+    root.render(createElement(PublicCrewRouteClient, { crewId: CREW_A, invitationId: null, ...props }));
   });
 }
 beforeEach(() => {
@@ -197,6 +198,7 @@ beforeEach(() => {
   state.hasHandle = true;
   state.providerAuthState = "authenticated";
   state.accountRevision = 1;
+  state.handle = "reader";
   state.privateState = "none";
   state.privateStatus = 200;
   state.privateCode = "not_found";
@@ -312,9 +314,7 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
       state.identityResolved = providerAuthState === "signed-out" || providerAuthState === "authenticated";
       state.publicStatus = 404;
       state.privateStatus = 404;
-      await act(async () => {
-        root.render(createElement(PublicCrewRouteClient, { crewId: CREW_A, invitationId }));
-      });
+      await renderCrew({ invitationId });
       const signIn = container.querySelector<HTMLAnchorElement>('a[href^="/login"]');
       if (providerAuthState === "signed-out") {
         expect(signIn).not.toBeNull();
@@ -342,6 +342,18 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
     expect(container.textContent).toContain(publicStatus === 200 ? "Friday in Camden" : `Member detail ${CREW_A}`);
     expect(container.textContent).not.toContain("Set up Social");
   });
+
+  it("re-reads the crawl when a handle is claimed in the account sheet", async () => {
+    Object.assign(state, { handle: null, publicStatus: 404 });
+    await renderCrew();
+    await settle();
+    expect(container.textContent).not.toContain("Member detail");
+    state.handle = "newpal";
+    await renderCrew();
+    await settle();
+    expect(container.textContent).toContain("Member detail");
+  });
+
   it("keeps a failed cancellation pending and retries with the same command key", async () => {
     state.privateState = "pending";
     await act(async () => root.render(createElement(PublicCrewRouteClient, { crewId: CREW_A, invitationId: null })));
@@ -407,9 +419,7 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
     window.history.replaceState({}, "", `/social/crews/${CREW_A}?there=1&share=${share}`);
     state.providerAuthState = "authenticated";
     state.accountRevision += 1;
-    await act(async () => {
-      root.render(createElement(PublicCrewRouteClient, { crewId: CREW_A, invitationId: null, share }));
-    });
+    await renderCrew({ share });
     expect(state.actionCalls).toContain(`POST /api/social/crews/${CREW_A}/join-requests?share=${share}`);
     await act(async () => state.deferredJoin[0]?.(Response.json({ code: "requested", replayed: false })));
     expect(container.querySelector('[role="status"]')?.textContent).toBe("Pending");
@@ -622,9 +632,7 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
     expect(container.textContent).toContain("Friday in Camden");
 
     state.publicResponses.set(CREW_B, "deferred");
-    await act(async () => {
-      root.render(createElement(PublicCrewRouteClient, { crewId: CREW_B, invitationId: null }));
-    });
+    await renderCrew({ crewId: CREW_B });
 
     expect(container.textContent).not.toContain("Friday in Camden");
     expect(container.textContent).not.toContain("Camden Arms");
@@ -641,9 +649,7 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
     await act(async () => ask?.click());
     expect(state.deferredJoin).toHaveLength(1);
 
-    await act(async () => {
-      root.render(createElement(PublicCrewRouteClient, { crewId: CREW_B, invitationId: null }));
-    });
+    await renderCrew({ crewId: CREW_B });
     await settle();
     await act(async () => state.deferredJoin[0]?.(Response.json({ code: "requested" })));
     await settle();
