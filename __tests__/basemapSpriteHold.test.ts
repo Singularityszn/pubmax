@@ -53,22 +53,25 @@ describe("createBasemapSpriteHold", () => {
     expect(hold.transformStyle(identity)(undefined, style(SPRITE)).sprite).toBe(SPRITE);
   });
 
-  it("does not replace the sprite of a style swapped in during the hold", () => {
+  it("gives back the sprite of a style swapped in during the hold", () => {
     const hold = createBasemapSpriteHold(true);
-    hold.transformStyle(identity)(undefined, style(SPRITE));
-    const map = fakeMap([{ id: "default", url: "https://example.test/other" }]);
+    const transform = hold.transformStyle(identity);
+    transform(undefined, style(SPRITE));
+    const swapped = transform(style(), style("https://tiles.openfreemap.org/sprites/ofm_f384/ofm-dark"));
+    expect(swapped.sprite).toBeUndefined();
+
+    const map = fakeMap();
     hold.release(map);
-    expect(map.setSprite).not.toHaveBeenCalled();
+    expect(map.setSprite).toHaveBeenCalledWith("https://tiles.openfreemap.org/sprites/ofm_f384/ofm-dark");
   });
 
-  it("survives a release while a style swap is still loading", () => {
+  it("holds only while a taken sprite is not yet back", () => {
     const hold = createBasemapSpriteHold(true);
+    expect(hold.holding()).toBe(false);
     hold.transformStyle(identity)(undefined, style(SPRITE));
-    const map = fakeMap();
-    map.setSprite.mockImplementation(() => {
-      throw new Error("Style is not done loading.");
-    });
-    expect(() => hold.release(map)).not.toThrow();
+    expect(hold.holding()).toBe(true);
+    hold.release(fakeMap());
+    expect(hold.holding()).toBe(false);
   });
 
   it("gives the sprite back to the next style when the map had none at release", () => {

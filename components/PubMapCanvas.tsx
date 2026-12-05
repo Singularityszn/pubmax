@@ -1990,7 +1990,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     // real icon instead, never a transparent hole.
     map.setMissingStyleImageResolver((id) => {
       if (map.hasImage(id) || resolveMissingMapIcon(map, id, themeRef.current)) return;
-      map.addImage(id, { width: 1, height: 1, data: new Uint8Array(4) });
+      if (!basemapSpriteHold.holding()) map.addImage(id, { width: 1, height: 1, data: new Uint8Array(4) });
     });
 
     // Rebuilds the whole scene from theme tokens. Runs on first load and after
