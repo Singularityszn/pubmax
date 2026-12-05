@@ -532,7 +532,10 @@ export function createMemorySocialPostStore(options: {
       };
       rows.set(id, post);
       if (nextTags !== undefined) keepTags(id, nextTags, timestamp);
-      else if (mergedFields.photo && current.photo?.mediaId !== mergedFields.photo.mediaId) tags.delete(id);
+      else if (current.photo?.mediaId !== mergedFields.photo?.mediaId) {
+        const blocked = socialMemoryBlockedProfiles(actor.profileId);
+        keepTags(id, previousTags.filter((profileId) => !blocked.has(profileId)), timestamp);
+      }
       return socialPostDTO(post, { exactVenue: true, viewerProfileId: actor.profileId });
     },
     async remove(id, actor, expectedMutationVersion, idempotencyKey) {
