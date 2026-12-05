@@ -4,21 +4,18 @@
  * price_snapshot_rows (migration 0307).
  *
  *   node scripts/import_price_snapshots.mjs --db-url "$DATABASE_URL"
- *   node scripts/import_price_snapshots.mjs --sql-out /tmp/snapshots.sql
  *
- * The files no longer ship in public/data, so the script reads them from git at
- * --ref (default: the last commit that held them). Run it again at any time: a
+ * The script reads the dated files from public/data. Run it again at any time: a
  * row already stored is kept, and the run fails if a stored row differs from
  * the file. It prints the rows per file in the file and in the table.
  */
 
 import { execFileSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-export const SNAPSHOT_REF = "2b43cf86913b304c89875e7594acf7330d9c676f";
 const DIRS = ["drink_price_updates", "food_price_updates"];
 const FILE = /^(drink|food)_price_updates\/prices_(\d{4})(\d{2})(\d{2})\.json$/;
 
@@ -123,18 +120,11 @@ order by s.source_file;`);
   return `${out.join("\n")}\n`;
 }
 
-function git(args) {
-  return execFileSync("git", args, { cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
-}
-
-/** Every dated snapshot file at a git ref. */
-export function snapshotRecordsAt(ref) {
-  const paths = git(["ls-tree", "-r", "--name-only", ref, "--", ...DIRS.map((dir) => `public/data/${dir}/`)])
-    .split("\n")
-    .map((path) => path.replace(/^public\/data\//, ""))
+function snapshotRecords() {
+  const paths = DIRS.flatMap((dir) => readdirSync(join(ROOT, "public/data", dir)).map((file) => `${dir}/${file}`))
     .filter((path) => FILE.test(path))
     .sort();
-  return paths.map((path) => snapshotRecord(path, git(["show", `${ref}:public/data/${path}`])));
+  return paths.map((path) => snapshotRecord(path, readFileSync(join(ROOT, "public/data", path), "utf8")));
 }
 
 function option(name) {
@@ -143,19 +133,12 @@ function option(name) {
 }
 
 function main() {
-  const ref = option("--ref") ?? SNAPSHOT_REF;
-  const records = snapshotRecordsAt(ref);
-  if (records.length === 0) throw new Error(`no dated price snapshots at ${ref}`);
+  const records = snapshotRecords();
+  if (records.length === 0) throw new Error("no dated price snapshots in public/data");
   const sql = snapshotImportSql(records);
-  const sqlOut = option("--sql-out");
-  if (sqlOut) {
-    writeFileSync(sqlOut, sql);
-    console.log(`wrote ${records.length} snapshot(s) to ${sqlOut}`);
-    return;
-  }
   const dbUrl = option("--db-url") ?? process.env.PRICE_SNAPSHOT_DATABASE_URL;
-  if (!dbUrl) throw new Error("pass --db-url, set PRICE_SNAPSHOT_DATABASE_URL, or pass --sql-out");
-  const stored = execFileSync(option("--psql") ?? "psql", [dbUrl, "-X", "-q", "-t", "-A", "-f", "-"], {
+  if (!dbUrl) throw new Error("pass --db-url or set PRICE_SNAPSHOT_DATABASE_URL");
+  const stored = execFileSync("psql", [dbUrl, "-X", "-q", "-t", "-A", "-f", "-"], {
     input: sql,
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,

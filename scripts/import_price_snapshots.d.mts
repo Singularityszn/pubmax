@@ -1,5 +1,3 @@
-export const SNAPSHOT_REF: string;
-
 export type SnapshotRecord = {
   sourceFile: string;
   kind: "drink" | "food";
@@ -11,4 +9,3 @@ export type SnapshotRecord = {
 
 export function snapshotRecord(sourceFile: string, text: string): SnapshotRecord;
 export function snapshotImportSql(records: readonly SnapshotRecord[]): string;
-export function snapshotRecordsAt(ref: string): SnapshotRecord[];

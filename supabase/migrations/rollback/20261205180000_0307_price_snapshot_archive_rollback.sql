@@ -2,7 +2,7 @@
 --
 -- COST: every archived snapshot row is deleted. The app never reads these
 -- tables, so no pin, menu or price moves. The rows can be loaded again from
--- git history with scripts/import_price_snapshots.mjs after 0307 is applied
+-- the retained files with scripts/import_price_snapshots.mjs after 0307 is applied
 -- again. It discloses nothing. Safe to re-run.
 begin;
 
