@@ -18,6 +18,11 @@ import { fileURLToPath } from "node:url";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const DIRS = ["drink_price_updates", "food_price_updates"];
 const FILE = /^(drink|food)_price_updates\/prices_(\d{4})(\d{2})(\d{2})\.json$/;
+const EXPECTED_FILES = [
+  ...["20260711", "20260718", "20260726", "20260821", "20260921", "20261013", "20261201"]
+    .map((date) => `drink_price_updates/prices_${date}.json`),
+  ...["20260711", "20261013"].map((date) => `food_price_updates/prices_${date}.json`),
+];
 
 const literal = (value) => `'${String(value).replaceAll("'", "''")}'`;
 const json = (value) => `${literal(JSON.stringify(value))}::jsonb`;
@@ -124,6 +129,11 @@ function snapshotRecords() {
   const paths = DIRS.flatMap((dir) => readdirSync(join(ROOT, "public/data", dir)).map((file) => `${dir}/${file}`))
     .filter((path) => FILE.test(path))
     .sort();
+  const missing = EXPECTED_FILES.filter((path) => !paths.includes(path));
+  const unexpected = paths.filter((path) => !EXPECTED_FILES.includes(path));
+  if (missing.length || unexpected.length) {
+    throw new Error(`snapshot files differ from expected set: missing [${missing.join(", ")}]; unexpected [${unexpected.join(", ")}]`);
+  }
   return paths.map((path) => snapshotRecord(path, readFileSync(join(ROOT, "public/data", path), "utf8")));
 }
 
@@ -146,7 +156,6 @@ const CONNECTION_PARAMETERS = {
 
 function main() {
   const records = snapshotRecords();
-  if (records.length === 0) throw new Error("no dated price snapshots in public/data");
   const sql = snapshotImportSql(records);
   const dbUrl = process.env.PRICE_SNAPSHOT_DATABASE_URL;
   if (!dbUrl) throw new Error("set PRICE_SNAPSHOT_DATABASE_URL");
@@ -156,14 +165,17 @@ function main() {
   } catch {
     throw new Error("invalid database URL");
   }
-  const env = {
-    ...process.env,
+  const env = { ...process.env };
+  for (const name of Object.keys(env)) {
+    if (name.startsWith("PG")) delete env[name];
+  }
+  Object.assign(env, {
     PGHOST: connection.hostname,
     PGPORT: connection.port,
     PGUSER: decodeURIComponent(connection.username),
     PGPASSWORD: decodeURIComponent(connection.password),
     PGDATABASE: decodeURIComponent(connection.pathname.slice(1)),
-  };
+  });
   for (const [name, value] of connection.searchParams) {
     if (!Object.hasOwn(CONNECTION_PARAMETERS, name)) {
       const safeName = /^[a-z_]+$/.test(name) ? name : "(invalid name)";
