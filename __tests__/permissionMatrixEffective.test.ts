@@ -34,6 +34,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 
 import { billFixtureFile } from "./helpers/billFixture";
 import { assertCrewChatEdits, CREW_CHAT_LINK } from "./helpers/crewChatPermissionCases";
+import { assertPlanAlertSettingsPrivate, assertPriceAlertPreferencesPrivate } from "./helpers/pushAlertPermissionCases";
 import { defined } from "@/__tests__/helpers/defined";
 
 vi.mock("server-only", () => ({}));
@@ -3155,50 +3156,12 @@ describe("saves: two lanes, two promises", () => {
   });
 });
 
-describe("price alerts", () => {
-  it("keeps preferences private at the route and table", async () => {
-    const route = await import("@/app/api/price-alert/route");
-    const { encodeWebPushSubscription } = await import("@/lib/webPushSubscription");
-    const token = encodeWebPushSubscription({ endpoint: "https://updates.push.services.mozilla.com/wpush/v2/matrix", expirationTime: null, keys: { p256dh: "A".repeat(87), auth: "B".repeat(22) } });
-    expect(token).not.toBeNull();
-    const created = await route.POST(request("/api/price-alert", { bearer: BEARER_ALICE, body: { area: "camden", thresholdPence: 500, token } }));
-    expect(created.status).toBe(200);
-    const other = await route.GET(request("/api/price-alert", { bearer: BEARER_DAVE }));
-    expect(await other.json()).toEqual({ enabled: false });
-    const mine = await route.GET(request("/api/price-alert", { bearer: BEARER_ALICE }));
-    expect(await mine.json()).toEqual({ enabled: true, area: "camden", thresholdPence: 500, status: "pending" });
-    for (const [role, sub] of [["anon", null], ["authenticated", ALICE], ["authenticated", DAVE]] as const) {
-      for (const table of ["price_alert_preferences", "price_alert_claims"]) {
-        const read = attemptAsRole(role, sub, `select count(*) from public.${table}`);
-        expect(read.ok).toBe(false);
-        expect(read.err).toMatch(/permission denied/i);
-      }
-    }
-    expect((await route.POST(request("/api/price-alert", { bearer: BEARER_DAVE, body: { enabled: false, userId: ALICE } }))).status).toBe(200);
-    expect(truth(`select count(*) from public.price_alert_preferences where user_id = '${ALICE}'`)).toBe("1");
-    await route.POST(request("/api/price-alert", { bearer: BEARER_ALICE, body: { enabled: false } }));
-  });
-});
-
-describe("Plan alert settings", () => {
-  it("keeps the Plan alert opt-out to its own account at the route", async () => {
-    const route = await import("@/app/api/push-tokens/route");
-    const { SESSION_BEARER_ALICE, SESSION_BEARER_DAVE } = ACTORS;
-    const read = (bearer?: string) => route.GET(request("/api/push-tokens", { bearer }));
-    const write = (body: Record<string, unknown>, bearer?: string) => route.PATCH(request("/api/push-tokens", { bearer, body, method: "PATCH" }));
-    const stored = () => truth(`select count(*) from public.message_notification_preferences where user_id = '${ALICE}' and plan_alerts_off`);
-    expect((await read()).status).toBe(401);
-    expect((await read(BEARER_ALICE)).status).toBe(401);
-    expect((await write({ optOut: true })).status).toBe(401);
-    expect(stored()).toBe("0");
-    expect((await write({ optOut: true }, SESSION_BEARER_ALICE)).status).toBe(200);
-    expect(await (await read(SESSION_BEARER_ALICE)).json()).toEqual({ off: true });
-    expect(await (await read(SESSION_BEARER_DAVE)).json()).toEqual({ off: false });
-    expect((await write({ optOut: false, userId: ALICE }, SESSION_BEARER_DAVE)).status).toBe(200);
-    expect(stored()).toBe("1");
-    expect((await write({ optOut: false }, SESSION_BEARER_ALICE)).status).toBe(200);
-    expect(stored()).toBe("0");
-  });
+describe("push alert preferences", () => {
+  const doors = { request, truth, attemptAsRole };
+  const alice = { id: ALICE, bearer: BEARER_ALICE, sessionBearer: ACTORS.SESSION_BEARER_ALICE };
+  const dave = { id: DAVE, bearer: BEARER_DAVE, sessionBearer: ACTORS.SESSION_BEARER_DAVE };
+  it("keeps price alert preferences private at the route and table", () => assertPriceAlertPreferencesPrivate(doors, alice, dave));
+  it("keeps the Plan alert opt-out to its own account at the route", () => assertPlanAlertSettingsPrivate(doors, alice, dave));
 });
 
 describe("nearby Been proof", () => {
