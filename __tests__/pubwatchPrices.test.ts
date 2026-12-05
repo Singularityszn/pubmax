@@ -49,6 +49,24 @@ describe("readPubWatchVenue", () => {
       .toEqual(["125ml", "150ml", "175ml", "250ml"]);
   });
 
+  it("keeps the wine colour, names a placeholder by its heading and drops an exact duplicate", () => {
+    const wine = (item: string, heading: string, detail: string, price = "7.00") =>
+      `<tr class="price-row" data-item="${item}" data-price="${price}"><th>${heading}<br><span class="muted small">${detail}</span></th><td class="price">£${price}</td>${stamp("05/08/2026")}</tr>`;
+    const page = [
+      wine("white_wine", "White Wine", "unknown · 125ml"),
+      wine("red_wine", "Red Wine", "unknown · 125ml"),
+      wine("red_wine", "Red Wine", "Ruelas · 125ml", "6.75"),
+      wine("red_wine", "Red Wine", "Ruelas · 125ml", "6.75"),
+      wine("white_wine", "White Wine", "Domaine A · Cuvée B · 175ml", "9.00"),
+    ].join("");
+    expect(readPubWatchVenue(pubWatchPriceRows(page), "2026-12-04T10:00:00.000Z")).toEqual([
+      { category: "wine", drinkLabel: "White Wine", drinkSubtype: "wine-white", servingSize: "125ml", priceGbp: 7, observedAt: "2026-08-05" },
+      { category: "wine", drinkLabel: "Red Wine", drinkSubtype: "wine-red", servingSize: "125ml", priceGbp: 7, observedAt: "2026-08-05" },
+      { category: "wine", drinkLabel: "Ruelas", drinkSubtype: "wine-red", servingSize: "125ml", priceGbp: 6.75, observedAt: "2026-08-05" },
+      { category: "wine", drinkLabel: "Domaine A · Cuvée B", drinkSubtype: "wine-white", servingSize: "175ml", priceGbp: 9, observedAt: "2026-08-05" },
+    ]);
+  });
+
   it("reads the OSM reference only from a London venue path", () => {
     expect(pubWatchVenueRef("/london/venue/london--brewdog-paddington--n2492718707")).toBe("n2492718707");
     expect(pubWatchVenueRef("/manchester/venue/manchester--the-pub--w12")).toBeNull();
@@ -109,6 +127,19 @@ describe("addListingSiteRows for PubWatch UK", () => {
       observedAt: "2026-11-02",
     });
     expect(report.droppedRefusedHost).toBe(1);
+  });
+
+  it("files a wine under the colour PubWatch states when its name states none", () => {
+    const wine = (drinkLabel: string, drinkSubtype: string) => ({
+      venueId: "venue-uk-n9", sourceUrl: "https://pubwatchuk.co.uk/london/venue/london--the-pub--n9",
+      category: "wine", drinkLabel, drinkSubtype, servingSize: "125ml", priceGbp: 6.75, observedAt: "2026-10-19",
+    });
+    const { pushed } = run([wine("Ruelas", "wine-red"), wine("Picpoul de Pinet Rosé", "wine-white"), wine("House", "beer-lager")]);
+    expect(pushed.map((row) => [row.drinkLabel, row.drinkSubtype])).toEqual([
+      ["Ruelas", "wine-red"],
+      ["Picpoul de Pinet Rosé", "wine-rose"],
+      ["House", undefined],
+    ]);
   });
 
   it("classifies a cached cider as other before publishing", () => {
