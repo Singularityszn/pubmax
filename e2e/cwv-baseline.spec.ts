@@ -1,4 +1,5 @@
 import { cleanupPerfAccounts, signInPerfAccount } from "./helpers/perfRealAuth";
+import { execFileSync } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -44,7 +45,7 @@ import {
   timePlanEditable,
   timeVenueSheet,
 } from "./helpers/webVitals";
-import { CWV_METHOD_CHANGED_ROUTES, CWV_METHOD_CHANGED_TIMINGS, CWV_METHOD_DEBT, findComparableProductTimingRegressions, findComparableVitalsRegressions } from "./helpers/cwvComparison";
+import { CWV_METHOD_CHANGED_ROUTES, CWV_METHOD_CHANGED_TIMINGS, CWV_METHOD_DEBT, cwvMethodChanged, findComparableProductTimingRegressions, findComparableVitalsRegressions } from "./helpers/cwvComparison";
 
 /**
  * The product's Core Web Vitals sweep: the recorded baseline, and the fence.
@@ -353,7 +354,9 @@ test.describe("Core Web Vitals baseline", () => {
 
     console.log(`\n[cwv] routes\n${formatBaselineTable(routeRecords)}`);
     console.log(`\n[cwv] product timings\n${formatProductTimingTable(productRecords)}`);
-    console.log(`[cwv] /today, /tonight, /pal, /plan INP, plan-editable and plan-acknowledged-save are evidence only: ${CWV_METHOD_DEBT}`);
+    if (cwvMethodChanged(CWV_BASELINE.method.recordedOn)) {
+      console.log(`[cwv] /today, /tonight, /pal, /plan INP, plan-editable and plan-acknowledged-save are evidence only: ${CWV_METHOD_DEBT}`);
+    }
 
     // A valid run's own tables, kept as an artifact in either mode, so a
     // re-measurement can be pasted into a PR without re-reading a log.
@@ -380,6 +383,8 @@ test.describe("Core Web Vitals baseline", () => {
             note: CWV_BASELINE.note,
             method: {
               ...CWV_BASELINE.method,
+              recordedOn: new Date().toISOString().slice(0, 10),
+              commit: execFileSync("git", ["rev-parse", "--short=9", "HEAD"], { encoding: "utf8" }).trim(),
               runs: RUNS,
               devices: {
                 ...CWV_BASELINE.method.devices,
@@ -414,8 +419,8 @@ test.describe("Core Web Vitals baseline", () => {
     }
 
     const regressions = [
-      ...findComparableVitalsRegressions(CWV_BASELINE.routes, measuredVitals),
-      ...findComparableProductTimingRegressions(CWV_BASELINE.productTimings, measuredTimings),
+      ...findComparableVitalsRegressions(CWV_BASELINE.routes, measuredVitals, CWV_BASELINE.method.recordedOn),
+      ...findComparableProductTimingRegressions(CWV_BASELINE.productTimings, measuredTimings, CWV_BASELINE.method.recordedOn),
     ];
     expect(
       regressions,

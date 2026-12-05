@@ -65,7 +65,7 @@ describe("the regression rule", () => {
       vitalsRecordKey(row.path, row.device, row.temperature),
       { lcpMs: 10000, inpMs: 10000, cls: 10 },
     ]));
-    const actual = findComparableVitalsRegressions(baseline, measured)
+    const actual = findComparableVitalsRegressions(baseline, measured, "2026-09-06")
       .map(({ key, metric }) => `${key}:${metric}`).sort();
     const expected = (["mobile", "desktop"] as const).flatMap((device) =>
       (["cold", "warm"] as const).flatMap((temperature) =>
@@ -76,6 +76,7 @@ describe("the regression rule", () => {
       ),
     ).sort();
     expect(actual).toEqual(expected);
+    expect(findComparableVitalsRegressions(baseline, measured, "2026-12-05")).toHaveLength(baseline.length * 3);
   });
   it("fences every comparable product timing on both devices", () => {
     const baseline: ProductTimingRecord[] = ["mobile", "desktop"].flatMap((device) =>
@@ -86,11 +87,12 @@ describe("the regression rule", () => {
     const measured = new Map(baseline.map((row) => [
       productTimingKey(row.key, row.device), row.ms * 10 + 10000,
     ]));
-    const regressions = findComparableProductTimingRegressions(baseline, measured);
+    const regressions = findComparableProductTimingRegressions(baseline, measured, "2026-09-06");
     expect(regressions.map((row) => row.key).sort()).toEqual([
       "desktop:map-usable-venues", "mobile:map-usable-venues",
       "desktop:map-venue-sheet", "mobile:map-venue-sheet",
     ].sort());
+    expect(findComparableProductTimingRegressions(baseline, measured, "2026-12-05")).toHaveLength(baseline.length);
   });
   it("takes the larger of the percentage and the floor, so a small figure is not fenced to the pixel", () => {
     // 40 ms + 50% is 60; the 80 ms floor is larger, so the floor wins.
