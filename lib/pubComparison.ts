@@ -2,6 +2,7 @@ import { namedComparisonDrinkKey } from "@/lib/namedComparisonDrinkKey";
 import type { DrinkCategory } from "@/lib/drinks";
 import { categoryLabel, isDrinkCategory } from "@/lib/drinks";
 import { priceStandingFor } from "@/lib/priceTier";
+import { observationOrderOf } from "@/lib/priceObservationDate";
 
 export const PUB_COMPARISON_MAX_VENUES = 3;
 export const PUB_COMPARISON_MAX_LINES = 10;
@@ -149,7 +150,7 @@ function comparisonServingIsExplicit(serving: string | null): serving is string 
 }
 
 export function comparisonEvidenceEligible(evidence: PubComparisonEvidence): boolean {
-  if (!namesComparisonDrink(evidence) || !comparisonServingIsExplicit(evidence.serving) || !evidence.sourceUrl || !evidence.date
+  if (!namesComparisonDrink(evidence) || !comparisonServingIsExplicit(evidence.serving) || !evidence.sourceUrl
     || !Number.isSafeInteger(evidence.pricePence) || evidence.pricePence <= 0 || evidence.pricePence > 100_000) return false;
   try {
     const url = new URL(evidence.sourceUrl);
@@ -158,7 +159,7 @@ export function comparisonEvidenceEligible(evidence: PubComparisonEvidence): boo
   return priceStandingFor({ listed: {
     priceGbp: evidence.pricePence / 100,
     sourceUrl: evidence.sourceUrl,
-    observedAt: evidence.date,
+    observedAt: evidence.date ?? "",
   } }).standing === "listed";
 }
 
@@ -169,7 +170,7 @@ function compareItem(requested: PubComparisonOrderLine, venue: PubComparisonVenu
     && comparisonServingKey(row.serving) === comparisonServingKey(requested.serving))
     .map((row) => ({ ...row, eligible: comparisonEvidenceEligible(row) }))
     .sort((a, b) => Number(b.eligible) - Number(a.eligible)
-      || (Date.parse(b.date ?? "") || 0) - (Date.parse(a.date ?? "") || 0)
+      || observationOrderOf(b.date) - observationOrderOf(a.date)
       || a.pricePence - b.pricePence);
   const evidence = exact[0] ?? null;
   if (evidence?.eligible) return { requested, status: "matched", evidence, reason: null, lineTotalPence: evidence.pricePence * requested.quantity };

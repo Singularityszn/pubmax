@@ -29,6 +29,19 @@ beforeEach(() => {
 });
 
 describe("comparison service", () => {
+  it("compares an undated listed bundle price", async () => {
+    data.prices.mockResolvedValue([]);
+    data.bundle.mockResolvedValue({ status: "ready", byVenue: new Map([["venue-a", [{
+      venueId: "venue-a", name: "The Crown", category: "wine", priceGbp: 8,
+      lane: "site-harvest", standing: "listed", sourceUrl: "https://example.com/menu",
+      publisher: "Example", observedAt: "", basis: null, sampleSize: null,
+      drinkLabel: "Merlot", servingSize: "175ml",
+    }]]]) });
+    const result = await loadPubComparison({ venueIds: ["venue-a"], order: [
+      { category: "wine", drinkLabel: "Merlot", serving: "175ml", quantity: 1 },
+    ] });
+    expect(result.venues[0]?.totalPence).toBe(800);
+  });
   it("uses exact branch identity and labels the source read date", async () => {
     const result = await loadPubComparison(request, undefined);
     expect(result.venues[0]).toMatchObject({ name: "The Crown", address: "1 Upper Street", totalPence: 500, mapHref: "/map?sel=venue-a" });

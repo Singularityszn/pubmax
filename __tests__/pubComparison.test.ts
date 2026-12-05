@@ -48,7 +48,6 @@ describe("comparison evidence", () => {
   });
 
   it.each([
-    { date: null },
     { sourceUrl: null },
     { sourceUrl: "javascript:alert(1)" },
     { sourceUrl: "https://user:secret@example.com/menu" },
@@ -56,6 +55,18 @@ describe("comparison evidence", () => {
     const result = comparePubOrders({ venueIds: ["a"], order }, [venue("a", [evidence(changes)])]);
     expect(result.venues[0]?.totalPence).toBeNull();
     expect(result.venues[0]?.items[0]?.evidence?.eligible).toBe(false);
+  });
+
+  it.each([null, "invalid", "2999-01-01"])("keeps a price with uncertain date %s", (date) => {
+    const result = comparePubOrders({ venueIds: ["a"], order }, [venue("a", [evidence({ date })])]);
+    expect(result.venues[0]?.totalPence).toBe(1000);
+  });
+
+  it.each([null, "invalid", "2999-01-01"])("prefers a valid observation over %s", (date) => {
+    const result = comparePubOrders({ venueIds: ["a"], order }, [venue("a", [
+      evidence({ pricePence: 500, date }), evidence({ pricePence: 800, date: "2020-01-01" }),
+    ])]);
+    expect(result.venues[0]?.totalPence).toBe(1600);
   });
 
   it("gives old evidence a complete total", () => {

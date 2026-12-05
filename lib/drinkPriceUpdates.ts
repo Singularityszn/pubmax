@@ -365,7 +365,7 @@ export function mergeDrinkPriceUpdates<T extends DrinkMenuRow>(
     // community price.
     if (
       row.latestContributorAt !== null &&
-      Date.parse(row.latestContributorAt) >= Date.parse(update.observedAt)
+      observationOrderOf(row.latestContributorAt) >= observationOrderOf(update.observedAt)
     ) {
       return { ...row, sourcedPrice: null };
     }

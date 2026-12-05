@@ -193,6 +193,16 @@ describe("parseDrinkPriceUpdates", () => {
 describe("mergeDrinkPriceUpdates precedence", () => {
   const keyFor = (row: DrinkMenuRow) => row.venueKey;
 
+  it.each(["", "invalid", "2999-01-01"])("ranks a valid community date above %s", (observedAt) => {
+    const row = makeRow({ priceGbp: 8, latestContributorAt: "2020-01-01" });
+    expect(mergeDrinkPriceUpdates([row], [makeUpdate({ priceGbp: 5, observedAt })], keyFor)[0]?.priceGbp).toBe(8);
+  });
+
+  it("ranks a valid listed date above a future community date", () => {
+    const row = makeRow({ priceGbp: 5, latestContributorAt: "2999-01-01" });
+    expect(mergeDrinkPriceUpdates([row], [makeUpdate({ priceGbp: 8, observedAt: "2020-01-01" })], keyFor)[0]?.priceGbp).toBe(8);
+  });
+
   it("a sourced update overrides the baseline price and stamps attribution", () => {
     const row = makeRow();
     const [merged] = mergeDrinkPriceUpdates([row], [makeUpdate({ priceGbp: 4.99 })], keyFor);
