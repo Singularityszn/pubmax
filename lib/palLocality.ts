@@ -164,9 +164,10 @@ export function resolvePalLocality(
   query: string,
   remembered: RememberedArea | null,
   toolsUsed: readonly string[] = routeAskDeterministically(query).map((call) => call.name),
+  cardCount = 0,
 ): PalLocality {
   const guarded = toolsUsed.length > 0 && toolsUsed.every((tool) => tool === "search_venues" || tool === "propose_plan");
-  if (guarded && otherCityInAsk(query, undefined, DEFAULT_CITY_ID)) {
+  if (guarded && cardCount === 0 && otherCityInAsk(query, undefined, DEFAULT_CITY_ID)) {
     return { scope: "london-wide", area: null, label: "London", grounded: false };
   }
   const named = namedPlacesFromQuery(query);

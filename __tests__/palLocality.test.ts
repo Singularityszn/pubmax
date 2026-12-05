@@ -166,12 +166,18 @@ describe("a place the taxonomy cannot place", () => {
   it.each(["pubs near Oxford Circus and in Bristol", "pubs in Brixton and in Bristol", "pubs in London and in Bristol"])(
     "prioritizes the other-city limitation for %s", (query) => {
       for (const tools of [["search_venues"], ["propose_plan"], ["search_venues", "propose_plan"]]) {
-        expect(resolvePalLocality(query, REMEMBERED_SOHO, tools)).toEqual({
+        expect(resolvePalLocality(query, REMEMBERED_SOHO, tools, 0)).toEqual({
           scope: "london-wide", area: null, label: "London", grounded: false,
         });
       }
     },
   );
+
+  it("preserves the original locality when cards are returned for a London venue", () => {
+    expect(resolvePalLocality("Find pubs near The Oxford Arms", null, ["search_venues"], 1)).toEqual({
+      scope: "london-wide", area: null, label: "London", grounded: false, unplaced: "The Oxford Arms",
+    });
+  });
 
   it("keeps unplaced cities when any tool lacks the city guard", () => {
     expect(resolvePalLocality("pub quiz in Oxford", null, ["whats_on"]).unplaced).toBe("Oxford");
