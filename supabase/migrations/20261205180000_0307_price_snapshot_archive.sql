@@ -1,4 +1,4 @@
--- Holds the dated drink and food price snapshots that used to ship as
+-- Holds the dated drink and food price snapshots retained as
 -- public/data/{drink,food}_price_updates/prices_YYYYMMDD.json. One row per
 -- snapshot file keeps its envelope, and one row per price keeps the row as
 -- written. scripts/import_price_snapshots.mjs loads them. Service role only.
