@@ -3,6 +3,7 @@ import { categoryLabel } from "@/lib/drinks";
 import type { RoundSpendDTO } from "@/lib/rounds";
 import { formatPrice } from "@/lib/venues";
 import { RoundSharePrice, type RoundPriceSharing } from "./RoundSharePrice";
+import { personLabel } from "@/lib/handleDisplay";
 
 function roundDateLabel(iso: string): string {
   const date = new Date(iso);
@@ -54,7 +55,7 @@ export function RoundSpendHistory({
               <div className="roundSpendSummary">
                 <div>
                   <strong>{spend.venueName}</strong>
-                  <span>paid by @{spend.payerHandle}</span>
+                  <span>paid by {personLabel(spend.payerHandle)}</span>
                 </div>
                 <strong className="roundSpendTotal">
                   {formatPrice(spend.totalPence / 100)}

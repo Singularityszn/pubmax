@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { formatPence } from "@/lib/formatGbp";
 import { paymentProfileLink, roundTransfers } from "@/lib/roundSettlement";
 import { shareNightObject } from "@/lib/shareSheet";
+import { personLabel } from "@/lib/handleDisplay";
 
 type Transfers = ReturnType<typeof roundTransfers>;
 
@@ -24,7 +25,7 @@ export default function RoundSettlement({ transfers, viewer, signedIn, code }: {
         <ul>
           {transfers.map(({ from, to, amountPence }) => (
             <li key={`${from}/${to}`}>
-              <span>@{from} pays @{to}</span>
+              <span>{personLabel(from)} pays {personLabel(to)}</span>
               <strong>{formatPence(amountPence)}</strong>
             </li>
           ))}
@@ -80,7 +81,7 @@ function PaymentRequest({ incoming }: { incoming: Transfers }) {
           <label className="roundField">
             <span>Request from</span>
             <select value={from} onChange={event => { setPayer(event.target.value); setStatus(""); }}>
-              {incoming.map(item => <option key={item.from} value={item.from}>@{item.from} · {formatPence(item.amountPence)}</option>)}
+              {incoming.map(item => <option key={item.from} value={item.from}>{personLabel(item.from)} · {formatPence(item.amountPence)}</option>)}
             </select>
           </label>
         )}
@@ -92,7 +93,7 @@ function PaymentRequest({ incoming }: { incoming: Transfers }) {
         </label>
         <p id="payment-link-hint">Use your own profile link without an amount. It goes in the request you share.</p>
         {error && <p role="alert" id="payment-link-error">{error}</p>}
-        <Button type="submit" variant="secondary" disabled={busy}>Share {amount} request for @{from}</Button>
+        <Button type="submit" variant="secondary" disabled={busy}>Share {amount} request for {personLabel(from)}</Button>
         <p role="status">{status}</p>
       </form>
     </details>

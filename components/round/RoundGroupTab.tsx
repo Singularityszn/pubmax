@@ -4,6 +4,7 @@ import { formatPence } from "@/lib/formatGbp";
 import type { RoundState } from "@/lib/rounds";
 import { splitRoundTab } from "@/lib/splitRoundTab";
 import "./roundGroupTab.css";
+import { personLabel } from "@/lib/handleDisplay";
 
 export default function RoundGroupTab({ state, viewer, signedIn }: { state: RoundState; viewer: string; signedIn: boolean }) {
   if (!state.incompleteHistory && (state.members.length < 2 || !state.spends.length)) return null;
@@ -24,7 +25,7 @@ export default function RoundGroupTab({ state, viewer, signedIn }: { state: Roun
               return (
                 <li key={handle}>
                   <div>
-                    <strong>@{handle}</strong>
+                    <strong>{personLabel(handle)}</strong>
                     <span>{roundsBought} {roundsBought === 1 ? "round" : "rounds"} · {formatPence(paidPence)} paid</span>
                   </div>
                   <div>
