@@ -158,6 +158,17 @@ async function mountComposer(): Promise<void> {
 }
 
 describe("restored Plan price estimates", () => {
+  it("counts a listed fallback the result already shows on a stop card", async () => {
+    localStorage.setItem(PLAN_ROUTE_DRAFT_KEY, JSON.stringify({ stops: GENERATED.stops, nightContext: null }));
+    fetchMock.mockImplementation(async (input) => String(input) === planComposerVenueIndexPath("london")
+      ? Response.json([{ id: "venue-a", name: "Pub A", fairPint: [580, "https://example.com/menu", "2026-10-02"] }])
+      : Response.json([]));
+    await mountComposer();
+    expect(document.querySelector(".planStops")?.textContent).toContain("£5.80");
+    expect(document.querySelector('[data-testid="plan-route-summary"]')?.textContent)
+      .toContain("£5.80, 1 of 2 priced");
+  });
+
   it.each([
     ["unknown", "unknown"],
     ["present", "present"],
@@ -192,8 +203,11 @@ describe("restored Plan price estimates", () => {
     if (first === "absent" && second === "absent") {
       expect(summary()).toContain("£12 each for drinks");
       expect(document.querySelector(".planStops")?.textContent).toContain("£6.00");
+    } else if (first === "absent" || second === "absent") {
+      expect(summary()).toContain("£6, 1 of 2 priced");
+      expect(document.querySelectorAll(".planStops .planStop__price")).toHaveLength(1);
     } else {
-      expect(summary()).not.toContain("£12");
+      expect(summary()).not.toContain("priced");
     }
   });
 });
