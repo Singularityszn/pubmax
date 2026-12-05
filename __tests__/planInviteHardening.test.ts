@@ -286,7 +286,8 @@ describe("POST /api/invite/[token]/rsvp guest-list ceiling", () => {
 
     const response = await reply(inviteToken, "priya", "going");
 
-    expect(response.status).toBe(503);
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ code: "PLAN_INVITE_RSVP_FORBIDDEN", retryable: false });
     expect((await planStore().get(planId))?.crew.map((member) => member.name)).toEqual([
       "@test_host",
       "Collaborator",
@@ -309,9 +310,9 @@ describe("POST /api/invite/[token]/rsvp guest-list ceiling", () => {
     expect(joined.ok).toBe(true);
     if (!joined.ok) return;
 
-    expect((await reply(inviteToken, "priya", "going")).status).toBe(503);
+    expect((await reply(inviteToken, "priya", "going")).status).toBe(403);
     vi.spyOn(memoryProfileStore, "getHandleByUserId").mockResolvedValueOnce("priya_patel");
-    expect((await reply(inviteToken, "priya", "going")).status).toBe(503);
+    expect((await reply(inviteToken, "priya", "going")).status).toBe(403);
     expect((await planStore().get(planId))?.crew.map((member) => member.name)).toEqual([
       "@test_host",
       "@priya",
@@ -388,6 +389,24 @@ describe("POST /api/invite/[token]/rsvp guest-list ceiling", () => {
 
     expect(going.status).toBe(409);
     expect(await going.json()).toMatchObject({ code: "PLAN_HOST_CANNOT_RSVP" });
+    expect((await planStore().get(planId))?.crew.map((member) => member.name)).toEqual(["@test_host"]);
+    expect(await rsvpStore().summarize(planId)).toMatchObject({ counts: { going: 0, maybe: 0 } });
+  });
+
+  it.each(["going", "maybe"])("refuses the host account's own public invite reply of %s as a host refusal", async (status) => {
+    const host = await createPlan();
+    const planId = host.plan.plan.id;
+    const inviteToken = await ownInviteToken(planId, host.memberToken);
+    await memoryProfileStore.createOwned("test_host", "test-host");
+
+    const response = await RSVP(new Request(`http://localhost/api/invite/${inviteToken}/rsvp`, {
+      method: "POST",
+      headers: signedInAs("test-host"),
+      body: JSON.stringify({ status }),
+    }), tokenCtx(inviteToken));
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ code: "PLAN_HOST_CANNOT_RSVP", retryable: false });
     expect((await planStore().get(planId))?.crew.map((member) => member.name)).toEqual(["@test_host"]);
     expect(await rsvpStore().summarize(planId)).toMatchObject({ counts: { going: 0, maybe: 0 } });
   });

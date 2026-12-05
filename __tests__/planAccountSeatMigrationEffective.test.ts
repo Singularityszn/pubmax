@@ -5,7 +5,9 @@ import { postgresSkipReason, startPostgres, type PostgresSession } from "./helpe
 
 const migrations = join(process.cwd(), "supabase/migrations");
 const forward = "20261205140000_0304_plan_account_invite_seat.sql";
+const followup = "20261205160000_0306_plan_account_host_reply_and_invite_reuse.sql";
 const rollback = join(migrations, "rollback", forward.replace(".sql", "_rollback.sql"));
+const applied = readdirSync(migrations).filter((name) => name.endsWith(".sql") && name <= followup).sort();
 const skip = postgresSkipReason();
 const plan = "10000000-0000-4000-8000-000000000001";
 const host = "20000000-0000-4000-8000-000000000002";
@@ -31,10 +33,7 @@ describe.skipIf(skip !== null)("account RSVP and Join share a seat", () => {
   beforeAll(async () => {
     session = await startPostgres({ label: "account-seat", database: "pubmax_account_seat" });
     session.applyFile(join(process.cwd(), "scripts/rls/session-fixture.sql"));
-    for (const name of readdirSync(migrations).filter((name) => name.endsWith(".sql") && name < forward).sort()) {
-      session.applyFile(join(migrations, name));
-    }
-    session.applyFile(join(migrations, forward));
+    for (const name of applied) session.applyFile(join(migrations, name));
     session.sql(`insert into auth.users(id) values ('${user}')`);
   }, 600_000);
   beforeEach(() => {
@@ -88,6 +87,13 @@ describe.skipIf(skip !== null)("account RSVP and Join share a seat", () => {
     expect(JSON.parse(session.sql(reply().replace("'going'", `'${status}'`))).outcome).toBe("saved");
     expect(seats()).toBe("0");
     expect(session.sql(`select status from public.plan_invite_rsvps where plan_id='${plan}'`)).toBe(status);
+  });
+
+  it.each(["going", "maybe"] as const)("answers the host account's own %s reply with a host refusal and writes nothing", (status) => {
+    session.sql(`update public.plan_crew_members set user_id='${user}' where id='${host}'`);
+    expect(JSON.parse(session.sql(reply().replace("'going'", `'${status}'`))).outcome).toBe("host");
+    expect(session.sql(`select count(*) from public.plan_invite_rsvps where plan_id='${plan}'`)).toBe("0");
+    expect(seats()).toBe("0");
   });
 
   it("serializes concurrent joins and rejects changed replays", async () => {
@@ -191,7 +197,9 @@ describe.skipIf(skip !== null)("account RSVP and Join share a seat", () => {
     try {
       expect(session.sql(`select to_regprocedure('${signature}') is null`)).toBe("t");
     } finally {
-      session.applyFile(join(migrations, forward));
+      for (const name of applied.filter((name) => name === forward || name === followup)) {
+        session.applyFile(join(migrations, name));
+      }
     }
   });
 });

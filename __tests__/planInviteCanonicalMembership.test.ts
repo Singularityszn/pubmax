@@ -17,6 +17,8 @@ vi.mock("@/lib/storeBackend", async (importOriginal) => {
 
 import {
   PlanCrewFullError,
+  PlanHostCannotRsvpError,
+  PlanInviteMembershipMismatchError,
   supabaseRsvpStore,
 } from "@/lib/planInviteRsvpStore";
 
@@ -181,6 +183,18 @@ describe("canonical invite RSVP membership store", () => {
       supabaseRsvpStore.upsert(PLAN_ID, SUBMITTER_HASH, "Priya", "going"),
     ).rejects.toBeInstanceOf(PlanCrewFullError);
     expect(storeHarness.from).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["host", PlanHostCannotRsvpError],
+    ["forbidden", PlanInviteMembershipMismatchError],
+  ] as const)("maps an account reply's %s outcome to its typed refusal", async (outcome, refusal) => {
+    storeHarness.rpc.mockResolvedValue({ data: { outcome }, error: null });
+
+    await expect(
+      supabaseRsvpStore.upsert(PLAN_ID, SUBMITTER_HASH, "@priya", "going", undefined, "user-priya"),
+    ).rejects.toBeInstanceOf(refusal);
+    expect(storeHarness.rpc).toHaveBeenCalledWith("save_plan_account_invite_reply", expect.objectContaining({ p_user_id: "user-priya" }));
   });
 
   it("removes an RSVP and its linked non-host membership in one RPC", async () => {
