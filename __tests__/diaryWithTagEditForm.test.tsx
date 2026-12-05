@@ -13,7 +13,7 @@ vi.mock("@/lib/authedFetch", () => ({ authedFetch: vi.fn(), authedActionFetch })
 vi.mock("@/lib/venueMapUrl", () => ({ venueMapUrl: (id: string) => `/map/${id}` }));
 
 import { DiaryEntryRow } from "@/components/diary/DiaryList";
-import { readPlanDraftEnvelope } from "@/lib/planDraft";
+import { readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";
 import type { DiaryEntryDTO } from "@/lib/diary";
 
 const SAM_TAG = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
@@ -111,14 +111,38 @@ describe("Who you were with, on the diary edit form", () => {
   });
 });
 
-it("starts a manual Plan with only the diary pub", async () => {
-  const privateEntry = { ...ENTRY, review: "Owner only", rating: 5 as const };
-  await act(async () => root.render(createElement(DiaryEntryRow, { entry: privateEntry, navigate, onChanged: () => {}, onRemoved: () => {} })));
-  await act(async () => button("Plan another visit to The Dove").click());
-  expect(navigate).toHaveBeenCalledWith("/plan");
-  expect(readPlanDraftEnvelope(sessionStorage)?.draft).toEqual({
-    title: "", creatorName: "", startTime: "", conciergeQuery: "", entryMode: "manual",
-    stops: [{ key: 1, venueId: "venue-1", venueName: "The Dove" }],
+describe("Plan another visit, on a diary row", () => {
+  async function tapPlan(entry: DiaryEntryDTO) {
+    await act(async () => root.render(createElement(DiaryEntryRow, { entry, navigate, onChanged: () => {}, onRemoved: () => {} })));
+    await act(async () => button(`Plan another visit to ${entry.venueName}`).click());
+  }
+
+  it("starts a manual Plan with only the diary pub", async () => {
+    await tapPlan({ ...ENTRY, review: "Owner only", rating: 5 as const });
+    expect(navigate).toHaveBeenCalledWith("/plan");
+    expect(readPlanDraftEnvelope(sessionStorage)?.draft).toEqual({
+      title: "", creatorName: "", startTime: "", conciergeQuery: "", entryMode: "manual",
+      stops: [{ key: 1, venueId: "venue-1", venueName: "The Dove" }],
+    });
+    expect(authedActionFetch).not.toHaveBeenCalled();
   });
-  expect(authedActionFetch).not.toHaveBeenCalled();
+
+  it.each(["venue-mcr-abc123", "venue-uk-n251829660"])(
+    "sends a pub outside London (%s) to its map Plan door, not a London planner",
+    async (venueId) => {
+      await tapPlan({ ...ENTRY, venueId });
+      expect(navigate).toHaveBeenCalledWith(`/map/${venueId}`);
+      expect(readPlanDraftEnvelope(sessionStorage)).toBeNull();
+    },
+  );
+
+  it("resumes a Plan already in progress and keeps it", async () => {
+    writePlanDraftEnvelope({
+      title: "Friday", creatorName: "", startTime: "", conciergeQuery: "", entryMode: "manual",
+      stops: [{ key: 1, venueId: "venue-2", venueName: "The Crown" }],
+    }, "manual", sessionStorage);
+    await tapPlan(ENTRY);
+    expect(navigate).toHaveBeenCalledWith("/plan");
+    expect(readPlanDraftEnvelope(sessionStorage)?.draft.stops).toEqual([{ key: 1, venueId: "venue-2", venueName: "The Crown" }]);
+  });
 });
