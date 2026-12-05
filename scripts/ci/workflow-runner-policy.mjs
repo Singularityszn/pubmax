@@ -29,20 +29,19 @@ const PINNED_LINUX = {
     reason: "keeps production release checks fixed when ubuntu-latest moves to another image",
   },
 };
+// Jobs that run on the self-hosted pubmax-linux Mac runner for merge groups.
+// Lint and typecheck, Typecheck (TypeScript 6), Production build, Effective
+// RLS and Semgrep stay on GitHub-hosted runners: under x64 emulation on the
+// Mac they run out of memory, time out, or crash (docs/CI_RUNBOOK.md).
 const MERGE_QUEUE_LINUX_JOBS = new Set([
-  "ci.yml / lint-and-types",
-  "ci.yml / typecheck-ts6",
-  "ci.yml / production-build",
   "ci.yml / unit-tests",
   "ci.yml / coverage",
   "ci.yml / validate-data",
   "ci.yml / check",
-  "rls-session.yml / rls-session",
   "rls-session.yml / check",
   "security-ci.yml / zizmor",
   "security-ci.yml / osv-scanner",
   "security-ci.yml / gitleaks",
-  "security-ci.yml / semgrep",
   "security-ci.yml / check",
   "freshness.yml / change-scope",
   "freshness.yml / freshness",

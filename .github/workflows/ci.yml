@@ -96,9 +96,9 @@ jobs:
     name: Lint and typecheck
     needs: [queue-proof]
     if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
-    runs-on: >-
-      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
-      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
+    # GitHub-hosted for every event: the pubmax-linux Mac runner kills it for
+    # memory (exit 137). See docs/CI_RUNBOOK.md, "Runners".
+    runs-on: ubuntu-latest
     timeout-minutes: 31
     steps:
       - name: Checkout
@@ -178,9 +178,9 @@ jobs:
     name: Typecheck (TypeScript 6)
     needs: [queue-proof]
     if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
-    runs-on: >-
-      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
-      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
+    # GitHub-hosted for every event: the pubmax-linux Mac runner kills it for
+    # memory (exit 137). See docs/CI_RUNBOOK.md, "Runners".
+    runs-on: ubuntu-latest
     timeout-minutes: 16
     steps:
       - name: Checkout
@@ -248,9 +248,9 @@ jobs:
   # slowest chain a pull request waits for. docs/plans/CI_SPEED_PLAN.md.
   production-build:
     name: Production build
-    runs-on: >-
-      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
-      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
+    # GitHub-hosted for every event: the pubmax-linux Mac runner kills it for
+    # memory (exit 137). See docs/CI_RUNBOOK.md, "Runners".
+    runs-on: ubuntu-latest
     timeout-minutes: 28
     steps:
       - name: Checkout
