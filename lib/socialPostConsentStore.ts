@@ -99,10 +99,7 @@ function row(value: unknown): Record<string, unknown> {
 
 type SocialPostConsentRpc =
   | "act_social_post_tag"
-  | "moderate_social_post_admin"
   | "read_social_post_media"
-  | "read_social_post_media_admin"
-  | "read_social_post_moderation_queue_admin"
   | "read_social_post_outbox"
   | "read_social_post_tags_many"
   | "read_social_tag_inbox";
