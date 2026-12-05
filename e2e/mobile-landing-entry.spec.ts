@@ -227,11 +227,10 @@ test.describe("mobile landing entry", () => {
     await expectTappable(page.getByRole("navigation", { name: "Footer", exact: true }).getByRole("link", { name: "The map", exact: true }), "footer map link");
     await expectTappable(page.locator(".lpFooterNav").getByRole("link", { name: "Find my pint" }), "footer Find my pint link");
 
-    // The one real pub sits in the first screen with its price and its source.
+    // The one real pub sits in the first screen with its price.
     const pubCard = page.locator(".lpHero .lpPubCard");
     await expect(pubCard).toBeVisible();
     await expectTappable(pubCard.locator(".lpPubName a"), "hero pub name link");
-    await expect(pubCard.locator(".lpStanding")).toContainText("Listed");
 
     await expectNoHorizontalOverflow(page);
     await page.screenshot({

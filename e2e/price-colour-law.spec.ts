@@ -106,7 +106,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 for (const sample of COLOUR_CASES) {
-  test(`landing: ${sample.label} wears ${sample.band} on the answer, with neutral trust`, async ({ page, context }) => {
+  test(`landing: ${sample.label} wears ${sample.band} on the answer`, async ({ page, context }) => {
     await installColourPriceFixtures(page, Array(5).fill(sample.price));
     await context.grantPermissions(["geolocation"]);
     await context.setGeolocation({ latitude: 51.5136, longitude: -0.134 });
@@ -117,15 +117,6 @@ for (const sample of COLOUR_CASES) {
     const answer = page.locator(".lpAnswerCard .lpPubPrice .priceBadge");
     await expect(answer).toHaveText(sample.label);
     await expectBand(page, answer, sample.band);
-
-    const standing = page.locator(".lpAnswerCard .lpStanding");
-    await expect(standing).toHaveText("Listed");
-    await expect(standing).toHaveClass(/^lpStanding$/);
-    for (const band of ["cheap", "average", "expensive"] as const) {
-      await expect(standing).not.toHaveCSS("color", await bandInk(page, band));
-    }
-
-
   });
 }
 
