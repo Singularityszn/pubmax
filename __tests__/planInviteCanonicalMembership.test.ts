@@ -7,6 +7,12 @@ const storeHarness = vi.hoisted(() => ({
   from: vi.fn(),
 }));
 
+const planHost = vi.hoisted(() => ({ userId: null as string | null }));
+vi.mock("@/lib/planCrewIdentity", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/planCrewIdentity")>(),
+  planHostUserIdResult: async () => ({ ok: true as const, userId: planHost.userId }),
+}));
+
 vi.mock("@/lib/storeBackend", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/storeBackend")>();
   return {
@@ -47,6 +53,7 @@ function queryWithRows(rows: Array<Record<string, unknown>>) {
 
 describe("canonical invite RSVP membership store", () => {
   beforeEach(() => {
+    planHost.userId = null;
     storeHarness.rpc.mockReset();
     storeHarness.from.mockReset();
     storeHarness.from.mockImplementation(() => queryWithRows([
@@ -195,6 +202,15 @@ describe("canonical invite RSVP membership store", () => {
       supabaseRsvpStore.upsert(PLAN_ID, SUBMITTER_HASH, "@priya", "going", undefined, "user-priya"),
     ).rejects.toBeInstanceOf(refusal);
     expect(storeHarness.rpc).toHaveBeenCalledWith("save_plan_account_invite_reply", expect.objectContaining({ p_user_id: "user-priya" }));
+  });
+
+  it("answers the host's own reply as the host before 0306 is applied, when the function says forbidden", async () => {
+    storeHarness.rpc.mockResolvedValue({ data: { outcome: "forbidden" }, error: null });
+    planHost.userId = "user-host";
+
+    await expect(
+      supabaseRsvpStore.upsert(PLAN_ID, SUBMITTER_HASH, "@host", "going", undefined, "user-host"),
+    ).rejects.toBeInstanceOf(PlanHostCannotRsvpError);
   });
 
   it("removes an RSVP and its linked non-host membership in one RPC", async () => {
