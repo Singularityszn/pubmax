@@ -622,6 +622,7 @@ An empty diff and every event other than a pull request read `ui`. The [browser 
 | CI / Unit tests (2/3) | green, steps skipped | green, steps skipped | whole third, with coverage |
 | CI / Unit tests (3/3) | green, steps skipped | green, steps skipped | whole third, with coverage |
 | CI / Coverage | green, steps skipped | green, steps skipped | merges and enforces thresholds |
+| CI / Local Supabase dogfood smoke | runs | runs | runs |
 | CI / CI check (required) | runs | runs | runs |
 | CI / Data validation | runs | runs | runs |
 | Browser tests / law pins | green, steps skipped | green, steps skipped | runs |
