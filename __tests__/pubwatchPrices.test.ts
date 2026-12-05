@@ -45,6 +45,8 @@ describe("readPubWatchVenue", () => {
     expect(pubWatchVenueRef("/yorkshire/venue/leeds--the-pub--w12")).toBeNull();
     expect(pubWatchVenueRef("/yorkshire/venue/leeds--the-pub--w12", "north-midlands")).toBe("w12");
     expect(pubWatchVenueRef("/london/venue/london--brewdog-paddington--n2492718707", "north-midlands")).toBeNull();
+    expect(pubWatchVenueRef("/scotland/venue/edinburgh--the-pub--n7", "south-scotland-wales")).toBe("n7");
+    expect(pubWatchVenueRef("/yorkshire/venue/leeds--the-pub--w12", "south-scotland-wales")).toBeNull();
   });
 });
 
@@ -75,6 +77,7 @@ describe("buildPubWatchPack", () => {
       "north-midlands",
     );
     expect(new Set(pack.rows.map((row) => row.venueId))).toEqual(new Set(["venue-uk-w12"]));
+    expect(pack.counts.pagesRead).toBe(1);
   });
 
   it("skips a page whose pub name shares no distinctive word with the OSM name at its reference", () => {

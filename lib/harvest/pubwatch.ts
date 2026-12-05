@@ -24,6 +24,10 @@ export const PUBWATCH_PACKS = {
     regions: ["north-west", "north-east", "yorkshire", "west-midlands", "east-midlands"],
     file: "data/uk_prices/pubwatch_north_midlands.json",
   },
+  "south-scotland-wales": {
+    regions: ["scotland"],
+    file: "data/uk_prices/pubwatch_south_scotland_wales.json",
+  },
 } as const satisfies Record<string, { regions: readonly string[]; file: string }>;
 
 export type PubWatchPackName = keyof typeof PUBWATCH_PACKS;
@@ -49,10 +53,10 @@ export type PubWatchObservation = {
 
 /** The base-layer reference (`n123`, `w123`, `r123`) a venue path in one of the pack's regions names, or null. */
 export function pubWatchVenueRef(pathname: string, pack: PubWatchPackName = "london"): string | null {
-  const match = VENUE_PATH.exec(pathname);
-  if (!match) return null;
+  const [, region, ref] = VENUE_PATH.exec(pathname) ?? [];
+  if (!region || !ref) return null;
   const regions: readonly string[] = PUBWATCH_PACKS[pack].regions;
-  return regions.includes(match[1]) ? match[2] : null;
+  return regions.includes(region) ? ref : null;
 }
 
 /** Words any pub name may carry, so a shared one does not show the same pub. */

@@ -139,10 +139,14 @@ async function collect(log) {
 export function buildPubWatchPack(cached, origin, pack = "london", osmNames = new Map()) {
   const rows = [];
   let readAt = "";
+  let pagesRead = 0;
   let pricedPages = 0;
   for (const { ref, facts } of cached) {
     if (typeof facts?.path !== "string" || typeof facts.readAt !== "string" || !Array.isArray(facts.rows)) continue;
-    if (pubWatchVenueRef(facts.path, pack) !== ref) continue;
+    const pageRef = pubWatchVenueRef(facts.path, pack);
+    if (pageRef === null) continue;
+    pagesRead += 1;
+    if (pageRef !== ref) continue;
     const osmName = osmNames.get(ref);
     if (osmName && !pubWatchPageNamesPub(facts.path, osmName)) continue;
     if (facts.readAt > readAt) readAt = facts.readAt;
@@ -156,7 +160,7 @@ export function buildPubWatchPack(cached, origin, pack = "london", osmNames = ne
     source: PUBWATCH_PUBLISHER,
     sourceId: PUBWATCH_SOURCE_ID,
     readAt,
-    counts: { pagesRead: cached.length, pricedPages, rows: rows.length },
+    counts: { pagesRead, pricedPages, rows: rows.length },
     rows,
   };
 }
