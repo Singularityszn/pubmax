@@ -372,7 +372,7 @@ The `Security CI check` job of `ci.yml` runs zizmor online over `.github/`, the 
 The npm guard runs before OSV.
 The [audit exception policy](rules/scripts-ci-gates-and-audits.md#an-audit-waiver-is-a-documented-exception-not-a-mute-button) defines when the guard requires a separate production-only audit.
 It runs on pull requests, merge groups, pushes to `main`, Mondays, and manual dispatches.
-The main ruleset requires `Security CI check`. Each scanner is a step of that one job. Every scanner step runs even after an earlier one failed, and the job fails if any step fails.
+The main ruleset requires `Security CI check`. Each scanner is a step of that one job. Scanner steps run after an earlier failure unless the job is cancelled. The job fails if any step fails.
 zizmor uses `github.token`, the job token, rather than a repository secret.
 
 osv-scanner fails a pull request only on an advisory that the pull request's
@@ -396,8 +396,8 @@ gitleaks scans a different range for each event:
 | Push to `main` | Only the pushed commits (`before..after`), including after a force push. When the previous head is all zeros or cannot be fetched, it scans the complete history of the new head. |
 | Weekly run and manual dispatch | Every ref (`--all`), so a secret on any branch is still found. |
 
-Every commit older than the range was scanned when it arrived, so a range
-scan misses nothing. Reading all of history took about four minutes of every
+The range scan relies on earlier commits having been scanned when they arrived.
+Reading all of history took about four minutes of every
 run. The step fetches both ends of the range at a depth of 100. When the shallow
 edge falls inside the range, it fetches the whole history first.
 `__tests__/securityCiGitleaksRange.test.ts` runs the step in a shallow clone.
@@ -670,7 +670,7 @@ An empty diff and every event other than a pull request read `ui`. The [browser 
 | CI / Unit tests (3/3) | green, steps skipped | green, steps skipped | whole third, with coverage |
 | CI / Local Supabase dogfood smoke | green, steps skipped | runs | runs |
 | CI / CI check (required) | reports | reports | merges coverage, enforces thresholds and reports |
-| CI / Browser law pins | green, steps skipped | green, steps skipped | runs, unless the [browser area](#the-required-checks-and-the-merge-queue) is server-only |
+| CI / Browser law pins | green, steps skipped | green, steps skipped | follows the [browser area classifier](#the-required-checks-and-the-merge-queue) |
 | CI / law-pin failure evidence | skipped | skipped | uploads the JSON report, traces and error contexts only after failure, retained for 14 days |
 | Browser tests / Change scope | runs only with the `layout-pins` label (Linux, classifier only) | same | same |
 | Browser tests / layout pins (1-3/3) | skipped, no Mac place | skipped, no Mac place | follows the [layout-job schedule](#the-required-checks-and-the-merge-queue) and layout scope above |
