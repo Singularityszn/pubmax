@@ -144,7 +144,7 @@ Disallow: /
 describe("asking a host before reading it", () => {
   it.each([
     "http://127.0.0.1/admin",
-    "https://www.nicholsonspubs.co.uk/robots.txt",
+    "https://www.tobycarvery.co.uk/robots.txt",
     "file:///etc/passwd",
   ])("never requests a policy-refused robots redirect: %s", async (refused) => {
     const fetchImpl = vi.fn<typeof fetch>(async (input) => {
