@@ -162,6 +162,8 @@ the honest refusal for that route (401, 403, 400 or 409) and no change.
 | Read A's PUBLIC profile card (`GET /api/profiles/[handle]`) | allowed | allowed | allowed | n/a |
 | Read A's PRIVATE profile card | limited card | full for a mate, limited for anybody else | full: she owns it | n/a |
 | Read A's points breakdown (`GET /api/profiles/[handle]/points`) | 403 | 403 | own breakdown only | n/a |
+| Read A's follow lists (`GET /api/profiles/[handle]/followers`, `following`, `lot`) | 401 | verified Social account with a claimed handle | same | n/a |
+| Read the starter packs (`GET /api/starter-packs`) | 401 | verified Social account with a claimed handle | same | n/a |
 | Read pub-tagged Social media (`GET /api/social/posts?venue=…`) | 401 | readable media only when the exact pub tag is visible to the reader | same restrictions | verified Social access required |
 | Call `read_social_venue_posts` directly | denied | denied | denied | service role only ([0290](../../supabase/migrations/20261202001100_0290_social_venue_media.sql)). The function applies post audience, exact-venue access, blocks, mutes and media approval. |
 | Set who can see A's profile (`PATCH` `visibility`) | denied | 403, and the stored choice does not move | allowed | n/a |
