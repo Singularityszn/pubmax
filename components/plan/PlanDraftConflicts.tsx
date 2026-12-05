@@ -42,7 +42,7 @@ export default function PlanDraftConflicts({
         const setAside = conflict.setAside ? sideParts(conflict.setAside, "The pub you picked", areaLabel, venues) : [];
         return (
           <div className="planComposer__conflict" key={`${conflict.code}-${index}`}>
-            <p>{conflict.message}</p>
+            {conflict.code === "intent-preserved-existing" && eventActions ? null : <p>{conflict.message}</p>}
             {kept.length > 0 && setAside.length > 0 ? (
               <dl className="planComposer__conflictSides">
                 <div><dt>Kept</dt><dd>{kept.join(" · ")}</dd></div>

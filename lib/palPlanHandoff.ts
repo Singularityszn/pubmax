@@ -167,7 +167,7 @@ export function handPickedRouteNote(
   const added = addedVenueId ? stops.find((stop) => stop.venueId === addedVenueId) : undefined;
   if (!added) return null;
   if (!routeVenueIds.includes(added.venueId)) {
-    return `You changed the number of stops, so this route does not keep ${added.venueName}.`;
+    return `You changed the number of stops, so this route doesn't keep ${added.venueName}.`;
   }
   return routeVenueIds[0] === added.venueId && stops[0]?.venueId !== added.venueId
     ? `${added.venueName} now starts the route.`

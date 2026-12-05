@@ -3305,7 +3305,8 @@ function PlanComposerForm({
         palDraft,
         pinned ? [pinned] : palDraftAttempts(palDraft, handoff?.acceptedAnchor, intake.answers.stopCount ?? null),
         (attempt) => buildPlanGenerationIntakeBody(
-          intake,
+          // A pinned list sends its own length, never the count an empty card left.
+          attempt === pinned ? applyPlanStopCount(intake, null, attempt.context.stopCount, "route-edit").draft : intake,
           query,
           null,
           { ...baseContext, ...attempt.context },

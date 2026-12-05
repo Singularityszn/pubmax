@@ -210,7 +210,7 @@ describe("handPickedAttempt: a pub the drinker added by hand", () => {
   it("says why a new route left out the added pub", () => {
     const stops = [{ venueId: "venue-held", venueName: "The Held" }, { venueId: "venue-event", venueName: "The Event Arms" }];
     expect(handPickedRouteNote("venue-event", stops, ["venue-held", "venue-c", "venue-d"]))
-      .toBe("You changed the number of stops, so this route does not keep The Event Arms.");
+      .toBe("You changed the number of stops, so this route doesn't keep The Event Arms.");
     expect(handPickedRouteNote("venue-event", stops, ["venue-held", "venue-event"])).toBeNull();
     expect(handPickedRouteNote(null, stops, ["venue-held"])).toBeNull();
   });
