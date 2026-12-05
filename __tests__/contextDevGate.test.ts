@@ -19,7 +19,7 @@ const noSleep = async () => {};
 /** A host the table records a permission for, so the gate needs no live check. */
 const PERMITTED = "https://www.youngs.co.uk/event-finder";
 /** A host lib/harvest/sourcePolicy.ts refuses outright. */
-const REFUSED = "https://www.vintageinn.co.uk/pub/menu";
+const REFUSED = "https://www.tobycarvery.co.uk/restaurants/london/menu";
 /** A host nobody has written an answer down for. */
 const UNRECORDED = "https://www.some-free-house.co.uk/drinks";
 

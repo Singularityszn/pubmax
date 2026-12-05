@@ -18,7 +18,7 @@ test.use({
 });
 
 const HATTON = COMMUNITY_SHEET_FIXTURE_VENUE_ID;
-const UNPRICED = "venue-1kt3p9o";
+const UNPRICED = "venue-14lvu08";
 const LISTED_ONLY = "venue-133bdp8";
 const DAY_MS = 24 * 60 * 60 * 1000;
 

@@ -27,7 +27,7 @@ test.use({
   viewport: { width: 390, height: 844 },
 });
 
-const UNPRICED = "venue-1kt3p9o";
+const UNPRICED = "venue-14lvu08";
 
 type Submitted = { measure?: string; drinkCategory?: string; priceGbp?: number };
 

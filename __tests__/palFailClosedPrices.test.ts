@@ -18,19 +18,19 @@ import * as ukPriceBundle from "@/lib/ukPriceBundle.server";
 
 const now = Date.parse(dataset.now);
 const index = loadPalEvalVenueIndex();
-const zoneOne = { priceGbp: 6.2, zone: 1, sampleSize: 367 };
-const zoneTwo = { priceGbp: 5.75, zone: 2, sampleSize: 311 };
-const zoneThree = { priceGbp: 5.475, zone: 3, sampleSize: 140 };
+const zoneOne = { priceGbp: 6.25, zone: 1, sampleSize: 383 };
+const zoneTwo = { priceGbp: 5.75, zone: 2, sampleSize: 315 };
+const zoneThree = { priceGbp: 5.45, zone: 3, sampleSize: 141 };
 const recordedZoneMedians: Record<string, typeof zoneOne> = {
   "venue-60y3sa": zoneTwo,
   "venue-10paqy": zoneThree,
-  "venue-ru7vbr": zoneOne,
-  "venue-4pqtn7": zoneOne,
-  "venue-on4bgj": zoneTwo,
-  "venue-f1vl09": zoneTwo,
-  "venue-1kt3p9o": zoneOne,
-  "venue-1wgngrf": zoneOne,
-  "venue-14mrz2z": zoneOne,
+  "venue-zfg366": zoneOne,
+  "venue-gdct33": zoneOne,
+  "venue-suz5fl": zoneTwo,
+  "venue-bxvwup": zoneTwo,
+  "venue-14lvu08": zoneOne,
+  "venue-17h8293": zoneOne,
+  "venue-1cq0vng": zoneOne,
   "venue-xwevxs": zoneTwo,
 };
 
