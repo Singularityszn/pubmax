@@ -2263,7 +2263,7 @@ function isMalformedUkBaseEstimate(estimate, basis, computedAt) {
     !Number.isInteger(estimate[2]) || estimate[2] < 3 ||
     typeof computedAt !== "string" || !Number.isFinite(Date.parse(computedAt)) ||
     (estimate[4] !== undefined && (typeof estimate[4] !== "string" || !Number.isFinite(Date.parse(estimate[4])))) ||
-    !((basis === "nearby" && estimate[3] === 2) ||
+    !((basis === "nearby" && (estimate[3] === 0.8 || estimate[3] === 2)) ||
       (["locality", "postcode_area", "nearest_region", "uk_median", "regional_baseline", "chain_menu"].includes(basis) && typeof estimate[3] === "string" && estimate[3].trim().length > 0));
 }
 

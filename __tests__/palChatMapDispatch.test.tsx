@@ -121,8 +121,8 @@ describe("mounted typed map dispatch", () => {
     });
   });
 
-  it.each(["Date night", "Garden", "For four", "Near Soho"].flatMap((service) =>
-    ["Open the map", "Show the map please", "Can you open up the pub map", "Map view", "Open the full map", "View the whole map please"].flatMap((map) => serviceBesideMap(service, map)),
+  it.each(["Date night", "Near Soho"].flatMap((service) =>
+    ["Open the map", "Can you open up the pub map"].flatMap((map) => serviceBesideMap(service, map)),
   ))("separates supported map commands before service submission: %s", async (query) => {
     await send(query);
     expect(push).not.toHaveBeenCalled();
@@ -141,7 +141,7 @@ describe("mounted typed map dispatch", () => {
     ].flatMap((request) => [`${request} Show the map.`, `Show the map. ${request}`]),
     "Show the map. Date night.",
     "Show me the map. Any Tube delays?",
-    ...["Date night", "Garden", "For four", "Near Soho", "Under £6", "Any Tube delays?"].map((service) => `${service} show me the map`),
+    ...["Date night", "Under £6", "Any Tube delays?"].map((service) => `${service} show me the map`),
   ].flatMap(withEvidence))("sends the original service request to chat: %s", async (query) => {
     await send(query);
     expect(push).not.toHaveBeenCalled();

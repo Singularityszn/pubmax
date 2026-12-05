@@ -13,10 +13,10 @@ import "./tonightLater.css";
 import "@/components/tonight/tonightAnswers.css";
 
 /** The line a degraded open-plans read prints in place of the plans. */
-export const TONIGHT_OPEN_PLANS_UNREAD_LINE = "We couldn’t check open plans just now.";
+const TONIGHT_OPEN_PLANS_UNREAD_LINE = "We couldn’t check open plans just now.";
 
 /** The one action on an open plan card. The host still says yes or no. */
-export const TONIGHT_OPEN_PLAN_ASK_LABEL = "Ask to join";
+const TONIGHT_OPEN_PLAN_ASK_LABEL = "Ask to join";
 
 const PLAN_TIME = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Europe/London",

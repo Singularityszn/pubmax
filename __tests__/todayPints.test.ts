@@ -15,8 +15,8 @@ import type { Venue } from "@/lib/venues";
 const SOHO = NIGHT_PATCHES.find((p) => p.id === "soho")!;
 const CAMDEN = NIGHT_PATCHES.find((p) => p.id === "camden")!;
 
-// Minimal Venue factory — only the fields the area models read matter. Mirrors
-// __tests__/areaButton.test.ts. Placed at the Soho patch heart by default so the
+// Minimal Venue factory - only the fields the area models read matter.
+// Placed at the Soho patch heart by default so the
 // venue sits inside the Piccadilly & Soho night area.
 function venue(overrides: Partial<Venue> & { id: string }): Venue {
   return {

@@ -267,7 +267,7 @@
    phone sheet and 238px in the desktop drawer, and five 44px targets plus
    their gaps need 244px. `minmax(0, 1fr)` lets a long label shrink its own
    text rather than push the row sideways, and the chip's own min-height keeps
-   the target. Fence: __tests__/priceChipLadder.test.ts. */
+   the target. */
 .priceQuickAdds {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

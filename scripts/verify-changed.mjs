@@ -3,7 +3,6 @@
  * Local no-mistakes Test step: `npm run verify:no-mistakes:changed`.
  * Execution and isolation contract:
  * docs/rules/scripts-ci-gates-and-audits.md#the-no-mistakes-test-step-runs-change-scoped-checks-and-ci-runs-the-full-suite
- * Fence: __tests__/verifyChanged.test.ts, __tests__/noMistakesTestCommand.test.ts
  */
 import { spawnSync, execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";

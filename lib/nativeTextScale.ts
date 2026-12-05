@@ -35,17 +35,17 @@ export const TEXT_SCALE_ATTRIBUTE = "data-text-scale";
 export const LARGE_TEXT_SCALE_FLOOR = 1.3;
 
 /** The largest scale the shell asks WebKit for; Android's own ceiling. */
-export const MAX_TEXT_SCALE = 2;
+const MAX_TEXT_SCALE = 2;
 
-export type TextScaleBucket = "large" | null;
+type TextScaleBucket = "large" | null;
 
 /** The shape a stylesheet should take at this scale. */
-export function textScaleBucket(scale: number): TextScaleBucket {
+function textScaleBucket(scale: number): TextScaleBucket {
   return Number.isFinite(scale) && scale >= LARGE_TEXT_SCALE_FLOOR ? "large" : null;
 }
 
 /** What the shell asks WebKit for: never below 1, never above Android's ceiling. */
-export function clampTextScale(preferred: number): number {
+function clampTextScale(preferred: number): number {
   if (!Number.isFinite(preferred)) return 1;
   return Math.min(MAX_TEXT_SCALE, Math.max(1, preferred));
 }
@@ -72,7 +72,7 @@ async function loadTextZoomPlugin(): Promise<TextZoomPlugin> {
   };
 }
 
-export type NativeTextScaleOutcome =
+type NativeTextScaleOutcome =
   | { status: "applied"; scale: number }
   | { status: "read"; scale: number }
   | { status: "unavailable" };
@@ -81,7 +81,7 @@ export type NativeTextScaleOutcome =
  * Bring the document to the OS text size (iOS) or read the one the WebView
  * already applied (Android), and publish the bucket on <html>. Never throws.
  */
-export async function applyNativeTextScale(
+async function applyNativeTextScale(
   deps: NativeTextScaleDeps = {},
 ): Promise<NativeTextScaleOutcome> {
   const isNative = deps.isNative ?? isNativeApp;

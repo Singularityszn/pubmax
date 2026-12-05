@@ -2,8 +2,7 @@
 // `run` receives a CommandContext (navigate / close / toggleTheme) so this file
 // never imports a router or touches the DOM. The navigation hrefs + labels are
 // kept in lock-step with components/nav/SiteNav.tsx (the canonical app nav) so
-// the palette can never drift to a dead route, and __tests__/commandPalette.test.ts
-// fails when a destination the nav or the More menu names has no command here.
+// the palette can never drift to a dead route.
 
 import type { Command } from "./types";
 
