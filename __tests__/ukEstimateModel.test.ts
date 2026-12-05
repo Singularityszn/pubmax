@@ -33,15 +33,17 @@ describe("UK estimate model", () => {
     { id: "b", lat: 53.481, lng: -2.241, priceGbp: 6, locality: "Manchester", postcode: "M1 1AB" },
     { id: "c", lat: 53.482, lng: -2.242, priceGbp: 7, locality: "Manchester", postcode: "M1 1AC" },
   ] as const;
-  it("uses the median of three pubs within 800 m", () => {
-    expect(buildUkEstimateModel(samples)({ id: "target", lat: 53.48, lng: -2.24 })).toEqual({
-      priceGbp: 6, basis: "nearby", sampleSize: 3, detail: 0.8,
+  const walk = [5, 6, 7, 8, 9].map((priceGbp, index) => ({ id: `w${index}`, lat: 53.481 + index * 0.001, lng: -2.24, priceGbp }));
+  it("uses the median of five pubs within 800 m, never the pub's own spot", () => {
+    const self = { id: "curated-twin", lat: 53.48, lng: -2.2401, priceGbp: 2 };
+    expect(buildUkEstimateModel([self, ...walk])({ id: "target", lat: 53.48, lng: -2.24 })).toEqual({
+      priceGbp: 7, basis: "nearby", sampleSize: 5, detail: 0.8,
     });
   });
-  it("widens to 2 km when fewer than three pubs are within 800 m", () => {
-    const wider = samples.map((sample) => ({ ...sample, lat: sample.lat + 0.012 }));
+  it("widens to 2 km when fewer than five pubs are within 800 m", () => {
+    const wider = walk.map((sample, index) => ({ ...sample, lat: sample.lat + (index ? 0.012 : 0) }));
     expect(buildUkEstimateModel(wider)({ id: "target", lat: 53.48, lng: -2.24 })).toEqual({
-      priceGbp: 6, basis: "nearby", sampleSize: 3, detail: 2,
+      priceGbp: 7, basis: "nearby", sampleSize: 5, detail: 2,
     });
   });
   it.each(["nearby:0.8", "nearby:2"])("carries %s through the bundle projection", (basis) => {
