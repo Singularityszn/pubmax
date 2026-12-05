@@ -531,7 +531,8 @@ export function addListingSiteRows(
     }
     if (listing.sourceId === PUBWATCH_SOURCE_ID) {
       const validRef = baseRef && Object.keys(PUBWATCH_PACKS).some((pack) => pubWatchVenueRef(url.pathname, pack) === baseRef);
-      const name = pubIdentities.get(baseRef)?.name;
+      const osmId = baseRef?.replace(/^([nwr])(\d+)$/, (_, type, id) => `${{ n: "node", w: "way", r: "relation" }[type]}/${id}`);
+      const name = pubIdentities.get(osmId)?.name;
       if (!validRef || (name && !pubWatchPageNamesPub(url.pathname, name))) {
         report.droppedOtherBranch += 1;
         continue;

@@ -118,7 +118,7 @@ describe("addListingSiteRows for PubWatch UK", () => {
       owners: new Map([["n9", "venue-curated-nine"]]),
       servedRefs: new Set(["n9"]),
       baselineDays,
-      pubIdentities: new Map([["n9", { name: "The Pub" }]]),
+      pubIdentities: new Map([["node/9", { name: "The Pub" }]]),
       push: (row) => pushed.push(row),
       report,
     });
@@ -161,12 +161,12 @@ describe("addListingSiteRows for PubWatch UK", () => {
     expect(report.droppedOtherBranch).toBe(2);
   });
 
-  it("rejects White Swan for The Wild Swan at bundle ingestion", () => {
+  it.each([["n", "node"], ["w", "way"], ["r", "relation"]])("rejects White Swan for The Wild Swan at bundle ingestion for %s", (ref, type) => {
     const pushed: UkPriceBundleRow[] = [];
     const report = { droppedRefusedHost: 0, droppedUnresolvedVenue: 0, droppedOlderThanOnRecord: 0, droppedOtherBranch: 0 };
-    addListingSiteRows([{ venueId: "venue-uk-n9", sourceUrl: "https://pubwatchuk.co.uk/london/venue/london--white-swan--n9", category: "beer", priceGbp: 5, observedAt: "2026-11-02" }], {
-      listing: { sourceId: "pubwatch-uk", publisher: "PubWatch UK" }, owners: new Map(), servedRefs: new Set(["n9"]),
-      pubIdentities: new Map([["n9", { name: "The Wild Swan" }]]), push: (row) => pushed.push(row), report,
+    addListingSiteRows([{ venueId: `venue-uk-${ref}9`, sourceUrl: `https://pubwatchuk.co.uk/london/venue/london--white-swan--${ref}9`, category: "beer", priceGbp: 5, observedAt: "2026-11-02" }], {
+      listing: { sourceId: "pubwatch-uk", publisher: "PubWatch UK" }, owners: new Map(), servedRefs: new Set([`${ref}9`]),
+      pubIdentities: new Map([[`${type}/9`, { name: "The Wild Swan" }]]), push: (row) => pushed.push(row), report,
     });
     expect(pushed).toHaveLength(0);
     expect(report.droppedOtherBranch).toBe(1);
