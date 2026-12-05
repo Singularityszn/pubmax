@@ -14,7 +14,6 @@ import {
 } from "@/lib/whatson/eventNormalise.mjs";
 import { buildVenueResolverIndex, resolveVenueId } from "../scripts/whatson/resolveVenueId.mjs";
 import { isValidWhatsOnRow } from "@/lib/whatsOn";
-import { defined } from "@/__tests__/helpers/defined";
 
 const observedAt = "2026-07-18T09:00:00.000Z";
 const now = Date.parse(observedAt);
