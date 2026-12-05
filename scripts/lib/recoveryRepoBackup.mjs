@@ -11,24 +11,19 @@ export const RECOVERY_KEEP_WEEKS = 8;
 export const PART_BYTES = 90 * 1024 * 1024;
 export const BACKUP_ROOT = "backups/db";
 
-const DATE_DIR = /^\d{4}-\d{2}-\d{2}$/;
+const BACKUP_DIR = /^\d{4}-\d{2}-\d{2}(?:T\d{2}-\d{2}-\d{2}\.\d{3}Z)?$/;
 
-export function backupDate(date) {
-  return date.toISOString().slice(0, 10);
+export function backupTimestamp(date) {
+  return date.toISOString().replaceAll(":", "-");
 }
 
-/**
- * The backup dates the new commit holds: today's plus those within eight weeks.
- * A rerun on the same day replaces that day.
- * Names that are not dates are dropped.
- */
-export function keptBackupDates(existing, today) {
-  const cutoff = new Date(`${today}T00:00:00Z`);
+export function keptBackups(existing, current) {
+  const cutoff = new Date(current.replace(/T(\d{2})-(\d{2})-(\d{2})/, "T$1:$2:$3"));
   cutoff.setUTCDate(cutoff.getUTCDate() - RECOVERY_KEEP_WEEKS * 7);
-  const oldest = backupDate(cutoff);
-  const older = existing.filter((name) => DATE_DIR.test(name) && name >= oldest && name < today);
+  const oldest = backupTimestamp(cutoff);
+  const older = existing.filter((name) => BACKUP_DIR.test(name) && (name.length === 10 ? name >= oldest.slice(0, 10) : name >= oldest) && name !== current);
   older.sort().reverse();
-  return [today, ...older];
+  return [current, ...older];
 }
 
 /**

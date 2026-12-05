@@ -49,7 +49,7 @@ workflow). The run:
 2. Runs `pg_dump` 17 in custom format with the same five schemas as the local copy, and checks that `pg_restore --list` finds table data.
 3. Encrypts the dump with [age](https://age-encryption.org) to every public key in `scripts/backup-recipients.txt`, then deletes the plaintext. The plaintext exists only in the runner's temporary directory.
 4. Splits the encrypted file into parts under 100 MB and writes `SHA256SUMS`.
-5. Pushes one commit to the `db-backups` branch of `Singularityszn/pubmaxx-recovery`, under `backups/db/<YYYY-MM-DD>/`. The commit holds this backup and all backups up to 56 days old, including manual runs. Each push replaces the branch, so its history is always one commit. The push uses a lease, so it never overwrites a branch that moved during the run.
+5. Pushes one commit to the `db-backups` branch of `Singularityszn/pubmaxx-recovery`, under `backups/db/<UTC timestamp>/`. The commit holds this backup and all backups up to 56 days old, including manual runs. Each push replaces the branch, so its history is always one commit. The push uses a lease, so it never overwrites a branch that moved during the run.
 
 A failed run pushes nothing, so it never removes an older backup. Scheduled failures alert when the webhook is configured. Manual failures do not alert. Pruning
 happens only in a successful push. Nothing is uploaded as an Actions artifact,
@@ -67,7 +67,7 @@ Names only. The values never go in any repository.
 
 Make the deploy key with `ssh-keygen -t ed25519 -N '' -C pubmax-db-backup -f recovery_key`,
 then delete both files once the two halves are stored. Run the workflow once by
-hand and check that `backups/db/<today>/` appears on the `db-backups` branch.
+hand and check that `backups/db/<UTC timestamp>/` appears on the `db-backups` branch.
 
 #### The decrypt key
 
@@ -202,9 +202,9 @@ Use when data is lost or corrupt. The target is either the production project
 
 1. Stop the writers. Set the freeze in [`OPS_FREEZE_RUNBOOK.md`](OPS_FREEZE_RUNBOOK.md) so nothing writes while you restore, then redeploy.
 2. Pick the newest dump that predates the damage, and decrypt it:
-   - `git clone --branch db-backups git@github.com:Singularityszn/pubmaxx-recovery.git` and `cd` into `backups/db/<date>/`.
-   - `cat pubmax-<date>.dump.age.part* > pubmax-<date>.dump.age`, then `shasum -a 256 -c SHA256SUMS`. Every line must say OK.
-   - `age --decrypt --identity <key file> --output pubmax.dump pubmax-<date>.dump.age`. The key is the private age key from the password manager. It needs age 1.3 or newer. Delete the key file and the decrypted dump when the restore is done.
+   - `git clone --branch db-backups git@github.com:Singularityszn/pubmaxx-recovery.git` and `cd` into `backups/db/<timestamp>/`.
+   - `cat pubmax-<timestamp>.dump.age.part* > pubmax-<timestamp>.dump.age`, then `shasum -a 256 -c SHA256SUMS`. Every line must say OK.
+   - `age --decrypt --identity <key file> --output pubmax.dump pubmax-<timestamp>.dump.age`. The key is the private age key from the password manager. It needs age 1.3 or newer. Delete the key file and the decrypted dump when the restore is done.
    - Check it: `pg_restore --list pubmax.dump | head`.
 3. Set the target through the standard variables, never on a command line:
    `export PGHOST=... PGPORT=5432 PGUSER=postgres PGDATABASE=postgres PGSSLMODE=require` and `read -s PGPASSWORD; export PGPASSWORD`.

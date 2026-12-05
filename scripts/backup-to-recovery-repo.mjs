@@ -1,18 +1,15 @@
 #!/usr/bin/env node
 // The weekly database backup: a pg_dump, encrypted with age to the public keys
 // in scripts/backup-recipients.txt, pushed to the private recovery repository
-// under backups/db/<date>/. Each push is one new commit on its own branch
+// under backups/db/<timestamp>/. Each push is one new commit on its own branch
 // holding backups from the last eight weeks. The plaintext dump exists only in a temporary directory and
 // is deleted on exit. .github/workflows/db-backup.yml runs it every week.
 // Restore steps: docs/DR_RUNBOOK.md section 2.
 //
 // Environment:
 //   PUBMAX_BACKUP_DB_URL     postgres:// URL. Password-free with cli-read-only.
-//   PUBMAX_BACKUP_DB_AUTH    password or cli-read-only (default password).
-//   SUPABASE_URL, SUPABASE_ACCESS_TOKEN   cli-read-only only.
+//   SUPABASE_URL, SUPABASE_ACCESS_TOKEN   temporary read-only login.
 //   RECOVERY_REPO_REMOTE     git remote of the recovery repository.
-//   RECOVERY_REPO_BRANCH     optional, default db-backups.
-//   PUBMAX_BACKUP_RECIPIENTS optional age recipients file.
 // `--dry-run` prints the plan and touches nothing.
 
 import { execFileSync, spawnSync } from "node:child_process";
@@ -22,7 +19,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { cliLoginConfig, cliReadOnlyPgEnv, pgDumpArgs, pgEnvFromUrl } from "./lib/offPlatformBackup.mjs";
-import { BACKUP_ROOT, backupDate, keptBackupDates, writeParts } from "./lib/recoveryRepoBackup.mjs";
+import { BACKUP_ROOT, backupTimestamp, keptBackups, writeParts } from "./lib/recoveryRepoBackup.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dryRun = process.argv.includes("--dry-run");
@@ -48,22 +45,20 @@ function git(args, options = {}) {
 
 async function runBackup() {
   const remote = requireEnv("RECOVERY_REPO_REMOTE");
-  const branch = env.RECOVERY_REPO_BRANCH?.trim() || "db-backups";
-  const recipients = path.resolve(env.PUBMAX_BACKUP_RECIPIENTS?.trim() || path.join(ROOT, "scripts/backup-recipients.txt"));
+  const branch = "db-backups";
+  const recipients = path.join(ROOT, "scripts/backup-recipients.txt");
   const recipientCount = readFileSync(recipients, "utf8").split("\n").filter((line) => line.startsWith("age1")).length;
   if (recipientCount === 0) throw new Error("The recipients file holds no age public key.");
 
   const dbUrl = requireEnv("PUBMAX_BACKUP_DB_URL");
-  const auth = env.PUBMAX_BACKUP_DB_AUTH?.trim() || "password";
-  if (auth !== "password" && auth !== "cli-read-only") throw new Error("PUBMAX_BACKUP_DB_AUTH must be password or cli-read-only.");
-  const loginConfig = auth === "cli-read-only" ? cliLoginConfig({ dbUrl, baseUrl: requireEnv("SUPABASE_URL") }) : null;
-  const token = loginConfig ? requireEnv("SUPABASE_ACCESS_TOKEN") : null;
+  const loginConfig = cliLoginConfig({ dbUrl, baseUrl: requireEnv("SUPABASE_URL") });
+  const token = requireEnv("SUPABASE_ACCESS_TOKEN");
   let pgEnv = pgEnvFromUrl(dbUrl);
 
   const startedAt = new Date();
-  const today = backupDate(startedAt);
+  const today = backupTimestamp(startedAt);
   const baseName = `pubmax-${today}.dump.age`;
-  console.log(`[backup] dump from ${pgEnv.PGHOST} with ${auth}; ${recipientCount} recipient(s); branch ${branch}; folder ${BACKUP_ROOT}/${today}`);
+  console.log(`[backup] dump from ${pgEnv.PGHOST} with cli-read-only; ${recipientCount} recipient(s); branch ${branch}; folder ${BACKUP_ROOT}/${today}`);
   if (dryRun) {
     console.log("[backup] dry run: nothing was read or written.");
     return;
@@ -74,13 +69,13 @@ async function runBackup() {
     // 1. Dump and verify. A client error can carry connection details, so in
     // GitHub Actions only the exit status is printed.
     const plain = path.join(work, "pubmax.dump");
-    if (loginConfig) pgEnv = await cliReadOnlyPgEnv({ config: loginConfig, token });
+    pgEnv = await cliReadOnlyPgEnv({ config: loginConfig, token });
     const dumpArgs = pgDumpArgs(plain);
-    if (loginConfig) dumpArgs.push("--role=supabase_read_only_user", "--no-password");
+    dumpArgs.push("--role=supabase_read_only_user", "--no-password");
     const runDump = () => spawnSync("pg_dump", dumpArgs, { env: { ...childEnv(), ...pgEnv }, stdio: ["ignore", "pipe", "pipe"] });
     let dump = runDump();
     // The session pooler can take a moment to learn a just-issued password.
-    for (const waitMs of loginConfig?.pooler ? POOLER_CONNECT_RETRY_MS : []) {
+    for (const waitMs of loginConfig.pooler ? POOLER_CONNECT_RETRY_MS : []) {
       if (dump.error || dump.status === 0 || !/connection to server/i.test(String(dump.stderr ?? ""))) break;
       await new Promise((resolve) => setTimeout(resolve, waitMs));
       rmSync(plain, { force: true });
@@ -118,7 +113,8 @@ async function runBackup() {
       const root = path.join(previous, BACKUP_ROOT);
       existing = existsSync(root) ? readdirSync(root) : [];
     }
-    const kept = keptBackupDates(existing, today);
+    if (existing.includes(today)) throw new Error("A backup already exists for this timestamp.");
+    const kept = keptBackups(existing, today);
     const next = path.join(work, "next");
     git(["init", "--quiet", "--initial-branch", branch, next]);
     for (const date of kept.slice(1)) {

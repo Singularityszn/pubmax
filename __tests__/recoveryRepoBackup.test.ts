@@ -5,25 +5,19 @@ import path from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { keptBackupDates, writeParts } from "@/scripts/lib/recoveryRepoBackup.mjs";
+import { keptBackups, writeParts } from "@/scripts/lib/recoveryRepoBackup.mjs";
 
-describe("keptBackupDates", () => {
-  it("keeps all backups through 56 days, including manual runs", () => {
-    const existing = ["2026-10-10", "2026-10-11", "2026-11-29", "2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05"];
-    expect(keptBackupDates(existing, "2026-12-06")).toEqual([
-      "2026-12-06", "2026-12-05", "2026-12-04", "2026-12-03", "2026-12-02",
-      "2026-12-01", "2026-11-30", "2026-11-29", "2026-10-11",
+describe("keptBackups", () => {
+  it("keeps every run through 56 days, including same-day runs", () => {
+    const existing = ["2026-10-11T03-30-00.000Z", "2026-10-11T03-29-59.999Z", "2026-12-06T02-00-00.000Z", "2026-12-06T03-00-00.000Z"];
+    expect(keptBackups(existing, "2026-12-06T03-30-00.000Z")).toEqual([
+      "2026-12-06T03-30-00.000Z", "2026-12-06T03-00-00.000Z", "2026-12-06T02-00-00.000Z", "2026-10-11T03-30-00.000Z",
     ]);
   });
 
-  it("replaces a same-day backup instead of keeping two", () => {
-    expect(keptBackupDates(["2026-11-29", "2026-12-06"], "2026-12-06")).toEqual(["2026-12-06", "2026-11-29"]);
-  });
-
-  it("ignores names that are not backup dates and dates after today", () => {
-    expect(keptBackupDates(["README.md", "2026-11-29.partial", "2027-01-01", "2026-11-22"], "2026-12-06")).toEqual([
-      "2026-12-06",
-      "2026-11-22",
+  it("ignores unrelated names and preserves future and legacy backups", () => {
+    expect(keptBackups(["README.md", "2026-11-29.partial", "2027-01-01T00-00-00.000Z", "2026-11-22T03-30-00.000Z", "2026-11-21"], "2026-12-06T03-30-00.000Z")).toEqual([
+      "2026-12-06T03-30-00.000Z", "2027-01-01T00-00-00.000Z", "2026-11-22T03-30-00.000Z", "2026-11-21",
     ]);
   });
 });
