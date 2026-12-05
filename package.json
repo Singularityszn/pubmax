@@ -94,6 +94,7 @@
     "build:heritage-listings": "node scripts/build_heritage_listings.mjs",
     "build:guinndex-prices": "tsx scripts/build_guinndex_prices.mjs",
     "build:pubwatch-prices": "tsx scripts/build_pubwatch_prices.mjs",
+    "build:cheapestpint-prices": "tsx scripts/build_cheapestpint_prices.mjs",
     "pubpal:agent": "node scripts/pubpal/create-elevenlabs-agent.mjs",
     "pubpal:design-voices": "node scripts/pubpal/design-pal-voices.mjs",
     "pubpal:prove-text-tool": "node scripts/pubpal/prove-pal-text-tool.mjs",
