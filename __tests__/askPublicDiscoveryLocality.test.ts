@@ -85,6 +85,16 @@ describe("an ask that names another known city", () => {
 });
 
 describe("London places and pubs that carry the word Oxford", () => {
+  it.each([
+    ["propose_plan", "crawl around Bath Street"],
+    ["search_venues", "pubs on Manchester Road"],
+    ["search_venues", "pubs near Oxford Circus"],
+    ["search_venues", "pubs near Liverpool Street"],
+    ["search_venues", "pubs in Cambridge Heath"],
+  ] as const)("does not reject the London place in %s: %s", async (tool, query) => {
+    const result = await runAskTool(tool, { query }, ctx("london", query));
+    expect(result.answerHint).not.toContain("can't answer for");
+  });
   it("still finds a London pub on Oxford Street", async () => {
     const query = "Find four pubs near Oxford Street";
     const result = await runAskTool("search_venues", { query }, ctx("london", query));

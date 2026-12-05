@@ -5,13 +5,15 @@ import { palPlaceInQuery } from "@/lib/palPlaces";
 import { normalizeSearchText } from "@/lib/textSlug";
 
 export function otherCityInAsk(query: string, area: string | undefined, cityId: CityId, venues: readonly { name: string; searchText?: string }[] = []): CityId | null {
-  let text = normalizeSearchText(`${query} ${area ?? ""}`);
+  const placeTypes = new Set("street st road rd lane circus square heath park place gardens terrace row way hill green gate arms station bridge avenue close court crescent walk yard market wharf docks".split(" "));
+  const cityWords = Object.keys(CITIES).join("|");
+  const withoutPlaceNames = `${query} ${area ?? ""}`.replace(
+    new RegExp(`\\b(${cityWords})\\b(?=\\s+([a-z]+)\\b)`, "gi"),
+    (match, _city: string, next: string) => placeTypes.has(next.toLowerCase()) || /^[A-Z]/.test(next) ? " " : match,
+  );
+  let text = normalizeSearchText(withoutPlaceNames);
   const place = cityId === "london" ? palPlaceInQuery(query) : null;
   const protectedNames = [...(place ? [place.name] : []), ...venues.map((venue) => venue.name)];
-  for (const city of Object.values(CITIES)) {
-    const street = `${city.id} street`;
-    if (venues.some((venue) => normalizeSearchText(venue.searchText ?? "").includes(street))) protectedNames.push(street);
-  }
   for (const name of protectedNames) {
     const normalized = normalizeSearchText(name);
     if (!normalized) continue;
