@@ -295,6 +295,53 @@ describe("plan session capabilities", () => {
     }
   });
 
+  it("sends a Plan seat request at once when the saved account is this account, and gives up on a stalled wait", async () => {
+    const { fetchPlanSeat } = await import("@/lib/planSessionCapability") as unknown as { fetchPlanSeat: (input: string, init?: RequestInit) => Promise<Response> };
+    const { setProviderAuthState, setProviderIdentity } = await import("@/lib/authProviderRevision");
+    const { browserResumePersistence } = await import("@/lib/authResumePersistence");
+    const { markResumePersisted } = await import("@/lib/authSessionResumeClient");
+    const values = new Map<string, string>();
+    const localStorage = {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => void values.set(key, value),
+      removeItem: (key: string) => void values.delete(key),
+    };
+    (globalThis as { window?: unknown }).window = { dispatchEvent: vi.fn(), localStorage, sessionStorage: { getItem: () => null, removeItem: vi.fn() } };
+    vi.stubGlobal("sessionStorage", { getItem: () => null, removeItem: vi.fn() });
+    setProviderAuthState("supabase", "authenticated");
+    setProviderIdentity("supabase", "fast-account-a");
+    markResumePersisted(localStorage, { user: { id: "fast-account-a" }, refresh_token: "refresh-a" });
+    const calls: string[] = [];
+    const saves: Array<(response: Response) => void> = [];
+    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const call = `${init?.method ?? "GET"} ${String(input)}`;
+      calls.push(call);
+      if (call === "POST /api/auth/session") return new Promise<Response>((resolve) => saves.push(resolve));
+      return Promise.resolve(Response.json({ ok: true }));
+    }));
+    const write = { method: "POST" };
+
+    // A token refresh for the same account is still saving: its cookie already names this account.
+    void browserResumePersistence.persist({ access_token: "access-a2", refresh_token: "refresh-a2", user: { id: "fast-account-a" } }, localStorage as unknown as Storage);
+    expect((await fetchPlanSeat("/api/plans/fast-plan/invites", write)).status).toBe(200);
+    expect(calls).toEqual(["POST /api/auth/session", "POST /api/plans/fast-plan/invites"]);
+
+    // Another account's save stalls: the request settles as unavailable within the limit and is never sent.
+    vi.useFakeTimers();
+    calls.length = 0;
+    setProviderIdentity("supabase", "fast-account-b");
+    void browserResumePersistence.persist({ access_token: "access-b", refresh_token: "refresh-b", user: { id: "fast-account-b" } }, localStorage as unknown as Storage);
+    const stalled = fetchPlanSeat("/api/plans/fast-plan/invites", write);
+    const rejection = expect(stalled).rejects.toBeInstanceOf(PlanSessionUnavailableError);
+    await vi.advanceTimersByTimeAsync(5_000);
+    await rejection;
+    expect(calls).not.toContain("POST /api/plans/fast-plan/invites");
+    vi.useRealTimers();
+    const cleared = browserResumePersistence.clear();
+    saves.shift()!(new Response(null, { status: 200 }));
+    await cleared;
+  });
+
   it("renews the account once and retries a Plan write the server refused for a lapsed sign-in", async () => {
     const { fetchPlanSeat } = await import("@/lib/planSessionCapability") as unknown as { fetchPlanSeat: (input: string, init?: RequestInit) => Promise<Response> };
     (globalThis as { window?: unknown }).window = { dispatchEvent: vi.fn(), sessionStorage: { getItem: () => null, removeItem: vi.fn() } };
