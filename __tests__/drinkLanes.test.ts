@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   activeDrinkLane,
   applyDrinkLane,
+  cheapestOtherDrinkPrice,
   DEFAULT_DRINK_LANE,
   DEFAULT_DRINK_LANE_LABEL,
   drinkLaneLabel,
@@ -203,6 +204,33 @@ describe("orderVenueDrinkPrices", () => {
     // read as a logged price of nothing.
     const rows = orderVenueDrinkPrices([price("beer", 6.2, 300)], "cocktail");
     expect(rows.some((row) => row.category === "cocktail")).toBe(false);
+  });
+});
+
+describe("cheapestOtherDrinkPrice", () => {
+  it("names the cheapest other priced drink, never the lane itself", () => {
+    const row = cheapestOtherDrinkPrice(
+      [price("wine", 8, 200), price("cocktail", 12, 100), price("gin", 7.5, 300)],
+      "beer",
+    );
+    expect(row?.category).toBe("gin");
+    expect(row?.price.priceGbp).toBe(7.5);
+  });
+
+  it("never falls back to a soft drink, a coffee or an alcohol-free drink", () => {
+    const rows = [
+      price("soft-drink", 2.5, 100),
+      price("coffee", 3, 100),
+      price("alcohol-free", 4, 100),
+      price("wine", 9, 100),
+    ];
+    expect(cheapestOtherDrinkPrice(rows, "beer")?.category).toBe("wine");
+    expect(cheapestOtherDrinkPrice(rows.slice(0, 3), "beer")).toBeNull();
+  });
+
+  it("answers nothing for a pub with no other priced drink", () => {
+    expect(cheapestOtherDrinkPrice(undefined, "wine")).toBeNull();
+    expect(cheapestOtherDrinkPrice([price("wine", 8, 100)], "wine")).toBeNull();
   });
 });
 

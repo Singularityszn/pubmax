@@ -1,0 +1,36 @@
+/* The closest cheaper pub, one quiet tappable line under the pub's price. It
+   reads in ink: the coral belongs to the action card's one door. */
+.venueCheaperNearby {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: start;
+  cursor: pointer;
+}
+
+.venueCheaperNearbyLead {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.venueCheaperNearby small {
+  grid-column: 1 / -1;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.venueCheaperNearby:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
