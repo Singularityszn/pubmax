@@ -8,10 +8,11 @@
 import { describe, expect, it } from "vitest";
 
 import { REFUSED_ESTATE_HOSTS, isHarvestableOperatorUrl } from "@/lib/harvest/sourcePolicy";
-import { isRefusedEstimateHost } from "../scripts/build_price_estimate_baselines.mjs";
+import { REFUSED_HOSTS, isRefusedEstimateHost } from "../scripts/build_price_estimate_baselines.mjs";
 
 describe("the hosts a refused estate publishes on", () => {
   it("is the same set in the policy table and in the estimate baseline builder", () => {
+    expect(new Set(REFUSED_HOSTS)).toEqual(new Set(REFUSED_ESTATE_HOSTS));
     for (const host of REFUSED_ESTATE_HOSTS) {
       expect(isRefusedEstimateHost(host), host).toBe(true);
     }

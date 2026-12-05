@@ -77,7 +77,7 @@ export const DRINK_MODELS = [
 // Hosts whose estate lib/harvest/sourcePolicy.ts refuses. Kept as a literal
 // list rather than imported because this is a plain-node CLI and that module is
 // TypeScript; __tests__/refusedEstateHosts.test.ts holds the two in step.
-const REFUSED_HOSTS = [
+export const REFUSED_HOSTS = [
   "allbarone.co.uk",
   "harvester.co.uk",
   "millerandcarter.co.uk",
