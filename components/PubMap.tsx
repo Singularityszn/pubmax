@@ -59,7 +59,6 @@ import {
   venueBundlePrices,
   venuePriceLane,
   venueSourcedPrice,
-  venueOldListedPrice,
 } from "@/lib/venuePriceLane";
 import { dropLaneInputsFor } from "@/lib/pintTrust";
 import { PINT_COMPASS_DOOR_NAME, PINT_COMPASS_HREF, PINT_COMPASS_LABEL } from "@/lib/pintCompassDoor";
@@ -5424,7 +5423,6 @@ export default function PubMap({
               detailLoading={selectedDetailStatus === "loading"}
               priceReadStatus={communityPrices.venuePriceStatus.get(selectedVenue.id) ?? "idle"}
               dropReadStatus={pintDrops.venueDropStatus.get(selectedVenue.id) ?? "idle"}
-              oldPriceGbp={venueOldListedPrice(selectedVenue, peekBundle)?.priceGbp ?? null}
               compact={phonePrice}
             />
           )
