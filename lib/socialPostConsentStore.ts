@@ -2,7 +2,7 @@ import "server-only";
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-import { socialPostFromRow, type SocialPostActor } from "@/lib/socialPostStore";
+import { memorySocialPostTags, socialPostFromRow, type SocialPostActor } from "@/lib/socialPostStore";
 import {
   socialPostDTO,
   type SocialPostDTO,
@@ -146,7 +146,8 @@ export type SocialPostConsentStore = {
 export function createSocialPostConsentStore(): SocialPostConsentStore {
   return {
     async approvedTags(viewer, postIds) {
-      if (postIds.length === 0 || selectStore(true, false)) return new Map();
+      if (postIds.length === 0) return new Map();
+      if (selectStore(true, false)) return memorySocialPostTags(viewer, postIds);
       const result = new Map<string, SocialPostTag[]>();
       for (const item of rows(await rpc("read_social_post_tags_many", {
         p_viewer: viewer?.profileId ?? null,
