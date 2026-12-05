@@ -21,7 +21,7 @@ vi.mock("@/lib/planCrewIdentity", async (importOriginal) => {
 import { POST as CREATE } from "@/app/api/plans/route";
 import { __resetMemoryPlans, memoryPlanHostUserId } from "@/lib/planStore";
 import { __resetPintDrops } from "@/lib/pintDrops";
-import { __resetMemoryProfiles } from "@/lib/profileStore";
+import { __resetMemoryProfiles, memoryProfileStore } from "@/lib/profileStore";
 import { accountWithHandle, AUTH_UNAVAILABLE_HEADERS, signedInAs } from "./helpers/inviteRsvpAccount";
 
 function save(headers: Record<string, string>, creatorName = "@bank_host", key = `plan-save-${crypto.randomUUID()}`) {
@@ -38,6 +38,7 @@ function save(headers: Record<string, string>, creatorName = "@bank_host", key =
 }
 
 beforeEach(() => {
+  vi.restoreAllMocks();
   claim.fails = false;
   __resetPintDrops();
   __resetMemoryPlans();
@@ -77,6 +78,20 @@ it("refuses a retryable answer without a capability when the host seat cannot be
   expect(refused.headers.get("set-cookie")).toBeNull();
 
   claim.fails = false;
+  const retried = await save(headers, "@bank_host", key);
+  expect(retried.status).toBe(201);
+  const { plan } = await retried.json() as { plan: { plan: { id: string } } };
+  expect(memoryPlanHostUserId(plan.plan.id)).toBe("user-bank_host");
+});
+
+it("replays the same Plan when the host renamed their handle between a refused save and its retry", async () => {
+  const headers = await accountWithHandle("bank_host");
+  const key = `plan-save-${crypto.randomUUID()}`;
+  claim.fails = true;
+  expect((await save(headers, "@bank_host", key)).status).toBe(503);
+
+  claim.fails = false;
+  vi.spyOn(memoryProfileStore, "getHandleByUserId").mockResolvedValue("bank_renamed");
   const retried = await save(headers, "@bank_host", key);
   expect(retried.status).toBe(201);
   const { plan } = await retried.json() as { plan: { plan: { id: string } } };
