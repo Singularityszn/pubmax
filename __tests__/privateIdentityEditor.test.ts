@@ -14,7 +14,6 @@ const formProps = {
   fullNameError: "",
   gender: "" as const,
   genderSelfDescribed: "",
-  dateOfBirth: "",
   saving: false,
   saveEnabled: true,
   message: "",
@@ -22,7 +21,6 @@ const formProps = {
   onFullNameChange: () => {},
   onGenderChange: () => {},
   onGenderSelfDescribedChange: () => {},
-  onDateOfBirthChange: () => {},
   onSubmit: () => {},
 };
 
@@ -42,8 +40,9 @@ describe("private identity editor", () => {
     );
 
     expect(html).toContain("Name");
-    expect(html).toContain("Date of birth");
-    expect(html).toContain('type="date"');
+    // No age question: the form asks for no date of birth.
+    expect(html).not.toContain("Date of birth");
+    expect(html).not.toContain('type="date"');
     expect(html).toContain("Gender");
     expect(html).toContain("Self-described");
     expect(html).toContain("Prefer not to say");
@@ -202,7 +201,6 @@ describe("private identity editor", () => {
       sex: "female",
       gender: "self_described",
       genderSelfDescribed: "genderfluid",
-      dateOfBirth: "1990-01-01",
     });
   });
 });

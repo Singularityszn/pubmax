@@ -24,7 +24,7 @@ The chat comes first, for every person. Nothing stands between a person and the 
 
 ## Consequences
 
-- Pal creation asks no age question. Voice access follows the [account age requirements](../../README.md#pub-pal-age-requirements).
+- Pal creation, chat and voice ask no age question ([Pal access](../../README.md#pub-pal-age-requirements)).
 - Users control creative identity and privacy, but cannot disable factuality, moderation, legal, or safety constraints.
 - Voice credentials stay server-side. Raw audio and transcripts are never Pal memory.
   [STORE_READINESS section 5](../STORE_READINESS.md#5-privacy-questionnaire-answers)

@@ -11,7 +11,6 @@ const existing = {
 
 const state = vi.hoisted(() => ({
   rows: [] as Record<string, unknown>[],
-  beforeWrite: null as (() => Promise<void>) | null,
 }));
 
 vi.mock("@/lib/profileStore", () => ({
@@ -37,9 +36,6 @@ vi.mock("@/lib/supabase", () => ({
           return query;
         },
         async limit() {
-          const beforeWrite = state.beforeWrite;
-          state.beforeWrite = null;
-          await beforeWrite?.();
           const current = state.rows.find((entry) => entry.user_id === row.user_id);
           if (mode === "insert" && current) {
             return {
@@ -78,24 +74,14 @@ vi.mock("@/lib/supabase", () => ({
   },
 }));
 
-import { accountIsAdult } from "@/lib/adultGate";
 import { supabasePrivateIdentityStore } from "@/lib/privateIdentityStore";
 
 beforeEach(() => {
   state.rows = [];
-  state.beforeWrite = null;
   vi.setSystemTime(new Date("2026-11-09T12:00:00Z"));
 });
 
 afterEach(() => vi.useRealTimers());
-
-function deferred() {
-  let resolve!: () => void;
-  const promise = new Promise<void>((done) => {
-    resolve = done;
-  });
-  return { promise, resolve };
-}
 
 describe("Supabase private identity updates", () => {
   it("preserves stored date of birth during optional-field edits", async () => {
@@ -116,116 +102,21 @@ describe("Supabase private identity updates", () => {
     });
   });
 
-  it("refuses to write an adult date of birth over a stored under-18 one", async () => {
-    state.rows = [{ ...existing }];
-
-    await expect(
-      supabasePrivateIdentityStore.updateDetails("user-1", {
-        dateOfBirth: "1990-01-01",
-      }),
-    ).resolves.toBe("under_18_locked");
-    expect(state.rows[0]).toEqual(existing);
-
-    await expect(
-      supabasePrivateIdentityStore.updateDetails("user-1", {
-        dateOfBirth: "2016-03-04",
-      }),
-    ).resolves.toMatchObject({ dateOfBirth: "2016-03-04" });
-  });
-
-  it("creates the identity row for a claim-path account that has none", async () => {
-    // The production deadlock: a handle claimed through the early path stores
-    // no date of birth, so there is no row, and refusing the save for the row's
-    // own absence left the date of birth the owner typed with nowhere to go.
+  it("creates the identity row with no date of birth for an account that has none", async () => {
+    // A handle claimed through the early path has no row. The first details
+    // save makes one, and it asks for no date of birth.
     expect(state.rows).toHaveLength(0);
 
     await expect(
       supabasePrivateIdentityStore.updateDetails("user-1", {
-        dateOfBirth: "1990-01-01",
         fullName: "Karan Founder",
       }),
-    ).resolves.toMatchObject({
-      dateOfBirth: "1990-01-01",
-      fullName: "Karan Founder",
-    });
-    expect(state.rows[0]).toMatchObject({
-      user_id: "user-1",
-      date_of_birth: "1990-01-01",
-    });
-    await expect(
-      supabasePrivateIdentityStore.read("user-1"),
-    ).resolves.toMatchObject({ dateOfBirth: "1990-01-01" });
-  });
-
-  it("refuses a first save that carries no date of birth", async () => {
-    // date_of_birth is NOT NULL, so a row cannot be built without one. The
-    // route names that finding rather than blaming account setup.
-    await expect(
-      supabasePrivateIdentityStore.updateDetails("user-1", {
-        fullName: "Karan Founder",
-      }),
-    ).resolves.toBeNull();
-    expect(state.rows).toEqual([]);
-  });
-
-  it("allows an adult date of birth to be corrected to another adult date", async () => {
-    state.rows = [{ ...existing, date_of_birth: "1990-01-01" }];
-
-    await expect(
-      supabasePrivateIdentityStore.updateDetails("user-1", {
-        dateOfBirth: "1991-02-03",
-      }),
-    ).resolves.toMatchObject({ dateOfBirth: "1991-02-03" });
-    const [row] = state.rows;
-    if (!row) throw new Error("Expected a persisted identity row");
-    expect(row).toMatchObject({ date_of_birth: "1991-02-03" });
-  });
-
-  it.each([
-    {
-      name: "an optional-field edit",
-      stored: "1990-01-01",
-      details: { fullName: "Stale Name" },
-    },
-    {
-      name: "an explicit adult DOB edit",
-      stored: "1990-01-01",
-      details: { dateOfBirth: "1991-02-03" },
-    },
-    {
-      name: "a first identity save",
-      stored: null,
-      details: { dateOfBirth: "1990-01-01" },
-    },
-  ])("prevents $name from overwriting a concurrent under-18 save", async ({ stored, details }) => {
-    state.rows = stored ? [{ ...existing, date_of_birth: stored }] : [];
-    const started = deferred();
-    const release = deferred();
-    state.beforeWrite = async () => {
-      started.resolve();
-      await release.promise;
-    };
-    const staleSave = supabasePrivateIdentityStore
-      .updateDetails("user-1", details)
-      .then(() => "saved", () => "refused");
-    await started.promise;
-
-    try {
-      await expect(
-        supabasePrivateIdentityStore.updateDetails("user-1", {
-          dateOfBirth: "2015-02-03",
-        }),
-      ).resolves.toMatchObject({ dateOfBirth: "2015-02-03" });
-    } finally {
-      release.resolve();
-    }
-
-    expect(await staleSave).toBe("refused");
-    const identity = await supabasePrivateIdentityStore.read("user-1");
-    expect(identity).toMatchObject({ dateOfBirth: "2015-02-03" });
-    expect(accountIsAdult({ dateOfBirth: identity?.dateOfBirth })).toBe(false);
-    const [row] = state.rows;
-    if (!row) throw new Error("Expected a persisted identity row");
-    expect(row).not.toMatchObject({ full_name: "Stale Name" });
+    ).resolves.toMatchObject({ fullName: "Karan Founder" });
+    expect(state.rows).toHaveLength(1);
+    expect(state.rows[0]).toMatchObject({ user_id: "user-1", full_name: "Karan Founder" });
+    expect(state.rows[0]).not.toHaveProperty("date_of_birth");
+    const stored = await supabasePrivateIdentityStore.read("user-1");
+    expect(stored).toMatchObject({ fullName: "Karan Founder" });
+    expect(stored).not.toHaveProperty("dateOfBirth");
   });
 });

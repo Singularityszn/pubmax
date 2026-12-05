@@ -175,12 +175,8 @@ The recognition an account earns for bringing people in, printed on its owner's 
 _Avoid_: Reward, unlock, public referral count, referral-gated feature
 
 **Private Account Identity**:
-The optional date of birth, full name and sex attached to an authenticated account. None of them is asked for at signup: claiming a Handle stores no date of birth, and a person who types one does so later, in profile editing. PUBMAXX stores all three privately and the Handle remains the only public identity.
-_Avoid_: Required date of birth, date of birth at signup, public age
-
-**Adult Self-Assertion**:
-The one recorded tap by which an account says it is 18 or over. Only opt-in dating asks it. A stored date of birth still decides where there is one, in both directions, so an assertion may answer the age question but never overturn an answer the account already gave. `lib/adultGate.ts` owns this age decision. Contributions, Social and Pub Pal ask no age question (see the [contribution access rules](docs/rules/lib-identity-accounts-and-sessions.md#contributing-asks-two-questions-and-the-age-one-is-the-10-aug-rule-s)).
-_Avoid_: Age verification, identity document check, capability, Social feature flag
+The optional full name, gender and sex attached to an authenticated account, plus any date of birth an earlier version stored. PUBMAXX asks no date of birth and no feature reads one. Checking age is the venue's job at the bar. PUBMAXX stores these details privately and the Handle remains the only public identity.
+_Avoid_: Date of birth question, age gate, public age
 
 **Superseded Round Line**:
 An earlier Round price line whose community-price ownership was successfully replaced by a later line from the same account for the same venue and drink category. It stays in the Round diary but no longer claims current status; a failed replacement leaves the existing owner unchanged.

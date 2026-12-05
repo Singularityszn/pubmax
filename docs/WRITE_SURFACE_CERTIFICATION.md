@@ -106,7 +106,6 @@ local helpers each handler calls. Protection in a sibling method cannot certify 
 - `POST app/api/drink-wall`
 - `POST app/api/events`
 - `POST app/api/heritage`
-- `POST app/api/identity/adult-assertion`
 - `POST app/api/identity/handle/claim`
 - `POST app/api/identity/handle/rename`
 - `POST app/api/identity/onboarding`
@@ -1483,35 +1482,18 @@ commit.
 
 - **Routes / methods:** `POST` on `app/api/identity/onboarding/route.ts`
   claims an account-owned handle. `PATCH` saves private account details.
-  Date input follows `readOptionalDateOfBirth` in `lib/privateIdentity.ts`.
-  Its sibling GET is read-only.
+  Neither method asks for or stores a date of birth. Its sibling GET is
+  read-only.
 - **Authority:** every method derives the account from a verified Supabase JWT
   through `callerUserId`. Missing authority returns 401 before any read or
   write. Handle ownership is enforced transactionally by
-  `complete_contributor_onboarding`; reserved handles are rejected by shared
-  code policy.
+  `claim_pubmaxx_handle`; reserved handles are rejected by shared code policy.
 - **Privacy:** private identity fields stay in the private account table and
   are not returned by public profile routes. The [privacy notice](../app/privacy/page.tsx)
-  owns retention and use of these fields. The
-  [contribution access rules](rules/lib-identity-accounts-and-sessions.md#contributing-asks-two-questions-and-the-age-one-is-the-10-aug-rule-s)
-  own the age decision.
+  owns retention and use of these fields.
 - **Save policy:** the
   [identity policy](rules/lib-identity-accounts-and-sessions.md#everybody-who-joins-is-taken-to-be-an-adult-on-one-recorded-tap)
-  owns first-save requirements, date-edit refusals and concurrent-save protection.
-
-### `app/api/identity/adult-assertion` - the recorded 18-or-over tap
-
-- **Route / method:** `POST` on `app/api/identity/adult-assertion/route.ts`
-  records that this account tapped "I'm 18 or over" (captain decision
-  2026-08-10, migration 0103). Idempotent: a second tap keeps the first instant.
-- **Authority:** the account comes from the caller's own verified bearer token
-  through `callerUserId`, and from nothing in the body, because an assertion
-  made about somebody else is not an assertion. Missing authority is 401.
-- **Rate limit (boundary):** `isLimited` (`lib/pintDrops.ts`) on a per-account
-  key.
-- **Access policy:** the reply carries no access state. Only opt-in dating
-  asks this question. Contributions ask none (see the
-  [contribution access rules](rules/lib-identity-accounts-and-sessions.md#contributing-asks-two-questions-and-the-age-one-is-the-10-aug-rule-s)).
+  owns how a details save creates or updates the row.
 
 ### `app/api/invite/[token]/rsvp`, `app/api/invite/[token]/reactions`, `app/api/plans/[id]/invite-rsvp`, and `app/api/plans/[id]/invite-rotate` - Plan public invite RSVP, reactions, and link rotation (route 89)
 

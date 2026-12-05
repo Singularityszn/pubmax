@@ -40,9 +40,9 @@ import "./diary.css";
 
 type DiaryRead = {
   userId: string;
-  // "gated" is not a failure: an account that has not tapped "I'm 18 or over"
-  // has no diary to open yet, so the read answers the gate as data and the
-  // panel shows its door.
+  // "gated" is not a failure: an account with no claimed handle has no diary
+  // to open yet, so the read answers the gate as data and the panel shows
+  // its door.
   status: "ready" | "degraded" | "error" | "gated";
   door?: ContributionDoorStatus;
   entries: DiaryEntryDTO[];

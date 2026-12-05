@@ -45,7 +45,6 @@ describe("CONTEXT.md glossary", () => {
       "Second Drinker",
       "Drink Measure",
       "Drink Lane",
-      "Adult Self-Assertion",
       "Founding Member",
       "Referral Mark",
       "Starter Pack",

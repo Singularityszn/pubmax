@@ -93,7 +93,7 @@ async function installSession(page: Page, options: SessionOptions): Promise<void
     await route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify({ complete: true, handle: HANDLE, dateOfBirth: "1990-01-01" }),
+      body: JSON.stringify({ complete: true, handle: HANDLE }),
     });
   });
   await page.route("**/api/identity/handle/current", async (route) => {

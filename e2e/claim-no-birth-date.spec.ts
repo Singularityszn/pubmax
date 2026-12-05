@@ -214,22 +214,15 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("the claim card calls a date of birth optional and claims without one", async ({
+test("the claim card asks no date of birth and claims without one", async ({
   page,
 }) => {
   const boundary = await installUndatedBoundary(page);
   await page.goto("/today");
   const card = await claimWithNoBirthDate(page);
 
-  // Two optional fields, said in the same words, and no browser-side demand
-  // for the date either.
-  await expect(card.getByText("Name Optional", { exact: true })).toBeVisible();
-  await expect(
-    card.getByText("Date of birth Optional", { exact: true }),
-  ).toBeVisible();
-  const dateField = card.getByLabel("Date of birth");
-  await expect(dateField).toHaveValue("");
-  await expect(dateField).not.toHaveAttribute("required", /.*/);
+  // The handle is the one field. There is no age question.
+  await expect(card.getByLabel("Date of birth")).toHaveCount(0);
 
   const claim = card.getByRole("button", { name: "Claim handle" });
   await expect(claim).toBeEnabled();

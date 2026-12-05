@@ -50,7 +50,6 @@ function pal(overrides: Partial<PubPal> = {}): PubPal {
     id: "aaaaaaaa-aaaa-4aaa-8aaa-000000000001",
     ownerId: "owner",
     name: "Ada",
-    adultAttestedAt: now,
     appearance: { species: "robin", signalAffinity: "pint", material: "hologram", accessory: "none" },
     personality: { energy: 50, playfulness: 50, storytelling: 50, relationship: "guide" },
     voice: { id: "warm" },

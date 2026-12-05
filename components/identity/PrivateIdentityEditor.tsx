@@ -11,7 +11,6 @@ import {
 } from "@/lib/accountBoundFetch";
 import {
   genderFromLegacySex,
-  londonCalendarDate,
   MAX_GENDER_SELF_DESCRIBED,
   PRIVATE_IDENTITY_GENDER_VALUES,
   type PrivateIdentityGender,
@@ -33,7 +32,6 @@ type PrivateIdentityEditorFormProps = {
   fullNameError: string;
   gender: "" | PrivateIdentityGender;
   genderSelfDescribed: string;
-  dateOfBirth: string;
   saving: boolean;
   saveEnabled: boolean;
   message: string;
@@ -41,7 +39,6 @@ type PrivateIdentityEditorFormProps = {
   onFullNameChange: (value: string) => void;
   onGenderChange: (value: "" | PrivateIdentityGender) => void;
   onGenderSelfDescribedChange: (value: string) => void;
-  onDateOfBirthChange: (value: string) => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 };
 
@@ -51,7 +48,6 @@ export function PrivateIdentityEditorForm({
   fullNameError,
   gender,
   genderSelfDescribed,
-  dateOfBirth,
   saving,
   saveEnabled,
   message,
@@ -59,11 +55,8 @@ export function PrivateIdentityEditorForm({
   onFullNameChange,
   onGenderChange,
   onGenderSelfDescribedChange,
-  onDateOfBirthChange,
   onSubmit,
 }: PrivateIdentityEditorFormProps): React.JSX.Element {
-  // Capture today once so the date ceiling stays stable across re-renders.
-  const [dateOfBirthMax] = useState(() => londonCalendarDate(Date.now()));
   return (
     <form onSubmit={onSubmit}>
       <h3>Private account details</h3>
@@ -92,16 +85,6 @@ export function PrivateIdentityEditorForm({
           </small>
         </label>
       ) : null}
-      <label>
-        Date of birth <small>Optional</small>
-        <input
-          type="date"
-          value={dateOfBirth}
-          min="1900-01-01"
-          max={dateOfBirthMax}
-          onChange={(event) => onDateOfBirthChange(event.target.value)}
-        />
-      </label>
       <label>
         Gender <small>Optional</small>
         <select
@@ -157,11 +140,9 @@ function PrivateIdentityEditorForAccount({
   const [fullName, setFullName] = useState("");
   const [gender, setGender] = useState<"" | PrivateIdentityGender>("");
   const [genderSelfDescribed, setGenderSelfDescribed] = useState("");
-  const [dateOfBirth, setDateOfBirth] = useState("");
   const [loaded, setLoaded] = useState({
     gender: "" as "" | PrivateIdentityGender,
     genderSelfDescribed: "",
-    dateOfBirth: "",
   });
   const [loadStatus, setLoadStatus] = useState<
     "loading" | "ready" | "unavailable"
@@ -193,11 +174,9 @@ function PrivateIdentityEditorForAccount({
       // persists it through the gender columns; sex is never rewritten.
       setGender(result.gender || genderFromLegacySex(result.sex));
       setGenderSelfDescribed(result.genderSelfDescribed);
-      setDateOfBirth(result.dateOfBirth);
       setLoaded({
         gender: result.gender,
         genderSelfDescribed: result.genderSelfDescribed,
-        dateOfBirth: result.dateOfBirth,
       });
       setMessage("");
       setLoadStatus("ready");
@@ -224,18 +203,14 @@ function PrivateIdentityEditorForAccount({
         {
           method: "PATCH",
           headers: { "content-type": "application/json" },
-          // Untouched fields stay out of the payload: an unchanged empty date
-          // would read as invalid, and untouched gender keeps saves working
-          // for rows that predate the gender columns. Sex is never sent - the
-          // editor no longer renders it and the stored value stays untouched.
+          // Untouched gender stays out of the payload, which keeps saves
+          // working for rows that predate the gender columns. Sex is never
+          // sent: the editor no longer renders it and the stored value stays.
           body: JSON.stringify({
             fullName: fullName.trim(),
             ...(gender !== loaded.gender ||
             genderSelfDescribed !== loaded.genderSelfDescribed
               ? { gender, genderSelfDescribed }
-              : {}),
-            ...(dateOfBirth && dateOfBirth !== loaded.dateOfBirth
-              ? { dateOfBirth }
               : {}),
           }),
         },
@@ -264,7 +239,6 @@ function PrivateIdentityEditorForAccount({
       fullNameError={fullNameError}
       gender={gender}
       genderSelfDescribed={genderSelfDescribed}
-      dateOfBirth={dateOfBirth}
       saving={saving}
       saveEnabled={loadStatus === "ready"}
       message={message}
@@ -286,7 +260,6 @@ function PrivateIdentityEditorForAccount({
       }}
       onGenderChange={setGender}
       onGenderSelfDescribedChange={setGenderSelfDescribed}
-      onDateOfBirthChange={setDateOfBirth}
       onSubmit={(event) => void save(event)}
     />
   );
@@ -305,7 +278,6 @@ export default function PrivateIdentityEditor(): React.JSX.Element | null {
         fullNameError=""
         gender=""
         genderSelfDescribed=""
-        dateOfBirth=""
         saving={false}
         saveEnabled={false}
         message="Private details are unavailable. Sign in again."
@@ -313,7 +285,6 @@ export default function PrivateIdentityEditor(): React.JSX.Element | null {
         onFullNameChange={() => {}}
         onGenderChange={() => {}}
         onGenderSelfDescribedChange={() => {}}
-        onDateOfBirthChange={() => {}}
         onSubmit={(event) => event.preventDefault()}
       />
     );

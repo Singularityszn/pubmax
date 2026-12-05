@@ -140,7 +140,6 @@ describe("one auth.getUser per Request", () => {
       memoryPrivateIdentityStore.completeOnboarding({
         userId: "user-round",
         handle: "q2round",
-        dateOfBirth: "1990-01-01",
       }),
     ).resolves.toMatchObject({ ok: true });
     const created = await postRound(

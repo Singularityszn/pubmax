@@ -1,11 +1,8 @@
 import "server-only";
 
-import { dateOfBirthEditOverturnsMinor } from "@/lib/adultGate";
-import { parseFoundingMemberNumber } from "@/lib/foundingMembers";
 import { identityHandleStore } from "@/lib/identityHandleStore";
 import {
   MAX_GENDER_SELF_DESCRIBED,
-  readOptionalDateOfBirth,
   PRIVATE_IDENTITY_GENDER_VALUES,
   PRIVATE_IDENTITY_SEX_VALUES,
   type PrivateIdentityGender,
@@ -19,7 +16,8 @@ import { selectStore } from "@/lib/storeBackend";
 import { cleanText } from "@/lib/textClean";
 
 type PrivateIdentityRecord = {
-  dateOfBirth: string;
+  /** Kept only where an older save stored one. Nothing asks for it now. */
+  dateOfBirth?: string;
   fullName?: string;
   sex?: PrivateIdentitySex;
   gender?: PrivateIdentityGender;
@@ -33,17 +31,11 @@ type PrivateIdentityDetailsInput = {
   sex?: unknown;
   gender?: unknown;
   genderSelfDescribed?: unknown;
-  /** Already validated by the route via cleanDateOfBirth. */
-  dateOfBirth?: string;
 };
 
 type CompleteOnboardingInput = {
   userId: string;
   handle: string;
-  /** Optional: a claim that carries none is still a claim (ONE RULE). */
-  dateOfBirth?: unknown;
-  fullName?: unknown;
-  sex?: unknown;
 };
 
 type CompleteOnboardingResult =
@@ -51,13 +43,6 @@ type CompleteOnboardingResult =
       ok: true;
       profileId: string;
       handle: string;
-      /**
-       * ONE RULE (captain, 5 Sep 2026): a date of birth is optional, so a
-       * claim that carried none writes NO identity row and this is null.
-       * `date_of_birth` is NOT NULL, so an absent answer is an absent row
-       * rather than a null column, and the adult tap is the age answer.
-       */
-      privateIdentity: PrivateIdentityRecord | null;
       /** Granted by the claim underneath, when the first hundred had room. */
       foundingMemberNumber?: number;
     }
@@ -72,25 +57,13 @@ type CompleteOnboardingResult =
       error: string;
     };
 
-/**
- * `updateDetails` refuses a date of birth that would turn a stored under-18
- * answer into an adult one (`dateOfBirthEditOverturnsMinor`). Only support can
- * make that change.
- */
-export const UNDER_18_LOCKED = "under_18_locked";
-
-type UpdateDetailsResult =
-  | PrivateIdentityRecord
-  | typeof UNDER_18_LOCKED
-  | null;
-
 type PrivateIdentityStore = {
   read(userId: string, now?: number): Promise<PrivateIdentityRecord | null>;
   erase(userId: string): Promise<void>;
   updateDetails(
     userId: string,
     details: PrivateIdentityDetailsInput,
-  ): Promise<UpdateDetailsResult>;
+  ): Promise<PrivateIdentityRecord | null>;
   completeOnboarding(
     input: CompleteOnboardingInput,
   ): Promise<CompleteOnboardingResult>;
@@ -135,8 +108,9 @@ function cleanGenderSelfDescribed(
 
 function fromRow(row: Record<string, unknown>): PrivateIdentityRecord {
   return {
-    dateOfBirth:
-      typeof row.date_of_birth === "string" ? row.date_of_birth : "",
+    ...(typeof row.date_of_birth === "string" && row.date_of_birth
+      ? { dateOfBirth: row.date_of_birth }
+      : {}),
     ...(typeof row.full_name === "string" && row.full_name
       ? { fullName: row.full_name }
       : {}),
@@ -177,6 +151,26 @@ function claimError(
   };
 }
 
+/** Onboarding is the handle claim. It asks nothing else. */
+async function claimHandle(
+  input: CompleteOnboardingInput,
+): Promise<CompleteOnboardingResult> {
+  const userId = cleanUserId(input.userId);
+  if (!userId) return claimError("storage", null);
+  const assessment = assessPubmaxxHandle(input.handle);
+  if (!assessment.ok) return claimError(assessment.reason, assessment.error);
+  const claimed = await identityHandleStore().claim(userId, assessment.handle);
+  if (!claimed.ok) return claimError(claimed.code, claimed.error);
+  return {
+    ok: true,
+    profileId: claimed.profileId,
+    handle: claimed.handle,
+    ...(claimed.foundingMemberNumber === undefined
+      ? {}
+      : { foundingMemberNumber: claimed.foundingMemberNumber }),
+  };
+}
+
 const memoryPrivateIdentities = new Map<string, PrivateIdentityRecord>();
 
 export const memoryPrivateIdentityStore: PrivateIdentityStore = {
@@ -195,22 +189,9 @@ export const memoryPrivateIdentityStore: PrivateIdentityStore = {
     const profile = key ? await profileStore().getByUserId(key) : null;
     const previous = (key ? memoryPrivateIdentities.get(key) : null) ?? null;
     if (!profile) return null;
-    if (
-      details.dateOfBirth &&
-      dateOfBirthEditOverturnsMinor(previous?.dateOfBirth, details.dateOfBirth)
-    ) {
-      return UNDER_18_LOCKED;
-    }
-    // A save CREATES the row. An account claimed through the early handle path
-    // has no identity row, and refusing the save left the date of birth it was
-    // typing with nowhere to go. The row still needs one, so a first save with
-    // no date of birth is the only refusal left here.
-    const dateOfBirth = details.dateOfBirth || previous?.dateOfBirth || "";
-    if (!dateOfBirth) return null;
     const now = new Date().toISOString();
     const record: PrivateIdentityRecord = {
       ...(previous ?? {}),
-      dateOfBirth,
       createdAt: previous?.createdAt ?? now,
       updatedAt: now,
     };
@@ -239,54 +220,7 @@ export const memoryPrivateIdentityStore: PrivateIdentityStore = {
     return record;
   },
 
-  async completeOnboarding(input) {
-    const userId = cleanUserId(input.userId);
-    const answer = readOptionalDateOfBirth(input.dateOfBirth);
-    const assessment = assessPubmaxxHandle(input.handle);
-    if (!userId) return claimError("storage", null);
-    if (answer.status === "invalid") {
-      return {
-        ok: false,
-        code: "invalid",
-        error: "Enter a valid date of birth.",
-      };
-    }
-    if (!assessment.ok) return claimError(assessment.reason, assessment.error);
-    const claimed = await identityHandleStore().claim(userId, assessment.handle);
-    if (!claimed.ok) return claimError(claimed.code, claimed.error);
-
-    const now = new Date().toISOString();
-    const previous = memoryPrivateIdentities.get(userId) ?? null;
-    const dateOfBirth =
-      previous?.dateOfBirth ||
-      (answer.status === "given" ? answer.dateOfBirth : "");
-    // A claim that carried no date of birth leaves no row behind it, the
-    // shape `POST /api/identity/handle/claim` has always written. The age
-    // answer is then the recorded adult tap.
-    const privateIdentity: PrivateIdentityRecord | null = dateOfBirth
-      ? {
-          ...(previous ?? {}),
-          dateOfBirth,
-          ...(cleanFullName(input.fullName)
-            ? { fullName: cleanFullName(input.fullName) }
-            : {}),
-          ...(cleanSex(input.sex) ? { sex: cleanSex(input.sex) } : {}),
-          createdAt: previous?.createdAt ?? now,
-          updatedAt: now,
-        }
-      : null;
-    if (privateIdentity) memoryPrivateIdentities.set(userId, privateIdentity);
-    return {
-      ok: true,
-      profileId: claimed.profileId,
-      handle: claimed.handle,
-      privateIdentity,
-      ...(claimed.foundingMemberNumber === undefined
-        ? {}
-        : { foundingMemberNumber: claimed.foundingMemberNumber }),
-    };
-  },
-
+  completeOnboarding: claimHandle,
 };
 
 export const supabasePrivateIdentityStore: PrivateIdentityStore = {
@@ -319,21 +253,8 @@ export const supabasePrivateIdentityStore: PrivateIdentityStore = {
     const profile = await profileStore().getByUserId(key);
     if (!profile) return null;
     const current = await this.read(key);
-    if (
-      details.dateOfBirth &&
-      dateOfBirthEditOverturnsMinor(current?.dateOfBirth, details.dateOfBirth)
-    ) {
-      return UNDER_18_LOCKED;
-    }
-    // A save CREATES the row. Verified in production: @karan claimed a handle
-    // through the early path, which stores no date of birth, so there was no
-    // row here and the save that would have made one was refused by its own
-    // absence. `date_of_birth` is NOT NULL, so a first save must carry one.
-    const dateOfBirth = details.dateOfBirth || current?.dateOfBirth || "";
-    if (!dateOfBirth) return null;
     const row: Database["public"]["Tables"]["private_account_identities"]["Insert"] = {
       user_id: key,
-      date_of_birth: dateOfBirth,
       updated_at: new Date().toISOString(),
     };
     if ("fullName" in details) {
@@ -349,83 +270,19 @@ export const supabasePrivateIdentityStore: PrivateIdentityStore = {
         cleanGenderSelfDescribed(gender, details.genderSelfDescribed) ?? null;
     }
     const table = requireSupabaseAdmin().from(TABLE);
+    // A save CREATES the row when the account has none yet. An update leaves
+    // any stored date of birth as it is.
     const write = current
-      ? table
-          .update(row)
-          .eq("user_id", key)
-          .eq("date_of_birth", current.dateOfBirth)
+      ? table.update(row).eq("user_id", key)
       : table.insert(row);
     const { data, error } = await write.select("*").limit(1);
     if (error) throw new Error(error.message);
     const updated = (data ?? [])[0];
-    if (!updated) throw new Error("Account details changed during the save.");
+    if (!updated) throw new Error("Account details could not be saved.");
     return fromRow(updated as Record<string, unknown>);
   },
 
-  async completeOnboarding(input) {
-    const userId = cleanUserId(input.userId);
-    const answer = readOptionalDateOfBirth(input.dateOfBirth);
-    const assessment = assessPubmaxxHandle(input.handle);
-    if (!userId) return claimError("storage", null);
-    if (answer.status === "invalid") {
-      return {
-        ok: false,
-        code: "invalid",
-        error: "Enter a valid date of birth.",
-      };
-    }
-    if (!assessment.ok) return claimError(assessment.reason, assessment.error);
-    if (answer.status === "absent") {
-      // No date of birth, so no row to insert: this is the handle claim on its
-      // own, the RPC `POST /api/identity/handle/claim` already spends.
-      // `private_account_identities.date_of_birth` is NOT NULL, so an absent
-      // answer may never be written as a null column, and no migration stands
-      // between this code and a deploy.
-      const claimed = await identityHandleStore().claim(
-        userId,
-        assessment.handle,
-      );
-      if (!claimed.ok) return claimError(claimed.code, claimed.error);
-      return {
-        ok: true,
-        profileId: claimed.profileId,
-        handle: claimed.handle,
-        privateIdentity: null,
-        ...(claimed.foundingMemberNumber === undefined
-          ? {}
-          : { foundingMemberNumber: claimed.foundingMemberNumber }),
-      };
-    }
-    const { data, error } = await requireSupabaseAdmin().rpc(
-      "complete_contributor_onboarding",
-      {
-        p_user_id: userId,
-        p_handle: assessment.handle,
-        p_date_of_birth: answer.dateOfBirth,
-        p_full_name: cleanFullName(input.fullName) ?? null,
-        p_sex: cleanSex(input.sex) ?? null,
-      },
-    );
-    if (error) return claimError("storage", null);
-    const result =
-      data && typeof data === "object" && !Array.isArray(data)
-        ? (data as Record<string, unknown>)
-        : {};
-    if (result.ok !== true) return claimError(result.code, result.error);
-    const privateIdentity = await this.read(userId);
-    if (!privateIdentity) return claimError("storage", null);
-    // The onboarding RPC returns the claim's own jsonb verbatim, so the founding
-    // number granted inside the claim's transaction rides out here.
-    const founding = parseFoundingMemberNumber(result.founding_member_number);
-    return {
-      ok: true,
-      profileId: String(result.profile_id),
-      handle: String(result.handle),
-      privateIdentity,
-      ...(founding === null ? {} : { foundingMemberNumber: founding }),
-    };
-  },
-
+  completeOnboarding: claimHandle,
 };
 
 export function privateIdentityStore(): PrivateIdentityStore {

@@ -43,7 +43,7 @@ import { DELETE, GET, POST } from "@/app/api/check-ins/route";
 import type { NormalizedCheckInInput } from "@/lib/checkIn";
 import { __resetMemoryCheckIns, checkInStore } from "@/lib/checkInStore";
 import { __resetMemoryFollows, followStore } from "@/lib/followStore";
-import { __resetMemoryPrivateIdentities, memoryPrivateIdentityStore } from "@/lib/privateIdentityStore";
+import { __resetMemoryPrivateIdentities } from "@/lib/privateIdentityStore";
 import {
   __resetMemoryProfiles,
   __seedMemoryOwnedProfile,
@@ -253,13 +253,6 @@ describe("POST /api/check-ins asks no age question", () => {
     expect((await checkInStore().listByHandles(["newbie"], Date.now())).map((row) => row.handle)).toEqual(["newbie"]);
   });
 
-  it("checks in an account whose stored date of birth is under 18 and stores the check-in", async () => {
-    __seedMemoryOwnedProfile("kid", "user-kid");
-    await memoryPrivateIdentityStore.updateDetails("user-kid", { dateOfBirth: "2012-01-01" });
-
-    expect((await POST(signedInPost("kid"))).status).toBe(201);
-    expect((await checkInStore().listByHandles(["kid"], Date.now())).map((row) => row.handle)).toEqual(["kid"]);
-  });
 });
 
 describe("DELETE /api/check-ins", () => {

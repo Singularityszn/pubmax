@@ -17,7 +17,6 @@ type PrivateIdentityLoadResult =
       sex: "" | PrivateIdentitySex;
       gender: "" | PrivateIdentityGender;
       genderSelfDescribed: string;
-      dateOfBirth: string;
     }
   | { status: "unavailable"; error: string };
 
@@ -38,7 +37,6 @@ export async function loadPrivateIdentity(
       sex?: unknown;
       gender?: unknown;
       genderSelfDescribed?: unknown;
-      dateOfBirth?: unknown;
       error?: unknown;
     };
     if (!response.ok) {
@@ -69,8 +67,6 @@ export async function loadPrivateIdentity(
         typeof body.genderSelfDescribed === "string"
           ? body.genderSelfDescribed
           : "",
-      dateOfBirth:
-        typeof body.dateOfBirth === "string" ? body.dateOfBirth : "",
     };
   } catch (error) {
     return {

@@ -33,7 +33,6 @@ describe("Pub Pal voice prompt register", () => {
     id: "pal-1",
     ownerId: "owner-1",
     name: "Ripley",
-    adultAttestedAt: "2026-08-08T00:00:00.000Z",
     appearance: DEFAULT_PAL_DRAFT.appearance,
     personality: DEFAULT_PAL_DRAFT.personality,
     voice: DEFAULT_PAL_DRAFT.voice,
