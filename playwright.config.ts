@@ -322,6 +322,7 @@ export default defineConfig({
         // The production smoke suite drives a deployed site, never this
         // build. playwright.prod-smoke.config.ts owns it.
         "**/prod-smoke/**",
+        "**/reliability/**",
         "**/screenshots.spec.ts",
         ...(DISPOSABLE_PLAN_DB ? [] : ["**/plan-selected-drink-disposable.spec.ts", "**/plan-shortlist-disposable.spec.ts", "**/plan-shortlist-journey-disposable.spec.ts", "**/plan-invite-disposable.spec.ts"]),
         "**/price-contribution-auth.spec.ts",

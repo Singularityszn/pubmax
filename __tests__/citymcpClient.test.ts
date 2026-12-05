@@ -621,3 +621,24 @@ describe("serve-last-known-on-error (stale-serve)", () => {
     ).rejects.toMatchObject({ kind: "http" });
   });
 });
+
+it("keeps the deadline active after the CityMCP response headers arrive", async () => {
+  const fetchImpl: typeof fetch = async (_input, init) => new Response(new ReadableStream({
+    start(controller) {
+      const signal = init?.signal;
+      signal?.addEventListener("abort", () => controller.error(signal.reason), { once: true });
+      setTimeout(() => {
+        if (!signal?.aborted) controller.close();
+      }, 60);
+    },
+  }));
+  await expect(callCityMcpTool("city_status", {}, { fetchImpl, timeoutMs: 10, retries: 0 }))
+    .rejects.toMatchObject({ kind: "timeout" });
+});
+
+it("does not start a CityMCP request after the caller cancels", async () => {
+  const fetchImpl = vi.fn(async () => new Response(sseFrame({ result: {} })));
+  await expect(callCityMcpTool("city_status", {}, { fetchImpl, signal: AbortSignal.abort() }))
+    .rejects.toBeDefined();
+  expect(fetchImpl).not.toHaveBeenCalled();
+});

@@ -11,7 +11,7 @@ import { removeSupabaseProjectLeftovers } from "./supabase-project-cleanup.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const mode = process.argv[2] ?? "plan";
-const modes = new Set(["plan", "--shortlist", "--perf-budget", "--perf-ux", "--perf-gate-z", "--perf-ab", "--perf-setup-check", "--cwv-record", "--cwv-sweep", "--social-open"]);
+const modes = new Set(["plan", "--shortlist", "--perf-budget", "--perf-ux", "--perf-gate-z", "--perf-ab", "--perf-setup-check", "--cwv-record", "--cwv-sweep", "--social-open", "--reliability"]);
 if (process.argv.length > 3 || !modes.has(mode)) {
   throw new Error("Unknown disposable browser run mode.");
 }
@@ -94,7 +94,7 @@ const interrupt = () => {
 
 function isolatedPlaywrightEnv() {
   const env = {};
-  for (const key of ["PATH", "HOME", "TMPDIR", "TMP", "TEMP", "USER", "LOGNAME", "LANG", "LC_ALL", "SHELL", "PLAYWRIGHT_BROWSERS_PATH", "PW_SHORTLIST_EVIDENCE", "CI", "PUBMAX_CI_SKIP_BUILD_TYPECHECK", "BUDGET_BASE_BRANCH", "PUBMAX_PERF_AB_JOB_STARTED_MS", "PUBMAX_PERF_AB_JOB_WALL_MS", "PUBMAX_CWV_RUNS", "PUBMAX_CWV_DEVICES"]) {
+  for (const key of ["PATH", "HOME", "TMPDIR", "TMP", "TEMP", "USER", "LOGNAME", "LANG", "LC_ALL", "SHELL", "PLAYWRIGHT_BROWSERS_PATH", "UI_UX_BROWSER_CHANNEL", "PW_SHORTLIST_EVIDENCE", "PW_RELIABILITY_EVIDENCE", "CI", "PUBMAX_CI_SKIP_BUILD_TYPECHECK", "BUDGET_BASE_BRANCH", "PUBMAX_PERF_AB_JOB_STARTED_MS", "PUBMAX_PERF_AB_JOB_WALL_MS", "PUBMAX_CWV_RUNS", "PUBMAX_CWV_DEVICES"]) {
     if (process.env[key] !== undefined) env[key] = process.env[key];
   }
   for (const name of [".env", ".env.local", ".env.production", ".env.production.local"]) {
@@ -148,8 +148,8 @@ async function copyCommittedMigrations(workdir) {
 
 async function runDisposableProject(shortlistProject) {
   const projectId = `pubmax-auth-${randomBytes(6).toString("hex")}`;
-  const performanceMode = mode.startsWith("--perf-") || mode.startsWith("--cwv-");
-  const workdir = mkdtempSync(join(performanceMode ? tmpdir() : ROOT, ".plan-auth-"));
+  const outsideRepo = /^--(?:perf-|cwv-|reliability$)/.test(mode);
+  const workdir = mkdtempSync(join(outsideRepo ? tmpdir() : ROOT, ".plan-auth-"));
   const dist = `.next-${projectId}`;
   // A production build starts email sign-in on pubmaxxing.com and its CSP keeps
   // the browser off a local GoTrue, so the emailed-link journey runs on next dev.
@@ -209,7 +209,11 @@ async function runDisposableProject(shortlistProject) {
       "test", ...specs, "--grep", grep,
       "--project=chromium", "--workers=1", "--trace=off",
     ], { env: { ...env, ...overrides } });
-    if (shortlistProject !== null) {
+    if (mode === "--reliability") {
+      await command(process.execPath, [
+        join(ROOT, "node_modules/@playwright/test/cli.js"), "test", "--config=playwright.reliability.config.ts",
+      ], { env });
+    } else if (shortlistProject !== null) {
       await command(process.execPath, [
         join(ROOT, "node_modules/@playwright/test/cli.js"), "test", "e2e/plan-shortlist.spec.ts", "e2e/plan-shortlist-disposable.spec.ts",
         `--project=${shortlistProject}`, `--output=test-results/${shortlistProject}`, "--workers=1", "--trace=off",
