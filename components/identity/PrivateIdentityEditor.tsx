@@ -150,6 +150,7 @@ function PrivateIdentityEditorForAccount({
   const [genderSelfDescribed, setGenderSelfDescribed] = useState("");
   const [dateOfBirth, setDateOfBirth] = useState("");
   const [loaded, setLoaded] = useState({
+    fullName: "",
     gender: "" as "" | PrivateIdentityGender,
     genderSelfDescribed: "",
     dateOfBirth: "",
@@ -186,6 +187,7 @@ function PrivateIdentityEditorForAccount({
       setGenderSelfDescribed(result.genderSelfDescribed);
       setDateOfBirth(result.dateOfBirth);
       setLoaded({
+        fullName: result.fullName,
         gender: result.gender,
         genderSelfDescribed: result.genderSelfDescribed,
         dateOfBirth: result.dateOfBirth,
@@ -199,9 +201,8 @@ function PrivateIdentityEditorForAccount({
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (loadStatus !== "ready" || saving) return;
-    // A name is required to SAVE this form only. Onboarding handle claims and
-    // every other flow stay unaffected - the gate lives here, not the API.
-    if (!fullName.trim()) {
+    const nameChanged = fullName !== loaded.fullName;
+    if (nameChanged && !fullName.trim()) {
       setFullNameError("Add your name.");
       return;
     }
@@ -219,7 +220,7 @@ function PrivateIdentityEditorForAccount({
           // working for rows that predate the gender columns. Sex is never
           // sent: the editor no longer renders it and the stored value stays.
           body: JSON.stringify({
-            fullName: fullName.trim(),
+            ...(nameChanged ? { fullName: fullName.trim() } : {}),
             ...(dateOfBirth !== loaded.dateOfBirth ? { dateOfBirth } : {}),
             ...(gender !== loaded.gender ||
             genderSelfDescribed !== loaded.genderSelfDescribed
@@ -231,7 +232,11 @@ function PrivateIdentityEditorForAccount({
       const body = (await response.json().catch(() => ({}))) as {
         error?: unknown;
       };
-      if (response.ok) setLoaded((current) => ({ ...current, dateOfBirth }));
+      if (response.ok) {
+        const savedName = nameChanged ? fullName.trim() : loaded.fullName;
+        setFullName(savedName);
+        setLoaded({ fullName: savedName, dateOfBirth, gender, genderSelfDescribed });
+      }
       setMessage(
         response.ok
           ? "Private details saved."

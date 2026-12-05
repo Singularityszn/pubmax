@@ -1482,8 +1482,8 @@ commit.
 
 - **Routes / methods:** `POST` on `app/api/identity/onboarding/route.ts`
   claims an account-owned handle. `PATCH` saves private account details.
-  Neither method asks for or stores a date of birth. Its sibling GET is
-  read-only.
+  `PATCH` also saves an optional private date of birth that the owner can set,
+  change or clear. No route reads it for access. Its sibling GET is read-only.
 - **Authority:** every method derives the account from a verified Supabase JWT
   through `callerUserId`. Missing authority returns 401 before any read or
   write. Handle ownership is enforced transactionally by

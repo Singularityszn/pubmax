@@ -258,6 +258,8 @@ describe("/api/identity/onboarding", () => {
     }
     const unchanged = await PATCH(request("PATCH", { fullName: "Night Person" }));
     expect(await unchanged.json()).toMatchObject({ dateOfBirth: "1990-01-01" });
+    const dateOnly = await PATCH(request("PATCH", { dateOfBirth: "2015-02-03" }));
+    expect(await dateOnly.json()).toMatchObject({ fullName: "Night Person", dateOfBirth: "2015-02-03" });
     for (const dateOfBirth of ["2023-02-29", "9999-01-01", null]) {
       const invalid = await PATCH(request("PATCH", { dateOfBirth }));
       expect(invalid.status).toBe(400);
