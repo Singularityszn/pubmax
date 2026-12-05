@@ -259,12 +259,6 @@ describe("store listing copy", () => {
     }
   });
 
-  it("says what a price is worth rather than promising one", () => {
-    // The whole product is built on not making a price claim it cannot keep,
-    // and a listing is the loudest place that claim could be made.
-    expect(STORE_LISTING_FIELDS.description).toContain("Treat it as a steer, not a promise.");
-  });
-
   it("claims no feature the app does not hold", () => {
     // "Opening hours, last orders, and what is on tonight" shipped in this
     // copy for a month. The app has never held a last-orders time for any

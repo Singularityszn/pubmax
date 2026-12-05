@@ -10,7 +10,6 @@ import { formatGbp } from "@/lib/formatGbp";
 import { isComparablePintServing } from "@/lib/comparablePint.mjs";
 import { drinkMeasureName, statedDrinkMeasure, type DrinkMeasure } from "@/lib/drinkMeasure";
 import { cleanPriceEvidence, isUncheckedPrice, type PriceEvidence } from "@/lib/pintDropReceipt";
-import { uncheckedPriceLine } from "@/lib/venuePriceLane";
 import { useNewSinceLastLook } from "@/lib/seenSinceLastLook";
 import NewSinceMarker from "@/components/seen/NewSinceMarker";
 import SampleSkeleton from "@/components/ui/sample-skeleton";
@@ -163,7 +162,6 @@ function DropCardBody({ drop: d, isNew, sample = false }: { drop: PublicDrop; is
         {d.measure ? drinkMeasureName(d.measure, d.measureLabel) : "Measure unknown"}
       </p>
       <p className="dropStripNote dropStripStory">{excerpt(d.passedDownNote)}</p>
-      <p className="dropStripNote dropStripLogged">{d.priceGbp !== null && isUncheckedPrice(d) ? uncheckedPriceLine(d.handle) : `Logged by ${d.handle}`} · {Number.isFinite(Date.parse(d.createdAt)) ? `logged ${d.createdAt.slice(0, 10)}` : "date unknown"}</p>
       <div className="dropStripMeta">
         {d.era ? (
           <span className="dropStripEra">{d.era}</span>
@@ -172,9 +170,11 @@ function DropCardBody({ drop: d, isNew, sample = false }: { drop: PublicDrop; is
             Pint Drop
           </span>
         )}
-        <span className={`provChip provChip-${d.provenance}`}>
-          {PROVENANCE_LABEL[d.provenance]}
-        </span>
+        {d.provenance === "demo" || d.priceGbp === null ? (
+          <span className={`provChip provChip-${d.provenance}`}>
+            {PROVENANCE_LABEL[d.provenance]}
+          </span>
+        ) : null}
       </div>
     </>
   );

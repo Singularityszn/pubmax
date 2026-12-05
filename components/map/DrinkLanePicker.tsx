@@ -177,7 +177,7 @@ export default function DrinkLanePicker({
       <p className="drinkLanePickerNote">
         {active?.isDefault
           ? "Pin colours follow the cheapest pint on record."
-          : `Pin colours follow confirmed ${active?.noun ?? "drink"} prices that drinkers logged. Pubs without one stay unknown.`}
+          : `Pin colours follow ${active?.noun ?? "drink"} prices. Pubs without a price stay grey.`}
       </p>
       {coverage ? <DrinkCoverage category={lane} coverage={coverage} /> : null}
       {!coverage && note ? (

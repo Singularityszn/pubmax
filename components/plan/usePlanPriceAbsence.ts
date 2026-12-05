@@ -6,7 +6,7 @@ import { usePublicPricePresence } from "@/components/usePublicPricePresence";
 import type { PlanVenueOption } from "@/lib/planVenueOptions";
 import { priceStandingFigure, priceStandingFor } from "@/lib/priceTier";
 import { zonePriceEstimate } from "@/lib/zonePriceEstimate";
-import { zoneLabel, type ZonePintIndex } from "@/lib/zones";
+import type { ZonePintIndex } from "@/lib/zones";
 
 export type StopZoneEstimate = { stamp: { text: string; bandClass: string }; pence: number; label: string } | null;
 
@@ -21,7 +21,7 @@ export function stopZoneEstimate(
   return estimate && text ? {
     stamp: { text, bandClass: "" },
     pence: Math.round(estimate.priceGbp * 100),
-    label: `${zoneLabel(estimate.zone)} estimate`,
+    label: "Pint price",
   } : null;
 }
 

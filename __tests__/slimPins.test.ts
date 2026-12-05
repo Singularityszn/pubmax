@@ -201,7 +201,7 @@ describe("an expired listed price in a slim payload", () => {
 
     const pin = slimVenueToPin(april as unknown as SlimVenue);
     expect(pin.cheapestPrice).toBeNull();
-    expect(pin.oldListedPrice).toEqual({ priceGbp: 5.85, observedAt: "2026-04-11", publisher: "Guinndex" });
+    expect(pin.oldListedPrice).toEqual({ priceGbp: 5.85, observedAt: "2026-04-11", publisher: "Guinndex", drinkLabel: "Guinness", measure: "pint" });
     expect(pinsToSlimVenues([pin])[0]?.oldListedPrice).toEqual(pin.oldListedPrice);
 
     const detail = { ...pin, cheapestPrice: 5.85, priceSource: "Guinndex" };

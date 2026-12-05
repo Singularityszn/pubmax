@@ -33,8 +33,7 @@ export default function BoroughCoverageStatus({
         Borough coverage
       </h2>
       <p className="boroughCoverageDek">
-        These lines count corroborated people-logged pints only. Grey pins
-        still mean nobody else has backed up that price yet.
+        See pint price coverage across London boroughs.
       </p>
       {summary.kind === "shared" ? (
         <>

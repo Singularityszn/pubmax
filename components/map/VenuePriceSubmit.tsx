@@ -5,7 +5,6 @@ import { Check, Camera, Tag } from "lucide-react";
 
 import {
   communityReachNote,
-  accountPintPaints,
   marksMapProvisionally,
   paintsMap,
   COMMUNITY_PRICE_MAX_GBP,
@@ -150,9 +149,9 @@ function submittedMeasureFor(
 /**
  * THE REACH SENTENCE FOLLOWS THE MEASURE.
  *
- * `communityReachNote` says a second drinker moves the map, and for a half that
- * is not true at any count: nothing but a pint sets a pint price. Promising the
- * map here would be the D04 defect worded rather than stored.
+ * `communityReachNote` describes where a pint price reaches, and for a half no
+ * map reach is true at any count: nothing but a pint sets a pint price.
+ * Promising the map here would be the D04 defect worded rather than stored.
  */
 function submittedReachNote(
   category: DrinkCategory,
@@ -163,9 +162,6 @@ function submittedReachNote(
     ? communityReachNote(category, mapReach)
     : NON_PINT_PRICE_REACH_LINE;
 }
-
-const submitPaintsMap = (rows: readonly CommunityPrice[] | undefined, replaceEstimate: boolean, mapReach: CommunityPriceMapReach,
-  category: DrinkCategory, measure: DrinkMeasure): boolean => mapReach === "paint" && category === "beer" && measureIsPint(measure) && accountPintPaints(rows, replaceEstimate);
 
 // The receipt's reach, asked of the predicates the map itself obeys.
 function stampReach(stamped: CommunityPrice | null, mapReach: CommunityPriceMapReach, latestPintDropAt: number | null,
@@ -347,7 +343,6 @@ export default function VenuePriceSubmit({
   // optimistic submit writes into this same layer, so it appears the instant
   // the button is tapped - the restamp is not a second, local copy of the fact.
   const stamped = priceForCategory(byVenueId.get(venueId), category);
-  const noteClaimsMap = submitPaintsMap(byVenueId.get(venueId), replaceEstimate, mapReach, category, submittedMeasure);
 
   // The venue's price on record leads the chips - one tap on the likeliest
   // answer beats typing, and a correction is usually a few pence away from it.
@@ -606,9 +601,6 @@ export default function VenuePriceSubmit({
           <p className="vpsubStampHint">
             <i className="vpsubStampDot" aria-hidden="true" />
             Its pin now shows this dot.{" "}
-            {mapReach === "paint"
-              ? "A second independent drinker reporting a similar price can set the pin’s colour."
-              : "A second independent drinker reporting a similar price can confirm the figure here."}
           </p>
         ) : null}
       </div>
@@ -865,9 +857,7 @@ export default function VenuePriceSubmit({
 
       {stampBlock() ?? (
         <p className="vpsubNote">
-          {noteClaimsMap
-            ? "Your price goes on the map. "
-            : <>Your price shows on this pub&rsquo;s page. {reachNote} </>}
+          {["Your price shows on this pub’s page straight away.", reachNote].filter(Boolean).join(" ")}{" "}
           Up to £{COMMUNITY_PRICE_MAX_GBP} a drink. It counts under your public
           handle on the contributor record.
         </p>

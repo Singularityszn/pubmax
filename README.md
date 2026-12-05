@@ -47,9 +47,9 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   After you request nearby pints on `/near`, returning Home through in-app navigation can reuse that London result. The result expires when its location fix is 60 seconds old. A reload or an area choice clears it.
 
-  The London card selects a qualifying Zone 1 pint with an archive row at build time. It favours lager, then the oldest source read, with lower price and pub name as tie-breakers. The pub name and price precede the label **A pint with a history**, because the card is not the cheapest pint. Its zone chip names the nearest station. That station's fare zone approximates the pub's zone. If no Zone 1 pub qualifies, the London card stays hidden. **Earlier prices** keeps the earlier figure and comparison limits inside a disclosure.
+  The London card selects a qualifying Zone 1 pint at build time. It favours a listed price, then lager, then the lower price, with pub name as the tie-breaker. The pub name and price precede the label **A pint in central London**, because the card is not always the cheapest pint. Its zone chip names the nearest station. That station's fare zone approximates the pub's zone. If no Zone 1 pub qualifies, the London card stays hidden.
 
-  **Cheapest pint finds, city by city** follows the hero. Each covered city shows its qualifying pint, pub and price, or explains why none qualifies. Current prices may differ. Cities without prices show **No prices yet. Log the first one.** with a price-recording link. Cities with only old prices offer **Log a newer one.** A failed hunt read omits the list.
+  **Cheapest pint finds, city by city** follows the hero. Each covered city shows its cheapest pint's price and pub. Cities without prices show **No prices yet. Log the first one.** with a price-recording link. Cities whose prices do not name the pint show **Prices listed, but none says which pint. Log yours.** A failed hunt read omits the list.
 
   About uses the London hunt minimum and omits it when no eligible pint is available or the hunt read fails. Its average and pub count follow the [price population contract](docs/rules/lib-prices-trust-and-drinks.md#comparable-pint-rankings).
 
@@ -391,7 +391,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   This flow keeps your chosen pubs without generating suggestions or requesting your location. Draft pubs, order and details return after a reload when browser storage is available. Walking times labelled **About** and **straight line** are estimates that do not follow streets.
 
-  The summary shows your pub count and the cost per person for one displayed drink at each pub. It omits the cost if any stop has no price. **About** marks a cost that includes estimated prices. The walking total appears only when every leg has a time and identifies any straight-line estimates. Legs over 30 minutes show **Long walk. Check transport.**
+  The summary shows your pub count and the cost per person for one displayed drink at each pub. It omits the cost if any stop has no price. The walking total appears only when every leg has a time and identifies any straight-line estimates. Legs over 30 minutes show **Long walk. Check transport.**
 
   For suggestions, choose **Suggest pubs**. A priced starter route appears when available. Choose **Plan it** to plan that night for your own date. To plan a different night, describe it first, such as "Quiet wine in Clapham for 2", and then choose **Plan it**. **Options** holds the stop picker, **£20 crawl**, **Dry round**, **Tonight near me** and the example nights. If no priced route is available, **Plan it** requires a description. **Step by step** opens the guided questions. Before adding a pub or description, **Make your own crawl** returns to manual planning.
 
@@ -471,7 +471,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   Select a numbered stop on the map or in its list to focus it and open its pub list. Pubs beside the walking line appear once, under their nearest stop, with the nearest pubs first. Each pub's distance is a straight-line estimate from that stop. Select a pub to open its details without replacing the walk. Price and saved-pub filters can change the panel's pub count.
 
-  Pub rows mark estimates and unknown prices. The **Pints from** summary and each stop's **from** figure use only comparable pints with complete price evidence. Each minimum names its winning pub beside the figure. Use **Copy link** to share the walk, or **Hide route** and **Show route** to control its line. Choose **Plan something else** to leave the walk. Shared walk links remain available outside its discovery season.
+  Pub rows show prices or **Price TBD** when a price is unknown. The **Pints from** summary and each stop's **from** figure use only comparable pints with complete price evidence. Each minimum names its winning pub beside the figure. Use **Copy link** to share the walk, or **Hide route** and **Show route** to control its line. Choose **Plan something else** to leave the walk. Shared walk links remain available outside its discovery season.
 
   When Social is enabled, `/crawls` keeps **Crawls you can join this week** visible above the curated routes while open crawls load. A one-line placeholder reserves space during this wait.
 

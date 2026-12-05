@@ -76,7 +76,7 @@ export function nightAreaCoverageSummary(
     case "reviewed":
       return { label: "Not all checked", detail: `Checked with gaps. ${missingEvidenceDetail[0]?.toUpperCase()}${missingEvidenceDetail.slice(1)}`, tone: "review" };
     case "paused":
-      return { label: "Gone stale", detail: "Prices here have gone stale. You can still plan, but check each stop.", tone: "paused" };
+      return { label: "Not all checked", detail: "Area review is paused. You can still plan, but check each stop.", tone: "paused" };
     default:
       return { label: "Not all checked", detail: `Checks in progress. ${missingEvidenceDetail[0]?.toUpperCase()}${missingEvidenceDetail.slice(1)}`, tone: "review" };
   }

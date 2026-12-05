@@ -68,12 +68,10 @@ export default function TermsPage() {
         <p className="legalBody">
           A map of pubs with prices on it, plus tools to plan a night with your
           mates. Prices come from three places: baseline records, prices logged
-          by people standing in the pub, and old prices read out of dated,
-          sourced archives. Baseline prices show their publisher when one is
-          recorded and say when none is. That last lot is history. It is what a
-          pint cost years ago, never a price for tonight, and it never moves the
-          map. Heritage facts are cited, never invented. Nothing here is a
-          booking service, and we&rsquo;re not the pub. We don&rsquo;t sell you
+          by people standing in the pub, and old prices read out of dated
+          archives. That last lot is history. It is what a pint cost years ago,
+          never a price for tonight, and it never moves the map. Heritage facts
+          are cited, never invented. Nothing here is a booking service, and we&rsquo;re not the pub. We don&rsquo;t sell you
           drinks, take payment, or hold a table for you.
         </p>
       </section>
@@ -300,10 +298,7 @@ export default function TermsPage() {
       <section className="legalSection" aria-labelledby="prices">
         <h2 id="prices" className="legalH2">How to read prices</h2>
         <p className="legalBody">
-          A current price names and links its publisher when its record does.
-          When no publisher is recorded for a price, we say so beside it.
-          Prices logged by people carry the day they were seen. Other current
-          prices share the date for their dataset. Pubs change prices, run happy
+          A price shows the figure only. Pubs change prices, run happy
           hours, charge differently on a match day, and make mistakes. People
           logging prices can make mistakes too. A figure here is a good steer,
           not a quote, and the pub is under no obligation to honour it.
@@ -311,9 +306,9 @@ export default function TermsPage() {
         </p>
         <p className="legalBody">
           All of that is about the price a pub is charging now. Where we show
-          what a pint used to cost, that figure is a dated record of the past,
-          taken from a source we name and link. It says nothing about tonight,
-          and we never let it stand in for the current price.
+          what a pint used to cost, that figure is a dated record of the past.
+          It says nothing about tonight, and we never let it stand in for the
+          current price.
         </p>
         <p className="legalBody">
           Opening hours, transport times, heritage facts and weather come from

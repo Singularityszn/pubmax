@@ -35,16 +35,16 @@ export type BoroughCoverageInput = {
 export function boroughCoverageStatusCopy(input: BoroughCoverageInput): string {
   const target = input.target ?? SEED_BOROUGH_MONTHLY_TARGET;
   if (input.status === "degraded" || input.status === "unknown") {
-    return `${input.name}: we could not count corroborated pints just now.`;
+    return `${input.name}: we could not count pints just now.`;
   }
   const count = Math.max(0, Math.floor(input.corroboratedPintCount));
   const remaining = Math.max(0, target - count);
   const partialNote = input.status === "partial" ? " At least, that is: the count may run higher." : "";
   if (remaining === 0) {
-    return `${input.name} has met its ${target} corroborated pints for this month.${partialNote}`;
+    return `${input.name} has met its ${target} pints for this month.${partialNote}`;
   }
   const pintWord = remaining === 1 ? "pint" : "pints";
-  return `${input.name} needs ${remaining} more corroborated ${pintWord} this month.${partialNote}`;
+  return `${input.name} needs ${remaining} more ${pintWord} this month.${partialNote}`;
 }
 
 export type BoroughCoverageSummary =
@@ -84,7 +84,7 @@ export function boroughCoverageSummary(
 
   const target = first.target ?? SEED_BOROUGH_MONTHLY_TARGET;
   if (first.status === "degraded" || first.status === "unknown") {
-    return { kind: "shared", line: "We could not count corroborated pints just now." };
+    return { kind: "shared", line: "We could not count pints just now." };
   }
   const partialNote =
     first.status === "partial" ? " At least, that is: the counts may run higher." : "";
@@ -95,13 +95,13 @@ export function boroughCoverageSummary(
   if (remaining === 0) {
     return {
       kind: "shared",
-      line: `Every borough here has met its ${target} corroborated pints for this month.${partialNote}`,
+      line: `Every borough here has met its ${target} pints for this month.${partialNote}`,
     };
   }
   const pintWord = remaining === 1 ? "pint" : "pints";
   return {
     kind: "shared",
-    line: `Every borough here needs ${remaining} more corroborated ${pintWord} this month.${partialNote}`,
+    line: `Every borough here needs ${remaining} more ${pintWord} this month.${partialNote}`,
   };
 }
 

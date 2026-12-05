@@ -13,7 +13,7 @@ import "./inspector/venueActionCard.css";
 // the basemap tiles: 202 KB landed 11.9 s after the tap on Slow 4G. The price
 // row is already read by the map, so the footer shows it while the chunk is
 // out, in the card's own frame, and the real card replaces it in place. The
-// pub's price read starts here too: an estimate reads "Checking prices…" until
+// pub's price read starts here too: an estimate reads "Loading prices…" until
 // it lands, and inside the chunk it started 12 s after the tap.
 const VenueInspector = lazy(() => import("@/components/map/VenueInspector"));
 

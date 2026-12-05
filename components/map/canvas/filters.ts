@@ -405,8 +405,6 @@ export const PRICE_PILL_MIN_ZOOM = 12;
  *
  * - Absent `priceLabel` is the same "this pub says nothing" the tag reads, so an
  *   unpriced pub never gets a pill.
- * - A pub whose printed price is aging is NOT a pill: its glass wears the
- *   broken rim that says so (`pinPriceAging`, ./geojson).
  * - A pub wearing a mark is NOT a pill. The Pint Drops ring, the what's-on
  *   ring and the provisional and confirmed dots are all drawn round or on a
  *   28px glass, and a 48px pill would bury every one of them (or, for the two
@@ -421,9 +419,6 @@ function pricePillEligible(): maplibregl.ExpressionSpecification[] {
     ["!", ["coalesce", ["get", "provisional"], false]],
     ["!=", ["coalesce", ["get", "standing"], ""], "confirmed"],
     ["!", ["has", "whatsOn"]],
-    // An aging figure keeps its glass, whose broken rim is what says so; a pill
-    // would print the price on a clean edge and read as fresh.
-    ["!", ["coalesce", ["get", "aging"], false]],
   ];
 }
 

@@ -15,7 +15,7 @@ export function mergeLazyDetailPins(slimPins: Venue[], detailById: Map<string, V
     const detail = detailById.get(pin.id);
     if (!detail) return pin;
     // Detail artifacts can lack the pin's fare zone and price read day.
-    // Preserve them for zone comparisons and pinPriceAging. An unpriced
+    // Preserve them for zone comparisons. An unpriced
     // detail also needs the pin's complete listing evidence, because its
     // legacy rows cannot supply the listing's drink, measure or publisher.
     // The slim builder carries sourced features before a detail request. Keep

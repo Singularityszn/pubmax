@@ -150,6 +150,18 @@ afterEach(async () => {
 });
 
 describe("the private Night Receipt on the Plan page", () => {
+  it("shows the saved drink and price without a serving caveat", async () => {
+    receiptAnswer = async () => json({ receipt: { ...RECEIPT, stops: [{
+      position: 0, venueName: "The First Pub", price: {
+        drink: "White wine", pence: 550, source: "community", reportedAt: "2026-11-14T19:00:00.000Z",
+      },
+    }] } });
+    await show();
+    expect(receiptOnScreen()?.textContent).toContain("White wine");
+    expect(receiptOnScreen()?.textContent).toContain("£5.50");
+    expect(receiptOnScreen()?.textContent).not.toContain("Serving size not recorded");
+  });
+
   it("ends a stalled read and lets the owner retry", async () => {
     vi.useFakeTimers();
     receiptAnswer = ({ signal }) => new Promise<Response>((_resolve, reject) => {

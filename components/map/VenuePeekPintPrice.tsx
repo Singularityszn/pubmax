@@ -1,33 +1,28 @@
 import PriceBadge from "@/components/PriceBadge";
-import EstimateLegend from "@/components/ui/estimate-legend";
 import { useDealPrices } from "@/components/map/useDealPrices";
 import { DROP_READ_UNAVAILABLE_LINE, firstDropNudgeMayClaimAbsence } from "@/lib/firstDropNudge";
 import type { VenuePriceReadStatus } from "@/lib/mapExperienceLens";
 import type { PintTrustState } from "@/lib/pintTrust";
 import { priceBand, priceBandAreaForVenue, priceBandClass } from "@/lib/priceBand";
 import { peekPriceChip } from "@/lib/pubMap";
+import { formatPrice } from "@/lib/venues";
 import type { VenueDropReadStatus } from "@/lib/venueDropRead";
 import {
-  PEEK_AGING_SUFFIX,
   PRICE_PENDING_LINE,
-  peekPriceAging,
   venuePriceFallbackPending,
   type VenueBundlePrices,
   type VenuePriceLane,
 } from "@/lib/venuePriceLane";
 
-function PeekPriceFigure({ venueId, lane, price, compact }: {
+function PeekPriceFigure({ venueId, price, compact }: {
   venueId: string;
-  lane: VenuePriceLane | null;
-  price: NonNullable<ReturnType<typeof peekPriceChip>>;
+  price: Pick<NonNullable<ReturnType<typeof peekPriceChip>>, "figure" | "priceGbp" | "observed" | "trust">;
   compact: boolean;
 }) {
   const band = priceBand(price.priceGbp, priceBandAreaForVenue(venueId));
-  const aging = peekPriceAging(lane);
   const figure = price.observed ? (
-    <PriceBadge band={band} className={aging ? "priceBadge--aging" : undefined}>
+    <PriceBadge band={band}>
       {price.figure}
-      {aging ? <span className="sr-only">{PEEK_AGING_SUFFIX}</span> : null}
     </PriceBadge>
   ) : (
     <strong className={priceBandClass(band) || undefined}>{price.figure}</strong>
@@ -43,7 +38,6 @@ function PeekPriceFigure({ venueId, lane, price, compact }: {
   return (
     <span {...trust}>
       {figure}
-      {!price.observed ? <EstimateLegend /> : null}
     </span>
   );
 }
@@ -58,7 +52,7 @@ export default function VenuePeekPintPrice({
   priceReadStatus,
   dropReadStatus,
   onLog,
-  hasOldPrice = false,
+  oldPriceGbp = null,
   compact = false,
 }: {
   venueId: string;
@@ -72,10 +66,11 @@ export default function VenuePeekPintPrice({
   /** Opens the composer from "No price yet". Absent when the card's coral is
    *  already "Log what you paid" (lib/venuePlanDoor.ts), so the cell only says. */
   onLog?: () => void;
-  hasOldPrice?: boolean;
+  /** The pub's expired listed figure (`venueOldListedPrice`), shown when no lane holds a price. */
+  oldPriceGbp?: number | null;
   compact?: boolean;
 }) {
-  const deals = useDealPrices(venueId, isPub && lane === null && !detailLoading);
+  const deals = useDealPrices(venueId, isPub && lane === null && oldPriceGbp === null && !detailLoading);
   const hasDeals = deals.deals.length > 0;
   const pricePending = isPub && venuePriceFallbackPending(
     lane,
@@ -84,29 +79,30 @@ export default function VenuePeekPintPrice({
   );
   if (pricePending) return <span role="status">{PRICE_PENDING_LINE}</span>;
 
-  const price = peekPriceChip(lane, bundle, pintTrust);
+  const chip = peekPriceChip(lane, bundle, pintTrust);
+  const price = chip ?? (oldPriceGbp !== null ? { figure: formatPrice(oldPriceGbp), priceGbp: oldPriceGbp, observed: true, trust: null } : null);
   if (isPub && !price?.observed && !firstDropNudgeMayClaimAbsence(dropReadStatus)) {
     return <span role="status"><small>{DROP_READ_UNAVAILABLE_LINE}</small></span>;
   }
-  if (price) return <PeekPriceFigure venueId={venueId} lane={lane} price={price} compact={compact} />;
+  if (price) return <PeekPriceFigure venueId={venueId} price={price} compact={compact} />;
   if (!isPub) return null;
   if (deals.status !== "ready") {
-    return <span role="status"><small>{deals.status === "loading" ? "Checking deals…" : "Deal information is unavailable right now."}</small></span>;
+    return <span role="status"><small>{deals.status === "loading" ? "Loading…" : "Deal information is unavailable right now."}</small></span>;
   }
-  const headline = hasOldPrice ? "No current price." : hasDeals ? "No regular price yet." : "No price yet.";
+  const headline = hasDeals ? "No regular price yet." : "No price yet.";
   if (compact) return <span><strong>{headline}</strong></span>;
   if (!onLog) {
     return (
       <span>
         <strong>{headline}</strong>
-        <small data-price-age={hasOldPrice ? "old" : undefined}>{hasOldPrice ? "Log a current price" : hasDeals ? "Log a regular price" : "Be the first to log one"}</small>
+        <small>{hasDeals ? "Log a regular price" : "Be the first to log one"}</small>
       </span>
     );
   }
   return (
     <button type="button" className="mobileVenuePeekDrop" onClick={onLog}>
       <strong>{headline}</strong>
-      <small data-price-age={hasOldPrice ? "old" : undefined}>{hasOldPrice ? "Log a current price →" : hasDeals ? "Log a regular price →" : "Be the first →"}</small>
+      <small>{hasDeals ? "Log a regular price →" : "Be the first →"}</small>
     </button>
   );
 }

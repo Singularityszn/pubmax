@@ -71,11 +71,11 @@ describe("city crawl discovery", () => {
   }>([
     {
       notes: [
-        "Price coverage varies by place and source.",
-        "Price coverage varies by place and source.",
-        "Price coverage varies by place and source.",
+        "Price coverage varies by place.",
+        "Price coverage varies by place.",
+        "Price coverage varies by place.",
       ],
-      sharedNote: "Price coverage varies by place and source.",
+      sharedNote: "Price coverage varies by place.",
       cityNotes: [null, null, null],
     },
     {

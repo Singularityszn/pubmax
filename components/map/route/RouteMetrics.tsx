@@ -42,7 +42,7 @@ export default function RouteMetrics({
             ? "round total"
             : pricedStopCount < routeLength
               ? `known subtotal · ${pricedStopCount} of ${routeLength} stops priced`
-              : "estimated round"}
+              : "round total"}
         </small>
       </div>
       <div>

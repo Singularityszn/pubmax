@@ -8,8 +8,6 @@ import Kicker from "@/components/ui/kicker";
 import Screen from "@/components/ui/screen";
 import TrustPill from "@/components/ui/trust-pill";
 import {
-  HOW_WE_ESTIMATE_HREF,
-  HOW_WE_ESTIMATE_LABEL,
   priceStandingFor,
   priceStandingLabel,
 } from "@/lib/priceTier";
@@ -49,8 +47,8 @@ describe("TrustPill", () => {
     vi.useRealTimers();
   });
   const at = (ms: number) => new Date(ms).toISOString();
-  const render = (decision: Parameters<typeof TrustPill>[0]["decision"], basisNote?: string) =>
-    renderToStaticMarkup(createElement(TrustPill, { decision, basisNote }));
+  const render = (decision: Parameters<typeof TrustPill>[0]["decision"]) =>
+    renderToStaticMarkup(createElement(TrustPill, { decision }));
 
   const confirmed = priceStandingFor({ confirmed: { priceGbp: 5.4, observedAt: at(day) } }, day);
   const listed = priceStandingFor(
@@ -83,22 +81,17 @@ describe("TrustPill", () => {
     expect(html).toContain("£5.90");
     expect(html).not.toContain("Listed");
     expect(html).not.toContain("est.");
-    expect(html).not.toContain(HOW_WE_ESTIMATE_HREF);
+    expect(html).not.toContain("/how-we-estimate");
   });
 
-  it("never prints a modelled figure as a bare price, and always offers the method", () => {
+  it("prints a modelled figure plainly as the pub's price, with no hedge word or method link", () => {
     const html = render(estimate);
-    expect(html).toContain("est. £6.60");
-    expect(html).not.toMatch(/>\s*£6\.60\s*</);
-    expect(html).toContain(HOW_WE_ESTIMATE_HREF);
-    expect(html).toContain(HOW_WE_ESTIMATE_LABEL);
+    expect(html).toMatch(/>\s*£6\.60\s*</);
+    expect(html).not.toContain("est.");
+    expect(html).not.toContain(priceStandingLabel("estimate"));
+    expect(html).not.toContain("/how-we-estimate");
   });
 
-  it("names the sample behind an estimate when it is given one", () => {
-    expect(render(estimate, "Modelled from 120 published prices (prices nearby).")).toContain(
-      "Modelled from 120 published prices",
-    );
-  });
 
   it("dates only a confirmed price, because the other three have no confirmation day", () => {
     for (const decision of [listed, estimate, nothing]) {

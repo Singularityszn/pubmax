@@ -858,7 +858,7 @@ describe("POST /api/plans/generate", () => {
     ]);
     expect(body.endingRecommendations[2].options).toContainEqual(expect.objectContaining({
       priceImpactPence: expect.any(Number),
-      detail: expect.stringContaining("recorded pint"),
+      detail: expect.stringMatching(/(?:^| · )£\d+\.\d{2} for one pint(?: · |$)/),
     }));
     expect(body.contextEffects).toEqual(expect.arrayContaining(["budget", "daypart", "groupSize", "atmosphere"]));
     expect(body.contextEffects).not.toContain("drinkCategory");

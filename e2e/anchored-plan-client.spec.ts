@@ -82,13 +82,14 @@ for (const width of [390, 768, 1440]) {
       await signInForPlanner(page);
       await page.goto("/plan");
       const accepted = page.locator(".planStop").first();
-      await expect(accepted).toContainText("est. £5.75");
+      await expect(accepted).toContainText("£5.75");
+      await expect(accepted).not.toContainText(/est\.|Estimat/);
       await page.getByRole("button", { name: "Add another stop", exact: true }).click();
       const finder = page.getByLabel("Find a pub for stop 2", { exact: true });
       await expect(finder).toBeVisible();
       await expect(accepted).toBeVisible();
       await expect(accepted).toContainText("The Coronet");
-      await expect(accepted).toContainText("est. £5.75");
+      await expect(accepted).toContainText("£5.75");
       await finder.fill("Priced pub 0");
       await finder.press("Enter");
       await expect(page.locator(".planStop__name").nth(1)).toHaveText("Priced pub 0");
@@ -96,7 +97,7 @@ for (const width of [390, 768, 1440]) {
       await page.getByRole("button", { name: "Remove stop 2", exact: true }).click();
       await expect(page.locator(".planStop")).toHaveCount(1);
       await expect(accepted).toBeVisible();
-      await expect(accepted).toContainText("est. £5.75");
+      await expect(accepted).toContainText("£5.75");
     });
   }
 }

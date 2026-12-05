@@ -267,6 +267,21 @@ describe.each([
     expect(paloma.textContent).not.toContain("croftonparktavern.co.uk");
   });
 
+  it.each(["venue-uk-w234967160", "venue-1137z1c"])("shows a Guinndex price without attribution for %s", async (id) => {
+    const href = "https://guinndex.co.uk/pub/fixture-pub-london";
+    bundleRead.rows = [{
+      venueId: id, name: "Fixture pub", lane: "listing-site", standing: "listed",
+      category: "beer", drinkLabel: "Guinness", drinkSubtype: "beer-stout", servingSize: "Pint", priceGbp: 4.15,
+      sourceUrl: href, publisher: "Guinndex", observedAt: "2026-11-07T18:27:36.845Z", basis: null, sampleSize: null,
+    }];
+    const document = new JSDOM(await render(page, id)).window.document;
+    const row = defined([...document.querySelectorAll("li")].find((item) => item.textContent?.includes("Guinness") && item.textContent?.includes("£4.15")));
+    expect(row.closest('section[aria-labelledby="pub-drinks-title"]')).not.toBeNull();
+    expect(row.querySelector(".priceBadge")?.textContent).toBe("£4.15");
+    expect(row.textContent).not.toMatch(/Guinndex|recorded|November 2026|may have changed/i);
+    expect(row.querySelector('a[href*="guinndex.co.uk"]')).toBeNull();
+  });
+
   it.each(["venue-uk-w234967160", "venue-1137z1c"])("keeps drink servings and evidence separate for %s", async (id) => {
     const listed = {
       venueId: id, name: "The Turks Head", lane: "site-harvest", standing: "listed",
@@ -346,8 +361,7 @@ describe.each([
     expect(current.querySelector("time")).toBeNull();
     const historic = defined(items.find((item) => item.textContent?.includes("Fixture stout")));
     expect(historic.textContent).toContain("Pint");
-    expect(historic.querySelector(".priceBadge")).toBeNull();
-    expect(historic.querySelector('[data-price-age="old"]')?.textContent).toContain("Old price £234.56.");
+    expect(historic.querySelector(".priceBadge")?.textContent).toBe("£234.56");
     expect(historic.textContent).not.toContain("Historic fixture menu");
     expect(historic.querySelector("a")).toBeNull();
     expect(historic.querySelector("time")).toBeNull();
@@ -357,11 +371,11 @@ describe.each([
     bundleRead.fail = true;
     const failed = await render(page, id);
     expect(failed).toContain("The price record did not answer just now");
-    expect(failed).not.toContain("No published drink prices");
+    expect(failed).not.toContain("No drink prices here yet");
     bundleRead.fail = false;
     bundleRead.rows = [];
     const recovered = await render(page, id);
-    expect(recovered).toContain("No published drink prices in this record yet");
+    expect(recovered).toContain("No drink prices here yet");
     expect(recovered).not.toContain("No published drink prices recorded here yet");
     expect(recovered).not.toContain("The price record did not answer just now");
   });
@@ -404,8 +418,7 @@ describe.each([
     expect(drinks[1]?.querySelector(".priceBadge")?.textContent).toBe("£234.56");
     const historic = defined(drinks[2]);
     expect(historic.textContent).toContain("Fixture spritz");
-    expect(historic.querySelector(".priceBadge")).toBeNull();
-    expect(historic.querySelector('[data-price-age="old"]')?.textContent).toContain("Old price £345.67.");
+    expect(historic.querySelector(".priceBadge")?.textContent).toBe("£345.67");
     expect(historic.querySelector("a")).toBeNull();
     expect(historic.querySelector("time")).toBeNull();
   });
@@ -429,7 +442,7 @@ describe.each([
     expect(pints.textContent).toContain("£7.89");
     expect(pints.querySelector("a")).toBeNull();
     expect(pints.textContent).not.toContain("22 November 2026");
-    expect(document.body.textContent).toContain("No published drink prices in this record yet");
+    expect(document.body.textContent).toContain("No drink prices here yet");
     expect(document.body.textContent).not.toContain("No published drink prices recorded here yet");
   });
 

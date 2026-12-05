@@ -188,11 +188,11 @@ describe("restored Plan price estimates", () => {
     await act(async () => {
       resolvePresence({ "venue-a": first, "venue-b": second });
     });
+    expect(summary()).not.toContain("Estimated");
     if (first === "absent" && second === "absent") {
-      expect(summary()).toContain("Estimated £12 each for drinks");
+      expect(summary()).toContain("£12 each for drinks");
       expect(document.querySelector(".planStops")?.textContent).toContain("£6.00");
     } else {
-      expect(summary()).not.toContain("Estimated");
       expect(summary()).not.toContain("£12");
     }
   });

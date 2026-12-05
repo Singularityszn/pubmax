@@ -46,9 +46,8 @@ before it runs the real keyless `runAsk` path. Global network access fails the t
 The `priceAnswer` expectation checks prices in the answer and card text as well
 as structured card prices. Unknown prices require a complete absence statement
 about the requested price. When `estimateGbp` is supplied, an unknown price may
-quote that fare-zone figure within the configured tolerance. Each monetary claim
-needs its own `Estimate` prefix, optionally followed by a colon.
-Structured card prices must remain null. Known prices require the recorded
+instead quote that fare-zone figure as the pub's price, within the configured
+tolerance. Structured card prices must remain null. Known prices require the recorded
 value and publisher on the same card.
 Replay tests insert invented prices, remove sources, and omit the known value.
 Run this subset with `npx vitest run __tests__/palFailClosedPrices.test.ts`.

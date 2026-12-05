@@ -5,6 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import VenuePeekPintPrice from "@/components/map/VenuePeekPintPrice";
+import { PRICE_PENDING_LINE } from "@/lib/venuePriceLane";
 import { VenueActionFavoritePintPrice, VenueActionLensPrice } from "@/components/map/inspector/VenueActionSummary";
 import { slimVenueToPin } from "@/lib/slimPins";
 
@@ -55,8 +56,6 @@ const HELD: Array<{
   },
   {
     name: "baseline", lane: {
-      // Read on the test day: a price with no read day is aging (lib/priceTier.ts
-      // priceAgeFor) and its chip says so, which __tests__/pinPriceAging.test.ts pins.
       lane: "baseline", cheapestPrice: 4.7, standing: "none", publisher: null,
       observedOn: NOW.slice(0, 10),
     },
@@ -108,7 +107,7 @@ function expectHeldEvidence(fixture: typeof HELD[number]) {
   visible.querySelectorAll(".sr-only").forEach((node) => node.remove());
   expect(visible.querySelector(".priceBadge, strong")?.textContent).toBe(fixture.figure);
   expect(visible.textContent).toBe(fixture.figure);
-  expect(host.querySelector(".sr-only")?.textContent ?? null).toBe(fixture.lane.lane === "aged" ? " · may have changed" : null);
+  expect(host.querySelector(".sr-only")?.textContent ?? null).toBe(null);
   if (fixture.trust) {
     expect(host.querySelector("[data-pint-trust]")?.getAttribute("data-pint-trust")).toBe(fixture.trust);
   }
@@ -125,8 +124,8 @@ describe("held pint evidence while venue details load", () => {
 
   it("does not give an estimate an unqualified figure in the compact summary", async () => {
     await render({ lane: { lane: "estimate", estimate }, bundle: { estimate }, detailLoading: false, compact: true });
-    expect(host.textContent).toContain("est. £6.50");
-    expect(host.textContent).toBe("est. £6.50");
+    expect(host.textContent).toContain("£6.50");
+    expect(host.textContent).toBe("£6.50");
   });
 
   it("recognises a non-pint deal as price evidence", async () => {
@@ -180,7 +179,7 @@ describe("held pint evidence while venue details load", () => {
       { detailLoading: false, priceReadStatus: "ready", dropReadStatus: "idle" },
     ] as const) {
       await render({ ...evidence, ...pending });
-      expect(host.textContent).toBe("Checking prices…");
+      expect(host.textContent).toBe("Loading prices…");
       expect(host.querySelector('[role="status"]')).not.toBeNull();
       expect(host.querySelector("button")).toBeNull();
       expect(host.querySelector('[data-estimate-legend]')).toBeNull();
@@ -188,8 +187,8 @@ describe("held pint evidence while venue details load", () => {
     const onLog = vi.fn();
     await render({ ...evidence, detailLoading: false, onLog });
     if (name === "estimate") {
-      expect(host.querySelector('strong')?.textContent).toBe("est. £6.50");
-      expect(host.querySelector<HTMLAnchorElement>('[data-estimate-legend] a')?.getAttribute('href')).toBe('/how-we-estimate');
+      expect(host.querySelector('strong')?.textContent).toBe("£6.50");
+      expect(host.querySelector('[data-estimate-legend]')).toBeNull();
       expect(host.querySelector(".priceBadge")).toBeNull();
     } else {
       expect(host.textContent).toBe("No price yet.Be the first →");
@@ -205,7 +204,7 @@ describe("held pint evidence while venue details load", () => {
       : {};
     await render({ ...evidence, detailLoading: false, dropReadStatus: "unavailable" });
     expect(host.textContent).toContain("could not read");
-    expect(host.textContent).not.toContain("Checking prices");
+    expect(host.textContent).not.toContain(PRICE_PENDING_LINE);
     expect(host.textContent).not.toContain("No price yet");
     expect(host.textContent).not.toContain("Be the first");
     expect(host.querySelector("button")).toBeNull();
@@ -228,11 +227,11 @@ describe("price summaries omit publishers and dates", () => {
     }
   });
 
-  it.each([true, false])("distinguishes an expired listing from a first price with compact=%s", async (compact) => {
-    await render({ lane: null, detailLoading: false, hasOldPrice: true, compact });
-    expect(host.textContent).toContain("No current price.");
-    expect(host.textContent).not.toContain("Be the first");
-    expect(host.querySelector("a, time")).toBeNull();
+  it.each([true, false])("shows an expired listing as the pub's price with compact=%s", async (compact) => {
+    await render({ lane: null, detailLoading: false, oldPriceGbp: 4.5, compact });
+    expect(host.textContent).toBe("£4.50");
+    expect(host.querySelector(".priceBadge")).not.toBeNull();
+    expect(host.querySelector("a, time, button")).toBeNull();
   });
 
   it.each([true, false])("omits a baseline publisher with compact=%s", async (compact) => {

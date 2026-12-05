@@ -10,10 +10,9 @@
 // nudge cannot stand over a recorded price or an unfinished read.
 
 import type { PintPriceSplit } from "@/lib/pintDropAgreement";
-import { priceDateWord } from "@/lib/priceDateWord";
-import { PRICE_AUTHORITY_MAX_AGE_DAYS } from "@/lib/priceAuthorityWindow";
 import type { AnswerPublisher } from "@/lib/landingHero";
 import { heldPriceEvidence, type HeldPrice } from "@/lib/heldPriceEvidence";
+import { selectedVenuePintEvidence } from "@/lib/comparableVenuePint";
 import type { PricedVenue } from "@/lib/priceUpdates";
 import {
   listedPriceExpired,
@@ -23,8 +22,7 @@ import {
   type OldListedPrice,
   type PriceStanding,
 } from "@/lib/priceTier";
-import { formatTrustDay, trustPillLabel } from "@/lib/trustPill";
-import { dropAuthorLabel } from "@/lib/handleDisplay";
+import { trustPillLabel } from "@/lib/trustPill";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
 import type { Venue } from "@/lib/venues";
 import type { VenuePriceReadStatus } from "@/lib/mapExperienceLens";
@@ -32,53 +30,7 @@ import type { VenueDropReadStatus } from "@/lib/venueDropRead";
 import { withZoneEstimate } from "@/lib/zonePriceEstimate";
 import { venueHasRecordedPint, type ZonePintIndex } from "@/lib/zones";
 
-/**
- * The ONE line a provisional price prints. Captain decision 2026-09-04 (issue
- * #1426): a pub with one drinker's report is not a pub with no price, and this
- * says exactly what it still lacks. Written down once, because a second wording
- * of it would be a second policy.
- */
-export const PROVISIONAL_PRICE_LINE = "Logged once, needs a second drinker";
-
-export const PRICE_PENDING_LINE = "Checking prices…";
-
-export const PEEK_AGING_SUFFIX = " · may have changed";
-
-export function peekPriceAging(lane: VenuePriceLane | null): boolean {
-  if (lane?.lane === "aged") return true;
-  if (lane?.lane === "listed") return priceAgeFor("published", lane.listed.observedAt) === "aging";
-  if (lane?.lane === "baseline") return priceAgeFor("published", lane.observedOn) === "aging";
-  if (lane?.lane === "sourced") return priceAgeFor("published", lane.sourcedPrice.observedAt) === "aging";
-  return false;
-}
-
-/**
- * The ONE line an AGED report prints. Captain's cut 5 Sept 2026: a drop past
- * the authority window is still a visible public drop, printed dated in the
- * sheet's own list, so the price area may not say "No price yet" above it. It
- * says what the figure is worth instead, and the day beside it says how old.
- * The window is read from its owner rather than typed.
- */
-export const AGED_PRICE_LINE = `Over ${PRICE_AUTHORITY_MAX_AGE_DAYS} days old, needs a fresh drinker`;
-
-/**
- * The line an unchecked report prints beside its figure. lib/pintDropReceipt.ts
- * defines unchecked evidence. The line says what the price is still
- * waiting for and what that buys, in the words the rest of this lane uses.
- * Copy may claim the map only through the second drinker, never through the
- * drinker who typed it.
- */
-export const UNCHECKED_PRICE_LINE = "Counts on the map once a second drinker agrees";
-
-/**
- * Who logged an unchecked price, in the captain's own words for it: "Logged by
- * @handle, not checked". A withheld name (an anonymous drop, a retired author,
- * or none at all) reads as the label every public surface already prints for
- * one, never as a made-up handle.
- */
-export function uncheckedPriceLine(handle: string | null | undefined): string {
-  return `Logged by ${dropAuthorLabel(handle)}, not checked`;
-}
+export const PRICE_PENDING_LINE = "Loading prices…";
 
 /** The price claim the overview area prints, in precedence order. */
 export type VenuePriceLaneName =
@@ -90,7 +42,8 @@ export type VenuePriceLaneName =
   | "disputed"
   | "baseline"
   | "aged"
-  | "estimate";
+  | "estimate"
+  | "old";
 
 /**
  * A pint report that is in window but has NOT earned the map, as
@@ -200,7 +153,8 @@ export type VenuePriceLane =
       /** Present when this report is unchecked (see `ProvisionalPriceInput`). */
       uncheckedBy?: string;
     }
-  | { lane: "estimate"; estimate: EstimatedPriceInput };
+  | { lane: "estimate"; estimate: EstimatedPriceInput }
+  | { lane: "old"; old: OldListedPrice };
 
 /** Hold an estimate or an absence until the pub's price reads settle. */
 export function venuePriceFallbackPending(
@@ -225,7 +179,7 @@ export function venuePriceFallbackPending(
  */
 export function venuePriceLane(
   venue: Pick<Venue, "cheapestPrice"> &
-    Partial<Pick<Venue, "kind" | "anchorLabel" | "prices" | "priceSource" | "priceObservedAt">>,
+    Partial<Pick<Venue, "kind" | "anchorLabel" | "prices" | "priceSource" | "priceObservedAt" | "oldListedPrice" | "cheapestPint" | "measure">>,
   latestContributorPrice: number | null | undefined,
   sourcedPrice: PricedVenue["sourcedPrice"],
   bundle: VenueBundlePrices = {},
@@ -244,9 +198,9 @@ export function venuePriceLane(
   if (latestContributorPrice !== null && latestContributorPrice !== undefined) {
     return { lane: "contributor", contributorPrice: latestContributorPrice };
   }
-  // AN EXPIRED LISTING IS NO LANE (lib/priceTier.ts `listedPriceExpired`). Its
-  // figure is never the pub's current price; `venueOldListedPrice` hands it to
-  // the surfaces that can print its month beside it.
+  // AN EXPIRED LISTING IS NO LANE (lib/priceTier.ts `listedPriceExpired`). It
+  // never reaches a band bucket or a pin; `venueOldListedPrice` hands its figure
+  // to the venue sheet and peek when no lane holds a price.
   const sourced = currentListing(sourcedPrice, now);
   if (sourced) return { lane: "sourced", sourcedPrice: sourced, cheapestPrice };
   // A LISTED BUNDLE ROW OUTRANKS THE BASELINE, because it carries the page it
@@ -293,8 +247,8 @@ export function venuePriceLane(
   // a report past the window is no longer about tonight and the baseline at
   // least claims to be a price on record. Above, because a drinker did pay it
   // one night and a modelled figure was paid by nobody. It is a lane rather
-  // than nothing for the reason in AGED_PRICE_LINE: the drop is still printed,
-  // dated, in the list below, so "No price yet" here would be untrue.
+  // than nothing because the drop is still a visible public drop, so
+  // "No price yet" here would be untrue.
   if (aged && typeof aged.priceGbp === "number" && Number.isFinite(aged.priceGbp)) {
     return {
       lane: "aged",
@@ -305,8 +259,11 @@ export function venuePriceLane(
   }
   // AND A MODELLED FIGURE IS LAST, below every price somebody observed. It is
   // still a lane rather than nothing, because a pub we can say something honest
-  // about is better than a blank, and `priceStandingFigure` is what stops the
-  // "est." coming off it on the way to the screen.
+  // about is better than a blank.
+  const old = sourcedPrice && !sourced && cheapestPrice !== null
+    ? { priceGbp: cheapestPrice, observedAt: sourcedPrice.observedAt, publisher: sourcedPrice.sourceLabel, sourceUrl: sourcedPrice.sourceUrl }
+    : venueOldListedPrice(venue, bundle, now);
+  if (old) return { lane: "old", old };
   if (bundle.estimate) return { lane: "estimate", estimate: bundle.estimate };
   return null;
 }
@@ -328,29 +285,31 @@ function currentBaseline(
 }
 
 /**
- * The listed figure that expired out of this pub's lanes, or null. Only a
- * surface that prints its month (`oldListedPriceLine`) may show it, and only
- * when the lane holds no current observed price.
+ * The listed figure that expired out of this pub's lanes, or null. The venue
+ * sheet and peek show it as the pub's price when the lane holds no price.
  */
 export function venueOldListedPrice(
-  venue: Partial<Pick<Venue, "cheapestPrice" | "anchorLabel" | "prices" | "priceSource" | "priceObservedAt" | "oldListedPrice">>,
+  venue: Partial<Pick<Venue, "cheapestPrice" | "anchorLabel" | "prices" | "priceSource" | "priceObservedAt" | "oldListedPrice" | "cheapestPint" | "measure">>,
   bundle: VenueBundlePrices,
   now: number = Date.now(),
 ): OldListedPrice | null {
   if (venue.oldListedPrice) return venue.oldListedPrice;
   const listed = bundle.listed;
   if (listed && listedPriceExpired(listed.observedAt, now)) {
-    return { priceGbp: listed.priceGbp, observedAt: listed.observedAt, publisher: listed.publisher ?? null, sourceUrl: listed.sourceUrl };
+    return { priceGbp: listed.priceGbp, observedAt: listed.observedAt, publisher: listed.publisher ?? null, sourceUrl: listed.sourceUrl, ...(listed.drinkLabel !== undefined && { drinkLabel: listed.drinkLabel }), ...(listed.servingSize !== undefined && { servingSize: listed.servingSize }) };
   }
   const figure = venue.cheapestPrice;
   if (typeof figure !== "number" || venue.anchorLabel) return null;
   const held = heldPriceEvidence(venue, figure, now);
   if (!held.observedOn || !listedPriceExpired(held.observedOn, now)) return null;
+  const evidence = selectedVenuePintEvidence({ ...venue, cheapestPrice: figure }, now);
   return {
     priceGbp: figure,
     observedAt: held.observedOn,
     publisher: held.publisher?.label ?? held.listedIndex?.label ?? venue.priceSource?.trim() ?? null,
     sourceUrl: held.publisher?.url ?? null,
+    ...(evidence.cheapestPint !== undefined && { drinkLabel: evidence.cheapestPint }),
+    ...(evidence.measure !== undefined && { measure: evidence.measure }),
   };
 }
 
@@ -388,40 +347,6 @@ export function venueSourcedPrice(venue: Venue): PricedVenue["sourcedPrice"] {
   return (venue as PricedVenue).sourcedPrice ?? null;
 }
 
-/**
- * The figure a lane prints, for a compact surface that shows one number.
- *
- * `estimate` answers null on purpose: nobody observed a modelled figure, and
- * `priceStandingFigure` (lib/priceTier.ts) is the ONE place it may become a
- * string, so a caller that wants it has to go through the module that keeps the
- * "est." on it.
- */
-/**
- * THE READER'S WORD FOR THE PRICE WE HOLD, never ours.
- *
- * Captain 6 Sep 2026, reading the venue sheet head: under the price it said
- * "baseline on record". That is an internal word. It means the LISTED price we
- * hold for this pub, and the rest of the product already has a word for that,
- * on the landing answer card and now on the cheap pint board: "Listed", with
- * the day its source was read.
- *
- * The word is `trustPillLabel`, the ONE place a standing becomes a word, over
- * the standing the lane already decided. A baseline row nobody published cannot
- * claim a listing and says what it really is instead, which is the same fork
- * the Overview's own note has always drawn.
- *
- * The day is the day THIS ROW was last read at its source, in the format the
- * landing card prints it, because a price we hold is only as good as the day we
- * read it. It is never the dataset's collection day: a re-collection re-reads
- * only the rows its source still states, and a row it did not read keeps the
- * day it was read. A row that has aged past the listed window stops claiming a
- * listing on its own, without anything being rewritten.
- */
-export const BASELINE_NO_PUBLISHER_CAPTION = "Price on record, publisher not recorded";
-
-/** The one caveat under a price nobody logged tonight. A source read never confirms tonight's price. */
-export const PRICES_CHANGE_LINE = "Prices change. Check at the bar.";
-
 function heldListedDay(lane: HeldPrice, now: number): string | null {
   if (lane.standing === "listed" && lane.publisher && lane.observedOn) return lane.observedOn;
   return lane.listedIndex && priceAgeFor("published", lane.listedIndex.observedOn, now) === "fresh"
@@ -434,18 +359,13 @@ export function heldPriceWord(lane: HeldPrice, now: number = Date.now()): string
   return heldListedDay(lane, now) ? trustPillLabel("listed") : "Price on record";
 }
 
-export function baselineTrustCaption(lane: HeldPrice, now: number = Date.now()): string {
-  const listedDay = heldListedDay(lane, now);
-  if (listedDay) {
-    return `${heldPriceWord(lane, now)} · ${priceDateWord("read")} ${formatTrustDay(Date.parse(`${listedDay}T12:00:00.000Z`))}`;
-  }
-  // A recorded publisher or stamp whose listing cannot claim the window is
-  // stale evidence, not absent evidence: the note beside the caption names
-  // it, and the age line dates it.
-  if (lane.publisher || lane.listedIndex) return heldPriceWord(lane, now);
-  return BASELINE_NO_PUBLISHER_CAPTION;
-}
-
+/**
+ * The figure a lane prints, for a compact surface that shows one number.
+ *
+ * `estimate` answers null on purpose: nobody observed a modelled figure, and
+ * `priceStandingFigure` (lib/priceTier.ts) is the ONE place it may become a
+ * string.
+ */
 export function venuePriceLaneObservedGbp(lane: VenuePriceLane): number | null {
   switch (lane.lane) {
     case "anchor":
@@ -466,6 +386,8 @@ export function venuePriceLaneObservedGbp(lane: VenuePriceLane): number | null {
       return lane.cheapestPrice;
     case "aged":
       return lane.agedPrice;
+    case "old":
+      return lane.old.priceGbp;
     case "estimate":
       return null;
   }

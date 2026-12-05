@@ -20,7 +20,7 @@
 // the cheapest-pint buckets or any current-price merge.
 // `standingCarriesAuthority` in lib/priceTier.ts is the gate, and it answers
 // false for every estimate. This is the same fence lib/priceHistory.ts wears,
-// for the same reason. Pin labels retain the estimate standing and "est." prefix.
+// for the same reason.
 
 import type { EstimatedPriceInput } from "@/lib/priceTier";
 
