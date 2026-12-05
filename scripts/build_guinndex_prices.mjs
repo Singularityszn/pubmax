@@ -22,7 +22,8 @@
 // A missing or empty county/pub cache fails before output is written. A
 // rebuild with no publishable rows also fails and leaves the price pack intact.
 //
-// A PRICE THE PAGE DOES NOT DATE IS SKIPPED (lib/harvest/guinndex.ts). A pub
+// A PRICE THE PAGE DOES NOT DATE IS DATED BY THE DAY WE READ THE PAGE, which
+// the cache records as `read_at` (lib/harvest/guinndex.ts). A pub
 // that matches no PubMaxx pub, or matches two, is counted and left out.
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -154,6 +155,7 @@ export function writeGuinndexCache(dir, kind, key, value) {
       ...pickFacts(row, ["new_price_cents", "created_at"]),
       flag_reason: typeof row?.flag_reason === "string" && row.flag_reason.trim() ? "flagged" : null,
     })),
+    ...(typeof value?.read_at === "string" ? { read_at: value.read_at } : {}),
   };
   const file = cacheFile(dir, kind, key);
   mkdirSync(path.dirname(file), { recursive: true });
@@ -187,7 +189,7 @@ async function collect({ cacheDir, counties: only, gapMs, grid, log }) {
         report.detailsMissing += 1;
         continue;
       }
-      writeGuinndexCache(cacheDir, "pub", pub.slug, detail);
+      writeGuinndexCache(cacheDir, "pub", pub.slug, { ...detail, read_at: new Date().toISOString() });
       report.detailsRead += 1;
     }
   }
