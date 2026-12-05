@@ -63,6 +63,7 @@ function mapUrlFor(venueId: string): string {
 }
 
 export default function DiaryList(): React.JSX.Element | null {
+  const router = useRouter();
   const { user } = useAuth();
   const viewerSession = useViewerSession();
   const userId = viewerSession.signedIn ? user?.id ?? null : null;
@@ -143,6 +144,7 @@ export default function DiaryList(): React.JSX.Element | null {
             <DiaryEntryRow
               key={entry.id}
               entry={entry}
+              navigate={(href) => router.push<string>(href)}
               onChanged={(changed, tagsFresh) =>
                 setRead((previous) =>
                   previous
@@ -192,12 +194,13 @@ export function DiaryEntryRow({
   entry,
   onChanged,
   onRemoved,
+  navigate,
 }: {
   entry: DiaryEntryDTO;
   onChanged: (entry: DiaryEntryDTO, tagsFresh?: boolean) => void;
   onRemoved: (id: string) => void;
+  navigate?: (href: string) => void;
 }): React.JSX.Element {
-  const router = useRouter();
   const latest = latestDiaryVisitedOn();
   const [editing, setEditing] = useState(false);
   const [visitedOn, setVisitedOn] = useState(entry.visitedOn);
@@ -260,18 +263,19 @@ export function DiaryEntryRow({
   }
 
   function planAnotherVisit() {
+    if (!navigate) return;
     const session = safeSessionStorage();
     const local = safeLocalStorage();
     if (!session || !local || readPlanDraftEnvelope(session) || readPlanningIntent({ storage: session })
       || readPlanIntakeDraft(local) || readPlanRouteDraftEnvelope(local)) {
-      router.push<string>(venueMapUrl(entry.venueId));
+      navigate(venueMapUrl(entry.venueId));
       return;
     }
     const draft = writePlanDraftEnvelope({
       title: "", creatorName: "", startTime: "", conciergeQuery: "", entryMode: "manual",
       stops: [{ key: 1, venueId: entry.venueId, venueName: entry.venueName }],
     }, "manual", session);
-    router.push<string>(draft.v2 ? "/plan" : venueMapUrl(entry.venueId));
+    navigate(draft.v2 ? "/plan" : venueMapUrl(entry.venueId));
   }
 
   async function remove() {
@@ -434,14 +438,14 @@ export function DiaryEntryRow({
           {/* Handles only after consent; a proposal is a count. */}
           <PintDropWithLine summary={parseWithSummary(entry.withTags)} className="diaryRow__usual" />
           <div className="diaryRow__actions">
-            <button
+            {navigate ? <button
               type="button"
               className="diaryRow__action"
               onClick={planAnotherVisit}
               aria-label={`Plan another visit to ${entry.venueName}`}
             >
               Plan another visit
-            </button>
+            </button> : null}
             <button
               type="button"
               className="diaryRow__action"

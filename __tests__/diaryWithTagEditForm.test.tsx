@@ -8,7 +8,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // off and the raw field, and nothing when neither changed.
 
 const navigate = vi.hoisted(() => vi.fn());
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: navigate }) }));
 const authedActionFetch = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/authedFetch", () => ({ authedFetch: vi.fn(), authedActionFetch }));
 vi.mock("@/lib/venueMapUrl", () => ({ venueMapUrl: (id: string) => `/map/${id}` }));
@@ -115,7 +114,7 @@ describe("Who you were with, on the diary edit form", () => {
 
 it("starts a manual Plan with only the diary pub", async () => {
   const privateEntry = { ...ENTRY, review: "Owner only", rating: 5 as const };
-  await act(async () => root.render(createElement(DiaryEntryRow, { entry: privateEntry, onChanged: () => {}, onRemoved: () => {} })));
+  await act(async () => root.render(createElement(DiaryEntryRow, { entry: privateEntry, navigate, onChanged: () => {}, onRemoved: () => {} })));
   await act(async () => button("Plan another visit to The Dove").click());
   expect(navigate).toHaveBeenCalledWith("/plan");
   expect(readPlanDraftEnvelope(sessionStorage)?.draft).toEqual({
