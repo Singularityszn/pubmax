@@ -3,18 +3,6 @@ import "server-only";
 // The owner's add / remove / reorder handlers for the cover ROTATION, plus the
 // reader flag lane for one cover.
 //
-// Every photo here takes the SAME journey the single cover already takes
-// (`lib/profileImageRoute.server.ts`): own the handle, stay inside the
-// per-actor budget, strip metadata, stage the bytes privately, sign a
-// short-lived URL, let the moderation adapter look at it, promote unless it
-// REFUSED, and prove the write before anybody is told the photo is theirs. What
-// is new is the LIST: a row per photo, a cap of five counted against live rows,
-// and an order the owner chooses.
-//
-// The scan stays ADVISORY (`lib/uploadedImageScan.server.ts`): a refusal
-// refuses, but a scanner we cannot reach is a fact about us, not about the
-// photo, so it never costs an owner their own backdrop.
-//
 // EVERY reply carries the WHOLE public profile AND the whole rotation, because
 // the composer replaces what it holds with the reply. A reply that named only
 // the photo that changed is how a founding member's brass mark fell off an
@@ -34,7 +22,6 @@ import {
   moveCoverPosition,
   profileCoverCapLine,
   PROFILE_COVER_PHOTO_CAP,
-  PROFILE_COVER_REFUSED_LINE,
   type CoverMoveDirection,
   type ProfileCoverPhoto,
   type ProfileCoverPhotoDTO,
@@ -42,7 +29,6 @@ import {
 import {
   mirrorFirstCoverOntoProfile,
   ProfileCoverCapReachedError,
-  ProfileCoverUploadBlockedError,
   profileCoverPhotoStore,
 } from "@/lib/profileCoverPhotoStore";
 import {
@@ -51,7 +37,6 @@ import {
   PROFILE_IMAGE_MAX_BYTES,
   ProfileImageError,
   promoteStagedProfileImage,
-  signProfileImageObject,
   stagePreparedProfileImage,
   supabaseProfileImageStorage,
   type ProfileImageStorage,
@@ -65,11 +50,8 @@ import {
   createProfileAvatarModerationAdapter,
   type ProfileAvatarModerationAdapter,
 } from "@/lib/profileAvatarModeration";
-import { scanUploadedImage } from "@/lib/uploadedImageScan.server";
 import {
   isProfileTombstoned,
-  PROFILE_COVER_OWNER_WRITE_BLOCKED_LINE,
-  profileOwnerImageWriteBlocked,
   profileStore,
   publicProfileFromRecord,
   type ProfileRecord,
@@ -120,14 +102,6 @@ function unavailable(): Response {
   });
 }
 
-function hiddenCoverUploadRefusal(): Response {
-  return publicApiError(
-    PROFILE_COVER_OWNER_WRITE_BLOCKED_LINE,
-    "COVER_HIDDEN",
-    409,
-  );
-}
-
 async function requireOwnedProfile(
   request: Request,
   handle: string,
@@ -174,7 +148,8 @@ function coverPhotoDTOs(
   return covers.map((cover) => ({
     id: cover.id,
     position: cover.position,
-    url: profileImageServePath("cover", cover.profileId, cover.generation),
+    url: cover.moderationState === "approved" ? profileImageServePath("cover", cover.profileId, cover.generation) : "",
+    ...(cover.moderationState === "hidden" ? { removed: true } : {}),
   }));
 }
 
@@ -190,10 +165,10 @@ async function settledReply(
 ): Promise<Response> {
   await mirrorFirstCoverOntoProfile(handle, covers);
   const record = await profileStore().getByHandle(handle);
-  const dtos = coverPhotoDTOs(covers);
+  const dtos = coverPhotoDTOs(await profileCoverPhotoStore().listForOwner(record!.id));
   return jsonNoStore(
     {
-      profile: publicProfileFromRecord(record, { coverUrls: dtos.map((cover) => cover.url) }),
+      profile: publicProfileFromRecord(record, { coverUrls: dtos.filter((cover) => !cover.removed).map((cover) => cover.url) }),
       covers: dtos,
       status: "ready",
     },
@@ -240,7 +215,7 @@ export async function handleProfileCoverPhotoList(
   if (!owned.ok) return owned.response;
 
   try {
-    const covers = await profileCoverPhotoStore().listApproved(owned.profile.id);
+    const covers = await profileCoverPhotoStore().listForOwner(owned.profile.id);
     return jsonNoStore({ status: "ready", covers: coverPhotoDTOs(covers) }, { status: 200 });
   } catch (error) {
     log("warn", "profile_cover.list_failed", {
@@ -269,9 +244,6 @@ export async function handleProfileCoverPhotoUpload(
     return unavailable();
   }
   if (!owned.ok) return owned.response;
-  if (profileOwnerImageWriteBlocked(owned.profile, "cover")) {
-    return hiddenCoverUploadRefusal();
-  }
 
   // Every upload costs a safety scan, which anyone with an Add button can
   // spend, so the budget fails CLOSED.
@@ -321,27 +293,12 @@ export async function handleProfileCoverPhotoUpload(
     return photoError(error);
   }
 
-  const { storage, moderation } = deps;
+  const { storage } = deps;
   let staged: Awaited<ReturnType<typeof stagePreparedProfileImage>> | null = null;
 
   try {
     const prepared = await prepareProfileImage(photo, "cover");
     staged = await stagePreparedProfileImage("cover", owned.profile.id, prepared, storage);
-
-    const signedUrl = await signProfileImageObject(staged.stagingKey, storage);
-    const scan = await scanUploadedImage({
-      surface: "profile-cover",
-      signedUrl,
-      adapter: moderation,
-    });
-
-    if (scan.verdict === "refused") {
-      // Refused bytes never reach the serving key, so nothing public was ever
-      // one request away from existing.
-      await discardStagedProfileImage(staged, storage);
-      staged = null;
-      return publicApiError(PROFILE_COVER_REFUSED_LINE, "PHOTO_REFUSED", 400);
-    }
 
     const promoted = await promoteStagedProfileImage(staged, storage);
     staged = null;
@@ -387,9 +344,6 @@ export async function handleProfileCoverPhotoUpload(
     if (error instanceof ProfileImageError || error instanceof RequestBodyTooLargeError) {
       return photoError(error);
     }
-    if (error instanceof ProfileCoverUploadBlockedError) {
-      return hiddenCoverUploadRefusal();
-    }
     if (error instanceof ProfileCoverCapReachedError) {
       return publicApiError(profileCoverCapLine(), "COVER_CAP_REACHED", 409);
     }
@@ -433,11 +387,9 @@ export async function handleProfileCoverPhotoDelete(
     if (!removed) {
       return publicApiError(`${SPEC.noun} not found.`, "NOT_FOUND", 404);
     }
-    // Both keys go: the serving object and any staging bytes an earlier
-    // attempt on the same generation left behind.
     try {
       await deps.storage.remove([
-        removed.objectKey,
+        ...(removed.preserveObject ? [] : [removed.objectKey]),
         profileImageStagingKey("cover", owned.profile.id, removed.generation),
       ]);
     } catch (cleanupError) {
@@ -446,7 +398,7 @@ export async function handleProfileCoverPhotoDelete(
       log("warn", "profile_cover.cleanup_failed", {
         handle,
         objectPaths: [
-          removed.objectKey,
+          ...(removed.preserveObject ? [] : [removed.objectKey]),
           profileImageStagingKey("cover", owned.profile.id, removed.generation),
         ],
         error: cleanupError instanceof Error ? cleanupError.message : String(cleanupError),

@@ -21,41 +21,17 @@ describe("Social extra photo rules", () => {
 });
 
 describe("memory Social extra photo store", () => {
-  it("holds a photo for its author until it is checked, one per slot", async () => {
+  it("shows an attached photo and only allows one per slot", async () => {
     const store = createMemorySocialPostExtraPhotoStore();
     const alice = { profileId: "alice" };
     const bob = { profileId: "bob" };
     const photo = await store.attach(alice, "post-1", 2, prepared, "The snug");
-    expect(photo).toMatchObject({ slot: 2, altText: "The snug", moderationState: "pending" });
+    expect(photo).toMatchObject({ slot: 2, altText: "The snug", moderationState: "approved" });
     await expect(store.attach(alice, "post-1", 2, prepared, "Again")).rejects.toThrow(/already filled/);
     await expect(store.attach(bob, "post-1", 3, prepared, "Not mine")).rejects.toThrow(/not found/);
 
-    expect((await store.forPosts(["post-1"], alice)).get("post-1")).toHaveLength(1);
-    expect((await store.forPosts(["post-1"], bob)).size).toBe(0);
-    expect(await store.read(bob, photo.mediaId)).toBeNull();
-    expect((await store.read(alice, photo.mediaId))?.contentType).toBe("image/jpeg");
-
-    const result = await store.processModeration({ moderate: async () => ({ decision: "approved" }) });
-    expect(result).toMatchObject({ processed: 1, approved: 1 });
-    expect((await store.forPosts(["post-1"], bob)).get("post-1")?.[0]?.moderationState).toBe("approved");
-    expect(await store.read(bob, photo.mediaId)).not.toBeNull();
+    expect((await store.forPosts(["post-1"], bob)).get("post-1")).toHaveLength(1);
+    expect(await store.read(bob, photo.mediaId)).toMatchObject({ contentType: "image/jpeg" });
   });
 
-  it("keeps a flagged photo with its author and retries a failed check", async () => {
-    const store = createMemorySocialPostExtraPhotoStore();
-    const alice = { profileId: "alice" };
-    const flagged = await store.attach(alice, "post-2", 2, prepared, "Flagged");
-    await store.attach(alice, "post-2", 3, prepared, "Retried");
-    let calls = 0;
-    const result = await store.processModeration({
-      moderate: async () => {
-        calls += 1;
-        if (calls === 1) return { decision: "needs_review" };
-        throw new Error("provider down");
-      },
-    });
-    expect(result).toMatchObject({ processed: 1, needsReview: 1, retried: 1 });
-    expect(await store.read({ profileId: "bob" }, flagged.mediaId)).toBeNull();
-    expect((await store.forPosts(["post-2"], alice)).get("post-2")?.map((p) => p.moderationState)).toEqual(["needs_review", "pending"]);
-  });
 });

@@ -162,7 +162,7 @@ describe("Britain's cheapest pint, city by city", () => {
 
   it("never calls a city empty when it holds prices that name no pint", () => {
     const oxford = part(html, /<li class="lpHuntCityRow" data-city="oxford">[\s\S]*?<\/li>/);
-    expect(text(oxford)).toBe("OxfordPrices listed, but none says which pint. Log yours.");
+    expect(text(oxford)).toBe("OxfordPrices listed. Log yours.");
     expect(oxford).toMatch(/<a [^>]*href="\/map\/oxford\?log=1"[^>]*>Log yours\.<\/a>/);
     expect(oxford).not.toContain("No prices yet");
     expect(oxford).not.toMatch(/£\d/);

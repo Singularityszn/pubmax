@@ -71,11 +71,11 @@ test.describe("crawls page — curated crawls", () => {
 });
 
 // The prerendered documents (proxy.ts, CDN_CACHED_DOCUMENT_PATHS): `/` and
-// `/map` by captain decision 2026-08-09, `/tonight`, `/today` and `/near` by
-// the 2026-09-05 widening. A CDN copy cannot carry a per-request nonce, so the
+// `/map` by captain decision 2026-08-09, `/near` by the 2026-09-05
+// widening. A CDN copy cannot carry a per-request nonce, so the
 // inline slot is 'unsafe-inline' on each — and a nonce would be worse than
 // none, because the same one would go to everybody.
-const CDN_CACHED_DOCUMENTS = ["/", "/map", "/tonight", "/today", "/near"];
+const CDN_CACHED_DOCUMENTS = ["/", "/map", "/near"];
 
 test.describe("security headers", () => {
   for (const path of CDN_CACHED_DOCUMENTS) {

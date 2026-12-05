@@ -290,7 +290,7 @@ export function drinkLensCoverageNote(
   status: CategoryPriceIndexStatus,
 ): string | null {
   if (status === "idle" || status === "loading") {
-    return `Checking ${drinkNoun} prices across the map.`;
+    return "Loading…";
   }
   if (status === "degraded") {
     return `We could not read the ${drinkNoun} prices just now, so none are shown yet.`;
@@ -366,24 +366,14 @@ export function drinkLensPriceNoun(category: DrinkCategory): string {
 export function drinkLensEmptyVenueNote(
   drinkNoun: string,
   status: VenuePriceReadStatus,
-  /**
-   * True when the sheet already prints a listed, sourced or baseline price for
-   * this pub. "No beer price logged here yet" then read as denying the figure
-   * beside it, so the line names the one thing it is true of: no drinker has
-   * logged one.
-   */
-  priceShownFromAnotherLane = false,
 ): string {
   if (status === "ready") {
-    if (priceShownFromAnotherLane) {
-      return `No ${drinkNoun} price logged by a drinker here yet.`;
-    }
     return `${drinkLensUnknownSentence(drinkNoun, status)} here yet.`;
   }
   if (status === "degraded") {
     return `We could not read this pub's ${drinkNoun} prices just now.`;
   }
-  return `Checking ${drinkNoun} prices logged here.`;
+  return "Loading…";
 }
 
 export function experienceLensSummary(
@@ -416,10 +406,10 @@ export function experienceLensSummary(
     return `${noAlcoholPriceCount} ${noun} price${plural} shown. Food venues also show menu prices we have.`;
   }
   if (indexStatus === "loading" || indexStatus === "idle") {
-    return `Checking ${noun} prices. Food venues are already shown.`;
+    return "Loading… Food venues are already shown.";
   }
   if (indexStatus === "degraded") {
-    return `Could not check ${noun} prices right now. Food venues still show menu prices we have.`;
+    return `Could not load ${noun} prices right now. Food venues still show menu prices we have.`;
   }
   if (indexStatus === "partial") {
     return `We read part of the ${noun} prices and none of them are here. Food venues still show menu prices we have.`;

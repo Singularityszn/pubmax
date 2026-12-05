@@ -117,7 +117,10 @@ function primaryKeyForLegacyActive(active?: NavKey): NavKey | undefined {
  * The right-hand action island offers navigation utilities and account controls.
  * The bell and messages appear only for signed-in visitors.
  */
-function SiteNavActions({ className = "siteNavActions" }: { className?: string }) {
+function SiteNavActions({ className = "siteNavActions", showSignIn }: {
+  className?: string;
+  showSignIn: boolean;
+}) {
   const pathname = usePathname() ?? "";
 
   return (
@@ -134,7 +137,7 @@ function SiteNavActions({ className = "siteNavActions" }: { className?: string }
       {/* Compact host: a single "Sign in" disclosure below the width where
           the two full provider buttons genuinely fit (auth.css ≥1680px), so
           they can never crowd the link row into clipped fragments. */}
-      <SignInButton compact />
+      {showSignIn ? <SignInButton compact /> : null}
       {/* A phone opens You from the face, as the dock no longer carries it.
           On the person's own page the account menu takes the slot back. */}
       <YouAvatarLink className="siteNavYouAvatar" signedInOnly yieldOnOwnProfile />
@@ -171,9 +174,11 @@ function glideTo(row: HTMLElement, glide: HTMLElement, link: HTMLElement): void 
 export default function SiteNav({
   active,
   socialLabel,
+  showSignIn = true,
 }: {
   active?: NavKey;
   socialLabel?: string;
+  showSignIn?: boolean;
 }): React.JSX.Element {
   const floatingNavRef = useRef<HTMLElement>(null);
   const linksRef = useRef<HTMLUListElement>(null);
@@ -286,7 +291,7 @@ export default function SiteNav({
         <li ref={glideRef} className="siteNavGlide" aria-hidden="true" data-visible="false" />
       </ul>
 
-      <SiteNavActions />
+      <SiteNavActions showSignIn={showSignIn} />
       <span data-site-nav-complete="" hidden />
     </nav>
     <MobileWildNightPreviewGate />

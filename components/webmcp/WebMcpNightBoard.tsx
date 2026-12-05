@@ -473,7 +473,7 @@ export default function WebMcpNightBoard() {
         <div>
           <p className="webmcpEyebrow">WebMCP Challenge</p>
           <h1>Agent Night Board</h1>
-          <p>Plan one London pub crawl together, from checked prices. Every change the agent makes shows here.</p>
+          <p>Plan one London pub crawl together, with pub prices. Every change the agent makes shows here.</p>
         </div>
         <div className={`webmcpStatus webmcpStatus--${registration}`} role="status" aria-live="polite">
           <span aria-hidden="true" />

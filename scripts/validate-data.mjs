@@ -51,7 +51,7 @@ import {
   isValidExclusionEntry,
 } from "./lib/pricedIndexExclusions.mjs";
 import { nightOutPlaceRowValidationErrors } from "../lib/nightOutPlaceContract.mjs";
-import { isCurrentFamousVenue } from "./lib/currentFamousVenue.mjs";
+import { canonicalFamousRows, isCurrentFamousVenue } from "./lib/currentFamousVenue.mjs";
 import { CITY_VENUE_PACKS } from "../lib/cityVenuePacks.mjs";
 import { isLivePintPriceRow, priceSupersededErrors } from "../lib/priceRowEligibility.mjs";
 import { CITY_BOUNDS } from "../lib/cityBounds.mjs";
@@ -500,7 +500,7 @@ function slimPayloadClock(payload) {
 }
 
 function currentFamousVenues(rows, builtAt) {
-  return rows.filter((row) => isCurrentFamousVenue(row, builtAt));
+  return canonicalFamousRows(rows.filter((row) => isCurrentFamousVenue(row, builtAt)), loadJson("venue_id_aliases.json").aliases);
 }
 
 function isReplacedByFamousVenue(first, famousRows) {

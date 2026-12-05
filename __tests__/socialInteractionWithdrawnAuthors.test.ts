@@ -73,15 +73,12 @@ function harness() {
   });
   const posts = createMemorySocialPostStore({ now: () => new Date(tick += 1_000), relationships });
   const store = createMemorySocialInteractionStore({ posts, now: () => new Date(tick += 1_000), relationships });
-  const approve = { moderate: async () => ({ decision: "approved" as const }) };
   async function post(actor: SocialInteractionActor, overrides: Record<string, unknown> = {}) {
     const created = await posts.create(actor, fields(overrides));
-    await posts.processModerationQueue(approve);
     return created;
   }
   async function quote(actor: SocialInteractionActor, postId: string, key: string) {
     await store.createQuote(actor, postId, { body: "Friday", visibility: "public", idempotencyKey: key });
-    await store.processModerationQueue(approve);
   }
   return { store, post, quote };
 }

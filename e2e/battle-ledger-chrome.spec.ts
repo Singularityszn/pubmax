@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 for (const width of [390, 1280]) {
-  test(`Ledger price warnings and own actions stay clear at ${width}px`, async ({ page }, info) => {
+  test(`Ledger price row and own actions stay clear at ${width}px`, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.route("**/api/ledger/venue-1vle947", (route) => route.fulfill({ json: {
@@ -13,8 +13,9 @@ for (const width of [390, 1280]) {
       claims: [], entries: [], familyEntries: [],
     } }));
     await page.goto("/ledger/venue-1vle947", { waitUntil: "domcontentloaded" });
-    const warning = page.getByText(/Over 30 days old, needs a fresh drinker/).first();
-    await expect(warning).toBeVisible();
+    const priceRow = page.locator("p", { hasText: "£4.70" }).filter({ hasText: "Lager · Pint" }).first();
+    await expect(priceRow).toBeVisible();
+    await expect(page.getByText(/needs a fresh drinker/)).toHaveCount(0);
     await page.locator(".ledgerSecondaryActions summary").click();
     await expect(page.getByRole("link", { name: "Open on the map", exact: true })).toBeVisible();
     await expect(page.locator("#tab").getByRole("heading", { name: "The Bar Tab" })).toBeVisible();
@@ -22,7 +23,7 @@ for (const width of [390, 1280]) {
     await expect(drop).toBeVisible();
     await expect(drop).toHaveAttribute("href", "/p/70bf7fad-cc16-435d-ad7e-022d4c0ba9c1");
     await page.evaluate(() => window.scrollBy(0, 36));
-    await expect.poll(() => warning.evaluate((node) => {
+    await expect.poll(() => priceRow.evaluate((node) => {
       const range = document.createRange();
       range.selectNodeContents(node);
       const rect = [...range.getClientRects()].at(-1);

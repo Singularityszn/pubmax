@@ -457,24 +457,21 @@ describe("Tonight's completed server document", () => {
     expect(lede).not.toContain("Chain offer");
     expect(lede).not.toContain("Ticket platform show");
   });
-  it("keeps a held deal's age on the server clock during hydration", () => {
+  it("keeps a held deal's countdown on the server clock during hydration", () => {
     const clock = vi.spyOn(Date, "now").mockReturnValue(NOW + 2 * 60 * 60_000);
     try {
       const html = documentFor({ ...whatsOn, rows: [{
         ...independent, kind: "deal", title: "Friday deal",
-        observedAt: new Date(NOW - (21 * 24 - 1) * 60 * 60_000).toISOString(),
       }] });
-      expect(html).toContain("Listed 2 weeks ago");
-      expect(html).not.toContain("Listed 3 weeks ago");
+      expect(html).toContain("Starts in 60 min");
     } finally {
       clock.mockRestore();
     }
   });
 
-  it("hydrates a held deal across an age boundary without changing its date copy", async () => {
+  it("hydrates a held deal across its start time without changing its countdown", async () => {
     const initialListings = { whatsOn: { ...whatsOn, rows: [{
       ...independent, kind: "deal" as const, title: "Friday deal",
-      observedAt: new Date(NOW - (21 * 24 - 1) * 60 * 60_000).toISOString(),
     }] }, out, renderedAt: NOW };
     const element = createElement(TonightClient, { initialListings });
     const container = document.createElement("div");
@@ -489,8 +486,7 @@ describe("Tonight's completed server document", () => {
       await act(async () => {
         root = hydrateRoot(container, element, { onRecoverableError: (error) => errors.push(String(error)) });
       });
-      expect(container.textContent).toContain("Listed 2 weeks ago");
-      expect(container.textContent).not.toContain("Listed 3 weeks ago");
+      expect(container.textContent).toContain("Starts in 60 min");
       expect(errors).toEqual([]);
     } finally {
       await act(async () => root?.unmount());

@@ -56,6 +56,6 @@ it("keeps price evidence internal in email and preview output", () => {
   for (const output of [renderPaydayPint(station, pints), message.html, message.text]) {
     expect(output).toContain("Nearby");
     expect(output).toContain("£4.50");
-    expect(output).not.toMatch(/publisher\.example|2026-11-01|Source:|Source read/);
+    expect(output).not.toMatch(/publisher\.example|2026-11-01|Source:|Source read|Prices may have changed|Listed pint prices/);
   }
 });

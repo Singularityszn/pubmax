@@ -1,8 +1,12 @@
 import { expect, test } from "@playwright/test";
 
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+
 for (const width of [390, 1280]) {
   test(`Tonight acknowledges its pub-matched music at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 800 });
+    await installAuthDoubles(page);
+    await seedSignedIn(page, "A");
     const now = Date.now();
     const observedAt = new Date(now - 60_000).toISOString();
     const gig = {

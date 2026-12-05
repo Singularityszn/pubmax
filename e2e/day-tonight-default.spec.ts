@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { installNativeShell } from "./helpers/nativeShell";
 
 // Desktop follows the city clock. The phone dock and the Day and Tonight links have fixed destinations.
@@ -34,6 +35,8 @@ for (const [time, target] of [
 }
 
 test("explicit links and manual choices survive the automatic cutoff and reload", async ({ page }) => {
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
   await page.clock.install({ time: new Date("2026-07-15T14:58:00Z") });
   await page.goto("/tonight?day=tomorrow#tonight-list");
   const segment = page.getByRole("navigation", { name: "Now", exact: true });
@@ -69,6 +72,8 @@ test("desktop and landing links use the same daytime default", async ({ page }) 
 for (const instant of ["2026-01-15T03:59:59Z", "2026-07-16T02:59:59Z"]) {
   test(`the main link changes at the 04:00 service rollover without rerouting at ${instant}`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 1000 });
+    await installAuthDoubles(page);
+    await seedSignedIn(page, "A");
     await page.clock.install({ time: new Date(Date.parse(instant) - 120_000) });
     await page.goto("/tonight");
     const tab = page.getByRole("navigation", { name: "Site navigation", exact: true }).getByRole("link", { name: "Tonight", exact: true });

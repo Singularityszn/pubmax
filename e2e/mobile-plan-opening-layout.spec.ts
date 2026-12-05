@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { openPlanSuggestions } from "./helpers/planDescribeFirst";
 import { storeThemeChoice } from "./helpers/themeClock";
+import { signInForPlanner } from "./helpers/authDoubles";
 
 const MOBILE_VIEWPORTS = [
   { width: 390, height: 844 },
@@ -14,6 +15,7 @@ async function prepareBlankPlan(page: Page): Promise<void> {
     window.localStorage.removeItem("pubmax:nightPatch:v1");
     window.sessionStorage.removeItem("pubmax:plan-draft:v1");
   });
+  await signInForPlanner(page);
 }
 
 test.describe("the first Plan step with consent pending", () => {
@@ -30,6 +32,7 @@ test.describe("the first Plan step with consent pending", () => {
     await page.addInitScript(() => {
       sessionStorage.setItem("pubmax:consent-answer-moment:v1", "second-route");
     });
+    await signInForPlanner(page, { analyticsConsent: "pending" });
     await page.goto("/plan");
 
     const consent = page.getByRole("complementary", { name: "Anonymous analytics choice" });

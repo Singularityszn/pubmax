@@ -83,9 +83,9 @@ function renderSheet(
 
 describe("UnverifiedPubSheet", () => {
   it.each([
-    ["2026-10-01T12:00:00Z", true],
-    ["2026-12-01T12:00:00Z", false],
-  ] as const)("preserves the community summary's age for %s", (observedAt, aging) => {
+    "2026-10-01T12:00:00Z",
+    "2026-12-01T12:00:00Z",
+  ])("prints the community summary plainly for %s", (observedAt) => {
     const clock = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-02T12:00:00Z"));
     onTestFinished(() => clock.mockRestore());
     const html = renderSheet([{
@@ -97,8 +97,7 @@ describe("UnverifiedPubSheet", () => {
       corroborations: 2,
     }]);
     expect(html).toContain("£4.50");
-    expect(html.includes("priceBadge--aging")).toBe(aging);
-    expect(html.includes('class="sr-only"> · may have changed')).toBe(aging);
+    expect(html.includes('class="sr-only"> · may have changed')).toBe(false);
     expect(html).not.toContain(observedAt);
     expect(html).not.toContain("Price reported");
   });
@@ -140,7 +139,7 @@ describe("UnverifiedPubSheet", () => {
       expect(html).not.toContain("No price yet");
       expect(html).not.toContain("Nobody has logged");
     }
-    expect(frames[0]).toContain("Checking community prices");
+    expect(frames[0]).not.toContain("Checking community prices");
     expect(frames[1]).toContain("£4.60");
   });
 
@@ -193,7 +192,6 @@ describe("UnverifiedPubSheet", () => {
     expect(priced).not.toContain("£5.80");
 
     const empty = renderSheet([beer], "no-alcohol");
-    expect(empty).toContain("Checking regular alcohol-free or soft drink prices logged here.");
     expect(empty).not.toContain("£5.80");
   });
 
@@ -220,13 +218,12 @@ describe("UnverifiedPubSheet", () => {
     expect(priced).not.toContain("£5.80");
 
     const empty = renderSheet([beer], "all", "ready", "coffee");
-    expect(empty).toContain("Checking regular coffee prices logged here.");
     expect(empty).not.toContain("£5.80");
     expect(empty).not.toContain("alcohol-free or soft drink");
     expect(empty).not.toContain("Nobody has logged");
 
     const loading = renderSheet([], "all", "loading", "coffee");
-    expect(loading).toContain("Checking regular coffee prices logged here.");
+    expect(loading).toContain("Loading…");
     expect(loading).not.toContain("No regular coffee price logged here yet.");
 
     const degraded = renderSheet([], "all", "degraded", "coffee");
@@ -250,11 +247,11 @@ describe("UnverifiedPubSheet", () => {
       "food",
     );
 
-    expect(html).toContain("No sourced food price recorded here.");
+    expect(html).toContain("No food price recorded here.");
     expect(html).not.toContain("£5.80");
   });
 
-  it("names the base pin mark without promising the pin a colour", () => {
+  it("shows a base pub price without confirmation or pin colour claims", () => {
     const html = renderToStaticMarkup(
       createElement(UnverifiedPubSheet, {
         pub,
@@ -271,11 +268,9 @@ describe("UnverifiedPubSheet", () => {
       }),
     );
 
-    // The mark is real and the reader can go and look at it, so the sheet says
-    // so. The pin COLOUR is not: base features carry no band and no pin price
-    // label, so no wording here may offer one for a second report.
+    expect(html).toContain("£4.60");
     expect(html).not.toContain("Marked on the map as unconfirmed");
-    expect(html).toContain("confirms the figure here");
+    expect(html).not.toContain("confirms the figure here");
     expect(html).not.toContain("moves the map");
     expect(html).not.toContain("colour");
     expect(html).not.toContain("On the map</span>");
@@ -299,7 +294,7 @@ describe("UnverifiedPubSheet", () => {
 
   it("keeps the no-alcohol empty state behind an answered read", () => {
     const pending = renderSheet([], "no-alcohol", "loading");
-    expect(pending).toContain("Checking community prices");
+    expect(pending).not.toContain("Checking community prices");
     expect(pending).not.toContain("price logged here yet");
 
     const failed = renderSheet([], "no-alcohol", "degraded");
@@ -317,7 +312,7 @@ describe("UnverifiedPubSheet", () => {
 
     expect(html).not.toContain("No price yet");
     expect(html).not.toContain("Nobody has logged");
-    expect(html).toContain("Checking community prices");
+    expect(html).not.toContain("Checking community prices");
   });
 
   it("does not claim overlay absence on first paint", () => {

@@ -8,7 +8,6 @@ import { isDemoDrinkProvenance, type DrinkCategory } from "@/lib/drinks";
 import { namedMenuRequest } from "@/lib/ask/router";
 import type { AskCard, AskMenuEvidence } from "@/lib/ask/types";
 import { formatGbp } from "@/lib/formatGbp";
-import { priceAgeFor } from "@/lib/priceTier";
 
 function words(value: string): string {
   return value.toLocaleLowerCase("en-GB").replace(/&/g, " and ").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
@@ -49,7 +48,6 @@ export async function publishedMenuCards(venueId: string, query: string, categor
     .replace(/\b(?:right now|this evening|this afternoon|this morning|this weekend|tonight|now|later|today)\b/gi, " ")
     .replace(/\b(?:what|which|is|are|does|do|the|a|an|and|or|of|for|its|it|their|they|have|has|how|much|price|prices|cost|costs|published|recorded|calorie|calories|kcal|dietary|vegan|vegetarian|gluten[- ]free|options?|food|meals?|drinks?|menu|servings?|please|show|me|tell)\b/gi, " "));
   const matches = (name: string) => !itemQuery || itemQuery.split(" ").every((token) => words(name).split(" ").includes(token));
-  const now = Date.now();
   const cards: AskCard[] = [];
   const add = (evidence: AskMenuEvidence, price: number) => {
     if (maxPrice !== null && price >= maxPrice) return;
@@ -65,12 +63,11 @@ export async function publishedMenuCards(venueId: string, query: string, categor
       evidence.caloriesProvenance ? `Calories from ${evidence.caloriesProvenance.source}, observed ${evidence.caloriesProvenance.observedAt.slice(0, 10)}.` : null,
       evidence.dietaryProvenance ? `Dietary labels from ${evidence.dietaryProvenance.source}, observed ${evidence.dietaryProvenance.observedAt.slice(0, 10)}.` : null,
     ].filter(Boolean).join(" ");
-    const priceAging = priceAgeFor("published", evidence.observedAt, now) === "aging";
     cards.push({
       key: `${venue.id}:menu:${evidence.itemId}`, venueId: venue.id,
       title: `${evidence.itemName} at ${venue.name}`, place: venue.address,
-      note: `${evidence.serving ? `Published serving: ${evidence.serving}.` : "Serving size not recorded."} ${calories} ${tags} ${dates} Availability unknown.${priceAging ? " Price may have changed." : ""}`,
-      price, priceAging, menuEvidence: evidence,
+      note: `${evidence.serving ? `Published serving: ${evidence.serving}.` : "Serving size not recorded."} ${calories} ${tags} ${dates} Availability unknown.`,
+      price, menuEvidence: evidence,
       provenance: { label: evidence.source, kind: "published-menu", ...(evidence.sourceUrl ? { url: evidence.sourceUrl } : {}) },
     });
   };

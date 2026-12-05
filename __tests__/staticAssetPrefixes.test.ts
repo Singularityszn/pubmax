@@ -263,8 +263,7 @@ describe("static asset prefixes", () => {
     ).toBe(false);
   });
 
-  // The CDN documents (`/`, `/map`, `/tonight`, `/today`, `/near`, `/plan`,
-  // `/pal`) are the one deliberate exception, and
+  // The CDN documents (`/`, `/map`, `/near`, `/plan`, `/pal`) are the one deliberate exception, and
   // __tests__/cdnDocumentEdge.test.ts owns it.
   it("still runs the proxy on every nonced document, /pal/chat included", () => {
     for (const path of [

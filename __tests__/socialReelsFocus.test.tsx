@@ -75,7 +75,7 @@ it.each(["pending", "needs_review"] as const)("keeps held video gallery detail r
   try {
     await act(async () => { root.render(<SharedSocialPost postId={postId} view="gallery" />); });
     expect(host.textContent).toContain("My clip awaiting review");
-    expect(host.querySelector('[role="status"]')?.textContent).toMatch(/video.*review/i);
+    expect(host.querySelector('[role="status"]')?.textContent).toMatch(/video.*unpublished/i);
     expect(host.querySelector("video, img, [aria-label='Watch full screen']")).toBeNull();
     expect(host.querySelector('a[href="/social"]')).not.toBeNull();
   } finally {

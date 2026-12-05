@@ -141,18 +141,14 @@ const STORE_LISTING_DESCRIPTION = [
   "Find a pint",
   "",
   "- The nearest London pubs, ranked by how far you actually have to walk.",
-  "- Pint prices with the day we last saw them, so you know how fresh the number is.",
+  "- Pint prices to compare before you walk in.",
   "- Beer, wine, spirits, cocktails and no alcohol, each priced on its own.",
   "- Opening hours, so you do not arrive at a locked door.",
   "",
   "Log what you paid",
   "",
-  "- Paid for a pint? Log the price. That is where these numbers come from, and it is " +
-    "how the cheap ones get found.",
-  "- A price only moves the map once a second drinker confirms it, so one wrong figure " +
-    "cannot drag a pub up or down on its own.",
-  "- The Pint Index publishes what London is charging, month by month, with the day each " +
-    "price was seen.",
+  "- Paid for a pint? Log the price. It is how the cheap ones get found.",
+  "- The Pint Index publishes what London is charging, month by month.",
   "",
   "Plan the night",
   "",
@@ -167,8 +163,7 @@ const STORE_LISTING_DESCRIPTION = [
   "",
   "Straight answers on prices",
   "",
-  "Pubs change their prices and we are not standing at the bar. We show the best figure we " +
-    "have and when we last saw it. Treat it as a steer, not a promise.",
+  "See pub prices before you walk in, compare your stops and plan the night.",
   "",
   "Privacy",
   "",
@@ -181,8 +176,7 @@ const STORE_LISTING_DESCRIPTION = [
   "",
   "Where it works",
   "",
-  "Pubs across the UK are on the map. Pint prices are London for now, because a price is " +
-    "only worth showing once drinkers here have checked it. Other cities follow the same way.",
+  "Pubs across the UK are on the map. Pint prices are London for now. Other cities follow the same way.",
   "",
   `${BRAND_NAME} is free. You do not need an account to find a pint.`,
 ].join("\n");

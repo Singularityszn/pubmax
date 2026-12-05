@@ -761,7 +761,7 @@ export default function PubmaxxAccountHub() {
     navigator
       .share({
         title: "PUBMAXX",
-        text: "Listed pub prices name and link their publisher when recorded and say when none is recorded.",
+        text: "Find pub prices and plan a night with your mates on PUBMAXX.",
         url: referralLink,
       })
       .then(() => setReferralNotice("Invite link shared."))

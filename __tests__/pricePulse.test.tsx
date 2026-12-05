@@ -8,7 +8,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   isCalendarDay,
   MAX_QUOTE_WORDS,
-  NOT_CHECKED_LABEL,
   parsePricePulseEdition,
   pricePulseLastModified,
   publishedEditions,
@@ -297,7 +296,7 @@ describe("Price Pulse: an unapproved edition never renders", () => {
     expect(card).not.toMatch(/pricePulseEditions|publishedEditions|data\/price-pulse/);
   });
 
-  it("a line says Not checked unless the pub holds a Confirmed price", async () => {
+  it("shows a held price without adding a missing-price hedge to other news", async () => {
     const withVenue = edition({
       approved: true,
       approvedAt: "2026-10-16T09:00:00.000Z",
@@ -321,7 +320,9 @@ describe("Price Pulse: an unapproved edition never renders", () => {
     const html = await renderPage();
     expect(html).toContain("Our price");
     expect(html).toContain("£6.20");
-    expect(html.match(new RegExp(NOT_CHECKED_LABEL, "g"))?.length).toBe(1);
+    expect(html).not.toContain("Not checked");
+    expect(html).not.toContain("2026-10-10");
+    expect(html).toContain("r/london");
   });
 });
 

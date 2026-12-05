@@ -1,6 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+
 // ─────────────────────────────────────────────────────────────────────────────
 // A THUMB NEEDS 44 PX, AND A CORAL WORD NEEDS 4.5:1  (13 Sep site audit D12, D13)
 //
@@ -77,6 +79,12 @@ async function prepare(page: Page): Promise<void> {
       body: JSON.stringify(READY_OUT),
     }),
   );
+}
+
+/** Vibes needs a claimed account. The other routes stay signed out. */
+async function signInForTonight(page: Page): Promise<void> {
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
 }
 
 type Undersized = { label: string; width: number; height: number };
@@ -209,6 +217,7 @@ test.describe("phone tap targets @390", () => {
       page,
     }) => {
       await prepare(page);
+      if (route.path === "/tonight") await signInForTonight(page);
       await page.goto(route.path);
       if ("open" in route) await route.open(page);
       await expect(route.ready(page)).toBeVisible({ timeout: 20_000 });
@@ -228,6 +237,7 @@ test.describe("phone tap targets @390", () => {
 for (const width of [320, 390]) {
   test(`compiled row styles keep the full focus and click target with pending feedback at ${width}px`, async ({ page }, testInfo) => {
     await prepare(page);
+    await signInForTonight(page);
     await page.setViewportSize({ width, height: PHONE.height });
     await page.goto("/tonight");
     await expect(page.getByRole("navigation", { name: "Site navigation" }).getByRole("button", { name: "More pages", exact: true })).toBeEnabled();
@@ -329,6 +339,7 @@ test.describe("coral words in light @390", () => {
   for (const route of ROUTES.filter((candidate) => candidate.path !== "/moment")) {
     test(`${"name" in route ? route.name : route.path} has no text below AA contrast`, async ({ page }, testInfo) => {
       await prepare(page);
+      if (route.path === "/tonight") await signInForTonight(page);
       await page.goto(route.path);
       if ("open" in route) await route.open(page);
       await expect(route.ready(page)).toBeVisible({ timeout: 20_000 });

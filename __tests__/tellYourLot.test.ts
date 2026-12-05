@@ -82,7 +82,7 @@ describe("POST /api/diary with Tell your lot", () => {
     expect(await postsOf(actor)).toHaveLength(0);
   });
 
-  it("writes exactly one friends post, with the venue, pending moderation, that its author can delete", async () => {
+  it("writes exactly one friends post, with the venue, that its author can delete", async () => {
     const actor = signIn("sam");
     const res = await diaryPost(request("/api/diary", { venueId: PUBS[0]!.id, review: "Lovely fire.", shareToLot: true }));
     expect(res.status).toBe(201);
@@ -93,7 +93,7 @@ describe("POST /api/diary with Tell your lot", () => {
     expect(post).toMatchObject({
       visibility: "friends",
       venueId: PUBS[0]!.id,
-      moderationState: "pending",
+      moderationState: "approved",
       body: `@sam was at ${PUBS[0]!.name}`,
     });
     // The private review never leaves the diary.
@@ -207,7 +207,7 @@ describe("POST /api/social/rankings with Tell your lot", () => {
     expect(posts[0]).toMatchObject({
       visibility: "friends",
       venueId: PUBS[2]!.id,
-      moderationState: "pending",
+      moderationState: "approved",
       body: `@sam ranked ${PUBS[2]!.name} above ${PUBS[1]!.name}`,
     });
   });

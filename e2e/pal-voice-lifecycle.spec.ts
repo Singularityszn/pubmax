@@ -108,7 +108,7 @@ async function setup(page: Page, native = false, deferMicrophone = false, clock 
     localStorage.setItem("pubmaxx.pub-pal-route-activation.v1", JSON.stringify({ version: 1, activatedAt: new Date().toISOString() }));
   }, { native, deferMicrophone });
   const auth = await installAuthDoubles(page);
-  await page.goto(new URL("/today", String(test.info().project.use.baseURL)).href);
+  await page.goto(new URL("/about", String(test.info().project.use.baseURL)).href);
   await expect(page.locator('[data-auth-resolved="true"]').first()).toBeVisible();
   await auth.signedInAs("A");
   const stamp = "2026-11-09T12:00:00.000Z";

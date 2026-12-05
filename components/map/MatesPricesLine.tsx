@@ -18,7 +18,6 @@ import { signedInActionFetch } from "@/lib/authedFetch";
 import { cleanDrinkMeasure } from "@/lib/drinkMeasure";
 import { formatGbp } from "@/lib/formatGbp";
 import PriceBadge from "@/components/PriceBadge";
-import { priceAgeFor } from "@/lib/priceTier";
 import {
   MATES_PRICES_LIMIT,
   matesPriceDay,
@@ -113,7 +112,7 @@ export default function MatesPricesLine({ venueId }: Props) {
       <ul className="matesPricesList">
         {facts.map(({ price }) => (
           <li className="matesPricesFact" key={price.handle}>
-            <PriceBadge aging={priceAgeFor("drinker", price.loggedAt) === "aging"}>{formatGbp(price.priceGbp)}</PriceBadge> for{" "}
+            <PriceBadge>{formatGbp(price.priceGbp)}</PriceBadge> for{" "}
             {matesPriceDrink(price)}
           </li>
         ))}

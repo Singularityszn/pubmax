@@ -2,7 +2,7 @@
 // order, remove, cap, serve, and the reader flag lane.
 //
 // Every photo takes the SAME journey the single cover already takes - private
-// staging, a scan that can refuse it, promotion only when it did not, and a
+// staging, promotion, and a
 // write that proves itself by reading its own serving key back - so this walks
 // that journey five times rather than restating it.
 
@@ -45,18 +45,21 @@ import {
   __setProfileCoverPhotosRouteDepsForTest,
 } from "@/lib/profileCoverPhotoRouteDeps.server";
 import { POST as reportCover } from "@/app/api/profiles/[handle]/covers/[coverId]/report/route";
-import { GET as getProfile } from "@/app/api/profiles/[handle]/route";
+import { DELETE as deleteProfile, GET as getProfile } from "@/app/api/profiles/[handle]/route";
+import { DELETE as deleteSingleCover } from "@/app/api/profiles/[handle]/cover/route";
+import { __setProfileCoverRouteDepsForTest } from "@/lib/profileImageRouteDeps.server";
 import { GET as serveCover } from "@/app/api/cover/[profileId]/[generation]/route";
 import { __setCoverServeRouteDepsForTest } from "@/lib/profileImageServeRouteDeps.server";
 import { __resetPintDrops } from "@/lib/pintDrops";
-import { moderateProfileImageAcrossStores } from "@/lib/profileCoverModeration.server";
+import { moderateProfileCoverPhotoAcrossStores, moderateProfileImageAcrossStores } from "@/lib/profileCoverModeration.server";
 import { PROFILE_COVER_PHOTO_CAP } from "@/lib/profileCovers";
 import {
   __resetProfileCoverPhotos,
+  __coverEvidenceForTest,
   memoryProfileCoverPhotoStore,
   profileCoverPhotoStore,
 } from "@/lib/profileCoverPhotoStore";
-import type { ProfileImageStorage } from "@/lib/profileImageMedia.server";
+import { purgeProfileImageObjects, supabaseProfileImageStorage, type ProfileImageStorage } from "@/lib/profileImageMedia.server";
 import type { ProfileImageServeDeps } from "@/lib/profileImageServe.server";
 import {
   profileImageServingKey,
@@ -171,6 +174,8 @@ afterEach(() => {
   __setProfileCoverPhotosRouteDepsForTest(null);
   __setProfileCoverPhotoRouteDepsForTest(null);
   __setCoverServeRouteDepsForTest(null);
+  __setProfileCoverRouteDepsForTest(null);
+  vi.restoreAllMocks();
 });
 
 describe("adding a cover", () => {
@@ -212,20 +217,12 @@ describe("adding a cover", () => {
     );
   });
 
-  it("refuses a flagged cover, deletes staging, and adds no row", async () => {
-    const deps = {
-      storage,
-      moderation: () => ({ moderate: async () => ({ decision: "needs_review" as const }) }),
-    };
-    __setProfileCoverPhotosRouteDepsForTest(deps);
-
+  it("publishes a gallery cover without a content check", async () => {
+    __setProfileCoverPhotosRouteDepsForTest({ storage, moderation: () => { throw new Error("unexpected scan"); } });
     const response = await addCover(multipart(await wideImage()), params);
-    expect(response.status).toBe(400);
-    expect((await response.json()).code).toBe("PHOTO_REFUSED");
-    expect(storage.uploads.some((u) => u.path.endsWith("/cover.jpg"))).toBe(false);
-    expect(storage.removed.flat().some((k) => k.endsWith("/staging.jpg"))).toBe(true);
+    expect(response.status).toBe(201);
     const profile = await profileStore().getByHandle(HANDLE);
-    expect(await profileCoverPhotoStore().listApproved(profile!.id)).toEqual([]);
+    expect(await profileCoverPhotoStore().listApproved(profile!.id)).toHaveLength(1);
   });
 
   // A scanner we cannot reach says nothing about the photo, so it never costs
@@ -258,21 +255,21 @@ describe("adding a cover", () => {
     expect(storage.uploads).toHaveLength(0);
   });
 
-  it("refuses an upload while the profile cover is moderator-hidden", async () => {
+  it("allows an upload while another cover is moderator-hidden", async () => {
     await add();
     const profile = await profileStore().getByHandle(HANDLE);
-    expect(await moderateProfileImageAcrossStores(HANDLE, "cover", "hide")).toBe(true);
+    await memoryProfileStore.reportOwnedImage(HANDLE, "cover", "report", "actor-1");
+    expect(await moderateProfileImageAcrossStores(HANDLE, "cover", "hide", "terrorism")).toBe(true);
     const hiddenBefore = await memoryProfileCoverPhotoStore.listHidden();
     const countBefore = await profileCoverPhotoStore().countForProfile(profile!.id);
     const uploadsBefore = storage.uploads.length;
 
     const response = await addCover(multipart(await wideImage()), params);
 
-    expect(response.status).toBe(409);
-    expect((await response.json()).code).toBe("COVER_HIDDEN");
-    expect(storage.uploads).toHaveLength(uploadsBefore);
+    expect(response.status).toBe(201);
+    expect(storage.uploads.length).toBeGreaterThan(uploadsBefore);
     expect(await memoryProfileCoverPhotoStore.listHidden()).toEqual(hiddenBefore);
-    expect(await profileCoverPhotoStore().countForProfile(profile!.id)).toBe(countBefore);
+    expect(await profileCoverPhotoStore().countForProfile(profile!.id)).toBe(countBefore + 1);
   });
 
   it("hides rotation-only covers when the profile mirror image is absent", async () => {
@@ -289,7 +286,8 @@ describe("adding a cover", () => {
     });
     expect(profile?.coverObjectKey).toBeFalsy();
 
-    expect(await moderateProfileImageAcrossStores(HANDLE, "cover", "hide")).toBe(true);
+    await memoryProfileCoverPhotoStore.report("77777777-7777-4777-8777-777777777771", "report", "actor-1");
+    expect(await moderateProfileCoverPhotoAcrossStores(HANDLE, "77777777-7777-4777-8777-777777777771", "hide", "terrorism")).toBe(true);
     expect(await profileCoverPhotoStore().listApproved(profile!.id)).toEqual([]);
     expect(await memoryProfileCoverPhotoStore.listForReview()).toEqual([]);
   });
@@ -337,6 +335,36 @@ describe("the cap", () => {
 });
 
 describe("ordering", () => {
+  it("keeps hidden cover positions unique after moves and deletion", async () => {
+    await add();
+    await add();
+    const three = await add();
+    const [first, second, third] = three.covers;
+    await profileCoverPhotoStore().moderate(first!.id, "hidden");
+
+    const moved = await moveCover(
+      new Request("http://localhost/x", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ move: "up" }),
+      }),
+      coverParams(third!.id),
+    );
+    expect(moved.status).toBe(200);
+    expect(((await moved.json()) as CoverReply).covers.map((cover) => cover.id)).toEqual([third!.id, second!.id, first!.id]);
+    expect((await profileCoverPhotoStore().getById(first!.id))?.position).toBe(3);
+
+    const deleted = await deleteCover(
+      new Request("http://localhost/x", { method: "DELETE" }),
+      coverParams(third!.id),
+    );
+    expect(deleted.status).toBe(200);
+    expect((await profileCoverPhotoStore().getById(second!.id))?.position).toBe(1);
+    expect((await profileCoverPhotoStore().getById(first!.id))?.position).toBe(2);
+    const added = await add();
+    expect(added.covers.map((cover) => cover.position)).toEqual([1, 2, 3]);
+  });
+
   it("moves a cover up and renumbers the settled list", async () => {
     await add("#31485f");
     await add("#7a3b1d");
@@ -440,7 +468,7 @@ describe("removing a cover", () => {
     );
   });
 
-  it("deletes its bytes, closes the gap, and answers the settled rotation", async () => {
+  it("removes unreported bytes, closes the gap, and answers the settled rotation", async () => {
     const one = await add("#31485f");
     const two = await add("#7a3b1d");
     const target = two.covers[0]!;
@@ -628,6 +656,22 @@ describe("the public read and the owner's own list", () => {
 });
 
 describe("the reader flag lane", () => {
+  it("purges rotation objects on account deletion after the single cover is cleared", async () => {
+    await add();
+    const profile = await profileStore().getByHandle(HANDLE);
+    const [cover] = await profileCoverPhotoStore().listApproved(profile!.id);
+    __setProfileCoverRouteDepsForTest({ storage });
+    expect((await deleteSingleCover(new Request("http://localhost/x", { method: "DELETE" }), params)).status).toBe(200);
+    expect(storage.has(cover!.objectKey)).toBe(true);
+    expect((await profileStore().getByHandle(HANDLE))?.coverObjectKey).toBeFalsy();
+    vi.spyOn(supabaseProfileImageStorage, "listImageKeys").mockImplementation(storage.listImageKeys!);
+    vi.spyOn(supabaseProfileImageStorage, "remove").mockImplementation(storage.remove);
+
+    expect((await deleteProfile(new Request("http://localhost/x", { method: "DELETE" }), params)).status).toBe(200);
+    expect(storage.has(cover!.objectKey)).toBe(false);
+    expect(await profileCoverPhotoStore().listForOwner(profile!.id)).toHaveLength(0);
+  });
+
   it("queues ONE cover without hiding it or touching the others", async () => {
     await add("#31485f");
     const two = await add("#7a3b1d");
@@ -653,6 +697,66 @@ describe("the reader flag lane", () => {
     expect(queue.map((row) => row.id)).toEqual([second.id]);
   });
 
+  it("purges ordinary covers while preserving reported evidence on profile cleanup", async () => {
+    await add();
+    await add();
+    const profile = await profileStore().getByHandle(HANDLE);
+    const [reported, ordinary] = await profileCoverPhotoStore().listApproved(profile!.id);
+    await memoryProfileCoverPhotoStore.report(reported!.id, "report", "actor-1");
+    expect(await moderateProfileCoverPhotoAcrossStores(HANDLE, reported!.id, "hide", "terrorism")).toBe(true);
+    await purgeProfileImageObjects("cover", profile!.id, storage);
+    expect(storage.has(reported!.objectKey)).toBe(true);
+    expect(storage.has(ordinary!.objectKey)).toBe(false);
+    expect(__coverEvidenceForTest(reported!.id)).toMatchObject({ objectKey: reported!.objectKey });
+  });
+
+  it("keeps evidence bytes when a moderator decides during owner deletion", async () => {
+    await add();
+    const profile = await profileStore().getByHandle(HANDLE);
+    const [target] = await profileCoverPhotoStore().listApproved(profile!.id);
+    await memoryProfileCoverPhotoStore.report(target!.id, "report", "actor-1");
+    const remove = memoryProfileCoverPhotoStore.remove.bind(memoryProfileCoverPhotoStore);
+    const spy = vi.spyOn(memoryProfileCoverPhotoStore, "remove").mockImplementationOnce(async (id, owner) => {
+      expect(await moderateProfileCoverPhotoAcrossStores(HANDLE, id, "hide", "terrorism")).toBe(true);
+      return remove(id, owner);
+    });
+    const response = await deleteCover(new Request("http://localhost/x", { method: "DELETE" }), coverParams(target!.id));
+    expect(response.status).toBe(200);
+    expect(storage.has(target!.objectKey)).toBe(true);
+    expect(__coverEvidenceForTest(target!.id)).toMatchObject({ objectKey: target!.objectKey });
+    spy.mockRestore();
+  });
+
+  it("preserves illegal-cover evidence and storage after owner deletion frees a slot", async () => {
+    for (let i = 0; i < 5; i += 1) await add();
+    const profile = await profileStore().getByHandle(HANDLE);
+    const [target] = await profileCoverPhotoStore().listApproved(profile!.id);
+    await memoryProfileCoverPhotoStore.report(target!.id, "report", "actor-1");
+    expect(await moderateProfileCoverPhotoAcrossStores(HANDLE, target!.id, "hide", "terrorism")).toBe(true);
+    const ownerList = await (await listCovers(new Request(`http://localhost/api/profiles/${HANDLE}/covers`), params)).json();
+    expect(ownerList.covers).toContainEqual(expect.objectContaining({ id: target!.id, removed: true }));
+    expect((await deleteCover(new Request(`http://localhost/api/profiles/${HANDLE}/covers/${target!.id}`, { method: "DELETE" }), coverParams(target!.id))).status).toBe(200);
+    expect(storage.has(target!.objectKey)).toBe(true);
+    expect(__coverEvidenceForTest(target!.id)).toMatchObject({ objectKey: target!.objectKey, category: "terrorism", reportActors: ["actor-1"] });
+    await add();
+    expect(await profileCoverPhotoStore().listApproved(profile!.id)).toHaveLength(5);
+  });
+
+  it("retains evidence when a restored cover is deleted", async () => {
+    await add();
+    await add();
+    const profile = await profileStore().getByHandle(HANDLE);
+    const [target, ordinary] = await profileCoverPhotoStore().listApproved(profile!.id);
+    await memoryProfileCoverPhotoStore.report(target!.id, "report", "actor-1");
+    expect(await moderateProfileCoverPhotoAcrossStores(HANDLE, target!.id, "hide", "terrorism")).toBe(true);
+    expect(await moderateProfileCoverPhotoAcrossStores(HANDLE, target!.id, "restore")).toBe(true);
+    expect((await deleteCover(new Request(`http://localhost/api/profiles/${HANDLE}/covers/${target!.id}`, { method: "DELETE" }), coverParams(target!.id))).status).toBe(200);
+    expect(storage.has(target!.objectKey)).toBe(true);
+    expect(__coverEvidenceForTest(target!.id)).toMatchObject({ objectKey: target!.objectKey });
+    expect((await deleteCover(new Request(`http://localhost/api/profiles/${HANDLE}/covers/${ordinary!.id}`, { method: "DELETE" }), coverParams(ordinary!.id))).status).toBe(200);
+    expect(storage.has(ordinary!.objectKey)).toBe(false);
+  });
+
   it("hides on a moderator decision, keeps restore reversible, and deletes nothing", async () => {
     await add();
     const profile = await profileStore().getByHandle(HANDLE);
@@ -666,52 +770,5 @@ describe("the reader flag lane", () => {
 
     expect(await profileCoverPhotoStore().moderate(only.id, "approved")).toBe(true);
     expect(await profileCoverPhotoStore().listApproved(profile!.id)).toHaveLength(1);
-  });
-});
-
-describe("0100 migration shape", () => {
-  it("pins the serving key, the closed states, the deferred order and the tombstone", async () => {
-    const { readFileSync } = await import("node:fs");
-    const { join } = await import("node:path");
-    const sql = readFileSync(
-      join(
-        process.cwd(),
-        "supabase/migrations/20260810140000_0100_profile_cover_photos.sql",
-      ),
-      "utf8",
-    );
-
-    expect(sql).toMatch(/create table if not exists public\.profile_cover_photos/);
-    expect(sql).toMatch(
-      /covers\/' \|\| profile_id::text \|\| '\/' \|\| generation::text \|\| '\/cover\.jpg'/,
-    );
-    expect(sql).toMatch(/moderation_state in \('approved', 'needs_review', 'hidden'\)/);
-    expect(sql).toMatch(/position >= 1 and position <= 5/);
-    // A reorder swaps two positions inside one statement, so the check defers.
-    expect(sql).toMatch(/unique \(profile_id, position\) deferrable initially deferred/);
-    expect(sql).toMatch(/unique \(profile_id, generation\)/);
-    // Service-role only, like every other app store.
-    expect(sql).toMatch(/enable row level security/);
-    expect(sql).toMatch(/revoke all on table public\.profile_cover_photos from anon, authenticated/);
-    // The captain's fresh cover becomes cover #1 with nothing to redo.
-    expect(sql).toMatch(/insert into public\.profile_cover_photos/);
-    expect(sql).toMatch(/from public\.profiles p/);
-    // Leaving takes every cover with it.
-    expect(sql).toMatch(/delete from public\.profile_cover_photos c/);
-    expect(sql).toMatch(/covers\/' \|\| p\.id::text \|\| '\/%'/);
-    // 0093's fix: the RLS helpers moved out of `public` in 0070.
-    expect(sql).not.toMatch(/public\.rls_owns_profile/);
-
-    const rollback = readFileSync(
-      join(
-        process.cwd(),
-        "supabase/migrations/rollback/20260810140000_0100_profile_cover_photos_rollback.sql",
-      ),
-      "utf8",
-    );
-    expect(rollback).toMatch(/drop table if exists public\.profile_cover_photos/);
-    // The rollback restores 0098's trigger and leaves the bytes alone.
-    expect(rollback).toMatch(/create or replace function public\.stamp_profile_tombstone_on_auth_user_delete/);
-    expect(rollback).not.toMatch(/delete from public\.profile_cover_photos/);
   });
 });

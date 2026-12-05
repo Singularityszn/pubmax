@@ -12,6 +12,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/planInviteRsvpAccount.server", async (original) => (await import("./helpers/inviteRsvpAccount")).signedInPlanSaves(await original<typeof import("@/lib/planInviteRsvpAccount.server")>()));
 vi.mock("@/lib/supabase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/supabase")>();
   return { ...actual, isSupabaseConfigured: () => false };
@@ -26,6 +27,11 @@ vi.mock("@/lib/pintDrops", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/pintDrops")>();
   return { ...actual, isLimited: async () => false };
 });
+vi.mock("@/lib/authServer", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/authServer")>();
+  const { testAccountVerification } = await import("./helpers/inviteRsvpAccount");
+  return { ...actual, verifyCallerAuth: testAccountVerification };
+});
 
 import { POST as CREATE } from "@/app/api/plans/route";
 import { GET, PATCH } from "@/app/api/plans/[id]/route";
@@ -37,11 +43,13 @@ import { POST as DECIDE } from "@/app/api/plans/[id]/proposals/[proposalId]/deci
 import { POST as VOTE } from "@/app/api/plans/[id]/proposals/[proposalId]/votes/route";
 import { POST as REDEEM } from "@/app/api/plans/[id]/invites/redeem/route";
 import { POST as ROTATE } from "@/app/api/plans/[id]/invite-rotate/route";
-import { DELETE as REMOVE_RSVP } from "@/app/api/plans/[id]/invite-rsvp/route";
+import { POST as MEMBER_RSVP, DELETE as REMOVE_RSVP } from "@/app/api/plans/[id]/invite-rsvp/route";
 import { POST as PUBLIC_RSVP } from "@/app/api/invite/[token]/rsvp/route";
 import { __resetPlanCollaboration } from "@/lib/planCollaborationStore";
 import { __resetMemoryRsvps } from "@/lib/planInviteRsvpStore";
 import { __resetMemoryPlans, memoryPlanStore, planMemberIdentity } from "@/lib/planStore";
+import { __resetMemoryProfiles } from "@/lib/profileStore";
+import { accountWithHandle } from "./helpers/inviteRsvpAccount";
 
 const URL = "http://localhost/api/plans";
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
@@ -53,6 +61,7 @@ beforeEach(() => {
   __resetMemoryPlans();
   __resetPlanCollaboration();
   __resetMemoryRsvps();
+  __resetMemoryProfiles();
 });
 
 async function hostWithClassicLink() {
@@ -75,7 +84,7 @@ async function hostWithClassicLink() {
 async function classicJoin(planId: string, inviteToken: string | undefined, name = "Priya") {
   return JOIN(new Request(`${URL}/${planId}/join`, {
     method: "POST",
-    headers: { "idempotency-key": `one-capability-join-${crypto.randomUUID()}` },
+    headers: { ...await accountWithHandle(`guest_${name.toLowerCase()}`), "idempotency-key": `one-capability-join-${crypto.randomUUID()}` },
     body: JSON.stringify({ name, ...(inviteToken === undefined ? {} : { inviteToken }) }),
   }), ctx(planId));
 }
@@ -91,6 +100,124 @@ async function guestProposal(planId: string, guestToken: string) {
 }
 
 describe("one guest capability through the host's classic link", () => {
+  it.each(["rsvp-first", "join-first"] as const)("keeps one account seat when %s", async (order) => {
+    const { planId, inviteToken } = await hostWithClassicLink();
+    const headers = await accountWithHandle("one_seat_guest");
+    const reply = () => PUBLIC_RSVP(new Request(`http://localhost/api/invite/${inviteToken}/rsvp`, {
+      method: "POST", headers, body: JSON.stringify({ status: "going" }),
+    }), tokenCtx(inviteToken));
+    const join = () => JOIN(new Request(`${URL}/${planId}/join`, {
+      method: "POST", headers: { ...headers, "idempotency-key": `one-seat-${crypto.randomUUID()}` },
+      body: JSON.stringify({ inviteToken }),
+    }), ctx(planId));
+    const first = await (order === "rsvp-first" ? reply() : join());
+    const second = await (order === "rsvp-first" ? join() : reply());
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+    const firstBody = await first.json() as { memberToken: string };
+    const secondBody = await second.json() as { memberToken: string };
+    const firstMember = await planMemberIdentity(planId, firstBody.memberToken);
+    const secondMember = await planMemberIdentity(planId, secondBody.memberToken);
+    expect(firstMember?.memberId).toBeTruthy();
+    expect(secondMember?.memberId).toBe(firstMember?.memberId);
+    expect((await memoryPlanStore.get(planId))?.crew).toHaveLength(2);
+  });
+
+  it.each(["going", "maybe", "declined"] as const)("accepts a first %s reply after joining", async (status) => {
+    const { planId, inviteToken } = await hostWithClassicLink();
+    const headers = await accountWithHandle("first_reply_guest");
+    const joined = await JOIN(new Request(`${URL}/${planId}/join`, {
+      method: "POST", headers: { ...headers, "idempotency-key": `first-reply-${crypto.randomUUID()}` },
+      body: JSON.stringify({ inviteToken }),
+    }), ctx(planId));
+    expect(joined.status).toBe(200);
+    const { memberToken } = await joined.json() as { memberToken: string };
+    const response = await MEMBER_RSVP(new Request(`${URL}/${planId}/invite-rsvp`, {
+      method: "POST", headers, body: JSON.stringify({ inviteToken, memberToken, status }),
+    }), ctx(planId));
+    expect(response.status).toBe(200);
+    const body = await response.json() as { isUpdate: boolean; memberToken?: string };
+    expect(body.isUpdate).toBe(false);
+    expect((await memoryPlanStore.get(planId))?.crew).toHaveLength(status === "going" ? 2 : 1);
+    if (status === "going") {
+      const joinedMember = await planMemberIdentity(planId, memberToken);
+      expect(joinedMember?.memberId).toBeTruthy();
+      expect((await planMemberIdentity(planId, body.memberToken))?.memberId)
+        .toBe(joinedMember?.memberId);
+    }
+  });
+
+  it.each(["going", "maybe", "declined"] as const)("updates an earlier reply to %s after joining", async (status) => {
+    const { planId, inviteToken } = await hostWithClassicLink();
+    const headers = await accountWithHandle("existing_reply_guest");
+    const first = await PUBLIC_RSVP(new Request(`http://localhost/api/invite/${inviteToken}/rsvp`, {
+      method: "POST", headers, body: JSON.stringify({ status: "maybe" }),
+    }), tokenCtx(inviteToken));
+    expect(first.status).toBe(200);
+    const joined = await JOIN(new Request(`${URL}/${planId}/join`, {
+      method: "POST", headers: { ...headers, "idempotency-key": `existing-reply-${crypto.randomUUID()}` },
+      body: JSON.stringify({ inviteToken }),
+    }), ctx(planId));
+    const { memberToken } = await joined.json() as { memberToken: string };
+    expect(joined.status).toBe(200);
+    const response = await MEMBER_RSVP(new Request(`${URL}/${planId}/invite-rsvp`, {
+      method: "POST", headers, body: JSON.stringify({ inviteToken, memberToken, status }),
+    }), ctx(planId));
+    expect(response.status).toBe(200);
+    expect((await memoryPlanStore.get(planId))?.crew).toHaveLength(status === "going" ? 2 : 1);
+  });
+
+  it.each(["maybe", "declined"] as const)("removes the account seat for %s without a capability", async (status) => {
+    const { planId, inviteToken } = await hostWithClassicLink();
+    const headers = await accountWithHandle("public_reply_guest");
+    const joined = await JOIN(new Request(`${URL}/${planId}/join`, {
+      method: "POST", headers: { ...headers, "idempotency-key": `public-reply-${crypto.randomUUID()}` },
+      body: JSON.stringify({ inviteToken }),
+    }), ctx(planId));
+    expect(joined.status).toBe(200);
+    const response = await PUBLIC_RSVP(new Request(`http://localhost/api/invite/${inviteToken}/rsvp`, {
+      method: "POST", headers, body: JSON.stringify({ status }),
+    }), tokenCtx(inviteToken));
+    expect(response.status).toBe(200);
+    expect((await memoryPlanStore.get(planId))?.crew).toHaveLength(1);
+  });
+
+  it("keeps one account seat when two joins arrive together", async () => {
+    const { planId, inviteToken } = await hostWithClassicLink();
+    const headers = await accountWithHandle("concurrent_guest");
+    const join = () => JOIN(new Request(`${URL}/${planId}/join`, {
+      method: "POST", headers: { ...headers, "idempotency-key": `one-seat-${crypto.randomUUID()}` },
+      body: JSON.stringify({ inviteToken }),
+    }), ctx(planId));
+    const responses = await Promise.all([join(), join()]);
+    expect(responses.map((response) => response.status)).toEqual([200, 200]);
+    const bodies = await Promise.all(responses.map((response) => response.json())) as Array<{ memberToken: string }>;
+    const members = await Promise.all(bodies.map((body) => planMemberIdentity(planId, body.memberToken)));
+    expect(members[0]?.memberId).toBeTruthy();
+    expect(members[1]?.memberId).toBe(members[0]?.memberId);
+    expect((await memoryPlanStore.get(planId))?.crew).toHaveLength(2);
+  });
+
+  it("claims an anonymous seat on a verified retry", async () => {
+    const { planId } = await hostWithClassicLink();
+    const anonymous = await memoryPlanStore.join(planId, "Guest", {
+      collaborationAuthorized: true, idempotencyKey: "account-transition-join",
+    });
+    expect(anonymous.ok).toBe(true);
+    if (!anonymous.ok) return;
+    const anonymousMember = await planMemberIdentity(planId, anonymous.memberToken);
+    expect(anonymousMember?.memberId).toBeTruthy();
+    const options = { collaborationAuthorized: true, idempotencyKey: "account-transition-join", userId: "user-transition" };
+    const claimed = await memoryPlanStore.join(planId, "Guest", options);
+    const replay = await memoryPlanStore.join(planId, "Guest", options);
+    expect(claimed.ok).toBe(true);
+    expect(replay.ok).toBe(true);
+    if (!claimed.ok || !replay.ok) return;
+    expect((await planMemberIdentity(planId, claimed.memberToken))?.memberId).toBe(anonymousMember?.memberId);
+    expect((await planMemberIdentity(planId, replay.memberToken))?.memberId).toBe(anonymousMember?.memberId);
+    expect((await memoryPlanStore.get(planId))?.crew).toHaveLength(2);
+  });
+
   it("lets a guest who joined through the classic link vote, propose, add a need and check in", async () => {
     const { planId, inviteToken } = await hostWithClassicLink();
     const joined = await classicJoin(planId, inviteToken);
@@ -190,7 +317,8 @@ describe("one guest capability through the host's classic link", () => {
 
     const lateRsvp = await PUBLIC_RSVP(new Request(`http://localhost/api/invite/${inviteToken}/rsvp`, {
       method: "POST",
-      body: JSON.stringify({ displayName: "Late", status: "going", submitterId: "late-device" }),
+      headers: await accountWithHandle("late_guest"),
+      body: JSON.stringify({ status: "going" }),
     }), tokenCtx(inviteToken));
     expect(lateRsvp.status).toBe(404);
 
@@ -236,7 +364,8 @@ describe("one guest capability through the host's classic link", () => {
     const { planId, inviteToken } = await hostWithClassicLink();
     const rsvp = await PUBLIC_RSVP(new Request(`http://localhost/api/invite/${inviteToken}/rsvp`, {
       method: "POST",
-      body: JSON.stringify({ displayName: "Sam", status: "going", submitterId: "sam-device" }),
+      headers: await accountWithHandle("sam_guest"),
+      body: JSON.stringify({ status: "going" }),
     }), tokenCtx(inviteToken));
     expect(rsvp.status).toBe(200);
     expect(rsvp.headers.get("set-cookie")).toContain(`Path=/api/plans/${planId}`);
@@ -260,7 +389,8 @@ describe("one guest capability through the host's classic link", () => {
 
     const later = await PUBLIC_RSVP(new Request(`http://localhost/api/invite/${inviteToken}/rsvp`, {
       method: "POST",
-      body: JSON.stringify({ displayName: "Jo", status: "going", submitterId: "jo-device" }),
+      headers: await accountWithHandle("jo_guest"),
+      body: JSON.stringify({ status: "going" }),
     }), tokenCtx(inviteToken));
     expect((await later.json() as { crewCommitted?: unknown }).crewCommitted).toBeUndefined();
   });

@@ -30,6 +30,7 @@ it("credits copied address, phone, website and old hours to Google Places withou
   expect(container.querySelector(".venuePlacesDetailsCredit")?.textContent).toBe("Address, phone and website: Google Places");
   expect([...container.querySelectorAll("a")].map((link) => link.getAttribute("href"))).toEqual(["tel:02079460123", "https://pub.example/"]);
   expect(container.querySelector("details small")?.textContent).toBe("Google Places");
+  expect(container.textContent).not.toContain("Checked");
   expect(container.querySelector("dd")?.textContent).toBe("Closed");
   act(() => root.unmount());
 });
@@ -46,7 +47,7 @@ it("renders no panel or call link for a venue without Google Places content", ()
   act(() => root.unmount());
 });
 
-it("shows Google rating, venue price level and stated amenities without checked dates or an invented pint price", () => {
+it("shows Google rating, venue price level and stated amenities without dates or an invented pint price", () => {
   const record = placesEnrichmentRecord("venue-uk-n1", "ChIJVerified123", {
     rating: 4.3, userRatingCount: 128, priceLevel: "PRICE_LEVEL_MODERATE",
     servesCocktails: true, outdoorSeating: false, liveMusic: true, goodForGroups: false,
@@ -63,7 +64,8 @@ it("shows Google rating, venue price level and stated amenities without checked 
   expect(container.textContent).toContain("4.3 / 5");
   expect(container.textContent).toContain("128 ratings");
   expect(container.textContent).toContain("Price level: ££");
-  expect(container.textContent).not.toMatch(/Checked|Feb 2025/);
+  expect(container.textContent).not.toContain("Checked");
+  expect(container.textContent).not.toContain("2025");
   expect(container.textContent).toContain("Cocktails");
   expect(container.textContent).toContain("Live music");
   expect(container.textContent).toContain("Step-free entry");

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-for (const path of ["/tonight", "/pint-index", "/crawls"]) {
+for (const path of ["/pint-index", "/crawls"]) {
   test(`${path} has meaningful completed content without JavaScript`, async ({ browser, baseURL }) => {
     const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
     const page = await context.newPage();
@@ -9,11 +9,7 @@ for (const path of ["/tonight", "/pint-index", "/crawls"]) {
       expect(response?.status()).toBe(200);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expect(page.locator('link[rel="canonical"]')).toHaveCount(1);
-      if (path === "/tonight") {
-        await expect(page.getByTestId("tonight-hyped-row").first()).toBeVisible();
-        await expect(page.getByTestId("listings-skeleton")).toHaveCount(0);
-        await expect(page.getByTestId("tonight-screen")).not.toHaveAttribute("data-listings-status", "idle");
-      } else if (path === "/pint-index") {
+      if (path === "/pint-index") {
         await expect(page.getByRole("heading", { name: "London pint prices by borough and fare zone" })).toBeVisible();
         await expect(page).toHaveTitle("London pint prices by borough and fare zone | PUBMAXX");
       } else {
@@ -42,12 +38,11 @@ for (const width of [390, 1440]) {
         localStorage.setItem("pubmax-theme", value);
         localStorage.setItem("pubmax-tour-v1-done", "1");
       }, theme);
-      for (const path of ["/today", "/tonight", "/pint-index", "/crawls"]) {
+      for (const path of ["/pint-index", "/crawls"]) {
         expect((await page.goto(path))?.status()).toBe(200);
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
         await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
         await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-        if (path === "/tonight") await expect(page.getByTestId("listings-skeleton")).toHaveCount(0);
       }
       const href = await page.getByRole("link", { name: "Start a crawl", exact: true }).getAttribute("href");
       const arrival = new URL(href ?? "", "http://localhost");

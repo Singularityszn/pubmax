@@ -34,6 +34,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 
 import { billFixtureFile } from "./helpers/billFixture";
 import { assertCrewChatEdits, CREW_CHAT_LINK } from "./helpers/crewChatPermissionCases";
+import { assertPlanAlertSettingsPrivate, assertPriceAlertPreferencesPrivate } from "./helpers/pushAlertPermissionCases";
 import { defined } from "@/__tests__/helpers/defined";
 
 vi.mock("server-only", () => ({}));
@@ -56,15 +57,18 @@ const ACTORS = vi.hoisted(() => ({
   BEARER_BOB: "pm-bearer-bob",
   BEARER_CAROL: "pm-bearer-carol",
   BEARER_DAVE: "pm-bearer-dave",
+  // JWT-shaped, for doors that also bind the bearer's session id.
+  SESSION_BEARER_ALICE: `pm.${Buffer.from(JSON.stringify({ sub: "a0000000-0000-4000-8000-000000000001", session_id: "a7000000-0000-4000-8000-000000000001" })).toString("base64url")}.alice`,
+  SESSION_BEARER_DAVE: `pm.${Buffer.from(JSON.stringify({ sub: "d5000000-0000-4000-8000-00000000000a", session_id: "d7000000-0000-4000-8000-00000000000a" })).toString("base64url")}.dave`,
 }));
 vi.mock("@/lib/authServer", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/authServer")>();
   const identityFor = (request: Request) => {
     const token = actual.bearerToken(request);
-    if (token === ACTORS.BEARER_ALICE) return { id: ACTORS.ALICE, email: null, createdAt: null };
+    if (token === ACTORS.BEARER_ALICE || token === ACTORS.SESSION_BEARER_ALICE) return { id: ACTORS.ALICE, email: null, createdAt: null };
     if (token === ACTORS.BEARER_BOB) return { id: ACTORS.BOB, email: null, createdAt: null };
     if (token === ACTORS.BEARER_CAROL) return { id: ACTORS.CAROL, email: null, createdAt: null };
-    if (token === ACTORS.BEARER_DAVE) return { id: ACTORS.DAVE, email: null, createdAt: null };
+    if (token === ACTORS.BEARER_DAVE || token === ACTORS.SESSION_BEARER_DAVE) return { id: ACTORS.DAVE, email: null, createdAt: null };
     return null;
   };
   return {
@@ -975,7 +979,7 @@ describe("invite capability", () => {
     expect(await readJson(await readPals(HOST_TOKEN))).toEqual({ visibility: "member", pals: [] });
   });
 
-  it("the invite is spent: a second redemption is refused, and one account holds one seat", async () => {
+  it("refuses a spent invite and reuses the account's seat for a fresh invite", async () => {
     const replay = await defined(handlers.join)(
       request(`/api/plans/${PLAN_ID}/join`, {
         key: "matrix-join-replay",
@@ -1002,7 +1006,7 @@ describe("invite capability", () => {
       }),
       context({ id: PLAN_ID }),
     );
-    expect(secondSeat.status).toBe(409);
+    expect(secondSeat.status).toBe(200);
     expect(truth(
       `select count(*) from public.plan_crew_members where plan_id = '${PLAN_ID}' and user_id = '${BOB}'`,
     )).toBe("1");
@@ -3152,29 +3156,12 @@ describe("saves: two lanes, two promises", () => {
   });
 });
 
-describe("price alerts", () => {
-  it("keeps preferences private at the route and table", async () => {
-    const route = await import("@/app/api/price-alert/route");
-    const { encodeWebPushSubscription } = await import("@/lib/webPushSubscription");
-    const token = encodeWebPushSubscription({ endpoint: "https://updates.push.services.mozilla.com/wpush/v2/matrix", expirationTime: null, keys: { p256dh: "A".repeat(87), auth: "B".repeat(22) } });
-    expect(token).not.toBeNull();
-    const created = await route.POST(request("/api/price-alert", { bearer: BEARER_ALICE, body: { area: "camden", thresholdPence: 500, token } }));
-    expect(created.status).toBe(200);
-    const other = await route.GET(request("/api/price-alert", { bearer: BEARER_DAVE }));
-    expect(await other.json()).toEqual({ enabled: false });
-    const mine = await route.GET(request("/api/price-alert", { bearer: BEARER_ALICE }));
-    expect(await mine.json()).toEqual({ enabled: true, area: "camden", thresholdPence: 500, status: "pending" });
-    for (const [role, sub] of [["anon", null], ["authenticated", ALICE], ["authenticated", DAVE]] as const) {
-      for (const table of ["price_alert_preferences", "price_alert_claims"]) {
-        const read = attemptAsRole(role, sub, `select count(*) from public.${table}`);
-        expect(read.ok).toBe(false);
-        expect(read.err).toMatch(/permission denied/i);
-      }
-    }
-    expect((await route.POST(request("/api/price-alert", { bearer: BEARER_DAVE, body: { enabled: false, userId: ALICE } }))).status).toBe(200);
-    expect(truth(`select count(*) from public.price_alert_preferences where user_id = '${ALICE}'`)).toBe("1");
-    await route.POST(request("/api/price-alert", { bearer: BEARER_ALICE, body: { enabled: false } }));
-  });
+describe("push alert preferences", () => {
+  const doors = { request, truth, attemptAsRole };
+  const alice = { id: ALICE, bearer: BEARER_ALICE, sessionBearer: ACTORS.SESSION_BEARER_ALICE };
+  const dave = { id: DAVE, bearer: BEARER_DAVE, sessionBearer: ACTORS.SESSION_BEARER_DAVE };
+  it("keeps price alert preferences private at the route and table", () => assertPriceAlertPreferencesPrivate(doors, alice, dave));
+  it("keeps the Plan alert opt-out to its own account at the route", () => assertPlanAlertSettingsPrivate(doors, alice, dave));
 });
 
 describe("nearby Been proof", () => {
@@ -3709,7 +3696,7 @@ describe("Open crawl: Open it up (0208)", () => {
       const body = { kind: "standard", visibility: "public", body: "See you at the first pub.", commentPolicy: "open", hashtags: [] };
       const response = await (await import("@/app/api/social/posts/route")).POST(request("/api/social/posts", { bearer: BEARER_ALICE, key: "permission-matrix-post-without-age", body }));
       expect(response.status, await response.clone().text()).toBe(201);
-      await expect(response.json()).resolves.toMatchObject({ post: { body: body.body, author: { handle: "alicepm" }, moderationState: "pending" } });
+      await expect(response.json()).resolves.toMatchObject({ post: { body: body.body, author: { handle: "alicepm" }, moderationState: "approved" } });
     });
   });
 

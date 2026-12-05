@@ -7,7 +7,7 @@ import { useCallback, useEffect, useSyncExternalStore, type ReactNode } from "re
 
 import PubmaxxWordmark from "@/components/brand/PubmaxxWordmark";
 import SiteNav from "@/components/nav/SiteNav";
-import type { LandingArchiveIndex, LandingRailRow } from "@/lib/landingHero";
+import type { LandingRailRow } from "@/lib/landingHero";
 import type { LandingPubCardData } from "@/lib/landingPubCard";
 import {
   preferredCityMapHref,
@@ -25,14 +25,12 @@ import "./landing.css";
 
 export default function LandingPage({
   card = null,
-  archive = {},
   rail = [],
   huntCities = null,
 
   socialFriendsLaunchEnabled = true,
 }: {
   card?: LandingPubCardData | null;
-  archive?: LandingArchiveIndex;
   rail?: LandingRailRow[];
   huntCities?: ReactNode;
   socialFriendsLaunchEnabled?: boolean;
@@ -70,7 +68,7 @@ export default function LandingPage({
       <SiteNav active="home" socialLabel={socialLabel} />
 
       <main id="main">
-        <LandingHero card={card} archive={archive} rail={rail} />
+        <LandingHero card={card} rail={rail} />
         {huntCities}
         <LandingFaq />
       </main>
@@ -127,7 +125,7 @@ export default function LandingPage({
             <a href="https://www.drinkaware.co.uk" rel="noreferrer">
               drinkaware.co.uk
             </a>
-            . Prices change, so check at the bar.
+            .
           </p>
         </div>
       </footer>

@@ -322,8 +322,6 @@ export const MESSAGE_CONTACT_SEARCH_PLACEHOLDER = "handle";
 export const MESSAGE_EVENT_PICK_LABEL = "Which plan?";
 export const MESSAGE_EVENT_PICK_PLACEHOLDER = "Paste a plan link";
 
-export const MESSAGE_PHOTO_REFUSED_LINE =
-  "That photo didn't pass our checks. Choose another.";
 
 export const MESSAGE_PHOTO_FAILED_LINE = "Could not send that photo. Try again.";
 

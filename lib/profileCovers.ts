@@ -88,6 +88,7 @@ export type ProfileCoverPhoto = {
   reportReason?: string;
   moderatedAt?: string;
   moderatorNote?: string;
+  preserveObject?: boolean;
 };
 
 /** What the owner's own editor reads for one cover. No storage key, ever. */
@@ -95,6 +96,7 @@ export type ProfileCoverPhotoDTO = {
   id: string;
   position: number;
   url: string;
+  removed?: boolean;
 };
 
 /** The fields a writer supplies. `position` is derived, never client-supplied. */
@@ -321,6 +323,3 @@ export function profileCoverStatusLine(state: ProfileCoverReadState): string | n
 export function profileCoverRemoveUnavailableLine(): string {
   return "We could not read your cover photos just now, so nothing was removed. Try again in a moment.";
 }
-
-export const PROFILE_COVER_REFUSED_LINE =
-  "That cover photo did not pass our checks. Choose another.";

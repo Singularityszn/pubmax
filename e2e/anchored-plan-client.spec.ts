@@ -1,7 +1,7 @@
 import { isNonPublicVenueName } from "@/lib/venueKindFilters";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 
-import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+import { ACCOUNTS, installAuthDoubles, seedSignedIn, signInForPlanner } from "./helpers/authDoubles";
 
 const INTENT_KEY = "pubmax:planning-intent:v1";
 const CARRIED = "Carried over from what you accepted";
@@ -42,6 +42,7 @@ async function seedAcceptedVenue(
 test("accepted Venue becomes visible Stop 1 on the permanent Plan path", async ({ page, request }) => {
   const venue = await firstVenue(request);
   await seedAcceptedVenue(page, venue);
+  await signInForPlanner(page);
 
   await page.goto("/plan");
   await expect(page.getByText(CARRIED)).toBeVisible();
@@ -78,15 +79,17 @@ for (const width of [390, 768, 1440]) {
           ? { presence: Object.fromEntries(params.getAll("venueId").map((id) => [id, "absent"])) }
           : { prices: [] } });
       });
+      await signInForPlanner(page);
       await page.goto("/plan");
       const accepted = page.locator(".planStop").first();
-      await expect(accepted).toContainText("est. £5.75");
+      await expect(accepted).toContainText("£5.75");
+      await expect(accepted).not.toContainText(/est\.|Estimat/);
       await page.getByRole("button", { name: "Add another stop", exact: true }).click();
       const finder = page.getByLabel("Find a pub for stop 2", { exact: true });
       await expect(finder).toBeVisible();
       await expect(accepted).toBeVisible();
       await expect(accepted).toContainText("The Coronet");
-      await expect(accepted).toContainText("est. £5.75");
+      await expect(accepted).toContainText("£5.75");
       await finder.fill("Priced pub 0");
       await finder.press("Enter");
       await expect(page.locator(".planStop__name").nth(1)).toHaveText("Priced pub 0");
@@ -94,7 +97,7 @@ for (const width of [390, 768, 1440]) {
       await page.getByRole("button", { name: "Remove stop 2", exact: true }).click();
       await expect(page.locator(".planStop")).toHaveCount(1);
       await expect(accepted).toBeVisible();
-      await expect(accepted).toContainText("est. £5.75");
+      await expect(accepted).toContainText("£5.75");
     });
   }
 }
@@ -102,7 +105,9 @@ for (const width of [390, 768, 1440]) {
 test("existing Plan work wins without consuming a newer accepted Venue", async ({ page }) => {
   const existing = { id: "venue-xjf3n0", name: "Arnos Arms" };
   const accepted = { id: "venue-122cuu1", name: "The Queen’s Head" };
-  await page.addInitScript(([intentKey, existingVenue, acceptedVenue]) => {
+  await page.addInitScript(([intentKey, existingVenue, acceptedVenue, owner]) => {
+    // The existing work is the signed-in account's own.
+    localStorage.setItem("pubmax_account_owner", owner);
     const now = Date.now();
     const startTime = new Intl.DateTimeFormat("sv-SE", {
       timeZone: "Europe/London",
@@ -135,7 +140,8 @@ test("existing Plan work wins without consuming a newer accepted Venue", async (
       acceptedAt: new Date(now).toISOString(),
       expiresAt: new Date(now + 2 * 60 * 60 * 1000).toISOString(),
     }));
-  }, [INTENT_KEY, existing, accepted] as const);
+  }, [INTENT_KEY, existing, accepted, ACCOUNTS.A.id] as const);
+  await signInForPlanner(page);
   await page.goto("/plan");
   await expect(page.locator(".planStop__name").first()).toHaveText(existing.name);
   const kept = page.getByRole("region", { name: "Plan changes we kept safe" });

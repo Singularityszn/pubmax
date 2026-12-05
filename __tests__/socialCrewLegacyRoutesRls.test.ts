@@ -5,6 +5,13 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { defined } from "@/__tests__/helpers/defined";
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/authServer", async (original) => ({
+  ...await original<typeof import("@/lib/authServer")>(),
+  verifyCallerAuth: async (request: Request) => {
+    const id = request.headers.get("x-test-account");
+    return id ? { status: "verified", identity: { id, email: null, createdAt: null } } : { status: "absent" };
+  },
+}));
 const pushEffects = vi.hoisted(() => ({
   tasks: [] as (Promise<unknown> | (() => Promise<unknown>))[],
   send: vi.fn(async (subscription: { endpoint: string }, payload: string) => ({ statusCode: subscription.endpoint && payload ? 201 : 400 })),
@@ -46,12 +53,14 @@ async function finishPushes() {
 
 function request(path: string, options: {
   token?: string;
+  account?: string;
   key?: string;
   body?: Record<string, unknown>;
   method?: string;
 } = {}): Request {
   const headers = new Headers({ "content-type": "application/json" });
   if (options.token) headers.set("authorization", `Bearer ${options.token}`);
+  if (options.account) headers.set("x-test-account", options.account);
   if (options.key) headers.set("idempotency-key", options.key);
   return new Request(`http://localhost${path}`, {
     method: options.method ?? "POST",
@@ -259,13 +268,15 @@ describe("legacy Plan HTTP routes against production-order migrations", () => {
     const planId = "c0000000-0000-4000-8000-000000000081";
     const hostId = "c0000000-0000-4000-8000-000000000082";
     const user = "a0000000-0000-4000-8000-000000000081";
+    const guestUser = "a0000000-0000-4000-8000-000000000082";
     const sessionId = "d0000000-0000-4000-8000-000000000081";
     const invite = "a".repeat(32);
     const endpoint = "https://fcm.googleapis.com/fcm/send/host-synthetic";
     const webToken = (await import("@/lib/webPushSubscription")).encodeWebPushSubscription({ endpoint, keys: { p256dh: "test-public-key", auth: "test-auth-key" } });
     if (!webToken) throw new Error("Could not encode synthetic subscription");
     const hash = (await import("@/lib/planStore")).hashPlanMemberToken("host-rsvp-token");
-    const seeded = session.sql(`insert into auth.users(id) values ('${user}');
+    const seeded = session.sql(`insert into auth.users(id) values ('${user}'),('${guestUser}');
+      insert into public.profiles(user_id,handle) values ('${guestUser}','rsvp_guest');
       insert into auth.sessions(id,user_id) values ('${sessionId}','${user}');
       insert into public.plan_push_owners(token_hash,token,platform,user_id,session_id,sequence) values ('host-rsvp-hash','${webToken}','web','${user}','${sessionId}',1);
       insert into public.plans(id,title,start_time,status,route_revision,invite_token) values ('${planId}','Host RSVP',now()+interval '4 hours','ready',1,'${invite}');
@@ -275,7 +286,7 @@ describe("legacy Plan HTTP routes against production-order migrations", () => {
     const handler = (await import("@/app/api/invite/[token]/rsvp/route")).POST;
     pushEffects.send.mockClear();
     for (const status of ["going", "maybe", "going"]) {
-      const response = await handler(request(`/api/invite/${invite}/rsvp`, { body: { displayName: "Guest", submitterId: "synthetic-rsvp-device", status } }), { params: Promise.resolve({ token: invite }) });
+      const response = await handler(request(`/api/invite/${invite}/rsvp`, { account: guestUser, body: { status } }), { params: Promise.resolve({ token: invite }) });
       expect(response.status).toBe(200);
       await finishPushes();
     }
@@ -347,6 +358,10 @@ describe("legacy Plan HTTP routes against production-order migrations", () => {
   });
 
   it("runs invite, constraint, proposal, vote, and join lifecycles through PostgREST", async () => {
+    const guestUser = "a0000000-0000-4000-8000-000000000083";
+    const seededGuest = session!.sql(`insert into auth.users(id) values ('${guestUser}');
+      insert into public.profiles(user_id,handle) values ('${guestUser}','route_guest');`);
+    expect(seededGuest.ok, seededGuest.err).toBe(true);
     const planContext = context({ id: PLAN_ID });
     const firstInviteResponse = await defined(handlers.createInvite)(
       request(`/api/plans/${PLAN_ID}/invites`, {
@@ -382,6 +397,7 @@ describe("legacy Plan HTTP routes against production-order migrations", () => {
     const invitedJoin = await defined(handlers.join)(
       request(`/api/plans/${PLAN_ID}/join`, {
         key: "route-invited-join",
+        account: guestUser,
         body: { name: "Guest", inviteToken: secondInvite.token },
       }),
       planContext,

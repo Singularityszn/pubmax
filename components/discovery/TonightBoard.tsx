@@ -29,7 +29,7 @@ type TonightBoardProps = {
 
 export default function TonightBoard({
   entries,
-  caption = "Cheapest pints logged by the community in the last 24 hours, cheapest first.",
+  caption = "Cheapest pints, lowest price first.",
 }: TonightBoardProps) {
   if (entries.length === 0) {
     return (

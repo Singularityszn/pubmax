@@ -78,7 +78,7 @@ function AccountDealPriceComposer({ venueId, visible = true, onClose }: Props) {
             return;
           }
           window.dispatchEvent(new Event("pubmax:deals-changed"));
-          setMessage(data.visible === false ? "Deal saved for review." : "Deal saved. Check with the pub before you order.");
+          setMessage(data.visible === false ? "Deal saved for review." : "Deal saved.");
         } catch {
           setMessage("Could not save the deal. Try again.");
         } finally { setSaving(false); }
