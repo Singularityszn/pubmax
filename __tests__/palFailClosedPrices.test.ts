@@ -18,9 +18,9 @@ import * as ukPriceBundle from "@/lib/ukPriceBundle.server";
 
 const now = Date.parse(dataset.now);
 const index = loadPalEvalVenueIndex();
-const zoneOne = { priceGbp: 6.2, zone: 1, sampleSize: 367 };
-const zoneTwo = { priceGbp: 5.75, zone: 2, sampleSize: 311 };
-const zoneThree = { priceGbp: 5.475, zone: 3, sampleSize: 140 };
+const zoneOne = { priceGbp: 6.225, zone: 1, sampleSize: 368 };
+const zoneTwo = { priceGbp: 5.75, zone: 2, sampleSize: 313 };
+const zoneThree = { priceGbp: 5.475, zone: 3, sampleSize: 142 };
 const recordedZoneMedians: Record<string, typeof zoneOne> = {
   "venue-60y3sa": zoneTwo,
   "venue-10paqy": zoneThree,
