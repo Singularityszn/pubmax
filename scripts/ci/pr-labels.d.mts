@@ -6,4 +6,4 @@ export declare function isGeneratedData(path: string): boolean;
 export declare function sizeLabel(lines: number): string;
 export declare function autoLabels(files: PrFile[]): string[];
 export declare function labelChanges(current: string[], wanted: string[]): { add: string[]; remove: string[] };
-export declare function headChanged(before: string, after: string): boolean;
+export declare function revisionChanged(before: { head: string; base: string }, after: { head: string; base: string }): boolean;

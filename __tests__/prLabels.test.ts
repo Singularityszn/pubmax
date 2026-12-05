@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { autoLabels, headChanged, labelChanges, sizeLabel } from "@/scripts/ci/pr-labels.mjs";
+import { autoLabels, revisionChanged, labelChanges, sizeLabel } from "@/scripts/ci/pr-labels.mjs";
 
 describe("PR size labels", () => {
-  it("skips backfill when the PR head changes", () => {
-    expect(headChanged("old-sha", "new-sha")).toBe(true);
-    expect(headChanged("same-sha", "same-sha")).toBe(false);
+  it("skips backfill when the PR head or base changes", () => {
+    const before = { head: "old-sha", base: "main" };
+    expect(revisionChanged(before, { head: "new-sha", base: "main" })).toBe(true);
+    expect(revisionChanged(before, { head: "old-sha", base: "release" })).toBe(true);
+    expect(revisionChanged(before, { head: "old-sha", base: "main" })).toBe(false);
   });
   it.each([
     [0, "size:XS"], [9, "size:XS"], [10, "size:S"], [29, "size:S"], [30, "size:M"], [99, "size:M"],
