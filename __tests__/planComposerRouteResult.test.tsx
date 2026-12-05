@@ -3592,26 +3592,44 @@ describe("an accepted place the venue index has no name for", () => {
     }, { timeout: 4000 });
   }
 
-  it("resolves each conflict pub by its own venue ID without replacing the saved first stop", async () => {
+  it("adds an event pub after the saved first stop and preserves the meeting time", async () => {
     const existing = { id: "venue-existing", name: "The Existing Arms" };
     const accepted = { id: HELD, name: "The Accepted Arms" };
+    const held = writePlanningIntent({
+      source: "near", cityId: "london", acceptedVenueId: existing.id,
+      acceptedArea: null, startsAt: null,
+      displayEvidence: { kind: "directory", observedAt: null },
+    });
     sessionStorage.setItem(PLAN_DRAFT_KEY, JSON.stringify({
       title: "Saved night",
       creatorName: "K",
       startTime: "",
       conciergeQuery: "",
+      acceptedAnchor: { venueId: existing.id, source: held?.source, cityId: held?.cityId,
+        acceptedArea: null, startsAt: null, expiresAt: held?.expiresAt },
       stops: [{ key: 1, venueId: existing.id, venueName: existing.name }],
     }));
-    holdAcceptedPlace();
+    writePlanningIntent({
+      source: "tonight", cityId: "london", acceptedVenueId: accepted.id,
+      acceptedArea: null, startsAt: new Date(Date.now() + 7_200_000).toISOString(),
+      displayEvidence: { kind: "whats-on", observedAt: null },
+    });
     serveIndex([accepted, existing]);
 
     await mountHeld();
-
-    const sides = document.querySelector(".planComposer__conflictSides");
-    const names = [...sides!.querySelectorAll("dd")].map((side) => side.textContent?.split(" · ")[0]);
-    expect(names).toEqual([existing.name, accepted.name]);
     expect(stopNames()).toEqual([existing.name]);
-    expect(readPlanningIntent()?.acceptedVenueId).toBe(accepted.id);
+    const add = [...document.querySelectorAll("button")].find((node) =>
+      node.textContent === "Add The Accepted Arms as a stop");
+    expect(add).toBeDefined();
+    await click(add!);
+    expect(stopNames()).toEqual([existing.name, accepted.name]);
+    expect(readPlanningIntent()).toBeNull();
+    await act(async () => { root?.unmount(); });
+    await act(async () => { root = createRoot(host!); root.render(createElement(PlanComposer)); });
+    await settle();
+    expect(stopNames()).toEqual([existing.name, accepted.name]);
+    expect(document.querySelector<HTMLInputElement>("#plan-time")?.value).toBe("");
+    expect(panel()?.textContent).toContain(existing.name);
   });
 
   it("shows a held place that is not a pub as a card, and Swap releases it for a pub of the reader's choosing", async () => {
