@@ -15,6 +15,9 @@ const host = "20000000-0000-4000-8000-000000000002";
 const user = "30000000-0000-4000-8000-000000000003";
 const guest = "40000000-0000-4000-8000-000000000004";
 const joined = "50000000-0000-4000-8000-000000000005";
+const other = "80000000-0000-4000-8000-000000000008";
+const ownerAccount = "91000000-0000-4000-8000-000000000001";
+const otherAccount = "92000000-0000-4000-8000-000000000002";
 let session: PostgresSession;
 
 function reply(): string {
@@ -35,10 +38,16 @@ describe.skipIf(skip !== null)("account RSVP and Join share a seat", () => {
     session = await startPostgres({ label: "account-seat", database: "pubmax_account_seat" });
     session.applyFile(join(process.cwd(), "scripts/rls/session-fixture.sql"));
     for (const name of applied) session.applyFile(join(migrations, name));
-    session.sql(`insert into auth.users(id) values ('${user}')`);
+    session.sql(`insert into auth.users(id) values ('${user}'),('${other}');
+      insert into public.profiles(id,user_id,handle) values
+        ('93000000-0000-4000-8000-000000000003','${user}','seatowner'),('94000000-0000-4000-8000-000000000004','${other}','seatother');
+      insert into public.private_social_accounts(id,clerk_user_id,supabase_user_id,profile_id) values
+        ('${ownerAccount}','clerk-seat-owner','${user}','93000000-0000-4000-8000-000000000003'),
+        ('${otherAccount}','clerk-seat-other','${other}','94000000-0000-4000-8000-000000000004')`);
   }, 600_000);
   beforeEach(() => {
-    session.sql(`delete from public.plans where id='${plan}';
+    session.sql(`delete from public.social_crews where plan_id='${plan}';
+      delete from public.plans where id='${plan}';
       insert into public.plans(id,title,start_time) values ('${plan}','Test',now()+interval '1 day');
       insert into public.plan_crew_members(id,plan_id,name,token_hash,joined_at,updated_at)
       values ('${host}','${plan}','Host',repeat('a',64),now()-interval '1 hour',now());`);
@@ -231,6 +240,36 @@ describe.skipIf(skip !== null)("account RSVP and Join share a seat", () => {
     }
     expect(redeem("8", "3")).toBe("t");
     expect(seats()).toBe("1");
+  });
+
+  function openCrew(account: string): string {
+    return session.sql(`select public.create_social_crew_atomic('${account}','${plan}',repeat('a',64),'private',
+      'crew-${crypto.randomUUID()}',repeat('d',64)) ->> 'code'`);
+  }
+  const crewOwner = () => session.sql(`select coalesce(social_owner_account_id::text,'none') from public.plans where id='${plan}'`);
+
+  it("refuses a crew write from another account holding the host seat, and serves the seat's own account", () => {
+    session.sql(`update public.plan_crew_members set user_id='${user}' where id='${host}'`);
+    expect(openCrew(otherAccount)).toBe("not_found");
+    expect(crewOwner()).toBe("none");
+    expect(openCrew(ownerAccount)).toBe("created");
+    expect(crewOwner()).toBe(ownerAccount);
+  });
+
+  it("lets any account open an unclaimed host seat, as before", () => {
+    expect(openCrew(otherAccount)).toBe("created");
+    expect(crewOwner()).toBe(otherAccount);
+  });
+
+  it("hands another account's host seat to a crew write under the 0306 rollback", () => {
+    session.sql(`update public.plan_crew_members set user_id='${user}' where id='${host}'`);
+    session.applyFile(followupRollback);
+    try {
+      expect(openCrew(otherAccount)).toBe("created");
+      expect(crewOwner()).toBe(otherAccount);
+    } finally {
+      session.applyFile(join(migrations, followup));
+    }
   });
 
   it("restricts the new function and removes it on rollback", () => {
