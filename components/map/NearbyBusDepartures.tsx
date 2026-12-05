@@ -20,7 +20,7 @@ type LoadState =
   | { status: "idle" }
   | { status: "loaded"; result: NearbyBusDeparturesResult };
 
-export function nearbyBusDeparturesFetchUrl(lat: number, lng: number): string {
+function nearbyBusDeparturesFetchUrl(lat: number, lng: number): string {
   const params = new URLSearchParams({
     lat: String(lat),
     lng: String(lng),
@@ -60,7 +60,7 @@ const BUS_DEPARTURES_READY_COPY = "Nearby bus departures are ready.";
 const BUS_DEPARTURES_OUT_OF_DATE_COPY =
   "These bus times are out of date. Check the stop display before you set off.";
 
-export type BusDeparturesUiState = {
+type BusDeparturesUiState = {
   polling: boolean;
   result: NearbyBusDeparturesResult | null;
   waitedTooLong: boolean;
@@ -73,7 +73,7 @@ export type BusDeparturesUiState = {
  * stale. One derivation feeds the sentence said out loud; the view derives its
  * own visible wording from the same predicate.
  */
-export function busDeparturesStaleness(
+function busDeparturesStaleness(
   result: NearbyBusDeparturesResult | null,
   now: Date,
 ): BusDeparturesFreshness["state"] | null {
@@ -88,7 +88,7 @@ export function busDeparturesStaleness(
  * re-announces the card. Going out of date is the exception, because that is
  * the moment the figures stop being ones we vouch for, and it says so once.
  */
-export function busDeparturesAnnouncement(input: BusDeparturesUiState): string {
+function busDeparturesAnnouncement(input: BusDeparturesUiState): string {
   if (input.retryPending) return BUS_DEPARTURES_CHECKING_COPY;
   if (input.result) {
     if (input.result.status === "unavailable") {
@@ -105,12 +105,12 @@ export function busDeparturesAnnouncement(input: BusDeparturesUiState): string {
 }
 
 /** A check the reader can start again is only worth offering once one failed. */
-export function shouldOfferBusRetry(input: BusDeparturesUiState): boolean {
+function shouldOfferBusRetry(input: BusDeparturesUiState): boolean {
   if (input.result) return input.result.status === "unavailable";
   return input.polling && input.waitedTooLong;
 }
 
-export function NearbyBusDeparturesView({
+function NearbyBusDeparturesView({
   result,
   now,
 }: {

@@ -29,8 +29,7 @@ A job that its own `if` skipped passes, for example
 `Review scope` in the merge queue or a layout pin for a change with no screen
 code. The ruleset names only these checks, so a job can be added, split or
 resharded with no settings change. A new pull-request job must be added to its
-summary's `needs`. `__tests__/ciSummaryCheck.test.ts` holds each summary to
-every pull-request job in its workflow and runs its script.
+summary's `needs`.
 
 The browser summary excludes the two full-suite jobs and `nightly-failure-issue`.
 These jobs never run for pull requests or the merge queue. The summary needs
@@ -67,7 +66,6 @@ the base branch, but cannot restore caches from temporary merge queue refs.
 `Review scope` still runs because the queue does not run it. The layout pins
 skip the queue and every `main` push. When the proof finds no run, or the API
 call fails, the proof-gated jobs run.
-`__tests__/ciSummaryCheck.test.ts` holds which jobs run for each event.
 
 On pull requests and merge groups, `Coverage` runs after successful unit
 shards even though `Merge queue proof` is skipped.
@@ -246,12 +244,6 @@ The `ubuntu-24.04` image ships PostgreSQL 16, so
 `Acquire::Retries=5` and a 20 second timeout per request, so a stalled mirror
 fails and apt retries. The step stops after 8 minutes.
 
-[`ciToolDownloadRetries.test.ts`](../__tests__/ciToolDownloadRetries.test.ts)
-executes the Security CI and PostgREST installation steps with their own pinned
-environments and the real installer. It checks the download arguments and confirms that
-fallback installations leave no release asset to cache.
-It also runs the installer through each source, a damaged cache and a checksum
-mismatch, with `curl`, `python3`, `go`, `docker` and `sudo` replaced by recorders.
 Download retries do not change [the test retry policy](#the-required-checks-and-the-merge-queue).
 
 `PW_PORT` still comes from `.github/actions/pubmax-playwright-port`. Each
@@ -533,8 +525,8 @@ tests while the others held 532 and 622. `vitest.config.mts` now uses
 on the shard with the least time so far, from the per-file times in
 `scripts/ci/vitest-shard-durations.json`. A file the list does not know weighs
 the list's median, so a new test still runs. Every shard computes the same
-split, so each file runs exactly once; `__tests__/vitestShardBalance.test.ts`
-holds that. Refresh the times about once a month, or after a large change to
+split, so each file runs exactly once.
+Refresh the times about once a month, or after a large change to
 the suite: run `npm run coverage -- --without-postgres --reporter=json
 --outputFile=<scratch>/unit.json`, then `npm run ci:shard-durations --
 <scratch>/unit.json`. Only the relative sizes matter, so a local run is enough.
@@ -565,9 +557,9 @@ copy; see [Build cache and type check](#build-cache-and-type-check).
 
 ### Build cache and type check
 
-Next.js 16 keeps Turbopack's build work in `.next/cache` (`turbopackFileSystemCacheForBuild`, on by default). A hosted runner starts empty, so before 2 Nov 2026 every `Production build` was cold and wrote a cache that no run read. The job now restores `.next/cache` before `Build` with `actions/cache/restore`, keyed on the runner OS, the `package-lock.json` hash and the UTC date. A pull request restores the newest cache that a push to `main` saved for the same lockfile. Only a push to `main` saves one, with `actions/cache/save` after `Build`, and only when no cache for that day exists yet, so `main` saves at most one a day. A cache is about 500 MB, and the repository has 10 GB of cache space, emptied least recently used first; a cache per push (12 to 32 a day) could have pushed out the nightly Tavily cursor that `tavily-london-nightly.yml` reads once a day. A pull request never writes a cache that `main` reads. A lockfile change starts a new cache line, and the first build after it is cold. `__tests__/ciReleaseGateWorkflow.test.ts` holds the two steps. The measured gain and the next levers are in [`docs/plans/CI_SPEED_PLAN.md`](plans/CI_SPEED_PLAN.md).
+Next.js 16 keeps Turbopack's build work in `.next/cache` (`turbopackFileSystemCacheForBuild`, on by default). A hosted runner starts empty, so before 2 Nov 2026 every `Production build` was cold and wrote a cache that no run read. The job now restores `.next/cache` before `Build` with `actions/cache/restore`, keyed on the runner OS, the `package-lock.json` hash and the UTC date. A pull request restores the newest cache that a push to `main` saved for the same lockfile. Only a push to `main` saves one, with `actions/cache/save` after `Build`, and only when no cache for that day exists yet, so `main` saves at most one a day. A cache is about 500 MB, and the repository has 10 GB of cache space, emptied least recently used first; a cache per push (12 to 32 a day) could have pushed out the nightly Tavily cursor that `tavily-london-nightly.yml` reads once a day. A pull request never writes a cache that `main` reads. A lockfile change starts a new cache line, and the first build after it is cold. The measured gain and the next levers are in [`docs/plans/CI_SPEED_PLAN.md`](plans/CI_SPEED_PLAN.md).
 
-`next build` also type-checks `tsconfig.build.json` with TypeScript 6. That took 3.0 of the 4:16 `Build` step in run 41450554289, and the `Typecheck (TypeScript 6)` job already checks `tsconfig.json`, which covers every file `tsconfig.build.json` does, with the same compiler options. So the CI `Build` step sets `PUBMAX_CI_SKIP_BUILD_TYPECHECK=1`, and `next.config.mjs` then sets `typescript.ignoreBuildErrors`, which skips the build's check entirely (captain, 2 Nov 2026). `next.config.mjs` ignores the variable when `VERCEL` is set, because a Vercel dashboard variable reaches Vercel builds too, so a deploy build always type-checks. A type error fails `Typecheck (TypeScript 6)` and its summary, `CI check`. See [The required checks and the merge queue](#the-required-checks-and-the-merge-queue) for merge enforcement. Measured on a dev container: the whole `next build` took 377 seconds with the check and 83 seconds without it. `__tests__/ciReleaseGateWorkflow.test.ts` holds the variable, the wider check, the tsconfig coverage and the Vercel refusal. The browser jobs in `e2e.yml` and `performance.yml` build the app too, through the Playwright web server, so their build steps set the same variable: on a macOS runner the build's own type check took more than 6 minutes and pushed the web server past its 10 minute start limit on pull request 2468. `__tests__/e2eWorkflow.test.ts` holds that.
+`next build` also type-checks `tsconfig.build.json` with TypeScript 6. That took 3.0 of the 4:16 `Build` step in run 41450554289, and the `Typecheck (TypeScript 6)` job already checks `tsconfig.json`, which covers every file `tsconfig.build.json` does, with the same compiler options. So the CI `Build` step sets `PUBMAX_CI_SKIP_BUILD_TYPECHECK=1`, and `next.config.mjs` then sets `typescript.ignoreBuildErrors`, which skips the build's check entirely (captain, 2 Nov 2026). `next.config.mjs` ignores the variable when `VERCEL` is set, because a Vercel dashboard variable reaches Vercel builds too, so a deploy build always type-checks. A type error fails `Typecheck (TypeScript 6)` and its summary, `CI check`. See [The required checks and the merge queue](#the-required-checks-and-the-merge-queue) for merge enforcement. Measured on a dev container: the whole `next build` took 377 seconds with the check and 83 seconds without it. The browser jobs in `e2e.yml` and `performance.yml` build the app too, through the Playwright web server, so their build steps set the same variable: on a macOS runner the build's own type check took more than 6 minutes and pushed the web server past its 10 minute start limit on pull request 2468.
 
 ### What a pull request runs
 
@@ -579,7 +571,7 @@ A pull request that changes only docs or only data skips the heavy jobs (owner d
 
 The diff runs with `--no-renames`, so a file moved counts under both its old and its new path. A pull request that moves `lib/` code into `docs/` reads as code, not docs.
 
-The job still starts and reports. Only its steps are skipped, so it shows green under its real name. A matrix job skipped at the job level reports one check under its unexpanded name, `Unit tests (${{ matrix.shard }}/3)`, and a required `Unit tests (1/3)` would then wait for ever. These heavy jobs therefore skip individual steps. Since 7 Nov 2026 the ruleset requires only the summary checks, which accept a skipped job, so this limit no longer binds, but these heavy jobs retain their step gates. The freshness job skips whole when no data changed. The gated checkouts fetch two commits, the merge and its base. Every copy of the classifier is identical, and `__tests__/ciChangeScope.test.ts` holds them to that and runs them.
+The job still starts and reports. Only its steps are skipped, so it shows green under its real name. A matrix job skipped at the job level reports one check under its unexpanded name, `Unit tests (${{ matrix.shard }}/3)`, and a required `Unit tests (1/3)` would then wait for ever. These heavy jobs therefore skip individual steps. Since 7 Nov 2026 the ruleset requires only the summary checks, which accept a skipped job, so this limit no longer binds, but these heavy jobs retain their step gates. The freshness job skips whole when no data changed. The gated checkouts fetch two commits, the merge and its base. Every copy of the classifier is identical.
 
 The macOS layout pins also skip whole to avoid holding a runner (owner decision, 17 Oct 2026). A job that starts only to skip its steps still holds a runner. Before the Mac pool migration, three layout shards per pull request filled the hosted macOS queue. Docs-only pull requests waited up to 53 minutes for a job that then ran for 1 minute. In `e2e.yml` one Linux job, `Change scope`, runs the classifiers. `Browser layout pins (1/3)`, `(2/3)` and `(3/3)` are three named jobs that need it. When `Change scope` succeeds and `Classify the layout change` outputs `none`, GitHub skips all three jobs without starting a Mac job. If `Change scope` fails, the layout jobs run for events eligible under [The required checks and the merge queue](#the-required-checks-and-the-merge-queue). This preserves layout checks when classification fails, because a skipped job passes its summary. The three jobs share one step list through a YAML anchor and differ only in `LAYOUT_SHARD`.
 
@@ -594,7 +586,7 @@ The layout scope uses a denylist (captain, 23 Oct 2026). A pull request reads `n
 
 Every other changed file reads `ui`. Eligible events then run all three layout jobs. This includes every `lib/` module, components, pages, styles, browser specs, helpers, fixtures, and workflows. The Playwright port action, configuration, `package.json`, lockfiles, and unknown paths also read `ui`.
 
-An empty diff and every event other than a pull request read `ui`. The [browser job schedule](#timeouts-and-job-shape) controls which jobs run for each event. `__tests__/ciChangeScope.test.ts` executes the classifier on sample diffs and on each spec selected by the layout job.
+An empty diff and every event other than a pull request read `ui`. The [browser job schedule](#timeouts-and-job-shape) controls which jobs run for each event.
 
 | Check | docs only | data only | code |
 | --- | --- | --- | --- |
@@ -662,7 +654,7 @@ Weather publication uses an explicit Git push lease against the fetched branch
 commit, or an empty lease when the branch does not exist. If the remote branch
 changes, appears, or disappears before publication, the push fails before PR
 handling. This prevents a concurrent merge and branch deletion from recreating
-the old branch history. `__tests__/weatherRefresh.test.ts` covers these races.
+the old branch history.
 
 If the repository does not let GitHub Actions open pull requests, the weather
 and What's-On refreshes still push their review branch. They log the branch link
