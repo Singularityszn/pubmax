@@ -157,8 +157,7 @@ const dataMono = localFont({
   // stamped rule in the tree - the 550 shorthands on the landing, the legal
   // pages and the drop strip, and the 600/640/650 ones in Pub Pal chat - lands
   // on 700 already. Only an exact 500, or a target in (400, 500], could have
-  // used it, and no shipped rule asks for either. __tests__/fontWeights.test.ts
-  // is what keeps that true.
+  // used it, and no shipped rule asks for either.
 });
 
 // These two fixed Google calls expose the primary family first, followed by
@@ -194,7 +193,6 @@ const rootFontFamilies = {
 // is gone from the app and no route pays for a display font nothing draws.
 // Share cards still stamp Bungee, from the vendored TTF satori reads
 // (lib/ogBrand.tsx), which no browser downloads.
-// __tests__/fontPartyContainment.test.ts keeps the token out of shipped code.
 
 export const metadata: Metadata = {
   // Single-owner production origin (lib/siteUrlConfig.mjs). Relative

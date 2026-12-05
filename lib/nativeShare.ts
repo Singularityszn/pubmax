@@ -43,7 +43,7 @@ export type NativeShareOutcome =
  * rejects with the literal message below; Android resolves on dismissal and
  * never reaches here. Pure, and exported so the contract is readable.
  */
-export function isNativeShareCancellation(error: unknown): boolean {
+function isNativeShareCancellation(error: unknown): boolean {
   const message =
     typeof error === "object" && error !== null && "message" in error
       ? String((error as { message?: unknown }).message)

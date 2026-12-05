@@ -60,7 +60,7 @@ function dealCards(
   return orderDeals(liveDeals(rows, now), anchor).slice(0, CARD_LIMIT);
 }
 
-export function dealsTonightRowsFromResponse(body: unknown): WhatsOnRow[] {
+function dealsTonightRowsFromResponse(body: unknown): WhatsOnRow[] {
   if (typeof body !== "object" || body === null) return [];
   return liveDealRowsFrom((body as { rows?: unknown }).rows);
 }

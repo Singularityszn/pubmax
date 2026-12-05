@@ -19,8 +19,7 @@
 //     the pins follow the data rather than somebody's taste.
 //
 // (3) THE GENERATED MODULE RETAINS THE HISTORIC PUB COUNT used by the landing
-//     and OG copy. The outline and pin data remain checked for source fidelity
-//     in __tests__/landingMapSnapshot.test.ts.
+//     and OG copy.
 //
 // Usage: node scripts/landing/build-landing-map.mjs
 

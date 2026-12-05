@@ -83,7 +83,7 @@ const JUMP_BY_BRAND_CATEGORIES = ["beer", "wine"] as const satisfies ReadonlyArr
  * the browse sentence. `alcohol-free` keeps the noun "drinks" so the bare
  * adjective does not hang in the list.
  */
-export function discoverDrinkBrowseLede(
+function discoverDrinkBrowseLede(
   categories: readonly DrinkCategory[] = MAP_LENS_DRINK_CATEGORIES,
 ): string {
   const labels = categories.map((category) => {
@@ -180,9 +180,6 @@ function buildEditorial(): EditorialCardData[] {
     },
   ];
 }
-
-/** Exported for unit tests. */
-export const DISCOVER_EDITORIAL = buildEditorial();
 
 // Guides stays outside the phone dock. This card and the desktop More menu
 // provide its navigation entries.
@@ -671,7 +668,6 @@ export function DiscoverBody({
       <MusicTonightLane />
 
       <GardenTonightCard />
-
 
       {/* Fail-soft (journey audit P1): after load, empty data → omit the whole
           section (no permanent "Counting…" / empty shell). Loading still shows
