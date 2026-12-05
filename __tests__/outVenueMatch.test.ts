@@ -273,6 +273,21 @@ describe("attachPintBefore", () => {
     expect(defined(paired).pintBefore?.venueId).toBe("venue-near");
   });
 
+  it("never pairs a listed price that has aged out of its window", () => {
+    const now = Date.parse("2026-12-05T12:00:00.000Z");
+    const stale = { ...nearer, priceObservedAt: "2026-04-29" };
+    const [paired] = attachPintBefore([theatre], [stale, near], now);
+    expect(defined(paired).pintBefore?.venueId).toBe("venue-near");
+    const [alone] = attachPintBefore([theatre], [stale], now);
+    expect(defined(alone).pintBefore).toBeUndefined();
+  });
+
+  it("never suggests a bar the public cannot walk into", () => {
+    const union = { ...nearer, name: "The Three Tuns - LSE Student Union" };
+    const [paired] = attachPintBefore([theatre], [union, near]);
+    expect(defined(paired).pintBefore?.venueId).toBe("venue-near");
+  });
+
   it("leaves a pub-matched row and a row without coordinates alone", () => {
     const matched = liveRow({ venueId: LEXINGTON.id });
     const unlocated = liveRow({ id: "events-tm-nowhere", lat: undefined, lng: undefined });
