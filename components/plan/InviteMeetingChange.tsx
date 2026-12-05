@@ -24,7 +24,9 @@ export default function InviteMeetingChange({ planId, venueId, startTime }: {
       if (!Array.isArray(earlier) || earlier.length !== 2
         || typeof earlier[0] !== "string" || typeof earlier[1] !== "string") return;
       startTransition(() => setNotice(earlier[0] !== venueId
-        ? "The meeting point changed."
+        ? earlier[1] !== startTime
+          ? "The meeting point and time changed."
+          : "The meeting point changed."
         : "The meeting time changed."));
     } catch {
       // Guests can still read the current directions when storage is unavailable.
