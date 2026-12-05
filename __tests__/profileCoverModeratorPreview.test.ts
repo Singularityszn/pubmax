@@ -14,6 +14,7 @@ const api = vi.hoisted(() => ({
   covers: [] as Record<string, unknown>[],
   coverReadFails: false,
   coverSchemaMissing: false,
+  removals: 0,
 }));
 
 vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
@@ -36,7 +37,7 @@ vi.mock("@/lib/pintDrops", async (importOriginal) => {
   return { ...actual, isLimited: async () => false };
 });
 
-import { GET as QUEUE } from "@/app/api/admin/profile-avatars/route";
+import { GET as QUEUE, POST as MODERATE } from "@/app/api/admin/profile-avatars/route";
 import { GET as PREVIEW } from "@/app/api/admin/profile-avatars/cover/[profileId]/[generation]/route";
 import { GET as COVER } from "@/app/api/cover/[profileId]/[generation]/route";
 import { ADMIN_SESSION_COOKIE, mintAdminSession } from "@/lib/adminAuth";
@@ -92,6 +93,10 @@ const fixtureFetch: typeof fetch = async (input, init) => {
     return json(single ? found[0] ?? null : found);
   };
   if (url.pathname === "/rest/v1/rpc/public_withdrawn_profiles") return json([]);
+  if (url.pathname === "/rest/v1/rpc/remove_reported_profile_cover") {
+    api.removals += 1;
+    return json(false);
+  }
   if (url.pathname === "/rest/v1/profiles") return pick(api.profiles);
   if (url.pathname === "/rest/v1/profile_cover_photos") {
     if (api.coverSchemaMissing) return new Response(JSON.stringify({
@@ -130,6 +135,7 @@ beforeEach(() => {
   downloadObject.mockClear();
   api.coverReadFails = false;
   api.coverSchemaMissing = false;
+  api.removals = 0;
   __resetProfileCoverPhotos();
   api.profiles = [{
     id: PROFILE_ID,
@@ -197,6 +203,21 @@ it("shows the moderator every reported private cover the queue lists", async () 
     expect(await image.text()).toBe(COVER_BYTES.toString());
     expect(image.headers.get("Cache-Control")).toBe("private, no-store");
   }
+});
+
+it.each([
+  ["the mirrored cover", {}],
+  ["a rotation cover", { coverId: "cover-2" }],
+])("answers unavailable, not missing, when no moderator staff role is configured to remove %s", async (_label, target) => {
+  vi.stubEnv("SOCIAL_MODERATOR_STAFF_ROLE_ID", "");
+  const response = await MODERATE(new Request("http://localhost/api/admin/profile-avatars", {
+    method: "POST",
+    headers: { ...cookie(), "content-type": "application/json" },
+    body: JSON.stringify({ action: "hide", handle: "alice", slot: "cover", category: "terrorism", ...target }),
+  }));
+  expect(response.status).toBe(503);
+  expect(await response.json()).toMatchObject({ code: "UNAVAILABLE" });
+  expect(api.removals).toBe(0);
 });
 
 it("keeps the ordinary private cover route closed to a moderator session", async () => {
