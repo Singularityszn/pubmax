@@ -211,9 +211,6 @@ export function validateOperatorProposal(
   const rawPayload =
     raw.payload && typeof raw.payload === "object" ? (raw.payload as RawPayload) : {};
   const payload = cleanPayload(rawPayload, type);
-  if (type === "offer" && rawPayload.oneDay === true && !payload.onDate) {
-    return { ok: false, error: "Choose the day this deal runs." };
-  }
   if (!payloadComplete(type, payload)) {
     return { ok: false, error: INCOMPLETE_MESSAGE[type] };
   }
@@ -222,6 +219,9 @@ export function validateOperatorProposal(
   const sentDate = typeof rawPayload.onDate === "string" ? rawPayload.onDate.trim() : "";
   if (takesOnDate(type) && sentDate && !payload.onDate) {
     return { ok: false, error: "Pick a real date, or leave the date empty." };
+  }
+  if (type === "offer" && rawPayload.oneDay === true && !payload.onDate) {
+    return { ok: false, error: "Choose the day this deal runs." };
   }
 
   return {
