@@ -8,11 +8,17 @@
 
 import { parseFragment, type DefaultTreeAdapterTypes as Html } from "parse5";
 
-import { CATEGORY_PRICE_BANDS } from "@/lib/harvest/ukPriceCrawl";
+import { CATEGORY_PRICE_BANDS, GLASS_ML } from "@/lib/harvest/ukPriceCrawl";
 import { normalizeSiteHarvestLedgerRow } from "@/lib/siteHarvestLedgerCore";
 
 export const PUBWATCH_SOURCE_ID = "pubwatch-uk";
 export const PUBWATCH_PUBLISHER = "PubWatch UK";
+
+/**
+ * The glass measures a PubWatch wine row may state. A smaller pour is a tasting
+ * or dessert measure and a bottle is not a glass, so neither is read.
+ */
+const WINE_GLASS_ML: ReadonlySet<string> = new Set([...GLASS_ML, "150ml"]);
 
 /** A London venue page path. The trailing OSM reference names the pub. */
 const LONDON_VENUE_PATH = /^\/london\/venue\/london--[a-z0-9-]+--([nwr]\d+)$/;
@@ -108,7 +114,7 @@ function stampedDay(value: string | null, readAt: string): string | null {
  *
  * A PRICE NEEDS ITS OWN DATED STAMP. A row without a PubWatch stamp and a day
  * is skipped. A beer row is a pint because the page prints its beer table
- * under "Beer (Pint)". A wine row needs a printed measure, so a glass and a
+ * under "Beer (Pint)". A wine row needs a printed wine-glass measure, so a glass and a
  * bottle are never confused. A figure outside the category's price band is
  * skipped as a misprint.
  */
@@ -125,7 +131,7 @@ export function readPubWatchVenue(rows: readonly PubWatchPriceRow[], readAt: str
       observation = { category: category === "other" ? "other" : "beer", drinkLabel: row.heading, servingSize: "Pint", priceGbp, observedAt };
     } else if ((row.item === "white_wine" || row.item === "red_wine") && row.detail) {
       const [label, measure] = row.detail.split(" · ").map((part) => part.trim());
-      if (label && measure && /^\d{2,4}ml$/i.test(measure)) {
+      if (label && measure && WINE_GLASS_ML.has(measure.toLowerCase())) {
         observation = { category: "wine", drinkLabel: label, servingSize: measure.toLowerCase(), priceGbp, observedAt };
       }
     }
