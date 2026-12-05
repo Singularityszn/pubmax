@@ -224,7 +224,6 @@ and `__tests__/priceAlertPref.test.tsx`.
 
 ## Night Signal broadcasts
 
-`GET /api/night-signals` reads the feed without notification writes.
 An operator starts delivery through the authenticated moderator route:
 
 ```sh
