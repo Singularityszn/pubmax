@@ -111,8 +111,7 @@ async function openJourneyFromTheApp(page: Page): Promise<void> {
   await page.goto("/");
   const chip = page.getByRole("link", { name: NEAR_FIRST_RUN_CHIP_NAME, exact: true });
   if ((page.viewportSize()?.width ?? 1280) <= PHONE_MAP_ENTRY_MAX_WIDTH) {
-    // public/theme-init.js sends a phone's "/" to the map, so a phone
-    // reader reaches the nearby answer by its address.
+    // The phone map has no direct link to /near?locate=1; Near me opens a map sheet.
     await expect(page).toHaveURL(/\/map#explore$/);
     await page.goto(LANDING_PRIMARY_HREF);
     await expect(chip).toHaveAttribute("href", LANDING_FIRST_RUN_HREF, { timeout: 30_000 });
