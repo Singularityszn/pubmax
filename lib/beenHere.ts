@@ -43,7 +43,6 @@ export type BeenHereFirstRunPub = {
  * cited historic-pub record carries (public/data/historic_pubs.json, each row
  * sourced to its Wikipedia article), so a Londoner is likely to know it. The
  * name and the area are the venue dataset's own words.
- * `__tests__/beenHereFirstRun.test.ts` holds every row to all three sources.
  */
 export const BEEN_HERE_FIRST_RUN_PUBS: readonly BeenHereFirstRunPub[] = [
   { venueId: "venue-1yd70c7", name: "The Lamb", area: "Camden" },

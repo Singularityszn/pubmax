@@ -26,7 +26,6 @@ import type { WeatherBrief } from "@/lib/todayBrief";
 // Re-exported so the surfaces that already read the day band from here keep
 // their import. The boundaries themselves live in lib/daySlot.ts, which the
 // drink-weather verdict reads too.
-export { daySlot };
 export type { DaySlot };
 
 /** The four bands the copy is written for, in Europe/London wall-clock time. */
@@ -42,7 +41,6 @@ export type DayGreeting = {
   /** True when the headline is carrying a real weather verdict. */
   weatherAware: boolean;
 };
-
 
 const SALUTATION: Record<DaySlot, string> = {
   morning: "Good morning",
@@ -153,35 +151,7 @@ export const PICKS_EMPTY_LINE: Record<DaySlot, string> = {
   night: "Nothing on tonight's list yet.",
 };
 
-/** A read that could not answer is not an empty night. */
-export const PICKS_DEGRADED_LINE =
-  "We could not check tonight's list just now. Try again in a moment.";
-
 export type PicksListReadStatus = "ready" | "degraded";
-export type PicksCardStatus = "ready" | "degraded" | "empty";
-
-export function picksListLine(
-  status: PicksListReadStatus,
-  slot: DaySlot,
-): string {
-  return status === "degraded" ? PICKS_DEGRADED_LINE : PICKS_EMPTY_LINE[slot];
-}
-
-/**
- * What the Today picks card may claim.
- *
- * Cards, or listings the viewer filtered out, mean the read answered.
- * A failed read is never an empty night. Empty is only a ready answer
- * with nothing left to show.
- */
-export function picksCardStatus(
-  status: PicksListReadStatus,
-  pickCount: number,
-  filteredPickCount: number = 0,
-): PicksCardStatus {
-  if (pickCount > 0 || filteredPickCount > 0) return "ready";
-  return status === "degraded" ? "degraded" : "empty";
-}
 
 /** Handles are stored lower-case; render them as typed, trimmed, never padded. */
 function displayName(name: string | null | undefined): string {

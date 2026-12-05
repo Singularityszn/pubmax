@@ -14,14 +14,14 @@
  */
 
 /** The composer's first block, which is the price field and its quick adds. */
-export const LOG_INTENT_PRICE_STEP_SELECTOR = '[data-testid="spill-price-step"]';
+const LOG_INTENT_PRICE_STEP_SELECTOR = '[data-testid="spill-price-step"]';
 
 /**
  * Reduced motion means no glide, never no move: the reader still lands on the
  * price field, it just jumps there. The same reading `planRouteRevealBehavior`
  * takes for the plan route.
  */
-export function logIntentRevealBehavior(reducedMotion: boolean): ScrollBehavior {
+function logIntentRevealBehavior(reducedMotion: boolean): ScrollBehavior {
   return reducedMotion ? "auto" : "smooth";
 }
 

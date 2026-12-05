@@ -4,9 +4,8 @@
 // theme paints the light page floor and the dark theme the dark one. Until then
 // both themes painted a near-black bar, so a light page sat under a black strip.
 // A PURE LEAF importing nothing. The root layout's viewport reads these values,
-// public/manifest.webmanifest repeats the light one, and
-// __tests__/browserBarColor.test.ts holds all of them to the page tokens they
-// copy, so the bar cannot drift from the page.
+// public/manifest.webmanifest repeats the light one. Each value copies a page
+// token, so keep them in step with the page.
 
 export const BROWSER_BAR_COLOR = {
   /** The light page floor: --paper as the DOM paints it (app/globals.css, the light body remap). */

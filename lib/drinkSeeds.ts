@@ -9,8 +9,7 @@ import { alcoholTypeForDrink, type Drink, type DrinkCategory } from "@/lib/drink
 //   presented as a real permissible price feed.
 //
 // venueId values are the same content-hashed stable ids pintDropSeeds pins
-// against public/data/pint_prices_app_dataset.json — __tests__/drinkSeeds.test.ts
-// re-pins each here so a dataset drift is caught. The read path lib/drinkMenu.ts
+// against public/data/pint_prices_app_dataset.json. The read path lib/drinkMenu.ts
 // merges these AFTER the legacy beer drinks (it never touches the pint-drop
 // store or lib/venues.ts).
 
@@ -325,7 +324,7 @@ const seeds: DrinkSeedSpec[] = [
 
 // The full seeded menu, provenance-stamped. Exported as Drink[] so callers get
 // the canonical shape (no separate seed type leaks out).
-export const demoDrinks: Drink[] = seeds.map((seed) => ({
+const demoDrinks: Drink[] = seeds.map((seed) => ({
   id: seed.id,
   category: seed.category,
   name: seed.name,

@@ -38,7 +38,7 @@ export const NATIVE_FIRST_RUN_PATCH_KEY = "pubmax:nativeFirstRun:patch:v1";
 export const NATIVE_FIRST_RUN_HANDOFF_KEY = "pubmax:nativeFirstRun:handoff:v1";
 const HANDOFF_KEY = NATIVE_FIRST_RUN_HANDOFF_KEY;
 /** Long enough for a slow client transition, short enough to never become a bookmark. */
-export const NATIVE_FIRST_RUN_HANDOFF_MAX_AGE_MS = 5 * 60 * 1000;
+const NATIVE_FIRST_RUN_HANDOFF_MAX_AGE_MS = 5 * 60 * 1000;
 
 function hasStorage(): boolean {
   return safeLocalStorage() !== null;

@@ -32,7 +32,7 @@ export type PrimaryNavItem =
  * "Browse route packs". So it lights Plan, and a crawl story at
  * /crawls/<slug> lights Plan the way a shared plan at /plan/<id> does.
  */
-export const SOCIAL_NAV_MATCH: readonly string[] = [
+const SOCIAL_NAV_MATCH: readonly string[] = [
   "/social",
   "/discover",
   "/drinks",
@@ -106,7 +106,7 @@ export function primaryNavLabel(item: { key: string; label: string }, socialLabe
   return item.key === "social" ? socialLabel : item.label;
 }
 
-export const MOMENT_NAV_ACTION = {
+const MOMENT_NAV_ACTION = {
   key: "moment",
   href: "/moment",
   label: "Moment",

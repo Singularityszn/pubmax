@@ -261,9 +261,6 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
   "components/landing/LandingHero.tsx": [
     {"owner": "nearAnswer", "count": 2, "reason": "Prints a qualified Near card."},
   ],
-  "components/landing/LandingLondonCollage.tsx": [
-    {"owner": "CollageTile", "count": 2, "reason": "Prints the qualified area minimum."},
-  ],
   "lib/ledgerPublishedPrice.ts": [
     {"owner": "ledgerPublishedPrice", "count": 3, "reason": "Resolves the selected venue publication and its evidence once for the hero and ledger without ranking venues."},
   ],

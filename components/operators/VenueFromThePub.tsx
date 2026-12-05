@@ -42,7 +42,7 @@ function readFacts(body: unknown): PublicOperatorFact[] {
 }
 
 /** The labelled block itself. Exported for the tests; renders nothing with no facts. */
-export function FromThePubFacts({ facts }: { facts: readonly PublicOperatorFact[] }) {
+function FromThePubFacts({ facts }: { facts: readonly PublicOperatorFact[] }) {
   const headingId = useId();
   if (facts.length === 0) return null;
   return (

@@ -2,12 +2,6 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-// Pal's propose_plan drafts a crawl a group may walk, so it never holds a bar
-// the public cannot walk into (launch plan P0 #1). The pack is the real
-// shipped London record cut to the pubs within a short walk of "The Three Tuns -
-// LSE Student Union" (venue-p7p18j, Aldwych). Its listed pint is the cheapest
-// there, so a cheap ask ranks it first unless the members-only rule holds.
-
 const { pack } = vi.hoisted(() => ({ pack: { venues: [] as unknown[] } }));
 
 vi.mock("@/lib/concierge/venues.server", async (importOriginal) => {

@@ -16,7 +16,7 @@ import { normalizeHandle } from "@/lib/profiles";
 // Cap the rendered handle so an over-long value can never blow out an OG card
 // layout. normalizeHandle already caps at 30, so this is a belt-and-braces clamp
 // that also governs the shorter card headline.
-export const INVITE_HANDLE_MAX = 24;
+const INVITE_HANDLE_MAX = 24;
 
 export type InviteCardModel = {
   /** Normalized handle, clamped for display; "" when the link carries none. */

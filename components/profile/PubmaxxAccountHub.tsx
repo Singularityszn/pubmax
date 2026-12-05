@@ -96,7 +96,7 @@ const DAYPART_LABELS: Record<NightProfileInput["context"]["daypart"], string> = 
   get_home: "Get home",
 };
 
-export function DeviceNightProfileReadout({
+function DeviceNightProfileReadout({
   profile,
 }: {
   profile: NightProfileInput;
@@ -124,7 +124,7 @@ export function DeviceNightProfileReadout({
   );
 }
 
-export function NightProfileControls({
+function NightProfileControls({
   profile,
   disabled = false,
   saveLabel,
@@ -174,7 +174,7 @@ export function NightProfileControls({
   );
 }
 
-export function ReferralInviteCard({
+function ReferralInviteCard({
   status,
   busy,
   link,
