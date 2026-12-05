@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
+vi.mock("@/lib/socialAccountState.server", () => ({ readSocialAccountState: async () => "ready" }));
 // These reads need a verified Social account. That gate is proved in
 // socialReadProtectionRoutes.test.ts; this file proves what the read answers.
 vi.mock("@/lib/socialAccessServer", async (importOriginal) => ({
