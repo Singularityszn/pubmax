@@ -35,7 +35,7 @@ export type CityChooserSearchResult =
     };
 
 const UNCOVERED_DESCRIPTION =
-  "No prices logged here yet. Open the pub map and you could be first.";
+  "Open the pub map for this place.";
 
 /**
  * The badge one result wears, and the line a surface prints while it reads the
@@ -48,7 +48,7 @@ const UNCOVERED_DESCRIPTION =
 export function cityChooserResultBadge(
   kind: CityChooserSearchResult["kind"],
 ): string {
-  return kind === "curated" ? "City guide" : "No prices yet";
+  return kind === "curated" ? "City guide" : "Pub map";
 }
 
 /**

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { CITIES, listEnabledCities } from "@/lib/cities";
-import { buildCityChooserSearchResults } from "@/lib/cityChooserSearch";
+import { buildCityChooserSearchResults, cityChooserResultBadge } from "@/lib/cityChooserSearch";
 import {
   normaliseUkPlaceQuery,
   ukPlaceMapUrl,
@@ -48,11 +48,12 @@ describe("city chooser search model", () => {
       PLACES,
     );
 
+    expect(cityChooserResultBadge(result.kind)).toBe("Pub map");
     expect(result).toEqual({
       kind: "uncovered",
       name: "Sheffield",
       description:
-        "No prices logged here yet. Open the pub map and you could be first.",
+        "Open the pub map for this place.",
       href: "/map?place=Sheffield&lat=53.3800941&lng=-1.4789213",
       context: "S",
       lat: 53.3800941,
