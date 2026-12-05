@@ -1,5 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
+import { expect, test } from "./helpers/ownClientIp";
 import { chooseDescribeFirstStopCount, describeFirstQuery, describeFirstSubmit } from "./helpers/planDescribeFirst";
 import { completeRealPlanHostOnboarding, seedRealPlanHost } from "./helpers/realPlanAuth";
 
@@ -56,7 +57,7 @@ test.afterEach(async () => {
   for (const account of accounts.splice(0)) await account.cleanup();
 });
 
-test("invite loop: a guest account replies, leaves, is removed by the host and rejoins", async ({ page, browser }, testInfo) => {
+test("invite loop: a guest account replies, leaves, is removed by the host and rejoins", async ({ page, browser, ownClientIp }, testInfo) => {
   accounts.push(await seedRealPlanHost(page));
   await completeRealPlanHostOnboarding(page);
   const planId = await lockInAPlan(page);
@@ -64,7 +65,10 @@ test("invite loop: a guest account replies, leaves, is removed by the host and r
   expect(state.inviteToken).toBeTruthy();
   const token = state.inviteToken as string;
 
-  const guestContext = await browser.newContext({ ...testInfo.project.use });
+  const guestContext = await browser.newContext({
+    ...testInfo.project.use,
+    extraHTTPHeaders: { ...testInfo.project.use.extraHTTPHeaders, "x-real-ip": ownClientIp },
+  });
   try {
     const guestPage = await guestContext.newPage();
     accounts.push(await seedRealPlanHost(guestPage));
