@@ -112,7 +112,6 @@ alter table public.regular_night_reports drop constraint regular_night_reports_r
 alter table public.regular_night_reports add constraint regular_night_reports_reporter_user_id_fkey
   foreign key (reporter_user_id) references auth.users(id) on delete set null;
 
-alter table public.plan_constraints alter column value drop not null;
 alter table public.plan_route_proposals alter column reason drop not null;
 
 -- The category a copied row is filed under, by its table.
@@ -188,7 +187,8 @@ begin
                        where e.key !~ ''(^|_)(token|ciphertext|verifier|password|secret)($|_)|(token|key|nonce|request|endpoint)_hash$''),
                      ''{}''::jsonb)
        from (select pg_catalog.to_jsonb(t) as j from %s t where %s) r
-     on conflict (account_user_id, source_table, source_id) do nothing',
+     on conflict (account_user_id, source_table, source_id) do update
+       set row_data = public.deleted_account_records.row_data || excluded.row_data',
     v_name, p_table, p_where)
   using p_account, pubmax_private.deleted_record_category(v_name, p_category);
 
@@ -201,7 +201,7 @@ begin
   end if;
 
   for v_fk in
-    select c.conrelid::regclass as child, a.attname as child_col, ra.attname as parent_col
+    select c.conrelid::regclass as child, cc.relname as child_name, cn.nspname as child_schema, a.attname as child_col, ra.attname as parent_col
       from pg_catalog.pg_constraint c
       join pg_catalog.pg_class cc on cc.oid = c.conrelid
       join pg_catalog.pg_namespace cn on cn.oid = cc.relnamespace
@@ -213,6 +213,18 @@ begin
        and pg_catalog.cardinality(c.conkey) = 1
        and cn.nspname in ('public', 'pubmax_private')
   loop
+    if v_fk.child_col ~ '^(confirmed|resolved|approved)_by($|_)' then
+      execute format(
+        'insert into public.deleted_account_records (account_user_id, category, source_table, source_id, row_data)
+         select $1, $2, %L, t.id::text, pg_catalog.jsonb_build_object(''id'', t.id, %L, to_jsonb(t)->%L)
+           from %s t where %I in (select t.%I from %s t where %s)
+         on conflict (account_user_id, source_table, source_id) do update
+           set row_data = public.deleted_account_records.row_data || excluded.row_data',
+        case when v_fk.child_schema = 'public' then v_fk.child_name else v_fk.child_schema || '.' || v_fk.child_name end,
+        v_fk.child_col, v_fk.child_col, v_fk.child, v_fk.child_col, v_fk.parent_col, p_table, p_where)
+        using p_account, pubmax_private.deleted_record_category(v_fk.child_name, p_category);
+      continue;
+    end if;
     perform pubmax_private.archive_account_rows(
       p_account, p_category, v_fk.child,
       format('%I in (select t.%I from %s t where %s)', v_fk.child_col, v_fk.parent_col, p_table, p_where),
@@ -448,6 +460,14 @@ begin
       perform pubmax_private.archive_account_rows(old.id, 'personal', v_archive.tbl,
         format('%I = any(%L::uuid[])', v_archive.col, v_member_ids), 6);
     end loop;
+    insert into public.deleted_account_records (account_user_id, category, source_table, source_id, row_data)
+    select old.id, 'shared_content', 'plan_constraints', id::text,
+           jsonb_build_object('id', id, 'resolution_evidence', resolution_evidence)
+      from public.plan_constraints
+     where resolved_by_member_id = any(v_member_ids) and not (member_id = any(v_member_ids))
+       and resolution_evidence is not null
+    on conflict (account_user_id, source_table, source_id) do update
+      set row_data = public.deleted_account_records.row_data || excluded.row_data;
   end if;
 
   -- 2. Prices and visit reports stay, under one pseudonym per account.
@@ -570,7 +590,8 @@ begin
   select coalesce(array_agg(cm.id), '{}') into v_member_ids
     from public.plan_crew_members cm where cm.user_id = old.id;
   if cardinality(v_member_ids) > 0 then
-    update public.plan_constraints set value = null where member_id = any(v_member_ids);
+    update public.plan_constraints set resolution_evidence = null where resolved_by_member_id = any(v_member_ids) and not (member_id = any(v_member_ids));
+    delete from public.plan_constraints where member_id = any(v_member_ids);
     update public.plan_route_proposals set reason = null where proposed_by_member_id = any(v_member_ids);
     delete from public.plan_votes where member_id = any(v_member_ids);
     delete from public.plan_vote_requests where member_id = any(v_member_ids);

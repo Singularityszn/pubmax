@@ -241,13 +241,20 @@ describe.skipIf(skipReason)("0306: deleting an account deletes the profile and e
       expect(count(`select count(*) from public.conversation_members where conversation_id = 'd0000000-0000-4000-8000-0000000000a1' and handle like 'x%'`)).toBe(1);
       expect(count(`select count(*) from public.round_members where round_id = 'd0000000-0000-4000-8000-0000000000b0' and handle like 'x%'`)).toBe(1);
       expect(count(`select count(distinct case when handle_a = 'stayer305' then handle_b else handle_a end) from public.conversations where id in ('d0000000-0000-4000-8000-0000000000a0', 'd0000000-0000-4000-8000-0000000000a7')`)).toBe(2);
-      expect(count(`select count(*) from public.plan_constraints where id = 'd0000000-0000-4000-8000-0000000000c0' and value is null`)).toBe(1);
+      expect(count(`select count(*) from public.plan_constraints where id = 'd0000000-0000-4000-8000-0000000000c0'`)).toBe(0);
+      expect(count(`select count(*) from public.plan_constraints where id = 'd0000000-0000-4000-8000-0000000000c3' and value = 'stayer constraint' and resolution_evidence is null`)).toBe(1);
+      expect(JSON.parse(scalar(`select row_data from public.deleted_account_records where source_table = 'plan_constraints' and source_id = 'd0000000-0000-4000-8000-0000000000c3'`))).toEqual({ id: 'd0000000-0000-4000-8000-0000000000c3', resolution_evidence: { note: 'private evidence' } });
+      expect(JSON.parse(scalar(`select row_data - 'id' from public.deleted_account_records where source_table = 'kitchen_reports' and row_data->>'confirmed_by' = '${LEAVER_USER}'`))).toEqual({ confirmed_by: LEAVER_USER });
       expect(count(`select count(*) from public.plan_route_proposals where id = 'd0000000-0000-4000-8000-0000000000c1' and reason is null`)).toBe(1);
       expect(count(`select count(*) from public.plan_votes where id = 'd0000000-0000-4000-8000-0000000000c2'`)).toBe(1);
       expect(count(`select count(*) from public.deleted_account_records where source_table = 'plan_votes' and source_id = 'd0000000-0000-4000-8000-0000000000c2'`)).toBe(0);
       expect(scalar(`select row_data->>'value' from public.deleted_account_records where source_table = 'plan_constraints' and source_id = 'd0000000-0000-4000-8000-0000000000c0'`)).toBe('private constraint');
       expect(scalar(`select row_data->>'reason' from public.deleted_account_records where source_table = 'plan_route_proposals' and source_id = 'd0000000-0000-4000-8000-0000000000c1'`)).toBe('private reason');
       expect(scalar(`select row_data->>'title' from public.deleted_account_records where source_table = 'conversations' and source_id = 'd0000000-0000-4000-8000-0000000000a1'`)).toBe('Crew');
+    });
+
+    it("lets a remaining member accept a proposal after their companion leaves", () => {
+      expect(inRolledBackTransaction([`select public.decide_plan_route_proposal_atomic('d0000000-0000-4000-8000-000000000080', 'd0000000-0000-4000-8000-0000000000c4', repeat('2', 64), 'accepted', 'accept-stayer', now())`])).toEqual(['decided']);
     });
 
     it("a shared plan stays with a deleted-user seat; a plan they ran alone is gone", () => {
