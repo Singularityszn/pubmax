@@ -10,6 +10,7 @@ removes them when they stop applying. Do not set them by hand.
 
 The size counts added plus deleted lines. It ignores generated data under `public/data/`, `data/uk_prices/`,
 `data/cities/` and `data/generated/`, so a data refresh is not always `size:XXL`.
+After the base branch moves, the size label can be stale until the next push or a hand-run backfill updates it.
 
 - `size:XS`: 0-9 changed lines.
 - `size:S`: 10-29 changed lines.
