@@ -1,0 +1,99 @@
+import { describe, expect, it } from "vitest";
+
+import { cheapestPintObservedDay, cheapestPintPubPath, readCheapestPintPub } from "@/lib/harvest/cheapestPint";
+import { buildCheapestPintPack } from "../scripts/build_cheapestpint_prices.mjs";
+import { indexCandidates, venueCandidates } from "../scripts/build_guinndex_prices.mjs";
+
+const READ_AT = "2026-12-05T12:00:00.000Z";
+
+describe("cheapestPintObservedDay", () => {
+  it("dates a printed age at the oldest day it can mean", () => {
+    expect(cheapestPintObservedDay("3 days ago", READ_AT)).toBe("2026-12-01");
+    expect(cheapestPintObservedDay("about 2 months ago", READ_AT)).toBe("2026-09-03");
+    expect(cheapestPintObservedDay("9 months ago", READ_AT)).toBe("2026-01-29");
+    expect(cheapestPintObservedDay("about 1 year ago", READ_AT)).toBe("2025-09-02");
+    expect(cheapestPintObservedDay("over 2 years ago", READ_AT)).toBe("2024-02-28");
+    expect(cheapestPintObservedDay("almost 2 years ago", READ_AT)).toBe("2024-12-03");
+    expect(cheapestPintObservedDay("about 5 hours ago", READ_AT)).toBe("2026-12-04");
+  });
+
+  it("refuses an age it cannot read", () => {
+    expect(cheapestPintObservedDay("Old", READ_AT)).toBeNull();
+    expect(cheapestPintObservedDay(null, READ_AT)).toBeNull();
+    expect(cheapestPintObservedDay("recently", READ_AT)).toBeNull();
+  });
+});
+
+describe("readCheapestPintPub", () => {
+  it("takes only a pint with its own printed age, outside happy hour and inside the beer band", () => {
+    expect(
+      readCheapestPintPub(
+        [
+          { label: "Guinness", price: "£7.67", age: "about 2 months ago", happyHour: false },
+          { label: "Wainwright", price: "£4.86", age: null, happyHour: false },
+          { label: "Carling", price: "£3.00", age: "3 days ago", happyHour: true },
+          { label: "Strongbow Dark Fruit", price: "£5.20", age: "9 months ago", happyHour: false },
+          { label: "Tennent's", price: "£1.69", age: "3 days ago", happyHour: false },
+        ],
+        READ_AT,
+      ),
+    ).toEqual([
+      { category: "beer", drinkLabel: "Guinness", servingSize: "Pint", priceGbp: 7.67, observedAt: "2026-09-03" },
+      { category: "other", drinkLabel: "Strongbow Dark Fruit", servingSize: "Pint", priceGbp: 5.2, observedAt: "2026-01-29" },
+    ]);
+  });
+
+  it("builds a pub page path only from a plain pin id", () => {
+    expect(cheapestPintPubPath("the-half-moon,-mile-end-road,-london,-e1-4aa,-uk")).toBe(
+      "/pub/the-half-moon,-mile-end-road,-london,-e1-4aa,-uk",
+    );
+    expect(cheapestPintPubPath("../edit")).toBeNull();
+    expect(cheapestPintPubPath("a/b")).toBeNull();
+  });
+});
+
+describe("buildCheapestPintPack", () => {
+  const grid = indexCandidates(
+    venueCandidates({
+      baseRows: [
+        ["n1", "The Half Moon", "213 Mile End Road, London, E1 4AA", 51.52218, -0.045254, null],
+        ["n2", "The Half Moon", "10 Herne Hill, London, SE24 9QR", 51.4536, -0.1004, null],
+      ],
+      slimRows: [],
+    }),
+  );
+  const page = (path: string, name: string, address: string, lat: number, lng: number) => ({
+    path,
+    readAt: READ_AT,
+    name,
+    address,
+    lat,
+    lng,
+    rows: [{ label: "Greene King IPA", price: "£3.50", age: "3 months ago", happyHour: false }],
+  });
+
+  it("matches a pub by its point, name and postcode, and holds back a pub no venue stands at", () => {
+    const pack = buildCheapestPintPack(
+      [
+        page("/pub/the-half-moon,-e1-4aa", "The Half Moon", "213-223 Mile End Rd, London, E1 4AA, UK", 51.5222, -0.0453),
+        // The same name, a mile from any PubMaxx pub of that name: never matched by name alone.
+        page("/pub/the-half-moon,-n1-1aa", "The Half Moon", "1 Upper Street, London, N1 1AA, UK", 51.537, -0.103),
+      ],
+      grid,
+      "https://www.cheapestpint.uk",
+    );
+    expect(pack.counts).toMatchObject({ pagesRead: 2, pricedPages: 2, matchedPubs: 1, rows: 1, unmatched: { "no-venue": 1 } });
+    expect(pack.rows).toEqual([
+      {
+        venueId: "venue-uk-n1",
+        venueName: "The Half Moon",
+        sourceUrl: "https://www.cheapestpint.uk/pub/the-half-moon,-e1-4aa",
+        category: "beer",
+        drinkLabel: "Greene King IPA",
+        servingSize: "Pint",
+        priceGbp: 3.5,
+        observedAt: "2026-08-03",
+      },
+    ]);
+  });
+});
