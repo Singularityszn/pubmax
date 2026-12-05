@@ -464,7 +464,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   Select a numbered stop on the map or in its list to focus it and open its pub list. Pubs beside the walking line appear once, under their nearest stop, with the nearest pubs first. Each pub's distance is a straight-line estimate from that stop. Select a pub to open its details without replacing the walk. Price and saved-pub filters can change the panel's pub count.
 
-  Pub rows mark estimates and unknown prices. The **Pints from** summary and each stop's **from** figure use only comparable pints with complete price evidence. Each minimum names its winning pub beside the figure. Use **Copy link** to share the walk, or **Hide route** and **Show route** to control its line. Choose **Plan something else** to leave the walk. Shared walk links remain available outside its discovery season.
+  Pub rows show prices or **Price TBD** when a price is unknown. The **Pints from** summary and each stop's **from** figure use only comparable pints with complete price evidence. Each minimum names its winning pub beside the figure. Use **Copy link** to share the walk, or **Hide route** and **Show route** to control its line. Choose **Plan something else** to leave the walk. Shared walk links remain available outside its discovery season.
 
   When Social is enabled, `/crawls` keeps **Crawls you can join this week** visible above the curated routes while open crawls load. A one-line placeholder reserves space during this wait.
 
