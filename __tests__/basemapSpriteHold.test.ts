@@ -13,7 +13,15 @@ const style = (sprite?: string): StyleSpecification => ({
 const identity = (_previous: StyleSpecification | undefined, next: StyleSpecification) => next;
 
 function fakeMap(sprites: Array<{ id: string; url: string }> = []) {
-  return { getSprite: vi.fn(() => sprites), setSprite: vi.fn() };
+  const onStyleLoad: Array<() => void> = [];
+  return {
+    getSprite: vi.fn(() => sprites),
+    setSprite: vi.fn(),
+    once: vi.fn((_event: "style.load", listener: () => void) => {
+      onStyleLoad.push(listener);
+    }),
+    loadStyle: () => onStyleLoad.splice(0).forEach((listener) => listener()),
+  };
 }
 
 describe("createBasemapSpriteHold", () => {
@@ -61,6 +69,21 @@ describe("createBasemapSpriteHold", () => {
       throw new Error("Style is not done loading.");
     });
     expect(() => hold.release(map)).not.toThrow();
+  });
+
+  it("gives the sprite back to the next style when the map had none at release", () => {
+    const hold = createBasemapSpriteHold(true);
+    hold.transformStyle(identity)(undefined, style(SPRITE));
+    const map = fakeMap();
+    // A lost WebGL context leaves no style; the restored snapshot has no sprite.
+    map.getSprite.mockImplementationOnce(() => {
+      throw new Error("Cannot read properties of null");
+    });
+    hold.release(map);
+    expect(map.setSprite).not.toHaveBeenCalled();
+
+    map.loadStyle();
+    expect(map.setSprite).toHaveBeenCalledWith(SPRITE);
   });
 
   it("asks for the sprite once, however often the hold is released", () => {
