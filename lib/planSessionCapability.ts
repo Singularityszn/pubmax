@@ -42,11 +42,32 @@ function deviceStorage(): Storage | null {
  * leaves the previous account's credential, which is cleared first.
  */
 async function settlePlanAccountCookie(): Promise<void> {
+  const answered = () => providerHasAnswered(readProviderAuthState("supabase"));
+  const named = () => readResumePersistedAccount(deviceStorage());
+  const saved = named();
+  if (saved !== null && answered() && providerOwnsSession("supabase", saved)) return;
   await browserResumePersistence.settled();
-  if (!providerHasAnswered(readProviderAuthState("supabase"))) return;
-  const named = readResumePersistedAccount(deviceStorage());
-  if (named === null || providerOwnsSession("supabase", named)) return;
+  if (!answered()) return;
+  const current = named();
+  if (current === null || providerOwnsSession("supabase", current)) return;
   if (!(await clearPersistedSession())) throw new PlanSessionUnavailableError();
+}
+
+/** The account wait shares the Plan session limit, so a stalled save cannot hold a Plan request. */
+async function settlePlanAccountCookieWithin(timeout: Promise<never>): Promise<void> {
+  await Promise.race([settlePlanAccountCookie(), timeout]);
+}
+
+function planSessionDeadline(onTimeout?: () => void): { timeout: Promise<never>; stop: () => void } {
+  let timeoutId: ReturnType<typeof setTimeout> | null = null;
+  const timeout = new Promise<never>((_, reject) => {
+    timeoutId = setTimeout(() => {
+      onTimeout?.();
+      reject(new PlanSessionUnavailableError());
+    }, PLAN_SESSION_RESTORE_TIMEOUT_MS);
+  });
+  timeout.catch(() => undefined);
+  return { timeout, stop: () => { if (timeoutId !== null) clearTimeout(timeoutId); } };
 }
 
 async function fetchPlanSession(
@@ -54,25 +75,19 @@ async function fetchPlanSession(
   init?: RequestInit,
   cancellation?: AbortSignal,
 ): Promise<Response> {
-  await settlePlanAccountCookie();
   const controller = new AbortController();
   const cancel = () => controller.abort();
   if (cancellation?.aborted) cancel();
   else cancellation?.addEventListener("abort", cancel, { once: true });
-  let timeoutId: ReturnType<typeof setTimeout> | null = null;
-  const timeout = new Promise<never>((_, reject) => {
-    timeoutId = setTimeout(() => {
-      controller.abort();
-      reject(new PlanSessionUnavailableError());
-    }, PLAN_SESSION_RESTORE_TIMEOUT_MS);
-  });
+  const deadline = planSessionDeadline(() => controller.abort());
   try {
+    await settlePlanAccountCookieWithin(deadline.timeout);
     return await Promise.race([
       fetch(input, { ...init, signal: controller.signal }),
-      timeout,
+      deadline.timeout,
     ]);
   } finally {
-    if (timeoutId !== null) clearTimeout(timeoutId);
+    deadline.stop();
     cancellation?.removeEventListener("abort", cancel);
   }
 }
@@ -287,7 +302,12 @@ async function renewPlanSeatAccount(planId: string): Promise<boolean> {
  * lapsed renews the signed-in account once and is sent once more.
  */
 export async function fetchPlanSeat(input: string, init?: RequestInit): Promise<Response> {
-  await settlePlanAccountCookie();
+  const deadline = planSessionDeadline();
+  try {
+    await settlePlanAccountCookieWithin(deadline.timeout);
+  } finally {
+    deadline.stop();
+  }
   const response = await fetch(input, init);
   if (response.status !== 401) return response;
   const planId = /^\/api\/plans\/([^/?#]+)/.exec(input)?.[1];
