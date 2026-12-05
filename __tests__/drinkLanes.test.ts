@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { cheapestOtherDrinkPrice } from "@/lib/drinkLanes";
+import { cheapestOtherDrinkPrice, filtersForSearchView } from "@/lib/drinkLanes";
 import type { CommunityPrice } from "@/lib/communityPrice";
 import type { DrinkCategory } from "@/lib/drinks";
+import { initialFilters } from "@/lib/venues";
 
 function price(drinkCategory: DrinkCategory, priceGbp: number, submittedAt: number): CommunityPrice {
   return { venueId: "the-crown", drinkCategory, priceGbp, submittedAt, source: "community" };
@@ -32,5 +33,18 @@ describe("cheapestOtherDrinkPrice", () => {
   it("answers nothing for a pub with no other priced drink", () => {
     expect(cheapestOtherDrinkPrice(undefined, "wine")).toBeNull();
     expect(cheapestOtherDrinkPrice([price("wine", 8, 100)], "wine")).toBeNull();
+  });
+});
+
+describe("filtersForSearchView", () => {
+  it("borrows the drink a search names and never writes it", () => {
+    const stored = { ...initialFilters, drinkCategory: "cocktail" as const, requireCocktails: true, query: "wine soho" };
+    expect(filtersForSearchView(stored)).toMatchObject({ drinkCategory: "wine", requireCocktails: false, query: "wine soho" });
+    expect(stored.drinkCategory).toBe("cocktail");
+  });
+
+  it("gives the reader's own drink back once the drink word is gone", () => {
+    const stored = { ...initialFilters, drinkCategory: "cocktail" as const, requireCocktails: true, query: "soho" };
+    expect(filtersForSearchView(stored)).toBe(stored);
   });
 });
