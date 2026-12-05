@@ -16,8 +16,8 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/components/plan/usePlanActionAccount", () => ({ usePlanActionAccount: () => () => true, usePlanActionRecovery: () => false }));
 
 vi.mock("next/link", () => ({
-  default: ({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) =>
-    createElement("a", { href, className }, children),
+  default: ({ href, children, className, target, rel, "data-plan-recovery": recovery }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { "data-plan-recovery"?: string }) =>
+    createElement("a", { href, className, target, rel, "data-plan-recovery": recovery }, children),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -451,7 +451,12 @@ describe("onboarding after a kept pub", () => {
 });
 
 describe("route failure recovery", () => {
-  it("offers the map without losing the request after a refused route", async () => {
+  it.each([
+    { platform: "web", target: "_blank" },
+    { platform: "ios", target: null },
+    { platform: "android", target: null },
+  ])("offers the map without losing the request on $platform", async ({ platform, target }) => {
+    vi.stubGlobal("Capacitor", { isNativePlatform: () => platform !== "web", getPlatform: () => platform });
     fetchMock.mockImplementation(async (input) => String(input).includes("/api/plans/generate")
       ? Response.json({ error: { message: "We could not verify a 3-stop route in Soho with the information available." } }, { status: 422 })
       : Response.json([]));
@@ -465,7 +470,7 @@ describe("route failure recovery", () => {
     await settle();
     const map = document.querySelector<HTMLAnchorElement>('a[data-plan-recovery="map"]');
     expect(map?.getAttribute("href")).toBe("/map");
-    expect(map?.getAttribute("target")).toBe("_blank");
+    expect(map?.getAttribute("target")).toBe(target);
     expect(document.body.textContent).toContain("could not verify");
     expect(JSON.stringify(sessionStorage)).toContain("step-free");
   });
