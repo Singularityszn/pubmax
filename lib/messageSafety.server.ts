@@ -7,7 +7,6 @@ import { followStore } from "@/lib/followStore";
 import { messagesStore } from "@/lib/messagesStore";
 import {
   MESSAGE_BLOCKED_LINE,
-  MESSAGE_MATES_ONLY,
   MESSAGE_MATES_ONLY_LINE,
   MESSAGE_SUSPENDED_REFUSAL,
 } from "@/lib/messageSafety";
@@ -85,7 +84,7 @@ export async function messageBlockRefusal(handles: readonly string[]): Promise<R
 }
 
 /**
- * The mates-only refusal for a NEW conversation (`MESSAGE_MATES_ONLY`). The
+ * The mates-only refusal for a NEW conversation. The
  * opener must be mates with every other person in it: a pair, or each member
  * of a group. One bounded read of the follow edges, and `lib/followRelation.ts`
  * stays the only place that decides what "mates" means. A follow store we
@@ -95,7 +94,6 @@ export async function messageMatesRefusal(
   opener: string,
   others: readonly string[],
 ): Promise<Response | null> {
-  if (!MESSAGE_MATES_ONLY) return null;
   const people = [...new Set(others.filter((other) => other && other !== opener))];
   if (people.length === 0) return null;
   let edges: Awaited<ReturnType<ReturnType<typeof followStore>["edgesWith"]>>;
@@ -128,7 +126,6 @@ export async function messageNewPairMatesRefusal(
   opener: string,
   other: string,
 ): Promise<Response | null> {
-  if (!MESSAGE_MATES_ONLY) return null;
   let existing: string | null;
   try {
     existing = await messagesStore().findConversation(opener, other);

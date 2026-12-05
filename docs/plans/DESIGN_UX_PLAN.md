@@ -54,7 +54,6 @@ The screenshot script is a scratch tool. Step 0.4 makes it a repo command.
 | Ledger large-text view | `app/globals.css`, `lib/viewMode.ts` | No control turns it on |
 | Animated Pub Pal (Remotion, Blender) | `components/pal/PalStage.tsx` | No page uses it |
 | Reviews, ranking, reels and multi-photo posts (#2186) | `app/social/`, `components/social/` | Behind the friends launch, which is paused, and behind video moderation |
-| Recap video | `docs/plans/RECAP_VIDEO_EXPORT.md` | Off unless `PUBMAX_RECAP_VIDEO=1` |
 | London film on the home page | `components/landing/LandingLondonFilm.tsx` | Below the FAQ, behind a Play button |
 
 ## 4. What the app looks like today
