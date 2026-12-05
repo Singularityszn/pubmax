@@ -286,12 +286,13 @@ export function parseDrinkPriceUpdates(raw: unknown, now: number = Date.now()): 
   const rejectedIds = new Set<string>();
   const identityKeysById = new Map<string, string>();
   for (const candidate of rows) {
-    if (!isValidDrinkPriceUpdate(candidate, now)) continue;
+    if (!isValidDrinkPriceUpdate(candidate, now, true)) continue;
     const rawRow = candidate as Omit<DrinkPriceUpdate, "lane"> & {
       lane?: DrinkPriceUpdateLane;
     };
     const row: DrinkPriceUpdate = {
       ...rawRow,
+      observedAt: typeof rawRow.observedAt === "string" ? rawRow.observedAt : "",
       lane:
         rawRow.lane ??
         (isDemoDrinkSource(rawRow.source.label) ? "demo" : "publisher"),
@@ -306,7 +307,7 @@ export function parseDrinkPriceUpdates(raw: unknown, now: number = Date.now()): 
     if (heldKey !== undefined && heldKey !== key) rejectedIds.add(id);
     identityKeysById.set(id, key);
     const existing = newestByKey.get(key);
-    if (!existing || Date.parse(row.observedAt) > Date.parse(existing.observedAt)) {
+    if (!existing || observationOrderOf(row.observedAt, now) > observationOrderOf(existing.observedAt, now)) {
       newestByKey.set(key, row);
     }
   }

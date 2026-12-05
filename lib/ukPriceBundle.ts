@@ -455,14 +455,14 @@ function hasValidPriceColumn(row: Record<string, unknown>): boolean {
  * day and, unless it is modelled, a source URL; a row without them is a figure
  * nobody can check or correct, and validate-data refuses the file over it.
  */
-export function isValidUkPriceBundleRow(value: unknown): value is UkPriceBundleRow {
+export function isValidUkPriceBundleRow(value: unknown, allowUndated = false): value is UkPriceBundleRow {
   if (!value || typeof value !== "object") return false;
   const row = value as Record<string, unknown>;
   if (!isNonEmptyString(row.venueId)) return false;
   if (!isNonEmptyString(row.category)) return false;
   if (!isFinitePrice(row.priceGbp)) return false;
   if (!isUkPriceBundleLane(row.lane)) return false;
-  if (!isNonEmptyString(row.observedAt) || !Number.isFinite(Date.parse(row.observedAt as string))) {
+  if (!allowUndated && (!isNonEmptyString(row.observedAt) || !Number.isFinite(Date.parse(row.observedAt as string)))) {
     return false;
   }
   if (row.standing === "listed") {
@@ -513,7 +513,11 @@ function hasValidLondonBasePlace(row: Record<string, unknown>): boolean {
 
 export function parseUkPriceBundleRows(raw: unknown): UkPriceBundleRow[] {
   if (!Array.isArray(raw)) return [];
-  return raw.filter((row) => isValidUkPriceBundleRow(row) && !isCategoryQuarantined(row));
+  return raw.flatMap((row) => {
+    if (!isValidUkPriceBundleRow(row, true)) return [];
+    const normalized = { ...row, observedAt: typeof row.observedAt === "string" ? row.observedAt : "" };
+    return isCategoryQuarantined(normalized) ? [] : [normalized];
+  });
 }
 
 /**

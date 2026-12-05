@@ -114,6 +114,16 @@ describe("isValidDrinkPriceUpdate", () => {
 });
 
 describe("parseDrinkPriceUpdates", () => {
+  it("retains uncertain dates and prefers a valid observation in either order", () => {
+    for (const observedAt of [undefined, "invalid", "2999-01-01"]) {
+      const uncertain = { ...makeUpdate(), priceGbp: 5, observedAt };
+      const valid = makeUpdate({ priceGbp: 8 });
+      expect(parseDrinkPriceUpdates([uncertain], NOW)[0]).toMatchObject({ priceGbp: 5, observedAt: observedAt ?? "" });
+      expect(parseDrinkPriceUpdates([uncertain, valid], NOW)[0]?.priceGbp).toBe(8);
+      expect(parseDrinkPriceUpdates([valid, uncertain], NOW)[0]?.priceGbp).toBe(8);
+      expect(parseDrinkPriceUpdates([{ ...uncertain, priceGbp: -1 }], NOW)).toEqual([]);
+    }
+  });
   it("drops bad rows and keeps good ones", () => {
     const parsed = parseDrinkPriceUpdates(
       [makeUpdate(), { garbage: true }, makeUpdate({ drinkName: "Lager", priceGbp: -3 })],

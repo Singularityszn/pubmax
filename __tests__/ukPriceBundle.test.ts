@@ -53,6 +53,13 @@ const estimate: UkPriceBundleRow = {
 };
 
 describe("what a bundle row owes", () => {
+  it("retains otherwise valid prices with missing, invalid or future dates", () => {
+    for (const observedAt of [undefined, "invalid", "2999-01-01"]) {
+      const row = { ...listed, category: "wine", drinkLabel: "House wine", observedAt };
+      expect(parseUkPriceBundleRows([row])[0]).toMatchObject({ priceGbp: 5.4, observedAt: observedAt ?? "" });
+      expect(parseUkPriceBundleRows([{ ...row, sourceUrl: null }])).toEqual([]);
+    }
+  });
   it("takes a published row carrying its page and its day", () => {
     expect(isValidUkPriceBundleRow(listed)).toBe(true);
   });
