@@ -29,6 +29,7 @@ import { PLAN_EARLY_SUGGEST_ID, PLAN_EARLY_RECOVERY_PROBE, takePlanEarlyChoice }
 import { Button } from "@/components/ui/button";
 import Screen from "@/components/ui/screen";
 import PourLine from "@/components/plan/PourLine";
+import { composerEntryMode, composerRouteStaleForSave, recoveredComposerRequest } from "@/components/plan/composerDraftSaveFields";
 import { stopZoneEstimate, usePlanPriceAbsence } from "@/components/plan/usePlanPriceAbsence";
 import dynamic from "next/dynamic";
 import { SlidersHorizontal } from "lucide-react";
@@ -2704,7 +2705,7 @@ function PlanComposerForm({
       explicitNightContext,
       routeNight,
       routeRevision,
-      routeStale: routeStale || Boolean(ownCrawl && recoveredRouteDraft?.routeStale && !groundingProof && !createOperationKey),
+      routeStale: composerRouteStaleForSave({ routeStale, ownCrawl, recoveredRouteDraft, groundingProof, createOperationKey }),
       groundingProof,
       createOperationKey,
       planAnchor,
@@ -2732,25 +2733,20 @@ function PlanComposerForm({
       requestIntake: planIntake,
       explicitNightContext,
       requestedStopCountSource: planIntake.answers.stopCountSource,
-      ...(ownCrawl ? { entryMode: "manual" as const } : wizardChosen ? { entryMode: "wizard" as const } : {}),
+      ...composerEntryMode(ownCrawl, wizardChosen),
     }, {
       provisionalStop, retainedPreview, routeStale, routeSaveRevoked: routeSaveRevoked.current,
       keepRevocation, routeReference, requestedStopCount, persistedAcceptedAnchor,
     });
     const sameRequest = samePlanRequest(sessionDraft, previousSession?.draft);
-    const recoveredRequest = {
+    const recoveredRequest = recoveredComposerRequest({
       title: recoveredRequestTitle,
       creatorName: recoveredRequestCreator,
       startTime: recoveredRequestStart,
-      conciergeQuery: recoveredIntent.conciergeQuery,
-      requestedStopCount: recoveredIntent.stopCount,
-      requestedStopCountSource: recoveredIntent.stopCountSource,
-      acceptedAnchor: recoveredDraft?.acceptedAnchor,
-      entryMode: recoveredDraft?.entryMode,
-      provisionalStop: recoveredDraft?.provisionalStop,
+      recoveredIntent,
+      recoveredDraft,
       explicitNightContext: recoveredExplicitNightContext,
-      stops: [],
-    };
+    });
     if (composerRequestMutated({
       actualMutation, routeChanged, hasRequestWork, recoveredDraft, sessionDraft, recoveredRequest, previousIntake, previousSession, recoveredIntake, sameIntake,
     })) requestEditTime.current = savedAt;
