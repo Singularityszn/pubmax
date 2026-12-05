@@ -42,6 +42,8 @@ export function assertCurrentFamousVenueRows<
   },
 >(rows: T[], now: Date | number): T[];
 
+export function canonicalFamousRows<T extends { id: string }>(rows: T[], aliases: Record<string, string>): T[];
+
 export function famousRowsForRebuild<
   T extends {
     id: string;
@@ -54,6 +56,7 @@ export function famousRowsForRebuild<
     lastSlim: { generatedAt?: unknown; rows?: unknown } | null;
     removedIds: readonly string[];
     refreshAt: Date | null;
+    aliases?: Record<string, string>;
   },
 ): { builtAt: Date; rows: T[] };
 

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { stubSocialAuthProviders } from "./helpers/authDoubles";
+import { installAuthDoubles, seedSignedIn, stubSocialAuthProviders } from "./helpers/authDoubles";
 import type { OutResponse } from "@/lib/out/types";
 
 test.use({ serviceWorkers: "block" });
@@ -18,7 +18,13 @@ for (const width of [390, 1440]) {
       const entryLinks = groups.join(", ");
       await page.setViewportSize({ width, height: 900 });
       await page.clock.setFixedTime(new Date("2026-10-27T12:00:00Z"));
-      await stubSocialAuthProviders(page);
+      if (route === "/tonight" || route === "/today") {
+        // Vibes needs a claimed account. The doubles also answer the provider read.
+        await installAuthDoubles(page);
+        await seedSignedIn(page, "A");
+      } else {
+        await stubSocialAuthProviders(page);
+      }
       await page.addInitScript(() => {
         localStorage.setItem("pubmaxx:analytics-consent:v1", "denied");
         sessionStorage.setItem("pubmax_onboarding_dismissed", "1");

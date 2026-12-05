@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { AUTH_RESUME_COOKIE } from "../lib/authSessionResume";
 import { answerClaimedHandleReads } from "./helpers/authDoubles";
 import { resolvedColour } from "./helpers/hitArea";
 
@@ -266,8 +267,11 @@ test("a read that could not answer names neither state", async ({ page }) => {
 
 test("the create-password ask rests above the tab bar, so its buttons can be tapped", async ({
   page,
+  baseURL,
 }) => {
   await installOwnedAccount(page, { hasPassword: false });
+  // Vibes opens only for a browser carrying the durable session cookie.
+  await page.context().addCookies([{ name: AUTH_RESUME_COOKIE, value: "e2e-session-hint", url: baseURL! }]);
   await page.addInitScript(() => {
     window.localStorage.setItem("pubmaxx:analytics-consent:v1", "granted");
     window.localStorage.setItem("pubmax:e2e-defer-shell:v1", "now");

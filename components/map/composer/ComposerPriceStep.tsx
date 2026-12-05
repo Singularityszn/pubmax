@@ -108,7 +108,7 @@ export function ComposerPriceStep({
                   .filter(Boolean)
                   .join(" ")}
                 onClick={() => setDropForm({ ...dropForm, price: label })}
-                title={isLastKnown ? "This pub's last logged price" : undefined}
+                title={isLastKnown ? "This pub's price" : undefined}
                 aria-pressed={selected}
               >
                 £{label}

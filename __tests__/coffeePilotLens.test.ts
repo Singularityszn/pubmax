@@ -15,10 +15,8 @@ import { PUB_FIRST_LAYERS } from "@/components/map/canvas/interactions";
 import { OSM_ATTRIBUTION, type Tokens } from "@/components/map/canvas/tokens";
 import {
   coffeePilotCafes,
-  coffeePilotDay,
   coffeePilotPinLabel,
   coffeePilotShards,
-  coffeePilotSourceLine,
   coffeePilotToGeoJSON,
   type CoffeePilotCafe,
   type CoffeePilotRow,
@@ -95,18 +93,6 @@ describe("coffee pilot cafes", () => {
     const empty: CoffeePilotCafe = { ...onlyMatcha, prices: [] };
     expect(coffeePilotPinLabel(empty)).toBeNull();
     expect(coffeePilotToGeoJSON([empty]).features).toEqual([]);
-  });
-
-  it("says where and when each price was listed", () => {
-    expect(coffeePilotDay("2026-10-03")).toBe("3 October 2026");
-    expect(
-      coffeePilotSourceLine({
-        drink: "latte",
-        priceGbp: 3.8,
-        sourceUrl: "https://www.crosstown.co.uk/project/latte/",
-        observedAt: "2026-10-03",
-      }),
-    ).toBe("Listed on crosstown.co.uk, 3 October 2026");
   });
 
   it("reads only the London shards that overlap the pilot box", () => {

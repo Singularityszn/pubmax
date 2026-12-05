@@ -30,7 +30,7 @@ export function mapPriceTrustBeats(): readonly MapPriceTrustBeat[] {
       id: "unknown",
       title: "Grey pin",
       detail:
-        "No trusted pint price on the map yet. The pub may still have a dated row on its sheet.",
+        "No pint price on the map yet. Open the pub to add one.",
     },
   ] as const;
 }

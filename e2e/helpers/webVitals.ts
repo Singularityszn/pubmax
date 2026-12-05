@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 
 import { expect, type CDPSession, type Page } from "@playwright/test";
 
@@ -206,63 +205,46 @@ export async function applyVitalsDevice(page: Page, device: VitalsDevice): Promi
 }
 
 /**
- * Puts the browser back to a COLD state: no HTTP cache, no cookies, no storage.
+ * Puts the browser back to a COLD state: no HTTP cache, cookies or storage,
+ * except the credentials needed to measure a signed-in visitor.
  *
  * A warm run is then simply a later load of the same URL in the same context,
  * which is what a returning drinker gets. The two are recorded apart because
  * they answer different questions, and a table reporting only one of them can
  * be read as either.
  */
-export async function coolBrowser(page: Page): Promise<void> {
+export async function coolBrowser(page: Page, preserveAccount = false): Promise<void> {
   const session = await vitalsSession(page);
   await session.send("Network.clearBrowserCache");
+  const accountCookies = preserveAccount
+    ? (await page.context().cookies()).filter((cookie) => ["pubmax_session_resume", "pubmax_session_read"].includes(cookie.name))
+    : [];
   await page.context().clearCookies();
+  if (accountCookies.length) await page.context().addCookies(accountCookies);
   try {
-    await page.evaluate(() => {
+    await page.evaluate((keepAccount) => {
+      const saved = keepAccount
+        ? Object.entries(window.localStorage).filter(([key]) => /^sb-.*-auth-token$/.test(key) || key === "pubmax:resume-persisted:v2")
+        : [];
       window.localStorage.clear();
       window.sessionStorage.clear();
-    });
+      for (const [key, value] of saved) window.localStorage.setItem(key, value);
+    }, preserveAccount);
   } catch {
     // about:blank has no storage to clear.
   }
 }
 
-/** The shipped cold-open script, and the arm every ordinary run measures. */
 export const SHIPPED_MAP_INIT_SCRIPT = "public/map-first-paint-init.js";
 
-/**
- * Serves the map's cold-open init script for this page from a named file.
- *
- * A before-and-after table needs both arms, and the obvious way to get the
- * "before" one - reverting the file in the working tree - means the fix sits
- * uncommitted for as long as the measuring takes, and it silently rewrites what
- * an already-running server is handing out. So the arm is chosen at the wire
- * instead: the tree always holds the shipped script, and a run that wants the
- * previous behaviour names a file to serve in its place.
- *
- * EVERY run goes through this interception, including the one measuring the
- * shipped script, and that is the whole point rather than tidiness. Playwright
- * fulfils an intercepted request from the harness rather than from the browser
- * cache, so an intercepted route is measured cold on every load while an
- * un-intercepted one is not: the first paired run read `/map` warm at 6392 ms
- * with interception against 2156 ms without it, on one build. Comparing an
- * intercepted arm against an un-intercepted one would have credited the fix
- * with the whole of that difference.
- */
 export async function serveMapInitScript(page: Page, filePath: string): Promise<void> {
   const body = readFileSync(filePath, "utf8");
-  await page.route("**/map-first-paint-init.js*", (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/javascript; charset=UTF-8",
-      // The shipped headers, so an intercepted load and a served one differ in
-      // the script's text and in nothing else a browser can see.
-      headers: {
-        "cache-control": "public, max-age=3600, s-maxage=31536000, stale-while-revalidate=604800",
-      },
-      body,
-    }),
-  );
+  await page.route("**/map-first-paint-init.js*", (route) => route.fulfill({
+    status: 200,
+    contentType: "application/javascript; charset=UTF-8",
+    headers: { "cache-control": "public, max-age=3600, s-maxage=31536000, stale-while-revalidate=604800" },
+    body,
+  }));
 }
 
 /** Reads the probe. A page that never installed it reads as unmeasured. */
@@ -328,15 +310,14 @@ export const PRIMARY_INTERACTIONS: Record<string, PrimaryInteraction> = {
     label: "Find my pint",
   },
   "/pal": {
-    selector: "[data-primary-action] button",
+    selector: ".palMeetingInput",
     kind: "click",
-    label: "Meet your Pub Pal",
+    label: "Ask Pub Pal a question",
   },
   "/plan": {
-    selector: "#plan-describe-first-query",
-    kind: "type",
-    text: "quiet in Clapham",
-    label: "typing the outing into describe-first",
+    selector: ".planOwnCrawl__entry [data-primary-action] button",
+    kind: "click",
+    label: "Build a crawl",
   },
   "/map": {
     selector: ".mapLayersFab",
@@ -387,9 +368,8 @@ const PRIMARY_ACTION_TIMEOUT_MS = 20_000;
  * sample; the HTTP cache, which is what the row is about, is untouched.
  */
 const SAMPLE_RESIDUE_KEY_PREFIXES: Record<string, readonly string[]> = {
-  // lib/pubPal.ts PAL_ONBOARDING_DRAFT_KEY, plus the anonymous owner id it is
-  // suffixed with. Cleared by prefix so the owner suffix need not be guessed.
-  "/pal": ["pubmaxx.pub-pal-onboarding"],
+  // Clear the prior onboarding draft and chat thread for every account.
+  "/pal": ["pubmaxx.pub-pal-onboarding", "pubmax.surface.v1:/pal/chat#current-thread-v2/"],
 };
 
 const residueScripts = new WeakMap<Page, Set<string>>();
@@ -401,8 +381,10 @@ export async function clearSampleResidue(page: Page, routePath: string): Promise
   const clear = ({ path, keyPrefixes }: { path: string; keyPrefixes: readonly string[] }) => {
     if (window.location.pathname !== path) return;
     try {
-      for (const key of Object.keys(window.localStorage)) {
-        if (keyPrefixes.some((prefix) => key.startsWith(prefix))) window.localStorage.removeItem(key);
+      for (const storage of [window.localStorage, window.sessionStorage]) {
+        for (const key of Object.keys(storage)) {
+          if (keyPrefixes.some((prefix) => key.startsWith(prefix))) storage.removeItem(key);
+        }
       }
     } catch {
       // Storage may be unavailable in a browser context.
@@ -420,11 +402,32 @@ export async function clearSampleResidue(page: Page, routePath: string): Promise
   await page.evaluate(clear, input);
 }
 
+/** Close the map controls only after its interaction has been measured. */
+export async function closeMapControlsAfterMeasurement(page: Page): Promise<void> {
+  const dialog = page.getByRole("dialog", { name: "Map controls" });
+  if (!(await dialog.isVisible())) return;
+  await dialog.getByRole("button", { name: "Close Map controls" }).click();
+  await expect(dialog).toBeHidden();
+}
+
 /** Runs one route's primary interaction, so the probe has an INP to report. */
 export async function exercisePrimaryAction(page: Page, routePath: string): Promise<boolean> {
-  const interaction = PRIMARY_INTERACTIONS[routePath];
+  const actualPath = new URL(page.url()).pathname;
+  const interactionPath = routePath === "/" && actualPath === "/map" ? "/map" : routePath;
+  const interaction = PRIMARY_INTERACTIONS[interactionPath];
   if (!interaction) return false;
-  const phoneMap = routePath === "/map" && page.viewportSize()?.width === VITALS_DEVICES.mobile.viewport.width;
+  if (interactionPath === "/pal") {
+    await expect(page.locator(".palMeetingChips button").first()).toBeEnabled({ timeout: PRIMARY_ACTION_TIMEOUT_MS });
+    await page.locator(interaction.selector).fill("Find a quiet pub near Bank");
+    const ask = page.getByRole("button", { name: "Ask", exact: true });
+    await expect(ask).toBeEnabled({ timeout: PRIMARY_ACTION_TIMEOUT_MS });
+    const started = Date.now();
+    await ask.click({ timeout: PRIMARY_ACTION_TIMEOUT_MS });
+    await expect(page.locator(".palChatRow--user, .palChatBubble--pending").first()).toBeVisible({ timeout: PRODUCT_TIMING_CEILING_MS });
+    console.log(`[cwv][pal-question] ${Date.now() - started} ms from Ask to question or loading`);
+    return true;
+  }
+  const phoneMap = interactionPath === "/map" && page.viewportSize()?.width === VITALS_DEVICES.mobile.viewport.width;
   const control = phoneMap
     ? await mobileMapShellControl(page, "more")
     : page.locator(interaction.selector).first();
@@ -504,11 +507,15 @@ export async function timeVenueSheet(page: Page, path: string): Promise<number> 
   return msFromNavigationStart(page);
 }
 
-/** /plan: navigation to a composer field a person can type into. */
+/** /plan: navigation and the first tap until pub search is editable. */
 export async function timePlanEditable(page: Page): Promise<number> {
   await page.goto("/plan", { waitUntil: "commit" });
-  await expect(page.locator("#plan-describe-first-query")).toBeEditable({
+  const start = page.getByRole("button", { name: "Build a crawl", exact: true });
+  await expect(start).toBeEnabled({ timeout: PRODUCT_TIMING_CEILING_MS });
+  await start.click();
+  await expect(page.getByRole("searchbox", { name: "Find a pub" })).toBeEditable({
     timeout: PRODUCT_TIMING_CEILING_MS,
   });
   return msFromNavigationStart(page);
 }
+import { readFileSync } from "node:fs";

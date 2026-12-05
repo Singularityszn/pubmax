@@ -52,8 +52,8 @@ function viewFor(
 
 function sectionLine(hasRememberedLocality: boolean): string {
   const scope = hasRememberedLocality
-    ? "Lowest listed prices near you"
-    : "Lowest listed prices in central London";
+    ? "Lowest prices near you"
+    : "Lowest prices in central London";
   // The bundle is named as a snapshot, never dressed up as tonight's reading:
   // "Last collected" invited a reader to take a months-old figure as current.
   return `${scope}.`;

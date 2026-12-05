@@ -88,36 +88,38 @@ export default function SocialSignInButtons({
   if (!availability.google && !availability.apple && !availability.microsoft) return null;
 
   const classes = ["authProviders", className].filter(Boolean).join(" ");
+  const google = availability.google ? (
+    <button
+      type="button"
+      className="authSignIn"
+      onPointerDown={prepareBrowserSignIn}
+      onKeyDown={prepareBrowserSignInFromKey}
+      onClick={() => void onGoogle()}
+      disabled={disabled}
+      aria-label="Continue with Google"
+    >
+      <GoogleMark />
+      <ProviderLabel name="Google" fullLabels={fullLabels} />
+    </button>
+  ) : null;
+  const apple = availability.apple ? (
+    <button
+      type="button"
+      className="authSignIn"
+      onPointerDown={prepareBrowserSignIn}
+      onKeyDown={prepareBrowserSignInFromKey}
+      onClick={() => void onApple()}
+      disabled={disabled}
+      aria-label="Continue with Apple"
+    >
+      <AppleMark />
+      <ProviderLabel name="Apple" fullLabels={fullLabels} />
+    </button>
+  ) : null;
   return (
     <div className={classes}>
-      {availability.google ? (
-        <button
-          type="button"
-          className="authSignIn"
-          onPointerDown={prepareBrowserSignIn}
-          onKeyDown={prepareBrowserSignInFromKey}
-          onClick={() => void onGoogle()}
-          disabled={disabled}
-          aria-label="Continue with Google"
-        >
-          <GoogleMark />
-          <ProviderLabel name="Google" fullLabels={fullLabels} />
-        </button>
-      ) : null}
-      {availability.apple ? (
-        <button
-          type="button"
-          className="authSignIn"
-          onPointerDown={prepareBrowserSignIn}
-          onKeyDown={prepareBrowserSignInFromKey}
-          onClick={() => void onApple()}
-          disabled={disabled}
-          aria-label="Continue with Apple"
-        >
-          <AppleMark />
-          <ProviderLabel name="Apple" fullLabels={fullLabels} />
-        </button>
-      ) : null}
+      {google}
+      {apple}
       {availability.microsoft ? (
         <button
           type="button"

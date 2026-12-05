@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { samplePagePerformance } from "./gateEvidence";
+import { signInForPlanner } from "./helpers/authDoubles";
 
 // §11 performance sampling for the trusted-handoff journey surfaces, built on the
 // L01 perf helper (fresh page per sample, buffered LCP/CLS observers, useful-
@@ -16,8 +17,9 @@ import { samplePagePerformance } from "./gateEvidence";
 const SAMPLES = Math.max(1, Math.trunc(Number(process.env.PUBMAX_PERF_SAMPLES ?? 3)) || 3);
 
 const SURFACES = [
-  { path: "/near", label: "Near acceptance" },
-  { path: "/plan", label: "Plan composer" },
+  { path: "/near", label: "Near acceptance", planner: false, usefulSelector: "main" },
+  // The composer opens for an account with a handle.
+  { path: "/plan", label: "Plan composer", planner: true, usefulSelector: 'role=heading[name="Plan a pub crawl"][level=1]' },
 ] as const;
 
 function median(nums: number[]): number {
@@ -32,7 +34,8 @@ for (const surface of SURFACES) {
       context,
       url: surface.path,
       samples: SAMPLES,
-      usefulSelector: "main",
+      usefulSelector: surface.usefulSelector,
+      preparePage: surface.planner ? (page) => signInForPlanner(page) : undefined,
     });
     expect(samples).toHaveLength(SAMPLES);
 
@@ -45,7 +48,7 @@ for (const surface of SURFACES) {
     // Generous LCP ceiling on the local production build: catches gross
     // regressions without flaking on cold first-render variance.
     expect(lcpMedian, `${surface.path} median LCP (ms)`).toBeLessThan(4_000);
-    // Main content is reachable promptly.
+    // The useful surface is reachable promptly.
     expect(usefulMedian, `${surface.path} median useful-state (ms)`).toBeLessThan(4_000);
   });
 }

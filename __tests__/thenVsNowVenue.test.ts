@@ -13,7 +13,6 @@ import {
   type VenuePriceStoryDrop,
 } from "@/lib/thenVsNow";
 import { groupVenuePrices, type Venue, type VenuePrice } from "@/lib/venues";
-import { baselineTrustCaption, venuePriceLane } from "@/lib/venuePriceLane";
 import type { Provenance } from "@/lib/curation";
 import { bundledReadDay } from "@/__tests__/helpers/pintDatasetClock";
 
@@ -336,11 +335,8 @@ describe("computeVenuePriceStory", () => {
 
   it("names a held price with the word the sheet's footer and Overview print", () => {
     const listed = listedVenue();
-    const listedLane = venuePriceLane(listed, null, null, {}, null, null, null, NOW)!;
     const listedStory = computeVenuePriceStory(listed, [], NOW);
     expect(listedStory.baseline?.label).toBe("Listed");
-    expect(baselineTrustCaption(listedLane as Extract<typeof listedLane, { lane: "baseline" }>, NOW))
-      .toMatch(new RegExp(`^${listedStory.baseline!.label} · `));
 
     const stale = listedVenue({ scraped_at_values: "2025-01-02T12:00:00Z" });
     expect(computeVenuePriceStory(stale, [], NOW).baseline?.label).toBe("Price on record");
@@ -598,8 +594,7 @@ describe("computeVenuePriceStory", () => {
     expect(staleMarkup).not.toContain('class="vpsBarLabel">Now</span>');
     expect(staleMarkup).not.toContain("logged 39 days ago");
     expect(staleMarkup).toContain("£4.70");
-    expect(staleMarkup).toMatch(/vpsPriceNow[^>]*>£4.70<span class="sr-only"> · may have changed/);
-    expect(staleMarkup).toContain("priceBadge--aging");
+    expect(staleMarkup).toMatch(/vpsPriceNow[^>]*>£4.70<\/span>/);
     expect(freshMarkup).toContain("£4.70");
     expect(freshMarkup).not.toMatch(/vpsPriceNow[^>]*>£4.70<span/);
     expect(freshMarkup).not.toContain("Community tonight");
@@ -607,15 +602,14 @@ describe("computeVenuePriceStory", () => {
 });
 
 
-it.each([1, 200, null])("marks the selected history record for age %s", (age) => {
+it.each([1, 200, null])("prints the selected history record plainly for age %s", (age) => {
   vi.useFakeTimers();
   vi.setSystemTime(NOW);
   try {
     const venue = listedVenue({ scraped_at_values: age === null ? "" : new Date(NOW - age * DAY_MS).toISOString() });
     const markup = renderToStaticMarkup(createElement(VenuePriceStory, { venue, drops: [] }));
     expect(markup).toContain("£4.00");
-    expect(markup.includes("priceBadge--aging")).toBe(age !== 1);
-    expect(markup.includes("may have changed")).toBe(age !== 1);
+    expect(markup.includes("may have changed")).toBe(false);
     expect(markup).not.toMatch(/pint-prices.com|Reported by|invalid/);
   } finally { vi.useRealTimers(); }
 });

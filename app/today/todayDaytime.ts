@@ -16,7 +16,6 @@ import type { Route } from "next";
 
 import {
   coffeePilotDrinkLabel,
-  coffeePilotSourceLine,
   type CoffeePilotDrink,
   type CoffeePilotRow,
 } from "@/lib/coffeePilot";
@@ -73,8 +72,6 @@ type TodayCoffeeRow = {
   drinkLabel: string;
   priceGbp: number;
   sourceUrl: string;
-  /** "Listed on crosstown.co.uk, 3 October 2026". */
-  sourceLine: string;
 };
 
 export type TodayCoffeeModule = {
@@ -213,7 +210,6 @@ export function buildTodayCoffee(
       drinkLabel: coffeePilotDrinkLabel(drink),
       priceGbp: row.priceGbp,
       sourceUrl: row.sourceUrl,
-      sourceLine: coffeePilotSourceLine(row),
     });
   }
   const sorted = [...byCafe.values()]

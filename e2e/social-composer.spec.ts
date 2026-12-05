@@ -88,7 +88,7 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => { localStorage.setItem("pubmax-tour-v1-done", "1"); sessionStorage.setItem("pubmax_onboarding_dismissed", "1"); });
 });
 
-test("verified composer preserves failed photo draft, records consent choices, and recovers stale edit", async ({ page }) => {
+test("verified composer preserves failed photo draft, removes immediate tags, and recovers stale edit", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await mockVerified(page);
   let currentPost: Record<string, unknown> = { ...basePost };
@@ -103,10 +103,9 @@ test("verified composer preserves failed photo draft, records consent choices, a
       // is about the photo lanes, so the Pint Drop lanes are empty.
       if (isPintDropTagRead(route.request().url())) return fulfillEmptyTagLane(route);
       const approvedLane = new URL(route.request().url()).searchParams.get("lane") === "approved";
-      const approved = tagActions.some((action) => action.action === "approve") && !tagActions.some((action) => action.action === "withdraw");
-      const proposals = approvedLane === approved ? [{
+      const proposals = approvedLane && tagActions.length === 0 ? [{
         id: "tag-1", postId: POST_ID, mediaId: basePost.photo!.mediaId, authorHandle: "bob",
-        state: approved ? "approved" : "proposed", visibility: "friends",
+        state: "approved", visibility: "friends",
         body: "POST BODY MUST STAY PRIVATE",
         photoAltText: "Friends outside", reviewRevision: 4, audienceAtApproval: null,
         createdAt: "2026-08-05T19:00:00.000Z",
@@ -138,24 +137,19 @@ test("verified composer preserves failed photo draft, records consent choices, a
     createKeys.push(route.request().headers()["idempotency-key"] ?? "");
     if (createAttempts === 1) return route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "Moderation unavailable" }) });
     if (createAttempts === 2) return route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ code: "IDEMPOTENCY_CONFLICT", error: "Request key conflict" }) });
-    return route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({ post: { ...currentPost, id: "created-1", moderationState: "pending" } }) });
+    return route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({ post: { ...currentPost, id: "created-1", moderationState: "approved" } }) });
   });
 
   await page.goto("/social");
-  await expect(page.getByText("Held for review")).toBeVisible();
-  const tagReview = page.getByRole("region", { name: "Tags to review", exact: true });
-  await expect(tagReview.getByRole("img", { name: "Friends outside" })).toBeVisible();
-  await expect(tagReview.getByText("Friends audience", { exact: true })).toBeVisible();
+  await expect(page.getByText("Unpublished")).toBeVisible();
+  const photoTags = page.getByRole("region", { name: "Photo tags", exact: true });
+  await expect(photoTags.getByRole("img", { name: "Friends outside" })).toBeVisible();
+  await expect(photoTags.getByText("Friends audience", { exact: true })).toBeVisible();
   await expect(page.getByText("POST BODY MUST STAY PRIVATE", { exact: true })).toHaveCount(0);
-  await tagReview.getByRole("button", { name: "Approve", exact: true }).click();
-  const approvedTags = page.getByRole("region", { name: "Approved tags", exact: true });
-  await expect(approvedTags.getByRole("button", { name: "Withdraw", exact: true })).toBeVisible();
-  await approvedTags.getByRole("button", { name: "Withdraw", exact: true }).click();
-  // The click resolves before its request reaches the route, so wait for it.
-  await expect.poll(() => tagActions).toEqual([
-    { proposalId: "tag-1", action: "approve", expectedAudienceRevision: 4 },
-    { proposalId: "tag-1", action: "withdraw" },
-  ]);
+  await expect(photoTags.getByRole("button", { name: "Approve", exact: true })).toHaveCount(0);
+  await photoTags.getByRole("button", { name: "Remove tag", exact: true }).click();
+  await expect(photoTags).toHaveCount(0);
+  expect(tagActions).toEqual([{ proposalId: "tag-1", action: "withdraw" }]);
 
   await page.getByRole("button", { name: "Post", exact: true, disabled: false }).click();
   let dialog = page.getByRole("dialog");
@@ -335,7 +329,7 @@ test("private visibility and comment policy survive create, owner outbox, and ed
     venueName: null,
     venueProjected: false,
     photo: null,
-    moderationState: "pending",
+    moderationState: "approved",
     revision: 0,
   };
   const createPayloads: Array<Record<string, unknown>> = [];
@@ -361,9 +355,10 @@ test("private visibility and comment policy survive create, owner outbox, and ed
   await dialog.getByLabel("Visibility").selectOption("private");
   await dialog.getByRole("button", { name: "Post", exact: true }).click();
 
-  await expect(page.getByRole("heading", { name: "Outbox" })).toBeVisible();
-  await expect(page.getByText("Moderation pending")).toBeVisible();
-  await expect(page.getByText("Private plan", { exact: true })).toBeVisible();
+  const outbox = page.getByRole("region", { name: "Outbox" });
+  await expect(outbox.getByText("Private", { exact: true })).toBeVisible();
+  await expect(outbox.getByText("Unpublished")).toHaveCount(0);
+  await expect(outbox.getByText("Private plan", { exact: true })).toBeVisible();
   expect(createPayloads[0]).toMatchObject({ visibility: "private", commentPolicy: "open" });
 
   await page.getByRole("button", { name: "Edit private post" }).click();
@@ -456,166 +451,121 @@ test("owner outbox pages older posts without duplicates and labels approved visi
   await expect(page.getByRole("dialog").getByRole("textbox", { name: "Write post", exact: true })).toHaveValue("Private older post");
 });
 
-test("photo tag review fences audience changes and pages approved withdrawals", async ({ page }) => {
+test("immediate photo tags support pagination and removal without an approval step", async ({ page }) => {
   await mockVerified(page);
   await page.route("**/api/social/posts?**", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify({ posts: [], nextCursor: null }) }));
   await page.route("**/api/social/outbox", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify({ posts: [], nextCursor: null }) }));
   const actions: Array<Record<string, unknown>> = [];
-  let reviewRevision = 1;
-  const proposal = () => ({
-    id: "44444444-4444-4444-8444-444444444444", postId: POST_ID,
-    mediaId: basePost.photo!.mediaId, authorHandle: "bob", state: "proposed",
-    visibility: reviewRevision === 1 ? "friends" : "private",
-    photoAltText: "Friends outside", reviewRevision, audienceAtApproval: null,
-    createdAt: "2026-08-05T19:00:00.000Z",
-  });
-  const approved = (id: string, handle: string) => ({
-    ...proposal(), id, authorHandle: handle, state: "approved", visibility: "friends",
-    audienceAtApproval: { visibility: "friends", revision: 1, shownAt: "2026-08-05T19:02:00.000Z" },
-  });
+  const cee = {
+    id: "55555555-5555-4555-8555-555555555555", postId: POST_ID,
+    mediaId: basePost.photo!.mediaId, authorHandle: "cee", state: "approved",
+    visibility: "friends", photoAltText: "Friends outside", reviewRevision: 1,
+    audienceAtApproval: null, createdAt: "2026-08-05T19:00:00.000Z",
+  };
+  const dee = {
+    ...cee, id: "66666666-6666-4666-8666-666666666666", authorHandle: "dee",
+    mediaId: null, photoAltText: null,
+  };
   await page.route("**/api/social/tags**", async (route) => {
     if (route.request().method() === "GET") {
-      // The Pint Drop tag lanes read the same route with kind=with; this case
-      // pages the photo lanes alone.
       if (isPintDropTagRead(route.request().url())) return fulfillEmptyTagLane(route);
       const url = new URL(route.request().url());
-      if (url.searchParams.get("lane") === "approved") {
-        if (actions.some((action) => action.action === "withdraw")) {
-          return route.fulfill({ contentType: "application/json", body: JSON.stringify({ proposals: [], nextCursor: null }) });
-        }
-        const next = url.searchParams.get("cursor");
-        return route.fulfill({ contentType: "application/json", body: JSON.stringify(next
-          ? { proposals: [{
-              ...approved("66666666-6666-4666-8666-666666666666", "dee"),
-              mediaId: null,
-              photoAltText: null,
-            }], nextCursor: null }
-          : { proposals: [approved("55555555-5555-4555-8555-555555555555", "cee")], nextCursor: "approved-next" }) });
-      }
-      const proposals: Array<Record<string, unknown>> = [proposal()];
-      if (actions.some((action) => action.action === "withdraw")) {
-        proposals.push({
-          ...approved("55555555-5555-4555-8555-555555555555", "cee"),
-          state: "proposed",
-          visibility: "private",
-        });
-      }
-      return route.fulfill({ contentType: "application/json", body: JSON.stringify({ proposals, nextCursor: null }) });
+      const removed = actions.some((action) => action.proposalId === dee.id);
+      return route.fulfill({ contentType: "application/json", body: JSON.stringify({
+        proposals: url.searchParams.get("cursor") && !removed ? [cee, dee] : [cee],
+        nextCursor: url.searchParams.has("cursor") || removed ? null : "tags-next",
+      }) });
     }
-    const body = await route.request().postDataJSON() as Record<string, unknown>;
-    actions.push(body);
-    if (body.action === "approve" && reviewRevision === 1) {
-      reviewRevision = 2;
-      return route.fulfill({ status: 403, contentType: "application/json", body: JSON.stringify({ error: "Audience changed" }) });
-    }
+    actions.push(route.request().postDataJSON() as Record<string, unknown>);
     return route.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true }) });
   });
 
   await page.goto("/social");
-  const approvedLane = page.getByRole("region", { name: "Approved tags", exact: true });
-  await approvedLane.getByRole("button", { name: "Load more", exact: true }).click();
-  const detachedTag = approvedLane.getByText("@dee").locator("..");
+  const photoTags = page.getByRole("region", { name: "Photo tags", exact: true });
+  await expect(photoTags.getByText("@cee", { exact: true })).toBeVisible();
+  await expect(photoTags.getByRole("button", { name: "Approve", exact: true })).toHaveCount(0);
+  await photoTags.getByRole("button", { name: "Load more", exact: true }).click();
+  const detachedTag = photoTags.getByRole("article").filter({ hasText: "@dee" });
   await expect(detachedTag).toBeVisible();
   await expect(detachedTag.getByRole("img")).toHaveCount(0);
-  await detachedTag.getByRole("button", { name: "Withdraw", exact: true }).click();
-
-  const proposedLane = page.getByRole("region", { name: "Tags to review", exact: true });
-  await expect(approvedLane).toHaveCount(0);
-  const returnedTag = proposedLane.getByText("@cee").locator("..");
-  await expect(returnedTag.getByText("Private audience", { exact: true })).toBeVisible();
-  const bobTag = proposedLane.getByText("@bob").locator("..");
-  await bobTag.getByRole("button", { name: "Approve", exact: true }).click();
-  await expect(page.getByText("Photo tag changed. Review it again.", { exact: true })).toBeVisible();
-  await expect(bobTag.getByText("Private audience", { exact: true })).toBeVisible();
-  await bobTag.getByRole("button", { name: "Approve", exact: true }).click();
-  expect(actions).toContainEqual({ proposalId: "44444444-4444-4444-8444-444444444444", action: "approve", expectedAudienceRevision: 1 });
-  expect(actions).toContainEqual({ proposalId: "44444444-4444-4444-8444-444444444444", action: "approve", expectedAudienceRevision: 2 });
-  expect(actions).toContainEqual({ proposalId: "66666666-6666-4666-8666-666666666666", action: "withdraw" });
+  await expect(photoTags.getByText("@cee", { exact: true })).toHaveCount(1);
+  await detachedTag.getByRole("button", { name: "Remove tag", exact: true }).click();
+  await expect(detachedTag).toHaveCount(0);
+  await expect(photoTags.getByText("@cee", { exact: true })).toBeVisible();
+  expect(actions).toEqual([{ proposalId: dee.id, action: "withdraw" }]);
 });
 
-test("photo tag lanes expose read failures, retry, and preserve approved withdrawals", async ({ page }) => {
+test("immediate tag lanes recover failed reads and preserve removal controls", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await mockVerified(page);
   await page.route("**/api/social/posts?**", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify({ posts: [], nextCursor: null }) }));
   await page.route("**/api/social/outbox", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify({ posts: [], nextCursor: null }) }));
-
-  const proposed = {
+  const photoTag = {
     id: "44444444-4444-4444-8444-444444444444", postId: POST_ID,
-    mediaId: basePost.photo!.mediaId, authorHandle: "bob", state: "proposed",
+    mediaId: basePost.photo!.mediaId, authorHandle: "bob", state: "approved",
     visibility: "friends", photoAltText: "Friends outside", reviewRevision: 1,
     audienceAtApproval: null, createdAt: "2026-08-05T19:00:00.000Z",
   };
-  const approved = {
-    ...proposed, id: "55555555-5555-4555-8555-555555555555",
-    authorHandle: "cee", state: "approved", mediaId: null, photoAltText: null,
-    audienceAtApproval: { visibility: "friends", revision: 1, shownAt: "2026-08-05T19:02:00.000Z" },
-  };
-  // A Pint Drop "With" tag waiting for review. Its lane reads the same route
-  // with kind=with and never fails here, so it proves one lane's failure does
-  // not take the other lane down.
   const pintDropTag = {
     id: "77777777-7777-4777-8777-777777777777", subject: "drop", dropId: "drop-1",
-    taggerHandle: "dan", venueId: null, venueName: null, state: "proposed",
+    taggerHandle: "dan", venueId: null, venueName: null, state: "approved",
   };
-  let proposedRead: "unavailable" | "network-failure" | "ready" = "unavailable";
-  let approvedRead: "ready" | "network-failure" | "empty" = "ready";
+  const actions: Array<Record<string, unknown>> = [];
+  let photoRead: "unavailable" | "network-failure" | "ready" | "empty" = "unavailable";
   await page.route("**/api/social/tags**", async (route) => {
     if (route.request().method() === "POST") {
+      const action = route.request().postDataJSON() as Record<string, unknown>;
+      actions.push(action);
+      if (action.proposalId === photoTag.id) photoRead = "network-failure";
       return route.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true }) });
     }
     if (isPintDropTagRead(route.request().url())) {
-      const pintDropLane = new URL(route.request().url()).searchParams.get("lane");
-      return route.fulfill({
-        contentType: "application/json",
-        body: JSON.stringify({ proposals: pintDropLane === "proposed" ? [pintDropTag] : [], nextCursor: null }),
-      });
+      return route.fulfill({ contentType: "application/json", body: JSON.stringify({
+        proposals: actions.some((action) => action.proposalId === pintDropTag.id) ? [] : [pintDropTag], nextCursor: null,
+      }) });
     }
-    const lane = new URL(route.request().url()).searchParams.get("lane");
-    if (lane === "proposed") {
-      if (proposedRead === "unavailable") return route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "Unavailable" }) });
-      if (proposedRead === "network-failure") return route.abort("connectionrefused");
-      return route.fulfill({ contentType: "application/json", body: JSON.stringify({ proposals: [proposed], nextCursor: null }) });
-    }
-    if (approvedRead === "network-failure") return route.abort("connectionrefused");
-    return route.fulfill({ contentType: "application/json", body: JSON.stringify({ proposals: approvedRead === "ready" ? [approved] : [], nextCursor: null }) });
+    if (photoRead === "unavailable") return route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "Unavailable" }) });
+    if (photoRead === "network-failure") return route.abort("connectionrefused");
+    return route.fulfill({ contentType: "application/json", body: JSON.stringify({ proposals: photoRead === "ready" ? [photoTag] : [], nextCursor: null }) });
   });
 
   await page.goto("/social");
-  const proposedLane = page.getByRole("region", { name: "Tags to review", exact: true });
-  const approvedLane = page.getByRole("region", { name: "Approved tags", exact: true });
-  const pintDropLane = page.getByRole("region", { name: "Pint Drop tags: tags to review", exact: true });
-  await expect(proposedLane.getByRole("alert")).toHaveText("Tags to review are unavailable right now.");
-  // The photo lane's failure stays in the photo lane.
-  await expect(pintDropLane.getByText("@dan")).toBeVisible();
-  await expect(pintDropLane.getByRole("alert")).toHaveCount(0);
-  await expect(pintDropLane.getByRole("button", { name: "Approve", exact: true })).toBeVisible();
-  const proposedRetry = proposedLane.getByRole("button", { name: "Retry tags to review", exact: true });
-  expect((await proposedRetry.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-  const failedPhotoRead = (lane: "proposed" | "approved") => page.waitForEvent("requestfailed", (request) => {
+  const photoTags = page.getByRole("region", { name: "Photo tags", exact: true });
+  const pintDropTags = page.getByRole("region", { name: "Pint Drop tags", exact: true });
+  await expect(photoTags.getByRole("alert")).toHaveText("Photo tags are unavailable right now.");
+  await expect(pintDropTags.getByText("@dan")).toBeVisible();
+  await expect(pintDropTags.getByRole("alert")).toHaveCount(0);
+  await expect(pintDropTags.getByRole("button", { name: "Remove tag", exact: true })).toBeVisible();
+  const retry = photoTags.getByRole("button", { name: "Retry photo tags", exact: true });
+  expect((await retry.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  const failedPhotoRead = () => page.waitForEvent("requestfailed", (request) => {
     const url = new URL(request.url());
     return request.method() === "GET" && url.pathname === "/api/social/tags"
-      && !isPintDropTagRead(request.url()) && url.searchParams.get("lane") === lane;
+      && !isPintDropTagRead(request.url()) && url.searchParams.get("lane") === "approved";
   });
-  proposedRead = "network-failure";
-  const proposedFailure = failedPhotoRead("proposed");
-  await proposedRetry.click();
-  await proposedFailure;
-  await expect(proposedLane.getByRole("alert")).toBeVisible();
-  proposedRead = "ready";
-  await proposedRetry.click();
-  await expect(proposedLane.getByText("@bob")).toBeVisible();
-
-  const approvedTag = approvedLane.getByText("@cee").locator("..");
-  approvedRead = "network-failure";
-  const approvedFailure = failedPhotoRead("approved");
-  await approvedTag.getByRole("button", { name: "Withdraw", exact: true }).click();
-  await approvedFailure;
-  await expect(approvedLane.getByRole("alert")).toHaveText("Approved tags are unavailable right now.");
-  await expect(approvedTag.getByRole("button", { name: "Withdraw", exact: true })).toBeVisible();
-  approvedRead = "empty";
-  await approvedLane.getByRole("button", { name: "Retry approved tags", exact: true }).click();
-  await expect(approvedLane).toHaveCount(0);
-  await expect(pintDropLane.getByText("@dan")).toBeVisible();
+  photoRead = "network-failure";
+  const initialFailure = failedPhotoRead();
+  await retry.click();
+  await initialFailure;
+  await expect(photoTags.getByRole("alert")).toBeVisible();
+  photoRead = "ready";
+  await retry.click();
+  await expect(photoTags.getByText("@bob")).toBeVisible();
+  const removalFailure = failedPhotoRead();
+  await photoTags.getByRole("button", { name: "Remove tag", exact: true }).click();
+  await removalFailure;
+  await expect(photoTags.getByRole("alert")).toHaveText("Photo tags are unavailable right now.");
+  await expect(photoTags.getByRole("button", { name: "Remove tag", exact: true })).toBeVisible();
+  photoRead = "empty";
+  await retry.click();
+  await expect(photoTags).toHaveCount(0);
+  await expect(pintDropTags.getByText("@dan")).toBeVisible();
+  await pintDropTags.getByRole("button", { name: "Remove tag", exact: true }).click();
+  await expect(pintDropTags).toHaveCount(0);
+  expect(actions).toEqual([
+    { proposalId: photoTag.id, action: "withdraw" },
+    { kind: "with", proposalId: pintDropTag.id, action: "withdraw" },
+  ]);
 });
 
 for (const viewport of [{ width: 320, height: 720 }, { width: 390, height: 844 }, { width: 430, height: 932 }, { width: 1280, height: 900 }]) {

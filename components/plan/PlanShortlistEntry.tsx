@@ -6,6 +6,8 @@ import { useSearchParams } from "next/navigation";
 
 import { useClientReady } from "@/lib/useClientReady";
 
+import PlanAccountGate from "./PlanAccountGate";
+
 const ShortlistForm = dynamic(() => import("./PlanShortlistForm"), { loading: () => null });
 
 export default function PlanShortlistEntry({
@@ -18,5 +20,9 @@ export default function PlanShortlistEntry({
   const query = useSearchParams();
   const ready = useClientReady();
   if (!ready || !query?.has("shortlist")) return children;
-  return <ShortlistForm key={query.toString()} matchDay={query.has("match")} areas={areas} anchor={query.get("pub")} initialArea={query.get("area") ?? ""} />;
+  return (
+    <PlanAccountGate>
+      <ShortlistForm key={query.toString()} matchDay={query.has("match")} areas={areas} anchor={query.get("pub")} initialArea={query.get("area") ?? ""} />
+    </PlanAccountGate>
+  );
 }

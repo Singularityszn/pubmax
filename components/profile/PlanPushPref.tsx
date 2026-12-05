@@ -91,7 +91,7 @@ function PlanPushSettings({ userId }: { userId: string }): React.JSX.Element {
       <Button type="button" variant="secondary" disabled={busy} onClick={() => void updateDevice()}>{deviceEnabled ? `Remove this ${device} from Plan alerts` : `Add this ${device} to Plan alerts`}</Button>
       {loadFailed ? <Button type="button" variant="secondary" onClick={() => { setLoadFailed(false); setNotice(""); setLoadVersion(value => value + 1); }}>Try again</Button> : null}
     </div>
-    <p>Phones with message alerts on also get Plan alerts. Use the Plan alerts switch to stop them everywhere.</p>
+    <p>Devices with message alerts on also get Plan alerts. Use the Plan alerts switch to stop them everywhere.</p>
     {notice ? <p role="status">{notice}</p> : null}
   </div>;
 }

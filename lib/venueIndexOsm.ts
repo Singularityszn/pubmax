@@ -56,6 +56,9 @@ async function attachCityOsmIds(
             lng: venue.lng,
           }))
         : [];
+    const londonAliases = Object.fromEntries(
+      londonVenues.flatMap(({ id }) => aliases.storedIds(id).map((storedId) => [storedId, id])),
+    );
     for (const pub of pubs) {
       const venueId =
         cityId === "london"
@@ -63,7 +66,7 @@ async function attachCityOsmIds(
             typeof pub.curatedRef.id === "string"
             ? pub.curatedRef.id
             : pub?.curatedRef?.source === "outer-london-osm-seed"
-              ? outerLondonOwnerForPub(pub, londonVenues)
+              ? outerLondonOwnerForPub(pub, londonVenues, londonAliases)
               : ""
           : cityVenueIdForPub(cityId, pub);
       if (typeof pub?.osmId !== "string") continue;

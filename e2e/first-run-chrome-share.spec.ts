@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { LANDING_PRIMARY_NAME } from "./helpers/landingHero";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { expectMobileMapShellReady } from "./helpers/mobileMapShell";
@@ -422,6 +423,9 @@ test("the page foot clears the tab bar and the painted consent card at default a
 test("the dock paints the home-indicator strip under it and keeps its tap row @390x844", async ({ page }) => {
   test.setTimeout(90_000);
   await prepareStranger(page);
+  // Vibes needs a claimed account, and the dock is measured over its long page.
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Emulation.setSafeAreaInsetsOverride", {
     insets: { top: 47, bottom: HOME_INDICATOR_INSET },

@@ -5,11 +5,9 @@ import {
   LISTED_MAX_AGE_DAYS,
   PRICE_STANDINGS,
   listedPriceExpired,
-  oldListedPriceLine,
   priceStandingFigure,
   priceStandingFor,
   priceStandingLabel,
-  priceStandingNote,
   standingCarriesAuthority,
 } from "@/lib/priceTier";
 import * as priceTierModule from "@/lib/priceTier";
@@ -18,13 +16,12 @@ const NOW = Date.parse("2026-09-03T12:00:00.000Z");
 const daysAgo = (days: number) => new Date(NOW - days * 24 * 60 * 60 * 1000).toISOString();
 
 describe("price standings", () => {
-  it("names four standings and gives every one a label and a note, and no tone", () => {
+  it("names four standings and gives every one a label, and no tone", () => {
     expect(PRICE_STANDINGS).toEqual(["confirmed", "listed", "estimate", "none"]);
     // Colour on a price is its BAND (lib/priceBand.ts), never its standing.
     expect("PRICE_STANDING_TONE" in priceTierModule).toBe(false);
     for (const standing of PRICE_STANDINGS) {
       expect(priceStandingLabel(standing).length).toBeGreaterThan(0);
-      expect(priceStandingNote(standing).length).toBeGreaterThan(0);
     }
   });
 
@@ -73,7 +70,7 @@ describe("price standings", () => {
 
     const withEstimate = priceStandingFor({ listed: april, estimate }, today);
     expect(withEstimate.standing).toBe("estimate");
-    expect(priceStandingFigure(withEstimate)).toBe("est. £5.50");
+    expect(priceStandingFigure(withEstimate)).toBe("£5.50");
     expect(withEstimate.sourceUrl).toBeNull();
     expect(withEstimate.oldListed).toEqual(april);
 
@@ -83,8 +80,6 @@ describe("price standings", () => {
     expect(alone.oldListed).toEqual(april);
 
     expect(listedPriceExpired(april.observedAt, today)).toBe(true);
-    expect(oldListedPriceLine(april, today)).toBe("£5.85 in April, may have changed");
-    expect(oldListedPriceLine({ priceGbp: 4, observedAt: "2025-12-02" }, today)).toBe("£4.00 in December 2025, may have changed");
   });
 
   it("calls a listing expired only when its read day is past the window", () => {
@@ -107,12 +102,6 @@ describe("price standings", () => {
     }
   });
 
-  it("describes listed prices by their source without claiming the venue published them", () => {
-    expect(priceStandingNote("listed")).toContain("A public source lists this price");
-    expect(priceStandingNote("listed")).not.toContain("The pub or its chain published");
-    expect(priceStandingNote("none")).toBe("This record does not support a current confirmed or listed price.");
-  });
-
   it("refuses a future observation rather than treating it as the freshest evidence", () => {
     const decision = priceStandingFor(
       { confirmed: { priceGbp: 5.4, observedAt: daysAgo(-3) } },
@@ -129,12 +118,12 @@ describe("price standings", () => {
     expect(priceStandingFor({ estimate: { ...complete, computedAt: "not a date" } }, NOW).standing).toBe("none");
   });
 
-  it("prints an estimate as est. and never as a bare price", () => {
+  it("prints an estimate as a price while retaining its internal standing", () => {
     const estimate = priceStandingFor(
       { estimate: { priceGbp: 5.8, basis: "regional_baseline", sampleSize: 40, computedAt: daysAgo(1) } },
       NOW,
     );
-    expect(priceStandingFigure(estimate)).toBe("est. £5.80");
+    expect(priceStandingFigure(estimate)).toBe("£5.80");
 
     const listed = priceStandingFor(
       { listed: { priceGbp: 5.8, sourceUrl: "https://pub.example/menu", observedAt: daysAgo(1) } },

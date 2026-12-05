@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { storeThemeChoice } from "./helpers/themeClock";
 
 // THE PRODUCT ANSWERS FIRST, AND THE CONSENT CARD ARRIVES AFTER THE ANSWER.
@@ -72,6 +73,24 @@ async function prepareUnanswered(
   return beacons;
 }
 
+// Vibes needs a claimed account. Call this before prepareUnanswered, so the
+// reader still arrives with an empty tab. The auth doubles clear the analytics
+// answer on every document, so the answer this reader gives is held across it.
+async function signInKeepingConsent(page: Page) {
+  await page.addInitScript(() => {
+    window.sessionStorage.setItem(
+      "pw:consent-held",
+      window.localStorage.getItem("pubmaxx:analytics-consent:v1") ?? "",
+    );
+  });
+  await installAuthDoubles(page, { analyticsConsent: "pending" });
+  await page.addInitScript(() => {
+    const held = window.sessionStorage.getItem("pw:consent-held");
+    if (held) window.localStorage.setItem("pubmaxx:analytics-consent:v1", held);
+  });
+  await seedSignedIn(page, "A");
+}
+
 /**
  * Wait until the first route of the session has really been recorded.
  *
@@ -103,32 +122,18 @@ function boxesOverlap(a: Box, b: Box): boolean {
 
 for (const theme of ["light", "dark"] as const) {
   for (const fontSize of [16, 32]) {
-    test(`Social primary clears Create after denial and reload @320x568 ${theme} ${fontSize}px`, async ({ page }) => {
+    test(`Social sign-in fits after analytics denial and reload @320x568 ${theme} ${fontSize}px`, async ({ page }) => {
       test.setTimeout(90_000);
       const beacons = await prepareUnanswered(page, { width: 320, height: 568 });
       await storeThemeChoice(page, theme);
       await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
-      let releaseLane!: () => void;
-      const lanePending = new Promise<void>((resolve) => { releaseLane = resolve; });
-      await page.route("**/api/social/posts?lane=london**", async (route) => {
-        await lanePending;
-        await route.fulfill({ json: { posts: [], nextCursor: null } });
-      });
-      const laneResponse = page.waitForResponse("**/api/social/posts?lane=london**");
       await page.goto("/social", { waitUntil: "domcontentloaded" });
       await firstRouteRecorded(page);
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
       const prompt = page.getByLabel("Anonymous analytics choice");
       await expect(prompt).toHaveCount(0);
-      const primarySlot = page.locator(".socialPage .screenPrimary").filter({ visible: true });
-      await expect(primarySlot.getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
-      releaseLane();
-      await laneResponse;
-      const primary = primarySlot.getByRole("link", { name: "Sign in", exact: true });
+      const primary = page.getByRole("main").locator("[data-primary-action]").getByRole("link", { name: "Sign in", exact: true });
       await expect(primary).toBeVisible();
-      const openTable = page.getByRole("link", { name: "Explore open crawls", exact: true });
-      await expect(openTable).toBeVisible();
-      await expect(page.locator(".socialLondonLane")).toHaveCount(0);
       await page.evaluate(() => document.fonts.ready);
       const freshBox = await primary.boundingBox();
       expect(freshBox).not.toBeNull();
@@ -190,9 +195,9 @@ for (const theme of ["light", "dark"] as const) {
       expect(beacons, "analytics fired without Allow").toEqual([]);
       await test.info().attach("social-primary-enlarged-text", { body: await page.screenshot(), contentType: "image/png" });
 
-      await openTable.click();
-      await expect(page).toHaveURL(/\/crawls\/?$/);
-      await page.goto("/social", { waitUntil: "domcontentloaded" });
+      const explore = page.getByRole("main").getByRole("link", { name: "Explore", exact: true });
+      await expect(explore).toBeVisible();
+      await expect(explore).toHaveAttribute("href", "/map");
       await primary.click();
       await expect(page).toHaveURL(/\/login\?mode=signin&from=%2Fsocial/);
       expect(beacons, "analytics fired after denied reader actions").toEqual([]);
@@ -220,6 +225,7 @@ for (const viewport of WIDTHS) {
   for (const arrival of ARRIVALS) {
     test(`no consent card on the first paint of ${arrival.path} @${size}`, async ({ page }) => {
       test.setTimeout(60_000);
+      if (arrival.path === "/tonight") await signInKeepingConsent(page);
       const beacons = await prepareUnanswered(page, viewport);
       await page.goto(arrival.path, { waitUntil: "domcontentloaded" });
 
@@ -253,6 +259,7 @@ for (const viewport of WIDTHS) {
   for (const arrival of ARRIVALS) {
     test(`the consent card arrives after the first answer and clears ${arrival.what} on ${arrival.path} @${size}`, async ({ page }) => {
       test.setTimeout(90_000);
+      if (arrival.path === "/tonight") await signInKeepingConsent(page);
       const beacons = await prepareUnanswered(page, viewport);
 
       // Reaching a second route qualifies as an answer. The first route is

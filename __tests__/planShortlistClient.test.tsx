@@ -339,7 +339,7 @@ it("shows both the agreed Plan time and the changed fixture time", async () => {
 });
 
 
-it.each([1, 60])("marks a shortlist report for age %s without its date or reporter", async (age) => {
+it.each([1, 60])("shows a shortlist report for age %s without its date or reporter", async (age) => {
   const now = Date.parse("2026-10-20T12:00:00Z");
   vi.spyOn(Date, "now").mockReturnValue(now);
   const createdAt = new Date(now - age * 86_400_000).toISOString();
@@ -350,8 +350,7 @@ it.each([1, 60])("marks a shortlist report for age %s without its date or report
   await act(async () => root.render(createElement(PlanShortlistPrice, { option })));
   const badge = container.querySelector(".priceBadge");
   expect(badge?.textContent).toContain("£4.70");
-  expect(badge?.classList.contains("priceBadge--aging")).toBe(age === 60);
-  expect(badge?.textContent?.includes("may have changed")).toBe(age === 60);
+  expect(badge?.textContent?.includes("may have changed")).toBe(false);
   expect(container.textContent).not.toMatch(/Evidence reporter|2026-10/);
   expect(container.querySelector('a[href*="log=1"]')).not.toBeNull();
 });

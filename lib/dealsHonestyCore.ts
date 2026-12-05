@@ -17,8 +17,7 @@
 //      tie-break rather than a line that never runs.
 //
 //   2. CAPTION. `dealEndsCaption` prints the row's own closing time and nothing
-//      else. `dealListingAgeCaption` says how old the listing is once it is old
-//      enough to doubt, and hands the reader the only reliable check there is.
+//      else.
 //
 //   3. SELECT. `liveDeals` drops an ended deal (grace is 0 for this kind, see
 //      POINT_ROW_GRACE_MS) and `dealsEndingSoon` is the small set a surface may
@@ -44,14 +43,6 @@ const DEAL_PROXIMITY_RING_KM = 1;
 
 /** A deal ending within this long is the set a surface may call ending soon. */
 export const DEAL_ENDING_SOON_MS = 2 * 60 * 60 * 1000;
-
-/** Listings older than this get their age said out loud beside them. */
-export const DEAL_LISTING_STALE_DAYS = 14;
-
-/** Past this age the caption counts in months, because "9 weeks" reads as noise. */
-const LISTING_AGE_MONTHS_FROM_DAYS = 60;
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Ring index from the anchor. A row without coordinates sorts to the last ring. */
 function proximityRing(row: WhatsOnRow, anchor: DealProximityAnchor | null): number {
@@ -165,31 +156,4 @@ export function dealEndsCaption(row: WhatsOnRow, now: number = Date.now()): stri
   if (ends < Date.parse(start) || ends > Date.parse(end)) return null;
   const clock = formatWhatsOnTime(row.endsAt);
   return clock ? `Ends ${clock}` : null;
-}
-
-/** Whole weeks or months since the listing was written down. */
-function listingAgePhrase(days: number): string {
-  if (days >= LISTING_AGE_MONTHS_FROM_DAYS) {
-    const months = Math.floor(days / 30);
-    return months === 1 ? "1 month ago" : `${months} months ago`;
-  }
-  const weeks = Math.floor(days / 7);
-  return weeks === 1 ? "1 week ago" : `${weeks} weeks ago`;
-}
-
-/**
- * "Listed 3 weeks ago - check at the bar." from the row's `observedAt`, which
- * for a bundled listing is the file's own generatedAt. Silent until the listing
- * is old enough to doubt: saying the age of something written down this morning
- * would be noise beside every card.
- */
-export function dealListingAgeCaption(
-  row: WhatsOnRow,
-  now: number = Date.now(),
-): string | null {
-  const observed = Date.parse(row.observedAt);
-  if (!Number.isFinite(observed) || observed > now) return null;
-  const days = Math.floor((now - observed) / DAY_MS);
-  if (days < DEAL_LISTING_STALE_DAYS) return null;
-  return `Listed ${listingAgePhrase(days)} - check at the bar`;
 }

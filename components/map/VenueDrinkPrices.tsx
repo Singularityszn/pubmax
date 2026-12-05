@@ -2,7 +2,6 @@
 
 import CommunityPriceReport from "@/components/map/CommunityPriceReport";
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
-import { priceAgeFor } from "@/lib/priceTier";
 
 import PriceBadge from "@/components/PriceBadge";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
@@ -38,9 +37,7 @@ import "./venueDrinkPrices.css";
  * inviting a contribution.
  *
  * Deliberately UNGATED, like the row it replaces: this is what people reported,
- * so an uncorroborated or aged-out figure still shows here in full. What it
- * never does is imply the map moved with it - `communityTrustNote` says where
- * each figure actually stands.
+ * so an uncorroborated or aged-out figure still shows here in full.
  */
 export default function VenueDrinkPrices({
   venueId,
@@ -75,11 +72,6 @@ export default function VenueDrinkPrices({
    * time, because one pub may never offer the same price twice.
    */
   laneLoggedPriceShown?: boolean;
-  /**
-   * True when the price area below prints a figure nobody logged here (listed,
-   * sourced or baseline). The price is the answer, so it is read first and
-   * `VenueDrinkAbsence` says what drinkers have not logged under it.
-   */
   absenceBelowPrice?: boolean;
   /**
    * True when the Overview's price area below already renders the ONE price
@@ -125,11 +117,11 @@ export default function VenueDrinkPrices({
   return (
     <section
       className="venueDrinkPrices"
-      aria-label={`Drink prices logged at ${venueName}`}
+      aria-label={`Drink prices at ${venueName}`}
     >
       {lead ? (
         <div className="contributorPrice communityPriceRow">
-          <PriceBadge variant="current" band={beerBand(lead.category, lead.price.priceGbp)} aging={priceAgeFor("drinker", lead.price.submittedAt) === "aging"}>
+          <PriceBadge variant="current" band={beerBand(lead.category, lead.price.priceGbp)}>
             {formatPrice(lead.price.priceGbp)}
           </PriceBadge>
           <small className="venueDrinkPriceTag">{lead.label}</small>
@@ -152,7 +144,6 @@ export default function VenueDrinkPrices({
                 <PriceBadge
                   className="venueDrinkPriceFigure"
                   band={beerBand(row.category, row.price.priceGbp)}
-                  aging={priceAgeFor("drinker", row.price.submittedAt) === "aging"}
                 >
                   {formatPrice(row.price.priceGbp)}
                 </PriceBadge>
@@ -190,10 +181,6 @@ export default function VenueDrinkPrices({
   );
 }
 
-/**
- * The lane's absence line on its own, for under a price nobody logged here. It
- * says "by a drinker", so it never reads as denying the figure above it.
- */
 export function VenueDrinkAbsence({
   rows,
   activeLane,
@@ -205,10 +192,10 @@ export function VenueDrinkAbsence({
   laneNoun: string;
   readStatus: VenuePriceReadStatus;
 }) {
-  if (orderVenueDrinkPrices(rows, activeLane).some((row) => row.inActiveLane)) return null;
+  if (readStatus === "ready" || orderVenueDrinkPrices(rows, activeLane).some((row) => row.inActiveLane)) return null;
   return (
     <p className="venueDrinkAbsence" role="status">
-      {drinkLensEmptyVenueNote(laneNoun, readStatus, true)}
+      {drinkLensEmptyVenueNote(laneNoun, readStatus)}
     </p>
   );
 }

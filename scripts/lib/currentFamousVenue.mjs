@@ -11,3 +11,14 @@ export function isCurrentFamousVenue(row, now) {
     row.anchor !== null
   );
 }
+
+export function canonicalFamousRows(rows, aliases) {
+  const canonicalIds = new Set(rows.filter((row) => !aliases[row.id]).map((row) => row.id));
+  return rows.flatMap((row) => {
+    const canonicalId = aliases[row.id];
+    if (!canonicalId) return [row];
+    if (canonicalIds.has(canonicalId)) return [];
+    canonicalIds.add(canonicalId);
+    return [{ ...row, id: canonicalId }];
+  });
+}

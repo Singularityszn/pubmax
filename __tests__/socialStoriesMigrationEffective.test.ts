@@ -15,6 +15,7 @@ let db: PostgresSession;
 beforeAll(async () => {
   if (SKIP) return;
   db = await startMigratedPostgres({ label: "social-stories" });
+  db.applyFile(join(process.cwd(), "supabase/migrations/rollback/20261205130000_0303_social_direct_publication_rollback.sql"));
   db.sql(`
     insert into public.profiles (id, handle) values ('${AUTHOR}', 'alice'), ('${FOLLOWER}', 'bob'), ('${STRANGER}', 'eve');
     insert into public.private_social_accounts (id, profile_id, clerk_user_id)

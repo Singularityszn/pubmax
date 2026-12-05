@@ -32,7 +32,7 @@ export default function SocialVideoEditor({
         />
       </label>
       <p id={hintId} className="socialVideoHint">
-        Up to 60 seconds and 45 MB. Your video stays private until we have watched it.
+        Up to 60 seconds and 45 MB. Your video goes live when you post.
       </p>
       {previewUrl ? (
         <figure className="socialComposerVideoPreview">

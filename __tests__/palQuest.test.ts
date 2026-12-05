@@ -108,7 +108,7 @@ describe("what the Pal says", () => {
   it("asks the mission's own reason in its own words", () => {
     expect(palQuestLine("Ripley", "missing", "The Lamb")).toBe("Ripley's quest for today: log a price at The Lamb?");
     expect(palQuestLine("Ripley", "stale", "The Lamb")).toBe(
-      "Ripley's quest for today: the price at The Lamb is out of date. Check the board for me?",
+      "Ripley's quest for today: log a price at The Lamb?",
     );
     expect(palQuestLine("Ripley", "provisional", " ")).toBe("Ripley's quest for today: check the price at this pub?");
     expect(palQuestDoneLine("Ripley", "The Lamb")).toBe("Quest done. Ripley stamped The Lamb in your book.");

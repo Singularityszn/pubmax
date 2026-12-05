@@ -21,7 +21,7 @@ export function withCurrentListing(value: unknown, now: number): unknown {
   return {
     ...out,
     cheapestPrice: null,
-    oldListedPrice: { priceGbp: row.cheapestPrice, observedAt: row.priceObservedAt, publisher: source || null },
+    oldListedPrice: { priceGbp: row.cheapestPrice, observedAt: row.priceObservedAt, publisher: source || null, ...(typeof row.cheapestPint === "string" && { drinkLabel: row.cheapestPint }), ...(typeof row.measure === "string" && { measure: row.measure }) },
   };
 }
 

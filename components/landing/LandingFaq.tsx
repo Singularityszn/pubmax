@@ -9,7 +9,7 @@ export const LANDING_FAQ: readonly Question[] = [
     id: "how-it-works",
     question: `How does ${BRAND_NAME} work?`,
     answer:
-      "Find nearby pubs, compare listed pint prices and share a plan with friends. Prices can change, so check at the bar.",
+      "Find nearby pubs, compare pint prices and share a plan with friends.",
   },
   {
     id: "log-a-price",

@@ -334,6 +334,66 @@ it("skips a member who turned Plan alerts off in a proposal decision push", asyn
   }
 });
 
+it("delivers a proposal decision through the migration 0282 read before 0298 is applied", async () => {
+  const created = await memoryPlanStore.create({ title: "Fake Plan", startTime: new Date(Date.now() + 3600000).toISOString(), creatorName: "Host", stops: [{ venueId: "fake-pub", venueName: "Fake pub", position: 0 }] });
+  if (!created.ok) throw new Error("Plan setup failed");
+  const id = created.plan.plan.id;
+  __setMemoryPlanOwnerUserId(id, "legacy-host");
+  const guest = await memoryPlanStore.join(id, "Guest", { userId: "legacy-guest", collaborationAuthorized: true });
+  if (!guest.ok) throw new Error("Guest setup failed");
+  await memoryPushTokenStore.writePlanOwner({ token: "legacy-host-device", platform: "ios" }, "legacy-host", 1, undefined, undefined, 0);
+  await memoryPushTokenStore.writePlanOwner({ token: "legacy-guest-device", platform: "ios" }, "legacy-guest", 1, undefined, undefined, 0);
+  const read = memoryPushTokenStore.planTargets;
+  const targets = vi.spyOn(memoryPushTokenStore, "planTargets").mockImplementation(async (planId, userIds) => {
+    if (userIds) throw { code: "PGRST202", message: "Could not find the function public.plan_push_permitted_targets" };
+    return read(planId);
+  });
+  const decision = { planId: id, reason: "proposal_accepted" as const, title: "Plan", body: "Updated" };
+  try {
+    expect((await notifyPlanUpdate(decision)).targeted).toBe(2);
+    expect(sendMock.mock.calls[0]?.[0]).toEqual(["legacy-host-device", "legacy-guest-device"]);
+    await expect(notifyPlanUpdate({ ...decision, reason: "start_changed" }, async ids => ids)).rejects.toMatchObject({ code: "PGRST202" });
+    await memoryMessageNotificationStore.setPlanAlertsOff("legacy-guest", true);
+    await expect(notifyPlanUpdate(decision)).rejects.toMatchObject({ code: "PGRST202" });
+  } finally {
+    targets.mockRestore();
+    await memoryMessageNotificationStore.setPlanAlertsOff("legacy-guest", false);
+  }
+});
+
+it("reads the Plan alert opt-out once for a whole Plan", async () => {
+  const created = await memoryPlanStore.create({ title: "Plan", startTime: new Date(Date.now() + 3600000).toISOString(), creatorName: "Host", stops: [{ venueId: "pub", venueName: "Pub", position: 0 }] });
+  if (!created.ok) throw new Error("Plan setup failed");
+  const id = created.plan.plan.id;
+  __setMemoryPlanOwnerUserId(id, "batch-host");
+  const members = ["batch-a", "batch-b", "batch-off"];
+  for (const [index, userId] of members.entries()) {
+    const joined = await memoryPlanStore.join(id, userId, { userId, collaborationAuthorized: true });
+    if (!joined.ok) throw new Error("Guest setup failed");
+    await memoryMessageNotificationStore.savePreferences(userId, { enabled: true, preview: false });
+    await memoryMessageNotificationStore.saveToken(userId, `ios:ba7c${index}`, "10000000-0000-4000-8000-000000000009", 1);
+  }
+  await memoryMessageNotificationStore.setPlanAlertsOff("batch-off", true);
+  const reads: string[] = [];
+  const store = memoryMessageNotificationStore as unknown as Record<string, (...args: unknown[]) => unknown>;
+  const spies = Object.keys(store).filter(name => name.startsWith("planAlert")).map(name => {
+    const original = store[name]!;
+    return vi.spyOn(store, name).mockImplementation(function (this: unknown, ...args: unknown[]) {
+      reads.push(name);
+      return original.apply(this, args);
+    });
+  });
+  try {
+    const result = await notifyPlanUpdate({ planId: id, reason: "start_changed", title: "Host", body: "Start moved" }, async ids => ids);
+    expect(result.targeted).toBe(2);
+    expect(sendMock.mock.calls[0]?.[0]).toEqual(["ba7c0", "ba7c1"]);
+    expect(reads).toHaveLength(1);
+  } finally {
+    spies.forEach(spy => spy.mockRestore());
+    await memoryMessageNotificationStore.setPlanAlertsOff("batch-off", false);
+  }
+});
+
 it("excludes removed and blocked members from a start-change push", async () => {
   const created = await memoryPlanStore.create({ title: "Plan", startTime: new Date(Date.now() + 3600000).toISOString(), creatorName: "Host", stops: [{ venueId: "pub", venueName: "Pub", position: 0 }] });
   if (!created.ok) throw new Error("Plan setup failed");
@@ -433,6 +493,17 @@ describe("social alert targets", () => {
     await memoryPushTokenStore.writePlanOwner({ token: "d4e5f6", platform: "ios" }, "social-both", 1, undefined, undefined, 0);
     expect((await notifyAccount("social-both", payloads)).targeted).toBe(1);
     expect(sendMock).toHaveBeenCalledExactlyOnceWith(["d4e5f6"], payloads.native);
+  });
+
+  it("sends one alert to an iPhone whose registries store its token in different cases", async () => {
+    await bindMessagePhone("social-case", "abcdef0123");
+    await memoryPushTokenStore.writePlanOwner({ token: "ABCDEF0123", platform: "ios" }, "social-case", 1, undefined, undefined, 0);
+    expect((await notifyAccount("social-case", payloads)).targeted).toBe(1);
+    expect(sendMock).toHaveBeenCalledOnce();
+    const [tokens] = defined(sendMock.mock.calls[0]);
+    expect(tokens).toHaveLength(1);
+    expect(tokens[0]).toMatch(/^[0-9a-f]+$/i);
+    expect(tokens[0]!.toLowerCase()).toBe("abcdef0123");
   });
 
   it("skips message-bound phones after Plan alerts are turned off, and when message alerts are off", async () => {

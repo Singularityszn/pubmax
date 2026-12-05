@@ -168,6 +168,22 @@ describe("post-callback handle claim routing", () => {
   }
 
   it.each([
+    "/social?feed=nearby&area=camden",
+    "/messages/50000000-0000-4000-8000-000000000001",
+    "/activity",
+    "/u/night_owl/people/followers",
+    "/social/leaderboard?crew=50000000-0000-4000-8000-000000000001",
+    "/social?tab=discover",
+    "/tonight",
+  ])("returns a new account to the Social route it opened: %s", async (door) => {
+    const destination = await handleClaimRouteAfterSignIn(
+      SESSION, door, storageWith(new Map()), requestAnswering(null),
+    );
+    expect(destination).toBe(`/u/you?returnTo=${encodeURIComponent(door)}`);
+    expect(accountClaimReturnToFromUrl(`https://pubmaxxing.com${destination}`)).toBe(door);
+  });
+
+  it.each([
     "/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
     "https://pubmaxxing.com/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
     "/social?post=AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA",
@@ -197,6 +213,30 @@ describe("post-callback handle claim routing", () => {
       landedUrl,
       storageWith(new Map()),
       requestAnswering(null),
+    );
+    expect(destination).toBe(`/u/you?returnTo=${encodeURIComponent(door)}`);
+    expect(accountClaimReturnToFromUrl(`https://pubmaxxing.com${destination}`)).toBe(door);
+  });
+
+  it.each([
+    "/plan",
+    "https://pubmaxxing.com/plan?occasion=birthday",
+  ])("keeps the planner through callback and handle claiming: %s", async (landedUrl) => {
+    const door = landedUrl.replace("https://pubmaxxing.com", "");
+    const destination = await handleClaimRouteAfterSignIn(
+      SESSION, landedUrl, storageWith(new Map()), requestAnswering(null),
+    );
+    expect(destination).toBe(`/u/you?returnTo=${encodeURIComponent(door)}`);
+    expect(accountClaimReturnToFromUrl(`https://pubmaxxing.com${destination}`)).toBe(door);
+  });
+
+  it.each([
+    "/invite/0123456789abcdef0123456789abcdef?rsvp=going",
+    "https://pubmaxxing.com/invite/0123456789abcdef0123456789abcdef",
+  ])("keeps a crawl invite reply through callback and handle claiming: %s", async (landedUrl) => {
+    const door = landedUrl.replace("https://pubmaxxing.com", "");
+    const destination = await handleClaimRouteAfterSignIn(
+      SESSION, landedUrl, storageWith(new Map()), requestAnswering(null),
     );
     expect(destination).toBe(`/u/you?returnTo=${encodeURIComponent(door)}`);
     expect(accountClaimReturnToFromUrl(`https://pubmaxxing.com${destination}`)).toBe(door);

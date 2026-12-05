@@ -3,18 +3,22 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const {
   addListener,
   checkPermissions,
+  getDeliveredNotifications,
   isNativeApp,
   nativePlatform,
   register,
+  removeDeliveredNotifications,
   removeListener,
   requestPermissions,
   refreshPlanPush,
 } = vi.hoisted(() => ({
   addListener: vi.fn(),
   checkPermissions: vi.fn(),
+  getDeliveredNotifications: vi.fn(),
   isNativeApp: vi.fn(),
   nativePlatform: vi.fn(),
   register: vi.fn(),
+  removeDeliveredNotifications: vi.fn(),
   removeListener: vi.fn(),
   requestPermissions: vi.fn(),
   refreshPlanPush: vi.fn().mockResolvedValue(false),
@@ -26,13 +30,16 @@ vi.mock("@capacitor/push-notifications", () => ({
   PushNotifications: {
     addListener,
     checkPermissions,
+    getDeliveredNotifications,
     register,
+    removeDeliveredNotifications,
     requestPermissions,
   },
 }));
 
 import {
   activateNativePushNavigation,
+  clearDeliveredNativeMessagePush,
   nativePushNavigationPath,
   refreshNativePushRegistration,
   refreshNativePlanPushRegistration,
@@ -232,6 +239,25 @@ describe("registerNativePush", () => {
 
     expect(addListener).not.toHaveBeenCalled();
     expect(register).not.toHaveBeenCalled();
+  });
+});
+
+describe("clearDeliveredNativeMessagePush", () => {
+  const account = ["message", "follow", "host_rsvp", "plan_update", "crew_join_request", "crew_invitation"]
+    .map(kind => ({ id: kind, data: { kind, url: "/plan" } }));
+  const publicAlert = { id: "night", data: { kind: "night_signal_live", url: "/tonight" } };
+
+  it("clears every account alert from the tray on departure and keeps public alerts", async () => {
+    getDeliveredNotifications.mockResolvedValue({ notifications: [...account, publicAlert] });
+    await clearDeliveredNativeMessagePush(new AbortController().signal);
+    expect(removeDeliveredNotifications).toHaveBeenCalledExactlyOnceWith({ notifications: account });
+  });
+
+  it("clears only the open conversation when one is named", async () => {
+    const thread = { id: "thread", tag: "message:c1", data: { kind: "message", url: "/messages/c1" } };
+    getDeliveredNotifications.mockResolvedValue({ notifications: [...account, thread] });
+    await clearDeliveredNativeMessagePush(new AbortController().signal, "c1");
+    expect(removeDeliveredNotifications).toHaveBeenCalledExactlyOnceWith({ notifications: [thread] });
   });
 });
 

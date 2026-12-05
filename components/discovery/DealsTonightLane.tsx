@@ -12,7 +12,6 @@ import { trackEvent } from "@/lib/analytics";
 import { isValidWhatsOnRow, type WhatsOnRow } from "@/lib/whatsOn";
 import {
   dealEndsCaption,
-  dealListingAgeCaption,
   liveDeals,
   orderDeals,
   type DealProximityAnchor,
@@ -124,7 +123,6 @@ export default function DealsTonightLane({
             ? `/map?sel=${encodeURIComponent(row.venueId)}`
             : preferredCityMapHref();
           const ends = dealEndsCaption(row, now);
-          const listingAge = dealListingAgeCaption(row, now);
           return (
             <li key={row.id}>
               <Link<string> prefetch={false}
@@ -139,9 +137,6 @@ export default function DealsTonightLane({
                 <span className="dealsTonightPlace">{row.placeName}</span>
                 {ends ? <span className="dealsTonightEnds">{ends}</span> : null}
                 {row.detail ? <span className="dealsTonightDetail">{row.detail}</span> : null}
-                {listingAge ? (
-                  <span className="dealsTonightListingAge">{listingAge}</span>
-                ) : null}
               </Link>
             </li>
           );

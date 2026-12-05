@@ -2,18 +2,14 @@ import { describe, expect, it } from "vitest";
 
 import {
   socialBoundaryCopy,
-  socialDocumentRobots,
   socialInviteMessage,
-  socialListedInSitemap,
   socialLoadingLabel,
   socialSurfaceName,
 } from "@/lib/socialLaunch";
 
 describe("Social stable launch", () => {
-  it("uses live Social naming and indexing without a rollout flag", () => {
+  it("uses live Social naming without a rollout flag", () => {
     expect(socialSurfaceName()).toBe("Social");
-    expect(socialDocumentRobots()).toEqual({ index: true, follow: true });
-    expect(socialListedInSitemap()).toBe(true);
   });
 
   it("uses live Social copy for every boundary", () => {

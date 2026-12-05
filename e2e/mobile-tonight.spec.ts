@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 
 const VIEWPORT = { width: 390, height: 844 };
 
@@ -35,6 +36,9 @@ test("mobile Tonight screen keeps share, filters, and rows tappable", async ({ p
     window.localStorage.setItem("pubmax_onboarding_dismissed", "1");
     window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
   });
+  // Vibes needs a claimed account.
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
 
   const response = await page.goto("/tonight");
   expect(response?.status()).toBe(200);

@@ -20,13 +20,11 @@
    row does not move when the answer lands. The era is one line for the same
    reason. */
 .dropStripStory { min-height: calc(3 * 1.55em); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
-.dropStripLogged { min-height: calc(2 * 1.55em); }
 /* Card widths are in em, so large text wraps a card's lines as default text
    does. A phone cannot widen a card past its screen, so on a strip under 16em
    the drink and who logged it reserve one line more. */
 @container dropStrip (width < 16em) {
   .dropStripFact { min-height: calc(2 * 1.55em); }
-  .dropStripLogged { min-height: calc(3 * 1.55em); }
 }
 .dropStripMeta { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .dropStripEra, .provChip { color: var(--ink-soft); font: 600 9px/1 var(--font-body); }

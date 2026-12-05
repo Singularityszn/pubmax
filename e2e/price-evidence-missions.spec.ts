@@ -214,9 +214,7 @@ test("signed-in /near shows one mission, submits, and prints the write-back rece
   await attachBill(slot);
   await slot.getByRole("button", { name: "Log it" }).last().click();
 
-  await expect(slot.getByRole("status").filter({ hasText: "Another independent check is still needed." })).toContainText(
-    "Another independent check is still needed.",
-  );
+  await expect(slot.getByRole("status").filter({ hasText: "Price saved." })).toContainText("Price saved.");
   expect(page.url()).toContain("/near");
   expect(boundary.submitted).toHaveLength(1);
   expect(boundary.submitted[0]?.drinkCategory).toBe("beer");
@@ -255,9 +253,7 @@ test("map venue sheet shows the mission and prints the write-back receipt", asyn
   await submit.getByRole("textbox").fill("4.20");
   await attachBill(submit);
   await submit.getByRole("button", { name: "Log it" }).click();
-  await expect(submit.getByRole("status")).toContainText(
-    "Another independent check is still needed.",
-  );
+  await expect(submit.getByRole("status")).toContainText("Price saved.");
   expect(errors).toEqual([]);
 });
 

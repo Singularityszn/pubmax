@@ -128,7 +128,7 @@ export function ContributionGateDialog({
                 <TableRequestAlternatives tableRequest={tableRequest} />
               </>
             ) : purpose === "deal" ? (
-              <p>Sign in to report a deal. The deal shows its report date, not your handle.</p>
+              <p>Sign in to add a deal.</p>
             ) : (
               <p>
                 Contributions show your public handle, so you need an account

@@ -7,16 +7,7 @@
 //   GET  ?venueId=...&cursor=&limit=                -> 200 { status, photos, nextCursor }
 //   GET  ?status=reported | hidden                  -> 200 { photos } (moderator)
 //
-// WHO MAY POST: a signed-in account with a claimed public handle. The handle is
-// the wall's byline, so it is checked from the SESSION - never from the body,
-// which is what would let one origin post as anybody.
-//
-// WHAT A PHOTO COSTS: one safety scan, which is a paid call to a provider that
-// can be spent by anyone with an upload button. So the per-account budget is
-// `failClosed` (a limiter we cannot reach refuses rather than waves through),
-// and nothing reaches the scan before the cap has been counted. The scan itself
-// is ADVISORY (`lib/uploadedImageScan.server.ts`): it still refuses what it
-// refuses, but a provider we cannot reach never closes the wall.
+// WHO MAY POST: a signed-in account with a claimed public handle.
 //
 // WHAT THE CAP IS: 100 photos per account per venue, counted in the store
 // against that account's own live rows. The composer hides its button at the
@@ -36,12 +27,10 @@ import { socialFreezeResponse } from "@/lib/opsFreeze";
 import { isLimited } from "@/lib/pintDrops";
 import { clientIp, hashActor, hashIp } from "@/lib/supabase";
 import { readString } from "@/lib/textClean";
-import { scanUploadedImage } from "@/lib/uploadedImageScan.server";
 import {
   discardStagedVenuePhoto,
   prepareVenuePhoto,
   promoteStagedVenuePhoto,
-  signVenuePhotoObject,
   stagePreparedWallPhoto,
   VENUE_PHOTO_MAX_BYTES,
   VenuePhotoError,
@@ -53,7 +42,6 @@ import {
 } from "@/lib/venuePhotoStore";
 import {
   validateVenuePhotoSubmission,
-  VENUE_PHOTO_REFUSED_LINE,
   photoServePath,
   photoStagingKey,
   venuePhotoCapLine,
@@ -197,13 +185,23 @@ async function handleJsonPhotoAction(request: Request): Promise<Response> {
     if (!isModerator(request)) return publicApiError("Not authorised.", "FORBIDDEN", 403);
     const id = readString(body.id);
     if (!id) return publicApiError("Photo not found.", "NOT_FOUND", 404);
+    const category = readString(body.category);
+    if (body.action === "hide" && category !== "child_abuse_imagery" && category !== "terrorism") {
+      return publicApiError("Choose an illegal content category.", "INVALID_REQUEST", 400);
+    }
     try {
+      if (body.action === "hide") {
+        const photo = await venuePhotoStore().getById(id);
+        if (!photo || !photo.reportCount || photo.moderatedAt) {
+          return publicApiError("An open report is required.", "CONFLICT", 409);
+        }
+      }
       // Hiding never deletes: the row, its bytes and its report trail stay,
       // so the decision is reversible from the surface that made it.
       const done = await venuePhotoStore().moderate(
         id,
         body.action === "hide" ? "hidden" : "approved",
-        readString(body.note),
+        body.action === "hide" ? category : readString(body.note),
       );
       return done
         ? jsonNoStore({ ok: true }, { status: 200 })
@@ -286,26 +284,11 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const photoId = crypto.randomUUID();
-  const { storage, moderation, crosspost: crosspostToFeed } = venuePhotoRouteDeps();
+  const { storage, crosspost: crosspostToFeed } = venuePhotoRouteDeps();
   let staged: StagedVenuePhoto | null = null;
   try {
     const prepared = await prepareVenuePhoto(submitted.photo);
     staged = await stagePreparedWallPhoto(submission.venueId, photoId, prepared, storage);
-
-    const signedUrl = await signVenuePhotoObject(staged.stagingKey, storage);
-    const scan = await scanUploadedImage({
-      surface: "venue-photo",
-      signedUrl,
-      adapter: moderation,
-    });
-
-    if (scan.verdict === "refused") {
-      // Refused bytes never reach the serving key, so nothing public was ever
-      // one request away from existing.
-      await discardStagedVenuePhoto(staged, storage);
-      staged = null;
-      return publicApiError(VENUE_PHOTO_REFUSED_LINE, "PHOTO_REFUSED", 400);
-    }
 
     const promoted = await promoteStagedVenuePhoto(staged, storage);
     staged = null;

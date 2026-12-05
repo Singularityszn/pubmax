@@ -9,9 +9,9 @@ const base = { venueId: "venue-a", venueName: "The George", position: 0 };
 
 describe("saved Plan route price display", () => {
   it.each([
-    ["wine", 550, "2026-09-25T12:00:00.000Z", "Wine £5.50, community report 25 Sept 2026. Serving size not recorded."],
-    ["cocktail", 850, "2026-09-26T12:00:00.000Z", "Cocktails £8.50, community report 26 Sept 2026. Serving size not recorded."],
-  ] as const)("names saved %s report and missing serving size", (category, pence, reportedAt, expected) => {
+    ["wine", 550, "2026-09-25T12:00:00.000Z", "Wine £5.50."],
+    ["cocktail", 850, "2026-09-26T12:00:00.000Z", "Cocktails £8.50."],
+  ] as const)("shows saved %s and its price", (category, pence, reportedAt, expected) => {
     const html = renderToStaticMarkup(<PlanRoute
       planId="6ab5ca40-836b-4970-9477-d1779fdd31ab"
       startTime="2026-09-30T18:00:00.000Z"
@@ -21,6 +21,7 @@ describe("saved Plan route price display", () => {
     />);
 
     expect(html).toContain(expected);
+    expect(html).not.toContain("Serving size not recorded");
   });
 
   it("does not invent a selected drink price for an unpriced stop", () => {
@@ -30,7 +31,7 @@ describe("saved Plan route price display", () => {
       stops={[base]}
     />);
 
-    expect(html).not.toContain("community report");
+    expect(html).not.toMatch(/£\s*\d/);
   });
 
   it("does not show a malformed stored drink claim", () => {
@@ -42,6 +43,6 @@ describe("saved Plan route price display", () => {
       } }]}
     />);
 
-    expect(html).not.toContain("community report");
+    expect(html).not.toMatch(/£\s*\d/);
   });
 });

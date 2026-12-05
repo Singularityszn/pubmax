@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { chooseDescribeFirstStopCount, openDescribeFirstOptions } from "./helpers/planDescribeFirst";
+import { signInForPlanner } from "./helpers/authDoubles";
 
 /**
  * F09 / J09: a single-destination outing and a two-stop outing must have an
@@ -18,6 +19,7 @@ async function clearPlannerDrafts(page: Page): Promise<void> {
     window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
     window.sessionStorage.removeItem("pubmaxx:plan-draft:v1");
   });
+  await signInForPlanner(page);
 }
 
 async function chooseStopCount(page: Page, stopCount: number): Promise<void> {

@@ -64,7 +64,7 @@ import {
   __resetMemoryPrivateIdentities,
   memoryPrivateIdentityStore,
 } from "@/lib/privateIdentityStore";
-import { __resetMemoryProfiles } from "@/lib/profileStore";
+import { __resetMemoryProfiles, memoryProfileStore } from "@/lib/profileStore";
 
 const URL_BASE = "http://localhost/api/crawls";
 

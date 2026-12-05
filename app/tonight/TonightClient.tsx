@@ -105,10 +105,7 @@ import { planOccasionHref, TONIGHT_SOFT_PLAN_CHIPS } from "@/lib/planOccasion";
 import { DRY_ROUND_LABEL, dryRoundPlanHref } from "@/lib/dryRound";
 import { palChatHref, visibleTonightVibeChips } from "@/lib/vibeChips";
 import { dealDigestNote } from "@/lib/dealsDigest";
-import {
-  dealListingAgeCaption,
-  orderDealsInPlace,
-} from "@/lib/dealsHonestyCore";
+import { orderDealsInPlace } from "@/lib/dealsHonestyCore";
 import { groupTonightListings } from "@/lib/tonightListGrouping";
 
 const LOCATION_SURFACE = "tonight-walk-and-last-train" as const;
@@ -297,6 +294,17 @@ function useInitialListings(
     pagePreparedAt: seed?.renderedAt,
     clearInitial,
   };
+}
+
+function listingsAreUnavailable(
+  liveStatus: Parameters<typeof tonightLiveReadUnavailable>[0],
+  liveOut: Parameters<typeof tonightLiveReadUnavailable>[1],
+  status: Parameters<typeof tonightLiveReadUnavailable>[0],
+  outAnswer: Parameters<typeof tonightLiveReadUnavailable>[1],
+  listingCount: number,
+) {
+  return tonightLiveReadUnavailable(liveStatus, liveOut, listingCount) ||
+    tonightLiveReadUnavailable(status, outAnswer, listingCount);
 }
 
 export default function TonightClient({
@@ -504,8 +512,7 @@ export default function TonightClient({
     row.kind !== "deal" && tonightChainLaneOf(row) !== null
   ));
   const listingCount = primaryListingRows.length + secondaryMusic.length;
-  const listingsUnavailable = tonightLiveReadUnavailable(liveWhatsOn.status, liveOut, listingCount) ||
-    tonightLiveReadUnavailable(status, outAnswer, listingCount);
+  const listingsUnavailable = listingsAreUnavailable(liveWhatsOn.status, liveOut, status, outAnswer, listingCount);
   const facets = useMemo(() => laneKindFacets(groupedAll.map((g) => g.row)), [groupedAll]);
   const displayedFacets = useMemo(() => laneKindFacets(grouped.map((g) => g.row)), [grouped]);
   const ready = listingsStatus === "ready";
@@ -751,8 +758,6 @@ export default function TonightClient({
                   : null;
               const KindIcon = row.kind === "sport" ? Tv : CalendarClock;
               const barePrice = whatsOnBarePriceGbp(row);
-              const dealListingAge =
-                row.kind === "deal" ? dealListingAgeCaption(row, renderedAt) : null;
               const RowInner = (
                 <>
                   <div className="tonightRowMeta">
@@ -785,9 +790,6 @@ export default function TonightClient({
                     ) : null}
                   </div>
                   {cachedRows.has(row) ? <p className="tonightRowListingAge">{TONIGHT_CACHED_LISTINGS_LINE}</p> : null}
-                  {dealListingAge ? (
-                    <p className="tonightRowListingAge">{dealListingAge}</p>
-                  ) : null}
                   {link ? (
                     <span className="tonightRowCta">
                       {link.external ? (

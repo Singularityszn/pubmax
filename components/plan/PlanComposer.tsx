@@ -17,7 +17,9 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
 import { useAuth } from "@/components/auth/AuthProvider";
-import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
+import { ResumePlanAction, usePlanActionSignIn } from "@/components/plan/PlanActionSignIn";
+import { bindPlanActionToSavedPlan } from "@/lib/planSignIn";
+import { deviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { useLiveAccountGeneration } from "@/components/auth/useLiveAccountGeneration";
 import { useViewerHandle } from "@/components/auth/useViewerHandle";
 import { AcceptedContextPanel, acceptedPlanAreaLabel } from "@/components/plan/PlanAcceptedContext";
@@ -67,8 +69,6 @@ import {
   shouldAutoGeneratePalHandoffPlan,
 } from "@/lib/planOccasion";
 import { recordPlanNudgeTrigger } from "@/lib/identityNudge";
-import { CREW_NAME_MAX, creatorNameFromAccount } from "@/lib/crew";
-import { readRememberedPlanHostName, rememberPlanHostName } from "@/lib/planHostName";
 import { cleanCultureOpener, type CultureOpenerDTO } from "@/lib/cultureCrawl";
 import { readLastCrew, subscribeLastCrew } from "@/lib/lastCrew";
 import { getNightArea, NIGHT_AREAS, type NightArea } from "@/lib/nightAreas";
@@ -152,7 +152,7 @@ import { recordPlanHighIntentAction } from "@/lib/nativePushPrompt";
 import { clearPersistentPlanMutationKey, preparePlanMutationKey, rememberPlanMutationKey, type StoredMutationKey } from "@/lib/planMutationKey";
 import { writeDeviceNightContext } from "@/lib/nightProfileClient";
 import { errorMessageFrom, readApiJson } from "@/lib/apiErrorMessage";
-import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
+import { safeLocalStorage, safeSessionStorage, safeStorageGet } from "@/lib/safeStorage";
 import {
   buildPlanGenerationIntakeBody,
   clearPlanIntakeDraft,
@@ -1854,10 +1854,10 @@ export function planLockHint({
   startTimeIsValid: boolean;
 }): string | null {
   if (busy) return null;
+  if (routeStale) return "Refresh the route before locking it in.";
   if (validation) return validation.message;
   if (!distinctStops) return PLAN_DISTINCT_STOPS_ERROR;
   if (stopCountError) return stopCountError;
-  if (routeStale) return "Refresh the route before locking it in.";
   if (!startTimeIsValid) return PLAN_START_TIME_HINT;
   return null;
 }
@@ -2190,7 +2190,14 @@ function PlanComposerForm({
     formLifetime.current = lifetime;
     return () => lifetime.abort();
   }, []);
-  const { user, identityResolved } = useAuth();
+  const { user, session, identityResolved, providerAuthState } = useAuth();
+  const lastOwner = useRef(user?.id ?? null);
+  useLayoutEffect(() => {
+    if (user?.id) lastOwner.current = user.id;
+  }, [user?.id]);
+  const recoveringOwner = !user && (providerAuthState === "unavailable" || providerAuthState === "signed-out") && !!lastOwner.current
+    && deviceAccountOwner(safeLocalStorage()) === lastOwner.current;
+  const accessToken = user?.id === session?.user.id ? session?.access_token : undefined;
   const viewerHandle = useViewerHandle();
   const areaGroups = nightAreaSelectorGroups();
   const readyAreas = areaGroups[0]?.areas ?? [];
@@ -2209,8 +2216,7 @@ function PlanComposerForm({
   }, [heldVenueId]);
   const draftFields = initialComposerDraftFields(handoff, recoveredDraft);
   const [title, setTitle] = useState(draftFields.title);
-  const [creatorName, setCreatorName] = useState(draftFields.creatorName);
-  const automaticCreatorName = useRef<string | null>(null);
+  const creatorName = user && identityResolved && viewerHandle ? `@${viewerHandle}` : "";
   const pendingDraftSave = useRef(false);
   // Counts the reader's area choices, so a response sent before a newer choice cannot undo it.
   const geographyChoice = useRef(0);
@@ -2444,37 +2450,6 @@ function PlanComposerForm({
     queueMicrotask(() => revealPlanRouteStatus());
   }, [routeRevealTick, tuneOpen]);
 
-  // The host name is public (the plan, the share card, the unfurler), so it
-  // waits for the live session rather than taking whatever is to hand: until
-  // identity has answered, the handle in front of us may be the previous
-  // account's. See creatorNameFromAccount for what may fill it, and what may not.
-  const signedInCreatorNameSeededRef = useRef(false);
-  useEffect(() => {
-    if (!user || !identityResolved || signedInCreatorNameSeededRef.current) return;
-    signedInCreatorNameSeededRef.current = true;
-    setCreatorName((current) => {
-      if (current.trim()) return current;
-      const seeded = creatorNameFromAccount({ handle: viewerHandle, user });
-      if (seeded) automaticCreatorName.current = seeded;
-      return seeded || current;
-    });
-  }, [identityResolved, user, viewerHandle]);
-  // The name typed for an earlier plan on this device, so it is asked for once.
-  // It waits for identity too: an account change clears it
-  // (DEVICE_IDENTITY_LOCAL_KEYS), and reading before that would offer the
-  // previous person's name. Declared after the account seed, so an account
-  // name wins and this fills only what that left empty.
-  const deviceCreatorNameSeededRef = useRef(false);
-  useEffect(() => {
-    if (!identityResolved || deviceCreatorNameSeededRef.current) return;
-    deviceCreatorNameSeededRef.current = true;
-    setCreatorName((current) => {
-      if (current.trim()) return current;
-      const seeded = readRememberedPlanHostName(safeLocalStorage());
-      if (seeded) automaticCreatorName.current = seeded;
-      return seeded || current;
-    });
-  }, [identityResolved]);
   const [conciergeNote, setConciergeNote] = useState("");
   const [generationFailed, setGenerationFailed] = useState(false);
   const intakeContext = planIntakeNightContextPatch(planIntake);
@@ -2531,7 +2506,7 @@ function PlanComposerForm({
     setMeasured((current) => new Map([...current, ...measuredLegMinutes(venueIds, legs)]));
   }, []);
   const [error, setError] = useState("");
-  const requireAccount = usePlanActionAccount(setError);
+  const { requireAccount, dialog: signInDialog } = usePlanActionSignIn("save", setError, recoveringOwner);
   const [routeCheckNoticeText, setRouteCheckNoticeText] = useState(
     recoveredRouteDraft?.stops.length || recoveredDraft?.stops.length
       ? "Opening and travel checks are unavailable for this restored draft." : "",
@@ -2543,7 +2518,6 @@ function PlanComposerForm({
   // Null when the last route was not a dry round.
   const [dryRoundPrices, setDryRoundPrices] = useState<ReadonlyMap<string, DryRoundStopPrices> | null>(null);
   const usualLot = useSyncExternalStore(subscribeLastCrew, readLastCrew, () => null);
-  const nameInputRef = useRef<HTMLInputElement | null>(null);
 
   const completeStops = useMemo(
     () => stops.filter((stop) => stop.venueName.trim() && stop.venueId.trim()),
@@ -2580,25 +2554,9 @@ function PlanComposerForm({
     || stops.length > 0
     || Boolean(heldVenueId);
   // The route comes before the request controls in result mode. "Tune details"
-  // holds the description, context and templates. Name and start-time fields
-  // stay below the cards for locking the plan.
+  // holds the description, context and templates. The start-time field
+  // stays below the cards for locking the plan.
   const resultMode = !ownCrawl && composerVisible && routeSorted && stops.length > 0;
-  // A result with no host name seats "Your name" in the pinned Lock bar, so the
-  // one thing Lock still needs sits beside it rather than screens below. The
-  // seat is chosen when the result appears and kept, so the field never jumps
-  // away from a caret mid-word.
-  const [nameInLockBar, setNameInLockBar] = useState(() => resultMode && !creatorName.trim());
-  const [nameSeatResultMode, setNameSeatResultMode] = useState(resultMode);
-  if (resultMode !== nameSeatResultMode) {
-    setNameSeatResultMode(resultMode);
-    setNameInLockBar(resultMode && !creatorName.trim());
-  }
-  const nameField = (
-    <div className="planComposer__field">
-      <label htmlFor="plan-name">Your name</label>
-      <input id="plan-name" type="text" ref={nameInputRef} autoComplete="name" maxLength={CREW_NAME_MAX} required disabled={submitting} value={creatorName} onChange={(event) => { pendingDraftSave.current = true; automaticCreatorName.current = null; setCreatorName(event.target.value); }} placeholder="Shown on the invite" />
-    </div>
-  );
   // An unresolved Stop 1 carries an empty name on purpose, and an empty string
   // is not nullish, so it must be dropped here or the summary prints a blank
   // row instead of falling through to the neutral label.
@@ -2631,7 +2589,7 @@ function PlanComposerForm({
     : title;
   const lockValidation = planLockValidationError({
     title: effectiveTitle,
-    creatorName,
+    creatorName: recoveringOwner ? "owner" : creatorName,
     startTime,
     completeStopCount: completeStops.length,
     visibleStopCount: stops.length,
@@ -2767,7 +2725,7 @@ function PlanComposerForm({
     const keepRevocation = (provisionalStop && acceptanceReleased) || preserveComposerRouteRevocation(routeSorted, recoveredDraft, previousIntake);
     const sessionDraft = composerSessionDraftForSave({
       title,
-      creatorName: automaticCreatorName.current === creatorName ? "" : creatorName,
+      creatorName: previousSession?.draft.creatorName ?? "",
       startTime,
       conciergeQuery,
       stops,
@@ -3481,6 +3439,11 @@ function PlanComposerForm({
   }
 
   function validatePlanSubmission(): boolean {
+    if (!ownCrawl && (routeSaveRevoked.current || routeStale)) {
+      setError("Refresh the route before locking it in. Your previous preview is still safe.");
+      setRouteStatus(ROUTE_NEEDS_REFRESH_STATUS);
+      return false;
+    }
     const validationError = planLockValidationError({
       title: effectiveTitle,
       creatorName,
@@ -3493,7 +3456,6 @@ function PlanComposerForm({
     });
     if (validationError) {
       setError(validationError.message);
-      if (validationError.focus === "name") nameInputRef.current?.focus();
       return false;
     }
     if (!distinctStops) {
@@ -3502,11 +3464,6 @@ function PlanComposerForm({
     }
     if (stopCountError) {
       setError(stopCountError);
-      return false;
-    }
-    if (!ownCrawl && (routeSaveRevoked.current || routeStale)) {
-      setError("Refresh the route before locking it in. Your previous preview is still safe.");
-      setRouteStatus(ROUTE_NEEDS_REFRESH_STATUS);
       return false;
     }
     if (!ownsAcceptance(requestOwner.current)) {
@@ -3558,12 +3515,12 @@ function PlanComposerForm({
     return attempt;
   }
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function lockPlan() {
     const lifetimeSignal = formLifetime.current?.signal;
     if (!lifetimeSignal) return;
     const signal = compositeActionSignal([lifetimeSignal, readProviderAccountSignal()]);
     if (signal.aborted || activityRef.current !== "idle") return;
+    if (!user && !requireAccount()) return;
     if (!validatePlanSubmission()) return;
     if (!requireAccount()) return;
     beginActivity("locking");
@@ -3595,7 +3552,11 @@ function PlanComposerForm({
       const response = await authedActionFetch("/api/plans", {
         signal,
         method: "POST",
-        headers: { "content-type": "application/json", "idempotency-key": operationKey },
+        headers: {
+          "content-type": "application/json",
+          "idempotency-key": operationKey,
+          ...(accessToken ? { authorization: `Bearer ${accessToken}` } : {}),
+        },
         body: JSON.stringify(createPayload),
       }, { requiresIdentity: true });
       assertComposerOwnership(ownsAcceptance(requestOwner.current));
@@ -3609,37 +3570,7 @@ function PlanComposerForm({
       const attribution = serverPlanCreationAttribution(body);
       if (!attribution) throw new Error("We could not check the route details. Reload the plan before continuing.");
       const { grounded } = attribution;
-      const acceptanceTelemetry = planAcceptanceTelemetry(body, completeStops.length);
-      const draftSavedTelemetry = planDraftSavedTelemetry(body, planAnchor, completeStops);
-      const draftSavedToken = responseEventToken(body, "planDraftSaved");
-      const acceptedToken = responseEventToken(body, "planAccepted");
-      const meaningfulToken = responseEventToken(body, "meaningfulCoreAction");
-      if (draftSavedTelemetry && draftSavedToken) {
-        trackEvent("plan_draft_saved", draftSavedTelemetry, { deliveryToken: draftSavedToken });
-      }
-      // The lock is counted for every plan the server attributed, not only the
-      // ones that carry signed acceptance tokens: those fail closed for a plan
-      // without an anchor, which left the funnel's lock step at zero.
-      const lockTelemetry = crawlLockedTelemetry(body, completeStops.length);
-      if (lockTelemetry) trackEvent("crawl_locked", lockTelemetry);
-      if (acceptanceTelemetry && acceptedToken && meaningfulToken) {
-        trackEvent("plan_accepted", acceptanceTelemetry, { deliveryToken: acceptedToken });
-        trackMeaningfulCoreAction("plan_accepted", meaningfulToken);
-      }
-      // lane_to_plan only counts creations with lane provenance (?src=…, set
-      // by lane surfaces such as the W1 Tonight lane). window.location is read
-      // at submit time — not via useSearchParams — so this client component
-      // needs no Suspense boundary on the server-rendered /plan page. Without
-      // a known src the event stays silent: honest zero > invented signal.
-      const laneSource = laneSourceFromSearch(window.location.search);
-      if (attribution.created && laneSource) {
-        trackEvent("lane_to_plan", { source: laneSource, stops: completeStops.length });
-      }
-      if (attribution.created) trackEvent("plan_created", { count: completeStops.length });
-      // First high-intent action → arm the signed-out account nudge (self-gates
-      // on auth/cooldown; browsing was never gated). In the native shell this
-      // wins over the push prompt, which defers via isIdentityNudgePending().
-      if (attribution.created) recordPlanNudgeTrigger(planId);
+      trackPlanLockEvents(body, attribution, planId, planAnchor, completeStops);
       if (body.memberToken) {
         writePlanCapability(planId, { token: body.memberToken, collaborationAuthorized: true, role: "host" });
         const metadataPatch = createdPlanMetadataPatch(body.plan as PlanState, savedContext);
@@ -3664,12 +3595,12 @@ function PlanComposerForm({
       }
       trackEvent("plan_saved", { stops: completeStops.length, grounded });
       trackMeaningfulCoreAction("plan_saved");
-      rememberPlanHostName(safeLocalStorage(), creatorName);
       const owner = requestOwner.current;
       clearConsumedComposerDrafts(owner);
       clearPersistentPlanMutationKey("create", operationKey);
       haptic("plan-locked");
       rememberLockedReportLine(planId, generatedReportRef.current, completeStops);
+      bindPlanActionToSavedPlan(safeSessionStorage(), user?.id, planId);
       router.push(`/plan/${planId}#share`);
     } catch (caught) {
       if (!signal.aborted) setError(caught instanceof Error ? caught.message : "The plan could not be created.");
@@ -3677,6 +3608,16 @@ function PlanComposerForm({
       endActivity();
     }
   }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void lockPlan();
+  }
+
+  const saveSignIn = <>
+    {signInDialog}
+    <ResumePlanAction ready={canPersist && !readOnly && identityResolved} onReturn={lockPlan} />
+  </>;
 
   const routeStaleNotice = routeStale && stops.length && (!provisionalStop || !heldVenueId) ? (
     <PlanRouteStaleNotice
@@ -3761,7 +3702,7 @@ function PlanComposerForm({
       {editableContext ? (
         <fieldset className="planComposer__context" disabled={submitting}>
           <legend>What PUBMAXX understood. Edit anything.</legend>
-          {areaPickerSplits ? <p id="plan-context-note" className="planComposer__contextNote">We only call an area crawl-ready when its prices are fresh and checked. An area that is not ready yet may not give a route.</p> : null}
+          {areaPickerSplits ? <p id="plan-context-note" className="planComposer__contextNote">An area that is not ready yet may not give a route.</p> : null}
           <label htmlFor="plan-context-area">Area<select id="plan-context-area" aria-describedby={areaPickerSplits ? "plan-context-note plan-route-status" : "plan-route-status"} value={editableContext.nightArea ?? ""} onChange={(event) => updateNightContext({ nightArea: event.target.value as NightContext["nightArea"] })}>
             {areaGroups.flatMap((group) => {
               const options = group.areas.map((area) => <option key={area.slug} value={area.slug}>{nightAreaOptionLabel(area, group.disabled, areaPickerSplits)}</option>);
@@ -3918,7 +3859,7 @@ function PlanComposerForm({
         <label htmlFor="plan-title">{ownCrawl ? "Name the crawl" : "Name the night"}</label>
         <input id="plan-title" type="text" maxLength={80} disabled={submitting} value={title} onChange={(event) => { if (activityRef.current === "locking") return; pendingDraftSave.current = true; setTitle(event.target.value); }} />
       </div>
-      {nameInLockBar ? null : nameField}
+      {creatorName ? <p>Shown on the invite as {creatorName}</p> : null}
       <div className="planComposer__field">
         <label htmlFor="plan-time">{ownCrawl ? "Date and time (London)" : nightContext && !planUsesPintPrices(nightContext) ? "First stop" : "First pint"}</label>
         <input id="plan-time" type="datetime-local" required disabled={submitting} aria-invalid={lockHint === PLAN_START_TIME_HINT ? true : undefined} aria-describedby={lockHint === PLAN_START_TIME_HINT ? "plan-lock-hint" : undefined} value={startTime} onChange={(event) => updatePlanStartTime(event.target.value)} />
@@ -4053,7 +3994,6 @@ function PlanComposerForm({
   const resultFinePrint = viewStops.some((stop) => typeof stop.estimatedPintPricePence === "number" && stop.estimatedPintPricePence > 0) ? (
     <p className="planResult__provenance">
       {routeHasKnownPintServings(viewStops) ? "One pint per person at each stop. " : ""}
-      Meal prices are not verified.
     </p>
   ) : null;
 
@@ -4078,6 +4018,7 @@ function PlanComposerForm({
 
   if (ownCrawl) return (
     <form id="plan-composer" className="planComposer planOwnCrawl" onSubmit={submit} noValidate>
+      {saveSignIn}
       <header className="planOwnCrawl__heading">
         <h1>Build a crawl</h1>
         {stops.length === 0 ? <Button type="button" variant="secondary" onClick={openSuggestions}>Suggest pubs</Button> : null}
@@ -4118,6 +4059,7 @@ function PlanComposerForm({
 
   return (
     <form id={showPlanEntry ? undefined : "plan-composer"} className="planComposer" data-plan-entry={showPlanEntry ? "" : undefined} data-result={resultMode ? "true" : undefined} onSubmit={submit} noValidate>
+      {saveSignIn}
       {/* The painted describe-first form stays below the entry, hidden, so
           Suggest pubs can open it before hydration (planEarlyChoice.ts). */}
       {showPlanEntry ? <>
@@ -4216,8 +4158,7 @@ function PlanComposerForm({
           old floating create action: PlanAstra measured it 40% covered at 390.
           It is now a full-width bar above the reserved chrome, carrying the one
           line that qualifies it, so the two can never separate. */}
-      {stops.length ? <div className="planComposer__lock" data-name-seat={nameInLockBar ? "true" : undefined}>
-        {nameInLockBar ? nameField : null}
+      {stops.length ? <div className="planComposer__lock">
         <button
           className="planComposer__submit"
           type="submit"
@@ -4232,6 +4173,48 @@ function PlanComposerForm({
       ) : null}
     </form>
   );
+}
+
+// The lock's analytics, in their original order. The server's attribution
+// decides what was created; signed tokens gate the acceptance events.
+function trackPlanLockEvents(
+  body: Parameters<typeof planAcceptanceTelemetry>[0],
+  attribution: NonNullable<ReturnType<typeof serverPlanCreationAttribution>>,
+  planId: string,
+  planAnchor: Parameters<typeof planDraftSavedTelemetry>[1],
+  completeStops: Parameters<typeof planDraftSavedTelemetry>[2],
+): void {
+  const acceptanceTelemetry = planAcceptanceTelemetry(body, completeStops.length);
+  const draftSavedTelemetry = planDraftSavedTelemetry(body, planAnchor, completeStops);
+  const draftSavedToken = responseEventToken(body, "planDraftSaved");
+  const acceptedToken = responseEventToken(body, "planAccepted");
+  const meaningfulToken = responseEventToken(body, "meaningfulCoreAction");
+  if (draftSavedTelemetry && draftSavedToken) {
+    trackEvent("plan_draft_saved", draftSavedTelemetry, { deliveryToken: draftSavedToken });
+  }
+  // The lock is counted for every plan the server attributed, not only the
+  // ones that carry signed acceptance tokens: those fail closed for a plan
+  // without an anchor, which left the funnel's lock step at zero.
+  const lockTelemetry = crawlLockedTelemetry(body, completeStops.length);
+  if (lockTelemetry) trackEvent("crawl_locked", lockTelemetry);
+  if (acceptanceTelemetry && acceptedToken && meaningfulToken) {
+    trackEvent("plan_accepted", acceptanceTelemetry, { deliveryToken: acceptedToken });
+    trackMeaningfulCoreAction("plan_accepted", meaningfulToken);
+  }
+  // lane_to_plan only counts creations with lane provenance (?src=…, set
+  // by lane surfaces such as the W1 Tonight lane). window.location is read
+  // at submit time — not via useSearchParams — so this client component
+  // needs no Suspense boundary on the server-rendered /plan page. Without
+  // a known src the event stays silent: honest zero > invented signal.
+  const laneSource = laneSourceFromSearch(window.location.search);
+  if (attribution.created && laneSource) {
+    trackEvent("lane_to_plan", { source: laneSource, stops: completeStops.length });
+  }
+  if (attribution.created) trackEvent("plan_created", { count: completeStops.length });
+  // First high-intent action → arm the signed-out account nudge (self-gates
+  // on auth/cooldown; browsing was never gated). In the native shell this
+  // wins over the push prompt, which defers via isIdentityNudgePending().
+  if (attribution.created) recordPlanNudgeTrigger(planId);
 }
 
 // The recovery boundary arbitrates saved drafts before the composer mounts.
@@ -4260,7 +4243,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null }: {
   }, []);
   // A departure must discard both mounted inputs and recovery candidates.
   // Ignore stored inputs and URL prefills for the rest of this composer's lifetime.
-  const accountGeneration = useLiveAccountGeneration();
+  const accountGeneration = useLiveAccountGeneration(deviceAccountOwner(safeLocalStorage()));
   useLayoutEffect(() => {
     if (accountGeneration === 0) return;
     const url = new URL(window.location.href);
@@ -4307,7 +4290,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null }: {
     && new URLSearchParams(window.location.search).get("from") === "onboarding"
     && Boolean(describeAskFromLocation().ask);
   const incomingRequest = onboarding || (hydrated && accountGeneration === 0
-    && Boolean(palPlanDraftFor(safeSessionStorage()?.getItem(ASK_PLAN_DRAFT_STORAGE_KEY) ?? null,
+    && Boolean(palPlanDraftFor(safeStorageGet(safeSessionStorage(), ASK_PLAN_DRAFT_STORAGE_KEY),
       describeAskFromLocation().handoffAsk)));
   const alternative = hydrated && accountGeneration === 0 && identityResolved
     ? readOnboardingAlternative(safeSessionStorage(), user?.id ?? null) : null;

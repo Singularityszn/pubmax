@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+
 test.use({ serviceWorkers: "block" });
 
 const digest = "abcdefghijklmnopqrstuv";
@@ -25,6 +27,8 @@ test("Tonight retains the nearby winner and its evidence after an in-app return"
     localStorage.setItem("pubmax:nightPatch:v1", JSON.stringify({ kind: "patch", id: "soho" }));
     localStorage.setItem("pubmax-tour-v1-done", "1");
   });
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
 
   let shardReads = 0;
   await page.route("**/data/venues_slim.manifest.json*", async (route) => {

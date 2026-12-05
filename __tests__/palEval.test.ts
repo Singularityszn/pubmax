@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { resolveFullAnswerKeyEntry } from "@/evals/pal/answerKeyResolver";
-import { loadPalEvalSuite } from "@/evals/pal/loadSuite";
+import { caseAskedAt, loadPalEvalSuite } from "@/evals/pal/loadSuite";
 import { runPalEvalSuite } from "@/evals/pal/runSuite";
 import { defined } from "@/__tests__/helpers/defined";
 import { runAsk } from "@/lib/ask/runAsk";
@@ -88,12 +88,12 @@ describe("Pal eval suite (deterministic)", () => {
 
   it("regenerates the committed answer key unchanged from committed data", async () => {
     const { cases, answerKey, now } = loadPalEvalSuite();
-    const handAuthored = ["answerIncludes", "anyTools", "priceTolerance"] as const;
+    const handAuthored = ["askedAt", "answerIncludes", "anyTools", "priceTolerance"] as const;
 
     for (const caseDef of cases) {
       const committed = defined(answerKey[caseDef.id]);
       const resolved = await resolveFullAnswerKeyEntry(caseDef, {
-        now,
+        now: caseAskedAt(committed, now),
         cityId: caseDef.cityId ?? "london",
       });
       const kept = Object.fromEntries(

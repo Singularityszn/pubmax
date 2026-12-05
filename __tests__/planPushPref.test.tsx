@@ -28,7 +28,7 @@ vi.mock("@capacitor/push-notifications", () => ({ PushNotifications: {
 } }));
 
 import PlanPushPref from "@/components/profile/PlanPushPref";
-import { planPushEnabled, startPlanPushSession } from "@/lib/planPushRegistration";
+import { enablePlanPush, forgetDeletedAccountPlanPush, planPushEnabled, releasePlanPush, startPlanPushSession } from "@/lib/planPushRegistration";
 import { memoryPushTokenStore, __resetMemoryPushTokens } from "@/lib/pushTokenStore";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -59,6 +59,7 @@ beforeEach(() => {
   startPlanPushSession(null);
   startPlanPushSession("fake-a", "fake-session-a");
   fixture.user = "fake-a";
+  fixture.platform = null;
   fixture.fetch.mockReset().mockImplementation(async (_url: string, init: RequestInit) => init.method ? Response.json({ ok: true, generation: init.method === "POST" ? 0 : 1 }) : Response.json({ off: false }));
   fixture.nativeToken = undefined;
   subscription = Promise.withResolvers<PushSubscription>();
@@ -116,6 +117,65 @@ it.each([null, "ios", "android"] as const)("registers and removes this %s device
   await act(async () => { container.querySelectorAll("button")[1]!.click(); });
   expect(planPushEnabled("fake-a")).toBe(false);
   expect(fixture.fetch.mock.calls.filter(([, init]) => init.method).map(([, init]) => JSON.parse(String(init.body)).optOut)).toEqual([undefined, undefined]);
+});
+
+const deviceLabel = () => container.querySelectorAll("button")[1]?.textContent;
+const ADD = "Add this browser to Plan alerts";
+const REMOVE = "Remove this browser from Plan alerts";
+
+it("updates open settings after binding changes elsewhere in the same tab", async () => {
+  await act(async () => { root!.render(createElement(PlanPushPref)); });
+  expect(deviceLabel()).toBe(ADD);
+  await act(async () => { await enablePlanPush("fake-device", "web", "fake-a"); });
+  expect(deviceLabel()).toBe(REMOVE);
+  await act(async () => { await releasePlanPush("fake-a"); });
+  expect(deviceLabel()).toBe(ADD);
+  await act(async () => { await enablePlanPush("fake-device", "web", "fake-a"); });
+  expect(deviceLabel()).toBe(REMOVE);
+  await act(async () => { forgetDeletedAccountPlanPush("fake-a"); });
+  expect(deviceLabel()).toBe(ADD);
+});
+
+it("follows changes from another tab after local toggles and storage removal", async () => {
+  await start(null);
+  await finishSetup();
+  const key = "pubmax:plan-push-binding";
+  const binding = JSON.parse(localStorage.getItem(key)!);
+  async function changeInOtherTab(enabled: boolean): Promise<void> {
+    await act(async () => {
+      localStorage.setItem(key, JSON.stringify({ ...binding, enabled }));
+      window.dispatchEvent(new StorageEvent("storage", { key }));
+    });
+  }
+  await changeInOtherTab(false);
+  expect(deviceLabel()).toBe(ADD);
+  await changeInOtherTab(true);
+  expect(deviceLabel()).toBe(REMOVE);
+  await act(async () => { container.querySelectorAll("button")[1]!.click(); });
+  expect(deviceLabel()).toBe(ADD);
+  await changeInOtherTab(true);
+  expect(deviceLabel()).toBe(REMOVE);
+  await act(async () => {
+    localStorage.removeItem(key);
+    window.dispatchEvent(new StorageEvent("storage", { key }));
+  });
+  expect(deviceLabel()).toBe(ADD);
+  await changeInOtherTab(true);
+  expect(deviceLabel()).toBe(REMOVE);
+  await act(async () => {
+    localStorage.clear();
+    window.dispatchEvent(new StorageEvent("storage", { key: null }));
+  });
+  expect(deviceLabel()).toBe(ADD);
+});
+
+it.each([null, "fake-session-b"])("updates open settings when the active session changes to %s", async session => {
+  await start(null);
+  await finishSetup();
+  await act(async () => { startPlanPushSession(session ? "fake-a" : null, session); });
+  expect(deviceLabel()).toBe(ADD);
+  await act(async () => { startPlanPushSession("fake-a", "fake-session-a"); });
+  expect(deviceLabel()).toBe(REMOVE);
 });
 
 it("changes account consent without registering a device and retains it on failure", async () => {

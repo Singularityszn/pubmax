@@ -100,7 +100,7 @@ describe("December menu refresh for four London pubs", () => {
         pint: 6.2,
         cheapest: {
           "alcohol-free": 5.5, beer: 3.2, cocktail: 7, gin: 4, other: 3.2, rum: 4, shot: 5,
-          "soft-drink": 3.5, vodka: 4, whisky: 4,
+          "soft-drink": 3.5, vodka: 4, whisky: 4, wine: 6.5,
         },
       },
       "venue-5nr401": {

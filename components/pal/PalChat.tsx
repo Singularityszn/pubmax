@@ -1141,14 +1141,11 @@ function PalChatBody({ owner }: { owner: string | null }) {
                 See the list.
               </Link>
             </p>
-            {cheapest ? (
+            {cheapest?.card.id ? (
               <p className="palGlanceReceipt">
-                Serving size, offer and entry terms are not recorded.{" "}
-                {cheapest.card.id ? (
-                  <Link<string> prefetch={false} className="palGlanceExit" href={venueMapUrl(cheapest.card.id)}>
-                    Venue details.
-                  </Link>
-                ) : null}
+                <Link<string> prefetch={false} className="palGlanceExit" href={venueMapUrl(cheapest.card.id)}>
+                  Venue details.
+                </Link>
               </p>
             ) : null}
           </div>

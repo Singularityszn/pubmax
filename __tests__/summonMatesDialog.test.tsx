@@ -222,7 +222,7 @@ describe("SummonMatesDialog", () => {
   it.each([
     ["read", "onboarding_required"],
     ["send", "onboarding_required"],
-  ])("opens the %s refusal's %s gate", async (operation, gate) => {
+  ])("opens the %s refusal's %s gate and reloads after handle setup", async (operation, gate) => {
     const refusal = () => Promise.resolve(Response.json({
       code: "SOCIAL_ONBOARDING_REQUIRED",
       error: "Access required",

@@ -187,7 +187,7 @@ describe("MapExperienceLens", () => {
           expect(text).not.toContain(emptyNote);
           expect(text).toContain(status === "degraded"
             ? "We could not read this pub's regular alcohol-free or soft drink prices just now."
-            : "Checking regular alcohol-free or soft drink prices logged here.");
+            : "Loading…");
         }
         await act(async () => sheetRoot.render(createElement(UnverifiedPubSheet, {
           pub: {
@@ -206,8 +206,8 @@ describe("MapExperienceLens", () => {
       }
       // Beer needs both reads. The no-alcohol view does not depend on Pint Drops.
       for (const [priceStatus, dropStatus, expected] of [
-        ["ready", "idle", "Checking regular beer prices logged here."],
-        ["loading", "ready", "Checking regular beer prices logged here."],
+        ["ready", "idle", "Loading…"],
+        ["loading", "ready", "Loading…"],
         ["ready", "unavailable", "We could not read this pub's regular beer prices just now."],
         ["degraded", "ready", "We could not read this pub's regular beer prices just now."],
         ["ready", "ready", "No regular beer price logged here yet."],
@@ -237,7 +237,7 @@ describe("MapExperienceLens", () => {
         });
         expect(loadVenue).toHaveBeenCalledWith(venueId);
         expect(container.querySelector(".venueDrinkPrices")?.textContent)
-          .toContain("Checking regular alcohol-free or soft drink prices logged here.");
+          .toContain("Loading…");
         expect(container.querySelector(".venueDrinkPrices")?.textContent).not.toContain(emptyNote);
       }
       const mixedRows: CommunityPrice[] = (["beer", "coffee", "soft-drink"] as const).map((drinkCategory, index) => ({

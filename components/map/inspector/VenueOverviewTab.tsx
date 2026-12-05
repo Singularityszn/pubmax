@@ -5,7 +5,6 @@ import { PlusCircle } from "lucide-react";
 
 import PriceBadge from "@/components/PriceBadge";
 import TrustPill from "@/components/ui/trust-pill";
-import { pintPriceSplitLine } from "@/lib/pintDropAgreement";
 import {
   LOG_PRICE_DOOR_LABEL,
   overviewPriceDoor,
@@ -13,12 +12,11 @@ import {
   type OverviewPriceDoor,
 } from "@/lib/pintTrust";
 import {
-  priceAgeFor,
   priceStandingFor,
   type ConfirmedPriceInput,
-  type EstimatedPriceInput,
   type OldListedPrice,
 } from "@/lib/priceTier";
+import { pintPriceSplitRange } from "@/lib/pintDropAgreement";
 import { priceBand, priceBandAreaForVenue, type PriceBandArea } from "@/lib/priceBand";
 import { Amenity } from "@/components/map/venueInspectorBits";
 import { derivedAmenityStatus, type AmenityStatus } from "@/lib/venueTruth";
@@ -34,10 +32,7 @@ import {
 } from "@/lib/venueAccessibility";
 import { isPubVenue } from "@/lib/venueKindFilters";
 import {
-  AGED_PRICE_LINE,
-  PROVISIONAL_PRICE_LINE,
   PRICE_PENDING_LINE,
-  UNCHECKED_PRICE_LINE,
   venueBundlePrices,
   venueOldListedPrice,
   venuePriceLaneEstimate,
@@ -116,8 +111,6 @@ import { type DrinkCategory } from "@/lib/drinks";
 import { mapPaintedPint, overviewDisplayablePintGbp } from "@/lib/overviewDisplayablePint";
 import { confirmPintActionName } from "@/lib/pintDropSecondDrinker";
 import type { ZonePintIndex } from "@/lib/zones";
-import { zoneEstimateBasisNote } from "@/lib/zonePriceEstimate";
-import { sampledPintEstimateNote } from "@/lib/sampledPintEstimate";
 import SunChaserVenueLine from "@/components/map/sunChaser/SunChaserVenueLine";
 
 const VisitReportPanel = lazyPanel(
@@ -395,32 +388,27 @@ function DrinkerLogBlock({
   priceRevealMotionClass: string;
   door: ReactNode;
 }) {
-  const split = lane.lane === "disputed" ? lane.split : null;
   const figure = venuePriceLaneObservedGbp(lane);
   const uncheckedBy = venuePriceLaneUncheckedBy(lane);
-  const line = split
-    ? pintPriceSplitLine(split)
-    : lane.lane === "aged"
-      ? AGED_PRICE_LINE
-      : uncheckedBy !== null
-        ? UNCHECKED_PRICE_LINE
-        : PROVISIONAL_PRICE_LINE;
   return (
     <div
       className="contributorPrice"
       {...trustChipAttrs}
       data-price-check={uncheckedBy !== null ? "unchecked" : undefined}
     >
-      {figure !== null ? (
+      {lane.lane === "disputed" ? (
+        <PriceBadge variant="current" className={priceRevealMotionClass}>
+          {pintPriceSplitRange(lane.split)}
+        </PriceBadge>
+      ) : figure !== null ? (
         <PriceBadge
           variant="current"
+          className={priceRevealMotionClass}
           band={uncheckedBy !== null ? null : priceBand(figure, bandArea)}
-          aging={lane.lane === "aged"}
         >
           {formatPrice(figure)}
         </PriceBadge>
       ) : null}
-      <small className={`communityPriceStanding ${priceRevealMotionClass}`.trim()}>{line}</small>
       {door}
     </div>
   );
@@ -440,6 +428,8 @@ function UnpricedPubBlock({
   hasDeals,
   door,
   oldListed,
+  oldListedFromBundle,
+  bandArea,
   replacesEstimate,
 }: {
   venue: Venue;
@@ -448,13 +438,15 @@ function UnpricedPubBlock({
   hasDeals: boolean | null;
   door: ReactNode;
   oldListed: OldListedPrice | null;
+  oldListedFromBundle: boolean;
+  bandArea: PriceBandArea;
 }) {
-  // A pub whose only price expired has a price on record, so it is never
-  // invited to be the first.
   if (oldListed) {
     return (
-      <div className="firstDropNudge" role="note">
-        <p className="firstDropNudgeLine">No current price here.</p>
+      <div className="contributorPrice">
+        <PriceBadge variant={oldListedFromBundle ? undefined : "baseline"} band={priceBand(oldListed.priceGbp, bandArea)}>
+          {formatPrice(oldListed.priceGbp)}
+        </PriceBadge>
         {door}
       </div>
     );
@@ -470,10 +462,6 @@ function UnpricedPubBlock({
   );
 }
 
-function estimateBasisNote(estimate: EstimatedPriceInput | null): string | null {
-  return zoneEstimateBasisNote(estimate) ?? (estimate ? sampledPintEstimateNote(estimate) : null);
-}
-
 function VenuePriceSummary({
   venue,
   lane,
@@ -487,11 +475,8 @@ function VenuePriceSummary({
   hideLogDoor,
   priceRevealMotionClass = "",
   replacesEstimate,
-  paintedPint,
 }: {
   venue: Venue;
-  /** The figure the pin paints and when it was observed, from `mapPaintedPint`. */
-  paintedPint: ReturnType<typeof mapPaintedPint>;
   /** `canReplaceEstimate` for this venue, the same input the map merge uses. */
   replacesEstimate: boolean;
   /** The decided lane, taken once by the tab and never re-decided here, so the
@@ -567,7 +552,6 @@ function VenuePriceSummary({
         <PriceBadge
           variant="current"
           band={priceBand(lane.contributorPrice, bandArea)}
-          aging={priceAgeFor("drinker", paintedPint?.observedAt ?? venue.latestContributorAt) === "aging"}
         >
           {formatPrice(lane.contributorPrice)}
         </PriceBadge>
@@ -582,7 +566,6 @@ function VenuePriceSummary({
         <PriceBadge
           variant="current"
           band={priceBand(venue.cheapestPrice, bandArea)}
-          aging={priceAgeFor("published", lane.sourcedPrice.observedAt) === "aging"}
         >
           {formatPrice(venue.cheapestPrice)}
         </PriceBadge>
@@ -594,7 +577,7 @@ function VenuePriceSummary({
   if (lane?.lane === "listed") {
     return (
       <div className="contributorPrice">
-        <PriceBadge band={priceBand(lane.listed.priceGbp, bandArea)} aging={priceAgeFor("published", lane.listed.observedAt) === "aging"}>
+        <PriceBadge band={priceBand(lane.listed.priceGbp, bandArea)}>
           {formatPrice(lane.listed.priceGbp)}
         </PriceBadge>
         {door}
@@ -627,7 +610,6 @@ function VenuePriceSummary({
         <PriceBadge
           variant="baseline"
           band={priceBand(venue.cheapestPrice, bandArea)}
-          aging={priceAgeFor("published", lane.observedOn) === "aging"}
         >
           {formatPrice(venue.cheapestPrice)}
         </PriceBadge>
@@ -637,18 +619,23 @@ function VenuePriceSummary({
     );
   }
 
+  if (lane?.lane === "old") {
+    return (
+      <div className="contributorPrice">
+        <PriceBadge band={priceBand(lane.old.priceGbp, bandArea)}>
+          {formatPrice(lane.old.priceGbp)}
+        </PriceBadge>
+        {door}
+      </div>
+    );
+  }
+
   if (lane?.lane === "estimate") {
     return (
       <div className="contributorPrice">
-        {/* NO CLAIM BADGE. Nobody published this figure, so nothing here may
-            wear the mark that says somebody did. The pill prints "est. £X" and
-            carries the method link beside it, and the basis line is left to
-            /how-we-estimate rather than restated here in a second vocabulary.
-            A zone estimate names its zone, so a reader knows where it is from. */}
         <TrustPill
           decision={priceStanding}
           area={bandArea}
-          basisNote={estimateBasisNote(estimate)}
         />
         {door}
       </div>
@@ -656,7 +643,7 @@ function VenuePriceSummary({
   }
 
   return isPubVenue(venue) ? (
-    <UnpricedPubBlock venue={venue} dropReadStatus={dropReadStatus} hasDeals={hasDeals} door={door} oldListed={oldListed} replacesEstimate={replacesEstimate} />
+    <UnpricedPubBlock venue={venue} dropReadStatus={dropReadStatus} hasDeals={hasDeals} door={door} oldListed={oldListed} oldListedFromBundle={!venue.oldListedPrice && Boolean(bundle.listed)} bandArea={bandArea} replacesEstimate={replacesEstimate} />
   ) : null;
 }
 
@@ -824,6 +811,12 @@ function PubPageLink({ venue }: { venue: Venue }) {
       See the full page
     </Link>
   );
+}
+
+function overviewLeadLaneNoun(experienceLens: MapExperienceLens, leadLane: Parameters<typeof drinkLaneNoun>[0]) {
+  return experienceLens === "no-alcohol"
+    ? NO_ALCOHOL_LENS_PRICE_NOUN
+    : drinkLaneNoun(leadLane);
 }
 
 export default function VenueOverviewTab({
@@ -1005,10 +998,7 @@ export default function VenueOverviewTab({
   // Which lane leads, and what it is called in a sentence. The no-alcohol view
   // joins two categories, so it keeps its own shared noun rather than naming
   // one of them and hiding the other.
-  const leadLaneNoun =
-    experienceLens === "no-alcohol"
-      ? NO_ALCOHOL_LENS_PRICE_NOUN
-      : drinkLaneNoun(leadLane);
+  const leadLaneNoun = overviewLeadLaneNoun(experienceLens, leadLane);
 
   const replacesEstimate = canReplaceEstimate(venue, latestContributorPrice, zoneIndex);
   const paintedPint = {
@@ -1160,7 +1150,6 @@ export default function VenueOverviewTab({
             onConfirmPrice={onConfirmPrice}
             hideLogDoor={phonePrice}
             replacesEstimate={replacesEstimate}
-            paintedPint={lanePint}
             priceRevealMotionClass={
               drinkPriceRows?.length ? "" : priceRevealMotionClass
             }

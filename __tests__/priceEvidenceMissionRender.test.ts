@@ -202,7 +202,7 @@ describe("price evidence mission render", () => {
     expect(html).toContain("Not now");
   });
 
-  it("promises the map only while no corroborated community pint holds the pin", () => {
+  it("does not promise a map update before a price is submitted", () => {
     const estimateNote = "Your price goes on the map.";
     const secondNote = "It moves the map once a second drinker reports a similar price.";
     const pint = (row: Partial<CommunityPrice>): CommunityPrice => ({
@@ -228,13 +228,16 @@ describe("price evidence mission render", () => {
         }),
       );
 
-    expect(render([])).toContain(estimateNote);
-    expect(render([pint({ corroborations: 1, accountVerified: true })])).toContain(estimateNote);
-    expect(render([pint({ corroborations: 1, accountVerified: true })])).not.toContain(secondNote);
-    expect(render([pint({ corroborations: 1 })])).toContain(estimateNote);
-    expect(render([pint({ corroborations: 2 })])).toContain(secondNote);
-    expect(render([pint({ corroborations: 2 })])).not.toContain(estimateNote);
-    expect(render([], false)).toContain(secondNote);
-    expect(render([], true, "mark")).not.toContain(estimateNote);
+    for (const html of [
+      render([]),
+      render([pint({ corroborations: 1, accountVerified: true })]),
+      render([pint({ corroborations: 1 })]),
+      render([pint({ corroborations: 2 })]),
+      render([], false),
+      render([], true, "mark"),
+    ]) {
+      expect(html).not.toContain(estimateNote);
+      expect(html).not.toContain(secondNote);
+    }
   });
 });

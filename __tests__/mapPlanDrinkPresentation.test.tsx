@@ -216,11 +216,11 @@ describe("Beer round total price coverage", () => {
     expect(total?.querySelector("small")?.textContent).toBe("round total");
   });
 
-  it("keeps the estimated round label when every stop has a price", async () => {
+  it("shows the round total when every stop has a price", async () => {
     await render({ route: [duke, dove] });
     const total = container.querySelector(".routeMetrics > div");
     expect(total?.querySelector("span")?.textContent).toBe("£12.30");
-    expect(total?.querySelector("small")?.textContent).toBe("estimated round");
+    expect(total?.querySelector("small")?.textContent).toBe("round total");
   });
 });
 
@@ -236,11 +236,12 @@ describe("selected-drink hand-built Plan", () => {
     expect(container.querySelector(".venuePickerList")?.textContent).not.toContain("£6.15");
   });
 
-  it("keeps a matching report's source, day and unknown serving without summing it", async () => {
+  it("shows the selected drink price without summing it", async () => {
     await render({ drinkSelection: wine, drinkPrices: new Map([[duke.id, wineQuote]]), drinkPriceStatus: "ready" });
-    expect(container.querySelector(".routeList")?.textContent).toContain("Wine £5.50, community report 25 Sept 2026. Serving size not recorded.");
+    expect(container.querySelector(".routeList")?.textContent).toContain("Wine £5.50.");
     expect(container.querySelector(".routeMetrics")?.textContent).toContain("Not recorded");
-    expect(container.querySelector(".venuePickerList")?.textContent).toContain("Serving size not recorded.");
+    expect(container.querySelector(".venuePickerList")?.textContent).toContain("Wine £5.50.");
+    expect(container.textContent).not.toContain("Serving size not recorded");
   });
 
   it.each([

@@ -38,7 +38,6 @@ import {
   starterPackFollowAccessibleLabel,
   starterPackMemberCountLabel,
   starterPacksSurfaceVisible,
-  starterPacksVisibleToStranger,
   type StarterPack,
   type StarterPackFollowOutcome,
   type StarterPackMember,
@@ -82,16 +81,8 @@ export function starterPackOutcomeChip(outcome: StarterPackFollowOutcome): {
 
 export default function StarterPacks({
   compact = false,
-  readOnly = false,
 }: {
   compact?: boolean;
-  /**
-   * Show the packs to somebody with no account: who is already here, and
-   * nothing offered. Following is an account action, so a card carrying a
-   * button that would answer 401 would be a second sign-in door beside the one
-   * such a reader is already looking at.
-   */
-  readOnly?: boolean;
 }) {
   const socialFriendsLaunchEnabled = useSocialFriendsLaunch();
   const { accountRevision, user } = useAuth();
@@ -121,20 +112,16 @@ export default function StarterPacks({
 
   useEffect(() => {
     if (!socialFriendsLaunchEnabled) return;
-    if (!viewer && !readOnly) return;
+    if (!viewer) return;
     let live = true;
     const requestRevision = accountRevision;
     void (async () => {
       try {
-        // The pack list itself is public; `viewer` only drops the members that
-        // viewer already follows, so a stranger asks for it without one.
-        const response = viewer
-          ? await authedActionFetch(
-              `/api/starter-packs?viewer=${encodeURIComponent(viewer)}`,
-              { cache: "no-store" },
-              { requiresIdentity: true },
-            )
-          : await authedActionFetch("/api/starter-packs", { cache: "no-store" });
+        const response = await authedActionFetch(
+          `/api/starter-packs?viewer=${encodeURIComponent(viewer)}`,
+          { cache: "no-store" },
+          { requiresIdentity: true },
+        );
         if (!response.ok) {
           discardBody(response);
           if (live) setLoaded(true);
@@ -157,7 +144,7 @@ export default function StarterPacks({
     return () => {
       live = false;
     };
-  }, [accountRevision, readOnly, socialFriendsLaunchEnabled, viewer]);
+  }, [accountRevision, socialFriendsLaunchEnabled, viewer]);
 
   async function followAll(pack: PackView) {
     if (!socialFriendsLaunchEnabled || !viewer) return;
@@ -206,26 +193,14 @@ export default function StarterPacks({
     }
   }
 
-  // Both render decisions live in the policy module. The signed-in surface
-  // asks `starterPacksSurfaceVisible` whether this viewer still needs packs;
-  // read-only stranger cards ask `starterPacksVisibleToStranger` only whether
-  // public packs exist. Neither rule is restated here.
-  const settledLoaded = viewerStateKey === viewerKey && loaded;
-  const settledPackCount = viewerStateKey === viewerKey ? packs.length : 0;
-  const visible = readOnly
-    ? starterPacksVisibleToStranger({
-        loaded: settledLoaded,
-        packCount: settledPackCount,
-      })
-    : starterPacksSurfaceVisible({
-        viewer,
-        loaded: settledLoaded,
-        packCount: settledPackCount,
-        viewerFollowing: viewerStateKey === viewerKey ? viewerFollowing : null,
-        followedAny:
-          viewerStateKey === viewerKey &&
-          Object.values(packState).some((state) => state.status === "done"),
-      });
+  const settled = viewerStateKey === viewerKey;
+  const visible = starterPacksSurfaceVisible({
+    viewer,
+    loaded: settled && loaded,
+    packCount: settled ? packs.length : 0,
+    viewerFollowing: settled ? viewerFollowing : null,
+    followedAny: settled && Object.values(packState).some((state) => state.status === "done"),
+  });
   if (!socialFriendsLaunchEnabled || !visible) return null;
 
   return (
@@ -268,24 +243,22 @@ export default function StarterPacks({
                   : starterPackMemberCountLabel(pack.memberCount)}
               </p>
 
-              {readOnly ? null : (
-                <button
-                  type="button"
-                  className="starterPacks__follow"
-                  aria-label={starterPackFollowAccessibleLabel(pack)}
-                  aria-describedby={descriptionId}
-                  disabled={state.status === "working" || state.status === "done"}
-                  onClick={() => void followAll(pack)}
-                >
-                  {state.status === "working"
-                    ? STARTER_PACK_FOLLOW_WORKING_LABEL
-                    : state.status === "done"
-                      ? "Followed"
-                      : pack.kind === "founding"
-                        ? STARTER_PACK_FOUNDING_FOLLOW_LABEL
-                        : STARTER_PACK_FOLLOW_LABEL}
-                </button>
-              )}
+              <button
+                type="button"
+                className="starterPacks__follow"
+                aria-label={starterPackFollowAccessibleLabel(pack)}
+                aria-describedby={descriptionId}
+                disabled={state.status === "working" || state.status === "done"}
+                onClick={() => void followAll(pack)}
+              >
+                {state.status === "working"
+                  ? STARTER_PACK_FOLLOW_WORKING_LABEL
+                  : state.status === "done"
+                    ? "Followed"
+                    : pack.kind === "founding"
+                      ? STARTER_PACK_FOUNDING_FOLLOW_LABEL
+                      : STARTER_PACK_FOLLOW_LABEL}
+              </button>
 
               {state.status === "done" && state.summary ? (
                 <p className="starterPacks__summary" role="status">
