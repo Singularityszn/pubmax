@@ -897,4 +897,26 @@ end;
 $$;
 
 
+create or replace function public.read_social_post_extra_photo_object(p_viewer_profile_id uuid, p_media_id uuid)
+returns table(object_key text)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select photo.object_key
+  from public.social_post_extra_photos photo
+  join public.social_posts post on post.id = photo.post_id
+  where photo.media_id = p_media_id
+    and post.status <> 'removed'
+    and (
+      photo.owner_profile_id = p_viewer_profile_id
+      or (
+        photo.moderation_state = 'approved'
+        and public.social_post_readable(post, p_viewer_profile_id)
+        and not public.social_interaction_blocked(p_viewer_profile_id, post.author_profile_id)
+      )
+    );
+$$;
+
 commit;
