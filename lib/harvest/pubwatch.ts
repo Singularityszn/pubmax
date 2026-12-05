@@ -8,7 +8,7 @@
 
 import { parseFragment, type DefaultTreeAdapterTypes as Html } from "parse5";
 
-import { CATEGORY_PRICE_BANDS } from "@/lib/harvest/ukPriceCrawl";
+import { CATEGORY_PRICE_BANDS, pubNameSlug } from "@/lib/harvest/ukPriceCrawl";
 import { normalizeSiteHarvestLedgerRow } from "@/lib/siteHarvestLedgerCore";
 
 export const PUBWATCH_SOURCE_ID = "pubwatch-uk";
@@ -53,6 +53,34 @@ export function pubWatchVenueRef(pathname: string, pack: PubWatchPackName = "lon
   if (!match) return null;
   const regions: readonly string[] = PUBWATCH_PACKS[pack].regions;
   return regions.includes(match[1]) ? match[2] : null;
+}
+
+/** Words any pub name may carry, so a shared one does not show the same pub. */
+const COMMON_NAME_WORDS = new Set(
+  "the and a an of at on in bar kitchen pub inn hotel tavern arm tap house club cafe restaurant lounge company co".split(" "),
+);
+
+/** The page writes "King's" as `king-s`, and `pubNameSlug` writes it as `kings`. A plural `s` is dropped from each word. */
+function nameWords(slug: string): string[] {
+  return slug
+    .replace(/-s(?=-|$)/g, "s")
+    .split("-")
+    .filter(Boolean)
+    .map((word) => (word.length > 3 ? word.replace(/s$/, "") : word));
+}
+
+/**
+ * Whether the pub a venue path names is the pub OSM names at that reference.
+ * A renamed business keeps its OSM element, so a page under the old name
+ * prices a pub that is gone. The names must share one distinctive word, or
+ * be the same name.
+ */
+export function pubWatchPageNamesPub(pathname: string, osmName: string): boolean {
+  const pageWords = nameWords(pathname.split("/").pop()?.split("--")[1] ?? "");
+  const osmWords = nameWords(pubNameSlug(osmName));
+  if (pageWords.join("") === osmWords.join("")) return true;
+  const distinctive = new Set(osmWords.filter((word) => !COMMON_NAME_WORDS.has(word)));
+  return pageWords.some((word) => !COMMON_NAME_WORDS.has(word) && distinctive.has(word));
 }
 
 function isElement(node: Html.ChildNode): node is Html.Element {

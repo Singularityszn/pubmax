@@ -88,6 +88,9 @@ describe("buildPubWatchPack", () => {
         page("n3", "the-corkscrew-wine-cheese-bar"),
         page("n4", "the-king-s-head"),
         page("n5", "the-plough"),
+        page("n6", "harry-s-bar"),
+        page("n7", "the-inn"),
+        page("n8", "the-white-horse"),
       ],
       "https://pubwatchuk.co.uk",
       "north-midlands",
@@ -96,9 +99,12 @@ describe("buildPubWatchPack", () => {
         ["n2", "Dolce & Blush Kitchen & Bar"],
         ["n3", "Cookscrew Cheese & Wine Company"],
         ["n4", "The Kings Head"],
+        ["n6", "Harry's Bar"],
+        ["n7", "The Inn"],
+        ["n8", "The Inn"],
       ]),
     );
-    expect(new Set(pack.rows.map((row) => row.venueId))).toEqual(new Set(["venue-uk-n3", "venue-uk-n4", "venue-uk-n5"]));
+    expect(new Set(pack.rows.map((row) => row.venueId))).toEqual(new Set(["venue-uk-n3", "venue-uk-n4", "venue-uk-n5", "venue-uk-n6", "venue-uk-n7"]));
   });
 });
 
