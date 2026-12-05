@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Fail-open observability: when the durable Supabase limiter cannot answer,
 // isLimited() drops to the in-memory budget AND emits ONE structured WARN
@@ -138,6 +138,12 @@ describe("isLimited fail-open WARN", () => {
 });
 
 describe("degraded-mode canary", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
   it("bounds one client to 3 a window, keeps other clients open, alerts once and lifts on recovery", async () => {
     const { isLimited } = await loadPintDrops();
     vi.spyOn(console, "log").mockImplementation(() => {});
@@ -158,9 +164,5 @@ describe("degraded-mode canary", () => {
 
     rpc.mockResolvedValue({ data: false, error: null });
     expect(await isLimited("local:alice", "durable:alice", 8, 60_000)).toBe(false);
-
-    vi.restoreAllMocks();
-    vi.unstubAllEnvs();
-    vi.unstubAllGlobals();
   });
 });

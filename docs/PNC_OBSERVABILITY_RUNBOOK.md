@@ -98,13 +98,20 @@ budget), `effectiveLimit`, `windowMs`. This is the audit's alertable event —
 on Vercel each cold-start instance gets a fresh budget, so the effective cap is
 looser than intended exactly during an outage.
 
-The degraded cap is 3 requests a window for each client key on each instance
+The degraded cap is 3 requests a window for each limiter key on each instance
 (`DEGRADED_RATE_LIMIT` in `lib/pintDrops.ts`), or the route's own limit when it
-is lower. One client at the cap does not limit another client. The cap lifts on
-the first request after the durable limiter answers again. The event is in
-`ALERT_WARN_EVENTS`, so `lib/alertSink.ts` posts it to the alert webhook once per
-instance per cooldown, with a count of the suppressed repeats.
-`__tests__/rateLimitFailOpen.test.ts` holds this behaviour.
+is lower. It applies to every route that calls `isLimited`, reads included
+(deal prices, image proxy, map search and others). A route with a per-client key
+caps only that client. A route with a shared key, such as `census:global`, caps
+every client on that instance at 3 a window. The cap lifts on the first request
+after the durable limiter answers again.
+
+The event is in `ALERT_WARN_EVENTS`, so `lib/alertSink.ts` posts the first
+fall-back on an instance to the alert webhook, then at most one post per
+cooldown. The count of suppressed repeats rides only the next post after the
+cooldown, so a short blip that does not recur reports no count.
+`__tests__/rateLimitFailOpen.test.ts` holds the per-client cap, the single alert
+and the recovery. `__tests__/alertSink.test.ts` holds the suppressed count.
 
 ```
 event="rate_limit.fail_open"
