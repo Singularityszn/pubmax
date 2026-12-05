@@ -382,6 +382,8 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   Sign in and claim a handle before opening the planner. If the account check fails, select **Try again**. After sign-in and handle setup, return to the planner to build your Plan.
 
+  If your session expires while you plan, sign in again at **Save crawl** or **Send on WhatsApp**. Your Plan stays available for the same account during recovery. Switching accounts clears the retained draft.
+
   To choose your own pubs:
 
   1. Choose **Make your own crawl**. Search by pub name or area and add each pub.

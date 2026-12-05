@@ -300,8 +300,8 @@ second_session_rate = count(distinct ids with pint_index_viewed on day D
 
 The private invite redemption events in §2 say nothing about
 the separate public invite page itself (`/invite/[token]`, a Partiful-style
-card any guest with the link can open, RSVP on, and react to with no
-account). These events measure that page as its own funnel: copy/rotate on
+card any guest with the link can open). The [Plan guide](../README.md#plan-sign-in)
+owns account access. These events measure that page as its own funnel: copy/rotate on
 the host side, then view, RSVP, react and map-click on the guest side.
 
 **Events (all new):**
@@ -322,7 +322,7 @@ the host side, then view, RSVP, react and map-click on the guest side.
 - `invite_rsvp_submitted` — `{ status: "going" | "maybe", isUpdate: boolean
   }`. Fires in `components/plan/PlanInviteRsvp.tsx` (`submitRsvp`) after
   `POST /api/invite/[token]/rsvp` confirms. `isUpdate` reports whether this
-  device already held an RSVP for the Plan (a Going/Maybe change) versus a
+  account already held an RSVP for the Plan (a Going/Maybe change) versus a
   brand-new guest — sourced server-side from the existence check the write
   already makes (`PlanInviteRsvpStore.upsert`'s widened
   `{ summary, isUpdate }` return), not a second query.
@@ -356,12 +356,9 @@ is exactly what the registry's allow-list exists to prevent.
 **Privacy:** no raw device id, guest display name, or invite token ever
 rides in any of these six events — `submitterId`/`submitterHash` and the
 invite token stay server-side, matching the pattern below every other event
-in this rail. The "Open these stops on the map" link is pure navigation, not
-a new data practice: `/privacy` already discloses, under "If you use an
-invite link", that a guest can RSVP and react without an account and that
-PUBMAXX stores the display name, RSVP choice, reaction choices, and a
-salted device-id hash — a link to the map adds no new collection, so no
-privacy-page change was needed for this wave.
+in this rail. The "Open these stops on the map" link is pure navigation. The
+[invite write contract](WRITE_SURFACE_CERTIFICATION.md) describes identity
+and stored replies.
 
 ```
 invite_link_share_rate  = count(plan_invite_link_copied) / distinct hosts
