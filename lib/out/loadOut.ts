@@ -411,7 +411,7 @@ export async function buildOutResponse(
     if (index) {
       verifiedVenueIds = index.venueIds;
       const attached = attachOutVenues(inWindow, index, (row) => liveRowKeys.has(dedupeKey(row)));
-      matchedRows = attachPintBefore(attached.rows, index.pricedPubs);
+      matchedRows = attachPintBefore(attached.rows, index.pricedPubs, now);
       matchedAtRequest = attached.matchedAtRequest;
       unmatched = attached.unmatched;
     } else {

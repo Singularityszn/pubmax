@@ -27,6 +27,8 @@ import {
   type VenueResolverIndex,
 } from "@/scripts/whatson/resolveVenueId.mjs";
 import { haversineKm } from "@/lib/haversine";
+import { isNonPublicVenueName } from "@/lib/nonPublicVenueName.mjs";
+import { listedPriceExpired } from "@/lib/priceTier";
 import type { VenueRef } from "@/lib/venueIndex";
 import { walkMinutesFromKm } from "@/lib/walkMinutes";
 import type { WhatsOnPintBefore, WhatsOnRow } from "@/lib/whatsOn";
@@ -180,12 +182,14 @@ export function attachOutVenues(
   return { rows: out, matchedAtRequest, unmatched };
 }
 
-function hasPriceEvidence(pub: OutPricedPub): boolean {
+function canSuggest(pub: OutPricedPub, now: number): boolean {
   return (
     Number.isFinite(pub.priceGbp) &&
     pub.priceGbp > 0 &&
     pub.priceSource.trim() !== "" &&
-    pub.priceObservedAt.trim() !== ""
+    pub.priceObservedAt.trim() !== "" &&
+    !listedPriceExpired(pub.priceObservedAt, now) &&
+    !isNonPublicVenueName(pub.name)
   );
 }
 
@@ -195,13 +199,14 @@ function hasPriceEvidence(pub: OutPricedPub): boolean {
  * Ticketmaster lists theatres and arenas, so most of its rows never match a
  * pub. The listing keeps its own venue, and the pair is only a suggestion with
  * its price's source and day. A row too far from every priced pub stays as it
- * was.
+ * was. Expiry is checked per request, so the cached index never freezes it.
  */
 export function attachPintBefore(
   rows: readonly WhatsOnRow[],
   pubs: readonly OutPricedPub[],
+  now: number = Date.now(),
 ): WhatsOnRow[] {
-  const evidenced = pubs.filter(hasPriceEvidence);
+  const evidenced = pubs.filter((pub) => canSuggest(pub, now));
   return rows.map((row) => {
     if (canonicalOutVenueId(row.venueId) !== null) return row;
     if (typeof row.lat !== "number" || typeof row.lng !== "number") return row;
