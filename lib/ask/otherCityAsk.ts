@@ -12,7 +12,7 @@ export function otherCityInAsk(query: string, area: string | undefined, cityId: 
     (match, _city: string, next: string) => placeTypes.has(next.toLowerCase()) ? " " : match,
   );
   let text = normalizeSearchText(withoutPlaceNames);
-  let placeQuery = normalizeSearchText(`${query} ${area ?? ""}`).replace(/\band\s+(?!near\b|around\b|in\b|at\b|close to\b)/g, "and near ");
+  let placeQuery = normalizeSearchText(`${query}. ${area ?? ""}`).replace(/\band\s+(?!near\b|around\b|in\b|at\b|close to\b)/g, "and near ");
   const protectedNames = venues.map((venue) => venue.name);
   const seenPlaces = new Set<string>();
   let place = cityId === "london" ? palPlaceInQuery(placeQuery) : null;
