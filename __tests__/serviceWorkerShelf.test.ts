@@ -1,0 +1,173 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  dispatchFetch,
+  dispatchLifecycle,
+  type Listener,
+  rolloutWorkerHarness,
+} from "@/__tests__/helpers/serviceWorkerHarness";
+
+const NOW = Date.parse("2026-12-05T21:00:00Z");
+const TIMEOUT_MS = 4000;
+const SHELF = "pubmax-sw-shell-v2-target";
+const ASSETS = "pubmax-sw-swr-target";
+// The Flight-only chunk and the noModule polyfill never load on a visit, so
+// the worker neither needs nor fetches them.
+const MAP_HTML =
+  '<link rel="stylesheet" href="/_next/static/chunks/map.css?dpl=one"/>' +
+  '<script src="/_next/static/chunks/polyfill.js?dpl=one" noModule=""></script>' +
+  '<script src="/_next/static/chunks/app.js?dpl=one" async=""></script>' +
+  '<script>self.__next_f.push([1,"I[1,[\\"static/chunks/flight-only.js\\"],\\"default\\"]"])</script>';
+
+function held(): Array<[string, Response]> {
+  return [
+    ["/_next/static/chunks/map.css?dpl=one", new Response("css")],
+    ["/_next/static/chunks/app.js?dpl=one", new Response("app")],
+  ];
+}
+
+function shelvedShell(body: string, servedAgoMs: number, ageSeconds = 0) {
+  return new Response(body, {
+    headers: { date: new Date(NOW - servedAgoMs).toUTCString(), age: String(ageSeconds) },
+  });
+}
+
+function basic(body: string) {
+  const response = new Response(body, { headers: { date: new Date(NOW).toUTCString() } });
+  Object.defineProperty(response, "type", { value: "basic" });
+  return response;
+}
+
+function stalledNetwork() {
+  let resolve!: (response: Response) => void;
+  const pending = new Promise<Response>((done) => {
+    resolve = done;
+  });
+  return { pending, resolve };
+}
+
+function navigate(listener: Listener, path: string) {
+  return dispatchFetch(
+    listener,
+    { method: "GET", mode: "navigate", url: `https://pubmaxxing.com${path}` } as Request,
+  );
+}
+
+async function settledWithin(promise: Promise<unknown>, ms: number) {
+  let settled = false;
+  void promise.then(() => {
+    settled = true;
+  });
+  await vi.advanceTimersByTimeAsync(ms);
+  return settled;
+}
+
+describe("a return visit to the map", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("answers at once from a shelf inside its hour whose build files are all held", async () => {
+    const shelf = shelvedShell(MAP_HTML, 10 * 60_000);
+    const network = stalledNetwork();
+    const { listeners, records } = rolloutWorkerHarness({
+      entries: { [SHELF]: [["/map", shelf]], [ASSETS]: held() },
+      pendingResponse: network.pending,
+    });
+
+    const navigation = navigate(listeners.get("fetch")!, "/map?sel=some-pub");
+    expect(await settledWithin(navigation.response!, 0)).toBe(true);
+    expect(await navigation.response).toBe(shelf);
+
+    network.resolve(new Response("live map"));
+    await Promise.all(navigation.lifetime);
+    const stored = records.get(SHELF)?.get("https://pubmaxxing.com/map");
+    expect(await stored?.response.text()).toBe("live map");
+  });
+
+  it("waits for the network when the shelf names a file the cache no longer holds", async () => {
+    const shelf = shelvedShell(MAP_HTML, 10 * 60_000);
+    const network = stalledNetwork();
+    const { listeners } = rolloutWorkerHarness({
+      entries: { [SHELF]: [["/map", shelf]], [ASSETS]: held().slice(0, 1) },
+      pendingResponse: network.pending,
+    });
+
+    const navigation = navigate(listeners.get("fetch")!, "/map");
+    expect(await settledWithin(navigation.response!, TIMEOUT_MS - 1)).toBe(false);
+    const live = new Response("live map");
+    network.resolve(live);
+    expect(await navigation.response).toBe(live);
+  });
+
+  it("waits for the network when the shelf is older than its hour", async () => {
+    const shelf = shelvedShell(MAP_HTML, 50 * 60_000, 11 * 60);
+    const network = stalledNetwork();
+    const { listeners } = rolloutWorkerHarness({
+      entries: { [SHELF]: [["/map", shelf]], [ASSETS]: held() },
+      pendingResponse: network.pending,
+    });
+
+    const navigation = navigate(listeners.get("fetch")!, "/map");
+    expect(await settledWithin(navigation.response!, TIMEOUT_MS * 5)).toBe(false);
+    const live = new Response("live map");
+    network.resolve(live);
+    expect(await navigation.response).toBe(live);
+  });
+
+  it("never answers a town map from the shared shelf at once", async () => {
+    const network = stalledNetwork();
+    const { listeners } = rolloutWorkerHarness({
+      entries: { [SHELF]: [["/map", shelvedShell(MAP_HTML, 0)]], [ASSETS]: held() },
+      pendingResponse: network.pending,
+    });
+
+    const navigation = navigate(listeners.get("fetch")!, "/map?place=leeds");
+    expect(await settledWithin(navigation.response!, TIMEOUT_MS * 5)).toBe(false);
+    network.resolve(new Response("live leeds map"));
+    await navigation.response;
+  });
+
+  it("keeps the home page network-first even with a fresh shelf", async () => {
+    const network = stalledNetwork();
+    const { listeners } = rolloutWorkerHarness({
+      entries: { [SHELF]: [["/", shelvedShell("fresh home", 0)]] },
+      pendingResponse: network.pending,
+    });
+
+    const navigation = navigate(listeners.get("fetch")!, "/");
+    expect(await settledWithin(navigation.response!, TIMEOUT_MS - 1)).toBe(false);
+    network.resolve(new Response("live home"));
+    await navigation.response;
+  });
+
+  it("holds every build file the shelved map loads by itself once it installs", async () => {
+    const { listeners, records } = rolloutWorkerHarness({
+      entries: {},
+      respond: (path) => basic(path === "/map" ? MAP_HTML : path),
+    });
+
+    await Promise.all(dispatchLifecycle(listeners.get("install")!));
+
+    expect([...(records.get(ASSETS)?.keys() ?? [])].sort()).toEqual([
+      "https://pubmaxxing.com/_next/static/chunks/app.js?dpl=one",
+      "https://pubmaxxing.com/_next/static/chunks/map.css?dpl=one",
+    ]);
+  });
+
+  it("spends no data on build files when the reader asked to save data", async () => {
+    const { fakeSelf, listeners, records } = rolloutWorkerHarness({
+      entries: {},
+      respond: (path) => basic(path === "/map" ? MAP_HTML : path),
+    });
+    Object.assign(fakeSelf, { navigator: { connection: { saveData: true } } });
+
+    await Promise.all(dispatchLifecycle(listeners.get("install")!));
+
+    expect(records.get(ASSETS)?.size ?? 0).toBe(0);
+  });
+});
