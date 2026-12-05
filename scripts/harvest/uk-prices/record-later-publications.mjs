@@ -17,7 +17,7 @@ import { harvestRedirectLanding, isHarvestableOperatorUrl } from "../../../lib/h
 import { loadCuratedUkBaseOwners, parseSiteHarvestLedgerText, siteHarvestLedgerCollectKey } from "../../../lib/siteHarvestLedgerCore.ts";
 import { categoryFor, findUkPriceCandidates, hasFoodWords, readVenueDrinkPrices } from "../../../lib/harvest/ukPriceCrawl.ts";
 import { COFFEE_PILOT_NAMED_DRINKS } from "../../../lib/coffeePricePilot.ts";
-import { addSiteHarvestRows, basePubs, curatedOwners, osmPubIdentities, siteHarvestOwners } from "../../build_uk_price_bundle.mjs";
+import { addSiteHarvestRows, basePubs, curatedOwners, osmPubIdentities, regionHarvestBundleRowTest, siteHarvestOwners } from "../../build_uk_price_bundle.mjs";
 import { bundleRowSupersedes, isCategoryQuarantined, isValidUkPriceBundleRow, ukPriceBundleCollectKey } from "../../../lib/ukPriceBundle.ts";
 import { readPdfText } from "../../../lib/harvest/pdfText.ts";
 
@@ -444,7 +444,8 @@ export async function readEvidence(url, rows, robots, fetchImpl = fetch) {
 function reconcileRecordedBundle(report, head) {
   const bundleText = readFileSync(BUNDLE_ROWS, "utf8");
   const bundle = JSON.parse(bundleText);
-  const siteRows = bundle.filter((row) => row.lane === "site-harvest");
+  const fromRegionPack = regionHarvestBundleRowTest();
+  const siteRows = bundle.filter((row) => row.lane === "site-harvest" && !fromRegionPack(row));
   const ledger = parseSiteHarvestLedgerText(`${head.join("\n")}\n`);
   const pubs = basePubs();
   const owners = siteHarvestOwners(ledger, pubs, curatedOwners(pubs));

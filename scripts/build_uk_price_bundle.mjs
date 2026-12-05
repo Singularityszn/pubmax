@@ -245,6 +245,16 @@ function regionHarvestRows() {
   return REGION_HARVEST_FILES.filter((file) => existsSync(file)).flatMap((file) => jsonLines(file));
 }
 
+/**
+ * True for a site-harvest bundle row that a region scrape pack produced. A
+ * pack read is its page at its read instant, so the ledger audit, which holds
+ * every other site-harvest row to a ledger row, can leave these out.
+ */
+export function regionHarvestBundleRowTest() {
+  const reads = new Set(regionHarvestRows().map((row) => `${row.sourceUrl}|${row.observedAt}`));
+  return (row) => row.lane === "site-harvest" && reads.has(`${row.sourceUrl}|${row.observedAt}`);
+}
+
 function jsonLines(file) {
   return readFileSync(file, "utf8")
     .split("\n")
