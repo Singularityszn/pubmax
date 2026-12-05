@@ -43,6 +43,7 @@ import NewSinceMarker from "@/components/seen/NewSinceMarker";
 import { useNewSinceLastLook } from "@/lib/seenSinceLastLook";
 import TonightListingTimes, { useTonightListingsClock } from "./TonightListingTimes";
 import TonightChainDeals from "./TonightChainDeals";
+import TonightEventsPintBefore from "./TonightEventsPintBefore";
 import TonightCheapPints from "./TonightCheapPints";
 import TonightConditionsStrip from "./TonightConditionsStrip";
 import TonightHypedPubs from "./TonightHypedPubs";
@@ -97,10 +98,7 @@ import {
   type RememberedArea,
 } from "@/lib/nightPatches";
 import { VibeChipButton, VibeChipLink, VibeChips } from "@/components/vibe/VibeChips";
-import { readPlanDraftEnvelope } from "@/lib/planDraft";
-import { readPlanIntakeDraft } from "@/lib/planIntake";
-import { readPlanRouteDraftEnvelope } from "@/lib/planRouteDraft";
-import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
+import { planInProgress } from "@/lib/planInProgress";
 import { planOccasionHref, TONIGHT_SOFT_PLAN_CHIPS } from "@/lib/planOccasion";
 import { DRY_ROUND_LABEL, dryRoundPlanHref } from "@/lib/dryRound";
 import { palChatHref, visibleTonightVibeChips } from "@/lib/vibeChips";
@@ -127,7 +125,7 @@ import {
 } from "@/lib/tonightOutListings";
 import type { LoadWhatsOnResult } from "@/lib/whatsOnStore";
 import type { TonightOutAnswer } from "@/lib/tonightOutListings";
-import type { HypedPub } from "@/lib/hypedPubs";
+import { hypedPubCount, type HypedPub } from "@/lib/hypedPubs";
 import type { TonightCheapPint } from "@/lib/tonightCheapPints";
 import type { TonightOperatorFact } from "@/lib/operatorFacts";
 import { tonightChainLaneOf, withoutTonightChainRows } from "@/lib/tonightChainLanes";
@@ -152,10 +150,6 @@ function locationButtonLabel(status: LocationStatus): string {
   if (status === "requesting") return LOCATION_FINDING_LABEL;
   if (status === "unavailable") return LOCATION_RETRY_LABEL;
   return LOCATION_SHARE_LABEL[LOCATION_SURFACE];
-}
-
-function hypedPubCount(rows: readonly HypedPub[] | undefined): number {
-  return rows?.length ?? 0;
 }
 
 // The coarse Night Area the news rail reads, derived from the area the viewer
@@ -362,11 +356,7 @@ export default function TonightClient({
     // remembered area lands next microtask, before the first fetch settles.
     void Promise.resolve().then(() => {
       if (cancelled) return;
-      setHasPlanDraft(Boolean(
-        readPlanDraftEnvelope(safeSessionStorage()) ||
-        readPlanIntakeDraft() ||
-        readPlanRouteDraftEnvelope(safeLocalStorage())
-      ));
+      setHasPlanDraft(planInProgress());
       setRemembered(readRememberedArea());
       setOccasion(parsePlanOccasionIdFromSearch(window.location.search));
     });
@@ -1022,6 +1012,7 @@ export default function TonightClient({
         <p className="tonightStatus">{TONIGHT_CACHED_LISTINGS_LINE}</p>
       ) : null}
       <TonightChainDeals rows={listingRows} selectableVenueIds={selectableVenueIds} />
+      <TonightEventsPintBefore rows={listingRows} />
 
       {/* Vibe chips follow the list. Nine chips wrapped to four rows above it,
           and five of them lead off the page, so they were nine ways not to read

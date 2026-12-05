@@ -1,7 +1,7 @@
 // The pure half of the design proof command (scripts/design-proof.mjs): what
 // one run shoots, what each file is called, and where each shot sits on the
-// contact sheet. No browser and no image library here, so the plan is tested
-// without either (__tests__/designProof.test.ts).
+// contact sheet. No browser and no image library here, so the plan can be
+// tested without either.
 //
 // ONE MATRIX. Every named page is shot at the phone width (390x844 at two
 // device pixels per point, the density a phone draws at) and the desktop width

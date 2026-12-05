@@ -26,10 +26,8 @@
     <color name="colorAccent">#ff5a5f</color>
     <!-- The accent Android paints behind a notification's small icon and uses
          for its app name line. It is the brand coral, and it is stated here
-         because AndroidManifest.xml can only name a resource. Kept equal to
-         BRAND_COLORS.coral in lib/brandMark.mjs by
-         __tests__/androidNotificationIcon.test.ts, so the two halves of one
-         colour cannot drift a file apart. -->
+         because AndroidManifest.xml can only name a resource. Keep it equal
+         to BRAND_COLORS.coral in lib/brandMark.mjs. -->
     <color name="pubmaxx_notification_accent">#FF5A5F</color>
     <!-- The window behind the WebView. On a WebView older than the version
          Capacitor trusts to report safe areas (SystemBars.java,

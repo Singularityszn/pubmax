@@ -84,7 +84,6 @@ describe("the closed set of held lanes", () => {
   });
 
   it("holds the ambient POI read behind the same one answer", () => {
-    // The hold itself is behaviour-tested in __tests__/poisGeoJSON.test.tsx.
     expect(read("components/PubMapCanvas.tsx")).toContain(
       "usePoisGeoJSON(poisPath, cityLandmarks, secondaryStreamsHeld)",
     );

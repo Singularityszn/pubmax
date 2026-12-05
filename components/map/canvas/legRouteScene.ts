@@ -28,7 +28,7 @@ function lineIdFor(part: LegPart): string {
 }
 
 /** A part's colour: its TfL line colour, bus red, or null for a walk (the route colour). */
-export function legPartColour(part: LegPart): string | null {
+function legPartColour(part: LegPart): string | null {
   if (part.mode === "walking") return null;
   if (part.mode === "bus") return BUS_RED;
   return lineColour(lineIdFor(part));

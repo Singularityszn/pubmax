@@ -25,7 +25,5 @@ entry.
   and transport constraints enter grounding and fail closed when evidence is
   unavailable. A soft value preference without a numeric ceiling keeps the
   legacy path.
-- `__tests__/tonightAgent.test.ts`: request builder includes a valid completed
-  intake and trimmed query.
 
 Keep every existing Plan generation and Tonight Agent test green.

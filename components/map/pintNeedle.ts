@@ -35,7 +35,7 @@ export function pintNeedleAngle(position: number): number {
 }
 
 /** A point on the dial's arc, `position` along it, for a dial centred at cx, cy. */
-export function pintNeedlePoint(position: number, cx: number, cy: number, radius: number): { x: number; y: number } {
+function pintNeedlePoint(position: number, cx: number, cy: number, radius: number): { x: number; y: number } {
   const radians = (pintNeedleAngle(position) * Math.PI) / 180;
   return { x: cx + Math.sin(radians) * radius, y: cy - Math.cos(radians) * radius };
 }

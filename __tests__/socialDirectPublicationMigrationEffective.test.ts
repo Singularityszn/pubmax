@@ -573,8 +573,7 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
       const complete = (state: string) => `select public.complete_social_story_upload(
         '${alice}','${id}','${state}',${upload ? `'${upload}'` : "null"}
       );`;
-      expect(service(complete("pending"))).toBe("f");
-      expect(service(complete("approved"))).toBe("t");
+      expect(service(complete(kind === "video" ? "pending" : "approved"))).toBe("t");
       expect(service(`select id from public.read_social_stories('${bob}','${id}');`)).toBe(id);
       expect(service(`select id from public.social_stories_for_review() where id='${id}';`)).toBe("");
       expect(service(`select public.act_on_social_story('${bob}','${id}','report');`)).toBe("t");
@@ -615,11 +614,48 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     db.sql(`insert into public.social_story_activity(story_id,viewer_profile_id,reported_at)
       values ('${story}','${other}',now());`);
     expect(review(1)).toBe("f");
-    expect(review(0)).toBe("f");
     expect(service(`select public.review_social_story('${story}','rejected',0,'spam');`)).toBe("f");
     expect(service(`select public.review_social_story('${story}','rejected',0,'terrorism');`)).toBe("t");
     expect(db.sql(`select illegal_content_category from public.social_story_activity where story_id='${story}';`)).toBe("terrorism");
     expect(db.sql(`select state from public.social_stories where id='${story}';`)).toBe("rejected");
+  });
+  it("serves no gallery photo of a removed reported post, not even to its author", () => {
+    const [primary, gallery] = [db.sql("select gen_random_uuid();"), db.sql("select gen_random_uuid();")];
+    const key = service(`select object_key from public.reserve_social_post_media_upload('${alice}','${primary}',repeat('9',64),800,600,100);`);
+    const post = service(`select id from public.create_social_post(
+      '${alice}','pubalice','standard','public','Reported gallery',null,null,'{}','open',
+      '${primary}','${key}',repeat('9',64),800,600,100,'Primary','{}'
+    );`);
+    service(`select media_id from public.attach_social_post_extra_photo('${post}','${alice}','${gallery}',2,repeat('8',64),640,480,100,'Second');`);
+    const report = service(`select id from public.report_social_content('${bob}','post','${post}','terrorism');`);
+    expect(service(`select public.remove_reported_social_content_admin('${staff}','${report}','terrorism');`)).toBe("t");
+    const ownerReads = () => ({
+      primary: service(`select count(*) from public.read_social_post_media('${alice}','${primary}');`),
+      gallery: service(`select count(*) from public.read_social_post_extra_photo_object('${alice}','${gallery}');`),
+    });
+    expect(ownerReads()).toEqual({ primary: "0", gallery: "0" });
+    db.applyFile(rollback);
+    try {
+      expect(ownerReads()).toEqual({ primary: "0", gallery: "1" });
+    } finally {
+      db.applyFile(forward);
+    }
+  });
+  it("puts child abuse imagery and terrorism reports at the top of the moderator queue", () => {
+    db.sql(`update public.social_content_reports set state='resolved', resolved_at=now(), resolved_by_staff_role_id='${staff}'
+      where state in ('queued','reviewing');`);
+    for (const reason of ["other", "child_abuse_imagery", "terrorism"]) {
+      service(`select id from public.report_social_content('${bob}','post','${textPost(`Reported for ${reason}`)}','${reason}');`);
+    }
+    const queue = () => (JSON.parse(service(`select public.read_social_report_queue_admin('${staff}',50);`)) as { reason: string }[])
+      .map((report) => report.reason);
+    expect(queue()).toEqual(["child_abuse_imagery", "terrorism", "other"]);
+    db.applyFile(rollback);
+    try {
+      expect(queue()).toEqual(["other", "child_abuse_imagery", "terrorism"]);
+    } finally {
+      db.applyFile(forward);
+    }
   });
 
   const isPrimaryHold = (hold: string) => hold === "primary" || hold === "photo-only-primary";

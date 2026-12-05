@@ -5,7 +5,7 @@ const PREFIX = "pubmaxx.plan-collaboration-change.v1:";
 const EVENT = "pubmaxx:plan-collaboration-change";
 
 export type PlanCollaborationChangeKind = "invite" | "constraint" | "proposal" | "vote" | "decision";
-export type PlanCollaborationChangeV1 = {
+type PlanCollaborationChangeV1 = {
   version: typeof PLAN_COLLABORATION_MARKER_VERSION;
   planId: string;
   kind: PlanCollaborationChangeKind;
@@ -14,7 +14,7 @@ export type PlanCollaborationChangeV1 = {
 
 function key(planId: string): string { return `${PREFIX}${encodeURIComponent(planId)}`; }
 
-export function validatePlanCollaborationChange(value: unknown): PlanCollaborationChangeV1 | null {
+function validatePlanCollaborationChange(value: unknown): PlanCollaborationChangeV1 | null {
   if (!value || typeof value !== "object") return null;
   const row = value as Partial<PlanCollaborationChangeV1>;
   if (row.version !== PLAN_COLLABORATION_MARKER_VERSION || !isPlanId(row.planId)) return null;

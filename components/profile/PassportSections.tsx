@@ -313,7 +313,7 @@ function RankedSection({ account, handle }: { account: string; handle: string })
 }
 
 /** The taste card. Renders nothing when no fact is stored. */
-export function PassportTasteCard({ facts }: { facts: readonly TasteFact[] }): React.JSX.Element | null {
+function PassportTasteCard({ facts }: { facts: readonly TasteFact[] }): React.JSX.Element | null {
   if (!facts.length) return null;
   return (
     <section id="passport-taste" className="passportSection" aria-labelledby="passport-taste-title">
@@ -416,7 +416,7 @@ function PassportBeenCompare({ been }: { been: BeenCompare<ComparedVenue> }): Re
 }
 
 /** The overlap rows. An empty row is left out; nothing to show is nothing. */
-export function PassportOverlapRows({ overlap }: { overlap: PassportOverlapRead }): React.JSX.Element | null {
+function PassportOverlapRows({ overlap }: { overlap: PassportOverlapRead }): React.JSX.Element | null {
   const been = overlap.been ?? null;
   if (!overlap.topFive.length && !overlap.wantToTry.length && !been) return null;
   return (

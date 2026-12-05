@@ -38,9 +38,9 @@ const MAX_COMPASS_TARGETS = 8;
  * wide on purpose: a phone compass wanders by ten degrees or more indoors, and
  * a needle that never settles never says yes.
  */
-export const ALIGNED_ENTER_DEGREES = 12;
+const ALIGNED_ENTER_DEGREES = 12;
 /** The needle leaves the aligned state only past this, so it does not flicker. */
-export const ALIGNED_LEAVE_DEGREES = 20;
+const ALIGNED_LEAVE_DEGREES = 20;
 
 /** The minimal venue shape the compass needs. `SlimVenue` satisfies it. */
 export type CompassVenue = ComparablePintVenue & {
@@ -79,13 +79,13 @@ export type CompassAnswer = {
 };
 
 /** The radius a walk of this many minutes covers, at the shared pace. */
-export function walkRadiusKm(minutes: number): number {
+function walkRadiusKm(minutes: number): number {
   if (!Number.isFinite(minutes) || minutes <= 0) return 0;
   return (minutes / 60) * WALK_KMH;
 }
 
 /** Any angle as degrees in [0, 360). */
-export function normaliseDegrees(degrees: number): number {
+function normaliseDegrees(degrees: number): number {
   if (!Number.isFinite(degrees)) return 0;
   const turned = degrees % 360;
   return turned < 0 ? turned + 360 : turned + 0;
@@ -99,7 +99,7 @@ const toDegrees = (radians: number) => (radians * 180) / Math.PI;
  * clockwise from true north. At walking distance it is the straight line a
  * person would point along.
  */
-export function bearingDegrees(from: CompassPoint, to: CompassPoint): number {
+function bearingDegrees(from: CompassPoint, to: CompassPoint): number {
   const lat1 = toRadians(from.lat);
   const lat2 = toRadians(to.lat);
   const dLng = toRadians(to.lng - from.lng);
@@ -111,7 +111,7 @@ export function bearingDegrees(from: CompassPoint, to: CompassPoint): number {
 }
 
 /** Straight-line kilometres between two points. */
-export function distanceKm(from: CompassPoint, to: CompassPoint): number {
+function distanceKm(from: CompassPoint, to: CompassPoint): number {
   return haversineKm([from.lng, from.lat], [to.lng, to.lat]);
 }
 
@@ -128,7 +128,7 @@ export function relativeBearing(bearing: number, heading: number): number {
  * Whether the needle counts as lined up, with a gap between the way in and the
  * way out so a wobbling hand does not flick the state on and off.
  */
-export function isAligned(relative: number, wasAligned: boolean): boolean {
+function isAligned(relative: number, wasAligned: boolean): boolean {
   const off = Math.abs(relative);
   return wasAligned ? off <= ALIGNED_LEAVE_DEGREES : off <= ALIGNED_ENTER_DEGREES;
 }
@@ -175,7 +175,7 @@ const COMPASS_POINTS = [
 ] as const;
 
 /** The eight-wind name for a bearing, for a phone with no compass. */
-export function compassPointName(bearing: number): (typeof COMPASS_POINTS)[number] {
+function compassPointName(bearing: number): (typeof COMPASS_POINTS)[number] {
   const index = Math.round(normaliseDegrees(bearing) / 45) % COMPASS_POINTS.length;
   return COMPASS_POINTS[index] ?? "north";
 }

@@ -26,8 +26,12 @@ import {
   type VenueResolverCandidate,
   type VenueResolverIndex,
 } from "@/scripts/whatson/resolveVenueId.mjs";
+import { haversineKm } from "@/lib/haversine";
+import { isNonPublicVenueName } from "@/lib/nonPublicVenueName.mjs";
+import { listedPriceExpired } from "@/lib/priceTier";
 import type { VenueRef } from "@/lib/venueIndex";
-import type { WhatsOnRow } from "@/lib/whatsOn";
+import { walkMinutesFromKm } from "@/lib/walkMinutes";
+import type { WhatsOnPintBefore, WhatsOnRow } from "@/lib/whatsOn";
 
 /**
  * The proximity floor the refresh matcher confirms a name match with. Restated
@@ -48,7 +52,23 @@ export type OutVenueMatchIndex = VenueResolverIndex & {
   venueIds: ReadonlySet<string>;
   /** The current id a stored reference resolves to, so a merged pub is not stale. */
   canonicalId: (id: string) => string;
+  /** Pubs with a sourced, dated pint price, for pairing a listing that is not at a pub. */
+  pricedPubs: readonly OutPricedPub[];
 };
+
+/** A pub the slim index holds a sourced, dated cheapest pint for. */
+export type OutPricedPub = {
+  venueId: string;
+  name: string;
+  lat: number;
+  lng: number;
+  priceGbp: number;
+  priceSource: string;
+  priceObservedAt: string;
+};
+
+/** The longest walk from an event to the pint we suggest before it. */
+export const OUT_PINT_BEFORE_MAX_WALK_MINUTES = 10;
 
 /**
  * Build the resolver index from slim venue refs.
@@ -60,6 +80,7 @@ export type OutVenueMatchIndex = VenueResolverIndex & {
 export function buildOutVenueMatchIndex(
   venues: Iterable<VenueRef>,
   canonicalId: (id: string) => string = (id) => id,
+  pricedPubs: readonly OutPricedPub[] = [],
 ): OutVenueMatchIndex {
   const byNormalizedName = new Map<string, VenueResolverCandidate[]>();
   const venueIds = new Set<string>();
@@ -81,7 +102,7 @@ export function buildOutVenueMatchIndex(
     const venueId = canonicalOutVenueId(venue.id);
     if (venueId) venueIds.add(venueId);
   }
-  return { exactByKey: new Map(), byNormalizedName, venueIds, canonicalId };
+  return { exactByKey: new Map(), byNormalizedName, venueIds, canonicalId, pricedPubs };
 }
 
 /** The venue one row lands on, or null when the matcher would be guessing. */
@@ -159,4 +180,52 @@ export function attachOutVenues(
     return { ...row, venueId };
   });
   return { rows: out, matchedAtRequest, unmatched };
+}
+
+function canSuggest(pub: OutPricedPub, now: number): boolean {
+  return (
+    Number.isFinite(pub.priceGbp) &&
+    pub.priceGbp > 0 &&
+    pub.priceSource.trim() !== "" &&
+    pub.priceObservedAt.trim() !== "" &&
+    !listedPriceExpired(pub.priceObservedAt, now) &&
+    !isNonPublicVenueName(pub.name)
+  );
+}
+
+/**
+ * Pair each listing that is not at a pub with the nearest priced pub.
+ *
+ * Ticketmaster lists theatres and arenas, so most of its rows never match a
+ * pub. The listing keeps its own venue, and the pair is only a suggestion with
+ * its price's source and day. A row too far from every priced pub stays as it
+ * was. Expiry is checked per request, so the cached index never freezes it.
+ */
+export function attachPintBefore(
+  rows: readonly WhatsOnRow[],
+  pubs: readonly OutPricedPub[],
+  now: number = Date.now(),
+): WhatsOnRow[] {
+  const evidenced = pubs.filter((pub) => canSuggest(pub, now));
+  return rows.map((row) => {
+    if (canonicalOutVenueId(row.venueId) !== null) return row;
+    if (typeof row.lat !== "number" || typeof row.lng !== "number") return row;
+    let best: { pub: OutPricedPub; km: number } | null = null;
+    for (const pub of evidenced) {
+      const km = haversineKm([row.lng, row.lat], [pub.lng, pub.lat]);
+      if (!best || km < best.km) best = { pub, km };
+    }
+    if (!best) return row;
+    const walkMinutes = walkMinutesFromKm(best.km);
+    if (walkMinutes > OUT_PINT_BEFORE_MAX_WALK_MINUTES) return row;
+    const pintBefore: WhatsOnPintBefore = {
+      venueId: best.pub.venueId,
+      name: best.pub.name,
+      priceGbp: best.pub.priceGbp,
+      priceSource: best.pub.priceSource,
+      priceObservedAt: best.pub.priceObservedAt,
+      walkMinutes,
+    };
+    return { ...row, pintBefore };
+  });
 }

@@ -132,10 +132,9 @@ function upload(file: File, post: Record<string, unknown>): Request {
   return new Request("http://localhost/api/drink-wall", { method: "POST", body });
 }
 
-function deps(decision: "approved" | "needs_review" = "approved", storage = memoryStorage()) {
+function deps(storage = memoryStorage()) {
   __setVenuePhotoRouteDepsForTest({
     storage,
-    moderation: () => ({ moderate: async () => ({ decision }) }),
     crosspost: async () => ({ state: "off" as const }),
   });
   return storage;
@@ -194,7 +193,7 @@ describe("posting a london photo to the drink wall", () => {
   });
 
   it("removes the promoted object when the row cannot be saved", async () => {
-    const storage = deps("approved");
+    const storage = deps();
     const create = vi.spyOn(venuePhotoStore(), "create").mockRejectedValueOnce(new Error("store unavailable"));
     try {
       const response = await POST(upload(await jpeg(), { wallCategory: "london", placeLabel: "South Bank" }));
@@ -205,7 +204,7 @@ describe("posting a london photo to the drink wall", () => {
     }
   });
   it("keeps the object when a failed response follows a saved row", async () => {
-    const storage = deps("approved");
+    const storage = deps();
     const store = venuePhotoStore();
     const save = store.create.bind(store);
     const create = vi.spyOn(store, "create").mockImplementationOnce(async (fields) => {
@@ -220,7 +219,7 @@ describe("posting a london photo to the drink wall", () => {
     }
   });
   it("promotes to the city serving key", async () => {
-    const storage = deps("approved");
+    const storage = deps();
     const response = await POST(
       upload(await jpeg(), { wallCategory: "london", placeLabel: "South Bank", caption: "Skyline" }),
     );
@@ -232,7 +231,7 @@ describe("posting a london photo to the drink wall", () => {
   });
 
   it("takes a pint with no pub linked", async () => {
-    const storage = deps("approved");
+    const storage = deps();
     const response = await POST(upload(await jpeg(), { wallCategory: "pint", drinkCategory: "beer" }));
     expect(response.status).toBe(201);
     const body = await response.json();
@@ -241,7 +240,7 @@ describe("posting a london photo to the drink wall", () => {
   });
 
   it("holds a pub-linked photo to the captain's hundred for that pub", async () => {
-    const storage = deps("approved");
+    const storage = deps();
     const store = venuePhotoStore();
     for (let i = 0; i < VENUE_PHOTO_CAP_PER_ACCOUNT; i += 1) {
       const photoId = crypto.randomUUID();
@@ -270,7 +269,7 @@ describe("posting a london photo to the drink wall", () => {
 
   it("refuses over the drink-wall upload budget", async () => {
     limitState.limited = true;
-    const storage = deps("approved");
+    const storage = deps();
     const response = await POST(upload(await jpeg(), { wallCategory: "london" }));
     expect(response.status).toBe(429);
     expect(storage.uploads).toHaveLength(0);

@@ -26,7 +26,7 @@ export function firstPlanStop(
   return [...stops].sort((left, right) => left.position - right.position)[0] ?? null;
 }
 
-export function parseOpenPlaceId(value: string): string | null {
+function parseOpenPlaceId(value: string): string | null {
   if (!value.startsWith(OPEN_PLAN_PLACE_PREFIX)) return null;
   const placeId = value.slice(OPEN_PLAN_PLACE_PREFIX.length).trim();
   return placeId.length > 0 ? placeId : null;

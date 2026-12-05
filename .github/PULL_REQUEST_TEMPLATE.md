@@ -6,9 +6,13 @@
 
 <!-- What you changed, and why this way. -->
 
-## How I checked it
+## Verification
 
-<!-- Commands and results. For UI: before/after images at the widths you checked. For motion: a short video. Upload them here, never commit them. -->
+<!-- The proof that the change works: a repro command, a temporary test, a scenario run, a trace, or before/after captures, with the results. For UI: before/after images at the widths you checked. For motion: a short video. Upload them here, never commit them. "Tests pass" alone is not proof. -->
+
+Tests kept: none
+
+<!-- A temporary proof test is deleted before commit. List a new permanent test only when it clears the keep bar in AGENTS.md (Tests): it catches a realistic regression that existing checks miss AND (users would hit it and we would drop work to hotfix it, or it guards a high-consequence area). For each kept test, name that regression. -->
 
 ## What I could not check
 
@@ -16,16 +20,13 @@
 
 <!--
 SHOW-ME BODY: only when this PR touches auth, RLS, prices, money or migrations.
-Delete this block otherwise. When it applies, add all three sections:
+Delete this block otherwise. When it applies, add both sections:
 
 ## Pseudocode
 The changed logic, in a few lines.
 
 ## Flow
 One Mermaid diagram of the request or data flow that changed.
-
-## TDD proof
-The three-commit TDD proof: failing-test commit, red run, green run.
 -->
 
 ## Security checklist

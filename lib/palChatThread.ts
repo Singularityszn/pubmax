@@ -102,7 +102,7 @@ function restoreAnswer(entry: Record<string, unknown>, id: string, query: string
   const recall = record(entry.recall);
   const originalScope = record(entry.locality)?.scope;
   const heldLocality = resolvePalLocality("", remembered);
-  const locality: PalLocality | null = heldLocality.grounded && (originalScope === "query" || originalScope === "remembered") ? { ...heldLocality, scope: originalScope } : routedQuery ? resolvePalLocality(routedQuery, null, result.toolsUsed ?? []) : null;
+  const locality: PalLocality | null = heldLocality.grounded && (originalScope === "query" || originalScope === "remembered") ? { ...heldLocality, scope: originalScope } : routedQuery ? resolvePalLocality(routedQuery, null, result.toolsUsed ?? [], result.cards.length) : null;
   return { kind: "answer", id, answer: { ...result, routedQuery }, locality, proposals: result.proposals,
     recall: typeof recall?.line === "string" && typeof recall.topic === "string" ? { line: text(recall.line, 1000), topic: text(recall.topic, 200) } : null };
 }

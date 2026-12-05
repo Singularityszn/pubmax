@@ -6,7 +6,7 @@
 //   1. curated map by venue id (small, hand-picked), OR
 //   2. keyword hits in searchText / name (roast, thai, pizza, …).
 //
-// Pure helpers — unit-tested in __tests__/cuisineTags.test.ts.
+// Pure helpers.
 
 /** Soft plate / cuisine tokens we recognise in copy and the curated seed. */
 export const KNOWN_CUISINE_TAGS = [
@@ -71,7 +71,7 @@ export const CURATED_CUISINE_BY_VENUE_ID: Readonly<Record<string, readonly strin
 };
 
 /** Normalise a raw tag: trim, lowercase, drop empties / unknowns. */
-export function normaliseCuisineTag(raw: string): string | null {
+function normaliseCuisineTag(raw: string): string | null {
   const tag = raw.trim().toLowerCase();
   if (!tag || !KNOWN_SET.has(tag)) return null;
   return tag;
@@ -89,7 +89,7 @@ export function normaliseCuisineTags(tags: readonly string[] | null | undefined)
 }
 
 /** Pull known cuisine keywords out of free text (name / searchText). */
-export function cuisineTagsFromText(text: string | null | undefined): string[] {
+function cuisineTagsFromText(text: string | null | undefined): string[] {
   if (!text) return [];
   const lower = text.toLowerCase();
   return KNOWN_CUISINE_TAGS.filter((tag) => {

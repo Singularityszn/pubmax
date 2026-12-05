@@ -27,6 +27,17 @@ describe("fair pint parity", () => {
     expect(rowsFromSlimPayload(compactFairPintPayload(rows))).toEqual(rows);
     expect(rowsFromSlimPayload({ rows })).toEqual(rows);
   });
+  it("round trips a nearby estimate, amenity flags and a borough that repeats the locality", () => {
+    const estimate = { priceGbp: 5.85, basis: "nearby:0.8", sampleSize: 7, computedAt: "2026-12-05T17:01:18.000Z" };
+    const rows = [
+      { id: "local", borough: "Lambeth", locality: "Lambeth", cheapestPrice: null, estimate, filterHints: { amenities: { food: true, pool: false } } },
+      { id: "wide", borough: "Lambeth", locality: "Brixton", cheapestPrice: null, estimate: { ...estimate, basis: "nearby:2" } },
+      { id: "none", borough: null, locality: null, cheapestPrice: null },
+    ];
+    const payload = compactFairPintPayload(rows);
+    expect(JSON.stringify(payload)).not.toMatch(/nearby|"food"|"Lambeth".*"Lambeth".*"Lambeth"/);
+    expect(rowsFromSlimPayload(payload)).toEqual(rows);
+  });
   it("keeps exactly the generator ceiling's fixture venues", () => {
     const fixtures = [
       { id: "under", pence: 400, ...source },

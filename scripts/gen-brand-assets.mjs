@@ -4,9 +4,7 @@
 //
 // This script is only the WRITER. What each file is lives in
 // lib/brandIconAssets.mjs, and the geometry it is cut from lives in
-// lib/brandMark.mjs. __tests__/brandIconAssets.test.ts builds the same table in
-// memory and fails when a committed file no longer matches, so the shipped
-// icons cannot drift away from the brand mark.
+// lib/brandMark.mjs.
 //
 // Usage:  node scripts/gen-brand-assets.mjs
 // The raster step needs `sharp` (already a dependency). If sharp cannot load
