@@ -641,6 +641,22 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
       db.applyFile(forward);
     }
   });
+  it("puts child abuse imagery and terrorism reports at the top of the moderator queue", () => {
+    db.sql(`update public.social_content_reports set state='resolved', resolved_at=now(), resolved_by_staff_role_id='${staff}'
+      where state in ('queued','reviewing');`);
+    for (const reason of ["other", "child_abuse_imagery", "terrorism"]) {
+      service(`select id from public.report_social_content('${bob}','post','${textPost(`Reported for ${reason}`)}','${reason}');`);
+    }
+    const queue = () => (JSON.parse(service(`select public.read_social_report_queue_admin('${staff}',50);`)) as { reason: string }[])
+      .map((report) => report.reason);
+    expect(queue()).toEqual(["child_abuse_imagery", "terrorism", "other"]);
+    db.applyFile(rollback);
+    try {
+      expect(queue()).toEqual(["other", "child_abuse_imagery", "terrorism"]);
+    } finally {
+      db.applyFile(forward);
+    }
+  });
   it("keeps every call that the deployed app makes working once 0303 is applied", () => {
     const oldVideoPost = (upload: string, key: string) => service(`select id from public.create_social_short_video_post(
       '${alice}','pubalice','standard','public','Old app video',null,null,'{}','open',false,
