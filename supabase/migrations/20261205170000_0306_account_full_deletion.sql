@@ -435,6 +435,14 @@ begin
     update public.deal_prices set actor = 'retired:' || v_alias where actor = v_actor;
   end if;
 
+  update public.social_crews c
+     set description = 'Deleted user'
+   where c.description is not null
+     and exists (select 1 from public.private_social_accounts a
+                  where a.id = c.owner_account_id and a.supabase_user_id = old.id)
+     and exists (select 1 from public.plans p
+                  where p.id = c.plan_id and p.owner_user_id = old.id);
+
   -- 3. Social account: suspended and unbound, kept so a banned person cannot rejoin.
   update public.private_social_accounts
      set ownership_state = 'suspended',
@@ -484,6 +492,10 @@ begin
           and cm.user_id is distinct from old.id
           and cm.membership_revoked_at is null
      );
+
+  update public.plans
+     set title = 'Deleted user', night_context = null
+   where owner_user_id = old.id;
 
   select coalesce(array_agg(cm.id), '{}') into v_member_ids
     from public.plan_crew_members cm where cm.user_id = old.id;

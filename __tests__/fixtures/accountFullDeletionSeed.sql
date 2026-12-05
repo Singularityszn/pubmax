@@ -193,10 +193,12 @@ insert into public.league_members (league_id, user_id, profile_id) values
   ('d0000000-0000-4000-8000-000000000071', 'a0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000002');
 
 -- Plans: P1 they run with the stayer, P2 they run alone, P3 the stayer runs with them.
-insert into public.plans (id, title, start_time, owner_user_id, invite_token) values
-  ('d0000000-0000-4000-8000-000000000080', 'Shared plan', now() + interval '1 day', 'a0000000-0000-4000-8000-000000000001', repeat('a', 32)),
-  ('d0000000-0000-4000-8000-000000000081', 'Solo plan', now() + interval '1 day', 'a0000000-0000-4000-8000-000000000001', repeat('b', 32)),
-  ('d0000000-0000-4000-8000-000000000082', 'Their plan', now() + interval '1 day', 'b0000000-0000-4000-8000-000000000001', repeat('c', 32));
+insert into public.plans (id, title, start_time, owner_user_id, invite_token, night_context) values
+  ('d0000000-0000-4000-8000-000000000080', 'Shared plan', now() + interval '1 day', 'a0000000-0000-4000-8000-000000000001', repeat('a', 32), '{"note":"private words"}'),
+  ('d0000000-0000-4000-8000-000000000081', 'Solo plan', now() + interval '1 day', 'a0000000-0000-4000-8000-000000000001', repeat('b', 32), null),
+  ('d0000000-0000-4000-8000-000000000082', 'Their plan', now() + interval '1 day', 'b0000000-0000-4000-8000-000000000001', repeat('c', 32), null);
+insert into public.plan_stops (plan_id, venue_id, venue_name, position)
+  values ('d0000000-0000-4000-8000-000000000080', 'venue-1', 'The Pub', 0);
 insert into public.plan_crew_members (id, plan_id, name, token_hash, user_id, usual_drink, social_account_id) values
   ('d0000000-0000-4000-8000-000000000083', 'd0000000-0000-4000-8000-000000000080', 'Lee', repeat('1', 64), 'a0000000-0000-4000-8000-000000000001', 'beer', null),
   ('d0000000-0000-4000-8000-000000000084', 'd0000000-0000-4000-8000-000000000080', 'Sam', repeat('2', 64), 'b0000000-0000-4000-8000-000000000001', null, null),

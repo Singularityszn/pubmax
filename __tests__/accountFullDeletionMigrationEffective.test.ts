@@ -227,6 +227,11 @@ describe.skipIf(skipReason)("0306: deleting an account deletes the profile and e
 
     it("a shared plan stays with a deleted-user seat; a plan they ran alone is gone", () => {
       expect(count(`select count(*) from public.plans where id = 'd0000000-0000-4000-8000-000000000081'`)).toBe(0);
+      expect(scalar(`select title from public.plans where id = 'd0000000-0000-4000-8000-000000000080'`)).toBe("Deleted user");
+      expect(count(`select count(*) from public.plans where id = 'd0000000-0000-4000-8000-000000000080' and night_context is null`)).toBe(1);
+      expect(count(`select count(*) from public.plan_stops where plan_id = 'd0000000-0000-4000-8000-000000000080'`)).toBe(1);
+      expect(scalar(`select row_data->>'title' from public.deleted_account_records where source_table = 'plans' and source_id = 'd0000000-0000-4000-8000-000000000080'`)).toBe("Shared plan");
+      expect(scalar(`select title from public.plans where id = 'd0000000-0000-4000-8000-000000000082'`)).toBe("Their plan");
       expect(scalar(`select coalesce(owner_user_id::text, '-') from public.plans where id = 'd0000000-0000-4000-8000-000000000080'`))
         .toBe("-");
       expect(
