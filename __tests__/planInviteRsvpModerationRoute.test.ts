@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // HttpOnly member cookie can authorize after a hard /invite/[token] open.
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/planInviteRsvpAccount.server", async (original) => (await import("./helpers/inviteRsvpAccount")).signedInPlanSaves(await original<typeof import("@/lib/planInviteRsvpAccount.server")>()));
 const pushSend = vi.hoisted(() => vi.fn<import("@/lib/pushProvider").PushProvider["send"]>(async (tokens) =>
   tokens.map((token) => ({ token, status: "sent" as const })),
 ));

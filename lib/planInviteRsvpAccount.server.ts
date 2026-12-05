@@ -17,19 +17,23 @@ export function inviteRsvpSubmitterHash(userId: string): string {
   return hashActor(`account:${userId}`);
 }
 
+const REPLY_COPY = { signIn: "Sign in to reply.", handle: "Choose a handle to reply." };
+const PLAN_SAVE_COPY = { signIn: "Sign in to save your Plan.", handle: "Choose a handle to save your Plan." };
+
 /**
- * Every invite reply belongs to a signed-in account with a claimed handle, so
+ * Every invite reply, and every saved Plan, belongs to a signed-in account with a claimed handle, so
  * each reply is an active account. No verified account is a 401, no handle is
  * a 403, and a sign-in check or handle read that cannot answer is a retryable
  * 503, never a guess.
  */
 export async function inviteRsvpAccount(
   request: Request,
+  copy: { signIn: string; handle: string } = REPLY_COPY,
 ): Promise<{ account: InviteRsvpAccount } | { response: Response }> {
   const verification = await verifyCallerAuth(request);
   if (verification.status === "unavailable") return { response: authUnavailableError() };
   if (verification.status !== "verified") {
-    return { response: publicApiError("Sign in to reply.", "UNAUTHENTICATED", 401) };
+    return { response: publicApiError(copy.signIn, "UNAUTHENTICATED", 401) };
   }
   const userId = verification.identity.id;
   let handle: string | null;
@@ -41,7 +45,12 @@ export async function inviteRsvpAccount(
     };
   }
   if (!handle) {
-    return { response: publicApiError("Choose a handle to reply.", "HANDLE_REQUIRED", 403) };
+    return { response: publicApiError(copy.handle, "HANDLE_REQUIRED", 403) };
   }
   return { account: { userId, submitterHash: inviteRsvpSubmitterHash(userId), displayName: displayHandle(handle) } };
+}
+
+/** The host of a new Plan: the same account and handle rule, in save words. */
+export function planSaveAccount(request: Request): ReturnType<typeof inviteRsvpAccount> {
+  return inviteRsvpAccount(request, PLAN_SAVE_COPY);
 }

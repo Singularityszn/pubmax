@@ -32,3 +32,17 @@ export async function accountWithHandle(handle: string): Promise<Record<string, 
   }
   return signedInAs(userId);
 }
+
+type AccountModule = typeof import("@/lib/planInviteRsvpAccount.server");
+
+/**
+ * For route tests about something other than who may save: every Plan save
+ * speaks for one signed-in host with a handle. The reply gates stay real.
+ * `__tests__/planSaveAccountGate.test.ts` covers the save gate itself.
+ */
+export function signedInPlanSaves(original: AccountModule): AccountModule {
+  return {
+    ...original,
+    planSaveAccount: async () => ({ account: { userId: "test-host", submitterHash: original.inviteRsvpSubmitterHash("test-host"), displayName: "@test_host" } }),
+  };
+}

@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { postgresSkipReason, startPostgres, type PostgresSession } from "./helpers/postgres";
 
 const migrations = join(process.cwd(), "supabase/migrations");
-const forward = "20261204150000_0300_plan_account_invite_seat.sql";
+const forward = "20261205140000_0304_plan_account_invite_seat.sql";
 const rollback = join(migrations, "rollback", forward.replace(".sql", "_rollback.sql"));
 const skip = postgresSkipReason();
 const plan = "10000000-0000-4000-8000-000000000001";
