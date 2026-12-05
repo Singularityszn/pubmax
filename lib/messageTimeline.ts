@@ -22,7 +22,7 @@ import { LONDON_DAY_MS, londonDayKey } from "@/lib/londonHour";
 import type { ConversationKind, MessageDTO } from "@/lib/messages";
 
 /** A pause long enough that the next bubble opens a new run. */
-export const MESSAGE_RUN_GAP_MS = 10 * 60 * 1000;
+const MESSAGE_RUN_GAP_MS = 10 * 60 * 1000;
 
 /** Under a week the inbox names the weekday; from a week on, the date. */
 const WEEK_MS = 7 * LONDON_DAY_MS;
@@ -82,13 +82,13 @@ function parseIso(iso: string): Date | null {
 }
 
 /** `YYYY-MM-DD` in London, or "" for a date that does not parse. */
-export function messageDayKey(iso: string): string {
+function messageDayKey(iso: string): string {
   const date = parseIso(iso);
   return date ? londonDayKey(date) : "";
 }
 
 /** "19:42" in London, or "" for a date that does not parse. */
-export function messageClock(iso: string): string {
+function messageClock(iso: string): string {
   const date = parseIso(iso);
   if (!date) return "";
   // Some ICU builds print midnight as 24:00.
@@ -122,7 +122,7 @@ function londonDaysBetween(earlier: Date, later: Date): number {
  * The day line: Today, Yesterday, a weekday inside the last week, then the
  * date, with the year only once it is not this year.
  */
-export function messageDayLabel(iso: string, now: Date = new Date()): string {
+function messageDayLabel(iso: string, now: Date = new Date()): string {
   const date = parseIso(iso);
   if (!date) return "";
   const days = londonDaysBetween(date, now);
@@ -163,7 +163,7 @@ export function handleMonogram(handle: string): string {
 export type MessageReadState = "seen" | "sent";
 
 /** Unknown identity cannot prove a direct conversation's read receipt. */
-export function messageReadState(
+function messageReadState(
   message: Pick<MessageDTO, "read">,
   kind?: ConversationKind,
 ): MessageReadState {

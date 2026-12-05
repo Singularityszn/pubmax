@@ -89,7 +89,3 @@ export function christmasCrawlInSeason(now: Date): boolean {
 export function planTemplatesFor(christmasInSeason: boolean): readonly PlanTemplate[] {
   return christmasInSeason ? [CHRISTMAS_CRAWL_TEMPLATE, ...PLAN_TEMPLATES] : PLAN_TEMPLATES;
 }
-
-export function planTemplateById(id: string): PlanTemplate | null {
-  return PLAN_TEMPLATES.find((t) => t.id === id) ?? null;
-}

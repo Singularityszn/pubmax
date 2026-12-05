@@ -3,8 +3,8 @@ import { comparableVenuePint } from "@/lib/comparableVenuePint";
 // in what order, how a hop moves, where it lands and what it says.
 //
 // Nothing here touches the map, the DOM or the network, so the order of the
-// hops, the landing spot and the bubble's words are tested on their own
-// (__tests__/wildPalHop.test.ts). PalHop.tsx feeds it the map's own answers:
+// hops, the landing spot and the bubble's words can be tested on their own.
+// PalHop.tsx feeds it the map's own answers:
 // the painted-pin probe (components/map/canvas/paintedPinProbe.ts) for where
 // each pin is drawn, and the city's slim pack for what each one costs.
 
@@ -53,7 +53,7 @@ export type PalHopRoute = {
 };
 
 /** At most this many hops, the last one onto the cheapest. */
-export const PAL_HOP_MAX_HOPS = 4;
+const PAL_HOP_MAX_HOPS = 4;
 /** Two landings closer than this read as one, so the second is skipped. */
 const MIN_HOP_GAP_PX = 40;
 /** A pub drawn this close to a cluster's centre is taken to be inside it. */
@@ -115,7 +115,7 @@ export function stopsInView(
  * The mark a stop is painted as: its own pin when the map paints one (same
  * id), else the nearest cluster disc it is gathered into, else its own spot.
  */
-export function palHopAnchor(stop: PalHopStop, marks: readonly PalHopPoint[]): PalHopAnchor {
+function palHopAnchor(stop: PalHopStop, marks: readonly PalHopPoint[]): PalHopAnchor {
   const own = marks.find((mark) => mark.kind === "pin" && mark.id === stop.id);
   if (own) return { lng: own.lng, lat: own.lat, x: own.x, y: own.y, reach: PILL_REACH_PX };
   let best: PalHopPoint | null = null;
@@ -250,11 +250,6 @@ export function palHopPose(elapsedMs: number, flightMs: number): PalHopPose {
   return { along: 1, lift: 0, scaleX: 1, scaleY: 1, done: true };
 }
 
-/** The whole hop, crouch to settle. */
-export function palHopTotalMs(flightMs: number): number {
-  return PAL_HOP_CROUCH_MS + flightMs + PAL_HOP_LAND_MS;
-}
-
 // --- where it stands --------------------------------------------------------
 
 export type ScreenPoint = { x: number; y: number };
@@ -348,7 +343,7 @@ export type PalHopAnswer = {
 };
 
 /** The drink line. The beer is named only when its record names it. */
-export function palHopDrinkLine(beer: string | null | undefined): string {
+function palHopDrinkLine(beer: string | null | undefined): string {
   const name = beer?.trim();
   return name ? `A pint of ${name}` : "A pint";
 }

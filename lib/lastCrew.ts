@@ -5,7 +5,7 @@
 
 import { cleanCrewName, CREW_NAME_MAX } from "@/lib/crew";
 
-export const LAST_CREW_STORAGE_KEY = "pubmax-last-crew-v1";
+const LAST_CREW_STORAGE_KEY = "pubmax-last-crew-v1";
 const LAST_CREW_MAX_NAMES = 12;
 
 export type LastCrew = {
@@ -40,7 +40,7 @@ function normalizeNames(raw: unknown): string[] {
 }
 
 /** Parse a stored payload; returns null when empty or malformed. */
-export function parseLastCrew(raw: unknown): LastCrew | null {
+function parseLastCrew(raw: unknown): LastCrew | null {
   if (!raw || typeof raw !== "object") return null;
   const record = raw as Record<string, unknown>;
   const names = normalizeNames(record.names);
@@ -115,7 +115,7 @@ export function rememberLastCrew(
 }
 
 /** Whole calendar days since the usual lot was last saved (0 when unknown). */
-export function lastCrewWindowDays(crew: LastCrew, now = new Date()): number {
+function lastCrewWindowDays(crew: LastCrew, now = new Date()): number {
   const saved = Date.parse(crew.savedAt);
   if (!Number.isFinite(saved)) return 0;
   const msPerDay = 24 * 60 * 60 * 1000;

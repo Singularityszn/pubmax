@@ -21,10 +21,6 @@ That record is dated, so this file is the live one.
 | `next.config.mjs` `redirects()` | 36, 37 | An old URL with live links gets a permanent redirect to its replacement. |
 | `public/llms.txt` | 8 | Tells answer engines which pages they can cite. |
 
-`__tests__/backlinkLedger.test.ts` checks the ledger columns, the closed kinds and statuses,
-the dates, and that one journalist request is pitched once. The listing fence
-checks that the listing addresses are the same as `lib/siteContact.mjs`.
-
 ## The rules
 
 1. **No figure we cannot show.** A pitch, a quote or a graphic uses only a

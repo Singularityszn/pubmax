@@ -36,8 +36,3 @@ export function cheapestPriceReads(source: string, path: string): PriceRead[] {
 }
 
 export type PriceReadAllowance = { owner: string; count: number; reason: string };
-
-export function unreviewedPriceReads(source: string, path: string, allowances: readonly PriceReadAllowance[] = []): PriceRead[] {
-  return cheapestPriceReads(source, path).filter((read) => !allowances.some((entry) =>
-    entry.owner === read.owner && entry.count === read.count && entry.reason.trim().length > 0));
-}
