@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("@/lib/planStore", async (original) => (await import("./helpers/planSeatAccount")).seatsActForTheirHolder(await original<typeof import("@/lib/planStore")>()));
 vi.mock("@/lib/authServer", async (original) => ({
   ...await original<typeof import("@/lib/authServer")>(),
   callerAuthIdentity: async () => ({ id: "fake-match-operator" }),

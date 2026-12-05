@@ -2,6 +2,8 @@
 -- COST: the host account's own reply answers forbidden again, so the app answers
 -- 403 PLAN_INVITE_RSVP_FORBIDDEN where it answered 409 PLAN_HOST_CANNOT_RSVP.
 -- A one-use invite redeemed by a seat that already collaborates is spent again.
+-- A Crew write takes a host seat another account claimed again, so only the
+-- app's seat check stops a stale host cookie opening another account's Plan.
 -- To go back further, the 0304 rollback drops plan_account_join_requests, so a
 -- retried account join or redeem from before it no longer replays its seat, and
 -- signed-in invite replies, joins and redeems answer 503 until the app is rolled back.
@@ -145,5 +147,42 @@ $$;
 revoke all on function public.redeem_plan_account_invite_seat_atomic(uuid,text,uuid,text,text,timestamptz,text,text,uuid,text,text)
   from public, anon, authenticated;
 grant execute on function public.redeem_plan_account_invite_seat_atomic(uuid,text,uuid,text,text,timestamptz,text,text,uuid,text,text) to service_role;
+
+create or replace function public.create_social_crew_atomic(
+  p_actor_account_id uuid,p_plan_id uuid,p_host_token_hash text,p_visibility text,
+  p_idempotency_key text,p_payload_digest text
+) returns jsonb language plpgsql security definer set search_path=''
+as $$
+declare v_replay jsonb; v_plan public.plans%rowtype; v_host public.plan_crew_members%rowtype;
+  v_crew uuid:=gen_random_uuid(); v_member uuid:=gen_random_uuid(); v_response jsonb;
+begin
+  v_replay:=public._social_crew_begin_write(p_actor_account_id,'create',p_idempotency_key,p_payload_digest);
+  if v_replay is not null then return v_replay; end if;
+  if p_visibility is null or p_visibility not in ('private','friends','open') then return public._social_crew_fail_write(p_actor_account_id,'create',p_idempotency_key,p_payload_digest,'invalid'); end if;
+  select * into v_plan from public.plans where id=p_plan_id for update;
+  if not found or v_plan.status in ('completed','abandoned') or now() >= v_plan.start_time+interval '8 hours' then
+    return public._social_crew_fail_write(p_actor_account_id,'create',p_idempotency_key,p_payload_digest,'not_found');
+  end if;
+  if v_plan.social_owner_account_id is not null then return public._social_crew_fail_write(p_actor_account_id,'create',p_idempotency_key,p_payload_digest,'not_found'); end if;
+  select * into v_host from public.plan_crew_members
+    where plan_id=p_plan_id and token_hash=p_host_token_hash order by joined_at,id limit 1 for update;
+  if not found or v_host.id <> (select id from public.plan_crew_members where plan_id=p_plan_id order by joined_at,id limit 1)
+    then return public._social_crew_fail_write(p_actor_account_id,'create',p_idempotency_key,p_payload_digest,'not_found'); end if;
+  if not exists(select 1 from public.private_social_accounts where id=p_actor_account_id and ownership_state='active') then
+    return public._social_crew_fail_write(p_actor_account_id,'create',p_idempotency_key,p_payload_digest,'not_found'); end if;
+  insert into public.social_crews(id,plan_id,owner_account_id,visibility)
+    values(v_crew,p_plan_id,p_actor_account_id,p_visibility);
+  update public.plan_crew_members set token_hash=encode(extensions.digest(gen_random_uuid()::text || id::text || clock_timestamp()::text,'sha256'),'hex')
+    where plan_id=p_plan_id;
+  update public.plan_crew_members set social_account_id=p_actor_account_id where id=v_host.id;
+  insert into public.social_crew_members(id,crew_id,social_account_id,plan_member_id,role,state)
+    values(v_member,v_crew,p_actor_account_id,v_host.id,'owner','active');
+  update public.plan_invites set revoked_at=now()
+    where plan_id=p_plan_id and revoked_at is null and redeemed_at is null;
+  update public.plans set social_owner_account_id=p_actor_account_id where id=p_plan_id;
+  v_response:=jsonb_build_object('ok',true,'code','created','crew_id',v_crew,'member_id',v_member);
+  return public._social_crew_finish_write(p_actor_account_id,'create',p_idempotency_key,p_payload_digest,v_response);
+end;
+$$;
 
 commit;

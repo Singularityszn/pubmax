@@ -60,6 +60,7 @@ vi.mock("@/lib/authServer", () => ({
     : { status: auth.status },
 }));
 
+import { readCredentialCookie } from "./helpers/planSeatAccount";
 import { POST as REDEEM_INVITE } from "@/app/api/plans/[id]/invites/redeem/route";
 import * as sessionRoute from "@/app/api/plans/[id]/session/route";
 import {
@@ -185,7 +186,7 @@ describe("guest Plan account claim", () => {
     await expect(
       (await sessionRoute.GET(
         new Request(`${PLAN_URL}/${guest.id}/session`, {
-          headers: { cookie: recoveredCookie },
+          headers: { cookie: `${recoveredCookie}; ${await readCredentialCookie(auth.userId)}` },
         }),
         ctx(guest.id),
       )).json(),
@@ -252,7 +253,7 @@ describe("guest Plan account claim", () => {
 
     const recovered = await recover(plan.id, "lost-guest-recovery");
     expect(recovered.status).toBe(200);
-    const recoveredCookie = recovered.headers.get("set-cookie")?.split(";")[0] ?? "";
+    const recoveredCookie = `${recovered.headers.get("set-cookie")?.split(";")[0] ?? ""}; ${await readCredentialCookie(auth.userId)}`;
     const before = await collaboration.list(plan.id, plan.memberToken);
     expect(before.ok && before.invites[0]?.redeemedAt).toBeNull();
 

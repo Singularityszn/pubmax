@@ -54,6 +54,7 @@ vi.mock("@/lib/authServer", () => ({
     : { status: auth.status },
 }));
 
+import { readCredentialCookie } from "./helpers/planSeatAccount";
 import { GET } from "@/app/api/plans/[id]/route";
 import type { PlanMemberRole, PlanState } from "@/lib/plan";
 import { projectNightReceipt, type NightReceipt } from "@/lib/nightReceipt";
@@ -431,11 +432,12 @@ describe("the account-bound Night Receipt read", () => {
     await bindSeat(planId, hostToken, ACCOUNT_A);
     signedIn(ACCOUNT_B);
 
+    const readCredential = await readCredentialCookie(ACCOUNT_A);
     const byCookie = await GET(new Request(`http://localhost/api/plans/${planId}`, {
-      headers: { cookie: `${planMemberCookieName(planId)}=${encodeURIComponent(hostToken)}` },
+      headers: { cookie: `${planMemberCookieName(planId)}=${encodeURIComponent(hostToken)}; ${readCredential}` },
     }), ctx(planId));
     const byBearer = await GET(new Request(`http://localhost/api/plans/${planId}`, {
-      headers: { authorization: `Bearer ${hostToken}` },
+      headers: { authorization: `Bearer ${hostToken}`, cookie: readCredential },
     }), ctx(planId));
     const preview = await GET(new Request(`http://localhost/api/plans/${planId}`), ctx(planId));
     for (const response of [byCookie, byBearer]) {

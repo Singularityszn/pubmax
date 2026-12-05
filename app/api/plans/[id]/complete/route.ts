@@ -3,11 +3,12 @@ import { clientIp, hashIp } from "@/lib/supabase";
 import { isLimited } from "@/lib/pintDrops";
 import { publicApiError } from "@/lib/apiError";
 import { cleanEndingSelection, isPlanId, type CrawlEnding, type PlanCompletionDTO, type PlanState } from "@/lib/plan";
-import { planCompletionResult, planMemberIdentityResult, planStateResult, planStore } from "@/lib/planStore";
+import { planCompletionResult, planStateResult, planStore } from "@/lib/planStore";
 import { CREW_NIGHT_MIN_PARTICIPANTS } from "@/lib/crew";
 import { canonicalEndingSelection } from "@/lib/planEndingSelection.server";
 import { planSigningPreflightResponse, planSigningUnavailableResponse } from "@/lib/planSigningHttp.server";
 import { planMemberCapability } from "@/lib/planMemberCapability";
+import { planSeatToken } from "@/lib/planSeatAccount.server";
 import { resolvePlanProjection } from "@/lib/planPrivacyBoundary.server";
 import { cleanText } from "@/lib/textClean";
 import { completionLoopEventTokens } from "@/lib/verifiedAnalytics.server";
@@ -101,14 +102,17 @@ export async function POST(request: Request, context: Context): Promise<Response
   if (body === null || typeof body !== "object" || Array.isArray(body)) return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
   const fields = body as Record<string, unknown>;
   const ending = typeof fields.ending === "string" && ENDINGS.includes(fields.ending as CrawlEnding) ? fields.ending as CrawlEnding : null;
-  const memberToken = planMemberCapability(request, fields.memberToken);
+  const rawToken = planMemberCapability(request, fields.memberToken);
   const terminalVenueId = cleanText(fields.terminalVenueId, 80);
   const endingSelection = ending ? cleanEndingSelection(fields.endingSelection, ending) : null;
   if (fields.finalPintDropId !== undefined) return publicApiError("We can't attach a final Pint Drop until we can confirm you're on this Plan.", "FINAL_PINT_DROP_FORBIDDEN", 400);
   const expectedRouteRevision = typeof fields.expectedRouteRevision === "number" && Number.isInteger(fields.expectedRouteRevision) && fields.expectedRouteRevision > 0 ? fields.expectedRouteRevision : null;
-  if (!ending || !memberToken || !expectedRouteRevision) return publicApiError("Choose an ending and use the latest Plan link.", "PLAN_COMPLETION_INVALID", 400);
+  if (!ending || !rawToken || !expectedRouteRevision) return publicApiError("Choose an ending and use the latest Plan link.", "PLAN_COMPLETION_INVALID", 400);
   if (!endingSelection) return publicApiError("Choose an ending from this route.", "PLAN_ENDING_SELECTION_INVALID", 400);
   if (ending === "food" && !terminalVenueId) return publicApiError("Include the current route stop before completing this Plan with food.", "PLAN_FOOD_TERMINAL_REQUIRED", 400);
+  const seat = await planSeatToken(request, id, undefined, { token: rawToken });
+  if ("response" in seat) return seat.response;
+  const memberToken = seat.token;
   const signingUnavailable = planSigningPreflightResponse();
   if (signingUnavailable) return signingUnavailable;
   const [planLookup, completionLookup] = await Promise.all([
@@ -118,9 +122,7 @@ export async function POST(request: Request, context: Context): Promise<Response
   if (!planLookup.ok || !completionLookup.ok) return publicApiError("Plan completion data is temporarily unavailable.", "PLAN_COMPLETION_UNAVAILABLE", 503, { retryable: true });
   if (!planLookup.plan) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   if (completionLookup.completion) {
-    const identityLookup = await planMemberIdentityResult(id, memberToken);
-    if (!identityLookup.ok) return publicApiError("Plan completion data is temporarily unavailable.", "PLAN_COMPLETION_UNAVAILABLE", 503, { retryable: true });
-    if (identityLookup.identity?.role !== "host") return publicApiError("Only the Plan host can complete this Plan.", "PLAN_COMPLETION_FORBIDDEN", 403);
+    if (seat.identity?.role !== "host") return publicApiError("Only the Plan host can complete this Plan.", "PLAN_COMPLETION_FORBIDDEN", 403);
     return verifiedCompletionResponse(planLookup.plan, completionLookup.completion, false);
   }
   const canonicalSelection = await canonicalEndingSelection(planLookup.plan, endingSelection, terminalVenueId);

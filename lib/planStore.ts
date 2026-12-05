@@ -970,6 +970,8 @@ export const memoryPlanStore: PlanStore = {
 };
 
 export type PlanMemberIdentity = { memberId: string; role: PlanMemberRole; collaborationAuthorized: boolean };
+/** Server-only: a seat and the account that claimed it. The account never leaves the server. */
+export type PlanMemberSeat = { identity: PlanMemberIdentity; userId: string | null };
 export type PlanMemberIdentityResult = { ok: true; identity: PlanMemberIdentity | null } | { ok: false; error: "error" };
 export type LegacyPlanMemberIdentityResult = PlanMemberIdentityResult | { ok: false; error: "not_found" };
 export type PlanCompletionLookupResult = { ok: true; completion: PlanCompletionDTO | null } | { ok: false; error: "error" };
@@ -987,13 +989,13 @@ async function supabaseLegacyPlanExists(id: string): Promise<{ ok: true; exists:
   }
 }
 
-async function supabaseLegacyPlanMemberIdentityResult(id: string, rawToken: string): Promise<LegacyPlanMemberIdentityResult> {
+async function supabaseLegacyPlanMemberSeat(id: string, rawToken: string): Promise<{ ok: true; seat: PlanMemberSeat | null } | { ok: false; error: "error" | "not_found" }> {
   try {
     const boundary = await supabaseLegacyPlanExists(id);
     if (!boundary.ok) return boundary;
     if (!boundary.exists) return { ok: false, error: "not_found" };
     const { data, error } = await requireSupabaseAdmin().from(MEMBERS)
-      .select("id,token_hash,joined_at,can_collaborate")
+      .select("id,token_hash,joined_at,can_collaborate,user_id")
       .eq("plan_id", id)
       .is("membership_revoked_at", null)
       .order("joined_at").order("id");
@@ -1003,15 +1005,23 @@ async function supabaseLegacyPlanMemberIdentityResult(id: string, rawToken: stri
     const member = rows[index];
     return {
       ok: true,
-      identity: !member ? null : {
-        memberId: String(member.id),
-        role: index === 0 ? "host" : "guest",
-        collaborationAuthorized: index === 0 || member.can_collaborate === true,
+      seat: !member ? null : {
+        identity: {
+          memberId: String(member.id),
+          role: index === 0 ? "host" : "guest",
+          collaborationAuthorized: index === 0 || member.can_collaborate === true,
+        },
+        userId: typeof member.user_id === "string" && member.user_id.trim() ? member.user_id.trim() : null,
       },
     };
   } catch {
     return { ok: false, error: "error" };
   }
+}
+
+async function supabaseLegacyPlanMemberIdentityResult(id: string, rawToken: string): Promise<LegacyPlanMemberIdentityResult> {
+  const result = await supabaseLegacyPlanMemberSeat(id, rawToken);
+  return result.ok ? { ok: true, identity: result.seat?.identity ?? null } : result;
 }
 
 async function supabasePlanMemberIdentityResult(id: string, rawToken: string): Promise<PlanMemberIdentityResult> {
@@ -1160,6 +1170,18 @@ export async function planMemberIdentityResult(id: string, rawToken: unknown): P
   if (!isPlanId(id) || typeof rawToken !== "string" || !rawToken.trim()) return { ok: true, identity: null };
   if (!isSupabaseConfigured()) return { ok: true, identity: await planMemberIdentity(id, rawToken) };
   return supabasePlanMemberIdentityResult(id, rawToken);
+}
+
+/** The live seat a capability names, with the account that claimed it, in one read. */
+export async function planMemberSeatResult(id: string, rawToken: unknown): Promise<{ ok: true; seat: PlanMemberSeat | null } | { ok: false }> {
+  if (!isPlanId(id) || typeof rawToken !== "string" || !rawToken.trim()) return { ok: true, seat: null };
+  if (isSupabaseConfigured()) {
+    const result = await supabaseLegacyPlanMemberSeat(id, rawToken);
+    return result.ok || result.error === "not_found" ? { ok: true, seat: result.ok ? result.seat : null } : { ok: false };
+  }
+  const identity = await planMemberIdentity(id, rawToken);
+  const userId = identity ? memoryPlans.get(id)?.crew.find((member) => member.id === identity.memberId)?.userId : null;
+  return { ok: true, seat: identity ? { identity, userId: userId || null } : null };
 }
 
 /** Resolves legacy member authority while preserving a missing or Crew-bound Plan as not found. */

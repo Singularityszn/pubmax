@@ -46,6 +46,7 @@ import { __resetPlanCollaboration } from "@/lib/planCollaborationStore";
 import { __resetMemoryPlans, __setMemoryPlanOwnerUserId } from "@/lib/planStore";
 import { __resetMemoryRsvps, __resetMemoryReactions, rsvpStore } from "@/lib/planInviteRsvpStore";
 import { __resetMemoryProfiles, memoryProfileStore } from "@/lib/profileStore";
+import { readCredentialCookie } from "./helpers/planSeatAccount";
 import { accountWithHandle, AUTH_UNAVAILABLE_HEADERS, signedInAs } from "./helpers/inviteRsvpAccount";
 
 const PLANS_URL = "http://localhost/api/plans";
@@ -75,9 +76,9 @@ async function createPlan() {
   return (await response.json()) as { plan: { plan: { id: string } }; memberToken: string; role: string };
 }
 
-async function ownInviteToken(planId: string, memberToken: string): Promise<string> {
+async function ownInviteToken(planId: string, memberToken: string, hostUserId = "test-host"): Promise<string> {
   const response = await GET_PLAN(
-    new Request(`${PLANS_URL}/${planId}`, { headers: { authorization: `Bearer ${memberToken}` } }),
+    new Request(`${PLANS_URL}/${planId}`, { headers: { authorization: `Bearer ${memberToken}`, cookie: await readCredentialCookie(hostUserId) } }),
     ctx(planId),
   );
   const body = (await response.json()) as { inviteToken?: string | null };
@@ -166,6 +167,7 @@ describe("DELETE /api/plans/[id]/invite-rsvp", () => {
         method: "POST",
         headers: {
           authorization: `Bearer ${host.memberToken}`,
+          cookie: await readCredentialCookie("test-host"),
           "idempotency-key": "rsvp-mod-guest-invite",
         },
         body: JSON.stringify({ expiresInMinutes: 30 }),
@@ -283,7 +285,7 @@ describe("POST /api/invite/[token]/rsvp", () => {
       }
 
       const hostRead = await GET_PLAN(new Request(`${PLANS_URL}/${id}`, {
-        headers: { authorization: `Bearer ${host.memberToken}` },
+        headers: { authorization: `Bearer ${host.memberToken}`, cookie: await readCredentialCookie("test-host") },
       }), ctx(id));
       expect(hostRead.status).toBe(200);
       expect((await hostRead.json()).crew.map((member: { name: string }) => member.name)).toEqual(["@test_host"]);

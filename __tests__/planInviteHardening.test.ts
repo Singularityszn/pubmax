@@ -42,6 +42,7 @@ import { GUEST_LIST_DISPLAY_CAP, RSVP_PLAN_CEILING } from "@/lib/planInvite";
 import { rsvpStore } from "@/lib/planInviteRsvpStore";
 import { inviteRsvpSubmitterHash } from "@/lib/planInviteRsvpAccount.server";
 import { __resetMemoryProfiles, memoryProfileStore } from "@/lib/profileStore";
+import { readCredentialCookie } from "./helpers/planSeatAccount";
 import { accountWithHandle, signedInAs } from "./helpers/inviteRsvpAccount";
 
 const PLANS_URL = "http://localhost/api/plans";
@@ -77,9 +78,9 @@ async function createPlan() {
   return (await response.json()) as { plan: { plan: { id: string } }; memberToken: string; role: string };
 }
 
-async function ownInviteToken(planId: string, memberToken: string): Promise<string> {
+async function ownInviteToken(planId: string, memberToken: string, hostUserId = "test-host"): Promise<string> {
   const response = await GET_PLAN(
-    new Request(`${PLANS_URL}/${planId}`, { headers: { authorization: `Bearer ${memberToken}` } }),
+    new Request(`${PLANS_URL}/${planId}`, { headers: { authorization: `Bearer ${memberToken}`, cookie: await readCredentialCookie(hostUserId) } }),
     ctx(planId),
   );
   const body = (await response.json()) as { inviteToken?: string | null };
@@ -99,7 +100,7 @@ describe("a stale seat cookie on a shared device", () => {
     expect(response.status).toBe(201);
     const body = await response.json() as { plan: { plan: { id: string } }; memberToken: string };
     const planId = body.plan.plan.id;
-    return { planId, cookie: response.headers.get("set-cookie")!.split(";")[0]!, inviteToken: await ownInviteToken(planId, body.memberToken) };
+    return { planId, cookie: response.headers.get("set-cookie")!.split(";")[0]!, inviteToken: await ownInviteToken(planId, body.memberToken, userId) };
   }
 
   async function guestSeat(inviteToken: string, handle: string) {
@@ -203,6 +204,7 @@ describe("POST /api/plans/[id]/invite-rotate", () => {
     const response = await ROTATE(
       new Request(`${PLANS_URL}/${host.plan.plan.id}/invite-rotate`, {
         method: "POST",
+        headers: { cookie: await readCredentialCookie("test-host") },
         body: JSON.stringify({ memberToken: host.memberToken }),
       }),
       ctx(host.plan.plan.id),
@@ -230,6 +232,7 @@ describe("POST /api/plans/[id]/invite-rotate", () => {
         method: "POST",
         headers: {
           authorization: `Bearer ${host.memberToken}`,
+          cookie: await readCredentialCookie("test-host"),
           "idempotency-key": "invite-hardening-guest-invite",
         },
         body: JSON.stringify({ expiresInMinutes: 30 }),
@@ -252,6 +255,7 @@ describe("POST /api/plans/[id]/invite-rotate", () => {
     const response = await ROTATE(
       new Request(`${PLANS_URL}/${host.plan.plan.id}/invite-rotate`, {
         method: "POST",
+        headers: { cookie: await readCredentialCookie("user-guest") },
         body: JSON.stringify({ memberToken: guest.memberToken }),
       }),
       ctx(host.plan.plan.id),

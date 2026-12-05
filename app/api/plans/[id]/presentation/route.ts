@@ -1,7 +1,7 @@
 import { jsonNoStore } from "@/lib/apiResponses";
 import { publicApiError } from "@/lib/apiError";
 import { isPlanId } from "@/lib/plan";
-import { planMemberCapability } from "@/lib/planMemberCapability";
+import { planSeatToken } from "@/lib/planSeatAccount.server";
 import { planPresentationStore } from "@/lib/planPresentationStore";
 import type { PlanPresentationResult } from "@/lib/planPresentation";
 import { isLimited } from "@/lib/pintDrops";
@@ -21,7 +21,9 @@ function answer(result: PlanPresentationResult): Response {
 
 export async function GET(request: Request, context: Context): Promise<Response> {
   const { id } = await context.params;
-  return answer(await planPresentationStore.read(id, planMemberCapability(request, undefined)));
+  const seat = await planSeatToken(request, id, undefined, { read: true });
+  if ("response" in seat) return seat.response;
+  return answer(await planPresentationStore.read(id, seat.token));
 }
 
 export async function PUT(request: Request, context: Context): Promise<Response> {
@@ -33,7 +35,9 @@ export async function PUT(request: Request, context: Context): Promise<Response>
   if (!body || typeof body !== "object" || Array.isArray(body)) return answer({ ok: false, error: "invalid" });
   const row = body as Record<string, unknown>;
   if (typeof row.mysteryEnabled !== "boolean" || typeof row.expectedRouteRevision !== "number") return answer({ ok: false, error: "invalid" });
-  return answer(await planPresentationStore.set(id, planMemberCapability(request, row.memberToken), {
+  const seat = await planSeatToken(request, id, row.memberToken);
+  if ("response" in seat) return seat.response;
+  return answer(await planPresentationStore.set(id, seat.token, {
     mysteryEnabled: row.mysteryEnabled, expectedRouteRevision: row.expectedRouteRevision,
   }));
 }

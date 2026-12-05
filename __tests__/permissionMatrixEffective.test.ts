@@ -36,6 +36,7 @@ import { billFixtureFile } from "./helpers/billFixture";
 import { assertCrewChatEdits, CREW_CHAT_LINK } from "./helpers/crewChatPermissionCases";
 import { completedPlanRecap } from "./helpers/planSeatPermissionCases";
 import { defined } from "@/__tests__/helpers/defined";
+import { AUTH_READ_COOKIE, mintAuthReadCredential } from "@/lib/authReadCredential.server";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
@@ -211,6 +212,7 @@ function request(
     form?: FormData;
     method?: string;
     headers?: Record<string, string>;
+    readAs?: string; // the signed-in account beside a Plan seat, as its read credential cookie
   } = {},
 ): Request {
   const headers = new Headers(
@@ -220,6 +222,7 @@ function request(
   );
   if (options.bearer) headers.set("authorization", `Bearer ${options.bearer}`);
   if (options.key) headers.set("idempotency-key", options.key);
+  if (options.readAs) headers.set("cookie", `${AUTH_READ_COOKIE}=${encodeURIComponent(defined(mintAuthReadCredential(options.readAs)))}`);
   return new Request(`http://localhost${path}`, {
     method: options.method ?? (options.body || options.form ? "POST" : "GET"),
     headers,
@@ -676,7 +679,7 @@ describe("private Plan: read", () => {
 
   it("the host's member capability is what opens the member state", async () => {
     const response = await defined(handlers.readPlan)(
-      request(`/api/plans/${PLAN_ID}`, { bearer: HOST_TOKEN }),
+      request(`/api/plans/${PLAN_ID}`, { bearer: HOST_TOKEN, readAs: ALICE }),
       context({ id: PLAN_ID }),
     );
     expect(response.status).toBe(200);
@@ -783,7 +786,7 @@ describe("private Plan: write", () => {
     expect(truth(`select usual_drink is null from public.plan_crew_members where id = '${HOST_MEMBER_ID}'`)).toBe("true");
 
     const saved = await defined(handlers.usualDrink)(
-      request(`/api/plans/${PLAN_ID}/usual-drink`, { bearer: HOST_TOKEN, body: { usualDrink: "wine" } }),
+      request(`/api/plans/${PLAN_ID}/usual-drink`, { bearer: HOST_TOKEN, readAs: ALICE, body: { usualDrink: "wine" } }),
       context({ id: PLAN_ID }),
     );
     expect(saved.status, await saved.text()).toBe(200);
@@ -812,7 +815,7 @@ describe("private Plan: write", () => {
     const replaced = await defined(handlers.updatePlan)(
       request(`/api/plans/${PLAN_ID}`, {
         method: "PATCH",
-        bearer: HOST_TOKEN,
+        bearer: HOST_TOKEN, readAs: ALICE,
         body: { stops: REORDERED_ROUTE, expectedRouteRevision: revisionBefore },
       }),
       context({ id: PLAN_ID }),
@@ -855,7 +858,7 @@ describe("invite capability", () => {
   it("an invite token is not a member token: as a bearer it reads the preview and edits nothing", async () => {
     const created = await defined(handlers.createInvite)(
       request(`/api/plans/${PLAN_ID}/invites`, {
-        bearer: HOST_TOKEN,
+        bearer: HOST_TOKEN, readAs: ALICE,
         key: "matrix-invite-1",
         body: { expiresInMinutes: 30 },
       }),
@@ -903,7 +906,7 @@ describe("invite capability", () => {
     )).toBe("1");
 
     const member = await defined(handlers.readPlan)(
-      request(`/api/plans/${PLAN_ID}`, { bearer: guestToken }),
+      request(`/api/plans/${PLAN_ID}`, { bearer: guestToken, readAs: BOB }),
       context({ id: PLAN_ID }),
     );
     expect(member.status).toBe(200);
@@ -938,7 +941,7 @@ describe("invite capability", () => {
       select 1`);
 
     const readPals = (bearer?: string) => defined(handlers.crewPals)(
-      request(`/api/plans/${PLAN_ID}/pals`, bearer ? { bearer } : {}),
+      request(`/api/plans/${PLAN_ID}/pals`, bearer ? { bearer, readAs: bearer === guestToken ? BOB : bearer === HOST_TOKEN ? ALICE : undefined } : {}),
       context({ id: PLAN_ID }),
     );
 
@@ -988,7 +991,7 @@ describe("invite capability", () => {
 
     const fresh = await defined(handlers.createInvite)(
       request(`/api/plans/${PLAN_ID}/invites`, {
-        bearer: HOST_TOKEN,
+        bearer: HOST_TOKEN, readAs: ALICE,
         key: "matrix-invite-2",
         body: { expiresInMinutes: 30 },
       }),
@@ -1011,7 +1014,7 @@ describe("invite capability", () => {
 
   it("a guest capability may not rotate the invite link", async () => {
     const rotated = await defined(handlers.rotateInvite)(
-      request(`/api/plans/${PLAN_ID}/invite-rotate`, { bearer: guestToken, body: {} }),
+      request(`/api/plans/${PLAN_ID}/invite-rotate`, { bearer: guestToken, readAs: BOB, body: {} }),
       context({ id: PLAN_ID }),
     );
     expect(rotated.status).toBe(403);

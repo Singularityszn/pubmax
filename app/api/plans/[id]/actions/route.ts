@@ -6,7 +6,7 @@ import { publicApiError } from "@/lib/apiError";
 import { resolveContributionIdentity } from "@/lib/contributionIdentity.server";
 import { isPlanId, type PlanActionDTO } from "@/lib/plan";
 import { planStore } from "@/lib/planStore";
-import { planMemberCapability } from "@/lib/planMemberCapability";
+import { planSeatToken } from "@/lib/planSeatAccount.server";
 import { PLAN_IDEMPOTENCY_ERROR, planMutationIdempotencyKey } from "@/lib/planMutationHttp";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { fulfilWantedsAtVenue } from "@/lib/wantedFulfil.server";
@@ -64,7 +64,9 @@ export async function POST(request: Request, context: Context): Promise<Response
   const binding = bound ? { expectedRouteRevision: body.expectedRouteRevision as number, venueId: body.venueId as string } : {};
   const idempotencyKey = planMutationIdempotencyKey(request, body);
   if (!idempotencyKey) return publicApiError(PLAN_IDEMPOTENCY_ERROR.error, PLAN_IDEMPOTENCY_ERROR.code, 400);
-  const result = await planStore().addAction(id, planMemberCapability(request, body.memberToken), { type, stopPosition, idempotencyKey, ...binding });
+  const seat = await planSeatToken(request, id, body.memberToken);
+  if ("response" in seat) return seat.response;
+  const result = await planStore().addAction(id, seat.token, { type, stopPosition, idempotencyKey, ...binding });
   if (!result.ok) {
     if (result.error === "conflict" && bound && await routeChangedSince(id, stopPosition, binding)) {
       return publicApiError(PLAN_ROUTE_CHANGED_MESSAGE, "PLAN_ROUTE_CHANGED", 409, { retryable: false });

@@ -13,7 +13,7 @@ import { publicApiError } from "@/lib/apiError";
 import { isLimited } from "@/lib/pintDrops";
 import { isPlanId } from "@/lib/plan";
 import { planStore } from "@/lib/planStore";
-import { planMemberCapability } from "@/lib/planMemberCapability";
+import { planSeatToken } from "@/lib/planSeatAccount.server";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashIp } from "@/lib/supabase";
 
@@ -35,7 +35,9 @@ export async function POST(request: Request, context: Context): Promise<Response
     return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
   }
 
-  const result = await planStore().updateUsualDrink(id, planMemberCapability(request, body.memberToken), body.usualDrink);
+  const seat = await planSeatToken(request, id, body.memberToken);
+  if ("response" in seat) return seat.response;
+  const result = await planStore().updateUsualDrink(id, seat.token, body.usualDrink);
   if (!result.ok) {
     if (result.error === "invalid") return publicApiError("Pick beer, wine, alcohol-free or a soft drink.", "PLAN_USUAL_DRINK_INVALID", 400);
     if (result.error === "not_found") return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
