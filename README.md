@@ -421,7 +421,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   On a classic Plan invite, **Can you make it?** appears before the stops on phones and beside them on wider screens.
 
-  Sign in and turn on **Plan alerts** in account settings to receive updates on this device. A host can receive a web push when a guest replies Going. Members can receive a push when the start changes. The [push runbook](docs/WEB_PUSH.md#plan-alerts) explains delivery limits.
+  Sign in and open **Plan alerts** in account settings to manage the account switch and this device separately. A host can receive a push in the browser or the app when a guest replies Going. Members can receive a push when the start changes. Eligible message alert devices can also receive these alerts. The [push runbook](docs/WEB_PUSH.md#plan-alerts) explains delivery limits.
 
   These invites offer **Add to calendar** before the Plan starts, unless it is completed or abandoned. The `.ics` download includes the start time and stops, requests a one-hour reminder and omits an unconfirmed end time. Import the file into your calendar app.
 
@@ -633,7 +633,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   A new crawl join request notifies the host, and an acceptance notifies the guest. Each notice links to the crawl page. Delivery uses Activity and, when [email is configured](.env.example), the recipient's account email. A decline, cancellation or replay sends no notice.
 
-  Delivery is best effort and does not block the join action. Missing email settings do not prevent in-app delivery. With **Plan alerts** on in a web browser, a join request also reaches the host as a push, and a named crawl invitation reaches its recipient. An acceptance sends no push. The [push runbook](docs/WEB_PUSH.md#plan-alerts) explains the limits.
+  Delivery is best effort and does not block the join action. Missing email settings do not prevent in-app delivery. A join request can also reach the host as a push, and a named crawl invitation can reach its recipient. An acceptance sends no push. The [push runbook](docs/WEB_PUSH.md#plan-alerts) explains the alert controls and limits.
 
   With [migration 0292](supabase/migrations/20261202104500_0292_social_crew_invitation_inbox.sql) applied, named crawl invitations appear under **Crawl invitations** in `/activity` when you have verified Social access. Choose **Reply**, then **Join the crew** or **Decline invitation**. Declining returns you to Activity. The host can also send you the invitation link. That link works only for its named recipient.
 
@@ -713,7 +713,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   Activity uses each follower's current handle. Only the latest follow row for that person offers an action. Deleted accounts and people who no longer follow you have no follow action. Blocks in either direction hide that person's follow notifications.
 
-  Follower alerts open Activity and contain no follower name. Native apps do not receive follower push alerts yet. See **Messages** below for alert controls. The [follower delivery reference](docs/WEB_PUSH.md#follower-alerts) explains delivery limits.
+  Browser follower alerts open Activity and contain no follower name. The iOS and Android apps show the follower's name or handle, and a tap opens their profile. See **Messages** below for alert controls. The [follower delivery reference](docs/WEB_PUSH.md#follower-alerts) explains delivery limits.
 
 - **Messages** - sign in with a claimed handle, open `/messages`, and choose **New message**. Search by at least two characters of a public handle, or use your recent direct conversations. Tap a person to open a direct chat. For a group, choose **+** beside the first person. Add at least one more person, up to eleven in total. Choose **Create group**. Groups include you and can have an optional name. Members can leave, but nobody can be added after creation. **All**, **Unread**, and **Groups** filter your existing inbox. **Search conversations** matches displayed names, handles, or group titles within the selected filter. The search and filter reset when you change accounts. In an empty conversation, **Share a pub** and **Share a plan** open the existing pickers. These buttons do not send a message or replace your text draft. The [message delivery reference](docs/WEB_PUSH.md#message-alerts) explains when unread badges refresh.
 
@@ -721,7 +721,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   With [migration 0256](supabase/migrations/20261122090000_0256_handle_rename_messaging.sql) applied, renaming your handle moves existing conversations, group memberships and Activity notifications from your previous handle. Stored history already left under earlier aliases stays unchanged. Follower names in Activity follow the **Follow back** rules above. Reactions and comments on older Pint Drops address your current handle.
 
-  Open **Message notifications** in the inbox header to enable alerts on this device. Alerts start off. This setting also enables browser alerts for new followers. The iOS and Android apps show who sent the message. Tap a message alert to open that chat. To enable alerts in Safari on iPhone or iPad, choose **Share**, then **Add to Home Screen**. Open the installed web app before enabling alerts. **Turn off alerts on all devices** stops message and new-follower alerts for your account.
+  Open **Message notifications** in the inbox header to enable alerts on this device. Alerts start off. This setting also enables new-follower alerts. The iOS and Android apps show who sent the message. Tap a message alert to open that chat. To enable alerts in Safari on iPhone or iPad, choose **Share**, then **Add to Home Screen**. Open the installed web app before enabling alerts. **Turn off alerts on all devices** stops message and new-follower alerts for your account.
 
   In a browser, the preview checkbox shows the sender and a short preview while PubMaxxing remains open in the background. Closed-app alerts and native alerts show no message text. An already displayed preview can remain after you unsend its message. Open **Chat notifications** in a thread header to mute or unmute that chat. Muted chats stay quiet. The [message push runbook](docs/WEB_PUSH.md#message-alerts) explains delivery limits and account switching.
 

@@ -33,7 +33,8 @@ vi.mock("@/lib/pintDrops", async (importOriginal) => {
   return { ...actual, isLimited: isLimitedMock };
 });
 
-import { DELETE, PATCH, POST } from "@/app/api/push-tokens/route";
+import { DELETE, GET, PATCH, POST } from "@/app/api/push-tokens/route";
+import { memoryMessageNotificationStore } from "@/lib/messageNotificationStore";
 import { __listMemoryPushTokens, __resetMemoryPushTokens, memoryPushTokenStore } from "@/lib/pushTokenStore";
 import { encodeWebPushSubscription } from "@/lib/webPushSubscription";
 
@@ -282,4 +283,44 @@ describe("Plan push ordering", () => {
     expect(await memoryPushTokenStore.accountTargets([other])).toEqual([device]);
     expect(__listMemoryPushTokens()).toEqual([]);
   });
+
+});
+
+it("lets a message-only account turn Plan alerts off", async () => {
+  const user = "77777777-7777-4777-8777-777777777777";
+  const session = "88888888-8888-4888-8888-888888888888";
+  const payload = Buffer.from(JSON.stringify({ sub: user, session_id: session })).toString("base64url");
+  const headers = { "content-type": "application/json", "x-user": user, authorization: `Bearer fake.${payload}.fake` };
+  await memoryMessageNotificationStore.savePreferences(user, { enabled: true, preview: false });
+  await memoryMessageNotificationStore.saveToken(user, "ios:abcd", session, 1);
+  const followerFailure = vi.spyOn(memoryMessageNotificationStore, "followerTargets").mockRejectedValueOnce(new Error("unavailable"));
+  try {
+    const response = await GET(new Request(URL_BASE, { headers }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ off: false });
+  } finally {
+    followerFailure.mockRestore();
+  }
+  expect((await PATCH(new Request(URL_BASE, { method: "PATCH", headers, body: JSON.stringify({ optOut: true }) }))).status).toBe(200);
+  expect(await memoryMessageNotificationStore.planAlertTargets(user)).toEqual([]);
+});
+
+it("keeps consent independent of device registration and removal", async () => {
+  const user = "99999999-9999-4999-8999-999999999999";
+  const session = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const payload = Buffer.from(JSON.stringify({ sub: user, session_id: session })).toString("base64url");
+  const headers = { "content-type": "application/json", "x-user": user, authorization: `Bearer fake.${payload}.fake` };
+  const patch = (body: object) => PATCH(new Request(URL_BASE, { method: "PATCH", headers, body: JSON.stringify(body) }));
+  expect((await patch({ optOut: true })).status).toBe(200);
+  const device = { token: "consent-device", platform: "ios" };
+  expect((await post({ ...device, planUpdates: true, sequence: 1, generation: 0, optIn: true }, headers)).status).toBe(200);
+  expect(await memoryMessageNotificationStore.planAlertsOff(user)).toBe(true);
+  expect((await patch({ ...device, sequence: 2, expectedUserId: user, expectedSessionId: session, optOut: true })).status).toBe(200);
+  expect(await memoryMessageNotificationStore.planAlertsOff(user)).toBe(true);
+  expect((await patch({ optOut: false })).status).toBe(200);
+  expect(await memoryMessageNotificationStore.planAlertsOff(user)).toBe(false);
+  const failure = vi.spyOn(memoryMessageNotificationStore, "setPlanAlertsOff").mockRejectedValueOnce(new Error("unavailable"));
+  try { expect((await patch({ optOut: true })).status).toBe(503); }
+  finally { failure.mockRestore(); }
+  expect(await memoryMessageNotificationStore.planAlertsOff(user)).toBe(false);
 });
