@@ -77,8 +77,10 @@ The private age key decrypts every backup. Keep it in the password manager and
 in one more place off the Mac, such as a printed copy. Never put it in any
 repository or Actions secret. Without it no backup can be read. The public half is
 `scripts/backup-recipients.txt`. To add a second key holder, add their public
-key as a new line. To retire a key, remove its line: older backups stay
-readable only with the old key, so keep it until they age out after 8 weeks.
+key as a new line. To retire a key, remove its line and keep the private key.
+After at least 8 weeks, check `backups/db/` on the recovery branch after a
+successful backup push. Keep the old key until every backup made before its
+removal is gone. Failed runs can delay pruning beyond 8 weeks.
 
 ### The local copy on the Mac (optional)
 
