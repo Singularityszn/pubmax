@@ -2,8 +2,7 @@
 --
 -- Cost: rows 0306 already deleted stay deleted, and their copies stay in
 -- deleted_account_records, which this rollback keeps (service role only) so no
--- retained record is lost. retired_handles is kept but no longer read, so a
--- handle of an account deleted under 0306 can be claimed again. The columns
+-- retained record is lost. retired_handles remains in force. The columns
 -- 0306 made nullable stay nullable, because kept rows now hold nulls there; their
 -- foreign keys get their old delete actions back.
 
@@ -43,6 +42,8 @@ begin
       from public.profile_handle_aliases as alias
      where lower(alias.handle) = lower(new.handle)
        and alias.profile_id <> new.id
+  ) or exists (
+    select 1 from public.retired_handles r where r.handle = lower(new.handle)
   ) then
     raise exception 'profile handle % is held by another profile''s alias', new.handle
       using errcode = '23505';
@@ -73,6 +74,9 @@ begin
     loop
       perform public._lock_live_author(v_profile);
     end loop;
+    if exists (select 1 from public.retired_handles r where r.handle = v_handle) then
+      raise exception using errcode = 'P0262', message = 'author_account_deleted';
+    end if;
   end loop;
   return new;
 end;

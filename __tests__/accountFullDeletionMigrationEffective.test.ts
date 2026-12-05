@@ -212,7 +212,7 @@ describe.skipIf(skipReason)("0306: deleting an account deletes the profile and e
       const rows = scalar(
         `select string_agg(id::text || '=' || body || ':' || coalesce(attachment_kind, '-') || ':' || (unsent_at is not null)::text
                            || ':' || coalesce(sender_user_id::text, '-'), ' ' order by id)
-           from public.messages where sender_handle = 'leaver305'`,
+           from public.messages where id in ('d0000000-0000-4000-8000-0000000000a2', 'd0000000-0000-4000-8000-0000000000a4', 'd0000000-0000-4000-8000-0000000000a6')`,
       );
       expect(rows).toBe(
         [
@@ -225,10 +225,23 @@ describe.skipIf(skipReason)("0306: deleting an account deletes the profile and e
       expect(count(`select count(*) from public.conversation_members where handle = 'leaver305' and left_at is null`)).toBe(0);
     });
 
+    it("shared identities use a separate reserved marker", () => {
+      const marker = scalar(`select sender_handle from public.messages where id = 'd0000000-0000-4000-8000-0000000000a2'`);
+      expect(marker).toMatch(/^x[0-9a-f]{20}$/);
+      expect(marker).not.toBe(scalar(`select handle from public.pint_drops where id = 'd0000000-0000-4000-8000-000000000020'`));
+      expect(count(`select count(*) from public.retired_handles where handle = '${marker}'`)).toBe(1);
+      for (const [table, column] of [["messages", "sender_handle"], ["conversations", "handle_a"], ["conversations", "handle_b"], ["conversations", "created_by_handle"], ["conversation_members", "handle"], ["rounds", "created_by_handle"], ["round_members", "handle"], ["round_stops", "added_by_handle"], ["round_spends", "payer_handle"], ["round_spends", "recorded_by_handle"]]) {
+        expect(count(`select count(*) from public.${table} where lower(${column}) in ('leaver305', 'oldleaver305')`)).toBe(0);
+      }
+      expect(count(`select count(*) from public.conversations where kind = 'direct' and handle_a < handle_b and (handle_a = '${marker}' or handle_b = '${marker}')`)).toBe(1);
+    });
+
     it("a shared plan stays with a deleted-user seat; a plan they ran alone is gone", () => {
       expect(count(`select count(*) from public.plans where id = 'd0000000-0000-4000-8000-000000000081'`)).toBe(0);
       expect(scalar(`select title from public.plans where id = 'd0000000-0000-4000-8000-000000000080'`)).toBe("Deleted user");
       expect(count(`select count(*) from public.plans where id = 'd0000000-0000-4000-8000-000000000080' and night_context is null`)).toBe(1);
+      expect(count(`select count(*) from public.plan_crew_members where id = 'd0000000-0000-4000-8000-000000000084'`)).toBe(1);
+      expect(count(`select count(*) from public.deleted_account_records where source_table = 'plan_crew_members' and source_id = 'd0000000-0000-4000-8000-000000000084'`)).toBe(0);
       expect(count(`select count(*) from public.plan_stops where plan_id = 'd0000000-0000-4000-8000-000000000080'`)).toBe(1);
       expect(scalar(`select row_data->>'title' from public.deleted_account_records where source_table = 'plans' and source_id = 'd0000000-0000-4000-8000-000000000080'`)).toBe("Shared plan");
       expect(scalar(`select title from public.plans where id = 'd0000000-0000-4000-8000-000000000082'`)).toBe("Their plan");
@@ -317,6 +330,11 @@ describe.skipIf(skipReason)("0306: deleting an account deletes the profile and e
         ]);
         expect(tombstoned).toBe("1");
         expect(archived("profiles")).toBe(1);
+      });
+
+      it("retired handles remain protected", () => {
+        expect(pg.expectRefusal(`insert into public.profiles (id, handle) values ('d0000000-0000-4000-8000-0000000000ff', 'oldleaver305')`)).toMatch(/23505/);
+        expect(pg.expectRefusal(`insert into public.pint_drops (venue_id, handle, price_gbp) values ('venue-1', 'leaver305', 5)`)).toMatch(/author_account_deleted/);
       });
 
       it("the forward file applies again", () => {

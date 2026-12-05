@@ -189,6 +189,14 @@ begin
     v_name, p_table, p_where)
   using p_account, pubmax_private.deleted_record_category(v_name, p_category);
 
+  if v_name in ('pint_drops', 'structured_visit_reports', 'weather_recommendations',
+    'community_prices', 'venue_ratings', 'drink_ratings', 'messages', 'conversations',
+    'conversation_members', 'rounds', 'round_members', 'round_stops', 'round_spends',
+    'leagues') then return; end if;
+  if v_name = 'plans' then
+    p_where := format('(%s) and not exists (select 1 from public.plan_crew_members cm where cm.plan_id = t.id and cm.user_id is distinct from %L::uuid and cm.membership_revoked_at is null)', p_where, p_account);
+  end if;
+
   for v_fk in
     select c.conrelid::regclass as child, a.attname as child_col, ra.attname as parent_col
       from pg_catalog.pg_constraint c
@@ -198,6 +206,7 @@ begin
       join pg_catalog.pg_attribute ra on ra.attrelid = c.confrelid and ra.attnum = c.confkey[1]
      where c.contype = 'f'
        and c.confrelid = p_table
+       and (v_name in ('auth.users', 'profiles') or c.confdeltype = 'c')
        and pg_catalog.cardinality(c.conkey) = 1
        and cn.nspname in ('public', 'pubmax_private')
   loop
@@ -294,6 +303,7 @@ declare
   v_display_name text;
   v_handles text[];
   v_alias text := 'x' || substr(md5(random()::text || clock_timestamp()::text || old.id::text), 1, 20);
+  v_marker text := 'x' || substr(md5(random()::text || clock_timestamp()::text || old.id::text), 1, 20);
   v_actor text;
   v_member_ids uuid[];
 begin
@@ -367,7 +377,7 @@ begin
   perform pubmax_private.archive_account_rows(old.id, 'personal', 'auth.users'::regclass,
     format('id = %L', old.id));
   if cardinality(v_handles) > 0 then
-    perform pubmax_private.archive_account_rows(old.id, 'personal', t.tbl, format('%I = any(%L)', t.col, v_handles))
+    perform pubmax_private.archive_account_rows(old.id, 'personal', t.tbl, format('lower(%I) = any(%L)', t.col, v_handles))
       from (values
         ('public.pint_drops'::regclass, 'handle'),
         ('public.structured_visit_reports'::regclass, 'handle'),
@@ -376,6 +386,11 @@ begin
         ('public.venue_ratings'::regclass, 'handle'),
         ('public.drink_ratings'::regclass, 'handle'),
         ('public.messages'::regclass, 'sender_handle'),
+        ('public.conversations'::regclass, 'handle_a'),
+        ('public.conversations'::regclass, 'handle_b'),
+        ('public.conversations'::regclass, 'created_by_handle'),
+        ('public.rounds'::regclass, 'created_by_handle'),
+        ('public.round_stops'::regclass, 'added_by_handle'),
         ('public.conversation_members'::regclass, 'handle'),
         ('public.message_poll_votes'::regclass, 'voter_handle'),
         ('public.conversation_deletions'::regclass, 'handle'),
@@ -410,7 +425,7 @@ begin
 
   -- 2. Prices and visit reports stay, under one pseudonym per account.
   insert into public.retired_handles (handle)
-  select h from unnest(v_handles || array[v_alias]) h
+  select h from unnest(v_handles || array[v_alias, v_marker]) h
    where h = lower(h)
   on conflict (handle) do nothing;
 
@@ -454,8 +469,30 @@ begin
   -- 4. What they shared with other people.
   if cardinality(v_handles) > 0 then
     update public.conversation_members
-       set left_at = coalesce(left_at, now())
-     where handle = any(v_handles) and left_at is null;
+       set handle = v_marker, left_at = coalesce(left_at, now())
+     where lower(handle) = any(v_handles);
+    update public.conversations
+       set handle_a = least(case when lower(handle_a) = any(v_handles) then v_marker else handle_a end,
+                            case when lower(handle_b) = any(v_handles) then v_marker else handle_b end),
+           handle_b = greatest(case when lower(handle_a) = any(v_handles) then v_marker else handle_a end,
+                               case when lower(handle_b) = any(v_handles) then v_marker else handle_b end),
+           user_id_a = case when (case when lower(handle_a) = any(v_handles) then v_marker else handle_a end) <
+                                      (case when lower(handle_b) = any(v_handles) then v_marker else handle_b end)
+                            then case when lower(handle_a) = any(v_handles) then null else user_id_a end
+                            else case when lower(handle_b) = any(v_handles) then null else user_id_b end end,
+           user_id_b = case when (case when lower(handle_a) = any(v_handles) then v_marker else handle_a end) <
+                                      (case when lower(handle_b) = any(v_handles) then v_marker else handle_b end)
+                            then case when lower(handle_b) = any(v_handles) then null else user_id_b end
+                            else case when lower(handle_a) = any(v_handles) then null else user_id_a end end,
+           created_by_handle = case when lower(created_by_handle) = any(v_handles) then v_marker else created_by_handle end
+     where lower(handle_a) = any(v_handles) or lower(handle_b) = any(v_handles) or lower(created_by_handle) = any(v_handles);
+    update public.rounds set created_by_handle = v_marker where lower(created_by_handle) = any(v_handles);
+    update public.round_members set handle = v_marker where lower(handle) = any(v_handles);
+    update public.round_stops set added_by_handle = v_marker where lower(added_by_handle) = any(v_handles);
+    update public.round_spends
+       set payer_handle = case when lower(payer_handle) = any(v_handles) then v_marker else payer_handle end,
+           recorded_by_handle = case when lower(recorded_by_handle) = any(v_handles) then v_marker else recorded_by_handle end
+     where lower(payer_handle) = any(v_handles) or lower(recorded_by_handle) = any(v_handles);
     delete from public.message_poll_votes where lower(voter_handle) = any(v_handles);
     delete from public.conversation_deletions where lower(handle) = any(v_handles);
     delete from pubmax_private.conversation_message_reads where lower(handle) = any(v_handles);
@@ -466,7 +503,8 @@ begin
 
   -- Their messages read as removed. A reported message keeps its words for review.
   update public.messages m
-     set body = case when m.flagged_at is not null then m.body else '' end,
+     set sender_handle = v_marker,
+         body = case when m.flagged_at is not null then m.body else '' end,
          attachment_kind = null,
          attachment_object_key = null,
          attachment_width = null,
