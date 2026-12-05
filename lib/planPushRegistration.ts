@@ -2,6 +2,7 @@ import { providerOwnsSession } from "@/lib/authProviderRevision";
 import { messageNotificationSessionFromToken } from "@/lib/messageNotificationSession";
 import { deviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { authedActionFetch } from "@/lib/authedFetch";
+import { clearDeliveredNativeMessagePush } from "@/lib/nativePush";
 import { discardBody } from "@/lib/responseBody";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 import type { PushPlatform } from "@/lib/pushTokenStore";
@@ -197,6 +198,12 @@ export async function releasePlanPush(expectedUserId?: string, incomingBearer?: 
   writeBinding({ ...binding, sequence });
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(new DOMException("Plan alert removal timed out.", "TimeoutError")), 3000);
+  const tray = incomingBearer || departures > 0
+    ? Promise.race([
+      clearDeliveredNativeMessagePush(controller.signal),
+      new Promise<void>(resolve => controller.signal.addEventListener("abort", () => resolve(), { once: true })),
+    ]).catch(() => undefined)
+    : undefined;
   try {
     const init: RequestInit = {
       method: "PATCH", headers: { "content-type": "application/json", ...(incomingBearer ? { authorization: `Bearer ${incomingBearer}` } : {}) },
@@ -219,7 +226,10 @@ export async function releasePlanPush(expectedUserId?: string, incomingBearer?: 
         writeBinding({ ...binding, sequence, enabled: false });
       } else clearBinding();
     }
-  } finally { clearTimeout(timeout); }
+  } finally {
+    await tray;
+    clearTimeout(timeout);
+  }
 }
 
 /** Reconcile a device before a different account's session is installed. */
