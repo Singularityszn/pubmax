@@ -7,7 +7,10 @@ import { after } from "next/server";
 
 import { BRIEFING_PUSH_URL } from "@/lib/briefingArrival";
 import { DAY_MS } from "@/lib/dayMs";
+import { messageNotificationStore } from "@/lib/messageNotificationStore";
+import { readNativeMessagePushToken } from "@/lib/messagePushToken";
 import { isLimited } from "@/lib/pintDrops";
+import { decodeWebPushSubscription } from "@/lib/webPushSubscription";
 import { planCrewUserIds } from "@/lib/planCrewIdentity";
 import {
   PerTokenResult,
@@ -297,42 +300,121 @@ export function __resetNightSignalBroadcasts(): void {
   broadcastedVersions.clear();
 }
 
-export async function notifyAccountOnWeb(
+/** Browsers get the full alert copy. Phones show `native` on the lock screen,
+ * so it names only the sender or the Plan. */
+export type AccountPushPayloads = { web: PushPayload; native: PushPayload };
+
+function combineSummaries(...summaries: PushDispatchSummary[]): PushDispatchSummary {
+  return {
+    targeted: summaries.reduce((total, summary) => total + summary.targeted, 0),
+    sent: summaries.reduce((total, summary) => total + summary.sent, 0),
+    skipped: summaries.reduce((total, summary) => total + summary.skipped, 0),
+    pruned: summaries.reduce((total, summary) => total + summary.pruned, 0),
+    errors: summaries.reduce((total, summary) => total + summary.errors, 0),
+    results: summaries.flatMap((summary) => summary.results),
+  };
+}
+
+function socialPushDeviceKey({ platform, token }: PushTokenInput): string {
+  return platform === "web" ? `web:${decodeWebPushSubscription(token)?.endpoint ?? token}` : `${platform}:${token}`;
+}
+
+function messageBoundTarget(token: string): PushTokenInput | null {
+  return readNativeMessagePushToken(token) ?? (decodeWebPushSubscription(token) ? { platform: "web", token } : null);
+}
+
+/**
+ * Devices for Plan, host RSVP, Crew and start-change alerts: Plan alert
+ * bindings plus message-bound devices of people who have not turned Plan
+ * alerts off. One device that sits in both registries gets one alert.
+ */
+type SocialPushTarget = PushTokenInput & { planTokens: string[]; messageTokens: Array<{ userId: string; token: string }> };
+
+async function resolveSocialPushTargets(
+  userIds: readonly string[],
+  planAlertTargets: (userIds: string[]) => Promise<PushTokenInput[]> = (ids) => pushTokenStore().accountTargets(ids),
+  eligibleMessageUsers?: (userIds: string[]) => Promise<string[]>,
+): Promise<SocialPushTarget[]> {
+  const unique = [...new Set(userIds)];
+  if (unique.length === 0) return [];
+  const store = messageNotificationStore();
+  const allowed = (await Promise.all(unique.map(async userId => ({ userId, off: await store.planAlertsOff(userId).catch(() => true) })))).filter(row => !row.off).map(row => row.userId);
+  if (allowed.length === 0) return [];
+  const [planBound, messageUsers] = await Promise.all([
+    planAlertTargets(allowed),
+    eligibleMessageUsers ? eligibleMessageUsers(allowed) : Promise.resolve(allowed),
+  ]);
+  const messageBound = await Promise.all(messageUsers.map(async userId => ({ userId, tokens: await store.planAlertTargets(userId).catch(() => []) })));
+  const devices = new Map<string, SocialPushTarget>();
+  for (const target of planBound) {
+    const key = socialPushDeviceKey(target);
+    const device = devices.get(key) ?? { ...target, planTokens: [], messageTokens: [] };
+    device.planTokens.push(target.token);
+    devices.set(key, device);
+  }
+  for (const { userId, tokens } of messageBound) for (const token of tokens) {
+    const target = messageBoundTarget(token);
+    if (!target) continue;
+    const key = socialPushDeviceKey(target);
+    const device = devices.get(key) ?? { ...target, planTokens: [], messageTokens: [] };
+    device.messageTokens.push({ userId, token });
+    devices.set(key, device);
+  }
+  return [...devices.values()];
+}
+
+async function invalidateSocialTarget(target: PushTokenInput): Promise<void> {
+  const social = target as SocialPushTarget;
+  await Promise.all([
+    ...social.planTokens.map(token => pushTokenStore().invalidate(token)),
+    ...social.messageTokens.map(({ userId, token }) => messageNotificationStore().removeToken(userId, token)),
+  ]);
+}
+
+export async function notifyAccount(
   userId: string,
-  payload: PushPayload,
+  payloads: AccountPushPayloads,
   beforeDelivery?: () => Promise<boolean>,
 ): Promise<PushDispatchSummary> {
-  const targets = (await pushTokenStore().accountTargets([userId])).filter(({ platform }) => platform === "web");
+  const targets = await resolveSocialPushTargets([userId]);
   if (targets.length === 0 || (beforeDelivery && !await beforeDelivery())) return { ...EMPTY_SUMMARY };
-  return sendPushToTokens(targets, payload);
+  return combineSummaries(...await Promise.all([
+    sendPushToTokens(targets.filter(({ platform }) => platform === "web"), payloads.web, invalidateSocialTarget),
+    sendPushToTokens(targets.filter(({ platform }) => platform !== "web"), payloads.native, invalidateSocialTarget),
+  ]));
 }
 
 async function resolvePlanTokens(
   planId: string,
   recipients?: (userIds: string[]) => Promise<string[]>,
 ): Promise<PushTokenInput[]> {
-  if (!recipients) return pushTokenStore().planTargets(planId);
   const members = await planCrewUserIds(planId);
   if (!members.ok) return [];
   const userIds = members.value.map(member => member.userId);
-  return pushTokenStore().planTargets(planId, await recipients(userIds));
+  // Without a recipient filter (proposal decisions) only Plan alert devices are
+  // reached, but the account opt-out still applies.
+  return resolveSocialPushTargets(recipients ? await recipients(userIds) : userIds, (ids) => pushTokenStore().planTargets(planId, ids), async ids => {
+    if (!recipients) return [];
+    const current = await planCrewUserIds(planId);
+    if (!current.ok) return [];
+    const active = new Set(current.value.map(member => member.userId));
+    return ids.filter(id => active.has(id));
+  });
 }
 
 export async function notifyHostRsvpPush(
   hostUserId: string,
   subject: string,
   url: string,
+  planName: string,
 ): Promise<PushDispatchSummary> {
-  const targets = await pushTokenStore().planWebTargetsForAccount(hostUserId);
-  if (targets.length === 0) return { ...EMPTY_SUMMARY };
   const bucket = `host-rsvp:${subject}:${hostUserId}`;
-  if (await isLimited(bucket, bucket, 1, 3 * 60_000, { failClosed: true })) return { ...EMPTY_SUMMARY };
-  return sendPushToTokens(targets, {
-    title: "New RSVP",
-    body: "Open your crawl to see the reply.",
-    threadId: `host-rsvp:${subject}`,
-    data: { kind: "host_rsvp", url },
-  });
+  const threadId = `host-rsvp:${subject}`;
+  const data = { kind: "host_rsvp", url };
+  return notifyAccount(hostUserId, {
+    web: { title: "New RSVP", body: "Open your crawl to see the reply.", threadId, data },
+    native: { title: planName, body: "New RSVP", threadId, data },
+  }, async () => !await isLimited(bucket, bucket, 1, 3 * 60_000, { failClosed: true }));
 }
 
 export async function notifyPlanUpdate(
@@ -347,8 +429,8 @@ export async function notifyPlanUpdate(
     title: payload.useCallerCopy ? payload.title : "Plan update",
     body: payload.useCallerCopy ? payload.body : "Open your Plans to see what changed.",
     threadId: "plans",
-    data: { kind: "plan_update", url: "/plan" },
-  });
+    data: { kind: "plan_update", url: payload.reason === "start_changed" ? `/plan/${encodeURIComponent(payload.planId)}` : "/plan" },
+  }, recipients ? invalidateSocialTarget : undefined);
 }
 
 /**

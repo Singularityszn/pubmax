@@ -1,11 +1,10 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-
 import { describe, expect, it } from "vitest";
-
 import { normalizeUkPriceBundleDrinkLabel } from "@/lib/bundleDrinkFields";
 import { defined } from "@/__tests__/helpers/defined";
+import { latestAuditedBundle, type BundleReconciliation } from "@/__tests__/helpers/siteHarvestBundleAudit";
 import {
   normalizeSiteHarvestLedgerRow,
   parseSiteHarvestLedgerText,
@@ -14,7 +13,6 @@ import {
 import { isHarvestableDrinkUpdateUrl } from "@/lib/harvest/sourcePolicy";
 import { pageNamesAnotherBranch } from "@/lib/harvest/ukPriceCrawl";
 import { isCategoryQuarantined, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
-
 type RowIdentity = {
   sha256: string;
   host: string;
@@ -112,6 +110,7 @@ type Reconciliation = {
     currentLedger: { sha256: string; rowCount: number; rowIdentitySetSha256: string };
     currentBundle: { rowCount: number; siteHarvestRows: number };
   }>;
+  bundleReconciliations?: BundleReconciliation[];
   /**
    * Bundle rows the builder stopped publishing under a recorded rule. Each
    * row stays in the ledger; the bundle counts are those after the withdrawal.
@@ -645,11 +644,12 @@ describe("site-harvest withdrawal reconciliation", () => {
     // A bundle withdrawal recorded after the last publication is the newest
     // record of the bundle.
     const withdrawal = reconciliation.bundleWithdrawals?.at(-1);
-    const latestBundle =
-      withdrawal && withdrawal.afterLaterPublications === reconciliation.laterPublications.length
-        ? withdrawal.currentBundle
-        : latest?.currentBundle;
-    const bundleRows = JSON.parse(readFileSync(join(ROOT, "public/data/uk_prices/rows.json"), "utf8")) as Array<{ lane: string }>;
+    const priorBundle = withdrawal && withdrawal.afterLaterPublications === reconciliation.laterPublications.length
+      ? withdrawal.currentBundle : latest?.currentBundle;
+    const bundleText = readFileSync(join(ROOT, "public/data/uk_prices/rows.json"), "utf8");
+    const bundleRows = JSON.parse(bundleText) as Array<{ lane: string }>;
+    const latestBundle = latestAuditedBundle(reconciliation.bundleReconciliations, reconciliation.laterPublications.length,
+      reconciliation.bundleWithdrawals?.length ?? 0, latest?.currentLedger, priorBundle, bundleText);
     // Only the site-harvest count is this audit's to hold. The modelled
     // estimates follow the base layer and the Guinndex lane is its own, so the
     // bundle's total moves without any site-harvest publication.

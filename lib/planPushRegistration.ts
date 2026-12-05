@@ -190,7 +190,9 @@ export async function enablePlanPush(token: string, platform: PushPlatform, user
 }
 export async function releasePlanPush(expectedUserId?: string, incomingBearer?: string): Promise<void> {
   const binding = readBinding();
-  if (!binding || (expectedUserId && binding.userId !== expectedUserId)) return;
+  if (!binding || (expectedUserId && binding.userId !== expectedUserId)) {
+    return;
+  }
   const sequence = nextSequence();
   writeBinding({ ...binding, sequence });
   const controller = new AbortController();

@@ -973,18 +973,18 @@ export default function PrivacyPage() {
               subscription itself belongs to your own browser&rsquo;s push service.
               We keep that stored row until the push service reports it dead or
               you ask us to remove it.
-              Plan alerts are separate and off by default. If you turn them on,
-              we link your device push token to your account and sign-in session.
+              If you add a device for Plan alerts, we link its push token to your account and sign-in session. Eligible devices with message alerts can
+              also receive host RSVP, Plan start-change and Crew alerts unless you
+              turn off Plan alerts for your account. We store that account preference.
               Your device stores the binding and session ordering records.
-              Turning alerts off or leaving the account detaches the device.
+              Removing the device from Plan alerts or leaving the account detaches its Plan binding.
               We retain a hash of its token, account and session IDs, and ordering numbers to
               reject delayed requests. Plan decision IDs are kept to prevent duplicate alerts.
-              Crew alerts for join requests and invitations use the same device you allowed for Plan
-              alerts. Plan start-change alerts and Crew alerts show the sender&rsquo;s name on your lock
-              screen. To stop a repeated start-change alert, we keep a hash of the start pub and
+              Plan start-change alerts show the host&rsquo;s name or the Plan name. Crew alerts
+              show the sender&rsquo;s name. To stop a repeated start-change alert, we keep a hash of the start pub and
               time from the last start-change alert we tried for each Plan. Deleting your account removes its Plan device bindings and session records.
-              Message and new-follower alerts share one opt-in and are off by default.
-              Follower alerts open Activity for Follow back. If you enable
+              Message and new-follower alerts share one opt-in and are off by default. Browser follower alerts open
+              Activity for Follow back. Phone follower alerts show the follower&rsquo;s name or handle and open their profile. If you enable
               alerts, we link your browser subscription or phone device token
               to your account and sign-in session. We store your alert and preview preferences,
               muted chats, the chat open on that device and when it was last
