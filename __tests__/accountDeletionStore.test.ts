@@ -325,12 +325,18 @@ describe("deleteOwnAccount", () => {
     expect(fake.authDeleted).toEqual([]);
   });
 
-  it("returns unavailable if auth deletion fails after removing photos", async () => {
+  it("keeps recoverable photos when auth deletion fails", async () => {
     const fake = fakeDeps();
     const owned = seedPhotos(fake);
+    const social = "social/story-1/image.jpg";
+    fake.socialKeys = [social];
+    fake.bucket.add(social);
     fake.authError = { status: 500, message: "database unavailable" };
     expect(await deleteOwnAccount(USER, fake)).toBe("unavailable");
-    for (const key of owned) expect(fake.bucket.has(key)).toBe(false);
+    expect(fake.bucket.has(social)).toBe(true);
+    for (const key of owned) {
+      expect(fake.bucket.has(key)).toBe(!key.startsWith("venue-photos/") && !key.startsWith("messages/"));
+    }
     expect(fake.authDeleted).toEqual([USER]);
   });
 

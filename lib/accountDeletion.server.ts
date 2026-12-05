@@ -304,29 +304,29 @@ async function collectOwnedObjectKeys(
   userId: string,
   deps: AccountDeletionDeps,
   profile: { id: string; handle: string } | null,
-): Promise<string[]> {
+): Promise<{ keys: string[]; earlyKeys: string[] }> {
   const walked: string[] = [];
   for (const folder of ownedObjectFolders({ userId, profileId: profile?.id ?? null })) {
     walked.push(...(await deps.listObjectKeys(folder)));
   }
-  const fromRows = profile
-    ? [
+  const earlyKeys = profile
+    ? ownedObjectKeysFromRows([
         ...(await deps.wallPhotoKeys(profile.id)),
         ...(await deps.messagePhotoKeys(profile.id, profile.handle)),
-        ...(await deps.socialMediaKeys(profile.id)),
-      ]
+      ])
     : [];
+  const socialKeys = profile ? await deps.socialMediaKeys(profile.id) : [];
   // A walked folder already lists every object in it, staging twins included;
   // only a ROW-named key needs its twin derived.
-  const keys = [...new Set([...walked, ...ownedObjectKeysFromRows(fromRows)])];
+  const keys = [...new Set([...walked, ...earlyKeys, ...ownedObjectKeysFromRows(socialKeys)])];
   if (keys.length > MAX_OWNED_OBJECTS) {
     throw new Error(`more than ${MAX_OWNED_OBJECTS} objects owned by one account`);
   }
-  return keys;
+  return { keys, earlyKeys };
 }
 
 export async function ownedObjectKeys(userId: string, deps: AccountDeletionDeps): Promise<string[]> {
-  return collectOwnedObjectKeys(userId, deps, await deps.profileForUser(userId));
+  return (await collectOwnedObjectKeys(userId, deps, await deps.profileForUser(userId))).keys;
 }
 
 export async function deleteOwnAccount(
@@ -338,12 +338,14 @@ export async function deleteOwnAccount(
   if (!id) return "unavailable";
 
   let keys: string[];
+  let earlyKeys: string[];
   try {
     const profile = await deps.profileForUser(id);
-    keys = await collectOwnedObjectKeys(id, deps, profile);
+    ({ keys, earlyKeys } = await collectOwnedObjectKeys(id, deps, profile));
     if (profile) {
       const evidence = new Set(await deps.evidenceCoverKeys(profile.id));
       keys = keys.filter((key) => !evidence.has(key));
+      earlyKeys = earlyKeys.filter((key) => !evidence.has(key));
     }
   } catch (err) {
     log("error", "account.delete_failed", { stage: "objects_unreadable", reason: failureReason(err) });
@@ -351,7 +353,7 @@ export async function deleteOwnAccount(
   }
   const hasApple = await appleIdentityBeforeDelete(id, deps);
 
-  for (const batch of removalBatches(keys)) {
+  for (const batch of removalBatches(earlyKeys)) {
     try {
       await deps.removeObjects(batch);
     } catch (err) {
@@ -373,6 +375,16 @@ export async function deleteOwnAccount(
     if (isAlreadyGone(err)) outcome = "already-gone";
     else {
       log("error", "account.delete_failed", { stage: "auth", reason: failureReason(err) });
+      return "unavailable";
+    }
+  }
+
+  const earlySet = new Set(earlyKeys);
+  for (const batch of removalBatches(keys.filter((key) => !earlySet.has(key)))) {
+    try {
+      await deps.removeObjects(batch);
+    } catch (err) {
+      log("error", "account.delete_failed", { stage: "objects_not_removed", reason: failureReason(err) });
       return "unavailable";
     }
   }

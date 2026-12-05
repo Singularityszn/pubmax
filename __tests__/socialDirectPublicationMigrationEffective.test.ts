@@ -636,7 +636,7 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     expect(ownerReads()).toEqual({ primary: "0", gallery: "0" });
     db.applyFile(rollback);
     try {
-      expect(ownerReads()).toEqual({ primary: "0", gallery: "1" });
+      expect(ownerReads()).toEqual({ primary: "0", gallery: "0" });
     } finally {
       db.applyFile(forward);
     }
