@@ -101,6 +101,15 @@ describe("an ask that names another known city", () => {
 
 describe("London places and pubs that carry the word Oxford", () => {
   it.each([
+    "Plan a pub crawl in London for Manchester United fans",
+    "pubs showing the Leeds game in Soho",
+  ])("does not treat a team mention as a destination: %s", async (query) => {
+    for (const tool of ["search_venues", "propose_plan"] as const) {
+      const result = await runAskTool(tool, { query }, ctx("london", query));
+      expect(result.answerHint).not.toContain("can't answer for");
+    }
+  });
+  it.each([
     ["propose_plan", "crawl around Bath Street"],
     ["search_venues", "pubs on Manchester Road"],
     ["search_venues", "pubs near Oxford Circus"],

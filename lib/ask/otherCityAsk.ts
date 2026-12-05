@@ -32,7 +32,9 @@ export function otherCityInAsk(query: string, area: string | undefined, cityId: 
     const escaped = normalized.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     text = text.replace(new RegExp(`\\b${escaped}\\b`, "g"), " ");
   }
-  return (Object.keys(CITIES) as CityId[]).find((id) => id !== cityId && new RegExp(`\\b${id}\\b`).test(text)) ?? null;
+  return (Object.keys(CITIES) as CityId[]).find((id) => id !== cityId && new RegExp(
+    `\\b(?:in|near|around|at|to|into|round)\\s+${id}\\b|\\b${id}\\s+(?:pubs?|bars?|crawl|pints?|boozers?|drinks?)\\b`,
+  ).test(text)) ?? null;
 }
 
 function otherCityAreaHint(query: string, area: string | undefined, cityId: CityId, venues: readonly { name: string; searchText?: string }[]): string | null {
