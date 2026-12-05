@@ -374,7 +374,6 @@
   "__tests__/creatorListsRoute.test.ts": 80,
   "__tests__/credentialForms.test.ts": 8,
   "__tests__/crewCreatorName.test.ts": 9,
-  "__tests__/crewFriendEdges.test.ts": 52,
   "__tests__/crewJoinRequestQueueComponent.test.ts": 1926,
   "__tests__/crewNightCommitted.test.ts": 41,
   "__tests__/crewPals.test.ts": 51,

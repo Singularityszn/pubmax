@@ -162,12 +162,13 @@ Run after a fresh deployment with `PUBMAX_SOCIAL_FRIENDS_LAUNCH` unset, empty, `
 2. **Claim a handle**. Social needs only a claimed handle.
 3. Confirm `/social` lands in **verified** state (compose + Posts lane visible).
 4. **Upload a profile photo** on `/u/<handle>` → Edit profile. A normal photo should appear on the public profile after one request.
-5. **Join a plan crew** with a second account and confirm the mutual follow edge forms (WP7); search handles from Social if needed.
-6. Post a **friends-only** update from account A; confirm account B (mutual) sees it and account C (non-mutual) does not.
-7. **Flag a photo** via the reader report path; confirm it queues in Admin → profile avatars (reported lane).
-8. **Hide** the reported avatar from the admin console; confirm the public profile falls back to initials.
-9. Attempt a **known-bad test image** upload; confirm instant honest refusal (no silent publish).
-10. Temporarily unset `OPENAI_API_KEY` in a staging slot and retry upload; confirm the photo still uploads and one `uploaded_image.scan_skipped` line names the surface and the reason. The scan is advisory; the report/hide lane is the net.
+5. **Join a plan crew** that account A hosts with a second account B, and confirm that no follow forms in either direction.
+6. **Follow by hand**: from Social, account A searches B's handle and taps Follow, and B does the same for A. A and B are now mutual.
+7. Post a **friends-only** update from account A; confirm account B (mutual) sees it and account C (non-mutual) does not.
+8. **Flag a photo** via the reader report path; confirm it queues in Admin → profile avatars (reported lane).
+9. **Hide** the reported avatar from the admin console; confirm the public profile falls back to initials.
+10. Attempt a **known-bad test image** upload; confirm instant honest refusal (no silent publish).
+11. Temporarily unset `OPENAI_API_KEY` in a staging slot and retry upload; confirm the photo still uploads and one `uploaded_image.scan_skipped` line names the surface and the reason. The scan is advisory; the report/hide lane is the net.
 
 **Automated rehearsal (Playwright):**
 
