@@ -268,8 +268,8 @@ export function DiaryEntryRow({
       navigate("/plan");
       return;
     }
-    // The manual planner holds London's pubs. Any other pub plans from its own map door.
-    if (!venueIdMatchesCity(entry.venueId, "london") || isNationalBaseVenueId(entry.venueId)) {
+    // The manual planner holds London's pubs. A curated city pub plans from its own map door.
+    if (!venueIdMatchesCity(entry.venueId, "london")) {
       navigate(venueMapUrl(entry.venueId));
       return;
     }
@@ -439,7 +439,7 @@ export function DiaryEntryRow({
           ) : null}
           <PintDropWithLine summary={parseWithSummary(entry.withTags)} className="diaryRow__usual" />
           <div className="diaryRow__actions">
-            {navigate ? <button
+            {navigate && !isNationalBaseVenueId(entry.venueId) ? <button
               type="button"
               className="diaryRow__action"
               onClick={planAnotherVisit}
