@@ -334,6 +334,33 @@ it("skips a member who turned Plan alerts off in a proposal decision push", asyn
   }
 });
 
+it("delivers a proposal decision through the migration 0282 read before 0298 is applied", async () => {
+  const created = await memoryPlanStore.create({ title: "Fake Plan", startTime: new Date(Date.now() + 3600000).toISOString(), creatorName: "Host", stops: [{ venueId: "fake-pub", venueName: "Fake pub", position: 0 }] });
+  if (!created.ok) throw new Error("Plan setup failed");
+  const id = created.plan.plan.id;
+  __setMemoryPlanOwnerUserId(id, "legacy-host");
+  const guest = await memoryPlanStore.join(id, "Guest", { userId: "legacy-guest", collaborationAuthorized: true });
+  if (!guest.ok) throw new Error("Guest setup failed");
+  await memoryPushTokenStore.writePlanOwner({ token: "legacy-host-device", platform: "ios" }, "legacy-host", 1, undefined, undefined, 0);
+  await memoryPushTokenStore.writePlanOwner({ token: "legacy-guest-device", platform: "ios" }, "legacy-guest", 1, undefined, undefined, 0);
+  const read = memoryPushTokenStore.planTargets;
+  const targets = vi.spyOn(memoryPushTokenStore, "planTargets").mockImplementation(async (planId, userIds) => {
+    if (userIds) throw { code: "PGRST202", message: "Could not find the function public.plan_push_permitted_targets" };
+    return read(planId);
+  });
+  const decision = { planId: id, reason: "proposal_accepted" as const, title: "Plan", body: "Updated" };
+  try {
+    expect((await notifyPlanUpdate(decision)).targeted).toBe(2);
+    expect(sendMock.mock.calls[0]?.[0]).toEqual(["legacy-host-device", "legacy-guest-device"]);
+    await expect(notifyPlanUpdate({ ...decision, reason: "start_changed" }, async ids => ids)).rejects.toMatchObject({ code: "PGRST202" });
+    await memoryMessageNotificationStore.setPlanAlertsOff("legacy-guest", true);
+    await expect(notifyPlanUpdate(decision)).rejects.toMatchObject({ code: "PGRST202" });
+  } finally {
+    targets.mockRestore();
+    await memoryMessageNotificationStore.setPlanAlertsOff("legacy-guest", false);
+  }
+});
+
 it("excludes removed and blocked members from a start-change push", async () => {
   const created = await memoryPlanStore.create({ title: "Plan", startTime: new Date(Date.now() + 3600000).toISOString(), creatorName: "Host", stops: [{ venueId: "pub", venueName: "Pub", position: 0 }] });
   if (!created.ok) throw new Error("Plan setup failed");
