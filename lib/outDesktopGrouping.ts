@@ -10,7 +10,7 @@ import { canonicalOutVenueId } from "@/lib/out/venueId";
 import { OUT_UNMATCHED_PLACES_SHOWN } from "@/lib/out/types";
 import type { OutVenueMatchStatus } from "@/lib/out/venueMatch";
 import { outWindowNoun, type OutDayWindow } from "@/lib/outListings";
-import type { WhatsOnRow } from "@/lib/whatsOn";
+import type { WhatsOnPintBefore, WhatsOnRow } from "@/lib/whatsOn";
 
 /** One listed Open Crew is enough to make discovery useful at London MVP. */
 export const OUT_OPEN_PLANS_MIN_SENDABLE = 1;
@@ -33,6 +33,11 @@ export type OutListingPubPair =
   | {
       status: "matched";
       placeName: string;
+      mapHref: Route;
+    }
+  | {
+      status: "pintBefore";
+      pub: WhatsOnPintBefore;
       mapHref: Route;
     }
   | {
@@ -76,6 +81,14 @@ export function outListingPubPair(row: WhatsOnRow): OutListingPubPair {
       status: "matched",
       placeName: placeName || venueId,
       mapHref: `/map?sel=${encodeURIComponent(venueId)}`,
+    };
+  }
+  const pintBeforeId = canonicalOutVenueId(row.pintBefore?.venueId);
+  if (row.pintBefore && pintBeforeId) {
+    return {
+      status: "pintBefore",
+      pub: row.pintBefore,
+      mapHref: `/map?sel=${encodeURIComponent(pintBeforeId)}`,
     };
   }
   return { status: "absent", placeName, line: OUT_LISTING_PUB_ABSENT_LINE };

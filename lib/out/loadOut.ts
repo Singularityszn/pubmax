@@ -11,6 +11,7 @@ import { outSourceAttribution } from "@/lib/out/attribution";
 import { canonicalOutVenueId } from "@/lib/out/venueId";
 import {
   attachOutVenues,
+  attachPintBefore,
   type OutVenueMatchIndex,
   type OutVenueMatchStatus,
 } from "@/lib/out/venueMatch";
@@ -410,7 +411,7 @@ export async function buildOutResponse(
     if (index) {
       verifiedVenueIds = index.venueIds;
       const attached = attachOutVenues(inWindow, index, (row) => liveRowKeys.has(dedupeKey(row)));
-      matchedRows = attached.rows;
+      matchedRows = attachPintBefore(attached.rows, index.pricedPubs);
       matchedAtRequest = attached.matchedAtRequest;
       unmatched = attached.unmatched;
     } else {
