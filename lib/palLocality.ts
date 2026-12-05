@@ -180,10 +180,9 @@ export function resolvePalLocality(
   // area: grounding an unknown place in a remembered Soho would hand the
   // planner a stale area for the pub they chose. "In London" beats it too, but
   // is the London-wide answer the reader asked for, not a place we missed.
-  // Another known city is no London place we missed: the answer itself says it
-  // searches London only, so the line claims no London scope for it either.
   const isLondon = (name: string) => LONDON_SCOPE.test(normalizeSearchText(name));
-  const isOtherCity = (name: string) => otherCityInAsk(query, name, DEFAULT_CITY_ID) === normalizeSearchText(name);
+  const guarded = toolsUsed.length > 0 && toolsUsed.every((tool) => tool === "search_venues" || tool === "propose_plan");
+  const isOtherCity = (name: string) => guarded && otherCityInAsk(query, name, DEFAULT_CITY_ID) === normalizeSearchText(name);
   const unplaced = named.find((name) => !isLondon(name) && !isOtherCity(name));
   const fromRemembered = named.length > 0 ? null : areaFromRemembered(remembered);
   if (fromRemembered) {

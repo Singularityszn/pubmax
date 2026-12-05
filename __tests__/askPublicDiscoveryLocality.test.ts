@@ -48,7 +48,7 @@ beforeEach(() => {
 });
 
 describe("an ask that names another known city", () => {
-  it.each(["Oxford pubs", "pubs in Oxford tonight", "cheap pints in Bristol tonight"])("limits both tools for %s", async (query) => {
+  it.each(["Oxford pubs", "Oxford Pubs", "pubs in Oxford tonight", "pubs in Oxford Tonight", "cheap pints in Bristol tonight"])("limits both tools for %s", async (query) => {
     for (const tool of ["search_venues", "propose_plan"] as const) {
       const result = await runAskTool(tool, { query }, ctx("london", query));
       expect(result.cards).toEqual([]);

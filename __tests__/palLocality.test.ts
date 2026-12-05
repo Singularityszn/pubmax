@@ -163,6 +163,15 @@ describe("a place the taxonomy cannot place", () => {
     expect(resolvePalLocality("pubs in Fictionham and Oxford", null).unplaced).toBe("Fictionham and Oxford");
   });
 
+  it("keeps unplaced cities when any tool lacks the city guard", () => {
+    expect(resolvePalLocality("pub quiz in Oxford", null, ["whats_on"]).unplaced).toBe("Oxford");
+    expect(resolvePalLocality("Find four pubs in Oxford", null, ["search_venues"]).unplaced).toBeUndefined();
+    expect(resolvePalLocality("Find four pubs in Oxford", null, ["propose_plan"]).unplaced).toBeUndefined();
+    for (const tools of [[], ["search_venues", "whats_on"], ["venue_hours"]]) {
+      expect(resolvePalLocality("Find four pubs in Oxford", null, tools).unplaced).toBe("Oxford");
+    }
+  });
+
   it("does not apply to an area the taxonomy does place", () => {
     expect(resolvePalLocality("pubs in Brixton", null).unplaced).toBeUndefined();
     expect(resolvePalLocality("pubs in Brixton", REMEMBERED_SOHO).unplaced).toBeUndefined();

@@ -9,7 +9,7 @@ export function otherCityInAsk(query: string, area: string | undefined, cityId: 
   const cityWords = Object.keys(CITIES).join("|");
   const withoutPlaceNames = `${query} ${area ?? ""}`.replace(
     new RegExp(`\\b(${cityWords})\\b(?=\\s+([a-z]+)\\b)`, "gi"),
-    (match, _city: string, next: string) => placeTypes.has(next.toLowerCase()) || /^[A-Z]/.test(next) ? " " : match,
+    (match, _city: string, next: string) => placeTypes.has(next.toLowerCase()) ? " " : match,
   );
   let text = normalizeSearchText(withoutPlaceNames);
   const place = cityId === "london" ? palPlaceInQuery(query) : null;
