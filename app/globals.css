@@ -703,7 +703,7 @@ button {
 }
 
 :where(button, a, input, textarea, select, [tabindex]):focus-visible {
-  outline: 2px solid var(--brass-ink);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
 }
@@ -977,7 +977,7 @@ h3 {
   align-items: center;
   gap: 8px;
   padding: 11px 12px;
-  border: 1px solid color-mix(in srgb, var(--line) 70%, var(--river) 30%);
+  border: 1px solid var(--color-border-input);
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--panel-raised) 94%, var(--surface-tint-river) 6%);
   color: var(--muted);
@@ -985,8 +985,8 @@ h3 {
 }
 
 .searchBox:focus-within {
-  border-color: var(--brass);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--brass) 18%, transparent);
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 /* The house search field (components/ui/search-field.tsx) is ONE control, so it
@@ -1142,7 +1142,7 @@ h3 {
 }
 
 .featuredCrawl:focus-visible {
-  outline: 2px solid var(--brass-ink);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -1985,7 +1985,7 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
 }
 
 .mapOnboardingCrawl:focus-visible {
-  outline: 2px solid var(--brass-ink);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -2408,7 +2408,7 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
   }
 }
 .mapSoftRetryBtn:focus-visible {
-  outline: 2px solid var(--brass-ink);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -2461,7 +2461,7 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
 }
 
 .mapSearchEmptyAction:focus-visible {
-  outline: 2px solid var(--brass-ink);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -2609,7 +2609,7 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
 }
 
 .mapFallbackDisclosureToggle:focus-visible {
-  outline: 2px solid var(--brass-ink);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -2656,7 +2656,7 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
 }
 
 .mapFallbackRetry:focus-visible {
-  outline: 2px solid var(--brass-ink);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -3006,7 +3006,7 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
 }
 
 .nearbyBtn:focus-visible {
-  outline: 2px solid var(--brass-ink);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -3492,7 +3492,7 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
 }
 
 .priceDoor:focus-visible {
-  outline: 2px solid var(--brass-ink);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -3654,7 +3654,7 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
 }
 
 .landlordForm input:focus-visible {
-  outline: 2px solid var(--brass-ink);
+  outline: 2px solid var(--color-focus);
   outline-offset: 1px;
   border-color: var(--brass);
 }
@@ -4814,7 +4814,7 @@ body:has(.maplibregl-canvas) .analyticsConsentPrompt {
 
 .dropComposer input:focus-visible,
 .dropComposer textarea:focus-visible {
-  outline: 2px solid var(--brass-ink);
+  outline: 2px solid var(--color-focus);
   outline-offset: 1px;
   border-color: var(--brass);
 }
@@ -4919,7 +4919,7 @@ body:has(.maplibregl-canvas) .analyticsConsentPrompt {
 }
 
 .composerMsgLink:focus-visible {
-  outline: 2px solid var(--brass-ink);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
 }
@@ -4982,7 +4982,7 @@ body:has(.maplibregl-canvas) .analyticsConsentPrompt {
 }
 
 .vibeChip:focus-visible {
-  outline: 2px solid var(--brass-ink);
+  outline: 2px solid var(--color-focus);
   outline-offset: 1px;
 }
 
@@ -5037,7 +5037,7 @@ body:has(.maplibregl-canvas) .analyticsConsentPrompt {
 }
 
 .logDropBtn:focus-visible {
-  outline: 2px solid var(--brass-ink);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
@@ -5085,7 +5085,7 @@ body:has(.maplibregl-canvas) .analyticsConsentPrompt {
 .bandActiveCard a:focus-visible,
 .venuePickerList button:focus-visible,
 .routeList li > button:focus-visible {
-  outline: 2px solid var(--brass-ink);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
