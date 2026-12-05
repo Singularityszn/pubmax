@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
   useCallback,
@@ -170,6 +171,7 @@ export function AccountOnboardingForm({
             >
               {busy ? "One moment…" : availability === "checking" ? "Checking…" : "Claim handle"}
             </button>
+            <Link prefetch={false} href="/map" className="accountOnboardingExplore">Explore</Link>
             {accountActions}
           </div>
         </form>
