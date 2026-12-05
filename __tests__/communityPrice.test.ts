@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   agreesWithinTolerance,
+  bestCorroboratedRow,
   communityReachNote,
   COMMUNITY_PRICE_CORROBORATION_THRESHOLD,
   COMMUNITY_PRICE_MAX_GBP,
@@ -376,4 +377,12 @@ describe("generated submitted prices", () => {
       },
     ), { seed: 20261203, numRuns: 1000 });
   });
+});
+
+
+it("chooses the newest independently corroborated price over an older majority", () => {
+  const rows = [5, 5, 5, 7, 7].map((priceGbp, index) => ({
+    drinkCategory: "beer" as const, priceGbp, submittedAt: index + 1, actor: `person-${index}`,
+  }));
+  expect(bestCorroboratedRow(rows)?.row.priceGbp).toBe(7);
 });

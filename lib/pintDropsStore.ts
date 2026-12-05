@@ -133,7 +133,6 @@ function publicConfirmedDrops(drops: readonly PintDrop[], now: number): PintDrop
  * confirmed count and the producer FAILS LOUD when it is reached, because a
  * silently truncated Index drops the pubs it could not fit and says nothing.
  */
-export const MAX_INDEX_CONFIRMED_DROPS = 5000;
 
 /** Bounded public reads: the visible listing never returns more than this. */
 export const MAX_PUBLIC_DROPS = 500;
@@ -326,11 +325,9 @@ export type PintDropStore = {
   ): Promise<boolean>;
   /**
    * Every publicly readable, priced drop carrying a LIVE confirmation, newest
-   * first, for the Pint Index producer. Capped at `MAX_INDEX_CONFIRMED_DROPS`;
-   * the producer compares the count against that cap and refuses to publish a
-   * truncated Index rather than dropping pubs in silence.
+   * first, for the Pint Index producer.
    */
-  listConfirmedDrops(now?: number, limit?: number): Promise<PintDrop[]>;
+  listConfirmedDrops(now?: number): Promise<PintDrop[]>;
   /**
    * Which of these venues the Index can date: those holding a live confirmation.
    * ONE read for the whole page, because the missions surface asks about up to
@@ -1117,10 +1114,9 @@ export const memoryPintDropStore: PintDropStore = {
     }
     return wrote;
   },
-  async listConfirmedDrops(now = Date.now(), limit = MAX_INDEX_CONFIRMED_DROPS) {
+  async listConfirmedDrops(now = Date.now()) {
     return publicConfirmedDrops(listConfirmedPintDrops(), now)
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-      .slice(0, limit);
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   },
   async listConfirmedVenueIds(venueIds, now = Date.now()) {
     const requestedOf = await requestedIdByStoredId(venueIds);
@@ -2058,21 +2054,28 @@ export const supabasePintDropStore: PintDropStore = {
     return (data ?? []).length > 0;
   },
 
-  async listConfirmedDrops(now = Date.now(), limit = MAX_INDEX_CONFIRMED_DROPS) {
-    const { data, error } = await admin()
-      .from(TABLE)
-      .select("*")
-      .eq("status", "visible")
-      .in("visibility", ["public", "anonymous"])
-      .not("price_gbp", "is", null)
-      .not("confirmation_id", "is", null)
-      .order("created_at", { ascending: false })
-      .limit(limit);
-    if (error) throw new Error(error.message);
-    if ((data ?? []).length >= limit) {
-      throw new Error(`The confirmed Pint Drop read reached its cap of ${limit}`);
+  async listConfirmedDrops(now = Date.now()) {
+    const rows: ReturnType<typeof pintDropFromRow>[] = [];
+    let cursor: string | null = null;
+    while (true) {
+      let query = admin()
+        .from(TABLE)
+        .select("*")
+        .eq("status", "visible")
+        .in("visibility", ["public", "anonymous"])
+        .not("price_gbp", "is", null)
+        .not("confirmation_id", "is", null)
+        .order("id", { ascending: true })
+        .limit(1000);
+      if (cursor !== null) query = query.gt("id", cursor);
+      const { data, error } = await query;
+      if (error) throw new Error(error.message);
+      const page = data ?? [];
+      rows.push(...page.map(pintDropFromRow));
+      if (page.length < 1000) break;
+      cursor = page[page.length - 1].id;
     }
-    return publicConfirmedDrops((data ?? []).map(pintDropFromRow), now);
+    return publicConfirmedDrops(rows, now).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   },
 
   async listConfirmedVenueIds(venueIds, now = Date.now()) {

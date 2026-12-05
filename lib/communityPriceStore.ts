@@ -351,7 +351,6 @@ const VENUE_SCAN_ROWS = 200;
 // is not something a read path should ever be able to ask for. When the cap is
 // hit the answer is reported as a floor (`truncated`), never as a total.
 const CORROBORATION_SCAN_ROWS = 20_000;
-const CATEGORY_INDEX_SCAN_ROWS = 20_000;
 const PROVISIONAL_VENUE_SCAN_ROWS =
   MAX_PROVISIONAL_BASE_VENUE_IDS * VENUE_SCAN_ROWS;
 // PostgREST silently caps any single response at the project's server-side
@@ -1136,24 +1135,17 @@ export const memoryCommunityPriceStore: CommunityPriceStore = {
       return { prices: [], truncated: false, degraded: false };
     }
     const rows: StoredPrice[] = [];
-    let truncated = false;
     for (const venueRows of venues.values()) {
       for (const row of venueRows) {
-        if (!wanted.has(row.drinkCategory)) continue;
-        if (rows.length >= CATEGORY_INDEX_SCAN_ROWS) {
-          truncated = true;
-          break;
-        }
-        rows.push(row);
+        if (wanted.has(row.drinkCategory)) rows.push(row);
       }
-      if (truncated) break;
     }
     return categoryIndexFromRows(
       rows,
       canonical,
       [...wanted],
       now,
-      truncated,
+      false,
       false,
     );
   },
@@ -1700,34 +1692,28 @@ export const supabaseCommunityPriceStore: CommunityPriceStore = {
       onError: () => ({ prices: [], truncated: false, degraded: true }),
       run: async () => {
         const scanned: unknown[] = [];
-        let lastPageFull = false;
-        for (let offset = 0; offset < CATEGORY_INDEX_SCAN_ROWS; ) {
-          const pageEnd = Math.min(
-            offset + CORROBORATION_SCAN_PAGE,
-            CATEGORY_INDEX_SCAN_ROWS,
-          );
-          const { data, error } = await admin()
+        let cursor: string | null = null;
+        while (true) {
+          let query = admin()
             .from("community_prices")
-            .select(
-              "id, venue_id, drink_category, price_pennies, submitted_at, actor, hidden_at, report_count",
-            )
+            .select("id, venue_id, drink_category, price_pennies, submitted_at, actor, hidden_at, report_count")
             .in("drink_category", wanted)
-            .order("submitted_at", { ascending: false })
             .order("id", { ascending: true })
-            .range(offset, pageEnd - 1);
+            .limit(CORROBORATION_SCAN_PAGE);
+          if (cursor !== null) query = query.gt("id", cursor);
+          const { data, error } = await query;
           if (error) throw new Error(error.message);
           const page = Array.isArray(data) ? data : [];
           scanned.push(...page);
-          lastPageFull = page.length >= pageEnd - offset;
-          if (!lastPageFull) break;
-          offset = pageEnd;
+          if (page.length < CORROBORATION_SCAN_PAGE) break;
+          cursor = page[page.length - 1].id;
         }
         return categoryIndexFromRows(
           rowsToCountableRows(scanned),
           canonical,
           wanted,
           now,
-          lastPageFull,
+          false,
           false,
         );
       },
@@ -2225,8 +2211,7 @@ export async function readProvisionalCommunityPriceVenueIds(
 
 // The category index is the one read here that is neither per-venue nor
 // per-actor: every caller asks the same question and gets byte-identical rows,
-// and answering it costs up to CATEGORY_INDEX_SCAN_ROWS / CORROBORATION_SCAN_PAGE
-// sequential durable reads. Unmemoised, an anonymous GET could bill that scan
+// Unmemoised, an anonymous GET could bill that scan
 // once per visitor and once per retry, which is a cost and an availability
 // hazard rather than a correctness one.
 //

@@ -901,7 +901,8 @@ export function corroboratedPriceDrop<D extends SummaryDrop>(
       if (!pintDropsAgree(candidate, other)) continue;
       backers.add(authorityKey);
     }
-    if (backers.size > bestBackers) {
+    if (backers.size >= COMMUNITY_PRICE_CORROBORATION_THRESHOLD &&
+        (!best || Date.parse(candidate.createdAt) > Date.parse(best.createdAt))) {
       best = candidate;
       bestBackers = backers.size;
     }

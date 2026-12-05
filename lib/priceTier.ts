@@ -81,6 +81,11 @@ function isFinitePrice(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && value > 0;
 }
 
+export function isValidObservationDate(value: string): boolean {
+  const timestamp = Date.parse(value);
+  return Number.isFinite(timestamp) && timestamp <= Date.now();
+}
+
 function isPublicHttpUrl(value: unknown): value is string {
   if (typeof value !== "string") return false;
   try {
@@ -110,7 +115,7 @@ const NOTHING: PriceStandingDecision = {
  */
 export function priceStandingFor(input: PriceStandingInput): PriceStandingDecision {
   const confirmed = input.confirmed;
-  if (confirmed && isFinitePrice(confirmed.priceGbp)) {
+  if (confirmed && isFinitePrice(confirmed.priceGbp) && isValidObservationDate(confirmed.observedAt)) {
     return {
       standing: "confirmed",
       reason: "confirmed",
@@ -123,7 +128,7 @@ export function priceStandingFor(input: PriceStandingInput): PriceStandingDecisi
   }
 
   const listed = input.listed;
-  if (listed && isFinitePrice(listed.priceGbp) && isPublicHttpUrl(listed.sourceUrl)) {
+  if (listed && isFinitePrice(listed.priceGbp) && isPublicHttpUrl(listed.sourceUrl) && isValidObservationDate(listed.observedAt)) {
     return {
       standing: "listed",
       reason: "listed_with_source",

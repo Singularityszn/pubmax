@@ -90,3 +90,12 @@ describe("price standings", () => {
     expect(standingCarriesAuthority("none")).toBe(false);
   });
 });
+
+
+it("accepts old observations and rejects invalid or future dates", () => {
+  for (const observedAt of ["invalid", "2999-01-01"]) {
+    expect(priceStandingFor({ listed: { priceGbp: 4, sourceUrl: "https://pub.example/menu", observedAt } }).standing).toBe("none");
+    expect(priceStandingFor({ confirmed: { priceGbp: 4, observedAt } }).standing).toBe("none");
+  }
+  expect(priceStandingFor({ listed: { priceGbp: 4, sourceUrl: "https://pub.example/menu", observedAt: "2000-01-01" } }).standing).toBe("listed");
+});

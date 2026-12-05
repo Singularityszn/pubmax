@@ -354,8 +354,8 @@ export function bestCorroboratedRow<T extends CommunityPriceAgreementRow>(
     // uses it: a same-millisecond tie prefers the later row in the scan.
     if (
       !best ||
-      count > bestCount ||
-      (count === bestCount && row.submittedAt >= best.submittedAt)
+      (count >= COMMUNITY_PRICE_CORROBORATION_THRESHOLD && bestCount < COMMUNITY_PRICE_CORROBORATION_THRESHOLD) ||
+      ((count >= COMMUNITY_PRICE_CORROBORATION_THRESHOLD) === (bestCount >= COMMUNITY_PRICE_CORROBORATION_THRESHOLD) && row.submittedAt >= best.submittedAt)
     ) {
       best = row;
       bestCount = count;

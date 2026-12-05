@@ -252,16 +252,26 @@ describe("public confirmation reads require the pair (F13)", () => {
     expect(await supabasePintDropStore.listConfirmedVenueIds(["the-crown"], now)).toEqual(new Set());
   });
 
+  it("reads every confirmed drop beyond the former 5000 row cap", async () => {
+    const rows = Array.from({ length: 5001 }, (_, index) => row(String(index).padStart(5, "0"), "moderator"));
+    let cursor = "";
+    selectChain.gt.mockImplementation((_column, value) => { cursor = value; return selectChain; });
+    selectChain.then = (resolve, reject) => Promise.resolve({ data: rows.filter((item) => String(item.id) > cursor).slice(0, 1000), error: null }).then(resolve, reject);
+    try {
+      expect(await supabasePintDropStore.listConfirmedDrops(now)).toHaveLength(5001);
+    } finally {
+      selectChain.gt.mockReturnValue(selectChain);
+      selectChain.then = (resolve, reject) => Promise.resolve({ data: reviewRowsRef.rows, error: null }).then(resolve, reject);
+    }
+  });
+
   it("keeps a complete durable pair and an independent moderator confirmation", async () => {
     reviewRowsRef.rows = [row("a"), row("b"), { ...row("solo", "moderator"), venue_id: "other-pub" }];
     expect((await supabasePintDropStore.listConfirmedDrops(now)).map((drop) => drop.id)).toEqual(["a", "b", "solo"]);
     expect(await supabasePintDropStore.listConfirmedVenueIds(["the-crown", "other-pub"], now)).toEqual(new Set(["the-crown", "other-pub"]));
   });
 
-  it("refuses a capped durable read before filtering can conceal truncation", async () => {
-    reviewRowsRef.rows = [row("a")];
-    await expect(supabasePintDropStore.listConfirmedDrops(now, 1)).rejects.toThrow(/cap/);
-  });
+
 });
 
 describe("replayBeforeCap", () => {
