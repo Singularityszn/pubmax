@@ -41,6 +41,14 @@ describe("readPubWatchVenue", () => {
     ]);
   });
 
+  it("takes a wine only at a UK wine-glass measure", () => {
+    const wine = (measure: string) =>
+      `<tr class="price-row" data-item="white_wine" data-price="7.50"><th>White Wine<br><span class="muted small">Picpoul · ${measure}</span></th><td class="price">£7.50</td>${stamp("19/10/2026")}</tr>`;
+    const page = ["25ml", "50ml", "75ml", "100ml", "125ml", "150ml", "175ml", "250ml", "750ml"].map(wine).join("");
+    expect(readPubWatchVenue(pubWatchPriceRows(page), "2026-12-04T10:00:00.000Z").map((row) => row.servingSize))
+      .toEqual(["125ml", "150ml", "175ml", "250ml"]);
+  });
+
   it("reads the OSM reference only from a London venue path", () => {
     expect(pubWatchVenueRef("/london/venue/london--brewdog-paddington--n2492718707")).toBe("n2492718707");
     expect(pubWatchVenueRef("/manchester/venue/manchester--the-pub--w12")).toBeNull();
