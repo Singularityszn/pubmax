@@ -85,6 +85,16 @@ describe("the proposal's one-night date", () => {
     expect(bad.ok).toBe(false);
   });
 
+  it("requires a service day for a deal of the day without changing standing offers", () => {
+    const offer = { title: "After-work offer", body: "4–6pm; selected cask ales" };
+    const submit = (payload: object) => validateOperatorProposal({ venueId: "v1", type: "offer", payload }, "acct-1");
+    expect(submit({ ...offer, oneDay: true }).ok).toBe(false);
+    expect(submit({ ...offer, oneDay: true, onDate: TONIGHT })).toMatchObject({
+      ok: true, fields: { payload: { ...offer, onDate: TONIGHT } },
+    });
+    expect(submit(offer).ok).toBe(true);
+  });
+
   it("drops a date sent with a correction or a response", () => {
     const correction = validateOperatorProposal(
       { venueId: "v1", type: "correction", payload: { field: "hours", body: "Till 1am", onDate: "2026-11-05" } },
