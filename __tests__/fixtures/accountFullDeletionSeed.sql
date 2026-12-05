@@ -285,3 +285,7 @@ insert into public.kitchen_reports (venue_id, state, reporter_user_id, confirmed
   values ('venue-2', 'open', 'b0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000001', now());
 
 insert into public.profile_handle_aliases (profile_id, handle, is_current, retired_at) values ('a0000000-0000-4000-8000-000000000002', 'oldleaver305', false, now() - interval '30 days');
+
+-- An account deleted before 0306, as the ledger remembers it.
+insert into public.account_retention_ledger (account_user_id, retired_handle, retired_display_name, retired_handles, night_story_ids)
+  values ('f0000000-0000-4000-8000-000000000001', 'gone_before_0306', 'Gone Before', '{gone_before_0306}', '{d0000000-0000-4000-8000-000000000012}');
