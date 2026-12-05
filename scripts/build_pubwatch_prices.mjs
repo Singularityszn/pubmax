@@ -3,7 +3,7 @@
 //
 //   npm run build:pubwatch-prices -- --collect     read the site, then build
 //   npm run build:pubwatch-prices                  build from the cache only
-//   --pack north-midlands                          another pack in PUBWATCH_PACKS (default london)
+//   --pack south-scotland-wales                     another pack in PUBWATCH_PACKS (default london)
 //
 // THE REGISTRY IS THE PERMISSION. Every URL comes from `openDataSourceUrl` with
 // the `pubwatch-uk` row (lib/harvest/sourceRegistry.ts), so no URL here names a
