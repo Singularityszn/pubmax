@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { canonicalizeDataset } from "@/scripts/lib/venueCanonicalization.mjs";
+import { buildOsmPubFacts } from "@/scripts/build_osm_pub_facts.mjs";
 
 const root = path.resolve(__dirname, "..");
 const read = (file: string) => JSON.parse(readFileSync(path.join(root, "public/data", file), "utf8"));
@@ -25,6 +26,25 @@ describe("merged venue pins", () => {
       website: "https://www.jdwetherspoon.com/pubs/all-pubs/england/london/the-millers-well-east-ham",
     };
     expect(canonicalizeDataset([osm]).rows[0]?.website).toBe("");
+  });
+
+  it("drops the OSM brand of the operator that left The Millers Well, and keeps its other facts", () => {
+    const millersWell = {
+      type: "node", id: 333279289, lat: 51.5334728, lon: 0.0563692,
+      tags: { amenity: "pub", name: "The Miller's Well", brand: "Wetherspoon", operator: "JD Wetherspoon", real_ale: "yes" },
+    };
+    const otherSpoons = {
+      type: "node", id: 1, lat: 51.52, lon: 0.06, tags: { amenity: "pub", name: "The Hope", brand: "Wetherspoon" },
+    };
+    const pack = buildOsmPubFacts(
+      [{ timestamp: "2026-10-05T22:52:59Z", elements: [millersWell, otherSpoons] }],
+      undefined,
+      [{ lat: 51.5335, lng: 0.0563085, operator: "J D Wetherspoon" }],
+    );
+    expect(pack.rows).toEqual([
+      { osmId: "node/1", readOn: "2026-10-05", brand: "Wetherspoon" },
+      { osmId: "node/333279289", readOn: "2026-10-05", realAle: "yes" },
+    ]);
   });
 
   it.each(["venues_slim.json", "venues_slim.cell.51.525_0.050.json"])("retains Miller's Well outdoor evidence in %s", (file) => {
