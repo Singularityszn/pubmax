@@ -145,7 +145,7 @@ describe("the osv-scanner gate without a base", () => {
 describe("a scanner error", () => {
   it.each([[[]], [["--base", "HEAD^1"]]])("rejects invalid scanner reports: %j", (args) => {
     const repo = repository({ "package-lock.json": { old: "1.0.0" } }, { "package-lock.json": { old: "1.0.0" } });
-    for (const [report, status] of [["", "0"], ["", "1"], ["invalid", "0"], ["null", "1"], ["[]", "0"], ["{}", "1"]]) {
+    for (const [report, status] of [["", "0"], ["", "1"], ["invalid", "0"], ["null", "1"], ["[]", "0"], ["{}", "1"]] as const) {
       const result = gate(repo, args, { SCANNER_REPORT: report, SCANNER_STATUS: status });
       expect(result.status, result.stdout + result.stderr).toBe(1);
       expect(result.stderr).toContain("::error::");
