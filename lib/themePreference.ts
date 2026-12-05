@@ -26,9 +26,9 @@ function systemThemePreference(matches: boolean): ThemePreference {
 }
 
 /** London 21:30, in minutes after midnight: the night theme starts. */
-export const NIGHT_THEME_STARTS_MINUTES = 21 * 60 + 30;
+const NIGHT_THEME_STARTS_MINUTES = 21 * 60 + 30;
 /** London 04:00: the night theme ends. */
-export const NIGHT_THEME_ENDS_MINUTES = 4 * 60;
+const NIGHT_THEME_ENDS_MINUTES = 4 * 60;
 const NIGHT_THEME_TIME_ZONE = "Europe/London";
 
 /**

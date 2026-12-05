@@ -68,7 +68,7 @@ function stationsPath(): string {
 }
 
 /** Load and memoize the bundled Metrolink station seed. */
-export function loadMetrolinkStations(): MetrolinkStation[] {
+function loadMetrolinkStations(): MetrolinkStation[] {
   if (cachedStations) return cachedStations;
   try {
     const raw = readFileSync(stationsPath(), "utf8");
@@ -86,11 +86,6 @@ export function loadMetrolinkStations(): MetrolinkStation[] {
     cachedStations = [];
   }
   return cachedStations;
-}
-
-/** Test helper — reset memoized stations between cases. */
-export function resetMetrolinkStationsCache(): void {
-  cachedStations = null;
 }
 
 /** Nearest Metrolink stop to a point, or null when the seed is empty. */
@@ -139,7 +134,7 @@ const TYPICAL_LAST_BY_DAY: Record<DayType, TypicalLast> = {
 };
 
 /** Typical last-tram clock for a day-type (shared across lines in v1). */
-export function typicalLastTramForDayType(dayType: DayType): TypicalLast {
+function typicalLastTramForDayType(dayType: DayType): TypicalLast {
   return TYPICAL_LAST_BY_DAY[dayType];
 }
 

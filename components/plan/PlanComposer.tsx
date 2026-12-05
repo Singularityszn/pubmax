@@ -23,7 +23,6 @@ import { deviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { useLiveAccountGeneration } from "@/components/auth/useLiveAccountGeneration";
 import { useViewerHandle } from "@/components/auth/useViewerHandle";
 import { AcceptedContextPanel, acceptedPlanAreaLabel } from "@/components/plan/PlanAcceptedContext";
-export { AcceptedContextPanel, acceptedPlanAreaLabel } from "@/components/plan/PlanAcceptedContext";
 import PlanDescribeFirst, { type PlanEntryStarter } from "@/components/plan/PlanDescribeFirst";
 import { PLAN_EARLY_SUGGEST_ID, PLAN_EARLY_RECOVERY_PROBE, takePlanEarlyChoice } from "@/components/plan/planEarlyChoice";
 import { Button } from "@/components/ui/button";
@@ -1546,7 +1545,7 @@ export const PLAN_INTAKE_CONFLICT_READER =
   "The earlier route is still here. Start again or keep it.";
 export const PLAN_INTAKE_CONFLICT_NO_ROUTE =
   "That answer clashed with an earlier step. Start again from the first question.";
-export function releasedAcceptanceStatus(input: {
+function releasedAcceptanceStatus(input: {
   venueName: string | null;
 }): string {
   const pub = input.venueName?.trim() || "this pub";
@@ -1614,15 +1613,15 @@ export function planGenerationFailureStatus(
   return hasPreviousRoute ? `The previous route is still here. ${message}` : message;
 }
 
-export function acceptedStop1SwapLabel(venueName: string): string {
+function acceptedStop1SwapLabel(venueName: string): string {
   return `${venueName} is the accepted Stop 1. Swap is not available.`;
 }
 
-export function acceptedStop1RemoveLabel(venueName: string): string {
+function acceptedStop1RemoveLabel(venueName: string): string {
   return `${venueName} is the accepted Stop 1. Remove is not available.`;
 }
 
-export function planComposerShowsDescribeFirst(input: {
+function planComposerShowsDescribeFirst(input: {
   heldVenueId: string | null;
   completed: boolean;
   entryMode: "describe" | "wizard";
@@ -1630,7 +1629,7 @@ export function planComposerShowsDescribeFirst(input: {
   return !input.heldVenueId && !input.completed && input.entryMode === "describe";
 }
 
-export function planComposerShowsIntake(input: {
+function planComposerShowsIntake(input: {
   heldVenueId: string | null;
   completed: boolean;
   entryMode: "describe" | "wizard";
@@ -1648,7 +1647,7 @@ function focusPlanRouteStatus(root: ParentNode | Document = document): void {
 
 /** Reduced motion means no glide, never no move: the viewport still lands on
  *  the route, it just jumps there. */
-export function planRouteRevealBehavior(reducedMotion: boolean): ScrollBehavior {
+function planRouteRevealBehavior(reducedMotion: boolean): ScrollBehavior {
   return reducedMotion ? "auto" : "smooth";
 }
 
@@ -1657,7 +1656,7 @@ export function planRouteRevealBehavior(reducedMotion: boolean): ScrollBehavior 
  * Reveal and focus the error first so a failed request cannot appear silent.
  * Errors move immediately, even when ordinary route feedback uses smooth scrolling.
  */
-export function revealPlanRouteStatus(
+function revealPlanRouteStatus(
   root: ParentNode | Document = document,
   reducedMotion?: boolean,
 ): void {
@@ -1931,7 +1930,7 @@ function conciergeStatusText(
  * (replay-conflict) is mapped by composerLockErrorFromResponse before it reaches
  * `message`; this is the exact element the form renders it in.
  */
-export function PlanComposerErrorNotice({ message }: { message: string }) {
+function PlanComposerErrorNotice({ message }: { message: string }) {
   return <p id="plan-composer-error" className="planComposer__error" role="alert" tabIndex={-1}>{message}</p>;
 }
 

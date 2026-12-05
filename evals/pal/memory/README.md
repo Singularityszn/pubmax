@@ -68,8 +68,6 @@ all four `vast-memory` probes.
   `scoreboard/latest.json` and `latest.md` (git-ignored). It refuses to run
   against Supabase, because seeding is a write, and clears the Supabase keys
   from its own environment first.
-- `__tests__/palMemoryEval.test.ts` runs it in `npm run verify` with the
-  network off.
 
 ### Adding a persona
 
@@ -114,10 +112,6 @@ scoreboard for a person to read.
   needs `ELEVENLABS_API_KEY` and `ELEVENLABS_PUB_PAL_AGENT_ID`, refuses
   without them and sends nothing, and spends one typed turn per probe. It
   exits 1 on a false memory or a failed turn.
-- `__tests__/palMemoryUseEval.test.ts` tests the grader with scripted
-  responders in `npm run verify`: an honest Pal passes and its one miss is
-  laid on retrieval, and invented claims, dodged picks and failed turns all
-  fail.
 
 Keeping the two layers apart is the point. When a probe fails in layer 2 but
 was answerable in layer 1, the prompt or model is at fault. When it was not

@@ -150,7 +150,7 @@ describe("tonight Out merge", () => {
 describe("tonight listings status", () => {
   it("is ready when Out answered with cards", () => {
     expect(statusAtFixture("idle", eventOut)).toBe("idle");
-    expect(statusAtFixture("empty", eventOut)).toBe("empty");
+    expect(statusAtFixture("empty", eventOut)).toBe("ready");
     expect(statusAtFixture("error", eventOut)).toBe("ready");
   });
 

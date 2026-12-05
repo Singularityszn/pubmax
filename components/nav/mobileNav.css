@@ -22,7 +22,7 @@
      /u/<handle>. A page that needs the number for another reason (a sticky
      foot, a min-height that should end above the chrome) reads this token,
      never --tabbar-h. Zero above the phone breakpoint, where nothing floats
-     over the foot of the page. Fence: __tests__/chromeBottomClearance.test.ts. */
+     over the foot of the page. */
   --chrome-bottom-clearance: 0px;
 
   /* THE TOP EDGE OF WHAT IS FIXED OVER THE FOOT, WITH NO GAP. A sticky foot

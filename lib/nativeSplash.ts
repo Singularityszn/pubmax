@@ -20,14 +20,6 @@
 
 import { isNativeApp } from "@/lib/nativePlatform";
 
-/**
- * The longest the splash may stand, whatever the page does. The same figure is
- * `plugins.SplashScreen.launchShowDuration` in capacitor.config.ts, which the
- * CLI reads without this module's imports; __tests__/nativeSplash.test.ts holds
- * the two equal.
- */
-export const NATIVE_SPLASH_CEILING_MS = 12_000;
-
 type SplashPlugin = {
   hide: () => Promise<void>;
 };
