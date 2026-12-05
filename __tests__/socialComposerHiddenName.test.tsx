@@ -125,7 +125,7 @@ function labels(): string[] {
 }
 
 describe("Social composer hidden-name switch", () => {
-  it("sends a public, pub-free post with the name hidden", async () => {
+  it("shows the pub and person tag fields with the name hidden", async () => {
     transport.authedActionJson.mockResolvedValueOnce({
       response: json({ post: { ...POST, nameHidden: true, visibility: "public" } }, 201),
       body: { post: { ...POST, nameHidden: true, visibility: "public" } },
@@ -139,7 +139,8 @@ describe("Social composer hidden-name switch", () => {
       hiddenNameSwitch().click();
     });
     expect(hiddenNameSwitch().checked).toBe(true);
-    expect(labels().some((text) => text.startsWith("Venue"))).toBe(false);
+    expect(labels().some((text) => text.startsWith("Venue"))).toBe(true);
+    expect(labels().some((text) => text.startsWith("Person tags"))).toBe(true);
     const visibility = [...host.ownerDocument.body.querySelectorAll("select")].find((select) =>
       select.closest("label")?.textContent?.startsWith("Visibility"));
     expect(visibility?.value).toBe("public");
@@ -205,6 +206,6 @@ describe("Social composer hidden-name switch", () => {
     });
     expect(host.ownerDocument.body.textContent).toContain(HIDDEN_NAME_OWN_LINE);
     expect(labels().some((text) => text.includes(HIDDEN_NAME_TOGGLE_LABEL))).toBe(false);
-    expect(labels().some((text) => text.startsWith("Venue"))).toBe(false);
+    expect(labels().some((text) => text.startsWith("Venue"))).toBe(true);
   });
 });

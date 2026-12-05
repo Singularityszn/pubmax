@@ -23,8 +23,7 @@ anything - and no unscanned face wearing a "moderated" label.
 
 ## Panel verdict
 
-- Builder: the machinery mostly exists. The OpenAI omni-moderation adapter
-  (`lib/socialPostModeration.ts:13`), a complete image-upload chain
+- Builder: the machinery mostly exists. A complete image-upload chain
   (`lib/socialPostMedia.server.ts`, migration 0074), the EXIF stripper
   (`lib/imageSafety.ts`), and the mutual-follow friend primitive
   (`lib/followStore.ts:47`) all ship today. The wave is re-plumbing, not
@@ -142,10 +141,8 @@ deleted when the account dies.
   512-pixel box. Key `avatars/{profileId}/{generation}/image.jpg`
   with a CHECK-pinned prefix (precedent: migration 0074:27-28). UUID and
   generation keys only, never user-influenced filenames.
-- `lib/profileAvatarModeration.ts` - thin reuse of the
-  `OpenAISocialPostModerationAdapter` call shape, image-only input. Its
-  verdicts are read through the advisory policy in
-  `lib/uploadedImageScan.server.ts`.
+- `lib/profileAvatarModeration.ts` - the [owned-image scan rules](../rules/lib-images-uploads-and-photo-walls.md#the-safety-scan-on-an-owned-image-is-advisory-and-the-moderator-lane-is-the-net)
+  own provider input and advisory verdict handling.
 - `app/api/profiles/[handle]/avatar/route.ts` - `export async function POST`
   multipart + `DELETE`; `gateHandleAction` ownership (Supabase JWT, same
   gate as the existing PATCH); `isLimited` per-actor with
@@ -170,8 +167,7 @@ deletion is invoked on tombstone.
 **Tests:** new `__tests__/profileAvatarRoute.test.ts` (refusal on flagged,
 advisory skip on outage, EXIF strip asserted via `lib/imageSafety` fixtures,
 ownership, rate limit, tombstone deletion); new
-`__tests__/profileAvatarModeration.test.ts` mirroring
-`__tests__/socialPostModeration.test.ts` including the no-identifier
+`__tests__/profileAvatarModeration.test.ts` including the no-identifier
 assertion; re-run `__tests__/profilesRoutePrivacy.test.ts` to confirm no
 new substring leaks. The error-contract sweep enrols the route
 automatically.
@@ -261,25 +257,17 @@ same branch train.
   (`lib/adminAuth.ts:43-56`); GET reported/hidden lanes; POST hide/restore;
   hide flips serving to 404.
 
-**Moderation-outage operator alert (skeptic ADD, in this package):** owned-image
-scans are advisory, so a provider outage is recorded as a scan skip and the
-report/hide lane remains the safety net. The Social-post queue can still strand
-posts `pending` on outage. Add an operator lane: the freshness/notify pattern
-(`lib/freshnessNotify.ts`) or a cron check that reports a growing `pending`
-backlog and repeated moderation failures as their own named finding. An outage
-must never read as "nothing to review".
+**Scan failure policy:** the [owned-image scan rules](../rules/lib-images-uploads-and-photo-walls.md#the-safety-scan-on-an-owned-image-is-advisory-and-the-moderator-lane-is-the-net) and [Social image rules](../rules/lib-images-uploads-and-photo-walls.md#social-image-checks) supersede the original backlog-alert requirement.
 
 **Tests:** new moderation-route test copying
 `__tests__/communityPriceModeration.test.ts` shape (flag queues; only a
 moderator hides; hide reversible; reporter identity never in the moderator
 DTO); extend the `__tests__/legalPages.test.ts:135-145` block with
-profile-picture assertions on both pages; alert-lane unit test (stranded
-`pending` -> reported).
+profile-picture assertions on both pages.
 
 **Demo gate:** reader flags an avatar - nothing changes publicly. Moderator
 hides - initials within a cache window, row survives with provenance.
-Restore works from the hidden lane. Simulated moderation outage - operator
-lane reports it.
+Restore works from the hidden lane. A simulated owned-image scan outage records a scan skip.
 
 ### WP5 - Launch-state verification + demo dress rehearsal (S-M)
 
@@ -396,13 +384,9 @@ empty; search finds a handle and follow works from it.
 
 ## Guardrails (law, verbatim into every package)
 
-1. **Privacy/egress:** Strip EXIF (including GPS) with `lib/imageSafety.ts`
-   BEFORE bytes reach storage, and send OpenAI only a short-lived signed
-   image URL - never the handle, profile id, account id, or any user text
-   alongside it (`__tests__/socialPostModeration.test.ts:53-54` is the
-   fence to copy).
+1. **Privacy and egress:** The [image rules](../rules/lib-images-uploads-and-photo-walls.md) own metadata removal and provider input.
 2. **Moderation failure policy:** Social posts follow the
-   [held-content policy](../CRON_PLANE_RUNBOOK.md#failure-posture-never-fake-success).
+   [Social image rules](../rules/lib-images-uploads-and-photo-walls.md#social-image-checks).
    Avatars, covers and wall photos follow the
    [owned-image scan policy](../rules/lib-images-uploads-and-photo-walls.md#the-safety-scan-on-an-owned-image-is-advisory-and-the-moderator-lane-is-the-net).
 3. **Honest copy and honest fallbacks:** During the explicit rollback, no
@@ -433,10 +417,7 @@ empty; search finds a handle and follow works from it.
 
 - Follow the [migration apply policy](../../supabase/AGENTS.md#traps).
   Never run a migration against production from a work branch.
-- **`OPENAI_API_KEY`:** already listed in `.env.example`; the captain adds
-  it to Vercel env for Social post moderation. Owned-image uploads remain
-  available without a scanner, with one logged scan skip; a real negative
-  verdict still refuses.
+- **`OPENAI_API_KEY`:** see the [deployment environment reference](../DEPLOYMENT.md#environment-variables).
 - **`PUBMAX_SOCIAL_FRIENDS_LAUNCH`:** the launch switch, registered in
   `lib/trustedHandoffFlags.server.ts` with `ownerLane`, `removalCondition`
   and `offBehavior`. Unset, empty, `1`, or `true` keeps Social live; `0`

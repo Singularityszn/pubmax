@@ -119,7 +119,7 @@ the honest refusal for that route (401, 403, 400 or 409) and no change.
 | Another member's Pal at the table (`pub_pals`, including `crew_visible`) | denied | no rows | own row only | n/a |
 | Invite acceptance (`POST /api/plans/[id]/join`, a Going RSVP at `POST /api/invite/[token]/rsvp`) | invite required: a bare plan id is 403 `PLAN_INVITE_REQUIRED` | one seat per account, spent invite refused | n/a | the host's current invite token: ONE guest capability, a seat that may vote, propose, add a need and check in, never edit; a rotated token lets nobody new in |
 | Decline a public Plan invite | current link and device identity required | may change the reply bound to their seat | n/a | a decline revokes the guest seat. The public list omits declined replies. Only the service role can read the RSVP table or call the write function. |
-| Plan RSVP host push | n/a | n/a | n/a | a reply that becomes Going (new, or changed from Maybe or Declined) sends one Web Push per Plan in three minutes to the account linked to the host seat, on its Plan alert registrations with active sessions. Maybe and Declined replies, including Going changed to either, send nothing. |
+| Plan RSVP host push | n/a | n/a | n/a | a reply that becomes Going (new, or changed from Maybe or Declined) sends one alert per Plan in three minutes to the account linked to the host seat, on its browser and phone Plan alert registrations with active sessions, and on its message alert devices unless the account turned Plan alerts off. A phone alert shows only the Plan name. Maybe and Declined replies, including Going changed to either, send nothing. |
 | Removed member | n/a | preview at the route and no rows at the table, immediately | n/a | revoked token: preview, presence and live location refused, and their shared position deleted |
 | Unfurler (`/api/plan-card`) | PNG from the preview only | same | same | same |
 | List Night Memories (`GET /api/night-memories`) | 401 | own only | own only | n/a |
@@ -153,6 +153,7 @@ the honest refusal for that route (401, 403, 400 or 409) and no change.
 | Read Social reports or flagged DMs, resolve a report, review a DM, suspend or reinstate (`/api/admin/social-safety`) | 403 | 403 | 403 | Both an admin credential (`ADMIN_TOKEN` header or admin session) and an active moderator staff role are required. Suspension and reinstatement require a reason. Each state change writes its audit row in the same transaction. |
 | View a flagged DM attachment (`POST /api/admin/social-safety`, `view_message_evidence`) | 403 | 403 | 403 | Moderator access only. Reported content remains available after an unsend. Each read covers one flagged message and records an audit row. Photo URLs expire after 180 seconds. |
 | View reported content (`POST /api/admin/social-safety`, `view_report_evidence`) | 403 | 403 | 403 | Moderator access only. Only the post, comment or quote named by an open report is available. Evidence includes its full text and, for posts, the primary photo, every carousel photo and video. Parent threads and other items by the author are excluded. Every read writes an audit row. Media URLs expire after 180 seconds. |
+| Remove reported Social content (`POST /api/admin/social-safety`, `remove_reported_content`) | 403 | 403 | 403 | An active named moderator can hide the post, comment or quote named by an open report. The same transaction records the decision and closes the report. |
 | `social_report_evidence_audit` at the table | denied | denied | denied | RLS on with no policy or browser grant; service role can only select and insert |
 | `message_flag_reviews`, `message_flag_evidence_audit`, `social_account_moderation_audit` at the table | denied | denied | denied | RLS is on with no policy or browser grant. The service role can only select and insert. |
 | Moderator confirm, restore, review lanes, hide a price | 403 | 403 | 403 | `ADMIN_TOKEN` only |
@@ -218,7 +219,7 @@ no side effect, as above.
 | Report an attendance mark (`POST .../attendance/report`) | denied | denied | own current unexpired mark while still active | denied | own current unexpired mark | denied | own current mark only, if one exists |
 | `social_crew_attendance`, `social_crew_attendance_reports` at the table | denied | denied | denied | denied | denied | denied | denied, including direct service-role access |
 | Attendance RPCs called directly by a browser role | denied | denied | denied | denied | denied | denied | denied |
-| Private see-again (`GET .../see-again`) | 401 | 404, same as unknown Crew | neutral, no outcome | 404 | own choices and same-context mutual only, with active adult accounts and current host attendance | 404 | 404, no host reader |
+| Private see-again (`GET .../see-again`) | 401 | 404, same as unknown Crew | neutral, no outcome | 404 | own choices and same-context mutual only, with active accounts and current host attendance | 404 | 404, no host reader |
 | Private friendship choice (`POST .../see-again`) | 401 | neutral acknowledgement, no write | same neutral acknowledgement | same | explicit friendship consent, guarded window and pair transaction | same neutral acknowledgement | same neutral acknowledgement, no host choice |
 | See-again tables (`social_crew_see_again_pairs`, `social_crew_see_again_choices`) | denied | denied | denied | denied | denied | denied | denied, including direct service-role access |
 | See-again RPCs called directly | denied | denied | denied | denied | denied | denied | denied. Only the service role calls the guarded read/write, own export and bounded expiry functions. No moderator choice reader exists. |
@@ -414,7 +415,7 @@ their functions. Story routes require a verified Social account. A follower or
 current crew mate can read a public profile's approved stories. A private profile
 requires a mutual follow. Blocks, the viewer's mutes and hides, and expiry also
 apply to media requests. Only the author reads the viewer list or deletes a story.
-Only moderators review held or reported stories. The story reply uses the
+Only moderators review reported stories. The story reply uses the
 existing messaging gates. See `__tests__/socialStoriesMigrationEffective.test.ts`.
 
 ## The URL allow-list

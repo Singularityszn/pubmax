@@ -466,8 +466,6 @@ export function venuePhotoSignInHref(from?: string | null): Route {
   return `/login?from=${encodeURIComponent(back)}`;
 }
 
-export const VENUE_PHOTO_REFUSED_LINE =
-  "That photo did not pass our checks. Choose another.";
 
 /**
  * What a drinker at the cap is told. It says the limit and stops: the wall

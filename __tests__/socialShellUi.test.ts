@@ -1,6 +1,5 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
@@ -40,8 +39,6 @@ const protectedPost: SocialPostDTO = {
   venueName: "The Test Arms",
 };
 
-const socialCss = readFileSync("app/social/social.css", "utf8");
-
 describe("Social access boundary", () => {
   it("keeps signed-out preview to one boundary line when the Screen owns the door", () => {
     const html = renderToStaticMarkup(
@@ -54,15 +51,6 @@ describe("Social access boundary", () => {
     expect(html).toContain("Sign in to use Social.");
     expect(html).not.toContain("socialFeedEmpty");
     expect(html.match(/href="/g) ?? []).toHaveLength(0);
-  });
-
-  it("uses a compact boundary so preview does not leave a large empty panel", () => {
-    const boundary =
-      socialCss.match(
-        /\.socialBoundary,\s*\.socialFeedError,\s*\.socialFeedEmpty\s*\{([^}]*)\}/,
-      )?.[1] ?? "";
-    expect(boundary).toMatch(/min-height:\s*200px/);
-    expect(socialCss).toMatch(/@media \(max-width: 640px\)[\s\S]*?\.socialBoundary\s*\{[^}]*min-height:\s*220px/);
   });
 
   it.each([

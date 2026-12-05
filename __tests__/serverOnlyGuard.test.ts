@@ -67,6 +67,7 @@ const SERVER_IO_EXEMPTIONS = {
     capabilities: ["node-runtime"],
     kind: "config",
     consumers: [
+      "lib/harvest/pubwatch.ts",
       "scripts/build_uk_price_bundle.mjs",
       "scripts/harvest_soft_drinks_menus.mjs",
     ],

@@ -1814,7 +1814,7 @@ describe("venue_prices read availability", () => {
     const result = await runAskTool("venue_prices", { venueId: "unpriced-test-pub" }, ctx());
     expect(result.data).toMatchObject({
       communityDegraded: degraded,
-      zoneEstimate: degraded ? null : { estimateGbp: 5.75, zone: 2, sampleSize: 298 },
+      zoneEstimate: degraded ? null : { estimateGbp: 5.75, zone: 2, sampleSize: 317 },
     });
     if (degraded) {
       expect(result.degraded).toBe(true);

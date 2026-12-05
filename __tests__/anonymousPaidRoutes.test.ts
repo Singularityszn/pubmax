@@ -422,10 +422,44 @@ const PAID_ROUTES: PaidRouteCase[] = [
     call: async () => (await import("@/app/api/social/stories/route")).POST(photoPost("http://localhost/api/social/stories")),
     answer: { status: 401, body: { code: "SOCIAL_SIGN_IN_REQUIRED" } },
   },
+  {
+    route: "app/api/admin/social-videos/route.ts",
+    call: async () => (await import("@/app/api/admin/social-videos/route")).GET(
+      anonymousGet("http://localhost/api/admin/social-videos"),
+    ),
+    answer: SIGN_IN_AS_OWNER,
+  },
+  {
+    route: "app/api/messages/route.ts",
+    call: async () => (await import("@/app/api/messages/route")).POST(
+      jsonPost("http://localhost/api/messages", { action: "send", handle: "someone", body: "A pint?" }),
+    ),
+    answer: UNAUTHENTICATED,
+  },
+  {
+    route: "app/api/social/posts/route.ts",
+    call: async () => (await import("@/app/api/social/posts/route")).POST(photoPost("http://localhost/api/social/posts")),
+    answer: { status: 401, body: { code: "SOCIAL_SIGN_IN_REQUIRED" } },
+  },
+  {
+    route: "app/api/social/posts/[postId]/route.ts",
+    call: async () => (await import("@/app/api/social/posts/[postId]/route")).PATCH(
+      new Request("http://localhost/api/social/posts/post-id", { method: "PATCH" }),
+      params({ postId: "post-id" }),
+    ),
+    answer: { status: 401, body: { code: "SOCIAL_SIGN_IN_REQUIRED" } },
+  },
+  {
+    route: "app/api/social/posts/[postId]/photos/route.ts",
+    call: async () => (await import("@/app/api/social/posts/[postId]/photos/route")).POST(
+      photoPost("http://localhost/api/social/posts/post-id/photos"),
+      params({ postId: "post-id" }),
+    ),
+    answer: { status: 401, body: { code: "SOCIAL_SIGN_IN_REQUIRED" } },
+  },
+  cronProbe("purge-social-media"),
   cronProbe("enrich-city-pubs"),
   cronProbe("harvest-refresh"),
-  cronProbe("moderate-social-interactions"),
-  cronProbe("moderate-social-posts"),
   cronProbe("refresh-night-signals"),
 ];
 
@@ -462,7 +496,6 @@ const PAID_CLIENTS: Record<string, string> = {
   "@/lib/palClaudeChat.server": "Anthropic (chat)",
   "@/app/api/pub-pal/voice-token/route": "ElevenLabs (voice)",
   "@/lib/profileAvatarModeration": "OpenAI or Anthropic (image moderation)",
-  "@/lib/socialPostModeration": "OpenAI (post moderation)",
   "@/lib/searchProvider.server": "Tavily",
   "@/lib/nightSignalIngest.server": "Exa",
   "@/lib/contextDev": "context.dev",

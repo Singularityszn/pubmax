@@ -372,7 +372,6 @@ Any new P0 is one of:
 | Out can be empty | Weak answer for “what is on” | Honest empty state | Repair current event supply and venue matching |
 | Price baseline is old | Lower price usefulness | 3 July 2026 baseline | Re-collect prices or keep exact date on every surface |
 | GitHub Actions cannot run | Reduced merge confidence | Jobs fail before logs | Owner repairs billing or runner allocation |
-| One old Social moderation job remains | Queue health not clean | 1 pending job | Resolve or remove through moderator workflow, never direct deletion |
 
 ### 4.3 P2 quality and growth gaps
 

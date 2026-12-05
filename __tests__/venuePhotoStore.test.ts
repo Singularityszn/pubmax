@@ -99,7 +99,8 @@ describe("the cap is per account per venue", () => {
 
     // A removal is not a spent slot: counting it would turn one moderation
     // decision into a permanent penalty nobody explained.
-    await store.moderate(first.id, "hidden");
+    await store.report(first.id, "unsafe", "reporter");
+    await store.moderate(first.id, "hidden", "terrorism");
     expect(await store.countForAuthorAtVenue(alice, VENUE)).toBe(1);
   });
 });
@@ -280,21 +281,23 @@ describe("taking a photo down", () => {
   it("takes a hidden photo off the wall, the pages and the cap together", async () => {
     const store = venuePhotoStore();
     const row = await store.create(fields(alice));
-    await store.moderate(row.id, "hidden", "duplicate");
+    await store.report(row.id, "unsafe", "reporter");
+    await store.moderate(row.id, "hidden", "terrorism");
 
     expect((await store.listForVenue(VENUE)).photos).toHaveLength(0);
     expect(await store.countForAuthorAtVenue(alice, VENUE)).toBe(0);
     // Hiding never deletes: the row and its provenance are still on file.
     const hidden = await store.getById(row.id);
     expect(hidden?.moderationState).toBe("hidden");
-    expect(hidden?.moderatorNote).toBe("duplicate");
+    expect(hidden?.moderatorNote).toBe("terrorism");
     expect((await store.listHidden()).map((r) => r.id)).toEqual([row.id]);
   });
 
   it("lets an author delete only an approved row of their own", async () => {
     const store = venuePhotoStore();
     const hiddenRow = await store.create(fields(alice));
-    await store.moderate(hiddenRow.id, "hidden", "reported");
+    await store.report(hiddenRow.id, "unsafe", "reporter");
+    await store.moderate(hiddenRow.id, "hidden", "terrorism");
     expect(await store.deleteByAuthor(hiddenRow.id, alice)).toBe(false);
     expect((await store.getById(hiddenRow.id))?.moderationState).toBe("hidden");
 
@@ -307,7 +310,8 @@ describe("taking a photo down", () => {
   it("puts a restored photo back", async () => {
     const store = venuePhotoStore();
     const row = await store.create(fields(alice));
-    await store.moderate(row.id, "hidden");
+    await store.report(row.id, "unsafe", "reporter");
+    await store.moderate(row.id, "hidden", "terrorism");
     await store.moderate(row.id, "approved");
     expect((await store.listForVenue(VENUE)).photos.map((p) => p.id)).toEqual([row.id]);
   });

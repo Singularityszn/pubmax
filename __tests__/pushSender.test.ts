@@ -31,7 +31,7 @@ import {
   broadcastDailyBrief,
   maybeBroadcastNightSignalLive,
   notifyPlanUpdate,
-  notifyAccountOnWeb,
+  notifyAccount,
   notifyHostRsvpPush,
   __resetNightSignalBroadcasts,
 } from "@/lib/pushSender";
@@ -41,6 +41,7 @@ import {
   __resetMemoryPushTokens,
 } from "@/lib/pushTokenStore";
 import { encodeWebPushSubscription } from "@/lib/webPushSubscription";
+import { memoryMessageNotificationStore } from "@/lib/messageNotificationStore";
 // The durable broadcast claim uses the real in-memory limiter (Supabase is
 // unconfigured in tests) — reset its bucket state between cases so a version
 // key never leaks across tests.
@@ -313,6 +314,26 @@ it("sends Plan updates only to opted-in current members", async () => {
   expect((await notifyPlanUpdate(payload)).targeted).toBe(0);
 });
 
+it("skips a member who turned Plan alerts off in a proposal decision push", async () => {
+  const created = await memoryPlanStore.create({ title: "Fake Plan", startTime: new Date(Date.now() + 3600000).toISOString(), creatorName: "Host", stops: [{ venueId: "fake-pub", venueName: "Fake pub", position: 0 }] });
+  if (!created.ok) throw new Error("Plan setup failed");
+  const id = created.plan.plan.id;
+  __setMemoryPlanOwnerUserId(id, "decision-host");
+  const guest = await memoryPlanStore.join(id, "Guest", { userId: "decision-guest", collaborationAuthorized: true });
+  if (!guest.ok) throw new Error("Guest setup failed");
+  await memoryPushTokenStore.writePlanOwner({ token: "decision-host-device", platform: "ios" }, "decision-host", 1, undefined, undefined, 0);
+  await memoryPushTokenStore.writePlanOwner({ token: "decision-guest-device", platform: "ios" }, "decision-guest", 1, undefined, undefined, 0);
+  await memoryMessageNotificationStore.savePreferences("decision-host", { enabled: true, preview: false });
+  await memoryMessageNotificationStore.saveToken("decision-host", "ios:dec1510abc", "10000000-0000-4000-8000-000000000009", 1);
+  await memoryMessageNotificationStore.setPlanAlertsOff("decision-guest", true);
+  try {
+    expect((await notifyPlanUpdate({ planId: id, reason: "proposal_rejected", title: "Plan", body: "Updated" })).targeted).toBe(1);
+    expect(sendMock.mock.calls[0]?.[0]).toEqual(["decision-host-device"]);
+  } finally {
+    await memoryMessageNotificationStore.setPlanAlertsOff("decision-guest", false);
+  }
+});
+
 it("excludes removed and blocked members from a start-change push", async () => {
   const created = await memoryPlanStore.create({ title: "Plan", startTime: new Date(Date.now() + 3600000).toISOString(), creatorName: "Host", stops: [{ venueId: "pub", venueName: "Pub", position: 0 }] });
   if (!created.ok) throw new Error("Plan setup failed");
@@ -342,7 +363,7 @@ it("excludes removed and blocked members from a start-change push", async () => 
 });
 
 describe("notifyHostRsvpPush", () => {
-  it("sends one web push per window, to the host's opted-in devices only", async () => {
+  it("sends one push per window, to the host's opted-in browsers and phones only", async () => {
     const web = (name: string) => encodeWebPushSubscription({
       endpoint: `https://updates.push.services.mozilla.com/wpush/v2/${name}`,
       expirationTime: null,
@@ -357,22 +378,101 @@ describe("notifyHostRsvpPush", () => {
     }
     await memoryPushTokenStore.save({ token: web("public"), platform: "web" });
 
-    const notify = () => notifyHostRsvpPush("host", "plan:one", "/plan/one");
-    expect(await notify()).toMatchObject({ targeted: 1, sent: 1 });
+    const notify = () => notifyHostRsvpPush("host", "plan:one", "/plan/one", "Friday crawl");
+    expect(await notify()).toMatchObject({ targeted: 2, sent: 2 });
     expect(await notify()).toMatchObject({ targeted: 0 });
-    expect(sendMock).toHaveBeenCalledExactlyOnceWith([web("host")], expect.objectContaining({
+    expect(sendMock).toHaveBeenCalledTimes(2);
+    expect(sendMock).toHaveBeenCalledWith([web("host")], expect.objectContaining({
+      title: "New RSVP",
       data: { kind: "host_rsvp", url: "/plan/one" },
     }));
+    expect(sendMock).toHaveBeenCalledWith(["native-host"], {
+      title: "Friday crawl",
+      body: "New RSVP",
+      threadId: "host-rsvp:plan:one",
+      data: { kind: "host_rsvp", url: "/plan/one" },
+    });
   });
 });
 
-  it("reserves a web alert only when an eligible target exists", async () => {
+  it("reserves an alert only when a target exists, then sends each device its own copy", async () => {
     const reserve = vi.fn(async () => true);
-    const payload = { title: "Join request", body: "Open your crawl" };
-    await memoryPushTokenStore.writePlanOwner({ token: "native", platform: "ios" }, "crew-user", 1, undefined, undefined, 0);
-    expect((await notifyAccountOnWeb("crew-user", payload, reserve)).targeted).toBe(0);
+    const payloads = {
+      web: { title: "Join request", body: "Open your crawl" },
+      native: { title: "@crew_host", body: "Join request" },
+    };
+    expect((await notifyAccount("crew-user", payloads, reserve)).targeted).toBe(0);
     expect(reserve).not.toHaveBeenCalled();
+    await memoryPushTokenStore.writePlanOwner({ token: "native", platform: "ios" }, "crew-user", 1, undefined, undefined, 0);
     await memoryPushTokenStore.writePlanOwner({ token: "web", platform: "web" }, "crew-user", 1, undefined, undefined, 0);
-    expect((await notifyAccountOnWeb("crew-user", payload, reserve)).targeted).toBe(1);
-    expect(sendMock.mock.calls[0]?.[0]).toEqual(["web"]);
+    expect((await notifyAccount("crew-user", payloads, reserve)).targeted).toBe(2);
+    expect(reserve).toHaveBeenCalledOnce();
+    expect(sendMock).toHaveBeenCalledWith(["web"], payloads.web);
+    expect(sendMock).toHaveBeenCalledWith(["native"], payloads.native);
   });
+
+describe("social alert targets", () => {
+  const session = "10000000-0000-4000-8000-000000000009";
+  const payloads = {
+    web: { title: "Join request", body: "Open your crawl" },
+    native: { title: "@crew_host", body: "Join request" },
+  };
+  async function bindMessagePhone(userId: string, token: string, enabled = true) {
+    await memoryMessageNotificationStore.savePreferences(userId, { enabled, preview: false });
+    await memoryMessageNotificationStore.saveToken(userId, `ios:${token}`, session, 1);
+  }
+
+  it("reaches a phone bound only for message alerts", async () => {
+    await bindMessagePhone("social-message-only", "a1b2c3");
+    expect((await notifyAccount("social-message-only", payloads)).targeted).toBe(1);
+    expect(sendMock).toHaveBeenCalledExactlyOnceWith(["a1b2c3"], payloads.native);
+  });
+
+  it("sends one alert to a phone bound in both registries", async () => {
+    await bindMessagePhone("social-both", "d4e5f6");
+    await memoryPushTokenStore.writePlanOwner({ token: "d4e5f6", platform: "ios" }, "social-both", 1, undefined, undefined, 0);
+    expect((await notifyAccount("social-both", payloads)).targeted).toBe(1);
+    expect(sendMock).toHaveBeenCalledExactlyOnceWith(["d4e5f6"], payloads.native);
+  });
+
+  it("skips message-bound phones after Plan alerts are turned off, and when message alerts are off", async () => {
+    await bindMessagePhone("social-opted-out", "abc123");
+    await memoryPushTokenStore.writePlanOwner({ token: "abc123", platform: "ios" }, "social-opted-out", 1, undefined, undefined, 0);
+    await memoryMessageNotificationStore.setPlanAlertsOff("social-opted-out", true);
+    expect((await notifyAccount("social-opted-out", payloads)).targeted).toBe(0);
+    await memoryMessageNotificationStore.setPlanAlertsOff("social-opted-out", false);
+    expect((await notifyAccount("social-opted-out", payloads)).targeted).toBe(1);
+    await bindMessagePhone("social-alerts-off", "def456", false);
+    expect((await notifyAccount("social-alerts-off", payloads)).targeted).toBe(0);
+  });
+});
+
+it("prunes an invalid message token from both registries", async () => {
+  const user = "prune-message";
+  const session = "10000000-0000-4000-8000-000000000009";
+  await memoryMessageNotificationStore.savePreferences(user, { enabled: true, preview: false });
+  await memoryMessageNotificationStore.saveToken(user, "ios:abcdef", session, 1);
+  await memoryPushTokenStore.writePlanOwner({ token: "abcdef", platform: "ios" }, user, 1, undefined, undefined, 0);
+  sendMock.mockResolvedValueOnce([{ token: "abcdef", status: "invalid", reason: "BadDeviceToken" }]);
+  const payload = { title: "Crew", body: "Invite" };
+  expect((await notifyAccount(user, { web: payload, native: payload })).pruned).toBe(1);
+  expect(await memoryMessageNotificationStore.tokens(user)).toEqual([]);
+  expect(await memoryPushTokenStore.accountTargets([user])).toEqual([]);
+});
+
+it("does not send a start change to a member removed during recipient selection", async () => {
+  const created = await memoryPlanStore.create({ title: "Plan", startTime: new Date(Date.now() + 3600000).toISOString(), creatorName: "Host", stops: [{ venueId: "pub", venueName: "Pub", position: 0 }] });
+  if (!created.ok) throw new Error("Plan setup failed");
+  const id = created.plan.plan.id;
+  const joined = await memoryPlanStore.join(id, "Guest", { userId: "removed-message-user", collaborationAuthorized: true });
+  if (!joined.ok) throw new Error("Guest setup failed");
+  const seat = joined.plan.crew.find(member => member.name === "Guest")!;
+  await memoryMessageNotificationStore.savePreferences("removed-message-user", { enabled: true, preview: false });
+  await memoryMessageNotificationStore.saveToken("removed-message-user", "ios:abcdef12", "10000000-0000-4000-8000-000000000009", 1);
+  const result = await notifyPlanUpdate({ planId: id, reason: "start_changed", title: "Plan", body: "Changed the start" }, async () => {
+    removeMemoryPlanInviteRsvpMember(id, seat.id);
+    return ["removed-message-user"];
+  });
+  expect(result.targeted).toBe(0);
+  expect(sendMock).not.toHaveBeenCalled();
+});

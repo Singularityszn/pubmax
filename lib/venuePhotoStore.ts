@@ -314,6 +314,8 @@ const memoryVenuePhotoStore: VenuePhotoStore = {
   async moderate(id, state, note) {
     const hit = byId.get(id);
     if (!hit) return false;
+    if (state === "hidden" && ((note !== "child_abuse_imagery" && note !== "terrorism")
+      || !hit.reportCount || hit.moderatedAt)) return false;
     hit.moderationState = state;
     hit.moderatedAt = new Date().toISOString();
     if (note) hit.moderatorNote = note;
@@ -588,15 +590,14 @@ const supabaseVenuePhotoStore: VenuePhotoStore = {
           fallback: () => memoryVenuePhotoStore.moderate(id, state, note),
         }),
       run: async () => {
-        const { data, error } = await admin()
-          .from(TABLE)
-          .update({
-            moderation_state: state,
-            moderated_at: new Date().toISOString(),
-            ...(note ? { moderator_note: note } : {}),
-          })
-          .eq("id", id)
-          .select("id");
+        if (state === "hidden" && note !== "child_abuse_imagery" && note !== "terrorism") return false;
+        let query = admin().from(TABLE).update({
+          moderation_state: state,
+          moderated_at: new Date().toISOString(),
+          ...(note ? { moderator_note: note } : {}),
+        }).eq("id", id);
+        if (state === "hidden") query = query.gt("report_count", 0).is("moderated_at", null).eq("moderation_state", "approved");
+        const { data, error } = await query.select("id");
         if (error) throw new Error(error.message);
         return (data ?? []).length > 0;
       },

@@ -87,7 +87,6 @@ local helpers each handler calls. Protection in a sibling method cannot certify 
 - `POST app/api/admin/night-signals`
 - `POST app/api/admin/profile-avatars`
 - `POST app/api/admin/session`
-- `POST app/api/admin/social-posts`
 - `POST app/api/admin/social-safety`
 - `POST app/api/admin/social-videos`
 - `POST app/api/admin/venue-submissions`
@@ -325,12 +324,8 @@ owns the access rules for `POST`, `PUT`, and `DELETE /api/message-notifications`
   client-supplied ownership, timestamp, revision or moderation field are
   rejected. Photo references use the ownership-checked upload path.
   Video submissions use the [video upload contract](#appapisocialvideosuploads---social-video-upload-intents-route-96).
-- **Moderation:** Durable creation starts in pending moderation and the same
-  database write queues an OpenAI moderation job carrying body plus normalised
-  hashtags. Pending content stays hidden from other readers. Owner access
-  follows the [gallery-read contract](#appapisocialpostspostid---verified-social-post-editing-route-77).
-  A protected cron drains isolated leased jobs with bounded provider timeouts. Terminal
-  holds are counted and only an authenticated operator action can requeue them.
+- **Publication:** Text, photos and video publish as soon as the write succeeds.
+  They receive no automatic content screening.
 - **Freeze:** The Social freeze guard runs before identity, limiter or storage
   work and pauses creation while reads stay available.
 - **Failure:** Invalid input returns 400, unavailable photo upload returns 409,
@@ -361,11 +356,8 @@ owns the access rules for `POST`, `PUT`, and `DELETE /api/message-notifications`
 - **Validation:** Strict edit validation rejects status, revision, timestamp,
   moderation and raw storage fields. A transactional RPC advances private
   `mutation_version` for every successful edit and uses it for compare-and-swap,
-  so a stale edit cannot overwrite newer visibility or comment choices. A real
-  text, kind, hashtag or future photo change separately advances moderation
-  `revision`, returns the row to pending moderation and binds its queued claim
-  and decision. Visibility-only and comment-policy edits do not advance the
-  moderation revision.
+  so a stale edit cannot overwrite newer visibility or comment choices. Content
+  edits retain the revision audit. Photo and text edits publish immediately.
   Existing video attachments allow an empty caption. A new photo cannot be
   attached to a video post. Legacy posts with both media types retain their
   existing attachments during edits.
@@ -411,7 +403,7 @@ owns the access rules for `POST`, `PUT`, and `DELETE /api/message-notifications`
 - **Route / methods:** `GET`, `PUT`, `POST`, and `DELETE` share one reviewed
   route. GET reads bounded interaction pages. PUT and DELETE set Cheers,
   private saves, reposts, comment policy, blocks and mutes to explicit desired state.
-  POST creates held comments, replies and quotes, removes owned comments,
+  POST publishes comments, replies and quotes immediately, removes owned comments,
   queues reports, changes owned notification state, appends feature-request
   history, or performs named staff moderation.
 - **Authority:** `requireVerifiedSocialActor` derives the verified Social actor,
@@ -429,7 +421,7 @@ owns the access rules for `POST`, `PUT`, and `DELETE /api/message-notifications`
 - **Comment threads:** `GET ?view=comments&postId=<id>` pages root comments.
   Add `parentId=<rootId>` to page that root's replies. Each comment includes
   `parentId` and `ownedByViewer`. `POST { action: "comment", postId, body,
-  parentId? }` creates a root or reply and returns 202. The reply's parent ID
+  parentId? }` publishes a root or reply and returns 202. The reply's parent ID
   participates in its payload digest. `POST { action: "remove_comment", id }`
   removes an owned comment and returns `{ ok: true }`, including on retry.
   The [comment permissions](security/PERMISSION_MATRIX.md#social-comments)
@@ -464,51 +456,29 @@ owns the access rules for `POST`, `PUT`, and `DELETE /api/message-notifications`
   comments and author removals. The original 0073 rollback removes its
   interaction tables and RPCs, leaving Social posts, profiles and follows intact.
 
-### `app/api/social/tags` - verified photo-tag consent (route 81)
+### `app/api/social/tags` - verified photo-tag removal (route 81)
 
 - **Route / method:** `POST app/api/social/tags/route.ts`.
 - **Authority:** `requireVerifiedSocialActor` derives stable profile authority.
-  Proposal IDs do not grant authority. The target can approve or decline, and
-  the photo author can cancel. An approved target can withdraw later.
-- **Consent:** identity appears only while proposal state is approved and the
-  current block graph still permits the author-target edge. Each state change
-  appends an immutable consent event.
+  Proposal IDs do not grant authority. Tags appear immediately without recipient
+  approval. The tagged person can withdraw a tag. The photo author can cancel it.
+- **Visibility:** identity appears while the tag is active and the current block
+  graph permits the author-target edge. Each state change appends an immutable
+  consent event.
 - **Failure:** malformed requests return 400. Wrong actors, blocked edges and
   invalid state transitions use one denied response without exposing proposal
   state.
 
-### `app/api/social/tags/with` - verified Pint Drop "With" tag proposals
+### `app/api/social/tags/with` - verified Pint Drop "With" tags
 
 - **Route / method:** `POST app/api/social/tags/with/route.ts`; the same
-  `POST app/api/social/tags` door decides them with `kind: "with"`.
+  `POST app/api/social/tags` door removes them with `kind: "with"`.
 - **Authority:** `requireVerifiedSocialActor` derives stable profile authority.
-  Only the drop's author may propose, and an anonymous drop takes no tags. A
-  tag needs a live claimed handle. The target approves, declines or later
-  withdraws; the author cancels (`lib/pintDropWithTagsStore.ts`, migration 0204).
-- **Consent:** a reader sees the handle only while the tag is approved; until
-  then the drop says "with 1 person". A block either way, or a relationship
-  that cannot be read, writes nothing and answers exactly as a written tag.
+  Only the drop's author may add tags, and an anonymous drop takes no tags. A
+  tag needs a live claimed handle. The tag appears immediately. The person
+  tagged can remove it. The author can cancel it. A block prevents publication.
 - **Failure:** malformed requests return 400; a caller who is not the author
   is 403; wrong actors and invalid transitions share one denied response.
-
-### `app/api/admin/social-posts` - named staff Social moderation (route 82)
-
-- **Route / method:** `GET` and `POST app/api/admin/social-posts/route.ts`, plus
-  `GET app/api/admin/social-posts/media/[mediaId]/route.ts` for protected photo
-  previews.
-- **Authority:** `isModerator` accepts the existing admin header or httpOnly
-  admin session cookie. Each admin-only RPC also requires an active named
-  moderator role. Client data cannot assert staff identity or role.
-- **Moderation:** the queue reads only visible held posts and exposes no
-  post-author identity. Approval or hide binds the current post and private media, keeps
-  provenance, and appends the named staff action. The preview RPC returns an
-  object key only for media attached to a held post. The route returns private,
-  no-store image bytes after each permission check, without a signed redirect.
-  Neither action deletes the post, media audit, or tag consent history.
-- **Failure:** malformed requests return 400, stale held rows return 409, and
-  missing migration, named staff authority, or storage failures return 503.
-  Responses are private and no-store. No partial moderation result is
-  returned.
 
 ### `app/api/admin/social-safety` - Social safety moderation (0224)
 
@@ -517,8 +487,8 @@ owns the access rules for `POST`, `PUT`, and `DELETE /api/message-notifications`
   Each service-role RPC checks that the staff role is an active moderator.
 - **Abuse control:** POST uses the `admin-social-safety` hashed-IP limiter,
   with a limit of 60 requests per window, before the moderator check.
-- **Moderation:** POST resolves reports, reviews flagged messages, suspends
-  or reinstates accounts, and reads reported evidence. The
+- **Moderation:** POST closes reports or removes reported content. It also
+  reviews flagged messages, suspends or reinstates accounts, and reads evidence. The
   [permission matrix](security/PERMISSION_MATRIX.md) owns the evidence scope,
   audit requirements and media access limits.
 - **Failure:** malformed input returns 400, missing moderator access returns
@@ -825,7 +795,7 @@ owns receipt counting and deduplication rules.
   account, so another account's entry answers 404 exactly as a missing one
   does, and a correction that lands on a pub and day already logged answers 409
   `DIARY_ENTRY_EXISTS`. The route also exports an owner-only `GET` list, which
-  is not a mutating verb, and which answers an unmet age or handle gate as
+  is not a mutating verb, and which answers an unmet handle gate as
   `{ status, error }` at 200 rather than a 409. Entries are PRIVATE: the only
   visibility is `private`, and no route reads another account's entries.
 - **Validation:** `validateDiaryEntryCreate` (`lib/diary.ts`). The venue name
@@ -1762,8 +1732,7 @@ npx vitest run __tests__/writeSurfaceCertification.test.ts __tests__/rateLimit.t
   [photo orientation and metadata policy](rules/lib-images-uploads-and-photo-walls.md#photo-orientation-and-metadata)
   owns orientation preservation and metadata removal.
   Bytes are staged privately and signed for a short window.
-  Scan and promotion decisions follow the
-  [owned-image scan policy](rules/lib-images-uploads-and-photo-walls.md#the-safety-scan-on-an-owned-image-is-advisory-and-the-moderator-lane-is-the-net).
+  Publication follows the [photo policy](rules/lib-images-uploads-and-photo-walls.md#social-image-checks).
   Failed inserts after promotion follow the shared
   [storage cleanup rule](rules/lib-images-uploads-and-photo-walls.md#storage-takes-a-blob-and-a-write-proves-itself).
 - **Moderation (boundary):** `report` records a per-actor-deduped flag for the
@@ -1776,9 +1745,9 @@ npx vitest run __tests__/writeSurfaceCertification.test.ts __tests__/rateLimit.t
   missing RPC or a malformed result answers retryable 503 `STORE_UNAVAILABLE`
   and never writes to process-memory. The keyless in-memory store is unchanged.
 - **Crosspost honesty:** "Also share to your feed" is a request, never a
-  guarantee. The feed write goes through the existing Social post machinery
-  behind `requireVerifiedSocialActor`, so the wall never buys a lane around
-  Social's own gate or moderation queue. The reply carries a three-state
+  guarantee. The feed write uses the existing Social post flow through
+  `requireVerifiedSocialActor` and retains Social's account, audience, block
+  checks. The reply carries a three-state
   `crosspost` answer (`off`, `posted`, `unavailable`); a feed failure is
   reported and never fails the wall, because the photo is already approved and
   stored by then.
@@ -1819,16 +1788,15 @@ npx vitest run __tests__/writeSurfaceCertification.test.ts __tests__/rateLimit.t
   from the authenticated account before any bytes are read. Posting asks no age
   question. Body handles are ignored.
 - **Rate limit (boundary):** the pub walls' own per-account durable budget
-  (`venue-photo:${actor}`), `failClosed`, so the two walls share one scan bill
-  and one limit. It is counted BEFORE any bytes are prepared, staged or scanned.
+  (`venue-photo:${actor}`), `failClosed`, so the two walls share one limit.
+  It is counted before any bytes are prepared or staged.
   The GET listing also takes address admission before querying the wall store.
 - **Cap (boundary):** a city photo (no pub) counts against 100 city photos per
   account (`countCityPhotosForAuthor`); a pub-linked photo counts against that
   pub's own 100 (`countForAuthorAtVenue`). Both are counted before staging.
 - **Media path:** the pub walls' journey: bytes are prepared, staged privately
   under `drink-wall/` or the venue's prefix and signed for a short window.
-  The scan uses `surface: "drink-wall"`. Scan and promotion decisions follow the
-  [owned-image scan policy](rules/lib-images-uploads-and-photo-walls.md#the-safety-scan-on-an-owned-image-is-advisory-and-the-moderator-lane-is-the-net).
+  Publication follows the [photo policy](rules/lib-images-uploads-and-photo-walls.md#social-image-checks).
 - **Moderation and removal:** new rows join the one admin photo queue.
   Reports, moderator hides and author deletes follow the
   [shared wall policy](rules/lib-images-uploads-and-photo-walls.md#a-pub-photo-wall-is-a-photo-wall-and-a-crosspost-is-a-promise).
@@ -1967,42 +1935,22 @@ npx vitest run __tests__/writeSurfaceCertification.test.ts __tests__/rateLimit.t
   upload ID. Short-video publication requires migration `0286`, which the
   captain applies separately. It backfills existing video attachments and
   enforces media exclusivity for new attachments.
-- **Access:** the video starts held. Playback and cover reads use
+- **Access:** videos publish immediately. Playback and cover reads use
   `/api/social/videos/:postId`, with `?asset=poster` selecting the cover.
-  Both require post-read permission and video approval for other readers.
-  Named staff approve or reject videos through `app/api/admin/social-videos`.
+  Both require post-read permission for the post’s audience.
 - **Cleanup:** the upload sweep removes a claimed source marked
   `source_cleanup_due` only after its upload URL expires, with an additional
   hour of grace. Unclaimed uploads, including consumed story sources, lose their
   source, derived clip and cover before their intent row is removed.
   Account deletion includes all three objects.
 
-### `app/api/admin/social-videos` - held Social video review (route 97)
+### `app/api/admin/social-videos` - reported stories
 
-- **Route / method:** `GET` and `POST app/api/admin/social-videos/route.ts`.
-  `GET ?postId=<id>&asset=poster` serves the cover. Queue entries include
-  `hasPoster` so moderators can inspect the cover and the whole clip.
-- **Authority:** `isModerator` accepts the admin header or session cookie,
-  as `app/api/admin/social-posts` does.
-- **Abuse control:** an IP-digest limiter of 60 decisions per window before
-  the moderator check.
-- **Validation:** a post UUID and a decision of `approved` or `rejected`,
-  nothing else. `review_social_post_video` refuses any other word.
-- **Write:** only a `held` video can receive a decision. The first decision
-  wins. Later attempts leave the decision unchanged and return `false` from
-  the store, which the route maps to 404 `NOT_FOUND`, as for a missing video.
-  The memory store enforces this guard directly. Supabase requires migration
-  `0228`, which the captain applies separately.
-
-Story moderation uses this same route. `GET ?queue=stories` lists up to 50
-unexpired pending or reported approved stories, oldest first.
-`GET ?storyId=<id>` streams media only for a story in that queue.
-`POST` accepts `{ storyId, decision, expectedRevision }`, with the same decision words and authority
-as video review. A decision updates a pending story or a reported approved story
-and clears its reports only when the queue revision matches `expectedRevision`.
-Each decision and new report increments that revision. A stale decision returns
-409 `CONFLICT` without clearing reports, and the console refreshes its queue.
-A later report can return an approved story to the queue.
+- GET lists published stories with open reports. A story ID returns its media
+  while the report remains open.
+- POST requires a story ID and the report revision. Staff can close the report
+  or remove the story. An outdated revision returns 409.
+- Both methods require moderator access. POST also uses the hashed IP limiter.
 
 ### `app/api/social/stories` - Social story publication and actions
 
@@ -2016,8 +1964,7 @@ A later report can return an approved story to the queue.
 - **Publication:** multipart fields are a UUID `id`, an optional caption of up
   to 180 characters, an optional `venueId`, and exactly one `photo` or `uploadId`.
   The server resolves the pub and prepares the media before publication.
-  Photo checks run during publication. An approval publishes the photo.
-  Other photo outcomes and all videos remain pending for manual review.
+  Photos and videos publish immediately without automatic content screening.
   The [story guide](../README.md#social-stories) owns the user instructions.
 - **Retries:** the author and request ID identify one reservation.
   A digest binds the media, caption, and pub. Changed content returns
@@ -2056,8 +2003,8 @@ A later report can return an approved story to the queue.
   (type from bytes, size and pixel ceilings, re-encoded to a 1200px JPEG with
   metadata dropped), a description of 1 to 300 characters, and a slot of 2, 3
   or 4 that is not already taken.
-- **Moderation:** each photo starts pending and is shown only to its author
-  until its own model check approves it, drained by the Social post cron.
+- **Publication:** Photos publish immediately without automated content screening.
+  There is no pending queue or scheduled moderation job.
 
 ### `app/api/social/rankings` - your pubs in your own order (route 99)
 
