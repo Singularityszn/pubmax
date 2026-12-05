@@ -69,6 +69,22 @@ for (const width of [390, 1440]) {
       await page.screenshot({ path: testInfo.outputPath(`onboarding-${exit}-${width}.png`) });
     });
   }
+
+  test(`unclaimed onboarding on a gated page has a keyboard way out to Explore at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const stub = await installAuthDoubles(page);
+    await seedSignedIn(page, "B");
+    stub.setServerHandle(null);
+    await page.route("**/api/identity/{handle/current,onboarding}", (route) =>
+      route.fulfill({ json: { complete: false, handle: null } }));
+    await page.goto("/social");
+    const dialog = page.getByRole("dialog", { name: "Let's get you in", exact: true });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("link", { name: "Explore", exact: true }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/map$/);
+    await expect(dialog).toHaveCount(0);
+  });
 }
 
 
