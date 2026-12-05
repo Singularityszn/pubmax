@@ -1130,6 +1130,7 @@ export function usePintDrops(
 
   return {
     dropsByVenueId: mapDropsByVenueId,
+    arrivalDropsByVenueId: withoutReportedDrops(dropsByVenueId, reportedDropIds),
     cityDropStatus,
     venueDropStatus,
     venueSignals,

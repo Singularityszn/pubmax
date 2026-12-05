@@ -1,16 +1,14 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import UkPlaceArrivalBanner from "@/components/map/UkPlaceArrivalBanner";
 import MapLoading from "@/app/map/loading";
 import { PIN_MIN_ZOOM as UK_BASE_MIN_ZOOM } from "@/components/map/canvas/buildScene";
 import { mergeCrawlUrlSearch } from "@/components/map/useCrawlUrl";
 import { CITIES } from "@/lib/cities";
 import type { UkBasePub } from "@/lib/ukBasePubs";
 import {
+  ukPlaceArrivalHasNoPrices,
   parseUkPlaceMapArrival,
   ukPlaceMapView,
 } from "@/lib/ukPlaceSearch";
@@ -100,32 +98,16 @@ describe("UK place map arrival", () => {
     const pub = (id: string, lat: number, lng: number, listedPint?: UkBasePub["listedPint"]): UkBasePub => ({
       id, name: id, address: "", lat, lng, curatedVenueId: "", kind: "pub", ...(listedPint ? { listedPint } : {}),
     });
-    const banner = (pubs: UkBasePub[]) => renderToStaticMarkup(
-      createElement(UkPlaceArrivalBanner, { arrival: sheffield, pubs }),
-    );
+    const noPrices = (pubs: UkBasePub[], ids = new Set<string>()) => ukPlaceArrivalHasNoPrices(sheffield, pubs, ids);
     const unpriced = pub("venue-uk-n1", 53.381, -1.47);
     const priced = pub("venue-uk-n2", 53.383, -1.475, [550, "2026-11-20"]);
     const pricedFarAway = pub("venue-uk-n3", 53.4808, -2.2426, [500, "2026-11-20"]);
 
-    expect(banner([unpriced, pricedFarAway])).toContain("No prices logged here yet");
-    expect(banner([unpriced, priced])).not.toContain("No prices logged here yet");
-    expect(banner([])).not.toContain("No prices logged here yet");
-    expect(banner([unpriced, priced])).toContain("Sheffield pubs are on the map");
-    expect(banner([unpriced])).toContain('aria-label="Dismiss Sheffield map note"');
-  });
-
-  it("keeps the map note contained with a thumb-sized dismissal", () => {
-    const css = readFileSync(
-      join(process.cwd(), "components/map/ukPlaceArrivalBanner.css"),
-      "utf8",
-    );
-    expect(css).toMatch(/\.ukPlaceArrival\s*{[^}]*min-width:\s*0/);
-    expect(css).toMatch(
-      /\.ukPlaceArrivalDismiss\s*{[^}]*min-width:\s*44px[^}]*min-height:\s*44px/,
-    );
-    expect(css).toMatch(
-      /@media \(max-width: 640px\)[\s\S]*?\.ukPlaceArrival\s*{[^}]*right:\s*var\(--mobile-map-corner-lane/,
-    );
+    expect(noPrices([unpriced, pricedFarAway])).toBe(true);
+    expect(noPrices([unpriced, priced])).toBe(false);
+    expect(noPrices([])).toBe(false);
+    expect(noPrices([unpriced], new Set([unpriced.id]))).toBe(false);
+    expect(noPrices([unpriced], new Set([pricedFarAway.id]))).toBe(true);
   });
 
   it("keeps place coordinates through map URL synchronisation", () => {

@@ -45,16 +45,16 @@ export type UkPlaceMapArrival = {
 export const UK_PLACE_MAP_ZOOM = 12.5;
 
 /** About the ground a phone shows at UK_PLACE_MAP_ZOOM. */
-const UK_PLACE_PRICE_RADIUS_KM = 4;
+export const UK_PLACE_PRICE_RADIUS_KM = 4;
 
 /**
  * Whether the arrival note may say the place has no prices: the pubs around
  * the place are loaded and none of them carries a listed price.
  */
-export function ukPlaceArrivalHasNoPrices(arrival: UkPlaceMapArrival, pubs: readonly UkBasePub[]): boolean {
+export function ukPlaceArrivalHasNoPrices(arrival: UkPlaceMapArrival, pubs: readonly UkBasePub[], pricedVenueIds: ReadonlySet<string> = new Set()): boolean {
   const centre: [number, number] = [arrival.lng, arrival.lat];
   const nearby = pubs.filter((pub) => haversineKm(centre, [pub.lng, pub.lat]) <= UK_PLACE_PRICE_RADIUS_KM);
-  return nearby.length > 0 && nearby.every((pub) => !pub.listedPint);
+  return nearby.length > 0 && nearby.every((pub) => !pub.listedPint && !pricedVenueIds.has(pub.id) && !pricedVenueIds.has(pub.curatedVenueId));
 }
 
 const UK_LNG_MIN = -8.7;
