@@ -15,7 +15,7 @@ import { trackEvent } from "@/lib/analytics";
 import { parsePlanCapabilitySnapshot, readPlanCapabilitySnapshot } from "@/lib/planSessionCapability";
 
 /** True when this page load is someone other than the host opening the plan. */
-export function isInviteOpen(input: { hash: string; role: "host" | "guest" | null }): boolean {
+function isInviteOpen(input: { hash: string; role: "host" | "guest" | null }): boolean {
   if (input.role === "host") return false;
   // The composer's own hand-off after Lock, before any capability restore.
   if (input.hash === "#share") return false;

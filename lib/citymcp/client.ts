@@ -1192,7 +1192,7 @@ const GROUND_TRANSPORT_PATTERNS: readonly RegExp[] = [
  * A signal that also mentions any ground-transport term is never noise — the
  * ground link is the night-shaping part. Pure and exported for tests.
  */
-export function isAviationNoiseSignal(signal: CityStatusSignal): boolean {
+function isAviationNoiseSignal(signal: CityStatusSignal): boolean {
   const text = `${signal.headline ?? ""} ${signal.detail ?? ""}`.toLowerCase();
   if (!text.trim()) return false;
   if (GROUND_TRANSPORT_PATTERNS.some((re) => re.test(text))) return false;

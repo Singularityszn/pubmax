@@ -18,7 +18,7 @@ export type SoftPlanOccasionId = (typeof SOFT_PLAN_OCCASION_IDS)[number];
  * Each id maps to a shipped describe-first chip so the composer prefills a
  * query that already generates keyless and parses honestly.
  */
-export const SOFT_PLAN_OCCASIONS: Record<SoftPlanOccasionId, string> = {
+const SOFT_PLAN_OCCASIONS: Record<SoftPlanOccasionId, string> = {
   quiet: "Quiet in Clapham for 4, not pricey",
   af: "alcohol-free drinks in Camden for 3",
   coffee: "coffee and a catch-up in Clapham for 2",
