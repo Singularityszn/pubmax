@@ -1,18 +1,24 @@
 // @vitest-environment jsdom
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+
 import { GET } from "@/app/app-entry/route";
+import { readThemeInitSource } from "@/lib/themeInit.server";
 
 describe("the static app-entry document", () => {
-  it("loads only the entry script, with no landing preload or React assets", async () => {
+  it("carries the entry script inline, with no request before the decision", async () => {
     const response = GET();
     const html = await response.text();
     const document = new DOMParser().parseFromString(html, "text/html");
     expect(response.headers.get("content-type")).toBe("text/html; charset=utf-8");
     expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
-    expect(new TextEncoder().encode(html).length).toBeLessThan(1024);
-    expect([...document.querySelectorAll("script")].map((script) => script.getAttribute("src")))
-      .toEqual(["/theme-init.js?v=entry-explore-v1"]);
+    const scripts = [...document.querySelectorAll("script")];
+    expect(scripts.map((script) => script.getAttribute("src"))).toEqual([null]);
+    expect(scripts[0]?.textContent).toBe(readThemeInitSource());
+    expect(new TextEncoder().encode(html).length - new TextEncoder().encode(readThemeInitSource()).length)
+      .toBeLessThan(1024);
     expect(document.querySelectorAll("link, img, style")).toHaveLength(0);
     expect(html).not.toContain("_next/");
   });

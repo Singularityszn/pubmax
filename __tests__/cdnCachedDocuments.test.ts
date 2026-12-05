@@ -15,6 +15,7 @@ const PUBLIC_DOCUMENTS: DocumentCase[] = [
   { pathname: "/nearby", load: () => import("@/app/nearby/page"), maxAge: 3600 },
   { pathname: "/plan", load: () => import("@/app/plan/page"), maxAge: 3600 },
   { pathname: "/pal", load: () => import("@/app/pal/page"), maxAge: 3600 },
+  { pathname: "/app-entry", load: () => import("@/app/app-entry/route"), maxAge: 3600 },
   { pathname: "/historic/the-gun", load: () => import("@/app/historic/[slug]/page"), maxAge: 3600 },
   { pathname: "/borough/haringey", load: () => import("@/app/borough/[slug]/page"), maxAge: 3600 },
   { pathname: "/landmark/big-ben", load: () => import("@/app/landmark/[id]/page"), maxAge: 3600 },
