@@ -34,7 +34,6 @@ type Decision = {
     candidateRows: RowIdentity[];
   };
 };
-
 type Reconciliation = {
   schemaVersion: number;
   sourceSnapshot: { sha256: string; rowCount: number };
