@@ -67,13 +67,21 @@ export function labelChanges(current, wanted) {
   };
 }
 
+export const headChanged = (before, after) => before !== after;
+
 const gh = (args, input) => execFileSync("gh", args, { encoding: "utf8", input, stdio: ["pipe", "pipe", "inherit"] });
 
-function apply(repo, number) {
+function apply(repo, number, checkHead = false) {
+  const pr = JSON.parse(gh(["api", `repos/${repo}/pulls/${number}`, "--jq", "{head: .head.sha, changed_files}"]));
   const files = gh(["api", "--paginate", `repos/${repo}/pulls/${number}/files?per_page=100`, "--jq", ".[] | {filename, additions, deletions}"])
     .split("\n").filter(Boolean).map((line) => JSON.parse(line));
+  if (files.length < pr.changed_files) console.warn(`::warning::PR #${number}: size is computed from an incomplete file list (${files.length} of ${pr.changed_files} files).`);
   const current = gh(["api", `repos/${repo}/issues/${number}/labels?per_page=100`, "--jq", ".[].name"]).split("\n").filter(Boolean);
   const { add, remove } = labelChanges(current, autoLabels(files));
+  if (checkHead && headChanged(pr.head, gh(["api", `repos/${repo}/pulls/${number}`, "--jq", ".head.sha"]).trim())) {
+    console.log(`PR #${number}: skipped because the head changed.`);
+    return;
+  }
   for (const name of remove) gh(["api", "--method", "DELETE", `repos/${repo}/issues/${number}/labels/${encodeURIComponent(name)}`, "--silent"]);
   if (add.length > 0) gh(["api", "--method", "POST", `repos/${repo}/issues/${number}/labels`, "--input", "-", "--silent"], JSON.stringify({ labels: add }));
   console.log(`PR #${number}: ${files.length} files. Added [${add.join(", ")}]. Removed [${remove.join(", ")}].`);
@@ -89,7 +97,7 @@ function sync(repo) {
 function backfill(repo) {
   const numbers = gh(["api", "--paginate", `repos/${repo}/pulls?state=open&per_page=100`, "--jq", ".[].number"])
     .split("\n").filter(Boolean);
-  for (const number of numbers) apply(repo, number);
+  for (const number of numbers) apply(repo, number, true);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
