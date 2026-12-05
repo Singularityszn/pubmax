@@ -105,7 +105,10 @@ test("a host and guest complete the dogfood night with real local persistence", 
       await setFirstPintIn(page, 120);
       await page.getByRole("button", { name: "Regenerate route" }).click();
       await expect(page.getByText("Route refreshed. Review the preview")).toBeVisible();
-      await page.getByText("Route refreshed. Review the preview").focus();
+      const title = page.getByLabel("Name the night");
+      await title.focus();
+      await expect(title).toBeFocused();
+      await expect(page.locator(".planComposer__lock")).toHaveCSS("position", "static");
       await expect(page.getByRole("button", { name: "Lock it in" })).toBeEnabled();
       const saved = await action(page, "/api/plans", "POST", () => page.getByRole("button", { name: "Lock it in" }).click());
       const body = await contract(saved, 201, { plan: { plan: { id: uuid } }, role: "host", created: true });
