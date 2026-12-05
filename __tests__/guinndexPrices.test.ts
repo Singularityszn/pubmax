@@ -1,5 +1,5 @@
-// A Guinndex price reaches a pub only when the page dates it, the pub is the
-// same pub, and no fresher price on record says otherwise.
+// A Guinndex price reaches a pub when the page or our read of it dates it, the
+// pub is the same pub, and no fresher price on record says otherwise.
 
 import { describe, expect, it } from "vitest";
 import { spawnSync } from "node:child_process";
@@ -147,6 +147,10 @@ describe("Guinndex persisted cache contract", () => {
         ok: true,
         observation: { slug: pub.slug, priceGbp: 6.5, observedAt: "2026-06-01T09:00:00.000Z", priceSource: "crowdsourced" },
       });
+      writeGuinndexCache(dir, "pub", pub.slug, { pub, read_at: "2026-11-08T07:00:00.000Z", ...unrelated });
+      expect(JSON.parse(readFileSync(path.join(dir, `pub/${pub.slug}.json`), "utf8"))).toEqual({
+        pub, drink_prices: [], price_history: [], read_at: "2026-11-08T07:00:00.000Z",
+      });
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -199,6 +203,20 @@ describe("readGuinndexObservation", () => {
       ok: false,
       reason: "undated",
     });
+  });
+
+  it("dates a price the page does not date by the day we read the page", () => {
+    const readAt = "2026-11-08T07:00:00.000Z";
+    for (const source of ["wetherspoon_api", "ai_call", "worldcup_call"]) {
+      expect(readGuinndexObservation(detail({ price_source: source, updated_at: "2026-07-05T18:49:54Z" }, { read_at: readAt }), NOW)).toEqual({
+        ok: true,
+        observation: { slug: "the-pub-london", priceGbp: 6.5, observedAt: readAt, priceSource: source },
+      });
+    }
+    expect(readGuinndexObservation(detail({}, { read_at: "2027-01-01T00:00:00Z" }), NOW)).toEqual({ ok: false, reason: "undated" });
+    expect(readGuinndexObservation(detail({ price_source: "placeholder" }, { read_at: readAt }), NOW)).toEqual({ ok: false, reason: "placeholder" });
+    const dated = readGuinndexObservation(detail({}, { read_at: readAt, drink_prices: [guinness(650, "2026-06-01T09:00:00Z")] }), NOW);
+    expect(dated.ok && dated.observation.observedAt).toBe("2026-06-01T09:00:00.000Z");
   });
 
   it("dates a phoned price by the finished call", () => {
