@@ -56,15 +56,18 @@ const ACTORS = vi.hoisted(() => ({
   BEARER_BOB: "pm-bearer-bob",
   BEARER_CAROL: "pm-bearer-carol",
   BEARER_DAVE: "pm-bearer-dave",
+  // JWT-shaped, for doors that also bind the bearer's session id.
+  SESSION_BEARER_ALICE: `pm.${Buffer.from(JSON.stringify({ sub: "a0000000-0000-4000-8000-000000000001", session_id: "a7000000-0000-4000-8000-000000000001" })).toString("base64url")}.alice`,
+  SESSION_BEARER_DAVE: `pm.${Buffer.from(JSON.stringify({ sub: "d5000000-0000-4000-8000-00000000000a", session_id: "d7000000-0000-4000-8000-00000000000a" })).toString("base64url")}.dave`,
 }));
 vi.mock("@/lib/authServer", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/authServer")>();
   const identityFor = (request: Request) => {
     const token = actual.bearerToken(request);
-    if (token === ACTORS.BEARER_ALICE) return { id: ACTORS.ALICE, email: null, createdAt: null };
+    if (token === ACTORS.BEARER_ALICE || token === ACTORS.SESSION_BEARER_ALICE) return { id: ACTORS.ALICE, email: null, createdAt: null };
     if (token === ACTORS.BEARER_BOB) return { id: ACTORS.BOB, email: null, createdAt: null };
     if (token === ACTORS.BEARER_CAROL) return { id: ACTORS.CAROL, email: null, createdAt: null };
-    if (token === ACTORS.BEARER_DAVE) return { id: ACTORS.DAVE, email: null, createdAt: null };
+    if (token === ACTORS.BEARER_DAVE || token === ACTORS.SESSION_BEARER_DAVE) return { id: ACTORS.DAVE, email: null, createdAt: null };
     return null;
   };
   return {
@@ -3174,6 +3177,27 @@ describe("price alerts", () => {
     expect((await route.POST(request("/api/price-alert", { bearer: BEARER_DAVE, body: { enabled: false, userId: ALICE } }))).status).toBe(200);
     expect(truth(`select count(*) from public.price_alert_preferences where user_id = '${ALICE}'`)).toBe("1");
     await route.POST(request("/api/price-alert", { bearer: BEARER_ALICE, body: { enabled: false } }));
+  });
+});
+
+describe("Plan alert settings", () => {
+  it("keeps the Plan alert opt-out to its own account at the route", async () => {
+    const route = await import("@/app/api/push-tokens/route");
+    const { SESSION_BEARER_ALICE, SESSION_BEARER_DAVE } = ACTORS;
+    const read = (bearer?: string) => route.GET(request("/api/push-tokens", { bearer }));
+    const write = (body: Record<string, unknown>, bearer?: string) => route.PATCH(request("/api/push-tokens", { bearer, body, method: "PATCH" }));
+    const stored = () => truth(`select count(*) from public.message_notification_preferences where user_id = '${ALICE}' and plan_alerts_off`);
+    expect((await read()).status).toBe(401);
+    expect((await read(BEARER_ALICE)).status).toBe(401);
+    expect((await write({ optOut: true })).status).toBe(401);
+    expect(stored()).toBe("0");
+    expect((await write({ optOut: true }, SESSION_BEARER_ALICE)).status).toBe(200);
+    expect(await (await read(SESSION_BEARER_ALICE)).json()).toEqual({ off: true });
+    expect(await (await read(SESSION_BEARER_DAVE)).json()).toEqual({ off: false });
+    expect((await write({ optOut: false, userId: ALICE }, SESSION_BEARER_DAVE)).status).toBe(200);
+    expect(stored()).toBe("1");
+    expect((await write({ optOut: false }, SESSION_BEARER_ALICE)).status).toBe(200);
+    expect(stored()).toBe("0");
   });
 });
 
