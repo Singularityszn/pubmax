@@ -253,6 +253,8 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 - **London restaurants** - open **Filters**, then enable **More restaurants (unpriced)** to add unpriced OpenStreetMap restaurant pins from zoom 12. On a phone, open **More filters** to reach this choice. This optional layer starts off. **Restaurants** controls curated restaurant pins separately. A shared restaurant link opens its sheet even when the optional layer is off. See the [restaurant data contract](public/data/london_restaurants/README.md) for sources and loading rules.
 - **Pub Pal** - typed chat starts with a greeting. Ask for four pubs in Soho to get grounded choices beside a map of those pubs. Ask "Find pubs near Bank" for nearby choices with labelled walking or straight-line distances. See the [place-search limits](docs/rules/lib-saves-nudges-rounds-reports-and-pub-pal.md#pal-place-searches). Follow with "Same area, under £6 a pint" to refine the budget. Open a result and return to continue the [current conversation](docs/rules/lib-saves-nudges-rounds-reports-and-pub-pal.md). **New conversation** clears the chat without deleting approved memories.
 
+  With London selected, asking for pubs or a crawl in Oxford tells you Pal is searching London. Pal suggests switching cities when the requested city is available.
+
   <a id="pub-pal-new-picks"></a>
 
   For new picks in typed or voice chat, ask for "somewhere new", "places I haven't been" or "surprise me".
