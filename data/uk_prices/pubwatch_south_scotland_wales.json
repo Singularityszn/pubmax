@@ -4,8 +4,9 @@
   "readAt": "2026-12-05T17:29:06.695Z",
   "counts": {
     "pagesRead": 669,
-    "pricedPages": 350,
-    "rows": 1463
+    "pricedPages": 349,
+    "droppedUnnamed": 4,
+    "rows": 1461
   },
   "rows": [
     {
@@ -6459,24 +6460,6 @@
       "drinkLabel": "Sauvignon Blanc",
       "servingSize": "175ml",
       "priceGbp": 7.1,
-      "observedAt": "2026-10-19"
-    },
-    {
-      "venueId": "venue-uk-n3244717923",
-      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--common-room--n3244717923",
-      "category": "wine",
-      "drinkLabel": "Marqués del Puente Nuevo Tempranillo, Garnacha",
-      "servingSize": "175ml",
-      "priceGbp": 5.5,
-      "observedAt": "2026-10-19"
-    },
-    {
-      "venueId": "venue-uk-n3244717923",
-      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--common-room--n3244717923",
-      "category": "wine",
-      "drinkLabel": "Vidriada Airen",
-      "servingSize": "175ml",
-      "priceGbp": 5.5,
       "observedAt": "2026-10-19"
     },
     {
