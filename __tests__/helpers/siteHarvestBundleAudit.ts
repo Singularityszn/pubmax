@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { expect } from "vitest";
+import { regionHarvestBundleRowTest } from "../../scripts/build_uk_price_bundle.mjs";
 
 type Bundle = { rowCount: number; siteHarvestRows: number };
 type Ledger = { sha256: string; rowCount: number; rowIdentitySetSha256: string };
@@ -31,4 +32,12 @@ export function latestAuditedBundle(
   expect(latest.previousBundle).toEqual(precedingBundle);
   expect(latest.bundleSha256).toBe(createHash("sha256").update(bundleText).digest("hex"));
   return latest.currentBundle;
+}
+
+type BundleRow = { lane: string; sourceUrl?: string | null; observedAt?: string };
+
+/** The site-harvest bundle rows the ledger accounts for. Region scrape pack rows are not ledger rows. */
+export function ledgerSiteHarvestRows<Row extends BundleRow>(rows: readonly Row[]): Row[] {
+  const fromRegionPack = regionHarvestBundleRowTest();
+  return rows.filter((row) => row.lane === "site-harvest" && !fromRegionPack(row));
 }

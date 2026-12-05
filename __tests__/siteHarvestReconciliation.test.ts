@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { normalizeUkPriceBundleDrinkLabel } from "@/lib/bundleDrinkFields";
 import { defined } from "@/__tests__/helpers/defined";
-import { latestAuditedBundle, type BundleReconciliation } from "@/__tests__/helpers/siteHarvestBundleAudit";
+import { latestAuditedBundle, ledgerSiteHarvestRows, type BundleReconciliation } from "@/__tests__/helpers/siteHarvestBundleAudit";
 import {
   normalizeSiteHarvestLedgerRow,
   parseSiteHarvestLedgerText,
@@ -13,7 +13,6 @@ import {
 import { isHarvestableDrinkUpdateUrl } from "@/lib/harvest/sourcePolicy";
 import { pageNamesAnotherBranch } from "@/lib/harvest/ukPriceCrawl";
 import { isCategoryQuarantined, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
-import { regionHarvestBundleRowTest } from "../scripts/build_uk_price_bundle.mjs";
 type RowIdentity = {
   sha256: string;
   host: string;
@@ -186,8 +185,6 @@ function hostOf(value: string | undefined): string | null {
 }
 
 describe("site-harvest withdrawal reconciliation", () => {
-  // Region scrape packs are not ledger rows, so the ledger audit leaves them out.
-  const fromRegionPack = regionHarvestBundleRowTest();
   const ledgerText = readFileSync(LEDGER_PATH, "utf8");
   const rows = parseSiteHarvestLedgerText(ledgerText);
   const reconciliation = JSON.parse(
@@ -656,7 +653,7 @@ describe("site-harvest withdrawal reconciliation", () => {
     // Only the site-harvest count is this audit's to hold. The modelled
     // estimates follow the base layer and the Guinndex lane is its own, so the
     // bundle's total moves without any site-harvest publication.
-    expect(latestBundle?.siteHarvestRows).toBe(bundleRows.filter((row) => row.lane === "site-harvest" && !fromRegionPack(row)).length);
+    expect(latestBundle?.siteHarvestRows).toBe(ledgerSiteHarvestRows(bundleRows).length);
   });
 
   it("records the later Sydney source refresh without rewriting the withdrawal audit", () => {
@@ -719,7 +716,7 @@ describe("site-harvest withdrawal reconciliation", () => {
     const historicalCounts =
       reconciliation.bundleWithdrawals?.at(-1)?.historicalBundle ?? publication.currentBundle;
     // As above, only the site-harvest count is held to the record.
-    expect(historicalCounts.siteHarvestRows).toBe(historicalBundle.filter((row) => row.lane === "site-harvest" && !fromRegionPack(row)).length);
+    expect(historicalCounts.siteHarvestRows).toBe(ledgerSiteHarvestRows(historicalBundle).length);
   });
 
   it("withdraws a bundle row only under a recorded rule, and keeps it in the ledger", () => {
