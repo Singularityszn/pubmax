@@ -349,6 +349,11 @@ describe("deleteOwnAccount", () => {
     expect(await deleteOwnAccount(USER, fake)).toBe("unavailable");
     expect(fake.authDeleted).toEqual([]);
     expect(owned.every((key) => fake.bucket.has(key))).toBe(true);
+
+    fake.removeThrows = false;
+    expect(await deleteOwnAccount(USER, fake)).toBe("deleted");
+    expect(fake.authDeleted).toEqual([USER]);
+    expect(owned.some((key) => fake.bucket.has(key))).toBe(false);
   });
 
   it("frees the deleted account's crew places once the auth row is gone, and again on a repeated delete", async () => {

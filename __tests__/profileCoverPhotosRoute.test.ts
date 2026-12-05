@@ -128,7 +128,6 @@ let storage: ReturnType<typeof memoryStorage>;
 function approving(): void {
   const deps = {
     storage,
-    moderation: () => ({ moderate: async () => ({ decision: "approved" as const }) }),
   };
   __setProfileCoverPhotosRouteDepsForTest(deps);
   __setProfileCoverPhotoRouteDepsForTest(deps);
@@ -215,30 +214,6 @@ describe("adding a cover", () => {
     expect(record?.coverObjectKey).toBe(
       `covers/${record!.id}/${record!.coverGeneration}/cover.jpg`,
     );
-  });
-
-  it("publishes a gallery cover without a content check", async () => {
-    __setProfileCoverPhotosRouteDepsForTest({ storage, moderation: () => { throw new Error("unexpected scan"); } });
-    const response = await addCover(multipart(await wideImage()), params);
-    expect(response.status).toBe(201);
-    const profile = await profileStore().getByHandle(HANDLE);
-    expect(await profileCoverPhotoStore().listApproved(profile!.id)).toHaveLength(1);
-  });
-
-  // A scanner we cannot reach says nothing about the photo, so it never costs
-  // an owner their own backdrop. The report/hide lane is the net.
-  it("stores the cover anyway when the scan is unavailable", async () => {
-    __setProfileCoverPhotosRouteDepsForTest({
-      storage,
-      moderation: () => ({
-        moderate: async () => {
-          throw new Error("offline");
-        },
-      }),
-    });
-    const response = await addCover(multipart(await wideImage()), params);
-    expect(response.status).toBe(201);
-    expect(storage.uploads.some((u) => u.path.endsWith("/cover.jpg"))).toBe(true);
   });
 
   it("requires the signed-in owner of a claimed handle", async () => {
@@ -449,7 +424,6 @@ describe("removing a cover", () => {
           throw new Error("cleanup unavailable");
         },
       },
-      moderation: () => ({ moderate: async () => ({ decision: "approved" as const }) }),
     });
     const output: string[] = [];
     vi.spyOn(console, "log").mockImplementation((line) => output.push(String(line)));
