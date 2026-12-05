@@ -1,4 +1,4 @@
-export const PAYDAY_CONFIRMATION_LIFETIME_MS = 48 * 60 * 60 * 1000;
+const PAYDAY_CONFIRMATION_LIFETIME_MS = 48 * 60 * 60 * 1000;
 
 export type PaydayConsentState =
   | { phase: "pending" }

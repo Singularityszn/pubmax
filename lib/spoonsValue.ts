@@ -4,8 +4,8 @@
 // from SpoonMe's ranking of UK Wetherspoon pubs by the alcohol units the
 // cheapest £10 basket holds (Oliver Clegg, 30 August 2026). We did not measure
 // it and we could not: our own Wetherspoon directory carries no drink prices,
-// because the chain publishes none on the web (public/data/spoonme/SOURCE.md
-// records the probe), and the UK price bundle carries no drink name, no serving
+// because the chain publishes none on the web (lib/wetherspoons.ts records the
+// probe at length), and the UK price bundle carries no drink name, no serving
 // size and no strength on any of its rows. Units need all three. This lane
 // may never wear the authority a price of ours wears.
 //
