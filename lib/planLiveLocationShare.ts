@@ -8,7 +8,7 @@ import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { haversineKm } from "@/lib/haversine";
 import { forgetLiveLocationNight } from "@/lib/liveLocationNight";
 import { LIVE_LOCATION_HEARTBEAT_MS, LIVE_LOCATION_SEND_MS, parsePlanLiveLocationView, type PlanLiveLocationFix, type PlanLiveLocationView } from "@/lib/planLiveLocation";
-import { PLAN_HTTP_ONLY_SESSION } from "@/lib/planSessionCapability";
+import { fetchPlanSeat, PLAN_HTTP_ONLY_SESSION } from "@/lib/planSessionCapability";
 
 export type LiveLocationSeat = { planId: string; via: "plan" | "crew"; memberToken?: string };
 /** asking: waiting on the browser. no-signal: the last fix stays up for the crew. */
@@ -25,7 +25,7 @@ const WATCH_OPTIONS: PositionOptions = { enableHighAccuracy: true, maximumAge: 1
 const HIDDEN_UPLOAD = new Error("Location upload skipped while hidden");
 const STOP_DEADLINE_MS = 8_000;
 
-/** The private route. A Plan seat rides its HttpOnly cookie; an Open Crew seat rides the account. */
+/** The private route. A Plan seat rides its HttpOnly cookie, renewed once if the sign-in lapsed; an Open Crew seat rides the account. */
 export const liveLocationRequest: Request = (seat, method, body, signal) => {
   const base = `/api/plans/${encodeURIComponent(seat.planId)}/live-location`;
   const init: RequestInit = {
@@ -37,11 +37,9 @@ export const liveLocationRequest: Request = (seat, method, body, signal) => {
     if (document.visibilityState !== "visible") throw HIDDEN_UPLOAD;
   } : undefined;
   if (seat.via === "crew") return authedFetch(`${base}?via=crew`, init, { requiresIdentity: true, beforeSend });
-  return authedFetch(base, init, {
-    requiresIdentity: false,
-    bearerCapability: seat.memberToken || PLAN_HTTP_ONLY_SESSION,
-    beforeSend,
-  });
+  const headers = new Headers(init.headers);
+  headers.set("authorization", `Bearer ${seat.memberToken || PLAN_HTTP_ONLY_SESSION}`);
+  return fetchPlanSeat(base, { ...init, headers }, beforeSend);
 };
 
 type Session = Expiry & {

@@ -789,6 +789,7 @@ describe("live location request transport", () => {
 
   it.each(["PUT", "DELETE"] as const)("renews a lapsed sign-in once and sends the Plan seat %s again", async (method) => {
     const route = `/api/plans/${SEAT.planId}/live-location`;
+    vi.stubGlobal("window", { dispatchEvent: vi.fn() });
     const fetcher = vi.fn().mockResolvedValueOnce(lapsed()).mockResolvedValueOnce(Response.json({}));
     vi.stubGlobal("fetch", fetcher);
     signedInActionFetch.mockResolvedValueOnce(Response.json({ active: true, role: "guest", collaborationAuthorized: false }));

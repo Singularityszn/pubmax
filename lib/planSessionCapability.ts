@@ -301,18 +301,20 @@ async function renewPlanSeatAccount(planId: string): Promise<boolean> {
  * account's read credential, and a write refused because that credential
  * lapsed renews the signed-in account once and is sent once more.
  */
-export async function fetchPlanSeat(input: string, init?: RequestInit): Promise<Response> {
+export async function fetchPlanSeat(input: string, init?: RequestInit, beforeSend?: () => void): Promise<Response> {
   const deadline = planSessionDeadline();
   try {
     await settlePlanAccountCookieWithin(deadline.timeout);
   } finally {
     deadline.stop();
   }
+  beforeSend?.();
   const response = await fetch(input, init);
   if (response.status !== 401) return response;
   const planId = /^\/api\/plans\/([^/?#]+)/.exec(input)?.[1];
   const body = await response.clone().json().catch(() => null) as { code?: unknown } | null;
   if (!planId || body?.code !== "PLAN_SIGN_IN_REQUIRED" || !(await renewPlanSeatAccount(planId))) return response;
   discardBody(response);
+  beforeSend?.();
   return fetch(input, init);
 }
