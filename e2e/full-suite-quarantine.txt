@@ -8,20 +8,6 @@
 [chromium] › account-password.spec.ts › an account with a password keeps change collapsed until opened
 [chromium] › account-password.spec.ts › a wrong current password and a reused password each name their fault
 
-# https://github.com/Singularityszn/pubmax/issues/2701 discover-route-intent.spec.ts
-[chromium] › discover-route-intent.spec.ts › Discover loads its data before reader intent opens plan
-[chromium] › discover-route-intent.spec.ts › Discover loads its data before reader intent opens map
-
-# https://github.com/Singularityszn/pubmax/issues/2701 map-active-plan-large-text.spec.ts
-[chromium] › map-active-plan-large-text.spec.ts › ios text layout model contains the active plan in light
-[chromium] › map-active-plan-large-text.spec.ts › ios text layout model contains the picked plan in light
-[chromium] › map-active-plan-large-text.spec.ts › ios text layout model contains the active plan in dark
-[chromium] › map-active-plan-large-text.spec.ts › ios text layout model contains the picked plan in dark
-[chromium] › map-active-plan-large-text.spec.ts › android text layout model contains the active plan in light
-[chromium] › map-active-plan-large-text.spec.ts › android text layout model contains the picked plan in light
-[chromium] › map-active-plan-large-text.spec.ts › android text layout model contains the active plan in dark
-[chromium] › map-active-plan-large-text.spec.ts › android text layout model contains the picked plan in dark
-
 # https://github.com/Singularityszn/pubmax/issues/2701 map-console-health.spec.ts
 [chromium-gl] › map-console-health.spec.ts › /map stays console-healthy across repeated /map↔/feed navigation
 
@@ -34,22 +20,11 @@
 [chromium-gl] › map-gl.spec.ts › /map spends its one bounded style reload, then surfaces the honest tile card
 [chromium-gl] › map-gl.spec.ts › desktop area search resolves a gazetteer locality and fits the map
 
-# https://github.com/Singularityszn/pubmax/issues/2701 map-sun-chaser.spec.ts
-[chromium-gl] › map-sun-chaser.spec.ts › Sun Chaser marks garden sun honestly at 390x844 light
-[chromium-gl] › map-sun-chaser.spec.ts › Sun Chaser marks garden sun honestly at 390x844 dark
-[chromium-gl] › map-sun-chaser.spec.ts › Sun Chaser marks garden sun honestly at 1280x800 light
-
-# https://github.com/Singularityszn/pubmax/issues/2701 map-you-are-here.spec.ts
-[chromium-gl] › map-you-are-here.spec.ts › picker location refresh preserves the settled and saved camera
-
 # https://github.com/Singularityszn/pubmax/issues/2701 mobile-first-run-onboarding.spec.ts
 [chromium] › mobile-first-run-onboarding.spec.ts › Skip releases onboarding budget for the next Plan but never prompts on reboot
 
 # https://github.com/Singularityszn/pubmax/issues/2701 mobile-invite-map-prompt.spec.ts
 [chromium] › mobile-invite-map-prompt.spec.ts › guest RSVP reveals one ordered map handoff that fits mobile
-
-# https://github.com/Singularityszn/pubmax/issues/2701 mobile-large-text.spec.ts
-[chromium] › mobile-large-text.spec.ts › Android font growth clears map controls before the next height measurement
 
 # https://github.com/Singularityszn/pubmax/issues/2701 native-push-ask-lifecycle.spec.ts
 [chromium] › native-push-ask-lifecycle.spec.ts › native push ask survives planning navigation after Skip in light
@@ -68,32 +43,11 @@
 # https://github.com/Singularityszn/pubmax/issues/2701 plan-invite-surface.spec.ts
 [chromium] › plan-invite-surface.spec.ts › M04: rotating the invite link re-points the WhatsApp share href
 
-# https://github.com/Singularityszn/pubmax/issues/2701 plan-route-strip.spec.ts
-[chromium-gl] › plan-route-strip.spec.ts › the route strip paints a real map after the cards (light)
-[chromium-gl] › plan-route-strip.spec.ts › the route strip paints a real map after the cards (dark)
-
-# https://github.com/Singularityszn/pubmax/issues/2701 qa-sweep-css.spec.ts
-[chromium] › qa-sweep-css.spec.ts › 44px hit areas at 390 › the walking route link is 44px tall and does not push the layout
-
-# https://github.com/Singularityszn/pubmax/issues/2701 sample-skeleton-layout-shift.spec.ts
-[chromium] › sample-skeleton-layout-shift.spec.ts › sample skeleton › the profile timeline's wait has the answer's size, and the answer moves nothing
-
 # https://github.com/Singularityszn/pubmax/issues/2701 save-list-alias-recovery.spec.ts
 [chromium] › save-list-alias-recovery.spec.ts › an explicit save after the alias lookup recovers keeps the old save and its note
 [chromium] › save-list-alias-recovery.spec.ts › Create & save after the alias lookup recovers keeps the old save and its note
 
-# https://github.com/Singularityszn/pubmax/issues/2701 social-shell.spec.ts
-[chromium] › social-shell.spec.ts › Social shell fits target viewports in light and dark themes
-
-# https://github.com/Singularityszn/pubmax/issues/2701 tablet-header-first-render.spec.ts
-[chromium] › tablet-header-first-render.spec.ts › tablet Map clears its first real header and toolbar through loading at 641px and root32
-
-# https://github.com/Singularityszn/pubmax/issues/2701 ui-ux-battle-test.spec.ts
-[chromium-gl] › ui-ux-battle-test.spec.ts › UI UX battle-test guardrails › audited mobile routes keep tap targets and page width within contract
-
 # https://github.com/Singularityszn/pubmax/issues/2701 wanted-save-recovery.spec.ts
-[chromium] › wanted-save-recovery.spec.ts › Wanted sign-in form aligns with its status at 1280px
-[chromium] › wanted-save-recovery.spec.ts › Wanted sign-in form aligns with its status at 390px
 [chromium] › wanted-save-recovery.spec.ts › Wanted explains an unresolved session and lets the viewer retry
 
 # https://github.com/Singularityszn/pubmax/issues/2701 web-push-prompt.spec.ts
@@ -102,3 +56,212 @@
 
 # https://github.com/Singularityszn/pubmax/issues/2701 passed only on retry on 10 November
 [chromium-gl] › map-uk-base-layer.spec.ts › normal London entry paints UK base pubs and takes a price
+
+# https://github.com/Singularityszn/pubmax/issues/3864 account-private-drafts.spec.ts
+[chromium] › account-private-drafts.spec.ts › provider sign-out: open typed story and late dictation cannot revive A drafts at 390px
+[chromium] › account-private-drafts.spec.ts › same-account refresh preserves the open story, Plan handoff and skipped mission
+
+# https://github.com/Singularityszn/pubmax/issues/3864 analytics-consent.spec.ts
+[chromium] › analytics-consent.spec.ts › accepting starts ingest, captures a route change, and does not ask again
+
+# https://github.com/Singularityszn/pubmax/issues/3864 arrival-journey.spec.ts
+[chromium] › arrival-journey.spec.ts › first-timer › meets a welcome, then one step, never a form pile
+
+# https://github.com/Singularityszn/pubmax/issues/3864 board-reader.spec.ts
+[chromium] › board-reader.spec.ts › "Scan a menu" on the venue sheet opens the keyless board page at 1280px
+
+# https://github.com/Singularityszn/pubmax/issues/3864 claim-no-birth-date.spec.ts
+[chromium] › claim-no-birth-date.spec.ts › the claim card calls a date of birth optional and claims without one
+
+# https://github.com/Singularityszn/pubmax/issues/3864 desktop-detail-list.spec.ts
+[chromium] › desktop-detail-list.spec.ts › 1440: a pub replaces the list and Back restores it, following=true
+
+# https://github.com/Singularityszn/pubmax/issues/3864 diary-log-a-visit.spec.ts
+[chromium] › diary-log-a-visit.spec.ts › log a visit from the pub sheet, see it on the profile, and a repeat is refused
+
+# https://github.com/Singularityszn/pubmax/issues/3864 drink-brand-landing.spec.ts
+[chromium] › drink-brand-landing.spec.ts › Guinness landing cross-surface journey › keeps brand Map state, restores Back, and arms the explicit log picker
+
+# https://github.com/Singularityszn/pubmax/issues/3864 drink-context-history.spec.ts
+[chromium] › drink-context-history.spec.ts › 390px price venue survives repeated ForwardBack without adding history entries
+
+# https://github.com/Singularityszn/pubmax/issues/3864 exception-capture.spec.ts
+[chromium] › exception-capture.spec.ts › an uncaught crash reaches PostHog, named by surface and carrying no user text
+
+# https://github.com/Singularityszn/pubmax/issues/3864 map-accessibility.spec.ts
+[chromium] › map-accessibility.spec.ts › map keyboard and screen-reader venue path › updates open venue list after map movement and a venue-kind filter
+[chromium] › map-accessibility.spec.ts › map keyboard and screen-reader venue path › drops old base-pub rows during a disjoint pan before the next shard fetch
+
+# https://github.com/Singularityszn/pubmax/issues/3864 map-drink-plan.spec.ts
+[chromium] › map-drink-plan.spec.ts › phone generation respects the Wine map default
+[chromium] › map-drink-plan.spec.ts › phone generation respects an explicit Gin request
+[chromium] › map-drink-plan.spec.ts › phone generation respects an explicit no-alcohol request
+[chromium] › map-drink-plan.spec.ts › phone generation respects the Alcohol-free control
+[chromium] › map-drink-plan.spec.ts › generated Soft drinks respects the Wine map default
+[chromium] › map-drink-plan.spec.ts › generated Soft drinks respects the Beer map default
+[chromium] › map-drink-plan.spec.ts › generated Soft drinks respects the Alcohol-free control
+[chromium] › map-drink-plan.spec.ts › generated Soft drinks respects a location-only Soft drinks request
+[chromium] › map-drink-plan.spec.ts › generated Soft drinks shares ordered stops and exports its drink
+[chromium] › map-drink-plan.spec.ts › generated Cocktail uses the map's Cocktail filter policy
+[chromium] › map-drink-plan.spec.ts › generated Alcohol-free in the No alcohol view keeps its drink, report and Copy link
+[chromium] › map-drink-plan.spec.ts › generated Wine in the Food view keeps its drink, report and Copy link
+[chromium] › map-drink-plan.spec.ts › generated Soft drinks in the Food view keeps its drink, report and Copy link
+[chromium] › map-drink-plan.spec.ts › generated Soft drinks in the No alcohol view keeps its drink, report and Copy link
+
+# https://github.com/Singularityszn/pubmax/issues/3864 map-gl.spec.ts
+[chromium-gl] › map-gl.spec.ts › /map shows a readable fallback when the phone render loop never draws a frame
+
+# https://github.com/Singularityszn/pubmax/issues/3864 map-last-orders.spec.ts
+[chromium] › map-last-orders.spec.ts › the map arrives with Last orders on and narrows to pubs still open (390x844)
+
+# https://github.com/Singularityszn/pubmax/issues/3864 map-london-restaurants.spec.ts
+[chromium-gl] › map-london-restaurants.spec.ts › List view gives a keyboard reader every restaurant in view
+
+# https://github.com/Singularityszn/pubmax/issues/3864 map-performance.spec.ts
+[chromium] › map-performance.spec.ts › a filtered beer map link reaches a usable mobile map
+
+# https://github.com/Singularityszn/pubmax/issues/3864 map-restored-price-pins.spec.ts
+[chromium] › map-restored-price-pins.spec.ts › a remote base pub suggestion takes the camera from Near me
+
+# https://github.com/Singularityszn/pubmax/issues/3864 map-short-walk-framing.spec.ts
+[chromium-gl] › map-short-walk-framing.spec.ts › close stops share one disc at the fitted zoom, and it opens the first stop
+
+# https://github.com/Singularityszn/pubmax/issues/3864 map-uk-base-layer.spec.ts
+[chromium-gl] › map-uk-base-layer.spec.ts › a fresh national overview loads counts without pub shards and gives the phone list zoom guidance
+
+# https://github.com/Singularityszn/pubmax/issues/3864 menu-basket.spec.ts
+[chromium] › menu-basket.spec.ts › 320px: listed food and drink basket works with analytics consent denied
+[chromium] › menu-basket.spec.ts › 390px: listed food and drink basket works with analytics consent denied
+[chromium] › menu-basket.spec.ts › 1440px: listed food and drink basket works with analytics consent denied
+
+# https://github.com/Singularityszn/pubmax/issues/3864 mobile-weather-recommendations.spec.ts
+[chromium] › mobile-weather-recommendations.spec.ts › the keyless venue returns no authored weather recommendations
+
+# https://github.com/Singularityszn/pubmax/issues/3864 mobile-you-email-reload.spec.ts
+[chromium] › mobile-you-email-reload.spec.ts › warm email return retains the canonical You anchor after reload in light
+[chromium] › mobile-you-email-reload.spec.ts › warm email return retains the canonical You anchor after reload in dark
+
+# https://github.com/Singularityszn/pubmax/issues/3864 near-desk-mode.spec.ts
+[chromium] › near-desk-mode.spec.ts › near desk mode › switches Pint to Desk and serves an honest Soho answer
+
+# https://github.com/Singularityszn/pubmax/issues/3864 near-value-actions.spec.ts
+[chromium] › near-value-actions.spec.ts › 320x844 light › each /near row says View pub and keeps it apart from Keep for tonight
+[chromium] › near-value-actions.spec.ts › 320x844 dark › each /near row says View pub and keeps it apart from Keep for tonight
+[chromium] › near-value-actions.spec.ts › 390x844 light › each /near row says View pub and keeps it apart from Keep for tonight
+[chromium] › near-value-actions.spec.ts › 390x844 dark › each /near row says View pub and keeps it apart from Keep for tonight
+[chromium] › near-value-actions.spec.ts › 1440x900 light › each /near row says View pub and keeps it apart from Keep for tonight
+[chromium] › near-value-actions.spec.ts › 1440x900 dark › each /near row says View pub and keeps it apart from Keep for tonight
+
+# https://github.com/Singularityszn/pubmax/issues/3864 night-area-coverage.spec.ts
+[chromium] › night-area-coverage.spec.ts › mobile planner keeps the inferred Night Area context editable
+
+# https://github.com/Singularityszn/pubmax/issues/3864 occupancy.spec.ts
+[chromium] › occupancy.spec.ts › a signed-in tap writes a receipt then an aged reading
+
+# https://github.com/Singularityszn/pubmax/issues/3864 one-tap-measure.spec.ts
+[chromium] › one-tap-measure.spec.ts › a half logged through the one-tap door travels as a half and moves no pin colour
+[chromium] › one-tap-measure.spec.ts › a pint logged through the same door still says pint
+
+# https://github.com/Singularityszn/pubmax/issues/3864 pal-plan-held-reconcile.spec.ts
+[chromium] › pal-plan-held-reconcile.spec.ts › map draft keeps the accepted pub when 3-stop access is unconfirmed
+
+# https://github.com/Singularityszn/pubmax/issues/3864 pal-plan-send.spec.ts
+[chromium] › pal-plan-send.spec.ts › phone 390px: Pal crawl ask auto-plans and shares one invite link
+
+# https://github.com/Singularityszn/pubmax/issues/3864 pal-published-menu.spec.ts
+[chromium] › pal-published-menu.spec.ts › 390px: Pal shows accepted Organic Pinot Grigio, Riff, Italy evidence for Price of Organic Pinot Grigio at Sherlock Holmes
+[chromium] › pal-published-menu.spec.ts › 1440px: Pal shows accepted Organic Pinot Grigio, Riff, Italy evidence for Price of Organic Pinot Grigio at Sherlock Holmes
+
+# https://github.com/Singularityszn/pubmax/issues/3864 pal-voice-lifecycle.spec.ts
+[chromium] › pal-voice-lifecycle.spec.ts › the start chime plays during permission wait and never repeats over the greeting
+[chromium] › pal-voice-lifecycle.spec.ts › 390px: background ends a connected call, preserves transcript and Carry on resumes it
+[chromium] › pal-voice-lifecycle.spec.ts › a real tab hide stops a delayed SDK media response
+
+# https://github.com/Singularityszn/pubmax/issues/3864 pal-voice-transcript.spec.ts
+[chromium] › pal-voice-transcript.spec.ts › 390px: real SDK tool events show four mapped pubs, confirm memory, and open /map from a spoken ask
+[chromium] › pal-voice-transcript.spec.ts › phone voice map tap targets › independent transport replies keep four pins tappable and pin 1 opens its pub
+[chromium] › pal-voice-transcript.spec.ts › phone voice map tap targets › independent transport replies keep four pins tappable and pin 2 opens its pub
+[chromium] › pal-voice-transcript.spec.ts › phone voice map tap targets › independent transport replies keep four pins tappable and pin 3 opens its pub
+[chromium] › pal-voice-transcript.spec.ts › phone voice map tap targets › independent transport replies keep four pins tappable and pin 4 opens its pub
+
+# https://github.com/Singularityszn/pubmax/issues/3864 pint-compass.spec.ts
+[chromium] › pint-compass.spec.ts › light: the needle points at the cheapest listed pint and says when you face it
+[chromium] › pint-compass.spec.ts › dark: the needle points at the cheapest listed pint and says when you face it
+[chromium] › pint-compass.spec.ts › a refused location offers the areas, and an area answers
+
+# https://github.com/Singularityszn/pubmax/issues/3864 places-tab.spec.ts
+[chromium] › places-tab.spec.ts › places tab @390 › /map root stays London for a bookmark, whatever city is set
+
+# https://github.com/Singularityszn/pubmax/issues/3864 plan-intake.spec.ts
+[chromium] › plan-intake.spec.ts › a typed exact time rejects an autumn overlap once both occurrences have passed
+[chromium] › plan-intake.spec.ts › single-value intake fields advance with Enter without submitting the Plan
+[chromium] › plan-intake.spec.ts › editing the exact start marks a generated preview stale
+
+# https://github.com/Singularityszn/pubmax/issues/3864 plan-loop.spec.ts
+[chromium] › plan-loop.spec.ts › host sends the invite first after Lock and meets Night mode on the next visit
+
+# https://github.com/Singularityszn/pubmax/issues/3864 plan-night-receipt.spec.ts
+[chromium] › plan-night-receipt.spec.ts › a host capability cookie without its bound account shows no Night Receipt
+
+# https://github.com/Singularityszn/pubmax/issues/3864 plan-public-preview-cache.spec.ts
+[chromium] › plan-public-preview-cache.spec.ts › anonymous anchored Plan HTML and APIs withhold the accepted venue
+[chromium] › plan-public-preview-cache.spec.ts › the worker refuses legacy Plan HTML during navigation network failures
+
+# https://github.com/Singularityszn/pubmax/issues/3864 plan-round-bridge.spec.ts
+[chromium] › plan-round-bridge.spec.ts › an active Plan starts a Round with its ordered stops
+
+# https://github.com/Singularityszn/pubmax/issues/3864 plan-route-editor-integrity.spec.ts
+[chromium] › plan-route-editor-integrity.spec.ts › a stale save re-seeds the editor from the stored route and prints one line
+[chromium] › plan-route-editor-integrity.spec.ts › a triple-clicked Save sends one PATCH and leaves one line on screen
+
+# https://github.com/Singularityszn/pubmax/issues/3864 plan-single-stop.spec.ts
+[chromium] › plan-single-stop.spec.ts › describe-first builds a real 1-stop outing at 390px
+[chromium] › plan-single-stop.spec.ts › describe-first builds a real 2-stop outing at 390px
+
+# https://github.com/Singularityszn/pubmax/issues/3864 price-colour-law.spec.ts
+[chromium] › price-colour-law.spec.ts › landing: £4.50 wears cheap on the answer, with neutral trust
+[chromium] › price-colour-law.spec.ts › landing: £5.25 wears cheap on the answer, with neutral trust
+[chromium] › price-colour-law.spec.ts › landing: £5.75 wears average on the answer, with neutral trust
+[chromium] › price-colour-law.spec.ts › landing: £6.20 wears average on the answer, with neutral trust
+[chromium] › price-colour-law.spec.ts › landing: £6.50 wears expensive on the answer, with neutral trust
+
+# https://github.com/Singularityszn/pubmax/issues/3864 price-intent-lifecycle.spec.ts
+[chromium] › price-intent-lifecycle.spec.ts › an anonymous price intent stays with the first pub and never gates another
+[chromium] › price-intent-lifecycle.spec.ts › an anonymous price intent retires when a client navigation opens another pub over the gate
+
+# https://github.com/Singularityszn/pubmax/issues/3864 price-submission.spec.ts
+[chromium] › price-submission.spec.ts › an over-limit drink price is blocked before any network attempt
+[chromium] › price-submission.spec.ts › a drinker logs tonight's price after completing private signup
+[chromium] › price-submission.spec.ts › a person can log soft-drink, alcohol-free and coffee prices from the pub sheet
+
+# https://github.com/Singularityszn/pubmax/issues/3864 pubpal-concierge-phone.spec.ts
+[chromium] › pubpal-concierge-phone.spec.ts › Pub Pal concierge at 390px › a text ask answers from our own rows, and every card keeps its source
+
+# https://github.com/Singularityszn/pubmax/issues/3864 search-growth-live.spec.ts
+[chromium] › search-growth-live.spec.ts › usual crew clipboard fallback records a copy with consent granted
+[chromium] › search-growth-live.spec.ts › usual crew clipboard fallback records a copy with consent denied
+
+# https://github.com/Singularityszn/pubmax/issues/3864 social-shell.spec.ts
+[chromium] › social-shell.spec.ts › comment failures stay distinct from an empty conversation and can be retried
+
+# https://github.com/Singularityszn/pubmax/issues/3864 spoons-navigation.spec.ts
+[chromium] › spoons-navigation.spec.ts › 1440px desktop Spoons navigation opens searchable recorded costs
+
+# https://github.com/Singularityszn/pubmax/issues/3864 step-out-nudge.spec.ts
+[chromium] › step-out-nudge.spec.ts › Step Out weekly nudge opt-in (390x844) › preserves shared push after opt-in and withdrawal with cheap-pint off
+[chromium] › step-out-nudge.spec.ts › Step Out weekly nudge opt-in (390x844) › keeps browser push active when cheap-pint alerts remain enabled
+[chromium] › step-out-nudge.spec.ts › Step Out weekly nudge opt-in (390x844) › keeps browser push active when the server omits retention status
+[chromium] › step-out-nudge.spec.ts › Step Out weekly nudge opt-in (390x844) › offers Step Out with no Home Screen note in a browser tab off iOS
+[chromium] › step-out-nudge.spec.ts › Step Out weekly nudge opt-in (390x844) › on an iPhone Safari tab › documents Home Screen install when not standalone
+
+# https://github.com/Singularityszn/pubmax/issues/3864 trust-read.spec.ts
+[chromium] › trust-read.spec.ts › phone 390x844 › logged-once: the chip carries the state and the sheet words no absence
+[chromium] › trust-read.spec.ts › phone 390x844 › confirmed: the chip carries the state and the sheet words no absence
+[chromium] › trust-read.spec.ts › phone 390x844 › aged-out: the chip carries the state and the sheet words no absence
+
+# https://github.com/Singularityszn/pubmax/issues/3864 wild-borough-bingo-boundaries.spec.ts
+[chromium] › wild-borough-bingo-boundaries.spec.ts › loaded old-owner marks disappear during a mounted account switch
+[chromium] › wild-borough-bingo-boundaries.spec.ts › leaving the private card keeps its pending index request usable by map search
+
+# https://github.com/Singularityszn/pubmax/issues/3864 wild-borough-bingo.spec.ts
+[chromium] › wild-borough-bingo.spec.ts › fixture-backed account switch clears the card before a held index reply
