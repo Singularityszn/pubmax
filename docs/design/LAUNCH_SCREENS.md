@@ -4,8 +4,7 @@ The screen table for the September 2026 relaunch (issue #1354). One row per
 route a visitor can reach from the phone chrome or a shared link. Each row
 names the kicker, the heading, the primary action and the secondary actions,
 in the order the `Screen` primitive renders them
-(`components/ui/screen.tsx`). The route audits in
-`__tests__/launchRoutes.d.test.tsx` include states that withhold a primary action.
+(`components/ui/screen.tsx`).
 
 Rules the table obeys:
 
