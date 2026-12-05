@@ -441,6 +441,7 @@ export const cosmeticContextChoices = [
   { id: "budget-limit", value: "", context: { budgetLimitPence: null } },
   { id: "zero-proof", value: "cocktail", context: { drinkCategory: "cocktail", zeroProof: false } },
   { id: "zero-proof", value: "zero-proof", context: { drinkCategory: null, zeroProof: true } },
+  { id: "zero-proof", value: "any", context: { drinkCategory: null, zeroProof: false } },
   { id: "stops", value: "5", context: { stopCount: 5 } },
 ] as const;
 
