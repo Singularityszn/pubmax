@@ -357,6 +357,16 @@ describe("which of two readings of the same pub and drink the bundle keeps", () 
     expect(bundleRowSupersedes(reading("2026-09-01T00:00:00.000Z", 5.4), held)).toBe(false);
   });
 
+  it("orders fractional seconds and ties equivalent timestamps by price", () => {
+    const older = reading("2026-01-01T00:00:00Z", 5);
+    const newer = reading("2026-01-01T00:00:00.500Z", 8);
+    expect(bundleRowSupersedes(newer, older)).toBe(true);
+    expect(bundleRowSupersedes(older, newer)).toBe(false);
+    const sameInstant = reading("2026-01-01T01:00:00+01:00", 8);
+    expect(bundleRowSupersedes(older, sameInstant)).toBe(true);
+    expect(bundleRowSupersedes(sameInstant, older)).toBe(false);
+  });
+
   it("takes the cheapest line of ONE reading, because a page states many", () => {
     const held = reading("2026-09-04T00:00:00.000Z", 6.2);
     expect(bundleRowSupersedes(reading("2026-09-04T00:00:00.000Z", 5.4), held)).toBe(true);

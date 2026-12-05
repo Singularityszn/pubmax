@@ -642,10 +642,9 @@ export function bundleRowSupersedes(
   now: number = Date.now(),
 ): boolean {
   if (!held) return true;
-  const candidateDated = observationOrderOf(candidate.observedAt, now) !== Number.NEGATIVE_INFINITY;
-  const heldDated = observationOrderOf(held.observedAt, now) !== Number.NEGATIVE_INFINITY;
-  if (candidateDated !== heldDated) return candidateDated;
-  if (candidateDated && candidate.observedAt !== held.observedAt) return candidate.observedAt > held.observedAt;
+  const candidateOrder = observationOrderOf(candidate.observedAt, now);
+  const heldOrder = observationOrderOf(held.observedAt, now);
+  if (candidateOrder !== heldOrder) return candidateOrder > heldOrder;
   return candidate.priceGbp < held.priceGbp;
 }
 
