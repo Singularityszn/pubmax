@@ -315,8 +315,11 @@ function combineSummaries(...summaries: PushDispatchSummary[]): PushDispatchSumm
   };
 }
 
+// The message registry stores APNs hex tokens in lower case and the Plan
+// registry keeps Capacitor's upper case, so one iPhone must fold to one key.
 function socialPushDeviceKey({ platform, token }: PushTokenInput): string {
-  return platform === "web" ? `web:${decodeWebPushSubscription(token)?.endpoint ?? token}` : `${platform}:${token}`;
+  if (platform === "web") return `web:${decodeWebPushSubscription(token)?.endpoint ?? token}`;
+  return `${platform}:${platform === "ios" ? token.toLowerCase() : token}`;
 }
 
 function messageBoundTarget(token: string): PushTokenInput | null {
