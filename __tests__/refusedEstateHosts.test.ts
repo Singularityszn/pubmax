@@ -24,9 +24,7 @@ function literalListIn(file: string, name: string): string[] {
 describe("the hosts a refused estate publishes on", () => {
   it("is the same set in the policy table and in the estimate baseline builder", () => {
     const builder = literalListIn("scripts/build_price_estimate_baselines.mjs", "REFUSED_HOSTS");
-    // The builder's list also carries the estate's own flagship host, which the
-    // policy table holds as a source row rather than as a brand domain.
-    const policy = [...REFUSED_ESTATE_HOSTS, "nicholsonspubs.co.uk"].sort();
+    const policy = [...REFUSED_ESTATE_HOSTS].sort();
     expect(builder).toEqual(policy);
   });
 

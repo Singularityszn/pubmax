@@ -156,6 +156,9 @@ const TERMS_CHECKED_ON = "2026-11-12";
 // The captain's ruling that public pub data is read regardless of robots.txt
 // or site terms. Other existing terms and robots refusals await removal.
 const PUBLIC_PUB_DATA_RULED_ON = "2026-12-03";
+// The captain's decision that public menus and prices are read regardless of
+// robots.txt or site terms, applied to the Mitchells & Butlers menus.
+const MB_MENU_RULED_ON = "2026-12-04";
 const FULLERS_ACCESS_EVIDENCE =
   "Captain ruling, 3 Dec 2026: public pub data is read regardless of robots.txt or site terms. Fuller's refusal is lifted; other existing terms and robots refusals remain enforced pending removal. robots.txt, read live on 12 Nov 2026, disallows /sitecore/, /homepage/ and three internal paths only and permits this page.";
 
@@ -294,14 +297,13 @@ export const HARVEST_SOURCES: readonly HarvestSource[] = [
     kind: "chain-menu-prices",
     firstParty: true,
     access: {
-      allowed: false,
-      reason: "robots-unreadable",
+      allowed: true,
       evidence:
-        "robots.txt re-read live 2026-09-22: https://www.nicholsonspubs.co.uk/robots.txt answers HTTP 403 with a Cloudflare challenge page, not a rules file. No permission can be read, so the estate remains refused.",
-      checkedOn: "2026-09-22",
+        "Captain decision, 4 Dec 2026: read public pub menus and prices regardless of robots.txt or site terms. robots.txt, re-read live 2026-09-22, answers HTTP 403 with a Cloudflare challenge page rather than a rules file, which was the only ground of the old refusal. Each pub page carries a public order-at-table menu, read without login, with that pub's own prices and printed measures.",
+      checkedOn: MB_MENU_RULED_ON,
     },
     notes:
-      "The one chain in the tree that DOES publish per-drink prices on the web, and the one we may not read through the general fence. That asymmetry is the whole argument for asking Mitchells & Butlers for permission or a feed: it is the single largest lever on price coverage. Until then no Nicholson's page is read through `isHarvestableOperatorUrl` alone.",
+      "The one chain in the tree that publishes per-drink prices on the web. The London region scrape (data/uk_prices/london_scrape.jsonl) reads each pub page's public order-at-table menu on nicholsonspubs.co.uk, emberinns.co.uk, oneills.co.uk, sizzlingpubs.co.uk and vintageinn.co.uk, one page a second, and keeps a pint, a cider pint and a wine glass with the pub page as the source. The pub is bound by the outlet's own name and postcode. The other brand hosts stay in REFUSED_ESTATE_HOSTS until a read of them is needed.",
   },
   {
     id: "youngs-menu-prices",
@@ -591,27 +593,17 @@ export const HARVEST_SOURCES: readonly HarvestSource[] = [
 /**
  * The BRAND hosts of an estate this table refuses, named one by one.
  *
- * A source row carries ONE url, so the Mitchells & Butlers rows above put
- * `mbplc.com` and `nicholsonspubs.co.uk` beyond reach and said nothing about
- * `vintageinn.co.uk`. That gap is not theoretical: the UK-wide crawl found 160
- * pubs pointing at Vintage Inns, 144 at Ember Inns, 47 at Sizzling Pubs and 14
- * at O'Neill's, and every one of those hosts would have been asked as though it
- * were an independent pub's own site. Each answers /robots.txt with a 403
- * challenge, so each was refused live and nothing was taken - but a refusal we
- * happen to re-derive on every run is not the same as a refusal we recorded.
- *
- * Re-read live on 2026-09-04 through the UK price crawl: vintageinn.co.uk,
- * emberinns.co.uk, sizzlingpubs.co.uk and oneills.co.uk each answered
- * /robots.txt with HTTP 403, unchanged from the 2026-08-09 estate verdict.
+ * A source row carries ONE url, so a brand domain needs its own entry or it
+ * would be asked as though it were an independent pub's own site. These
+ * Mitchells & Butlers brands answer /robots.txt with a challenge or a renderer
+ * Disallow. Nicholson's, Ember Inns, O'Neill's, Sizzling Pubs and Vintage Inns
+ * left this list under the captain's 4 Dec 2026 decision (see
+ * `mitchells-butlers-menu-prices`); the brands below have not been read.
  */
 export const REFUSED_ESTATE_HOSTS: readonly string[] = [
   "allbarone.co.uk",
   "browns-restaurants.co.uk",
-  "emberinns.co.uk",
   "harvester.co.uk",
   "millerandcarter.co.uk",
-  "oneills.co.uk",
-  "sizzlingpubs.co.uk",
   "tobycarvery.co.uk",
-  "vintageinn.co.uk",
 ];

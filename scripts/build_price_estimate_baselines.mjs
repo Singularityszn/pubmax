@@ -78,11 +78,6 @@ export const DRINK_MODELS = [
 // list rather than imported because this is a plain-node CLI and that module is
 // TypeScript; __tests__/refusedEstateHosts.test.ts holds the two in step.
 const REFUSED_HOSTS = [
-  "nicholsonspubs.co.uk",
-  "emberinns.co.uk",
-  "vintageinn.co.uk",
-  "oneills.co.uk",
-  "sizzlingpubs.co.uk",
   "allbarone.co.uk",
   "harvester.co.uk",
   "millerandcarter.co.uk",
