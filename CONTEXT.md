@@ -175,7 +175,7 @@ The recognition an account earns for bringing people in, printed on its owner's 
 _Avoid_: Reward, unlock, public referral count, referral-gated feature
 
 **Private Account Identity**:
-The optional full name, gender, sex and date of birth attached to an authenticated account. The owner can add, change or clear these details. A date of birth never changes access. Checking age is the venue's job at the bar. PUBMAXX stores these details privately and the Handle remains the only public identity.
+The optional full name, gender, sex and date of birth attached to an authenticated account. The owner can add, change or clear their date of birth. A date of birth never changes access. Checking age is the venue's job at the bar. PUBMAXX stores these details privately and the Handle remains the only public identity.
 _Avoid_: Age gate, public age
 
 **Superseded Round Line**:
