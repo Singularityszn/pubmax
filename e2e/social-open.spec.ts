@@ -172,6 +172,20 @@ test.describe("social open dress rehearsal", () => {
     await expect(page.getByRole("button", { name: "Post", exact: true })).toBeEnabled();
   });
 
+  test("a handle claimed from Vibes fills the header without a reload", async ({ page }) => {
+    await signInPerfAccount(page, { claimHandle: false });
+    await page.goto("/today");
+    await page.getByRole("link", { name: "Create handle", exact: true }).click();
+    await page.getByLabel("Your handle").fill(`night_${randomBytes(4).toString("hex")}`);
+    await expect(page.getByText("Handle available.")).toBeVisible();
+    await page.getByRole("button", { name: "Claim handle", exact: true }).click();
+    await expect(page).toHaveURL(/\/today$/);
+    const nav = page.getByRole("navigation", { name: "Site navigation" });
+    await expect(nav.getByRole("link", { name: "Messages" })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "You", exact: true })).toBeVisible();
+    await expect(nav.getByRole("link", { name: /^Activity/ })).toBeVisible();
+  });
+
   for (const size of [
     { name: "phone", width: 390, height: 844 },
     { name: "desktop", width: 1440, height: 900 },
