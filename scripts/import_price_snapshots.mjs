@@ -154,24 +154,32 @@ const CONNECTION_PARAMETERS = {
   require_auth: "PGREQUIREAUTH",
 };
 
-function main() {
-  const records = snapshotRecords();
-  const sql = snapshotImportSql(records);
-  const dbUrl = process.env.PRICE_SNAPSHOT_DATABASE_URL;
-  if (!dbUrl) throw new Error("set PRICE_SNAPSHOT_DATABASE_URL");
+export function connectionEnvironment(dbUrl, inherited = process.env) {
   let connection;
+  let hosts;
   try {
-    connection = new URL(dbUrl);
+    const match = /^(postgres(?:ql)?:\/\/)([^/?#]*)(.*)$/i.exec(dbUrl);
+    if (!match) throw new Error();
+    const at = match[2].lastIndexOf("@");
+    const userinfo = at < 0 ? "" : match[2].slice(0, at + 1);
+    const authority = match[2].slice(at + 1);
+    hosts = authority.split(",").map((host) => {
+      const parts = /^(\[[^\]]+\]|[^:]*)(?::(\d*))?$/.exec(host);
+      if (!parts) throw new Error();
+      const name = parts[1].startsWith("[") ? parts[1].slice(1, -1) : parts[1];
+      return [decodeURIComponent(name), parts[2] ?? ""];
+    });
+    connection = new URL(`${match[1]}${userinfo}localhost${match[3]}`);
   } catch {
     throw new Error("invalid database URL");
   }
-  const env = { ...process.env };
+  const env = { ...inherited };
   for (const name of Object.keys(env)) {
     if (name.startsWith("PG")) delete env[name];
   }
   Object.assign(env, {
-    PGHOST: connection.hostname,
-    PGPORT: connection.port,
+    PGHOST: hosts.map(([host]) => host).join(","),
+    PGPORT: hosts.map(([, port]) => port).join(","),
     PGUSER: decodeURIComponent(connection.username),
     PGPASSWORD: decodeURIComponent(connection.password),
     PGDATABASE: decodeURIComponent(connection.pathname.slice(1)),
@@ -183,6 +191,15 @@ function main() {
     }
     env[CONNECTION_PARAMETERS[name]] = value;
   }
+  return env;
+}
+
+function main() {
+  const records = snapshotRecords();
+  const sql = snapshotImportSql(records);
+  const dbUrl = process.env.PRICE_SNAPSHOT_DATABASE_URL;
+  if (!dbUrl) throw new Error("set PRICE_SNAPSHOT_DATABASE_URL");
+  const env = connectionEnvironment(dbUrl);
   const result = spawnSync("psql", ["-X", "-q", "-t", "-A", "-f", "-"], {
     input: sql,
     encoding: "utf8",
@@ -192,7 +209,8 @@ function main() {
   if (result.error || result.status !== 0) {
     const stderr = (result.stderr || "").replaceAll(dbUrl, "[redacted]");
     let safeStderr = stderr;
-    for (const secret of [env.PGPASSWORD, env.PGSSLPASSWORD, connection.password]) {
+    const encodedPassword = /^[^:]+:\/\/[^/@:]*:([^@]*)@/.exec(dbUrl)?.[1];
+    for (const secret of [env.PGPASSWORD, env.PGSSLPASSWORD, encodedPassword]) {
       if (secret) safeStderr = safeStderr.replaceAll(secret, "[redacted]");
     }
     console.error(`price snapshot import: psql failed${safeStderr ? `\n${safeStderr.trimEnd()}` : ""}`);

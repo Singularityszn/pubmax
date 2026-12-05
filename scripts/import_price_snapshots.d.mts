@@ -9,3 +9,4 @@ export type SnapshotRecord = {
 
 export function snapshotRecord(sourceFile: string, text: string): SnapshotRecord;
 export function snapshotImportSql(records: readonly SnapshotRecord[]): string;
+export function connectionEnvironment(dbUrl: string, inherited?: NodeJS.ProcessEnv): NodeJS.ProcessEnv;
