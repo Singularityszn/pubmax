@@ -4,6 +4,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { PHONE_NAV_ITEMS } from "../components/nav/navigationModel";
 import { installAuthDoubles, seedSignedIn, signInForPlanner } from "./helpers/authDoubles";
+import { describeFirstQuery } from "./helpers/planDescribeFirst";
 
 /**
  * Captain's audit J37, section 5.5: the core loop must work KEYBOARD-ONLY, and
@@ -140,7 +141,7 @@ test.describe("keyboard: the core loop is operable with no pointer", () => {
 
     await page.keyboard.press("Enter");
     await expect(
-      page.locator(".venueInspector, [role='dialog']").first(),
+      page.locator(".venueInspector, [role='dialog']").filter({ visible: true }).first(),
     ).toBeVisible();
     // And focus follows the pub, rather than staying behind on the list.
     expect(await readFocus(page), "focus moved into the pub detail").not.toBeNull();
@@ -170,7 +171,7 @@ test.describe("keyboard: the core loop is operable with no pointer", () => {
       names.push(focus.name);
       const owner = await page.evaluate(() => {
         const el = document.activeElement;
-        const sheet = document.querySelector(".mobileSharedSheet, [role='dialog']");
+        const sheet = document.querySelector(".mobileSharedSheet");
         if (el && sheet && sheet.contains(el)) return "sheet";
         const nav = el?.closest("nav[aria-label='Primary'][data-focus-trap-exempt]");
         if (nav && sheet && !sheet.hasAttribute("aria-modal")) return "primary-nav";
@@ -189,9 +190,11 @@ test.describe("keyboard: the core loop is operable with no pointer", () => {
       names.length,
     );
 
-    // The one price door for this pub's trust state (lib/pintTrust.ts). One
-    // door, whatever the state, so a keyboard reader has one thing to find.
-    const door = page.locator(".priceDoor").first();
+    // On a phone the one price door sits in the sheet footer's More actions.
+    const more = page.getByRole("button", { name: /^More actions for / });
+    await more.focus();
+    await page.keyboard.press("Enter");
+    const door = page.locator("[data-log-door]");
     await expect(door).toBeVisible();
     await door.focus();
     await page.keyboard.press("Enter");
@@ -222,7 +225,10 @@ test.describe("keyboard: the core loop is operable with no pointer", () => {
     await page.goto("/plan");
     await page.waitForTimeout(2_000);
 
-    const field = page.locator("textarea, input[type='text']").first();
+    // The planner opens on its two entries. Suggest pubs reveals the field.
+    await tabTo(page, /^Suggest pubs$/);
+    await page.keyboard.press("Enter");
+    const field = describeFirstQuery(page);
     await expect(field).toBeVisible();
     await field.focus();
     await page.keyboard.type("A quiet pint near London Bridge");

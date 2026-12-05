@@ -24,7 +24,8 @@ const WIDTHS = [
 // found it standing over. The anchor is what the overlap check is taken
 // against: a card that covers this element is the defect this spec exists for.
 const ARRIVALS = [
-  { path: "/", anchors: ["main .screenPrimary > a"], what: "the landing action" },
+  // A phone visit to a bare / opens the map, so the landing is ?home=1.
+  { path: "/?home=1", anchors: ["main .screenPrimary > a"], what: "the landing action" },
   { path: "/tonight", anchors: [".tonightHypedRow"], what: "the first hyped pub" },
   { path: "/places", anchors: [".placesCityItem", "main a"], what: "the city list" },
   { path: "/social", anchors: [".accountHubFounding", "main a"], what: "the Founding hundred" },
