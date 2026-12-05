@@ -12,8 +12,15 @@ export function otherCityInAsk(query: string, area: string | undefined, cityId: 
     (match, _city: string, next: string) => placeTypes.has(next.toLowerCase()) ? " " : match,
   );
   let text = normalizeSearchText(withoutPlaceNames);
-  const place = cityId === "london" ? palPlaceInQuery(query) : null;
-  const protectedNames = [...(place ? [place.name] : []), ...venues.map((venue) => venue.name)];
+  let placeQuery = normalizeSearchText(`${query} ${area ?? ""}`).replace(/\band\s+(?!near\b|around\b|in\b|at\b|close to\b)/g, "and near ");
+  const protectedNames = venues.map((venue) => venue.name);
+  let place = cityId === "london" ? palPlaceInQuery(placeQuery) : null;
+  while (place) {
+    protectedNames.push(place.name);
+    const name = normalizeSearchText(place.name).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    placeQuery = placeQuery.replace(new RegExp(`\\b${name}\\b`, "g"), " ");
+    place = palPlaceInQuery(placeQuery);
+  }
   for (const name of protectedNames) {
     const normalized = normalizeSearchText(name);
     if (!normalized) continue;

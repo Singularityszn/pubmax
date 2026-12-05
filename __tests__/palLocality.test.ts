@@ -160,8 +160,18 @@ describe("a place the taxonomy cannot place", () => {
       expect(locality.unplaced, query).toBeUndefined();
       expect(locality.askedLondon, query).toBeUndefined();
     }
-    expect(resolvePalLocality("pubs in Fictionham and Oxford", null).unplaced).toBe("Fictionham and Oxford");
+    expect(resolvePalLocality("pubs in Fictionham and Oxford", null).unplaced).toBeUndefined();
   });
+
+  it.each(["pubs near Oxford Circus and in Bristol", "pubs in Brixton and in Bristol", "pubs in London and in Bristol"])(
+    "prioritizes the other-city limitation for %s", (query) => {
+      for (const tools of [["search_venues"], ["propose_plan"], ["search_venues", "propose_plan"]]) {
+        expect(resolvePalLocality(query, REMEMBERED_SOHO, tools)).toEqual({
+          scope: "london-wide", area: null, label: "London", grounded: false,
+        });
+      }
+    },
+  );
 
   it("keeps unplaced cities when any tool lacks the city guard", () => {
     expect(resolvePalLocality("pub quiz in Oxford", null, ["whats_on"]).unplaced).toBe("Oxford");

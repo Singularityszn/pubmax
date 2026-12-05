@@ -165,6 +165,10 @@ export function resolvePalLocality(
   remembered: RememberedArea | null,
   toolsUsed: readonly string[] = routeAskDeterministically(query).map((call) => call.name),
 ): PalLocality {
+  const guarded = toolsUsed.length > 0 && toolsUsed.every((tool) => tool === "search_venues" || tool === "propose_plan");
+  if (guarded && otherCityInAsk(query, undefined, DEFAULT_CITY_ID)) {
+    return { scope: "london-wide", area: null, label: "London", grounded: false };
+  }
   const named = namedPlacesFromQuery(query);
   const place = palPlaceInQuery(query);
   const fromQuery = areaFromQuery(query);
@@ -181,9 +185,7 @@ export function resolvePalLocality(
   // planner a stale area for the pub they chose. "In London" beats it too, but
   // is the London-wide answer the reader asked for, not a place we missed.
   const isLondon = (name: string) => LONDON_SCOPE.test(normalizeSearchText(name));
-  const guarded = toolsUsed.length > 0 && toolsUsed.every((tool) => tool === "search_venues" || tool === "propose_plan");
-  const isOtherCity = (name: string) => guarded && otherCityInAsk(query, name, DEFAULT_CITY_ID) === normalizeSearchText(name);
-  const unplaced = named.find((name) => !isLondon(name) && !isOtherCity(name));
+  const unplaced = named.find((name) => !isLondon(name));
   const fromRemembered = named.length > 0 ? null : areaFromRemembered(remembered);
   if (fromRemembered) {
     return { scope: "remembered", area: fromRemembered, label: labelFor(fromRemembered), grounded: true };

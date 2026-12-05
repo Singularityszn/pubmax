@@ -111,6 +111,13 @@ describe("London places and pubs that carry the word Oxford", () => {
     const result = await runAskTool(tool, { query }, ctx("london", query));
     expect(result.answerHint).not.toContain("can't answer for");
   });
+  it.each(["search_venues", "propose_plan"] as const)("accepts multiple London places for %s", async (tool) => {
+    for (const query of ["pubs near Liverpool Street and Cambridge Heath", "pubs near Liverpool Street and near Cambridge Heath"]) {
+      const result = await runAskTool(tool, { query }, ctx("london", query));
+      expect(result.answerHint).not.toContain("can't answer for");
+    }
+  });
+
   it("still finds a London pub on Oxford Street", async () => {
     const query = "Find four pubs near Oxford Street";
     const result = await runAskTool("search_venues", { query }, ctx("london", query));
