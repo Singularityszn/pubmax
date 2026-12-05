@@ -4,12 +4,15 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
+import UkPlaceArrivalBanner from "@/components/map/UkPlaceArrivalBanner";
 import MapLoading from "@/app/map/loading";
 import { PIN_MIN_ZOOM as UK_BASE_MIN_ZOOM } from "@/components/map/canvas/buildScene";
 import { mergeCrawlUrlSearch } from "@/components/map/useCrawlUrl";
 import { CITIES } from "@/lib/cities";
+import type { UkBasePub } from "@/lib/ukBasePubs";
 import {
   parseUkPlaceMapArrival,
+  ukPlaceArrivalHasNoPrices,
   ukPlaceMapView,
 } from "@/lib/ukPlaceSearch";
 
@@ -91,6 +94,25 @@ describe("UK place map arrival", () => {
     expect(view.zoom).toBeGreaterThanOrEqual(UK_BASE_MIN_ZOOM);
     expect(view.pitch).toBe(CITIES.london.mapView.pitch);
     expect(view.bearing).toBe(CITIES.london.mapView.bearing);
+  });
+
+  it("says a place has no prices only once its nearby pubs are loaded and none is priced", () => {
+    const sheffield = { name: "Sheffield", lat: 53.3800941, lng: -1.4789213 };
+    const pub = (id: string, lat: number, lng: number, listedPint?: UkBasePub["listedPint"]): UkBasePub => ({
+      id, name: id, address: "", lat, lng, curatedVenueId: "", kind: "pub", ...(listedPint ? { listedPint } : {}),
+    });
+    const banner = (pubs: UkBasePub[]) => renderToStaticMarkup(
+      createElement(UkPlaceArrivalBanner, { arrival: sheffield, noPricesNearby: ukPlaceArrivalHasNoPrices(sheffield, pubs) }),
+    );
+    const unpriced = pub("venue-uk-n1", 53.381, -1.47);
+    const priced = pub("venue-uk-n2", 53.383, -1.475, [550, "2026-11-20"]);
+    const pricedFarAway = pub("venue-uk-n3", 53.4808, -2.2426, [500, "2026-11-20"]);
+
+    expect(banner([unpriced, pricedFarAway])).toContain("No prices logged here yet");
+    expect(banner([unpriced, priced])).not.toContain("No prices logged here yet");
+    expect(banner([])).not.toContain("No prices logged here yet");
+    expect(banner([unpriced, priced])).toContain("Sheffield pubs are on the map");
+    expect(banner([unpriced])).toContain('aria-label="Dismiss Sheffield map note"');
   });
 
   it("keeps the map note contained with a thumb-sized dismissal", () => {
