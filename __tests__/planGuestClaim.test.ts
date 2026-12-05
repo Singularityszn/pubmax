@@ -172,7 +172,8 @@ describe("guest Plan account claim", () => {
       role: "host",
       collaborationAuthorized: true,
     });
-    const recoveredCookie = response.headers.get("set-cookie")?.split(";")[0] ?? "";
+    const recoveredCookies = response.headers.getSetCookie().map((cookie) => cookie.split(";")[0]);
+    const recoveredCookie = recoveredCookies.find((cookie) => cookie.startsWith(`pubmax_plan_member_${guest.id}=`)) ?? "";
     expect(recoveredCookie).toContain(`pubmax_plan_member_${guest.id}=`);
     expect(response.headers.get("set-cookie")).toContain("HttpOnly");
     await expect(
@@ -186,7 +187,7 @@ describe("guest Plan account claim", () => {
     await expect(
       (await sessionRoute.GET(
         new Request(`${PLAN_URL}/${guest.id}/session`, {
-          headers: { cookie: `${recoveredCookie}; ${await readCredentialCookie(auth.userId)}` },
+          headers: { cookie: recoveredCookies.join("; ") },
         }),
         ctx(guest.id),
       )).json(),
@@ -195,7 +196,7 @@ describe("guest Plan account claim", () => {
 
     const replay = await recover(guest.id, "recover-plan-membership-from-another-tab");
     expect(replay.status).toBe(200);
-    expect(replay.headers.get("set-cookie")?.split(";")[0]).toBe(recoveredCookie);
+    expect(replay.headers.getSetCookie().map((cookie) => cookie.split(";")[0])).toContain(recoveredCookie);
   });
 
   it("scopes recovery budget per Plan and keeps a global IP ceiling", async () => {

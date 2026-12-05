@@ -64,6 +64,26 @@ describe("plan session capabilities", () => {
     });
   });
 
+  it("drops every Plan's volatile authority when the signed-in account changes, but not on its first answer", async () => {
+    const { setProviderAuthState, setProviderIdentity } = await import("@/lib/authProviderRevision");
+    const become = (account: string | null) => {
+      setProviderAuthState("supabase", account ? "authenticated" : "signed-out");
+      setProviderIdentity("supabase", account);
+    };
+    (globalThis as { window?: unknown }).window = { dispatchEvent: vi.fn(), sessionStorage: { setItem: vi.fn(), getItem: vi.fn() } };
+    writePlanCapability("plan-before-answer", { token: "host-before", collaborationAuthorized: true, role: "host" });
+    become("account-a");
+    expect(readPlanCapabilitySnapshot("plan-before-answer")).toBe("host-before|1|host");
+
+    for (const next of ["account-b", null, "account-a"]) {
+      writePlanCapability("plan-host", { token: "host-a", collaborationAuthorized: true, role: "host" });
+      writePlanCapability("plan-guest", { token: "guest-a", collaborationAuthorized: false, role: "guest" });
+      become(next);
+      expect(readPlanCapabilitySnapshot("plan-host")).toBe("|0|");
+      expect(readPlanCapabilitySnapshot("plan-guest")).toBe("|0|");
+    }
+  });
+
   it("cancels a pending restoration and makes the next call read the HttpOnly session again", async () => {
     const id = "66666666-7777-4888-8999-000000000000";
     (globalThis as { window?: unknown }).window = {
