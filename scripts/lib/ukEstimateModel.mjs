@@ -1,6 +1,8 @@
 import { haversineKm } from "./geo.mjs";
 
 const MIN_SAMPLE = 3;
+// The station catchment first, then a wider walk.
+const LOCAL_RADIUS_KM = 0.8;
 const RADIUS_KM = 2;
 
 function distanceKm(a, b) {
@@ -67,6 +69,8 @@ export function buildUkEstimateModel(samples) {
         }
       }
     }
+    const local = nearby.filter((sample) => distanceKm(pub, sample) <= LOCAL_RADIUS_KM);
+    if (local.length >= MIN_SAMPLE) return { priceGbp: median(local), basis: "nearby", sampleSize: local.length, detail: LOCAL_RADIUS_KM };
     if (nearby.length >= MIN_SAMPLE) return { priceGbp: median(nearby), basis: "nearby", sampleSize: nearby.length, detail: RADIUS_KM };
     const town = (localities.get(locality(pub.locality)) ?? []).filter((sample) => sample.id !== pub.id && distanceKm(pub, sample) <= 30);
     if (town.length >= MIN_SAMPLE) return { priceGbp: median(town), basis: "locality", sampleSize: town.length, detail: pub.locality.trim() };
