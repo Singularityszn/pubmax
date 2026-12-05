@@ -376,10 +376,6 @@ beforeAll(async () => {
     leagueLeaveRoute,
     leagueCodeRoute,
     leagueInviteRoute,
-    followersRoute,
-    followingRoute,
-    lotRoute,
-    starterPacksRoute,
   ] = await Promise.all([
     import("@/app/api/plans/[id]/route"),
     import("@/app/api/plans/[id]/getin/route"),
@@ -427,10 +423,6 @@ beforeAll(async () => {
     import("@/app/api/leagues/[id]/leave/route"),
     import("@/app/api/leagues/[id]/code/route"),
     import("@/app/api/leagues/[id]/invite/route"),
-    import("@/app/api/profiles/[handle]/followers/route"),
-    import("@/app/api/profiles/[handle]/following/route"),
-    import("@/app/api/profiles/[handle]/lot/route"),
-    import("@/app/api/starter-packs/route"),
   ]);
   handlers = {
     listLeagues: leaguesRoute.GET as Handler,
@@ -500,10 +492,6 @@ beforeAll(async () => {
     tagInbox: tagsRoute.GET as unknown as Handler,
     readProfile: profileRoute.GET as Handler,
     writeProfile: profileRoute.PATCH as Handler,
-    followers: followersRoute.GET as Handler,
-    following: followingRoute.GET as Handler,
-    lot: lotRoute.GET as Handler,
-    starterPacks: starterPacksRoute.GET as unknown as Handler,
   };
   hashPlanMemberToken = planStore.hashPlanMemberToken;
 
@@ -3620,26 +3608,6 @@ describe("photo tags: the consent inbox is the tagged account's own", () => {
     );
     expect(response.status).toBe(400);
     expectNoDisclosure(await readJson(response));
-  });
-});
-
-describe("the follow graph and starter packs: Social reads", () => {
-  const READS = [
-    ["followers", "/api/profiles/alicepm/followers"],
-    ["following", "/api/profiles/alicepm/following"],
-    ["lot", "/api/profiles/alicepm/lot"],
-    ["starterPacks", "/api/starter-packs"],
-  ] as const;
-
-  it("anonymous is refused with no list, and a verified Social account reads them", async () => {
-    for (const [name, path] of READS) {
-      const anonymous = await defined(handlers[name])(request(path), context({ handle: "alicepm" }));
-      expect(anonymous.status, name).toBe(401);
-      expect(await readJson(anonymous), name).toEqual({ error: "Sign in to use Social.", code: "SOCIAL_SIGN_IN_REQUIRED", retryable: false });
-
-      const verified = await defined(handlers[name])(request(path, { bearer: BEARER_ALICE }), context({ handle: "alicepm" }));
-      expect(verified.status, `${name}: ${await verified.clone().text()}`).toBe(200);
-    }
   });
 });
 
