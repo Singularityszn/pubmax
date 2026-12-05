@@ -17,7 +17,7 @@ import {
   type ConfirmableDrop,
 } from "@/lib/pintDropConfirmation";
 import { priceStandingFor } from "@/lib/priceTier";
-import { authoritativePriceDrop } from "@/lib/venues";
+import { authoritativePriceDrop, confirmedPriceDrop } from "@/lib/venues";
 import { __resetPintDrops, addPintDrop, type PintDrop } from "@/lib/pintDrops";
 import {
   confirmPintDropByModerator,
@@ -454,6 +454,16 @@ describe("a confirmed pair with one drop withdrawn (F13)", () => {
     expect(authoritativePriceDrop(candidates(a), NOW)).toBeNull();
     expect(authoritativePriceDrop(candidates(b), NOW)).toBeNull();
   });
+
+  it.each(["invalid", new Date(NOW + DAY_MS).toISOString()])(
+    "does not retain confirmation when the partner date is %s",
+    (createdAt) => {
+      const [a, b] = pairAt450();
+      const rows = [a, { ...b, createdAt }];
+      expect(confirmedPriceInputFor(candidates(...rows), NOW)).toBeNull();
+      expect(confirmedPriceDrop(rows, NOW)).toBeNull();
+    },
+  );
 
   it("stops reading Confirmed once a moderator hides the second drop", async () => {
     addPintDrop(drop({ id: "a", authorityKey: "key-one", priceGbp: 3 }));

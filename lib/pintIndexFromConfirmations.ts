@@ -173,7 +173,7 @@ export function buildPintIndexSnapshotFromConfirmations(
       count("price_not_recorded");
       continue;
     }
-    if (!confirmationPairPresent(drop, input.drops)) {
+    if (!confirmationPairPresent(drop, input.drops, now)) {
       count("confirmation_not_live");
       continue;
     }

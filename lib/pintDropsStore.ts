@@ -125,7 +125,7 @@ function publicConfirmedDrops(drops: readonly PintDrop[], now: number): PintDrop
       measureIsPint(drop.measure) &&
       confirmationIsLive(drop.confirmation, now),
   );
-  return publicPints.filter((drop) => confirmationPairPresent(drop, publicPints));
+  return publicPints.filter((drop) => confirmationPairPresent(drop, publicPints, now));
 }
 
 /**

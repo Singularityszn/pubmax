@@ -8,6 +8,7 @@
 // lives in ONE leaf module", the same shape `lib/handleNormalize.ts` has.
 
 import { measureIsPint, type DrinkMeasure } from "@/lib/drinkMeasure";
+import { isPastObservation } from "@/lib/priceObservationDate";
 
 /** How a confirmation came about. Closed: nothing else may mint one. */
 const PINT_DROP_CONFIRMATION_BASES = ["second_reporter", "moderator"] as const;
@@ -74,15 +75,17 @@ function isPintPriced(drop: ConfirmationDrop): boolean {
 export function confirmationPairPresent(
   drop: ConfirmationDrop,
   drops: readonly ConfirmationDrop[],
+  now: number = Date.now(),
 ): boolean {
   const confirmation = drop.confirmation;
-  if (!confirmation) return false;
+  if (!confirmation || !isPastObservation(Date.parse(drop.createdAt), now)) return false;
   if (confirmation.basis !== "second_reporter") return true;
   return drops.some(
     (other) =>
       other !== drop &&
       (drop.id === undefined || other.id !== drop.id) &&
       isPintPriced(other) &&
+      isPastObservation(Date.parse(other.createdAt), now) &&
       other.confirmation?.confirmationId === confirmation.confirmationId,
   );
 }
@@ -101,7 +104,7 @@ export function standingConfirmation(
   let bestAt = Number.NEGATIVE_INFINITY;
   for (const drop of drops) {
     if (!isPintPriced(drop) || !confirmationIsLive(drop.confirmation, now)) continue;
-    if (!confirmationPairPresent(drop, drops)) continue;
+    if (!confirmationPairPresent(drop, drops, now)) continue;
     const at = Date.parse(drop.createdAt);
     if (!Number.isFinite(at) || at > now || at <= bestAt) continue;
     best = drop.confirmation as PintDropConfirmation;
