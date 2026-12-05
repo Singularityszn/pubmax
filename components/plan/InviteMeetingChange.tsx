@@ -29,7 +29,7 @@ export default function InviteMeetingChange({ planId, venueId, startTime }: {
             : "The meeting point changed."
           : "The meeting time changed."));
       }
-      storage.setItem(key, JSON.stringify([...recent, [planId, venueId, startTime]].slice(-20)));
+      storage.setItem(key, JSON.stringify([...recent, [planId, venueId, startTime]].slice(-100)));
     } catch {
       // Guests can still read the current directions when storage is unavailable.
     }

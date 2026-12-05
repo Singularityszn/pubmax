@@ -52,7 +52,7 @@ it.each([
   }
 });
 
-it("keeps separate plans and evicts the oldest after 20 visits", async () => {
+it("keeps the 100 most recently opened plans", async () => {
   const container = document.createElement("div");
   const render = async (planId: string, venueId: string) => {
     const root = createRoot(container);
@@ -62,10 +62,13 @@ it("keeps separate plans and evicts the oldest after 20 visits", async () => {
     return notice;
   };
   try {
-    for (let i = 0; i < 21; i++) await render(`plan-${i}`, "venue-a");
-    expect(await render("plan-1", "venue-b")).toBe("The meeting point changed.");
-    expect(await render("plan-0", "venue-b")).toBeUndefined();
-    expect(JSON.parse(localStorage.getItem("pubmax:invite-meetings:v1")!).length).toBe(20);
+    for (let i = 0; i < 100; i++) await render(`plan-${i}`, "venue-a");
+    expect(await render("plan-0", "venue-a")).toBeUndefined();
+    await render("plan-100", "venue-a");
+    expect(await render("plan-0", "venue-b")).toBe("The meeting point changed.");
+    expect(await render("plan-2", "venue-b")).toBe("The meeting point changed.");
+    expect(await render("plan-1", "venue-b")).toBeUndefined();
+    expect(JSON.parse(localStorage.getItem("pubmax:invite-meetings:v1")!).length).toBe(100);
   } finally {
     localStorage.clear();
   }
