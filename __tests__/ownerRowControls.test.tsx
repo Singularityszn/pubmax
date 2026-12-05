@@ -33,10 +33,9 @@ vi.mock("@/components/auth/SignInButton", () => ({ default: () => null }));
 vi.mock("@/lib/authedFetch", () => ({ authedFetch, authedActionFetch }));
 vi.mock("@/lib/venueMapUrl", () => ({ venueMapUrl: (id: string) => `/map/${id}` }));
 vi.mock("@/components/wanted/WantedPromotionControl", () => ({ default: () => null }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 import DiaryList from "@/components/diary/DiaryList";
-
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 import WantedListBody from "@/components/wanted/WantedListBody";
 import { setProviderIdentity } from "@/lib/authProviderRevision";
 

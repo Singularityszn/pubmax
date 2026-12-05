@@ -111,7 +111,6 @@ describe("Who you were with, on the diary edit form", () => {
   });
 });
 
-
 it("starts a manual Plan with only the diary pub", async () => {
   const privateEntry = { ...ENTRY, review: "Owner only", rating: 5 as const };
   await act(async () => root.render(createElement(DiaryEntryRow, { entry: privateEntry, navigate, onChanged: () => {}, onRemoved: () => {} })));
