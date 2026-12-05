@@ -9,10 +9,9 @@
 // (lib/summonMates.server.ts). The receipt names only the mates the server says
 // it reached. Nothing here counts who is coming.
 //
-// A dated price rides along only when the pub's live public detail proves it
-// (lib/summonPrice.ts). Its age is checked again on share and when the page
-// comes back, so a dialog left open past the 30-day line drops it. The preview
-// shows the shared invite. The send posts no price: the server reads its own.
+// A price rides along only when the pub's live public detail proves it
+// (lib/summonPrice.ts). It is checked again on share and when the page comes
+// back. The preview shows the shared invite. The send posts no price: the server reads its own.
 
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 

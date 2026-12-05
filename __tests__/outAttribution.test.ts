@@ -271,7 +271,7 @@ describe("event ticket price stays off price lanes", () => {
         },
       ],
     ]);
-    const merged = mergeCommunityPriceSignals(signals, community, now);
+    const merged = mergeCommunityPriceSignals(signals, community);
     expect(merged.get("venue-logged")?.latestContributorPrice).toBe(5.2);
     expect(merged.get(TICKETED_VENUE_ID)?.latestContributorPrice).toBeNull();
     expect(JSON.stringify([...merged.values()])).not.toContain(String(row.priceGbp));

@@ -85,7 +85,6 @@ export type SlimVenue = {
    */
   priceObservedAt?: string;
   /** Set by `rowsFromSlimPayload` when the listed figure expired. Never a current price. */
-  oldListedPrice?: import("@/lib/priceTier").OldListedPrice;
   borough: string;
   /** Neighbourhood label for reader-facing area surfaces. */
   locality?: string;

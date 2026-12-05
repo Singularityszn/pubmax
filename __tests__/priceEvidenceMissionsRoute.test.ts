@@ -54,7 +54,6 @@ vi.mock("@/lib/communityPriceStore", async (importOriginal) => {
 });
 
 import { GET } from "@/app/api/price-missions/route";
-import { COMMUNITY_PRICE_MAX_AGE_MS } from "@/lib/communityPrice";
 import { resolveContributionIdentity } from "@/lib/contributionIdentity.server";
 import {
   __resetCommunityPrices,
@@ -77,6 +76,8 @@ import {
   __resetMemoryPrivateIdentities,
   memoryPrivateIdentityStore,
 } from "@/lib/privateIdentityStore";
+
+const THIRTY_DAYS_MS = 30 * 86_400_000;
 
 const NOW = Date.parse("2026-08-16T18:00:00.000Z");
 
@@ -172,7 +173,7 @@ describe("GET /api/price-missions", () => {
 
   it("keeps a stale Pint Drop eligible for a fresh-price task", async () => {
     await authorizeContributor("user-pint-owner", "pint_observer");
-    await logPint("user-pint-owner", NOW - COMMUNITY_PRICE_MAX_AGE_MS - 1);
+    await logPint("user-pint-owner", NOW - THIRTY_DAYS_MS - 1);
 
     const res = await GET(get("?venueId=venue-pint-own"));
     await expect(res.json()).resolves.toEqual({
@@ -333,7 +334,7 @@ describe("GET /api/price-missions", () => {
 
   it("keeps stale own observations eligible for a fresh price", async () => {
     const actor = await authorizeContributor("user-stale-observer", "stale_observer");
-    const observedAt = NOW - COMMUNITY_PRICE_MAX_AGE_MS - 1;
+    const observedAt = NOW - THIRTY_DAYS_MS - 1;
     await submitCommunityPrice({
       venueId: "venue-stale-own",
       drinkCategory: "wine",
@@ -376,7 +377,7 @@ describe("GET /api/price-missions", () => {
       drinkCategory: "wine",
       priceGbp: 5.5,
       actor: "profile:someone-else",
-    }, NOW - COMMUNITY_PRICE_MAX_AGE_MS - 1);
+    }, NOW - THIRTY_DAYS_MS - 1);
     const res = await GET(get("?venueId=venue-broken&venueId=venue-xjf3n0"));
     expect(res.status).toBe(200);
     const body = await res.json() as {

@@ -104,8 +104,8 @@ export function cheapestGlanceLine(
   return `${area}: ${formatPrice(card.cheapestPrice)} at ${card.name}${walk}.`;
 }
 
-export function cheapestGlanceReceipt(card: CheapestGlanceCard, now = Date.now()): string {
-  return listedPriceReceipt(card, now);
+export function cheapestGlanceReceipt(card: CheapestGlanceCard): string {
+  return listedPriceReceipt(card);
 }
 
 /** Every counted row owns its read date, including an older source lane. */

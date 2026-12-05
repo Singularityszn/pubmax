@@ -32,8 +32,8 @@ describe("Nearby price results", () => {
 
   it("shows only local comparable pints, with the cheapest first and its own evidence", () => {
     const rows = nearbyPints(venues, origin, { now });
-    expect(rows.map(({ id }) => id)).toEqual(["two", "one"]);
-    expect(rows[0]).toMatchObject({
+    expect(rows.map(({ id }) => id)).toEqual(["seven", "two", "one"]);
+    expect(rows[1]).toMatchObject({
       price: 4.5,
       drink: "Cask Ale",
       source: "Pub menu",

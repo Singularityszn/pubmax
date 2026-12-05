@@ -1,19 +1,13 @@
-// Browser-safe leaf for confirmation records, age checks and standing selection.
+// Browser-safe leaf for confirmation records, date checks and standing selection.
 //
 // `lib/pintDropConfirmation.ts` owns the producer policy and re-exports the
-// record type and its age and basis checks. `lib/venues.ts` reads standing
+// record type and its date and basis checks. `lib/venues.ts` reads standing
 // selection here to avoid an import cycle.
 //
 // The house rule this follows is AGENTS.md's: "A fact several modules need
 // lives in ONE leaf module", the same shape `lib/handleNormalize.ts` has.
-//
-// The WINDOW is not decided here. `lib/priceTier.ts` is the one module that
-// says how long a confirmation stands, so this reads CONFIRMED_MAX_AGE_DAYS
-// off it rather than restating 30 days.
 
 import { measureIsPint, type DrinkMeasure } from "@/lib/drinkMeasure";
-import { DAY_MS } from "@/lib/dayMs";
-import { CONFIRMED_MAX_AGE_DAYS } from "@/lib/priceTier";
 
 /** How a confirmation came about. Closed: nothing else may mint one. */
 const PINT_DROP_CONFIRMATION_BASES = ["second_reporter", "moderator"] as const;
@@ -44,9 +38,8 @@ export type PintDropConfirmation = {
 };
 
 /**
- * Is this confirmation still inside the window that keeps a standing green?
- * The window belongs to lib/priceTier.ts; a confirmation dated in the future is
- * a bad row rather than a fresh one, exactly as that module reads it.
+ * Does this confirmation stand? A confirmation does not age out (captain, 5 Dec
+ * 2026). One with no date or a date in the future is a bad row.
  */
 export function confirmationIsLive(
   confirmation: PintDropConfirmation | null | undefined,
@@ -55,8 +48,7 @@ export function confirmationIsLive(
   if (!confirmation) return false;
   const at = Date.parse(confirmation.confirmedAt);
   if (!Number.isFinite(at)) return false;
-  const ageDays = (now - at) / DAY_MS;
-  return ageDays >= 0 && ageDays <= CONFIRMED_MAX_AGE_DAYS;
+  return at <= now;
 }
 
 type ConfirmationDrop = {

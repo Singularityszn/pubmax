@@ -45,7 +45,7 @@ export function venuePriceUpdatesOf(venue: Venue): VenuePriceUpdates {
 /** Named menu observations ride the existing venue-menu read. */
 export function namedBundleMenuUpdates(rows: readonly UkPriceBundleRow[], now = Date.now()): DrinkPriceUpdate[] {
   return authoritativeBundleRows(rows).flatMap((row) => {
-    if (!isDrinkCategory(row.category) || !row.drinkLabel || !row.sourceUrl || !row.publisher || strongestBundleRow([row], now).standing !== "listed") return [];
+    if (!isDrinkCategory(row.category) || !row.drinkLabel || !row.sourceUrl || !row.publisher || strongestBundleRow([row]).standing !== "listed") return [];
     // A column row never states its serving, so the menu cannot tell its prices apart.
     if (row.priceColumn !== undefined) return [];
     // The legacy reader can mistake a coffee liqueur or its neighbour for coffee.

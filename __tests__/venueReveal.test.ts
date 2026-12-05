@@ -42,13 +42,13 @@ describe("venuePriceRevealMotion", () => {
 
   it("drops only corroborated in-window community figures", () => {
     expect(
-      venuePriceRevealMotion({ communityLead: established }, NOW),
+      venuePriceRevealMotion({ communityLead: established }),
     ).toBe("drop");
   });
 
   it("slides provisional in-window figures flat", () => {
     expect(
-      venuePriceRevealMotion({ communityLead: provisional }, NOW),
+      venuePriceRevealMotion({ communityLead: provisional }),
     ).toBe("slide");
   });
 
@@ -65,28 +65,14 @@ describe("venuePriceRevealMotion", () => {
             },
           },
         },
-        NOW,
       ),
     ).toBe("slide");
   });
 
   it("stays static when there is no community lead", () => {
-    expect(venuePriceRevealMotion({ communityLead: null }, NOW)).toBe("static");
+    expect(venuePriceRevealMotion({ communityLead: null })).toBe("static");
   });
 
-  it("stays static when the only row is aged out", () => {
-    expect(
-      venuePriceRevealMotion(
-        {
-          communityLead: {
-            ...established,
-            submittedAt: NOW - 31 * 24 * 60 * 60 * 1000,
-          },
-        },
-        NOW,
-      ),
-    ).toBe("static");
-  });
 });
 
 describe("venuePriceRevealMotionClass", () => {

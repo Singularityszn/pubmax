@@ -18,9 +18,9 @@ import * as ukPriceBundle from "@/lib/ukPriceBundle.server";
 
 const now = Date.parse(dataset.now);
 const index = loadPalEvalVenueIndex();
-const zoneOne = { priceGbp: 6.2, zone: 1, sampleSize: 367 };
-const zoneTwo = { priceGbp: 5.75, zone: 2, sampleSize: 311 };
-const zoneThree = { priceGbp: 5.475, zone: 3, sampleSize: 140 };
+const zoneOne = { priceGbp: 6.25, zone: 1, sampleSize: 374 };
+const zoneTwo = { priceGbp: 5.75, zone: 2, sampleSize: 317 };
+const zoneThree = { priceGbp: 5.5, zone: 3, sampleSize: 154 };
 const recordedZoneMedians: Record<string, typeof zoneOne> = {
   "venue-60y3sa": zoneTwo,
   "venue-10paqy": zoneThree,
@@ -47,7 +47,6 @@ function reference(caseDef: typeof dataset.cases[number]): PalEvalAnswerExpectat
 }
 
 beforeEach(() => {
-  // Zone medians count only current listed prices (lib/priceTier.ts), so the eval reads at its own clock.
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(now);
   __resetPintDrops();

@@ -1,7 +1,7 @@
 import {
   drivesMap,
   isCorroborated,
-  isWithinMaxAge,
+  hasReportDate,
   type CommunityPrice,
 } from "@/lib/communityPrice";
 import type { DrinkCategory } from "@/lib/drinks";
@@ -45,12 +45,11 @@ export type VenuePriceRevealInput = {
 
 export function venuePriceRevealMotion(
   input: VenuePriceRevealInput,
-  now: number = Date.now(),
 ): VenuePriceRevealMotion {
   const lead = input.communityLead;
   if (!lead) return "static";
-  if (drivesMap(lead, now)) return "drop";
-  if (isWithinMaxAge(lead, now) && !isCorroborated(lead)) return "slide";
+  if (drivesMap(lead)) return "drop";
+  if (hasReportDate(lead) && !isCorroborated(lead)) return "slide";
   return "static";
 }
 

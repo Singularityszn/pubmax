@@ -14,7 +14,7 @@ import {
   bestCorroboratedRow,
   COMMUNITY_PRICE_CORROBORATION_THRESHOLD,
   isCorroborated,
-  isWithinMaxAge,
+  hasReportDate,
   submitterBucket,
 } from "@/lib/communityPrice";
 import type { DrinkCategory } from "@/lib/drinks";
@@ -44,15 +44,14 @@ function visibleRows(rows: readonly TrustObservation[]): TrustObservation[] {
  */
 export function firstQualifyingCluster(
   observations: readonly TrustObservation[],
-  now: number = Date.now(),
 ): QualifyingCluster | null {
   const rows = visibleRows(observations);
-  const best = bestCorroboratedRow(rows, now);
+  const best = bestCorroboratedRow(rows);
   if (!best) return null;
   const candidate = best.row;
   if (
     !isCorroborated({ corroborations: best.corroborations }) ||
-    !isWithinMaxAge(candidate, now)
+    !hasReportDate(candidate)
   ) {
     return null;
   }
@@ -60,7 +59,7 @@ export function firstQualifyingCluster(
   const agreeing = [...rows]
     .filter(
       (row) =>
-        isWithinMaxAge(row, now) &&
+        hasReportDate(row) &&
         row.drinkCategory === candidate.drinkCategory &&
         agreesWithinTolerance(candidate.priceGbp, row.priceGbp),
     )
@@ -89,9 +88,8 @@ export function firstQualifyingCluster(
 
 export function categoryIsTrusted(
   observations: readonly TrustObservation[],
-  now: number = Date.now(),
 ): boolean {
-  return firstQualifyingCluster(observations, now) !== null;
+  return firstQualifyingCluster(observations) !== null;
 }
 
 export function trustEventFingerprint(

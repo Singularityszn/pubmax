@@ -25,7 +25,6 @@ import type {
   LondonRestaurantListModel,
   UkBasePubListModel,
 } from "@/lib/mapVenueList";
-import { mapVenueListSortPrice } from "@/lib/mapVenueList";
 import { dropLaneInputsFor, type PintTrustState } from "@/lib/pintTrust";
 import { peekPriceChip } from "@/lib/pubMap";
 import type { UkBasePub } from "@/lib/ukBasePubs";
@@ -198,12 +197,7 @@ export function mapSplitListPrice(
     observed: chip.observed,
     caption: "",
     trust: chip.trust,
-    rankGbp: lane.lane === "old"
-      ? (() => {
-          const rank = mapVenueListSortPrice(venue, null, signal ? new Map([[venue.id, signal]]) : null, zoneIndex);
-          return rank === chip.priceGbp ? rank : null;
-        })()
-      : !RANKED_LANES.has(lane.lane) ? null : lane.lane === "listed"
+    rankGbp: !RANKED_LANES.has(lane.lane) ? null : lane.lane === "listed"
       ? comparablePint({
           cheapestPrice: lane.listed.priceGbp,
           priceSource: lane.listed.sourceUrl,

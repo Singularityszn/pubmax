@@ -243,7 +243,7 @@ afterEach(() => {
 });
 
 describe("shortlist creation recovers a lost response from submitted intent", () => {
-  it.each(["expired price", "unavailable pub"])("returns the saved Plan and organiser capability after an %s", async (change) => {
+  it.each(["old price", "unavailable pub"])("returns the saved Plan and organiser capability after an %s", async (change) => {
     const first = await create("shortlist-lost-response");
     expect(first.status).toBe(201);
     const saved = await first.json() as { planId: string };
@@ -255,8 +255,8 @@ describe("shortlist creation recovers a lost response from submitted intent", ()
     const filters = shortlistFilters(new URLSearchParams(input.shortlist.filters));
     if (!filters) throw new Error("Invalid fixture filters");
     const current = await shortlistCandidates(filters);
-    expect(current[0]?.listedPint ?? null).toBeNull();
-    if (!source.available) expect(current).toEqual([]);
+    if (source.available) expect(current[0]?.listedPint?.priceGbp).toBe(5);
+    else expect(current).toEqual([]);
 
     const replay = await create("shortlist-lost-response");
     expect(replay.status).toBe(201);
@@ -269,13 +269,13 @@ describe("shortlist creation recovers a lost response from submitted intent", ()
     expect(identity?.role).toBe("host");
 
     const visible = await readPlanShortlist(saved.planId);
-    expect(visible.status === "found" && visible.view.options[0]?.listedPint).toBeNull();
+    expect(visible.status === "found" && visible.view.options[0]?.listedPint?.priceGbp).toBe(5);
     const fresh = await create("new-shortlist-request");
     expect(fresh.status).toBe(source.available ? 201 : 409);
     if (source.available) {
       const freshBody = await fresh.json() as { planId: string };
       const freshView = await readPlanShortlist(freshBody.planId);
-      expect(freshView.status === "found" && freshView.view.options[0]?.listedPint).toBeNull();
+      expect(freshView.status === "found" && freshView.view.options[0]?.listedPint?.priceGbp).toBe(5);
     }
   });
 

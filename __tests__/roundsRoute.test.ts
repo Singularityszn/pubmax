@@ -1108,7 +1108,6 @@ describe("POST /api/rounds/[code] — actions", () => {
     const merged = mergeCommunityPriceSignals(
       baseline,
       new Map([["venue-1", defined(rows[0])]]),
-      defined(rows[0]).submittedAt,
     );
     expect(merged).toBe(baseline);
     expect(merged.get("venue-1")?.latestContributorPrice).toBeNull();

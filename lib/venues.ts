@@ -6,8 +6,9 @@ import { comparableVenuePint, pintCapQualification, type PintCapSignals } from "
 import { legacyCheapestPriceEvidence, legacyCheapestPriceReadDay } from "@/lib/legacyPriceEvidence.mjs";
 import {
   COMMUNITY_PRICE_CORROBORATION_THRESHOLD,
-  isWithinMaxAge,
+  hasReportDate,
 } from "@/lib/communityPrice";
+import { PRICE_ASK_WINDOW_MS } from "@/lib/priceAskWindow";
 import { getVenueCuration, type Provenance, type VenueCuration } from "@/lib/curation";
 import { cleanVenueName } from "@/lib/curatedVenueName.mjs";
 import { displayVenueAddress, venueSourceNameField } from "@/lib/venueDisplay";
@@ -266,7 +267,6 @@ export type Venue = {
    */
   priceObservedAt?: string;
   /** The listed figure that expired out of `cheapestPrice` (lib/slimPayload.ts). Never a current price. */
-  oldListedPrice?: import("@/lib/priceTier").OldListedPrice;
   /** Provenance for non-pub anchor prices and editorial stories. */
   anchorLabel?: string;
   anchorCourse?: FoodCategory;
@@ -878,12 +878,11 @@ function isPintPricedDrop(drop: SummaryDrop): boolean {
 
 export function corroboratedPriceDrop<D extends SummaryDrop>(
   drops: readonly D[],
-  now: number = Date.now(),
 ): D | null {
   const inWindow = drops.filter(
     (drop) =>
       isPintPricedDrop(drop) &&
-      isWithinMaxAge({ submittedAt: Date.parse(drop.createdAt) }, now),
+      hasReportDate({ submittedAt: Date.parse(drop.createdAt) }),
   );
   if (inWindow.length < COMMUNITY_PRICE_CORROBORATION_THRESHOLD) return null;
   let best: D | null = null;
@@ -960,7 +959,7 @@ export function authoritativePriceDrop<D extends SummaryDrop>(
   drops: readonly D[],
   now: number = Date.now(),
 ): D | null {
-  return confirmedPriceDrop(drops, now) ?? corroboratedPriceDrop(drops, now);
+  return confirmedPriceDrop(drops, now) ?? corroboratedPriceDrop(drops);
 }
 
 // The in-window pint report a venue holds that has NOT earned the map, or null.
@@ -1001,7 +1000,7 @@ export function provisionalPriceDrop<D extends SummaryDrop>(
     if (!isPintPricedDrop(drop)) continue;
     if (isUncheckedPrice(drop)) continue;
     const at = Date.parse(drop.createdAt);
-    if (!isWithinMaxAge({ submittedAt: at }, now)) continue;
+    if (!hasReportDate({ submittedAt: at })) continue;
     if (!Number.isFinite(at) || at <= bestAt) continue;
     best = drop;
     bestAt = at;
@@ -1042,15 +1041,18 @@ export function disputedPintPrices<D extends SummaryDrop>(
   if (authoritativePriceDrop(drops, now)) return null;
   const lead = provisionalPriceDrop(drops, now);
   if (!lead) return null;
+  const leadAt = Date.parse(lead.createdAt);
+  // A newer report replaces an old one. Only reports from about the same time
+  // can dispute each other.
   const group = drops.filter(
     (drop) =>
       isPintPricedDrop(drop) &&
-      isWithinMaxAge({ submittedAt: Date.parse(drop.createdAt) }, now) &&
+      Math.abs(Date.parse(drop.createdAt) - leadAt) <= PRICE_ASK_WINDOW_MS &&
       drinksMayBeOne(lead, drop),
   );
   const split = pintPriceSplitOf(group);
   if (!split) return null;
-  return { split, drops: group, observedAtMs: Date.parse(lead.createdAt) };
+  return { split, drops: group, observedAtMs: leadAt };
 }
 
 // The in-window price with unchecked evidence, or null. lib/pintDropReceipt.ts
@@ -1081,7 +1083,7 @@ export function uncheckedPriceDrop<D extends SummaryDrop>(
   for (const drop of drops) {
     if (!isPintPricedDrop(drop) || !isUncheckedPrice(drop)) continue;
     const at = Date.parse(drop.createdAt);
-    if (!isWithinMaxAge({ submittedAt: at }, now)) continue;
+    if (!hasReportDate({ submittedAt: at })) continue;
     if (!Number.isFinite(at) || at <= bestAt) continue;
     best = drop;
     bestAt = at;
@@ -1189,7 +1191,7 @@ export function mergeVenueDrops<D extends SummaryDrop>(
     // direction (#3550); an evidenced figure keeps the cheaper-wins rule.
     const contributorSupersedes = contributorPrice !== null &&
       (contributorPrice <= (venue.cheapestPrice ?? Number.POSITIVE_INFINITY)
-        || !heldFigureEvidenced(venue, venue.cheapestPrice, now));
+        || !heldFigureEvidenced(venue, venue.cheapestPrice));
 
     return {
       ...venue,

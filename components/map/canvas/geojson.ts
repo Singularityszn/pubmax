@@ -120,7 +120,7 @@ function pinPriceStack(
 ): { price: number | null; sourcedPrice: number | null } {
   if (favoritePint) return { price: beerPrice, sourcedPrice: beerPrice };
   const lane = venuePriceLane(venue, signals?.latestContributorPrice, venueSourcedPrice(venue), venueBundlePrices(venue));
-  const selected = lane && (lane.lane === "listed" || lane.lane === "sourced" || lane.lane === "contributor" || lane.lane === "old")
+  const selected = lane && (lane.lane === "listed" || lane.lane === "sourced" || lane.lane === "contributor")
     ? venuePriceLaneObservedGbp(lane) : null;
   const bandPrice = selected ?? signals?.latestContributorPrice ?? venue.cheapestPrice ?? null;
   return {

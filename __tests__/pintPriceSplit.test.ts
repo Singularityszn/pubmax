@@ -246,12 +246,12 @@ describe("the agreement bar is exact, and about one drink", () => {
   });
 
   it("stops two disagreeing drinkers from corroborating a figure neither paid", () => {
-    expect(corroboratedPriceDrop(hattonDrops(), NOW)).toBeNull();
+    expect(corroboratedPriceDrop(hattonDrops())).toBeNull();
     const agreeing = [
       drop({ priceGbp: 4.5, handle: "first", authorityKey: "key-a" }),
       drop({ priceGbp: 4.5, handle: "second", authorityKey: "key-b", createdAt: daysAgo(2) }),
     ];
-    expect(corroboratedPriceDrop(agreeing, NOW)?.priceGbp).toBe(4.5);
+    expect(corroboratedPriceDrop(agreeing)?.priceGbp).toBe(4.5);
   });
 });
 
@@ -323,7 +323,7 @@ describe("the split reading", () => {
       ...hattonDrops(),
       drop({ priceGbp: 4.5, handle: "third", authorityKey: "key-c", createdAt: daysAgo(3) }),
     ];
-    expect(corroboratedPriceDrop(backed, NOW)?.priceGbp).toBe(4.5);
+    expect(corroboratedPriceDrop(backed)?.priceGbp).toBe(4.5);
     expect(disputedPintPrices(backed, NOW)).toBeNull();
     expect(pintTrustFor(backed, NOW).state).toBe("corroborated");
   });

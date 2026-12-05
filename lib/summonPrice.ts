@@ -15,14 +15,11 @@ import { isLivePriceRow } from "@/lib/priceRowEligibility.mjs";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
 import type { Venue, VenuePrice } from "@/lib/venues";
 
-/** A summon's own freshness rule. It changes no other price reader. */
-const SUMMON_PRICE_MAX_AGE_DAYS = 30;
 /** The longest listing a summon quotes. A longer one is left out whole, never cut. */
 const SUMMON_PRICE_STATEMENT_MAX = 160;
 
 const DRINK_MAX = 80;
 const SOURCE_URL_MAX = 300;
-const DAY_MS = 86_400_000;
 const SCALAR_LISTING = /^£(\d+(?:\.\d{1,2})?)$/;
 const UNSAFE_TEXT = /[<>\u0000-\u001f\u007f]/;
 
@@ -61,10 +58,6 @@ const londonDay = new Intl.DateTimeFormat("en-CA", {
   month: "2-digit",
   day: "2-digit",
 });
-
-function dayNumber(day: string): number {
-  return Date.parse(`${day}T00:00:00Z`) / DAY_MS;
-}
 
 function cleanLine(value: unknown): string | null {
   if (typeof value !== "string" || UNSAFE_TEXT.test(value)) return null;
@@ -168,8 +161,6 @@ function evidenceFromRow(venueId: string, row: VenuePrice, amount: number, nowMs
   const observedAt = legacyPintPriceObservedAt(row, nowMs);
   if (!observedAt) return null;
   const readDay = londonDay.format(Date.parse(observedAt));
-  const age = dayNumber(londonDay.format(nowMs)) - dayNumber(readDay);
-  if (!(age >= 0 && age <= SUMMON_PRICE_MAX_AGE_DAYS)) return null;
 
   return {
     venueId,
@@ -188,8 +179,8 @@ function evidenceFromRow(venueId: string, row: VenuePrice, amount: number, nowMs
 
 /**
  * The dated price for this pub's listed figure, or null. Null when any fact is
- * missing, the row is not live, the read is in the future or more than 30
- * London days old, or the venue is not a pub. Null never means the pub has no
+ * missing, the row is not live, the read is in the future, or the venue is
+ * not a pub. A price does not age out. Null never means the pub has no
  * price: it means this invite cannot say one honestly.
  */
 export function selectSummonPrice(venue: Venue | null | undefined, nowMs: number): SummonPriceEvidence | null {

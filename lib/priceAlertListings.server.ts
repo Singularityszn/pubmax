@@ -3,6 +3,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 
 import { comparablePint } from "@/lib/comparablePint.mjs";
+import { DAY_MS } from "@/lib/dayMs";
 import { measureFromServingSize } from "@/lib/drinkMeasure";
 import { matchesPriceAlert } from "@/lib/priceAlert";
 import { priceStandingFor } from "@/lib/priceTier";
@@ -28,9 +29,14 @@ export function fingerprintedListedPriceRows(rows: readonly UkPriceBundleRow[]):
   });
 }
 
+// An alert is news. A price never ages off the map, but an old listing found
+// late is not worth an email.
+const ALERT_LISTING_MAX_AGE_MS = 180 * DAY_MS;
+
 function eligibleListedPriceRows(rows: readonly UkPriceBundleRow[], now: number = Date.now()): UkPriceBundleRow[] {
   return fingerprintedListedPriceRows(rows).filter((row) =>
-    priceStandingFor({ listed: { priceGbp: row.priceGbp, sourceUrl: row.sourceUrl ?? "", observedAt: row.observedAt } }, now).standing === "listed"
+    now - Date.parse(row.observedAt) <= ALERT_LISTING_MAX_AGE_MS
+    && priceStandingFor({ listed: { priceGbp: row.priceGbp, sourceUrl: row.sourceUrl ?? "", observedAt: row.observedAt } }).standing === "listed"
     && comparablePint({ cheapestPrice: row.priceGbp, priceSource: row.publisher || row.sourceUrl, priceObservedAt: row.observedAt, cheapestPint: row.drinkLabel, measure: "pint" }, now) !== null,
   );
 }

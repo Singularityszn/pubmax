@@ -51,9 +51,8 @@ import {
   agreesWithinTolerance,
   bestCorroboratedRow,
   countCorroborations,
-  COMMUNITY_PRICE_MAX_AGE_MS,
   isCorroborated,
-  isWithinMaxAge,
+  hasReportDate,
   marksMapProvisionally,
   roundToPennies,
   SUBMITTABLE_DRINK_CATEGORIES,
@@ -62,9 +61,11 @@ import {
   type CommunityPriceInput,
   type CommunityPriceMapCandidate,
 } from "@/lib/communityPrice";
+import { isRecentReport, PRICE_ASK_WINDOW_MS } from "@/lib/priceAskWindow";
 import {
   isCommunityVenueSignalKey,
   isCommunityVenueSignalValueFor,
+  isSignalWithinMaxAge,
   validateCommunityVenueSignal,
   type CommunityVenueSignal,
   type CommunityVenueSignalCandidate,
@@ -512,7 +513,7 @@ function bestSignalCandidate(
   let best: StoredVenueSignal | null = null;
   let bestCount = 0;
   for (const row of rows) {
-    if (!isWithinMaxAge(row, now)) continue;
+    if (!isSignalWithinMaxAge(row, now)) continue;
     const count = countSignalCorroborations(rows, row);
     if (
       !best ||
@@ -608,9 +609,8 @@ function contributorCountsFromRows(
  */
 function bestCorroboratedCandidate(
   categoryRows: StoredPrice[],
-  now: number,
 ): CommunityPriceMapCandidate | null {
-  const best = bestCorroboratedRow(categoryRows, now);
+  const best = bestCorroboratedRow(categoryRows);
   if (!best) return null;
   return {
     priceGbp: best.row.priceGbp,
@@ -628,7 +628,7 @@ function bestCorroboratedCandidate(
  * should trust it. Actor tokens are counted here and dropped here; they never
  * leave the store (see `published`).
  */
-function freshestPerCategory(allRows: StoredPrice[], now: number): CommunityPrice[] {
+function freshestPerCategory(allRows: StoredPrice[]): CommunityPrice[] {
   // THE one place a hidden observation leaves the public world. Filtering here
   // rather than at each call site means a hidden row cannot show on the sheet,
   // cannot corroborate a figure, and cannot become the map candidate - the
@@ -650,10 +650,10 @@ function freshestPerCategory(allRows: StoredPrice[], now: number): CommunityPric
   return [...byCategory.entries()]
     .map(([category, row]) => {
       const categoryRows = rows.filter((r) => r.drinkCategory === category);
-      const candidate = bestCorroboratedCandidate(categoryRows, now);
+      const candidate = bestCorroboratedCandidate(categoryRows);
       return {
         ...published(row),
-        corroborations: countCorroborations(categoryRows, row, now),
+        corroborations: countCorroborations(categoryRows, row),
         ...(candidate ? { mapCandidate: candidate } : {}),
       };
     })
@@ -677,7 +677,6 @@ function underCurrentIds(rows: StoredPrice[], canonical: CanonicalVenueId): Stor
 function countCorroboratedIn(
   storedRows: StoredPrice[],
   canonical: CanonicalVenueId,
-  now: number,
 ): number {
   const allRows = underCurrentIds(storedRows, canonical);
   // Same rule as freshestPerCategory: a hidden observation cannot corroborate
@@ -695,7 +694,7 @@ function countCorroboratedIn(
   }
   let count = 0;
   for (const group of groups.values()) {
-    const candidate = bestCorroboratedCandidate(group, now);
+    const candidate = bestCorroboratedCandidate(group);
     if (candidate && isCorroborated(candidate)) count += 1;
   }
   return count;
@@ -712,13 +711,13 @@ function categoryIndexFromRows(
   const wanted = new Set(categories);
   const groups = new Map<string, StoredPrice[]>();
   for (const row of underCurrentIds(storedRows, canonical)) {
-    if (!wanted.has(row.drinkCategory) || !isWithinMaxAge(row, now)) continue;
+    if (!wanted.has(row.drinkCategory) || !hasReportDate(row)) continue;
     const held = groups.get(row.venueId);
     if (held) held.push(row);
     else groups.set(row.venueId, [row]);
   }
   const prices = [...groups.values()]
-    .flatMap((rows) => freshestPerCategory(rows, now))
+    .flatMap((rows) => freshestPerCategory(rows))
     .sort((left, right) => right.submittedAt - left.submittedAt);
   return { prices, truncated, degraded };
 }
@@ -726,7 +725,6 @@ function categoryIndexFromRows(
 function provisionalVenueIdsFromRows(
   allRows: StoredPrice[],
   venueIds: readonly string[],
-  now: number,
 ): string[] {
   const grouped = new Map<string, StoredPrice[]>();
   for (const row of allRows) {
@@ -736,10 +734,10 @@ function provisionalVenueIdsFromRows(
   }
   const provisional: string[] = [];
   for (const venueId of venueIds) {
-    const beer = freshestPerCategory(grouped.get(venueId) ?? [], now).find(
+    const beer = freshestPerCategory(grouped.get(venueId) ?? []).find(
       (row) => row.drinkCategory === "beer",
     );
-    if (beer && marksMapProvisionally(beer, now)) provisional.push(venueId);
+    if (beer && marksMapProvisionally(beer)) provisional.push(venueId);
   }
   return provisional;
 }
@@ -849,7 +847,7 @@ function currentActorCoveragePairs(
 ): CommunityPriceObservationPair[] {
   const pairs = new Map<string, CommunityPriceObservationPair>();
   for (const row of rows) {
-    if (row.actor !== actor || !isWithinMaxAge(row, now)) continue;
+    if (row.actor !== actor || !isRecentReport(row, now)) continue;
     if (!SUBMITTABLE_DRINK_CATEGORIES.includes(row.drinkCategory)) continue;
     pairs.set(`${row.venueId}\u0000${row.drinkCategory}`, {
       venueId: row.venueId,
@@ -1103,11 +1101,11 @@ export const memoryCommunityPriceStore: CommunityPriceStore = {
     return { signal: publishedVenueSignal(stored) };
   },
 
-  async latestForVenue(storedIds, now = Date.now()) {
+  async latestForVenue(storedIds) {
     const keys = storedKeys(storedIds);
     if (!keys) return { prices: [], degraded: false };
     return {
-      prices: freshestPerCategory(rowsUnder(venues, keys), now),
+      prices: freshestPerCategory(rowsUnder(venues, keys)),
       degraded: false,
     };
   },
@@ -1160,25 +1158,24 @@ export const memoryCommunityPriceStore: CommunityPriceStore = {
     );
   },
 
-  async latestProvisionalVenueIds(storedIdGroups, now = Date.now()) {
+  async latestProvisionalVenueIds(storedIdGroups) {
     const groups = storedKeyGroups(storedIdGroups);
     if (groups.length === 0) return { venueIds: [], degraded: false };
     return {
       venueIds: provisionalVenueIdsFromRows(
         groups.flatMap((keys) => rowsUnder(venues, keys)),
         groups.map(([current]) => current),
-        now,
       ),
       degraded: false,
     };
   },
 
-  async countCorroboratedCategories(canonical, now = Date.now()) {
+  async countCorroboratedCategories(canonical) {
     const rows: StoredPrice[] = [];
     for (const venueRows of venues.values()) rows.push(...venueRows);
     const scanned = rows.slice(0, CORROBORATION_SCAN_ROWS);
     return {
-      count: countCorroboratedIn(scanned, canonical, now),
+      count: countCorroboratedIn(scanned, canonical),
       truncated: rows.length > scanned.length,
       degraded: false,
     };
@@ -1388,7 +1385,7 @@ function rowsToCountableRows(rows: unknown): StoredPrice[] {
   return out;
 }
 
-async function selectVenuePrices(keys: StoredKeys, now: number): Promise<CommunityPrice[]> {
+async function selectVenuePrices(keys: StoredKeys): Promise<CommunityPrice[]> {
   // `actor` is selected ONLY to count independent submitters in
   // freshestPerCategory; it is dropped again by `published` and never crosses
   // the store boundary. Raw tokens stay API-side (migration 0054's RLS note).
@@ -1409,7 +1406,7 @@ async function selectVenuePrices(keys: StoredKeys, now: number): Promise<Communi
     .order("submitted_at", { ascending: false })
     .limit(VENUE_SCAN_ROWS);
   if (error) throw new Error(error.message);
-  return freshestPerCategory(rowsToPrices(data, keys[0]), now);
+  return freshestPerCategory(rowsToPrices(data, keys[0]));
 }
 
 async function selectVenueSignals(
@@ -1608,7 +1605,7 @@ export const supabaseCommunityPriceStore: CommunityPriceStore = {
     });
   },
 
-  async latestForVenue(storedIds, now = Date.now()) {
+  async latestForVenue(storedIds) {
     const keys = storedKeys(storedIds);
     if (!keys) return { prices: [], degraded: false };
     // Explicit, like the write guard above: without it the result type is
@@ -1617,13 +1614,13 @@ export const supabaseCommunityPriceStore: CommunityPriceStore = {
     return guard<CommunityPriceReadResult>({
       context: "read",
       onSchemaMiss: async () => ({
-        prices: (await memoryCommunityPriceStore.latestForVenue(keys, now)).prices,
+        prices: (await memoryCommunityPriceStore.latestForVenue(keys)).prices,
         degraded: true,
       }),
       message: "read failed - returning no community prices",
       onError: () => ({ prices: [], degraded: true }),
       run: async () => ({
-        prices: await selectVenuePrices(keys, now),
+        prices: await selectVenuePrices(keys),
         degraded: false,
       }),
     });
@@ -1644,7 +1641,7 @@ export const supabaseCommunityPriceStore: CommunityPriceStore = {
           .eq("actor", actor)
           .in("venue_id", [...currentOf.keys()])
           .in("drink_category", [...SUBMITTABLE_DRINK_CATEGORIES])
-          .gte("submitted_at", new Date(now - COMMUNITY_PRICE_MAX_AGE_MS).toISOString())
+          .gte("submitted_at", new Date(now - PRICE_ASK_WINDOW_MS).toISOString())
           .limit(VENUE_SCAN_ROWS);
         if (error) throw new Error(error.message);
         if (!Array.isArray(data) || count !== data.length || data.length > VENUE_SCAN_ROWS) {
@@ -1658,7 +1655,7 @@ export const supabaseCommunityPriceStore: CommunityPriceStore = {
           if (!venueId || row.actor !== actor || !isDrinkCategory(row.drink_category)
             || !SUBMITTABLE_DRINK_CATEGORIES.includes(row.drink_category)
             || typeof row.submitted_at !== "string"
-            || !isWithinMaxAge({ submittedAt: Date.parse(row.submitted_at) }, now)) {
+            || !isRecentReport({ submittedAt: Date.parse(row.submitted_at) }, now)) {
             return { pairs: [], degraded: true };
           }
           pairs.set(`${venueId}\u0000${row.drink_category}`, { venueId, drinkCategory: row.drink_category });
@@ -1702,7 +1699,6 @@ export const supabaseCommunityPriceStore: CommunityPriceStore = {
       message: "category index read failed - returning no community prices",
       onError: () => ({ prices: [], truncated: false, degraded: true }),
       run: async () => {
-        const since = new Date(now - COMMUNITY_PRICE_MAX_AGE_MS).toISOString();
         const scanned: unknown[] = [];
         let lastPageFull = false;
         for (let offset = 0; offset < CATEGORY_INDEX_SCAN_ROWS; ) {
@@ -1716,7 +1712,6 @@ export const supabaseCommunityPriceStore: CommunityPriceStore = {
               "id, venue_id, drink_category, price_pennies, submitted_at, actor, hidden_at, report_count",
             )
             .in("drink_category", wanted)
-            .gte("submitted_at", since)
             .order("submitted_at", { ascending: false })
             .order("id", { ascending: true })
             .range(offset, pageEnd - 1);
@@ -1739,7 +1734,7 @@ export const supabaseCommunityPriceStore: CommunityPriceStore = {
     });
   },
 
-  async latestProvisionalVenueIds(storedIdGroups, now = Date.now()) {
+  async latestProvisionalVenueIds(storedIdGroups) {
     const groups = storedKeyGroups(storedIdGroups);
     if (groups.length === 0) return { venueIds: [], degraded: false };
     const currentOf = new Map(
@@ -1748,18 +1743,12 @@ export const supabaseCommunityPriceStore: CommunityPriceStore = {
     return guard<ProvisionalVenueIdReadResult>({
       context: "provisional-venue-index",
       onSchemaMiss: async () => ({
-        ...await memoryCommunityPriceStore.latestProvisionalVenueIds(
-          groups,
-          now,
-        ),
+        ...await memoryCommunityPriceStore.latestProvisionalVenueIds(groups),
         degraded: true,
       }),
       message: "provisional venue read failed - returning no marks",
       onError: () => ({ venueIds: [], degraded: true }),
       run: async () => {
-        const since = new Date(
-          now - COMMUNITY_PRICE_MAX_AGE_MS,
-        ).toISOString();
         const scanned: unknown[] = [];
         let complete = false;
         for (let offset = 0; offset < PROVISIONAL_VENUE_SCAN_ROWS; ) {
@@ -1774,7 +1763,6 @@ export const supabaseCommunityPriceStore: CommunityPriceStore = {
             )
             .in("venue_id", [...currentOf.keys()])
             .eq("drink_category", "beer")
-            .gte("submitted_at", since)
             .order("submitted_at", { ascending: false })
             .order("id", { ascending: true })
             .range(offset, pageEnd - 1);
@@ -1795,7 +1783,6 @@ export const supabaseCommunityPriceStore: CommunityPriceStore = {
               venueId: currentOf.get(row.venueId) ?? row.venueId,
             })),
             groups.map(([current]) => current),
-            now,
           ),
           degraded: false,
         };
@@ -1803,18 +1790,15 @@ export const supabaseCommunityPriceStore: CommunityPriceStore = {
     });
   },
 
-  async countCorroboratedCategories(canonical, now = Date.now()) {
+  async countCorroboratedCategories(canonical) {
     return guard<CorroboratedCategoryCount>({
       context: "corroborated-count",
       // A schema miss is not "zero corroborated prices" - it is the same
       // keyless/pre-migration world the memory store already answers for.
-      onSchemaMiss: () => memoryCommunityPriceStore.countCorroboratedCategories(canonical, now),
+      onSchemaMiss: () => memoryCommunityPriceStore.countCorroboratedCategories(canonical),
       message: "corroborated count failed - reporting degraded",
       onError: () => ({ count: 0, truncated: false, degraded: true }),
       run: async () => {
-        // Only in-window rows can back a map candidate, so the age gate is
-        // pushed into the query rather than paid for in scanned rows.
-        const since = new Date(now - COMMUNITY_PRICE_MAX_AGE_MS).toISOString();
         const scanned: unknown[] = [];
         let lastPageFull = false;
         for (let offset = 0; offset < CORROBORATION_SCAN_ROWS; ) {
@@ -1825,7 +1809,6 @@ export const supabaseCommunityPriceStore: CommunityPriceStore = {
             // Venue signals share this table and would pad the scan, turning a
             // bounded count into a `truncated` floor for no reason.
             .not("drink_category", "is", null)
-            .gte("submitted_at", since)
             // The `id` tiebreak keeps the page windows disjoint when many rows
             // share one `submitted_at` instant.
             .order("submitted_at", { ascending: false })
@@ -1840,7 +1823,7 @@ export const supabaseCommunityPriceStore: CommunityPriceStore = {
         }
         const rows = rowsToCountableRows(scanned);
         return {
-          count: countCorroboratedIn(rows, canonical, now),
+          count: countCorroboratedIn(rows, canonical),
           truncated: lastPageFull,
           degraded: false,
         };
@@ -2249,9 +2232,7 @@ export async function readProvisionalCommunityPriceVenueIds(
 //
 // So the answer is held per category set for CATEGORY_INDEX_MEMO_MS, and the
 // PROMISE is what is held, not the result: a burst of concurrent activations
-// collapses onto one scan instead of racing N of them. The window is orders of
-// magnitude shorter than COMMUNITY_PRICE_MAX_AGE_MS, so nothing a reader sees
-// gets older than the trust policy already allows. A degraded read is never
+// collapses onto one scan instead of racing N of them. A degraded read is never
 // held: a hiccup must not pin "no prices" over the map for a minute.
 const CATEGORY_INDEX_MEMO_MS = 60_000;
 

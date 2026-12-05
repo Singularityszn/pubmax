@@ -14,7 +14,6 @@ import {
 import {
   priceStandingFor,
   type ConfirmedPriceInput,
-  type OldListedPrice,
 } from "@/lib/priceTier";
 import { pintPriceSplitRange } from "@/lib/pintDropAgreement";
 import { priceBand, priceBandAreaForVenue, type PriceBandArea } from "@/lib/priceBand";
@@ -34,7 +33,6 @@ import { isPubVenue } from "@/lib/venueKindFilters";
 import {
   PRICE_PENDING_LINE,
   venueBundlePrices,
-  venueOldListedPrice,
   venuePriceLaneEstimate,
   venuePriceLane,
   venuePriceFallbackPending,
@@ -427,9 +425,6 @@ function UnpricedPubBlock({
   dropReadStatus,
   hasDeals,
   door,
-  oldListed,
-  oldListedFromBundle,
-  bandArea,
   replacesEstimate,
 }: {
   venue: Venue;
@@ -437,20 +432,7 @@ function UnpricedPubBlock({
   dropReadStatus?: VenueDropReadStatus;
   hasDeals: boolean | null;
   door: ReactNode;
-  oldListed: OldListedPrice | null;
-  oldListedFromBundle: boolean;
-  bandArea: PriceBandArea;
 }) {
-  if (oldListed) {
-    return (
-      <div className="contributorPrice">
-        <PriceBadge variant={oldListedFromBundle ? undefined : "baseline"} band={priceBand(oldListed.priceGbp, bandArea)}>
-          {formatPrice(oldListed.priceGbp)}
-        </PriceBadge>
-        {door}
-      </div>
-    );
-  }
   if (firstDropNudgeMayClaimAbsence(dropReadStatus) && hasDeals === false) {
     return <FirstDropNudge venueId={venue.id} replacesEstimate={replacesEstimate}>{door}</FirstDropNudge>;
   }
@@ -503,7 +485,6 @@ function VenuePriceSummary({
   }
   const bundle = venueBundlePrices(venue);
   const estimate = venuePriceLaneEstimate(lane, bundle);
-  const oldListed = venueOldListedPrice(venue, bundle);
   const priceStanding = priceStandingFor({
     confirmed: confirmedPrice ?? null,
     listed: bundle.listed ?? null,
@@ -619,17 +600,6 @@ function VenuePriceSummary({
     );
   }
 
-  if (lane?.lane === "old") {
-    return (
-      <div className="contributorPrice">
-        <PriceBadge band={priceBand(lane.old.priceGbp, bandArea)}>
-          {formatPrice(lane.old.priceGbp)}
-        </PriceBadge>
-        {door}
-      </div>
-    );
-  }
-
   if (lane?.lane === "estimate") {
     return (
       <div className="contributorPrice">
@@ -643,7 +613,7 @@ function VenuePriceSummary({
   }
 
   return isPubVenue(venue) ? (
-    <UnpricedPubBlock venue={venue} dropReadStatus={dropReadStatus} hasDeals={hasDeals} door={door} oldListed={oldListed} oldListedFromBundle={!venue.oldListedPrice && Boolean(bundle.listed)} bandArea={bandArea} replacesEstimate={replacesEstimate} />
+    <UnpricedPubBlock venue={venue} dropReadStatus={dropReadStatus} hasDeals={hasDeals} door={door} replacesEstimate={replacesEstimate} />
   ) : null;
 }
 

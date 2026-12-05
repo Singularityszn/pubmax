@@ -200,8 +200,7 @@ export function buildWildPriceGlass(input: {
   const pours: PriceGlassPour[] = [];
 
   const averages = pintPriceAverages(listedPriceCohortPrices(cohort));
-  const londonSource = averages ? rangeSource(cohort) : null;
-  if (averages && londonSource) {
+  if (averages) {
     pours.push({
       id: "london",
       group: "london",
@@ -213,7 +212,7 @@ export function buildWildPriceGlass(input: {
           text: `The average of each pub's cheapest listed pint, across ${averageBasePhrase(averages.sampleSize)}.`,
         },
       ],
-      source: londonSource,
+      source: rangeSource(cohort) ?? [],
     });
   }
 
@@ -235,8 +234,7 @@ export function buildWildPriceGlass(input: {
   }
 
   for (const borough of pickPriceGlassBoroughs(boroughMedians(cohort))) {
-    const source = rangeSource(borough.pubs);
-    if (!source) continue;
+    const source = rangeSource(borough.pubs) ?? [];
     pours.push({
       id: `borough-${borough.slug}`,
       group: "borough",

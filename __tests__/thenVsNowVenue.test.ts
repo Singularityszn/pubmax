@@ -338,8 +338,8 @@ describe("computeVenuePriceStory", () => {
     const listedStory = computeVenuePriceStory(listed, [], NOW);
     expect(listedStory.baseline?.label).toBe("Listed");
 
-    const stale = listedVenue({ scraped_at_values: "2025-01-02T12:00:00Z" });
-    expect(computeVenuePriceStory(stale, [], NOW).baseline?.label).toBe("Price on record");
+    const old = listedVenue({ scraped_at_values: "2025-01-02T12:00:00Z" });
+    expect(computeVenuePriceStory(old, [], NOW).baseline?.label).toBe("Listed");
     const unpublished = v({ id: "v1", name: "The Anchor", cheapestPrice: 4 });
     expect(computeVenuePriceStory(unpublished, [], NOW).baseline?.label).toBe("Price on record");
 

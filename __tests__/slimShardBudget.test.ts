@@ -73,7 +73,7 @@ it("builds full-revision cells within the fixed budgets and reads every venue lo
     const canonical = JSON.parse(text("/data/venues_slim.json"));
     const expected = canonical.rows as SlimVenue[];
     const nearbyPack = JSON.parse(text("/data/nearby_london_prices.json"));
-    const nearbyRows = rowsFromSlimPayload(nearbyPack, priceNow) as SlimVenue[];
+    const nearbyRows = rowsFromSlimPayload(nearbyPack) as SlimVenue[];
     const fresh = expected.find((row) => row.name === "Nearby Clock Test Pub")!;
     expect(fresh).toMatchObject({ cheapestPrice: 2.5, priceSource: "Pint Prices", priceObservedAt: observedOn });
     expect(canonical.generatedAt).toBe("2026-11-22T00:00:00.000Z");
@@ -90,9 +90,8 @@ it("builds full-revision cells within the fixed budgets and reads every venue lo
         }
       }
     }
-    const expiredOptions = { query: "Nearby Clock Test Pub", now: priceNow + 181 * 86_400_000 };
-    expect(nearbyPints(nearbyRows, freshOrigin, expiredOptions)).toEqual([]);
-    expect(nearbyPints(expected, freshOrigin, expiredOptions)).toEqual([]);
+    const laterOptions = { query: "Nearby Clock Test Pub", now: priceNow + 400 * 86_400_000 };
+    expect(nearbyPints(nearbyRows, freshOrigin, laterOptions)).toEqual([expect.objectContaining({ id: fresh.id, price: 2.5 })]);
     const expectedById = new Map(expected.map((row) => [row.id, row]));
     let bytes = Buffer.byteLength(manifestText);
     const decoded: SlimVenue[] = [];
@@ -108,7 +107,7 @@ it("builds full-revision cells within the fixed budgets and reads every venue lo
       expect(payload.revision).toBe(revision);
       expect(payload.d).toBe(canonical.d);
       // The codec is lossless over the shipped rows; expiry is judged by readers.
-      const rows = rowsFromSlimPayload(payload, null) as SlimVenue[];
+      const rows = rowsFromSlimPayload(payload) as SlimVenue[];
       expect(rows).toHaveLength(shard.count);
       for (const row of rows) expect(row).toEqual(expectedById.get(row.id));
       decoded.push(...rows);

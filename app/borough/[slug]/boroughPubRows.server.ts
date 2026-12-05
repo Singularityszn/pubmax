@@ -26,8 +26,6 @@ export function boroughPubRowData(pub: Venue): BoroughPubListRow {
   );
   const figure = lane === null ? null : lane.lane === "contributor"
     ? lane.contributorPrice
-    : lane.lane === "old"
-      ? lane.old.priceGbp
     : lane.lane === "listed"
       ? lane.listed.priceGbp
       : lane.lane === "provisional"

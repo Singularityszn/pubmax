@@ -1,7 +1,6 @@
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { haversineKm } from "@/lib/haversine";
 import { rankCityCheapest, rankNearMe, walkMinutesFromKm, WIDENED_RADIUS_KM } from "@/lib/nearMeAnswer";
-import { listedPriceExpired } from "@/lib/priceTier";
 import { normalizeSearchText } from "@/lib/textSlug";
 import type { SlimVenue } from "@/lib/venuesSlim";
 
@@ -30,7 +29,7 @@ export function nearbyPints(
   const terms = normalizeSearchText(query).split(/\s+/).filter(Boolean);
   const candidates = venues.filter((venue) => {
     const price = comparablePint(venue, now);
-    if (venue.retired || price === null || price > maxPrice || listedPriceExpired(venue.priceObservedAt, now)) return false;
+    if (venue.retired || price === null || price > maxPrice) return false;
     if (terms.length === 0) return true;
     const text = normalizeSearchText([venue.name, venue.sourceName, venue.borough, venue.locality, venue.filterHints?.searchText].join(" "));
     return terms.every((term) => text.includes(term));

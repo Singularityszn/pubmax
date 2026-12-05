@@ -23,7 +23,6 @@ import {
 } from "@/lib/ukPriceBundle";
 import { defined } from "@/__tests__/helpers/defined";
 
-const NOW = Date.parse("2026-09-04T12:00:00.000Z");
 
 const listed: UkPriceBundleRow = {
   venueId: "venue-uk-w1",
@@ -305,17 +304,17 @@ describe("which rows a surface may treat as a fact", () => {
   });
 
   it("lets a harvested listing beat an estimate for the same pub and drink", () => {
-    const decision = strongestBundleRow([estimate, listed], NOW);
+    const decision = strongestBundleRow([estimate, listed]);
     expect(decision.standing).toBe("listed");
     expect(decision.priceGbp).toBe(5.4);
     expect(decision.sourceUrl).toBe("https://thecrown.co.uk/drinks");
   });
 
-  it("falls through to the estimate when the listing has aged out", () => {
-    const stale = { ...listed, observedAt: "2024-01-01T00:00:00.000Z" };
-    const decision = strongestBundleRow([stale, estimate], NOW);
-    expect(decision.standing).toBe("estimate");
-    expect(decision.reason).toBe("modelled");
+  it("keeps an old listing ahead of the estimate", () => {
+    const old = { ...listed, observedAt: "2024-01-01T00:00:00.000Z" };
+    const decision = strongestBundleRow([old, estimate]);
+    expect(decision.standing).toBe("listed");
+    expect(decision.priceGbp).toBe(5.4);
   });
 
   it("groups rows by the pub they are about", () => {
@@ -445,7 +444,7 @@ describe("which price a reader is handed for one pub and one drink", () => {
     expect(picked.listed?.priceGbp).toBe(5.4);
     expect(picked.estimate?.priceGbp).toBe(6.1);
     expect(picked.estimate?.basis).toBe("regional_baseline:camden");
-    expect(strongestBundleRow([estimate, listed], NOW).standing).toBe("listed");
+    expect(strongestBundleRow([estimate, listed]).standing).toBe("listed");
   });
 
   it("keeps the freshest estimate beside a listing, never the cheaper stale one", () => {

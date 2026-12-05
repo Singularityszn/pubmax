@@ -55,10 +55,10 @@ async function loadLuciaMcDonalds(): Promise<LuciaMcDonaldsSection> {
     }
     return {
       status: prices.degraded ? "degraded" : prices.truncated ? "partial" : "ready",
-      rows: luciaMcDonaldsRows(places, byVenue, now),
+      rows: luciaMcDonaldsRows(places, byVenue),
     };
   } catch {
-    return { status: "degraded", rows: luciaMcDonaldsRows(places, new Map(), now) };
+    return { status: "degraded", rows: luciaMcDonaldsRows(places, new Map()) };
   }
 }
 

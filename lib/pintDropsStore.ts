@@ -12,7 +12,7 @@ import { oneTapPriceDropId } from "@/lib/oneTapPriceDropId";
 import { duplicateOneTapDrop } from "@/lib/oneTapDuplicate";
 import { submitMemoryCommunityPrice, resetCommunityPriceCategoryIndexMemo } from "@/lib/communityPriceStore";
 import type { CommunityPrice } from "@/lib/communityPrice";
-import { COMMUNITY_PRICE_MAX_AGE_MS, isWithinMaxAge } from "@/lib/communityPrice";
+import { isRecentReport, PRICE_ASK_WINDOW_MS } from "@/lib/priceAskWindow";
 import { cleanVenueId } from "@/lib/cleanVenueId";
 import { pintDropAuthorityKey } from "@/lib/pintDropAuthority.server";
 
@@ -94,7 +94,6 @@ function cleanVibeTagsOrUndefined(value: unknown): VibeTag[] | undefined {
   const tags = cleanVibeTags(value);
   return tags.length ? tags : undefined;
 }
-import { PRICE_AUTHORITY_MAX_AGE_MS } from "@/lib/priceAuthorityWindow";
 import { UPLOAD_PHOTO_MAX_BYTES, uploadPhotoSizeLabel } from "@/lib/uploadBodyLimit";
 import { admin, selectStore, whereVenueIdIn } from "@/lib/storeBackend";
 import { STORAGE_BUCKET } from "@/lib/supabase";
@@ -979,7 +978,7 @@ export const memoryPintDropStore: PintDropStore = {
       const currentId = keys[0];
       if (currentId && keys.some((key) => {
         const authorityKey = pintDropAuthorityKey(key, accountId);
-        return authorityKey && hasCurrentPricedPintDrop(key, authorityKey, now - COMMUNITY_PRICE_MAX_AGE_MS);
+        return authorityKey && hasCurrentPricedPintDrop(key, authorityKey, now - PRICE_ASK_WINDOW_MS);
       })) covered.add(currentId);
     }
     return covered;
@@ -1551,7 +1550,7 @@ export const supabasePintDropStore: PintDropStore = {
       .in("venue_id", [...currentOf.keys()])
       .in("authority_key", [...authorityOf.values()])
       .not("price_gbp", "is", null)
-      .gte("created_at", new Date(now - COMMUNITY_PRICE_MAX_AGE_MS).toISOString())
+      .gte("created_at", new Date(now - PRICE_ASK_WINDOW_MS).toISOString())
       .limit(limit);
     if (error) throw new Error(error.message);
     if (!Array.isArray(data) || count !== data.length || data.length > limit) {
@@ -1566,7 +1565,7 @@ export const supabasePintDropStore: PintDropStore = {
       if (!venueId || row.authority_key !== authorityOf.get(storedId)
         || typeof row.price_gbp !== "number" || !Number.isFinite(row.price_gbp)
         || typeof row.created_at !== "string"
-        || !isWithinMaxAge({ submittedAt: Date.parse(row.created_at) }, now)) {
+        || !isRecentReport({ submittedAt: Date.parse(row.created_at) }, now)) {
         throw new Error("Invalid Pint Drop coverage row.");
       }
       covered.add(venueId);
@@ -2038,12 +2037,12 @@ export const supabasePintDropStore: PintDropStore = {
    * ONE statement over both named drops, so a pair is confirmed together or not
    * at all. The `or` filter is the idempotence guard the memory mirror applies
    * in JS: write only where nothing is confirmed yet, or where the confirmation
-   * on record has already aged out of the trust window. Returns the ids it
+   * on record is dated in the future, which is a bad row. Returns the ids it
    * actually wrote, so a replay reports honestly that it changed nothing.
    */
   async confirm(ids, confirmation, now = Date.now()) {
     if (ids.length === 0) return false;
-    const staleBefore = new Date(now - PRICE_AUTHORITY_MAX_AGE_MS).toISOString();
+    const nowIso = new Date(now).toISOString();
     const { data, error } = await admin()
       .from(TABLE)
       .update({
@@ -2053,14 +2052,13 @@ export const supabasePintDropStore: PintDropStore = {
         confirming_drop_id: confirmation.confirmingDropId ?? null,
       })
       .in("id", [...ids])
-      .or(`confirmation_id.is.null,confirmed_at.lt.${staleBefore}`)
+      .or(`confirmation_id.is.null,confirmed_at.gt.${nowIso}`)
       .select("id");
     if (error) throw new Error(error.message);
     return (data ?? []).length > 0;
   },
 
   async listConfirmedDrops(now = Date.now(), limit = MAX_INDEX_CONFIRMED_DROPS) {
-    const liveSince = new Date(now - PRICE_AUTHORITY_MAX_AGE_MS).toISOString();
     const { data, error } = await admin()
       .from(TABLE)
       .select("*")
@@ -2068,7 +2066,6 @@ export const supabasePintDropStore: PintDropStore = {
       .in("visibility", ["public", "anonymous"])
       .not("price_gbp", "is", null)
       .not("confirmation_id", "is", null)
-      .gte("confirmed_at", liveSince)
       .order("created_at", { ascending: false })
       .limit(limit);
     if (error) throw new Error(error.message);
@@ -2081,15 +2078,13 @@ export const supabasePintDropStore: PintDropStore = {
   async listConfirmedVenueIds(venueIds, now = Date.now()) {
     if (venueIds.length === 0) return new Set<string>();
     const requestedOf = await requestedIdByStoredId(venueIds);
-    const liveSince = new Date(now - PRICE_AUTHORITY_MAX_AGE_MS).toISOString();
     const { data, error } = await admin()
       .from(TABLE)
       .select("*")
       .eq("status", "visible")
       .in("visibility", ["public", "anonymous"])
       .in("venue_id", [...requestedOf.keys()])
-      .not("confirmation_id", "is", null)
-      .gte("confirmed_at", liveSince);
+      .not("confirmation_id", "is", null);
     if (error) throw new Error(error.message);
     return new Set(
       publicConfirmedDrops((data ?? []).map(pintDropFromRow), now).flatMap((drop) => {

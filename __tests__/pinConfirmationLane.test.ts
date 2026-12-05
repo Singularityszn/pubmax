@@ -148,7 +148,7 @@ describe("the pin lane reads the server's confirmation", () => {
     // browser's own corroboration finds nothing, and the confirmation still
     // speaks.
     const drops = anonymousPair();
-    expect(corroboratedPriceDrop(drops, NOW)).toBeNull();
+    expect(corroboratedPriceDrop(drops)).toBeNull();
     expect(confirmedPriceDrop(drops, NOW)).not.toBeNull();
     expect(authoritativePriceDrop(drops, NOW)?.priceGbp).toBe(4.5);
   });
@@ -168,7 +168,6 @@ describe("the pin lane reads the server's confirmation", () => {
     const drops = anonymousPair();
     const decision = priceStandingFor(
       { confirmed: confirmedPriceInputFor(drops, NOW) },
-      NOW,
     );
     expect(decision.standing).toBe("confirmed");
     expect(decision.priceGbp).toBe(4.5);
@@ -185,7 +184,7 @@ describe("the pin lane reads the server's confirmation", () => {
     expect(authoritativePriceDrop(drops, NOW)).not.toBeNull();
     expect(defined(merged).latestContributorPrice).toBe(4.5);
     expect(
-      priceStandingFor({ confirmed: confirmedPriceInputFor(drops, NOW) }, NOW).standing,
+      priceStandingFor({ confirmed: confirmedPriceInputFor(drops, NOW) }).standing,
     ).toBe("confirmed");
   });
 });
@@ -205,7 +204,7 @@ describe("what the confirmation lane still refuses", () => {
     expect(defined(merged).latestContributorPrice).toBeNull();
     expect(defined(merged).cheapestPrice).toBeNull();
     expect(
-      priceStandingFor({ confirmed: confirmedPriceInputFor(drops, NOW) }, NOW).standing,
+      priceStandingFor({ confirmed: confirmedPriceInputFor(drops, NOW) }).standing,
     ).toBe("none");
   });
 
@@ -225,15 +224,13 @@ describe("what the confirmation lane still refuses", () => {
     expect(authoritativePriceDrop(drops, NOW)?.priceGbp).toBe(4.5);
   });
 
-  it("falls through when the confirmation ages out, deleting nothing", () => {
-    const drops = anonymousPair().map((row) => ({ ...row, confirmation: confirmation(90) }));
-    expect(confirmedPriceDrop(drops, NOW)).toBeNull();
-    expect(authoritativePriceDrop(drops, NOW)).toBeNull();
+  it("keeps an old confirmation on the map", () => {
+    const drops = anonymousPair().map((row) => ({ ...row, confirmation: confirmation(400) }));
+    expect(confirmedPriceDrop(drops, NOW)).not.toBeNull();
+    expect(authoritativePriceDrop(drops, NOW)).not.toBeNull();
     expect(
-      priceStandingFor({ confirmed: confirmedPriceInputFor(drops, NOW) }, NOW).standing,
-    ).toBe("none");
-    // The row is still there, and still says what the drinker paid.
-    expect(defined(drops[0]).confirmation?.confirmationId).toBe("conf-1");
+      priceStandingFor({ confirmed: confirmedPriceInputFor(drops, NOW) }).standing,
+    ).toBe("confirmed");
   });
 
   it("never lets a demo seed carry a confirmation onto the map", () => {

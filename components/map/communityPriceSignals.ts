@@ -52,7 +52,6 @@ function estimateReplacer(
 export function mergeCommunityPriceSignals<S extends PricedVenueSignal>(
   signals: Map<string, S>,
   communityPrices: Map<string, CommunityPrice>,
-  now: number = Date.now(),
   venues: readonly RecordedPriceFields[] = [],
   zoneIndex?: Pick<ZonePintIndex, "recordedPintVenueIds"> | null,
 ): Map<string, S> {
@@ -69,7 +68,7 @@ export function mergeCommunityPriceSignals<S extends PricedVenueSignal>(
     // can neither repaint the map nor un-paint a corroborated price. The sheet
     // keeps showing the freshest row for itself, standing note and all.
     const existing = (merged ?? signals).get(venueId);
-    const candidate = mapPintOf(price, () => replacesEstimate(venueId, existing), now);
+    const candidate = mapPintOf(price, () => replacesEstimate(venueId, existing));
     if (!candidate) continue;
     const dropAt = existing?.latestContributorAt;
     // Only step aside for a Pint Drop we KNOW is newer. An unknown drop age
@@ -128,7 +127,6 @@ export function provisionalVenueIdsFromKey(key: string): ReadonlySet<string> {
  */
 export function provisionalCommunityPriceVenueIds(
   communityPrices: Map<string, CommunityPrice>,
-  now: number = Date.now(),
   signals: ReadonlyMap<string, PricedVenueSignal> = new Map(),
   venues: readonly RecordedPriceFields[] = [],
   zoneIndex?: Pick<ZonePintIndex, "recordedPintVenueIds"> | null,
@@ -137,7 +135,7 @@ export function provisionalCommunityPriceVenueIds(
   const replacesEstimate = estimateReplacer(venues, zoneIndex);
   let pending: Set<string> | null = null;
   for (const [venueId, price] of communityPrices) {
-    if (!marksMapProvisionally(price, now, () => replacesEstimate(venueId, signals.get(venueId)))) continue;
+    if (!marksMapProvisionally(price, () => replacesEstimate(venueId, signals.get(venueId)))) continue;
     pending ??= new Set<string>();
     pending.add(venueId);
   }

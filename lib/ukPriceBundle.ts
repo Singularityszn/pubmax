@@ -531,11 +531,8 @@ export function authoritativeBundleRows(rows: readonly UkPriceBundleRow[]): UkPr
  * and drink because `priceStandingFor` says so, not because this function
  * re-decides it.
  */
-export function strongestBundleRow(
-  rows: readonly UkPriceBundleRow[],
-  now: number = Date.now(),
-): PriceStandingDecision {
-  return priceStandingFor(bundlePriceInputs(rows), now);
+export function strongestBundleRow(rows: readonly UkPriceBundleRow[]): PriceStandingDecision {
+  return priceStandingFor(bundlePriceInputs(rows));
 }
 
 /**

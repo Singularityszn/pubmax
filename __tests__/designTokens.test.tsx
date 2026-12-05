@@ -138,7 +138,7 @@ describe("rendered launch primitives", () => {
           secondary: createElement(actionTag, { href: "/map" }, "Open the map"),
         },
         <Kicker as="span">Nearby pubs</Kicker>,
-        createElement(TrustPill, { decision: priceStandingFor({}, Date.UTC(2026, 10, 23)) }),
+        createElement(TrustPill, { decision: priceStandingFor({}) }),
         createElement(EmptyState, {
           title: "Your list starts here",
           action: createElement(actionTag, { href: "/pubs" }, "Find a pub"),

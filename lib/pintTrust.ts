@@ -182,7 +182,7 @@ export function pintTrustFor<D extends SummaryDrop>(
       split: null,
     };
   }
-  const corroborated = corroboratedPriceDrop(drops, now);
+  const corroborated = corroboratedPriceDrop(drops);
   if (corroborated) {
     return {
       state: "corroborated",

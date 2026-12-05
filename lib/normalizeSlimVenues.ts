@@ -99,14 +99,6 @@ function hasValidAnchor(row: Record<string, unknown>): boolean {
     : !hasAnyAnchor || hasCompleteAnchor;
 }
 
-function isOldListedPrice(value: unknown): value is import("@/lib/priceTier").OldListedPrice {
-  if (typeof value !== "object" || value === null) return false;
-  const old = value as Record<string, unknown>;
-  return typeof old.priceGbp === "number" && Number.isFinite(old.priceGbp) && old.priceGbp > 0 &&
-    typeof old.observedAt === "string" && Number.isFinite(Date.parse(old.observedAt)) &&
-    (old.publisher === null || typeof old.publisher === "string");
-}
-
 // A fare zone, when present, is a positive integer. Absent is fine.
 function isOptionalFareZone(zone: unknown): boolean {
   return zone === undefined || (typeof zone === "number" && Number.isInteger(zone) && zone > 0);
@@ -172,9 +164,6 @@ export function normalizeRows(data: unknown): SlimVenue[] {
     ...(venue.priceSource !== undefined ? { priceSource: venue.priceSource } : {}),
     ...(venue.priceObservedAt !== undefined
       ? { priceObservedAt: venue.priceObservedAt }
-      : {}),
-    ...(isOldListedPrice(venue.oldListedPrice)
-      ? { oldListedPrice: venue.oldListedPrice }
       : {}),
     borough: venue.borough,
     ...(venue.locality !== undefined ? { locality: venue.locality } : {}),

@@ -6,7 +6,6 @@ import { venueMenuForInspector, venueMenuLookupKeys } from "@/lib/venueMenu";
 import { venuePriceUpdatesFor } from "@/lib/priceUpdates.server";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { bundlePricesForCategory } from "@/lib/ukPriceBundle";
-import { PRICE_AUTHORITY_MAX_AGE_MS } from "@/lib/priceAuthorityWindow";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { retrieveHeritageWithStatus } from "@/lib/heritage";
 import { nightAreaForMapQuery } from "@/lib/nightAreas";
@@ -59,7 +58,7 @@ export async function publicPubDetails(id: string, includeHistory: boolean): Pro
   });
   for (const price of prices) {
     const time = price.observedAt ? Date.parse(price.observedAt) : NaN;
-    price.status = !price.basis && Number.isFinite(time) && time <= now && now - time <= PRICE_AUTHORITY_MAX_AGE_MS
+    price.status = !price.basis && Number.isFinite(time) && time <= now
       ? "recorded" : "estimate";
   }
   prices.sort((left, right) => (Date.parse(right.observedAt ?? "") || 0) - (Date.parse(left.observedAt ?? "") || 0)

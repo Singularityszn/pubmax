@@ -148,7 +148,7 @@ function comparisonServingIsExplicit(serving: string | null): serving is string 
     || /^(?:\d+(?:\.\d+)?\s*(?:ml|cl|l|oz))(?:\s+(?:bottle|can|glass|cup))?$/.test(key);
 }
 
-export function comparisonEvidenceEligible(evidence: PubComparisonEvidence, now: number): boolean {
+export function comparisonEvidenceEligible(evidence: PubComparisonEvidence): boolean {
   if (!namesComparisonDrink(evidence) || !comparisonServingIsExplicit(evidence.serving) || !evidence.sourceUrl || !evidence.date
     || !Number.isSafeInteger(evidence.pricePence) || evidence.pricePence <= 0 || evidence.pricePence > 100_000) return false;
   try {
@@ -159,15 +159,15 @@ export function comparisonEvidenceEligible(evidence: PubComparisonEvidence, now:
     priceGbp: evidence.pricePence / 100,
     sourceUrl: evidence.sourceUrl,
     observedAt: evidence.date,
-  } }, now).standing === "listed";
+  } }).standing === "listed";
 }
 
-function compareItem(requested: PubComparisonOrderLine, venue: PubComparisonVenueInput, now: number): PubComparisonItem {
+function compareItem(requested: PubComparisonOrderLine, venue: PubComparisonVenueInput): PubComparisonItem {
   const sameDrink = venue.evidence.filter((row) => row.category === requested.category
     && comparisonTextKey(row.drinkLabel) === comparisonTextKey(requested.drinkLabel));
   const exact = sameDrink.filter((row) => row.serving !== null
     && comparisonServingKey(row.serving) === comparisonServingKey(requested.serving))
-    .map((row) => ({ ...row, eligible: comparisonEvidenceEligible(row, now) }))
+    .map((row) => ({ ...row, eligible: comparisonEvidenceEligible(row) }))
     .sort((a, b) => Number(b.eligible) - Number(a.eligible)
       || (Date.parse(b.date ?? "") || 0) - (Date.parse(a.date ?? "") || 0)
       || a.pricePence - b.pricePence);
@@ -185,11 +185,11 @@ function compareItem(requested: PubComparisonOrderLine, venue: PubComparisonVenu
 }
 
 /** Compare the requested order. Input order is retained, including incomplete pubs. */
-export function comparePubOrders(request: PubComparisonRequest, venues: readonly PubComparisonVenueInput[], now: number): PubComparisonResponse {
+export function comparePubOrders(request: PubComparisonRequest, venues: readonly PubComparisonVenueInput[]): PubComparisonResponse {
   const results = request.venueIds.map((id) => {
     const venue = venues.find((candidate) => candidate.id === id);
     if (!venue) throw new Error("Unknown comparison venue");
-    const items = request.order.map((line) => compareItem(line, venue, now));
+    const items = request.order.map((line) => compareItem(line, venue));
     const knownSubtotalPence = items.reduce((sum, line) => sum + (line.lineTotalPence ?? 0), 0);
     return {
       id: venue.id, name: venue.name, address: venue.address, borough: venue.borough,

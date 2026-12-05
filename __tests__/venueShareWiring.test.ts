@@ -68,7 +68,7 @@ describe("venue share wiring — map-authority only", () => {
     const merged = mergeCommunityPriceSignals(
       dropSignals,
       new Map([[venueId, uncorroborated]]),
-      now,
+      
     );
 
     expect(merged.get(venueId)?.latestContributorPrice ?? null).toBeNull();

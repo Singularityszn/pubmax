@@ -264,7 +264,7 @@ describe("superseded organiser reads", () => {
   });
 });
 
-it("removes expired price and budget claims from cached options when the tab resumes", async () => {
+it("keeps an old price and budget claim on cached options when the tab resumes", async () => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-06-29T00:00:00Z"));
   const cached: ShortlistOption = {
@@ -274,11 +274,10 @@ it("removes expired price and budget claims from cached options when the tab res
   };
   await act(async () => root.render(createElement(ShortlistOptionDetails, { option: cached })));
   expect(container.textContent).toContain("£5");
-  vi.setSystemTime(new Date("2026-07-01T00:00:00Z"));
+  vi.setSystemTime(new Date("2029-07-01T00:00:00Z"));
   await act(async () => window.dispatchEvent(new Event("focus")));
-  expect(container.textContent).not.toContain("£5");
-  expect(container.textContent).not.toContain("meets the per-pint limit");
-  expect(container.textContent).toContain("No current listed pint to check against the limit");
+  expect(container.textContent).toContain("£5");
+  expect(container.textContent).toContain("meets the per-pint limit");
 });
 
 describe("shortlisted drink prices", () => {

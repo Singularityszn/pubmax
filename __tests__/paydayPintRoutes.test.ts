@@ -86,12 +86,12 @@ it("renders the selected station's prices only when preview is enabled", async (
   expect(html).not.toMatch(/example\.test\/price|2026-11-01|Source:/);
 });
 
-it("omits expired prices from the preview at the current time", async () => {
+it("keeps an old price in the preview", async () => {
   vi.stubEnv("PAYDAY_PINT_PREVIEW", "1");
-  vi.setSystemTime(new Date("2027-11-05T09:00:00Z"));
+  vi.setSystemTime(new Date("2029-11-05T09:00:00Z"));
   const response = await preview(new Request("https://example.test/api/payday-pint/preview?station=Bank"));
   const html = await response.text();
   expect(response.status).toBe(200);
-  expect(html).not.toContain("£4.50");
-  expect(html).toContain("could not find a pint price");
+  expect(html).toContain("£4.50");
+  expect(html).not.toContain("could not find a pint price");
 });

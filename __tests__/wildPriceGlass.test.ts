@@ -111,14 +111,13 @@ describe("the pours", () => {
     expect(text(dearest!.what)).toBe("The cheapest pint at The Dear Duke, the London pub in our list where the cheapest pint costs the most.");
   });
 
-  it("pours nothing it cannot source", () => {
+  it("pours nothing without priced pubs, and pours undated prices", () => {
     expect(buildWildPriceGlass({ venues: [], cheapest: null, dearest: null })).toBeNull();
     const undated = VENUES.map((venue) => ({
       ...venue,
       prices: venue.prices.map((row) => ({ ...row, scraped_at_values: undefined })),
     }));
-    const glassUndated = buildWildPriceGlass({ venues: undated, cheapest: null, dearest: null });
-    expect(glassUndated).toBeNull();
+    expect(buildWildPriceGlass({ venues: undated, cheapest: null, dearest: null })?.pours.length).toBeGreaterThan(0);
   });
 });
 

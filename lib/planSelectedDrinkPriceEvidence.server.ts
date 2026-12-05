@@ -25,7 +25,7 @@ export async function revalidateSavedDrinkEvidence(stops: readonly PlanStopDTO[]
     const ids = [...new Set(stops.filter((stop) => stop.selectedDrinkPriceEvidence).map((stop) => canonicalBundledVenueId(stop.venueId)))];
     const reads = await Promise.all(ids.map((id) => readCommunityPricesWithStatus(id, now)));
     const rowsByVenue = new Map(ids.map((id, index) => [id, reads[index]?.degraded ? [] : reads[index]?.prices ?? []]));
-    const trusted = new Map(categories.map((category) => [category, trustedDrinkLensPrices(rowsByVenue, category, now)]));
+    const trusted = new Map(categories.map((category) => [category, trustedDrinkLensPrices(rowsByVenue, category)]));
     return stops.map((stop) => {
       const evidence = stop.selectedDrinkPriceEvidence;
       if (!evidence) return stop;
@@ -64,7 +64,7 @@ export async function resolvePlanSelectedDrinkPriceEvidence(
       const rows = rowsByVenue.get(venueId) ?? [];
       rowsByVenue.set(venueId, [...rows, row]);
     }
-    const trusted = trustedDrinkLensPrices(rowsByVenue, category, now);
+    const trusted = trustedDrinkLensPrices(rowsByVenue, category);
     return targets.map((stop, position) => {
       const hint = requested[position];
       const price = trusted.get(canonicalBundledVenueId(stop.venueId));

@@ -15,7 +15,7 @@ export function ledgerPublishedPrice(venue: LedgerPriceVenue, bundle: VenueBundl
   const publishedLane = venuePriceLane(pintVenue, null, venue.sourcedPrice, bundle);
   let publishedPint: VenueListedPint | null = null;
   if (publishedLane?.lane === "baseline") publishedPint = listedPint;
-  else if (publishedLane?.lane === "listed") {
+  else if (publishedLane?.lane === "listed" && isPintListing(publishedLane.listed)) {
     const { listed } = publishedLane;
     publishedPint = {
       priceGbp: listed.priceGbp,
@@ -31,19 +31,13 @@ export function ledgerPublishedPrice(venue: LedgerPriceVenue, bundle: VenueBundl
       publisher: { label: sourcedPrice.sourceLabel, url: sourcedPrice.sourceUrl },
       observedOn: londonDayKey(new Date(sourcedPrice.observedAt)),
     };
-  } else if (publishedLane?.lane === "old") {
-    const { old } = publishedLane;
-    if ((old.servingSize == null || isPintServingField(old.servingSize)) &&
-      isComparablePintServing({ cheapestPint: old.drinkLabel, measure: old.measure })) {
-      publishedPint = {
-        priceGbp: old.priceGbp,
-        pintName: old.drinkLabel ?? null,
-        publisher: old.publisher ? { label: old.publisher, url: old.sourceUrl ?? "" } : null,
-        observedOn: londonDayKey(new Date(old.observedAt)),
-      };
-    }
   }
   return { pintVenue, listedPint, publishedLane, publishedPint };
+}
+
+function isPintListing(listed: { drinkLabel?: string; servingSize?: string }): boolean {
+  return (listed.servingSize == null || isPintServingField(listed.servingSize)) &&
+    isComparablePintServing({ cheapestPint: listed.drinkLabel });
 }
 
 export type LedgerPublishedPrice = ReturnType<typeof ledgerPublishedPrice>;

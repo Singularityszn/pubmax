@@ -9,12 +9,12 @@ describe("payday pints", () => {
       { id: "far", name: "Far away", lat: 52, lng: -0.1, priceSource: "Publisher", fairPint: [100, "https://example.com/price", "2026-11-01"] },
       { id: "unknown", name: "Unknown", lat: 51.5, lng: -0.1, priceSource: "Publisher", fairPint: [200, "", "2026-11-01"] },
     ];
-    expect(selectPaydayPints(station, rows, Date.parse("2026-11-20T09:00:00Z"))).toEqual([
+    expect(selectPaydayPints(station, rows)).toEqual([
       expect.objectContaining({ name: "Nearby", pricePence: 450, sourceUrl: "https://example.com/price", observedAt: "2026-11-01" }),
     ]);
   });
 
-  it("excludes expired and future evidence before choosing the three cheapest prices", () => {
+  it("chooses the three cheapest prices whatever their day", () => {
     const station = { name: "Bank", lat: 51.5, lng: -0.1 };
     const rows = [
       { id: "expired", name: "Old menu", lat: 51.5, lng: -0.1, fairPint: [400, "https://example.com/old", "2027-05-08T09:00:00Z"] },
@@ -23,10 +23,10 @@ describe("payday pints", () => {
       { id: "fresh", name: "Fresh menu", lat: 51.5, lng: -0.1, fairPint: [500, "https://example.com/fresh", "2027-11-01"] },
       { id: "today", name: "Today's menu", lat: 51.5, lng: -0.1, fairPint: [550, "https://example.com/today", "2027-11-05T09:00:00Z"] },
     ];
-    expect(selectPaydayPints(station, rows, Date.parse("2027-11-05T09:00:00Z")).map((pint) => pint.id)).toEqual(["edge", "fresh", "today"]);
+    expect(selectPaydayPints(station, rows).map((pint) => pint.id)).toEqual(["expired", "future", "edge"]);
   });
 
-  it("offers only stations with a sourced pint price within 1 km", () => {
+  it("offers only stations with a sourced pint price within 1 km, however old", () => {
     const stations = [
       { name: "Priced", lat: 51.5, lng: -0.1 },
       { name: "Nothing near", lat: 51.6, lng: -0.1 },
@@ -36,7 +36,7 @@ describe("payday pints", () => {
       { id: "near", name: "Nearby", lat: 51.5, lng: -0.1, fairPint: [450, "https://example.com/price", "2026-11-01"] },
       { id: "stale", name: "Stale", lat: 51.4, lng: -0.1, fairPint: [450, "https://example.com/price", "2026-01-01"] },
     ];
-    expect(paydayStationsWithPints(stations, rows, Date.parse("2026-11-20T09:00:00Z")).map((station) => station.name)).toEqual(["Priced"]);
+    expect(paydayStationsWithPints(stations, rows).map((station) => station.name)).toEqual(["Priced", "Only an old menu"]);
   });
 });
 

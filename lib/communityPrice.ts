@@ -23,11 +23,9 @@ import {
 } from "@/lib/drinks";
 import { cleanVenueId } from "@/lib/cleanVenueId";
 import { DAY_MS } from "@/lib/dayMs";
-import { reportedPriceDate } from "@/lib/trustPill";
 import { formatGbp } from "@/lib/formatGbp";
 import { londonDayKey } from "@/lib/pintContributions";
 import { priceBandBucket, type PriceBandArea } from "@/lib/priceBand";
-import { PRICE_AUTHORITY_MAX_AGE_MS } from "@/lib/priceAuthorityWindow";
 import type { Venue } from "@/lib/venues";
 import { venueHasRecordedPint, type ZonePintIndex } from "@/lib/zones";
 
@@ -231,18 +229,6 @@ export function validateCommunityPrice(input: unknown): CommunityPriceValidation
 export const COMMUNITY_PRICE_CORROBORATION_THRESHOLD = 2;
 
 /**
- * How long a community price keeps the map after it was logged. Beyond this the
- * map falls back to the scraped/sourced baseline (or a Pint Drop) while the
- * sheet keeps the dated row - the observation was true, it is just no longer
- * evidence about tonight.
- *
- * The window itself is the shared price-authority horizon, so it is read from
- * its own leaf owner rather than restated here: the bundled dataset lane asks
- * the same question of its own prices.
- */
-export const COMMUNITY_PRICE_MAX_AGE_MS = PRICE_AUTHORITY_MAX_AGE_MS;
-
-/**
  * Agreement window between two reports of the same drink at the same pub:
  * whichever is wider of 50p and 10% of the figure being corroborated.
  *
@@ -286,13 +272,12 @@ export function isCorroborated(price: Pick<CommunityPrice, "corroborations">): b
   return (price.corroborations ?? 1) >= COMMUNITY_PRICE_CORROBORATION_THRESHOLD;
 }
 
-/** Is this observation still recent enough to be evidence about tonight? */
-export function isWithinMaxAge(
-  price: Pick<CommunityPrice, "submittedAt">,
-  now: number = Date.now(),
-): boolean {
-  if (!Number.isFinite(price.submittedAt)) return false;
-  return now - price.submittedAt <= COMMUNITY_PRICE_MAX_AGE_MS;
+/**
+ * Does this report carry a date? A price does not age out (captain, 5 Dec
+ * 2026), so this is a row check and nothing more.
+ */
+export function hasReportDate(price: Pick<CommunityPrice, "submittedAt">): boolean {
+  return Number.isFinite(price.submittedAt);
 }
 
 /**
@@ -332,12 +317,11 @@ export function submitterBucket(actor: string | null): string {
 export function countCorroborations(
   rows: readonly CommunityPriceAgreementRow[],
   reference: CommunityPriceAgreementRow,
-  now: number = Date.now(),
 ): number {
-  if (!isWithinMaxAge(reference, now)) return 0;
+  if (!hasReportDate(reference)) return 0;
   const submitters = new Set<string>();
   for (const row of rows) {
-    if (!isWithinMaxAge(row, now)) continue;
+    if (!hasReportDate(row)) continue;
     if (row.drinkCategory !== reference.drinkCategory) continue;
     if (!agreesWithinTolerance(reference.priceGbp, row.priceGbp)) continue;
     submitters.add(submitterBucket(row.actor));
@@ -360,13 +344,12 @@ export function countCorroborations(
  */
 export function bestCorroboratedRow<T extends CommunityPriceAgreementRow>(
   rows: readonly T[],
-  now: number = Date.now(),
 ): { row: T; corroborations: number } | null {
   let best: T | null = null;
   let bestCount = 0;
   for (const row of rows) {
-    if (!isWithinMaxAge(row, now)) continue;
-    const count = countCorroborations(rows, row, now);
+    if (!hasReportDate(row)) continue;
+    const count = countCorroborations(rows, row);
     // `>=` on the freshness tie for the same reason the freshest-wins reduction
     // uses it: a same-millisecond tie prefers the later row in the scan.
     if (
@@ -387,9 +370,8 @@ export function bestCorroboratedRow<T extends CommunityPriceAgreementRow>(
  */
 export function drivesMap(
   price: Pick<CommunityPrice, "corroborations" | "submittedAt">,
-  now: number = Date.now(),
 ): boolean {
-  return isCorroborated(price) && isWithinMaxAge(price, now);
+  return isCorroborated(price) && hasReportDate(price);
 }
 
 /**
@@ -416,7 +398,7 @@ export function mapCandidateOf(price: CommunityPrice): CommunityPrice {
 
 export type RecordedPriceFields = Pick<
   Venue,
-  "id" | "cheapestPrice" | "priceSource" | "priceObservedAt" | "hasRecordedPrice" | "fairPint" | "oldListedPrice"
+  "id" | "cheapestPrice" | "priceSource" | "priceObservedAt" | "hasRecordedPrice" | "fairPint"
 >;
 
 /**
@@ -429,15 +411,14 @@ export function canReplaceEstimate(
   zoneIndex?: Pick<ZonePintIndex, "recordedPintVenueIds"> | null,
 ): boolean {
   return venue.cheapestPrice === null && venueHasRecordedPint(venue, zoneIndex) === false &&
-    !venue.priceSource && !venue.priceObservedAt && !venue.fairPint && !venue.oldListedPrice && contributorPrice == null;
+    !venue.priceSource && !venue.priceObservedAt && !venue.fairPint && contributorPrice == null;
 }
 
 /** An in-window pint report that the server tied to a signed-in account. */
 export function isAccountPint(
   price: Pick<CommunityPrice, "drinkCategory" | "accountVerified" | "submittedAt">,
-  now: number = Date.now(),
 ): boolean {
-  return price.drinkCategory === "beer" && price.accountVerified === true && isWithinMaxAge(price, now);
+  return price.drinkCategory === "beer" && price.accountVerified === true && hasReportDate(price);
 }
 
 /**
@@ -448,12 +429,11 @@ export function isAccountPint(
 export function mapPintOf(
   price: CommunityPrice,
   replacesEstimate: () => boolean,
-  now: number = Date.now(),
 ): CommunityPrice | null {
   if (price.drinkCategory !== "beer") return null;
   const candidate = mapCandidateOf(price);
-  if (drivesMap(candidate, now)) return candidate;
-  return isAccountPint(price, now) && replacesEstimate() ? price : null;
+  if (drivesMap(candidate)) return candidate;
+  return isAccountPint(price) && replacesEstimate() ? price : null;
 }
 
 /**
@@ -464,9 +444,8 @@ export function mapPintOf(
  */
 function mapCandidateDrivesMap(
   price: Pick<CommunityPrice, "corroborations" | "submittedAt" | "mapCandidate">,
-  now: number = Date.now(),
 ): boolean {
-  return drivesMap(price.mapCandidate ?? price, now);
+  return drivesMap(price.mapCandidate ?? price);
 }
 
 /** The freshest observation in a venue's per-category list, any drink. */
@@ -573,13 +552,12 @@ export function marksMapProvisionally(
     CommunityPrice,
     "drinkCategory" | "corroborations" | "submittedAt" | "mapCandidate" | "accountVerified" | "pending"
   >,
-  now: number = Date.now(),
   replacesEstimate: () => boolean = () => false,
 ): boolean {
   if (price.drinkCategory !== "beer" || price.pending) return false;
-  if (!isWithinMaxAge(price, now)) return false;
-  if (mapCandidateDrivesMap(price, now)) return false;
-  return !(isAccountPint(price, now) && replacesEstimate());
+  if (!hasReportDate(price)) return false;
+  if (mapCandidateDrivesMap(price)) return false;
+  return !(isAccountPint(price) && replacesEstimate());
 }
 
 /**
@@ -599,10 +577,9 @@ export function marksMapProvisionally(
 export function paintsMap(
   price: CommunityPrice,
   pintDropAt?: number | null,
-  now: number = Date.now(),
   replacesEstimate = false,
 ): boolean {
-  const painted = mapPintOf(price, () => replacesEstimate, now);
+  const painted = mapPintOf(price, () => replacesEstimate);
   if (!painted || pennies(painted.priceGbp) !== pennies(price.priceGbp)) return false;
   if (typeof pintDropAt === "number" && pintDropAt > painted.submittedAt) return false;
   return true;
@@ -678,12 +655,3 @@ export function formatPriceDay(submittedAt: number, now: number = Date.now()): s
   });
 }
 
-/**
- * The restamp caption under a community price - "today · community". One
- * formatter so the pin callout, the venue card, and the submit confirmation
- * can never word the same fact differently.
- */
-export function communityStampLabel(submittedAt: number, now: number = Date.now()): string {
-  const reported = reportedPriceDate(submittedAt, now);
-  return reported ? `${reported} · community` : "community";
-}

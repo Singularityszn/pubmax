@@ -151,10 +151,10 @@ describe("summon price", () => {
     expect(selectSummonPrice(pub(dear, row({ scraped_at_values: "" })), NOW)).toBeNull();
   });
 
-  it("reads 30 London calendar days as fresh and 31 as too old", () => {
-    // 2026-10-17T23:30Z is 00:30 on 18 October in London: 30 days before 17 November.
+  it("reads the London day and keeps an old price", () => {
+    // 2026-10-17T23:30Z is 00:30 on 18 October in London.
     expect(selectSummonPrice(pub(row({ scraped_at_values: "2026-10-17T23:30:00Z" })), NOW)?.readDay).toBe("2026-10-18");
-    expect(selectSummonPrice(pub(row({ scraped_at_values: "2026-10-17T22:30:00Z" })), NOW)).toBeNull();
+    expect(selectSummonPrice(pub(row({ scraped_at_values: "2024-10-17T22:30:00Z" })), NOW)?.readDay).toBe("2024-10-17");
   });
 
   it.each([

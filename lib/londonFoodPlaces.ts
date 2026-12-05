@@ -24,7 +24,7 @@
 
 import {
   drivesMap,
-  isWithinMaxAge,
+  hasReportDate,
   mapCandidateOf,
   type CommunityPrice,
 } from "@/lib/communityPrice";
@@ -174,12 +174,11 @@ export type FoodPlacePriceStanding =
 
 export function foodPlacePriceStanding(
   rows: readonly CommunityPrice[] | undefined,
-  now: number = Date.now(),
 ): FoodPlacePriceStanding {
   const row = rows?.find((price) => price.drinkCategory === FOOD_PLACE_PRICE_CATEGORY);
   if (!row) return { kind: "none" };
   const candidate = mapCandidateOf(row);
-  if (drivesMap(candidate, now)) {
+  if (drivesMap(candidate)) {
     return {
       kind: "agreed",
       priceGbp: candidate.priceGbp,
@@ -187,7 +186,7 @@ export function foodPlacePriceStanding(
       corroborations: candidate.corroborations ?? 1,
     };
   }
-  if (isWithinMaxAge(row, now)) {
+  if (hasReportDate(row)) {
     return { kind: "logged-once", priceGbp: row.priceGbp, submittedAt: row.submittedAt };
   }
   return { kind: "none" };
@@ -228,14 +227,13 @@ const STANDING_ORDER: Record<FoodPlacePriceStanding["kind"], number> = {
 export function luciaMcDonaldsRows(
   places: readonly LondonFoodPlace[],
   pricesByVenue: ReadonlyMap<string, readonly CommunityPrice[]>,
-  now: number = Date.now(),
 ): LuciaMcDonaldsRow[] {
   const rows = londonMcDonalds(places).map((place) => ({
     venueId: place.id,
     name: place.name,
     address: place.address,
     borough: place.borough,
-    standing: foodPlacePriceStanding(pricesByVenue.get(place.id), now),
+    standing: foodPlacePriceStanding(pricesByVenue.get(place.id)),
   }));
   return rows
     .map((row, position) => ({ row, position }))

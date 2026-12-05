@@ -153,8 +153,8 @@ it("never delivers when disabled, and only delivers once per Friday to a confirm
   expect(send).toHaveBeenCalledTimes(1);
   const message = send.mock.calls[0]![0][0]!;
   for (const body of [message.html, message.text]) {
-    expect(body).toContain("£5.00");
-    expect(body).not.toContain("Old menu pub");
+    expect(body).toContain("£4.00");
+    expect(body).toContain("Old menu pub");
   }
 });
 

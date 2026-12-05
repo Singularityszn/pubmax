@@ -166,7 +166,7 @@ export function mergeMapSearchVenueSuggestions(input: {
       pint: venue
         ? mapSearchPintRank(venue.kind, mapSearchVerifiedPrice(venue))
         : row.type === "indexedVenue"
-          ? mapSearchPintRank(row.item.venueKind, row.item.pintPrice, row.item.priceObservedAt, row.item.hasPintPrice)
+          ? mapSearchPintRank(row.item.venueKind, row.item.pintPrice, row.item.hasPintPrice)
           : mapSearchPintRank(row.item.kind, null),
     };
   };

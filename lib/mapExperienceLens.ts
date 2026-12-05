@@ -71,14 +71,13 @@ export function filtersForDrinkPriceLens(
 export function trustedDrinkLensPrices(
   rowsByVenue: ReadonlyMap<string, readonly CommunityPrice[]>,
   category: DrinkCategory,
-  now: number = Date.now(),
 ): Map<string, MapLensPrice> {
   const out = new Map<string, MapLensPrice>();
   for (const [venueId, rows] of rowsByVenue) {
     const row = rows.find((candidate) => candidate.drinkCategory === category);
     if (!row) continue;
     const candidate = mapCandidateOf(row);
-    if (!drivesMap(candidate, now)) continue;
+    if (!drivesMap(candidate)) continue;
     out.set(venueId, {
       venueId,
       category,
@@ -136,7 +135,6 @@ function noAlcoholLabel(category: NoAlcoholDrinkCategory): string {
  */
 export function trustedNoAlcoholLensPrices(
   rowsByVenue: ReadonlyMap<string, readonly CommunityPrice[]>,
-  now: number = Date.now(),
 ): Map<string, MapLensPrice> {
   const out = new Map<string, MapLensPrice>();
   for (const [venueId, rows] of rowsByVenue) {
@@ -144,7 +142,7 @@ export function trustedNoAlcoholLensPrices(
     for (const row of rows) {
       if (!noAlcoholCategory(row.drinkCategory)) continue;
       const candidate = mapCandidateOf(row);
-      if (!drivesMap(candidate, now)) continue;
+      if (!drivesMap(candidate)) continue;
       const next: MapLensPrice = {
         venueId,
         category: row.drinkCategory,

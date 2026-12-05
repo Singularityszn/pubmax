@@ -319,7 +319,7 @@ describe("runPalElevenLabsChatTurn", () => {
     if (!outcome.ok) return;
     expect(outcome.cards.length).toBe(query.startsWith("Find") ? 3 : 4);
     expect(outcome.cards.every((card) => typeof card.price === "number" && card.price > 0)).toBe(true);
-    expect(outcome.cards.every((card) => /Recorded|Source|Publisher/i.test(card.provenance?.label ?? ""))).toBe(true);
+    expect(outcome.cards.every((card) => Boolean(card.provenance?.label?.trim()))).toBe(true);
     expect(outcome.proposals.length).toBeGreaterThan(0);
     expect(wsState.socketsOpened).toBe(0);
     expect(deniedFetch).not.toHaveBeenCalled();

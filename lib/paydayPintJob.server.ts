@@ -26,7 +26,7 @@ export async function runPaydayPintJob(deps: JobDependencies): Promise<JobResult
       claimed = true;
       const unsubscribeUrl = `https://pubmaxxing.com/api/payday-pint/unsubscribe?token=${encodeURIComponent(subscriber.unsubscribeToken)}`;
       const candidate = station ? {
-        ...paydayPintEmail(station, selectPaydayPints(station, deps.venues, deps.now.getTime()), { to: subscriber.email, unsubscribeUrl, postalAddress: deps.postalAddress }),
+        ...paydayPintEmail(station, selectPaydayPints(station, deps.venues), { to: subscriber.email, unsubscribeUrl, postalAddress: deps.postalAddress }),
         from: process.env.EMAIL_FROM?.trim() ?? "",
         idempotencyKey: `payday-${subscriber.id}-${week}`,
       } : null;

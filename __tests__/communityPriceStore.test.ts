@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { COMMUNITY_PRICE_MAX_AGE_MS } from "@/lib/communityPrice";
 import {
   __resetCommunityPrices,
   countCorroboratedCommunityCategories,
@@ -16,6 +15,8 @@ import {
 } from "@/lib/communityPriceStore";
 import { defined } from "@/__tests__/helpers/defined";
 import { revalidateSavedDrinkEvidence } from "@/lib/planSelectedDrinkPriceEvidence.server";
+
+const DAY = 86_400_000;
 
 // Keep this suite on the memory backend, including when CI supplies Supabase keys.
 const ORIGINAL_SUPABASE_URL = process.env.SUPABASE_URL;
@@ -618,17 +619,16 @@ describe("communityPriceStore corroboration counting (memory backend)", () => {
     expect(defined(row).corroborations).toBe(2);
   });
 
-  it("does not let a stale report corroborate a fresh store row", async () => {
-    const stale = 10_000 - COMMUNITY_PRICE_MAX_AGE_MS - 1;
-    await beerAt("v1", 4.2, stale, "stale-actor");
-    await beerAt("v1", 4.2, 9_000, "fresh-actor");
+  it("lets an old agreeing report corroborate a new store row", async () => {
+    await beerAt("v1", 4.2, 1_000, "old-actor");
+    await beerAt("v1", 4.2, 400 * DAY, "new-actor");
 
-    const [row] = await readCommunityPrices("v1", 10_000);
-    expect(defined(row).corroborations).toBe(1);
+    const [row] = await readCommunityPrices("v1", 400 * DAY + 1_000);
+    expect(defined(row).corroborations).toBe(2);
     expect(defined(row).mapCandidate).toEqual({
       priceGbp: 4.2,
-      submittedAt: 9_000,
-      corroborations: 1,
+      submittedAt: 400 * DAY,
+      corroborations: 2,
     });
   });
 
@@ -698,7 +698,6 @@ describe("communityPriceStore corroboration counting (memory backend)", () => {
 // contradiction itself reaches the threshold (mergeCommunityPriceSignals
 // enforces; the store only states the facts).
 describe("communityPriceStore map candidate (memory backend)", () => {
-  const DAY = 86_400_000;
 
   beforeEach(() => {
     delete process.env.SUPABASE_URL;
@@ -754,29 +753,17 @@ describe("communityPriceStore map candidate (memory backend)", () => {
     });
   });
 
-  it("attaches no candidate when every report has aged out of the window", async () => {
+  it("keeps an old corroborated cluster as the candidate over a newer lone report", async () => {
     await beerAt("v1", 4.2, 1_000, "a");
     await beerAt("v1", 4.2, 2_000, "b");
+    await beerAt("v1", 9, 400 * DAY, "c");
 
-    const [row] = await readCommunityPrices("v1", 2_000 + 31 * DAY);
-    // The sheet keeps the dated row; the map has nothing current to stand on.
-    expect(defined(row).priceGbp).toBe(4.2);
-    expect(defined(row).mapCandidate).toBeUndefined();
-  });
-
-  it("skips aged-out clusters when picking the candidate", async () => {
-    // The corroborated £4.20 has aged out; only C's lone report is current.
-    await beerAt("v1", 4.2, 1_000, "a");
-    await beerAt("v1", 4.2, 2_000, "b");
-    await beerAt("v1", 9, 35 * DAY, "c");
-
-    const [row] = await readCommunityPrices("v1", 35 * DAY + 1_000);
-    // The candidate is stated honestly at one voice - the merge's threshold
-    // gate is what keeps it off the map, not a hidden count.
+    const [row] = await readCommunityPrices("v1", 400 * DAY + 1_000);
+    expect(defined(row).priceGbp).toBe(9);
     expect(defined(row).mapCandidate).toEqual({
-      priceGbp: 9,
-      submittedAt: 35 * DAY,
-      corroborations: 1,
+      priceGbp: 4.2,
+      submittedAt: 2_000,
+      corroborations: 2,
     });
   });
 
@@ -820,7 +807,6 @@ describe("countCorroboratedCommunityCategories (memory backend)", () => {
     }
   });
 
-  const DAY = 24 * 60 * 60 * 1000;
 
   async function beerAt(venueId: string, priceGbp: number, at: number, actor?: string) {
     await submitCommunityPrice({ venueId, drinkCategory: "beer", priceGbp, actor }, at);
@@ -860,13 +846,11 @@ describe("countCorroboratedCommunityCategories (memory backend)", () => {
     expect((await countCorroboratedCommunityCategories(10_000)).count).toBe(3);
   });
 
-  it("drops a pair once its corroboration ages past the window", async () => {
+  it("keeps counting a corroborated pair however old it is", async () => {
     await beerAt("v1", 4.2, DAY, "a");
     await beerAt("v1", 4.2, DAY, "b");
     expect((await countCorroboratedCommunityCategories(2 * DAY)).count).toBe(1);
-    // Same rows, read 40 days on: outside the age window, so the map paints
-    // nothing and neither does the count.
-    expect((await countCorroboratedCommunityCategories(41 * DAY)).count).toBe(0);
+    expect((await countCorroboratedCommunityCategories(400 * DAY)).count).toBe(1);
   });
 
   it("does not count two reports that contradict each other", async () => {
