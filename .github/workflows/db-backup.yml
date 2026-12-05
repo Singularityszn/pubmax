@@ -7,7 +7,8 @@ name: Database backup
 # This repository is public, so its run logs are public. The dump is encrypted
 # to scripts/backup-recipients.txt before it leaves the runner, the plaintext
 # never leaves the temporary directory, and nothing is uploaded as an artifact.
-# A missing secret or variable fails the run, and alert-on-failure.yml posts it.
+# A missing secret or variable fails the run. Scheduled failures alert when
+# the webhook is configured. Manual failures do not alert.
 
 on:
   schedule:

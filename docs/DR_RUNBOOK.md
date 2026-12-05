@@ -51,8 +51,10 @@ workflow). The run:
 4. Splits the encrypted file into parts under 100 MB and writes `SHA256SUMS`.
 5. Pushes one commit to the `db-backups` branch of `Singularityszn/pubmaxx-recovery`, under `backups/db/<UTC timestamp>/`. The commit holds this backup and all backups up to 56 days old, including manual runs. Each push replaces the branch, so its history is always one commit. The push uses a lease, so it never overwrites a branch that moved during the run.
 
-A failed run pushes nothing, so it never removes an older backup. Scheduled failures alert when the webhook is configured. Manual failures do not alert. Pruning
-happens only in a successful push. Nothing is uploaded as an Actions artifact,
+A failure before the push leaves the previous backup unchanged. A run can also fail
+while checking the branch after a successful push. Scheduled failures alert when
+the webhook is configured. Manual failures do not alert. Pruning happens only
+when the push succeeds. Nothing is uploaded as an Actions artifact,
 and the run log names no credential.
 
 #### One-time setup (the owner)
