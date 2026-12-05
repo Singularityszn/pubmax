@@ -1,13 +1,8 @@
 // What a price surface may CLAIM about one pub's pint, and nothing about how
 // that claim looks.
 //
-// FOUR STANDINGS, AND THE GAP BETWEEN TWO OF THEM IS THE WHOLE POINT. A
-// `listed` price was published by a public source and carries the URL and
-// its observation date. An `estimate` was MODELLED here and was never published
-// by anybody, so it may never be printed as a bare figure: it says "est. £X",
-// it carries the basis it was modelled from, and it links to the method. A
-// surface that formats a standing's price itself can drop that "est.", which is
-// why `priceStandingFigure` is the ONE place a figure becomes a string.
+// Listed and modelled prices retain their standing and evidence internally.
+// `priceStandingFigure` formats both for display.
 //
 // A `confirmed` input comes from the community confirmation path. A public
 // publisher URL and its read timestamp do not supply community confirmation.
@@ -37,8 +32,7 @@ export const CONFIRMED_MAX_AGE_DAYS = 30;
 /**
  * A published menu price ages too (captain, 22 Nov 2026: 180 days). Past this
  * age a listed price is no longer current: it stops being listed, falls
- * through to whatever weaker standing the pub can support, and wherever its
- * figure still prints it wears the aging mark. It is longer than the
+ * through to whatever weaker standing the pub can support. It is longer than the
  * confirmation's month because a chain menu is republished on its own slow
  * cadence, not on a drinker's visit.
  */
@@ -79,6 +73,9 @@ export type OldListedPrice = {
   observedAt: string;
   publisher: string | null;
   sourceUrl?: string | null;
+  drinkLabel?: string;
+  servingSize?: string;
+  measure?: string;
 };
 
 /**
@@ -111,11 +108,7 @@ export type PriceStandingDecision = {
   basis: string | null;
   /** Present only on `estimate`. */
   sampleSize: number | null;
-  /**
-   * The listing that expired on the way to this standing, if one did. It is
-   * never the decision's figure: a surface may print it only through
-   * `oldListedPriceLine`, which says its month and that it may have changed.
-   */
+  /** The listing that expired on the way to this standing, if one did. It is never the decision's figure. */
   oldListed?: ListedPriceInput;
 };
 
@@ -161,27 +154,6 @@ export function listedPriceExpiresAt(observedAt: string | null | undefined): num
   if (typeof observedAt !== "string" || observedAt === "") return null;
   const read = Date.parse(observedAt.length === 10 ? `${observedAt}T00:00:00.000Z` : observedAt);
   return Number.isFinite(read) ? read + LISTED_MAX_AGE_DAYS * DAY_MS : null;
-}
-
-const LONDON_MONTH = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", month: "long" });
-const LONDON_YEAR = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", year: "numeric" });
-
-/**
- * THE ONE way an expired listed price is printed: its figure, its month in
- * plain words, and that it may have changed, for example "£5.85 in April, may
- * have changed". The year is added when it is not this year.
- */
-export function oldListedPriceLine(
-  old: { priceGbp: number; observedAt: string },
-  now: number = Date.now(),
-): string {
-  const ms = Date.parse(old.observedAt.length === 10 ? `${old.observedAt}T12:00:00.000Z` : old.observedAt);
-  const read = new Date(ms);
-  const year = LONDON_YEAR.format(read);
-  const when = year === LONDON_YEAR.format(new Date(now))
-    ? LONDON_MONTH.format(read)
-    : `${LONDON_MONTH.format(read)} ${year}`;
-  return `${formatGbp(old.priceGbp)} in ${when}, may have changed`;
 }
 
 const NOTHING: PriceStandingDecision = {
@@ -278,12 +250,10 @@ export type PriceAgeLane = "drinker" | "published";
 export type PriceAge = "fresh" | "aging";
 
 /**
- * Whether a figure a surface prints is still inside the window its standing
- * claims (owner decision 16 Oct 2026: "an aging price must look aging, never
- * fresh"). A drinker's log is fresh for CONFIRMED_MAX_AGE_DAYS and a published
- * price for LISTED_MAX_AGE_DAYS. A figure with no read day, or a read day in
- * the future, cannot claim to be fresh, so it is aging. Colour stays the band's
- * alone: a surface says aging with its shape and its words, never its hue.
+ * Whether a figure is still inside the window its standing claims. A
+ * drinker's log is fresh for CONFIRMED_MAX_AGE_DAYS and a published price for
+ * LISTED_MAX_AGE_DAYS. A figure with no read day, or a read day in the future,
+ * cannot claim to be fresh, so it is aging.
  */
 export function priceAgeFor(
   lane: PriceAgeLane,
@@ -297,38 +267,10 @@ export function priceAgeFor(
   return withinWindow(iso, window, now) ? "fresh" : "aging";
 }
 
-/**
- * The words an aging figure carries beside it, so the shape is never alone.
- * Each says only what the read day shows: a date that cannot be read, or one
- * later than today, is not evidence of an old price, so it is not called one.
- */
-export function priceAgeNote(
-  lane: PriceAgeLane,
-  observedAt: string | number | null | undefined,
-  now: number = Date.now(),
-): string {
-  if (observedAt === null || observedAt === undefined || observedAt === "") {
-    return "No read date on record, so this price may have changed.";
-  }
-  const age =
-    typeof observedAt === "number"
-      ? Number.isFinite(observedAt)
-        ? (now - observedAt) / DAY_MS
-        : null
-      : ageDays(observedAt, now);
-  if (age === null || age < 0) {
-    return "The read date on record cannot be checked, so this price may have changed.";
-  }
-  return lane === "drinker"
-    ? `Logged over ${CONFIRMED_MAX_AGE_DAYS} days ago, so this price may have changed.`
-    : `Read over ${LISTED_MAX_AGE_DAYS} days ago, so this price may have changed.`;
-}
-
 // A standing has NO TONE. It used to (green confirmed, amber listed, blue
 // modelled, grey none) and the captain saw a green "Confirmed" over a dear
 // pint. Captain's law 2026-09-05: colour on a price is its BAND
-// (lib/priceBand.ts) and nothing else, and a standing says what it is in the
-// word, the note and the figure's own "est." prefix.
+// (lib/priceBand.ts) and nothing else.
 
 /** The short word a pill wears. */
 export function priceStandingLabel(standing: PriceStanding): string {
@@ -344,35 +286,13 @@ export function priceStandingLabel(standing: PriceStanding): string {
   }
 }
 
-/** One sentence saying what the standing means, for the pill's own title. */
-export function priceStandingNote(standing: PriceStanding): string {
-  switch (standing) {
-    case "confirmed":
-      return `A drinker confirmed this price in the last ${CONFIRMED_MAX_AGE_DAYS} days.`;
-    case "listed":
-      return "A public source lists this price. Its source and read day are shown when recorded.";
-    case "estimate":
-      return "Nobody has published this price. We modelled it, and it is not a quote.";
-    case "none":
-      return "This record does not support a current confirmed or listed price.";
-  }
-}
-
-/** Where the estimate method is written down for a reader. */
-export const HOW_WE_ESTIMATE_HREF = "/how-we-estimate";
-
-/** The link text beside an estimate. */
-export const HOW_WE_ESTIMATE_LABEL = "How we estimate";
-
 /**
- * THE ONE place a standing's figure becomes a string, so no surface can print a
- * modelled price as though the pub had published it. `none` has no figure, and
+ * THE ONE place a standing's figure becomes a string. `none` has no figure, and
  * says so by answering null rather than an empty string a caller might render.
  */
 export function priceStandingFigure(decision: PriceStandingDecision): string | null {
   if (decision.priceGbp === null) return null;
-  const figure = formatGbp(decision.priceGbp);
-  return decision.standing === "estimate" ? `est. ${figure}` : figure;
+  return formatGbp(decision.priceGbp);
 }
 
 /**

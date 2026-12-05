@@ -9,7 +9,6 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => undefined, p
 import NightAreaCoverage from "@/components/night/NightAreaCoverage";
 import { PalMeetingScreen } from "@/components/pal/PalExperience";
 import { DEFAULT_PAL_DRAFT } from "@/lib/pubPal";
-import { planningConfidenceLabel } from "@/lib/planIntelligence";
 import { areaCoverageLabel } from "@/lib/areaButton";
 import { getNightArea } from "@/lib/nightAreas";
 import { nightAreaOptionLabel, nightAreaPickerSplits, nightAreaSelectorGroups } from "@/lib/nightAreaPicker";
@@ -36,11 +35,10 @@ describe("reader-facing evidence and coverage", () => {
     const now = new Date("2026-07-13T12:00:00.000Z");
     for (const [coverageStatus, label] of [
       ["captured", "Not all checked"], ["reviewed", "Not all checked"],
-      ["discovered", "Rough guess"], ["paused", "Gone stale"],
+      ["discovered", "Rough guess"], ["paused", "Not all checked"],
     ] as const) {
       expect(areaCoverageLabel({ ...getNightArea("clapham"), coverageStatus }, now)?.label).toBe(label);
     }
-    expect(planningConfidenceLabel("high")).toBe("Prices checked");
 
     const groups = nightAreaSelectorGroups(new Date("2026-07-13T12:00:00.000Z"));
     expect(groups.map((group) => group.label)).toEqual([

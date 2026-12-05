@@ -200,7 +200,7 @@ describe("mapPriceLegend", () => {
     expect(noun).toBe("coffee");
     expect(legend.title).toBe("Coffee price bands");
     expect(legend.rows.at(-1)?.label).toBe("No coffee price on the map");
-    expect(legend.hint).toContain("trusted coffee prices");
+    expect(legend.hint).toContain("Pin colours follow coffee prices");
     expect(legend.hint).not.toContain("pint");
     expect(JSON.stringify(legend)).not.toContain(NO_ALCOHOL_LENS_PRICE_NOUN);
   });
@@ -234,7 +234,7 @@ describe("mapPriceLegend", () => {
       status: "partial",
       renderedState: ALL_RENDERED_STATE,
     });
-    expect(partial.hint).toContain("trusted whisky prices");
+    expect(partial.hint).toContain("Pin colours follow whisky prices");
     expect(partial.hint).toContain("part of the list");
     expect(partial.hint).not.toContain("could not");
   });
@@ -248,7 +248,7 @@ describe("mapPriceLegend", () => {
       renderedState: UNKNOWN_RENDERED_STATE,
     });
     expect(degraded.hint).toContain("could not read");
-    expect(degraded.hint).not.toContain("trusted whisky prices");
+    expect(degraded.hint).not.toContain("Pin colours follow whisky prices");
     expect(degraded.cluster?.note).toBe(
       "We could not read the whisky prices just now. A cluster shows every venue in it.",
     );
@@ -283,7 +283,7 @@ describe("mapPriceLegend", () => {
           status,
           renderedState: ALL_RENDERED_STATE,
         }).hint,
-      ).toContain("Checking");
+      ).toContain("Loading…");
     }
   });
 
@@ -301,7 +301,7 @@ describe("mapPriceLegend", () => {
         tone: "grey",
       },
     ]);
-    expect(legend.hint).toContain("sourced menu prices stay on venue cards");
+    expect(legend.hint).toMatch(/menu prices stay on venue cards/i);
     expect(legend.hint).not.toContain(priceBandLegendLabel("cheap", { city: "london" }));
     expect(legend.hint).not.toContain("trusted food prices");
     expect(legend.cluster?.note).toBe(
@@ -399,7 +399,6 @@ describe("map key inventory", () => {
       "provisional",
       "tonight-opportunity",
       "pint-drop",
-      "aging-price",
       "quiz",
       "sport",
       "deal",
@@ -409,21 +408,14 @@ describe("map key inventory", () => {
       "selected",
       "story-band",
     ]);
-    // The broken rim the pins wear on an aging price is in the key, in the
-    // windows the Price Standings own (lib/priceTier.ts).
-    expect(legend.marks?.find((row) => row.id === "aging-price")).toEqual({
-      id: "aging-price",
-      label: "Glass with a broken rim",
-      detail:
-        "Its price may have changed: a drinker logged it over 30 days ago, or it has no read date.",
-    });
+    expect(legend.marks?.some((row) => row.id === "aging-price")).toBe(false);
     expect(legend.marks?.[0]).toEqual({
       id: "your-location",
       label: "Blue centre with a pulse",
       detail: "Your approximate location.",
     });
     expect(legend.marks?.[1]?.detail).toBe(
-      "A recent pint report. On a listed pub in the standard pint view, a second independent drinker reporting a similar price can set the pin's band. A UK base pub keeps only the dot.",
+      "A Pint Drop at this pub. A UK base pub keeps only the dot.",
     );
     expect(legend.routeMarks?.map((row) => row.id)).toEqual([
       "crawl-stop",
@@ -474,12 +466,12 @@ describe("map key inventory", () => {
     expect(
       drink.marks.find((row) => row.id === "provisional")?.detail,
     ).toBe(
-      "A recent pint report. It doesn't set the selected drink band. A UK base pub keeps only the dot.",
+      "A Pint Drop at this pub. It doesn't set the selected drink band. A UK base pub keeps only the dot.",
     );
     expect(
       food.marks.find((row) => row.id === "provisional")?.detail,
     ).toBe(
-      "A recent pint report. It doesn't set a food pin's colour. A UK base pub keeps only the dot.",
+      "A Pint Drop at this pub. It doesn't set a food pin's colour. A UK base pub keeps only the dot.",
     );
   });
 
@@ -515,7 +507,7 @@ describe("map key inventory", () => {
     expect(
       legend.marks.find((row) => row.id === "provisional")?.detail,
     ).toBe(
-      "A recent pint report. It doesn't set a pin's value band. A UK base pub keeps only the dot.",
+      "A Pint Drop at this pub. It doesn't set a pin's value band. A UK base pub keeps only the dot.",
     );
   });
 

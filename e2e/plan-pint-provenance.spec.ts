@@ -170,10 +170,10 @@ test("another venue or amount cannot lend its source to a restored price", async
   rows[0].pintPriceEvidence.venueId = "wrong-venue";
   rows[1].pintPriceEvidence.pence = 1;
   await restore(page, rows);
-  await expect(page.locator(".planStop__price")).toHaveText(["est. £5.60", "est. £6.60"]);
+  await expect(page.locator(".planStop__price")).toHaveText(["£5.60", "£6.60"]);
   await expect(page.locator(".planStop time")).toHaveCount(0);
   await expect(page.locator(".planStop").getByRole("link", { name: /menu$/ })).toHaveCount(0);
-  await expect(page.getByTestId("plan-route-summary")).toContainText("Estimated £12.20 each for drinks");
+  await expect(page.getByTestId("plan-route-summary")).toContainText("£12.20 each for drinks");
   await expect(page.locator(".planBudgetLedger")).toContainText("No total yet");
   await expect(page.locator(".planStop__price")).toHaveClass(["planStop__price", "planStop__price"]);
 });

@@ -145,7 +145,7 @@ export function namedRouteTitle(crawl: CuratedCrawl): string {
 /** The meta description. The caller passes the blurb through its dash rule. */
 export function namedRouteDescription(crawl: CuratedCrawl, blurb: string = crawl.blurb): string {
   const stops = crawl.venueIds.length;
-  return `${stops} pubs in order, with each pub's cheapest listed pint, its source and the day it was read. ${blurb}`
+  return `${stops} pubs in order, with each pub's cheapest listed pint. ${blurb}`
     .replace(/\s+/g, " ")
     .trim();
 }

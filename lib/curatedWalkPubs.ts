@@ -3,15 +3,11 @@ import type { CuratedWalk } from "@/lib/curatedWalk";
 import { curatedWalkReach } from "@/lib/curatedWalkReach";
 import { haversineKm } from "@/lib/haversine";
 import { buildMapVenueListModel, type MapVenueListModel } from "@/lib/mapVenueList";
-import { mapVenueListPriceEvidence } from "@/lib/mapVenueListPrice";
-import { nearPriceTrustLabel } from "@/lib/nearPriceTrust";
-import { priceAgeFor } from "@/lib/priceTier";
-import { PEEK_AGING_SUFFIX, venueBundlePrices, venuePriceLane, venueSourcedPrice } from "@/lib/venuePriceLane";
 import { isPubVenue } from "@/lib/venueKindFilters";
 import type { Venue } from "@/lib/venues";
 import type { ZonePintIndex } from "@/lib/zones";
 
-type CuratedWalkPubRow = MapVenueListModel["rows"][number] & { priceQualification?: string };
+type CuratedWalkPubRow = MapVenueListModel["rows"][number];
 
 export type CuratedWalkStopPubs = {
   rows: CuratedWalkPubRow[];
@@ -66,29 +62,7 @@ export function curatedWalkPubs(
     const { rows } = buildMapVenueListModel(
       group.venues, [stop.longitude, stop.latitude], undefined, null, "this view", "ready", "nearest", venueSignals, zoneIndex,
     );
-    const venueById = new Map(group.venues.map((venue) => [venue.id, venue]));
-    const qualifiedRows = rows.map((row): CuratedWalkPubRow => {
-      const venue = venueById.get(row.id)!;
-      // An anchor figure prints its own source and date.
-      if (row.anchor) return row;
-      const signal = venueSignals?.get(row.id);
-      const evidence = mapVenueListPriceEvidence(venue, signal, null, zoneIndex);
-      if (evidence) {
-        return { ...row, priceQualification: `${evidence.sourceLabel} · ${evidence.dateKind} ${evidence.dateLabel}` };
-      }
-      const lane = venuePriceLane(venue, signal?.latestContributorPrice, venueSourcedPrice(venue), venueBundlePrices(venue, zoneIndex));
-      if (lane?.lane !== "baseline") return row;
-      const publisher = lane.publisher?.label ?? lane.listedIndex?.label ?? venue.priceSource ?? null;
-      const observedOn = lane.observedOn ?? venue.priceObservedAt ?? null;
-      const caption = nearPriceTrustLabel(
-        publisher ? "named" : "unrecorded", publisher, observedOn,
-      );
-      return {
-        ...row,
-        priceQualification: caption + (priceAgeFor("published", observedOn) === "aging" ? PEEK_AGING_SUFFIX : ""),
-      };
-    });
-    return [stop.id, { rows: qualifiedRows, cheapestGbp: group.cheapestGbp, cheapestEvidence: group.cheapestEvidence }];
+    return [stop.id, { rows, cheapestGbp: group.cheapestGbp, cheapestEvidence: group.cheapestEvidence }];
   }));
   const groups = [...byStop.values()];
   return {

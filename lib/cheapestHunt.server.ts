@@ -16,13 +16,11 @@ import type { CityId } from "@/lib/cities";
 import {
   buildCheapestHunt,
   bundleHuntPints,
-  citiesWithOldPints,
   citiesWithUnnamedPints,
   huntCityPints,
   huntPlaceResolver,
   londonHuntPints,
   type CheapestHunt,
-  type HuntOldPrice,
   type HuntPint,
 } from "@/lib/cheapestHunt";
 import { ukPriceBundleRowsByVenue } from "@/lib/ukPriceBundle.server";
@@ -36,7 +34,7 @@ import { getPricedVenues } from "@/lib/venuePriceIndex";
 const UNREAD: CheapestHunt = { britain: null, cities: [], londonDearest: null };
 
 /** Every pint both lanes let stand, and the cities whose prices name no pint. */
-type HuntRead = { pints: HuntPint[]; unnamedPriceCities: Set<CityId>; oldPriceCities: Map<CityId, HuntOldPrice> };
+type HuntRead = { pints: HuntPint[]; unnamedPriceCities: Set<CityId> };
 
 let cached: Promise<HuntRead | null> | null = null;
 
@@ -59,9 +57,8 @@ async function readHunt(): Promise<HuntRead> {
     basePubs,
   });
   return {
-    pints: [...londonHuntPints(venues, now), ...bundleHuntPints(bundle.byVenue, placeOf, now)],
-    unnamedPriceCities: citiesWithUnnamedPints(bundle.byVenue, placeOf, now),
-    oldPriceCities: citiesWithOldPints(bundle.byVenue, placeOf, now),
+    pints: [...londonHuntPints(venues, now), ...bundleHuntPints(bundle.byVenue, placeOf)],
+    unnamedPriceCities: citiesWithUnnamedPints(bundle.byVenue, placeOf),
   };
 }
 
@@ -76,7 +73,7 @@ function loadHuntRead(): Promise<HuntRead | null> {
 
 export async function loadCheapestHunt(): Promise<CheapestHunt> {
   const read = await loadHuntRead();
-  return read ? buildCheapestHunt(read.pints, read.unnamedPriceCities, read.oldPriceCities) : UNREAD;
+  return read ? buildCheapestHunt(read.pints, read.unnamedPriceCities) : UNREAD;
 }
 
 /**

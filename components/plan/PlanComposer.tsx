@@ -3702,7 +3702,7 @@ function PlanComposerForm({
       {editableContext ? (
         <fieldset className="planComposer__context" disabled={submitting}>
           <legend>What PUBMAXX understood. Edit anything.</legend>
-          {areaPickerSplits ? <p id="plan-context-note" className="planComposer__contextNote">We only call an area crawl-ready when its prices are fresh and checked. An area that is not ready yet may not give a route.</p> : null}
+          {areaPickerSplits ? <p id="plan-context-note" className="planComposer__contextNote">An area that is not ready yet may not give a route.</p> : null}
           <label htmlFor="plan-context-area">Area<select id="plan-context-area" aria-describedby={areaPickerSplits ? "plan-context-note plan-route-status" : "plan-route-status"} value={editableContext.nightArea ?? ""} onChange={(event) => updateNightContext({ nightArea: event.target.value as NightContext["nightArea"] })}>
             {areaGroups.flatMap((group) => {
               const options = group.areas.map((area) => <option key={area.slug} value={area.slug}>{nightAreaOptionLabel(area, group.disabled, areaPickerSplits)}</option>);
@@ -3994,7 +3994,6 @@ function PlanComposerForm({
   const resultFinePrint = viewStops.some((stop) => typeof stop.estimatedPintPricePence === "number" && stop.estimatedPintPricePence > 0) ? (
     <p className="planResult__provenance">
       {routeHasKnownPintServings(viewStops) ? "One pint per person at each stop. " : ""}
-      Meal prices are not verified.
     </p>
   ) : null;
 

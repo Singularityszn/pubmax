@@ -130,7 +130,7 @@ for (const sample of COLOUR_CASES) {
 }
 
 test.describe(`venue sheet on ${COMMUNITY_SHEET_FIXTURE_MAP_PATH}`, () => {
-  test("the est. £6.50 pill is red, and the word says Estimated", async ({ page }) => {
+  test("the £6.50 estimate pill is red and prints the figure alone", async ({ page }) => {
     test.setTimeout(120_000);
     await page.route("**/api/pint-drops**", (route) =>
       route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ drops: [] }) }),
@@ -142,8 +142,7 @@ test.describe(`venue sheet on ${COMMUNITY_SHEET_FIXTURE_MAP_PATH}`, () => {
     await expect(sheet).toBeVisible({ timeout: 60_000 });
     const pill = sheet.locator('.trustPill[data-standing="estimate"]');
     await expect(pill).toBeVisible({ timeout: 30_000 });
-    await expect(pill).toContainText("est. £6.50");
-    await expect(pill).toContainText("Estimated");
+    await expect(pill).toHaveText("£6.50");
     await expectBand(page, pill, "expensive");
   });
 

@@ -48,7 +48,6 @@ import { loadConciergeVenues } from "@/lib/concierge/venues.server";
 import type { ConciergeVenue } from "@/lib/concierge/rank";
 import { selectedVenuePintEvidence } from "@/lib/comparableVenuePint";
 import { DRINK_MEASURE_LABEL, statedDrinkMeasure } from "@/lib/drinkMeasure";
-import { priceAgeFor } from "@/lib/priceTier";
 import { listedPriceReceipt } from "@/lib/listedPriceReceipt";
 import { DEFAULT_DRINK_LANE, orderVenueDrinkPrices } from "@/lib/drinkLanes";
 import { categoryLabel, isDrinkCategory, type DrinkCategory } from "@/lib/drinks";
@@ -525,19 +524,15 @@ export async function toolVenueDrinks(
     .filter((row) => !drinkCategory || row.category === drinkCategory);
   const includeListedPint = !drinkCategory || drinkCategory === "beer";
 
-  const cards: AskCard[] = rows.map((row, index) => {
-    const priceAging = priceAgeFor("drinker", row.price.submittedAt, now) === "aging";
-    return {
-      key: `${venue.id}:drink-${index}`,
-      venueId: venue.id,
-      title: `${row.label} at ${venue.name}`,
-      place: venue.area,
-      note: priceAging ? "Price may have changed." : "",
-      priceAging,
-      price: row.price.priceGbp,
-      provenance: PEOPLE_LOGGED,
-    };
-  });
+  const cards: AskCard[] = rows.map((row, index) => ({
+    key: `${venue.id}:drink-${index}`,
+    venueId: venue.id,
+    title: `${row.label} at ${venue.name}`,
+    place: venue.area,
+    note: "",
+    price: row.price.priceGbp,
+    provenance: PEOPLE_LOGGED,
+  }));
 
   const listedProvenance: AskSource = { kind: "directory", label: listedPriceReceipt(venue, now) };
   if (includeListedPint && venue.cheapestPrice != null) {
@@ -548,7 +543,6 @@ export async function toolVenueDrinks(
       place: venue.area,
       note: "",
       price: venue.cheapestPrice,
-      priceAging: priceAgeFor("published", venue.priceObservedAt, now) === "aging",
       provenance: listedProvenance,
     });
   }

@@ -79,15 +79,14 @@ function render(drinks: Drink[]): string {
 
 describe("menu price evidence stays internal", () => {
   it.each([
-    ["2026-10-01T12:00:00Z", true],
-    ["2026-12-01T12:00:00Z", false],
-  ] as const)("distinguishes the age of a public Pint Drop from %s", (observedAt, aging) => {
+    "2026-10-01T12:00:00Z",
+    "2026-12-01T12:00:00Z",
+  ])("prints a public Pint Drop from %s plainly", (observedAt) => {
     const clock = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-02T12:00:00Z"));
     onTestFinished(() => clock.mockRestore());
     const html = render([pintDropDrink(observedAt)]);
     expect(html).toContain("£4.50");
-    expect(html.includes("priceBadge--aging")).toBe(aging);
-    expect(html.includes('class="sr-only"> · may have changed')).toBe(aging);
+    expect(html.includes('class="sr-only"> · may have changed')).toBe(false);
     expect(html).not.toContain(observedAt);
     expect(html).not.toContain("Pint Drop");
   });
@@ -96,8 +95,8 @@ describe("menu price evidence stays internal", () => {
     const clock = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-02T12:00:00Z"));
     onTestFinished(() => clock.mockRestore());
     expect(render([datasetDrink("2026-10-01")])).not.toContain("may have changed");
-    expect(render([datasetDrink("2026-01-01")])).toContain("may have changed");
-    expect(render([overlayDrink()])).not.toContain("priceBadge--aging");
+    expect(render([datasetDrink("2026-01-01")])).not.toContain("may have changed");
+    expect(render([overlayDrink()])).not.toContain("may have changed");
     const demo = pintDropDrink("2026-01-01");
     demo.provenance.source = "Pint Drop demo";
     demo.provenance.licence = "demo";

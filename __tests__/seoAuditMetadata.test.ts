@@ -69,7 +69,7 @@ describe("the public discovery metadata", () => {
   });
 
   it("names the Pint Index content without duplicating the layout's brand suffix", async () => {
-    const metadata = await generateMetadata();
+    const metadata = await generateMetadata({});
     expect(metadata.title).toBe("London pint prices by borough and fare zone");
     expect(metadata.description).toContain("fare zone");
     expect(metadata.alternates?.canonical).toBe("/pint-index");

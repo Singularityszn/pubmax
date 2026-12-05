@@ -36,7 +36,6 @@ import { loadVenueZone, loadZonePintIndex } from "@/lib/zonePintIndex.server";
 import rawPriceUpdates from "@/public/data/price_updates/latest.json";
 import { getListedBuilding } from "@/lib/heritageListings";
 import { priceBandLabel, type PriceBand } from "@/lib/priceBand";
-import { listedPriceExpired } from "@/lib/priceTier";
 import { pintDisplayName, pubPintRows } from "@/lib/pubPintRows";
 import { lookupUkBasePub } from "@/lib/ukBaseIndex";
 import { ukBaseIdFor, type UkBasePub } from "@/lib/ukBasePubs";
@@ -147,7 +146,7 @@ function DrinkPricesSection({ prices }: {
       {prices.status === "unavailable" ? (
         <p role="status">The price record did not answer just now.</p>
       ) : rows.length === 0 ? (
-        <p>No published drink prices in this record yet.</p>
+        <p>No drink prices here yet.</p>
       ) : (
         <ul className="pubPage__pints">
           {rows.map((row, index) => (
@@ -156,11 +155,7 @@ function DrinkPricesSection({ prices }: {
                 <span>{row.drinkLabel ?? (isDrinkCategory(row.category) ? categoryLabel(row.category) : row.category)}</span>
                 {row.servingSize && row.servingSize !== "unknown" ? <p>{row.servingSize}</p> : null}
               </div>
-              {row.standing === "listed" && listedPriceExpired(row.observedAt) ? (
-                <p className="pubPage__note" data-price-age="old">Old price {formatPrice(row.priceGbp)}.</p>
-              ) : (
-                <PriceBadge>{formatPrice(row.priceGbp)}</PriceBadge>
-              )}
+              <PriceBadge>{formatPrice(row.priceGbp)}</PriceBadge>
             </li>
           ))}
         </ul>
@@ -332,7 +327,6 @@ export default async function PubPage({ params, searchParams }: PageProps) {
                     <span>Cheapest pint</span>
                     {listedPint.pintName ? <strong>{pintDisplayName(listedPint.pintName)}</strong> : null}
                   </p>
-
                 </div>
               ) : null}
               {band || listed || venue.address ? (

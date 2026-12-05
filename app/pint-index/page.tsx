@@ -51,7 +51,7 @@ async function sharedDutyPair(key: string | string[]) {
   return areas.flatMap((area) => area.pairs).find((pair) => dutyCardKey(pair) === key);
 }
 
-export async function generateMetadata({ searchParams }: PageProps = {}): Promise<Metadata> {
+export async function generateMetadata({ searchParams }: PageProps): Promise<Metadata> {
   const duty = (await searchParams)?.duty;
   if (duty !== undefined) {
     const pair = await sharedDutyPair(duty);
@@ -106,7 +106,7 @@ function datasetJsonLd(snapshot: PintIndexSnapshot, boroughCount: number, pubCou
     isAccessibleForFree: true,
     dateModified: snapshot.generatedAt,
     temporalCoverage: `${snapshot.observationWindow.start}/${snapshot.observationWindow.end}`,
-    measurementTechnique: "Confirmed Pint Drops, official pub or brewery sources, and licensed open datasets with price dates, assigned to London boroughs from map boundaries.",
+    measurementTechnique: "Pint prices assigned to London boroughs from map boundaries.",
     variableMeasured: "Pint price in GBP, grouped by London borough",
     distribution: [{
       "@type": "DataDownload",
@@ -116,7 +116,7 @@ function datasetJsonLd(snapshot: PintIndexSnapshot, boroughCount: number, pubCou
   };
 }
 
-export default async function PintIndexPage({ searchParams }: PageProps = {}) {
+export default async function PintIndexPage({ searchParams }: PageProps) {
   const duty = (await searchParams)?.duty;
   if (duty !== undefined) {
     const pair = await sharedDutyPair(duty);

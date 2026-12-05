@@ -39,6 +39,9 @@ const privacyText = pageVisibleText(renderToStaticMarkup(createElement(PrivacyPa
 const termsText = pageVisibleText(renderToStaticMarkup(createElement(TermsPage)));
 
 describe("legal content pages", () => {
+  it("does not claim that pub prices display Guinndex credit", () => {
+    expect(termsText).not.toMatch(/Guinndex/i);
+  });
   it("gives copyright owners a UK report path without a US oath requirement", () => {
     expect(termsText).toContain("Copyright reports");
     expect(termsText).toContain("Identify the copyrighted work");
@@ -693,18 +696,14 @@ describe("legal content pages", () => {
     // current-price system. A terms page that still says prices come from two
     // places would be describing a product that no longer exists, so the count
     // and the "not tonight's price" fence are both pinned here.
-    expect(terms).toMatch(/Prices\s+come\s+from\s+three\s+places/);
-    expect(terms).toMatch(/never\s+a\s+price\s+for\s+tonight/);
-    expect(terms).toMatch(/dated\s+record\s+of\s+the\s+past/);
-    expect(terms).not.toMatch(/Prices\s+come\s+from\s+two\s+places/);
-    expect(terms).toMatch(
-      /A current price names and links its publisher when its record does/,
-    );
-    expect(terms).toMatch(
-      /When no publisher is recorded for a price, we say so beside it/,
-    );
-    expect(terms).not.toMatch(/Every current price names where it came from/);
-    expect(terms).not.toMatch(
+    expect(termsText).toMatch(/Prices\s+come\s+from\s+three\s+places/);
+    expect(termsText).toMatch(/never\s+a\s+price\s+for\s+tonight/);
+    expect(termsText).toMatch(/dated\s+record\s+of\s+the\s+past/);
+    expect(termsText).not.toMatch(/Prices\s+come\s+from\s+two\s+places/);
+    expect(termsText).toContain("A price shows the figure only.");
+    expect(termsText).not.toMatch(/names and links its publisher|no publisher is recorded|publisher when one is recorded/);
+    expect(termsText).not.toMatch(/Every current price names where it came from/);
+    expect(termsText).not.toMatch(
       /Every price on PUBMAXX is what someone saw, on a date we show you/,
     );
   });

@@ -22,7 +22,6 @@ export type PalEvalAnswerExpectations = {
   priceTolerance?: number;
   priceAnswer?: { venueId: string } & (
     // `estimateGbp` is the venue's zone estimate (lib/zonePriceEstimate.ts).
-    // When given, the answer may quote that figure and no other, named as an estimate.
     | { value: null; estimateGbp?: number }
     | { value: number; source: string }
   );

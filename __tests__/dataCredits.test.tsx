@@ -129,6 +129,12 @@ describe("the published menu prices", () => {
 });
 
 describe("/credits", () => {
+  it("does not credit Guinndex prices", () => {
+    const view = document.createElement("div");
+    view.innerHTML = renderToStaticMarkup(DataCreditsPage());
+    expect(view.textContent).not.toMatch(/Guinndex/i);
+  });
+
   it("credits published directories without claiming an unrecorded reuse licence", () => {
     const view = document.createElement("div");
     view.innerHTML = renderToStaticMarkup(DataCreditsPage());

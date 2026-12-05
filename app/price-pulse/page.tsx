@@ -7,7 +7,6 @@ import TrustPill from "@/components/ui/trust-pill";
 import { appPageTitle, metadataSiteName } from "@/lib/brandNaming";
 import {
   formatPulseDay,
-  NOT_CHECKED_LABEL,
   pricePulseKindLabel,
   publishedEditions,
   type PricePulseEdition,
@@ -36,10 +35,6 @@ import "./price-pulse.css";
 // it renders only once the owner has approved it (`publishedEditions` is the
 // one gate, lib/pricePulse.ts). The explainer is our own sourced arithmetic and
 // is reviewed in the commit that changes it, so it always renders.
-//
-// No figure on this page is a PUBMAXX price. A line prints "Not checked by
-// PUBMAXX" unless the pub it names holds a Confirmed price, and then that price
-// sits beside the claim with its own date. Nothing here flows back to a pin.
 //
 // The page sits in the listing shell under the Screen head like its siblings
 // (taste plan, 18 Oct 2026), and it never opens on an empty state: with no
@@ -104,9 +99,7 @@ function PulseItem({ item, confirmed }: { item: PricePulseItem; confirmed: Pulse
             <span>Our price</span>
             <TrustPill decision={confirmed} />
           </span>
-        ) : (
-          <span className="pulseNotChecked">{NOT_CHECKED_LABEL}</span>
-        )}
+        ) : null}
       </p>
     </li>
   );
@@ -281,7 +274,7 @@ export default async function PricePulsePage() {
             {latest ? null : (
               <>Weekly editions of what people are saying go up here once each is checked by hand. </>
             )}
-            <Link href="/how-we-estimate" className="listingLink">How we label a price</Link>
+            <Link href="/how-we-estimate" className="listingLink">How prices work</Link>
           </p>
         </Screen>
       </main>

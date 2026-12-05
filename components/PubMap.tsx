@@ -5424,7 +5424,7 @@ export default function PubMap({
               detailLoading={selectedDetailStatus === "loading"}
               priceReadStatus={communityPrices.venuePriceStatus.get(selectedVenue.id) ?? "idle"}
               dropReadStatus={pintDrops.venueDropStatus.get(selectedVenue.id) ?? "idle"}
-              hasOldPrice={Boolean(venueOldListedPrice(selectedVenue, peekBundle))}
+              oldPriceGbp={venueOldListedPrice(selectedVenue, peekBundle)?.priceGbp ?? null}
               compact={phonePrice}
             />
           )

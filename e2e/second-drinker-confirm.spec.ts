@@ -6,11 +6,11 @@ import { attachSpillBill } from "./helpers/priceBill";
 /**
  * The second drinker's door, at 390 (Fable51Fix section 1, 5 Sept 2026).
  *
- * The Hatton Overview prints "Logged once, needs a second drinker" over a lone
- * public £4.50 by handle `tester`. This spec drives the path that line now
- * offers: the "Still £4.50?" action opens the pub's Pint Drop composer with
- * £4.50 already in the price field, a DIFFERENT signed-in drinker logs it, and
- * the Overview flips from logged-once to Confirmed.
+ * The Hatton Overview prints a lone public £4.50 by handle `tester` in the
+ * logged-once chip. This spec drives the path that chip offers: the
+ * "Still £4.50?" action opens the pub's Pint Drop composer with £4.50 already
+ * in the price field, a DIFFERENT signed-in drinker logs it, and the Overview
+ * chip flips from logged-once to confirmed.
  *
  * The Pint Drop write is answered by a boundary double, in the shape the route
  * tests pin (__tests__/pintDrops.test.ts, __tests__/priceSubmitRoute.test.ts):
@@ -27,7 +27,6 @@ test.use({
 
 const VENUE_ID = "venue-1vle947";
 const DAY_MS = 24 * 60 * 60 * 1000;
-const LOGGED_ONCE_LINE = "Logged once, needs a second drinker";
 
 type DropRow = {
   id: string;
@@ -168,9 +167,11 @@ test("a second drinker confirms £4.50 and the Overview flips from logged-once t
   const sheet = await openVenueSheet(page);
 
   // The logged-once state, as production prints it, and its one door.
-  // The peek chip prints the same line, so the Overview's own is the one asked.
-  const loggedOnce = sheet.locator(".communityPriceStanding", { hasText: LOGGED_ONCE_LINE });
+  // The peek chip carries the same state, so the Overview's own is the one asked.
+  const loggedOnce = sheet.locator(`.venueInspector .contributorPrice[data-pint-trust="logged-once"][data-venue-id="${VENUE_ID}"]`);
   await expect(loggedOnce).toBeVisible({ timeout: 20_000 });
+  await expect(loggedOnce).toContainText("£4.50");
+  await expect(sheet).not.toContainText("needs a second drinker");
   const door = sheet.getByTestId("confirm-pint-cta");
   await expect(door).toBeVisible();
   await expect(door).toHaveText("Still £4.50?");
@@ -203,11 +204,11 @@ test("a second drinker confirms £4.50 and the Overview flips from logged-once t
     timeout: 15_000,
   });
 
-  // Back on the Overview the pub reads Confirmed, and the logged-once line is gone.
+  // Back on the Overview the chip reads confirmed, and the logged-once chip is gone.
   await sheet.getByRole("tab", { name: "Overview" }).click();
-  const pill = sheet.locator('[data-standing="confirmed"]');
-  await expect(pill).toBeVisible({ timeout: 15_000 });
-  await expect(pill).toContainText("Confirmed");
+  const confirmed = sheet.locator(`.venueInspector .contributorPrice[data-pint-trust="confirmed"][data-venue-id="${VENUE_ID}"]`);
+  await expect(confirmed).toBeVisible({ timeout: 15_000 });
+  await expect(confirmed).toContainText("£4.50");
   await expect(loggedOnce).toHaveCount(0);
   await expect(sheet.getByTestId("confirm-pint-cta")).toHaveCount(0);
 });

@@ -230,7 +230,7 @@ export const SOCIAL_LONDON_LANE_COPY = {
   line: "Public posts tagged a London patch. Newest first.",
   signIn: "Sign in to cheer or comment",
   emptyTitle: "No London posts yet.",
-  firstVisit: "Log what you paid. Your name and the date go on the map.",
+  firstVisit: "Log what you paid.",
   emptyLine: "When somebody posts a public night in a London patch, it lands here.",
   unavailable: "London posts are unavailable right now.",
   retry: "Retry",

@@ -86,7 +86,7 @@ Enforced by the generator and covered by tests:
 - A section renders **only** when real data backs it — no "0 drops 🎉" filler, no
   invented prices or events.
 - Prices honour an observed-at window (default 7 days); stale never reads live.
-- Provenance `{label, url}` rides every price / what's-on line.
+- Price sources and observation dates stay internal. What's-on lines retain their source links.
 - An **empty week** yields a shorter email (greeting + one honest guardian tip +
   unsubscribe), never padding. See the three rendered examples in
   `docs/digest-samples/`.

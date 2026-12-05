@@ -6,7 +6,7 @@ import SiteNav from "@/components/nav/SiteNav";
 import JsonLd from "@/components/seo/JsonLd";
 import Kicker from "@/components/ui/kicker";
 import { appPageTitle, metadataSiteName } from "@/lib/brandNaming";
-import { buildLeagueTable, formatPintIndexDate, indexSummary } from "@/lib/pintIndex";
+import { buildLeagueTable, indexSummary } from "@/lib/pintIndex";
 import { pintIndexMeetsAdmissionFloor } from "@/lib/pintIndexArchive";
 import { loadPublicPintIndexSnapshotOrThrow } from "@/lib/pintIndexSnapshot.server";
 import CrawlCostCalculator, { type PriceSuggestion } from "./CrawlCostCalculator";
@@ -17,11 +17,6 @@ import "./pub-crawl-cost.css";
 // /pub-crawl-cost - a free tool with a permanent page (BACKLINK PLAYBOOK,
 // tactics 38 to 43, docs/growth/BACKLINK_PLAYBOOK.md). Every sum is in
 // lib/crawlCostCalculator.ts and tested there on normal and unusual inputs.
-//
-// The price is the reader's. The page offers ONE starting figure, the Pint
-// Index average, and only while the Index clears its admission floor; it says
-// where the figure comes from and the day it was published. With no citable
-// figure the field starts empty rather than holding a number nobody measured.
 
 const SITE_URL = "https://pubmaxxing.com";
 const PAGE_TITLE = "Pub crawl cost calculator";
@@ -48,7 +43,7 @@ async function priceSuggestion(): Promise<PriceSuggestion | null> {
   if (averageGbp === null) return null;
   return {
     price: averageGbp.toFixed(2),
-    label: `London Pint Index average, published ${formatPintIndexDate(snapshot.generatedAt)}`,
+    label: "Price per drink",
   };
 }
 

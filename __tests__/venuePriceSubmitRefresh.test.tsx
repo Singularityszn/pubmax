@@ -83,6 +83,10 @@ describe("Pint Drop sheet refresh", () => {
       );
     });
 
+    expect(container.textContent).not.toContain("Your price is saved");
+    expect(container.querySelector(".vpsubStampBlock")).toBeNull();
+    expect(submit).not.toHaveBeenCalled();
+
     const quickPrice = container.querySelector<HTMLButtonElement>(".vpsubQuickChip");
     if (!quickPrice) throw new Error("quick price button did not render");
     await act(async () => {

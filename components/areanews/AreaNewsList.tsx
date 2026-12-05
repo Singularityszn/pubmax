@@ -60,7 +60,7 @@ export default function AreaNewsList({
               <p className="areaNewsSource">
                 <PublisherCredit sourceUrl={entry.sourceUrl} name={entry.sourceName} />
                 {entry.confidence === "social" ? (
-                  <span className="areaNewsSocial" title="Self-reported sighting, not a checked price">
+                  <span className="areaNewsSocial" title="Self-reported sighting">
                     spotted
                   </span>
                 ) : null}

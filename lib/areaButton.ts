@@ -483,7 +483,7 @@ export function areaCoverageLabel(
     case "discovered":
       return { label: "Rough guess", tone: "discovery" };
     case "paused":
-      return { label: "Gone stale", tone: "paused" };
+      return { label: "Not all checked", tone: "paused" };
     default:
       return { label: "Not all checked", tone: "review" };
   }

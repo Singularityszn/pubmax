@@ -1,8 +1,7 @@
 // Browser-safe LEAF. The second drinker's door and what the server says back.
 //
-// A lone public Pint Drop prints "Logged once, needs a second drinker"
-// (`PROVISIONAL_PRICE_LINE`, lib/venuePriceLane.ts). This module owns the ONE
-// action that line offers and the ONE answer the write path gives it:
+// A lone public Pint Drop waits for a second drinker. This module owns the ONE
+// action that offers and the ONE answer the write path gives it:
 //
 //   - the CTA's words ("Still £4.50?") and the figure it seeds the composer
 //     with, so the door the landing opens (#1462) and the door the venue sheet
@@ -17,7 +16,7 @@
 // already prints, handed through unchanged.
 
 import { formatGbp } from "@/lib/formatGbp";
-import { pintPriceSplitLine } from "@/lib/pintDropAgreement";
+import { joinPriceFigures } from "@/lib/pintDropAgreement";
 import type { PintDropConfirmation } from "@/lib/pintDropConfirmationRecord";
 import type { PintTrustState } from "@/lib/pintTrust";
 
@@ -178,15 +177,12 @@ export function confirmationOutcomeLine(
       : "this price";
   switch (outcome.status) {
     case "confirmed":
-      return `Two drinkers now agree on ${figure}. Confirmed.`;
     case "already_confirmed":
-      return `${figure} was already confirmed here.`;
+      return `Saved ${figure}.`;
     case "same_reporter":
-      return "That matches your own earlier report, so it still needs a second drinker.";
+      return "Price saved.";
     case "price_disagrees":
-      // The pub's own figures first, then the rule. A drinker who has just been
-      // asked "Which did you pay?" and answered with a third price is owed both.
-      return `${pintPriceSplitLine({ prices: outcome.prices, reporters: outcome.reporters })}. A price is confirmed when two drinkers report the same figure.`;
+      return `Price saved. Drinkers here paid ${joinPriceFigures(outcome.prices)}.`;
     default:
       return null;
   }
