@@ -21,9 +21,9 @@ import { openingPriceEvidence } from "@/lib/mapOpeningPriceEvidence";
 /**
  * The opening discs for prerendered /map and home, read from the eager cell a
  * first visit loads (MAP_EAGER_VENUE_INDEX_FILE in lib/mapEagerVenueIndexFile.mjs).
- * The path is spelled as literals so Next traces it statically: /map is
- * prerendered and reads it at build, never per request, so it must not join the
- * runtime data packs. eslint.config.mjs holds the literal spelling, and
+ * The path is spelled as literals so Next traces it statically. Prerendered
+ * /map reads it at build. /map/london reads it once per server instance
+ * (loadMapOpeningLayers), so the file must be in that route's trace. eslint.config.mjs holds the literal spelling, and
  * __tests__/mapOpeningPreview.test.ts holds the file read to that constant. A file that cannot be read or parsed answers no discs: the map then opens exactly as it did before
  * this preview existed, which is never wrong, only slower.
  */
@@ -88,22 +88,36 @@ export type MapOpeningLayers = {
 
 let openingLayers: Promise<MapOpeningLayers> | null = null;
 
+async function readMapOpeningLayers(): Promise<{ layers: MapOpeningLayers; complete: boolean }> {
+  const ground = loadMapOpeningGround();
+  const wantsEarly = process.env.PUBMAX_EARLY_MAP_ENABLED?.trim() !== "0" && ground !== null;
+  const [discs, earlyVenues] = await Promise.all([
+    loadMapOpeningPreview(),
+    wantsEarly ? loadOpeningPricedVenues() : Promise.resolve([]),
+  ]);
+  return {
+    layers: { discs, ground, earlyVenues },
+    complete: discs.length > 0 && (!wantsEarly || earlyVenues.length > 0),
+  };
+}
+
 /**
  * Everything a London map document draws before the engine. Prerendered /map
  * reads it at build. /map/london renders per request, so the answer is held
  * for the life of the server: its inputs are shipped files that change only
  * on deploy, and reading every opening pub's detail per request would delay
- * the document it is meant to speed up.
+ * the document it is meant to speed up. The shipped London pack always has
+ * discs and early prices, so an answer missing either is a failed read and is
+ * not held.
  */
 export function loadMapOpeningLayers(): Promise<MapOpeningLayers> {
-  openingLayers ??= (async () => {
-    const ground = loadMapOpeningGround();
-    const earlyEnabled = process.env.PUBMAX_EARLY_MAP_ENABLED?.trim() !== "0";
-    const [discs, earlyVenues] = await Promise.all([
-      loadMapOpeningPreview(),
-      earlyEnabled && ground ? loadOpeningPricedVenues() : Promise.resolve([]),
-    ]);
-    return { discs, ground, earlyVenues };
-  })();
+  if (!openingLayers) {
+    const read = readMapOpeningLayers();
+    const pending = read.then(({ layers }) => layers);
+    openingLayers = pending;
+    void read.then(({ complete }) => {
+      if (!complete && openingLayers === pending) openingLayers = null;
+    });
+  }
   return openingLayers;
 }
