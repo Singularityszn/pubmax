@@ -49,3 +49,7 @@ export declare function ownReadingDays(
   heldRows: Iterable<UkPriceBundleRow>,
   curatedDays: ReadonlyMap<string, string>,
 ): Map<string, string>;
+
+export declare function curatedBaselineDays(
+  slimRows: ReadonlyArray<Record<string, unknown>> | null | undefined,
+): Map<string, string>;

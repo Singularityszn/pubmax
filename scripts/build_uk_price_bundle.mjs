@@ -304,7 +304,10 @@ export async function collectRows(report, computedAt) {
   }
 
   // --- lane 3: third parties' price listings, each under its own exception --
-  const baselineDays = ownReadingDays(held.values(), curatedBaselineDays());
+  const baselineDays = ownReadingDays(
+    held.values(),
+    curatedBaselineDays(existsSync(LONDON_SLIM) ? read(LONDON_SLIM).rows : []),
+  );
   for (const { file, listing } of LISTING_PACKS) {
     if (!existsSync(file)) continue;
     const pack = read(file);
@@ -487,10 +490,9 @@ export function ownReadingDays(heldRows, curatedDays) {
 }
 
 /** The day each curated venue's own pint price on record was read. */
-function curatedBaselineDays() {
-  const slim = existsSync(LONDON_SLIM) ? read(LONDON_SLIM) : null;
+export function curatedBaselineDays(slimRows) {
   const days = new Map();
-  for (const row of Array.isArray(slim?.rows) ? slim.rows : []) {
+  for (const row of Array.isArray(slimRows) ? slimRows : []) {
     if (typeof row?.id === "string" && typeof row.priceObservedAt === "string") {
       days.set(ownReadingKey(row.id, "beer"), row.priceObservedAt.slice(0, 10));
     }
