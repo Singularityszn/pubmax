@@ -1,5 +1,7 @@
 import "server-only";
 
+// Collect object keys before account deletion clears the rows that name them.
+
 import { type AccountDeletionOutcome } from "@/lib/accountDeletion";
 import {
   MAX_OWNED_OBJECTS,
@@ -304,31 +306,32 @@ async function collectOwnedObjectKeys(
   userId: string,
   deps: AccountDeletionDeps,
   profile: { id: string; handle: string } | null,
-): Promise<{ keys: string[]; earlyKeys: string[] }> {
+): Promise<string[]> {
   const walked: string[] = [];
   for (const folder of ownedObjectFolders({ userId, profileId: profile?.id ?? null })) {
     walked.push(...(await deps.listObjectKeys(folder)));
   }
-  const earlyKeys = profile
-    ? ownedObjectKeysFromRows([
+  const fromRows = profile
+    ? [
         ...(await deps.wallPhotoKeys(profile.id)),
         ...(await deps.messagePhotoKeys(profile.id, profile.handle)),
-      ])
+        ...(await deps.socialMediaKeys(profile.id)),
+      ]
     : [];
-  const socialKeys = profile ? await deps.socialMediaKeys(profile.id) : [];
   // A walked folder already lists every object in it, staging twins included;
   // only a ROW-named key needs its twin derived.
-  const keys = [...new Set([...walked, ...earlyKeys, ...ownedObjectKeysFromRows(socialKeys)])];
+  const keys = [...new Set([...walked, ...ownedObjectKeysFromRows(fromRows)])];
   if (keys.length > MAX_OWNED_OBJECTS) {
     throw new Error(`more than ${MAX_OWNED_OBJECTS} objects owned by one account`);
   }
-  return { keys, earlyKeys };
+  return keys;
 }
 
 export async function ownedObjectKeys(userId: string, deps: AccountDeletionDeps): Promise<string[]> {
-  return (await collectOwnedObjectKeys(userId, deps, await deps.profileForUser(userId))).keys;
+  return collectOwnedObjectKeys(userId, deps, await deps.profileForUser(userId));
 }
 
+/** Delete the account and retain reported cover evidence during storage cleanup. */
 export async function deleteOwnAccount(
   userId: string,
   deps: AccountDeletionDeps = supabaseDeps(),
@@ -338,28 +341,25 @@ export async function deleteOwnAccount(
   if (!id) return "unavailable";
 
   let keys: string[];
-  let earlyKeys: string[];
+  let profile: { id: string; handle: string } | null;
   try {
-    const profile = await deps.profileForUser(id);
-    ({ keys, earlyKeys } = await collectOwnedObjectKeys(id, deps, profile));
-    if (profile) {
-      const evidence = new Set(await deps.evidenceCoverKeys(profile.id));
-      keys = keys.filter((key) => !evidence.has(key));
-      earlyKeys = earlyKeys.filter((key) => !evidence.has(key));
-    }
+    profile = await deps.profileForUser(id);
+    keys = await collectOwnedObjectKeys(id, deps, profile);
   } catch (err) {
     log("error", "account.delete_failed", { stage: "objects_unreadable", reason: failureReason(err) });
     return "unavailable";
   }
   const hasApple = await appleIdentityBeforeDelete(id, deps);
 
-  for (const batch of removalBatches(earlyKeys)) {
-    try {
-      await deps.removeObjects(batch);
-    } catch (err) {
-      log("error", "account.delete_failed", { stage: "objects_not_removed", reason: failureReason(err) });
-      return "unavailable";
+  try {
+    if (profile) {
+      const evidence = new Set(await deps.evidenceCoverKeys(profile.id));
+      keys = keys.filter((key) => !evidence.has(key));
     }
+    for (const batch of removalBatches(keys)) await deps.removeObjects(batch);
+  } catch (err) {
+    log("error", "account.delete_failed", { stage: "objects_not_removed", reason: failureReason(err) });
+    return "unavailable";
   }
 
   let outcome: AccountDeletionOutcome;
@@ -375,16 +375,6 @@ export async function deleteOwnAccount(
     if (isAlreadyGone(err)) outcome = "already-gone";
     else {
       log("error", "account.delete_failed", { stage: "auth", reason: failureReason(err) });
-      return "unavailable";
-    }
-  }
-
-  const earlySet = new Set(earlyKeys);
-  for (const batch of removalBatches(keys.filter((key) => !earlySet.has(key)))) {
-    try {
-      await deps.removeObjects(batch);
-    } catch (err) {
-      log("error", "account.delete_failed", { stage: "objects_not_removed", reason: failureReason(err) });
       return "unavailable";
     }
   }

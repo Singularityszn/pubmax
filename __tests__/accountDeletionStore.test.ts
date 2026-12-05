@@ -250,7 +250,7 @@ describe("deleteOwnAccount", () => {
     expect(owned.every((key) => fake.bucket.has(key))).toBe(true);
   });
 
-  it("removes the account's objects before deleting the auth row", async () => {
+  it("removes non-evidence objects before deleting the auth row", async () => {
     const fake = fakeDeps();
     const owned = seedPhotos(fake);
     const removeObjects = fake.removeObjects;
@@ -259,14 +259,11 @@ describe("deleteOwnAccount", () => {
       await removeObjects(keys);
     };
 
-    const outcome = await deleteOwnAccount(USER, fake);
-
-    expect(outcome).toBe("deleted");
+    expect(await deleteOwnAccount(USER, fake)).toBe("deleted");
     expect(fake.removed.flat().sort()).toEqual(
       [...owned, "messages/conv-1/msg-1.staging.jpg"].sort(),
     );
     expect(fake.authDeleted).toEqual([USER]);
-    // The stranger's photo is untouched.
     expect(fake.bucket.has(`night-moments/other-user/${MEMORY}/photo.jpg`)).toBe(true);
     expect(logged.events).toEqual([]);
   });
@@ -325,32 +322,38 @@ describe("deleteOwnAccount", () => {
     expect(fake.authDeleted).toEqual([]);
   });
 
-  it("keeps recoverable photos when auth deletion fails", async () => {
+  it("reports an auth deletion failure after removing photos", async () => {
     const fake = fakeDeps();
     const owned = seedPhotos(fake);
-    const social = "social/story-1/image.jpg";
-    fake.socialKeys = [social];
-    fake.bucket.add(social);
     fake.authError = { status: 500, message: "database unavailable" };
+
     expect(await deleteOwnAccount(USER, fake)).toBe("unavailable");
-    expect(fake.bucket.has(social)).toBe(true);
-    for (const key of owned) {
-      expect(fake.bucket.has(key)).toBe(!key.startsWith("venue-photos/") && !key.startsWith("messages/"));
-    }
-    expect(fake.authDeleted).toEqual([USER]);
+    expect(owned.every((key) => !fake.bucket.has(key))).toBe(true);
+    expect(fake.removed.length).toBeGreaterThan(0);
+    expect(logged.events).toEqual([{ event: "account.delete_failed", stage: "auth" }]);
   });
 
-  it("keeps the account when storage fails and removes all photos on retry", async () => {
+  it("returns unavailable when the auth client throws", async () => {
+    const fake = fakeDeps();
+    seedPhotos(fake);
+    fake.authThrows = new Error("network down");
+
+    expect(await deleteOwnAccount(USER, fake)).toBe("unavailable");
+    expect(logged.events).toEqual([{ event: "account.delete_failed", stage: "auth" }]);
+  });
+
+  it("keeps the account available for retry when storage removal fails", async () => {
     const fake = fakeDeps();
     const owned = seedPhotos(fake);
     fake.removeThrows = true;
     expect(await deleteOwnAccount(USER, fake)).toBe("unavailable");
     expect(fake.authDeleted).toEqual([]);
-    for (const key of owned) expect(fake.bucket.has(key)).toBe(true);
+    expect(owned.every((key) => fake.bucket.has(key))).toBe(true);
+
     fake.removeThrows = false;
     expect(await deleteOwnAccount(USER, fake)).toBe("deleted");
     expect(fake.authDeleted).toEqual([USER]);
-    for (const key of owned) expect(fake.bucket.has(key)).toBe(false);
+    expect(owned.some((key) => fake.bucket.has(key))).toBe(false);
   });
 
   it("frees the deleted account's crew places once the auth row is gone, and again on a repeated delete", async () => {
