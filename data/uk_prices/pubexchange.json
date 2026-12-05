@@ -1,0 +1,6201 @@
+{
+ "source": "The Pub Exchange",
+ "sourceId": "pubexchange-uk",
+ "readAt": "2026-12-05T18:00:00Z",
+ "counts": {
+  "pagesRead": 1388,
+  "pricedPages": 1381,
+  "bound": 1376,
+  "unbound": 5,
+  "dated": 7,
+  "droppedNotAPint": 15,
+  "droppedLikelyHalf": 27,
+  "droppedUndatedOnPricedPub": 2444,
+  "rows": 687
+ },
+ "rows": [
+  {
+   "venueId": "venue-uk-w766037869",
+   "sourceUrl": "https://thepubexchange.com/pubs/alexander-pope-hotel-london-tw14rb",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.65,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1w720zw",
+   "sourceUrl": "https://thepubexchange.com/pubs/angie-s-london-nw104tr",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 4.8,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w31915414",
+   "sourceUrl": "https://thepubexchange.com/pubs/archway-tavern-london-n193td",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.95,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n12077358666",
+   "sourceUrl": "https://thepubexchange.com/pubs/ashbourne-bar-and-restaurant-london-77358666",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.8,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n275452092",
+   "sourceUrl": "https://thepubexchange.com/pubs/asylum-tavern-london-se152rl",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w242607346",
+   "sourceUrl": "https://thepubexchange.com/pubs/bank-of-friendship-london-n51ea",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.8,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n344791683",
+   "sourceUrl": "https://thepubexchange.com/pubs/bedford-tavern-london-n77pt",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-rqytty",
+   "sourceUrl": "https://thepubexchange.com/pubs/berrylands-london-kt58ls",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w317438415",
+   "sourceUrl": "https://thepubexchange.com/pubs/black-bull-london-ha40ef",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.2,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w1106255154",
+   "sourceUrl": "https://thepubexchange.com/pubs/black-horse-london-br68nw",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 4.95,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w418075242",
+   "sourceUrl": "https://thepubexchange.com/pubs/blue-posts-london-sw1a1rp",
+   "category": "beer",
+   "drinkLabel": "Estrella",
+   "servingSize": "Pint",
+   "priceGbp": 7.1,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w418075242",
+   "sourceUrl": "https://thepubexchange.com/pubs/blue-posts-london-sw1a1rp",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w418075242",
+   "sourceUrl": "https://thepubexchange.com/pubs/blue-posts-london-sw1a1rp",
+   "category": "beer",
+   "drinkLabel": "Birra Moretti",
+   "servingSize": "Pint",
+   "priceGbp": 7.25,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w418075242",
+   "sourceUrl": "https://thepubexchange.com/pubs/blue-posts-london-sw1a1rp",
+   "category": "beer",
+   "drinkLabel": "Neck Oil",
+   "servingSize": "Pint",
+   "priceGbp": 7.45,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w418075242",
+   "sourceUrl": "https://thepubexchange.com/pubs/blue-posts-london-sw1a1rp",
+   "category": "beer",
+   "drinkLabel": "Peroni",
+   "servingSize": "Pint",
+   "priceGbp": 7.45,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-gpmqfc",
+   "sourceUrl": "https://thepubexchange.com/pubs/boaters-inn-london-kt25au",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.2,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w249211261",
+   "sourceUrl": "https://thepubexchange.com/pubs/bonds-london-w1s1ar",
+   "category": "beer",
+   "drinkLabel": "Amstel",
+   "servingSize": "Pint",
+   "priceGbp": 3.75,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w986906891",
+   "sourceUrl": "https://thepubexchange.com/pubs/bow-street-tavern-london-wc2e7au",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 8.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-lukeav",
+   "sourceUrl": "https://thepubexchange.com/pubs/bradley-s-spanish-bar-london-85564475",
+   "category": "beer",
+   "drinkLabel": "Mahou",
+   "servingSize": "Pint",
+   "priceGbp": 6.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-pch5k4",
+   "sourceUrl": "https://thepubexchange.com/pubs/brave-new-world-london-kt58ra",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.6,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-g1amh7",
+   "sourceUrl": "https://thepubexchange.com/pubs/breakspear-arms-london-ub96lt",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.2,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n691632516",
+   "sourceUrl": "https://thepubexchange.com/pubs/brewmaster-london-wc2h7ad",
+   "category": "beer",
+   "drinkLabel": "Estrella Galicia",
+   "servingSize": "Pint",
+   "priceGbp": 8.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n691632516",
+   "sourceUrl": "https://thepubexchange.com/pubs/brewmaster-london-wc2h7ad",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n691632516",
+   "sourceUrl": "https://thepubexchange.com/pubs/brewmaster-london-wc2h7ad",
+   "category": "beer",
+   "drinkLabel": "Madri",
+   "servingSize": "Pint",
+   "priceGbp": 7.1,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n691632516",
+   "sourceUrl": "https://thepubexchange.com/pubs/brewmaster-london-wc2h7ad",
+   "category": "beer",
+   "drinkLabel": "Estrella",
+   "servingSize": "Pint",
+   "priceGbp": 7.1,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n691632516",
+   "sourceUrl": "https://thepubexchange.com/pubs/brewmaster-london-wc2h7ad",
+   "category": "beer",
+   "drinkLabel": "Birra Moretti",
+   "servingSize": "Pint",
+   "priceGbp": 7.15,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n691632516",
+   "sourceUrl": "https://thepubexchange.com/pubs/brewmaster-london-wc2h7ad",
+   "category": "beer",
+   "drinkLabel": "Peroni",
+   "servingSize": "Pint",
+   "priceGbp": 7.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w289802013",
+   "sourceUrl": "https://thepubexchange.com/pubs/bricklayers-arms-london-se264qy",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.6,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-nqcrfi",
+   "sourceUrl": "https://thepubexchange.com/pubs/bucks-head-london-nw18qr",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.2,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-9x822c",
+   "sourceUrl": "https://thepubexchange.com/pubs/bunch-of-grapes-london-se19rs",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.95,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1i5zirh",
+   "sourceUrl": "https://thepubexchange.com/pubs/cart-and-horses-london-e151pf",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.8,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w366327540",
+   "sourceUrl": "https://thepubexchange.com/pubs/cat-and-mutton-london-e84qj",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w909348524",
+   "sourceUrl": "https://thepubexchange.com/pubs/chelsea-ram-london-sw100pl",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.65,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w421258894",
+   "sourceUrl": "https://thepubexchange.com/pubs/chequers-london-sw1y6db",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w606507213",
+   "sourceUrl": "https://thepubexchange.com/pubs/chesham-arms-london-e96du",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.8,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w175639153",
+   "sourceUrl": "https://thepubexchange.com/pubs/coach-and-horses-london-75639153",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n300587311",
+   "sourceUrl": "https://thepubexchange.com/pubs/coach-and-horses-london-br33la",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.55,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w698372312",
+   "sourceUrl": "https://thepubexchange.com/pubs/coach-and-horses-london-sw139lw",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.6,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w338696812",
+   "sourceUrl": "https://thepubexchange.com/pubs/coach-and-horses-london-w1j6pt",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.55,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w338696812",
+   "sourceUrl": "https://thepubexchange.com/pubs/coach-and-horses-london-w1j6pt",
+   "category": "beer",
+   "drinkLabel": "Estrella",
+   "servingSize": "Pint",
+   "priceGbp": 7.35,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w338696812",
+   "sourceUrl": "https://thepubexchange.com/pubs/coach-and-horses-london-w1j6pt",
+   "category": "beer",
+   "drinkLabel": "Neck Oil",
+   "servingSize": "Pint",
+   "priceGbp": 7.45,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w338696812",
+   "sourceUrl": "https://thepubexchange.com/pubs/coach-and-horses-london-w1j6pt",
+   "category": "beer",
+   "drinkLabel": "Peroni",
+   "servingSize": "Pint",
+   "priceGbp": 7.55,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w591266030",
+   "sourceUrl": "https://thepubexchange.com/pubs/coach-horses-london-tw93bh",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.7,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w694012606",
+   "sourceUrl": "https://thepubexchange.com/pubs/coach-horses-london-ub108lj",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.95,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w157322970",
+   "sourceUrl": "https://thepubexchange.com/pubs/commercial-tavern-london-e16nu",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.95,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w489593405",
+   "sourceUrl": "https://thepubexchange.com/pubs/crown-greyhound-london-se217bj",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.6,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w135669417",
+   "sourceUrl": "https://thepubexchange.com/pubs/dial-arch-london-se186gh",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w77739560",
+   "sourceUrl": "https://thepubexchange.com/pubs/doggett-s-coat-badge-london-se19ud",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 8.2,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w77739560",
+   "sourceUrl": "https://thepubexchange.com/pubs/doggett-s-coat-badge-london-se19ud",
+   "category": "beer",
+   "drinkLabel": "Bulmers Original",
+   "servingSize": "Pint",
+   "priceGbp": 7.38,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w1262916828",
+   "sourceUrl": "https://thepubexchange.com/pubs/duck-in-the-pond-london-62916828",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 4.95,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1puu81y",
+   "sourceUrl": "https://thepubexchange.com/pubs/duke-of-somerset-london-e18ah",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.15,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w284450394",
+   "sourceUrl": "https://thepubexchange.com/pubs/duke-of-sussex-london-se151qs",
+   "category": "beer",
+   "drinkLabel": "Camden Hells",
+   "servingSize": "Pint",
+   "priceGbp": 4.25,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w284450394",
+   "sourceUrl": "https://thepubexchange.com/pubs/duke-of-sussex-london-se151qs",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-149rmv7",
+   "sourceUrl": "https://thepubexchange.com/pubs/duke-of-york-london-49211263",
+   "category": "beer",
+   "drinkLabel": "Amstel",
+   "servingSize": "Pint",
+   "priceGbp": 6.15,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-149rmv7",
+   "sourceUrl": "https://thepubexchange.com/pubs/duke-of-york-london-49211263",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-149rmv7",
+   "sourceUrl": "https://thepubexchange.com/pubs/duke-of-york-london-49211263",
+   "category": "beer",
+   "drinkLabel": "Estrella",
+   "servingSize": "Pint",
+   "priceGbp": 6.9,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-149rmv7",
+   "sourceUrl": "https://thepubexchange.com/pubs/duke-of-york-london-49211263",
+   "category": "beer",
+   "drinkLabel": "Birra Moretti",
+   "servingSize": "Pint",
+   "priceGbp": 7.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-149rmv7",
+   "sourceUrl": "https://thepubexchange.com/pubs/duke-of-york-london-49211263",
+   "category": "beer",
+   "drinkLabel": "Peroni",
+   "servingSize": "Pint",
+   "priceGbp": 7.25,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-149rmv7",
+   "sourceUrl": "https://thepubexchange.com/pubs/duke-of-york-london-49211263",
+   "category": "beer",
+   "drinkLabel": "Neck Oil",
+   "servingSize": "Pint",
+   "priceGbp": 7.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n298220963",
+   "sourceUrl": "https://thepubexchange.com/pubs/duke-of-york-london-98220963",
+   "category": "beer",
+   "drinkLabel": "Amstel",
+   "servingSize": "Pint",
+   "priceGbp": 7.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-hld588",
+   "sourceUrl": "https://thepubexchange.com/pubs/duke-s-head-hotel-london-sm60aa",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w367842872",
+   "sourceUrl": "https://thepubexchange.com/pubs/earl-haig-london-da75hj",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 4.85,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-7j6ngf",
+   "sourceUrl": "https://thepubexchange.com/pubs/earl-of-chatham-london",
+   "category": "beer",
+   "drinkLabel": "Stella Artois",
+   "servingSize": "Pint",
+   "priceGbp": 5.1,
+   "observedAt": "2026-09-20"
+  },
+  {
+   "venueId": "venue-1qlxpu1",
+   "sourceUrl": "https://thepubexchange.com/pubs/enderby-house-london-se100th",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.6,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w99379732",
+   "sourceUrl": "https://thepubexchange.com/pubs/exmouth-arms-london-ec1r4ql",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.55,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w224892755",
+   "sourceUrl": "https://thepubexchange.com/pubs/exmouth-arms-london-nw12hr",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.3,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-lq0c1j",
+   "sourceUrl": "https://thepubexchange.com/pubs/five-bells-london-n20lz",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 3.99,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n11383287251",
+   "sourceUrl": "https://thepubexchange.com/pubs/five-bells-london-sw161da",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1xqi1r5",
+   "sourceUrl": "https://thepubexchange.com/pubs/forest-tavern-london-e79bb",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.6,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w97175520",
+   "sourceUrl": "https://thepubexchange.com/pubs/fox-and-anchor-london-ec1m6aa",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.9,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1vagdvl",
+   "sourceUrl": "https://thepubexchange.com/pubs/fox-under-the-hill-london-se184lt",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w900831933",
+   "sourceUrl": "https://thepubexchange.com/pubs/george-dragon-london-ub77be",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.35,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1gz9ow",
+   "sourceUrl": "https://thepubexchange.com/pubs/golden-lion-london-da68be",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 4.95,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-c7h9v4",
+   "sourceUrl": "https://thepubexchange.com/pubs/goldengrove-london-e151ns",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 3.71,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-c7h9v4",
+   "sourceUrl": "https://thepubexchange.com/pubs/goldengrove-london-e151ns",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 4.15,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n605393557",
+   "sourceUrl": "https://thepubexchange.com/pubs/good-intent-london-se172dn",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n304145828",
+   "sourceUrl": "https://thepubexchange.com/pubs/grand-junction-arms-london-04145828",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.55,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w429089060",
+   "sourceUrl": "https://thepubexchange.com/pubs/green-goose-london-e35hd",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.75,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w837636082",
+   "sourceUrl": "https://thepubexchange.com/pubs/green-man-london-sw153ng",
+   "category": "beer",
+   "drinkLabel": "Young's Original",
+   "servingSize": "Pint",
+   "priceGbp": 5.65,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w837636082",
+   "sourceUrl": "https://thepubexchange.com/pubs/green-man-london-sw153ng",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.65,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n383980821",
+   "sourceUrl": "https://thepubexchange.com/pubs/green-man-london-w1f8sr",
+   "category": "beer",
+   "drinkLabel": "Bulmers Original",
+   "servingSize": "Pint",
+   "priceGbp": 7.33,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w86678068",
+   "sourceUrl": "https://thepubexchange.com/pubs/grove-house-tavern-london-se58re",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.2,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n1737829082",
+   "sourceUrl": "https://thepubexchange.com/pubs/halfway-house-london-sw184sr",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.65,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-f8gi27",
+   "sourceUrl": "https://thepubexchange.com/pubs/hemingford-arms-london-n11df",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.9,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w363961554",
+   "sourceUrl": "https://thepubexchange.com/pubs/hollywood-arms-london-63961554",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.85,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-mwr26e",
+   "sourceUrl": "https://thepubexchange.com/pubs/hope-anchor-london-sw25ua",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.55,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w855193705",
+   "sourceUrl": "https://thepubexchange.com/pubs/huntsman-hounds-london-rm142dn",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 4.95,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n5370783634",
+   "sourceUrl": "https://thepubexchange.com/pubs/ivy-tree-london-rm11nx",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 4.99,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n2522664082",
+   "sourceUrl": "https://thepubexchange.com/pubs/j-j-moon-s-london-rm124un",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 3.54,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n2522664082",
+   "sourceUrl": "https://thepubexchange.com/pubs/j-j-moon-s-london-rm124un",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 3.8,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n1497452168",
+   "sourceUrl": "https://thepubexchange.com/pubs/jamaica-wine-house-london",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 8.05,
+   "observedAt": "2026-09-22"
+  },
+  {
+   "venueId": "venue-a57hgz",
+   "sourceUrl": "https://thepubexchange.com/pubs/jolly-farmers-london-cr82ha",
+   "category": "beer",
+   "drinkLabel": "Heineken",
+   "servingSize": "Pint",
+   "priceGbp": 5.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w110512372",
+   "sourceUrl": "https://thepubexchange.com/pubs/junction-tavern-london-nw51ag",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.25,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w875868241",
+   "sourceUrl": "https://thepubexchange.com/pubs/king-s-arms-london-sw109pn",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.75,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n299308588",
+   "sourceUrl": "https://thepubexchange.com/pubs/king-s-head-london-n11qn",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.45,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w987524634",
+   "sourceUrl": "https://thepubexchange.com/pubs/king-s-head-london-sw154hl",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.35,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1j2l3mv",
+   "sourceUrl": "https://thepubexchange.com/pubs/kings-arms-london-se109jh",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w107039274",
+   "sourceUrl": "https://thepubexchange.com/pubs/lamb-flag-london-w1u1el",
+   "category": "beer",
+   "drinkLabel": "Amstel",
+   "servingSize": "Pint",
+   "priceGbp": 7.1,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n692162535",
+   "sourceUrl": "https://thepubexchange.com/pubs/lamb-tavern-london-ec3v1lr",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.9,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w1238736065",
+   "sourceUrl": "https://thepubexchange.com/pubs/lion-and-unicorn-london-nw52ed",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.65,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-15uy6i",
+   "sourceUrl": "https://thepubexchange.com/pubs/lord-nelson-london-sm39dr",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 4.8,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w803510674",
+   "sourceUrl": "https://thepubexchange.com/pubs/lord-palmerston-london-nw51hu",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.65,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w1155060967",
+   "sourceUrl": "https://thepubexchange.com/pubs/manor-arms-london-sw166lq",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.55,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w477916347",
+   "sourceUrl": "https://thepubexchange.com/pubs/marlborough-london-tw106nh",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.7,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-iddog8",
+   "sourceUrl": "https://thepubexchange.com/pubs/marquess-of-anglesey-london-25471087",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 8.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w290457617",
+   "sourceUrl": "https://thepubexchange.com/pubs/marquis-cornwallis-london-wc1n1ap",
+   "category": "beer",
+   "drinkLabel": "Pravha",
+   "servingSize": "Pint",
+   "priceGbp": 6.2,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w118720825",
+   "sourceUrl": "https://thepubexchange.com/pubs/marquis-of-granby-london-sw1p3rf",
+   "category": "beer",
+   "drinkLabel": "Bulmers Original",
+   "servingSize": "Pint",
+   "priceGbp": 7.38,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w226909129",
+   "sourceUrl": "https://thepubexchange.com/pubs/marquis-of-granby-london-w1t1nr",
+   "category": "beer",
+   "drinkLabel": "Bulmers Original",
+   "servingSize": "Pint",
+   "priceGbp": 7.55,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w448420160",
+   "sourceUrl": "https://thepubexchange.com/pubs/marquis-of-westminster-london-sw1v1ry",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.6,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-81dpgr",
+   "sourceUrl": "https://thepubexchange.com/pubs/maynard-arms-london-n88sx",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.95,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w426236899",
+   "sourceUrl": "https://thepubexchange.com/pubs/mc-sons-london-se115qy",
+   "category": "beer",
+   "drinkLabel": "MC & Sons Hells Lager",
+   "servingSize": "Pint",
+   "priceGbp": 6.7,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w426236899",
+   "sourceUrl": "https://thepubexchange.com/pubs/mc-sons-london-se115qy",
+   "category": "beer",
+   "drinkLabel": "MC & Sons Hazy Pale",
+   "servingSize": "Pint",
+   "priceGbp": 7.1,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-15cq2ed",
+   "sourceUrl": "https://thepubexchange.com/pubs/mccafferty-s-bar-london-n87el",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 4.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w112544263",
+   "sourceUrl": "https://thepubexchange.com/pubs/morpeth-arms-london-sw1p4rw",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.75,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w553157392",
+   "sourceUrl": "https://thepubexchange.com/pubs/museum-tavern-london-wc1b3ba",
+   "category": "beer",
+   "drinkLabel": "Amstel",
+   "servingSize": "Pint",
+   "priceGbp": 6.15,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w553157392",
+   "sourceUrl": "https://thepubexchange.com/pubs/museum-tavern-london-wc1b3ba",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.35,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w553157392",
+   "sourceUrl": "https://thepubexchange.com/pubs/museum-tavern-london-wc1b3ba",
+   "category": "beer",
+   "drinkLabel": "Estrella",
+   "servingSize": "Pint",
+   "priceGbp": 7.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w553157392",
+   "sourceUrl": "https://thepubexchange.com/pubs/museum-tavern-london-wc1b3ba",
+   "category": "beer",
+   "drinkLabel": "Peroni",
+   "servingSize": "Pint",
+   "priceGbp": 7.35,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w553157392",
+   "sourceUrl": "https://thepubexchange.com/pubs/museum-tavern-london-wc1b3ba",
+   "category": "beer",
+   "drinkLabel": "Neck Oil",
+   "servingSize": "Pint",
+   "priceGbp": 7.55,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w729179400",
+   "sourceUrl": "https://thepubexchange.com/pubs/new-cross-house-london-se146af",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w159751191",
+   "sourceUrl": "https://thepubexchange.com/pubs/old-doctor-butler-s-head-london-ec2v5bt",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 8.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n449207412",
+   "sourceUrl": "https://thepubexchange.com/pubs/old-tigers-head-london-se128ru",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.65,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n392625788",
+   "sourceUrl": "https://thepubexchange.com/pubs/oneills-london-sw47ud",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n460531077",
+   "sourceUrl": "https://thepubexchange.com/pubs/p-j-o-connor-s-london-n228hf",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 4.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1fzuz5g",
+   "sourceUrl": "https://thepubexchange.com/pubs/paradise-by-way-of-kensal-green-london-w104ae",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.45,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1dn2ekm",
+   "sourceUrl": "https://thepubexchange.com/pubs/parlour-kensal-london-nw105lg",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.9,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w1194233515",
+   "sourceUrl": "https://thepubexchange.com/pubs/penderel-s-oak-london-wc1v7hp",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 5.29,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w1194233515",
+   "sourceUrl": "https://thepubexchange.com/pubs/penderel-s-oak-london-wc1v7hp",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.84,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w501361093",
+   "sourceUrl": "https://thepubexchange.com/pubs/pig-and-whistle-ladbroke-grove-london",
+   "category": "beer",
+   "drinkLabel": "Amstel",
+   "servingSize": "Pint",
+   "priceGbp": 5.4,
+   "observedAt": "2026-09-18"
+  },
+  {
+   "venueId": "venue-uk-w460102253",
+   "sourceUrl": "https://thepubexchange.com/pubs/pig-whistle-london-sw148lp",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.65,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-c012qs",
+   "sourceUrl": "https://thepubexchange.com/pubs/pipe-major-london-rm107fn",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.6,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w1441909739",
+   "sourceUrl": "https://thepubexchange.com/pubs/portland-arms-london-se254pt",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.1,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w96598023",
+   "sourceUrl": "https://thepubexchange.com/pubs/prince-of-wales-london-sw25py",
+   "category": "beer",
+   "drinkLabel": "Carlsberg",
+   "servingSize": "Pint",
+   "priceGbp": 5.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w115190097",
+   "sourceUrl": "https://thepubexchange.com/pubs/princess-of-wales-london-e59rb",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.45,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n14226401826",
+   "sourceUrl": "https://thepubexchange.com/pubs/punch-tavern-london-ec4y1de",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.55,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1dj0r6l",
+   "sourceUrl": "https://thepubexchange.com/pubs/railway-tavern-london-nw73sb",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.95,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n27348824",
+   "sourceUrl": "https://thepubexchange.com/pubs/rose-and-crown-london-en29aj",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-jrb64s",
+   "sourceUrl": "https://thepubexchange.com/pubs/rose-and-crown-london-w54hn",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w631474504",
+   "sourceUrl": "https://thepubexchange.com/pubs/rose-crown-london-w1k1qn",
+   "category": "beer",
+   "drinkLabel": "Amstel",
+   "servingSize": "Pint",
+   "priceGbp": 6.35,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w631474504",
+   "sourceUrl": "https://thepubexchange.com/pubs/rose-crown-london-w1k1qn",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.7,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w631474504",
+   "sourceUrl": "https://thepubexchange.com/pubs/rose-crown-london-w1k1qn",
+   "category": "beer",
+   "drinkLabel": "Estrella",
+   "servingSize": "Pint",
+   "priceGbp": 7.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w631474504",
+   "sourceUrl": "https://thepubexchange.com/pubs/rose-crown-london-w1k1qn",
+   "category": "beer",
+   "drinkLabel": "Neck Oil",
+   "servingSize": "Pint",
+   "priceGbp": 7.55,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w631474504",
+   "sourceUrl": "https://thepubexchange.com/pubs/rose-crown-london-w1k1qn",
+   "category": "beer",
+   "drinkLabel": "Peroni",
+   "servingSize": "Pint",
+   "priceGbp": 7.65,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n691636621",
+   "sourceUrl": "https://thepubexchange.com/pubs/round-table-london-wc2n4al",
+   "category": "beer",
+   "drinkLabel": "Amstel",
+   "servingSize": "Pint",
+   "priceGbp": 6.3,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n691636621",
+   "sourceUrl": "https://thepubexchange.com/pubs/round-table-london-wc2n4al",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.3,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n691636621",
+   "sourceUrl": "https://thepubexchange.com/pubs/round-table-london-wc2n4al",
+   "category": "beer",
+   "drinkLabel": "Estrella",
+   "servingSize": "Pint",
+   "priceGbp": 7.1,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n691636621",
+   "sourceUrl": "https://thepubexchange.com/pubs/round-table-london-wc2n4al",
+   "category": "beer",
+   "drinkLabel": "Birra Moretti",
+   "servingSize": "Pint",
+   "priceGbp": 7.25,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n691636621",
+   "sourceUrl": "https://thepubexchange.com/pubs/round-table-london-wc2n4al",
+   "category": "beer",
+   "drinkLabel": "Peroni",
+   "servingSize": "Pint",
+   "priceGbp": 7.45,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n691636621",
+   "sourceUrl": "https://thepubexchange.com/pubs/round-table-london-wc2n4al",
+   "category": "beer",
+   "drinkLabel": "Neck Oil",
+   "servingSize": "Pint",
+   "priceGbp": 7.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-15f2fv7",
+   "sourceUrl": "https://thepubexchange.com/pubs/royal-oak-london-ha11jp",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.2,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w1123854070",
+   "sourceUrl": "https://thepubexchange.com/pubs/royal-standard-london-da175jn",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w305492454",
+   "sourceUrl": "https://thepubexchange.com/pubs/sebright-arms-london-e29ag",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.9,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w277929219",
+   "sourceUrl": "https://thepubexchange.com/pubs/shakespeare-s-head-london-wc2b6ah",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.69,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n21593236",
+   "sourceUrl": "https://thepubexchange.com/pubs/ship-tavern-london-wc2a3hp",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.45,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w547522392",
+   "sourceUrl": "https://thepubexchange.com/pubs/silver-cross-london-sw1a2bx",
+   "category": "beer",
+   "drinkLabel": "Amstel",
+   "servingSize": "Pint",
+   "priceGbp": 6.25,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w547522392",
+   "sourceUrl": "https://thepubexchange.com/pubs/silver-cross-london-sw1a2bx",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.35,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w547522392",
+   "sourceUrl": "https://thepubexchange.com/pubs/silver-cross-london-sw1a2bx",
+   "category": "beer",
+   "drinkLabel": "Estrella",
+   "servingSize": "Pint",
+   "priceGbp": 7.1,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w547522392",
+   "sourceUrl": "https://thepubexchange.com/pubs/silver-cross-london-sw1a2bx",
+   "category": "beer",
+   "drinkLabel": "Birra Moretti",
+   "servingSize": "Pint",
+   "priceGbp": 7.1,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w547522392",
+   "sourceUrl": "https://thepubexchange.com/pubs/silver-cross-london-sw1a2bx",
+   "category": "beer",
+   "drinkLabel": "Neck Oil",
+   "servingSize": "Pint",
+   "priceGbp": 7.3,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w547522392",
+   "sourceUrl": "https://thepubexchange.com/pubs/silver-cross-london-sw1a2bx",
+   "category": "beer",
+   "drinkLabel": "Peroni",
+   "servingSize": "Pint",
+   "priceGbp": 7.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n338472534",
+   "sourceUrl": "https://thepubexchange.com/pubs/sir-christopher-hatton-london-ec1n7ra",
+   "category": "beer",
+   "drinkLabel": "Bulmers Original",
+   "servingSize": "Pint",
+   "priceGbp": 7.21,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n27017235",
+   "sourceUrl": "https://thepubexchange.com/pubs/sir-john-balcombe-london-nw16he",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.85,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w413193939",
+   "sourceUrl": "https://thepubexchange.com/pubs/sir-sidney-smith-london-e18jp",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.8,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w413193939",
+   "sourceUrl": "https://thepubexchange.com/pubs/sir-sidney-smith-london-e18jp",
+   "category": "beer",
+   "drinkLabel": "Camden Hells",
+   "servingSize": "Pint",
+   "priceGbp": 5.9,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w413193939",
+   "sourceUrl": "https://thepubexchange.com/pubs/sir-sidney-smith-london-e18jp",
+   "category": "beer",
+   "drinkLabel": "Estrella Galicia",
+   "servingSize": "Pint",
+   "priceGbp": 6.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w413193939",
+   "sourceUrl": "https://thepubexchange.com/pubs/sir-sidney-smith-london-e18jp",
+   "category": "beer",
+   "drinkLabel": "Neck Oil",
+   "servingSize": "Pint",
+   "priceGbp": 6.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-19vpfr9",
+   "sourceUrl": "https://thepubexchange.com/pubs/southwark-tavern-london-se11tu",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 8.2,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1snxfi3",
+   "sourceUrl": "https://thepubexchange.com/pubs/spaniards-inn-london-nw37jj",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 8.35,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w232592409",
+   "sourceUrl": "https://thepubexchange.com/pubs/spread-eagle-london-nw17nb",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.55,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w204180591",
+   "sourceUrl": "https://thepubexchange.com/pubs/spread-eagle-london-sw182pt",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.8,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w572503114",
+   "sourceUrl": "https://thepubexchange.com/pubs/st-james-tavern-london-72503114",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.25,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-edembf",
+   "sourceUrl": "https://thepubexchange.com/pubs/stag-hounds-london-n99jw",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 4.85,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-ly6oxk",
+   "sourceUrl": "https://thepubexchange.com/pubs/stag-s-head-london-85626255",
+   "category": "beer",
+   "drinkLabel": "Heineken",
+   "servingSize": "Pint",
+   "priceGbp": 5.95,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-ly6oxk",
+   "sourceUrl": "https://thepubexchange.com/pubs/stag-s-head-london-85626255",
+   "category": "beer",
+   "drinkLabel": "Madri",
+   "servingSize": "Pint",
+   "priceGbp": 7.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n420752293",
+   "sourceUrl": "https://thepubexchange.com/pubs/star-garter-london-br11nz",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 3.66,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w214245963",
+   "sourceUrl": "https://thepubexchange.com/pubs/station-hotel-london-se135nb",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.1,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-253zqn",
+   "sourceUrl": "https://thepubexchange.com/pubs/tap-on-the-line-london-tw93pz",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.75,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w1296633405",
+   "sourceUrl": "https://thepubexchange.com/pubs/thatched-house-london-rm143lt",
+   "category": "beer",
+   "drinkLabel": "Peroni Nastro Azzurro",
+   "servingSize": "Pint",
+   "priceGbp": 6.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-19e575n",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-abbey-arms-london-se29rh",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n271949863",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-adam-eve-london-w1t3qq",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.95,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n581058547",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-admiralty-london-wc2n5ds",
+   "category": "beer",
+   "drinkLabel": "Amstel",
+   "servingSize": "Pint",
+   "priceGbp": 6.3,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n581058547",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-admiralty-london-wc2n5ds",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.8,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n312159181",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-albany-london-w1w5qu",
+   "category": "beer",
+   "drinkLabel": "Asahi Super Dry",
+   "servingSize": "Pint",
+   "priceGbp": 7.15,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n312159181",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-albany-london-w1w5qu",
+   "category": "beer",
+   "drinkLabel": "Camden Hells",
+   "servingSize": "Pint",
+   "priceGbp": 8.05,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1sbjuy5",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-albert-london-kt27px",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.25,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n1110092576",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-albert-tavern-london-se254lx",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.35,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1pxy94m",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-alice-london-ec3a7bx",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.1,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w524304727",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-alleyn-s-head-london-se218bw",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 5.15,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w524304727",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-alleyn-s-head-london-se218bw",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.05,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-g13t28",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-alma-london-sw181tf",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.75,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1dbo71s",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-anchor-london-da51je",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.65,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w432864210",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-angel-crown-london-tw91jl",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.3,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w492147577",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-anglers-london-tw119nr",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.75,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n529905873",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-anglesey-arms-london-br13jx",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.75,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w220801895",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-approach-tavern-london-e29ly",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w1144033921",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-ardleigh-london-rm112sh",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 5.1,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n338463555",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-argyle-london-ec1n8pq",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.15,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n499350848",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-argyll-arms-london-99350848",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 8.25,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n499350848",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-argyll-arms-london-99350848",
+   "category": "beer",
+   "drinkLabel": "Bulmers Original",
+   "servingSize": "Pint",
+   "priceGbp": 8.01,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w1547982423",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-atlas-london-sw61rx",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.3,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1kp6m0z",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-banker-london-ec4r3te",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.95,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w855330211",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-barmy-arms-london-tw13du",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.25,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n646585258",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-barrel-vault-london-n1c4qp",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 5.82,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n646585258",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-barrel-vault-london-n1c4qp",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.34,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n415673841",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-bear-and-ragged-staff-london-da14bh",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.85,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w249340692",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-bear-staff-london-49340692",
+   "category": "beer",
+   "drinkLabel": "Bulmers Original",
+   "servingSize": "Pint",
+   "priceGbp": 7.9,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1aa13a4",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-beaufort-london-nw95aa",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n251526423",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-bedford-london-sw129hd",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.3,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-dqqawa",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-beehive-london-n179bq",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.7,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w776522884",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-bell-inn-london-tw122ea",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.6,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-eevtj0",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-betjeman-arms-london-n1c4ql",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.85,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w443228559",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-bickley-london-br75np",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.55,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-16bm4bi",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-birkbeck-tavern-london-e114hl",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n327426281",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-bishop-london-kt11py",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.7,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w100835971",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-bishops-finger-london-ec1a9jr",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.9,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1iqin05",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-black-horse-london-ha02qp",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 5.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1iqin05",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-black-horse-london-ha02qp",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.9,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1d3zzh2",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-black-horse-london-kt26qp",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-r5ah5u",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-black-lion-london-kt65pl",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.19,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n4020316989",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-black-lion-london-nw61rd",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.3,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w544344833",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-blue-anchor-london-se163ts",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.9,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n1958568591",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-bolingbroke-london-58568591",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-10cqs52",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-boundary-london-ec1m5ug",
+   "category": "beer",
+   "drinkLabel": "Amstel",
+   "servingSize": "Pint",
+   "priceGbp": 4.1,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w436529105",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-brewers-inn-london-sw182qb",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.6,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w962256644",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-bricklayers-arms-london-br29hw",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.85,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1cviy8x",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-bridge-inn-london-18040330",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.55,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n851267854",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-britannia-london-tw91hh",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.95,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n25729218",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-brockley-jack-london-se42dh",
+   "category": "beer",
+   "drinkLabel": "Foster's",
+   "servingSize": "Pint",
+   "priceGbp": 5.15,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w531216986",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-buckingham-arms-london-sw1h9eu",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.8,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n537956105",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-builders-arms-london-37956105",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.05,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w1367780384",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-bull-inn-london-br53hs",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n299310964",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-bull-london-n10np",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.55,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n288991925",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-bull-london-sw163qb",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.7,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1ayj689",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-california-london-sm25su",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 5.1,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-bxrktf",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-camberwell-arms-london-se58tr",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.2,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w157767121",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-cambridge-london-wc2h0dp",
+   "category": "beer",
+   "drinkLabel": "Bulmers Original",
+   "servingSize": "Pint",
+   "priceGbp": 7.9,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1rhbuf5",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-canbury-arms-london-kt26lq",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1qjqf84",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-case-is-altered-london-ha52ew",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.35,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w298834128",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-castle-bar-london-tw118ha",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w106895343",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-castle-london-06895343",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w214590379",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-castle-london-e179lb",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n475933772",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-castle-london-ec1m6db",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.8,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n1713315332",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-central-bar-london-w128pp",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 4.29,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n666918951",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-chamberlain-london-ec3n1nu",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n1561523525",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-change-of-horses-london-br67bb",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.2,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w72247006",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-cherry-tree-london-se228eq",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.2,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w192794336",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-churchill-arms-london-w87ln",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.7,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1c2pk99",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-clarence-london-66891510",
+   "category": "beer",
+   "drinkLabel": "Pravha",
+   "servingSize": "Pint",
+   "priceGbp": 6.15,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1c2pk99",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-clarence-london-66891510",
+   "category": "beer",
+   "drinkLabel": "Bulmers Original",
+   "servingSize": "Pint",
+   "priceGbp": 7.55,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w140515796",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-clarence-london-sw1a2hp",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.95,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w130524644",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-cleveland-arms-london-w26dt",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.7,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w58640885",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-clock-house-london-se229qa",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.1,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w363039919",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-cock-and-bottle-london-w112rp",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.7,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-564c6a",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-cock-inn-london-en49hu",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w422540678",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-college-arms-london-wc1e7dh",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w1251782791",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-conquering-hero-london-se193hf",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.55,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w902771276",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-coopers-arms-london-sw35tb",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.75,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-ugr6l6",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-county-arms-london-e49pb",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.55,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n169140424",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-county-arms-london-sw183sh",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.75,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n3280571386",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-cow-london-e201gl",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.75,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w156734417",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-craft-beer-co-london-ec3a5bu",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.65,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n616235574",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-crofton-park-tavern-london",
+   "category": "beer",
+   "drinkLabel": "Estrella",
+   "servingSize": "Pint",
+   "priceGbp": 7.0,
+   "observedAt": "2026-10-19"
+  },
+  {
+   "venueId": "venue-19tf02z",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-crooked-billet-london-e59jp",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.05,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w815853897",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-crossing-london-sw130pw",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.45,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w279612298",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-crown-and-treaty-london-ub81lu",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.9,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w1335301820",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-crown-crooked-billet-london-ig88bn",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.7,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n466926232",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-crown-london-66926232",
+   "category": "beer",
+   "drinkLabel": "Bulmers Original",
+   "servingSize": "Pint",
+   "priceGbp": 7.55,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n56446211",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-crown-london-cr08ba",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 5.05,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w706692060",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-crown-london-tw12nh",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.05,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w706692060",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-crown-london-tw12nh",
+   "category": "beer",
+   "drinkLabel": "Pineapple and Raspberry Old Mout",
+   "servingSize": "Pint",
+   "priceGbp": 6.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w586086746",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-crown-london-tw92jz",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n253822036",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-crown-london-ub70aj",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n26603929",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-crown-london-ub82nl",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n12920922056",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-crown-london-wc2h9dd",
+   "category": "beer",
+   "drinkLabel": "Madri",
+   "servingSize": "Pint",
+   "priceGbp": 6.8,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n12920922056",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-crown-london-wc2h9dd",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.45,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n12920922056",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-crown-london-wc2h9dd",
+   "category": "beer",
+   "drinkLabel": "Estrella",
+   "servingSize": "Pint",
+   "priceGbp": 7.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n12920922056",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-crown-london-wc2h9dd",
+   "category": "beer",
+   "drinkLabel": "Neck Oil",
+   "servingSize": "Pint",
+   "priceGbp": 7.55,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n12920922056",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-crown-london-wc2h9dd",
+   "category": "beer",
+   "drinkLabel": "Peroni",
+   "servingSize": "Pint",
+   "priceGbp": 7.55,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w438299712",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-crown-rivers-london-tw62ga",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.9,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w316038850",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-crumpled-horn-london-rm142aj",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w159244751",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-defector-s-weld-london-w128aa",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.7,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n283614125",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-devonshire-london-sw129an",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.75,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n8568369522",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-dolphin-london-ub82ub",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.25,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w31052744",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-drapers-arms-london-n11er",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n27408323",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-drapers-arms-london-w55db",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.55,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n3226659717",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-drayton-court-london-w138ph",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n241473415",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-druids-head-london-kt11jt",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w159039182",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-duchess-london-w1u1lp",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.2,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n305415325",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-duchess-of-kent-london-n78pr",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.65,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n50453906",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-duke-of-cambridge-london-tw27dt",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.8,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w95806698",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-duke-of-sussex-london-se17ay",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.55,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n415409958",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-duke-s-head-london-da14ej",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w775590346",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-dukes-head-inn-london-tw106az",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w379838816",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-dundee-arms-london-e29lh",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.7,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n377720122",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-durrell-arms-london-77720122",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.25,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w775919714",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-eagle-london-w105lp",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.15,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w451564160",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-earl-of-camden-london-nw17pn",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.05,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w790879743",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-east-hill-london-sw181aa",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.75,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w244884785",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-edgar-wallace-london-wc2r3je",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.75,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w772671772",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-elgin-london-w111py",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.6,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w142306063",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-enkel-arms-london-n76aa",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.3,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w1504081862",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-eva-hart-london-rm64ah",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 3.54,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w1504081862",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-eva-hart-london-rm64ah",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 3.8,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-h6jeqb",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-fatling-london-rm111tx",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w512346650",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-fellow-london-n19aa",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.85,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w296861478",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-fentiman-arms-london-sw81la",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.6,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w188549801",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-fitzrovia-london-w1t2qd",
+   "category": "beer",
+   "drinkLabel": "Estrella",
+   "servingSize": "Pint",
+   "priceGbp": 7.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w188549801",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-fitzrovia-london-w1t2qd",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.35,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w188549801",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-fitzrovia-london-w1t2qd",
+   "category": "beer",
+   "drinkLabel": "Birra Moretti",
+   "servingSize": "Pint",
+   "priceGbp": 7.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w188549801",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-fitzrovia-london-w1t2qd",
+   "category": "beer",
+   "drinkLabel": "Neck Oil",
+   "servingSize": "Pint",
+   "priceGbp": 7.25,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w188549801",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-fitzrovia-london-w1t2qd",
+   "category": "beer",
+   "drinkLabel": "Peroni",
+   "servingSize": "Pint",
+   "priceGbp": 7.25,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1138j1m",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-flower-pot-london-e173hx",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.8,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n26699558",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-flying-horse-london-26699558",
+   "category": "beer",
+   "drinkLabel": "Bulmers Original",
+   "servingSize": "Pint",
+   "priceGbp": 7.38,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n1765203848",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-fox-and-goose-london-w51dp",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-t2e0s5",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-fox-at-crouch-end-london-n88td",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.1,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w262258278",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-fox-hackney-london",
+   "category": "beer",
+   "drinkLabel": "Lager",
+   "servingSize": "Pint",
+   "priceGbp": 5.5,
+   "observedAt": "2026-10-02"
+  },
+  {
+   "venueId": "venue-uk-w262258278",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-fox-hackney-london",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.0,
+   "observedAt": "2026-10-02"
+  },
+  {
+   "venueId": "venue-1c1zrgd",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-fox-hounds-london-sw156se",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.05,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w181643021",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-fox-london-cr35qs",
+   "category": "beer",
+   "drinkLabel": "Peroni Nastro Azzurro",
+   "servingSize": "Pint",
+   "priceGbp": 6.65,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w1123926636",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-fox-london-da175ju",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w449555765",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-fox-london-n134jd",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.6,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n3569354105",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-foxley-hatch-london-cr82le",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 3.54,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w146549714",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-fulham-mitre-london-sw67du",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w965765986",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-furze-wren-london-da67dy",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 3.89,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w965765986",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-furze-wren-london-da67dy",
+   "category": "beer",
+   "drinkLabel": "Stella Artois",
+   "servingSize": "Pint",
+   "priceGbp": 4.08,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w965765986",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-furze-wren-london-da67dy",
+   "category": "beer",
+   "drinkLabel": "Carlsberg Pilsner",
+   "servingSize": "Pint",
+   "priceGbp": 2.83,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w965765986",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-furze-wren-london-da67dy",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 3.53,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w965765986",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-furze-wren-london-da67dy",
+   "category": "beer",
+   "drinkLabel": "Coors",
+   "servingSize": "Pint",
+   "priceGbp": 3.89,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w965765986",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-furze-wren-london-da67dy",
+   "category": "beer",
+   "drinkLabel": "Budweiser",
+   "servingSize": "Pint",
+   "priceGbp": 3.98,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w965765986",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-furze-wren-london-da67dy",
+   "category": "beer",
+   "drinkLabel": "Corona",
+   "servingSize": "Pint",
+   "priceGbp": 4.2,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w965765986",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-furze-wren-london-da67dy",
+   "category": "beer",
+   "drinkLabel": "San Miguel",
+   "servingSize": "Pint",
+   "priceGbp": 4.2,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w965765986",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-furze-wren-london-da67dy",
+   "category": "beer",
+   "drinkLabel": "Leffe Blonde",
+   "servingSize": "Pint",
+   "priceGbp": 4.55,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w924558086",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-gardeners-london-sw185jl",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.05,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w168980864",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-garrick-arms-london-wc2h0hg",
+   "category": "beer",
+   "drinkLabel": "Amstel",
+   "servingSize": "Pint",
+   "priceGbp": 6.35,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w168980864",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-garrick-arms-london-wc2h0hg",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.55,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w168980864",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-garrick-arms-london-wc2h0hg",
+   "category": "beer",
+   "drinkLabel": "Estrella",
+   "servingSize": "Pint",
+   "priceGbp": 7.15,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w168980864",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-garrick-arms-london-wc2h0hg",
+   "category": "beer",
+   "drinkLabel": "Birra Moretti",
+   "servingSize": "Pint",
+   "priceGbp": 7.15,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w168980864",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-garrick-arms-london-wc2h0hg",
+   "category": "beer",
+   "drinkLabel": "Neck Oil",
+   "servingSize": "Pint",
+   "priceGbp": 7.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w168980864",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-garrick-arms-london-wc2h0hg",
+   "category": "beer",
+   "drinkLabel": "Peroni",
+   "servingSize": "Pint",
+   "priceGbp": 7.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w280888941",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-gate-london-ha62rh",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 5.15,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-dlww5r",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-general-roy-london-22066659",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 4.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w1337211309",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-george-and-dragon-london-e112rl",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.2,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w1333311979",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-george-iv-london-w42dr",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w193308924",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-george-london-e143nd",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.35,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1eqp6xl",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-george-london-e182ql",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.2,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w275127241",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-george-london-w1f8dg",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.85,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1k9qmvp",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-glassblower-london-w1b5dw",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.35,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1k9qmvp",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-glassblower-london-w1b5dw",
+   "category": "beer",
+   "drinkLabel": "Birra Moretti",
+   "servingSize": "Pint",
+   "priceGbp": 7.05,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1k9qmvp",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-glassblower-london-w1b5dw",
+   "category": "beer",
+   "drinkLabel": "Estrella",
+   "servingSize": "Pint",
+   "priceGbp": 7.15,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1k9qmvp",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-glassblower-london-w1b5dw",
+   "category": "beer",
+   "drinkLabel": "Peroni",
+   "servingSize": "Pint",
+   "priceGbp": 7.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1k9qmvp",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-glassblower-london-w1b5dw",
+   "category": "beer",
+   "drinkLabel": "Neck Oil",
+   "servingSize": "Pint",
+   "priceGbp": 7.45,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w813541218",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-gloucester-arms-london-sw74rb",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1rsemdf",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-goat-tavern-london-w1s4rp",
+   "category": "beer",
+   "drinkLabel": "Estrella",
+   "servingSize": "Pint",
+   "priceGbp": 6.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w82105873",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-golden-anchor-london-se152dx",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n675803384",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-golden-lion-london-75803384",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-10tonfm",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-golden-lion-london-rm11hr",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 4.35,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w71327531",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-gowlett-london-se154hy",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.1,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w96929137",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-grange-london-w53xh",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.65,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w436523538",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-grapes-wandsworth-london",
+   "category": "beer",
+   "drinkLabel": "Cruzcampo",
+   "servingSize": "Pint",
+   "priceGbp": 4.5,
+   "observedAt": "2026-09-18"
+  },
+  {
+   "venueId": "venue-uk-w297712178",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-great-southern-london-se191qh",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.1,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w1135278013",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-great-spoon-of-ilford-london-ig14lz",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 2.58,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w1135278013",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-great-spoon-of-ilford-london-ig14lz",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 3.69,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w108251970",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-greene-man-london-nw13au",
+   "category": "beer",
+   "drinkLabel": "Amstel",
+   "servingSize": "Pint",
+   "priceGbp": 6.15,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w108251970",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-greene-man-london-nw13au",
+   "category": "beer",
+   "drinkLabel": "Estrella",
+   "servingSize": "Pint",
+   "priceGbp": 7.1,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w108251970",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-greene-man-london-nw13au",
+   "category": "beer",
+   "drinkLabel": "Birra Moretti",
+   "servingSize": "Pint",
+   "priceGbp": 7.1,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w108251970",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-greene-man-london-nw13au",
+   "category": "beer",
+   "drinkLabel": "Neck Oil",
+   "servingSize": "Pint",
+   "priceGbp": 7.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w108251970",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-greene-man-london-nw13au",
+   "category": "beer",
+   "drinkLabel": "Peroni",
+   "servingSize": "Pint",
+   "priceGbp": 7.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1ynmd1u",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-greyhound-london-sm53pe",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-sw8bso",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-greyhound-london-tw93ap",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.7,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1tp8n10",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-griffin-london-tw80np",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.2,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n292938407",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-grove-london-sw128pn",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.65,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-kgv1v0",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-gryphon-pub-london-n211re",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 5.05,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-9e93hd",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-guard-house-london-se186gh",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w411359426",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-haggerston-london-e84aa",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n419139639",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-hammersmith-ram-london-w69hw",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n475257316",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-hanover-arms-london-se114pp",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.9,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w942555974",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-haverstock-tavern-london-nw32bd",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.9,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w387574439",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-hemingway-london-e97jl",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.95,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n573854610",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-henry-addington-london-e144ph",
+   "category": "beer",
+   "drinkLabel": "Bulmers Original",
+   "servingSize": "Pint",
+   "priceGbp": 7.33,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n587760188",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-hercules-london-se17bl",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.9,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-26bw68",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-hereford-arms-london-sw74te",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.65,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-17p7070",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-highgate-inn-london-n64er",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.9,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w367518277",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-hillgate-london-w87sr",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.6,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-13iy0ax",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-holden-london-sw192bh",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.15,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1j0wdu4",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-honor-oak-london-se231rh",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.15,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w303225529",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-horn-of-plenty-london-e14du",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.9,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w140469340",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-horse-and-guardsman-london-sw1a2dy",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.95,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n36217541",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-horseshoe-bar-london-ha29aj",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.2,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w102777880",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-horseshoe-inn-london-se13qp",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.3,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-14vp9id",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-iron-horse-london-da157ab",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1hzmwpg",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-jolly-sailor-london-se256eb",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.65,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n4717389968",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-king-co-london-sw47bz",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.9,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w659258969",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-king-queen-london-w1w6dl",
+   "category": "beer",
+   "drinkLabel": "Inches",
+   "servingSize": "Pint",
+   "priceGbp": 6.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1w70jzi",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-king-s-ford-london-e48jl",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 2.58,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1w70jzi",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-king-s-ford-london-e48jl",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 3.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-9idstk",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-king-s-head-london-en55sn",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w298834131",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-king-s-head-london-tw118hg",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.95,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w289953461",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-king-s-head-london-w1s4rx",
+   "category": "beer",
+   "drinkLabel": "Pravha",
+   "servingSize": "Pint",
+   "priceGbp": 6.15,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w289953461",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-king-s-head-london-w1s4rx",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 8.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w289953461",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-king-s-head-london-w1s4rx",
+   "category": "beer",
+   "drinkLabel": "Bulmers Original",
+   "servingSize": "Pint",
+   "priceGbp": 7.38,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-wdjlp",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-kings-arms-london-sw184lb",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.75,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n7581534029",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-kings-arms-london-w73su",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.95,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1iz0h7y",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-kings-head-london-n211bb",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w765454461",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-ladbroke-arms-london-w113nw",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.45,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w565171598",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-lamb-and-flag-london-wc2e9eb",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.9,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-16bgt1v",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-larkshall-london-e46nt",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.6,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w680918475",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-larrik-london-w1h5nn",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w477729134",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-lass-o-richmond-hill-london-tw106jj",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.7,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n5554760222",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-leather-bottle-london-sw170ny",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.7,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-oyjara",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-leicester-arms-london-52215462",
+   "category": "beer",
+   "drinkLabel": "Amstel",
+   "servingSize": "Pint",
+   "priceGbp": 6.35,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-oyjara",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-leicester-arms-london-52215462",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.45,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-oyjara",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-leicester-arms-london-52215462",
+   "category": "beer",
+   "drinkLabel": "Birra Moretti",
+   "servingSize": "Pint",
+   "priceGbp": 7.1,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-oyjara",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-leicester-arms-london-52215462",
+   "category": "beer",
+   "drinkLabel": "Estrella",
+   "servingSize": "Pint",
+   "priceGbp": 7.15,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-oyjara",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-leicester-arms-london-52215462",
+   "category": "beer",
+   "drinkLabel": "Neck Oil",
+   "servingSize": "Pint",
+   "priceGbp": 7.35,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-oyjara",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-leicester-arms-london-52215462",
+   "category": "beer",
+   "drinkLabel": "Peroni",
+   "servingSize": "Pint",
+   "priceGbp": 7.35,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w95307390",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-leinster-arms-london-95307390",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w107035580",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-lemon-tree-london-wc2n4bp",
+   "category": "beer",
+   "drinkLabel": "Amstel",
+   "servingSize": "Pint",
+   "priceGbp": 5.75,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w1547532718",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-lillie-langtry-london-sw61ue",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.25,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w723739293",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-lion-london-tw119dn",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.6,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1h3neaz",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-little-crown-london-se146tq",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.7,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w547475963",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-london-apprentice-london-tw76bg",
+   "category": "beer",
+   "drinkLabel": "Belhaven Belter",
+   "servingSize": "Pint",
+   "priceGbp": 6.3,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w175158234",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-long-acre-london-wc2h9ny",
+   "category": "beer",
+   "drinkLabel": "Amstel",
+   "servingSize": "Pint",
+   "priceGbp": 3.85,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n8324913615",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-lord-nelson-london-se15aa",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.3,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w378650642",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-lord-nelson-london-tw89ny",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.75,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-adtn0e",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-magpie-and-crown-london-tw88ew",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.85,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n1431338517",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-malt-shovel-london-ub82je",
+   "category": "beer",
+   "drinkLabel": "Peroni Nastro Azzurro",
+   "servingSize": "Pint",
+   "priceGbp": 6.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n264797750",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-mansion-house-london-se114rs",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w558503751",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-marquis-london-wc2n4hs",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.2,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1ettt8l",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-mason-arms-london-w1s1py",
+   "category": "beer",
+   "drinkLabel": "Amstel",
+   "servingSize": "Pint",
+   "priceGbp": 6.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1ettt8l",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-mason-arms-london-w1s1py",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.35,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1ettt8l",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-mason-arms-london-w1s1py",
+   "category": "beer",
+   "drinkLabel": "Neck Oil",
+   "servingSize": "Pint",
+   "priceGbp": 7.05,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1ettt8l",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-mason-arms-london-w1s1py",
+   "category": "beer",
+   "drinkLabel": "Peroni",
+   "servingSize": "Pint",
+   "priceGbp": 7.35,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w377284543",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-mawney-arms-london-rm77ht",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 4.95,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w1255797027",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-maxwell-london-br60rz",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w148305760",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-metropolitan-bar-london-nw15ld",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 5.29,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w148305760",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-metropolitan-bar-london-nw15ld",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.84,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w586106993",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-middlesex-arms-london-ha40hg",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.55,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n333279289",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-miller-s-well-london-e62jx",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 3.49,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n333279289",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-miller-s-well-london-e62jx",
+   "category": "beer",
+   "drinkLabel": "Carlsberg",
+   "servingSize": "Pint",
+   "priceGbp": 2.39,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1p8zlkm",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-mitre-london-w113qy",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.55,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n248546654",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-moby-dick-london-se167pl",
+   "category": "beer",
+   "drinkLabel": "Amstel",
+   "servingSize": "Pint",
+   "priceGbp": 5.6,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w671045075",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-moon-and-stars-london-rm11nx",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 3.64,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w671045075",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-moon-and-stars-london-rm11nx",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 4.02,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n348817410",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-moon-under-water-london-wc2h7le",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 5.89,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n348817410",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-moon-under-water-london-wc2h7le",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.84,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w441509845",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-mossy-well-london-n103sh",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 4.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w441509845",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-mossy-well-london-n103sh",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 3.85,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1czoydz",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-mulberry-bush-london-se19pp",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.85,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w491094529",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-mute-swan-london-kt89bn",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.65,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w655249175",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-nag-s-head-london-e179lp",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w1327090619",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-nag-s-head-london-n226dr",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.85,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w357447830",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-nags-head-london-da161tr",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.78,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n951344064",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-new-cross-turnpike-london-da163pb",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 2.99,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n951344064",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-new-cross-turnpike-london-da163pb",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 3.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1ukd13q",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-new-crown-london-n145ph",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 3.54,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1ukd13q",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-new-crown-london-n145ph",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 3.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w244772128",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-new-explorer-london-w1g0ja",
+   "category": "beer",
+   "drinkLabel": "Birra Moretti",
+   "servingSize": "Pint",
+   "priceGbp": 7.75,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w718214669",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-new-inn-london-tw107db",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.95,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w302327793",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-nightingale-london-sw128nx",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.65,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-18y2uvk",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-north-end-tavern-london-kt48st",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 4.9,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n5567081656",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-north-star-london-kt91eq",
+   "category": "beer",
+   "drinkLabel": "Asahi Super Dry",
+   "servingSize": "Pint",
+   "priceGbp": 6.8,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n5567081656",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-north-star-london-kt91eq",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.8,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n420314199",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-oak-london-br12rh",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.9,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-f1vl09",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-observatory-london-se100dy",
+   "category": "beer",
+   "drinkLabel": "Bulmers Original",
+   "servingSize": "Pint",
+   "priceGbp": 7.55,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1yaq1ej",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-old-bank-london-sm11hn",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.95,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1kt3p9o",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-old-bell-london-ec4y1dh",
+   "category": "beer",
+   "drinkLabel": "Bulmers Original",
+   "servingSize": "Pint",
+   "priceGbp": 7.21,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w222397596",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-old-fox-and-hounds-london-cr02re",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.75,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w547522399",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-old-shades-london-sw1a2bx",
+   "category": "beer",
+   "drinkLabel": "London Pale Ale",
+   "servingSize": "Pint",
+   "priceGbp": 6.35,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w547522399",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-old-shades-london-sw1a2bx",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.85,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w432267481",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-old-ship-london-tw91nd",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.7,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w176677099",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-old-ship-london-w69td",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.7,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w1248129184",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-old-white-bear-london-nw31lj",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w118806519",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-one-tun-london-w1t4nd",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.7,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w299039550",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-only-running-footman-london-w1j5df",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n1973954225",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-open-page-london-sw184st",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n269203844",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-optimist-tavern-london-rm142xy",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 5.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w432769894",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-orange-tree-london-tw92nq",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.75,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w373272377",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-owl-the-pussycat-london-e27dp",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.7,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-slmiao",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-ox-london-sw47ul",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.8,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-2j18we",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-palm-london-30316322",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.95,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w298834141",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-park-london-tw110ab",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.65,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-glbp70",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-partridge-london-br11he",
+   "category": "beer",
+   "drinkLabel": "London Pride",
+   "servingSize": "Pint",
+   "priceGbp": 6.05,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-glbp70",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-partridge-london-br11he",
+   "category": "beer",
+   "drinkLabel": "Dark Star Hophead",
+   "servingSize": "Pint",
+   "priceGbp": 6.1,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-glbp70",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-partridge-london-br11he",
+   "category": "beer",
+   "drinkLabel": "Amstel",
+   "servingSize": "Pint",
+   "priceGbp": 6.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-glbp70",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-partridge-london-br11he",
+   "category": "beer",
+   "drinkLabel": "Cruzcampo",
+   "servingSize": "Pint",
+   "priceGbp": 7.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-glbp70",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-partridge-london-br11he",
+   "category": "beer",
+   "drinkLabel": "Camden Hells",
+   "servingSize": "Pint",
+   "priceGbp": 7.3,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-glbp70",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-partridge-london-br11he",
+   "category": "beer",
+   "drinkLabel": "Peroni Nastro Azzurro",
+   "servingSize": "Pint",
+   "priceGbp": 7.45,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-glbp70",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-partridge-london-br11he",
+   "category": "beer",
+   "drinkLabel": "Asahi Super Dry",
+   "servingSize": "Pint",
+   "priceGbp": 7.3,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-glbp70",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-partridge-london-br11he",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.2,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n166967411",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-pembroke-castle-london-nw18ja",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.65,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-ujkvd1",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-pembroke-london-cr52ra",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.35,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-kyr3ax",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-pembroke-london-sw59ja",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.1,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w987440460",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-perseverance-london-e29ap",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.9,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n251385770",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-pheasant-london-ub35lx",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.7,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w904652259",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-phene-london-sw35ny",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.95,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w263674306",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-phoenix-london-sw1e5ja",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.9,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-67t8g6",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-pied-bull-london-en29he",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n169384510",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-pineapple-london-sw1e6pr",
+   "category": "beer",
+   "drinkLabel": "Estrella Galicia",
+   "servingSize": "Pint",
+   "priceGbp": 7.95,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1ago2c1",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-plough-london-92470340",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.1,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n3217265638",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-plough-london-ub12jn",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w324589555",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-plough-london-ub24lg",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.7,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w966759573",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-plough-london-ub70hw",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.8,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-rk0ldh",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-plough-london-w54xb",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w553157400",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-plough-london-wc1a1lh",
+   "category": "beer",
+   "drinkLabel": "Amstel",
+   "servingSize": "Pint",
+   "priceGbp": 6.15,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w553157400",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-plough-london-wc1a1lh",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w553157400",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-plough-london-wc1a1lh",
+   "category": "beer",
+   "drinkLabel": "Madri",
+   "servingSize": "Pint",
+   "priceGbp": 6.65,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w553157400",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-plough-london-wc1a1lh",
+   "category": "beer",
+   "drinkLabel": "Estrella",
+   "servingSize": "Pint",
+   "priceGbp": 7.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w553157400",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-plough-london-wc1a1lh",
+   "category": "beer",
+   "drinkLabel": "Birra Moretti",
+   "servingSize": "Pint",
+   "priceGbp": 7.1,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w553157400",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-plough-london-wc1a1lh",
+   "category": "beer",
+   "drinkLabel": "Peroni",
+   "servingSize": "Pint",
+   "priceGbp": 7.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w553157400",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-plough-london-wc1a1lh",
+   "category": "beer",
+   "drinkLabel": "Neck Oil",
+   "servingSize": "Pint",
+   "priceGbp": 7.55,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w175157358",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-porcupine-london-wc2h0bs",
+   "category": "beer",
+   "drinkLabel": "Bulmers Original",
+   "servingSize": "Pint",
+   "priceGbp": 7.9,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n299111195",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-porter-and-sorter-london-cr06bt",
+   "category": "beer",
+   "drinkLabel": "Foster's",
+   "servingSize": "Pint",
+   "priceGbp": 4.45,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w678633921",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-portman-london-w1h7qw",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1h4pukm",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-priory-london-n88nb",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.8,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w237795434",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-punch-bowl-london-w1j5rp",
+   "category": "beer",
+   "drinkLabel": "Heineken",
+   "servingSize": "Pint",
+   "priceGbp": 6.7,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w237795434",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-punch-bowl-london-w1j5rp",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 8.2,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w626162208",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-queen-elizabeth-london-e46ba",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 4.85,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n4525422451",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-queen-s-arms-london-tw61ew",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.9,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w173773738",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-queen-s-head-london-w67bl",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.75,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n1933514303",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-queens-head-london-br66bq",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 4.95,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w262477182",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-queens-head-london-br75an",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 5.15,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w107530526",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-queens-london-nw18xd",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.7,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w559572243",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-railway-hotel-london-rm126sb",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 5.05,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-7yurq",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-railway-london-sm38sq",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.1,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1d07lla",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-railway-tavern-london-br11qq",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.2,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w241987383",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-railway-tavern-london-da51ah",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.1,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-10slhah",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-railway-tavern-london-n88dh",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.1,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n248933565",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-railway-tavern-london-sw47ur",
+   "category": "beer",
+   "drinkLabel": "Camden Hells",
+   "servingSize": "Pint",
+   "priceGbp": 7.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-g9g95x",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-ranelagh-london-n112eu",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.15,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1p20cxf",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-red-lion-london-27475983",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.45,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1x16vuy",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-red-lion-london-sm67ax",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w540185919",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-richmal-crompton-london-br11ds",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 3.88,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w540185919",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-richmal-crompton-london-br11ds",
+   "category": "beer",
+   "drinkLabel": "Budweiser",
+   "servingSize": "Pint",
+   "priceGbp": 3.84,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w540185919",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-richmal-crompton-london-br11ds",
+   "category": "beer",
+   "drinkLabel": "Coors",
+   "servingSize": "Pint",
+   "priceGbp": 3.88,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w540185919",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-richmal-crompton-london-br11ds",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 3.88,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w540185919",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-richmal-crompton-london-br11ds",
+   "category": "beer",
+   "drinkLabel": "Stella Artois",
+   "servingSize": "Pint",
+   "priceGbp": 4.28,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w540185919",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-richmal-crompton-london-br11ds",
+   "category": "beer",
+   "drinkLabel": "Corona",
+   "servingSize": "Pint",
+   "priceGbp": 4.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w540185919",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-richmal-crompton-london-br11ds",
+   "category": "beer",
+   "drinkLabel": "San Miguel",
+   "servingSize": "Pint",
+   "priceGbp": 4.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w540185919",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-richmal-crompton-london-br11ds",
+   "category": "beer",
+   "drinkLabel": "Leffe Blonde",
+   "servingSize": "Pint",
+   "priceGbp": 4.73,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w706636319",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-rising-sun-london-tw12np",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.8,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-jymoce",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-rising-sun-london-tw75aq",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w422540681",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-rising-sun-london-w1t2ed",
+   "category": "beer",
+   "drinkLabel": "Amstel",
+   "servingSize": "Pint",
+   "priceGbp": 6.15,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w422540681",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-rising-sun-london-w1t2ed",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.35,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w422540681",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-rising-sun-london-w1t2ed",
+   "category": "beer",
+   "drinkLabel": "Estrella",
+   "servingSize": "Pint",
+   "priceGbp": 6.9,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w422540681",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-rising-sun-london-w1t2ed",
+   "category": "beer",
+   "drinkLabel": "Birra Moretti",
+   "servingSize": "Pint",
+   "priceGbp": 7.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w422540681",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-rising-sun-london-w1t2ed",
+   "category": "beer",
+   "drinkLabel": "Peroni",
+   "servingSize": "Pint",
+   "priceGbp": 7.25,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w422540681",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-rising-sun-london-w1t2ed",
+   "category": "beer",
+   "drinkLabel": "Neck Oil",
+   "servingSize": "Pint",
+   "priceGbp": 7.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n288353870",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-rocket-london-w36bd",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.6,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w67827145",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-roebuck-london-nw32pn",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w930391987",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-rookwood-village-london-e113nw",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.95,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w99869572",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-rose-crown-london-se11sg",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.3,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w411799022",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-rose-crown-london-tw93ah",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n5314020623",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-rose-london-se13st",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w99420375",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-roundhouse-london-sw182ss",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.6,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-ki0sm2",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-royal-horseguardsman-london",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.0,
+   "observedAt": "2026-09-18"
+  },
+  {
+   "venueId": "venue-uk-n1933514945",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-royal-oak-london-br66bj",
+   "category": "beer",
+   "drinkLabel": "Peroni Nastro Azzurro",
+   "servingSize": "Pint",
+   "priceGbp": 6.7,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w546566227",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-royal-oak-london-e27rg",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-11hokn6",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-royal-oak-london-e47pp",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.1,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w202339356",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-royal-oak-london-w1h1qn",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.8,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-10qad4c",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-salisbury-arms-london-n213np",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w151297126",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-salisbury-london-wc2n4ap",
+   "category": "beer",
+   "drinkLabel": "Amstel",
+   "servingSize": "Pint",
+   "priceGbp": 6.45,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w151297126",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-salisbury-london-wc2n4ap",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.45,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w151297126",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-salisbury-london-wc2n4ap",
+   "category": "beer",
+   "drinkLabel": "Birra Moretti",
+   "servingSize": "Pint",
+   "priceGbp": 7.25,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w151297126",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-salisbury-london-wc2n4ap",
+   "category": "beer",
+   "drinkLabel": "Neck Oil",
+   "servingSize": "Pint",
+   "priceGbp": 7.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w151297126",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-salisbury-london-wc2n4ap",
+   "category": "beer",
+   "drinkLabel": "Peroni",
+   "servingSize": "Pint",
+   "priceGbp": 7.55,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1l9ehj3",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-salusbury-london-nw66nn",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w809951119",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-samuel-pepys-london-ec4v3pt",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.85,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w112678856",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-scarsdale-tavern-london-w86he",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.65,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w190104590",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-shaftesbury-tavern-london-n193qn",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 4.48,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w140517896",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-sherlock-holmes-london-wc2n5db",
+   "category": "beer",
+   "drinkLabel": "Amstel",
+   "servingSize": "Pint",
+   "priceGbp": 6.45,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w140517896",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-sherlock-holmes-london-wc2n5db",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.55,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w140517896",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-sherlock-holmes-london-wc2n5db",
+   "category": "beer",
+   "drinkLabel": "Estrella",
+   "servingSize": "Pint",
+   "priceGbp": 7.1,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w140517896",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-sherlock-holmes-london-wc2n5db",
+   "category": "beer",
+   "drinkLabel": "Birra Moretti",
+   "servingSize": "Pint",
+   "priceGbp": 7.1,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w140517896",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-sherlock-holmes-london-wc2n5db",
+   "category": "beer",
+   "drinkLabel": "Peroni",
+   "servingSize": "Pint",
+   "priceGbp": 7.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w140517896",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-sherlock-holmes-london-wc2n5db",
+   "category": "beer",
+   "drinkLabel": "Neck Oil",
+   "servingSize": "Pint",
+   "priceGbp": 7.45,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w1296576040",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-ship-london-rm25el",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.1,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w809290502",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-ship-london-sw147qr",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.3,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w331995902",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-ship-london-sw181tb",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.75,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-cxlq0h",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-shy-horse-london-kt92nq",
+   "category": "beer",
+   "drinkLabel": "Peroni Nastro Azzurro",
+   "servingSize": "Pint",
+   "priceGbp": 6.9,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n6381240591",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-signal-box-london-nw12hs",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.75,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n3895190286",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-sir-alexander-fleming-london-w21as",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.59,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w569138325",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-sir-john-oldcastle-london-ec1m3jf",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 5.29,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w569138325",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-sir-john-oldcastle-london-ec1m3jf",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.84,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n512246937",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-sovereign-of-the-seas-london-br51dg",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 4.13,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n512246937",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-sovereign-of-the-seas-london-br51dg",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 4.39,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w189057265",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-sparrowhawk-london-se191rx",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w1211583959",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-speaker-london-sw1p2ha",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.25,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w407868651",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-spencer-arms-london-sw151hj",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.6,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-44kfjo",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-spreadeagle-london-cr01nx",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.7,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-90m3gm",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-spring-grove-london-kt12sf",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.35,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w244995917",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-stags-head-london-sw148ta",
+   "category": "beer",
+   "drinkLabel": "Madri",
+   "servingSize": "Pint",
+   "priceGbp": 7.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w358385140",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-star-light-london-58385140",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.9,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-dvcr4v",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-stargazer-london-se100dx",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 5.29,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-dvcr4v",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-stargazer-london-se100dx",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.34,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-g5lnbb",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-steam-engine-london-se17bu",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.3,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w80208385",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-sun-tavern-london-80208385",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n13376685635",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-sun-wharf-london-se12tf",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.59,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1ykl8jq",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-swan-london-w60dz",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1ykl8jq",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-swan-london-w60dz",
+   "category": "beer",
+   "drinkLabel": "Bulmers Original",
+   "servingSize": "Pint",
+   "priceGbp": 7.21,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w155428084",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-swan-tavern-london-ec3v0as",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.15,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n420598822",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-sydney-arms-london-20598822",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n8308248176",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-sydney-arms-london-sw36nj",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.85,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w707994822",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-teddington-arms-london-tw118ew",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.05,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-bdf9cy",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-temperance-london-sw63lf",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.95,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w68807961",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-theodore-bullfrog-london-wc2n6hl",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.45,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n1707216586",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-thirsty-bear-london-se19lx",
+   "category": "beer",
+   "drinkLabel": "Amstel",
+   "servingSize": "Pint",
+   "priceGbp": 5.95,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n1707216586",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-thirsty-bear-london-se19lx",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n1707216586",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-thirsty-bear-london-se19lx",
+   "category": "beer",
+   "drinkLabel": "Cruzcampo",
+   "servingSize": "Pint",
+   "priceGbp": 6.7,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n1707216586",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-thirsty-bear-london-se19lx",
+   "category": "beer",
+   "drinkLabel": "Asahi",
+   "servingSize": "Pint",
+   "priceGbp": 7.3,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n1707216586",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-thirsty-bear-london-se19lx",
+   "category": "beer",
+   "drinkLabel": "Camden Hells",
+   "servingSize": "Pint",
+   "priceGbp": 6.7,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n1707216586",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-thirsty-bear-london-se19lx",
+   "category": "beer",
+   "drinkLabel": "Beavertown Bones Lager",
+   "servingSize": "Pint",
+   "priceGbp": 6.8,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n1707216586",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-thirsty-bear-london-se19lx",
+   "category": "beer",
+   "drinkLabel": "Neck Oil",
+   "servingSize": "Pint",
+   "priceGbp": 6.7,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n4467119633",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-three-greyhounds-london-67119633",
+   "category": "beer",
+   "drinkLabel": "Bulmers Original",
+   "servingSize": "Pint",
+   "priceGbp": 8.24,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w813087122",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-three-hammers-london-13087122",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 5.15,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n26979403",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-three-tuns-london-ub81jn",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.1,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n13017760979",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-three-wishes-london-17760979",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.33,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n12572448542",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-tiger-london-se57aa",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.2,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w300944180",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-traveller-s-home-london-da75ar",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 4.1,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n2109642493",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-travellers-friend-london-ig80pn",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.2,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n12920922063",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-two-brewers-london-wc2h9ep",
+   "category": "beer",
+   "drinkLabel": "Amstel",
+   "servingSize": "Pint",
+   "priceGbp": 6.15,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n12920922063",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-two-brewers-london-wc2h9ep",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.25,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n12920922063",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-two-brewers-london-wc2h9ep",
+   "category": "beer",
+   "drinkLabel": "Estrella",
+   "servingSize": "Pint",
+   "priceGbp": 7.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n12920922063",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-two-brewers-london-wc2h9ep",
+   "category": "beer",
+   "drinkLabel": "Birra Moretti",
+   "servingSize": "Pint",
+   "priceGbp": 7.05,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n12920922063",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-two-brewers-london-wc2h9ep",
+   "category": "beer",
+   "drinkLabel": "Peroni",
+   "servingSize": "Pint",
+   "priceGbp": 7.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n12920922063",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-two-brewers-london-wc2h9ep",
+   "category": "beer",
+   "drinkLabel": "Neck Oil",
+   "servingSize": "Pint",
+   "priceGbp": 7.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w361094607",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-union-tavern-london-w92ba",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w441838245",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-victoria-london-kt64jt",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w744634826",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-victoria-london-w22nh",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.45,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w299662731",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-vineyard-london-n11rg",
+   "category": "beer",
+   "drinkLabel": "Amstel",
+   "servingSize": "Pint",
+   "priceGbp": 3.6,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w299662731",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-vineyard-london-n11rg",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.8,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n49311908",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-volunteer-london-49311908",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 8.2,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-19hcpl6",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-walnut-tree-london-e111hh",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 2.88,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-19hcpl6",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-walnut-tree-london-e111hh",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 3.8,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w144667841",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-warwick-arms-london-w148ps",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 8.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w447309973",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-warwick-london-sw1v1qt",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.3,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w592451311",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-watermans-arms-london-sw139py",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.5,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n20973316",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-waterside-london-sw62su",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.75,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n689658582",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-wheatsheaf-london-br40lu",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.9,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w316636979",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-white-cross-london-tw91th",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.75,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-dgipxi",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-white-hart-london-se192ez",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.55,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w418385090",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-white-horse-and-bower-london-sw1p2ee",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 8.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-fqxo8z",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-white-horse-london-br31ah",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.75,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-5mbdla",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-white-horse-london-tw106df",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w173544268",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-white-lion-london-wc2e8ns",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 8.25,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w173544268",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-white-lion-london-wc2e8ns",
+   "category": "beer",
+   "drinkLabel": "Bulmers Original",
+   "servingSize": "Pint",
+   "priceGbp": 8.01,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w586607946",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-white-swan-london-tw13dn",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w665469557",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-wilmington-london-ec1r4rl",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.25,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-lykawq",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-windjammer-london-e162pn",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1e0mpj3",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-windmill-london-59774404",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.9,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w406074332",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-windmill-london-rm142rb",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.25,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n306666717",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-windmill-london-se18lw",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.45,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1lmja8o",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-windsor-castle-london-sm53pt",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.85,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w129805303",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-windsor-castle-london-sw1p1dn",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 8.2,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w111349153",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-wood-house-london-se266rs",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1xqv1w8",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-woodman-london-n134bd",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.95,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1v1wfs4",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-woolpack-london-se13ub",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.95,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w272100746",
+   "sourceUrl": "https://thepubexchange.com/pubs/the-world-s-end-london-n43ef",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w202339357",
+   "sourceUrl": "https://thepubexchange.com/pubs/thornbury-castle-london-w1h1dn",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.8,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-hesnro",
+   "sourceUrl": "https://thepubexchange.com/pubs/three-crowns-london-75942580",
+   "category": "beer",
+   "drinkLabel": "Amstel",
+   "servingSize": "Pint",
+   "priceGbp": 6.15,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-hesnro",
+   "sourceUrl": "https://thepubexchange.com/pubs/three-crowns-london-75942580",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-hesnro",
+   "sourceUrl": "https://thepubexchange.com/pubs/three-crowns-london-75942580",
+   "category": "beer",
+   "drinkLabel": "Birra Moretti",
+   "servingSize": "Pint",
+   "priceGbp": 6.95,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-hesnro",
+   "sourceUrl": "https://thepubexchange.com/pubs/three-crowns-london-75942580",
+   "category": "beer",
+   "drinkLabel": "Neck Oil",
+   "servingSize": "Pint",
+   "priceGbp": 7.45,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-hesnro",
+   "sourceUrl": "https://thepubexchange.com/pubs/three-crowns-london-75942580",
+   "category": "beer",
+   "drinkLabel": "Peroni",
+   "servingSize": "Pint",
+   "priceGbp": 7.45,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w800485597",
+   "sourceUrl": "https://thepubexchange.com/pubs/tir-na-nog-london-sw184dw",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.1,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-kx8z09",
+   "sourceUrl": "https://thepubexchange.com/pubs/tollgate-tavern-london-rm66qt",
+   "category": "beer",
+   "drinkLabel": "Carling",
+   "servingSize": "Pint",
+   "priceGbp": 4.3,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n670648653",
+   "sourceUrl": "https://thepubexchange.com/pubs/tom-cribb-london-sw1y4ea",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.85,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w531373357",
+   "sourceUrl": "https://thepubexchange.com/pubs/two-chairmen-london-sw1h9bp",
+   "category": "beer",
+   "drinkLabel": "Amstel",
+   "servingSize": "Pint",
+   "priceGbp": 6.15,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w531373357",
+   "sourceUrl": "https://thepubexchange.com/pubs/two-chairmen-london-sw1h9bp",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.35,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w531373357",
+   "sourceUrl": "https://thepubexchange.com/pubs/two-chairmen-london-sw1h9bp",
+   "category": "beer",
+   "drinkLabel": "Estrella",
+   "servingSize": "Pint",
+   "priceGbp": 7.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w531373357",
+   "sourceUrl": "https://thepubexchange.com/pubs/two-chairmen-london-sw1h9bp",
+   "category": "beer",
+   "drinkLabel": "Neck Oil",
+   "servingSize": "Pint",
+   "priceGbp": 7.3,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w531373357",
+   "sourceUrl": "https://thepubexchange.com/pubs/two-chairmen-london-sw1h9bp",
+   "category": "beer",
+   "drinkLabel": "Peroni",
+   "servingSize": "Pint",
+   "priceGbp": 7.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-1k6m737",
+   "sourceUrl": "https://thepubexchange.com/pubs/victoria-stakes-london-n103th",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w863760449",
+   "sourceUrl": "https://thepubexchange.com/pubs/village-inn-london-w51qp",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.95,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n2928263022",
+   "sourceUrl": "https://thepubexchange.com/pubs/village-inn-london-w72et",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 4.0,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w87853299",
+   "sourceUrl": "https://thepubexchange.com/pubs/walham-green-london-sw61by",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 4.89,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n246518042",
+   "sourceUrl": "https://thepubexchange.com/pubs/walkers-of-whitehall-london-sw1a2dd",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.85,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w545664029",
+   "sourceUrl": "https://thepubexchange.com/pubs/westminster-arms-london-sw1p3at",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.75,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n12231843057",
+   "sourceUrl": "https://thepubexchange.com/pubs/wetherspoons-the-lion-the-unicorn-london-se17bh",
+   "category": "beer",
+   "drinkLabel": "Bud Light",
+   "servingSize": "Pint",
+   "priceGbp": 3.49,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n14181043718",
+   "sourceUrl": "https://thepubexchange.com/pubs/wheatsheaf-london-se19aa",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.95,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w1545736312",
+   "sourceUrl": "https://thepubexchange.com/pubs/whelans-london-kt25eb",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-9ixkiw",
+   "sourceUrl": "https://thepubexchange.com/pubs/white-horse-london-72299419",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 8.25,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-9ixkiw",
+   "sourceUrl": "https://thepubexchange.com/pubs/white-horse-london-72299419",
+   "category": "beer",
+   "drinkLabel": "Bulmers Original",
+   "servingSize": "Pint",
+   "priceGbp": 8.01,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-n291977904",
+   "sourceUrl": "https://thepubexchange.com/pubs/white-horse-london-sw21qn",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 6.9,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w447950556",
+   "sourceUrl": "https://thepubexchange.com/pubs/whittington-stone-london-n195ne",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.4,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-4t257p",
+   "sourceUrl": "https://thepubexchange.com/pubs/ye-george-inn-london-br31ag",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.75,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-q4jgwv",
+   "sourceUrl": "https://thepubexchange.com/pubs/ye-olde-black-horse-london-da158lh",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 5.55,
+   "observedAt": "2026-12-05"
+  },
+  {
+   "venueId": "venue-uk-w592373230",
+   "sourceUrl": "https://thepubexchange.com/pubs/ye-white-hart-london-sw130nr",
+   "category": "beer",
+   "drinkLabel": "Guinness",
+   "servingSize": "Pint",
+   "priceGbp": 7.7,
+   "observedAt": "2026-12-05"
+  }
+ ]
+}
