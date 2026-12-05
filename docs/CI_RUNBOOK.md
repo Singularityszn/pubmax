@@ -392,7 +392,7 @@ finding that fits no allowlist shape goes in `.gitleaksignore`.
 
 ### Timeouts and job shape
 
-Job `timeout-minutes` values in `ci.yml`, `e2e.yml`, and the Playwright jobs in `performance.yml` stay at the ceilings already set for those jobs (about 2× the p95 measured on the previous runners), with floors on the freshness gate (20 minutes) and `CI check` (30 minutes, because it merges coverage). A summary check that only reads results stops after 5 minutes. Do not raise one to hide a slow hosted run; see `perf/AGENTS.md`. `security-ci.yml` uses fixed step ceilings (10, 15, and 45 minutes for zizmor, osv-scanner, and Semgrep) inside a 45-minute job.
+Job `timeout-minutes` values in `ci.yml`, `e2e.yml`, and the Playwright jobs in `performance.yml` stay at the ceilings already set for those jobs (about 2× the p95 measured on the previous runners), with floors on the freshness gate (20 minutes) and `CI check` (30 minutes, because it merges coverage). A summary check that only reads results stops after 5 minutes. Do not raise one to hide a slow hosted run; see `perf/AGENTS.md`. The `Security CI check` job uses fixed step ceilings (10, 15, and 45 minutes for zizmor, osv-scanner, and Semgrep) inside a 45-minute job.
 
 Browser law pins keep `--workers=1`. [Self-hosted Mac runners](#self-hosted-mac-runners)
 defines the worker limit for Mac jobs. [The required checks and the merge queue](#the-required-checks-and-the-merge-queue)
@@ -427,8 +427,6 @@ A dispatch also runs the three layout-pin jobs without quarantine exclusions.
 quarantine exclusions.
 
 Each workflow has its own concurrency group. A newer pull request head supersedes that pull request's older runs of the same workflow, so rerun the latest workflow run for the current head. The nightly browser suite, manual dispatches and merge queue runs each get a separate concurrency group (`run-<run_id>`). Main pushes and scheduled runs of `ci.yml` also get a group of their own. GitHub keeps only one waiting run per group, so the old per-ref group dropped waiting main pushes. There is no repo-wide group and no shared browser queue.
-
-Main pushes of Browser tests (`e2e.yml`) share one group, `main-push` (owner decision, 19 Oct 2026). The run in progress always finishes. Only the newest push waits behind it, and GitHub cancels an older waiting push. The group was set when each main push started three layout-pin jobs. Since 9 Nov 2026 a main push starts no Mac job. The newest main commit holds every older one, so main is still tested. When a main run fails, it can cover several merges: read the merges since the last green main run. The nightly full suite still runs on its own group.
 
 `ci.yml` starts lint, `production-build` (with the TypeScript 6 check) and the
 three unit shards at once (captain, 2 Nov 2026). None of them reads what another makes: the build and
