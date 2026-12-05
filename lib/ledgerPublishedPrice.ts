@@ -21,7 +21,7 @@ export function ledgerPublishedPrice(venue: LedgerPriceVenue, bundle: VenueBundl
       priceGbp: listed.priceGbp,
       pintName: listed.drinkLabel ?? null,
       publisher: { label: listed.publisher ?? "", url: listed.sourceUrl },
-      observedOn: londonDayKey(new Date(listed.observedAt)),
+      observedOn: observedDay(listed.observedAt),
     };
   } else if (publishedLane?.lane === "sourced" && publishedLane.cheapestPrice !== null) {
     const { sourcedPrice } = publishedLane;
@@ -29,10 +29,15 @@ export function ledgerPublishedPrice(venue: LedgerPriceVenue, bundle: VenueBundl
       priceGbp: publishedLane.cheapestPrice,
       pintName: null,
       publisher: { label: sourcedPrice.sourceLabel, url: sourcedPrice.sourceUrl },
-      observedOn: londonDayKey(new Date(sourcedPrice.observedAt)),
+      observedOn: observedDay(sourcedPrice.observedAt),
     };
   }
   return { pintVenue, listedPint, publishedLane, publishedPint };
+}
+
+function observedDay(observedAt: string): string | null {
+  const time = Date.parse(observedAt);
+  return Number.isFinite(time) ? londonDayKey(time) : null;
 }
 
 function isPintListing(listed: { drinkLabel?: string; servingSize?: string }): boolean {
