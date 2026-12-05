@@ -162,7 +162,7 @@ export function releasePolicy(workflows, check) {
       for (const dependency of needs) {
         for (const upstream of needsOf(jobs[dependency])) assert(needs.includes(upstream));
         for (const result of ["success", "failure", "cancelled", "skipped"]) {
-          assert.equal(browserJobCondition(summary.if, { results: needs.map((id) => id === dependency ? result : "success"), cancelled: result === "cancelled" }), true);
+          assert.equal(browserJobCondition(summary.if, { event: "pull_request", results: needs.map((id) => id === dependency ? result : "success"), cancelled: result === "cancelled" }), true);
         }
       }
       // A summary that only reads results stops after 5 minutes.

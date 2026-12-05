@@ -88,7 +88,7 @@ function scan(env: { EVENT_NAME: string; BASE_SHA?: string; HEAD_SHA: string }) 
   const result = spawnSync("bash", ["-c", RUN], {
     cwd: clone,
     encoding: "utf8",
-    env: { ...process.env, PATH: `${bin}:${process.env.PATH ?? ""}`, BASE_SHA: "", ...env },
+    env: { ...process.env, PATH: `${bin}:${process.env.PATH ?? ""}`, GH_TOKEN: "test-token", BASE_SHA: "", ...env },
   });
   expect(result.status, result.stderr).toBe(0);
   const args = result.stdout.split("\n");

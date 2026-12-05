@@ -46,7 +46,7 @@ export function commandPolicy(workflows, check) {
     const range = { BASE_SHA: "${{ github.event.merge_group.base_sha }}", HEAD_SHA: "${{ github.event.merge_group.head_sha }}" };
     assert.deepEqual(classify.env, { EVENT_NAME: "${{ github.event_name }}", ...range });
     assert.equal(fetch.if, "github.event_name == 'merge_group'");
-    assert.deepEqual(fetch.env, range);
+    assert.deepEqual(fetch.env, { ...range, GH_TOKEN: "${{ github.token }}" });
     assert.equal(detection.needs, undefined);
     const gated = detection.steps.slice(detection.steps.indexOf(classify) + 1);
     assert.deepEqual(gated.map((entry) => entry.name), ["Setup Node", "Check every tracked feed"]);
@@ -59,6 +59,7 @@ export function commandPolicy(workflows, check) {
       EVENT_NAME: "${{ github.event_name }}",
       BASE_SHA: "${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}",
       HEAD_SHA: "${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha || github.sha }}",
+      GH_TOKEN: "${{ github.token }}",
     });
   });
   check("weather-refresh.yml", "weather refresh runs with temporary credentials and no branch condition", () => {

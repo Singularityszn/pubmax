@@ -250,7 +250,9 @@ jobs:
       - name: Fetch the full history for the review scope
         if: github.event_name == 'pull_request' || github.event_name == 'push'
         timeout-minutes: 6
-        run: git fetch --no-tags --quiet --unshallow origin '+refs/heads/*:refs/remotes/origin/*'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/ci/with-git-token.sh git fetch --no-tags --quiet --unshallow origin '+refs/heads/*:refs/remotes/origin/*'
 
       - name: Check changed-file scope
         if: github.event_name == 'pull_request' || github.event_name == 'push'
@@ -983,24 +985,26 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha || github.sha }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          auth="http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
           shallow="$(git rev-parse --git-path shallow)"
           case "$EVENT_NAME" in
             pull_request|merge_group|push)
-              git fetch --no-tags --quiet --depth=100 origin "$HEAD_SHA"
+              git -c "$auth" fetch --no-tags --quiet --depth=100 origin "$HEAD_SHA"
               range="$HEAD_SHA"
-              if [[ ! "$BASE_SHA" =~ ^0*$ ]] && git fetch --no-tags --quiet --depth=100 origin "$BASE_SHA"; then
+              if [[ ! "$BASE_SHA" =~ ^0*$ ]] && git -c "$auth" fetch --no-tags --quiet --depth=100 origin "$BASE_SHA"; then
                 range="$BASE_SHA..$HEAD_SHA"
               fi
               if [ -s "$shallow" ] && grep -qxFf "$shallow" < <(git rev-list "$range"); then
-                git fetch --no-tags --quiet --unshallow origin
+                git -c "$auth" fetch --no-tags --quiet --unshallow origin
               fi
               ;;
             *)
               unshallow=()
               if [ -s "$shallow" ]; then unshallow=(--unshallow); fi
-              git fetch --quiet "${unshallow[@]}" origin '+refs/heads/*:refs/remotes/origin/*' '+refs/tags/*:refs/tags/*'
+              git -c "$auth" fetch --quiet "${unshallow[@]}" origin '+refs/heads/*:refs/remotes/origin/*' '+refs/tags/*:refs/tags/*'
               range=--all
               ;;
           esac
@@ -1073,7 +1077,8 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.merge_group.base_sha }}
           HEAD_SHA: ${{ github.event.merge_group.head_sha }}
-        run: git fetch --no-tags --depth=1 origin "$BASE_SHA" "$HEAD_SHA"
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/ci/with-git-token.sh git fetch --no-tags --depth=1 origin "$BASE_SHA" "$HEAD_SHA"
       - name: Classify the freshness change
         id: scope
         env:
@@ -1122,7 +1127,7 @@ jobs:
   # job of its own added a second wait for a free runner after the shards.
   check:
     name: CI check
-    if: ${{ always() }}
+    if: ${{ always() && github.event_name != 'schedule' }}
     needs: [queue-proof, lint-and-types, production-build, unit-tests, reliability-smoke, law-pins, rls-session, security, freshness]
     runs-on: >-
       ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
