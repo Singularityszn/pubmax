@@ -10,7 +10,7 @@
  * the file. It prints the rows per file in the file and in the table.
  */
 
-import { execFileSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -138,11 +138,35 @@ function main() {
   const sql = snapshotImportSql(records);
   const dbUrl = option("--db-url") ?? process.env.PRICE_SNAPSHOT_DATABASE_URL;
   if (!dbUrl) throw new Error("pass --db-url or set PRICE_SNAPSHOT_DATABASE_URL");
-  const stored = execFileSync("psql", [dbUrl, "-X", "-q", "-t", "-A", "-f", "-"], {
+  let connection;
+  try {
+    connection = new URL(dbUrl);
+  } catch {
+    throw new Error("invalid database URL");
+  }
+  const env = {
+    ...process.env,
+    PGHOST: connection.hostname,
+    PGPORT: connection.port,
+    PGUSER: decodeURIComponent(connection.username),
+    PGPASSWORD: decodeURIComponent(connection.password),
+    PGDATABASE: decodeURIComponent(connection.pathname.slice(1)),
+  };
+  if (connection.searchParams.has("sslmode")) env.PGSSLMODE = connection.searchParams.get("sslmode");
+  const result = spawnSync("psql", ["-X", "-q", "-t", "-A", "-f", "-"], {
     input: sql,
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
+    env,
   });
+  if (result.error || result.status !== 0) {
+    const stderr = (result.stderr || "").replaceAll(dbUrl, "[redacted]");
+    const decodedStderr = env.PGPASSWORD ? stderr.replaceAll(env.PGPASSWORD, "[redacted]") : stderr;
+    const safeStderr = connection.password ? decodedStderr.replaceAll(connection.password, "[redacted]") : decodedStderr;
+    console.error(`price snapshot import: psql failed${safeStderr ? `\n${safeStderr.trimEnd()}` : ""}`);
+    process.exit(1);
+  }
+  const stored = result.stdout;
   const inTable = new Map(
     stored.trim().split("\n").filter(Boolean).map((line) => {
       const [file, , count] = line.split("|");
