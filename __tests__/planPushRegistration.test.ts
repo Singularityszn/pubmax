@@ -588,3 +588,13 @@ it("accepts the server generation reset after the old account is deleted elsewhe
   expect(await memoryPushTokenStore.accountTargets(["fake-a"])).toEqual([]);
   expect(await memoryPushTokenStore.accountTargets(["fake-b"])).toEqual([{ token: "fake-device", platform: "ios" }]);
 });
+
+it("refuses a registration that finishes after the auth session changed", async () => {
+  const enabled = enablePlanPush("fake-device", "ios", "fake-a");
+  await vi.waitFor(() => expect(state.pending).toBeTypeOf("function"));
+  startPlanPushSession("fake-a", "fake-session-a2");
+  state.pending!(Response.json({ ok: true, generation: 4 }));
+  await expect(enabled).rejects.toThrow("not ready");
+  expect(planPushEnabled("fake-a")).toBe(false);
+  expect(JSON.parse(localStorage.getItem("pubmax:plan-push-binding")!)).toMatchObject({ sessionId: "fake-session-a", enabled: false });
+});

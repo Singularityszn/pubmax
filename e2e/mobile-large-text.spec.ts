@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { PHONE_NAV_ITEMS } from "@/components/nav/navigationModel";
 import { NATIVE_FIRST_RUN_HANDOFF_KEY } from "@/lib/nativeFirstRun";
 
 import { installNativeShell } from "./helpers/nativeShell";
@@ -242,7 +243,8 @@ test("Android chrome and checkbox labels have 48px touch targets", async ({ page
   await page.goto("/places");
   await expect(page.locator("html")).toHaveAttribute("data-native-shell", "android");
   const controls = page.locator(".siteNavBar .siteNavBell:visible, .siteNavBar .authCompactTrigger:visible, .mobileTabBar .mobileTab:visible");
-  await expect(controls).toHaveCount(8);
+  // The bell, the account trigger and each phone tab.
+  await expect(controls).toHaveCount(2 + PHONE_NAV_ITEMS.length);
   for (const box of await controls.evaluateAll((elements) => elements.map((element) => {
     const box = element.getBoundingClientRect();
     return { width: box.width, height: box.height };

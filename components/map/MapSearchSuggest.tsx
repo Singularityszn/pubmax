@@ -436,7 +436,7 @@ export default function MapSearchSuggest({
         }
         onClose?.();
         window.requestAnimationFrame(() => {
-          document.querySelector<HTMLElement>('[aria-label="Search the map"]')?.focus();
+          document.querySelector<HTMLElement>('.exploreMapSearchTrigger')?.focus();
         });
       }
     },

@@ -116,7 +116,6 @@ From #51 (merged) and #53 (design wave):
 
 ## Related Docs
 
-- `docs/PRD_CURRENT_STATE_AND_COMPLETION_2026-07-08.md` — overall completion.
 - `docs/PRD_MOBILE_FIRST_NEXT_WAVE_2026-07-08.md` — mobile shell (shipped #51).
 - `docs/PRD_ALL_DRINKS.md` — all-drinks north star.
 - `docs/IDEAS_2026-07-07.md` — A5 Last Train on Spills, B-tier stickiness.
