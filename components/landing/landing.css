@@ -2,7 +2,7 @@
   --lp-max: var(--content-max-wide);
   /* The fixed bar's top, its measured height and a gap. The hero never starts
      under a bar that enlarged text has wrapped. */
-  --lp-nav-clearance: calc(max(14px, env(safe-area-inset-top)) + var(--lp-nav-height, 64px) + var(--space-4));
+  --lp-nav-clearance: calc(max(14px, env(safe-area-inset-top)) + 64px + var(--space-4));
   min-height: 100dvh;
   overflow: clip;
   background: var(--paper);

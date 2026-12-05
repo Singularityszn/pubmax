@@ -137,7 +137,7 @@
 }
 
 .accountOnboardingStatus.is-available {
-  color: var(--success, #2b7a55);
+  color: var(--tint-ink-positive);
 }
 
 .accountOnboardingStatus.is-taken,

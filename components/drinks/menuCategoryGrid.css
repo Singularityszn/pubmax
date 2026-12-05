@@ -141,7 +141,7 @@
 
 .menuHub__media--photo {
   padding: 0;
-  background: var(--panel-sunken, var(--panel));
+  background: var(--panel);
 }
 
 .menuHub__photo {
