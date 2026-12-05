@@ -106,5 +106,11 @@ Enforced by the generator and covered by tests:
 are committed rendered examples for review — the **final provider-ready
 messages** built via `toEmailMessage` with a fixed example unsubscribe URL and
 an address labelled `EXAMPLE ONLY`, so no
-`{{…}}` placeholder survives. The fixture generator and its automated sync
-check have been removed. The committed examples may differ from the renderers.
+`{{…}}` placeholder survives. Regenerate after an intentional copy/markup change:
+
+```
+WRITE_DIGEST_FIXTURES=1 npx vitest run __tests__/weeklyDigestFixtures.test.ts
+```
+
+The fixtures test also asserts the renderers stay in sync with the committed
+files on every normal run.
