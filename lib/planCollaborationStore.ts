@@ -402,11 +402,7 @@ const memoryStore: PlanCollaborationStore = {
     });
     if (!joined.ok) {
       if (burns) invite.redeemedAt = null;
-      return joined.error === "full"
-        ? { ok: false, error: "full" }
-        : joined.error === "account_conflict"
-          ? { ok: false, error: "account_conflict" }
-          : { ok: false, error: joined.error === "not_found" ? "not_found" : "error" };
+      return { ok: false, error: joined.error === "full" || joined.error === "account_conflict" || joined.error === "not_found" ? joined.error : "error" };
     }
     const result = { ...joined, collaborationAuthorized: true as const };
     memory.idempotency.set(requestKey, { requestHash, result });
