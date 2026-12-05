@@ -25,6 +25,10 @@ writeFileSync(join(bin, "osv-scanner"), `#!/usr/bin/env node
 const fs = require("node:fs");
 const path = require("node:path");
 if (process.env.SCANNER_EXIT) process.exit(Number(process.env.SCANNER_EXIT));
+if (process.env.SCANNER_REPORT !== undefined) {
+  process.stdout.write(process.env.SCANNER_REPORT);
+  process.exit(Number(process.env.SCANNER_STATUS));
+}
 const vulnerable = JSON.parse(process.env.VULNERABLE || "{}");
 const root = path.resolve(process.argv.at(-1));
 const results = [];
@@ -139,6 +143,15 @@ describe("the osv-scanner gate without a base", () => {
 });
 
 describe("a scanner error", () => {
+  it.each([[[]], [["--base", "HEAD^1"]]])("rejects invalid scanner reports: %j", (args) => {
+    const repo = repository({ "package-lock.json": { old: "1.0.0" } }, { "package-lock.json": { old: "1.0.0" } });
+    for (const [report, status] of [["", "0"], ["", "1"], ["invalid", "0"], ["null", "1"], ["[]", "0"], ["{}", "1"]]) {
+      const result = gate(repo, args, { SCANNER_REPORT: report, SCANNER_STATUS: status });
+      expect(result.status, result.stdout + result.stderr).toBe(1);
+      expect(result.stderr).toContain("::error::");
+    }
+  });
+
   it.each([[[]], [["--base", "HEAD^1"]]])("fails the gate with the scanner's exit code: %j", (args) => {
     const repo = repository({ "package-lock.json": { old: "1.0.0" } }, { "package-lock.json": { old: "1.0.0" } });
     expect(gate(repo, args, { SCANNER_EXIT: "128" }).status).toBe(128);

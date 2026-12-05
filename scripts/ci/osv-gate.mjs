@@ -28,7 +28,22 @@ function scan(root) {
     stdio: ["ignore", "pipe", "inherit"],
   });
   if (result.error) throw result.error;
-  if (result.status === 0 || result.status === 1) return findings(JSON.parse(result.stdout || "{}"), root);
+  if (result.status === 0 || result.status === 1) {
+    let report;
+    try {
+      report = JSON.parse(result.stdout);
+      if (!report || typeof report !== "object" || Array.isArray(report)) throw new Error("Invalid report");
+    } catch {
+      console.error(`::error::osv-scanner returned an invalid JSON report while scanning ${root}.`);
+      process.exit(1);
+    }
+    const rows = findings(report, root);
+    if (result.status === 1 && rows.length === 0) {
+      console.error(`::error::osv-scanner reported vulnerabilities without findings while scanning ${root}.`);
+      process.exit(1);
+    }
+    return rows;
+  }
   console.error(`::error::osv-scanner failed with exit code ${result.status} while scanning ${root}.`);
   process.exit(result.status ?? 1);
 }
