@@ -317,7 +317,7 @@ export async function collectRows(report, computedAt) {
       push,
       report,
     });
-    notes.push(`listing-site: ${listingRows.length} ${listing.publisher} row(s) considered`);
+    notes.push(`listing-site: ${listingRows.length} ${listing.publisher} row(s) considered from ${path.relative(ROOT, file)}`);
   }
 
   // --- lane 4: the modelled figures, labelled as modelled ------------------
