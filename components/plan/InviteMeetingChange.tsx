@@ -22,13 +22,14 @@ export default function InviteMeetingChange({ planId, venueId, startTime }: {
         : [];
       const earlier = entries.find((entry) => entry[0] === planId);
       const recent = entries.filter((entry) => entry[0] !== planId);
+      if (earlier && (earlier[1] !== venueId || earlier[2] !== startTime)) {
+        startTransition(() => setNotice(earlier[1] !== venueId
+          ? earlier[2] !== startTime
+            ? "The meeting point and time changed."
+            : "The meeting point changed."
+          : "The meeting time changed."));
+      }
       storage.setItem(key, JSON.stringify([...recent, [planId, venueId, startTime]].slice(-20)));
-      if (!earlier || (earlier[1] === venueId && earlier[2] === startTime)) return;
-      startTransition(() => setNotice(earlier[1] !== venueId
-        ? earlier[2] !== startTime
-          ? "The meeting point and time changed."
-          : "The meeting point changed."
-        : "The meeting time changed."));
     } catch {
       // Guests can still read the current directions when storage is unavailable.
     }

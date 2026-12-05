@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import InviteMeetingChange from "@/components/plan/InviteMeetingChange";
 
 it.each([
@@ -25,6 +25,29 @@ it.each([
     expect(container.querySelector("[role=status]")?.textContent).toBe(expected);
   } finally {
     await act(async () => second.unmount());
+    localStorage.clear();
+  }
+});
+
+it.each([
+  ["venue-b", "2026-12-05T19:00:00.000Z", "The meeting point changed."],
+  ["venue-a", "2026-12-05T20:00:00.000Z", "The meeting time changed."],
+  ["venue-b", "2026-12-05T20:00:00.000Z", "The meeting point and time changed."],
+])("alerts a returning guest when storage rejects writes", async (venueId, startTime, expected) => {
+  localStorage.setItem("pubmax:invite-meetings:v1", JSON.stringify([
+    ["plan-a", "venue-a", "2026-12-05T19:00:00.000Z"],
+  ]));
+  const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    throw new DOMException("Storage full", "QuotaExceededError");
+  });
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => root.render(<InviteMeetingChange planId="plan-a" venueId={venueId} startTime={startTime} />));
+    expect(container.querySelector("[role=status]")?.textContent).toBe(expected);
+  } finally {
+    await act(async () => root.unmount());
+    setItem.mockRestore();
     localStorage.clear();
   }
 });
