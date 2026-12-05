@@ -31,7 +31,7 @@
 }
 
 /* Selection is the raised fill on the recessed track, with ink over it, as
-   every segmented control reads (__tests__/deBoxSegmentedControl.test.ts).
+   every segmented control reads.
    It was a coral fill, a second painted coral beside the page's one primary. */
 .nowSegmentOpt[aria-current="page"] {
   background: var(--panel-raised);

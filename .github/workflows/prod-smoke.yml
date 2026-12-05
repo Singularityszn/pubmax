@@ -118,6 +118,12 @@ jobs:
             echo "run=false" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Run GET-only public smoke
+        if: steps.bound.outputs.run == 'true'
+        env:
+          EXPECTED_DEPLOYMENT_ID: ${{ steps.bound.outputs.live }}
+        run: node scripts/ci/post-deploy-smoke.mjs
+
       - name: Run the production smoke suite
         if: steps.bound.outputs.run == 'true'
         env:

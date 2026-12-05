@@ -20,11 +20,14 @@ for (const width of [390, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await page.emulateMedia({ reducedMotion: "reduce" });
       await setTheme(page, theme);
-      await installAuthDoubles(page);
+      await signInForPlanner(page);
       await seedSignedIn(page, "A");
 
       for (const route of ["/plan", "/pal", "/u/you"]) {
         await page.goto(route);
+        if (route === "/plan") {
+          await expect(page.getByRole("heading", { level: 1, name: "Plan a pub crawl" })).toBeVisible();
+        }
         if (route === "/pal") {
           await page.getByRole("button", { name: /Meet your Pub Pal/i }).click();
           await expect(page.getByRole("heading", { name: "Choose your Pub Pal" })).toBeVisible();

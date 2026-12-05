@@ -59,7 +59,7 @@ async function openMapSearch(page: Page, width: number) {
       if (!(await search.isVisible())) await open.click();
       await expect(search).toBeVisible({ timeout: 1_000 });
     }).toPass({ timeout: 20_000 });
-    await expect(page.getByRole("button", { name: "Search London pubs", exact: true })).not.toBeVisible();
+    await expect(page.getByRole("button", { name: "Search pubs or areas", exact: true })).not.toBeVisible();
   }
   await expect(search).toBeVisible({ timeout: 20_000 });
   await search.click();
@@ -71,7 +71,7 @@ test("opening London search works without the hydrated map", async ({ page }) =>
   await page.route(/\/_next\/static\/chunks\/.*\.js(?:\?|$)/, (route) => route.abort());
 
   await page.goto("/map", { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: "Search London pubs", exact: true }).click();
+  await page.getByRole("button", { name: "Search pubs or areas", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Search London pubs" });
   const search = dialog.getByRole("searchbox");
 

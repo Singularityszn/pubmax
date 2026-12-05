@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { expect, type Page } from "@playwright/test";
 
-export async function seedRealPlanHost(page: Page): Promise<{ cleanup: () => Promise<void>; signOut: () => Promise<void> }> {
+export async function seedRealPlanHost(page: Page): Promise<{ userId: string; accessToken: string; cleanup: () => Promise<void>; signOut: () => Promise<void> }> {
   const url = process.env.PW_DISPOSABLE_SUPABASE_URL;
   const publicKey = process.env.PW_DISPOSABLE_PUBLISHABLE_KEY;
   const serviceKey = process.env.PW_DISPOSABLE_SERVICE_ROLE_KEY;
@@ -39,6 +39,8 @@ export async function seedRealPlanHost(page: Page): Promise<{ cleanup: () => Pro
       }
     }, { storageKey, session: signedIn.data.session });
     return {
+      userId,
+      accessToken: signedIn.data.session.access_token,
       cleanup,
       signOut: async () => {
         const result = await client.auth.signOut({ scope: "global" });
@@ -53,13 +55,13 @@ export async function seedRealPlanHost(page: Page): Promise<{ cleanup: () => Pro
   }
 }
 
-export async function completeRealPlanHostOnboarding(page: Page): Promise<void> {
+export async function completeRealPlanHostOnboarding(page: Page): Promise<string> {
   await page.goto("/plan");
   await expect(page.getByRole("button", { name: /^Account options for / })).toBeVisible();
   const dialog = page.getByRole("dialog", { name: "Let's get you in", exact: true });
   await expect(dialog).toBeVisible();
-  await dialog.getByRole("textbox", { name: "Your handle", exact: true })
-    .fill(`plan_test_${randomBytes(6).toString("hex")}`);
+  const handle = `plan_test_${randomBytes(6).toString("hex")}`;
+  await dialog.getByRole("textbox", { name: "Your handle", exact: true }).fill(handle);
   await expect(dialog.getByText("Handle available.", { exact: true })).toBeVisible();
   const claimButton = dialog.getByRole("button", { name: "Claim handle", exact: true });
   await expect(claimButton).toBeEnabled();
@@ -70,4 +72,5 @@ export async function completeRealPlanHostOnboarding(page: Page): Promise<void> 
   ]);
   expect(claimed.ok(), "the genuine account claims its public handle").toBe(true);
   await expect(dialog).toBeHidden();
+  return handle;
 }

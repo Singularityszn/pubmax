@@ -47,10 +47,6 @@ import {
   profileImageStagingKey,
 } from "@/lib/profileImageSlots";
 import {
-  createProfileAvatarModerationAdapter,
-  type ProfileAvatarModerationAdapter,
-} from "@/lib/profileAvatarModeration";
-import {
   isProfileTombstoned,
   profileStore,
   publicProfileFromRecord,
@@ -74,12 +70,10 @@ const SPEC = profileImageSlotSpec("cover");
 
 export type ProfileCoverPhotoRouteDeps = {
   storage: ProfileImageStorage;
-  moderation: () => ProfileAvatarModerationAdapter;
 };
 
 export const defaultProfileCoverPhotoRouteDeps: ProfileCoverPhotoRouteDeps = {
   storage: supabaseProfileImageStorage,
-  moderation: () => createProfileAvatarModerationAdapter(),
 };
 
 function photoError(error: unknown): Response {

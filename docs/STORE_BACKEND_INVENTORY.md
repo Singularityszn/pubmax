@@ -11,9 +11,7 @@ The beacon and presentation route tests exercise their HTTP handlers.
 ## Backend selection
 
 The [canonical inventory](#canonical-inventory) lists the current stores.
-`__tests__/storeBackendInventory.test.ts` checks its store names and inline
-backend references against the source. Classifications describe the backend
-selection in each store.
+Classifications describe the backend selection in each store.
 
 `lib/storeBackend.ts` owns the narrow backend seam. `createDualBackendStore`
 only curries `selectStore(memory, supabase)` into a zero-argument getter. It
@@ -36,10 +34,8 @@ moderation, and cache policy stay in each store.
 
 ## Canonical inventory
 
-Every row below maps to one current `lib/*Store.ts` file. The test
-`__tests__/storeBackendInventory.test.ts` compares these names with the
-directory, so a new store or a removed store cannot leave this document
-silently stale.
+Every row below maps to one `lib/*Store.ts` file. Check the directory and source
+when updating this inventory.
 
 | Store | Classification | Notes |
 |---|---|---|
@@ -159,6 +155,7 @@ Every production file with an inline `selectStore` or `isSupabaseConfigured` bra
   "inlineBackendReferences": [
     "app/add/[handle]/page.tsx",
     "app/api/account/route.ts",
+    "app/api/admin/profile-avatars/route.ts",
     "app/api/ask/route.ts",
     "app/api/auth/handle-password/route.ts",
     "app/api/check-ins/route.ts",
@@ -193,7 +190,6 @@ Every production file with an inline `selectStore` or `isSupabaseConfigured` bra
     "lib/contributorLeaderboardStore.ts",
     "lib/crawlStoryStore.ts",
     "lib/creatorListDiscoveryRoute.server.ts",
-    "lib/crewFriendEdges.ts",
     "lib/crewJoinNotice.server.ts",
     "lib/dealPriceStore.ts",
     "lib/dutyCensusStore.server.ts",

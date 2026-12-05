@@ -14,7 +14,6 @@ import { parseUkPlaceMapArrival, ukPlaceMapUrl } from "@/lib/ukPlaceSearch";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import type { SlimVenue } from "@/lib/venuesSlim";
 
-export { UNKNOWN_MAP_SELECTION_NOTE as PAL_UNMATCHED_VENUE_NOTICE };
 
 export type PalVenueOpenTarget =
   | { kind: "open"; href: Route }

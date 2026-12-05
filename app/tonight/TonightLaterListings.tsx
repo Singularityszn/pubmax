@@ -72,7 +72,7 @@ const DAY_LABEL: Record<TonightLaterWindow, string> = {
 const TONIGHT_LATER_TITLE = "Tomorrow and the weekend";
 
 /** What the section says while its one read runs. */
-export const TONIGHT_LATER_PENDING_LINE = "Checking the listings…";
+const TONIGHT_LATER_PENDING_LINE = "Checking the listings…";
 
 export default function TonightLaterListings() {
   const [chosen, setDay] = useState<TonightLaterWindow | null>(null);
@@ -132,7 +132,7 @@ function OutListingCount({
  * then the two footnotes under them. Exported so the listing law can be
  * fenced on any window, tonight included.
  */
-export function OutListingsRead({ day }: { day: OutDayWindow }) {
+function OutListingsRead({ day }: { day: OutDayWindow }) {
   const { body, failed, pending, retry } = useOutListings(day);
   const onOpen = useCallback((row: WhatsOnRow) => {
     trackEvent("out_card_opened", { source: outCardSource(row.source.label) });

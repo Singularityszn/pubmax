@@ -259,7 +259,7 @@ async function keylessTurn(
     // it lists arbitrary pubs, so ask for a constraint. Preserve named-hours
     // and accepted late-food results before this fallback, including
     // clarification, refusals and read failures.
-    if (isVenueDiscoveryAnswer(query, turns, answer)) {
+    if (answer.cards.length > 0 && isVenueDiscoveryAnswer(query, turns, answer)) {
       const priorUser = [...turns].reverse().find((turn) => turn.role === "user");
       const { intent } = await parseConciergeIntent(
         refineRoutedAskQuery(query, priorUser?.content, turns.filter((turn) => turn.role === "user").map((turn) => turn.content)),
