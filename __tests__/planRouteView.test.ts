@@ -40,8 +40,14 @@ describe("the Plan result summary line", () => {
   it("shows the known subtotal and keeps the full total unavailable after an unpriced swap", () => {
     const unpriced = { ...C, estimatedPintPricePence: null };
     expect(routeSummaryLine([{ ...A, estimatedPintPricePence: 575 }, { ...B, estimatedPintPricePence: 550 }, unpriced]))
-      .toBe("3 stops · £11.25 known + 1 unpriced stop · 9 min walk");
+      .toBe("3 stops · £11.25, 2 of 3 priced · 9 min walk");
     expect(routeTotals([A, B, unpriced]).pricePence).toBeNull();
+  });
+
+  it("counts the prices shown on the stops and omits a cost when none are priced", () => {
+    const unpriced = { ...B, estimatedPintPricePence: null };
+    expect(routeSummaryLine([A, unpriced, C])).toBe("3 stops · £12.20, 2 of 3 priced · 9 min walk");
+    expect(routeSummaryLine([unpriced])).toBe("1 stop");
   });
 
   it("says one stop in the singular and prints no walk for it", () => {
