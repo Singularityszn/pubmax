@@ -2,6 +2,9 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { canonicalizeDataset } from "@/scripts/lib/venueCanonicalization.mjs";
+import { osmFactsForOsmIds } from "@/lib/osmPubFacts.server";
+import { venueOsmIds } from "@/lib/venueIndex";
+import { lookupCanonicalVenueWithOsm } from "@/lib/venueIndexOsm";
 import { buildOsmPubFacts, formerOperatorSites } from "@/scripts/build_osm_pub_facts.mjs";
 
 const root = path.resolve(__dirname, "..");
@@ -45,6 +48,17 @@ describe("merged venue pins", () => {
       { osmId: "node/1", readOn: "2026-10-05", brand: "Wetherspoon" },
       { osmId: "node/333279289", readOn: "2026-10-05", realAle: "yes" },
     ]);
+  });
+
+  it("serves The Millers Well's sheet no Wetherspoon brand from the committed OSM facts", async () => {
+    const lookup = await lookupCanonicalVenueWithOsm("venue-1i5w333");
+    expect(lookup.status).toBe("found");
+    if (lookup.status !== "found") return;
+    expect(lookup.canonicalId).toBe("venue-10paqy");
+    const facts = await osmFactsForOsmIds(venueOsmIds(lookup.venue));
+    expect(facts).toMatchObject({ osmId: "node/333279289", realAle: "yes" });
+    expect(facts?.brand).toBeUndefined();
+    expect(facts?.operator).toBeUndefined();
   });
 
   it("reads the departed operator from the superseded Millers Well price row", () => {
