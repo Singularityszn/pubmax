@@ -221,6 +221,7 @@ export function shouldShowFirstRunTour(params: {
   mounted: boolean;
   seen: boolean;
   pathname: string;
+  isNativeShell?: boolean;
   /**
    * Trusted-handoff §4.7: an explicit/restored Map arrival suppresses the tour
    * for THIS arrival so it never stacks over a deep-linked Venue or planner.
@@ -229,10 +230,11 @@ export function shouldShowFirstRunTour(params: {
    */
   explicitIntent?: boolean;
 }): boolean {
-  const { mounted, seen, pathname, explicitIntent = false } = params;
+  const { mounted, seen, pathname, isNativeShell = false, explicitIntent = false } = params;
   return (
     mounted &&
     !seen &&
+    !isNativeShell &&
     !explicitIntent &&
     isTourEligiblePathname(pathname) &&
     !hasDedicatedOnboarding(pathname)
