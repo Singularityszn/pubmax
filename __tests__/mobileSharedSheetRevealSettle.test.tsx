@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AuthContext, useAuth } from "@/components/auth/authContext";
 import MobileSharedSheet from "@/components/mobile/MobileSharedSheet";
+import { PlanMapRecoveryLink } from "@/components/plan/PlanMapRecoveryLink";
 import type { MapSheetDetent } from "@/lib/mobileShell";
 import { SHEET_ENTRANCE_MS } from "@/lib/sheetSnap";
 
@@ -78,6 +79,43 @@ it.each([
     host.remove();
     vi.unstubAllGlobals();
     actEnvironment.IS_REACT_ACT_ENVIRONMENT = previousActEnvironment;
+  }
+});
+
+it("keeps focus on the planner detent until the native sheet closes", async () => {
+  const host = document.body.appendChild(document.createElement("div"));
+  const launcher = document.body.appendChild(document.createElement("button"));
+  const root = createRoot(host);
+  const environment = globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean };
+  const previousAct = environment.IS_REACT_ACT_ENVIRONMENT;
+  environment.IS_REACT_ACT_ENVIRONMENT = true;
+  vi.stubGlobal("innerWidth", 390);
+  vi.stubGlobal("Capacitor", { isNativePlatform: () => true, getPlatform: () => "ios" });
+  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+  try {
+    launcher.focus();
+    await act(async () => root.render(
+      <MobileSharedSheet kind="planner" title="Plan a pub crawl" initialSnap="full" onClose={() => {}}>
+        <PlanMapRecoveryLink />
+      </MobileSharedSheet>,
+    ));
+    await act(async () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+    const browse = document.querySelector<HTMLAnchorElement>("[data-plan-recovery]")!;
+    await act(async () => {
+      browse.focus();
+      browse.click();
+    });
+    const detent = document.querySelector('button[aria-label="Expand sheet"]');
+    expect(detent).not.toBeNull();
+    expect(document.activeElement).toBe(detent);
+    await act(async () => root.render(null));
+    expect(document.activeElement).toBe(launcher);
+  } finally {
+    await act(async () => root.unmount());
+    launcher.remove();
+    host.remove();
+    vi.unstubAllGlobals();
+    environment.IS_REACT_ACT_ENVIRONMENT = previousAct;
   }
 });
 
