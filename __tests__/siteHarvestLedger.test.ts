@@ -49,7 +49,8 @@ describe("site harvest ledger", () => {
   });
 
   it("classifies known cider brands and the printed Inches spelling", () => {
-    for (const label of ["Inches", "Inch's", "Thatchers Gold", "Rekorderlig Strawberry Lime", "Henry Westons Vintage"]) {
+    for (const label of ["Inches", "Inch's", "Thatchers Gold", "Rekorderlig Strawberry Lime", "Henry Westons Vintage",
+      "KOPPARBERG CRISP APPLE"]) {
       expect(normalizeSiteHarvestLedgerRow({ category: "beer", drinkLabel: label }).category).toBe("other");
     }
     expect(normalizeSiteHarvestLedgerRow({ category: "beer", drinkLabel: "Strongbow cocktail" }).category).toBe("beer");

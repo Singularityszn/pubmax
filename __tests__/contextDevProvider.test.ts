@@ -18,8 +18,8 @@ import { isValidWhatsOnRow } from "@/lib/whatsOn";
 
 vi.mock("@/lib/harvest/sourceRegistry.ts", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/harvest/sourceRegistry")>();
-  const { PUBCO_EVENTS_SOURCE } = await import("@/__tests__/helpers/contextDevEventSourceFixture");
-  return { ...actual, HARVEST_SOURCES: [...actual.HARVEST_SOURCES, PUBCO_EVENTS_SOURCE] };
+  const { REFUSED_PUBCO_EVENTS_SOURCE, withPubcoEventSources } = await import("@/__tests__/helpers/contextDevEventSourceFixture");
+  return { ...actual, HARVEST_SOURCES: [...withPubcoEventSources(actual.HARVEST_SOURCES), REFUSED_PUBCO_EVENTS_SOURCE] };
 });
 
 const pubco = contextDevEventSources().find((source) => source.id === "example-pubco-events");
@@ -33,7 +33,7 @@ describe("contextDevEventSources register gate", () => {
     expect(sources.every((source) => source.access.allowed)).toBe(true);
   });
 
-  it("never asks Context.dev for a pub group's page its terms refuse", async () => {
+  it("never asks Context.dev for a pub group's page the policy refuses", async () => {
     const fetchImpl = vi.fn(async () => new Response(JSON.stringify({
       url: pubco?.url,
       markdown: { requested: true, success: true, data: "# Events" },
@@ -49,8 +49,8 @@ describe("contextDevEventSources register gate", () => {
     });
 
     expect(fetchImpl).toHaveBeenCalled();
-    expect(JSON.stringify(fetchImpl.mock.calls)).not.toContain("fullers.co.uk");
-    expect(result.sourcesRun.map((source) => source.sourceId)).not.toContain("fullers-event-finder-events");
+    expect(JSON.stringify(fetchImpl.mock.calls)).not.toContain("example-refused-pubco.co.uk");
+    expect(result.sourcesRun.map((source) => source.sourceId)).not.toContain("example-refused-pubco-events");
   });
 
   it("refuses every allowed venue-events source that is not first party", () => {
