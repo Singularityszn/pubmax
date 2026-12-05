@@ -1,7 +1,7 @@
 # PRD: UI/UX fix wave (screenshot-audited, 2026-08-08)
 
 > Executor: Cursor. One PR per numbered item unless marked bundle-ok.
-> Screenshots: [`docs/prd/shots/` in git history](https://github.com/Singularityszn/pubmax/tree/bd8a69f14cdbff51794c808444be109eac64d271/docs/prd/shots) - `d-*` desktop 1440, `m-*` mobile 390,
+> Screenshots: `d-*` desktop 1440, `m-*` mobile 390,
 > captured from LIVE production 2026-08-08 after the fix-day deploy.
 > Sibling feature PRD: `PUBPAL_CONNECTIONS_PRD.md` (voice pal, ride handoff).
 > Laws: root `AGENTS.md` + `docs/VOICE.md` bind every item. The three
@@ -69,8 +69,7 @@ where content ends.
 ### 7. Screenshot baseline going forward (bundle-ok with any item)
 
 Retired. The repository does not keep screenshots. A UI PR uploads its
-before and after images to the PR. The 2026-08-08 baseline stays in git
-history at the link above.
+before and after images to the PR.
 
 ## Out of scope here
 
