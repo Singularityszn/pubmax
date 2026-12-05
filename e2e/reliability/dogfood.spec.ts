@@ -159,8 +159,17 @@ test("a host and guest complete the dogfood night with real local persistence", 
       await contract(await capturedAction(page, `/api/plans/${planId}/open-crew`, ownClientIp, () =>
         page.getByRole("button", { name: "Open it up", exact: true }).click()), 201, { crewId: uuid });
       await expect(page).toHaveURL(/\/social\/crews\/[a-f0-9-]{36}/);
+      const hostRoster = page.getByRole("region", { name: "Who is in" });
+      const hostGuest = hostRoster.getByRole("listitem").filter({ hasText: `@${guestHandle}` });
+      await expect(hostGuest).toBeVisible();
+      await expect(hostGuest.getByText("In", { exact: true })).toBeVisible();
       await guest.goto(`/invite/${invite}`);
       await expect(guest).toHaveURL(/\/social\/crews\/[a-f0-9-]{36}/);
+      await expect(guest.locator(".crews__status")).toHaveText("Going");
+      const guestRoster = guest.getByRole("region", { name: "Who is in" });
+      const guestEntry = guestRoster.getByRole("listitem").filter({ hasText: `@${guestHandle}` });
+      await expect(guestEntry).toBeVisible();
+      await expect(guestEntry.getByText("In", { exact: true })).toBeVisible();
     });
 
     await test.step("Follow, follow back through Activity, and send a message", async () => {
