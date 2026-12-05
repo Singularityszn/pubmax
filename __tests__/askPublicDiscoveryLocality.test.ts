@@ -118,6 +118,17 @@ describe("London places and pubs that carry the word Oxford", () => {
     }
   });
 
+  it.each([
+    ["Kensington (Olympia)", 51.497879, -0.210379],
+    ["Edgware Road (Bakerloo)", 51.520645, -0.17054],
+  ] as const)("searches near %s", async (station, lat, lng) => {
+    packs.fixtures.london = [venue({ id: "near-station", name: "Nearby Pub", area: "London", lat, lng, cheapestPrice: 5 })];
+    const query = `pubs near ${station}`;
+    const result = await runAskTool("search_venues", { query }, ctx("london", query));
+    expect(result.ok).toBe(true);
+    expect(ids(result.cards)).toContain("near-station");
+  });
+
   it("still finds a London pub on Oxford Street", async () => {
     const query = "Find four pubs near Oxford Street";
     const result = await runAskTool("search_venues", { query }, ctx("london", query));
