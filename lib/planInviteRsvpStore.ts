@@ -20,6 +20,7 @@
 
 import { admin, isForeignKeyViolation, isMissingDatabaseFunction, isUniqueViolation, selectStore } from "@/lib/storeBackend";
 import { cleanCrewName } from "@/lib/crew";
+import { planHostUserIdResult } from "@/lib/planCrewIdentity";
 import { GUEST_LIST_DISPLAY_CAP, isPublicRsvpStatus, RSVP_PLAN_CEILING, type PlanInviteGuest, type PlanInviteRsvpSummary, type RsvpStatus } from "@/lib/planInvite";
 import {
   grantMemoryPlanCollaboration,
@@ -189,8 +190,13 @@ export const supabaseRsvpStore: PlanInviteRsvpStore = {
     if (outcome === "not_found") throw new UnknownPlanError(planId);
     if (outcome === "rsvp_full") throw new RsvpCapExceededError(planId);
     if (outcome === "crew_full") throw new PlanCrewFullError(planId);
-    if (outcome === "forbidden") throw new PlanInviteMembershipMismatchError(planId);
     if (outcome === "host") throw new PlanHostCannotRsvpError(planId);
+    if (outcome === "forbidden") {
+      // Before 0306 the function answers the host's own reply as forbidden.
+      const host = userId ? await planHostUserIdResult(planId) : null;
+      if (host?.ok && host.userId === userId) throw new PlanHostCannotRsvpError(planId);
+      throw new PlanInviteMembershipMismatchError(planId);
+    }
     if (outcome !== "saved") throw new Error("Invite RSVP membership write failed");
     const seatId = typeof result.member_id === "string" ? result.member_id : null;
     const collaborationAuthorized = status === "going" && seatId
