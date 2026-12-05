@@ -206,6 +206,15 @@ describe("the round forecast", () => {
     }
   });
 
+  it("uses the cheaper price when observations have equal dates", () => {
+    const expensive = menuRow({ priceGbp: 8, servingSize: "175ml", observedAt: LONG_AGO });
+    const cheap = { ...expensive, priceGbp: 5 };
+    for (const rows of [[expensive, cheap], [cheap, expensive]]) {
+      const pub = venue({ priceUpdates: { drink: rows, food: [] } });
+      expect(stopRound(pub, [{ id: "m", name: "Ali", usualDrink: "wine" }]).listedTotalPence).toBe(500);
+    }
+  });
+
   it("retains lone undated or future prices and ranks them behind dated observations", () => {
     for (const observedAt of ["", "invalid", "2999-01-01"]) {
       const row = menuRow({ priceGbp: 5, category: "soft-drink", observedAt });

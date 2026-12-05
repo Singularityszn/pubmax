@@ -27,7 +27,7 @@
 import { measureFromServingSize } from "@/lib/drinkMeasure";
 import type { DrinkCategory } from "@/lib/drinks";
 import { drinkSelectionKey, visibleDrinkPriceUpdates, type DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
-import { observationOrderOf } from "@/lib/priceObservationDate";
+import { priceObservationSupersedes } from "@/lib/priceObservationDate";
 import {
   PLAN_USUAL_DRINK_MEASURE,
   type PlanUsualDrink,
@@ -108,7 +108,7 @@ export function listedMenuDrinkFor(
     if (measure !== null && measureFromServingSize(row.servingSize) !== measure) continue;
     const key = drinkSelectionKey("", row.drinkName, row.category, row.servingSize);
     const current = newest.get(key);
-    if (!current || observationOrderOf(row.observedAt) > observationOrderOf(current.observedAt)) newest.set(key, row);
+    if (!current || priceObservationSupersedes(row, current)) newest.set(key, row);
   }
   let best: DrinkPriceUpdate | null = null;
   for (const row of newest.values()) {

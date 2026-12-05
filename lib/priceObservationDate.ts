@@ -9,3 +9,13 @@ export function observationOrder(timestamp: number, now: number = Date.now()): n
 export function observationOrderOf(value: string | null | undefined, now: number = Date.now()): number {
   return observationOrder(typeof value === "string" ? Date.parse(value) : Number.NaN, now);
 }
+
+export function priceObservationSupersedes(
+  candidate: { observedAt: string | null | undefined; priceGbp: number },
+  held: { observedAt: string | null | undefined; priceGbp: number },
+  now: number = Date.now(),
+): boolean {
+  const candidateOrder = observationOrderOf(candidate.observedAt, now);
+  const heldOrder = observationOrderOf(held.observedAt, now);
+  return candidateOrder > heldOrder || (candidateOrder === heldOrder && candidate.priceGbp < held.priceGbp);
+}

@@ -24,7 +24,7 @@
 // nothing else, so a surface that needs to read the bundle does not pull the
 // venue index in behind it.
 
-import { observationOrderOf } from "@/lib/priceObservationDate";
+import { priceObservationSupersedes } from "@/lib/priceObservationDate";
 import {
   UK_PRICE_BUNDLE_DRINK_LABEL_MAX,
   bundleRowDedupeDrinkKey,
@@ -642,10 +642,7 @@ export function bundleRowSupersedes(
   now: number = Date.now(),
 ): boolean {
   if (!held) return true;
-  const candidateOrder = observationOrderOf(candidate.observedAt, now);
-  const heldOrder = observationOrderOf(held.observedAt, now);
-  if (candidateOrder !== heldOrder) return candidateOrder > heldOrder;
-  return candidate.priceGbp < held.priceGbp;
+  return priceObservationSupersedes(candidate, held, now);
 }
 
 /** Shared collect key keeps named servings separate within each pub and lane. */

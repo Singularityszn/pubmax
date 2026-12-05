@@ -23,7 +23,7 @@ import { isFiniteNumber } from "@/lib/finiteNumber";
 import type { Provenance } from "@/lib/curation";
 import { demoDrinksEnabled } from "@/lib/demoContent";
 import { isHttpUrl } from "@/lib/httpUrl";
-import { observationOrderOf } from "@/lib/priceObservationDate";
+import { observationOrderOf, priceObservationSupersedes } from "@/lib/priceObservationDate";
 import { isNonEmptyString, isValidObservedAt } from "@/lib/priceUpdateRowShape";
 import {
   alcoholTypeForDrink,
@@ -237,7 +237,7 @@ export function applyDrinkPriceUpdatesToMenu(
   for (const update of scoped) {
     const key = drinkSelectionKey(venueKey, update.drinkName, update.category, update.servingSize);
     const current = byKey.get(key);
-    if (!current || observationOrderOf(update.observedAt) > observationOrderOf(current.observedAt)) byKey.set(key, update);
+    if (!current || priceObservationSupersedes(update, current)) byKey.set(key, update);
   }
   const used = new Set<string>();
 
@@ -269,7 +269,7 @@ export function applyDrinkPriceUpdatesToMenu(
     if (used.has(key)) continue;
     const appendKey = update.servingSize?.trim().toLowerCase() === "unknown" ? `${key}|${update.priceGbp}` : key;
     const held = appended.get(appendKey);
-    if (!held || observationOrderOf(update.observedAt) > observationOrderOf(held.observedAt)) appended.set(appendKey, update);
+    if (!held || priceObservationSupersedes(update, held)) appended.set(appendKey, update);
   }
   merged.push(...[...appended.values()].map(drinkFromPriceUpdate));
   return merged;
@@ -313,7 +313,7 @@ export function parseDrinkPriceUpdates(raw: unknown, now: number = Date.now()): 
     if (heldKey !== undefined && heldKey !== key) rejectedIds.add(id);
     identityKeysById.set(id, key);
     const existing = newestByKey.get(key);
-    if (!existing || observationOrderOf(row.observedAt, now) > observationOrderOf(existing.observedAt, now)) {
+    if (!existing || priceObservationSupersedes(row, existing, now)) {
       newestByKey.set(key, row);
     }
   }
@@ -353,7 +353,7 @@ export function mergeDrinkPriceUpdates<T extends DrinkMenuRow>(
   for (const update of visibleDrinkPriceUpdates(updates)) {
     const key = drinkSelectionKey(update.venueKey, update.drinkName, update.category, update.servingSize);
     const current = byKey.get(key);
-    if (!current || observationOrderOf(update.observedAt) > observationOrderOf(current.observedAt)) byKey.set(key, update);
+    if (!current || priceObservationSupersedes(update, current)) byKey.set(key, update);
   }
   return existingDrinks.map((row) => {
     const update = byKey.get(drinkSelectionKey(keyFor(row), row.drinkName, row.category, row.servingSize));
