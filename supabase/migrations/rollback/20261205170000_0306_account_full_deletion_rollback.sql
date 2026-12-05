@@ -61,7 +61,9 @@ declare
 begin
   select p.user_id, p.tombstoned_at into v_user, v_tombstoned_at
     from public.profiles p where p.id = p_profile_id;
-  if not found then return; end if;
+  if not found then
+    raise exception using errcode = 'P0262', message = 'author_account_deleted';
+  end if;
   if v_tombstoned_at is null then
     if v_user is null then return; end if;
     perform 1 from auth.users u where u.id = v_user for key share;

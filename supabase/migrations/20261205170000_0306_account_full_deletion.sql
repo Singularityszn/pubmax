@@ -579,6 +579,15 @@ begin
         or exists (select 1 from public.round_stops s where s.round_id = r.id and lower(s.added_by_handle) = any(v_handles))
         or exists (select 1 from public.round_spends s where s.round_id = r.id and (lower(s.payer_handle) = any(v_handles) or lower(s.recorded_by_handle) = any(v_handles)))
     loop
+      if exists (select 1 from public.rounds r where r.id = v_shared.id and lower(r.created_by_handle) = any(v_handles))
+        and not exists (select 1 from public.round_members m where m.round_id = v_shared.id and not (lower(m.handle) = any(v_handles))) then
+        perform pubmax_private.archive_account_rows(old.id, 'personal', t.tbl, format('round_id = %L', v_shared.id))
+          from (values ('public.round_members'::regclass), ('public.round_stops'::regclass), ('public.round_spends'::regclass)) as t(tbl);
+        perform pubmax_private.archive_account_rows(old.id, 'personal', 'public.round_price_line_charges'::regclass,
+          format('spend_id in (select id from public.round_spends where round_id = %L)', v_shared.id));
+        delete from public.rounds where id = v_shared.id;
+        continue;
+      end if;
       v_marker := 'x' || substr(md5(random()::text || clock_timestamp()::text || v_shared.id::text), 1, 20);
       insert into public.retired_handles(handle) values (v_marker);
       delete from public.round_members m where m.round_id = v_shared.id and lower(m.handle) = any(v_handles)

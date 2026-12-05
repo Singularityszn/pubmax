@@ -155,14 +155,18 @@ describe.skipIf(skipReason)("0306: deleting an account deletes the profile and e
           where account_user_id = '${LEAVER_USER}' and source_table = '${table}'
           ${category ? `and category = '${category}'` : ""}`,
       );
-    /** Copied rows naming the account that are still in the live table exactly as they were. */
     const stillLive = (table: string) =>
       count(
         `select count(*) from public.deleted_account_records r
           where r.account_user_id = '${LEAVER_USER}' and r.source_table = '${table}'
             and r.row_data::text ~ '${NAMES_LEAVER}'
             and exists (select 1 from ${table.includes(".") ? table : `public.${table}`} x
-                         where pg_catalog.to_jsonb(x) @> r.row_data)`,
+              where not exists (
+                select 1 from pg_catalog.pg_index i
+                join pg_catalog.pg_attribute a on a.attrelid = i.indrelid and a.attnum = any(i.indkey)
+                where i.indrelid = '${table.includes(".") ? table : `public.${table}`}'::regclass and i.indisprimary
+                  and (pg_catalog.to_jsonb(x)->a.attname) is distinct from (r.row_data->a.attname)
+              ))`,
       );
 
     it.each(DELETED)("%s: the row is copied, then gone", (table) => {
@@ -253,6 +257,16 @@ describe.skipIf(skipReason)("0306: deleting an account deletes the profile and e
       expect(scalar(`select row_data->>'value' from public.deleted_account_records where source_table = 'plan_constraints' and source_id = 'd0000000-0000-4000-8000-0000000000c0'`)).toBe('private constraint');
       expect(scalar(`select row_data->>'reason' from public.deleted_account_records where source_table = 'plan_route_proposals' and source_id = 'd0000000-0000-4000-8000-0000000000c1'`)).toBe('private reason');
       expect(scalar(`select row_data->>'title' from public.deleted_account_records where source_table = 'conversations' and source_id = 'd0000000-0000-4000-8000-0000000000a1'`)).toBe('Crew');
+    });
+
+    it("archives and deletes an owned Round with no other member", () => {
+      const id = 'd0000000-0000-4000-8000-0000000000b1';
+      for (const table of ['rounds', 'round_members', 'round_stops', 'round_spends']) {
+        expect(count(`select count(*) from public.${table} where ${table === 'rounds' ? 'id' : 'round_id'} = '${id}'`)).toBe(0);
+        expect(count(`select count(*) from public.deleted_account_records where source_table = '${table}' and (source_id = '${id}' or row_data->>'round_id' = '${id}')`)).toBeGreaterThan(0);
+      }
+      expect(count(`select count(*) from public.round_price_line_charges where spend_id = 'd0000000-0000-4000-8000-0000000000b2'`)).toBe(0);
+      expect(count(`select count(*) from public.deleted_account_records where source_table = 'round_price_line_charges' and row_data->>'spend_id' = 'd0000000-0000-4000-8000-0000000000b2'`)).toBe(1);
     });
 
     it("lets a remaining member accept a proposal after their companion leaves", () => {
@@ -370,6 +384,16 @@ describe.skipIf(skipReason)("0306: deleting an account deletes the profile and e
       it("retired handles remain protected", () => {
         expect(pg.expectRefusal(`insert into public.profiles (id, handle) values ('d0000000-0000-4000-8000-0000000000ff', 'oldleaver305')`)).toMatch(/23505/);
         expect(pg.expectRefusal(`insert into public.pint_drops (venue_id, handle, price_gbp) values ('venue-1', 'leaver305', 5)`)).toMatch(/author_account_deleted/);
+      });
+
+      it("refuses a late Wanted for a deleted profile after rollback", () => {
+        const said = pg.expectRefusal(`insert into public.wanteds (owner_actor, venue_kind, venue_id) values ('profile:${LEAVER_PROFILE}', 'curated', 'venue-2')`);
+        expect(said).toMatch(/P0262/);
+        expect(said).toMatch(/author_account_deleted/);
+        expect(inRolledBackTransaction([
+          `insert into public.wanteds (owner_actor, venue_kind, venue_id) values ('profile:${STAYER_PROFILE}', 'curated', 'venue-2')`,
+          `select count(*) from public.wanteds where owner_actor = 'profile:${STAYER_PROFILE}' and venue_id = 'venue-2'`,
+        ])).toEqual(['1']);
       });
 
       it("the forward file applies again", () => {
