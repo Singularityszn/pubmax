@@ -4070,6 +4070,62 @@ export type Database = {
         };
         Relationships: [];
       };
+      price_snapshot_rows: {
+        Row: {
+          source_file: string;
+          row_index: number;
+          row_data: Json;
+        };
+        Insert: {
+          source_file: string;
+          row_index: number;
+          row_data: Json;
+        };
+        Update: {
+          source_file?: string;
+          row_index?: number;
+          row_data?: Json;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "price_snapshot_rows_source_file_fkey";
+            columns: ["source_file"];
+            isOneToOne: false;
+            referencedRelation: "price_snapshots";
+            referencedColumns: ["source_file"];
+          },
+        ];
+      };
+      price_snapshots: {
+        Row: {
+          source_file: string;
+          kind: string;
+          snapshot_date: string;
+          generated_at: string | null;
+          envelope: Json;
+          row_count: number;
+          imported_at: string;
+        };
+        Insert: {
+          source_file: string;
+          kind: string;
+          snapshot_date: string;
+          generated_at?: string | null;
+          envelope: Json;
+          row_count: number;
+          imported_at?: string;
+        };
+        Update: {
+          source_file?: string;
+          kind?: string;
+          snapshot_date?: string;
+          generated_at?: string | null;
+          envelope?: Json;
+          row_count?: number;
+          imported_at?: string;
+        };
+        Relationships: [];
+      };
       price_trust_credits: {
         Row: {
           user_id: string;
