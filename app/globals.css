@@ -2840,7 +2840,7 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
    Sit above the price colour key + Prices FAB so the two never collide. */
 .mapHeroCard {
   position: absolute;
-  bottom: calc(18px + 96px);
+  bottom: calc(18px + var(--map-price-chrome-height, 96px));
   left: 18px;
   z-index: var(--z-map-base);
   max-width: 300px;

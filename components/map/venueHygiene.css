@@ -50,7 +50,7 @@ a.venueHygiene:focus-visible {
   min-width: 20px;
   height: 20px;
   padding: 0 4px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-xs, 4px);
   background: color-mix(in srgb, var(--ink) 12%, transparent);
   color: var(--ink);
   font-weight: 700;

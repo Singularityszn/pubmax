@@ -21,7 +21,7 @@
 
 .roundGroupTabHead > strong {
   color: var(--accent-price-ink);
-  font: 700 var(--text-xl)/1.2 var(--font-data);
+  font: 700 var(--text-xl)/1.2 var(--font-mono, ui-monospace, monospace);
   font-variant-numeric: tabular-nums;
 }
 

@@ -5,7 +5,6 @@
 :root {
   --color-focus: var(--brass-ink);
   --color-border-input: var(--muted);
-  --desktop-rail-top: 96px;
 }
 
 html:not([data-theme="dark"]) {

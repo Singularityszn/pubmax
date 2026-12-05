@@ -22,7 +22,7 @@
   border-radius: 20px 20px 0 0;
   background: var(--panel-raised);
   color: var(--ink);
-  box-shadow: var(--shadow-float);
+  box-shadow: var(--shadow-lg, 0 20px 50px color-mix(in srgb, var(--ink) 25%, transparent));
 }
 
 @media (min-width: 641px) {
