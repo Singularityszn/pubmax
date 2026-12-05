@@ -29,7 +29,6 @@ import EmptyState from "@/components/ui/empty-state";
 import Screen from "@/components/ui/screen";
 import SampleSkeleton from "@/components/ui/sample-skeleton";
 import { Button } from "@/components/ui/button";
-import { ADULT_SELF_ASSERTION_ACTION } from "@/lib/adultGate";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { subscribeDeviceIdentity } from "@/lib/deviceAccountIdentity";
 import type { CityRivalryEntry } from "@/lib/cityRivalry";
@@ -41,7 +40,6 @@ import { normalizeHandle } from "@/lib/profiles";
 import { relativeTime } from "@/lib/relativeTime";
 import type { SocialAccessState } from "@/lib/socialAccess";
 import {
-  adultSelfAssertionLine,
   SOCIAL_SIGNED_OUT_VALUE_LINE,
   socialBoundaryCopy,
   socialInviteMessage,
@@ -100,7 +98,7 @@ export type SocialBoundaryState = SocialBoundaryCopyState;
 const ACCESS_STATES = new Set<SocialAccessState>([
   "preview",
   "sign_in_required",
-  "age_verification_required",
+  "onboarding_required",
   "verified",
   "suspended",
 ]);
@@ -147,9 +145,6 @@ function parseAccessState(value: unknown): SocialAccessState | null {
     : null;
 }
 
-function parseAdultPrompt(value: unknown): boolean {
-  return isRecord(value) && value.adultPrompt === true;
-}
 
 function parseDraftScope(value: unknown): string | null {
   return isRecord(value) && typeof value.draftScope === "string" && /^[A-Za-z0-9_-]{43}$/.test(value.draftScope)
@@ -237,37 +232,22 @@ async function readPostPage(href: string, signal: AbortSignal): Promise<SocialPo
 export function SocialAccessBoundary({
   state,
   onRetry,
-  adultPrompt = false,
-  onAssertAdult,
-  assertBusy = false,
-  assertError = null,
   friendsLaunchEnabled = true,
 }: {
   state: SocialBoundaryState;
   onRetry?: () => void;
-  /** The one tap is this account's way through (see `needsAdultSelfAssertion`). */
-  adultPrompt?: boolean;
-  onAssertAdult?: () => void;
-  assertBusy?: boolean;
-  assertError?: string | null;
   friendsLaunchEnabled?: boolean;
 }) {
   const boundaryCopy = socialBoundaryCopy(state, friendsLaunchEnabled);
-  const assertionLine = adultSelfAssertionLine(friendsLaunchEnabled);
   // One line and at most one quiet way onward, in the EmptyState idiom every
   // other boundary here shares. Never a dialog: arrival is not an admin form.
   // The Screen above owns the one painted action when the surface is open, so
   // nothing here is filled for sign-in: the door sits in the head, not twice.
-  const asking = state === "age_verification_required" && adultPrompt;
   const action =
     state === "sign_in_required" ? (
       friendsLaunchEnabled ? undefined : (
         <Link<string> href={SOCIAL_SIGN_IN_HREF}>Sign in</Link>
       )
-    ) : asking && onAssertAdult ? (
-      <button type="button" onClick={onAssertAdult} disabled={assertBusy}>
-        {ADULT_SELF_ASSERTION_ACTION}
-      </button>
     ) : state === "unavailable" && onRetry ? (
       <button type="button" onClick={onRetry}>
         Retry
@@ -278,9 +258,7 @@ export function SocialAccessBoundary({
       className="socialBoundary"
       role={state === "unavailable" ? "alert" : "status"}
     >
-      <EmptyState title={asking ? assertionLine : boundaryCopy} action={action}>
-        {asking && assertError ? <span role="alert">{assertError}</span> : undefined}
-      </EmptyState>
+      <EmptyState title={boundaryCopy} action={action} />
     </section>
   );
 }
@@ -443,9 +421,6 @@ function SocialPageAccountState({
   const access = viewerSession.signedIn && !identityResolved && friendsLaunchEnabled
     ? "checking"
     : accessRead;
-  const [adultPrompt, setAdultPrompt] = useState(false);
-  const [assertBusy, setAssertBusy] = useState(false);
-  const [assertError, setAssertError] = useState<string | null>(null);
   const [draftScope, setDraftScope] = useState<string | null>(null);
   const [viewerHandle, setViewerHandle] = useState<string | null>(null);
   // Find your lot mounts in the door while the session resolves and in the
@@ -531,7 +506,6 @@ function SocialPageAccountState({
     if (!friendsLaunchEnabled) {
       void Promise.resolve().then(() => {
         setAccess("preview");
-        setAdultPrompt(false);
         setDraftScope(null);
         setViewerHandle(null);
       });
@@ -544,7 +518,6 @@ function SocialPageAccountState({
     if (viewerSession.phase === "signed-out") {
       void Promise.resolve().then(() => {
         setAccess("sign_in_required");
-        setAdultPrompt(false);
         setDraftScope(null);
         setViewerHandle(null);
       });
@@ -572,7 +545,6 @@ function SocialPageAccountState({
         if (!state) throw new Error("Social access malformed");
         return {
           state,
-          adultPrompt: parseAdultPrompt(body),
           draftScope: parseDraftScope(body),
           viewerHandle: parseViewerHandle(body),
         };
@@ -581,7 +553,6 @@ function SocialPageAccountState({
         if (controller.signal.aborted) return;
         answeredRevision.current = requestRevision;
         setAccess(result.state);
-        setAdultPrompt(result.adultPrompt);
         setDraftScope(result.draftScope);
         setViewerHandle(result.viewerHandle);
       })
@@ -612,28 +583,6 @@ function SocialPageAccountState({
     );
   }, [initialState.tab]);
 
-  // The one tap. It records the assertion and then re-asks the access route,
-  // which stays the only authority on what this viewer may see.
-  const assertAdult = useCallback(() => {
-    setAssertBusy(true);
-    setAssertError(null);
-    authedActionFetch("/api/identity/adult-assertion", {
-      method: "POST",
-      cache: "no-store",
-      credentials: "same-origin",
-    }, { requiresIdentity: true })
-      .then((response) => {
-        discardBody(response);
-        if (!response.ok) throw new Error("Adult assertion refused");
-        setAdultPrompt(false);
-        setAccessAttempt((value) => value + 1);
-      })
-      .catch(() => {
-        setAssertError("We could not save that just now. Try again.");
-      })
-      .finally(() => setAssertBusy(false));
-  }, []);
-
   useEffect(() => {
     backgroundController.current?.abort();
     backgroundController.current = null;
@@ -642,7 +591,7 @@ function SocialPageAccountState({
     const replaceDeepWindow = explicitFeedRefreshKey.current === feedSnapshotKey;
     explicitFeedRefreshKey.current = null;
     if (access !== "verified" || !feedHref || !feedSnapshotKey) {
-      if (["preview", "sign_in_required", "age_verification_required", "suspended"].includes(access) && feedData.current) {
+      if (["preview", "sign_in_required", "onboarding_required", "suspended"].includes(access) && feedData.current) {
         forgetSurfaceSnapshot(feedData.current.key);
       }
       feedData.current = null;
@@ -1155,10 +1104,6 @@ function SocialPageAccountState({
                     ? () => setAccessAttempt((value) => value + 1)
                     : undefined
                 }
-                adultPrompt={adultPrompt}
-                onAssertAdult={assertAdult}
-                assertBusy={assertBusy}
-                assertError={assertError}
               />
               <section className="socialFeedEmpty" aria-label="People on PUBMAXX">
                 {/* Browse rides with search wherever search rides: both form

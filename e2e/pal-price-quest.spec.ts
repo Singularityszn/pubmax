@@ -21,7 +21,7 @@ async function seedQuest(page: Page, palOwner: string) {
     id: PAL_ID, ownerId: ACCOUNTS.A.id, adultAttestedAt: now, ...DEFAULT_PAL_DRAFT, name: "Ripley",
     muted: false, hidden: false, proposalPreferences: {}, masteryPoints: 0, createdAt: now, updatedAt: now,
   };
-  await page.route("**/api/pub-pal", (route) => route.fulfill({ json: { pal: serverPal, adultOnFile: true } }));
+  await page.route("**/api/pub-pal", (route) => route.fulfill({ json: { pal: serverPal } }));
   await page.route("**/api/pub-pal/memories", (route) => route.fulfill({ json: { memories: [] } }));
   await page.route("**/api/pint-drops/stats?**", (route) => route.fulfill({
     json: { stats: { handle: ACCOUNTS.A.handle, pintsMapped: 0, total: 0, streak: { current: 0, best: 0 }, byBorough: [] } },

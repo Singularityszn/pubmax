@@ -137,21 +137,18 @@ describe("legal content pages", () => {
     expect(terms).not.toMatch(/optional anonymous analytics/i);
   });
 
-  it("discloses Social ownership and the self-asserted 18+ gate", () => {
+  it("discloses Social ownership and account access without an age question", () => {
     for (const page of [privacyText, termsText]) {
-      expect(page).toMatch(/18\+/);
+      expect(page).toMatch(/signed-in account and\s+a claimed handle/i);
+      expect(page).not.toMatch(/18\+ answer/);
     }
     expect(privacyText).toMatch(/Supabase sign-in/);
     expect(privacyText).toMatch(/private product account/);
     expect(termsText).toMatch(/private product account tied to your Supabase sign-in/);
     expect(termsText).toMatch(/doesn’t use your email or handle to join accounts/);
-    expect(termsText).toMatch(/do not run a separate hosted age check/i);
   });
 
-  it("describes self-asserted 18+ honestly and keeps Yoti optional", () => {
-    expect(privacyText).toContain("The date of birth you add in your profile decides when it is present.");
-    expect(privacyText).toMatch(/do not run a separate hosted age check/i);
-    expect(termsText).toMatch(/do not run a separate hosted age check/i);
+  it("keeps Yoti optional", () => {
     expect(privacyText).toMatch(/does not currently send data to Yoti/i);
     expect(privacyText).not.toMatch(/Yoti runs the adult check/i);
     expect(privacyText).not.toMatch(/Hosted 18\+ age checking/i);
@@ -749,8 +746,8 @@ describe("legal content pages", () => {
     expect(privacy).toMatch(/Full name, gender and sex are optional/);
     expect(privacy).not.toMatch(/must provide date of birth/i);
     expect(privacy).toMatch(/only identity shown with contributions/);
-    expect(privacy).toMatch(
-      /date of birth[\s\S]*full name[\s\S]*sex[\s\S]*existing\s+account tools[\s\S]*Social adult access does not use full name, gender or sex/i,
+    expect(privacyText).toMatch(
+      /date of birth[\s\S]*full name[\s\S]*sex[\s\S]*existing\s+account tools[\s\S]*We do not show these details on prices/i,
     );
     expect(privacy).toMatch(
       /date of birth[\s\S]*until you delete your profile/i,
@@ -766,8 +763,8 @@ describe("legal content pages", () => {
     );
     expect(terms).toMatch(/Date of birth is optional\./);
     expect(terms).not.toMatch(/date of birth is needed to finish signup/i);
-    expect(terms).toMatch(
-      /date of birth[\s\S]*full name[\s\S]*sex[\s\S]*existing\s+account tools[\s\S]*Social adult access does not use full name, gender or sex/i,
+    expect(termsText).toMatch(
+      /date of birth[\s\S]*full name[\s\S]*sex[\s\S]*existing\s+account tools[\s\S]*Only your handle is public/i,
     );
     expect(terms).toMatch(/date of birth[\s\S]*until you delete your profile/i);
     expect(terms).toMatch(
@@ -800,14 +797,14 @@ describe("legal content pages", () => {
     );
   });
 
-  it("separates public browsing from adult-only contributions and Social", () => {
+  it("separates public browsing from contributions and Social", () => {
     for (const text of [termsText, privacyText]) {
       expect(text).toContain("The public map can be read without an age check.");
-      expect(text).toContain("Price submissions and posting to pub photo walls require a signed-in account, a claimed handle and an 18+ answer.");
+      expect(text).toContain("Price submissions and posting to pub photo walls require a signed-in account and a claimed handle. They do not ask your age.");
       expect(text).toContain("Public pub photos can be read without an age check or account.");
     }
     expect(termsText).toMatch(/Social is live by default/i);
-    expect(privacyText).toMatch(/one recorded self-assertion can answer the access question/i);
+    expect(termsText).toMatch(/Full Social access needs a signed-in account and a claimed handle/i);
     expect(termsText).toContain("Pubs decide who they serve");
     const document = new JSDOM(renderToStaticMarkup(createElement(TermsPage))).window.document;
     expect(document.querySelector('section[aria-labelledby="age"] a[href="/privacy#age"]')).not.toBeNull();

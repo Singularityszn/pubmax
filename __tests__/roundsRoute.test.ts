@@ -874,7 +874,7 @@ describe("POST /api/rounds/[code] — actions", () => {
     });
   });
 
-  it("keeps a member's spend in the diary until they answer the age question", async () => {
+  it("keeps a handled member's spend in the diary with no age question", async () => {
     const { round } = await newRound("ken");
     await action(round.code, {
       action: "addStop",
@@ -899,15 +899,9 @@ describe("POST /api/rounds/[code] — actions", () => {
       { authorization: "Bearer valid" },
     );
 
-    expect(response.status).toBe(409);
-    expect(await response.json()).toMatchObject({
-      // A handle alone is not the whole gate: this account has answered
-      // neither age question, so the one tap is its way through.
-      status: "adult_check_required",
-      // The spend is already written, so the refusal must not read as a
-      // failure to keep it.
-      error: expect.stringMatching(/^Your round is kept/),
-    });
+    // A handle is the whole gate: this account has answered no age question
+    // and the spend is still kept as a private diary line.
+    expect(response.status).toBe(200);
     const state = (await (await get(round.code)).json()) as RoundState;
     expect(state.spends).toMatchObject([
       {

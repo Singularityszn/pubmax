@@ -134,7 +134,7 @@ the honest refusal for that route (401, 403, 400 or 409) and no change.
 | A's upload object (`storage.objects` and the bucket paths) | invisible | invisible | invisible; only a server-minted signed URL serves it | n/a |
 | Read latest logged drink (`GET /api/pint-drops?ownLatestDrink=1`) | 401 | own drink only | own drink only | n/a |
 | Read timed deals (`GET /api/deal-prices?venueId=…`) | visible, unexpired deals only | same | same | n/a |
-| Submit or correct a timed deal (`POST /api/deal-prices`) | 401 | verified adult contributor, own actor only | verified adult contributor, own actor only | a Plan token is 401 |
+| Submit or correct a timed deal (`POST /api/deal-prices`) | 401 | verified contributor, own actor only | verified contributor, own actor only | a Plan token is 401 |
 | Report a timed deal (`POST /api/deal-prices`, `action: report`) | allowed | same | same | no account authority required |
 | Review timed deals (`GET /api/admin/deal-prices`) | 403 | 403 | 403, including the contributor | `ADMIN_TOKEN` only |
 | Hide, restore or keep a timed deal (`POST /api/admin/deal-prices`) | 403 | 403 | 403, including the contributor | `ADMIN_TOKEN` and current revision required. Stale and missing rows both return 409 without a change. |
@@ -476,10 +476,10 @@ The service role writes after the API checks the account and resolves the pub ID
 Account deletion cascades to these drafts. The account export includes the owner's drafts.
 Migration 0195 and its rollback leave existing plans and pub records unchanged.
 
-Private see-again uses the existing verified adult Social route gate. SQL checks both
+Private see-again uses the [Social account gate](../rules/lib-identity-accounts-and-sessions.md#everybody-who-joins-is-taken-to-be-an-adult-on-one-recorded-tap). SQL checks both
 accounts again under the Crew, auth, participant-account and stable unordered pair
 locks. The participant roster is alphabetical. Reads recheck current membership,
-attendance revision, adult evidence, blocks, mutes, account access and expiry.
+attendance revision, blocks, mutes, account access and expiry.
 Writes never return mutual results. Only the two eligible people can read a mutual
 outcome. Hosts and moderators have no choice reader. Social freeze denies new
 choices while authorised reads, withdrawal, reporting and deletion remain open.

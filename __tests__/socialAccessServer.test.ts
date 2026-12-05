@@ -14,7 +14,6 @@ function dependencies(
 ): SocialAccessServerDependencies {
   return {
     friendsLaunchEnabled: true,
-    now: () => new Date("2026-08-29T20:00:00.000Z"),
     verifySupabaseSession: async () => ({ status: "verified", userId: USER_ID }),
     readFriendsLaunchAccess: async () => ({
       account: {
@@ -22,7 +21,6 @@ function dependencies(
         ownershipState: "active",
       },
       profile: { id: "profile-1", handle: "alice" },
-      dateOfBirth: "1990-01-01",
     }),
     ...overrides,
   };
@@ -49,7 +47,7 @@ describe("server Social access resolution", () => {
     expect(readAccess).not.toHaveBeenCalled();
   });
 
-  it("returns a verified actor from Supabase identity and onboarding DOB", async () => {
+  it("returns a verified actor from Supabase identity and a claimed handle", async () => {
     await expect(resolveSocialAccess(undefined, dependencies())).resolves.toEqual({
       available: true,
       state: "verified",
@@ -65,14 +63,13 @@ describe("server Social access resolution", () => {
   });
 
   it.each([
-    ["1990-01-01", true],
-    ["2010-01-01", false],
-  ] as const)("checks another account by its user id, with date of birth %s", async (dateOfBirth, verified) => {
+    ["active", true],
+    ["suspended", false],
+  ] as const)("checks another account by its user id without an age answer, when %s", async (ownershipState, verified) => {
     const RECIPIENT = "55555555-5555-4555-8555-555555555555";
     const readAccess = vi.fn<SocialAccessServerDependencies["readFriendsLaunchAccess"]>(async () => ({
-      account: { id: "account-2", ownershipState: "active" },
+      account: { id: "account-2", ownershipState },
       profile: { id: "profile-2", handle: "bob" },
-      dateOfBirth,
     }));
     await expect(socialAccountVerified(RECIPIENT, dependencies({
       verifySupabaseSession: async () => ({ status: "absent" }),
@@ -91,52 +88,14 @@ describe("server Social access resolution", () => {
     });
   });
 
-  it("offers one adult tap only for a claimed handle with no age answer", async () => {
-    await expect(resolveSocialAccess(undefined, dependencies({
-      readFriendsLaunchAccess: async () => ({
-        account: { id: "account-1", ownershipState: "active" },
-        profile: { id: "profile-1", handle: "night_owl" },
-        dateOfBirth: null,
-        adultSelfAssertedAt: null,
-      }),
-    }))).resolves.toMatchObject({
-      available: true,
-      state: "age_verification_required",
-      adultPrompt: true,
-    });
-  });
-
-  it("does not offer the adult tap before a handle is claimed", async () => {
-    await expect(resolveSocialAccess(undefined, dependencies({
-      readFriendsLaunchAccess: async () => ({
-        account: null,
-        profile: null,
-        dateOfBirth: null,
-      }),
-    }))).resolves.toEqual({
-      available: true,
-      state: "age_verification_required",
-      adultPrompt: false,
-      gate: "onboarding_required",
-    });
-  });
-
-  it.each([
-    { profile: null, dateOfBirth: null, gate: "onboarding_required" },
-    { profile: { id: "profile-1", handle: "alice" }, dateOfBirth: null, gate: "adult_check_required" },
-    { profile: { id: "profile-1", handle: "alice" }, dateOfBirth: "2012-01-01", gate: "adult_check_failed" },
-  ])("identifies the $gate recovery without granting access", async ({ profile, dateOfBirth, gate }) => {
+  it("returns an onboarding refusal when the signed-in account has no handle", async () => {
     await expect(requireVerifiedSocialActor(undefined, dependencies({
-      readFriendsLaunchAccess: async () => ({
-        account: { id: "account-1", ownershipState: "active" },
-        profile,
-        dateOfBirth,
-      }),
+      readFriendsLaunchAccess: async () => ({ account: null, profile: null }),
     }))).resolves.toMatchObject({
       ok: false,
       status: 403,
-      code: "SOCIAL_ADULT_VERIFICATION_REQUIRED",
-      gate,
+      code: "SOCIAL_ONBOARDING_REQUIRED",
+      gate: "onboarding_required",
     });
   });
 
@@ -148,7 +107,6 @@ describe("server Social access resolution", () => {
           ownershipState: "suspended",
         },
         profile: { id: "profile-1", handle: "alice" },
-        dateOfBirth: "1990-01-01",
       }),
     }));
     expect(result).toMatchObject({

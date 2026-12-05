@@ -1,7 +1,5 @@
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 
-import { formatObservedDate, PINT_DATASET_OBSERVED_AT } from "@/lib/dataFreshness";
-
 import { stubSocialAuthProviders } from "./helpers/authDoubles";
 
 const AREA_SLUG = "victoria";
@@ -12,17 +10,13 @@ const LANDING_PATH = `/area/${AREA_SLUG}/drink/${BRAND_SLUG}`;
 const TRACKED_PROOF_DIR = "artifacts/proof/drink-brand-area-landing";
 // Checked browser fixture for Victoria and Guinness (first checked against the
 // 3 July 2026 collection). Unit tests own policy and dataset derivation; this
-// proof owns rendered URLs. The collection day is DERIVED from
-// data/freshness_registry.json through the same export the page prints it
-// from, never typed, so a re-collection moves no line here (#1504).
+// proof owns rendered URLs.
 const CHECKED_VICTORIA_GUINNESS_FIXTURE = {
   totalPricedVenues: 17,
-  collectionDate: formatObservedDate(PINT_DATASET_OBSERVED_AT),
   firstRow: {
     venueId: "venue-1duinu2",
     venueName: "Alma",
     priceLabel: "£5.50",
-    publisherStatus: "Publisher: Pint Prices",
   },
   orderedVenueIds: [
     "venue-1duinu2",
@@ -294,7 +288,6 @@ async function assertLandingContract(
     exact: true,
   });
   const fromPrice = page.locator(".drinkBrandDirectory__from strong");
-  const heroPublisher = page.locator(".drinkBrandDirectory__fromPublisher");
   const summary = page.locator(".drinkBrandDirectory__summary");
   const primaryAction = page.getByRole("link", {
     name: `Open the cheapest ${AREA_NAME} pint on the map`,
@@ -303,13 +296,12 @@ async function assertLandingContract(
 
   await expectAboveFold(page, heading, `${viewportName}px ${theme} H1`);
   await expectAboveFold(page, fromPrice, `${viewportName}px ${theme} cheapest answer`);
-  await expectAboveFold(page, heroPublisher, `${viewportName}px ${theme} publisher status`);
+  await expect(page.locator(".drinkBrandDirectory__fromPublisher, .drinkBrandDirectory__publisher")).toHaveCount(0);
   await expectAboveFold(page, summary, `${viewportName}px ${theme} collection summary`);
   await expectAboveFold(page, primaryAction, `${viewportName}px ${theme} primary action`);
   await expect(fromPrice).toHaveText(`From ${CHECKED_VICTORIA_GUINNESS_FIXTURE.firstRow.priceLabel}`);
-  await expect(heroPublisher).toHaveText(CHECKED_VICTORIA_GUINNESS_FIXTURE.firstRow.publisherStatus);
   await expect(summary).toHaveText(
-    `${CHECKED_VICTORIA_GUINNESS_FIXTURE.totalPricedVenues} pubs with listed ${BRAND_LABEL} pints. Collected ${CHECKED_VICTORIA_GUINNESS_FIXTURE.collectionDate}.`,
+    `${CHECKED_VICTORIA_GUINNESS_FIXTURE.totalPricedVenues} pubs with listed ${BRAND_LABEL} pints.`,
   );
   await expect(primaryAction).toHaveAttribute(
     "href",
@@ -320,13 +312,6 @@ async function assertLandingContract(
     .poll(async () => primaryAction.evaluate((node) => getComputedStyle(node).textAlign))
     .toBe("center");
   await expectVisibleFocus(primaryAction, `${viewportName}px ${theme} primary action`);
-  await expectVisibleFocus(
-    heroPublisher.getByRole("link", {
-      name: CHECKED_VICTORIA_GUINNESS_FIXTURE.firstRow.publisherStatus,
-      exact: true,
-    }),
-    `${viewportName}px ${theme} hero publisher link`,
-  );
   await expectGlobalNavigationInViewport(page);
 
   const rows = page.locator(".drinkBrandDirectory__row");
@@ -373,9 +358,6 @@ async function assertLandingContract(
   const firstRow = rows.first();
   const firstVenue = firstRow.locator(".drinkBrandDirectory__venue");
   const firstContribution = firstRow.getByRole("link", { name: "Log this price", exact: true });
-  // Every rank states its own publisher beside its own figure, rank 1
-  // included: the hero's copy sits above the h1 (docs/VOICE.md).
-  await expect(firstRow.locator(".drinkBrandDirectory__publisher")).toHaveCount(1);
   const firstLedgerHref = `/pubs/${encodeURIComponent(CHECKED_VICTORIA_GUINNESS_FIXTURE.firstRow.venueId)}#ledger`;
   const firstContributionHref = expectedContributionHref(
     CHECKED_VICTORIA_GUINNESS_FIXTURE.firstRow.venueId,
@@ -391,16 +373,11 @@ async function assertLandingContract(
     const row = rows.nth(index);
     const venue = row.locator(".drinkBrandDirectory__venue");
     const pint = row.locator(".drinkBrandDirectory__pint");
-    const publisher = row.locator(".drinkBrandDirectory__publisher");
     const contribution = row.getByRole("link", { name: "Log this price", exact: true });
     const price = row.locator(".drinkBrandDirectory__price");
 
     await expect(venue, `row ${index + 1} pub should be visible`).toBeVisible();
     await expect(pint, `row ${index + 1} pint should be visible`).toBeVisible();
-    await expect(
-      publisher,
-      `row ${index + 1} publisher should state its own record`,
-    ).toHaveCount(1);
     await expect(contribution, `row ${index + 1} log action should be visible`).toBeVisible();
     await expect(price, `row ${index + 1} price should be visible`).toBeVisible();
     await expectTouchTarget(venue, `row ${index + 1} pub`);
@@ -409,8 +386,6 @@ async function assertLandingContract(
     await expectHorizontallyInsideViewport(page, pint, `row ${index + 1} pint`);
     await expectHorizontallyInsideViewport(page, contribution, `row ${index + 1} log action`);
     await expectHorizontallyInsideViewport(page, price, `row ${index + 1} price`);
-    await expect(publisher, `row ${index + 1} publisher should be visible`).toBeVisible();
-    await expectHorizontallyInsideViewport(page, publisher, `row ${index + 1} publisher`);
 
     const expectedVenueId = CHECKED_VICTORIA_GUINNESS_FIXTURE.orderedVenueIds[index];
     expect(expectedVenueId, `row ${index + 1} should have a checked fixture identity`).toBeDefined();
@@ -423,11 +398,6 @@ async function assertLandingContract(
     );
     await expect(contribution).toHaveAttribute("href", contributionHref);
 
-    const publisherLink = publisher.getByRole("link");
-    if (await publisherLink.count()) {
-      await expectTouchTarget(publisherLink, `row ${index + 1} publisher link`);
-      await expectVisibleFocus(publisherLink, `${viewportName}px ${theme} row ${index + 1} publisher link`);
-    }
     await expectVisibleFocus(venue, `${viewportName}px ${theme} row ${index + 1} pub link`);
     await expectVisibleFocus(contribution, `${viewportName}px ${theme} row ${index + 1} log action`);
   }

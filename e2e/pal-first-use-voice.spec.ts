@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/ownClientIp";
 
 import { VIBE_CHIPS } from "../lib/vibeChips";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
@@ -53,7 +53,7 @@ for (const width of [390, 1440]) {
     }).toPass({ timeout: 20_000 });
     const panel = page.locator("#venuePanel-menu");
     await panel.locator('[data-menu-door="wine"]').click();
-    const row = panel.locator(".drinkRow").filter({ has: page.getByText("Organic Pinot Grigio, Riff, Italy", { exact: true }) });
+    const row = panel.locator(".drinkRow").filter({ has: page.getByRole("button", { name: "Organic Pinot Grigio, Riff, Italy", exact: true }) });
     await expect(row).toHaveCount(1);
     await expect(row.locator(".drinkPrice")).toHaveText("£7.20");
     await expect(row.locator(".drinkServing")).toHaveCount(0);
@@ -228,11 +228,8 @@ test("the phone voice choice survives Back and reload without unused character c
   await page.goto("/pal");
   await expect(async () => {
     await page.getByRole("button", { name: "Meet your Pub Pal", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Before you start", exact: true })).toBeVisible({ timeout: 1_000 });
+    await expect(page.getByRole("heading", { name: "Choose your Pub Pal", exact: true })).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: 20_000 });
-  await page.getByRole("checkbox", { name: /18 or over/ }).check();
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Choose your Pub Pal", exact: true })).toBeVisible();
   await page.getByRole("textbox", { name: /^Name/ }).fill("Beacon");
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Choose its look", exact: true })).toBeVisible();

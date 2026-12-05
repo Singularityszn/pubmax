@@ -35,7 +35,6 @@ import { __resetMemoryMessages } from "@/lib/messagesStore";
 import { __resetMemoryProfiles, __seedMemoryOwnedProfile } from "@/lib/profileStore";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import { __resetMemoryFollows, memoryFollowStore } from "@/lib/followStore";
-import { __resetMemoryAdultSelfAssertions, memoryAdultSelfAssertionStore } from "@/lib/adultSelfAssertionStore";
 
 const venues: PubComparisonResultVenue[] = ["a", "b"].map((id) => ({
   id: `venue-${id}`, name: "The Crown", address: `${id} Street`, borough: "Islington", items: [],
@@ -93,11 +92,9 @@ beforeEach(async () => {
   __resetMemoryMessages();
   __resetMemoryProfiles();
   __resetMemoryFollows();
-  __resetMemoryAdultSelfAssertions();
   __resetPintDrops();
   for (const handle of ["alice", "bob"]) {
     __seedMemoryOwnedProfile(handle, `local-${handle}`);
-    await memoryAdultSelfAssertionStore.record(`local-${handle}`);
   }
   await memoryFollowStore.follow("alice", "bob");
   await memoryFollowStore.follow("bob", "alice");
@@ -152,7 +149,6 @@ it("delivers the private poll once after A-B-A retries and lets its recipient an
   // A lost acknowledgement must not create two polls. Each viewer sees only
   // their own answer, with aggregate counts for the other participant.
   __seedMemoryOwnedProfile("charlie", "local-charlie");
-  await memoryAdultSelfAssertionStore.record("local-charlie");
   await memoryFollowStore.follow("alice", "charlie");
   await memoryFollowStore.follow("charlie", "alice");
   const other = await authedActionJson<{ conversationId: string }>("/api/messages", {

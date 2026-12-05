@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { openNearbyListFromMobileMap, openPlanFromMobileMap } from "./helpers/mobileMapShell";
+import { expectHydrated } from "./helpers/streamedPage";
 
 // Mobile bottom-tab navigation coverage. The assertions deliberately target
 // route DOM and accessible controls, never MapLibre's canvas or WebGL state.
@@ -131,6 +132,7 @@ test.describe("mobile bottom-tab navigation", () => {
     await expect(search).toBeVisible();
     const map = page.getByRole("region", { name: "Map of listed pint prices" });
     await expect(map).toHaveCount(0);
+    await expectHydrated(search);
     await search.fill("Hercules Pillars");
     const list = page.getByRole("list", { name: "Listed pint prices" });
     await expect(list.getByRole("link", { name: "Hercules Pillars", exact: true })).toBeVisible();

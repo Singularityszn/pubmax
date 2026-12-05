@@ -119,10 +119,8 @@ for (const width of [390, 1440]) {
           await expect(ask).toBeDisabled();
           const listingsLink = tonight.getByRole("link", { name: "See listings and sources.", exact: true });
           await listingsLink.scrollIntoViewIfNeeded();
-          await expect(async () => {
-            await listingsLink.click();
-            await expect(page).toHaveURL(/\/tonight$/, { timeout: 1_000 });
-          }).toPass({ timeout: 20_000 });
+          await listingsLink.click();
+          await expect(page).toHaveURL(/\/tonight$/, { timeout: 20_000 });
         }
       });
     }

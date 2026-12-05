@@ -60,7 +60,7 @@ export async function fixture(page: Page, baseURL: string, twoOwners = false) {
     ownerReads.push(character.ownerId);
     if (isB && holdB) await waitingB;
     const timestamp = "2026-10-04T12:00:00.000Z";
-    await route.fulfill({ json: { adultOnFile: true, pal: { id: character.id, ownerId: character.ownerId, name: character.name, adultAttestedAt: timestamp, appearance: { ...DEFAULT_PAL_DRAFT.appearance, species: character.species }, personality: DEFAULT_PAL_DRAFT.personality, voice: DEFAULT_PAL_DRAFT.voice, muted: false, hidden: false, proposalPreferences: { memories: true, routes: true }, masteryPoints: 0, createdAt: timestamp, updatedAt: timestamp } } });
+    await route.fulfill({ json: { pal: { id: character.id, ownerId: character.ownerId, name: character.name, adultAttestedAt: timestamp, appearance: { ...DEFAULT_PAL_DRAFT.appearance, species: character.species }, personality: DEFAULT_PAL_DRAFT.personality, voice: DEFAULT_PAL_DRAFT.voice, muted: false, hidden: false, proposalPreferences: { memories: true, routes: true }, masteryPoints: 0, createdAt: timestamp, updatedAt: timestamp } } });
   });
   await page.route("**/api/pub-pal/memories", route => route.fulfill({ json: { memories: [] } }));
   await page.route("**/api/pub-pal/voice-token", route => route.fulfill({ json: { available: false } }));

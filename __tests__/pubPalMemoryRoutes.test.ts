@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/supabase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/supabase")>();
@@ -8,12 +8,13 @@ vi.mock("@/lib/authServer", () => ({
   callerUserId: async (request: Request) => request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") || null,
 }));
 
-import { DELETE as DELETE_PAL, PATCH as PATCH_PAL, POST as CREATE_PAL } from "@/app/api/pub-pal/route";
+import { DELETE as DELETE_PAL, GET as READ_PAL, PATCH as PATCH_PAL, POST as CREATE_PAL } from "@/app/api/pub-pal/route";
 import { GET as LIST_MEMORIES, POST as CREATE_MEMORY } from "@/app/api/pub-pal/memories/route";
 import { DELETE as DELETE_MEMORY, PATCH as PATCH_MEMORY } from "@/app/api/pub-pal/memories/[memoryId]/route";
 import { GET as EXPORT_MEMORIES } from "@/app/api/pub-pal/memories/export/route";
 import { DEFAULT_PAL_DRAFT } from "@/lib/pubPal";
 import { __resetPubPalStore } from "@/lib/pubPalStore";
+import { memoryPrivateIdentityStore } from "@/lib/privateIdentityStore";
 
 const auth = (path: string, body?: unknown, token = "pal-owner", method?: string) => new Request(`http://localhost${path}`, {
   method: method ?? (body === undefined ? "GET" : "POST"),
@@ -24,11 +25,11 @@ const ctx = (memoryId: string) => ({ params: Promise.resolve({ memoryId }) });
 
 describe("Pub Pal memory ownership HTTP contract", () => {
   beforeEach(() => __resetPubPalStore());
+  afterEach(() => vi.restoreAllMocks());
 
   async function createPal() {
     const response = await CREATE_PAL(auth("/api/pub-pal", {
       ...DEFAULT_PAL_DRAFT,
-      adultConfirmed: true,
       name: "Morrow",
       proposalPreferences: { memories: true, routes: false },
     }));
@@ -47,8 +48,33 @@ describe("Pub Pal memory ownership HTTP contract", () => {
     expect((await response.json()).pal.proposalPreferences).toEqual({ memories: false, routes: true, taste: true });
   });
 
+  // Pal creation asks no age question and records no attestation. A stored
+  // under-18 date of birth still closes chat and voice, so GET says under18.
+  it("creates a Pal with no age confirmation or attestation for an under-18 account", async () => {
+    const fourteen = new Date();
+    fourteen.setUTCFullYear(fourteen.getUTCFullYear() - 14);
+    vi.spyOn(memoryPrivateIdentityStore, "read").mockResolvedValue({
+      dateOfBirth: fourteen.toISOString().slice(0, 10),
+      createdAt: "2026-01-01T00:00:00.000Z",
+      updatedAt: "2026-01-01T00:00:00.000Z",
+    });
+    const body = { ...DEFAULT_PAL_DRAFT, name: "Teen" };
+    expect(body).not.toHaveProperty("adultConfirmed");
+
+    const created = await CREATE_PAL(auth("/api/pub-pal", body, "pal-teen"));
+    expect(created.status).toBe(201);
+    expect((await created.json()).pal).toMatchObject({ ownerId: "pal-teen", name: "Teen", adultAttestedAt: null });
+
+    const read = await READ_PAL(auth("/api/pub-pal", undefined, "pal-teen"));
+    expect(read.status).toBe(200);
+    expect(await read.json()).toEqual({
+      pal: expect.objectContaining({ ownerId: "pal-teen", name: "Teen", adultAttestedAt: null }),
+      under18: true,
+    });
+  });
+
   it("turns memory proposals on for a new Pal that names no setting, and keeps a Pal's own off", async () => {
-    const created = await CREATE_PAL(auth("/api/pub-pal", { ...DEFAULT_PAL_DRAFT, adultConfirmed: true, name: "Fresh" }));
+    const created = await CREATE_PAL(auth("/api/pub-pal", { ...DEFAULT_PAL_DRAFT, name: "Fresh" }));
     expect(created.status).toBe(201);
     expect((await created.json()).pal.proposalPreferences).toEqual({ memories: true, routes: true, taste: true });
 

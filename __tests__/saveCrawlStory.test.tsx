@@ -29,10 +29,6 @@ vi.mock("@/components/auth/AuthProvider", async (importOriginal) => {
 import SaveCrawlStory from "@/components/crawl/SaveCrawlStory";
 import { publishAuthActionState } from "@/lib/authedFetch";
 import { setProviderIdentity } from "@/lib/authProviderRevision";
-import {
-  CONTRIBUTION_ADULT_REFUSAL,
-  CONTRIBUTION_UNDER_18_REFUSAL,
-} from "@/lib/contributionGateStatus";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean })
   .IS_REACT_ACT_ENVIRONMENT = true;
@@ -183,31 +179,21 @@ describe("SaveCrawlStory priced crawls ask the price door's questions", () => {
     expect(container.querySelector('a[href*="/crawls/"]')).toBeNull();
   });
 
-  it("shows the age door on an adult_check_required refusal and saves after the one tap", async () => {
+  it("saves a priced crawl in one request, with no age door", async () => {
     signIn();
-    let crawlPosts = 0;
-    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
-      const url = String(input);
-      if (url.includes("/api/identity/adult-assertion")) {
-        return new Response(JSON.stringify({ ok: true }), { status: 200 });
-      }
-      crawlPosts += 1;
-      return crawlPosts === 1
-        ? new Response(
-            JSON.stringify({ status: "adult_check_required", error: CONTRIBUTION_ADULT_REFUSAL }),
-            { status: 409, headers: { "content-type": "application/json" } },
-          )
-        : new Response(JSON.stringify({ slug: "priced-story" }), {
-            status: 201,
-            headers: { "content-type": "application/json" },
-          });
-    });
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ slug: "priced-story" }), {
+        status: 201,
+        headers: { "content-type": "application/json" },
+      }),
+    );
 
     await openAndSave(PRICED_STOPS);
 
     await vi.waitFor(() => {
-      expect(gateDialog()?.textContent).toContain("Confirm your age");
+      expect(container.querySelector('a[href*="/crawls/priced-story"]')).not.toBeNull();
     });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
     const firstPost = fetchSpy.mock.calls[0];
     expect(String(firstPost?.[0])).toBe("/api/crawls");
     const init = firstPost?.[1] as RequestInit;
@@ -216,35 +202,6 @@ describe("SaveCrawlStory priced crawls ask the price door's questions", () => {
       { venueId: "venue-1", priceGbp: 5.5 },
       { venueId: "venue-2", priceGbp: null },
     ]);
-    expect(container.querySelector('a[href*="/crawls/"]')).toBeNull();
-
-    const tap = Array.from(gateDialog()?.querySelectorAll("button") ?? [])
-      .find((button) => button.className.includes("contributionGatePrimary"));
-    if (!tap) throw new Error("Age tap missing.");
-    await act(async () => tap.click());
-
-    await vi.waitFor(() => {
-      expect(container.querySelector('a[href*="/crawls/priced-story"]')).not.toBeNull();
-    });
     expect(gateDialog()).toBeNull();
-    expect(crawlPosts).toBe(2);
-  });
-
-  it("names the under-18 answer on file and offers no tap", async () => {
-    signIn();
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(
-        JSON.stringify({ status: "adult_check_failed", error: CONTRIBUTION_UNDER_18_REFUSAL }),
-        { status: 409, headers: { "content-type": "application/json" } },
-      ),
-    );
-
-    await openAndSave(PRICED_STOPS);
-
-    await vi.waitFor(() => {
-      expect(gateDialog()?.textContent).toContain(CONTRIBUTION_UNDER_18_REFUSAL);
-    });
-    expect(gateDialog()?.querySelector(".contributionGatePrimary")).toBeNull();
-    expect(container.querySelector('a[href*="/crawls/"]')).toBeNull();
   });
 });
