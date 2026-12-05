@@ -619,6 +619,28 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     expect(db.sql(`select illegal_content_category from public.social_story_activity where story_id='${story}';`)).toBe("terrorism");
     expect(db.sql(`select state from public.social_stories where id='${story}';`)).toBe("rejected");
   });
+  it("serves no gallery photo of a removed reported post, not even to its author", () => {
+    const [primary, gallery] = [db.sql("select gen_random_uuid();"), db.sql("select gen_random_uuid();")];
+    const key = service(`select object_key from public.reserve_social_post_media_upload('${alice}','${primary}',repeat('9',64),800,600,100);`);
+    const post = service(`select id from public.create_social_post(
+      '${alice}','pubalice','standard','public','Reported gallery',null,null,'{}','open',
+      '${primary}','${key}',repeat('9',64),800,600,100,'Primary','{}'
+    );`);
+    service(`select media_id from public.attach_social_post_extra_photo('${post}','${alice}','${gallery}',2,repeat('8',64),640,480,100,'Second');`);
+    const report = service(`select id from public.report_social_content('${bob}','post','${post}','terrorism');`);
+    expect(service(`select public.remove_reported_social_content_admin('${staff}','${report}','terrorism');`)).toBe("t");
+    const ownerReads = () => ({
+      primary: service(`select count(*) from public.read_social_post_media('${alice}','${primary}');`),
+      gallery: service(`select count(*) from public.read_social_post_extra_photo_object('${alice}','${gallery}');`),
+    });
+    expect(ownerReads()).toEqual({ primary: "0", gallery: "0" });
+    db.applyFile(rollback);
+    try {
+      expect(ownerReads()).toEqual({ primary: "0", gallery: "1" });
+    } finally {
+      db.applyFile(forward);
+    }
+  });
   it("keeps every call that the deployed app makes working once 0303 is applied", () => {
     const oldVideoPost = (upload: string, key: string) => service(`select id from public.create_social_short_video_post(
       '${alice}','pubalice','standard','public','Old app video',null,null,'{}','open',false,
