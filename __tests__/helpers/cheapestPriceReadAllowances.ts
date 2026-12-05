@@ -239,9 +239,6 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
     {"owner": "isValidSlimVenue", "count": 1, "reason": "Validates the slim transport shape."},
     {"owner": "normalizeRows", "count": 1, "reason": "Transports ordinary prices with evidence."},
   ],
-  "lib/wildPriceGlass.ts": [
-    {"owner": "boroughMedians", "count": 1, "reason": "Computes area medians outside cheapest-answer scope."},
-  ],
   "lib/zonePriceEstimate.ts": [
     {"owner": "zonePintIndexFromSlimPayload", "count": 1, "reason": "Transports ordinary zone statistics inputs."},
   ],

@@ -317,7 +317,6 @@ describe("runtime data-pack tracing", () => {
     for (const route of [
       "/api/venue/\\[id\\]",
       "/api/plans/\\[id\\]/getin",
-      "/api/plans/anchor",
       "/recap/\\[storyId\\]",
     ]) {
       expect(includes[route], `${route} must ship the Oxford pack`).toContain(oxfordPack);

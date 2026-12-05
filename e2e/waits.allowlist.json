@@ -1302,16 +1302,6 @@
       "count": 1
     },
     {
-      "file": "e2e/w1-tonight.spec.ts",
-      "kind": "testTimeout",
-      "count": 1
-    },
-    {
-      "file": "e2e/w1-tonight.spec.ts",
-      "kind": "waitForTimeout",
-      "count": 2
-    },
-    {
       "file": "e2e/wanted-wave-a.spec.ts",
       "kind": "waitForTimeout",
       "count": 1

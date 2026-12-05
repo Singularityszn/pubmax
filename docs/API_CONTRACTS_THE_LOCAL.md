@@ -875,7 +875,6 @@ FSA hygiene and routed walking time are not asserted until a scheduled, permissi
 | Route | Method | Rate limit | Error envelope | Auth |
 | --- | --- | --- | --- | --- |
 | `/api/plans/generate` | POST | See [generation rate limit](#rate-limit) | flat `PublicApiError` | keyless |
-| `/api/plans/anchor` | GET | ✅ `plan-anchor` (60/60s; hashed per client) | flat `PublicApiError` | keyless |
 | `/api/plans/:id` | PATCH | ❌ deferred | flat `PublicApiError` | member token |
 | `/api/plans/:id/actions` | POST | See §5 | flat `PublicApiError` | Plan member capability |
 | `/api/plans/:id/complete` | POST/GET | ❌ deferred | flat `PublicApiError` | member token (POST) / public (GET) |

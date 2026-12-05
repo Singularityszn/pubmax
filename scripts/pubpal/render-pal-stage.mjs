@@ -36,7 +36,7 @@ if (!slug || !out || !rendererDir) {
   exit(2);
 }
 
-const wanted = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).dependencies.remotion;
+const wanted = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).devDependencies.remotion;
 const fromRenderer = (name) => join(rendererDir, "node_modules", ...name.split("/"));
 const installed = JSON.parse(readFileSync(join(fromRenderer("@remotion/renderer"), "package.json"), "utf8")).version;
 if (installed !== wanted) {
