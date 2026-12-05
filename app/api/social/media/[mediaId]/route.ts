@@ -2,10 +2,8 @@ import { publicApiError } from "@/lib/apiError";
 import { requireVerifiedSocialActor } from "@/lib/socialAccessServer";
 import { downloadUploadedImageObject } from "@/lib/uploadedImage.server";
 import { socialPostConsentStore } from "@/lib/socialPostConsentStore";
-import { socialLondonLaneOpen } from "@/lib/socialLondonLane.server";
-import { socialPostStore } from "@/lib/socialPostStore";
 import { isLimited } from "@/lib/pintDrops";
-import { clientIp, hashActor, hashIp } from "@/lib/supabase";
+import { hashActor } from "@/lib/supabase";
 
 type Context = { params: Promise<{ mediaId: string }> };
 type VerifiedAccess = Extract<Awaited<ReturnType<typeof requireVerifiedSocialActor>>, { ok: true }>;
@@ -17,7 +15,7 @@ function missing(): Response {
 
 export async function GET(request: Request, context: Context): Promise<Response> {
   const access = await requireVerifiedSocialActor(request);
-  return access.ok ? serve(access, context) : serveLondonLane(request, context);
+  return access.ok ? serve(access, context) : missing();
 }
 
 async function serve(access: VerifiedAccess, context: Context): Promise<Response> {
@@ -27,28 +25,6 @@ async function serve(access: VerifiedAccess, context: Context): Promise<Response
   if (!UUID.test(mediaId)) return missing();
   try {
     return await deliver(await socialPostConsentStore.mediaObjectKey(access.actor, mediaId));
-  } catch { return missing(); }
-}
-
-/**
- * THE SIGNED-OUT DOOR, for the London lane's photos only (captain decision 7,
- * 1 Nov 2026). It asks nothing about the reader, because the lane is the same
- * for everybody: the store answers whether this is the first photo of a post
- * the lane shows (`londonLaneHasPhoto`, the lane's own rule), and the consent
- * store, read for nobody, answers with an approved, attached photo of a public
- * post or nothing. It is limited per IP and closes with the lane.
- */
-async function serveLondonLane(request: Request, context: Context): Promise<Response> {
-  if (!socialLondonLaneOpen()) return missing();
-  // One lane page can carry 20 photos, so this takes the photo-read budget
-  // (`social-extra-photo-read`, 240 a minute) rather than the signing one.
-  const limitKey = `social-london-media:${hashIp(clientIp(request))}`;
-  if (await isLimited(limitKey, limitKey, 240, 60_000)) return missing();
-  const { mediaId } = await context.params;
-  if (!UUID.test(mediaId)) return missing();
-  try {
-    if (!(await socialPostStore().londonLaneHasPhoto(mediaId))) return missing();
-    return await deliver(await socialPostConsentStore.mediaObjectKey(null, mediaId));
   } catch { return missing(); }
 }
 

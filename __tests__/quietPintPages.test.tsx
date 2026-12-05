@@ -24,6 +24,8 @@ vi.mock("@/lib/cheapestHunt.server", () => ({ loadLondonHuntPints: async () => [
 vi.mock("@/lib/wetherspoonsMatch.server", () => ({ matchedWetherspoonsVenueIds: async () => new Set() }));
 vi.mock("@/app/today/TodayClient", () => ({ default: () => null }));
 vi.mock("@/app/tonight/TonightClient", () => ({ default: () => null }));
+vi.mock("@/lib/socialAccountState.server", () => ({ readSocialAccountState: async () => "ready" }));
+
 
 import TodayPage from "@/app/today/page";
 import TonightPage from "@/app/tonight/page";
@@ -46,7 +48,9 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers(); });
 
 describe("the quiet-pub prices passed to the public pages", () => {
-  it.each([["Today", TodayPage], ["Tonight", TonightPage]] as const)("%s prefers the qualified cheaper pint and retains other rows and prices", async (_, page) => {
+  const todayClient = async () => (await TodayPage()).props.children;
+  const tonightClient = async () => (await TonightPage()).props.children;
+  it.each([["Today", todayClient], ["Tonight", tonightClient]] as const)("%s prefers the qualified cheaper pint and retains other rows and prices", async (_, page) => {
     const document = await page();
     const quiet = document.props.quietPint;
     expect(quiet?.rows.map((row: { id: string }) => row.id)).toEqual(["z-cheap", "b-dear", "a-half", "c-unpriced"]);

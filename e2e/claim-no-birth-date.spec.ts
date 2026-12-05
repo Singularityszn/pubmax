@@ -2,6 +2,7 @@ import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { addSessionHint } from "./helpers/authDoubles";
 import { attachBill, readPriceSubmission } from "./helpers/priceBill";
 
 /**
@@ -40,6 +41,7 @@ type Boundary = {
 };
 
 async function seedSignedInSession(page: Page): Promise<void> {
+  await addSessionHint(page, String(test.info().project.use.baseURL));
   await page.addInitScript(
     ({ authStorageKey, userId }) => {
       window.localStorage.setItem(

@@ -195,7 +195,7 @@ Run each check on the production host after every release.
 | Plan invite share | After locking in a plan on `/plan/[id]` | "Send on WhatsApp" is the primary next action; "Copy invite link" works for the host session and never for an anonymous visitor to the same URL. |
 | Public invite RSVP | `/invite/[token]` from the host copy | Guest can RSVP with a name only; "Open these stops on the map" is present before and after the RSVP, and opens `/map?mode=build&pubs=<ordered stops>` (one stop opens `/map?sel=<id>`). |
 | Host Remove (cookie path) | Host revisits `/invite/[token]` after a guest RSVP | Remove appears for the host; after Remove the guest row is gone and stays gone on reload. Guest browsers never see Remove. |
-| Social tab | `https://pubmaxxing.com/social` | With `PUBMAX_SOCIAL_FRIENDS_LAUNCH` unset, empty, `1`, or `true`: signed-in accounts with active handles see the feed. A signed-out visitor reads the Across London lane with the [Social action order](design/LAUNCH_SCREENS.md#social-action-order). With `=0`: the surface is named `Social preview`, safe preview copy only, no post content, and no sign-in-required content leak. |
+| Social tab | `https://pubmaxxing.com/social` | With `PUBMAX_SOCIAL_FRIENDS_LAUNCH` unset, empty, `1`, or `true`: signed-in accounts with active handles see the feed. A signed-out visitor sees the [Social sign-in gate](design/LAUNCH_SCREENS.md#social-action-order). A signed-in account without a handle sees the handle claim. With `=0`: the surface is named `Social preview`, safe preview copy only, no post content, and no sign-in-required content leak. |
 
 ---
 
@@ -624,7 +624,7 @@ Walk every row on `https://pubmaxxing.com` after the release, on a phone and on 
 | 9 | Plan invite share | Section 2 row | | | | |
 | 10 | Public invite RSVP | Section 2 row, for a three-stop invite and for a one-stop invite, which opens `/map?sel=<id>` | | | | |
 | 11 | Host Remove | Section 2 row | | | | |
-| 12 | Social tab | Section 2 row, signed out (the Across London lane), with an active handle and with a new account that still needs a handle | | | | |
+| 12 | Social tab | Section 2 row, signed out, signed in without a handle, and with an active handle | | | | |
 | 13 | A price without a bill | A typed price with no bill saves as "not checked", shows on the venue, and does not colour the pin | | | | |
 | 14 | Ask the pub for a table | On a pub with a verified operator, the operator gets the email. On a pub without one, the dialog says the request was not sent | | | | |
 | 15 | No demo content | No Pint Drop, menu row or presence count on the map, the venue sheet or Recent prices carries the DEMO label | | | | |

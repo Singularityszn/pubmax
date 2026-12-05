@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -37,7 +37,8 @@ import {
 import { normalizeHandle } from "@/lib/profiles";
 import { assessPubmaxxHandle } from "@/lib/pubmaxxIdentity";
 import { useReconnectRecovery } from "@/lib/useReconnectRecovery";
-import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
+import { accountClaimReturnToFromUrl, isCrewPagePath } from "@/lib/accountClaimReturnTo";
+import { parseSocialShellSearch } from "@/lib/socialShell";
 import { planActionDefersHandleClaim, subscribePlanAction } from "@/lib/planSignIn";
 import { safeSessionStorage } from "@/lib/safeStorage";
 import { useFocusTrap } from "@/lib/useFocusTrap";
@@ -228,7 +229,14 @@ function AccountOnboardingForUser({
   auth: AccountAuthSnapshot;
   identityResolved: boolean;
 } & AccountOnboardingProps): React.JSX.Element | null {
-  const readingGuidelines = usePathname() === AUTH_ACCOUNT_BANNED_TERMS_PATH;
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const socialState = pathname === "/social" ? parseSocialShellSearch(searchParams.toString()) : null;
+  const gatedRoute = pathname === "/login" || pathname === "/signin" || pathname === "/u/you" || pathname === "/plan"
+    || /^\/(?:social|today|tonight|activity|messages)(?:\/|$)/.test(pathname ?? "")
+    || /^\/u\/[^/]+\/people\/(?:followers|following)$/.test(pathname ?? "");
+  const claimDeferred = pathname === AUTH_ACCOUNT_BANNED_TERMS_PATH || isCrewPagePath(pathname)
+    || (socialState?.valid === true && socialState.tab === "discover") || !gatedRoute;
   const { user, signOut, switchAccount } = useAuth();
   const deviceAccounts = useDeviceAccounts();
   const [status, setStatus] = useState<
@@ -354,7 +362,7 @@ function AccountOnboardingForUser({
 
   useReconnectRecovery(status === "unavailable", retryStatus);
 
-  const onboardingVisible = status === "needed" && !readingGuidelines;
+  const onboardingVisible = status === "needed" && !claimDeferred;
   useFocusTrap(onboardingVisible, dialogRef, "strict-modal");
   useEffect(() => {
     if (!onboardingVisible) return;
@@ -511,7 +519,7 @@ function AccountOnboardingForUser({
       onDismiss={onDismissAuthBannedNotice}
     />
   ) : null;
-  if (readingGuidelines || status === "loading" || status === "complete") return bannedNotice;
+  if (claimDeferred || status === "loading" || status === "complete") return bannedNotice;
   if (status === "unavailable") {
     return (
       <>

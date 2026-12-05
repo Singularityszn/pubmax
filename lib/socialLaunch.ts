@@ -13,20 +13,6 @@ export function isSocialFriendsLaunchEnabled(
   return value !== "0";
 }
 
-/** Search indexing follows the same launch flag the nav already reads. */
-export function socialDocumentRobots(friendsLaunchEnabled = true): {
-  index: boolean;
-  follow: boolean;
-} {
-  return friendsLaunchEnabled
-    ? { index: true, follow: true }
-    : { index: false, follow: true };
-}
-
-export function socialListedInSitemap(friendsLaunchEnabled = true): boolean {
-  return friendsLaunchEnabled;
-}
-
 const SOCIAL_LAUNCH_NAV_LABEL = "Social";
 const SOCIAL_PREVIEW_NAV_LABEL = "Social preview";
 
@@ -76,10 +62,6 @@ export function socialBoundaryCopy(
  * sits under the sign-in primary rather than in the Screen's lede, because at
  * 320x568 and 32px type a lede pushes that primary off the first screen
  * (e2e/consent-after-first-answer.spec.ts).
- *
- * Since captain decision 7 (1 Nov 2026) a stranger reads the London lane in
- * this slot instead (`app/social/SocialLondonLane.tsx`), so this line shows
- * only while that lane is paused by the launch rollback or the freeze.
  */
 export const SOCIAL_SIGNED_OUT_VALUE_LINE =
   "Nights your lot post land here, in the order they went up, with crews for a regular round.";

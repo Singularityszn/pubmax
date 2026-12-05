@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 
 // These pages read the same committed pub suggestions. This keyless check
 // proves their rendered parity, not a live event-provider read.
@@ -6,12 +7,18 @@ test("Today is the day page: none of Tonight's suggestions, and the Day segment 
   await page.setViewportSize({ width: 390, height: 626 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addInitScript(() => {
+    // Start clean once, so the claimed account seeded below survives the next document.
+    if (sessionStorage.getItem("pw:grok-parity-cleared")) return;
     localStorage.clear();
     sessionStorage.clear();
+    sessionStorage.setItem("pw:grok-parity-cleared", "1");
     // Answer the consent card, as the config's returning visitor.
     localStorage.setItem("pubmaxx:analytics-consent:v1", "denied");
     localStorage.setItem("pubmax-tour-v1-done", "1");
   });
+  // Vibes needs a claimed account.
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
   await page.goto("/tonight");
   const tonightSuggestions = page.getByTestId("tonight-hyped-list");
   await expect(tonightSuggestions).toBeVisible();

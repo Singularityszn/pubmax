@@ -10,7 +10,6 @@ import SocialPostActions, { type SocialPostReactionActions } from "@/components/
 import SocialPostCarousel from "@/components/social/SocialPostCarousel";
 import SocialMediaReview from "@/components/social/SocialMediaReview";
 import SocialPostVideoPlayer from "@/components/social/SocialPostVideoPlayer";
-import { SOCIAL_SIGN_IN_HREF } from "@/components/social/SocialViewerState";
 import { profilePath } from "@/lib/appLink";
 import { getNightArea } from "@/lib/nightAreas";
 import { relativeTime } from "@/lib/relativeTime";
@@ -20,7 +19,6 @@ import {
   HIDDEN_NAME_OWN_LINE,
   HIDDEN_NAME_READER_LINE,
 } from "@/lib/socialHiddenName";
-import { SOCIAL_LONDON_LANE_COPY } from "@/lib/socialLondonLane";
 import type { SocialPostDTO } from "@/lib/socialPosts";
 import {
   SOCIAL_POST_CONTROL_LINE,
@@ -39,17 +37,8 @@ import { venueMapUrl } from "@/lib/venueMapUrl";
 // composer rides in through `editor` and this card never imports it.
 //
 // A HASHTAG IS A WAY IN: each one links to the Across-town lane filtered to it.
-//
-// A SIGNED-OUT CARD READS AND DOES NOTHING ELSE (the London lane, captain
-// decision 7, 1 Nov 2026). Where a reader's cheer and comment row sits it
-// prints one quiet way to sign in, and its hashtags are words rather than links,
-// because the lane they lead to needs an account.
 
-/**
- * What the card reads. A full `SocialPostDTO` is one; so is a London lane post
- * (`lib/socialLondonLane.ts`), which carries no word about its reader, no pub,
- * no score and no face.
- */
+/** What the card reads: a full `SocialPostDTO` or a projection of one. */
 export type SocialPostCardPost = Pick<
   SocialPostDTO,
   "id" | "kind" | "visibility" | "body" | "area" | "hashtags" | "photo" | "nameHidden" | "createdAt" | "editedAt"
@@ -157,39 +146,30 @@ function PostPlace({ venueId, venueName, areaName }: { venueId: string | null; v
   );
 }
 
-/** Each hashtag is a way into Across town, or a plain word on a signed-out card. */
-function PostTags({ hashtags, signedOut }: { hashtags: string[]; signedOut: boolean }) {
+/** Each hashtag is a way into Across town. */
+function PostTags({ hashtags }: { hashtags: string[] }) {
   if (hashtags.length === 0) return null;
   return (
     <p className="socialPostTags">
-      {hashtags.map((tag) => signedOut
-        ? <span key={tag}>#{tag}</span>
-        : <Link<string> key={tag} data-pressable prefetch={false} href={socialTagHref(tag)}>#{tag}</Link>)}
+      {hashtags.map((tag) =>
+        <Link<string> key={tag} data-pressable prefetch={false} href={socialTagHref(tag)}>#{tag}</Link>)}
     </p>
   );
 }
 
-/** The row under a post: a reader's cheers and comments, or one quiet way to sign in. */
-function PostActionRow({ post, interactive, signedOut, reactionRef }: {
+/** The row under a post: a reader's cheers and comments. */
+function PostActionRow({ post, interactive, reactionRef }: {
   post: SocialPostCardPost;
   interactive: boolean;
-  signedOut: boolean;
   reactionRef: Ref<SocialPostReactionActions>;
 }) {
-  if (signedOut) {
-    return (
-      <p className="socialPostSignIn">
-        <Link<string> prefetch={false} href={SOCIAL_SIGN_IN_HREF}>{SOCIAL_LONDON_LANE_COPY.signIn}</Link>
-      </p>
-    );
-  }
   return interactive ? (
     <SocialPostActions postId={post.id} reactionRef={reactionRef} commentsLocked={post.commentPolicy === "locked"}
       shareable={post.visibility !== "private" && (!post.moderationState || post.moderationState === "approved")} />
   ) : null;
 }
 
-export default function SocialPostCard({ post, lane, editor = null, interactive = false, signedOut = false, onOpenVideo }: { post: SocialPostCardPost; lane?: SocialPostLane; editor?: ReactNode; interactive?: boolean; signedOut?: boolean; onOpenVideo?: (postId: string, opener: HTMLButtonElement) => void }) {
+export default function SocialPostCard({ post, lane, editor = null, interactive = false, onOpenVideo }: { post: SocialPostCardPost; lane?: SocialPostLane; editor?: ReactNode; interactive?: boolean; onOpenVideo?: (postId: string, opener: HTMLButtonElement) => void }) {
   const reactionRef = useRef<SocialPostReactionActions>(null);
   const area = post.area ? getNightArea(post.area) : null;
   const exactVenueId = post.venueProjected ? post.venueId ?? null : null;
@@ -229,7 +209,7 @@ export default function SocialPostCard({ post, lane, editor = null, interactive 
       {post.kind === "feature_request" ? (
         <p className="socialPostKind">Feature request</p>
       ) : null}
-      <PostMedia post={post} onOpenVideo={onOpenVideo} onPhotoCheer={interactive && !signedOut ? () => reactionRef.current?.cheer() : undefined} />
+      <PostMedia post={post} onOpenVideo={onOpenVideo} onPhotoCheer={interactive ? () => reactionRef.current?.cheer() : undefined} />
       {review ? (
         <p className="socialPostReview">
           <ReviewStars rating={review.rating} label={`${post.author.handle ? `@${post.author.handle}` : HIDDEN_NAME_AUTHOR_LABEL} scored ${venueName ?? "this pub"} ${review.rating} out of 5`} />
@@ -242,8 +222,8 @@ export default function SocialPostCard({ post, lane, editor = null, interactive 
           <Link<string> prefetch={false} href={venueMapUrl(exactVenueId)}>Open venue</Link>
         </p>
       ) : null}
-      <PostTags hashtags={post.hashtags} signedOut={signedOut} />
-      <PostActionRow post={post} interactive={interactive} signedOut={signedOut} reactionRef={reactionRef} />
+      <PostTags hashtags={post.hashtags} />
+      <PostActionRow post={post} interactive={interactive} reactionRef={reactionRef} />
       {post.editedAt ? <p className="socialPostEdited">Edited</p> : null}
       {lane ? <PostWhy lane={lane} post={post} areaName={area?.name ?? null} /> : null}
       {editor}

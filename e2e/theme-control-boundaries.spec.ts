@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { desktopVenueDrawer, expectSoleDesktopDrawer } from "./helpers/mapSurfaceDrawers";
 import { expectMapLoadingFrameReleased } from "./helpers/mobileMapShell";
 import { openHeaderThemeControl } from "./helpers/headerThemeControl";
@@ -24,6 +25,8 @@ test.beforeEach(async ({ page }) => {
 for (const width of [390, 1440]) {
   test(`${width}px: keyboard theme changes preserve Day and Tonight selection`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
+    await installAuthDoubles(page);
+    await seedSignedIn(page, "A");
     await page.goto("/today");
     const button = await openHeaderThemeControl(page);
     await expect(button).toHaveAccessibleName(/^Switch to light theme/);
@@ -63,6 +66,8 @@ for (const width of [390, 1440]) {
 
 test("a fresh web visitor follows system appearance without saving a choice", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
   await page.goto("/tonight");
   await expect(await openHeaderThemeControl(page)).toHaveAccessibleName(/^Switch to dark theme/);
   await page.keyboard.press("Escape");
@@ -77,6 +82,8 @@ test("a fresh web visitor follows system appearance without saving a choice", as
 });
 
 test("a visitor with blocked preference storage can still switch the visible theme", async ({ page }) => {
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
   await page.addInitScript(() => {
     const original = Storage.prototype.setItem;
     Storage.prototype.setItem = function (key, value) {

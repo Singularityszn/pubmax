@@ -1,3 +1,4 @@
+import { cleanupPerfAccounts } from "./helpers/perfRealAuth";
 /**
  * UX lane 13: LCP, CLS and decoded JS at 390x844 against perf/route-budgets.json.
  *
@@ -61,7 +62,12 @@ const UX_LANE_ROUTES: UxLaneRoute[] = [
     budgetNote:
       "ceiling belongs to /map, the CDN-cached prerendered document, while /map/london renders per request with a nonce. The figure is reported for comparison, not against this document's own ceiling",
   },
-  { path: "/tonight", readySelector: "main", budgetPath: "/tonight" },
+  {
+    path: "/tonight",
+    readySelector: '[data-testid="tonight-screen"]',
+    account: "claimed",
+    budgetPath: "/tonight",
+  },
 ];
 
 /** The PR table's file name, uploaded by the ux-lane-performance CI job. */
@@ -77,6 +83,8 @@ function budgetForPath(path: string | null): number | null {
   const route = PERFORMANCE_BUDGETS.routes.find((entry) => entry.path === path);
   return route?.jsDecodedKB ?? null;
 }
+
+test.afterEach(async () => { await cleanupPerfAccounts(); });
 
 test("UX lane routes report LCP, CLS and JS decoded against route budgets", async ({
   page,

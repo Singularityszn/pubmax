@@ -22,11 +22,6 @@ import {
   drinkBrandAreaLandingRoute,
   loadDrinkBrandAreaLandings,
 } from "@/lib/drinkBrandAreaLanding.server";
-import {
-  isSocialFriendsLaunchEnabled,
-  SOCIAL_FRIENDS_LAUNCH_ENV,
-  socialListedInSitemap,
-} from "@/lib/socialLaunch";
 
 // Wave S1.2 sitemap. Enumerates every token-free, crawlable surface so
 // search + AI crawlers discover the whole graph (the map-first UI otherwise hides
@@ -196,11 +191,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ),
     },
     { path: "/pubs", priority: 0.7, changeFrequency: "weekly", lastModified: pricesModified },
-    { path: "/tonight", priority: 0.6, changeFrequency: "daily" },
-    // Today joins once its stale window was bounded (SEO audit #2126, finding
-    // 3): fresh for 5 minutes, then up to 60 more of stale-while-revalidate,
-    // where Next's default had allowed a year.
-    { path: "/today", priority: 0.6, changeFrequency: "daily" },
+    { path: "/social?tab=discover", priority: 0.7, changeFrequency: "daily" },
     { path: "/pal", priority: 0.5, changeFrequency: "monthly" },
     {
       path: "/how-we-estimate",
@@ -243,20 +234,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: r.lastModified,
       changeFrequency: r.changeFrequency,
       priority: r.priority,
-    });
-  }
-
-  // /social is a crawlable hub only once friends-only Social is actually on.
-  // While the launch flag is off the page noindexes and stays off this list.
-  if (
-    socialListedInSitemap(
-      isSocialFriendsLaunchEnabled(process.env[SOCIAL_FRIENDS_LAUNCH_ENV]),
-    )
-  ) {
-    entries.push({
-      url: `${SITE_URL}/social`,
-      changeFrequency: "daily",
-      priority: 0.7,
     });
   }
 

@@ -1,5 +1,6 @@
 import { mkdirSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 
 const SHOTS_DIR = "artifacts/screenshots/tonight-vibe-chips";
 
@@ -9,6 +10,8 @@ test.beforeEach(async ({ page }) => {
     window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
     window.localStorage.setItem("pubmaxx:analytics-consent:v1", "denied");
   });
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
 });
 
 for (const [label, width] of [

@@ -10,6 +10,7 @@ import { DAY_MS } from "@/lib/dayMs";
 import { messageNotificationStore } from "@/lib/messageNotificationStore";
 import { readNativeMessagePushToken } from "@/lib/messagePushToken";
 import { isLimited } from "@/lib/pintDrops";
+import { isMissingDatabaseFunction } from "@/lib/storeBackend";
 import { decodeWebPushSubscription } from "@/lib/webPushSubscription";
 import { planCrewUserIds } from "@/lib/planCrewIdentity";
 import {
@@ -315,8 +316,11 @@ function combineSummaries(...summaries: PushDispatchSummary[]): PushDispatchSumm
   };
 }
 
+// The message registry stores APNs hex tokens in lower case and the Plan
+// registry keeps Capacitor's upper case, so one iPhone must fold to one key.
 function socialPushDeviceKey({ platform, token }: PushTokenInput): string {
-  return platform === "web" ? `web:${decodeWebPushSubscription(token)?.endpoint ?? token}` : `${platform}:${token}`;
+  if (platform === "web") return `web:${decodeWebPushSubscription(token)?.endpoint ?? token}`;
+  return `${platform}:${platform === "ios" ? token.toLowerCase() : token}`;
 }
 
 function messageBoundTarget(token: string): PushTokenInput | null {
@@ -338,13 +342,15 @@ async function resolveSocialPushTargets(
   const unique = [...new Set(userIds)];
   if (unique.length === 0) return [];
   const store = messageNotificationStore();
-  const allowed = (await Promise.all(unique.map(async userId => ({ userId, off: await store.planAlertsOff(userId).catch(() => true) })))).filter(row => !row.off).map(row => row.userId);
+  const optedOut = await store.planAlertOptOuts(unique).catch(() => undefined);
+  if (optedOut === undefined) return [];
+  const allowed = unique.filter(userId => !optedOut?.has(userId));
   if (allowed.length === 0) return [];
   const [planBound, messageUsers] = await Promise.all([
     planAlertTargets(allowed),
-    eligibleMessageUsers ? eligibleMessageUsers(allowed) : Promise.resolve(allowed),
+    !optedOut ? [] : eligibleMessageUsers ? eligibleMessageUsers(allowed) : allowed,
   ]);
-  const messageBound = await Promise.all(messageUsers.map(async userId => ({ userId, tokens: await store.planAlertTargets(userId).catch(() => []) })));
+  const messageBound = await Promise.all(messageUsers.map(async userId => ({ userId, tokens: await store.followerTargets(userId).catch(() => []) })));
   const devices = new Map<string, SocialPushTarget>();
   for (const target of planBound) {
     const key = socialPushDeviceKey(target);
@@ -391,9 +397,18 @@ async function resolvePlanTokens(
   const members = await planCrewUserIds(planId);
   if (!members.ok) return [];
   const userIds = members.value.map(member => member.userId);
+  const planAlertTargets = async (ids: string[]) => {
+    try { return await pushTokenStore().planTargets(planId, ids); }
+    catch (error) {
+      // Before migration 0298 a decision push that nobody opted out of keeps
+      // the migration 0282 read, so its spent claim still delivers.
+      if (recipients || ids.length !== new Set(userIds).size || !isMissingDatabaseFunction(error)) throw error;
+      return pushTokenStore().planTargets(planId);
+    }
+  };
   // Without a recipient filter (proposal decisions) only Plan alert devices are
   // reached, but the account opt-out still applies.
-  return resolveSocialPushTargets(recipients ? await recipients(userIds) : userIds, (ids) => pushTokenStore().planTargets(planId, ids), async ids => {
+  return resolveSocialPushTargets(recipients ? await recipients(userIds) : userIds, planAlertTargets, async ids => {
     if (!recipients) return [];
     const current = await planCrewUserIds(planId);
     if (!current.ok) return [];

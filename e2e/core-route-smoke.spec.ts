@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signInForPlanner } from "./helpers/authDoubles";
+import { installAuthDoubles, seedSignedIn, signInForPlanner } from "./helpers/authDoubles";
+
 
 type CoreRoute = {
   name: string;
@@ -15,8 +16,8 @@ type CoreRoute = {
 // detailed interactions; this suite answers the more fundamental question:
 // can every durable destination render from a clean, keyless production build?
 const CORE_ROUTES: CoreRoute[] = [
-  { name: "Today", path: "/today", ready: '[data-testid="today-screen"] h1' },
-  { name: "Tonight", path: "/tonight", ready: '[data-testid="tonight-screen"] h1' },
+  { name: "Today", path: "/today", ready: '[data-testid="today-screen"] h1', signedIn: true },
+  { name: "Tonight", path: "/tonight", ready: '[data-testid="tonight-screen"] h1', signedIn: true },
   { name: "Explore map", path: "/map", ready: ".mapCanvasWrap", allowMapTeardownErrors: true },
   { name: "Plan", path: "/plan", ready: 'main.planPage h1:has-text("Plan a pub crawl")', signedIn: true },
   { name: "Moment", path: "/moment", ready: 'form[aria-label="Private Moment composer"]' },
@@ -41,6 +42,10 @@ test.beforeEach(async ({ page }) => {
 
 for (const route of CORE_ROUTES) {
   test(`${route.name} route renders its stable scaffold`, async ({ page }) => {
+    if (route.signedIn) {
+      await installAuthDoubles(page);
+      await seedSignedIn(page, "A");
+    }
     const errors = watchPageErrors(page);
     if (route.signedIn) await signInForPlanner(page);
     const response = await page.goto(route.path);
