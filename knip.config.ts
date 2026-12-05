@@ -111,6 +111,7 @@ const config: KnipConfig = {
     // <script> tag. Loaded by the browser, never imported.
     "public/sw.js",
     "public/sw-plan-cache.js",
+    "public/sw-shelf.js",
     "public/theme-init.js",
 
     // `npx cap sync android` copies this generated WebView bundle. Capacitor

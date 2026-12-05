@@ -549,7 +549,7 @@ const nextConfig = {
       cacheRule("/llms.txt", SHORT_EDGE_PUBLIC_ASSET_CACHE_CONTROL),
       // Declared AFTER the asset rules on purpose: a later matching rule wins,
       // so a worker can never inherit the year-long edge window above.
-      cacheRule("/:worker(sw\\.js|sw-plan-cache\\.js)", WORKER_CACHE_CONTROL),
+      cacheRule("/:worker(sw\\.js|sw-plan-cache\\.js|sw-shelf\\.js)", WORKER_CACHE_CONTROL),
       cacheRule("/offline.html", WORKER_CACHE_CONTROL),
     ];
   },

@@ -1,0 +1,121 @@
+/*
+ * PUBMAXXING early shelf answers: when a shelved shell may answer a navigation
+ * before the network does.
+ *
+ * Loaded by public/sw.js via importScripts("/sw-shelf.js?v=" + VERSION). sw.js
+ * passes in everything that touches its caches, so this file owns only the
+ * rule. If it fails to load, every navigation is network-first and the offline
+ * ladder in sw.js still answers when the network is down.
+ *
+ * A shelved shell answers early only while it is no older than its page's own
+ * revalidate window (SHELL_FRESH_FOR_MS): the CDN may already hand out a copy
+ * that old, so the shelf is never staler than the network would be. The
+ * network answer always refreshes the shelf.
+ *
+ *  - The plain /map shell answers at once, and only while Cache Storage holds
+ *    every build file its own tags load. A shelf that names a trimmed file
+ *    waits for the network, so it never names a chunk the cache lost. The
+ *    document renders per deploy, not per visitor (app/map/page.tsx).
+ *  - "/" and "/tonight" answer only after the network stalls. "/" redirects
+ *    some queries in proxy.ts, and the shelf keys it by path alone.
+ *  - A /map document twin (a town, a share card) renders per request, so no
+ *    CDN copy bounds its shelf's age. It always waits for the network.
+ */
+(function (scope) {
+  "use strict";
+
+  // A stalled navigation (weak or captive signal) may serve its shelved shell
+  // after this long, while the live answer keeps loading. Healthy CDN-held
+  // shells answer in well under a second.
+  const NAVIGATION_NETWORK_TIMEOUT_MS = 4000;
+  // Each is that page's own `revalidate` (app/page.tsx, app/map/page.tsx,
+  // app/tonight/page.tsx). /tonight carries prices and the London clock, so it
+  // gets five minutes, not an hour. A shell with no readable Date header never
+  // answers early.
+  const SHELL_FRESH_FOR_MS = {
+    "/": 60 * 60 * 1000,
+    "/map": 60 * 60 * 1000,
+    "/tonight": 5 * 60 * 1000,
+  };
+
+  // The build files a document loads by itself: the hashed scripts and
+  // stylesheets in its own tags, under their exact URLs. A noModule script
+  // never loads in a browser that runs a service worker. Chunks the Flight
+  // payload names but the first render never loads are left out, so the
+  // worker never spends data on them.
+  function shellAssetUrls(html) {
+    const urls = new Set();
+    for (const [tag] of html.matchAll(/<(?:script|link)\b[^>]*>/gi)) {
+      if (/\snomodule\b/i.test(tag)) continue;
+      const url = /\s(?:src|href)="(\/_next\/static\/[^"]+)"/.exec(tag)?.[1];
+      if (url) urls.add(url.replaceAll("&amp;", "&"));
+    }
+    return urls;
+  }
+
+  function create(deps) {
+    async function missingAssetUrls(shelved) {
+      const held = new Set();
+      for (const name of await deps.assetCacheNames()) {
+        for (const request of await (await deps.caches.open(name)).keys()) {
+          const url = new URL(request.url);
+          held.add(`${url.pathname}${url.search}`);
+        }
+      }
+      const named = shellAssetUrls(await shelved.clone().text());
+      return [...named].filter((url) => !held.has(url));
+    }
+
+    function freshShelf(url) {
+      const freshForMs = url.origin === scope.location.origin && !deps.isTwin(url)
+        ? SHELL_FRESH_FOR_MS[url.pathname]
+        : undefined;
+      if (!freshForMs) return Promise.resolve(undefined);
+      return deps.matchShelf(url.href).then((shelved) =>
+        shelved?.ok && deps.ageMs(shelved, Date.now()) <= freshForMs ? shelved : undefined);
+    }
+
+    async function afterStall(network) {
+      let timer;
+      const timedOut = await Promise.race([
+        network.then(() => false, () => false),
+        new Promise((resolve) => {
+          timer = setTimeout(() => resolve(true), NAVIGATION_NETWORK_TIMEOUT_MS);
+        }),
+      ]);
+      clearTimeout(timer);
+      return timedOut;
+    }
+
+    return {
+      // The worker registers after the first visit's pins, so that visit
+      // loaded the map's build files before the worker could store them. On
+      // install the worker stores the ones the shelved /map shell loads by
+      // itself. They are still in the browser's HTTP cache, so this normally
+      // costs no network. Save-Data skips it, and /map then waits for the
+      // network as before.
+      async holdMapAssets() {
+        if (scope.navigator?.connection?.saveData) return;
+        const shelved = await (await deps.caches.open(deps.shellCache)).match("/map");
+        if (!shelved) return;
+        const cache = await deps.caches.open(deps.assetCache);
+        await Promise.allSettled((await missingAssetUrls(shelved)).map(async (url) => {
+          await deps.store(cache, url, await deps.fetch(url));
+        }));
+      },
+
+      // The shelved shell that may answer this navigation now, or undefined
+      // when it must wait for the network.
+      async earlyAnswer(url, network) {
+        if (url.pathname === "/map") {
+          const shelved = await freshShelf(url);
+          if (shelved && (await missingAssetUrls(shelved)).length === 0) return shelved;
+        }
+        if (!(await freshShelf(url)) || !(await afterStall(network))) return undefined;
+        return freshShelf(url);
+      },
+    };
+  }
+
+  scope.shelf = { create };
+})(self);
