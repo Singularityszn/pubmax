@@ -160,6 +160,10 @@ export default function MobileSharedSheet({
   const sheetRef = useRef<HTMLElement>(null);
   const detentRef = useRef<HTMLButtonElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
+  const nativePlanner = kind === "planner" && isNativeApp();
+  const plannerLauncher = useCallback(() => previousFocus.current, []);
+  // Keep the launcher until the planner closes, including while peek releases the trap.
+  const restoreSheetFocus = returnFocus ?? (nativePlanner ? plannerLauncher : undefined);
   const [footerEl, setFooterEl] = useState<HTMLElement | null>(null);
   const venueRevealSettleSequenceRef = useRef(venueRevealSettleSequence);
   const initialSnapRequestRef = useRef<MapSheetDetent | null>(null);
@@ -271,9 +275,9 @@ export default function MobileSharedSheet({
       cancelDrag();
       cancelAnimationFrame(frame);
       window.removeEventListener("keydown", onKey);
-      if (!returnFocus) previousFocus.current?.focus({ preventScroll: true });
+      if (!restoreSheetFocus) previousFocus.current?.focus({ preventScroll: true });
     };
-  }, [cancelDrag, initialSnap, kind, openAtSnap, requestEscape, returnFocus]);
+  }, [cancelDrag, initialSnap, kind, openAtSnap, requestEscape, restoreSheetFocus]);
 
   // How far the sheet's top edge sits above the viewport bottom, for chrome
   // that docks on it (the live voice bar). Layout height, not the rect: the
@@ -351,7 +355,7 @@ export default function MobileSharedSheet({
   // <body> and owns its own strict-modal trap over this sheet. A strict-modal
   // policy here inerted that dialog, so a new drinker could see the signup form
   // and type nothing into it.
-  const plannerMapExposed = kind === "planner" && sheetSnap === "peek" && isNativeApp();
+  const plannerMapExposed = nativePlanner && sheetSnap === "peek";
   const mapRemainsInteractive = plannerMapExposed || (mapInteractive && sheetSnap !== "full");
   const sheetModal = !mapRemainsInteractive && mobileSheetIsModal(sheetSnap);
   useFocusTrap(
@@ -359,7 +363,7 @@ export default function MobileSharedSheet({
     sheetRef,
     "map-surface",
     previousFocus,
-    kind ? returnFocus : undefined,
+    kind ? restoreSheetFocus : undefined,
   );
 
   const browseMap = useCallback(() => setSheetSnap("peek"), [setSheetSnap]);
