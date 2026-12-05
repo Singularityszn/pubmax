@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { snapshotImportSql, snapshotRecord } from "@/scripts/import_price_snapshots.mjs";
+import { defined } from "./helpers/defined";
 import { asBrowserRole, postgresSkipReason, startPostgres, type PostgresSession } from "./helpers/postgres";
 
 const migrations = join(process.cwd(), "supabase/migrations");
@@ -60,7 +61,7 @@ describe.skipIf(postgresSkipReason() !== null)("dated price snapshot archive", (
   });
 
   it("refuses a load whose file differs from what is stored, and changes nothing", () => {
-    const changed = { ...drink, rows: [{ ...drink.rows[0], priceGbp: 0 }, drink.rows[1]] };
+    const changed = { ...drink, rows: [{ ...defined(drink.rows[0]), priceGbp: 0 }, defined(drink.rows[1])] };
     expect(() => load([changed])).toThrow(/1 stored row\(s\) differ/);
     const longer = { ...food, rows: [...food.rows, { venueKey: "b", itemName: "Pie", priceGbp: 9 }] };
     expect(() => load([longer])).toThrow(/differ/);
