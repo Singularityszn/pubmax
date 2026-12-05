@@ -222,7 +222,7 @@ function request(
   );
   if (options.bearer) headers.set("authorization", `Bearer ${options.bearer}`);
   if (options.key) headers.set("idempotency-key", options.key);
-  if (options.readAs) headers.set("cookie", `${AUTH_READ_COOKIE}=${encodeURIComponent(defined(mintAuthReadCredential(options.readAs)))}`);
+  if (options.readAs) headers.set("cookie", `${AUTH_READ_COOKIE}=${encodeURIComponent(defined(mintAuthReadCredential(options.readAs) ?? undefined))}`);
   return new Request(`http://localhost${path}`, {
     method: options.method ?? (options.body || options.form ? "POST" : "GET"),
     headers,

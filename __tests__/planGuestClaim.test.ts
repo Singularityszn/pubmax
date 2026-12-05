@@ -173,7 +173,7 @@ describe("guest Plan account claim", () => {
       role: "host",
       collaborationAuthorized: true,
     });
-    const recoveredCookies = response.headers.getSetCookie().map((cookie) => cookie.split(";")[0]);
+    const recoveredCookies = response.headers.getSetCookie().map((cookie) => cookie.split(";")[0] ?? "");
     const recoveredCookie = recoveredCookies.find((cookie) => cookie.startsWith(`pubmax_plan_member_${guest.id}=`)) ?? "";
     expect(recoveredCookie).toContain(`pubmax_plan_member_${guest.id}=`);
     expect(response.headers.get("set-cookie")).toContain("HttpOnly");
