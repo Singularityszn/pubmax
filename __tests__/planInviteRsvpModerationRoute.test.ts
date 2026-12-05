@@ -23,6 +23,17 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
   return { ...actual, isSupabaseConfigured: () => false };
 });
 vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
+// The Supabase store answers an outage as { ok: false } from the Result read
+// and as null from the plain one, so a down member store looks like this.
+const memberStore = vi.hoisted(() => ({ down: false }));
+vi.mock("@/lib/planStore", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/planStore")>();
+  return {
+    ...actual,
+    planMemberIdentity: async (...args: Parameters<typeof actual.planMemberIdentity>) => memberStore.down ? null : actual.planMemberIdentity(...args),
+    planMemberIdentityResult: async (...args: Parameters<typeof actual.planMemberIdentityResult>) => memberStore.down ? { ok: false as const } : actual.planMemberIdentityResult(...args),
+  };
+});
 vi.mock("@/lib/pintDrops", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/pintDrops")>();
   return { ...actual, isLimited: async () => false };
@@ -64,6 +75,7 @@ beforeEach(() => {
   __resetPlanCollaboration();
   __resetMemoryProfiles();
   vi.restoreAllMocks();
+  memberStore.down = false;
 });
 
 async function createPlan() {
@@ -133,6 +145,25 @@ describe("DELETE /api/plans/[id]/invite-rsvp", () => {
 
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ ok: true });
+  });
+
+  it("answers a member store outage as a retryable 503, not a refusal", async () => {
+    const host = await createPlan();
+    const inviteToken = await ownInviteToken(host.plan.plan.id, host.memberToken);
+    const rsvpId = await submitRsvp(inviteToken, "outage_guest");
+    memberStore.down = true;
+
+    const response = await REMOVE_RSVP(
+      new Request(`${PLANS_URL}/${host.plan.plan.id}/invite-rsvp`, {
+        method: "DELETE",
+        headers: hostAccount(),
+        body: JSON.stringify({ rsvpId, memberToken: host.memberToken }),
+      }),
+      ctx(host.plan.plan.id),
+    );
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ code: "PLAN_INVITE_RSVP_UNAVAILABLE", retryable: true });
   });
 
   it("authorizes the host via the path-scoped HttpOnly member cookie", async () => {
