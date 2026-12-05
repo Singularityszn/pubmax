@@ -3994,11 +3994,9 @@ function PlanComposerForm({
       stops={viewStops.map((stop) => ({ venueId: stop.venueId, venueName: stop.venueName }))}
     />
   ) : null;
-  const resultFinePrint = viewStops.some((stop) => typeof stop.estimatedPintPricePence === "number" && stop.estimatedPintPricePence > 0) ? (
-    <p className="planResult__provenance">
-      {routeHasKnownPintServings(viewStops) ? "One pint per person at each stop. " : ""}
-    </p>
-  ) : null;
+  const resultFinePrint = routeHasKnownPintServings(summaryStops)
+    ? <p className="planResult__provenance">One pint per person at each stop.</p>
+    : null;
 
   function openOwnCrawl() {
     setTitle("");

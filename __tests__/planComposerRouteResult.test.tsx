@@ -203,8 +203,11 @@ describe("restored Plan price estimates", () => {
     if (first === "absent" && second === "absent") {
       expect(summary()).toContain("£12 each for drinks");
       expect(document.querySelector(".planStops")?.textContent).toContain("£6.00");
+    } else if (first === "absent" || second === "absent") {
+      expect(summary()).toContain("£6, 1 of 2 priced");
+      expect(document.querySelectorAll(".planStops .planStop__price")).toHaveLength(1);
     } else {
-      expect(summary()).not.toContain("£12");
+      expect(summary()).not.toContain("priced");
     }
   });
 });

@@ -2,10 +2,8 @@
 // between two stops and the price stamp on a card. Pure, so the card list, the
 // header and the tests all say the same figure.
 //
-// HONEST OR ABSENT. A figure that is not in the stop's own record is never
-// invented: a total that needs every stop prints only when every stop has the
-// figure, and a walk that was timed for a different neighbour prints nothing
-// until the map has measured the new one.
+// The subtotal uses the prices selected for the stop cards. A walk measured
+// for a different neighbour stays hidden until the map measures the new leg.
 
 import { londonNightsAhead, parseLondonInput } from "@/lib/planIntake";
 import { matchingPlanPintPriceEvidence, type PlanPintPriceFields } from "@/lib/planPintPrice";
