@@ -31,7 +31,7 @@ vi.mock("next/link", () => ({
 vi.mock("@/lib/authedFetch", () => ({
   authedActionFetch: (...args: unknown[]) => fetchState.request(...args),
 }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
 vi.mock("@/lib/messagesRealtime", () => ({
   subscribeToMessages: () => () => {},
   subscribeToInbox: () => () => {},
