@@ -278,7 +278,6 @@ export const ANALYTICS_EVENTS = {
   // WP7 friend-graph byproduct: a mutual pair formed because both accounts were
   // committed members of the same plan crew. Source is a closed enum; never a
   // handle, plan id, or member id.
-  friend_edge_via_crew: ["source"],
   // Landing Wave 0 acquisition CTAs. Closed target enum only — never free text.
   landing_cta_clicked: ["target"],
   // Release metric denominator's middle step (docs/analytics/TRACKING_PLAN.md).
