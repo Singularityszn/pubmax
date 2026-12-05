@@ -183,7 +183,7 @@ for (const width of [1024, 1100, 1180, 1280, 1440, 1920]) {
           createdAt: now,
           updatedAt: now,
         };
-        await page.route("**/api/pub-pal", (route) => route.fulfill({ json: { pal, adultOnFile: true } }));
+        await page.route("**/api/pub-pal", (route) => route.fulfill({ json: { pal } }));
         await page.addInitScript((storedPal) => {
           localStorage.setItem("pubmax_account_owner", storedPal.ownerId);
           localStorage.setItem("pubmax_pub_pal_v1", JSON.stringify(storedPal));

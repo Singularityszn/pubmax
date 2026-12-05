@@ -5,7 +5,7 @@ import { jsonNoStore } from "@/lib/apiResponses";
 import { log } from "@/lib/log";
 import { cleanGroupTitle, type GroupDetailsChange } from "@/lib/messageGroupThread";
 import { notifyMessageRecipients } from "@/lib/messageNotifications.server";
-import { messageAdultRefusal, messageSuspendedRefusal } from "@/lib/messageSafety.server";
+import { messageSuspendedRefusal } from "@/lib/messageSafety.server";
 import { broadcastMessageSent, deferMessagesSignal } from "@/lib/messagesBroadcast.server";
 import { readClientMessageId, type messagesStore } from "@/lib/messagesStore";
 import { socialFreezeResponse } from "@/lib/opsFreeze";
@@ -93,8 +93,6 @@ export async function changeGroupDetails(
   }
   const frozen = socialFreezeResponse();
   if (frozen) return frozen;
-  const adult = await messageAdultRefusal(userId);
-  if (adult) return adult;
   const suspended = await messageSuspendedRefusal(handle);
   if (suspended) return suspended;
 

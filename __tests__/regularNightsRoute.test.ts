@@ -194,17 +194,6 @@ describe("POST /api/regular-nights", () => {
       409,
       "onboarding_required",
     ],
-    [
-      "under 18",
-      {
-        ok: false,
-        accountId: ALICE,
-        body: { status: "adult_check_failed", error: "The date of birth on your account is under 18, so contributing is not open to you." },
-        httpStatus: 409,
-      },
-      409,
-      "adult_check_failed",
-    ],
   ] as const)("refuses a caller who is %s and writes nothing", async (_label, resolution, status, gate) => {
     identityState.resolution = resolution as unknown as Resolution;
     const res = await POST(report({ ...GOOD, photo: photo() }));

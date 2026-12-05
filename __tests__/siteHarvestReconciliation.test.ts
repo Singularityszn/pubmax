@@ -23,7 +23,6 @@ type RowIdentity = {
   sourceUrl: string | null;
   observedAt: string | null;
 };
-
 type Decision = {
   before: RowIdentity;
   after: RowIdentity | null;
@@ -797,4 +796,5 @@ describe("site-harvest withdrawal reconciliation", () => {
       previous = withdrawal;
     }
   });
+
 });

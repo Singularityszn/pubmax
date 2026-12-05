@@ -7,10 +7,9 @@
 //   GET  ?venueId=...&cursor=&limit=                -> 200 { status, photos, nextCursor }
 //   GET  ?status=reported | hidden                  -> 200 { photos } (moderator)
 //
-// WHO MAY POST: a signed-in account with a claimed public handle that is 18 or
-// over. The handle is the wall's byline and the date of birth is the bar's
-// door, so both are checked from the SESSION - never from the body, which is
-// what would let one origin post as anybody.
+// WHO MAY POST: a signed-in account with a claimed public handle. The handle is
+// the wall's byline, so it is checked from the SESSION - never from the body,
+// which is what would let one origin post as anybody.
 //
 // WHAT A PHOTO COSTS: one safety scan, which is a paid call to a provider that
 // can be spent by anyone with an upload button. So the per-account budget is
@@ -28,26 +27,13 @@
 
 import { assertServerEnv } from "@/lib/serverEnv";
 import { isModerator } from "@/lib/adminAuth";
-import { accountIsAdult } from "@/lib/adultGate";
-import { adultSelfAssertionStore } from "@/lib/adultSelfAssertionStore";
 import { publicApiError, publicApiErrorFromStatus } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedFormData, boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
-import {
-  contributionAdultRefusal,
-  type ContributionAdultRefusal,
-} from "@/lib/contributionGateStatus";
 import { resolveContributionIdentity } from "@/lib/contributionIdentity.server";
 import { log } from "@/lib/log";
 import { socialFreezeResponse } from "@/lib/opsFreeze";
 import { isLimited } from "@/lib/pintDrops";
-import { privateIdentityStore } from "@/lib/privateIdentityStore";
-import {
-  isSocialFriendsLaunchEnabled,
-  needsAdultSelfAssertion,
-  SOCIAL_FRIENDS_LAUNCH_ENV,
-  socialSurfaceName,
-} from "@/lib/socialLaunch";
 import { clientIp, hashActor, hashIp } from "@/lib/supabase";
 import { readString } from "@/lib/textClean";
 import { scanUploadedImage } from "@/lib/uploadedImageScan.server";
@@ -111,20 +97,6 @@ async function parseUpload(
   } catch {
     return null;
   }
-}
-
-/**
- * The wall's own wording for the age refusal the shared chooser picked. Only
- * the tap branch names a surface to tap on: the under-18 branch has no way
- * through, so it spends the shared sentence unchanged rather than inviting a
- * confirmation the stored answer would refuse.
- */
-function wallAgeRefusalLine(refusal: ContributionAdultRefusal): string {
-  if (refusal.status !== "adult_check_required") return refusal.error;
-  const surface = socialSurfaceName(
-    isSocialFriendsLaunchEnabled(process.env[SOCIAL_FRIENDS_LAUNCH_ENV]),
-  );
-  return `Photo walls are for over-18s. Confirm your age on ${surface}.`;
 }
 
 async function deleteOwnPhoto(request: Request, body: Record<string, unknown>): Promise<Response> {
@@ -259,44 +231,6 @@ export async function POST(request: Request): Promise<Response> {
   const contributor = await resolveContributionIdentity(request);
   if (!contributor.ok) {
     return jsonNoStore(contributor.body, { status: contributor.httpStatus });
-  }
-
-  // The bar's door, and it asks the SAME question Social asks, through the same
-  // gate: a stored adult date of birth, or the recorded one-tap assertion. The
-  // handle came from the session above; the age is re-checked here rather than
-  // trusted from any earlier surface.
-  let adultRefusal: ContributionAdultRefusal | null = null;
-  try {
-    const [identity, assertedAt] = await Promise.all([
-      privateIdentityStore().read(contributor.accountId),
-      adultSelfAssertionStore().read(contributor.accountId),
-    ]);
-    // The SAME two questions the price door asks, chosen in the same place, so
-    // one product cannot answer the alcohol-age question two ways and a reader
-    // is never offered a tap their own stored date of birth would refuse.
-    const evidence = {
-      dateOfBirth: identity?.dateOfBirth ?? null,
-      adultSelfAssertedAt: assertedAt,
-    };
-    adultRefusal = contributionAdultRefusal({
-      isAdult: accountIsAdult(evidence),
-      needsSelfAssertion: needsAdultSelfAssertion(evidence),
-    });
-  } catch {
-    return publicApiError(
-      "We could not check your account just now. Try again.",
-      "IDENTITY_UNAVAILABLE",
-      503,
-      { retryable: true },
-    );
-  }
-  if (adultRefusal) {
-    return publicApiError(
-      wallAgeRefusalLine(adultRefusal),
-      "ADULT_REQUIRED",
-      403,
-      { compatibilityFields: { status: adultRefusal.status } },
-    );
   }
 
   const frozen = socialFreezeResponse();

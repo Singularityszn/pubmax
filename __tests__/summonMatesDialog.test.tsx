@@ -39,9 +39,8 @@ vi.mock("@/components/auth/useViewerSession", () => ({
   }),
 }));
 vi.mock("@/components/identity/ContributionGateDialog", () => ({
-  ContributionGateDialog: ({ mode, onAsserted, onClose }: { mode: string; onAsserted: () => void; onClose: () => void }) =>
+  ContributionGateDialog: ({ mode, onClose }: { mode: string; onClose: () => void }) =>
     createElement("div", { "data-gate": mode },
-      createElement("button", { onClick: onAsserted }, "Complete gate"),
       createElement("button", { onClick: onClose }, "Close gate")),
 }));
 vi.mock("@/lib/warmVenueDetail", () => ({
@@ -221,13 +220,11 @@ describe("SummonMatesDialog", () => {
   });
 
   it.each([
-    ["read", "adult_check_required"],
     ["read", "onboarding_required"],
-    ["send", "adult_check_required"],
     ["send", "onboarding_required"],
-  ])("opens the %s refusal's %s gate and reloads after assertion", async (operation, gate) => {
+  ])("opens the %s refusal's %s gate", async (operation, gate) => {
     const refusal = () => Promise.resolve(Response.json({
-      code: "SOCIAL_ADULT_VERIFICATION_REQUIRED",
+      code: "SOCIAL_ONBOARDING_REQUIRED",
       error: "Access required",
       details: { gate },
     }, { status: 403 }));
@@ -240,12 +237,6 @@ describe("SummonMatesDialog", () => {
       await act(async () => button(/Send to 1 mate/).click());
     }
     expect(document.querySelector('[data-gate]')?.getAttribute("data-gate")).toBe(gate);
-    state.read = null;
-    state.mates = ["bo"];
-    await act(async () => button(/Complete gate/).click());
-    expect(document.querySelector('[data-gate]')).toBeNull();
-    expect(document.body.textContent).toContain("@bo");
-    expect(document.body.textContent).not.toContain("@ann");
   });
 
   it("sends the ticked mates and names only the ones the server reached", async () => {
@@ -358,9 +349,9 @@ describe("SummonMatesDialog", () => {
 
   it("returns focus to the dialog when the gate had no opening control", async () => {
     state.read = () => Promise.resolve(Response.json({
-      code: "SOCIAL_ADULT_VERIFICATION_REQUIRED",
+      code: "SOCIAL_ONBOARDING_REQUIRED",
       error: "Access required",
-      details: { gate: "adult_check_required" },
+      details: { gate: "onboarding_required" },
     }, { status: 403 }));
     await act(async () => root.render(createElement(SummonMatesDialog, { venue, onClose: () => {} })));
     await until(() => document.querySelector("[data-gate]"));

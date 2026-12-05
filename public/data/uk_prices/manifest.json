@@ -4,24 +4,24 @@
   "sourceDateEpoch": 1796392328,
   "rowsPath": "/data/uk_prices/rows.json",
   "counts": {
-    "rows": 57181,
+    "rows": 58187,
     "venues": 38618,
     "byStanding": {
       "estimate": 38536,
-      "listed": 18645
+      "listed": 19651
     },
     "byLane": {
       "estimate": 38536,
-      "site-harvest": 14998,
+      "site-harvest": 16004,
       "listing-site": 2481,
       "drink-price-update": 1166
     }
   },
   "notes": [
-    "site-harvest: 15317 row(s) read from data/uk_prices/site_harvest.jsonl",
+    "site-harvest: 16985 row(s) read from data/uk_prices/site_harvest.jsonl",
     "drink-price-update: 1169 row(s) considered",
     "listing-site: 2548 Guinndex row(s) considered",
     "estimate: 38541 UK pub(s) offered to the engine, 0 with no basis",
-    "dropped: 0 on a host refused on permission, 5 read off another branch's page, 3 demo fixture(s), 2 with no resolvable venue, 0 failing the row shape, 301 evidenced category contradiction(s), 66 listing(s) older than the price on record"
+    "dropped: 0 on a host refused on permission, 5 read off another branch's page, 3 demo fixture(s), 2 with no resolvable venue, 0 failing the row shape, 963 evidenced category contradiction(s), 66 listing(s) older than the price on record"
   ]
 }

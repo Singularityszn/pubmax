@@ -42,7 +42,7 @@ for (const theme of ["light", "dark"] as const) {
       proposalPreferences: { memories: false, routes: true }, masteryPoints: 0,
       createdAt: timestamp, updatedAt: timestamp,
     };
-    await page.route("**/api/pub-pal", (route) => route.fulfill({ json: { pal, adultOnFile: true } }));
+    await page.route("**/api/pub-pal", (route) => route.fulfill({ json: { pal } }));
     await page.route("**/api/pub-pal/memories", (route) => route.fulfill({ json: { memories: [] } }));
     await page.route("**/api/pub-pal/voice-token", (route) => {
       expect(route.request().method()).toBe("GET");

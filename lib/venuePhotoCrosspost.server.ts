@@ -3,7 +3,7 @@ import "server-only";
 // "Also share to your feed", and the honest answer to it.
 //
 // A crosspost is a SECOND write to a different product with its own gate. The
-// wall takes any signed-in adult with a claimed handle; the friends-launch
+// wall takes any signed-in account with a claimed handle; the friends-launch
 // Social feed takes a VERIFIED Social actor, which is a narrower set. So the
 // checkbox is a request, never a guarantee, and this module returns which of
 // the three things really happened (`VenuePhotoCrosspostState`).
