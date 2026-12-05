@@ -58,6 +58,10 @@ function commentDigest(postId: string, body: string, parentId?: string): string 
   return payloadDigest({ postId, body, parentId });
 }
 
+function hideOutsideSafetyQueue(): SocialInteractionStoreError {
+  return new SocialInteractionStoreError("FORBIDDEN", "Remove reported content through the safety queue.");
+}
+
 function commentScope(postId: string, parentId?: string): string {
   return parentId ? `comments:${postId}:${parentId}` : `comments:${postId}`;
 }
@@ -639,9 +643,7 @@ export function createMemorySocialInteractionStore(options: {
       if (![...reports.values()].some((report) => report.kind === input.kind && report.contentId === input.id)) {
         throw new SocialInteractionStoreError("FORBIDDEN", "A queued report is required for moderation.");
       }
-      if (input.action === "hide") {
-        throw new SocialInteractionStoreError("FORBIDDEN", "Remove reported content through the safety queue.");
-      }
+      if (input.action === "hide") throw hideOutsideSafetyQueue();
       target.status = "visible";
     },
 
@@ -1129,12 +1131,15 @@ export const supabaseSocialInteractionStore: SocialInteractionStore = {
 
   async report(actor, input) {
     return durableOrMemory(async () => {
-      const { data, error } = await requireSupabaseAdmin().rpc("report_social_content", {
+      const file = (reason: string) => requireSupabaseAdmin().rpc("report_social_content", {
         p_actor: actor.profileId,
         p_kind: input.kind,
         p_content_id: input.id,
-        p_reason: input.reason,
+        p_reason: reason,
       });
+      let { data, error } = await file(input.reason);
+      // Before migration 0303 the reason check refuses the illegal-content reasons.
+      if (error?.code === "23514" && /social_content_reports_reason_check/.test(error.message)) ({ data, error } = await file("other"));
       if (error) throw error;
       const value = row((data ?? [])[0]);
       return { id: String(value.id), createdAt: String(value.created_at) };
@@ -1168,6 +1173,7 @@ export const supabaseSocialInteractionStore: SocialInteractionStore = {
   },
 
   async moderate(actor, input) {
+    if (input.action === "hide") throw hideOutsideSafetyQueue();
     return durableOrMemory(async () => {
       const { error } = await requireSupabaseAdmin().rpc("moderate_social_interaction", {
         p_actor: actor.profileId,

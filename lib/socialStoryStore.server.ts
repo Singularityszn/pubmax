@@ -126,8 +126,13 @@ export async function createSocialStory(actor: SocialPostActor, input: StoryInpu
     if (error) throw error;
   }
   const completion = { p_author: actor.profileId, p_story: id, p_state: "approved", p_upload: uploadId };
-  const { error } = await db.rpc("complete_social_story_upload", completion);
+  const { data: completed, error } = await db.rpc("complete_social_story_upload", completion);
   if (error) throw error;
+  // Before migration 0303 the database completes a video story only as 'pending'.
+  if (completed === false && video) {
+    const legacy = await db.rpc("complete_social_story_upload", { ...completion, p_state: "pending" });
+    if (legacy.error) throw legacy.error;
+  }
   return readSocialStory(actor, id);
 }
 
