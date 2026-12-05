@@ -358,6 +358,16 @@ describe("the bundle lanes", () => {
     ).toEqual({ lane: "listed", listed: LISTED });
   });
 
+  it("does not restore an invalid sourced or stamped figure as baseline", () => {
+    const venue = makeVenue({ cheapestPrice: 6.2 });
+    for (const observedAt of ["invalid", "2999-01-01"]) {
+      expect(venuePriceLane(venue, null, { ...SOURCED!, observedAt }, { estimate: ESTIMATE }))
+        .toMatchObject({ lane: "estimate" });
+      expect(venuePriceLane(makeVenue({ cheapestPrice: 6.2, priceObservedAt: observedAt }), null, null, { estimate: ESTIMATE }))
+        .toMatchObject({ lane: "estimate" });
+    }
+  });
+
   it("keeps a recorded price ahead of an estimate, however old", () => {
     const april = { priceGbp: 5.85, sourceUrl: "https://guinndex.example/pub", observedAt: "2026-04-11", publisher: "Guinndex" };
     const estimate = { ...ESTIMATE, computedAt: "2026-11-23T07:45:21.844Z" };

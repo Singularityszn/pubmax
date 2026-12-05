@@ -1102,11 +1102,10 @@ export const memoryPintDropStore: PintDropStore = {
     return grantPintDropReceipt(id);
   },
   async listConfirmationCandidates(venueId) {
-    return newestFirstCapped(
-      (await storedVenueIds(venueId))
-        .flatMap((id) => listVisiblePintDrops(id))
-        .filter((d) => d.priceGbp !== null && isPubliclyReadableDrop(d)),
-    );
+    return (await storedVenueIds(venueId))
+      .flatMap((id) => listVisiblePintDrops(id))
+      .filter((d) => d.priceGbp !== null && isPubliclyReadableDrop(d))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   },
   async confirm(ids, confirmation, now = Date.now()) {
     let wrote = false;
@@ -2018,16 +2017,27 @@ export const supabasePintDropStore: PintDropStore = {
   /** The venue's publicly readable priced drops, newest-first. The window,
    *  tolerance and independence rules stay in the pure finder. */
   async listConfirmationCandidates(venueId) {
-    const { data, error } = await whereVenueIdIn(
-      admin().from(TABLE).select("*").eq("status", "visible"),
-      await storedVenueIds(venueId),
-    )
-      .in("visibility", ["public", "anonymous"])
-      .not("price_gbp", "is", null)
-      .order("created_at", { ascending: false })
-      .limit(MAX_PUBLIC_DROPS);
-    if (error) throw new Error(error.message);
-    return newestFirstCapped((data ?? []).map(pintDropFromRow));
+    const venueIds = await storedVenueIds(venueId);
+    const rows: PintDrop[] = [];
+    let cursor: string | null = null;
+    while (true) {
+      let query = whereVenueIdIn(
+        admin().from(TABLE).select("*").eq("status", "visible"),
+        venueIds,
+      )
+        .in("visibility", ["public", "anonymous"])
+        .not("price_gbp", "is", null)
+        .order("id", { ascending: true })
+        .limit(1000);
+      if (cursor !== null) query = query.gt("id", cursor);
+      const { data, error } = await query;
+      if (error) throw new Error(error.message);
+      const page = data ?? [];
+      rows.push(...page.map(pintDropFromRow));
+      if (page.length < 1000) break;
+      cursor = page[page.length - 1].id;
+    }
+    return rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   },
 
   /**

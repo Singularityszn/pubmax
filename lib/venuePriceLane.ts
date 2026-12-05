@@ -222,7 +222,9 @@ export function venuePriceLane(
       ...uncheckedField(provisional),
     };
   }
-  if (cheapestPrice !== null) {
+  if (cheapestPrice !== null &&
+    (!sourcedPrice || isValidObservationDate(sourcedPrice.observedAt)) &&
+    (venue.priceObservedAt === undefined || isValidObservationDate(venue.priceObservedAt))) {
     return { lane: "baseline", cheapestPrice, ...heldPriceEvidence(venue, cheapestPrice) };
   }
   // AN AGED REPORT SITS BELOW THE BASELINE AND ABOVE THE MODEL. Below, because

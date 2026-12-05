@@ -196,6 +196,36 @@ function drop(overrides: Partial<PersistableDrop> = {}): PersistableDrop {
   };
 }
 
+describe("confirmation candidate history", () => {
+  it("includes an older memory candidate beyond 500 newer drops", async () => {
+    for (let i = 0; i <= 500; i++) {
+      addPintDrop(drop({ id: `history-${i}`, visibility: "public", createdAt: new Date(Date.UTC(2026, 0, 1) + i * 1000).toISOString() }));
+    }
+    const rows = await memoryPintDropStore.listConfirmationCandidates("the-crown");
+    expect(rows).toHaveLength(501);
+    expect(rows.at(-1)?.id).toBe("history-0");
+  });
+
+  it("reads durable candidates beyond the first page", async () => {
+    const rows = Array.from({ length: 1001 }, (_, i) => ({
+      id: String(i).padStart(5, "0"), venue_id: "the-crown", handle: "ale", drink: "Lager",
+      price_gbp: 4.2, created_at: "2026-01-01T00:00:00.000Z", provenance: "contributor",
+      status: "visible", visibility: "public",
+    }));
+    let cursor = "";
+    selectChain.gt.mockImplementation((_column, value) => { cursor = value; return selectChain; });
+    selectChain.then = (resolve, reject) => Promise.resolve({ data: rows.filter((row) => row.id > cursor).slice(0, 1000), error: null }).then(resolve, reject);
+    try {
+      const candidates = await supabasePintDropStore.listConfirmationCandidates("the-crown");
+      expect(candidates).toHaveLength(1001);
+      expect(candidates.some((row) => row.id === "01000")).toBe(true);
+    } finally {
+      selectChain.gt.mockReturnValue(selectChain);
+      selectChain.then = (resolve, reject) => Promise.resolve({ data: reviewRowsRef.rows, error: null }).then(resolve, reject);
+    }
+  });
+});
+
 describe("public confirmation reads require the pair (F13)", () => {
   const now = Date.parse("2026-09-03T20:00:00.000Z");
   const confirmation = {

@@ -1,3 +1,4 @@
+import { isValidObservationDate } from "@/lib/priceTier";
 import { expandFairPintPin } from "@/lib/slimListingPrices.mjs";
 
 /**
@@ -8,6 +9,8 @@ export function withoutPricedEstimate(value: unknown): unknown {
   if (typeof value !== "object" || value === null) return value;
   const row = value as Record<string, unknown>;
   if (typeof row.cheapestPrice !== "number" || row.anchorLabel !== undefined) return value;
+  if (row.priceObservedAt !== undefined &&
+    (typeof row.priceObservedAt !== "string" || !isValidObservationDate(row.priceObservedAt))) return value;
   const out = { ...row };
   delete out.estimate;
   return out;

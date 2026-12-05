@@ -187,6 +187,11 @@ describe("an old listed price in a slim payload", () => {
     priceSource: "Guinndex", priceObservedAt, estimate, borough: "Llandudno",
   });
 
+  it.each(["invalid", "2999-01-01"])("retains the estimate for a price dated %s", (date) => {
+    const [row] = rowsFromSlimPayload([listedRow("invalid-date", 6.2, date)]) as Record<string, unknown>[];
+    expect(row.estimate).toEqual(estimate);
+  });
+
   it("reaches every reader priced however old the figure is, and drops the estimate", () => {
     const [april, november] = rowsFromSlimPayload(
       { revision: "r1", rows: [listedRow("venue-lla-old", 5.85, "2026-04-11"), listedRow("venue-lla-new", 5.2, "2026-11-01")] },
