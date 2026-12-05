@@ -5,6 +5,7 @@
 // never paints the previous account's log.
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
@@ -31,6 +32,11 @@ import {
 import { diaryVisitedOnLabel, type DiaryEntryDTO } from "@/lib/diary";
 import type { RatingValue } from "@/lib/ratings";
 import { venueMapUrl } from "@/lib/venueMapUrl";
+import { readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";
+import { readPlanIntakeDraft } from "@/lib/planIntake";
+import { readPlanRouteDraftEnvelope } from "@/lib/planRouteDraft";
+import { readPlanningIntent } from "@/lib/planningIntent";
+import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 
 import { deleteDiaryEntry, updateDiaryEntry } from "./diaryClient";
 import MonthlyWrapped from "./MonthlyWrapped";
@@ -191,6 +197,7 @@ export function DiaryEntryRow({
   onChanged: (entry: DiaryEntryDTO, tagsFresh?: boolean) => void;
   onRemoved: (id: string) => void;
 }): React.JSX.Element {
+  const router = useRouter();
   const latest = latestDiaryVisitedOn();
   const [editing, setEditing] = useState(false);
   const [visitedOn, setVisitedOn] = useState(entry.visitedOn);
@@ -250,6 +257,21 @@ export function DiaryEntryRow({
 
   function toggleTag(id: string) {
     setTakenOff((current) => (current.includes(id) ? current.filter((held) => held !== id) : [...current, id]));
+  }
+
+  function planAnotherVisit() {
+    const session = safeSessionStorage();
+    const local = safeLocalStorage();
+    if (!session || !local || readPlanDraftEnvelope(session) || readPlanningIntent({ storage: session })
+      || readPlanIntakeDraft(local) || readPlanRouteDraftEnvelope(local)) {
+      router.push<string>(venueMapUrl(entry.venueId));
+      return;
+    }
+    const draft = writePlanDraftEnvelope({
+      title: "", creatorName: "", startTime: "", conciergeQuery: "", entryMode: "manual",
+      stops: [{ key: 1, venueId: entry.venueId, venueName: entry.venueName }],
+    }, "manual", session);
+    router.push<string>(draft.v2 ? "/plan" : venueMapUrl(entry.venueId));
   }
 
   async function remove() {
@@ -412,6 +434,14 @@ export function DiaryEntryRow({
           {/* Handles only after consent; a proposal is a count. */}
           <PintDropWithLine summary={parseWithSummary(entry.withTags)} className="diaryRow__usual" />
           <div className="diaryRow__actions">
+            <button
+              type="button"
+              className="diaryRow__action"
+              onClick={planAnotherVisit}
+              aria-label={`Plan another visit to ${entry.venueName}`}
+            >
+              Plan another visit
+            </button>
             <button
               type="button"
               className="diaryRow__action"
