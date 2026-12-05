@@ -3,7 +3,7 @@
  * Load the dated drink and food price snapshots into price_snapshots and
  * price_snapshot_rows (migration 0307).
  *
- *   node scripts/import_price_snapshots.mjs --db-url "$DATABASE_URL"
+ *   PRICE_SNAPSHOT_DATABASE_URL=... node scripts/import_price_snapshots.mjs
  *
  * The script reads the dated files from public/data. Run it again at any time: a
  * row already stored is kept, and the run fails if a stored row differs from
@@ -127,17 +127,29 @@ function snapshotRecords() {
   return paths.map((path) => snapshotRecord(path, readFileSync(join(ROOT, "public/data", path), "utf8")));
 }
 
-function option(name) {
-  const index = process.argv.indexOf(name);
-  return index >= 0 ? process.argv[index + 1] : undefined;
-}
+const CONNECTION_PARAMETERS = {
+  host: "PGHOST", hostaddr: "PGHOSTADDR", port: "PGPORT", user: "PGUSER",
+  password: "PGPASSWORD", dbname: "PGDATABASE", service: "PGSERVICE",
+  passfile: "PGPASSFILE", connect_timeout: "PGCONNECT_TIMEOUT",
+  client_encoding: "PGCLIENTENCODING", options: "PGOPTIONS",
+  application_name: "PGAPPNAME", sslmode: "PGSSLMODE",
+  requiressl: "PGREQUIRESSL", sslcompression: "PGSSLCOMPRESSION",
+  sslcert: "PGSSLCERT", sslkey: "PGSSLKEY", sslpassword: "PGSSLPASSWORD",
+  sslrootcert: "PGSSLROOTCERT", sslcrl: "PGSSLCRL", sslcrldir: "PGSSLCRLDIR",
+  sslsni: "PGSSLSNI", ssl_min_protocol_version: "PGSSLMINPROTOCOLVERSION",
+  ssl_max_protocol_version: "PGSSLMAXPROTOCOLVERSION", sslnegotiation: "PGSSLNEGOTIATION",
+  gssencmode: "PGGSSENCMODE", krbsrvname: "PGKRBSRVNAME",
+  gsslib: "PGGSSLIB", channel_binding: "PGCHANNELBINDING",
+  target_session_attrs: "PGTARGETSESSIONATTRS", load_balance_hosts: "PGLOADBALANCEHOSTS",
+  require_auth: "PGREQUIREAUTH",
+};
 
 function main() {
   const records = snapshotRecords();
   if (records.length === 0) throw new Error("no dated price snapshots in public/data");
   const sql = snapshotImportSql(records);
-  const dbUrl = option("--db-url") ?? process.env.PRICE_SNAPSHOT_DATABASE_URL;
-  if (!dbUrl) throw new Error("pass --db-url or set PRICE_SNAPSHOT_DATABASE_URL");
+  const dbUrl = process.env.PRICE_SNAPSHOT_DATABASE_URL;
+  if (!dbUrl) throw new Error("set PRICE_SNAPSHOT_DATABASE_URL");
   let connection;
   try {
     connection = new URL(dbUrl);
@@ -152,7 +164,13 @@ function main() {
     PGPASSWORD: decodeURIComponent(connection.password),
     PGDATABASE: decodeURIComponent(connection.pathname.slice(1)),
   };
-  if (connection.searchParams.has("sslmode")) env.PGSSLMODE = connection.searchParams.get("sslmode");
+  for (const [name, value] of connection.searchParams) {
+    if (!Object.hasOwn(CONNECTION_PARAMETERS, name)) {
+      const safeName = /^[a-z_]+$/.test(name) ? name : "(invalid name)";
+      throw new Error(`unsupported database connection parameter: ${safeName}`);
+    }
+    env[CONNECTION_PARAMETERS[name]] = value;
+  }
   const result = spawnSync("psql", ["-X", "-q", "-t", "-A", "-f", "-"], {
     input: sql,
     encoding: "utf8",
@@ -161,8 +179,10 @@ function main() {
   });
   if (result.error || result.status !== 0) {
     const stderr = (result.stderr || "").replaceAll(dbUrl, "[redacted]");
-    const decodedStderr = env.PGPASSWORD ? stderr.replaceAll(env.PGPASSWORD, "[redacted]") : stderr;
-    const safeStderr = connection.password ? decodedStderr.replaceAll(connection.password, "[redacted]") : decodedStderr;
+    let safeStderr = stderr;
+    for (const secret of [env.PGPASSWORD, env.PGSSLPASSWORD, connection.password]) {
+      if (secret) safeStderr = safeStderr.replaceAll(secret, "[redacted]");
+    }
     console.error(`price snapshot import: psql failed${safeStderr ? `\n${safeStderr.trimEnd()}` : ""}`);
     process.exit(1);
   }
