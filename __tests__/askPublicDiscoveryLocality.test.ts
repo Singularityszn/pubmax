@@ -80,10 +80,11 @@ describe("an ask that names another known city", () => {
     expect(result).toMatchObject({ cards: [], proposals: [], answerHint: LIMITATION });
   });
 
-  it.each(["search_venues", "propose_plan"] as const)("limits Oxford station for %s", async (tool) => {
-    const query = "pubs near Oxford station";
-    const result = await runAskTool(tool, { query }, ctx("london", query));
-    expect(result).toMatchObject({ cards: [], proposals: [], answerHint: LIMITATION });
+  it.each(["pubs near Oxford station", "pubs near Oxford park and ride"])("limits %s for both tools", async (query) => {
+    for (const tool of ["search_venues", "propose_plan"] as const) {
+      const result = await runAskTool(tool, { query }, ctx("london", query));
+      expect(result).toMatchObject({ cards: [], proposals: [], answerHint: LIMITATION });
+    }
   });
 
   it("offers the switch only when the named city is enabled", async () => {

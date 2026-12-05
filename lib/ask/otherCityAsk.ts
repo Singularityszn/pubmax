@@ -5,7 +5,7 @@ import { palPlaceInQuery } from "@/lib/palPlaces";
 import { normalizeSearchText } from "@/lib/textSlug";
 
 export function otherCityInAsk(query: string, area: string | undefined, cityId: CityId, venues: readonly { name: string; searchText?: string }[] = []): CityId | null {
-  const placeTypes = new Set("street st road rd lane circus square heath park place gardens terrace row way hill green gate arms bridge avenue close court crescent walk yard market wharf docks".split(" "));
+  const placeTypes = new Set("street st road rd lane circus".split(" "));
   const cityWords = Object.keys(CITIES).join("|");
   const withoutPlaceNames = `${query} ${area ?? ""}`.replace(
     new RegExp(`\\b(${cityWords})\\b(?=\\s+([a-z]+)\\b)`, "gi"),
