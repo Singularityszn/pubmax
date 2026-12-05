@@ -3,7 +3,7 @@
 Moved from [`lib/AGENTS.md`](../../lib/AGENTS.md). Implementation contracts live here; the area index stays short.
 
 The [product vision](../factory/vision.md#meeting-someone-new-is-always-a-choice) owns target access policy.
-The age gates below describe the existing implementation.
+PUBMAXX asks no age question anywhere. Venues check age at the bar.
 
 <a id="the-password-ask-is-separate-from-password-creation"></a>
 
@@ -67,9 +67,9 @@ The age gates below describe the existing implementation.
 
   Social pages that require an account and handle are noindex and out of the sitemap. Public pub discovery at `/social?tab=discover` is indexable and appears in the sitemap. `PUBMAX_SOCIAL_FRIENDS_LAUNCH=0` restores preview state. Blocks in either direction prevent a new direct conversation or a send into an existing direct thread. New groups check every pair for blocks. An outsider receives the same 404 as a missing thread. Existing group sends retain their current block behaviour.
 
-  Contributions, pub photo walls, check-ins, presence, table requests and Pub Pal ask no age question either. Only opt-in dating keeps the 18+ declaration (`lib/adultGate.ts`). The [contribution rules](#contributing-asks-two-questions-and-the-age-one-is-the-10-aug-rule-s) describe the contribution gate. Regression coverage: `__tests__/socialAccessServer.test.ts`, `__tests__/messageSafetyRoutes.test.ts`, `__tests__/crewSeeAgainWithoutAgeMigrationEffective.test.ts` and `e2e/social-open.spec.ts`.
+  Contributions, pub photo walls, check-ins, presence, table requests, Pub Pal and dating ask no age question either. The [contribution rules](#contributing-asks-two-questions-and-the-age-one-is-the-10-aug-rule-s) describe the contribution gate. Regression coverage: `__tests__/socialAccessServer.test.ts`, `__tests__/messageSafetyRoutes.test.ts`, `__tests__/crewSeeAgainWithoutAgeMigrationEffective.test.ts` and `e2e/social-open.spec.ts`.
 
-`dateOfBirthEditOverturnsMinor` in `lib/adultGate.ts` owns the date-edit check used by both private identity stores. `updateDetails` returns `UNDER_18_LOCKED` before writing, which `PATCH /api/identity/onboarding` maps to 403 with code `DATE_OF_BIRTH_LOCKED`. Supabase updates match the observed date of birth, including saves that omit that field. First saves use an insert, so a concurrent row creation cannot be overwritten. A concurrent date change or insert conflict refuses the save with a retryable 503. Regression coverage: `__tests__/identityOnboardingRoute.test.ts` and `__tests__/privateIdentitySupabaseStore.test.ts`. The [user guide](../../README.md#features) explains permitted corrections and support.
+`updateDetails` in `lib/privateIdentityStore.ts` saves optional private details, including a date of birth when supplied. An omitted date stays unchanged and an empty date clears it. The insert needs migration 0305, which lets `date_of_birth` be null. Regression coverage: `__tests__/identityOnboardingRoute.test.ts` and `__tests__/privateIdentitySupabaseStore.test.ts`.
 
 <a id="a-new-conversation-opens-between-mates-until-the-age-check-is-live"></a>
 
@@ -79,7 +79,7 @@ The age gates below describe the existing implementation.
 
 - **Contributions require a verified account and a claimed handle.** `resolveContributionIdentity` verifies the session and resolves the profile. It does not ask for an age answer. A priced crawl uses the same gate. An unpriced crawl can be saved anonymously. The [user guide](../../README.md#handle-setup) owns signup and handle instructions.
 
-A date of birth is optional at signup. `readOptionalDateOfBirth` validates a supplied date. The `private_account_identities` row still requires a date of birth when saving other private details.
+The owner can add, change or clear an optional private date of birth. It never changes access.
 
 <a id="clerk-is-optional-and-two-key-gated"></a>
 

@@ -90,7 +90,6 @@ async function installOwnedAccount(
       body: JSON.stringify({
         complete: true,
         handle: HANDLE,
-        dateOfBirth: "1995-06-15",
       }),
     });
   });

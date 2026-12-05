@@ -91,7 +91,7 @@ Delivery outcomes: the route returns `201 { outcome: "sent" }` for a sent or rep
 
 An unreadable body or an unrecognised outcome in a successful response leaves the form open with a confirmation error. The pub may already have the email. This response offers no manual contact and emits no `table_request_sent` event. Retrying the unchanged request in the same open form reuses its key. A retryable delivery result returns the house error envelope with HTTP 503, code `DELIVERY_UNAVAILABLE` and `retryable: true`. The form stays open with an error so the person can retry.
 
-The social write gates: `resolveContributionIdentity` (sign-in, handle, the one adult gate), refusals in the house envelope with their `status` for the gate dialog, a burst limit per profile and address, four an hour and ten a day per account failing CLOSED (a request is mail to a real inbox), and twenty an hour per pub.
+The social write gates: `resolveContributionIdentity` (sign-in and handle), refusals in the house envelope with their `status` for the gate dialog, a burst limit per profile and address, four an hour and ten a day per account failing CLOSED (a request is mail to a real inbox), and twenty an hour per pub.
 
 No contact is echoed: the answer names an outcome and nothing else; the person's contact rides only as the email's Reply-To or body and in the verified operator's own list (`GET ?venueId=`, 403 to anybody else, never the account id), and it is never logged. The requester's own account export carries every stored attempt (the `tableRequests` lane in `lib/accountExport.ts`, read by `listForRequester`): their name, crew, day, time, note, the contact they gave and whether the email went, and nothing about the operator.
 

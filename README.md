@@ -23,7 +23,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 - <a id="payday-pint-email"></a>**Payday pint email** - when signup is available, open `/payday-pint`.
 
   1. Enter your email and choose your home station.
-  2. Confirm that you are 18 or over and want the email. Select **Email me**.
+  2. Confirm that you want the email. Select **Email me**.
   3. Open the confirmation email's link and select **Confirm email**.
 
   Each weekly email lets you unsubscribe. See the [payday pint guide](docs/EMAIL_CAPTURE.md) for station eligibility, availability and delivery controls.
@@ -65,7 +65,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   <a id="handle-setup"></a>
 
-  Account setup asks a new account for an available public handle. [Plan sign-in](#plan-sign-in) requires this step before the planner opens. Select **Claim handle** or use the keyboard submit action. You can add private details later under **Private account details** in your profile.
+  Account setup asks a new account for an available public handle. [Plan sign-in](#plan-sign-in) requires this step before the planner opens. Select **Claim handle** or use the keyboard submit action. You can add private details later under **Private account details** in your profile. Your date of birth is optional. You can add, change or clear it. It stays private and never changes access.
 
   When email sign-in is available, you can select its button before you enter an address. An empty or invalid submission shows an error without sending a link.
 
@@ -124,8 +124,6 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
   The map colours London postcode districts by the visible member with proven visits to the most listed pubs there. Tap a district to read who leads it. A positive tied count means a shared lead. A district with no proven visits has no leader. If any visible member's records are incomplete, the page warns that totals may be low and withholds the map and district-lead counts. A failed London pub-list read also withholds the map.
 
   **Download your data** includes the names and creation dates of leagues you own, plus league names and your joining dates for memberships. These league records exclude invite codes and other members. Supabase-backed leagues remain unavailable until migration 0239 is applied.
-
-  In **Private account details**, you can correct your date of birth. If your stored date currently says you are under 18, you cannot change it to an adult date here. That refused save changes none of your private details. Other valid date corrections remain available. If the restriction blocks a genuine correction, contact [support](https://pubmaxxing.com/privacy#contact).
 
   On profiles, failed HTTP requests for saved venues, followed lists and crawls show a retry action. Profile-details failures show it when no cached profile is available. The profile does not show this device's saves after a failed saved-venue request. A failed pint request withholds pint statistics. Its **Retry** button stays unavailable while the request runs.
 
@@ -268,12 +266,8 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   `/pal` asks what kind of night you want and takes the answer there: four vibe chips and a chat box under them. A chip or a typed ask opens the chat with it sent. Setup is optional and sits beside it as **Meet your Pub Pal**.
   You can type in the chat signed out. Pal asks you to sign in when you send, and your question comes back with you.
-  Pal asks no age question. The chat, table requests and summons need no 18+ answer.
+  PubMaxxing does not check your age, including for dating, Pal chat, voice, table requests and summons.
   Creating a Pal requires sign-in. Setup starts at the Pal's form and name.
-  If your stored date of birth says you are under 18, you cannot use the chat or start voice. You can still create a Pal.
-  If the account date cannot be checked, the chat and voice are temporarily unavailable.
-  The map's voice chip stays hidden until the server confirms that the account date does not block voice.
-  A failed check keeps the voice chip hidden.
 
   For a group table request, ask "A table for 8 near Soho on Friday".
   When Pal recognises one supported group size, known pub cards offer **Ask for a table**.
@@ -1015,3 +1009,4 @@ time, so a change needs a fresh deployment.
 ### Walking-route refund rollout
 
 See the [walking-route refund prerequisites and rollback](docs/SOFT_LAUNCH_RUNBOOK.md#walking-route-refunds) before production rollout.
+

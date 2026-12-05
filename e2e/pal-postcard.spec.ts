@@ -64,7 +64,7 @@ test("a finished night's recap shows the Pal at the last stop, with no drink cou
     window.localStorage.setItem("pubmax_account_owner", ownerId);
     window.localStorage.setItem("pubmax_pub_pal_v1", JSON.stringify({
       id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", ownerId, name: "Ripley",
-      adultAttestedAt: now, appearance, personality, voice, muted: false, hidden: false,
+      appearance, personality, voice, muted: false, hidden: false,
       proposalPreferences: {}, masteryPoints: 0, createdAt: now, updatedAt: now,
     }));
   }, { id: planId, token: created.memberToken, ownerId: ACCOUNTS.A.id, ...DEFAULT_PAL_DRAFT });

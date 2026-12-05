@@ -19,7 +19,7 @@ import { DEFAULT_PAL_DRAFT, type PubPal } from "@/lib/pubPal";
 function pal(overrides: Partial<PubPal> = {}): PubPal {
   const now = "2026-10-04T12:00:00.000Z";
   return {
-    id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", ownerId: "owner", name: "Ripley", adultAttestedAt: now,
+    id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", ownerId: "owner", name: "Ripley",
     appearance: DEFAULT_PAL_DRAFT.appearance, personality: DEFAULT_PAL_DRAFT.personality, voice: DEFAULT_PAL_DRAFT.voice,
     muted: false, hidden: false, proposalPreferences: {}, masteryPoints: 0, createdAt: now, updatedAt: now,
     ...overrides,
