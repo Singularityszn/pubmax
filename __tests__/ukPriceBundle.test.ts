@@ -368,6 +368,21 @@ describe("which price a reader is handed for one pub and one drink", () => {
     priceGbp,
   });
 
+  it("keeps valid listings and estimates when later observations are invalid", () => {
+    const validListed = listedRow("2020-01-01T00:00:00.000Z", 5.4);
+    const validEstimate = { ...estimate, observedAt: "2020-01-01T00:00:00.000Z" };
+    for (const observedAt of ["2999-01-01T00:00:00.000Z", "invalid"]) {
+      const rows = [validListed, validEstimate, { ...validListed, observedAt, priceGbp: 9 },
+        { ...validEstimate, observedAt, priceGbp: 10 }];
+      for (const order of [rows, [...rows].reverse()]) {
+        expect(bundlePricesForCategory(order, "beer")).toMatchObject({
+          listed: { priceGbp: 5.4 }, estimate: { priceGbp: 6.1 },
+        });
+        expect(strongestBundleRow(order)).toMatchObject({ standing: "listed", priceGbp: 5.4 });
+      }
+    }
+  });
+
   it("hands the reader the freshest listing, not the cheapest of two dates", () => {
     const stale = listedRow("2026-06-01T00:00:00.000Z", 4.8);
     const fresh = { ...listedRow("2026-09-01T00:00:00.000Z", 6.2), lane: "drink-price-update" as const };

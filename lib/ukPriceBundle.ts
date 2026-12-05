@@ -39,6 +39,7 @@ import {
 } from "@/lib/priceTier";
 import { isLivePintBundleRow } from "@/lib/priceRowEligibility.mjs";
 import { isNonDrinkMenuItem } from "@/lib/nonDrinkMenuItem.mjs";
+import { isPastObservation } from "@/lib/priceObservationDate";
 
 export const UK_PRICE_BUNDLE_VERSION = 1;
 
@@ -552,8 +553,9 @@ function bundlePriceInputs(rows: readonly UkPriceBundleRow[]): {
 } {
   let listed: UkPriceBundleRow | undefined;
   let estimate: UkPriceBundleRow | undefined;
+  const now = Date.now();
   for (const row of rows) {
-    if (isCategoryQuarantined(row)) continue;
+    if (isCategoryQuarantined(row) || !isPastObservation(Date.parse(row.observedAt), now)) continue;
     if (row.standing === "listed" && row.sourceUrl) {
       if (bundleRowSupersedes(row, listed)) listed = row;
       continue;
