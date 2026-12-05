@@ -50,7 +50,7 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    min-height: 44px;
+    min-height: var(--control-height);
     border: 0;
     background: transparent;
     color: inherit;
@@ -71,9 +71,19 @@
     white-space: nowrap;
   }
 
+  .exploreMapSearch .exploreMapSearchHint {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
   .exploreMapSearch > .exploreMapClear,
   .explorePinClose {
-    flex: 0 0 44px;
+    flex: 0 0 var(--control-height);
     justify-content: center;
   }
 
@@ -130,7 +140,7 @@
 
   .exploreFilter {
     flex: 0 0 auto;
-    min-width: 44px;
+    min-width: var(--control-height);
     justify-content: center;
     gap: 4px;
     padding: 0 8px;

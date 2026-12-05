@@ -11,7 +11,6 @@ export default function MapOpeningSearch({ version }: { version: string }) {
       <div className="mapOpeningSearch" suppressHydrationWarning>
         <button
           className={`${buttonVariants({ variant: "secondary" })} mapOpeningSearchTrigger`}
-          aria-label="Search London pubs"
           type="button"
           popoverTarget={SEARCH_PANEL}
         >
