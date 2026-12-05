@@ -7,6 +7,7 @@ import {
   type SocialPostActor,
 } from "@/lib/socialPostStore";
 import { socialPostConsentStore } from "@/lib/socialPostConsentStore";
+import { setSocialMemoryBlock } from "@/lib/socialBlockMemory";
 import { mergedEditFields } from "@/lib/socialPostWriteRules";
 import { profileStore } from "@/lib/profileStore";
 import { validateSocialPostCreate } from "@/lib/socialPosts";
@@ -316,6 +317,30 @@ describe("Social post owner list (the account export's read)", () => {
 });
 
 describe("Social person tags without keys", () => {
+  it("hides anonymous authors and blocked photo details in the tag inbox", async () => {
+    const [author, friend] = await Promise.all(["privacy_author", "privacy_friend"]
+      .map((handle) => profileStore().createOwned(handle, `${handle}-user`)));
+    const poster: SocialPostActor = { accountId: "privacy-author", profileId: author!.id, handle: author!.handle };
+    const tagged: SocialPostActor = { accountId: "privacy-friend", profileId: friend!.id, handle: friend!.handle };
+    const photo = { mediaId: "11111111-1111-4111-8111-111111111111", altText: "A pub" };
+    const post = await socialPostStore().create(poster, { ...fields({ nameHidden: true }), photo }, { tagHandles: [friend!.handle] });
+    const namedPost = await socialPostStore().create(poster, fields(), { tagHandles: [friend!.handle] });
+    const inbox = async () => (await socialPostConsentStore.tagInbox(tagged, { lane: "approved", limit: 10 })).proposals.find((tag) => tag.postId === post.id);
+
+    expect((await socialPostConsentStore.tagInbox(tagged, { lane: "approved", limit: 10 })).proposals.find((tag) => tag.postId === namedPost.id))
+      .toMatchObject({ authorHandle: poster.handle });
+    expect(await inbox()).toMatchObject({ authorHandle: null, mediaId: photo.mediaId, photoAltText: photo.altText });
+    for (const [blocker, blocked] of [[poster, tagged], [tagged, poster]] as const) {
+      setSocialMemoryBlock(blocker.profileId, blocked.profileId, true);
+      try {
+        expect(await inbox()).toMatchObject({ authorHandle: null, mediaId: null, photoAltText: null });
+      } finally {
+        setSocialMemoryBlock(blocker.profileId, blocked.profileId, false);
+      }
+    }
+    expect(await inbox()).toMatchObject({ authorHandle: null, mediaId: photo.mediaId, photoAltText: photo.altText });
+  });
+
   it("keeps the person tags a post is created and edited with, as the durable store does", async () => {
     const [author, friend, other] = await Promise.all(["keyless_tagger", "keyless_friend", "keyless_other"]
       .map((handle) => profileStore().createOwned(handle, `${handle}-user`)));

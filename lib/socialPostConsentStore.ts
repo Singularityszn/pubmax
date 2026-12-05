@@ -12,6 +12,7 @@ import type { Database } from "@/types/database";
 import { requireSupabaseAdmin } from "@/lib/supabase";
 import { trustedSigningKey } from "@/lib/trustedSigningKey.server";
 import { selectStore } from "@/lib/storeBackend";
+import { socialMemoryBlocked } from "@/lib/socialBlockMemory";
 
 type SocialPostTag = { handle: string };
 type SocialPostTagProposal = {
@@ -178,11 +179,11 @@ export function createSocialPostConsentStore(): SocialPostConsentStore {
         const page = tagged.slice(0, limit).map(({ tag, post }): SocialPostTagProposal => ({
           id: tag.id,
           postId: post.id,
-          mediaId: post.photo?.mediaId ?? null,
-          authorHandle: post.authorHandle,
+          mediaId: socialMemoryBlocked(viewer.profileId, post.authorProfileId) ? null : post.photo?.mediaId ?? null,
+          authorHandle: post.nameHidden ? null : post.authorHandle,
           state: "approved",
           visibility: post.visibility,
-          photoAltText: post.photo?.altText ?? null,
+          photoAltText: socialMemoryBlocked(viewer.profileId, post.authorProfileId) ? null : post.photo?.altText ?? null,
           reviewRevision: post.revision,
           audienceAtApproval: { visibility: post.visibility, revision: post.revision, shownAt: tag.createdAt },
           createdAt: tag.createdAt,
