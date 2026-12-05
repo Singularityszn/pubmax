@@ -29,8 +29,7 @@ type AnalyticsConsentPromptContentProps = {
 };
 
 // ONE ROW. The sentence sits beside both choices in a 56px strip, so it is kept
-// short enough to wrap inside that row on a 320px phone
-// (__tests__/analyticsConsentRow.test.ts). It still names the brand
+// short enough to wrap inside that row on a 320px phone. It still names the brand
 // (lib/brandNaming.ts), says what is collected and why, and that it is never
 // sold and carries no ads; the rest is one tap away on /privacy.
 // The page reserves the card's REAL height while it is mounted, so the foot
@@ -67,7 +66,7 @@ function useConsentReserve(card: RefObject<HTMLElement | null>): void {
 type Box = { top: number; bottom: number; height: number; width: number };
 
 /** Pixels to scroll so a focused box finishes fully above the consent card. */
-export function consentFocusScrollDelta(box: Box, lane: { top: number; bottom: number }): number {
+function consentFocusScrollDelta(box: Box, lane: { top: number; bottom: number }): number {
   if (box.height <= 0 || box.width <= 0) return 0;
   if (box.bottom <= lane.top || box.top >= lane.bottom) return 0;
   return box.bottom - lane.top;
@@ -109,7 +108,7 @@ function clearFocusedFieldAboveConsentCard(card: HTMLElement, focused: HTMLEleme
   if (scroller) scroller.scrollTop += remaining;
 }
 
-export function AnalyticsConsentPromptContent({
+function AnalyticsConsentPromptContent({
   onDecision,
 }: AnalyticsConsentPromptContentProps) {
   const cardRef = useRef<HTMLElement | null>(null);

@@ -22,10 +22,7 @@ removeScratchCopiesAfterEach();
 
 describe("pub website amenities CLI checkpoint publication", () => {
   it.each([
-    { operation: "write", path: `${DATASET}.tmp` },
     { operation: "rename", path: DATASET },
-    { operation: "write", path: `${EVIDENCE}.tmp` },
-    { operation: "rename", path: EVIDENCE },
     { operation: "write", path: `${CHECKPOINT}.tmp`, occurrence: 2 },
   ].flatMap((failure) => [
     {

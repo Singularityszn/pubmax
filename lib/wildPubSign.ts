@@ -16,11 +16,11 @@
 // dates something else.
 
 /** The board shapes, at least four by the brief. */
-export const SIGN_SHAPES = ["notched", "arched", "shield", "swallowtail", "ogee"] as const;
+const SIGN_SHAPES = ["notched", "arched", "shield", "swallowtail", "ogee"] as const;
 export type SignShape = (typeof SIGN_SHAPES)[number];
 
 /** Deep heritage paints. The hex values live in components/wild/pubSign.css. */
-export const SIGN_PAINTS = ["oxblood", "bottle", "navy", "pitch", "plum", "umber", "peacock"] as const;
+const SIGN_PAINTS = ["oxblood", "bottle", "navy", "pitch", "plum", "umber", "peacock"] as const;
 type SignPaint = (typeof SIGN_PAINTS)[number];
 
 type SignInk = "gilt" | "cream";
@@ -110,7 +110,7 @@ const WIDTHS: Record<string, number> = {
 };
 
 /** The estimated width of `text` at 1 unit, letter spacing in em included. */
-export function estimateTextEm(text: string, spacingEm = 0): number {
+function estimateTextEm(text: string, spacingEm = 0): number {
   let width = 0;
   for (const char of text) width += WIDTHS[char] ?? 0.58;
   return width + Math.max(0, [...text].length - 1) * spacingEm;
@@ -212,7 +212,7 @@ export function signFoundingYear(
  * ", Shoreditch" that a listing adds to tell two pubs apart. A sign over the
  * door carries the pub's name, and the page around it still prints the rest.
  */
-export function signLetteringName(name: string): string {
+function signLetteringName(name: string): string {
   let text = name.trim().replace(/\s+/g, " ");
   while (/\s*\([^()]*\)$/.test(text)) text = text.replace(/\s*\([^()]*\)$/, "").trim();
   const comma = text.indexOf(", ");

@@ -27,7 +27,7 @@ const NO_SOCIAL_PROVIDERS = readProviderCapabilities(null);
  * OAuth buttons for certified providers. Environment keys cannot make an
  * uncertified provider action visible.
  */
-export function SocialConnectionActions({
+function SocialConnectionActions({
   providers,
   onConnect,
 }: {

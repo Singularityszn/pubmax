@@ -24829,10 +24829,10 @@
         "siteHarvestRows": 16004
       },
       "currentBundle": {
-        "rowCount": 62063,
+        "rowCount": 60636,
         "siteHarvestRows": 16004
       },
-      "bundleSha256": "d9c2045ee54f1d613ba0b0bf2ac798f047f5742f4f4a9299f0d58ad7a43a0b0d"
+      "bundleSha256": "250643e032a094ffea84ec68c7445b96729948b662d6aac8bf0fa542aec3f580"
     },
     {
       "afterLaterPublications": 446,
@@ -24843,50 +24843,14 @@
         "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
       },
       "previousBundle": {
-        "rowCount": 62063,
+        "rowCount": 60636,
         "siteHarvestRows": 16004
       },
       "currentBundle": {
-        "rowCount": 62063,
+        "rowCount": 60636,
         "siteHarvestRows": 16004
       },
-      "bundleSha256": "5f27ee438e5eba0576accd1d00cd1d32628c2befea81f761e934ed5aa6ce3761"
-    },
-    {
-      "afterLaterPublications": 446,
-      "afterBundleWithdrawals": 15,
-      "currentLedger": {
-        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
-        "rowCount": 16985,
-        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
-      },
-      "previousBundle": {
-        "rowCount": 62063,
-        "siteHarvestRows": 16004
-      },
-      "currentBundle": {
-        "rowCount": 62058,
-        "siteHarvestRows": 16004
-      },
-      "bundleSha256": "1657a9e9fd4480145df630815f450aaaa59f2016add83d21933ca93324427e61"
-    },
-    {
-      "afterLaterPublications": 446,
-      "afterBundleWithdrawals": 15,
-      "currentLedger": {
-        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
-        "rowCount": 16985,
-        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
-      },
-      "previousBundle": {
-        "rowCount": 62058,
-        "siteHarvestRows": 16004
-      },
-      "currentBundle": {
-        "rowCount": 62058,
-        "siteHarvestRows": 16004
-      },
-      "bundleSha256": "d27681501afcb704cd5e027a1582a3fc814a48c3445af7abd55d65f54ec311ac"
+      "bundleSha256": "d26d985fbd22b5d5e4343599da309a18c463510c01615ed6994eca1f62e76a6f"
     }
   ]
 }

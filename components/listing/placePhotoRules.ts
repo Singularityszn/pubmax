@@ -47,7 +47,7 @@ import {
 import { slugifyBorough } from "@/lib/boroughs";
 
 /** Half a mile as the crow flies, the same walk the landing collage prices. */
-export const PLACE_PHOTO_WALK_METRES = 800;
+const PLACE_PHOTO_WALK_METRES = 800;
 
 /**
  * Founder photographs of ONE pub. They show a pub, not a patch, so no route

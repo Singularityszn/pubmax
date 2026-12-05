@@ -75,7 +75,7 @@ const EMPTY_W = 72;
 const EMPTY_H = 112;
 
 /** An empty pint: every dot dim but the bottom row, the dregs. */
-export function emptyGlass(): { dim: GlassPoint[]; lit: GlassPoint[] } {
+function emptyGlass(): { dim: GlassPoint[]; lit: GlassPoint[] } {
   const points = glassPoints(EMPTY_W, EMPTY_H, SPACING);
   const bottom = points[0]?.y;
   return {
@@ -110,7 +110,7 @@ const round1 = (value: number) => Math.round(value * 10) / 10;
  * all: its base on the left, its wall resting on the floor. The lowest dot of
  * each column is lit, the last of the pint still inside it.
  */
-export function spilledGlass(): { dim: GlassPoint[]; lit: GlassPoint[] } {
+function spilledGlass(): { dim: GlassPoint[]; lit: GlassPoint[] } {
   const floor = SPILL_H - SPACING / 2;
   const rowStep = SPACING * (Math.sqrt(3) / 2);
   const quarter = glassPoints(GLASS_W, GLASS_H, SPACING).map((p) => ({ x: GLASS_H - p.y, y: p.x }));
