@@ -51,6 +51,10 @@ describe("hasDedicatedOnboarding", () => {
 describe("shouldShowFirstRunTour", () => {
   const base = { mounted: true, seen: false, pathname: "/map" };
 
+  it("leaves the native Explore map open without the tour", () => {
+    expect(shouldShowFirstRunTour({ ...base, isNativeShell: true })).toBe(false);
+  });
+
   it("shows once mounted, unseen, and on a map surface", () => {
     expect(shouldShowFirstRunTour(base)).toBe(true);
     expect(shouldShowFirstRunTour({ ...base, pathname: "/map/london" })).toBe(true);

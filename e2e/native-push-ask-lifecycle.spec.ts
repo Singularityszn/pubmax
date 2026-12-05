@@ -10,7 +10,7 @@ import {
 } from "@/e2e/helpers/nativePushJourney";
 import { expectMobileMapShellReady, openMobileMapLayers } from "@/e2e/helpers/mobileMapShell";
 import { pinLondonEvening } from "@/e2e/helpers/planFirstPint";
-import { installNativeShell } from "@/e2e/helpers/nativeShell";
+import { installNativeOnboardingResume } from "@/e2e/helpers/nativeShell";
 import { expectStreamedPageSettled } from "@/e2e/helpers/streamedPage";
 import { signInForPlanner } from "@/e2e/helpers/authDoubles";
 
@@ -21,7 +21,7 @@ for (const theme of ["light", "dark"] as const) {
       await pinLondonEvening(page, 20);
       await page.setViewportSize({ width: 390, height: 844 });
       await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
-      await installNativeShell(page);
+      await installNativeOnboardingResume(page);
       await installSuccessfulPlanRoute(page);
       // Both finishes reach the planner, which opens for an account with a handle.
       await signInForPlanner(page);

@@ -5,7 +5,7 @@ import { storyBandsForCity } from "@/lib/cityStoryBands";
 import { listEnabledCities } from "@/lib/cities";
 
 import { answerFirstRunQuestions } from "./helpers/firstRunJourney";
-import { installNativeShell } from "./helpers/nativeShell";
+import { installNativeOnboardingResume } from "./helpers/nativeShell";
 import { mobileMapShellControl } from "./helpers/mobileMapShell";
 
 test.use({ serviceWorkers: "block" });
@@ -470,7 +470,7 @@ for (const viewport of VIEWPORTS.filter(({ width }) => width >= 390)) {
   }) => {
     await page.setViewportSize(viewport);
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await installNativeShell(page);
+    await installNativeOnboardingResume(page);
 
     const response = await page.goto("/");
     expect(response?.status()).toBe(200);

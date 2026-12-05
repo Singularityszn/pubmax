@@ -6,7 +6,7 @@ import { NATIVE_PUSH_PROMPT_COPY } from "@/lib/nativePushPrompt";
 import { ANALYTICS_CONSENT_STORAGE_KEY } from "@/lib/analyticsIdentity";
 
 import { answerFirstRunQuestions } from "./helpers/firstRunJourney";
-import { installNativeShell } from "./helpers/nativeShell";
+import { installNativeOnboardingResume, installNativeShell } from "./helpers/nativeShell";
 import {
   installSuccessfulPlanRoute,
   isMarkedDocument,
@@ -80,7 +80,7 @@ for (const theme of ["light", "dark"] as const) {
   test(`first-run onboarding is composed at 390x844 in ${theme}`, async ({ page }) => {
     await page.setViewportSize(VIEWPORT);
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await installNativeShell(page);
+    await installNativeOnboardingResume(page);
     await page.addInitScript((initialTheme) => {
       window.localStorage.setItem("pubmax-theme", initialTheme);
     }, theme);
@@ -120,7 +120,7 @@ test("native first run with analytics decided hands one useful Plan to the conte
   await pinLondonEvening(page, 20);
   await page.setViewportSize(VIEWPORT);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await installNativeShell(page);
+  await installNativeOnboardingResume(page);
   // This case owns push eligibility. An unanswered analytics choice correctly
   // spends the one-prompt budget and is covered by the consent journeys.
   await page.addInitScript((key) => localStorage.setItem(key, "denied"), ANALYTICS_CONSENT_STORAGE_KEY);
@@ -216,7 +216,7 @@ test("Skip releases onboarding budget for the next Plan but never prompts on reb
   test.setTimeout(90_000);
   await pinLondonEvening(page, 20);
   await page.setViewportSize(VIEWPORT);
-  await installNativeShell(page);
+  await installNativeOnboardingResume(page);
   await page.addInitScript((key) => localStorage.setItem(key, "denied"), ANALYTICS_CONSENT_STORAGE_KEY);
   await installSuccessfulPlanRoute(page);
 
