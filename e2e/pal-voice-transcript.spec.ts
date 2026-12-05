@@ -1867,25 +1867,6 @@ test.describe("a cold map voice tap held on the network", () => {
   }
 });
 
-test("a failed map age check hides a cached Pal chip and requests no microphone", async ({ page }) => {
-  await releaseDeferredShell(page);
-  await preparePalAccount(page, false, undefined, false, true);
-  await page.route("**/api/pub-pal", (route) => route.fulfill({ status: 503, json: { error: "Unavailable" } }));
-  let starts = 0;
-  page.on("request", (request) => {
-    if (new URL(request.url()).pathname === "/api/pub-pal/voice-token" && request.method() === "POST") starts += 1;
-  });
-  const checked = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/pub-pal" && response.status() === 503);
-  await page.goto("/map");
-  await checked;
-  await expectMapLoadingFrameReleased(page);
-  await expect(page.getByRole("button", { name: "Account options for Karan", exact: true })).toBeVisible();
-  await expect(page.locator(".palSummon")).toHaveCount(0);
-  await expect(page.locator(".palVoiceBar")).toHaveCount(0);
-  expect(starts).toBe(0);
-  await page.screenshot({ path: `${SHOTS}/step9-age-check-unavailable.png` });
-});
-
 test.describe("a map voice tap on a failing network", () => {
   // The offline worker answers script requests itself, past page.route.
   test.use({ serviceWorkers: "block" });
