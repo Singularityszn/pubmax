@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-// Pure gate logic for the native-shell first-run redirect to onboarding
-// (lib/nativeFirstRun.ts). Must never route on the web, must never route
-// twice, and must never override a viewer who already has a preferred-city
-// choice persisted (has state).
 import {
   NATIVE_FIRST_RUN_HANDOFF_MAX_AGE_MS,
   clearNativeFirstRunHandoff,
@@ -25,58 +21,12 @@ function makeMemoryStorage(): Storage {
 }
 
 describe("shouldRouteNativeFirstRun", () => {
-  it("never routes on the web", () => {
-    expect(
-      shouldRouteNativeFirstRun({
-        isNative: false,
-        alreadyRouted: false,
-        hasCityPreference: false,
-      }),
-    ).toBe(false);
-  });
-
   it("opens without onboarding on a fresh native launch", () => {
-    expect(
-      shouldRouteNativeFirstRun({
-        isNative: true,
-        alreadyRouted: false,
-        hasCityPreference: false,
-      }),
-    ).toBe(false);
+    expect(shouldRouteNativeFirstRun({ isNative: true, alreadyRouted: false })).toBe(false);
   });
 
-  it("does not route again once it has already fired", () => {
-    expect(
-      shouldRouteNativeFirstRun({
-        isNative: true,
-        alreadyRouted: true,
-        hasCityPreference: false,
-      }),
-    ).toBe(false);
-  });
-
-  it("does not route when the viewer already has a preferred city (has state)", () => {
-    expect(
-      shouldRouteNativeFirstRun({
-        isNative: true,
-        alreadyRouted: false,
-        hasCityPreference: true,
-      }),
-    ).toBe(false);
-  });
-
-  it("does not route when both already-routed and city-preference state exist", () => {
-    expect(
-      shouldRouteNativeFirstRun({
-        isNative: true,
-        alreadyRouted: true,
-        hasCityPreference: true,
-      }),
-    ).toBe(false);
-  });
-
-  it("resumes a started journey despite the city choice, but never on the web or after completion", () => {
-    const state = { isNative: true, alreadyRouted: false, hasCityPreference: true, inProgress: true };
+  it("resumes a started journey only in the native shell before completion", () => {
+    const state = { isNative: true, alreadyRouted: false, inProgress: true };
     expect(shouldRouteNativeFirstRun(state)).toBe(true);
     expect(shouldRouteNativeFirstRun({ ...state, isNative: false })).toBe(false);
     expect(shouldRouteNativeFirstRun({ ...state, alreadyRouted: true })).toBe(false);

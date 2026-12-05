@@ -60,22 +60,13 @@ export type NativeFirstRunState = {
   isNative: boolean;
   /** Onboarding was explicitly finished or skipped on this device. */
   alreadyRouted: boolean;
-  /** Viewer already has a preferred-city choice persisted — has state. */
-  hasCityPreference: boolean;
   /** A native journey started but has not been explicitly finished or skipped. */
   inProgress?: boolean;
 };
 
-/**
- * Pure gate function — exported for unit testing. No storage/DOM access.
- * Routes a new native viewer or an unfinished native journey to onboarding.
- */
+/** Only resume onboarding that an earlier launch started. */
 export function shouldRouteNativeFirstRun(state: NativeFirstRunState): boolean {
-  if (!state.isNative) return false;
-  if (state.alreadyRouted) return false;
-  if (state.inProgress) return true;
-  if (state.hasCityPreference) return false;
-  return true;
+  return state.isNative && !state.alreadyRouted && state.inProgress === true;
 }
 
 /** Whether onboarding was explicitly finished or skipped on this device. */
@@ -216,11 +207,10 @@ export function consumeNativeFirstRunHandoff(
 }
 
 /** Convenience: read live isNativeApp() alongside the persisted state. */
-export function getNativeFirstRunSnapshot(hasCityPreference: boolean): NativeFirstRunState {
+export function getNativeFirstRunSnapshot(): NativeFirstRunState {
   return {
     isNative: isNativeApp(),
     alreadyRouted: hasRoutedNativeFirstRun(),
-    hasCityPreference,
     inProgress: readNativeFirstRunStep() !== null,
   };
 }

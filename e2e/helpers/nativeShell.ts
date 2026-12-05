@@ -1,5 +1,7 @@
 import type { Page } from "@playwright/test";
 
+import { NATIVE_FIRST_RUN_DONE_KEY, NATIVE_FIRST_RUN_STEP_KEY } from "@/lib/nativeFirstRun";
+
 // A NATIVE SHELL STUB HAS TO SURVIVE @capacitor/core, NOT ONLY THE FIRST READ.
 //
 // `lib/nativePlatform.ts` probes `window.Capacitor`, so a bare
@@ -32,4 +34,14 @@ export async function installNativeShell(
       },
     });
   }, platform);
+}
+
+
+export async function installNativeOnboardingResume(page: Page): Promise<void> {
+  await installNativeShell(page);
+  await page.addInitScript(({ done, step }) => {
+    if (window.localStorage.getItem(done) !== "1" && window.localStorage.getItem(step) === null) {
+      window.localStorage.setItem(step, "london");
+    }
+  }, { done: NATIVE_FIRST_RUN_DONE_KEY, step: NATIVE_FIRST_RUN_STEP_KEY });
 }

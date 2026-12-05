@@ -22,7 +22,7 @@ export function GET(): Response {
 <meta name="color-scheme" content="dark">
 <title>PUBMAXX</title>
 <meta http-equiv="refresh" content="2;url=/">
-<script src="/theme-init.js?v=entry-explore-v1" data-entry-cities="${themeEntryCityIds}"></script>
+<script src="/theme-init.js?v=entry-explore-v2" data-entry-cities="${themeEntryCityIds}"></script>
 </head><body></body></html>`, {
     headers: {
       "Content-Type": "text/html; charset=utf-8",

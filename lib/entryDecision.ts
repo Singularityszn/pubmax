@@ -27,13 +27,7 @@ export type EntryContext = {
   isNativeShell: boolean;
   /** Installed-PWA standalone launch (display-mode / navigator.standalone). */
   isStandaloneDisplay: boolean;
-  /**
-   * Native first-run per the lib/nativeFirstRun.ts gate (native shell, not
-   * finished or skipped, and either an unfinished journey or no persisted
-   * city preference). Always false
-   * outside the native shell — the gate enforces it, and decideEntry guards
-   * it again so a spurious flag can never send a PWA to onboarding.
-   */
+  /** The native shell has unfinished onboarding from an earlier launch. */
   isNativeFirstRun: boolean;
   /**
    * Whether this session's cold-start entry decision has already run (owner
@@ -104,7 +98,7 @@ export function readEntryContext(path: string): EntryContext {
     isNativeShell: isNativeApp(),
     isStandaloneDisplay: isStandaloneDisplay(),
     isNativeFirstRun: shouldRouteNativeFirstRun(
-      getNativeFirstRunSnapshot(preferredCity !== null),
+      getNativeFirstRunSnapshot(),
     ),
     sessionEntryConsumed: hasConsumedSessionEntry(),
   };

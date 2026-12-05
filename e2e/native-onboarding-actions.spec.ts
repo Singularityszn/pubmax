@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { answerFirstRunQuestions } from "./helpers/firstRunJourney";
-import { installNativeShell } from "./helpers/nativeShell";
+import { installNativeOnboardingResume } from "./helpers/nativeShell";
 import { capturePage } from "./helpers/paintedFrame";
 
 async function expectReachable(page: Page, action: Locator): Promise<void> {
@@ -29,7 +29,7 @@ for (const viewport of [
     test(`clean onboarding actions stay reachable at ${viewport.width}x${viewport.height} in ${colorScheme}`, async ({ page }, testInfo) => {
       await page.setViewportSize(viewport);
       await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
-      await installNativeShell(page);
+      await installNativeOnboardingResume(page);
       await page.goto("/");
       await expect(page).toHaveURL(/\/onboarding$/);
       await expect(page.getByRole("heading", { name: "London is ready." })).toBeVisible();
@@ -85,7 +85,7 @@ for (const viewport of [
   test(`onboarding actions survive consent dismissal at ${viewport.width}x${viewport.height}`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
-    await installNativeShell(page);
+    await installNativeOnboardingResume(page);
     await page.addInitScript(() => {
       // Seed the answer only for consent geometry, as ux-consent-chrome.spec.ts does.
       localStorage.removeItem("pubmaxx:analytics-consent:v1");

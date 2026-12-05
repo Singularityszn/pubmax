@@ -92,10 +92,7 @@ export default async function Home() {
   return (
     <>
       <JsonLd data={homeJsonLd} />
-      {/* The only route the entry decision may rewrite (issue #439): shell
-          opens (Capacitor wrap, installed PWA) land on /tonight, a genuine
-          native first-run opens onboarding until Skip or Plan my night, browser visits
-          stay here. Deep links never mount this. No-op on web/SSR. */}
+      {/* The fallback opens Explore on a shell launch and honours deep links. */}
       <AppEntryRoute />
       <LandingPage
         card={card}
