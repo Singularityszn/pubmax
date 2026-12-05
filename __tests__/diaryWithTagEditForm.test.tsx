@@ -127,14 +127,18 @@ describe("Plan another visit, on a diary row", () => {
     expect(authedActionFetch).not.toHaveBeenCalled();
   });
 
-  it.each(["venue-mcr-abc123", "venue-uk-n251829660"])(
-    "sends a pub outside London (%s) to its map Plan door, not a London planner",
-    async (venueId) => {
-      await tapPlan({ ...ENTRY, venueId });
-      expect(navigate).toHaveBeenCalledWith(`/map/${venueId}`);
-      expect(readPlanDraftEnvelope(sessionStorage)).toBeNull();
-    },
-  );
+  it("sends a curated city pub to its map Plan door, not a London planner", async () => {
+    await tapPlan({ ...ENTRY, venueId: "venue-mcr-abc123" });
+    expect(navigate).toHaveBeenCalledWith("/map/venue-mcr-abc123");
+    expect(readPlanDraftEnvelope(sessionStorage)).toBeNull();
+  });
+
+  it("offers no Plan for a national base pub, which has no Plan door", async () => {
+    await act(async () => root.render(createElement(DiaryEntryRow, {
+      entry: { ...ENTRY, venueId: "venue-uk-n251829660" }, navigate, onChanged: () => {}, onRemoved: () => {},
+    })));
+    expect(container.querySelector('[aria-label="Plan another visit to The Dove"]')).toBeNull();
+  });
 
   it("resumes a Plan already in progress and keeps it", async () => {
     writePlanDraftEnvelope({
