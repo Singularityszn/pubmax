@@ -20,10 +20,6 @@ const VENUE_PATH = /^\/([a-z-]+)\/venue\/[a-z0-9-]+--([nwr]\d+)$/;
 /** Each committed PubWatch price pack and the site regions it reads. */
 export const PUBWATCH_PACKS = {
   london: { regions: ["london"], file: "data/uk_prices/pubwatch.json" },
-  "north-midlands": {
-    regions: ["north-west", "north-east", "yorkshire", "west-midlands", "east-midlands"],
-    file: "data/uk_prices/pubwatch_north_midlands.json",
-  },
   "south-scotland-wales": {
     regions: ["scotland"],
     file: "data/uk_prices/pubwatch_south_scotland_wales.json",
@@ -76,15 +72,16 @@ function nameWords(slug: string): string[] {
 /**
  * Whether the pub a venue path names is the pub OSM names at that reference.
  * A renamed business keeps its OSM element, so a page under the old name
- * prices a pub that is gone. The names must share one distinctive word, or
- * be the same name.
+ * prices a pub that is gone. Distinctive words must agree sufficiently.
  */
 export function pubWatchPageNamesPub(pathname: string, osmName: string): boolean {
   const pageWords = nameWords(pathname.split("/").pop()?.split("--")[1] ?? "");
   const osmWords = nameWords(pubNameSlug(osmName));
   if (pageWords.join("") === osmWords.join("")) return true;
-  const distinctive = new Set(osmWords.filter((word) => !COMMON_NAME_WORDS.has(word)));
-  return pageWords.some((word) => !COMMON_NAME_WORDS.has(word) && distinctive.has(word));
+  const page = new Set(pageWords.filter((word) => !COMMON_NAME_WORDS.has(word)));
+  const osm = new Set(osmWords.filter((word) => !COMMON_NAME_WORDS.has(word)));
+  const shared = [...page].filter((word) => osm.has(word)).length;
+  return shared > 0 && (shared >= 2 || shared === page.size || shared === osm.size);
 }
 
 function isElement(node: Html.ChildNode): node is Html.Element {

@@ -63,7 +63,7 @@ import {
 } from "@/lib/bundleDrinkFields";
 import { isDemoDrinkProvenance } from "@/lib/drinks";
 import { GUINNDEX_PUBLISHER, GUINNDEX_SOURCE_ID } from "@/lib/harvest/guinndex";
-import { PUBWATCH_PACKS, PUBWATCH_PUBLISHER, PUBWATCH_SOURCE_ID } from "@/lib/harvest/pubwatch";
+import { PUBWATCH_PACKS, PUBWATCH_PUBLISHER, PUBWATCH_SOURCE_ID, pubWatchPageNamesPub, pubWatchVenueRef } from "@/lib/harvest/pubwatch";
 import {
   harvestSource,
   isHarvestableDrinkUpdateUrl,
@@ -314,6 +314,7 @@ export async function collectRows(report, computedAt) {
       servedRefs: new Set(pubs.map((pub) => pub.ref)),
       venueAliases: existsSync(VENUE_ALIASES) ? read(VENUE_ALIASES).aliases ?? {} : {},
       baselineDays,
+      pubIdentities: osmPubIdentities(snapshotPubs),
       push,
       report,
     });
@@ -507,7 +508,7 @@ function curatedBaselineDays() {
  */
 export function addListingSiteRows(
   listingRows,
-  { listing = GUINNDEX_LISTING, owners, servedRefs, venueAliases = {}, baselineDays = new Map(), push, report },
+  { listing = GUINNDEX_LISTING, owners, servedRefs, venueAliases = {}, baselineDays = new Map(), pubIdentities = new Map(), push, report },
 ) {
   const source = harvestSource(listing.sourceId);
   const host = source ? new URL(source.url).host : null;
@@ -527,6 +528,14 @@ export function addListingSiteRows(
     if (baseRef && servedRefs.size > 0 && !servedRefs.has(baseRef) && !owners.has(baseRef)) {
       report.droppedUnresolvedVenue += 1;
       continue;
+    }
+    if (listing.sourceId === PUBWATCH_SOURCE_ID) {
+      const validRef = baseRef && Object.keys(PUBWATCH_PACKS).some((pack) => pubWatchVenueRef(url.pathname, pack) === baseRef);
+      const name = pubIdentities.get(baseRef)?.name;
+      if (!validRef || (name && !pubWatchPageNamesPub(url.pathname, name))) {
+        report.droppedOtherBranch += 1;
+        continue;
+      }
     }
     const ownedId = (baseRef && owners.get(baseRef)) || row.venueId;
     const venueId = venueAliases[ownedId] ?? ownedId;
