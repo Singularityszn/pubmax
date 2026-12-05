@@ -64,13 +64,18 @@ jobs:
           echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "$RUNNER_TEMP/known_hosts"
       - name: Back up the database
         env:
-          PUBMAX_BACKUP_DB_URL: ${{ vars.PUBMAX_BACKUP_DB_URL }}
+          PUBMAX_BACKUP_DB_URL: ${{ secrets.PUBMAX_BACKUP_DB_URL }}
           PUBMAX_BACKUP_DB_AUTH: cli-read-only
           SUPABASE_URL: https://iankajxliutqogqkmvdg.supabase.co
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           RECOVERY_REPO_REMOTE: git@github.com:Singularityszn/pubmaxx-recovery.git
           GIT_SSH_COMMAND: ssh -i ${{ runner.temp }}/recovery_key -o IdentitiesOnly=yes -o UserKnownHostsFile=${{ runner.temp }}/known_hosts -o StrictHostKeyChecking=yes
-        run: node scripts/backup-to-recovery-repo.mjs
+        run: |
+          if [ -z "$PUBMAX_BACKUP_DB_URL" ]; then
+            echo "::error::The PUBMAX_BACKUP_DB_URL secret is not set. See docs/DR_RUNBOOK.md."
+            exit 1
+          fi
+          node scripts/backup-to-recovery-repo.mjs
       - name: Remove the deploy key
         if: always()
         run: rm -f "$RUNNER_TEMP/recovery_key"

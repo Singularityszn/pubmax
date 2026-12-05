@@ -63,7 +63,7 @@ Names only. The values never go in any repository.
 | --- | --- | --- |
 | `pubmax` repository secret | `SUPABASE_ACCESS_TOKEN` | Exists already for the migration ledger. It must allow the Management API `database_write` permission, which the temporary-login request needs. A classic personal access token does. |
 | `pubmax` repository secret | `RECOVERY_REPO_DEPLOY_KEY` | New. The private half of an SSH key pair. Add the public half to `pubmaxx-recovery`, Settings, Deploy keys, with **Allow write access**. |
-| `pubmax` repository variable | `PUBMAX_BACKUP_DB_URL` | New, not secret. The password-free session-pooler URL: `postgres://postgres.iankajxliutqogqkmvdg@<pooler host>:5432/postgres`, where the pooler host comes from the dashboard, Connect, Session pooler. GitHub runners have no IPv6, so the direct host does not work. |
+| `pubmax` repository secret | `PUBMAX_BACKUP_DB_URL` | New. Always a secret, never a plain variable. The password-free session-pooler URL: `postgres://postgres.iankajxliutqogqkmvdg@<pooler host>:5432/postgres`, where the pooler host comes from the dashboard, Connect, Session pooler. GitHub runners have no IPv6, so the direct host does not work. |
 
 Make the deploy key with `ssh-keygen -t ed25519 -N '' -C pubmax-db-backup -f recovery_key`,
 then delete both files once the two halves are stored. Run the workflow once by
@@ -236,7 +236,7 @@ no dump for the application itself. A dump only brings the data back.
 7. **Release.** Follow the [gated API deploy](DEPLOYMENT.md#gated-api-deploy).
 8. **GitHub.** Repository secrets: `SMOKE_USER_HANDLE`, `SMOKE_USER_PASSWORD`, `PUBMAX_ALERT_WEBHOOK_URL`, plus the harvest keys the scheduled workflows name. Recreate the smoke account as [`e2e/prod-smoke/README.md`](../e2e/prod-smoke/README.md) describes.
 9. **Monitoring.** `.github/workflows/uptime.yml` checks `/api/health` and `/api/version` every five minutes from the default branch, and alerts through the `PUBMAX_ALERT_WEBHOOK_URL` repository secret from step 8. It reads the origin from `PRODUCTION_SITE_ORIGIN` in `lib/siteUrlConfig.mjs`, so a replacement domain (section 6) changes that constant too. Set `PUBMAX_ALERT_WEBHOOK_URL` in Vercel too. An external monitor is optional (see [`DEPLOYMENT.md`](DEPLOYMENT.md) "Uptime monitor").
-10. **Backups.** Re-point the `PUBMAX_BACKUP_DB_URL` variable and the `SUPABASE_URL` in `.github/workflows/db-backup.yml` at the new project, and run the Database backup workflow once.
+10. **Backups.** Re-point the `PUBMAX_BACKUP_DB_URL` secret and the `SUPABASE_URL` in `.github/workflows/db-backup.yml` at the new project, and run the Database backup workflow once.
 
 ## 4. Account lockout
 
