@@ -170,38 +170,43 @@ function supabaseDeps(): AccountDeletionDeps {
       return keys;
     },
     async wallPhotoKeys(profileId) {
-      const { data, error } = await admin()
-        .from("venue_photos")
-        .select("object_key")
-        .eq("author_profile_id", profileId);
-      if (error) throw new Error(error.message);
-      return (data ?? [])
-        .map((row) => (row as { object_key?: unknown }).object_key)
-        .filter((key): key is string => typeof key === "string");
+      const keys: string[] = [];
+      for (let offset = 0; ; offset += LIST_PAGE) {
+        const { data, error } = await admin().from("venue_photos")
+          .select("object_key").eq("author_profile_id", profileId)
+          .order("id").range(offset, offset + LIST_PAGE - 1);
+        if (error) throw new Error(error.message);
+        const page = data ?? [];
+        for (const row of page) {
+          if (typeof row.object_key === "string") keys.push(row.object_key);
+        }
+        if (page.length < LIST_PAGE) return keys;
+      }
     },
     async messagePhotoKeys(profileId, handle) {
-      const keys = (rows: unknown[] | null): string[] =>
-        (rows ?? [])
-          .map((row) => (row as { attachment_object_key?: unknown }).attachment_object_key)
-          .filter((key): key is string => typeof key === "string");
-      const attached = () =>
-        admin().from("messages").select("attachment_object_key").not("attachment_object_key", "is", null);
-
-      // The account's whole message history, by either identity. `.or` is one
-      // round trip and one union; PostgREST refuses a bare `.eq` pair.
-      const { data, error } = await attached().or(
-        `sender_profile_id.eq.${profileId},sender_handle.eq.${handle}`,
-      );
-      if (!error) return keys(data);
-      // Migration 0151 has not landed yet, so the column is not there. Fall back
-      // to the handle alone, which is exactly the pre-0151 behaviour: it finds
-      // less for a renamed account rather than refusing every deletion.
-      if (isMissingSenderProfileColumn(error)) {
-        const fallback = await attached().eq("sender_handle", handle);
-        if (fallback.error) throw new Error(fallback.error.message);
-        return keys(fallback.data);
+      const read = async (legacy: boolean): Promise<string[]> => {
+        const keys: string[] = [];
+        for (let offset = 0; ; offset += LIST_PAGE) {
+          const attached = admin().from("messages").select("attachment_object_key")
+            .not("attachment_object_key", "is", null);
+          const query = legacy
+            ? attached.eq("sender_handle", handle)
+            : attached.or(`sender_profile_id.eq.${profileId},sender_handle.eq.${handle}`);
+          const { data, error } = await query.order("id").range(offset, offset + LIST_PAGE - 1);
+          if (error) throw error;
+          const page = data ?? [];
+          for (const row of page) {
+            if (typeof row.attachment_object_key === "string") keys.push(row.attachment_object_key);
+          }
+          if (page.length < LIST_PAGE) return keys;
+        }
+      };
+      try {
+        return await read(false);
+      } catch (error) {
+        if (isMissingSenderProfileColumn(error)) return read(true);
+        throw error;
       }
-      throw new Error(error.message);
     },
     async socialMediaKeys(profileId) {
       const keys: string[] = [];
