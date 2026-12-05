@@ -21,7 +21,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
-import { operatorServiceDay } from "@/lib/operatorFacts";
+import { londonDayKey } from "@/lib/londonHour";
 import {
   OPERATOR_EVIDENCE_KINDS,
   type OperatorClaimDTO,
@@ -228,7 +228,7 @@ export default function OperatorRailPanel({ venueId, venueName }: OperatorRailPa
                     const next = e.target.value as typeof proposalType;
                     setProposalType(next);
                     resetProposalForm();
-                    if (next === "deal") setOnDate(operatorServiceDay(Date.now()));
+                    if (next === "deal") setOnDate(londonDayKey(Date.now()));
                   }}
                 >
                   <option value="deal">Add a deal of the day</option>
