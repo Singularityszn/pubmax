@@ -86,7 +86,7 @@ export default function LandingPage({
 
           <nav className="lpFooterNav" aria-label="Footer">
             <div className="lpFooterCol">
-              <h2>Get out tonight</h2>
+              <h2>Find pubs and plan a night</h2>
               <Link<string> prefetch={false} href={mapCtaHref} {...warmProps}>The map</Link>
               {/* Bare /near: a footer directory tap is browsing, so it must not
                   fire the geolocation prompt. Only the deliberate one-tap door
@@ -121,7 +121,7 @@ export default function LandingPage({
           </nav>
           <p className="lpFooterCredit">© 2026 PUBMAXX / Karan Manoharan</p>
           <p className="lpFooterLegal">
-            PUBMAXX is for over-18s. Know your limits, and know the facts at{" "}
+            PUBMAXX is for over-18s. Alcohol advice at{" "}
             <a href="https://www.drinkaware.co.uk" rel="noreferrer">
               drinkaware.co.uk
             </a>

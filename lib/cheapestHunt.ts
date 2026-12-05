@@ -119,7 +119,7 @@ import type { Venue } from "@/lib/venues";
 export const HUNT_HERO_TITLE = "The cheapest pint we found across UK cities";
 
 /** The city-by-city section's heading. */
-export const HUNT_CITIES_TITLE = "Cheapest pint finds, city by city";
+export const HUNT_CITIES_TITLE = "Cheapest pints by city";
 
 /** What a city on the map with no listed price says, and the door it opens. */
 export const HUNT_CITY_EMPTY_LINE = "No prices yet.";
