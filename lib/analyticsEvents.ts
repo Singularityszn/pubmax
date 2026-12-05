@@ -275,9 +275,6 @@ export const ANALYTICS_EVENTS = {
   // these props - only that a crew-only beacon was switched on or off.
   out_tonight_beacon_on: [],
   out_tonight_beacon_off: [],
-  // WP7 friend-graph byproduct: a mutual pair formed because both accounts were
-  // committed members of the same plan crew. Source is a closed enum; never a
-  // handle, plan id, or member id.
   // Landing Wave 0 acquisition CTAs. Closed target enum only — never free text.
   landing_cta_clicked: ["target"],
   // Release metric denominator's middle step (docs/analytics/TRACKING_PLAN.md).
