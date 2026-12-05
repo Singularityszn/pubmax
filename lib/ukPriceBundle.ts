@@ -455,16 +455,20 @@ function hasValidPriceColumn(row: Record<string, unknown>): boolean {
  * day and, unless it is modelled, a source URL; a row without them is a figure
  * nobody can check or correct, and validate-data refuses the file over it.
  */
-export function isValidUkPriceBundleRow(value: unknown, allowUndated = false): value is UkPriceBundleRow {
+export function isValidUkPriceBundleRow(value: unknown): value is UkPriceBundleRow {
+  if (!isHeldUkPriceBundleRow(value)) return false;
+  const observedAt = (value as Record<string, unknown>).observedAt;
+  return isNonEmptyString(observedAt) && Number.isFinite(Date.parse(observedAt));
+}
+
+/** A row we can show. Its date only orders it, so a missing or bad date never drops it. */
+function isHeldUkPriceBundleRow(value: unknown): value is UkPriceBundleRow {
   if (!value || typeof value !== "object") return false;
   const row = value as Record<string, unknown>;
   if (!isNonEmptyString(row.venueId)) return false;
   if (!isNonEmptyString(row.category)) return false;
   if (!isFinitePrice(row.priceGbp)) return false;
   if (!isUkPriceBundleLane(row.lane)) return false;
-  if (!allowUndated && (!isNonEmptyString(row.observedAt) || !Number.isFinite(Date.parse(row.observedAt as string)))) {
-    return false;
-  }
   if (row.standing === "listed") {
     if (!isNonEmptyString(row.sourceUrl)) return false;
     try {
@@ -514,7 +518,7 @@ function hasValidLondonBasePlace(row: Record<string, unknown>): boolean {
 export function parseUkPriceBundleRows(raw: unknown): UkPriceBundleRow[] {
   if (!Array.isArray(raw)) return [];
   return raw.flatMap((row) => {
-    if (!isValidUkPriceBundleRow(row, true)) return [];
+    if (!isHeldUkPriceBundleRow(row)) return [];
     const normalized = { ...row, observedAt: typeof row.observedAt === "string" ? row.observedAt : "" };
     return isCategoryQuarantined(normalized) ? [] : [normalized];
   });

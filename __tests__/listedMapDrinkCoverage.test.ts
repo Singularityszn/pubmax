@@ -9,8 +9,9 @@ describe("listed map drink coverage publication", () => {
       { venueId: "pub-1", category: "alcohol-free", observedAt: row.observedAt },
     ]);
   });
-  it("excludes estimates and future prices, and keeps old ones", () => {
-    expect(listedMapDrinkCoverageRows([{ ...row, standing: "estimate", sourceUrl: null, basis: "borough", sampleSize: 10 }, { ...row, observedAt: "2027-01-01" }], Date.parse("2026-10-25"))).toEqual([]);
+  it("excludes estimates, and keeps old and future-dated prices", () => {
+    expect(listedMapDrinkCoverageRows([{ ...row, standing: "estimate", sourceUrl: null, basis: "borough", sampleSize: 10 }], Date.parse("2026-10-25"))).toEqual([]);
+    expect(listedMapDrinkCoverageRows([{ ...row, observedAt: "2027-01-01" }], Date.parse("2026-10-25"))).toHaveLength(1);
     expect(listedMapDrinkCoverageRows([{ ...row, observedAt: "2024-01-01" }], Date.parse("2026-10-25"))).toHaveLength(1);
   });
 });
