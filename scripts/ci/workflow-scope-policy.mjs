@@ -74,7 +74,7 @@ export function scopePolicy(workflows, check) {
           else if (where === "ci.yml / lint-and-types" && entry.name === "Save the ESLint cache") expected = false;
           else if (where === "ci.yml / lint-and-types") expected = ["Restore the ESLint cache", "Lint", "Typecheck", "Typecheck e2e"].includes(entry.name) ? types : true;
           else if (where === "ci.yml / reliability-smoke") expected = types;
-          else if (where === "ci.yml / production-build" && ["Restore job-local caches", "Setup Node", "Fetch the full history for the review scope", "Check changed-file scope"].includes(entry.name)) expected = true;
+          else if (where === "ci.yml / production-build" && ["Restore job-local caches", "Setup Node", "Fetch the full history for the review scope", "Check changed-file scope", "Report test growth"].includes(entry.name)) expected = true;
           else if (where === "ci.yml / production-build" && ["Install dependencies", "Generate the route types", "Typecheck (TypeScript 6)"].includes(entry.name)) expected = types;
           else if (where === "ci.yml / unit-tests") {
             if (["Setup Node", "Install dependencies", "Build slim venue artifacts"].includes(entry.name)) expected = heavy || shard === 1;

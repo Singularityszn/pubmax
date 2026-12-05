@@ -266,6 +266,15 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then args+=(--ci-commits --target "refs/remotes/origin/$REVIEW_TARGET_REF"); fi
           node scripts/check_review_scope.mjs "${args[@]}"
 
+      # Reports test growth as a job summary and a warning. It never fails the job.
+      - name: Report test growth
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/ci/test-delta.mjs --base "$BASE_SHA" --head "$HEAD_SHA"
+
       - name: Install dependencies
         if: steps.scope.outputs.scope != 'docs'
         run: |
