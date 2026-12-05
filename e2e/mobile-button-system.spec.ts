@@ -5,7 +5,7 @@ import type { OverviewFoldKey } from "@/lib/venueOverviewFolds";
 
 import { LANDING_PRIMARY_NAME } from "./helpers/landingHero";
 import { openOverviewFold } from "./helpers/overviewFolds";
-import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+import { installAuthDoubles, seedSignedIn, signInForPlanner } from "./helpers/authDoubles";
 
 const DEVICES = [
   { width: 390, height: 844 },
@@ -218,8 +218,10 @@ for (const route of BUTTON_SYSTEM_ROUTES) {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await setTheme(page, "light");
+    if (route === "/plan") await signInForPlanner(page);
     await page.goto(route);
     await expect(page.locator("main, .appShell").first()).toBeVisible();
+    if (route === "/plan") await expect(page.getByRole("heading", { level: 1, name: "Plan a pub crawl" })).toBeVisible();
 
     const findings = await page.evaluate(() => {
       const describe = (element: Element) => {

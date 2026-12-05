@@ -382,6 +382,7 @@ export default function SignInButton({
         className="authAvatarFallback"
         imageClassName="authAvatar"
         size={28}
+        decorativeInitials
       />
     );
 

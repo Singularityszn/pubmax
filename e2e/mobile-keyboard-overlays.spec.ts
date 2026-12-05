@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { COMMUNITY_SHEET_FIXTURE_MAP_PATH } from "./helpers/communitySheetFixture";
 import { openPlanFromMobileMap } from "./helpers/mobileMapShell";
 import { pinLondonEvening } from "./helpers/planFirstPint";
+import { signInForPlanner } from "./helpers/authDoubles";
 
 test.use({
   launchOptions: { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] },
@@ -108,9 +109,11 @@ test("venue and planner sheets preserve primary navigation and Enter submits", a
 // 2026), so no page carries a floating compose control to hide over a field.
 test("no floating compose control rides over the compose routes", async ({ page }) => {
   await page.setViewportSize({ width: 412, height: 844 });
+  await signInForPlanner(page);
   for (const path of ["/tonight", "/moment", "/plan"]) {
     await page.goto(path);
     await expect(page.getByRole("navigation", { name: "Primary" })).toBeVisible();
+    if (path === "/plan") await expect(page.getByRole("heading", { level: 1, name: "Plan a pub crawl" })).toBeVisible();
     await expect(page.locator(".createFabRoot, .createFabMenu")).toHaveCount(0);
   }
 });

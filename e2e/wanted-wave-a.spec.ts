@@ -36,7 +36,7 @@ test.describe("Wanted Wave A phone chrome", () => {
     });
   });
 
-  test("plan describe-first stays usable with Wanted chip lane absent when signed out", async ({
+  test("signed-out Plan asks for a sign-in and reads no Wanted list", async ({
     page,
   }) => {
     const wantedReads: string[] = [];
@@ -47,10 +47,9 @@ test.describe("Wanted Wave A phone chrome", () => {
       }
     });
     await page.goto("/plan", { waitUntil: "domcontentloaded" });
-    // Since #1402 the Screen primitive owns the planner's one heading
-    // (components/plan/PlanDescribeFirst.tsx).
+    // The planner opens for an account with a handle.
     await expect(
-      page.getByRole("heading", { name: /Plan a pub crawl/ }),
+      page.getByRole("heading", { name: "Sign in to plan a crawl" }),
     ).toBeVisible({
       timeout: 20_000,
     });

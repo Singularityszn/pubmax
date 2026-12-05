@@ -65,3 +65,7 @@ c7354856c41b28f43636502474a1092bad3717ed:__tests__/rateLimitRefusalsUnchargedMig
 
 # launch-video README env template: every value is an empty string
 d35fb69c6d4626fe4cb02df4cfdc52cf6443d26d:video/launch/README.md:generic-api-key:148
+
+# Plan invite share tests: hex invite-token fixture, not a credential
+e09fc7fb7d97b3cf6a0b0899f5478711e6d2d200:__tests__/shareBarContentShared.test.tsx:generic-api-key:151
+fb14d3903fe2988349046337fdea671fad3c9eac:__tests__/shareBarContentShared.test.tsx:generic-api-key:257

@@ -13,7 +13,12 @@ const saveAccess = vi.hoisted(() => ({ allowed: false }));
 const navigate = vi.hoisted(() => vi.fn());
 vi.mock("@/components/plan/usePlanActionAccount", () => ({
   usePlanActionAccount: () => () => saveAccess.allowed,
+  usePlanActionRecovery: () => false,
 }));
+vi.mock("@/components/auth/authContext", () => ({
+  useAuth: () => ({ user: saveAccess.allowed ? { id: "test-host" } : null, session: null, identityResolved: true, providerAuthState: saveAccess.allowed ? "authenticated" : "signed-out" }),
+}));
+vi.mock("@/components/auth/useViewerHandle", () => ({ useViewerHandle: () => saveAccess.allowed ? "test_host" : null }));
 
 vi.mock("next/link", () => ({
   default: ({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) =>
@@ -42,7 +47,7 @@ vi.mock("@/components/auth/AuthProvider", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/components/auth/AuthProvider")>();
   return {
     ...original,
-    useAuth: () => ({ ...original.useAuth(), user: null, session: null, loading: false, identityResolved: true }),
+    useAuth: () => ({ ...original.useAuth(), user: saveAccess.allowed ? { id: "test-host" } : null, session: null, loading: false, identityResolved: true }),
   };
 });
 
@@ -186,7 +191,6 @@ it("keeps an edited anchored route and its stop count after reload", async () =>
 
   const start = `${new Date().getUTCFullYear() + 1}-01-05T19:00`;
   await typeInto(document.querySelector<HTMLInputElement>("#plan-title")!, "Clapham with mates");
-  await typeInto(document.querySelector<HTMLInputElement>("#plan-name")!, "Test host");
   await typeInto(document.querySelector<HTMLInputElement>("#plan-time")!, start);
   await press(buttonByText("Save crawl")!);
 
@@ -232,7 +236,6 @@ it("saves an anchor-only draft after adding a pub and reloading", async () => {
   expectLockedAnchor();
   expect(document.body.textContent).toContain("The Crown");
   await typeInto(document.querySelector<HTMLInputElement>("#plan-title")!, "Clapham with mates");
-  await typeInto(document.querySelector<HTMLInputElement>("#plan-name")!, "Test host");
   await typeInto(document.querySelector<HTMLInputElement>("#plan-time")!, `${new Date().getUTCFullYear() + 1}-01-05T19:00`);
   await press(buttonByText("Save crawl")!);
   const post = vi.mocked(fetch).mock.calls.find(([input, init]) => requestUrl(input) === "/api/plans" && init?.method === "POST");

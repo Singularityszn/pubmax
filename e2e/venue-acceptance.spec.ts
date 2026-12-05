@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { openVenueSecondaryActions } from "./helpers/venueActions";
 
 import { proofShotPath } from "./helpers/proofShot";
+import { signInForPlanner } from "./helpers/authDoubles";
 
 const VENUE_ID = "venue-xjf3n0";
 const VENUE_NAME = "Arnos Arms";
@@ -31,6 +32,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("390px Map acceptance persists before Plan receives Stop 1", async ({ page }, testInfo) => {
+  await signInForPlanner(page);
   await page.goto(`/map?sel=${VENUE_ID}`);
   const portal = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
   const accept = portal

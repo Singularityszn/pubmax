@@ -5,7 +5,7 @@ import {
   captureAccountAuth,
   type AccountBoundRequest,
 } from "@/lib/accountBoundFetch";
-import { safePalChatReturnTo, safePintDropDoorReturnTo, safeStillTrueReturnTo } from "@/lib/accountClaimReturnTo";
+import { safePalChatReturnTo, safePintDropDoorReturnTo, safePlanComposerReturnTo, safeStillTrueReturnTo } from "@/lib/accountClaimReturnTo";
 import { HANDLE_CLAIM_NEXT } from "@/lib/authRedirect";
 import {
   deviceAccountOwner,
@@ -19,8 +19,11 @@ import {
 import { discardBody } from "@/lib/responseBody";
 import { safeLeagueInviteReturnTo } from "@/lib/leagueInvite";
 import { normalizeHandle } from "@/lib/profiles";
+import { planActionDefersHandleClaim } from "@/lib/planSignIn";
+import { safeSessionStorage } from "@/lib/safeStorage";
 import { clearClaimedRoundAnonymousHandle } from "@/lib/roundRequest";
 import { safeSocialPostPermalink } from "@/lib/socialPostPermalink";
+import { safePlanInviteRsvpReturnTo } from "@/lib/planInviteRsvpReturn";
 
 import {
   IDENTITY_HANDLE_CHANGED_EVENT,
@@ -142,9 +145,8 @@ export async function resolveCanonicalIdentity(
 }
 
 /**
- * Post-callback routing. Creating the account comes first and choosing a
- * handle is the step after, and /u/you is the only surface carrying the claim
- * form, so a freshly established session with no claimed handle routes there.
+ * Post-callback routing normally sends a new session without a claimed handle
+ * to /u/you. `lib/planSignIn.ts` owns the Plan action deferral exception.
  * Only a destination accepted by the return-path validators survives the claim.
  * The one-pub destination checks the device's tap
  * before it joins.
@@ -172,6 +174,7 @@ export async function handleClaimRouteAfterSignIn(
   let returnTo: string | null;
   try {
     const landed = new URL(landedUrl, "https://pubmax.invalid");
+    if (planActionDefersHandleClaim(safeSessionStorage(), userId)) return null;
     if (landed.hash) return null;
     if (landed.pathname === HANDLE_CLAIM_NEXT) return null;
     const destination = `${landed.pathname}${landed.search}`;
@@ -179,7 +182,9 @@ export async function handleClaimRouteAfterSignIn(
       ?? safeLeagueInviteReturnTo(destination)
       ?? safeStillTrueReturnTo(destination)
       ?? safeSocialPostPermalink(destination)
-      ?? safePalChatReturnTo(destination);
+      ?? safePalChatReturnTo(destination)
+      ?? safePlanComposerReturnTo(destination)
+      ?? safePlanInviteRsvpReturnTo(destination);
   } catch {
     return null;
   }

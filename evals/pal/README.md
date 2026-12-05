@@ -100,7 +100,7 @@ Arms and The Clachan have facts with named sources and source URLs. The test
 checks each reference against the current local heritage reader and venue index.
 
 This subset calls `runAskTool("venue_heritage")` with the canonical venue ID and the original question.
-The Miller's Well case expects clarification because its name matches distinct venue records without a canonical alias.
+The Miller's Well case resolves to the canonical venue and declines to invent a fuller story.
 `__tests__/askHeritageQuestion.test.ts` covers typed-question routing through `runAsk` and checks model arguments against the question's subjects.
 The [feature guide](../../README.md#features) owns the user-facing heritage behaviour.
 

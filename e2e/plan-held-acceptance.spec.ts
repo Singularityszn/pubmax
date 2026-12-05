@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { ACCOUNTS, installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+import { ACCOUNTS, installAuthDoubles, seedSignedIn, signInForPlanner } from "./helpers/authDoubles";
 
 const INTENT_KEY = "pubmax:planning-intent:v1";
 const ROUTE_DRAFT_KEY = "pubmaxx:plan-route-draft:v1";
@@ -128,7 +128,6 @@ test("held pub shows one describe box, names the area, and release un-anchors wh
     };
   }).toEqual({ planAnchor: null, groundingProof: null });
 
-  await page.getByLabel("Your name").fill("Karan");
   await page.getByLabel("First pint").fill(futureLondonFirstPint());
   await expect(page.getByRole("button", { name: "Lock it in" })).toBeEnabled();
   await page.getByRole("button", { name: "Lock it in" }).click();
@@ -140,6 +139,7 @@ test("held pub shows one describe box, names the area, and release un-anchors wh
 });
 
 test("Keep on Near then Add to crawl shows one describe box and names the area", async ({ page }) => {
+  await signInForPlanner(page);
   await page.goto("/near?patch=clapham");
   await expect(page.locator(".nmnAccept").first()).toBeVisible();
   await page.locator(".nmnAccept").first().click();

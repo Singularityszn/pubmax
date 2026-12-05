@@ -14,7 +14,10 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/supabase")>();
   return { ...actual, isSupabaseConfigured: () => false };
 });
-vi.mock("@/lib/authServer", () => ({ callerUserId: async () => null }));
+vi.mock("@/lib/authServer", () => ({
+  callerUserId: async () => null,
+  verifyCallerAuth: async (request: Request) => (await import("./helpers/inviteRsvpAccount")).testAccountVerification(request),
+}));
 vi.mock("@/lib/pintDrops", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/pintDrops")>();
   return { ...actual, isLimited: async () => false };
@@ -38,6 +41,7 @@ import { planCrewArrivedReceipts } from "@/lib/planCrewArrived.server";
 import { __resetMemoryPlans, memoryPlanStore, planInviteToken } from "@/lib/planStore";
 import { parseCrewRead } from "@/lib/socialCrewsUi";
 import { crewArrivedEventToken, verifyAnalyticsDeliveryToken } from "@/lib/verifiedAnalytics.server";
+import { accountWithHandle } from "./helpers/inviteRsvpAccount";
 
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
 
@@ -83,9 +87,10 @@ async function hostedPlan(guests: number) {
   if (!invite.ok || !invite.inviteToken) throw new Error("missing invite");
   const guestTokens: string[] = [];
   for (let index = 0; index < guests; index += 1) {
+    const account = await accountWithHandle(`guest_${index}`);
     const response = await JOIN(new Request(`http://localhost/api/plans/${planId}/join`, {
       method: "POST",
-      headers: { "content-type": "application/json", "idempotency-key": `${planId}:guest-${index}` },
+      headers: { "content-type": "application/json", "idempotency-key": `${planId}:guest-${index}`, ...account },
       body: JSON.stringify({ name: `Guest ${index + 1}`, inviteToken: invite.inviteToken }),
     }), ctx(planId));
     const body = await response.json() as { memberToken: string };
