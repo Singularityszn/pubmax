@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -27,6 +27,10 @@ describe("MASTER_PRD legacy crosswalk", () => {
 
     const missing = legacyDocuments.filter((name) => !MASTER.includes(`| \`${name}\` |`));
     expect(missing).toEqual([]);
+
+    const rows = [...MASTER.matchAll(/^\| `([^`]+\.md)` \|/gm)].map(([, name]) => name ?? "");
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.filter((name) => !existsSync(join(DOCS, name)))).toEqual([]);
   });
 
   it("does not leave known legacy roadmap-authority claims active", () => {
