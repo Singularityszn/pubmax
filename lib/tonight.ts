@@ -7,24 +7,11 @@ import type { TonightLocalityBasis } from "@/lib/analyticsEvents";
 import { haversineKm } from "@/lib/haversine";
 import { resolveNightPatch, type RememberedArea } from "@/lib/nightPatches";
 import { walkMinutesFromKm } from "@/lib/walkMinutes";
-import type { ThingsToDoOpportunity } from "@/lib/citymcp/client";
-
-export type TonightOpportunity = ThingsToDoOpportunity;
 
 export function tonightHeading(basis: TonightLocalityBasis): string {
   return basis === "london-default"
     ? "What’s on across London tonight."
     : "What’s on near you tonight.";
-}
-
-/**
- * Honest coverage summary for the header. Thin nights are labelled as thin
- * rather than dressed up; the zero case is owned by the screen's empty state.
- */
-export function coverageLabel(count: number): string {
-  if (count <= 0) return "Nothing confirmed tonight yet";
-  if (count <= 2) return `Thin tonight, ${count} confirmed`;
-  return `${count} things on tonight`;
 }
 
 type Coord = { lat: number; lng: number };
