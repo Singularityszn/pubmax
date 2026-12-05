@@ -471,7 +471,7 @@ describe("Places answers a town the city list does not hold", () => {
     const [sheffield] = placesTownResults("Sheffield", TOWNS);
 
     expect(cityChooserResultBadge(defined(didsbury).kind)).toBe("City guide");
-    expect(cityChooserResultBadge(defined(sheffield).kind)).toBe("No prices yet");
+    expect(cityChooserResultBadge(defined(sheffield).kind)).toBe("Pub map");
   });
 
   it("tells two places of one name apart by their postcode area", () => {
