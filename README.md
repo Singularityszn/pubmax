@@ -264,7 +264,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   `/pal` asks what kind of night you want and takes the answer there: four vibe chips and a chat box under them. A chip or a typed ask opens the chat with it sent. Setup is optional and sits beside it as **Meet your Pub Pal**.
   You can type in the chat signed out. Pal asks you to sign in when you send, and your question comes back with you.
-  Pal asks no age question. The chat, voice, table requests and summons need no age answer.
+  PubMaxxing does not check your age, including for dating, Pal chat, voice, table requests and summons.
   Creating a Pal requires sign-in. Setup starts at the Pal's form and name.
 
   For a group table request, ask "A table for 8 near Soho on Friday".
