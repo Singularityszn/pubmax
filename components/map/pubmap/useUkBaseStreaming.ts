@@ -1,5 +1,8 @@
 "use client";
 
+import { isValidObservationDate } from "@/lib/priceTier";
+
+
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type * as maplibregl from "maplibre-gl";
 
@@ -289,7 +292,7 @@ export function useUkBaseStreaming({
     const evidence = new Map<string, string>();
     if (showEstimates && !suspended && !spoonsValue && published.scopeKey === scopeKey) {
       for (const pub of published.pubs) {
-        if (!pub.estimate || pub.listedPint || !published.visibleIds?.has(pub.id)) continue;
+        if (!pub.estimate || (pub.listedPint && isValidObservationDate(pub.listedPint[1])) || !published.visibleIds?.has(pub.id)) continue;
         ids.push(pub.id);
         evidence.set(pub.id, JSON.stringify([venueSignals?.get(pub.id) ?? null, Boolean(provisionalVenueIds?.has(pub.id))]));
       }

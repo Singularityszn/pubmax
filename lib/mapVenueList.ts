@@ -1,3 +1,4 @@
+import { isValidObservationDate } from "@/lib/priceTier";
 import type { MapListPriceEvidence } from "@/lib/mapVenueListPrice";
 import { pintCapQualification, type PintCapQualification } from "@/lib/pintCapMatches";
 import { hasPintPriceCap, NO_PINT_PRICE_CAP } from "@/lib/pintPriceCapValue";
@@ -435,7 +436,7 @@ export function buildUkBasePubListModel(
   // street says nothing a reader can act on.
   const listed = pubs.filter((pub) => !pub.unnamed);
   const rows = listed.map<UkBasePubListRow>((pub) => {
-    const pint = pub.listedPint;
+    const pint = pub.listedPint && isValidObservationDate(pub.listedPint[1]) ? pub.listedPint : null;
     return {
       id: pub.id,
       name: pub.name,

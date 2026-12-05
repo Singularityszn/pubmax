@@ -2081,16 +2081,28 @@ export const supabasePintDropStore: PintDropStore = {
   async listConfirmedVenueIds(venueIds, now = Date.now()) {
     if (venueIds.length === 0) return new Set<string>();
     const requestedOf = await requestedIdByStoredId(venueIds);
-    const { data, error } = await admin()
-      .from(TABLE)
-      .select("*")
-      .eq("status", "visible")
-      .in("visibility", ["public", "anonymous"])
-      .in("venue_id", [...requestedOf.keys()])
-      .not("confirmation_id", "is", null);
-    if (error) throw new Error(error.message);
+    const rows: ReturnType<typeof pintDropFromRow>[] = [];
+    let cursor: string | null = null;
+    while (true) {
+      let query = admin()
+        .from(TABLE)
+        .select("*")
+        .eq("status", "visible")
+        .in("visibility", ["public", "anonymous"])
+        .in("venue_id", [...requestedOf.keys()])
+        .not("confirmation_id", "is", null)
+        .order("id", { ascending: true })
+        .limit(1000);
+      if (cursor !== null) query = query.gt("id", cursor);
+      const { data, error } = await query;
+      if (error) throw new Error(error.message);
+      const page = data ?? [];
+      rows.push(...page.map(pintDropFromRow));
+      if (page.length < 1000) break;
+      cursor = page[page.length - 1].id;
+    }
     return new Set(
-      publicConfirmedDrops((data ?? []).map(pintDropFromRow), now).flatMap((drop) => {
+      publicConfirmedDrops(rows, now).flatMap((drop) => {
         const requested = requestedOf.get(drop.venueId);
         return requested ? [requested] : [];
       }),

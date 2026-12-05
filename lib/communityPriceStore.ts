@@ -538,7 +538,7 @@ function freshestVenueSignals(
   // filter freshestPerCategory uses for prices: a hidden report cannot show on
   // the sheet, cannot corroborate an answer, and cannot be the established
   // candidate, because all three questions below read this filtered set.
-  const rows = allRows.filter((row) => !row.hidden);
+  const rows = allRows.filter((row) => !row.hidden && hasReportDate(row));
   const byKey = new Map<CommunityVenueSignalKey, StoredVenueSignal>();
   for (const row of rows) {
     const held = byKey.get(row.signalKey);
