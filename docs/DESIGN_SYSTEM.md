@@ -622,7 +622,7 @@ Liquid glass is the chrome's signature material (captain, 5 Dec 2026).
 `--glass-highlight`, `--glass-lowlight`, `--glass-drop`, `--glass-filter`
 (a 26px blur at saturate 2) and the composed `--glass-shadow`. The top bars,
 the dock rail, the map chips and edge controls and the map's bottom card read
-them, and a floating control picks the Button primitive's `glass` variant.
+them.
 Sheets and drawers keep their denser sheet material from `app/globals.css` and
 `app/theme.css` and read `--glass-filter`. Under reduced transparency, more
 contrast or no backdrop-filter, the tokens themselves turn solid, so no
