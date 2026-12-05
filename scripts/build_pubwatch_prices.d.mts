@@ -1,4 +1,4 @@
-import type { PubWatchObservation, PubWatchPriceRow } from "@/lib/harvest/pubwatch";
+import type { PubWatchObservation, PubWatchPackName, PubWatchPriceRow } from "@/lib/harvest/pubwatch";
 
 export type PubWatchCachedPage = {
   ref: string;
@@ -7,11 +7,12 @@ export type PubWatchCachedPage = {
 
 export type PubWatchPackRow = PubWatchObservation & { venueId: string; sourceUrl: string };
 
-export declare function londonVenuePaths(sitemap: string): Map<string, string>;
+export declare function packVenuePaths(sitemap: string, pack?: PubWatchPackName): Map<string, string>;
 
 export declare function buildPubWatchPack(
   cached: ReadonlyArray<PubWatchCachedPage>,
   origin: string,
+  pack?: PubWatchPackName,
 ): {
   source: string;
   sourceId: string;

@@ -14,8 +14,19 @@ import { normalizeSiteHarvestLedgerRow } from "@/lib/siteHarvestLedgerCore";
 export const PUBWATCH_SOURCE_ID = "pubwatch-uk";
 export const PUBWATCH_PUBLISHER = "PubWatch UK";
 
-/** A London venue page path. The trailing OSM reference names the pub. */
-const LONDON_VENUE_PATH = /^\/london\/venue\/london--[a-z0-9-]+--([nwr]\d+)$/;
+/** A venue page path: `/<region>/venue/<town>--<pub>--<ref>`. The trailing OSM reference names the pub. */
+const VENUE_PATH = /^\/([a-z-]+)\/venue\/[a-z0-9-]+--([nwr]\d+)$/;
+
+/** Each committed PubWatch price pack and the site regions it reads. */
+export const PUBWATCH_PACKS = {
+  london: { regions: ["london"], file: "data/uk_prices/pubwatch.json" },
+  "north-midlands": {
+    regions: ["north-west", "north-east", "yorkshire", "west-midlands", "east-midlands"],
+    file: "data/uk_prices/pubwatch_north_midlands.json",
+  },
+} as const satisfies Record<string, { regions: readonly string[]; file: string }>;
+
+export type PubWatchPackName = keyof typeof PUBWATCH_PACKS;
 
 /** One priced row of a venue page, as printed. */
 export type PubWatchPriceRow = {
@@ -36,9 +47,12 @@ export type PubWatchObservation = {
   observedAt: string;
 };
 
-/** The base-layer reference (`n123`, `w123`, `r123`) a London venue path names, or null. */
-export function pubWatchVenueRef(pathname: string): string | null {
-  return LONDON_VENUE_PATH.exec(pathname)?.[1] ?? null;
+/** The base-layer reference (`n123`, `w123`, `r123`) a venue path in one of the pack's regions names, or null. */
+export function pubWatchVenueRef(pathname: string, pack: PubWatchPackName = "london"): string | null {
+  const match = VENUE_PATH.exec(pathname);
+  if (!match) return null;
+  const regions: readonly string[] = PUBWATCH_PACKS[pack].regions;
+  return regions.includes(match[1]) ? match[2] : null;
 }
 
 function isElement(node: Html.ChildNode): node is Html.Element {
