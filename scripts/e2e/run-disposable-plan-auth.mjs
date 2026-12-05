@@ -200,6 +200,7 @@ async function runDisposableProject(shortlistProject) {
       ], { env: { ...env, PW_DISPOSABLE_PLAN_SHORTLIST: "1" } });
     } else {
       await playwright(["e2e/plan-capability-recovery.spec.ts"], "Plan capability recovery", {});
+      await playwright(["e2e/plan-invite-disposable.spec.ts"], "invite loop", {});
       await playwright(["e2e/log-intent-composer.spec.ts"], "new phone account", {
         PW_PORT: String(devPort), PW_NEXT_DIST_DIR: devDist, PW_DEV_SERVER: "1",
         PW_DISPOSABLE_MAIL_URL: `http://127.0.0.1:${mailPort}`,
