@@ -51,11 +51,25 @@ function scan(root) {
 /** One row per (lockfile, package, version, advisory), with the lockfile path relative to `root`. */
 function findings(report, root) {
   const rows = [];
-  for (const result of report.results ?? []) {
-    const lockfile = path.relative(root, path.resolve(root, result.source?.path ?? ""));
-    for (const entry of result.packages ?? []) {
-      const { name, version, ecosystem } = entry.package ?? {};
-      for (const vulnerability of entry.vulnerabilities ?? []) {
+  const requireField = (valid, field) => {
+    if (!valid) {
+      console.error(`::error::osv-scanner report has invalid ${field} while scanning ${root}.`);
+      process.exit(1);
+    }
+  };
+  requireField(Array.isArray(report.results), "results");
+  for (const result of report.results) {
+    requireField(typeof result?.source?.path === "string", "source.path");
+    requireField(Array.isArray(result.packages), "packages");
+    const lockfile = path.relative(root, path.resolve(root, result.source.path));
+    for (const entry of result.packages) {
+      for (const field of ["name", "version", "ecosystem"]) {
+        requireField(typeof entry?.package?.[field] === "string", `package.${field}`);
+      }
+      requireField(Array.isArray(entry.vulnerabilities), "vulnerabilities");
+      const { name, version, ecosystem } = entry.package;
+      for (const vulnerability of entry.vulnerabilities) {
+        requireField(typeof vulnerability?.id === "string", "vulnerability.id");
         rows.push({ lockfile, ecosystem, name, version, id: vulnerability.id });
       }
     }

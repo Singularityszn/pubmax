@@ -143,6 +143,13 @@ describe("the osv-scanner gate without a base", () => {
 });
 
 describe("a scanner error", () => {
+  it.each([[[]], [["--base", "HEAD^1"]]])("rejects incomplete scanner reports: %j", (args) => {
+    const repo = repository({ "package-lock.json": { old: "1.0.0" } }, { "package-lock.json": { old: "1.0.0" } });
+    const result = gate(repo, args, { SCANNER_REPORT: '{"results":[{}]}', SCANNER_STATUS: "0" });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("::error::osv-scanner report has invalid source.path");
+  });
+
   it.each([[[]], [["--base", "HEAD^1"]]])("rejects invalid scanner reports: %j", (args) => {
     const repo = repository({ "package-lock.json": { old: "1.0.0" } }, { "package-lock.json": { old: "1.0.0" } });
     for (const [report, status] of [["", "0"], ["", "1"], ["invalid", "0"], ["null", "1"], ["[]", "0"], ["{}", "1"]] as const) {
