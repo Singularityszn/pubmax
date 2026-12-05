@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { canonicalizeDataset } from "@/scripts/lib/venueCanonicalization.mjs";
-import { buildOsmPubFacts } from "@/scripts/build_osm_pub_facts.mjs";
+import { buildOsmPubFacts, formerOperatorSites } from "@/scripts/build_osm_pub_facts.mjs";
 
 const root = path.resolve(__dirname, "..");
 const read = (file: string) => JSON.parse(readFileSync(path.join(root, "public/data", file), "utf8"));
@@ -45,6 +45,12 @@ describe("merged venue pins", () => {
       { osmId: "node/1", readOn: "2026-10-05", brand: "Wetherspoon" },
       { osmId: "node/333279289", readOn: "2026-10-05", realAle: "yes" },
     ]);
+  });
+
+  it("reads the departed operator from the superseded Millers Well price row", () => {
+    expect(formerOperatorSites(read("pint_prices_app_dataset.json"))).toContainEqual(
+      { lat: 51.5335, lng: 0.0563085, operator: "J D Wetherspoon" },
+    );
   });
 
   it.each(["venues_slim.json", "venues_slim.cell.51.525_0.050.json"])("retains Miller's Well outdoor evidence in %s", (file) => {
