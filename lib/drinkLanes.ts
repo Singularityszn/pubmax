@@ -190,6 +190,27 @@ export function orderVenueDrinkPrices(
     });
 }
 
+// A drink nobody would order instead of a pint or a glass of wine. A pub with
+// no figure for the map's drink never answers with one of these.
+const NEVER_A_FALLBACK: ReadonlySet<DrinkCategory> = new Set(["soft-drink", "coffee", "alcohol-free", "other"]);
+
+/**
+ * The cheapest other drink a pub has a logged price for, when it has none for
+ * the lane. Its own tag and date travel with it, so it can never be read as
+ * the lane's figure.
+ */
+export function cheapestOtherDrinkPrice(
+  rows: readonly CommunityPrice[] | undefined,
+  lane: DrinkCategory,
+): VenueDrinkPriceRow | null {
+  let cheapest: VenueDrinkPriceRow | null = null;
+  for (const row of orderVenueDrinkPrices(rows, lane)) {
+    if (row.inActiveLane || NEVER_A_FALLBACK.has(row.category)) continue;
+    if (!cheapest || row.price.priceGbp < cheapest.price.priceGbp) cheapest = row;
+  }
+  return cheapest;
+}
+
 /**
  * The submit chips for a viewer under one lane: the standard shortcut list,
  * plus the lane itself when it is not already on it.
