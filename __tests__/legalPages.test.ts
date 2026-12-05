@@ -650,7 +650,7 @@ describe("legal content pages", () => {
   it("states exactly what private profile data is retained", () => {
     expect(privacyText).toMatch(/Google or Apple sign-in/);
     expect(privacyText).toMatch(/date of birth are optional private details/i);
-    expect(privacyText).toMatch(/add, change or clear them in your private account details/i);
+    expect(privacyText).toMatch(/add, change or clear your date of birth in your private account details/i);
     expect(privacyText).toMatch(/date of birth stays private and never limits or changes/i);
     expect(privacyText).toMatch(
       /Deleting your profile[\s\S]*removes these\s+private identity fields/,
@@ -659,7 +659,7 @@ describe("legal content pages", () => {
       /keeps your authentication account,\s+public\s+handle and\s+handle-keyed contribution history/,
     );
     expect(termsText).toMatch(/date of birth are optional private details/i);
-    expect(termsText).toMatch(/add, change or clear them in your private account details/i);
+    expect(termsText).toMatch(/add, change or clear your date of birth in your private account details/i);
     expect(termsText).toMatch(/date of birth stays private and never limits or changes/i);
     expect(termsText).toMatch(
       /Deleting your profile[\s\S]*removes these\s+private identity fields/,

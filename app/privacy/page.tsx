@@ -121,7 +121,7 @@ export default function PrivacyPage() {
           sign-in codes. It is never shown to anybody. You must choose one public handle, which is linked to your
           authenticated account and is the only identity shown with contributions.
           You need a handle to finish signup. Full name, gender, sex and date of birth are optional private details.
-          You can add, change or clear them in your private account details.
+          You can add, change or clear your date of birth in your private account details.
           Your date of birth stays private and never limits or changes what you
           can do in PUBMAXX.
           We do not show these details on prices,
@@ -129,7 +129,7 @@ export default function PrivacyPage() {
           contributor record.
         </p>
         <p className="legalBody">
-          These details stay until you edit or clear them, or delete your profile.
+          These details stay until you change them or delete your profile.
           Deleting your profile removes these private identity fields and clears its
           editable public details. That action keeps your authentication account,
           public handle and handle-keyed contribution history. You can

@@ -115,7 +115,7 @@ export default function TermsPage() {
           deletes analytics events 12 months after collection and pseudonymous
           person and device records 12 months after their last activity. You need
           a handle to finish signup. Full name, gender, sex and date of birth are optional private details.
-          You can add, change or clear them in your private account details.
+          You can add, change or clear your date of birth in your private account details.
           Your date of birth stays private and never limits or changes what you
           can do in PUBMAXX.
           Deleting your profile removes these private identity fields and clears
