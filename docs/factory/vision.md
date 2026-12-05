@@ -58,7 +58,7 @@ Organising authority never extends to anything personal: an agent never accepts 
 
 Anyone can join PUBMAXXING; who goes to a pub is the pub's business, not the app's.
 People post, comment and tag freely, and a post goes live the moment it is sent.
-The product keeps exactly four protections: report, block, removal of illegal content once reported, and an instant automatic check on images.
+The product keeps exactly three protections: report, block, and removal of illegal content once reported.
 A protection is never a queue, a human approval step or a filter on words.
 Profiles, photos, stories and posts exist to bring people back out together; a social surface that only keeps someone scrolling at home has missed the point.
 

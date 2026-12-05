@@ -107,9 +107,10 @@ export default function ExploreMapDock({
       <section ref={dock} className="exploreMapDock" aria-label="Explore controls" hidden={searchOpen}>
         <div className="exploreMapNotice">{notice}</div>
         <div className="exploreMapSearch">
-          <button type="button" aria-label="Search the map" aria-expanded={searchOpen} onClick={onSearch}>
+          <button type="button" className="exploreMapSearchTrigger" aria-expanded={searchOpen} onClick={onSearch}>
             <Search size={20} aria-hidden="true" />
             <span>{searchLabel}</span>
+            <span className="sr-only">, search the map</span>
           </button>
           {onClear ? (
             <button type="button" className="exploreMapClear" aria-label="Clear pub search" onClick={onClear}>

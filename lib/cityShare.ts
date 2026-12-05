@@ -13,16 +13,6 @@ import { bandByIdForCity } from "@/lib/cityStoryBands";
 import type { CuratedCrawl } from "@/lib/curatedCrawls";
 import type { CityMapHrefOptions } from "@/lib/cityMapHref";
 
-/** Cult / viral Place-story band ids called out in the multi-city PRD. */
-export const CULT_STORY_BAND_IDS = [
-  "subcrawl",
-  "freshers-first-night",
-  "king-street-run",
-  "bailey-crawl",
-  "match-day-anfield",
-  "harbourside",
-] as const;
-
 export type CityMapShareOptions = CityMapHrefOptions & {
   /**
    * Stop count from `?pubs=` (comma-separated venue ids). When omitted and a

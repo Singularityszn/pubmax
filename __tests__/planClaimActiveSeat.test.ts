@@ -1,4 +1,4 @@
-// A REVOKED seat is not a seat (#1294), and linkPlanMemberUser now says so
+// A REVOKED seat is not a seat (#1294), and claimPlanMembership says so
 // through the atomic RPC rather than a hand-rolled two-statement stamp.
 //
 // #1301 deliberately kept the hand-rolled body, because production's
@@ -43,7 +43,7 @@ vi.mock("@/lib/supabase", () => ({
   requireSupabaseAdmin: () => ({ rpc: supabase.rpc, from: () => chainBuilder() }),
 }));
 
-import { linkPlanMemberUser } from "@/lib/planCrewIdentity";
+import { claimPlanMembership } from "@/lib/planCrewIdentity";
 
 const PLAN = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const MEMBER = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
@@ -56,11 +56,11 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-describe("linkPlanMemberUser goes through the atomic claim", () => {
+describe("claimPlanMembership goes through the atomic claim", () => {
   it("stamps through the RPC rather than its own update", async () => {
     supabase.rpc.mockResolvedValue({ data: "claimed", error: null });
 
-    await expect(linkPlanMemberUser(PLAN, MEMBER, USER)).resolves.toBe(true);
+    await expect(claimPlanMembership(PLAN, MEMBER, USER)).resolves.toBe("claimed");
 
     expect(supabase.rpc).toHaveBeenCalledWith("claim_plan_membership", {
       p_plan_id: PLAN,
@@ -74,7 +74,7 @@ describe("linkPlanMemberUser goes through the atomic claim", () => {
 
   it("treats an existing claim by the same account as success", async () => {
     supabase.rpc.mockResolvedValue({ data: "already_claimed", error: null });
-    await expect(linkPlanMemberUser(PLAN, MEMBER, USER)).resolves.toBe(true);
+    await expect(claimPlanMembership(PLAN, MEMBER, USER)).resolves.toBe("already_claimed");
   });
 
   it("refuses a seat the account may not have", async () => {
@@ -82,12 +82,12 @@ describe("linkPlanMemberUser goes through the atomic claim", () => {
     // the other seat is live; a revoked one no longer blocks, which is the
     // whole of #1294 and is proven in SQL by the migration.
     supabase.rpc.mockResolvedValue({ data: "conflict", error: null });
-    await expect(linkPlanMemberUser(PLAN, MEMBER, USER)).resolves.toBe(false);
+    await expect(claimPlanMembership(PLAN, MEMBER, USER)).resolves.toBe("conflict");
   });
 
   it("refuses a member that is not there, which is what a revoked seat now is", async () => {
     supabase.rpc.mockResolvedValue({ data: "not_found", error: null });
-    await expect(linkPlanMemberUser(PLAN, MEMBER, USER)).resolves.toBe(false);
+    await expect(claimPlanMembership(PLAN, MEMBER, USER)).resolves.toBe("not_found");
   });
 
   it("falls back to the revoked-aware stamp when the FUNCTION is missing", async () => {
@@ -98,7 +98,7 @@ describe("linkPlanMemberUser goes through the atomic claim", () => {
     supabase.maybeSingleResults.push({ data: { id: MEMBER }, error: null });
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
 
-    await expect(linkPlanMemberUser(PLAN, MEMBER, USER)).resolves.toBe(true);
+    await expect(claimPlanMembership(PLAN, MEMBER, USER)).resolves.toBe("claimed");
 
     // The fallback must still carry BOTH revoked-aware predicates, or a
     // database with the schema and without the function would stamp a seat the
@@ -115,7 +115,7 @@ describe("linkPlanMemberUser goes through the atomic claim", () => {
     });
     vi.spyOn(console, "error").mockImplementation(() => undefined);
 
-    await expect(linkPlanMemberUser(PLAN, MEMBER, USER)).resolves.toBe(false);
+    await expect(claimPlanMembership(PLAN, MEMBER, USER)).resolves.toBe("error");
     // A refusal stays a refusal: no second attempt through the legacy path.
     expect(supabase.queryCalls).toEqual([]);
   });

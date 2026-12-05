@@ -45,8 +45,7 @@ function valueId(value: string): string {
  * to its ends. A hand-rolled `role="tablist"` pairs this with a roving
  * `tabIndex` (the selected tab 0, the rest -1) rather than restating the
  * arithmetic. `activate: false` moves focus alone and leaves Enter or Space to
- * choose, for a row whose every choice is a navigation or a fetch;
- * `__tests__/tablistKeyboard.test.tsx` holds every tablist to it.
+ * choose, for a row whose every choice is a navigation or a fetch.
  */
 export function moveTablistFocus(event: React.KeyboardEvent<HTMLElement>, { activate = true }: { activate?: boolean } = {}): void {
   if (event.defaultPrevented || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;

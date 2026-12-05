@@ -12,7 +12,7 @@ const BUS_PREDICTION_FUTURE_TOLERANCE_MS = 5_000;
 // reported as a failed check. The route declares BUS_ROUTE_BUDGET_MS as its
 // maxDuration and reserves BUS_ROUTE_RESERVE_MS for its own work, so every
 // upstream deadline is whatever is left of the budget rather than a fixed slice
-// summed by hand. See docs/superpowers/plans/2026-07-28-nearby-bus-departures.md.
+// summed by hand.
 export const BUS_ROUTE_BUDGET_MS = 15_000;
 const BUS_ROUTE_RESERVE_MS = 1_000;
 export const BUS_UPSTREAM_BUDGET_MS = BUS_ROUTE_BUDGET_MS - BUS_ROUTE_RESERVE_MS;

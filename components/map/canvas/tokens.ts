@@ -361,7 +361,6 @@ function readTokensFromStyles(): { tokens: Tokens; themed: boolean } {
  * neither is a ring, so nothing here can be confused with the ink selection
  * rings, the river Pint Drops ring and provisional badge, the
  * what's-on accent ring, the band halo, or the base layer's brass sockets.
- * __tests__/mapPinBandContrast.test.ts pins the contrast this buys per band.
  */
 export function venuePinEdgeTokens(
   tokens: Pick<Tokens, "ink" | "inkDeep">,
@@ -383,8 +382,7 @@ export function venuePinEdgeTokens(
  * near-black land) has nothing else. Light ground is one pale regime, so a
  * softer hairline still edges a pill at 3:1 and keeps a street of pills calm;
  * the dark ground spans near-black land to mid-grey major roads, so the cream
- * hairline stays near full strength there. __tests__/mapClusterContrast.test.ts
- * holds the number.
+ * hairline stays near full strength there.
  */
 export function pricePillTokens(
   tokens: Pick<Tokens, "ink" | "panelRaised">,

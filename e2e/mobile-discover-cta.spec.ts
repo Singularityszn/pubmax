@@ -51,7 +51,8 @@ test("mobile discover redirects to its selected Social tab and opens the planner
 
   await expect(page).toHaveURL(/\/plan$/);
   await expect(page.getByRole("heading", { name: "Plan a pub crawl", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Step by step", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Build a crawl", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Suggest pubs", exact: true })).toBeVisible();
   await expect
     .poll(
       async () =>

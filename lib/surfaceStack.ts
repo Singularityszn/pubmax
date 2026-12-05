@@ -56,23 +56,14 @@ export const ROOT_SURFACE_STACK: SurfaceStack = [];
  */
 export const MAX_SURFACE_DEPTH = 8;
 
-export function surfaceDepth(stack: SurfaceStack): number {
-  return stack.length;
-}
-
 /** The surface the reader is looking at, or null at the top level. */
 export function currentSurface<S>(stack: SurfaceStack<S>): SurfaceEntry<S> | null {
   return stack.length ? stack[stack.length - 1]! : null;
 }
 
 /** The surface that opened the current one, or null when the parent is home. */
-export function parentSurface<S>(stack: SurfaceStack<S>): SurfaceEntry<S> | null {
+function parentSurface<S>(stack: SurfaceStack<S>): SurfaceEntry<S> | null {
   return stack.length > 1 ? stack[stack.length - 2]! : null;
-}
-
-/** True when Back has somewhere to go that is not home. */
-export function canGoBack(stack: SurfaceStack): boolean {
-  return stack.length > 1;
 }
 
 /**
@@ -92,27 +83,9 @@ export function openSurface<S>(
   return next.length > MAX_SURFACE_DEPTH ? next.slice(next.length - MAX_SURFACE_DEPTH) : next;
 }
 
-/**
- * Record what the current surface holds, without changing where the reader is.
- *
- * The host calls this as a surface's own state moves (a tab, a filter, a
- * scroll), so the snapshot Back restores is the one the reader actually left.
- */
-export function rememberSurfaceState<S>(stack: SurfaceStack<S>, state: S): SurfaceStack<S> {
-  if (!stack.length) return stack;
-  const top = stack[stack.length - 1]!;
-  if (top.state === state) return stack;
-  return [...stack.slice(0, -1), { ...top, state }];
-}
-
 /** Step back one level. At the top level this is already home. */
 export function backSurface<S>(stack: SurfaceStack<S>): SurfaceStack<S> {
   return stack.length ? stack.slice(0, -1) : stack;
-}
-
-/** Leave every open surface and reach the top level, from any depth. */
-export function homeSurface<S>(): SurfaceStack<S> {
-  return ROOT_SURFACE_STACK as SurfaceStack<S>;
 }
 
 /**
@@ -132,12 +105,4 @@ export function backActionLabel(stack: SurfaceStack): string | null {
  */
 export function homeActionLabel(homeTitle: string): string {
   return `Close and return to ${homeTitle}`;
-}
-
-/**
- * The trail a reader has walked, oldest first, as plain titles. The nav prints
- * no breadcrumb, but tests and accessible descriptions read it.
- */
-export function surfaceTrail(stack: SurfaceStack): readonly string[] {
-  return stack.map((entry) => entry.title);
 }

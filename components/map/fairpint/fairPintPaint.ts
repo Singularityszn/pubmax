@@ -25,7 +25,7 @@ export function setPintPaint<K extends keyof AllPaintProperties>(
   if (!wires.get(map)?.retain(id, property, value)) map.setPaintProperty(id, property, value);
 }
 
-export function fairPintOpacity(listed: unknown, ceiling: number): 1 | 0.25 {
+function fairPintOpacity(listed: unknown, ceiling: number): 1 | 0.25 {
   return typeof listed === "number" && listed <= ceiling ? 1 : 0.25;
 }
 
