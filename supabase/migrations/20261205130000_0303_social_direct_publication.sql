@@ -298,7 +298,7 @@ begin
         values(v_target.id,p_author_profile_id,'tag_proposal',p_post_id,v_proposal) on conflict do nothing;
     else
       update public.social_post_tag_proposals set state='approved',decided_at=now(),audience_visibility=v_post.visibility,
-        audience_revision=v_post.revision where id=v_proposal;
+        audience_revision=v_post.revision where id=v_proposal and state in ('cancelled','approved');
     end if;
   end loop;
   return next v_post;
