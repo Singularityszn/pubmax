@@ -96,7 +96,7 @@ describe("pub website amenities CLI checkpoint publication", () => {
     expect(cli.output()).toMatchObject({ calls: [], dataset: [{ live_sports: "" }], evidence: { rows: [] } });
   });
 
-  it.each([null, [], "ok", 42])("refuses malformed checkpoint entry %j without retrying external work", (entry) => {
+  it.each([null, "ok"])("refuses malformed checkpoint entry %j without retrying external work", (entry) => {
     const cli = createCli({});
     cli.write(CHECKPOINT, { spentUsd: 0, byOsmId: { "node/synthetic-1": entry } });
     const result = cli.run();

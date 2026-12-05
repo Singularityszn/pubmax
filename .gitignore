@@ -168,7 +168,7 @@ data/places_enrichment_uk_cities_extras.json.tmp
 /pubmax-backups/
 
 # PR evidence (screenshots, proof sheets, videos, logs) goes on the PR, never
-# into the repository. __tests__/trackedBuildArtifacts.test.ts holds this.
+# into the repository.
 /docs/proof/
 /docs/screenshots/
 /docs/evidence/

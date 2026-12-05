@@ -3,6 +3,7 @@ import { readPublicPricePresence } from "@/lib/publicPricePresence.server";
 // and provenance. No tool invents a price.
 
 import { DEFAULT_CITY_ID, parseCityId, type CityId } from "@/lib/cities";
+import { otherCityToolResult } from "@/lib/ask/otherCityAsk";
 import { isIndependentAskTool, isVenueDiscoveryAsk, isVenueHoursQuestion, resolveAskJourney, resolveAskPriceIntent, routeAskDeterministically } from "@/lib/ask/router";
 import { isGenericMapAsk, requestedVenueCount } from "@/lib/ask/routingPolicy";
 import { communityCategoryEvidence, listedPintEvidence } from "@/lib/ask/toolContract";
@@ -170,8 +171,11 @@ async function toolSearchVenues(
   const limit = Math.min(6, Math.max(1, Math.floor(limitRaw)));
   try {
     const parsed = await parseConciergeIntent(query, { skipModel: true });
+    const loadedVenues = await loadConciergeVenues(ctx.cityId, ctx.now);
+    const otherCity = otherCityToolResult("search_venues", parsed.intent, ctx.cityId, query, loadedVenues, ctx.query);
+    if (otherCity) return otherCity;
     const exclude = ctx.excludeVenueIds;
-    const venues = (await loadConciergeVenues(ctx.cityId, ctx.now)).filter((venue) => !exclude?.has(venue.id));
+    const venues = loadedVenues.filter((venue) => !exclude?.has(venue.id));
     const ceiling = parsed.intent.maxPintPrice;
     const requiresPintPrice = resolveAskPriceIntent(query).kind === "pint";
     const requirements = venueRequirementsInText(query);
@@ -830,13 +834,16 @@ async function toolProposePlan(
   const query = str(args.query) || ctx.query;
   try {
     const parsed = await parseConciergeIntent(query, { skipModel: true });
+    const loadedVenues = await loadConciergeVenues(ctx.cityId, ctx.now);
+    const otherCity = otherCityToolResult("propose_plan", parsed.intent, ctx.cityId, query, loadedVenues, ctx.query);
+    if (otherCity) return otherCity;
     const requirements = venueRequirementsInText(query);
     const context = await requirementContext(requirements, ctx, query);
     const coverageGaps = requirementCoverageGaps(requirements, context);
     const evidenceById = new Map<string, RequirementProof[]>();
     // A draft crawl may be sent to people who have never met, so it never
     // holds a members', students' or staff bar (lib/venueKindFilters.ts).
-    const venues = (await loadConciergeVenues(ctx.cityId, ctx.now))
+    const venues = loadedVenues
       .filter((venue) => !isNonPublicVenueName(venue.name))
       .filter((venue) => {
         const evidence = requirementProofs(venue, requirements, context);

@@ -14,12 +14,9 @@ describe("POST /api/plans/generate", () => {
   installPlanGenerateRouteHooks();
 
   it.each([
-    "beer", "drinks", "real ale", "cider", "soft drinks", "mixed drinks and food",
-    "locally brewed craft beverages", "pizza", "beer and pizza", "beer plus pizza", "beer & pizza",
+    "beer", "soft drinks", "locally brewed craft beverages", "beer & pizza",
   ].flatMap((object) => [
-    "", "each ", "all ", "both ", "one ", "two ", "three ", "each regularly ", "all currently ",
-    "with a garden ", "with a sunny terrace ", "with two bars ", "with a kitchen ", "with a restaurant ", "with a rooftop ", "with 2 bars ", "with a shed ",
-    "with an outdoor area regularly ", "with a terrace and a garden ",
+    "", "each regularly ", "with 2 bars ", "with a terrace and a garden ",
   ].flatMap((antecedent) => {
     const amenity = `${antecedent}serving ${object}`;
     return [

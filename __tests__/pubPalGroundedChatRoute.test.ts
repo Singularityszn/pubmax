@@ -66,6 +66,20 @@ describe("configured Pub Pal local record answers", () => {
   });
   afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
+  it("preserves the other-city limitation for a short discovery request", async () => {
+    vi.stubEnv("ELEVENLABS_API_KEY", "");
+    vi.stubEnv("ELEVENLABS_PUB_PAL_AGENT_ID", "");
+    const response = await POST(new Request("http://localhost/api/pub-pal/chat", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ query: "Oxford Pubs", cityId: "london" }),
+    }));
+    expect(response.status).toBe(200);
+    const body = await response.json() as AskResponseBody;
+    expect(body.answer).toMatch(/only searching London pubs.*can't answer for Oxford/i);
+    expect(body.cards).toEqual([]);
+    expect(body.proposals).toEqual([]);
+  });
+
   it.each(REQUESTS.flatMap((request) => [false, true].map((stream) => ({ ...request, stream }))))(
     "returns dated pub cards without a paid provider: $query, stream=$stream", async ({ query, count, stream }) => {
       const response = await POST(new Request("http://localhost/api/pub-pal/chat", {

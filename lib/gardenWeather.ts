@@ -5,8 +5,8 @@ import { isFiniteNumber } from "@/lib/finiteNumber";
 // weather (we never invent sunshine). A rain chance is a forecast, so a low
 // one is printed as a chance and never as "dry".
 
-export const MIN_FEELS_LIKE_C = 16;
-export const MAX_PRECIP_PROBABILITY_PCT = 40;
+const MIN_FEELS_LIKE_C = 16;
+const MAX_PRECIP_PROBABILITY_PCT = 40;
 
 export type GardenWeatherInput = {
   feelsLikeC?: number | null;

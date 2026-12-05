@@ -36,13 +36,13 @@ const PHOTO_QUALITY = 85;
 
 /** `image/jpg` is not a media type. Capacitor reports the container as `jpg`,
  * so the one place that word is turned into a type is here. */
-export function nativePhotoMediaType(format: string | undefined): string {
+function nativePhotoMediaType(format: string | undefined): string {
   const normalised = (format || "jpeg").toLowerCase();
   return `image/${normalised === "jpg" ? "jpeg" : normalised}`;
 }
 
 /** `<surface>-<timestamp>.<format>`, so a file says which surface took it. */
-export function nativePhotoFileName(
+function nativePhotoFileName(
   surface: NativePhotoSurface,
   format: string | undefined,
   now: number = Date.now(),

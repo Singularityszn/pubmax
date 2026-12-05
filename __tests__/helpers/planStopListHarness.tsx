@@ -88,25 +88,3 @@ export async function mount(overrides: Partial<PlanStopListProps> = {}) {
 export function cards(): HTMLLIElement[] {
   return [...dom.host!.querySelectorAll<HTMLLIElement>("li.planStop")];
 }
-
-export function pointer(type: string, target: EventTarget, init: { clientX?: number; clientY?: number; timeStamp?: number }, pointerType = "mouse") {
-  const { timeStamp, ...coords } = init;
-  const event = new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, ...coords });
-  Object.defineProperties(event, {
-    pointerId: { value: 1 },
-    pointerType: { value: pointerType },
-    ...(timeStamp === undefined ? {} : { timeStamp: { value: timeStamp } }),
-  });
-  target.dispatchEvent(event);
-}
-
-export const reduceMotion = () => vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("reduce"), media: query }));
-
-export async function swipe(card: HTMLElement, steps: Array<{ x: number; t: number }>, releaseAt: number) {
-  const surface = card.querySelector<HTMLElement>(".planStop__surface")!;
-  await act(async () => {
-    pointer("pointerdown", surface, { clientX: 200, clientY: 10, timeStamp: 0 }, "touch");
-    for (const step of steps) pointer("pointermove", surface, { clientX: step.x, clientY: 10, timeStamp: step.t }, "touch");
-    pointer("pointerup", window, { clientX: steps.at(-1)!.x, clientY: 10, timeStamp: releaseAt }, "touch");
-  });
-}
