@@ -25,10 +25,17 @@ it("replaces the normal board only for an owner who selects the preview", () => 
   expect(host.querySelector("[data-preview]")).not.toBeNull();
   render(false, true);
   expect(host.querySelector("[data-preview]")).toBeNull();
+  expect(host.querySelector("#borough-bingo")).toBeNull();
   expect(host.textContent).toContain("1 of 33 boroughs");
   render(false);
   expect(host.textContent).toBe("");
   flags.preview = false;
+  render(false, true);
+  expect(host.querySelector("#borough-bingo")).toBeNull();
+  expect(host.querySelector("[data-preview]")).toBeNull();
+  expect(host.textContent).toContain("1 of 33 boroughs");
+  render(false);
+  expect(host.textContent).toBe("");
   render(true);
   expect(host.querySelector("#borough-bingo")).not.toBeNull();
   expect(host.querySelector("[data-preview]")).toBeNull();

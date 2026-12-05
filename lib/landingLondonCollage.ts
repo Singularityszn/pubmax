@@ -181,20 +181,6 @@ export const LONDON_COLLAGE_PHOTOS: readonly LondonCollagePhoto[] = [
   }
 ];
 
-export const LONDON_COLLAGE_CREDIT = "Photos by the PUBMAXX founder";
-
-/** A short collage selection. The full collection still serves place pages. */
-export const LONDON_JOURNAL_PHOTOS: readonly LondonCollagePhoto[] = [
-  "southwark-shard", "crown-tavern", "leadenhall-boxhall", "canary-wharf-night",
-].flatMap((id) => LONDON_COLLAGE_PHOTOS.filter((photo) => photo.id === id));
-
-export function londonPhotoMapHref(photo: LondonCollagePhoto): `/map?${string}` {
-  // Two London pubs share this name. This photograph shows the Clerkenwell pub.
-  return photo.id === "crown-tavern"
-    ? "/map?sel=venue-13sug69"
-    : `/map?q=${encodeURIComponent(photo.caption)}`;
-}
-
 export function londonCollageSrc(photo: LondonCollagePhoto, width: number, format: "avif" | "webp"): string {
   return `${PHOTO_DIR}/${photo.id}-${width}.${format}`;
 }
@@ -262,18 +248,4 @@ export function buildLondonCollageAreaPrices(
     }
   }
   return prices;
-}
-
-/** The ids of the tiles that carry their area's price line: the first photo of each area. */
-export function londonCollagePricedTileIds(
-  photos: readonly LondonCollagePhoto[] = LONDON_COLLAGE_PHOTOS,
-): ReadonlySet<string> {
-  const seen = new Set<string>();
-  const ids = new Set<string>();
-  for (const photo of photos) {
-    if (seen.has(photo.area)) continue;
-    seen.add(photo.area);
-    ids.add(photo.id);
-  }
-  return ids;
 }

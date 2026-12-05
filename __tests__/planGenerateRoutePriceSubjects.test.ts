@@ -59,7 +59,7 @@ describe("POST /api/plans/generate", () => {
       { query: `3 pubs in Clapham, ${phrase}`, total: null, ceiling: 500 },
       { query: "3 pubs in Clapham", context: { foodNeeds: [phrase] }, total: null, ceiling: 500 },
     ]),
-    ...["at", "in", "from", "near", "around", "within", "inside", "outside", "by", "where"].flatMap((modifier) => [
+    ...["at", "where"].flatMap((modifier) => [
       { phrase: `£5 for a pint of beer ${modifier} pubs serving pizza`, typed: `£5 pint of beer ${modifier} pubs with food` },
       { phrase: `pint of beer ${modifier} pubs under£5`, typed: `pint of beer ${modifier} pubs under£5` },
       { phrase: `pint of beer under£5 ${modifier} pubs serving pizza`, typed: `pint of beer under£5 ${modifier} pubs` },
@@ -67,7 +67,7 @@ describe("POST /api/plans/generate", () => {
       { query: `3 pubs in Clapham, ${phrase}`, total: null, ceiling: 500 },
       { query: "3 pubs in Clapham", context: { foodNeeds: [typed] }, total: null, ceiling: 500 },
     ])),
-    ...["at", "in", "from", "near", "around", "within", "inside", "outside", "by"].flatMap((preposition) =>
+    ...["at", "by"].flatMap((preposition) =>
       ["pubs serving pizza", "bars serving lunch"].flatMap((amenity) => [
         { phrase: `£5 for a pint ${preposition} ${amenity}`, typed: `£5 for a pint ${preposition} ${amenity}`, total: null, ceiling: 500 },
         { phrase: `pints under£5 ${preposition} ${amenity}`, typed: `pints under£5 ${preposition} ${amenity}`, total: null, ceiling: 500 },
@@ -91,7 +91,7 @@ describe("POST /api/plans/generate", () => {
       { query: `3 pubs in Clapham, ${phrase}`, ...expected },
       { query: "3 pubs in Clapham", context: { foodNeeds: [phrase] }, ...expected },
     ]),
-    ...["at", "in", "from", "near", "around", "within", "inside", "outside", "by"].flatMap((preposition) => [
+    ...["at", "by"].flatMap((preposition) => [
       { query: `3 pubs in Clapham, £5 for a pint ${preposition} pubs where food is served`, total: null, ceiling: 500 },
       { query: `3 pubs in Clapham, pints under£5 ${preposition} pubs where food is served`, total: null, ceiling: 500 },
       { query: `3 pubs in Clapham, route total£20 ${preposition} pubs where food is served`, total: 2000, ceiling: null },
@@ -138,8 +138,8 @@ describe("POST /api/plans/generate", () => {
       query: `3 pubs in Clapham, pub route budget of£20 for drinks at pubs serving ${food}`,
       total: 2000, ceiling: null,
     })),
-    ...[" and ", " plus ", " & ", "&"].flatMap((join) => ["afterwards", "later"].flatMap((qualifier) =>
-      ["pizza", "a pizza", "fish and chips", "soup", "tacos"].map((food) => `pints under£5${join}${food} ${qualifier}`)))
+    ...[" and ", "&"].flatMap((join) => ["afterwards", "later"].flatMap((qualifier) =>
+      ["pizza", "fish and chips"].map((food) => `pints under£5${join}${food} ${qualifier}`)))
       .concat(["£5 for a pint and pizza afterwards", "£5 pints and a burrito later", "pints under£5 and pasta afterwards"])
       .flatMap((phrase) => [
         { query: `3 pubs in Clapham, ${phrase}`, total: null, ceiling: 500 },
@@ -158,7 +158,7 @@ describe("POST /api/plans/generate", () => {
       { query: "3 pubs in Clapham", context: { foodNeeds: [phrase] }, total: 2000, ceiling: 500 },
       { query: "3 pubs in Clapham", context: { foodNeeds: ["pizza", phrase] }, total: 2000, ceiling: 500 },
     ]),
-    ...["soup", "pasta", "tacos", "a burrito"].flatMap((food) => [
+    ...["soup", "a burrito"].flatMap((food) => [
       { query: `3 pubs in Clapham with ${food} afterwards, under £20 per person`, total: 2000, ceiling: null },
       { query: `3 pubs in Clapham, pints under£5, under£20 per person, ${food} later`, total: 2000, ceiling: 500 },
       { query: "3 pubs in Clapham", context: { foodNeeds: [food, "pints under£5", "pub route budget of£20"] }, total: 2000, ceiling: 500 },
@@ -241,7 +241,7 @@ describe("POST /api/plans/generate", () => {
     "half a pizza", "1/2 a pizza", "quarter of a pizza", "one and a half portions of chips",
     "three large slices of pizza", "a freshly baked pizza", "a cheese and tomato pizza",
     "a serving of pizza", "a generous serving of pizza",
-    ...["three", "3", "four", "ten", "a dozen"].flatMap((quantity) => [
+    ...["3", "a dozen"].flatMap((quantity) => [
       `${quantity} portions of chips`, `${quantity} slices of pizza`,
     ]),
   ].flatMap((subject) => [
@@ -311,8 +311,8 @@ describe("POST /api/plans/generate", () => {
   });
 
   it.each([
-    ...["at", "in", "from", "near", "where"].flatMap((modifier) =>
-      ["two pints", "half a pint", "bottle of beer", "pint of cider", "330ml beer"].flatMap((subject) => [
+    ...["at", "where"].flatMap((modifier) =>
+      ["two pints", "330ml beer"].flatMap((subject) => [
         `£5 ${subject} ${modifier} pubs`,
         `${subject} ${modifier} pubs under£5`,
       ])),

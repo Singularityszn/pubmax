@@ -46,8 +46,7 @@ export class ReleaseRefusal extends Error {
 }
 
 // The release checks freshness before any upload. docs/CI_RUNBOOK.md owns
-// the trigger policy. __tests__/ciSummaryCheck.test.ts checks each command
-// independently in the workflow and the release preflight.
+// the trigger policy.
 export const FRESHNESS_GATE_COMMANDS = [
   ["node", ["scripts/check_freshness.mjs", "--artifacts-only"]],
   ["node", ["scripts/check-production-store-freshness.mjs"]],

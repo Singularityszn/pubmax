@@ -6,8 +6,6 @@
 
 import type { Map as MapLibreMap, TransformStyleFunction } from "maplibre-gl";
 
-import { clamp } from "@/lib/mathClamp";
-
 export type BasemapTasteTokens = {
   paper: string;
   panelRaised: string;
@@ -68,33 +66,11 @@ type TastePalette = {
   roadMajor: string;
 };
 
-export function withAlpha(hex: string, alpha: number): string {
+function withAlpha(hex: string, alpha: number): string {
   const digits = /^#([0-9a-f]{6})$/i.exec(hex.trim())?.[1];
   if (!digits) return hex;
   const n = parseInt(digits, 16);
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
-}
-
-/** Linear-RGB blend of two hex colours, `t` = weight toward `hexB` (0..1).
- *  Pure, unit-tested — the map-owned primitive for the light-theme warm-paper
- *  road hierarchy. Falls back to `hexA` unchanged if either input isn't a
- *  plain `#rrggbb`. */
-export function mixHex(hexA: string, hexB: string, t: number): string {
-  const a = /^#([0-9a-f]{6})$/i.exec(hexA.trim())?.[1];
-  const b = /^#([0-9a-f]{6})$/i.exec(hexB.trim())?.[1];
-  if (!a || !b) return hexA;
-  const na = parseInt(a, 16);
-  const nb = parseInt(b, 16);
-  const clampedT = clamp(t, 0, 1);
-  const mix = (shift: number) => {
-    const ca = (na >> shift) & 255;
-    const cb = (nb >> shift) & 255;
-    return Math.round(ca + (cb - ca) * clampedT);
-  };
-  const r = mix(16);
-  const g = mix(8);
-  const bch = mix(0);
-  return `#${[r, g, bch].map((c) => c.toString(16).padStart(2, "0")).join("")}`;
 }
 
 function tryPaint(map: PaintMap, layerId: string, prop: string, value: unknown): void {
@@ -200,7 +176,7 @@ export const guardBasemapShieldFilters: TransformStyleFunction = (_previous, sty
  * light style compares a sometimes-missing ref_length directly, which logs on
  * every affected road shield. Preserve its filter and add a numeric fallback.
  */
-export function tameNumericShieldFilters(map: Pick<
+function tameNumericShieldFilters(map: Pick<
   PaintMap,
   "getLayer" | "getFilter" | "setFilter"
 >): void {
@@ -275,11 +251,8 @@ const LIGHT = {
   label: "#64635f",
 } as const;
 
-/** Exported for unit tests: the light basemap's own constants. */
-export const LIGHT_BASEMAP = LIGHT;
-
 /** Exported for unit tests — dark land must never equal cream ink. */
-export function buildPalette(tokens: BasemapTasteTokens, dark: boolean): TastePalette {
+function buildPalette(tokens: BasemapTasteTokens, dark: boolean): TastePalette {
   if (dark) {
     // See the DARK constant block above for the full rationale. Land stays
     // near-black (never cream `--ink`); roads remain contextual; buildings step
@@ -652,7 +625,7 @@ export function applyBasemapTaste(
 /** Heavy-mute opacity for POI/transit/street furniture while a venue is
  *  selected — PRD's "10-15%" band. A faint ghost of context, never a competitor
  *  for the selected pub. */
-export const SELECTION_MUTE_OPACITY = 0.12;
+const SELECTION_MUTE_OPACITY = 0.12;
 
 /** Issue #222 — the mute must only ever ATTENUATE a layer's opacity, never
  *  raise it. A flat opacity assignment (the old behaviour) silently raises
@@ -664,7 +637,7 @@ export const SELECTION_MUTE_OPACITY = 0.12;
  *  defaults to the style spec's opacity default of 1) — and MapLibre
  *  re-evaluates the whole expression every frame, so the attenuation tracks
  *  a zoom ramp continuously instead of freezing a one-shot snapshot value. */
-export function muteOpacityExpr(original: unknown, opacity: number): unknown {
+function muteOpacityExpr(original: unknown, opacity: number): unknown {
   return ["min", original ?? 1, opacity];
 }
 
@@ -697,7 +670,7 @@ const BASEMAP_MUTE_ID_RE =
 
 /** Pure classifier (unit-tested): is this a basemap-baked symbol layer that the
  *  selection mute should touch? */
-export function isBasemapSelectionMuteLayer(id: string, type?: string): boolean {
+function isBasemapSelectionMuteLayer(id: string, type?: string): boolean {
   if (type !== "symbol") return false;
   const s = id.toLowerCase();
   if (isAppLayer(s)) return false;
@@ -744,7 +717,7 @@ const BASEMAP_MUTE_PROPS = ["text-opacity", "icon-opacity"] as const;
  * original (re-mute reads it back rather than re-snapshotting the already
  * muted paint value), so nested mute calls can't compound the min().
  */
-export function applySelectionMute(
+function applySelectionMute(
   map: MuteMap,
   muted: boolean,
   store: Map<string, unknown>,

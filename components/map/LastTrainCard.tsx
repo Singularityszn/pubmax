@@ -246,7 +246,7 @@ function readSessionDestination(): string {
 // bundled station (lib/staticStations, London-only) and a straight-line walk
 // estimate. Static value, clearly not live timings; null when no bundled
 // station is within a real walk (a misleading estimate is worse than none).
-export function staticStationLine(cityId: CityId, lat: number, lng: number): string | null {
+function staticStationLine(cityId: CityId, lat: number, lng: number): string | null {
   if (cityId !== "london") return null;
   const nearest = nearestStaticStation(lat, lng);
   if (!nearest) return null;
