@@ -213,6 +213,26 @@ describe.skipIf(skip !== null)("account RSVP and Join share a seat", () => {
     expect(session.sql(`select count(*) from public.plan_invite_rsvps where plan_id='${plan}'`)).toBe("0");
   });
 
+  it("spends a one-use invite on a collaborating seat under the 0306 rollback and keeps it once 0306 is back", () => {
+    expect(session.sql(joinSql(joined, "1"))).toBe("joined");
+    const redeem = (digit: string, key: string) => {
+      session.sql(`insert into public.plan_invites(id,plan_id,created_by_member_id,token_hash,idempotency_key,created_at,expires_at)
+        values('70000000-0000-4000-8000-00000000000${digit}','${plan}','${host}',
+        pubmax_private.plan_invite_storage_hash(repeat('${digit}',64)),'invite-${digit}',now(),now()+interval '1 hour')`);
+      expect(session.sql(`select public.redeem_plan_account_invite_seat_atomic('${plan}',repeat('${digit}',64),'${guest}',
+        'Guest',repeat('c',64),now(),repeat('${key}',64),repeat('${key}',64),'${user}',repeat('b',64),repeat('f',64))`)).toBe("joined");
+      return session.sql(`select redeemed_at is null from public.plan_invites where id='70000000-0000-4000-8000-00000000000${digit}'`);
+    };
+    session.applyFile(followupRollback);
+    try {
+      expect(redeem("9", "2")).toBe("f");
+    } finally {
+      session.applyFile(join(migrations, followup));
+    }
+    expect(redeem("8", "3")).toBe("t");
+    expect(seats()).toBe("1");
+  });
+
   it("restricts the new function and removes it on rollback", () => {
     const signature = "public.join_plan_account_seat_atomic(uuid,uuid,text,text,timestamptz,boolean,text,text,uuid,text,text)";
     expect(session.sql(`select has_function_privilege('anon','${signature}','execute')`)).toBe("f");

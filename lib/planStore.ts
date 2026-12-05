@@ -1390,6 +1390,11 @@ export function memoryPlanCrewUserIds(
     .map((member) => ({ memberId: member.id, userId: member.userId }));
 }
 
+/** Whether an account's live memory seat already collaborates. */
+export function memoryAccountSeatCollaborates(planId: string, userId: string): boolean {
+  return memoryPlans.get(planId)?.crew.some((member) => member.userId === userId && member.collaborationAuthorized) ?? false;
+}
+
 export function __listMemoryPlanMemberUserIds(
   planId: string,
 ): Array<{ memberId: string; userId: string }> {

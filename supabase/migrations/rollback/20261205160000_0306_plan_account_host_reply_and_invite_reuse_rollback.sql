@@ -1,6 +1,10 @@
--- Restores the 0304 invite reply. The host account's own reply answers
--- forbidden again, so the app answers 403 PLAN_INVITE_RSVP_FORBIDDEN where it
--- answered 409 PLAN_HOST_CANNOT_RSVP. No row is lost or changed.
+-- Restores the 0304 invite reply and invite redeem. No row is lost or changed.
+-- COST: the host account's own reply answers forbidden again, so the app answers
+-- 403 PLAN_INVITE_RSVP_FORBIDDEN where it answered 409 PLAN_HOST_CANNOT_RSVP.
+-- A one-use invite redeemed by a seat that already collaborates is spent again.
+-- To go back further, the 0304 rollback drops plan_account_join_requests, so a
+-- retried account join or redeem from before it no longer replays its seat, and
+-- signed-in invite replies, joins and redeems answer 503 until the app is rolled back.
 begin;
 
 create or replace function public.save_plan_account_invite_reply(
@@ -69,5 +73,77 @@ $$;
 revoke all on function public.save_plan_account_invite_reply(uuid,text,text,text,uuid,uuid,text,text,text,text,timestamptz,integer,uuid)
   from public, anon, authenticated;
 grant execute on function public.save_plan_account_invite_reply(uuid,text,text,text,uuid,uuid,text,text,text,text,timestamptz,integer,uuid) to service_role;
+
+create or replace function public.redeem_plan_account_invite_seat_atomic(
+  p_plan_id uuid, p_invite_token_hash text, p_member_id uuid, p_member_name text,
+  p_member_token_hash text, p_joined_at timestamptz, p_idempotency_key_hash text,
+  p_request_hash text, p_user_id uuid, p_submitter_hash text, p_previous_token_hash text
+) returns text language plpgsql security definer set search_path = '' as $$
+declare
+  v_request public.plan_account_join_requests%rowtype;
+  v_legacy public.plan_crew_members%rowtype;
+  v_invite public.plan_invites%rowtype;
+  v_member uuid;
+  v_outcome text;
+  v_anon_hash text;
+begin
+  perform pg_advisory_xact_lock(hashtextextended('plan:join-account:' || p_plan_id::text || ':' || p_user_id::text, 0));
+  perform pg_advisory_xact_lock(hashtextextended('plan:join:' || p_plan_id::text, 0));
+  if not exists (select 1 from public.plans where id=p_plan_id and social_owner_account_id is null) then return 'not_found'; end if;
+  select * into v_request from public.plan_account_join_requests where plan_id=p_plan_id and key_hash=p_idempotency_key_hash;
+  if found then
+    if v_request.user_id <> p_user_id or v_request.request_hash <> p_request_hash then return 'conflict'; end if;
+    if not exists (select 1 from public.plan_crew_members where id=v_request.member_id and plan_id=p_plan_id
+      and user_id=p_user_id and membership_revoked_at is null and token_hash=p_member_token_hash) then return 'conflict'; end if;
+    return 'replayed';
+  end if;
+  select * into v_legacy from public.plan_crew_members where plan_id=p_plan_id and join_key_hash=p_idempotency_key_hash;
+  v_anon_hash := pg_catalog.encode(extensions.digest(pg_catalog.convert_to(
+    '{"name":' || pg_catalog.to_json(p_member_name)::text || ',"inviteHash":' ||
+    pg_catalog.to_json(p_invite_token_hash)::text || '}', 'UTF8'), 'sha256'), 'hex');
+  if v_legacy.id=p_member_id and v_legacy.user_id is null and v_legacy.membership_revoked_at is null
+    and v_legacy.join_request_hash=v_anon_hash and v_legacy.token_hash=p_previous_token_hash
+    and v_legacy.name=p_member_name and v_legacy.can_collaborate then
+    v_outcome := public.claim_plan_membership(p_plan_id,p_member_id,p_user_id);
+    if v_outcome not in ('claimed','already_claimed') then return 'account_conflict'; end if;
+    update public.plan_crew_members set token_hash=p_member_token_hash where id=p_member_id;
+    insert into public.plan_account_join_requests(plan_id,key_hash,request_hash,user_id,member_id)
+      values(p_plan_id,p_idempotency_key_hash,p_request_hash,p_user_id,p_member_id);
+    return 'replayed';
+  end if;
+  if found and (v_legacy.user_id is distinct from p_user_id or v_legacy.join_request_hash is distinct from p_request_hash) then return 'conflict'; end if;
+  if v_legacy.id=p_member_id and v_legacy.membership_revoked_at is null then
+    update public.plan_crew_members set token_hash=p_member_token_hash where id=v_legacy.id;
+    insert into public.plan_account_join_requests(plan_id,key_hash,request_hash,user_id,member_id)
+      values(p_plan_id,p_idempotency_key_hash,p_request_hash,p_user_id,v_legacy.id);
+    return 'replayed';
+  end if;
+  select * into v_invite from public.plan_invites where plan_id=p_plan_id
+    and token_hash=pubmax_private.plan_invite_storage_hash(p_invite_token_hash) for update;
+  if not found then return 'not_found'; end if;
+  if v_invite.revoked_at is not null then return 'revoked'; end if;
+  if v_invite.expires_at <= p_joined_at then return 'expired'; end if;
+  if v_invite.redeemed_at is not null then return 'capability_replayed'; end if;
+  v_member := pubmax_private.reconcile_account_invite_seat(p_plan_id,p_user_id,p_submitter_hash,p_joined_at);
+  if v_member is null then
+    v_outcome := public.redeem_plan_invite_account_idempotent_atomic(p_plan_id,p_invite_token_hash,p_member_id,
+      p_member_name,p_member_token_hash,p_joined_at,p_idempotency_key_hash,p_request_hash,p_user_id);
+    if v_outcome not in ('joined','replayed') then return v_outcome; end if;
+    v_member := p_member_id;
+  else
+    update public.plan_crew_members set token_hash=p_member_token_hash, can_collaborate=true
+      where plan_id=p_plan_id and id=v_member;
+    update public.plan_invites set redeemed_at=p_joined_at where id=v_invite.id;
+    v_outcome := 'joined';
+  end if;
+  insert into public.plan_account_join_requests(plan_id,key_hash,request_hash,user_id,member_id)
+    values(p_plan_id,p_idempotency_key_hash,p_request_hash,p_user_id,v_member);
+  return v_outcome;
+exception when sqlstate 'P0001' then return 'account_conflict';
+end;
+$$;
+revoke all on function public.redeem_plan_account_invite_seat_atomic(uuid,text,uuid,text,text,timestamptz,text,text,uuid,text,text)
+  from public, anon, authenticated;
+grant execute on function public.redeem_plan_account_invite_seat_atomic(uuid,text,uuid,text,text,timestamptz,text,text,uuid,text,text) to service_role;
 
 commit;
