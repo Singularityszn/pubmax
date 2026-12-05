@@ -1,11 +1,28 @@
 import type { AskToolResult } from "@/lib/ask/toolContract";
-import { CITIES, parseCityId, type CityId } from "@/lib/cities";
+import { CITIES, type CityId } from "@/lib/cities";
 import type { ConciergeIntent } from "@/lib/concierge/rank";
+import { palPlaceInQuery } from "@/lib/palPlaces";
+import { normalizeSearchText } from "@/lib/textSlug";
 
-// An asked-for area that names another known city is that city. A pub here
-// named after it, or on a street called it, is no evidence of being there.
-function otherCityAreaHint(area: string | undefined, cityId: CityId): string | null {
-  const named = area ? parseCityId(area) : null;
+export function otherCityInAsk(query: string, area: string | undefined, cityId: CityId, venues: readonly { name: string; searchText?: string }[] = []): CityId | null {
+  let text = normalizeSearchText(`${query} ${area ?? ""}`);
+  const place = cityId === "london" ? palPlaceInQuery(query) : null;
+  const protectedNames = [...(place ? [place.name] : []), ...venues.map((venue) => venue.name)];
+  for (const city of Object.values(CITIES)) {
+    const street = `${city.id} street`;
+    if (venues.some((venue) => normalizeSearchText(venue.searchText ?? "").includes(street))) protectedNames.push(street);
+  }
+  for (const name of protectedNames) {
+    const normalized = normalizeSearchText(name);
+    if (!normalized) continue;
+    const escaped = normalized.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    text = text.replace(new RegExp(`\\b${escaped}\\b`, "g"), " ");
+  }
+  return (Object.keys(CITIES) as CityId[]).find((id) => id !== cityId && new RegExp(`\\b${id}\\b`).test(text)) ?? null;
+}
+
+function otherCityAreaHint(query: string, area: string | undefined, cityId: CityId, venues: readonly { name: string; searchText?: string }[]): string | null {
+  const named = otherCityInAsk(query, area, cityId, venues);
   if (named === null || named === cityId) return null;
   const there = CITIES[named].displayName;
   const switchLine = CITIES[named].enabled ? ` Switch the city to ${there} to search there.` : "";
@@ -17,8 +34,10 @@ export function otherCityToolResult(
   tool: "search_venues" | "propose_plan",
   intent: ConciergeIntent,
   cityId: CityId,
+  query: string,
+  venues: readonly { name: string; searchText?: string }[],
 ): AskToolResult | null {
-  const answerHint = otherCityAreaHint(intent.area, cityId);
+  const answerHint = otherCityAreaHint(query, intent.area, cityId, venues);
   return answerHint
     ? { ok: false, tool, data: { intent, venues: [] }, provenance: [], cards: [], proposals: [], answerHint }
     : null;

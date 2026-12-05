@@ -48,6 +48,14 @@ beforeEach(() => {
 });
 
 describe("an ask that names another known city", () => {
+  it.each(["Oxford pubs", "pubs in Oxford tonight", "cheap pints in Bristol tonight"])("limits both tools for %s", async (query) => {
+    for (const tool of ["search_venues", "propose_plan"] as const) {
+      const result = await runAskTool(tool, { query }, ctx("london", query));
+      expect(result.cards).toEqual([]);
+      expect(result.proposals).toEqual([]);
+      expect(result.answerHint).toContain(`can't answer for ${query.includes("Bristol") ? "Bristol" : "Oxford"}`);
+    }
+  });
   it("holds the collisions: London pubs whose own text says Oxford, none in Oxford's box", () => {
     expect(LONDON.filter((row) => `${row.name} ${row.searchText ?? ""}`.toLowerCase().includes("oxford")).map((row) => row.id))
       .toEqual(["venue-1x76bur", "venue-t20n94"]);

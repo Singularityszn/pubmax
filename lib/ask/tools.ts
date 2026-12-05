@@ -171,10 +171,11 @@ async function toolSearchVenues(
   const limit = Math.min(6, Math.max(1, Math.floor(limitRaw)));
   try {
     const parsed = await parseConciergeIntent(query, { skipModel: true });
-    const otherCity = otherCityToolResult("search_venues", parsed.intent, ctx.cityId);
+    const loadedVenues = await loadConciergeVenues(ctx.cityId, ctx.now);
+    const otherCity = otherCityToolResult("search_venues", parsed.intent, ctx.cityId, query, loadedVenues);
     if (otherCity) return otherCity;
     const exclude = ctx.excludeVenueIds;
-    const venues = (await loadConciergeVenues(ctx.cityId, ctx.now)).filter((venue) => !exclude?.has(venue.id));
+    const venues = loadedVenues.filter((venue) => !exclude?.has(venue.id));
     const ceiling = parsed.intent.maxPintPrice;
     const requiresPintPrice = resolveAskPriceIntent(query).kind === "pint";
     const requirements = venueRequirementsInText(query);
@@ -832,7 +833,8 @@ async function toolProposePlan(
   const query = str(args.query) || ctx.query;
   try {
     const parsed = await parseConciergeIntent(query, { skipModel: true });
-    const otherCity = otherCityToolResult("propose_plan", parsed.intent, ctx.cityId);
+    const loadedVenues = await loadConciergeVenues(ctx.cityId, ctx.now);
+    const otherCity = otherCityToolResult("propose_plan", parsed.intent, ctx.cityId, query, loadedVenues);
     if (otherCity) return otherCity;
     const requirements = venueRequirementsInText(query);
     const context = await requirementContext(requirements, ctx, query);
@@ -840,7 +842,7 @@ async function toolProposePlan(
     const evidenceById = new Map<string, RequirementProof[]>();
     // A draft crawl may be sent to people who have never met, so it never
     // holds a members', students' or staff bar (lib/venueKindFilters.ts).
-    const venues = (await loadConciergeVenues(ctx.cityId, ctx.now))
+    const venues = loadedVenues
       .filter((venue) => !isNonPublicVenueName(venue.name))
       .filter((venue) => {
         const evidence = requirementProofs(venue, requirements, context);
