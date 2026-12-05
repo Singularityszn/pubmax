@@ -32,9 +32,7 @@ import {
   TABLE_REQUEST_FREE_LINE,
   TABLE_REQUEST_MAX_PARTY,
   TABLE_REQUEST_MIN_PARTY,
-  TABLE_REQUEST_NO_CONTACT_LINE,
   TABLE_REQUEST_NOT_SENT_LINE,
-  TABLE_REQUEST_PHONE_FALLBACK_LINE,
   TABLE_REQUEST_SEND_LABEL,
   TABLE_REQUEST_SENT_LINE,
   tableRequestDateBounds,
@@ -47,7 +45,7 @@ import {
 } from "@/lib/tableRequests";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import { useFocusTrap } from "@/lib/useFocusTrap";
-import { venueContacts, type Venue } from "@/lib/venues";
+import type { Venue } from "@/lib/venues";
 
 import "./tableRequest.css";
 
@@ -76,23 +74,12 @@ const PARTY_SIZES = Array.from(
 const BROWSER_ACCOUNT = "this-browser";
 
 function NotSent({ venue, request }: { venue: Venue; request: TableRequestFields }) {
-  const contacts = venueContacts(venue);
   const lines = tableRequestLines(venue.name, request);
   return (
     <div className="tableRequestOutcome" data-table-request-outcome="not_sent">
       <p className="tableRequestOutcomeLead" role="status">
         {TABLE_REQUEST_NOT_SENT_LINE}
       </p>
-      {contacts.phoneHref ? (
-        <>
-          <p className="tableRequestHint">{TABLE_REQUEST_PHONE_FALLBACK_LINE}</p>
-          <Button asChild variant="primary" className="tableRequestPrimary">
-            <a href={contacts.phoneHref}>Ring {venue.name}</a>
-          </Button>
-        </>
-      ) : (
-        <p className="tableRequestHint">{TABLE_REQUEST_NO_CONTACT_LINE}</p>
-      )}
       <div className="tableRequestScript" aria-label="Your request">
         {lines.map((line) => (
           <p key={line}>{line}</p>

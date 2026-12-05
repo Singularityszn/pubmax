@@ -41,7 +41,7 @@ it("withholds the reviewed venue matches whose copied addresses identify differe
 it("keeps copied content limited to verified identities and individually dated authorised fields", () => {
   const pack = read("data/places_enrichment.json");
   const verified = new Map(read("data/places_verification/london.json").pubs.map((row: {venueId: string; googlePlaceId: string}) => [row.venueId, row.googlePlaceId]));
-  const fields = ["regularOpeningHours", "formattedAddress", "nationalPhoneNumber", "websiteUri"];
+  const fields = ["regularOpeningHours", "formattedAddress", "websiteUri"];
   const dates: string[] = [];
   const ids = new Set<string>();
   expect(pack.version).toBe(1);
@@ -97,7 +97,7 @@ it("keeps UK core copies inside their verified ledger and the shared task cap", 
   expect(new Set(pack.venues.map((row: { venueId: string }) => row.venueId)).size).toBe(pack.venues.length);
   for (const row of pack.venues) {
     expect(row.googlePlaceId).toBe(verified.get(row.venueId));
-    for (const field of ["regularOpeningHours", "formattedAddress", "nationalPhoneNumber", "websiteUri"]) {
+    for (const field of ["regularOpeningHours", "formattedAddress", "websiteUri"]) {
       if (!row[field]) continue;
       expect(row[field].source).toBe("google_places");
       expect(row[field].observedAt).toBe(row.observedAt);

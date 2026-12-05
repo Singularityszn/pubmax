@@ -39,7 +39,7 @@ import BarTabSection from "./BarTabSection";
 import BoardSection from "./BoardSection";
 import PriceRecordSection from "./PriceRecordSection";
 import { venueMapUrl } from "@/lib/venueMapUrl";
-import { venueAmenityStatus, venueContacts, type Venue } from "@/lib/venues";
+import { venueAmenityStatus, type Venue } from "@/lib/venues";
 import { confirmedPubClosure } from "@/lib/verifiedClosedPubs";
 
 import "./pubPage.css";
@@ -172,7 +172,6 @@ export default async function PubPage({ params, searchParams }: PageProps) {
   redirectMergedVenueId("/pubs", id, venue.id);
   const pageUrl = `/pubs/${encodeURIComponent(venue.id)}`;
   const listed = await getListedBuilding(venue.id);
-  const contacts = venueContacts(venue);
   const shortlistArea = shortlistAreaForVenue(venue);
   const status = venueAmenityStatus(venue);
   const amenities = AMENITIES.filter(({ key }) => status[key] === "known-true");
@@ -187,8 +186,8 @@ export default async function PubPage({ params, searchParams }: PageProps) {
   const priceRecord = <PriceRecordSection venue={priceVenue} bundle={bundle} publishedPrice={publishedPrice} />;
   const barTab = <BarTabSection venueId={venue.id} venueName={venue.name} />;
 
-  const primary = contacts.bookingHref ? (
-    <a href={contacts.bookingHref} target="_blank" rel="noopener noreferrer" data-booking-link="true" data-tier="direct" data-venue-id={venue.id}>
+  const primary = venue.bookingLink ? (
+    <a href={venue.bookingLink} target="_blank" rel="noopener noreferrer" data-booking-link="true" data-tier="direct" data-venue-id={venue.id}>
       Book a table
     </a>
   ) : (
@@ -247,7 +246,7 @@ export default async function PubPage({ params, searchParams }: PageProps) {
         <LastOrdersBellSlot venueId={venue.id} venueName={venue.name} lat={venue.latitude} lng={venue.longitude} />
 
         <div className="pubPage__actions">
-          {contacts.bookingHref ? (
+          {venue.bookingLink ? (
             <Link className="pubPage__action" href={venueMapUrl(venue.id)} prefetch={false}>Open on the map</Link>
           ) : null}
           <RankThisPub venueId={venue.id} venueName={venue.name} returnTo={pageUrl} />
@@ -256,9 +255,8 @@ export default async function PubPage({ params, searchParams }: PageProps) {
               Shortlist this pub
             </Link>
           ) : null}
-          {contacts.phoneHref ? <a className="pubPage__action" href={contacts.phoneHref}>Call</a> : null}
-          {contacts.websiteHref ? (
-            <a className="pubPage__action" href={contacts.websiteHref} target="_blank" rel="noopener noreferrer">Website</a>
+          {venue.website ? (
+            <a className="pubPage__action" href={venue.website} target="_blank" rel="noopener noreferrer">Website</a>
           ) : null}
           {venue.menuUrl ? (
             <a className="pubPage__action" href={venue.menuUrl} target="_blank" rel="noopener noreferrer">Menu</a>

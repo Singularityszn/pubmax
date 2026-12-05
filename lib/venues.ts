@@ -59,9 +59,7 @@ import { isPubVenueKind } from "@/lib/venueKindFilters";
 import {
   amenityStatusFromValues,
   derivedAmenityStatus,
-  venueContactContract,
   type AmenityStatus,
-  type VenueContactContract,
 } from "@/lib/venueTruth";
 import { parseZoneParam, venueMatchesZone } from "@/lib/zones";
 import type { MapLensPrice } from "@/lib/mapExperienceLens";
@@ -208,16 +206,10 @@ export type Venue = {
     // 0.0 option (Lucky Saint, Guinness 0.0, "…Alcohol Free 0.5%"…).
     nonAlcoholic: boolean;
   };
+  /** First http(s) website from price rows, or the Places site. */
   website: string;
   /** First http(s) booking_link from price rows — table booking CTA. */
   bookingLink: string;
-  /**
-   * The sanitized contact contract (lib/venueTruth.ts). Stamped by the reader
-   * that publishes a venue over the wire, which is also the reader that strips
-   * the raw contact columns off `prices`. Absent means nobody asked, never
-   * "this pub has no contacts": ask `venueContacts` for that.
-   */
-  contacts?: VenueContactContract;
   /**
    * WHAT THE SOURCE SAYS about each amenity. Stamped by the reader that
    * publishes a venue over the wire, which is also the reader that strips the
@@ -489,9 +481,9 @@ export function venueAmenityStatus(
     prices?: readonly VenuePrice[];
   },
 ): VenueAmenityStatus {
-  // A record the wire already stamped answers for itself, the way `contacts`
-  // does: that reader strips the booleans, so recomputing from an absent map
-  // would answer unknown over a pub whose columns it had already read.
+  // A record the wire already stamped answers for itself: that reader strips
+  // the booleans, so recomputing from an absent map would answer unknown over a
+  // pub whose columns it had already read.
   if (venue.amenityStatus) return venue.amenityStatus;
   const rows = venue.prices ?? [];
   const amenities = venue.amenities;
@@ -556,20 +548,6 @@ function amenityBooleansFromStatus(status: VenueAmenityStatus): Venue["amenities
     karaoke: stated("karaoke"),
     nonAlcoholic: stated("nonAlcoholic"),
   };
-}
-
-/**
- * The sanitized contacts for one venue. Prefers a contract already stamped on
- * the record: the Places overlay stamps one with the pub's phone number, and the
- * API stamps one and strips the raw columns. Otherwise the record holds only a
- * website and a booking page, because the bundled rows are a public file and
- * carry no phone number or email address.
- */
-export function venueContacts(
-  venue: Pick<Venue, "website" | "bookingLink"> & { contacts?: VenueContactContract },
-): VenueContactContract {
-  if (venue.contacts) return venue.contacts;
-  return venueContactContract({ website: venue.website, bookingLink: venue.bookingLink });
 }
 
 function truthyFlag(value: string): boolean {
@@ -706,7 +684,7 @@ export function groupVenuePrices(rows: VenuePrice[]): Venue[] {
           hasNonAlcoholic(prices.map((price) => price.pint_name)) ||
           prices.some((price) => truthyFlag(price.non_alcoholic ?? "")),
       },
-      website: prices.find((price) => price.website)?.website ?? "",
+      website: firstHttp(...prices.map((price) => price.website)),
       bookingLink: firstHttp(...prices.map((price) => price.booking_link)),
       imageUrl: prices.find((price) => price.image_url)?.image_url ?? "",
       description: prices.find((price) => price.description)?.description ?? "",

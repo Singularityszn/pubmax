@@ -27,7 +27,6 @@ export type WetherspoonsPub = {
   name: string;
   pageUrl: string;
   menuUrl: string | null;
-  phone: string | null;
   fullAddress: string | null;
   addressLine1: string | null;
   addressLine2: string | null;

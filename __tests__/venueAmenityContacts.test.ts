@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { groupVenuePrices, venueAmenityStatus, venueContacts, type VenuePrice } from "@/lib/venues";
+import { groupVenuePrices, venueAmenityStatus, type VenuePrice } from "@/lib/venues";
 import { defined } from "@/__tests__/helpers/defined";
 
 function row(over: Partial<VenuePrice> = {}): VenuePrice {
@@ -128,41 +128,23 @@ describe("venueAmenityStatus", () => {
   });
 });
 
-describe("venueContacts", () => {
-  it("publishes no phone number or email address out of the source rows", () => {
-    // The bundled rows ship as a public file, so they no longer carry a
-    // scraped phone or email. A row still holding one must not reach a reader.
-    const legacy = { phone_number: "020 7123 4567", email: "landlord@gmail.com" };
-    const [venue] = groupVenuePrices([row(legacy as Partial<VenuePrice>)]);
-    expect(venueContacts(defined(venue))).toEqual({
-      phoneNumber: null,
-      phoneHref: null,
-      websiteHref: null,
-      bookingHref: null,
-    });
-  });
-
-  it("reads the website and booking page from the venue", () => {
-    const [venue] = groupVenuePrices([
-      row({ website: "https://www.lsesu.com/social/three-tuns/", booking_link: "https://book.example/three-tuns" }),
+describe("a venue's own links", () => {
+  it("keeps only the first http(s) website and booking page across its rows", () => {
+    const venues = groupVenuePrices([
+      row({ website: "\u{1F310} pub.example", booking_link: "call the bar" }),
+      row({
+        app_price_id: "row-2",
+        website: "https://www.lsesu.com/social/three-tuns/",
+        booking_link: "https://book.example/three-tuns",
+      }),
     ]);
-    expect(venueContacts(defined(venue))).toMatchObject({
-      websiteHref: "https://www.lsesu.com/social/three-tuns/",
-      bookingHref: "https://book.example/three-tuns",
-    });
+    expect(venues).toHaveLength(1);
+    expect(defined(venues[0]).website).toBe("https://www.lsesu.com/social/three-tuns/");
+    expect(defined(venues[0]).bookingLink).toBe("https://book.example/three-tuns");
   });
 
-  it("prefers a contract already stamped on the record", () => {
-    const stamped = {
-      website: "https://ignored.example",
-      bookingLink: "",
-      contacts: {
-        phoneNumber: "02071234567",
-        phoneHref: "tel:02071234567",
-        websiteHref: "https://stamped.example",
-        bookingHref: null,
-      },
-    };
-    expect(venueContacts(stamped).websiteHref).toBe("https://stamped.example");
+  it("answers blank when no row holds a URL", () => {
+    const [venue] = groupVenuePrices([row({ website: "pub.example" })]);
+    expect(defined(venue).website).toBe("");
   });
 });

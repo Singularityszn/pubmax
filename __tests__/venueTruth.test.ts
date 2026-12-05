@@ -19,9 +19,7 @@ import {
   derivedAmenityStatus,
   getInConfidence,
   getInMayClaimLikely,
-  parsePhoneNumber,
   venueAreaClaim,
-  venueContactContract,
   VENUE_TRUTH_DISTINCTIONS,
   type AmenityStatus,
   type GetInEvidence,
@@ -52,49 +50,6 @@ describe("the distinctions are named once", () => {
     for (const state of ["unknown", "unavailable", "known-false", "inside", "nearby"]) {
       expect(named.has(state as never)).toBe(true);
     }
-  });
-});
-
-describe("contacts: a column is published only when it parses", () => {
-  const PHONE_CASES: Array<[label: string, raw: string, expected: string | null]> = [
-    ["a plain London number", "020 7123 4567", "02071234567"],
-    ["an international number", "+44 20 7123 4567", "+442071234567"],
-    ["a bracketed number", "(020) 7123-4567", "02071234567"],
-    ["an already-dialable value", "tel:02071234567", "02071234567"],
-    ["THE PRODUCTION DEFECT: a website in the phone column", "🌐 https://www.lsesu.com/social/three-tuns/", null],
-    ["a bare URL", "https://example.com/pub", null],
-    ["an email", "hello@example.com", null],
-    ["a blank", "", null],
-    ["a note rather than a number", "call the bar", null],
-    ["too few digits", "12345", null],
-    ["too many digits", "1234567890123456", null],
-  ];
-
-  it.each(PHONE_CASES)("%s", (_label, raw, expected) => {
-    expect(parsePhoneNumber(raw)).toBe(expected);
-  });
-
-  it("never builds a tel: href from a value it refused", () => {
-    const contract = venueContactContract({
-      phone: "🌐 https://www.lsesu.com/social/three-tuns/",
-      website: "https://www.lsesu.com/social/three-tuns/",
-    });
-    expect(contract.phoneNumber).toBeNull();
-    expect(contract.phoneHref).toBeNull();
-    expect(contract.websiteHref).toBe("https://www.lsesu.com/social/three-tuns/");
-  });
-
-  it("builds a tel: href only from the digits it understood", () => {
-    const contract = venueContactContract({ phone: "(020) 7123 4567" });
-    expect(contract.phoneHref).toBe("tel:02071234567");
-  });
-
-  it("prefers https for a site and refuses a non-URL", () => {
-    expect(venueContactContract({ website: "https://pub.example" }).websiteHref).toBe(
-      "https://pub.example",
-    );
-    expect(venueContactContract({ website: "pub.example" }).websiteHref).toBeNull();
-    expect(venueContactContract({ bookingLink: "" }).bookingHref).toBeNull();
   });
 });
 

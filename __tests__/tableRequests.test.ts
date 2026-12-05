@@ -143,6 +143,19 @@ describe("validateTableRequest", () => {
   });
 
   it.each([
+    ["a plain London number", "020 7123 4567", "02071234567"],
+    ["a dialable value", "tel:02071234567", "02071234567"],
+    ["a website", "\u{1F310} https://www.lsesu.com/social/three-tuns/", null],
+    ["an email", "hello@example.com", null],
+    ["a note rather than a number", "call the bar", null],
+    ["too few digits", "12345", null],
+    ["too many digits", "1234567890123456", null],
+  ])("reads a phone contact written as %s", (_label, value, expected) => {
+    const result = validateTableRequest(body({ contact: { kind: "phone", value } }), USER, NOW);
+    expect(result.ok ? result.fields.contactValue : null).toBe(expected);
+  });
+
+  it.each([
     [5, false],
     [6, true],
     [20, true],

@@ -26,7 +26,7 @@ import { venuePriceUpdatesFor } from "@/lib/priceUpdates.server";
 import { VENUE_DETAIL_INCLUDE_RETIRED_PARAM } from "@/lib/prefetchVenue";
 import { lookupVenueDetail } from "@/lib/venueDetailIndex";
 import { venueMenuLookupKeys } from "@/lib/venueMenu";
-import { venueAmenityStatus, venueContacts, type Venue, type VenuePrice } from "@/lib/venues";
+import { venueAmenityStatus, type Venue, type VenuePrice } from "@/lib/venues";
 
 export async function GET(
   request: Request,
@@ -72,21 +72,17 @@ export async function GET(
   // rather than an empty answer.
   const priceUpdates = await venuePriceUpdatesFor(venueMenuLookupKeys(venue));
 
-  // THE CONTACT CONTRACT IS THE ONLY CONTACT ON THE WIRE. `venueContacts`
-  // publishes a field only when the value parses as the thing it claims to be,
-  // and the raw columns are stripped here so no caller reads an unchecked one.
-  const contacts = venueContacts(venue);
   // THE STATUS IS THE ONLY AMENITY ANSWER ON THE WIRE. The ten amenity columns
   // carry yes-shaped values and blanks over 3,760 rows, so `Venue.amenities`
   // rounds a blank to `false` and the body shipped `"food": false` beside
   // `"food": "unknown"` about one pub (finding F03's third claim). Every filter
   // and score inside this tree reads a false as "not known to be true", which
   // is why the record keeps its booleans; an API caller has no such rule and
-  // reads an invented negative. So the map is stripped here the way the raw
-  // contact columns are, and `venueAmenityStatus` prefers the stamped status.
+  // reads an invented negative. So the map is stripped here, and
+  // `venueAmenityStatus` prefers the stamped status.
   const amenityStatus = venueAmenityStatus(venue);
   const publishedVenue = withoutAmenityBooleans(venue);
-  const prices = venue.prices.map((row) => withoutRawContacts(row));
+  const prices = venue.prices.map((row) => withoutRawLinks(row));
 
   const requestedGroupSize = Number(new URL(request.url).searchParams.get("groupSize") ?? 2);
   const groupSize = Number.isFinite(requestedGroupSize)
@@ -114,7 +110,6 @@ export async function GET(
       venue: {
         ...publishedVenue,
         prices,
-        contacts,
         amenityStatus,
         bundlePrices,
         priceUpdates,
@@ -137,30 +132,26 @@ export async function GET(
 }
 
 /**
- * The two free-text contact columns nobody validated. Named once, so the strip and the
- * `Omit` below cannot drift apart.
+ * The two free-text link columns nobody validated. Named once, so the strip and the
+ * `Omit` below cannot drift apart. The venue's own `website` and `bookingLink`
+ * carry the first http(s) value of each.
  *
  * The row's other free-text URLs (`pub_url`, `constructed_pub_url`,
- * `borough_urls`, `image_url`) deliberately stay. They are not a contact a
- * reader would dial or write to, they are a page the drinks lane links and a
+ * `borough_urls`, `image_url`) deliberately stay. They are a page the drinks lane links and a
  * photograph the sheet draws, and each is read through a validator at the point
  * of use rather than trusted: `firstHttp` in `lib/drinks.ts`, the host
  * allow-list in `lib/venueImageHosts.server.ts`. Stripping them would take the
  * pub's own menu link off the sheet.
  */
-const RAW_CONTACT_COLUMNS = ["website", "booking_link"] as const;
+const RAW_LINK_COLUMNS = ["website", "booking_link"] as const;
 
-/**
- * One source row with its contact columns removed. They are duplicated by the
- * sanitized `contacts` contract above, and a caller that reads one is a caller
- * reading an unchecked value.
- */
-function withoutRawContacts(
+/** One source row without its unchecked link columns. */
+function withoutRawLinks(
   row: VenuePrice,
-): Omit<VenuePrice, (typeof RAW_CONTACT_COLUMNS)[number]> {
+): Omit<VenuePrice, (typeof RAW_LINK_COLUMNS)[number]> {
   const rest: Record<string, unknown> = { ...row };
-  for (const column of RAW_CONTACT_COLUMNS) delete rest[column];
-  return rest as Omit<VenuePrice, (typeof RAW_CONTACT_COLUMNS)[number]>;
+  for (const column of RAW_LINK_COLUMNS) delete rest[column];
+  return rest as Omit<VenuePrice, (typeof RAW_LINK_COLUMNS)[number]>;
 }
 
 /**
