@@ -18,7 +18,7 @@ function snapshot(filename: string): { generatedAt: string; updates: FoodPriceUp
   return JSON.parse(readFileSync(join(process.cwd(), "public/data/food_price_updates", filename), "utf8"));
 }
 
-describe.each(["latest.json"])("reviewed menu batch in %s", (filename) => {
+describe.each(["latest.json", "prices_20261013.json"])("reviewed menu batch in %s", (filename) => {
   it("preserves every normalized value in all 2,572 existing rows", () => {
     const priorRows = snapshot(filename).updates.slice(0, 2572);
     const hash = createHash("sha256").update(JSON.stringify(canonical(priorRows))).digest("hex");
