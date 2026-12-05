@@ -1,0 +1,47 @@
+import { describe, expect, it, vi } from "vitest";
+
+const database = vi.hoisted(() => ({ rows: [] as Array<Record<string, string | number>> }));
+
+vi.mock("@/lib/supabase", () => ({
+  isSupabaseConfigured: () => true,
+  requiresSupabaseStore: () => false,
+  requireSupabaseAdmin: () => ({
+    from: () => {
+      let cursor = "";
+      let limit = 0;
+      const query = {
+        select: () => query,
+        in: () => query,
+        not: () => query,
+        order: () => query,
+        limit: (value: number) => { limit = value; return query; },
+        gt: (_column: string, value: string) => { cursor = value; return query; },
+        then: (resolve: (value: unknown) => void) => resolve({
+          data: database.rows.filter((row) => String(row.id) > cursor).slice(0, limit),
+          error: null,
+        }),
+      };
+      return query;
+    },
+  }),
+}));
+
+import { supabaseCommunityPriceStore } from "@/lib/communityPriceStore";
+
+describe("durable venue price history", () => {
+  it("retains an older corroborated category beyond a full page", async () => {
+    database.rows = Array.from({ length: 1002 }, (_, index) => ({
+      id: String(index).padStart(4, "0"),
+      drink_category: index < 2 ? "beer" : "wine",
+      price_pennies: index < 2 ? 500 : 700,
+      submitted_at: new Date(1_700_000_000_000 + index * 1000).toISOString(),
+      actor: `person-${index}`,
+    }));
+    const result = await supabaseCommunityPriceStore.latestForVenue(["venue-a"]);
+    expect(result.degraded).toBe(false);
+    expect(result.prices.find((price) => price.drinkCategory === "beer")).toMatchObject({
+      priceGbp: 5,
+      mapCandidate: { priceGbp: 5, corroborations: 2 },
+    });
+  });
+});

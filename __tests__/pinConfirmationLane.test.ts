@@ -125,6 +125,19 @@ function confirmedPair(): ConfirmableDrop[] {
   ];
 }
 
+describe("authoritative price selection", () => {
+  it("selects the newest qualifying pair in either direction", () => {
+    const old = confirmedPair().map((row) => ({ ...row, priceGbp: 5 }));
+    const newer = [
+      drop({ id: "new-a", priceGbp: 7, authorityKey: "new-a", createdAt: new Date(NOW - 1000).toISOString() }),
+      drop({ id: "new-b", priceGbp: 7, authorityKey: "new-b", createdAt: new Date(NOW - 2000).toISOString() }),
+    ];
+    expect(authoritativePriceDrop([...old, ...newer], NOW)?.priceGbp).toBe(7);
+    const older = newer.map((row) => ({ ...row, createdAt: new Date(NOW - 3 * DAY_MS).toISOString() }));
+    expect(authoritativePriceDrop([...old, ...older], NOW)?.priceGbp).toBe(5);
+  });
+});
+
 /** The same pair with BOTH rows anonymous: the browser sees no key at all. */
 function anonymousPair(): ConfirmableDrop[] {
   return [

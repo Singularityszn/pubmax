@@ -1378,27 +1378,25 @@ function rowsToCountableRows(rows: unknown): StoredPrice[] {
 }
 
 async function selectVenuePrices(keys: StoredKeys): Promise<CommunityPrice[]> {
-  // `actor` is selected ONLY to count independent submitters in
-  // freshestPerCategory; it is dropped again by `published` and never crosses
-  // the store boundary. Raw tokens stay API-side (migration 0054's RLS note).
-  // Hidden rows are filtered in freshestPerCategory rather than in SQL, so the
-  // memory and durable backends can never disagree about what "hidden" removes
-  // (sheet row, corroboration count, map candidate - all three at once).
-  // This table holds venue signals too, and the row cap is a WINDOW, not a
-  // filter: 200 signal rows newer than a pub's prices would push every price out
-  // of the scan and report a priced pub as having none. The narrowing asks
-  // `drink_category is not null` rather than `signal_key is null` because that
-  // column predates the signals migration, so a deployment that has not applied
-  // it yet still reads prices exactly as before.
-  const { data, error } = await admin()
-    .from("community_prices")
-    .select("id, drink_category, price_pennies, submitted_at, actor, contributor_handle, hidden_at, moderated_at, report_count")
-    .in("venue_id", keys)
-    .not("drink_category", "is", null)
-    .order("submitted_at", { ascending: false })
-    .limit(VENUE_SCAN_ROWS);
-  if (error) throw new Error(error.message);
-  return freshestPerCategory(rowsToPrices(data, keys[0]));
+  const rows: unknown[] = [];
+  let cursor: string | null = null;
+  while (true) {
+    let query = admin()
+      .from("community_prices")
+      .select("id, drink_category, price_pennies, submitted_at, actor, contributor_handle, hidden_at, moderated_at, report_count")
+      .in("venue_id", keys)
+      .not("drink_category", "is", null)
+      .order("id", { ascending: true })
+      .limit(CORROBORATION_SCAN_PAGE);
+    if (cursor !== null) query = query.gt("id", cursor);
+    const { data, error } = await query;
+    if (error) throw new Error(error.message);
+    const page = Array.isArray(data) ? data : [];
+    rows.push(...page);
+    if (page.length < CORROBORATION_SCAN_PAGE) break;
+    cursor = page[page.length - 1].id;
+  }
+  return freshestPerCategory(rowsToPrices(rows, keys[0]));
 }
 
 async function selectVenueSignals(

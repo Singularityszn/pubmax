@@ -946,21 +946,19 @@ export function confirmedPriceDrop<D extends SummaryDrop>(
   );
 }
 
-// THE ONE READING of what a venue's Pint Drop lane may claim: the drop a server
-// confirmation stands over, else the drop this browser can still prove
-// corroborated from the keys it was given.
-//
-// The client re-derivation is KEPT, as a fallback and not as a second
-// authority. It is what dates every drop written before confirmations existed
-// (migration 0140) and every pair the create-path pass has not yet run over, so
-// removing it would un-paint pins that are correctly painted today. It can only
-// ever ADD a pub the confirmation lane is silent about; it can never overturn
-// one, because it is asked second.
 export function authoritativePriceDrop<D extends SummaryDrop>(
   drops: readonly D[],
   now: number = Date.now(),
 ): D | null {
-  return confirmedPriceDrop(drops, now) ?? corroboratedPriceDrop(drops);
+  const confirmed = confirmedPriceDrop(drops, now);
+  const corroborated = corroboratedPriceDrop(drops);
+  if (!confirmed) return corroborated;
+  if (!corroborated) return confirmed;
+  const confirmedAt = Math.max(...drops
+    .filter((drop) => drop.confirmation?.confirmationId === confirmed.confirmation?.confirmationId && isPintPricedDrop(drop))
+    .map((drop) => Date.parse(drop.createdAt))
+    .filter(Number.isFinite));
+  return Date.parse(corroborated.createdAt) > confirmedAt ? corroborated : confirmed;
 }
 
 // The in-window pint report a venue holds that has NOT earned the map, or null.
