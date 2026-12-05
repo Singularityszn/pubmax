@@ -190,6 +190,39 @@ describe("private identity editor", () => {
     }
   });
 
+  it.each([
+    ["female", "", "woman"],
+    ["male", "", "man"],
+    ["prefer_not_to_say", "", "prefer_not_to_say"],
+    ["intersex", "", ""],
+    ["female", "man", "man"],
+  ])("does not save unchanged displayed gender for legacy sex %s", async (sex, storedGender, displayedGender) => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    const request = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) =>
+      Response.json(init?.method === "PATCH" ? {} : { sex, gender: storedGender, dateOfBirth: "1990-01-01" }),
+    );
+    vi.stubGlobal("fetch", request);
+    const host = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(host);
+    try {
+      await act(async () => root.render(createElement(PrivateIdentityEditor)));
+      expect(host.querySelector("select")!.value).toBe(displayedGender);
+      const date = host.querySelector('input[type="date"]') as HTMLInputElement;
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(date, "2000-01-01");
+        date.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      await act(async () => {
+        host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+      });
+      expect(JSON.parse(request.mock.calls.at(-1)![1]!.body as string)).toEqual({ dateOfBirth: "2000-01-01" });
+    } finally {
+      await act(async () => root.unmount());
+      host.remove();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("preserves a name edited while a save is pending", async () => {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     let finishSave!: (response: Response) => void;

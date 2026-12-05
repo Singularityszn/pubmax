@@ -180,15 +180,12 @@ function PrivateIdentityEditorForAccount({
         return;
       }
       setFullName(result.fullName);
-      // One Gender field: an account that only ever answered the legacy sex
-      // question still shows the gender that answer plainly names. Saving
-      // persists it through the gender columns; sex is never rewritten.
       setGender(result.gender || genderFromLegacySex(result.sex));
       setGenderSelfDescribed(result.genderSelfDescribed);
       setDateOfBirth(result.dateOfBirth);
       setLoaded({
         fullName: result.fullName,
-        gender: result.gender,
+        gender: result.gender || genderFromLegacySex(result.sex),
         genderSelfDescribed: result.genderSelfDescribed,
         dateOfBirth: result.dateOfBirth,
       });
