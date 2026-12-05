@@ -153,6 +153,16 @@ describe("a place the taxonomy cannot place", () => {
     }
   });
 
+  it("never says it could not place another known city, and claims no London scope for it", () => {
+    for (const query of ["Find four pubs in Oxford", "pubs in Manchester", "Plan a pub crawl in Oxford"]) {
+      const locality = resolvePalLocality(query, REMEMBERED_SOHO);
+      expect(locality, query).toMatchObject({ scope: "london-wide", grounded: false });
+      expect(locality.unplaced, query).toBeUndefined();
+      expect(locality.askedLondon, query).toBeUndefined();
+    }
+    expect(resolvePalLocality("pubs in Fictionham and Oxford", null).unplaced).toBe("Fictionham and Oxford");
+  });
+
   it("does not apply to an area the taxonomy does place", () => {
     expect(resolvePalLocality("pubs in Brixton", null).unplaced).toBeUndefined();
     expect(resolvePalLocality("pubs in Brixton", REMEMBERED_SOHO).unplaced).toBeUndefined();

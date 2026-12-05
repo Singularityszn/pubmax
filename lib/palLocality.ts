@@ -7,6 +7,7 @@
 // all the honest answer is London-wide, explicitly NOT ranked by distance.
 
 import { isVenueHoursQuestion, routeAskDeterministically } from "@/lib/ask/routingPolicy";
+import { DEFAULT_CITY_ID, parseCityId } from "@/lib/cities";
 import { palPlaceInQuery } from "@/lib/palPlaces";
 import { LONDON_BOROUGHS } from "@/lib/boroughs";
 import { normalizeSearchText } from "@/lib/textSlug";
@@ -178,7 +179,11 @@ export function resolvePalLocality(
   // area: grounding an unknown place in a remembered Soho would hand the
   // planner a stale area for the pub they chose. "In London" beats it too, but
   // is the London-wide answer the reader asked for, not a place we missed.
-  const unplaced = named.find((name) => !LONDON_SCOPE.test(normalizeSearchText(name)));
+  // Another known city is no London place we missed: the answer itself says it
+  // searches London only, so the line claims no London scope for it either.
+  const isLondon = (name: string) => LONDON_SCOPE.test(normalizeSearchText(name));
+  const isOtherCity = (name: string) => (parseCityId(name) ?? DEFAULT_CITY_ID) !== DEFAULT_CITY_ID;
+  const unplaced = named.find((name) => !isLondon(name) && !isOtherCity(name));
   const fromRemembered = named.length > 0 ? null : areaFromRemembered(remembered);
   if (fromRemembered) {
     return { scope: "remembered", area: fromRemembered, label: labelFor(fromRemembered), grounded: true };
@@ -188,7 +193,7 @@ export function resolvePalLocality(
     area: null,
     label: "London",
     grounded: false,
-    ...(unplaced ? { unplaced } : named.length > 0 ? { askedLondon: true } : {}),
+    ...(unplaced ? { unplaced } : named.some(isLondon) ? { askedLondon: true } : {}),
   };
 }
 
