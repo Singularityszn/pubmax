@@ -129,4 +129,19 @@ describe("addListingSiteRows for PubWatch UK", () => {
     expect(pushed.map((row) => [row.category, row.drinkLabel])).toEqual([["beer", "Lager"]]);
     expect(report.droppedOlderThanOnRecord).toBe(2);
   });
+
+  it("dates the pub's own beer reading only by a row that states a live pint", () => {
+    const ownBeer = (venueId: string, fields: Partial<UkPriceBundleRow>) => ({
+      venueId, category: "beer", priceGbp: 6, lane: "site-harvest", standing: "listed",
+      sourceUrl: "https://pub.example/drinks", publisher: "pub.example", observedAt: "2026-11-22T17:30:40.485Z",
+      basis: null, sampleSize: null, ...fields,
+    }) as UkPriceBundleRow;
+    const days = ownReadingDays([
+      ownBeer("venue-food", { priceGbp: 11, drinkLabel: "Fish Finger haddock, tartare sauce, lettuce 726Kcal" }),
+      ownBeer("venue-bottle", { servingSize: "bottle/can", drinkLabel: "Peroni" }),
+      ownBeer("venue-unknown", { servingSize: "unknown", drinkLabel: "Young's Original" }),
+      ownBeer("venue-pint", { servingSize: "Pint", drinkLabel: "Young's Original" }),
+    ], new Map());
+    expect([...days.keys()]).toEqual([ownReadingKey("venue-pint", "beer")]);
+  });
 });
