@@ -326,9 +326,6 @@ export default function PlanCrew({ planId, hostName }: { planId: string; hostNam
           { deliveryToken },
         );
       }
-      if (typeof body.friendEdgesFormed === "number" && body.friendEdgesFormed > 0) {
-        trackEvent("friend_edge_via_crew", { source: "plan-crew" });
-      }
       // Identity-first ordering (docs/PROMPT_ORCHESTRATION.md): the account
       // nudge wins the shared moment; push defers to a pending identity nudge.
       recordPlanNudgeTrigger(planId);

@@ -13,8 +13,7 @@ import "server-only";
 // identifies the new edge, so concurrent retries cannot notify twice.
 //
 // Authorisation belongs to each caller. Direct and starter-pack follow routes
-// use `resolveMessageHandle` + `gateHandleAction`. The plan-join route verifies
-// the account, then `crewFriendEdges.ts` applies the pair eligibility checks.
+// use `resolveMessageHandle` + `gateHandleAction`.
 
 import { followStore, isSelfFollow, type FollowStore } from "@/lib/followStore";
 import { notifyNewFollower } from "@/lib/followPush.server";

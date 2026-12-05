@@ -313,10 +313,6 @@ export default async function PlanInvitePage({ params }: PageProps) {
             initialReactions={summaries.reactions}
             venueIds={stops.map((stop) => stop.venueId)}
           />
-          <p className="invite__softNote">
-            Join while signed in with a claimed handle, and you and the host
-            connect in your lot.
-          </p>
         </section>
 
         <div className="invite__route">
