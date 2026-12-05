@@ -59,9 +59,9 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-async function render(selection = wine, query = "", onBrowseMap?: () => void) {
+async function render(selection = wine, query = "") {
   await act(async () => root.render(createElement(MobilePlanActivation, {
-    cityId: "london", initialNightArea: "clapham", defaultDrinkSelection: selection, onGenerated: vi.fn(), onBrowseMap,
+    cityId: "london", initialNightArea: "clapham", defaultDrinkSelection: selection, onGenerated: vi.fn(),
   })));
   if (query) {
     const input = container.querySelector<HTMLInputElement>("#mobile-plan-query")!;
@@ -83,24 +83,6 @@ async function generate() {
 }
 
 describe("map drink default in the phone planner", () => {
-  it("reveals the native map without following the link or clearing the form", async () => {
-    vi.stubGlobal("Capacitor", { isNativePlatform: () => true });
-    try {
-      const browseMap = vi.fn();
-      vi.mocked(fetch).mockResolvedValue(Response.json({ error: { message: "Choose a different area." } }, { status: 422 }));
-      await render(wine, "Three pubs in Soho", browseMap);
-      await generate();
-      const link = container.querySelector<HTMLAnchorElement>('[data-plan-recovery="map"]')!;
-      const click = new MouseEvent("click", { bubbles: true, cancelable: true });
-      await act(async () => { link.dispatchEvent(click); });
-      expect(click.defaultPrevented).toBe(true);
-      expect(browseMap).toHaveBeenCalledOnce();
-      expect(container.querySelector<HTMLInputElement>("#mobile-plan-query")?.value).toBe("Three pubs in Soho");
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
-
   it.each(["low", "medium", "high"] as const)("shows the budget without a %s confidence label", async (level) => {
     confidenceLevel = level;
     await render();

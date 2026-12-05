@@ -31,7 +31,7 @@ type MapPlannerPanelProps = {
   phonePlanArea: { slug: NightAreaSlug } | null;
   mapDisplayName: string;
   onExit: () => void;
-  phone: Omit<ComponentProps<typeof MobilePlanActivation>, "initialNightArea" | "defaultDrinkSelection" | "onBrowseMap"> &
+  phone: Omit<ComponentProps<typeof MobilePlanActivation>, "initialNightArea" | "defaultDrinkSelection"> &
     ComponentProps<typeof MobileWalkEntries>;
   controls: ComponentProps<typeof ControlRail>;
   panel: Omit<ComponentProps<typeof RoutePanel>, "activeVenueId" | "crawlBlurb" | "crawlName" | "crawlId" | "stopsFirst"> & {
@@ -74,7 +74,6 @@ export default function MapPlannerPanel({
       <MobileWalkEntries crawls={crawls} onLoadCrawl={onLoadCrawl} />
       <MobilePlanActivation
         {...form}
-        onBrowseMap={onExit}
         initialNightArea={phonePlanArea?.slug ?? null}
         defaultDrinkSelection={plannerDefaultDrinkSelection(experienceLens, plannerDrinkSelection)}
       />

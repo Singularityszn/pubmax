@@ -12,6 +12,8 @@ import SurfaceNav from "@/components/ui/surface-nav";
 import { homeActionLabel } from "@/lib/surfaceStack";
 import { sheetChrome, useSheetHeightDrag } from "@/components/mobile/useSheetHeightDrag";
 import { SheetFooterContext } from "@/components/mobile/sheetFooterContext";
+import { MapSheetBrowseContext } from "@/components/mobile/mapSheetBrowseContext";
+import { isNativeApp } from "@/lib/nativePlatform";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 import { mobileSheetFocusContained, mobileSheetIsModal } from "@/lib/mobileSheetA11y";
 import { publishMapSheetClearance, releaseMapSheetClearance } from "@/lib/mapSheetClearance";
@@ -156,6 +158,7 @@ export default function MobileSharedSheet({
 }) {
   const titleId = useId();
   const sheetRef = useRef<HTMLElement>(null);
+  const detentRef = useRef<HTMLButtonElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
   const [footerEl, setFooterEl] = useState<HTMLElement | null>(null);
   const venueRevealSettleSequenceRef = useRef(venueRevealSettleSequence);
@@ -348,7 +351,8 @@ export default function MobileSharedSheet({
   // <body> and owns its own strict-modal trap over this sheet. A strict-modal
   // policy here inerted that dialog, so a new drinker could see the signup form
   // and type nothing into it.
-  const mapRemainsInteractive = mapInteractive && sheetSnap !== "full";
+  const plannerMapExposed = kind === "planner" && sheetSnap === "peek" && isNativeApp();
+  const mapRemainsInteractive = plannerMapExposed || (mapInteractive && sheetSnap !== "full");
   const sheetModal = !mapRemainsInteractive && mobileSheetIsModal(sheetSnap);
   useFocusTrap(
     Boolean(kind) && !mapRemainsInteractive && mobileSheetFocusContained(sheetSnap),
@@ -357,6 +361,11 @@ export default function MobileSharedSheet({
     previousFocus,
     kind ? returnFocus : undefined,
   );
+
+  const browseMap = useCallback(() => setSheetSnap("peek"), [setSheetSnap]);
+  useEffect(() => {
+    if (plannerMapExposed) detentRef.current?.focus({ preventScroll: true });
+  }, [plannerMapExposed]);
 
   const presented = kind ? { kind, title, kicker, children } : visibleExit;
   if (!presented || typeof document === "undefined") return null;
@@ -387,6 +396,7 @@ export default function MobileSharedSheet({
     >
       <button
         className="mobileSheetScrim"
+        aria-hidden={plannerMapExposed || undefined}
         type="button"
         tabIndex={-1}
         onClick={requestClose}
@@ -422,6 +432,7 @@ export default function MobileSharedSheet({
           <button
             type="button"
             className="mobileSharedSheetDetent"
+            ref={detentRef}
             aria-label={sheetSnap === "full" ? "Collapse sheet" : "Expand sheet"}
             onClick={() => setSheetSnap(sheetSnap === "full" ? "half" : "full")}
             onKeyDown={(event) => {
@@ -450,8 +461,10 @@ export default function MobileSharedSheet({
               the way out the instant a sheet opened. */}
           <SurfaceNav backLabel={backLabel} onBack={onBack} homeLabel={closeButtonLabel} onHome={requestHome} />
         </header>
-        <div className="mobileSharedSheetBody">
-          <SheetFooterContext.Provider value={footerEl}>{presented.children}</SheetFooterContext.Provider>
+        <div className="mobileSharedSheetBody" inert={plannerMapExposed}>
+          <MapSheetBrowseContext.Provider value={kind === "planner" ? browseMap : null}>
+            <SheetFooterContext.Provider value={footerEl}>{presented.children}</SheetFooterContext.Provider>
+          </MapSheetBrowseContext.Provider>
         </div>
         {/* Footer slot: the venue command bar portals in here (SheetFooterContext)
             so it is a real flex child BELOW the scroll body — always visible, in
