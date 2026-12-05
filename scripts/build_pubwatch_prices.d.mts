@@ -18,6 +18,6 @@ export declare function buildPubWatchPack(
   source: string;
   sourceId: string;
   readAt: string;
-  counts: { pagesRead: number; pricedPages: number; rows: number };
+  counts: { pagesRead: number; pricedPages: number; droppedUnnamed: number; rows: number };
   rows: PubWatchPackRow[];
 };

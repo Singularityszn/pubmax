@@ -91,6 +91,7 @@ import {
 } from "./lib/venueCanonicalization.mjs";
 
 const ROOT = process.cwd();
+const OSM_DRINK_VENUES = path.join(ROOT, "data/osm/uk/uk_osm_venues_drink.json");
 const OSM_PUBS = path.join(ROOT, "data/osm/uk/uk_osm_pubs.json");
 const OSM_UNNAMED_PUBS = path.join(ROOT, "data/osm/uk/uk_osm_unnamed_pubs.json");
 const UK_BASE_MANIFEST = path.join(ROOT, "public/data/uk_base/manifest.json");
@@ -304,6 +305,7 @@ export async function collectRows(report, computedAt) {
 
   // --- lane 3: third parties' price listings, each under its own exception --
   const baselineDays = ownReadingDays(held.values(), curatedBaselineDays());
+  const drinkIdentities = osmPubIdentities(read(OSM_DRINK_VENUES).venues ?? []);
   for (const { file, listing } of LISTING_PACKS) {
     if (!existsSync(file)) continue;
     const pack = read(file);
@@ -314,7 +316,7 @@ export async function collectRows(report, computedAt) {
       servedRefs: new Set(pubs.map((pub) => pub.ref)),
       venueAliases: existsSync(VENUE_ALIASES) ? read(VENUE_ALIASES).aliases ?? {} : {},
       baselineDays,
-      pubIdentities: osmPubIdentities(snapshotPubs),
+      pubIdentities: drinkIdentities,
       push,
       report,
     });
@@ -533,7 +535,15 @@ export function addListingSiteRows(
       const validRef = baseRef && Object.keys(PUBWATCH_PACKS).some((pack) => pubWatchVenueRef(url.pathname, pack) === baseRef);
       const osmId = baseRef?.replace(/^([nwr])(\d+)$/, (_, type, id) => `${{ n: "node", w: "way", r: "relation" }[type]}/${id}`);
       const name = pubIdentities.get(osmId)?.name;
-      if (!validRef || (name && !pubWatchPageNamesPub(url.pathname, name))) {
+      if (!validRef) {
+        report.droppedOtherBranch += 1;
+        continue;
+      }
+      if (typeof name !== "string" || !name.trim()) {
+        report.droppedUnnamed = (report.droppedUnnamed ?? 0) + 1;
+        continue;
+      }
+      if (!pubWatchPageNamesPub(url.pathname, name)) {
         report.droppedOtherBranch += 1;
         continue;
       }
@@ -667,6 +677,7 @@ async function main() {
   const report = {
     droppedRefusedHost: 0,
     droppedOtherBranch: 0,
+    droppedUnnamed: 0,
     droppedDemoFixture: 0,
     droppedUnresolvedVenue: 0,
     droppedInvalidRow: 0,
@@ -697,7 +708,7 @@ async function main() {
     },
     notes: [
       ...notes,
-      `dropped: ${report.droppedRefusedHost} on a host refused on permission, ${report.droppedOtherBranch} read off another branch's page, ${report.droppedDemoFixture} demo fixture(s), ${report.droppedUnresolvedVenue} with no resolvable venue, ${report.droppedInvalidRow} failing the row shape, ${report.droppedCategoryContradiction} evidenced category contradiction(s), ${report.droppedOlderThanOnRecord} listing(s) older than the price on record`,
+      `dropped: ${report.droppedRefusedHost} on a host refused on permission, ${report.droppedOtherBranch} read off another branch's page, ${report.droppedUnnamed} PubWatch row(s) held without an OSM name, ${report.droppedDemoFixture} demo fixture(s), ${report.droppedUnresolvedVenue} with no resolvable venue, ${report.droppedInvalidRow} failing the row shape, ${report.droppedCategoryContradiction} evidenced category contradiction(s), ${report.droppedOlderThanOnRecord} listing(s) older than the price on record`,
     ],
   };
 

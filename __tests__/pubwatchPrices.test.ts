@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { pubWatchPriceRows, pubWatchVenueRef, readPubWatchVenue } from "@/lib/harvest/pubwatch";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { buildPubWatchPack } from "../scripts/build_pubwatch_prices.mjs";
-import { addListingSiteRows, ownReadingDays, ownReadingKey } from "../scripts/build_uk_price_bundle.mjs";
+import { addListingSiteRows, osmPubIdentities, ownReadingDays, ownReadingKey } from "../scripts/build_uk_price_bundle.mjs";
 
 const stamp = (day: string) =>
   `<td class="num small"><span class="badge badge-yellow">PubWatch UK Sourced</span> <span class="muted">${day}</span></td>`;
@@ -57,8 +57,10 @@ describe("buildPubWatchPack", () => {
         { ref: "n1", facts: { path: "/london/venue/london--elsewhere--n2", readAt: "2026-12-04T10:00:00.000Z", rows } },
       ],
       "https://pubwatchuk.co.uk",
+      "london",
+      new Map([["w257334015", "The Brown Bear"]]),
     );
-    expect(pack.counts).toEqual({ pagesRead: 2, pricedPages: 1, rows: 3 });
+    expect(pack.counts).toEqual({ pagesRead: 2, pricedPages: 1, droppedUnnamed: 0, rows: 3 });
     expect(new Set(pack.rows.map((row) => row.venueId))).toEqual(new Set(["venue-uk-w257334015"]));
     expect(pack.rows[0]?.sourceUrl).toBe("https://pubwatchuk.co.uk/london/venue/london--the-brown-bear--w257334015");
   });
@@ -73,6 +75,7 @@ describe("buildPubWatchPack", () => {
       ],
       "https://pubwatchuk.co.uk",
       "south-scotland-wales",
+      new Map([["w12", "The Pub"]]),
     );
     expect(new Set(pack.rows.map((row) => row.venueId))).toEqual(new Set(["venue-uk-w12"]));
     expect(pack.counts.pagesRead).toBe(1);
@@ -105,7 +108,7 @@ describe("buildPubWatchPack", () => {
         ["n8", "The Inn"],
       ]),
     );
-    expect(new Set(pack.rows.map((row) => row.venueId))).toEqual(new Set(["venue-uk-n3", "venue-uk-n4", "venue-uk-n5", "venue-uk-n6", "venue-uk-n7"]));
+    expect(new Set(pack.rows.map((row) => row.venueId))).toEqual(new Set(["venue-uk-n3", "venue-uk-n4", "venue-uk-n6", "venue-uk-n7"]));
   });
 });
 
@@ -170,6 +173,17 @@ describe("addListingSiteRows for PubWatch UK", () => {
     });
     expect(pushed).toHaveLength(0);
     expect(report.droppedOtherBranch).toBe(1);
+  });
+
+  it("checks drink venue names and holds rows with no OSM name", () => {
+    const pushed: UkPriceBundleRow[] = [];
+    const report = { droppedRefusedHost: 0, droppedUnresolvedVenue: 0, droppedOlderThanOnRecord: 0, droppedOtherBranch: 0, droppedUnnamed: 0 };
+    const rows = ["callooh-callay", "another-bar"].map((slug) => ({ venueId: "venue-uk-w163827695", sourceUrl: `https://pubwatchuk.co.uk/london/venue/london--${slug}--w163827695`, category: "beer", priceGbp: 5, observedAt: "2026-11-02" }));
+    rows.push({ ...rows[0]!, venueId: "venue-uk-n99", sourceUrl: "https://pubwatchuk.co.uk/london/venue/london--unknown--n99" });
+    addListingSiteRows(rows, { listing: { sourceId: "pubwatch-uk", publisher: "PubWatch UK" }, owners: new Map(), servedRefs: new Set(), pubIdentities: osmPubIdentities([{ osmId: "way/163827695", name: "Callooh Callay" }]), push: (row) => pushed.push(row), report });
+    expect(pushed).toHaveLength(1);
+    expect(report.droppedOtherBranch).toBe(1);
+    expect(report.droppedUnnamed).toBe(1);
   });
 
   it("classifies a cached cider as other before publishing", () => {

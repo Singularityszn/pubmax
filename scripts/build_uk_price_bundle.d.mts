@@ -40,7 +40,7 @@ export declare function addListingSiteRows(
     baselineDays?: ReadonlyMap<string, string>;
     pubIdentities?: ReadonlyMap<string, BranchIdentity>;
     push: (row: UkPriceBundleRow) => void;
-    report: { droppedRefusedHost: number; droppedUnresolvedVenue: number; droppedOlderThanOnRecord: number; droppedOtherBranch: number };
+    report: { droppedRefusedHost: number; droppedUnresolvedVenue: number; droppedOlderThanOnRecord: number; droppedOtherBranch: number; droppedUnnamed?: number };
   },
 ): void;
 
