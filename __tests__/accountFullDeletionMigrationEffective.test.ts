@@ -155,6 +155,13 @@ describe.skipIf(skipReason)("0306: deleting an account deletes the profile and e
           where account_user_id = '${LEAVER_USER}' and source_table = '${table}'
           ${category ? `and category = '${category}'` : ""}`,
       );
+    const fixtureKeys: Readonly<Record<string, string>> = {
+      message_push_subscriptions: "endpoint_hash = repeat('b', 64)",
+      plan_push_owners: "token_hash = repeat('c', 64)",
+      plan_push_session_generations: "token_hash = repeat('c', 64) and session_id = 'd0000000-0000-4000-8000-000000000001'",
+      social_oauth_states: "nonce_hash = repeat('a', 64)",
+      plan_account_join_requests: "plan_id = 'd0000000-0000-4000-8000-000000000082' and key_hash = repeat('6', 64)",
+    };
     const stillLive = (table: string) =>
       count(
         `select count(*) from public.deleted_account_records r
@@ -171,7 +178,7 @@ describe.skipIf(skipReason)("0306: deleting an account deletes the profile and e
 
     it.each(DELETED)("%s: the row is copied, then gone", (table) => {
       expect(archived(table)).toBeGreaterThan(0);
-      expect(stillLive(table)).toBe(0);
+      expect(fixtureKeys[table] ? count(`select count(*) from public.${table} where ${fixtureKeys[table]}`) : stillLive(table)).toBe(0);
     });
 
     it.each(KEPT)("%s %s: the row stays, copied, without the person", (table, id) => {
@@ -193,6 +200,18 @@ describe.skipIf(skipReason)("0306: deleting an account deletes the profile and e
         .toBe(2);
       expect(count(`select count(*) from public.retired_handles where handle in ('leaver305', 'oldleaver305', '${handles}')`))
         .toBe(3);
+    });
+
+    it("anonymizes shared Round actors without changing the spend", () => {
+      const alias = scalar(`select handle from public.pint_drops where id = 'd0000000-0000-4000-8000-000000000020'`);
+      const spend = 'd0000000-0000-4000-8000-0000000000b3';
+      const actor = `profile:${LEAVER_PROFILE}`;
+      expect(scalar(`select promotion_actor || ':' || total_pence from public.round_spends where id = '${spend}'`)).toBe(`retired:${alias}:1200`);
+      expect(scalar(`select actor from public.round_price_line_charges where spend_id = '${spend}' and line_index = 0`)).toBe(`retired:${alias}`);
+      expect(count(`select count(*) from public.round_spends where promotion_actor = '${actor}'`)).toBe(0);
+      expect(count(`select count(*) from public.round_price_line_charges where actor = '${actor}'`)).toBe(0);
+      expect(scalar(`select row_data->>'promotion_actor' from public.deleted_account_records where source_table = 'round_spends' and source_id = '${spend}'`)).toBe(actor);
+      expect(JSON.parse(scalar(`select row_data from public.deleted_account_records where source_table = 'round_price_line_charges' and row_data->>'spend_id' = '${spend}'`))).toEqual({ spend_id: spend, line_index: 0, actor });
     });
 
     it("price lanes, moderation and audit rows are filed under their categories", () => {

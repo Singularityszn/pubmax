@@ -599,6 +599,23 @@ begin
         recorded_by_handle = case when lower(recorded_by_handle) = any(v_handles) then v_marker else recorded_by_handle end
        where round_id = v_shared.id and (lower(payer_handle) = any(v_handles) or lower(recorded_by_handle) = any(v_handles));
     end loop;
+  if v_profile_id is not null then
+    insert into public.deleted_account_records (account_user_id, category, source_table, source_id, row_data)
+    select old.id, 'shared_content', 'round_spends', id::text,
+           jsonb_build_object('id', id, 'promotion_actor', promotion_actor)
+      from public.round_spends where promotion_actor = v_actor
+    on conflict (account_user_id, source_table, source_id) do update
+      set row_data = public.deleted_account_records.row_data || excluded.row_data;
+    insert into public.deleted_account_records (account_user_id, category, source_table, source_id, row_data)
+    select old.id, 'shared_content', 'round_price_line_charges', md5(to_jsonb(c)::text),
+           jsonb_build_object('spend_id', spend_id, 'line_index', line_index, 'actor', actor)
+      from public.round_price_line_charges c where actor = v_actor
+    on conflict (account_user_id, source_table, source_id) do update
+      set row_data = public.deleted_account_records.row_data || excluded.row_data;
+    update public.round_spends set promotion_actor = 'retired:' || v_alias where promotion_actor = v_actor;
+    update public.round_price_line_charges set actor = 'retired:' || v_alias where actor = v_actor;
+  end if;
+
     delete from public.message_poll_votes where lower(voter_handle) = any(v_handles);
     delete from public.conversation_deletions where lower(handle) = any(v_handles);
     delete from pubmax_private.conversation_message_reads where lower(handle) = any(v_handles);

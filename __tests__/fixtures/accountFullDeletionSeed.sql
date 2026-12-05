@@ -250,8 +250,9 @@ insert into public.message_notification_claims (user_id, message_id) values ('a0
 -- A round with the stayer that the leaver paid into.
 insert into public.rounds (id, code, title, created_by_handle) values ('d0000000-0000-4000-8000-0000000000b0', 'RND305', 'Round', 'leaver305');
 insert into public.round_members (round_id, handle) values ('d0000000-0000-4000-8000-0000000000b0', 'leaver305'), ('d0000000-0000-4000-8000-0000000000b0', 'stayer305'), ('d0000000-0000-4000-8000-0000000000b0', 'oldleaver305');
-insert into public.round_spends (round_id, client_ref, payer_handle, recorded_by_handle, venue_id, venue_name, total_pence)
-  values ('d0000000-0000-4000-8000-0000000000b0', 'ref-1', 'leaver305', 'leaver305', 'venue-1', 'The Pub', 1200);
+insert into public.round_spends (id, round_id, client_ref, payer_handle, recorded_by_handle, venue_id, venue_name, total_pence, promotion_actor)
+  values ('d0000000-0000-4000-8000-0000000000b3', 'd0000000-0000-4000-8000-0000000000b0', 'ref-1', 'leaver305', 'leaver305', 'venue-1', 'The Pub', 1200, 'profile:a0000000-0000-4000-8000-000000000002');
+insert into public.round_price_line_charges (spend_id, line_index, actor) values ('d0000000-0000-4000-8000-0000000000b3', 0, 'profile:a0000000-0000-4000-8000-000000000002');
 
 insert into public.rounds (id, code, title, created_by_handle) values ('d0000000-0000-4000-8000-0000000000b1', 'SOLO305', 'Solo', 'leaver305');
 insert into public.round_members (round_id, handle) values ('d0000000-0000-4000-8000-0000000000b1', 'oldleaver305');
