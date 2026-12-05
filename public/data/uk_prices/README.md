@@ -64,14 +64,15 @@ basis and sample behind it, a `drinkLabel` over 80 characters, or a
 | --- | --- | --- |
 | `site-harvest` | `listed` | the [UK price harvest lanes](../../../docs/UK_PRICE_HARVEST.md), and the region scrape packs listed in `REGION_HARVEST_FILES` in `scripts/build_uk_price_bundle.mjs` (`data/uk_prices/london_scrape.jsonl`) |
 | `drink-price-update` | `listed` | the reviewed publish in `public/data/drink_price_updates` |
-| `listing-site` | `listed` | `npm run build:guinndex-prices` into `data/uk_prices/guinndex.json`, and `npm run build:pubwatch-prices` into `data/uk_prices/pubwatch.json` |
+| `listing-site` | `listed` | `npm run build:guinndex-prices` into `data/uk_prices/guinndex.json`, `npm run build:pubwatch-prices` into `data/uk_prices/pubwatch.json`, and `npm run build:cheapestpint-prices` into `data/uk_prices/cheapestpint.json` |
 | `estimate` | `estimate` | Existing baselines and the sampled UK model in `scripts/lib/ukEstimateModel.mjs` |
 
 The `listing-site` lane holds third-party listed prices. From Guinndex it uses the newest dated record that supports the headline Guinness price for a matched pub.
 From PubWatch UK it uses each pint and wine price that carries its own dated stamp, on the London venue page that names the pub's OSM reference.
+From Cheapest Pint it uses each pint price that the pub page prints with its own age, dated at the oldest day that age can mean. Its pub is matched by point, name and postcode district.
 Its `observedAt` dates that record, not the collection run. A listing row is dropped when it predates a price of the same drink category from the venue's curated pint, a listed site-harvest row, or a listed drink-price-update row.
-The builder headers ([Guinndex](../../../scripts/build_guinndex_prices.mjs), [PubWatch UK](../../../scripts/build_pubwatch_prices.mjs)) own the collection and cache-only commands.
-The `guinndex-uk` and `pubwatch-uk` registry rows in `lib/harvest/sourceRegistry.ts` own permission and cache limits.
+The builder headers ([Guinndex](../../../scripts/build_guinndex_prices.mjs), [PubWatch UK](../../../scripts/build_pubwatch_prices.mjs), [Cheapest Pint](../../../scripts/build_cheapestpint_prices.mjs)) own the collection and cache-only commands.
+The `guinndex-uk`, `pubwatch-uk` and `cheapestpint-uk` registry rows in `lib/harvest/sourceRegistry.ts` own permission and cache limits.
 
 ## The rules that keep it honest
 
