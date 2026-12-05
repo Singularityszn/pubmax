@@ -65,6 +65,8 @@ const config: KnipConfig = {
     "scripts/e2e/run-disposable-plan-browser.mjs",
     // run-disposable-plan-auth.mjs --perf-ab spawns this script by path.
     "scripts/perf-ab.mjs",
+    // Selected by run-disposable-plan-auth.mjs --reliability.
+    "playwright.reliability.config.ts",
     // Forked by e2e/web-first-run-journey.spec.ts for real fixture-clock HTTP.
     "scripts/e2e/canonical-price-server.ts",
     // Run by the nightly "Build the browser servers" job in e2e.yml.
@@ -189,10 +191,6 @@ const config: KnipConfig = {
 
     // Signed-in QA helper documented in docs/QA_SIGNED_IN_JOURNEYS.md.
     "scripts/qa/mint-signin-link.mjs",
-
-    // MCP server entry named by .cursor/mcp.json, started by the agent
-    // harness rather than imported.
-    "scripts/run-browser-mcp.mjs",
   ],
   rules: {
     files: "error",
