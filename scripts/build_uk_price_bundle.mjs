@@ -70,6 +70,7 @@ import {
 } from "@/lib/harvest/sourcePolicy";
 import { pageNamesAnotherBranch } from "@/lib/harvest/ukPriceCrawl";
 import { ESTIMATE_DRINK_CATEGORIES, estimateForPub } from "@/lib/priceEstimate";
+import { isStatedLivePintBundleRow } from "@/lib/priceRowEligibility.mjs";
 import { normalizeSiteHarvestLedgerRow } from "@/lib/siteHarvestLedgerCore";
 import { estimateBaselines } from "@/lib/priceEstimateBaselines";
 import { loadUkEstimateModel } from "./lib/loadUkEstimateModel.mjs";
@@ -469,12 +470,15 @@ export function ownReadingKey(venueId, category) {
 /**
  * The newest day each venue's own prices of each drink category were read:
  * the curated pint on record, or any listed row the pub's own site or a
- * reviewed publish gave. Keyed by `ownReadingKey`.
+ * reviewed publish gave. A beer row counts only when it states a live pint,
+ * so a food line or a bottle filed as beer never hides a listed pint.
+ * Keyed by `ownReadingKey`.
  */
 export function ownReadingDays(heldRows, curatedDays) {
   const days = new Map(curatedDays);
   for (const row of heldRows) {
     if (row.standing !== "listed" || (row.lane !== "site-harvest" && row.lane !== "drink-price-update")) continue;
+    if (row.category === "beer" && !isStatedLivePintBundleRow(row)) continue;
     const day = typeof row.observedAt === "string" ? row.observedAt.slice(0, 10) : "";
     const key = ownReadingKey(row.venueId, row.category);
     if (day && !(days.get(key) >= day)) days.set(key, day);
