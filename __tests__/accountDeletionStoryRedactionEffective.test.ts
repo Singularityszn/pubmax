@@ -191,8 +191,7 @@ describe.skipIf(skipReason !== null)("account deletion and published Story redac
     // This is the auth.users DELETE GoTrue performs, not GoTrue HTTP or JWT proof.
     sql(`delete from auth.users where id='${GUEST}'`);
     expect(sql(`select count(*) from auth.users where id='${GUEST}'`)).toBe("0");
-    expect(sql(`select (tombstoned_at is not null)::text from public.profiles where id='${GUEST_PROFILE}'`))
-      .toBe("true");
+    expect(sql(`select count(*) from public.profiles where id='${GUEST_PROFILE}'`)).toBe("0");
     expect(sql(`select count(*) from auth.users where id='${HOST}'`)).toBe("1");
     // The cascade still removes the join rows; the redaction must not need them.
     expect(sql(`select count(*) from public.night_story_contributors where profile_id='${GUEST}'`)).toBe("0");

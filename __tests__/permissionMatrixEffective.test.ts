@@ -3835,8 +3835,8 @@ describe("account deletion", () => {
     expect(response.status, await response.clone().text()).toBe(200);
     expect(deletion.calls).toEqual([BOB]);
 
-    // 0078: the profile is tombstoned while the auth row is still there to name it.
-    expect(truth(`select tombstoned_at is not null from public.profiles where id = '${BOB_PROFILE}'`)).toBe("true");
+    // 0306: the profile row is deleted with the auth row.
+    expect(truth(`select count(*) from public.profiles where id = '${BOB_PROFILE}'`)).toBe("0");
     expect(truth(`select count(*) from auth.users where id = '${BOB}'`)).toBe("0");
     expect(truth(`select count(*) from public.night_memories where owner_id = '${BOB}'`)).toBe("0");
 

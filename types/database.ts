@@ -629,6 +629,36 @@ export type Database = {
         };
         Relationships: [];
       };
+      deleted_account_records: {
+        Row: {
+          id: number;
+          account_user_id: string;
+          deleted_at: string;
+          category: string;
+          source_table: string;
+          source_id: string;
+          row_data: Json;
+        };
+        Insert: {
+          id?: number;
+          account_user_id: string;
+          deleted_at?: string;
+          category: string;
+          source_table: string;
+          source_id: string;
+          row_data: Json;
+        };
+        Update: {
+          id?: number;
+          account_user_id?: string;
+          deleted_at?: string;
+          category?: string;
+          source_table?: string;
+          source_id?: string;
+          row_data?: Json;
+        };
+        Relationships: [];
+      };
       diary_entries: {
         Row: {
           id: string;
@@ -965,7 +995,7 @@ export type Database = {
           id: string;
           venue_id: string;
           state: string;
-          reporter_user_id: string;
+          reporter_user_id: string | null;
           reported_at: string;
           confirmed_by: string | null;
           confirmed_at: string | null;
@@ -974,7 +1004,7 @@ export type Database = {
           id?: string;
           venue_id: string;
           state: string;
-          reporter_user_id: string;
+          reporter_user_id?: string | null;
           reported_at?: string;
           confirmed_by?: string | null;
           confirmed_at?: string | null;
@@ -983,7 +1013,7 @@ export type Database = {
           id?: string;
           venue_id?: string;
           state?: string;
-          reporter_user_id?: string;
+          reporter_user_id?: string | null;
           reported_at?: string;
           confirmed_by?: string | null;
           confirmed_at?: string | null;
@@ -3369,7 +3399,7 @@ export type Database = {
           proposed_by_member_id: string;
           expected_route_revision: number;
           stops: Json;
-          reason: string;
+          reason: string | null;
           resolved_constraint_ids: Json;
           unresolved_constraint_ids: Json;
           status: string;
@@ -3391,7 +3421,7 @@ export type Database = {
           proposed_by_member_id: string;
           expected_route_revision: number;
           stops: Json;
-          reason: string;
+          reason?: string | null;
           resolved_constraint_ids?: Json;
           unresolved_constraint_ids?: Json;
           status?: string;
@@ -3413,7 +3443,7 @@ export type Database = {
           proposed_by_member_id?: string;
           expected_route_revision?: number;
           stops?: Json;
-          reason?: string;
+          reason?: string | null;
           resolved_constraint_ids?: Json;
           unresolved_constraint_ids?: Json;
           status?: string;
@@ -4246,7 +4276,7 @@ export type Database = {
           id: string;
           clerk_user_id: string;
           supabase_user_id: string | null;
-          profile_id: string;
+          profile_id: string | null;
           ownership_state: string;
           ownership_changed_at: string;
           created_at: string;
@@ -4256,7 +4286,7 @@ export type Database = {
           id?: string;
           clerk_user_id: string;
           supabase_user_id?: string | null;
-          profile_id: string;
+          profile_id?: string | null;
           ownership_state?: string;
           ownership_changed_at?: string;
           created_at?: string;
@@ -4266,7 +4296,7 @@ export type Database = {
           id?: string;
           clerk_user_id?: string;
           supabase_user_id?: string | null;
-          profile_id?: string;
+          profile_id?: string | null;
           ownership_state?: string;
           ownership_changed_at?: string;
           created_at?: string;
@@ -5237,7 +5267,7 @@ export type Database = {
           start_time: string | null;
           note: string;
           photo_key: string;
-          reporter_user_id: string;
+          reporter_user_id: string | null;
           created_at: string;
           last_seen_at: string;
           expires_at: string;
@@ -5253,7 +5283,7 @@ export type Database = {
           start_time?: string | null;
           note?: string;
           photo_key: string;
-          reporter_user_id: string;
+          reporter_user_id?: string | null;
           created_at?: string;
           last_seen_at?: string;
           expires_at?: string;
@@ -5269,7 +5299,7 @@ export type Database = {
           start_time?: string | null;
           note?: string;
           photo_key?: string;
-          reporter_user_id?: string;
+          reporter_user_id?: string | null;
           created_at?: string;
           last_seen_at?: string;
           expires_at?: string;
@@ -5286,6 +5316,21 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      retired_handles: {
+        Row: {
+          handle: string;
+          retired_at: string;
+        };
+        Insert: {
+          handle: string;
+          retired_at?: string;
+        };
+        Update: {
+          handle?: string;
+          retired_at?: string;
+        };
+        Relationships: [];
       };
       round_members: {
         Row: {
@@ -5753,7 +5798,7 @@ export type Database = {
       social_content_reports: {
         Row: {
           id: string;
-          reporter_profile_id: string;
+          reporter_profile_id: string | null;
           content_kind: string;
           content_id: string;
           reason: string;
@@ -5765,7 +5810,7 @@ export type Database = {
         };
         Insert: {
           id?: string;
-          reporter_profile_id: string;
+          reporter_profile_id?: string | null;
           content_kind: string;
           content_id: string;
           reason: string;
@@ -5777,7 +5822,7 @@ export type Database = {
         };
         Update: {
           id?: string;
-          reporter_profile_id?: string;
+          reporter_profile_id?: string | null;
           content_kind?: string;
           content_id?: string;
           reason?: string;
@@ -6697,7 +6742,7 @@ export type Database = {
         Row: {
           id: string;
           post_id: string;
-          actor_profile_id: string;
+          actor_profile_id: string | null;
           from_mutation_version: number;
           to_mutation_version: number;
           changed_fields: string[];
@@ -6708,7 +6753,7 @@ export type Database = {
         Insert: {
           id?: string;
           post_id: string;
-          actor_profile_id: string;
+          actor_profile_id?: string | null;
           from_mutation_version: number;
           to_mutation_version: number;
           changed_fields: string[];
@@ -6719,7 +6764,7 @@ export type Database = {
         Update: {
           id?: string;
           post_id?: string;
-          actor_profile_id?: string;
+          actor_profile_id?: string | null;
           from_mutation_version?: number;
           to_mutation_version?: number;
           changed_fields?: string[];
@@ -7152,21 +7197,21 @@ export type Database = {
         Row: {
           id: string;
           proposal_id: string;
-          actor_profile_id: string;
+          actor_profile_id: string | null;
           action: string;
           created_at: string;
         };
         Insert: {
           id?: string;
           proposal_id: string;
-          actor_profile_id: string;
+          actor_profile_id?: string | null;
           action: string;
           created_at?: string;
         };
         Update: {
           id?: string;
           proposal_id?: string;
-          actor_profile_id?: string;
+          actor_profile_id?: string | null;
           action?: string;
           created_at?: string;
         };
@@ -8010,7 +8055,7 @@ export type Database = {
           venue_id: string;
           reported_at: string;
           level: string;
-          reporter_user_id: string;
+          reporter_user_id: string | null;
           source: string;
           hidden_at: string | null;
           flagged_at: string | null;
@@ -8022,7 +8067,7 @@ export type Database = {
           venue_id: string;
           reported_at?: string;
           level: string;
-          reporter_user_id: string;
+          reporter_user_id?: string | null;
           source?: string;
           hidden_at?: string | null;
           flagged_at?: string | null;
@@ -8034,7 +8079,7 @@ export type Database = {
           venue_id?: string;
           reported_at?: string;
           level?: string;
-          reporter_user_id?: string;
+          reporter_user_id?: string | null;
           source?: string;
           hidden_at?: string | null;
           flagged_at?: string | null;
