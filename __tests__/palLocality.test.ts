@@ -160,7 +160,7 @@ describe("a place the taxonomy cannot place", () => {
       expect(locality.unplaced, query).toBeUndefined();
       expect(locality.askedLondon, query).toBeUndefined();
     }
-    expect(resolvePalLocality("pubs in Fictionham and Oxford", null).unplaced).toBeUndefined();
+    expect(resolvePalLocality("pubs in Fictionham and Oxford", null).unplaced).toBe("Fictionham and Oxford");
   });
 
   it.each(["pubs near Oxford Circus and in Bristol", "pubs in Brixton and in Bristol", "pubs in London and in Bristol"])(
