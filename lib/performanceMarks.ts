@@ -1,3 +1,5 @@
+import { warmHeldFaces } from "@/lib/faceHold";
+
 export type PubmaxPerformanceMark =
   | "pubmax:auth-provider-mounted"
   | "pubmax:auth-sdk-requested"
@@ -53,6 +55,7 @@ export function markPubmaxTiming(name: PubmaxPerformanceMark): void {
       // The field-timing reporter listens for this; a restricted event API
       // must never affect the pins themselves.
     }
+    if (name === PINS_VISIBLE_EVENT) warmHeldFaces();
     return;
   }
   if (name !== FIRST_PINS_EVENT) return;

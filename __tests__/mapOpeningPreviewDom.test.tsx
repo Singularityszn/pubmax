@@ -53,6 +53,7 @@ beforeEach(() => {
   localStorage.clear();
   delete document.documentElement.dataset.mapPreview;
   delete document.documentElement.dataset.mapPreviewDiscs;
+  delete document.documentElement.dataset.faceHold;
   performance.clearMarks();
   delete (window as { __pubmaxOpeningFrame?: unknown }).__pubmaxOpeningFrame;
 });
@@ -82,6 +83,24 @@ describe("the pre-paint gate in public/theme-init.js", () => {
     runThemeInit("/map");
     expect(localStorage.getItem("pubmax:map-opening-location:v1")).toBeNull();
     expect(document.documentElement.dataset.mapPreview).toBe("on");
+  });
+});
+
+describe("the cold-map face hold in public/theme-init.js", () => {
+  it.each(["/map", "/map/london"])("holds the faces on a cold visit to %s", (pathname) => {
+    runThemeInit(pathname, "?sel=venue-1");
+    expect(document.documentElement.dataset.faceHold).toBe("on");
+  });
+
+  it.each(["/", "/mapping", "/plan"])("leaves %s alone", (pathname) => {
+    runThemeInit(pathname);
+    expect(document.documentElement.dataset.faceHold).toBeUndefined();
+  });
+
+  it("leaves a visitor who has seen the pins on the faces", () => {
+    localStorage.setItem(FIRST_PINS_SEEN_KEY, "1");
+    runThemeInit("/map");
+    expect(document.documentElement.dataset.faceHold).toBeUndefined();
   });
 });
 

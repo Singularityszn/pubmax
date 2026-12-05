@@ -218,3 +218,18 @@
     }
   } catch {}
 })();
+
+// The display and body faces on a cold map visit (lib/faceHold.ts). Both use
+// display: optional, so on a cold phone they land seconds after the 100 ms
+// block and this visit paints their matched fallbacks anyway, while their
+// bytes share the wire with the map code at the highest priority. The same
+// cold flag as the preview above holds them on those fallbacks, so nothing
+// asks for them before the pins. The page warms them after the pins.
+(function () {
+  try {
+    var path = window.location.pathname;
+    if (path !== "/map" && path.indexOf("/map/") !== 0) return;
+    if (localStorage.getItem("pubmax:first-pins-seen:v1") === "1") return;
+    document.documentElement.dataset.faceHold = "on";
+  } catch {}
+})();

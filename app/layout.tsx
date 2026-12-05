@@ -171,10 +171,12 @@ const dataMono = localFont({
 // from about 300 ms, at about 2.3 s on a 4x-throttled phone. Without the pin
 // it is scored at first paint, and an interleaved A/B moved neither hydration
 // nor the requests a page starts before load.
-for (const face of [displayFace, bodySans]) {
-  if (!face.style.fontFamily.split(",").slice(1).join(",").trim()) {
+function matchedFallback(face: typeof displayFace): string {
+  const fallback = face.style.fontFamily.split(",").slice(1).join(",").trim();
+  if (!fallback) {
     throw new Error("The display and body fonts require their generated matched fallbacks.");
   }
+  return fallback;
 }
 
 // The complete generated chains, primary face then its matched fallback, set
@@ -186,6 +188,9 @@ for (const face of [displayFace, bodySans]) {
 const rootFontFamilies = {
   "--font-display": displayFace.style.fontFamily,
   "--font-body": bodySans.style.fontFamily,
+  // What a cold map visit paints instead (app/face-hold.css).
+  "--font-display-held": matchedFallback(displayFace),
+  "--font-body-held": matchedFallback(bodySans),
 };
 
 // No party accent (Bungee) webfont is loaded on any route: the vibe chips were
