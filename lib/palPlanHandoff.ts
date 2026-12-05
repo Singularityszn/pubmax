@@ -88,16 +88,18 @@ export function palDraftAttempts(
 ): PalDraftAttempt[] {
   // A pub the drinker added by hand stays through the refresh. The generator
   // only orders and checks the stops they have, and a refusal leaves them.
+  // Another requested number of stops cannot keep exactly these pubs.
   const kept = handPicked?.stopIds ?? [];
-  if (handPicked?.addedVenueId && kept.includes(handPicked.addedVenueId)
-    && kept.length >= MIN_KEPT_STOPS && kept.length <= MAX_PLAN_STOP_COUNT) {
-    const first = kept[0]!;
-    const anchor = fallbackAnchor?.venueId === first
+  const added = handPicked?.addedVenueId;
+  if (handPicked && added && kept.includes(added) && kept.length >= MIN_KEPT_STOPS
+    && kept.length <= MAX_PLAN_STOP_COUNT && (requestedStopCount === null || requestedStopCount === kept.length)) {
+    const held = fallbackAnchor?.venueId === kept[0];
+    const anchor: PlanGenerationAnchorInput = held && fallbackAnchor
       ? fallbackAnchor
-      : { venueId: first, source: handPicked.source, acceptedArea: null, startsAt: null };
+      : { venueId: added, source: handPicked.source, acceptedArea: null, startsAt: null };
     return [{
       keeps: "held",
-      anchor: { ...anchor, venueIds: [...kept] },
+      anchor: { ...anchor, venueIds: held ? [...kept] : [added, ...kept.filter((id) => id !== added)] },
       context: { stopCount: normalizePlanStopCount(kept.length) },
     }];
   }
@@ -125,6 +127,17 @@ export function palDraftAttempts(
     keepFirst,
     plain,
   ];
+}
+
+/** Why a new route left out the pub the drinker added by hand, or null when it kept it. */
+export function handPickedRouteNote(
+  addedVenueId: string | null,
+  stops: readonly { venueId: string; venueName: string }[],
+  routeVenueIds: readonly string[],
+): string | null {
+  const added = addedVenueId ? stops.find((stop) => stop.venueId === addedVenueId) : undefined;
+  if (!added || routeVenueIds.includes(added.venueId)) return null;
+  return `You changed the number of stops, so this route does not keep ${added.venueName}.`;
 }
 
 /**

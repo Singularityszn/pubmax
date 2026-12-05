@@ -186,6 +186,16 @@ describe("POST /api/plans/generate — anchored", () => {
     expect(verifyAnchoredPlanGroundingProofV2(body.groundingProof, [...ids].reverse(), body.operationKey).ok).toBe(false);
   });
 
+  it("refuses a kept list instead of answering with the first pub alone", async () => {
+    resolvePlanningAnchorMock.mockResolvedValue(resolved("anchor-venue"));
+    loadConciergeVenuesMock.mockResolvedValueOnce([claphamVenue("anchor-venue", 0), claphamVenue("listed-1", 18), claphamVenue("x", 1)]);
+    const response = await generate({ intake: intake(), context: { stopCount: 2 },
+      anchor: { ...ANCHOR, venueIds: ["anchor-venue", "listed-1"] } });
+    const body = await response.json();
+    expect(body).toMatchObject({ outcome: "anchor-conflict", reason: "ANCHOR_ROUTE_CONFLICT", stops: [] });
+    expect(body.groundingProof).toBeUndefined();
+  });
+
   it("refuses a replacement when an imported pub is unavailable", async () => {
     resolvePlanningAnchorMock.mockResolvedValue(resolved("anchor-venue"));
     loadConciergeVenuesMock.mockResolvedValueOnce([

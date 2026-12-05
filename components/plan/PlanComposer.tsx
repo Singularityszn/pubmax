@@ -27,6 +27,7 @@ export { AcceptedContextPanel, acceptedPlanAreaLabel } from "@/components/plan/P
 import PlanDescribeFirst, { type PlanEntryStarter } from "@/components/plan/PlanDescribeFirst";
 import { PLAN_EARLY_SUGGEST_ID, PLAN_EARLY_RECOVERY_PROBE, takePlanEarlyChoice } from "@/components/plan/planEarlyChoice";
 import { Button } from "@/components/ui/button";
+import PlanEventChoice, { eventStopBlock } from "@/components/plan/PlanEventChoice";
 import Screen from "@/components/ui/screen";
 import PourLine from "@/components/plan/PourLine";
 import { composerEntryMode, composerRouteStaleForSave, recoveredComposerRequest } from "@/components/plan/composerDraftSaveFields";
@@ -58,6 +59,7 @@ import {
   palDraftCheckingLine,
   palDraftRouteLines,
   palPlanDraftFor,
+  handPickedRouteNote,
   type PalDraftAttempt,
   type PalPlanDraft,
 } from "@/lib/palPlanHandoff";
@@ -1083,7 +1085,7 @@ function keepsProvisionalComposerIntake(input: {
 }
 
 function composerSessionDraftForSave(
-  fields: Pick<StoredPlanDraft, "title" | "creatorName" | "startTime" | "conciergeQuery" | "stops" | "requestIntake" | "explicitNightContext" | "requestedStopCountSource" | "entryMode">,
+  fields: Pick<StoredPlanDraft, "title" | "creatorName" | "startTime" | "conciergeQuery" | "stops" | "requestIntake" | "explicitNightContext" | "requestedStopCountSource" | "entryMode" | "handPickedVenueId">,
   input: {
     provisionalStop: boolean;
     retainedPreview: ReturnType<typeof retainedComposerPreviewForSave>;
@@ -2149,7 +2151,7 @@ function PlanComposerForm({
   // an acceptance in the same beat.
   const [acceptanceReleased, setAcceptanceReleased] = useState(false);
   const [eventResolved, setEventResolved] = useState(false);
-  const addedEventVenueId = useRef<string | null>(null);
+  const [handPickedVenueId, setHandPickedVenueId] = useState(recoveredDraft?.handPickedVenueId ?? null);
   const handoff = acceptanceReleased ? null : hydratedHandoff;
   const eventConflict = eventResolved ? undefined : handoff?.conflicts.find(
     (conflict) => conflict.code === "intent-preserved-existing" && conflict.setAside?.venueId,
@@ -2678,6 +2680,7 @@ function PlanComposerForm({
       explicitNightContext,
       requestedStopCountSource: planIntake.answers.stopCountSource,
       ...composerEntryMode(ownCrawl, wizardChosen),
+      ...(handPickedVenueId ? { handPickedVenueId } : {}),
     }, {
       provisionalStop, retainedPreview, routeStale, routeSaveRevoked: routeSaveRevoked.current,
       keepRevocation, routeReference, requestedStopCount, persistedAcceptedAnchor,
@@ -2721,7 +2724,7 @@ function PlanComposerForm({
       routeSaved,
       previewSaved, hasRouteDetails, certificate,
     }));
-  }, [acceptanceReleased, canPersist, conciergeQuery, createOperationKey, creatorName, explicitNightContext, groundingProof, handoff, hasDurableIntakeDraft, hasRequestWork, heldVenueId, nightContext, ownCrawl, planAnchor, planIntake, preserveStoredDrafts, provisionalRequest, provisionalStop, recoveredDraft, recoveredExplicitNightContext, recoveredIntake, recoveredIntent, recoveredPreviewReference, recoveredPreviewToCopy, recoveredRequestCreator, recoveredRequestStart, recoveredRequestTitle, recoveredRouteDraft, requestAmbiguous, requestedStopCount, routeNight, routeRevision, routeSorted, routeStale, startTime, stops, successfulGeneration, title, wizardChosen]);
+  }, [acceptanceReleased, canPersist, conciergeQuery, createOperationKey, creatorName, explicitNightContext, groundingProof, handPickedVenueId, handoff, hasDurableIntakeDraft, hasRequestWork, heldVenueId, nightContext, ownCrawl, planAnchor, planIntake, preserveStoredDrafts, provisionalRequest, provisionalStop, recoveredDraft, recoveredExplicitNightContext, recoveredIntake, recoveredIntent, recoveredPreviewReference, recoveredPreviewToCopy, recoveredRequestCreator, recoveredRequestStart, recoveredRequestTitle, recoveredRouteDraft, requestAmbiguous, requestedStopCount, routeNight, routeRevision, routeSorted, routeStale, startTime, stops, successfulGeneration, title, wizardChosen]);
 
   useEffect(() => {
     if (ownCrawl || showPlanEntry || hasDurableIntakeDraft) return;
@@ -3065,8 +3068,7 @@ function PlanComposerForm({
   const suggestedVenueId = eventConflict?.setAside?.venueId;
   const suggestedVenue = eventIntent?.source === "tonight" && eventIntent.acceptedVenueId === suggestedVenueId
     ? venueById.get(eventIntent.acceptedVenueId) : undefined;
-  const canAddEvent = suggestedVenue && stops.length < MAX_PLAN_STOP_COUNT
-    && !stops.some((stop) => stop.venueId === suggestedVenue.id);
+  const eventBlock = eventStopBlock(suggestedVenue?.id, stops.map((stop) => stop.venueId));
 
   function resolveEventSuggestion(add: boolean) {
     const owner = requestOwner.current;
@@ -3077,7 +3079,14 @@ function PlanComposerForm({
       setError("This suggestion changed. Reopen Plan to see the latest draft.");
       return;
     }
-    if (add && !canAddEvent) return;
+    // The stop is added before the suggestion is settled, so a refused add leaves the choice open.
+    if (add) {
+      if (eventBlock || !suggestedVenue || !applyStopIdentityMutation(
+        [...stops, pickedPlanStop({ key: Math.max(0, ...stops.map((stop) => stop.key)) + 1, venueId: "", venueName: "", alternatives: [] }, suggestedVenue)],
+        "Stop added. Refresh the route before locking.",
+      )) return;
+      setHandPickedVenueId(suggestedVenue.id);
+    }
     settlePlanningIntent("dismissed", { storage: session });
     if (readComposerAcceptanceRecords().session?.[PLANNING_INTENT_STORAGE_KEY] !== null) {
       setError("We could not save that choice. Try again.");
@@ -3085,16 +3094,6 @@ function PlanComposerForm({
     }
     owner.session[PLANNING_INTENT_STORAGE_KEY] = null;
     setEventResolved(true);
-    if (!add || !suggestedVenue) return;
-
-    addedEventVenueId.current = suggestedVenue.id;
-    applyStopIdentityMutation(
-      [...stops, pickedPlanStop({
-        key: Math.max(0, ...stops.map((stop) => stop.key)) + 1,
-        venueId: "", venueName: "", alternatives: [],
-      }, suggestedVenue)],
-      "Stop added. Refresh the route before locking.",
-    );
   }
 
   function addStop() {
@@ -3294,7 +3293,7 @@ function PlanComposerForm({
       const { response, body: rawBody, attempt: taken } = await requestPlanGeneration(
         palDraft,
         palDraftAttempts(palDraft, handoff?.acceptedAnchor, intake.answers.stopCount ?? null, {
-          stopIds: completeStops.map((stop) => stop.venueId), addedVenueId: addedEventVenueId.current, source: "tonight",
+          stopIds: completeStops.map((stop) => stop.venueId), addedVenueId: handPickedVenueId, source: "tonight",
         }),
         (attempt) => buildPlanGenerationIntakeBody(
           intake,
@@ -3389,8 +3388,9 @@ function PlanComposerForm({
         conciergeNote,
         routeStatus: generationStatus,
       });
+      const dropped = handPickedRouteNote(handPickedVenueId, stops, suggested.map((stop) => stop.venueId));
       setConciergeNote(shown.conciergeNote);
-      setRouteStatus(shown.routeStatus);
+      setRouteStatus(dropped ? `${dropped} ${shown.routeStatus}` : shown.routeStatus);
       setRouteRevealTick((tick) => tick + 1);
       setRouteDrawKey(suggested.map((stop) => stop.venueId).join(">"));
       if (body.inferredContext) {
@@ -4061,12 +4061,9 @@ function PlanComposerForm({
           handoff={eventResolved ? { ...handoff, conflicts: handoff.conflicts.filter(
             (conflict) => conflict.code !== "intent-preserved-existing",
           ) } : handoff}
-          eventActions={eventConflict && eventIntent?.source === "tonight" ? <>
-            {canAddEvent && <Button type="button" variant="secondary" disabled={!canPersist || submitting}
-              onClick={() => resolveEventSuggestion(true)}>Add {suggestedVenue?.name} as a stop</Button>}
-            <Button type="button" variant="secondary" disabled={!canPersist || submitting}
-              onClick={() => resolveEventSuggestion(false)}>Keep my plan</Button>
-          </> : null}
+          eventActions={eventConflict && eventIntent?.source === "tonight" ? <PlanEventChoice
+            venueName={suggestedVenue?.name} block={eventBlock} disabled={!canPersist || submitting || sorting} busy={sorting}
+            onAdd={() => resolveEventSuggestion(true)} onKeep={() => resolveEventSuggestion(false)} /> : null}
           acceptedVenueName={acceptedVenueName}
           venues={venues}
           onRelease={releaseAcceptance}

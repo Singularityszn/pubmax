@@ -9,6 +9,7 @@ import {
   palDraftOutcomeLine,
   palDraftRouteLines,
   palPlanDraftFor,
+  handPickedRouteNote,
   type PalPlanDraft,
 } from "@/lib/palPlanHandoff";
 import { buildPlanGenerationIntakeBody, createPlanIntakeDraft, type PlanGenerationAnchorInput } from "@/lib/planIntake";
@@ -167,6 +168,39 @@ describe("palDraftAttempts with a requested stop count", () => {
   it("keeps every pub when the requested count matches the draft", () => {
     expect(palDraftAttempts(draft, null, 3).map((attempt) => attempt.keeps)).toEqual(["all", "first", "none"]);
     expect(palDraftAttempts(draft, null, null).map((attempt) => attempt.keeps)).toEqual(["all", "first", "none"]);
+  });
+});
+
+describe("palDraftAttempts with a pub the drinker added by hand", () => {
+  const held = { venueId: "venue-held", source: "near" as const, acceptedArea: null, startsAt: null };
+  const added = { stopIds: ["venue-held", "venue-b", "venue-event"], addedVenueId: "venue-event", source: "tonight" as const };
+
+  it("keeps every current stop as the fixed list behind the held first pub", () => {
+    expect(palDraftAttempts(null, held, 3, added)).toEqual([{
+      keeps: "held", anchor: { ...held, venueIds: added.stopIds }, context: { stopCount: 3 },
+    }]);
+  });
+
+  it("names the added pub, with its own source, when no first pub is held", () => {
+    expect(palDraftAttempts(null, null, 3, added)).toEqual([{
+      keeps: "held",
+      anchor: { venueId: "venue-event", source: "tonight", acceptedArea: null, startsAt: null, venueIds: ["venue-event", "venue-held", "venue-b"] },
+      context: { stopCount: 3 },
+    }]);
+  });
+
+  it("plans as before when the drinker asks for another number of stops, or removed the pub", () => {
+    expect(palDraftAttempts(null, held, 4, added)).toEqual([{ keeps: "none", anchor: held, context: {} }]);
+    expect(palDraftAttempts(null, held, 2, { ...added, stopIds: ["venue-held", "venue-b"] }))
+      .toEqual([{ keeps: "none", anchor: held, context: {} }]);
+  });
+
+  it("says why a new route left out the added pub", () => {
+    const stops = [{ venueId: "venue-held", venueName: "The Held" }, { venueId: "venue-event", venueName: "The Event Arms" }];
+    expect(handPickedRouteNote("venue-event", stops, ["venue-held", "venue-c", "venue-d"]))
+      .toBe("You changed the number of stops, so this route does not keep The Event Arms.");
+    expect(handPickedRouteNote("venue-event", stops, ["venue-event", "venue-held"])).toBeNull();
+    expect(handPickedRouteNote(null, stops, ["venue-held"])).toBeNull();
   });
 });
 

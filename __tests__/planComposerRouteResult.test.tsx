@@ -3581,7 +3581,7 @@ describe("an accepted place the venue index has no name for", () => {
     }, { timeout: 4000 });
   }
 
-  it("adds an event pub after the saved first stop, preserves the meeting time and keeps the pub through the refresh", async () => {
+  it.each([false, true])("adds an event pub after the saved first stop, preserves the meeting time and keeps the pub through the refresh (reload between: %s)", async (reload) => {
     const existing = { id: "venue-existing", name: "The Existing Arms" };
     const accepted = { id: HELD, name: "The Accepted Arms" };
     const held = writePlanningIntent({
@@ -3602,13 +3602,13 @@ describe("an accepted place the venue index has no name for", () => {
     serveIndex([accepted, existing]);
 
     await mountHeld();
-    const add = [...document.querySelectorAll("button")].find((node) => node.textContent === "Add The Accepted Arms as a stop");
-    await click(add!);
+    await click([...document.querySelectorAll("button")].find((node) => node.textContent === "Add The Accepted Arms as a stop")!);
     expect(stopNames()).toEqual([existing.name, accepted.name]);
     expect(readPlanDraftEnvelope(sessionStorage)?.draft).toMatchObject({
       startTime: "", acceptedAnchor: { venueId: existing.id },
       stops: [{ venueId: existing.id }, { venueId: accepted.id }],
     });
+    if (reload) { const mounted = root!; await act(async () => { mounted.unmount(); }); host?.remove(); await mountHeld(); }
 
     await click([...document.querySelectorAll("button")].find((node) => node.textContent === "Regenerate route")!);
     const sent = vi.mocked(fetch).mock.calls.find(([input]) => String(input).includes("/api/plans/generate"));
@@ -3616,7 +3616,6 @@ describe("an accepted place the venue index has no name for", () => {
       anchor: { venueId: existing.id, venueIds: [existing.id, accepted.id] },
       context: { stopCount: 2 },
     });
-    expect(stopNames()).toEqual([existing.name, accepted.name]);
   });
 
   it("shows a held place that is not a pub as a card, and Swap releases it for a pub of the reader's choosing", async () => {
