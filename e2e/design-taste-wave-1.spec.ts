@@ -172,9 +172,6 @@ test.describe("desktop taste wave 1", () => {
       );
       expect(boundaryStyle).not.toContain("dashed");
 
-      // Discover opens only for a claimed account.
-      await installAuthDoubles(page);
-      await seedSignedIn(page, "A");
       await page.goto("/social?tab=discover");
       await expect(page.getByRole("heading", { name: "Historic London" })).toBeVisible();
       const actions = page.locator(".socialDiscoverBody .editorialLink").filter({ visible: true });

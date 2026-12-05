@@ -285,6 +285,22 @@ test.describe("account switch on a desktop viewport", () => {
     expect(
       hrefs.filter((href) => href.split(/[?#]/)[0] === `/u/${ACCOUNTS.A.handle}`),
     ).toEqual([]);
+
+    // Every surface that NAMES the viewer, not only the ones that route them.
+    // The Today greeting read the device handle straight from storage and kept
+    // saying "Good afternoon, karan" over the second account's whole visit.
+    await page.goto("/today");
+    await expectStreamedPageSettled(page);
+    // `.first()`: the outgoing tree can still be mounted for a beat after a
+    // navigation, and this assertion is about the WORDS in the greeting.
+    await expect(page.getByTestId("today-greeting").first()).toBeVisible();
+    // A word boundary, because "karansznx" contains "karan": the point is that
+    // the greeting names B, not that the letters never appear.
+    await expect
+      .poll(async () => page.getByTestId("today-greeting").first().innerText(), {
+        timeout: 10_000,
+      })
+      .not.toMatch(new RegExp(`\\b${ACCOUNTS.A.handle}\\b`));
   });
 });
 
