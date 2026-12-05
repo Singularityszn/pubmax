@@ -40,11 +40,11 @@ describe("Plan start alerts", () => {
   it("alerts eligible crew on each start move, skips a repeat, and caps a Plan at five an hour", async () => {
     const { body } = await createPlan();
     const id = body.plan.plan.id;
-    const host = __seedMemoryOwnedProfile("plan_host", "plan-host-user");
+    const host = __seedMemoryOwnedProfile("plan_host", "test-host");
     const guest = __seedMemoryOwnedProfile("plan_guest", "plan-guest-user");
     const muting = __seedMemoryOwnedProfile("muting_guest", "muting-guest-user");
     const blocked = __seedMemoryOwnedProfile("blocked_guest", "blocked-guest-user");
-    __setMemoryPlanOwnerUserId(id, "plan-host-user");
+    __setMemoryPlanOwnerUserId(id, "test-host");
     for (const profile of [guest, muting, blocked]) {
       expect((await memoryPlanStore.join(id, profile.handle, { userId: profile.userId! })).ok).toBe(true);
     }
@@ -105,9 +105,9 @@ describe("Plan start alerts", () => {
   it("releases a start claim when no member has a push target", async () => {
     const { body } = await createPlan();
     const id = body.plan.plan.id;
-    __seedMemoryOwnedProfile("plan_host", "plan-host-user");
+    __seedMemoryOwnedProfile("plan_host", "test-host");
     const guest = __seedMemoryOwnedProfile("plan_guest", "plan-guest-user");
-    __setMemoryPlanOwnerUserId(id, "plan-host-user");
+    __setMemoryPlanOwnerUserId(id, "test-host");
     await memoryPlanStore.join(id, guest.handle, { userId: guest.userId! });
 
     for (const [index, venueId] of ["venue-1f5ygjb", "venue-3h52h", "venue-xjf3n0", "venue-16pnwmm", "venue-1f5ygjb"].entries()) {
@@ -131,9 +131,9 @@ describe("Plan start alerts", () => {
   it("releases a start claim when target lookup fails", async () => {
     const { body } = await createPlan();
     const id = body.plan.plan.id;
-    __seedMemoryOwnedProfile("plan_host", "plan-host-user");
+    __seedMemoryOwnedProfile("plan_host", "test-host");
     const guest = __seedMemoryOwnedProfile("plan_guest", "plan-guest-user");
-    __setMemoryPlanOwnerUserId(id, "plan-host-user");
+    __setMemoryPlanOwnerUserId(id, "test-host");
     await memoryPlanStore.join(id, guest.handle, { userId: guest.userId! });
     await memoryPushTokenStore.writePlanOwner({ token: guest.handle, platform: "web" }, guest.userId!, 1, guest.handle, undefined, 0);
     const targetSpy = vi.spyOn(memoryPushTokenStore, "planTargets").mockRejectedValueOnce(new Error("lookup failed"));
@@ -152,9 +152,9 @@ describe("Plan start alerts", () => {
   it("releases a rate-limited start so it can be sent later", async () => {
     const { body } = await createPlan();
     const id = body.plan.plan.id;
-    __seedMemoryOwnedProfile("plan_host", "plan-host-user");
+    __seedMemoryOwnedProfile("plan_host", "test-host");
     const guest = __seedMemoryOwnedProfile("plan_guest", "plan-guest-user");
-    __setMemoryPlanOwnerUserId(id, "plan-host-user");
+    __setMemoryPlanOwnerUserId(id, "test-host");
     await memoryPlanStore.join(id, guest.handle, { userId: guest.userId! });
     await memoryPushTokenStore.writePlanOwner({ token: guest.handle, platform: "web" }, guest.userId!, 1, guest.handle, undefined, 0);
     const venues = ["venue-1f5ygjb", "venue-3h52h", "venue-xjf3n0", "venue-16pnwmm", "venue-1f5ygjb", "venue-3h52h"];
@@ -176,9 +176,9 @@ describe("Plan start alerts", () => {
   it("drops a claimed start alert when the start changes before delivery", async () => {
     const { body } = await createPlan();
     const id = body.plan.plan.id;
-    __seedMemoryOwnedProfile("plan_host", "plan-host-user");
+    __seedMemoryOwnedProfile("plan_host", "test-host");
     const guest = __seedMemoryOwnedProfile("plan_guest", "plan-guest-user");
-    __setMemoryPlanOwnerUserId(id, "plan-host-user");
+    __setMemoryPlanOwnerUserId(id, "test-host");
     await memoryPlanStore.join(id, guest.handle, { userId: guest.userId! });
     await memoryPushTokenStore.writePlanOwner({ token: guest.handle, platform: "web" }, guest.userId!, 1, guest.handle, undefined, 0);
 
@@ -218,9 +218,9 @@ describe("Plan start alerts", () => {
   it("alerts a start move between two pubs that share a name", async () => {
     const { body } = await createPlan();
     const id = body.plan.plan.id;
-    __seedMemoryOwnedProfile("plan_host", "plan-host-user");
+    __seedMemoryOwnedProfile("plan_host", "test-host");
     const guest = __seedMemoryOwnedProfile("plan_guest", "plan-guest-user");
-    __setMemoryPlanOwnerUserId(id, "plan-host-user");
+    __setMemoryPlanOwnerUserId(id, "test-host");
     expect((await memoryPlanStore.join(id, guest.handle, { userId: guest.userId! })).ok).toBe(true);
     await memoryPushTokenStore.writePlanOwner(
       { token: guest.handle, platform: "web" }, guest.userId!, 1, guest.handle, undefined, 0,
@@ -248,7 +248,7 @@ describe("Plan start alerts", () => {
 
   it.each([
     ["signed out", null],
-    ["without a handle", "plan-host-user"],
+    ["without a handle", "test-host"],
   ] as const)("alerts a guest without a handle when a host %s moves the start pub", async (_host, hostUserId) => {
     const { body } = await createPlan();
     const id = body.plan.plan.id;
@@ -282,9 +282,9 @@ describe("Plan start alerts", () => {
     }, { shortlist: { options: [{ ...venue, lat: 51.6, lng: -0.1, listedPint: null, reasons: [] }], requestHash: "shortlist-alert" } });
     if (!saved.ok) throw new Error("Could not create the shortlist");
     const id = saved.plan.plan.id;
-    __seedMemoryOwnedProfile("plan_host", "plan-host-user");
+    __seedMemoryOwnedProfile("plan_host", "test-host");
     const guest = __seedMemoryOwnedProfile("plan_guest", "plan-guest-user");
-    __setMemoryPlanOwnerUserId(id, "plan-host-user");
+    __setMemoryPlanOwnerUserId(id, "test-host");
     expect((await memoryPlanStore.join(id, guest.handle, { userId: guest.userId! })).ok).toBe(true);
     await memoryPushTokenStore.writePlanOwner(
       { token: "plan-guest-web", platform: "web" }, guest.userId!, 1, "plan-guest-session", undefined, 0,

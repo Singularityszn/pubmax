@@ -15,7 +15,6 @@ const auth = vi.hoisted(() => ({
 }));
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/planInviteRsvpAccount.server", async (original) => (await import("./helpers/inviteRsvpAccount")).signedInPlanSaves(await original<typeof import("@/lib/planInviteRsvpAccount.server")>()));
 vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/lib/authServer", () => ({
   verifyCallerAuth: async (request: Request) => {
@@ -45,7 +44,6 @@ vi.mock("@/lib/planSessionCapability", async (importOriginal) => ({
 
 import ActivePlanMarker from "@/components/plan/ActivePlanMarker";
 import PlanNightReceipt from "@/components/plan/PlanNightReceipt";
-import { POST as createPlan } from "@/app/api/plans/route";
 import { GET as readPlan } from "@/app/api/plans/[id]/route";
 import { PUT as claimPlan } from "@/app/api/plans/[id]/session/route";
 import { planMemberCookieName } from "@/lib/planMemberCapability";
@@ -275,16 +273,12 @@ describe("the private Night Receipt on the Plan page", () => {
 
   it("reads the real completed Plan after its real host account claim finishes", async () => {
     __resetMemoryPlans();
-    const created = await createPlan(new Request("http://localhost/api/plans", {
-      method: "POST",
-      headers: { "idempotency-key": `receipt-claim-${crypto.randomUUID()}` },
-      body: JSON.stringify({ title: "Claimed receipt night", creatorName: "Fixture host",
-        startTime: new Date(Date.now() + 3_600_000).toISOString(),
-        stops: [{ venueId: "venue-7tarkc" }, { venueId: "venue-122cuu1" }],
-      }),
-    }));
-    expect(created.status).toBe(201);
-    const host = await created.json() as { plan: { plan: { id: string } }; memberToken: string };
+    // A Plan saved before sign-in was required: its host seat waits for this claim.
+    const host = await planStore().create({ title: "Claimed receipt night", creatorName: "Fixture host",
+      startTime: new Date(Date.now() + 3_600_000).toISOString(),
+      stops: [{ venueId: "venue-7tarkc", venueName: "First stop" }, { venueId: "venue-122cuu1", venueName: "Second stop" }],
+    });
+    if (!host.ok) throw new Error("plan create failed");
     const id = host.plan.plan.id;
     for (const status of ["ready", "active", "completed"] as const) {
       expect((await planStore().update(id, host.memberToken, { status })).ok).toBe(true);

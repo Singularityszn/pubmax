@@ -58,7 +58,10 @@ const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
 async function createPlan(authorization?: string) {
   const response = await CREATE(new Request(URL, {
     method: "POST",
-    headers: { "idempotency-key": `plan-routes-${crypto.randomUUID()}`, ...(authorization ? { authorization } : {}) },
+    headers: {
+      "idempotency-key": `plan-routes-${crypto.randomUUID()}`,
+      ...(authorization ? { authorization, ...signedInAs(authorization.replace(/^Bearer /, "")) } : {}),
+    },
     body: JSON.stringify({
       title: "Friday near Bank",
       startTime: "2026-07-11T17:30:00.000Z",
@@ -324,7 +327,7 @@ describe("Plan public HTTP contract", () => {
     const preview = await response.json() as Record<string, unknown>;
     // No account, no capability: only the redacted preview — never the Route.
     expect(preview.visibility).toBe("preview");
-    expect(preview.hostDisplayName).toBe("Karan");
+    expect(preview.hostDisplayName).toBe("@test_host");
     expect(preview.stopCount).toBe(2);
     expect(preview.stops).toBeUndefined();
     expect(preview.crew).toBeUndefined();
@@ -343,7 +346,7 @@ describe("Plan public HTTP contract", () => {
     expect(response.status).toBe(200);
     const state = await response.json() as PlanState;
     expect(state.plan.title).toBe("Friday near Bank");
-    expect(state.crew.map((member) => member.name)).toEqual(["Karan"]);
+    expect(state.crew.map((member) => member.name)).toEqual(["@test_host"]);
   });
 
   it("rejects join without an invite token", async () => {
@@ -384,7 +387,7 @@ describe("Plan public HTTP contract", () => {
       role: string;
       collaborationAuthorized: boolean;
     };
-    expect(guest.plan.crew.map((member) => member.name)).toEqual(["Karan", "@priya"]);
+    expect(guest.plan.crew.map((member) => member.name)).toEqual(["@test_host", "@priya"]);
     expect(guest.memberToken).toMatch(/^[a-f0-9]{64}$/);
     expect(guest.role).toBe("guest");
     // One guest capability (launch review 3.5): the host's link is the door,
@@ -451,7 +454,7 @@ describe("Plan public HTTP contract", () => {
     }), ctx(body.plan.plan.id));
     expect(response.status).toBe(200);
     const joined = await response.json() as { plan: PlanState; memberToken: string; role: string };
-    expect(joined.plan.crew.map((member) => member.name)).toEqual(["Karan", "@luna"]);
+    expect(joined.plan.crew.map((member) => member.name)).toEqual(["@test_host", "@luna"]);
     expect(joined.memberToken).toMatch(/^[a-f0-9]{64}$/);
     expect(joined.role).toBe("guest");
     expect(JSON.stringify(joined.plan)).not.toContain(joined.memberToken);
@@ -510,7 +513,7 @@ describe("Plan public HTTP contract", () => {
       body: JSON.stringify({ memberToken: "wrong-body", status: "on_the_way" }),
     }), ctx(body.plan.plan.id));
     expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ crew: [{ name: "Karan", status: "on_the_way" }] });
+    expect(await response.json()).toMatchObject({ crew: [{ name: "@test_host", status: "on_the_way" }] });
   });
 
   it("uses the real presence cookie before the body when the bearer is only the marker", async () => {
@@ -523,7 +526,7 @@ describe("Plan public HTTP contract", () => {
       body: JSON.stringify({ memberToken: "wrong-body", status: "here" }),
     }), ctx(body.plan.plan.id));
     expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ crew: [{ name: "Karan", status: "here" }] });
+    expect(await response.json()).toMatchObject({ crew: [{ name: "@test_host", status: "here" }] });
   });
 
   it("keeps invalid status distinct when presence authority is valid", async () => {
@@ -563,7 +566,7 @@ describe("Plan public HTTP contract", () => {
         headers: { authorization: `Bearer ${body.memberToken}` },
       }), ctx(body.plan.plan.id));
       expect(read.status).toBe(200);
-      expect(await read.json()).toMatchObject({ crew: [{ name: "Karan", status: "here" }] });
+      expect(await read.json()).toMatchObject({ crew: [{ name: "@test_host", status: "here" }] });
     } finally {
       vi.unstubAllEnvs();
     }
@@ -583,7 +586,7 @@ describe("Plan public HTTP contract", () => {
     }), ctx(body.plan.plan.id));
     expect(response.status).toBe(200);
     const state = await response.json() as PlanState;
-    expect(state.crew[0]).toMatchObject({ name: "Karan", status: "here" });
+    expect(state.crew[0]).toMatchObject({ name: "@test_host", status: "here" });
   });
 
   it("lets the creator update Night Context and advance the Planned Night lifecycle", async () => {

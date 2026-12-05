@@ -372,7 +372,7 @@ describe("Plan collaboration HTTP contract", () => {
     expect(joined.status).toBe(200);
     const body = await joined.json() as { role: string; plan: { crew: { name: string }[] } };
     expect(body.role).toBe("guest");
-    expect(body.plan.crew.map((member) => member.name)).toEqual(["Host", "@priya"]);
+    expect(body.plan.crew.map((member) => member.name)).toEqual(["@test_host", "@priya"]);
   });
 
   it("refuses open joins without an invite token", async () => {

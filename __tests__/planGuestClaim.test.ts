@@ -21,7 +21,6 @@ const isLimitedMock = vi.hoisted(() => vi.fn(async (...args: [
 }));
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/planInviteRsvpAccount.server", async (original) => (await import("./helpers/inviteRsvpAccount")).signedInPlanSaves(await original<typeof import("@/lib/planInviteRsvpAccount.server")>()));
 vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/lib/supabase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/supabase")>();
@@ -61,7 +60,6 @@ vi.mock("@/lib/authServer", () => ({
     : { status: auth.status },
 }));
 
-import { POST as CREATE } from "@/app/api/plans/route";
 import { POST as REDEEM_INVITE } from "@/app/api/plans/[id]/invites/redeem/route";
 import * as sessionRoute from "@/app/api/plans/[id]/session/route";
 import {
@@ -76,34 +74,32 @@ import {
   memoryPlanStore,
 } from "@/lib/planStore";
 import { claimPlanMembership, linkPlanMemberUser } from "@/lib/planCrewIdentity";
-import type { PlanState } from "@/lib/plan";
+import { planMemberCookieName } from "@/lib/planMemberCapability";
 
 const PLAN_URL = "http://localhost/api/plans";
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
 
+// A Plan saved through POST /api/plans is born with its host seat claimed. A
+// guest Plan to claim is one saved before that, so it is made in the store.
 async function createGuestPlan() {
   auth.status = "absent";
-  const response = await CREATE(new Request(PLAN_URL, {
-    method: "POST",
-    headers: { "idempotency-key": `guest-claim-${crypto.randomUUID()}` },
-    body: JSON.stringify({
-      title: "Guest plan to claim",
-      // A calendar-pinned start silently expires the plan (and every invite)
-      // the day the date goes past; keep the fixture in the future.
-      startTime: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
-      creatorName: "Karan",
-      stops: [
-        { venueId: "venue-xjf3n0" },
-        { venueId: "venue-16pnwmm" },
-      ],
-    }),
-  }));
-  expect(response.status).toBe(201);
-  const body = await response.json() as { plan: PlanState; memberToken: string };
+  const created = await memoryPlanStore.create({
+    title: "Guest plan to claim",
+    // A calendar-pinned start silently expires the plan (and every invite)
+    // the day the date goes past; keep the fixture in the future.
+    startTime: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+    creatorName: "Karan",
+    stops: [
+      { venueId: "venue-xjf3n0", venueName: "First stop" },
+      { venueId: "venue-16pnwmm", venueName: "Second stop" },
+    ],
+  }, { idempotencyKey: `guest-claim-${crypto.randomUUID()}` });
+  if (!created.ok) throw new Error("plan create failed");
+  const id = created.plan.plan.id;
   return {
-    id: body.plan.plan.id,
-    memberToken: body.memberToken,
-    cookie: response.headers.get("set-cookie")?.split(";")[0] ?? "",
+    id,
+    memberToken: created.memberToken,
+    cookie: `${planMemberCookieName(id)}=${encodeURIComponent(created.memberToken)}`,
   };
 }
 

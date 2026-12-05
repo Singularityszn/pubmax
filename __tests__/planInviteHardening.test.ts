@@ -247,7 +247,7 @@ describe("POST /api/invite/[token]/rsvp guest-list ceiling", () => {
     expect(replayBody).toMatchObject({ memberToken: firstBody.memberToken, isUpdate: true });
 
     const memberState = await planStore().get(planId);
-    expect(memberState?.crew.map((member) => member.name)).toEqual(["Host", "@priya"]);
+    expect(memberState?.crew.map((member) => member.name)).toEqual(["@test_host", "@priya"]);
   });
 
   it("updates the same Going membership when the account's handle changes", async () => {
@@ -268,7 +268,7 @@ describe("POST /api/invite/[token]/rsvp guest-list ceiling", () => {
     expect(renamedBody.memberToken).toBe(firstBody.memberToken);
     expect(renamedIdentity?.memberId).toBe(firstIdentity?.memberId);
     expect((await planStore().get(planId))?.crew.map((member) => member.name)).toEqual([
-      "Host",
+      "@test_host",
       "@priya_patel",
     ]);
   });
@@ -288,7 +288,7 @@ describe("POST /api/invite/[token]/rsvp guest-list ceiling", () => {
 
     expect(response.status).toBe(503);
     expect((await planStore().get(planId))?.crew.map((member) => member.name)).toEqual([
-      "Host",
+      "@test_host",
       "Collaborator",
     ]);
     expect(await planMemberIdentity(planId, joined.memberToken)).toMatchObject({
@@ -313,7 +313,7 @@ describe("POST /api/invite/[token]/rsvp guest-list ceiling", () => {
     vi.spyOn(memoryProfileStore, "getHandleByUserId").mockResolvedValueOnce("priya_patel");
     expect((await reply(inviteToken, "priya", "going")).status).toBe(503);
     expect((await planStore().get(planId))?.crew.map((member) => member.name)).toEqual([
-      "Host",
+      "@test_host",
       "@priya",
     ]);
     expect(await planMemberIdentity(planId, joined.memberToken)).toMatchObject({
@@ -388,7 +388,7 @@ describe("POST /api/invite/[token]/rsvp guest-list ceiling", () => {
 
     expect(going.status).toBe(409);
     expect(await going.json()).toMatchObject({ code: "PLAN_HOST_CANNOT_RSVP" });
-    expect((await planStore().get(planId))?.crew.map((member) => member.name)).toEqual(["Host"]);
+    expect((await planStore().get(planId))?.crew.map((member) => member.name)).toEqual(["@test_host"]);
     expect(await rsvpStore().summarize(planId)).toMatchObject({ counts: { going: 0, maybe: 0 } });
   });
 
@@ -441,7 +441,7 @@ describe("POST /api/invite/[token]/rsvp guest-list ceiling", () => {
     expect(maybe.status).toBe(200);
     expect(await maybe.json()).not.toHaveProperty("memberToken");
     expect(await planMemberIdentity(planId, goingBody.memberToken)).toBeNull();
-    expect((await planStore().get(planId))?.crew.map((member) => member.name)).toEqual(["Host"]);
+    expect((await planStore().get(planId))?.crew.map((member) => member.name)).toEqual(["@test_host"]);
   });
 
   it("refuses Going atomically when canonical crew is full while Maybe still lands", async () => {
@@ -488,13 +488,13 @@ describe("POST /api/invite/[token]/rsvp guest-list ceiling", () => {
     );
     expect(removed.status).toBe(200);
     expect(await planMemberIdentity(planId, joinedBody.memberToken)).toBeNull();
-    expect((await planStore().get(planId))?.crew.map((member) => member.name)).toEqual(["Host"]);
+    expect((await planStore().get(planId))?.crew.map((member) => member.name)).toEqual(["@test_host"]);
 
     const rejoined = await reply(inviteToken, "priya", "going");
     expect(rejoined.status).toBe(200);
     const rejoinedBody = await rejoined.json() as { memberToken: string; isUpdate: boolean };
     expect(rejoinedBody).toMatchObject({ memberToken: joinedBody.memberToken, isUpdate: false });
-    expect((await planStore().get(planId))?.crew.map((member) => member.name)).toEqual(["Host", "@priya"]);
+    expect((await planStore().get(planId))?.crew.map((member) => member.name)).toEqual(["@test_host", "@priya"]);
   });
 
   it("refuses a brand-new guest once the plan is at the RSVP ceiling, but still allows an existing guest to update", async () => {

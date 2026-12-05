@@ -215,7 +215,7 @@ describe("POST /api/invite/[token]/rsvp", () => {
     try {
       const host = await createPlan();
       const id = host.plan.plan.id;
-      expect(__setMemoryPlanOwnerUserId(id, "user-host-rsvp")).toBe(true);
+      expect(__setMemoryPlanOwnerUserId(id, "test-host")).toBe(true);
       const token = await ownInviteToken(id, host.memberToken);
       const subscription = (name: string) => encodeWebPushSubscription({
         endpoint: `https://updates.push.services.mozilla.com/wpush/v2/${name}`,
@@ -224,7 +224,7 @@ describe("POST /api/invite/[token]/rsvp", () => {
       })!;
       const hostPush = subscription("host");
       await memoryPushTokenStore.writePlanOwner(
-        { token: hostPush, platform: "web" }, "user-host-rsvp", 1, undefined, undefined, 0,
+        { token: hostPush, platform: "web" }, "test-host", 1, undefined, undefined, 0,
       );
       await memoryPushTokenStore.writePlanOwner(
         { token: subscription("other"), platform: "web" }, "other-account", 1, undefined, undefined, 0,
@@ -279,7 +279,7 @@ describe("POST /api/invite/[token]/rsvp", () => {
         headers: { authorization: `Bearer ${host.memberToken}` },
       }), ctx(id));
       expect(hostRead.status).toBe(200);
-      expect((await hostRead.json()).crew.map((member: { name: string }) => member.name)).toEqual(["Host"]);
+      expect((await hostRead.json()).crew.map((member: { name: string }) => member.name)).toEqual(["@test_host"]);
       const revokedRead = await GET_PLAN(new Request(`${PLANS_URL}/${id}`, {
         headers: { authorization: `Bearer ${memberToken}` },
       }), ctx(id));
