@@ -18,7 +18,7 @@
 
 import { safeSessionStorage } from "@/lib/safeStorage";
 
-export const PRICE_ANSWER_MOMENT_KEY = "pubmax:price-answer-moment:v1";
+const PRICE_ANSWER_MOMENT_KEY = "pubmax:price-answer-moment:v1";
 const CHANGE_EVENT = "pubmax:price-answer-moment";
 
 const PRICE_ANSWER_KINDS = ["near-answer", "venue-price"] as const;
@@ -34,7 +34,7 @@ function resolveStorage(storage?: Storage | null): Storage | null {
 }
 
 /** Which price answer this session saw first, or null while none has landed. */
-export function priceAnswerMoment(storage?: Storage | null): PriceAnswerKind | null {
+function priceAnswerMoment(storage?: Storage | null): PriceAnswerKind | null {
   const store = resolveStorage(storage);
   if (!store) return null;
   try {

@@ -30,8 +30,7 @@ import { describe, expect, it } from "vitest";
 // nothing to state in the source, and a new surface lands outside any list of
 // inspected files.
 //
-// PENDING_GUARD is the documented backlog, in the shape
-// __tests__/templatePatterns.test.ts already uses: every row names a file that
+// PENDING_GUARD is the documented backlog: every row names a file that
 // still carries an unguarded heavy link. The list may only SHRINK - a row whose
 // file is now clean fails too, so nobody leaves a door propped open by
 // accident, and a file outside the list may never grow one.

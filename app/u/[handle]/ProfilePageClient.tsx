@@ -219,7 +219,7 @@ const YOU_SENTINEL = "you";
  * use. `from` returns the reader here once the session lands, so signing in
  * from the account page does not park them on the front page.
  */
-export const YOU_SIGN_IN_HREF = "/login?mode=signin&from=%2Fu%2Fyou";
+const YOU_SIGN_IN_HREF = "/login?mode=signin&from=%2Fu%2Fyou";
 
 export type ProfileSurface =
   | "missing"

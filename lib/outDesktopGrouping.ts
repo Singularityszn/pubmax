@@ -13,7 +13,7 @@ import { outWindowNoun, type OutDayWindow } from "@/lib/outListings";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 
 /** One listed Open Crew is enough to make discovery useful at London MVP. */
-export const OUT_OPEN_PLANS_MIN_SENDABLE = 1;
+const OUT_OPEN_PLANS_MIN_SENDABLE = 1;
 
 /**
  * What a row says when it has no confirmed pub link.
@@ -24,8 +24,6 @@ export const OUT_OPEN_PLANS_MIN_SENDABLE = 1;
  * - is how /out came to show a reader 148 sourced listings as an empty page.
  */
 export const OUT_LISTING_PUB_ABSENT_LINE = "We haven’t linked this place to a pub on our map.";
-
-export { OUT_UNMATCHED_PLACES_SHOWN } from "@/lib/out/types";
 
 export type OutListingGroup = OutListingDayGroup;
 
@@ -79,11 +77,6 @@ export function outListingPubPair(row: WhatsOnRow): OutListingPubPair {
     };
   }
   return { status: "absent", placeName, line: OUT_LISTING_PUB_ABSENT_LINE };
-}
-
-/** How many listings on screen carry no confirmed pub match. Reported, never hidden. */
-export function outListingUnmatchedCount(rows: readonly WhatsOnRow[]): number {
-  return rows.reduce((count, row) => (hasResolvedPub(row) ? count : count + 1), 0);
 }
 
 /**

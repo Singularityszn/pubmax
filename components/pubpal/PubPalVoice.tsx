@@ -9,7 +9,6 @@ import type { PalVoiceSignal } from "@/lib/palVoiceSignal";
 import type { PalGenome } from "@/lib/palGenome";
 import { usePalVoiceAvailability } from "@/components/pubpal/usePalVoiceAvailability";
 
-export { palVoiceAvailabilityFrom } from "@/components/pubpal/usePalVoiceAvailability";
 import {
   readPalVoiceHost,
   registerPalVoicePanel,
@@ -61,13 +60,13 @@ function PalVoicePanelSlot({ onStateChange, palName, signal, appearance, genome,
   );
 }
 
-export const PAL_VOICE_UNAVAILABLE_LINE =
+const PAL_VOICE_UNAVAILABLE_LINE =
   "Voice is unavailable just now. Ask me in writing and you'll get the same answers.";
 const PAL_VOICE_MUTED_LINE =
   "Voice is muted. Ask me in writing or turn voice back on when you want it.";
 
 /** The voice-off card: one honest line and the door that does work. */
-export function PalVoiceOffline() {
+function PalVoiceOffline() {
   return (
     <div className="palVoice palVoice--offline">
       <div className="palVoiceStatus" role="status">
