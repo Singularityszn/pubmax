@@ -437,7 +437,7 @@ drop function public.remove_reported_social_content_admin(uuid,uuid,text);
 
 drop function public.create_social_short_video_post(uuid,text,text,text,text,text,text,text[],text,boolean,text,text,uuid,bigint,bigint,numeric,text,text[]);
 
-create function public.create_social_short_video_post(
+create or replace function public.create_social_short_video_post(
   p_author_profile_id uuid, p_author_handle text, p_kind text, p_visibility text, p_body text,
   p_area_slug text, p_venue_id text, p_hashtags text[], p_comment_policy text, p_name_hidden boolean,
   p_idempotency_key text, p_request_digest text, p_upload_id uuid, p_source_bytes bigint,
@@ -473,9 +473,6 @@ begin
     or p_clip_bytes is null or p_clip_bytes not between 1 and 45000000
     or p_duration_seconds is null or p_duration_seconds not between 0.01 and 60
   then raise exception 'invalid Social video limits'; end if;
-  if cardinality(coalesce(p_hashtags, '{}')) > 10 then
-    raise exception 'invalid Social hashtags' using errcode = 'check_violation';
-  end if;
   select * into v_upload from public.social_video_uploads where id = p_upload_id for update;
   if not found or v_upload.owner_profile_id <> p_author_profile_id
     or v_upload.claimed_post_id is not null or v_upload.expires_at <= now()
@@ -819,9 +816,6 @@ begin
   limit p_limit;
 end;
 $$;
-
-revoke all on function public.create_social_short_video_post(uuid,text,text,text,text,text,text,text[],text,boolean,text,text,uuid,bigint,bigint,numeric) from public, anon, authenticated;
-grant execute on function public.create_social_short_video_post(uuid,text,text,text,text,text,text,text[],text,boolean,text,text,uuid,bigint,bigint,numeric) to service_role;
 
 drop function if exists public.edit_social_post_with_tags(uuid,uuid,integer,text,text,text,text,text,text[],text,uuid,text,boolean,text[]);
 
