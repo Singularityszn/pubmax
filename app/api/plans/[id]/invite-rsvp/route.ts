@@ -20,7 +20,7 @@ import { isRsvpStatus } from "@/lib/planInvite";
 import { inviteRsvpAccount } from "@/lib/planInviteRsvpAccount.server";
 import { resolveClassicInvitePlan } from "@/lib/planInviteResolve";
 import { attachPlanMemberSession, planMemberCapabilityBesideAccount } from "@/lib/planMemberCapability";
-import { planMemberIdentity, planMemberIdentityResult, planStateResult } from "@/lib/planStore";
+import { planMemberIdentityResult, planStateResult } from "@/lib/planStore";
 import {
   PlanCrewFullError,
   PlanHostCannotRsvpError,
@@ -172,7 +172,11 @@ export async function DELETE(request: Request, context: Context): Promise<Respon
   if (auth.status === "unavailable") return authUnavailableError();
   if (auth.status !== "verified") return publicApiError("Sign in to remove an RSVP.", "UNAUTHENTICATED", 401);
   const memberToken = planMemberCapabilityBesideAccount(request, body.memberToken);
-  const identity = await planMemberIdentity(planId, memberToken);
+  const member = await planMemberIdentityResult(planId, memberToken);
+  if (!member.ok) {
+    return publicApiError("Couldn't remove that RSVP.", "PLAN_INVITE_RSVP_UNAVAILABLE", 503, { retryable: true });
+  }
+  const identity = member.identity;
   const serves = identity?.role === "host" ? await planSeatServesAccount(planId, identity.memberId, auth.identity.id) : false;
   if (serves === null) {
     return publicApiError("Couldn't remove that RSVP.", "PLAN_INVITE_RSVP_UNAVAILABLE", 503, { retryable: true });
