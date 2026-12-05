@@ -94,7 +94,7 @@ function workerRunKey(): string | undefined {
 const E2E_PLAN_SIGNING_SECRET = DISPOSABLE_PLAN_AUTH
   ? process.env.PW_DISPOSABLE_PLAN_SIGNING_SECRET ?? ""
   : process.env.PW_E2E_SOCIAL_SIGNING_SECRET ?? workerRunKey() ?? randomBytes(32).toString("base64url");
-process.env.PUBMAX_E2E_SOCIAL_SIGNING_SECRET = E2E_PLAN_SIGNING_SECRET;
+process.env.PUBMAX_E2E_SOCIAL_SIGNING_SECRET = E2E_PLAN_SIGNING_SECRET; // gitleaks:allow
 const inheritedProfileDirectory = process.env.PUBMAX_E2E_SOCIAL_PROFILE_DIR;
 const E2E_SOCIAL_PROFILE_DIR = inheritedProfileDirectory ?? mkdtempSync(join(tmpdir(), "pubmax-social-profile-"));
 process.env.PUBMAX_E2E_SOCIAL_PROFILE_DIR = E2E_SOCIAL_PROFILE_DIR;
