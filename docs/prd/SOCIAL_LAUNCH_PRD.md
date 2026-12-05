@@ -16,7 +16,7 @@ PUBMAXX is a D2C app for everyone, London-first. Instagram and TikTok glue
 people to screens and pull them apart; we exist to put real people in real
 places together - pubs, plans, crews, community. This wave gives the Social
 Loop its two missing pieces: a face (uploaded, scanned, owned) and friends
-(mutuals, formed as a byproduct of planning a night together). Every package
+(mutuals, formed by an explicit Follow from each side). Every package
 serves one test: does this help a real person get out, meet people, and get
 home safe? Trust is the product: honest prices, honest copy, no invented
 anything - and no unscanned face wearing a "moderated" label.
@@ -291,7 +291,7 @@ the rollback preview.
 
 **Demo gate (the captain demo script):** rollback state equals the safe preview.
 Live default = sign in, claim handle, upload avatar,
-join a plan crew and gain a mutual, friends-only post visible to the mutual
+join a plan crew, follow each other by hand to form a mutual, friends-only post visible to the mutual
 and invisible to a third account, with a flagged upload refused live.
 
 ### WP6 - One friends definition: unify on mutuals (D3) (M) - EARLY
@@ -324,17 +324,12 @@ B's friends-only drops. B follows back; A sees them.
 **Goal:** answer the skeptic's first SEV1. Production has 0 follow edges
 and 2 claimed accounts; a mutual-only feed without a friend-forming step
 demos as an empty room. The minimum viable loop is the one the repo already
-has: plans and invite links. The friend graph is a byproduct of planning a
-night together, not a vanity prerequisite.
+has: plans and invite links. A plan brings people together, and each person
+then chooses whom to follow.
 
 **Scope:**
-1. **Mutual edges from plan-crew join.** When a signed-in, handle-claimed
-   account joins a plan crew, create the mutual follow edges between the
-   joiner and the host (and offer, not force, edges to other members).
-   Consent stays visible: the join surface says plainly that joining
-   connects you with the host. Uses the existing crew membership seams
-   (migration 0075 `social_relationship_between_profiles`, blocked-first)
-   and the public invite fix (#939, migration 0081).
+1. **No follows from plan-crew join.** Joining a plan crew never creates a
+   follow. A follow comes only from the explicit Follow action.
 2. **Handle search.** A minimal find-a-friend surface: search claimed
    handles, open `/u/[handle]`, follow from there. Today the only follow
    affordance is the profile page itself with no way to find it.
@@ -343,19 +338,18 @@ night together, not a vanity prerequisite.
 
 **Files to touch:** crew join path (`lib/socialCrewHttp.ts` and the crew
 routes), `lib/followStore.ts` (edge creation honouring blocks),
-`app/social/SocialPageClient.tsx` (search + invite entry points),
-`app/invite/[token]/page.tsx` consent copy. New search route obeys
+`app/social/SocialPageClient.tsx` (search + invite entry points).
+New search route obeys
 `isLimited` + `publicApiError`.
 
 **New files:** search API route + component as needed.
 
-**Tests:** crew-join creates the mutual pair exactly once, never across a
-block, never for unclaimed handles; search returns claimed handles only;
+**Tests:** crew-join creates no follow in either direction; search returns claimed handles only;
 rate-limited; error contract sweep passes.
 
 **Demo gate:** a fresh account joins a plan crew via an invite link and
-immediately shares a mutual with the host; the friends feed is no longer
-empty; search finds a handle and follow works from it.
+no follow forms; the guest and the host find each other by handle search and
+each taps Follow; the friends feed is no longer empty.
 
 ## Anti-goals (law, from the skeptic's CUT list + standing contracts)
 

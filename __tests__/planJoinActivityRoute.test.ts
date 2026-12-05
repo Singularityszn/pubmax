@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
-// External Auth and relationship RPCs are fixtures. The join, membership, follow,
-// notification and ownership paths use the real local stores and handlers.
+// External Auth is a fixture. The join, membership, follow, notification and
+// ownership paths use the real local stores and handlers.
 const accounts = vi.hoisted(() => new Map([
   ["local-host", "11111111-1111-4111-8111-111111111111"],
   ["local-guest", "22222222-2222-4222-8222-222222222222"],
