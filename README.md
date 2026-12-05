@@ -361,7 +361,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   Large portraits use the seven authorised original species models, with pointer and keyboard controls. Original images remain visible until the model draws, and return if it fails. Reduced motion and compact avatars keep the still artwork. Local browser acceptance and live voice verification remain separate requirements. The [setup guide](docs/PUB_PAL_SETUP.md) explains provider requirements and verification limits.
 
-- <a id="group-night-shortlist"></a>**Group night shortlist** - from `/pubs`, choose **Shortlist pubs**. From an eligible London pub page, choose **Shortlist this pub**.
+- <a id="group-night-shortlist"></a>**Group night shortlist** - from `/pubs`, choose **Shortlist pubs**. From an eligible London pub page, choose **Shortlist this pub**. [Sign in and claim a handle](#plan-sign-in) to create a shortlist.
 
   1. Choose a London area and a vibe. Optionally enter **Maximum per pint** and **Whole outing budget per person**.
   2. Select **Find pubs**. Review each pub's reasons and prices. Choose up to three pubs, then select **Create shortlist**.
@@ -375,7 +375,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   Unconfirmed invites expire after seven days. Confirmation keeps the invite available until the [scheduled night end](lib/inviteExpiry.ts). **Make new invite link** revokes the old URL but does not extend expiry. Ask the organiser for a replacement after revocation, or a new shortlist after expiry.
 
-  Keep the organiser page available. A signed-in organiser can recover account-bound access in another browser. A signed-out organiser cannot recover a lost organiser cookie through the guest link.
+  Keep the organiser page available. An organiser can recover account-bound access in another browser.
 - **Crawl planner** - a fresh `/plan` offers **Make your own crawl** first, with **Suggest pubs** as an option. Existing drafts and incoming planning links resume their planning flow.
 
   <a id="plan-sign-in"></a>
@@ -438,7 +438,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   If a signed-in member loses the Plan session cookie, a crew-status action can restore access without reloading the page.
   After the crew returns, choose the status again to save it. The failed action is not sent again automatically.
-  A signed-out browser cannot restore lost access through an account. Open the host's invite link to join again.
+  A signed-out browser cannot restore lost access through an account. Open the host's invite link and sign in to join again.
 
   Crew-status changes, including **Here** on an open crawl, follow the [Plan status limits](docs/API_CONTRACTS_THE_LOCAL.md#crew-status).
 
