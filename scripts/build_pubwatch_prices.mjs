@@ -17,8 +17,8 @@
 // agree with the OSM name at that reference (data/osm/uk), because a renamed
 // business keeps its OSM element. A name alone never picks a pub.
 //
-// FACTS ONLY. The cache in data-harvest/pubwatch, which is never committed,
-// keeps each page's priced-row facts and the read time. The pack's committed
+// FACTS ONLY. The caches named in the registry are never committed. They keep
+// each page's priced-row facts and the read time. The pack's committed
 // file holds the price, the stamped day, the drink, the
 // measure, the PubWatch page and the venue. A price without its own dated stamp
 // is skipped (lib/harvest/pubwatch.ts).
