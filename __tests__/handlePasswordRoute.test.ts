@@ -70,6 +70,9 @@ afterEach(() => {
 });
 
 describe("POST /api/auth/handle-password", () => {
+  it.each([{ body: null }, { body: [] }, { body: "text" }, { body: 1 }, { body: true }])("rejects non-object JSON: $body", async ({ body }) => {
+    expect((await POST(post(body))).status).toBe(400);
+  });
   it("rejects oversized sign-in bodies", async () => {
     expect((await POST(post({ handle: "x".repeat(65536), password: "fake-password" }))).status).toBe(413);
   });

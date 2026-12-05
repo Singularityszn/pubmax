@@ -13,6 +13,10 @@ const state = vi.hoisted(() => ({
 vi.mock("next/headers", () => ({
   headers: async () => new Headers({ "x-nonce": "dataset-request-nonce" }),
 }));
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...await importOriginal<typeof import("next/navigation")>(),
+  useRouter: () => ({ replace: vi.fn() }),
+}));
 
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 
