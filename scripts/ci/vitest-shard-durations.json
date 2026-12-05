@@ -324,7 +324,6 @@
   "__tests__/crewAttendanceView.test.ts": 22,
   "__tests__/crewChatLink.test.ts": 9,
   "__tests__/crewCreatorName.test.ts": 9,
-  "__tests__/crewFriendEdges.test.ts": 36,
   "__tests__/crewJoinNotice.test.ts": 53,
   "__tests__/crewJoinRequestQueueComponent.test.ts": 1605,
   "__tests__/crewNightCommitted.test.ts": 59,

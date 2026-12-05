@@ -26,7 +26,7 @@ This document is the corrected rationale behind the **2026-07-28 execution propo
 | [`docs/UNKNOWNS_MAP_2026-07-21.md`](./UNKNOWNS_MAP_2026-07-21.md) | Living risks (OSA, mid-crawl UX, image rights, push) |
 | [`AGENTS.md`](../AGENTS.md) | Engineering contracts (price trust, map density, phone chrome) |
 
-Superseded as implementation authority (evidence only): `PRD_UI_NEXT.md`, mobile-first next-wave, Fable broad-appeal Phase 1 bug lists, archive under `docs/archive/`.
+Superseded as implementation authority (evidence only): mobile-first next-wave, Fable broad-appeal Phase 1 bug lists, archive under `docs/archive/`.
 
 ---
 
@@ -41,7 +41,7 @@ Superseded as implementation authority (evidence only): `PRD_UI_NEXT.md`, mobile
 
 ### 2.2 Recently shipped (do not rebuild)
 
-Plans under `docs/superpowers/plans/` from 2026-07-26 onward map to merged PRs. Treat as **verify / smoke**, not greenfield:
+These themes map to merged PRs. Treat them as **verify / smoke**, not greenfield:
 
 | Theme | PR |
 |---|---|
