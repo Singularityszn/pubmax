@@ -199,7 +199,7 @@ describe("signed-in Plan join account atomicity", () => {
     ]);
   });
 
-  it("redeems a second collaboration invite into the same account seat", async () => {
+  it("keeps a second collaboration invite unused when the account already joined", async () => {
     const created = await createPlan();
     const store = planCollaborationStore();
     const firstInvite = await store.createInvite(created.plan.plan.id, created.memberToken, {
@@ -212,12 +212,13 @@ describe("signed-in Plan join account atomicity", () => {
     });
     if (!firstInvite.ok || !secondInvite.ok) throw new Error("missing collaboration invite");
 
-    expect((await join(
+    const first = await join(
       created.plan.plan.id,
       firstInvite.token,
       "account-collab-join-one",
       "First name",
-    )).status).toBe(200);
+    );
+    expect(first.status).toBe(200);
 
     const second = await join(
       created.plan.plan.id,
@@ -226,11 +227,12 @@ describe("signed-in Plan join account atomicity", () => {
       "Second name",
     );
     expect(second.status).toBe(200);
+    expect((await second.json()).memberToken).toBe((await first.json()).memberToken);
     expect((await memoryPlanStore.get(created.plan.plan.id))?.crew).toHaveLength(2);
 
     const state = await store.list(created.plan.plan.id, created.memberToken);
     if (!state.ok) throw new Error(state.error);
-    expect(state.invites.find((invite) => invite.id === secondInvite.invite.id)?.redeemedAt).not.toBeNull();
+    expect(state.invites.find((invite) => invite.id === secondInvite.invite.id)?.redeemedAt).toBeNull();
   });
 
   it("does not replay one account's member capability to another account", async () => {

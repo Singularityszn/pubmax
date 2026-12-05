@@ -164,6 +164,17 @@ describe.skipIf(skip !== null)("account RSVP and Join share a seat", () => {
     expect(session.sql(redeem.replace(/repeat\('9',64\)/, "repeat('8',64)").replace(/repeat\('1',64\)/, "repeat('4',64)"))).toBe("not_found");
   });
 
+  it("keeps a one-use invite unused when the account's seat already collaborates", () => {
+    expect(session.sql(joinSql(joined, "1"))).toBe("joined");
+    session.sql(`insert into public.plan_invites(id,plan_id,created_by_member_id,token_hash,idempotency_key,created_at,expires_at)
+      values('70000000-0000-4000-8000-000000000007','${plan}','${host}',
+      pubmax_private.plan_invite_storage_hash(repeat('9',64)),'invite',now(),now()+interval '1 hour')`);
+    expect(session.sql(`select public.redeem_plan_account_invite_seat_atomic('${plan}',repeat('9',64),'${guest}',
+      'Guest',repeat('c',64),now(),repeat('2',64),repeat('3',64),'${user}',repeat('b',64),repeat('f',64))`)).toBe("joined");
+    expect(seats()).toBe("1");
+    expect(session.sql(`select redeemed_at is null from public.plan_invites where plan_id='${plan}'`)).toBe("t");
+  });
+
   it("claims a previously anonymous one-use invite on a matching retry", () => {
     session.sql(`insert into public.plan_invites(id,plan_id,created_by_member_id,token_hash,idempotency_key,created_at,expires_at)
       values('70000000-0000-4000-8000-000000000007','${plan}','${host}',
