@@ -1,8 +1,8 @@
 # PRD: UI/UX fix wave (screenshot-audited, 2026-08-08)
 
 > Executor: Cursor. One PR per numbered item unless marked bundle-ok.
-> Screenshots: `d-*` desktop 1440, `m-*` mobile 390,
-> captured from LIVE production 2026-08-08 after the fix-day deploy.
+> Audit: desktop 1440 and mobile 390, captured from live production
+> 2026-08-08 after the fix-day deploy.
 > Sibling feature PRD: `PUBPAL_CONNECTIONS_PRD.md` (voice pal, ride handoff).
 > Laws: root `AGENTS.md` + `docs/VOICE.md` bind every item. The three
 > guardrails at the end of the sibling PRD apply here verbatim.
@@ -19,7 +19,7 @@ anything.
 
 ## Findings and fixes
 
-### 1. Tonight desktop double-renders every listing (`d-tonight.png`)
+### 1. Tonight desktop double-renders every listing
 
 The main column and the right rail each render the full live-music list -
 Maiden Voyage, MT Pockets, Saturday Basement Karaoke appear TWICE on one
@@ -29,7 +29,7 @@ and the rail the detail - never both full lists. Keep the honest dating
 lines ("No date on this yet", "Listed time" with source) exactly as they
 are; they are law-compliant and good.
 
-### 2. Mood chips wear two different skins (`m-pal.png` vs `d-tonight.png`)
+### 2. Mood chips wear two different skins
 
 The same seven vibe chips ("On a bender" ... "Date night") render as
 rounded-pill uppercase mono on /pal/chat and as a different bordered style
@@ -37,7 +37,7 @@ with different type on /tonight. One component, one skin: extract a shared
 `VibeChips` component (or align the CSS to one recipe from the house
 ledger), used by both surfaces. No behaviour change.
 
-### 3. Consent banner overlaps page actions (`d-tonight.png`, `d-plan.png`)
+### 3. Consent banner overlaps page actions
 
 Shipped. The [consent placement contract](../rules/components-design-system-and-launch-primitives.md#the-product-answers-first-and-the-consent-card-arrives-after-the-answer-docked)
 owns scroll-page clearance, the viewport-height map exception and the executable
@@ -60,7 +60,7 @@ wanted - silence is correct - but add a unit fixture proving the
 borough-present case renders. If it is a bug (league rows load async and the
 component gives up), fix the race.
 
-### 6. Mobile Pal page: dead middle (`m-pal.png`)
+### 6. Mobile Pal page: dead middle
 
 Between the two answer cards and the consent bar sits a viewport-tall empty
 region. Pull the cards up / let content flow naturally; the page should end
@@ -68,8 +68,7 @@ where content ends.
 
 ### 7. Screenshot baseline going forward (bundle-ok with any item)
 
-Retired. The repository does not keep screenshots. A UI PR uploads its
-before and after images to the PR.
+Retired. See the [PR evidence rules](../../AGENTS.md#pull-requests).
 
 ## Out of scope here
 
