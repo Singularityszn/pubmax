@@ -8,14 +8,18 @@ within a radius set by the page's coordinate precision. A same-postcode match
 wins. Only the page's "Beer lineup" is read.
 
 A page with no stated date carries the read day. Such a row is kept only for a
-pub with no recorded price, so a read day never displaces a dated price.
+pub with no recorded pint and no menu read from its own site, so a read day
+never displaces a dated price.
 """
 import glob, html, json, math, os, re, sys, unicodedata
 
 OUT = "data/uk_prices/pubexchange.json"
 STOP = {"the", "pub", "bar", "inn", "tavern", "and", "of", "at", "london", "ye", "olde", "old", "kitchen", "house", "public"}
-NOT_A_PINT = re.compile(r"\b(bottle|bottled|can|cans|\d+ ?ml|0\.0|0%|alcohol[- ]free|low alcohol|beer unspecified|cold beer)\b|0\.0%|0%", re.I)
-# A pint under this outside a Wetherspoon is most likely a half.
+# The pint price is a beer's. A cider-only pub would hide its estimate.
+NOT_A_PINT = re.compile(r"\b(bottle|bottled|can|cans|\d+ ?ml|0\.0|0%|alcohol[- ]free|low alcohol|beer unspecified|cold beer"
+                        r"|cider|bulmers|strongbow|thatchers|aspall|old mout|rekorderlig|kopparberg|inches|inch's|magners)\b|0\.0%|0%", re.I)
+# A pint under this outside a Wetherspoon is most likely a half, or a price
+# from before the pub left Wetherspoon.
 FLOOR_GBP = 3.5
 # A row this far under the page's dearest pint is most likely a half.
 HALF_RATIO = 0.6
@@ -76,22 +80,21 @@ def dist(a, b, c, d):
 
 def pins():
     """Every London pin: (lat, lng, name, id, postcode, priced, wetherspoon)."""
-    owner, spoons = {}, set()
+    owner = {}
     for f in glob.glob("public/data/uk_base/packs/*/*.json"):
         for p in json.load(open(f))["pubs"]:
             if len(p) > 5 and p[5]:
                 owner["venue-uk-" + p[0]] = p[5]
     priced = set()
     for r in json.load(open("public/data/uk_prices/rows.json")):
-        if r.get("standing") != "estimate" and r.get("category") == "beer":
+        # A pub whose own menu was read is its own authority, pint or not.
+        if r.get("standing") != "estimate" and (r.get("category") == "beer" or r.get("lane") == "site-harvest"):
             priced.add(owner.get(r["venueId"], r["venueId"]))
     out = []
     for p in json.load(open("data/osm/uk/uk_osm_pubs.json"))["pubs"]:
         if 51.2 <= p["lat"] <= 51.75 and -0.6 <= p["lng"] <= 0.4 and p.get("name"):
             kind, num = p["osmId"].split("/")
             vid = "venue-uk-" + kind[0] + num
-            if "wetherspoon" in " ".join(str(p.get(k) or "") for k in ("operator", "website", "brewery")).lower():
-                spoons.update({vid, owner.get(vid, vid)})
             out.append([p["lat"], p["lng"], p["name"], vid, (p.get("postcode") or "").replace(" ", "").upper()])
     for f in glob.glob("public/data/venues_slim.cell.*.json"):
         for r in json.load(open(f))["rows"]:
@@ -100,8 +103,12 @@ def pins():
     for r in json.load(open("public/data/venues_slim.json"))["rows"]:
         pc = re.search(r"\b([a-z]{1,2}\d[a-z\d]? ?\d[a-z]{2})\b", (r.get("filterHints") or {}).get("searchText", ""))
         out.append([r["lat"], r["lng"], r.get("sourceName") or r["name"], r["id"], pc.group(1).replace(" ", "").upper() if pc else ""])
+    # A trading Wetherspoon is one in the chain's own directory, never an OSM tag.
+    directory = [(p["latitude"], p["longitude"]) for p in json.load(open("public/data/wetherspoons/pubs.json"))["pubs"]
+                 if "Open" in (p.get("statuses") or []) and p.get("latitude") is not None]
     for c in out:
-        c += [owner.get(c[3], c[3]) in priced, c[3] in spoons or owner.get(c[3], c[3]) in spoons]
+        spoon = any(abs(c[0] - a) < 0.001 and dist(c[0], c[1], a, b) <= 80 for a, b in directory)
+        c += [owner.get(c[3], c[3]) in priced, spoon]
     # One pub, one price: a same-name pin within 60 m shares its twin's standing.
     for c in out:
         for d in out:
