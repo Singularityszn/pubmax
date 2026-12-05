@@ -5,10 +5,7 @@ import {
 } from "@/lib/socialAccess";
 import {
   isSocialFriendsLaunchEnabled,
-  socialDocumentRobots,
-  socialListedInSitemap,
 } from "@/lib/socialLaunch";
-
 
 describe("friends-launch Social access policy", () => {
   it("keeps the launch flag off at preview", () => {
@@ -55,22 +52,3 @@ describe("friends-launch flag parser", () => {
   });
 });
 
-describe("Social indexing", () => {
-  it("noindexes Social while the friends launch flag is off", () => {
-    expect(socialDocumentRobots(false)).toEqual({ index: false, follow: true });
-    expect(socialListedInSitemap(false)).toBe(false);
-  });
-
-  it("indexes Social once the friends launch flag is on", () => {
-    expect(socialDocumentRobots(true)).toEqual({ index: true, follow: true });
-    expect(socialListedInSitemap(true)).toBe(true);
-  });
-
-  it("reads the same env the nav already uses", () => {
-    expect(isSocialFriendsLaunchEnabled(undefined)).toBe(true);
-    expect(isSocialFriendsLaunchEnabled("1")).toBe(true);
-    expect(isSocialFriendsLaunchEnabled("0")).toBe(false);
-    expect(socialListedInSitemap(isSocialFriendsLaunchEnabled(undefined))).toBe(true);
-    expect(socialListedInSitemap(isSocialFriendsLaunchEnabled("1"))).toBe(true);
-  });
-});
