@@ -693,11 +693,13 @@ describe("legal content pages", () => {
 
   it("separates public browsing from contributions and Social", () => {
     for (const text of [termsText, privacyText]) {
-      expect(text).toMatch(/do(?:es)? not ask your age/);
       expect(text).toContain("The public map and public pub photos can be read without an account.");
       expect(text).toContain("Price submissions and posting to pub photo walls require a signed-in account and a claimed handle.");
       expect(text).toContain("Checking age is the venue’s job. Pubs check age at the bar and decide who they serve.");
     }
+    expect(termsText).toContain("PUBMAXX does not ask your age and does not check it.");
+    expect(privacyText).toContain("we never ask your age");
+    expect(privacyText).toContain("We do not check your age");
     expect(termsText).toMatch(/Social is live by default/i);
     expect(termsText).toMatch(/Full Social access needs a signed-in account and a claimed handle/i);
     const document = new JSDOM(renderToStaticMarkup(createElement(TermsPage))).window.document;
