@@ -6,9 +6,10 @@ single owner on each account and no rotation record.
 
 Everything here is free. Production runs on the Supabase free plan, which keeps
 no backups and has no point-in-time recovery, so the copy this runbook restores
-from is the one `npm run backup:offplatform` writes. The repository is public.
-Never commit a dump, never attach one to an Actions run, never paste a key into
-an issue or a pull request.
+from is the weekly encrypted dump that `.github/workflows/db-backup.yml` pushes
+to the private repository `Singularityszn/pubmaxx-recovery`. This repository is
+public. Never commit a dump here, never attach one to an Actions run, never
+paste a key into an issue or a pull request.
 
 Facts to start from:
 
@@ -23,7 +24,7 @@ Facts to start from:
 
 ## Targets
 
-- **Recovery point objective (RPO), the most data a loss can take: 1 day, once the agent is reinstalled.** The off-platform dump runs every night (launch plan, 1 November 2026), so a loss can take everything written since the last complete dump. A Mac still running the old weekly agent keeps a 7-day RPO until `npm run backup:install-launchd` runs again. If the Mac is asleep, off or away, no dump runs, and this figure has no limit until the next complete run.
+- **Recovery point objective (RPO), the most data a loss can take: 7 days.** The encrypted dump runs every Sunday at 03:30 UTC, so a loss can take everything written since the last complete run. A failed run alerts through `alert-on-failure.yml`, and until a run succeeds this figure grows. Photos in the `pint-drops` bucket are not in this backup yet (owner decision, 5 December 2026).
 - **Recovery time objective (RTO), the longest the restore may take: not measured yet.** The first restore drill sets it. Write the measured minutes in the drill log below, then write the target here. Until then there is no figure.
 
 Accepted risks. Each one is known and open today:
@@ -32,13 +33,57 @@ Accepted risks. Each one is known and open today:
 - One Supabase project holds all production data.
 - One owner on each account. See section 4.
 - One person on call.
-- No point-in-time recovery (PITR), because the free plan does not have it. The nightly dump is the only way back.
+- No point-in-time recovery (PITR), because the free plan does not have it. The weekly dump is the only way back.
 
 The floor is automated. `__tests__/offPlatformBackupEffective.test.ts` builds the real schema from every migration, takes a dump with the backup script, and restores it into a fresh PostgreSQL cluster with the command in section 2. It fails when a table, a row count, a policy or a trigger does not come back, or when the restore prints an error not on its list. It does not prove a restore into Supabase, the bucket upload or the time a restore takes. The manual drill in section 1 is the real proof.
 
 ## 1. Make the backup, and prove it restores
 
-### Take it
+### The weekly encrypted backup
+
+`.github/workflows/db-backup.yml` runs `scripts/backup-to-recovery-repo.mjs`
+every Sunday at 03:30 UTC and on demand (Actions, Database backup, Run
+workflow). The run:
+
+1. Requests a temporary read-only database login through the Supabase Management API, as the `cli-read-only` mode below describes.
+2. Runs `pg_dump` 17 in custom format with the same five schemas as the local copy, and checks that `pg_restore --list` finds table data.
+3. Encrypts the dump with [age](https://age-encryption.org) to every public key in `scripts/backup-recipients.txt`, then deletes the plaintext. The plaintext exists only in the runner's temporary directory.
+4. Splits the encrypted file into parts under 100 MB and writes `SHA256SUMS`.
+5. Pushes one commit to the `db-backups` branch of `Singularityszn/pubmaxx-recovery`, under `backups/db/<YYYY-MM-DD>/`. The commit holds this backup and the seven newest older ones. Each push replaces the branch, so its history is always one commit and the repository does not grow. The push uses a lease, so it never overwrites a branch that moved during the run.
+
+A failed run pushes nothing, so it never removes an older backup. Pruning
+happens only in a successful push. Nothing is uploaded as an Actions artifact,
+and the run log names no credential.
+
+#### One-time setup (the owner)
+
+Names only. The values never go in any repository.
+
+| Where | Name | Value |
+| --- | --- | --- |
+| `pubmax` repository secret | `SUPABASE_ACCESS_TOKEN` | Exists already for the migration ledger. It must allow the Management API `database_write` permission, which the temporary-login request needs. A classic personal access token does. |
+| `pubmax` repository secret | `RECOVERY_REPO_DEPLOY_KEY` | New. The private half of an SSH key pair. Add the public half to `pubmaxx-recovery`, Settings, Deploy keys, with **Allow write access**. |
+| `pubmax` repository variable | `PUBMAX_BACKUP_DB_URL` | New, not secret. The password-free session-pooler URL: `postgres://postgres.iankajxliutqogqkmvdg@<pooler host>:5432/postgres`, where the pooler host comes from the dashboard, Connect, Session pooler. GitHub runners have no IPv6, so the direct host does not work. |
+
+Make the deploy key with `ssh-keygen -t ed25519 -N '' -C pubmax-db-backup -f recovery_key`,
+then delete both files once the two halves are stored. Run the workflow once by
+hand and check that `backups/db/<today>/` appears on the `db-backups` branch.
+
+#### The decrypt key
+
+The private age key decrypts every backup. Keep it in the password manager and
+in one more place off the Mac, such as a printed copy. Never put it in any
+repository or Actions secret. Without it no backup can be read. The public half is
+`scripts/backup-recipients.txt`. To add a second key holder, add their public
+key as a new line. To retire a key, remove its line: older backups stay
+readable only with the old key, so keep it until they age out after 8 weeks.
+
+### The local copy on the Mac (optional)
+
+The script below keeps an unencrypted local copy, including the bucket photos.
+It is not the backup of record, and it must not be the only copy of anything.
+
+#### Take it
 
 The backup runs on the captain's Mac. It needs `pg_dump` and `pg_restore` at the
 server's major version or newer, and these variables in
@@ -86,7 +131,7 @@ table data and the bucket sync completes. Changed photos download into
 has downloaded, so a failed sync removes the partial dump and the staged photos
 and leaves the last complete dump and its photos exactly as they were.
 
-### Schedule it
+#### Schedule it
 
 The captain or firstmate runs the installer once, from the checkout the job
 should use. Agents do not run the installer.
@@ -108,7 +153,7 @@ not wake a sleeping or powered-off Mac. A missed calendar event can run after
 wake, but an offline or unavailable Mac can delay backup and pruning beyond
 eight weeks. Installation alone proves neither a successful backup nor durability.
 
-### Retention
+#### Retention
 
 The copy holds personal data: account emails, password hashes, profiles, Pint
 Drops and their photos. It is not encrypted. Normal pruning starts at 7 weeks.
@@ -156,7 +201,11 @@ Use when data is lost or corrupt. The target is either the production project
 (after the damage is understood and the captain agrees) or a fresh project.
 
 1. Stop the writers. Set the freeze in [`OPS_FREEZE_RUNBOOK.md`](OPS_FREEZE_RUNBOOK.md) so nothing writes while you restore, then redeploy.
-2. Pick the newest dump that predates the damage: `ls -1 ~/pubmax-backups/*.dump`. Check it: `pg_restore --list <dump> | head`.
+2. Pick the newest dump that predates the damage, and decrypt it:
+   - `git clone --branch db-backups git@github.com:Singularityszn/pubmaxx-recovery.git` and `cd` into `backups/db/<date>/`.
+   - `cat pubmax-<date>.dump.age.part* > pubmax-<date>.dump.age`, then `shasum -a 256 -c SHA256SUMS`. Every line must say OK.
+   - `age --decrypt --identity <key file> --output pubmax.dump pubmax-<date>.dump.age`. The key is the private age key from the password manager. It needs age 1.3 or newer. Delete the key file and the decrypted dump when the restore is done.
+   - Check it: `pg_restore --list pubmax.dump | head`.
 3. Set the target through the standard variables, never on a command line:
    `export PGHOST=... PGPORT=5432 PGUSER=postgres PGDATABASE=postgres PGSSLMODE=require` and `read -s PGPASSWORD; export PGPASSWORD`.
 4. Restore. On a fresh project, restore everything. On the live project, restore only what was lost:
@@ -187,7 +236,7 @@ no dump for the application itself. A dump only brings the data back.
 7. **Release.** Follow the [gated API deploy](DEPLOYMENT.md#gated-api-deploy).
 8. **GitHub.** Repository secrets: `SMOKE_USER_HANDLE`, `SMOKE_USER_PASSWORD`, `PUBMAX_ALERT_WEBHOOK_URL`, plus the harvest keys the scheduled workflows name. Recreate the smoke account as [`e2e/prod-smoke/README.md`](../e2e/prod-smoke/README.md) describes.
 9. **Monitoring.** `.github/workflows/uptime.yml` checks `/api/health` and `/api/version` every five minutes from the default branch, and alerts through the `PUBMAX_ALERT_WEBHOOK_URL` repository secret from step 8. It reads the origin from `PRODUCTION_SITE_ORIGIN` in `lib/siteUrlConfig.mjs`, so a replacement domain (section 6) changes that constant too. Set `PUBMAX_ALERT_WEBHOOK_URL` in Vercel too. An external monitor is optional (see [`DEPLOYMENT.md`](DEPLOYMENT.md) "Uptime monitor").
-10. **Backups.** Re-point `PUBMAX_BACKUP_DB_URL` and the bucket variables at the new project and run one backup.
+10. **Backups.** Re-point the `PUBMAX_BACKUP_DB_URL` variable and the `SUPABASE_URL` in `.github/workflows/db-backup.yml` at the new project, and run the Database backup workflow once.
 
 ## 4. Account lockout
 
@@ -197,9 +246,9 @@ a copy off the device.
 
 | Account | If you are locked out |
 | --- | --- |
-| GitHub (`Singularityszn`) | Use a recovery code or a registered security key. A second organisation owner can restore access. Without either, GitHub support needs proof of ownership, which takes days. Until then the deployed site keeps running. |
+| GitHub (`Singularityszn`) | Use a recovery code or a registered security key. A second organisation owner can restore access. Without either, GitHub support needs proof of ownership, which takes days. Until then the deployed site keeps running, but the database backups in `pubmaxx-recovery` cannot be reached. |
 | Vercel (`pubmax69`) | Use the recovery code or sign in with the linked Git provider. A second team owner can reset. The site keeps serving the last released deployment. |
-| Supabase | Use the recovery code or the SSO provider. A second organisation owner can restore access. Backups on the Mac are the way back to the data. |
+| Supabase | Use the recovery code or the SSO provider. A second organisation owner can restore access. The encrypted backups in `pubmaxx-recovery` are the way back to the data. |
 | Clerk | Use the recovery code. Sign-in for drinkers fails without the Clerk keys, so a lockout is an incident. |
 | Domain registrar (GoDaddy) | Recover through the registered email, then phone. Do this before the domain expires, see section 6. |
 | Email behind all of these | The weakest link. Turn on 2FA and a recovery phone. |
@@ -231,7 +280,7 @@ For signing-key effects on pending Pint Drop and Round retries, see the [creatio
 | 6 | Paid vendor keys: `ELEVENLABS_API_KEY`, `ANTHROPIC_API_KEY`, `TYPESAFE_API_KEY`, `OPENAI_API_KEY`, `AI_GATEWAY_API_KEY`, `ELEVENLABS_LLM_SHARED_SECRET` | Money. Set a monthly cap in each vendor dashboard as well | None for users. |
 | 7 | Push and mail: `APNS_PRIVATE_KEY`, `FCM_PRIVATE_KEY`, `VAPID_PRIVATE_KEY`, `RESEND_API_KEY` | Sends as the app | Rotating `VAPID_PRIVATE_KEY` drops every web push subscription. |
 | 8 | Data vendors: `TAVILY_API_KEY`, `EXA_API_KEY`, `FIRECRAWL_API_KEY`, `TICKETMASTER_API_KEY`, `GOOGLE_PLACES_API_KEY` and the rest in `.env.example` | Quota only | None. |
-| 9 | `SUPABASE_ACCESS_TOKEN` (ledger check and `cli-read-only` backup login), GitHub personal tokens, the Vercel token, `PUBMAX_ALERT_WEBHOOK_URL` | Operator access | Re-create in the vendor, update the environment that runs the backup and the repository secret. |
+| 9 | `SUPABASE_ACCESS_TOKEN` (ledger check and `cli-read-only` backup login), `RECOVERY_REPO_DEPLOY_KEY`, GitHub personal tokens, the Vercel token, `PUBMAX_ALERT_WEBHOOK_URL` | Operator access | Re-create in the vendor, update the environment that runs the backup and the repository secret. |
 
 ### If it was committed
 

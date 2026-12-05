@@ -1,0 +1,76 @@
+name: Database backup
+
+# Weekly encrypted pg_dump of production, pushed to the private repository
+# Singularityszn/pubmaxx-recovery (branch db-backups, newest eight kept).
+# Setup, keys and restore: docs/DR_RUNBOOK.md section 1.
+#
+# This repository is public, so its run logs are public. The dump is encrypted
+# to scripts/backup-recipients.txt before it leaves the runner, the plaintext
+# never leaves the temporary directory, and nothing is uploaded as an artifact.
+# A missing secret or variable fails the run, and alert-on-failure.yml posts it.
+
+on:
+  schedule:
+    - cron: "30 3 * * 0"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    # This workflow does not run on pull_request, so a fork cannot read a
+    # repository secret. See docs/CI_RUNBOOK.md.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        timeout-minutes: 5
+        with:
+          node-version: "22"
+      # pg_dump must be at least the server's major version (17).
+      - name: Install pg_dump 17 and age
+        timeout-minutes: 5
+        env:
+          AGE_VERSION: v1.4.0
+          AGE_SHA256: 63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd
+        run: |
+          sudo apt-get install -y --no-install-recommends postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y --no-install-recommends postgresql-client-17
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+          curl -fsSL -o "$RUNNER_TEMP/age.tgz" "https://github.com/FiloSottile/age/releases/download/$AGE_VERSION/age-$AGE_VERSION-linux-amd64.tar.gz"
+          echo "$AGE_SHA256  $RUNNER_TEMP/age.tgz" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/age.tgz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/age" >> "$GITHUB_PATH"
+      - name: Load the recovery repository deploy key
+        env:
+          DEPLOY_KEY: ${{ secrets.RECOVERY_REPO_DEPLOY_KEY }}
+        run: |
+          if [ -z "$DEPLOY_KEY" ]; then
+            echo "::error::The RECOVERY_REPO_DEPLOY_KEY secret is not set. See docs/DR_RUNBOOK.md."
+            exit 1
+          fi
+          install -m 600 /dev/null "$RUNNER_TEMP/recovery_key"
+          printf '%s\n' "$DEPLOY_KEY" > "$RUNNER_TEMP/recovery_key"
+          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "$RUNNER_TEMP/known_hosts"
+      - name: Back up the database
+        env:
+          PUBMAX_BACKUP_DB_URL: ${{ vars.PUBMAX_BACKUP_DB_URL }}
+          PUBMAX_BACKUP_DB_AUTH: cli-read-only
+          SUPABASE_URL: https://iankajxliutqogqkmvdg.supabase.co
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          RECOVERY_REPO_REMOTE: git@github.com:Singularityszn/pubmaxx-recovery.git
+          GIT_SSH_COMMAND: ssh -i ${{ runner.temp }}/recovery_key -o IdentitiesOnly=yes -o UserKnownHostsFile=${{ runner.temp }}/known_hosts -o StrictHostKeyChecking=yes
+        run: node scripts/backup-to-recovery-repo.mjs
+      - name: Remove the deploy key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/recovery_key"
