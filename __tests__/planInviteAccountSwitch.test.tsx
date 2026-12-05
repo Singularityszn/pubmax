@@ -97,6 +97,15 @@ it.each(["going", "maybe", "declined"] as const)("keeps a failed %s reply for a 
   expect(peekPendingPlanInviteRsvp(window.location.search, token, localStorage, Date.now())).toBe(status);
 });
 
+it("tells the host on a device without the host seat that the host is already in", async () => {
+  window.history.replaceState(null, "", `/invite/${token}?rsvp=going`);
+  markPlanInviteRsvpDoorTaken(localStorage, token, "going", Date.now());
+  const pending = installFetch();
+  await render(inviteElement());
+  await act(async () => pending.find((call) => call.method === "POST")!.resolve(json({ error: "Host is already in this Plan.", code: "PLAN_HOST_CANNOT_RSVP" }, 409)));
+  expect(container!.textContent).toContain("Host is already in this Plan.");
+});
+
 it("clears a failed replay when a different reply succeeds", async () => {
   window.history.replaceState(null, "", `/invite/${token}?rsvp=going`);
   markPlanInviteRsvpDoorTaken(localStorage, token, "going", Date.now());
