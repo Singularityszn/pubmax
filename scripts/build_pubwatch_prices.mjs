@@ -13,7 +13,9 @@
 //
 // THE PAGE NAMES THE PUB. A venue path ends in the pub's OSM reference,
 // and the bundle builder resolves `venue-uk-<ref>` to the PubMaxx venue that
-// serves it. No name or distance matching is done here.
+// serves it. The reference is the location. The page's pub name must also
+// agree with the OSM name at that reference (data/osm/uk), because a renamed
+// business keeps its OSM element. A name alone never picks a pub.
 //
 // FACTS ONLY. The cache in data-harvest/pubwatch, which is never committed,
 // keeps each page's priced-row facts and the read time. The pack's committed
@@ -30,6 +32,7 @@ import {
   PUBWATCH_PACKS,
   PUBWATCH_PUBLISHER,
   PUBWATCH_SOURCE_ID,
+  pubWatchPageNamesPub,
   pubWatchPriceRows,
   pubWatchVenueRef,
   readPubWatchVenue,
@@ -43,6 +46,8 @@ const PACK = packArg === -1 ? "london" : process.argv[packArg + 1];
 if (!Object.hasOwn(PUBWATCH_PACKS, PACK)) throw new Error(`Unknown --pack ${PACK}: use ${Object.keys(PUBWATCH_PACKS).join(", ")}`);
 const OUT_FILE = path.join(ROOT, PUBWATCH_PACKS[PACK].file);
 const CACHE_DIR = path.join(ROOT, PACK === "london" ? "data-harvest/pubwatch" : `data-harvest/pubwatch-${PACK}`);
+const OSM_DRINK_VENUES = path.join(ROOT, "data/osm/uk/uk_osm_venues_drink.json");
+const OSM_TYPE_PREFIX = { node: "n", way: "w", relation: "r" };
 const USER_AGENT = `PUBMAXX/1 (+https://pubmaxxing.com; contact ${CONTACT_EMAIL})`;
 
 class StopRun extends Error {}
@@ -131,13 +136,15 @@ async function collect(log) {
 }
 
 /** The price pack the cached pages support. */
-export function buildPubWatchPack(cached, origin, pack = "london") {
+export function buildPubWatchPack(cached, origin, pack = "london", osmNames = new Map()) {
   const rows = [];
   let readAt = "";
   let pricedPages = 0;
   for (const { ref, facts } of cached) {
     if (typeof facts?.path !== "string" || typeof facts.readAt !== "string" || !Array.isArray(facts.rows)) continue;
     if (pubWatchVenueRef(facts.path, pack) !== ref) continue;
+    const osmName = osmNames.get(ref);
+    if (osmName && !pubWatchPageNamesPub(facts.path, osmName)) continue;
     if (facts.readAt > readAt) readAt = facts.readAt;
     const observations = readPubWatchVenue(facts.rows, facts.readAt);
     if (observations.length > 0) pricedPages += 1;
@@ -171,7 +178,13 @@ async function main() {
   const cached = readdirSync(CACHE_DIR)
     .filter((file) => file.endsWith(".json") && file !== "progress.json")
     .map((file) => ({ ref: file.slice(0, -".json".length), facts: JSON.parse(readFileSync(path.join(CACHE_DIR, file), "utf8")) }));
-  const pack = buildPubWatchPack(cached, openDataSourceUrl(PUBWATCH_SOURCE_ID, "/").origin, PACK);
+  const osmNames = new Map(
+    JSON.parse(readFileSync(OSM_DRINK_VENUES, "utf8")).venues.map(({ osmId, name }) => {
+      const [type, id] = osmId.split("/");
+      return [`${OSM_TYPE_PREFIX[type]}${id}`, name];
+    }),
+  );
+  const pack = buildPubWatchPack(cached, openDataSourceUrl(PUBWATCH_SOURCE_ID, "/").origin, PACK, osmNames);
   if (pack.rows.length === 0) throw new Error("The cache supports no dated price: the price pack was left unchanged");
   writeFileSync(OUT_FILE, `${JSON.stringify(pack, null, 2)}\n`);
   log(`${pack.rows.length} row(s) from ${pack.counts.pricedPages} priced page(s) written to ${path.relative(ROOT, OUT_FILE)}`);

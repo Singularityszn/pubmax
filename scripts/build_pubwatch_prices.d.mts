@@ -13,6 +13,7 @@ export declare function buildPubWatchPack(
   cached: ReadonlyArray<PubWatchCachedPage>,
   origin: string,
   pack?: PubWatchPackName,
+  osmNames?: ReadonlyMap<string, string>,
 ): {
   source: string;
   sourceId: string;
