@@ -15,7 +15,15 @@ describe("the hosts a refused estate publishes on", () => {
     for (const host of REFUSED_ESTATE_HOSTS) {
       expect(isRefusedEstimateHost(host), host).toBe(true);
     }
-    expect(isRefusedEstimateHost("nicholsonspubs.co.uk")).toBe(false);
+    for (const host of [
+      "nicholsonspubs.co.uk",
+      "emberinns.co.uk",
+      "oneills.co.uk",
+      "sizzlingpubs.co.uk",
+      "vintageinn.co.uk",
+    ]) {
+      expect(isRefusedEstimateHost(host), host).toBe(false);
+    }
   });
 
   it("stops a refused brand domain arriving wearing one pub's own name", () => {
