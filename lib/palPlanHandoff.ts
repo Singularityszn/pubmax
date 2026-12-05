@@ -84,25 +84,7 @@ export function palDraftAttempts(
   draft: PalPlanDraft | null,
   fallbackAnchor: PlanGenerationAnchorInput | null | undefined,
   requestedStopCount: number | null = null,
-  handPicked: { stopIds: readonly string[]; addedVenueId: string | null; source: PlanningIntentSource } | null = null,
 ): PalDraftAttempt[] {
-  // A pub the drinker added by hand stays through the refresh. The generator
-  // only orders and checks the stops they have, and a refusal leaves them.
-  // Another requested number of stops cannot keep exactly these pubs.
-  const kept = handPicked?.stopIds ?? [];
-  const added = handPicked?.addedVenueId;
-  if (handPicked && added && kept.includes(added) && kept.length >= MIN_KEPT_STOPS
-    && kept.length <= MAX_PLAN_STOP_COUNT && (requestedStopCount === null || requestedStopCount === kept.length)) {
-    const held = fallbackAnchor?.venueId === kept[0];
-    const anchor: PlanGenerationAnchorInput = held && fallbackAnchor
-      ? fallbackAnchor
-      : { venueId: added, source: handPicked.source, acceptedArea: null, startsAt: null };
-    return [{
-      keeps: "held",
-      anchor: { ...anchor, venueIds: held ? [...kept] : [added, ...kept.filter((id) => id !== added)] },
-      context: { stopCount: normalizePlanStopCount(kept.length) },
-    }];
-  }
   const plain: PalDraftAttempt = { keeps: draft && fallbackAnchor ? "held" : "none", anchor: fallbackAnchor ?? null, context: {} };
   if (!draft) return [plain];
   const source = draft.origin === "map" ? "map-search" : "pal";
@@ -129,15 +111,67 @@ export function palDraftAttempts(
   ];
 }
 
-/** Why a new route left out the pub the drinker added by hand, or null when it kept it. */
+/** The stops a refresh must keep because the drinker added a What's on pub to them. */
+export type HandPickedStops = {
+  /** The complete stops, in the drinker's order. */
+  stopIds: readonly string[];
+  addedVenueId: string | null;
+  /** Where the added pub came from. */
+  source: PlanningIntentSource;
+  /** Stop 1's own anchor, when Stop 1 has a known source. */
+  firstAnchor: PlanGenerationAnchorInput | null;
+  /** The requested count only follows the stop cards, such as an empty card. */
+  countFollowsCards: boolean;
+};
+
+/** Stop 1's own anchor: the held pub, or the anchor the current route was built on. */
+export function stopOneAnchor(
+  held: PlanGenerationAnchorInput | null | undefined,
+  routed: { venueId: string; source: PlanningIntentSource } | null | undefined,
+  firstStopId: string | undefined,
+): PlanGenerationAnchorInput | null {
+  if (!firstStopId) return null;
+  if (held?.venueId === firstStopId) return held;
+  return routed?.venueId === firstStopId
+    ? { venueId: routed.venueId, source: routed.source, acceptedArea: null, startsAt: null }
+    : null;
+}
+
+/**
+ * The one attempt a refresh makes while the stops hold a pub the drinker added
+ * by hand, or null to plan as before. The generator only orders and checks the
+ * stops they have, and a refusal leaves them. Another requested number of
+ * stops cannot keep exactly these pubs. Stop 1 stays first when it has a source
+ * of its own; otherwise only the added pub has one, and it starts the route.
+ */
+export function handPickedAttempt(handPicked: HandPickedStops, requestedStopCount: number | null): PalDraftAttempt | null {
+  const { stopIds: kept, addedVenueId: added, firstAnchor } = handPicked;
+  const asked = handPicked.countFollowsCards ? null : requestedStopCount;
+  if (!added || !kept.includes(added) || kept.length < MIN_KEPT_STOPS || kept.length > MAX_PLAN_STOP_COUNT
+    || (asked !== null && asked !== kept.length)) return null;
+  const first = kept[0] === added ? null : firstAnchor?.venueId === kept[0] ? firstAnchor : null;
+  const anchor = first ?? { venueId: added, source: handPicked.source, acceptedArea: null, startsAt: null };
+  return {
+    keeps: "held",
+    anchor: { ...anchor, venueIds: first ? [...kept] : [added, ...kept.filter((id) => id !== added)] },
+    context: { stopCount: normalizePlanStopCount(kept.length) },
+  };
+}
+
+/** What a new route did with the pub the drinker added by hand, or null when it changed nothing. */
 export function handPickedRouteNote(
   addedVenueId: string | null,
   stops: readonly { venueId: string; venueName: string }[],
   routeVenueIds: readonly string[],
 ): string | null {
   const added = addedVenueId ? stops.find((stop) => stop.venueId === addedVenueId) : undefined;
-  if (!added || routeVenueIds.includes(added.venueId)) return null;
-  return `You changed the number of stops, so this route does not keep ${added.venueName}.`;
+  if (!added) return null;
+  if (!routeVenueIds.includes(added.venueId)) {
+    return `You changed the number of stops, so this route does not keep ${added.venueName}.`;
+  }
+  return routeVenueIds[0] === added.venueId && stops[0]?.venueId !== added.venueId
+    ? `${added.venueName} now starts the route.`
+    : null;
 }
 
 /**

@@ -11,9 +11,11 @@ export function eventStopBlock(venueId: string | undefined, stopIds: readonly st
 }
 
 /** The choice a What's on pub offers when it meets a Plan the drinker already has. */
-export default function PlanEventChoice({ venueName, block, disabled, busy, onAdd, onKeep }: {
+export default function PlanEventChoice({ venueName, block, startsRoute, disabled, busy, onAdd, onKeep }: {
   venueName: string | undefined;
   block: EventStopBlock;
+  /** The pub becomes Stop 1, so the button says so before the drinker chooses. */
+  startsRoute: boolean;
   disabled: boolean;
   busy: boolean;
   onAdd: () => void;
@@ -29,7 +31,7 @@ export default function PlanEventChoice({ venueName, block, disabled, busy, onAd
       {reason ? <p>{reason}</p> : null}
       {block === null ? (
         <Button type="button" variant="secondary" disabled={disabled} aria-busy={busy} onClick={onAdd}>
-          Add {venueName} as a stop
+          {startsRoute ? `Start at ${venueName}` : `Add ${venueName} as a stop`}
         </Button>
       ) : null}
       <Button type="button" variant="secondary" disabled={disabled} aria-busy={busy} onClick={onKeep}>Keep my plan</Button>

@@ -59,7 +59,9 @@ import {
   palDraftCheckingLine,
   palDraftRouteLines,
   palPlanDraftFor,
+  handPickedAttempt,
   handPickedRouteNote,
+  stopOneAnchor,
   type PalDraftAttempt,
   type PalPlanDraft,
 } from "@/lib/palPlanHandoff";
@@ -3069,6 +3071,8 @@ function PlanComposerForm({
   const suggestedVenue = eventIntent?.source === "tonight" && eventIntent.acceptedVenueId === suggestedVenueId
     ? venueById.get(eventIntent.acceptedVenueId) : undefined;
   const eventBlock = eventStopBlock(suggestedVenue?.id, stops.map((stop) => stop.venueId));
+  // Without a source of its own, Stop 1 cannot anchor a kept route, so the added pub starts it.
+  const eventStartsRoute = !stopOneAnchor(handoff?.acceptedAnchor, planAnchor, stops[0]?.venueId);
 
   function resolveEventSuggestion(add: boolean) {
     const owner = requestOwner.current;
@@ -3081,8 +3085,9 @@ function PlanComposerForm({
     }
     // The stop is added before the suggestion is settled, so a refused add leaves the choice open.
     if (add) {
-      if (eventBlock || !suggestedVenue || !applyStopIdentityMutation(
-        [...stops, pickedPlanStop({ key: Math.max(0, ...stops.map((stop) => stop.key)) + 1, venueId: "", venueName: "", alternatives: [] }, suggestedVenue)],
+      const picked = suggestedVenue && pickedPlanStop({ key: Math.max(0, ...stops.map((stop) => stop.key)) + 1, venueId: "", venueName: "", alternatives: [] }, suggestedVenue);
+      if (eventBlock || !suggestedVenue || !picked || !applyStopIdentityMutation(
+        eventStartsRoute ? [picked, ...stops] : [...stops, picked],
         "Stop added. Refresh the route before locking.",
       )) return;
       setHandPickedVenueId(suggestedVenue.id);
@@ -3272,7 +3277,13 @@ function PlanComposerForm({
     const { query, intake, submittedContext } = request;
     // A crawl the Pal (or Ask the map) drafted for THIS ask is kept. This
     // generation spends it, and only a failure below gives it back.
-    const { draft: palDraft, giveBack: givePalDraftBack } = takePalDraft(palDraftRef, query);
+    // A pub the drinker added from What's on pins the stops, and the Pal draft stays held.
+    const pinned = handPickedAttempt({
+      stopIds: completeStops.map((stop) => stop.venueId), addedVenueId: handPickedVenueId, source: "tonight",
+      firstAnchor: stopOneAnchor(handoff?.acceptedAnchor, planAnchor, completeStops[0]?.venueId),
+      countFollowsCards: intake.answers.stopCountSource === "route-edit",
+    }, intake.answers.stopCount ?? null);
+    const { draft: palDraft, giveBack: givePalDraftBack } = pinned ? { draft: null, giveBack: () => {} } : takePalDraft(palDraftRef, query);
     // A start that passed while the page stayed open is not sent. The field
     // takes the current default, and that is the start the request carries.
     let submittedStart = startTime;
@@ -3292,9 +3303,7 @@ function PlanComposerForm({
       const baseContext = { ...submittedContext };
       const { response, body: rawBody, attempt: taken } = await requestPlanGeneration(
         palDraft,
-        palDraftAttempts(palDraft, handoff?.acceptedAnchor, intake.answers.stopCount ?? null, {
-          stopIds: completeStops.map((stop) => stop.venueId), addedVenueId: handPickedVenueId, source: "tonight",
-        }),
+        pinned ? [pinned] : palDraftAttempts(palDraft, handoff?.acceptedAnchor, intake.answers.stopCount ?? null),
         (attempt) => buildPlanGenerationIntakeBody(
           intake,
           query,
@@ -4062,7 +4071,7 @@ function PlanComposerForm({
             (conflict) => conflict.code !== "intent-preserved-existing",
           ) } : handoff}
           eventActions={eventConflict && eventIntent?.source === "tonight" ? <PlanEventChoice
-            venueName={suggestedVenue?.name} block={eventBlock} disabled={!canPersist || submitting || sorting} busy={sorting}
+            venueName={suggestedVenue?.name} block={eventBlock} startsRoute={eventStartsRoute} disabled={!canPersist || submitting || sorting} busy={sorting}
             onAdd={() => resolveEventSuggestion(true)} onKeep={() => resolveEventSuggestion(false)} /> : null}
           acceptedVenueName={acceptedVenueName}
           venues={venues}

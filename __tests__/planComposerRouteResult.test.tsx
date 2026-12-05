@@ -3581,17 +3581,17 @@ describe("an accepted place the venue index has no name for", () => {
     }, { timeout: 4000 });
   }
 
-  it.each([false, true])("adds an event pub after the saved first stop, preserves the meeting time and keeps the pub through the refresh (reload between: %s)", async (reload) => {
+  // Without a held Stop 1 only the event pub has a source, so the drinker sees it start the route before choosing.
+  it.each([[true, false], [true, true], [false, false]])("adds an event pub to a Plan (held Stop 1: %s, reload between: %s) and keeps the drinker's order through the refresh", async (heldFirst, reload) => {
     const existing = { id: "venue-existing", name: "The Existing Arms" };
     const accepted = { id: HELD, name: "The Accepted Arms" };
-    const held = writePlanningIntent({
-      source: "near", cityId: "london", acceptedVenueId: existing.id,
-      acceptedArea: null, startsAt: null,
+    const held = heldFirst ? writePlanningIntent({
+      source: "near", cityId: "london", acceptedVenueId: existing.id, acceptedArea: null, startsAt: null,
       displayEvidence: { kind: "directory", observedAt: null },
-    });
+    }) : null;
     sessionStorage.setItem(PLAN_DRAFT_KEY, JSON.stringify({
       title: "Saved night", creatorName: "K", startTime: "", conciergeQuery: "Soho",
-      acceptedAnchor: { venueId: existing.id, source: held?.source, cityId: held?.cityId, acceptedArea: null, startsAt: null, expiresAt: held?.expiresAt },
+      ...(held ? { acceptedAnchor: { venueId: existing.id, source: held.source, cityId: held.cityId, acceptedArea: null, startsAt: null, expiresAt: held.expiresAt } } : {}),
       stops: [{ key: 1, venueId: existing.id, venueName: existing.name }],
     }));
     writePlanningIntent({
@@ -3600,20 +3600,20 @@ describe("an accepted place the venue index has no name for", () => {
       displayEvidence: { kind: "whats-on", observedAt: null },
     });
     serveIndex([accepted, existing]);
+    const order = heldFirst ? [existing, accepted] : [accepted, existing];
 
     await mountHeld();
-    await click([...document.querySelectorAll("button")].find((node) => node.textContent === "Add The Accepted Arms as a stop")!);
-    expect(stopNames()).toEqual([existing.name, accepted.name]);
+    await click([...document.querySelectorAll("button")].find((node) => node.textContent === (heldFirst ? "Add The Accepted Arms as a stop" : "Start at The Accepted Arms"))!);
+    expect(stopNames()).toEqual(order.map((venue) => venue.name));
     expect(readPlanDraftEnvelope(sessionStorage)?.draft).toMatchObject({
-      startTime: "", acceptedAnchor: { venueId: existing.id },
-      stops: [{ venueId: existing.id }, { venueId: accepted.id }],
+      startTime: "", ...(held ? { acceptedAnchor: { venueId: existing.id } } : {}), stops: order.map((venue) => ({ venueId: venue.id })),
     });
     if (reload) { const mounted = root!; await act(async () => { mounted.unmount(); }); host?.remove(); await mountHeld(); }
 
     await click([...document.querySelectorAll("button")].find((node) => node.textContent === "Regenerate route")!);
     const sent = vi.mocked(fetch).mock.calls.find(([input]) => String(input).includes("/api/plans/generate"));
     expect(JSON.parse(String(sent?.[1]?.body))).toMatchObject({
-      anchor: { venueId: existing.id, venueIds: [existing.id, accepted.id] },
+      anchor: { venueId: order[0]!.id, source: heldFirst ? "near" : "tonight", venueIds: order.map((venue) => venue.id) },
       context: { stopCount: 2 },
     });
   });
