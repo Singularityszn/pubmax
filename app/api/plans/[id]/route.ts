@@ -182,11 +182,13 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
   if (!hasStops && !status && !nightContext) return publicApiError("Choose what to update.", "PLAN_UPDATE_INVALID", 400);
   let stops = canonicalStops;
   let startChanged = false;
+  let savedAnchor: string | null = null;
   if (canonicalStops) {
     const current = await planStateResult(id);
     if (!current.ok) return publicApiError("Plan data is temporarily unavailable.", "PLAN_STORE_UNAVAILABLE", 503, { retryable: true });
     if (!current.plan) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
     startChanged = startStopChanged(current.plan.stops, canonicalStops);
+    savedAnchor = current.plan.plan.anchorVenueId ?? null;
     stops = (await resolvePlanSelectedDrinkPriceEvidence(canonicalStops, body.stops as unknown[], nightContext ?? current.plan.context))
       .map((stop, position) => ({ ...stop, position }));
   }
@@ -197,7 +199,7 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
   const result = await planStore().update(id, planMemberCapability(request, body.memberToken), {
     ...(status ? { status } : {}),
     ...(nightContext ? { context: nightContext } : {}),
-    ...(stops ? { stops, expectedRouteRevision, groundedUpgrade: upgrade.groundedUpgrade } : {}),
+    ...(stops ? { stops, expectedRouteRevision, groundedUpgrade: upgrade.groundedUpgrade || Boolean(savedAnchor && stops[0]?.venueId === savedAnchor) } : {}),
   });
   if (!result.ok) return planUpdateError(result.error);
   if (startChanged) deferPlanEditNotice(id);

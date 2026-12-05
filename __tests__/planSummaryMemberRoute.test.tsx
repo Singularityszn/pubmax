@@ -197,7 +197,341 @@ describe("member selected drink prices", () => {
 });
 
 describe("the route preview ask", () => {
+  it("restores the saved route when another tab clears the draft", async () => {
+    const state = memberState(["The George", "The Swan", "The Crown"], 1);
+    const fetchMock = vi.fn<typeof fetch>(async () => jsonResponse(state));
+    vi.stubGlobal("fetch", fetchMock);
+    await mountWithMemberRead(state);
+    await act(async () => editControl().click());
+    await vi.waitFor(() => expect(container.querySelector('button[aria-label="Remove The Swan"]')).not.toBeNull());
+    await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Remove The Swan"]')!.click());
+    expect([...container.querySelectorAll(".planStop__name")].map((stop) => stop.textContent)).toEqual(["The George", "The Crown"]);
+
+    const key = `${PLAN_PENDING_ROUTE_PREFIX}${PLAN}`;
+    const oldValue = localStorage.getItem(key);
+    await act(async () => {
+      localStorage.removeItem(key);
+      window.dispatchEvent(new StorageEvent("storage", { key, oldValue, newValue: null, storageArea: localStorage }));
+    });
+    expect([...container.querySelectorAll(".planStop__name")].map((stop) => stop.textContent)).toEqual(["The George", "The Swan", "The Crown"]);
+    const save = [...container.querySelectorAll("button")].find((button) => button.textContent === "Save route changes");
+    if (save && !save.disabled) await act(async () => save.click());
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === "PATCH")).toBe(false);
+  });
+
+  it("adopts another tab's saved route and revision before the next edit", async () => {
+    const initial = memberState(["The George", "The Swan", "The Crown"], 1);
+    const saved = memberState(["The George", "The Lamb", "The Crown"], 2);
+    let server = initial;
+    const fetchMock = vi.fn<typeof fetch>(async (_input, init) => jsonResponse(init?.method === "PATCH" ? saved : server === initial || new Headers(init?.headers).get("authorization") === "Bearer member-token" ? server : preview));
+    vi.stubGlobal("fetch", fetchMock);
+    await mountWithMemberRead(initial);
+    await act(async () => editControl().click());
+    await vi.waitFor(() => expect(container.querySelector('button[aria-label="Remove The Swan"]')).not.toBeNull());
+    await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Remove The Swan"]')!.click());
+
+    const key = `${PLAN_PENDING_ROUTE_PREFIX}${PLAN}`;
+    const oldValue = localStorage.getItem(key);
+    server = saved;
+    await act(async () => {
+      localStorage.removeItem(key);
+      window.dispatchEvent(new StorageEvent("storage", { key, oldValue, newValue: null, storageArea: localStorage }));
+    });
+    expect([...container.querySelectorAll(".planStop__name")].map((stop) => stop.textContent)).toEqual(["The George", "The Lamb", "The Crown"]);
+    await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Remove The Lamb"]')!.click());
+    const save = [...container.querySelectorAll("button")].find((button) => button.textContent === "Save route changes");
+    await act(async () => save!.click());
+    const patch = fetchMock.mock.calls.find(([, init]) => init?.method === "PATCH");
+    expect(JSON.parse(String(patch?.[1]?.body))).toMatchObject({ expectedRouteRevision: 2 });
+  });
+
+  it("keeps editing blocked when a refresh returns a public preview", async () => {
+    const initial = memberState(["The George", "The Swan", "The Crown"], 1);
+    let publicRead = false;
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>(async () => jsonResponse(publicRead ? preview : initial)));
+    await mountWithMemberRead(initial);
+    publicRead = true;
+    await act(async () => {
+      window.dispatchEvent(new StorageEvent("storage", { key: `${PLAN_PENDING_ROUTE_PREFIX}${PLAN}`, newValue: null, storageArea: localStorage }));
+    });
+    expect(renderedStops()).toEqual(["The George", "The Swan", "The Crown"]);
+    expect(editControl().disabled).toBe(true);
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain("Could not refresh the saved route");
+  });
+
+  it("reads the member route after a save conflict", async () => {
+    const initial = memberState(["The George", "The Swan", "The Crown"], 1);
+    const saved = memberState(["The George", "The Lamb", "The Crown"], 2);
+    let conflict = false;
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>(async (_input, init) => {
+      if (init?.method === "PATCH") {
+        conflict = true;
+        return { ...jsonResponse({}), ok: false, status: 409 } as Response;
+      }
+      return jsonResponse(!conflict ? initial : new Headers(init?.headers).get("authorization") === "Bearer member-token" ? saved : preview);
+    }));
+    await mountWithMemberRead(initial);
+    await act(async () => editControl().click());
+    await vi.waitFor(() => expect(container.querySelector('button[aria-label="Remove The Swan"]')).not.toBeNull());
+    await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Remove The Swan"]')!.click());
+    const save = [...container.querySelectorAll("button")].find((button) => button.textContent === "Save route changes")!;
+    await act(async () => save.click());
+    expect(renderedStops()).toEqual(["The George", "The Lamb", "The Crown"]);
+    expect(editControl().disabled).toBe(false);
+  });
+
+  it("discards a stale draft created during refresh without overwriting the saved route", async () => {
+    const initial = memberState(["The George", "The Swan", "The Crown"], 1);
+    const saved = memberState(["The George", "The Lamb", "The Crown"], 2);
+    let resolveRefresh!: (response: Response) => void;
+    const refresh = new Promise<Response>((resolve) => { resolveRefresh = resolve; });
+    let refreshing = false;
+    const fetchMock = vi.fn<typeof fetch>(async (_input, init) => {
+      if (init?.method === "PATCH") return jsonResponse(saved);
+      return refreshing ? refresh : jsonResponse(initial);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    await mountWithMemberRead(initial);
+    await act(async () => editControl().click());
+    await vi.waitFor(() => expect(container.querySelector('button[aria-label="Remove The Swan"]')).not.toBeNull());
+    await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Remove The Swan"]')!.click());
+    const key = `${PLAN_PENDING_ROUTE_PREFIX}${PLAN}`;
+    const oldValue = localStorage.getItem(key)!;
+    refreshing = true;
+    await act(async () => {
+      localStorage.removeItem(key);
+      window.dispatchEvent(new StorageEvent("storage", { key, oldValue, newValue: null, storageArea: localStorage }));
+    });
+    expect(container.querySelector('button[aria-label="Remove The Swan"]')?.matches(":disabled")).toBe(true);
+    await act(async () => {
+      localStorage.setItem(key, oldValue);
+      window.dispatchEvent(new StorageEvent("storage", { key, oldValue: null, newValue: oldValue, storageArea: localStorage }));
+      resolveRefresh(jsonResponse(saved));
+    });
+    expect([...container.querySelectorAll(".planStop__name")].map((stop) => stop.textContent)).toEqual(["The George", "The Lamb", "The Crown"]);
+    const save = [...container.querySelectorAll("button")].find((button) => button.textContent === "Save route changes");
+    if (save && !save.disabled) await act(async () => save.click());
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === "PATCH")).toBe(false);
+    expect(localStorage.getItem(key)).toBeNull();
+  });
+
+  it("keeps a draft for the saved revision while a refresh is pending", async () => {
+    const initial = memberState(["The George", "The Swan", "The Crown"], 1);
+    const saved = memberState(["The George", "The Lamb", "The Crown"], 2);
+    let resolveRefresh!: (response: Response) => void;
+    const refresh = new Promise<Response>((resolve) => { resolveRefresh = resolve; });
+    let refreshing = false;
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>(async () => refreshing ? refresh : jsonResponse(initial)));
+    await mountWithMemberRead(initial);
+    await act(async () => editControl().click());
+    await vi.waitFor(() => expect(container.querySelector('button[aria-label="Remove The Swan"]')).not.toBeNull());
+    await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Remove The Swan"]')!.click());
+    const key = `${PLAN_PENDING_ROUTE_PREFIX}${PLAN}`;
+    const oldValue = localStorage.getItem(key)!;
+    const newValue = JSON.stringify({ ...JSON.parse(oldValue), expectedRouteRevision: 2 });
+    refreshing = true;
+    await act(async () => {
+      localStorage.removeItem(key);
+      window.dispatchEvent(new StorageEvent("storage", { key, oldValue, newValue: null, storageArea: localStorage }));
+    });
+    await act(async () => {
+      localStorage.setItem(key, newValue);
+      window.dispatchEvent(new StorageEvent("storage", { key, oldValue: null, newValue, storageArea: localStorage }));
+    });
+    expect(localStorage.getItem(key)).toBe(newValue);
+    await act(async () => resolveRefresh(jsonResponse(saved)));
+    expect(localStorage.getItem(key)).toBe(newValue);
+    expect([...container.querySelectorAll(".planStop__name")].map((stop) => stop.textContent)).toEqual(["The George", "The Crown"]);
+  });
+
+  it("unblocks editing when a member read replaces a pending refresh", async () => {
+    const initial = memberState(["The George", "The Swan", "The Crown"], 1);
+    const saved = memberState(["The George", "The Lamb", "The Crown"], 2);
+    let resolveRefresh!: (response: Response) => void;
+    const refresh = new Promise<Response>((resolve) => { resolveRefresh = resolve; });
+    let nextRead: Promise<Response> = Promise.resolve(jsonResponse(initial));
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>(async () => nextRead));
+    await mountWithMemberRead(initial);
+    nextRead = refresh;
+    await act(async () => {
+      window.dispatchEvent(new StorageEvent("storage", { key: `${PLAN_PENDING_ROUTE_PREFIX}${PLAN}`, newValue: null, storageArea: localStorage }));
+    });
+    expect(editControl().disabled).toBe(true);
+    nextRead = Promise.resolve(jsonResponse(saved));
+    capability.token = "member-token-rotated";
+    await act(async () => window.dispatchEvent(new Event(`pubmax:plan-capability:${PLAN}`)));
+    expect(renderedStops()).toEqual(["The George", "The Lamb", "The Crown"]);
+    expect(editControl().disabled).toBe(false);
+    await act(async () => resolveRefresh(jsonResponse(initial)));
+    expect(renderedStops()).toEqual(["The George", "The Lamb", "The Crown"]);
+    expect(editControl().disabled).toBe(false);
+  });
+
+  it("unblocks editing when a save finishes before a cross-tab refresh", async () => {
+    const initial = memberState(["The George", "The Swan", "The Crown"], 1);
+    const saved = memberState(["The George", "The Crown"], 2);
+    let resolveRefresh!: (response: Response) => void;
+    let resolveSave!: (response: Response) => void;
+    const refresh = new Promise<Response>((resolve) => { resolveRefresh = resolve; });
+    const saveResponse = new Promise<Response>((resolve) => { resolveSave = resolve; });
+    let refreshing = false;
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>(async (_input, init) => {
+      if (init?.method === "PATCH") return saveResponse;
+      return refreshing ? refresh : jsonResponse(initial);
+    }));
+    await mountWithMemberRead(initial);
+    await act(async () => editControl().click());
+    await vi.waitFor(() => expect(container.querySelector('button[aria-label="Remove The Swan"]')).not.toBeNull());
+    await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Remove The Swan"]')!.click());
+    const save = [...container.querySelectorAll("button")].find((button) => button.textContent === "Save route changes")!;
+    await act(async () => save.click());
+    const key = `${PLAN_PENDING_ROUTE_PREFIX}${PLAN}`;
+    const oldValue = localStorage.getItem(key);
+    refreshing = true;
+    await act(async () => {
+      localStorage.removeItem(key);
+      window.dispatchEvent(new StorageEvent("storage", { key, oldValue, newValue: null, storageArea: localStorage }));
+    });
+    await act(async () => resolveSave(jsonResponse(saved)));
+    expect(editControl().disabled).toBe(false);
+    await act(async () => resolveRefresh(jsonResponse(initial)));
+    expect(renderedStops()).toEqual(["The George", "The Crown"]);
+    expect(editControl().disabled).toBe(false);
+    await act(async () => editControl().click());
+    expect(container.querySelector('button[aria-label="Remove The Crown"]')).not.toBeNull();
+  });
+
+  it("warns and keeps editing blocked when the route refresh fails", async () => {
+    const initial = memberState(["The George", "The Swan", "The Crown"], 1);
+    let fail = false;
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>(async () => {
+      if (fail) throw new Error("offline");
+      return jsonResponse(initial);
+    }));
+    await mountWithMemberRead(initial);
+    fail = true;
+    await act(async () => {
+      window.dispatchEvent(new StorageEvent("storage", { key: `${PLAN_PENDING_ROUTE_PREFIX}${PLAN}`, newValue: null, storageArea: localStorage }));
+    });
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain("Could not refresh the saved route");
+    expect(editControl().disabled).toBe(true);
+  });
+
+  it("uses the saved stop count when suggesting swaps after a route edit", async () => {
+    const initial = memberState(["The George", "The Swan", "The Crown"], 1);
+    const saved = { ...memberState(["The George", "The Crown"], 2), context: { nightArea: "soho", stopCount: 2 } };
+    const generate = vi.fn().mockResolvedValue(jsonResponse({ stops: [], alternatives: [] }));
+    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).includes("/api/plans/generate")) return generate(input, init);
+      return Promise.resolve(jsonResponse(init?.method === "PATCH" ? saved : initial));
+    }));
+    await mountWithMemberRead(initial);
+    await act(async () => editControl().click());
+    await vi.waitFor(() => expect(container.querySelector('button[aria-label="Remove The Swan"]')).not.toBeNull());
+    await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Remove The Swan"]')!.click());
+    const save = [...container.querySelectorAll("button")].find((button) => button.textContent === "Save route changes");
+    expect(save).toBeDefined();
+    await act(async () => save!.click());
+    expect(renderedStops()).toEqual(["The George", "The Crown"]);
+    await act(async () => editControl().click());
+    const suggest = [...container.querySelectorAll("button")].find((button) => button.textContent === "Suggest swaps");
+    expect(suggest).toBeDefined();
+    await act(async () => suggest!.click());
+    expect(generate).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(generate.mock.calls[0]![1].body)).toMatchObject({ context: { stopCount: 2 } });
+  });
+
+  it("keeps the chosen first pub while saving a hand edit", async () => {
+    const initial = memberState(["The George", "The Swan", "The Crown"], 1);
+    const state = { ...initial, plan: { ...initial.plan, anchorVenueId: "v-the-george", anchorSource: "near", outcome: "route" } };
+    const saved = { ...state, plan: { ...state.plan, routeRevision: 2 }, stops: [state.stops[0], state.stops[2]] };
+    const fetchMock = vi.fn<typeof fetch>(async (_input, init) => jsonResponse(init?.method === "PATCH" ? saved : state));
+    vi.stubGlobal("fetch", fetchMock);
+    await mountWithMemberRead(state);
+    await act(async () => editControl().click());
+    await vi.waitFor(() => expect(container.querySelector('button[aria-label="Remove The Swan"]')).not.toBeNull());
+    expect(container.querySelector<HTMLButtonElement>('button[aria-label="Remove The George"]')?.disabled).toBe(true);
+    expect(container.querySelector<HTMLButtonElement>('button[aria-label="Swap The George"]')?.disabled).toBe(true);
+    const second = container.querySelectorAll<HTMLElement>(".planStop__open")[1]!;
+    await act(async () => second.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", altKey: true, bubbles: true })));
+    expect([...container.querySelectorAll(".planStop__name")].map((node) => node.textContent)).toEqual(["The George", "The Swan", "The Crown"]);
+    await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Remove The Swan"]')!.click());
+    const save = [...container.querySelectorAll("button")].find((button) => button.textContent === "Save route changes")!;
+    await act(async () => save.click());
+    expect(renderedStops()).toEqual(["The George", "The Crown"]);
+    const patch = fetchMock.mock.calls.find(([, init]) => init?.method === "PATCH");
+    expect(JSON.parse(String(patch?.[1]?.body)).stops.map((stop: { venueId: string }) => stop.venueId)).toEqual(["v-the-george", "v-the-crown"]);
+  });
+
+  it("keeps saved anchored stops until the host chooses a swap", async () => {
+    const initial = memberState(["The George", "The Swan", "The Crown"], 1);
+    const state = { ...initial, plan: { ...initial.plan, anchorVenueId: "v-the-george", anchorSource: "near", outcome: "route" } };
+    const saved = { ...state, plan: { ...state.plan, routeRevision: 2 }, stops: [state.stops[0], { venueId: "v-the-bell", venueName: "The Bell", position: 2 }, state.stops[2]] };
+    const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
+      if (String(input).includes("/api/plans/generate")) return jsonResponse({ stops: [state.stops[0], saved.stops[1], { venueId: "v-the-lamb", venueName: "The Lamb" }] });
+      return jsonResponse(init?.method === "PATCH" ? saved : state);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    await mountWithMemberRead(state);
+    await act(async () => editControl().click());
+    await act(async () => [...container.querySelectorAll("button")].find((button) => button.textContent === "Suggest swaps")!.click());
+    expect([...container.querySelectorAll(".planSummary__editStops strong")].map((node) => node.textContent)).toEqual(["The George", "The Swan", "The Crown"]);
+    expect(container.querySelector('button[aria-label^="Swap stop 1"]')).toBeNull();
+    expect(container.querySelector<HTMLButtonElement>("button.planSummary__save")?.disabled).toBe(true);
+    expect(localStorage.getItem(`${PLAN_PENDING_ROUTE_PREFIX}${PLAN}`)).toBeNull();
+    await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Swap stop 2, currently The Swan"]')!.click());
+    await act(async () => container.querySelector<HTMLButtonElement>("button.planSummary__save")!.click());
+    const patch = fetchMock.mock.calls.find(([, init]) => init?.method === "PATCH");
+    expect(JSON.parse(String(patch?.[1]?.body)).stops.map((stop: { venueId: string }) => stop.venueId)).toEqual(["v-the-george", "v-the-bell", "v-the-crown"]);
+    expect(renderedStops()).toEqual(["The George", "The Bell", "The Crown"]);
+  });
+
+  it("lets the host change a saved crawl without generating a new route", async () => {
+    const state = memberState(["The George", "The Swan", "The Crown"], 1);
+    const fetchMock = vi.fn<typeof fetch>(async () => jsonResponse(state));
+    vi.stubGlobal("fetch", fetchMock);
+    await mountWithMemberRead(state);
+    await act(async () => editControl().click());
+    await vi.waitFor(() => expect(container.querySelector('button[aria-label="Remove The Swan"]')).not.toBeNull());
+
+    const remove = container.querySelector<HTMLButtonElement>('button[aria-label="Remove The Swan"]');
+    expect(remove).not.toBeNull();
+    await act(async () => remove!.click());
+    expect([...container.querySelectorAll(".planStop__name")].map((stop) => stop.textContent))
+      .toEqual(["The George", "The Crown"]);
+    expect(fetchMock.mock.calls.some(([input]) => String(input).includes("/api/plans/generate"))).toBe(false);
+  });
+
+  it("asks for swaps after a hand edit returns to the saved route", async () => {
+    const state = memberState(["The George", "The Swan", "The Crown"], 1);
+    const generate = vi.fn().mockResolvedValue(jsonResponse({ stops: [], alternatives: [] }));
+    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/api/plans/generate")) return generate(url);
+      return Promise.resolve(jsonResponse(state));
+    }));
+    await mountWithMemberRead(state);
+    await act(async () => editControl().click());
+    await vi.waitFor(() => expect(container.querySelectorAll(".planStop__open").length).toBe(3));
+    const names = () => [...container.querySelectorAll(".planStop__name")].map((stop) => stop.textContent);
+    const move = async (index: number, key: "ArrowUp" | "ArrowDown") => {
+      const handle = container.querySelectorAll<HTMLElement>(".planStop__open")[index];
+      await act(async () => handle!.dispatchEvent(new KeyboardEvent("keydown", { key, altKey: true, bubbles: true })));
+    };
+
+    await move(0, "ArrowDown");
+    expect(names()).toEqual(["The Swan", "The George", "The Crown"]);
+    await move(1, "ArrowUp");
+    expect(names()).toEqual(["The George", "The Swan", "The Crown"]);
+
+    const suggest = [...container.querySelectorAll("button")].find((button) => button.textContent === "Suggest swaps");
+    expect(suggest).toBeDefined();
+    await act(async () => suggest!.click());
+    expect(generate).toHaveBeenCalledTimes(1);
+  });
+
   it("spends one generate request when the control is tapped twice in one task", async () => {
+    capability.role = "guest";
     const generate = vi.fn().mockResolvedValue(jsonResponse({ stops: [], alternatives: [] }));
     const fetchMock = vi.fn((input: RequestInfo | URL) => {
       const url = String(input);

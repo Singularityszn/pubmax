@@ -20,7 +20,7 @@ const now = Date.parse(dataset.now);
 const index = loadPalEvalVenueIndex();
 const zoneOne = { priceGbp: 6.2, zone: 1, sampleSize: 367 };
 const zoneTwo = { priceGbp: 5.75, zone: 2, sampleSize: 312 };
-const zoneThree = { priceGbp: 5.5, zone: 3, sampleSize: 139 };
+const zoneThree = { priceGbp: 5.475, zone: 3, sampleSize: 140 };
 const recordedZoneMedians: Record<string, typeof zoneOne> = {
   "venue-60y3sa": zoneTwo,
   "venue-10paqy": zoneThree,
@@ -31,7 +31,7 @@ const recordedZoneMedians: Record<string, typeof zoneOne> = {
   "venue-1kt3p9o": zoneOne,
   "venue-1wgngrf": zoneOne,
   "venue-14mrz2z": zoneOne,
-  "venue-4zg2be": zoneTwo,
+  "venue-xwevxs": zoneTwo,
 };
 
 function ask(query: string) {

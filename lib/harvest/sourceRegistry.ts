@@ -8,7 +8,7 @@
 // missing. Registered-source fetchers take their URLs from this table.
 // Separate venue own-site reads follow docs/data/SOURCE_LEDGER.md.
 //
-// THE BAR IS PERMISSION, NOT REACHABILITY. `robots-unreadable` is a REFUSAL:
+// THE CURRENT IMPLEMENTATION REFUSES `robots-unreadable` pending removal:
 // several Mitchells & Butlers brands answer their own robots.txt with a
 // challenge page, so no permission can be established, and a page we cannot ask
 // about is a page we do not take. The same goes for a site whose robots.txt
@@ -151,12 +151,13 @@ const GUINNDEX_CHECKED_ON = "2026-11-09";
 // The PubWatch UK price listing, read against its live robots.txt, /terms and
 // /sitemap.xml on this day.
 const PUBWATCH_CHECKED_ON = "2026-12-04";
-// The Fuller's and Stonegate terms of use, read live on this day under the
-// captain's 7 Nov 2026 ruling that a pub group whose terms forbid commercial
-// use or scraping is a refused source.
+// The Stonegate terms of use, read under the superseded 7 Nov 2026 ruling.
 const TERMS_CHECKED_ON = "2026-11-12";
-const FULLERS_TERMS_EVIDENCE =
-  "Captain ruling, 7 Nov 2026: a pub group whose terms forbid commercial use or scraping is refused. Fuller's terms of use (https://www.fullers.co.uk/corporate/terms-of-use), read live on 12 Nov 2026, cover `this website or any site which we own` and say `You must not use any part of the content on our site for commercial purposes without obtaining a licence to do so from us or our licensors` and `You agree not to use our site for any commercial or business purposes`. PUBMAXX is commercial. robots.txt disallows /sitecore/, /homepage/ and three internal paths only and would permit the page, but the narrower terms rule binds.";
+// The captain's ruling that public pub data is read regardless of robots.txt
+// or site terms. Other existing terms and robots refusals await removal.
+const PUBLIC_PUB_DATA_RULED_ON = "2026-12-03";
+const FULLERS_ACCESS_EVIDENCE =
+  "Captain ruling, 3 Dec 2026: public pub data is read regardless of robots.txt or site terms. Fuller's refusal is lifted; other existing terms and robots refusals remain enforced pending removal. robots.txt, read live on 12 Nov 2026, disallows /sitecore/, /homepage/ and three internal paths only and permits this page.";
 
 export const HARVEST_SOURCES: readonly HarvestSource[] = [
   // --- chain deals: first-party operator offers pages ----------------------
@@ -197,13 +198,11 @@ export const HARVEST_SOURCES: readonly HarvestSource[] = [
     kind: "chain-deals",
     firstParty: true,
     access: {
-      allowed: false,
-      reason: "terms-forbid-commercial-use",
-      evidence: FULLERS_TERMS_EVIDENCE,
-      checkedOn: TERMS_CHECKED_ON,
+      allowed: true,
+      evidence: FULLERS_ACCESS_EVIDENCE,
+      checkedOn: PUBLIC_PUB_DATA_RULED_ON,
     },
-    notes:
-      "The chain-deals entry for Fuller's event finder. See fullers-event-finder-events for the terms refusal shared by both event lanes.",
+    notes: "The chain-deals entry for Fuller's event finder. fullers-event-finder-events reads the same page for events.",
   },
   {
     id: "youngs-offers",
@@ -329,11 +328,11 @@ export const HARVEST_SOURCES: readonly HarvestSource[] = [
       allowed: false,
       reason: "terms-forbid-commercial-use",
       evidence:
-        "Captain ruling, 7 Nov 2026: a pub group whose terms forbid commercial use or scraping is refused. The Slug and Lettuce footer links its terms to the Stonegate Group terms (https://www.stonegategroup.co.uk/terms-conditions/), read live on 12 Nov 2026. They say `No text or data mining, or web scraping. You shall not conduct, facilitate, authorise or permit any text or data mining or web scraping in relation to our Websites and Apps`, name any `robot`, `bot`, `spider`, `scraper` or other automated tool, and say `You must not use any part of the content on our Websites and Apps for commercial purposes without obtaining a licence`. robots.txt re-read 2026-09-22 (HTTP 200, `User-agent: *` `Allow: /` with `Disallow: /home` only) would permit the menus, but the narrower terms rule binds.",
+        "The superseded 7 Nov 2026 ruling refused pub groups whose terms forbid commercial use or scraping. The 3 Dec 2026 ruling permits public pub data regardless of terms or robots.txt, but this refusal remains enforced pending removal. The Slug and Lettuce footer links its terms to the Stonegate Group terms (https://www.stonegategroup.co.uk/terms-conditions/), read live on 12 Nov 2026. They say `No text or data mining, or web scraping. You shall not conduct, facilitate, authorise or permit any text or data mining or web scraping in relation to our Websites and Apps`, name any `robot`, `bot`, `spider`, `scraper` or other automated tool, and say `You must not use any part of the content on our Websites and Apps for commercial purposes without obtaining a licence`. robots.txt re-read 2026-09-22 (HTTP 200, `User-agent: *` `Allow: /` with `Disallow: /home` only) would permit the menus.",
       checkedOn: TERMS_CHECKED_ON,
     },
     notes:
-      "Slug and Lettuce /menus paths. Refused on terms, not on robots. Reading it needs Stonegate's written licence or a feed, not a crawler.",
+      "Slug and Lettuce /menus paths. The existing terms refusal remains enforced pending removal.",
   },
   {
     id: "brewdog-menu-prices",
@@ -368,7 +367,7 @@ export const HARVEST_SOURCES: readonly HarvestSource[] = [
       "Read by scripts/fetch_wetherspoons_pubs.mjs, which takes this entry's URL and delay and also reads the facilities, region and pub-status taxonomies beside it on the same API. The directory lists the pubs the chain runs TODAY: a pub the chain has sold leaves it, while its pub-histories page stays on the site. The Millers Well (E6 2JX) and The Coronet (N7 6PA), both sold in 2023, are listed in pub-histories-sitemap.xml and absent here. It publishes no price; see `wetherspoon-menu-prices`.",
   },
 
-  // --- events: the one permitted listings reader, then the refused ---------
+  // --- events: first-party pages, the one permitted listings reader, then the refused
   {
     id: "fullers-event-finder-events",
     label: "Fuller's",
@@ -376,13 +375,11 @@ export const HARVEST_SOURCES: readonly HarvestSource[] = [
     kind: "venue-events",
     firstParty: true,
     access: {
-      allowed: false,
-      reason: "terms-forbid-commercial-use",
-      evidence: FULLERS_TERMS_EVIDENCE,
-      checkedOn: TERMS_CHECKED_ON,
+      allowed: true,
+      evidence: FULLERS_ACCESS_EVIDENCE,
+      checkedOn: PUBLIC_PUB_DATA_RULED_ON,
     },
-    notes:
-      "The operator's own event finder. The Context.dev events lane and the chain-deals lane refuse this page because Fuller's terms forbid commercial use.",
+    notes: "The operator's own event finder, read by the Context.dev events lane.",
   },
   {
     id: "common-social-posts",

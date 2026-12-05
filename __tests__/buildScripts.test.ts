@@ -210,7 +210,9 @@ describe("build scripts", () => {
     const root = mkdtempSync(path.join(tmpdir(), "pubmax-validation-order-"));
     tempDirs.push(root);
     mkdirSync(path.join(root, "scripts"));
+    mkdirSync(path.join(root, "lib"));
     cpSync(path.join(ROOT, "scripts/prevalidate-data.mjs"), path.join(root, "scripts/prevalidate-data.mjs"));
+    cpSync(path.join(ROOT, "lib/dataRevision.mjs"), path.join(root, "lib/dataRevision.mjs"));
     writeFileSync(path.join(root, "scripts/validate-data.mjs"), 'import { appendFileSync } from "node:fs"; appendFileSync("order.log", "validate\\n");');
     const steps = ["build:slim", "build:city-slim", "build:map-search", "build:pubmaxxing-seed", "build:uk-base"];
     writeFileSync(path.join(root, "package.json"), JSON.stringify({ scripts: {

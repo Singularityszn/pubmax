@@ -9,8 +9,8 @@ import { runEventsRefresh } from "../scripts/whatson/eventsRefresh.mjs";
 
 vi.mock("@/lib/harvest/sourceRegistry.ts", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/harvest/sourceRegistry")>();
-  const { PUBCO_EVENTS_SOURCE } = await import("@/__tests__/helpers/contextDevEventSourceFixture");
-  return { ...actual, HARVEST_SOURCES: [...actual.HARVEST_SOURCES, PUBCO_EVENTS_SOURCE] };
+  const { withPubcoEventSources } = await import("@/__tests__/helpers/contextDevEventSourceFixture");
+  return { ...actual, HARVEST_SOURCES: withPubcoEventSources(actual.HARVEST_SOURCES) };
 });
 
 const temporaryDirs: string[] = [];

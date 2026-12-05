@@ -73,6 +73,7 @@ import { ESTIMATE_DRINK_CATEGORIES, estimateForPub } from "@/lib/priceEstimate";
 import { normalizeSiteHarvestLedgerRow } from "@/lib/siteHarvestLedgerCore";
 import { estimateBaselines } from "@/lib/priceEstimateBaselines";
 import { loadUkEstimateModel } from "./lib/loadUkEstimateModel.mjs";
+import { buildClock } from "./lib/buildClock.mjs";
 import { CITIES } from "./fetch_city_osm_pubs.mjs";
 import {
   bundleRowSupersedes,
@@ -141,7 +142,7 @@ function ukBaseVenueId(osmId) {
 }
 
 /** Every pub the shipped base shards serve, read once. */
-function basePubs() {
+export function basePubs() {
   if (!existsSync(UK_BASE_MANIFEST)) return [];
   const manifest = read(UK_BASE_MANIFEST);
   const pubs = [];
@@ -167,7 +168,7 @@ function basePubs() {
  * promoted pub is one pub with two ids, and writing a row under each would
  * double every count this bundle exists to report.
  */
-function curatedOwners(pubs) {
+export function curatedOwners(pubs) {
   const owners = new Map();
   for (const pub of pubs) {
     if (typeof pub.curatedVenueId === "string" && pub.curatedVenueId.length > 0) {
@@ -211,7 +212,7 @@ function redrawnBasePub(row, pubs) {
  * that left the base layer, whatever serves the pub it was redrawn as, so a
  * price read before the redraw stays on the pub it was read for.
  */
-function siteHarvestOwners(harvestRows, pubs, owners) {
+export function siteHarvestOwners(harvestRows, pubs, owners) {
   const served = new Set(pubs.map((pub) => pub.ref));
   const resolved = new Map(owners);
   for (const ledgerRow of harvestRows) {
@@ -663,7 +664,7 @@ async function main() {
     droppedOlderThanOnRecord: 0,
     pubsWithNoBasis: 0,
   };
-  const generatedAt = new Date().toISOString();
+  const generatedAt = buildClock().toISOString();
   const { rows, notes, harvest } = await collectRows(report, generatedAt);
 
   const byStanding = {};
@@ -676,6 +677,7 @@ async function main() {
   const manifest = {
     version: UK_PRICE_BUNDLE_VERSION,
     generatedAt,
+    sourceDateEpoch: Math.floor(Date.parse(generatedAt) / 1000),
     rowsPath: "/data/uk_prices/rows.json",
     counts: {
       rows: rows.length,
