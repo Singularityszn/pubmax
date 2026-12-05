@@ -104,6 +104,19 @@ describe("a return visit to the map", () => {
     expect(await navigation.response).toBe(live);
   });
 
+  it("waits for the network when the shelf names no build file", async () => {
+    const network = stalledNetwork();
+    const { listeners } = rolloutWorkerHarness({
+      entries: { [SHELF]: [["/map", shelvedShell("<p>error page</p>", 0)]], [ASSETS]: held() },
+      pendingResponse: network.pending,
+    });
+
+    const navigation = navigate(listeners.get("fetch")!, "/map");
+    expect(await settledWithin(navigation.response!, TIMEOUT_MS - 1)).toBe(false);
+    network.resolve(new Response("live map"));
+    await navigation.response;
+  });
+
   it("waits for the network when the shelf is older than its hour", async () => {
     const shelf = shelvedShell(MAP_HTML, 50 * 60_000, 11 * 60);
     const network = stalledNetwork();
