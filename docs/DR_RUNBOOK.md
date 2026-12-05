@@ -214,11 +214,10 @@ Use when data is lost or corrupt. The target is either the production project
    - After a full restore, change to the application checkout. Run `psql "$PGDATABASE" -v ON_ERROR_STOP=1 -f scripts/db/restore-realtime-policies.sql`. The dump leaves the platform's `realtime` schema out, but migrations `0148` and `0171` put two policies on `realtime.messages`, and the restored migration ledger says both already ran. Without this step no signed-in browser can join private messaging or the Pint Drop channel. The restore proof holds the file equal to the migrated policies.
    Supabase owns objects in `auth` and `storage`. If a restore of those schemas fails on ownership, restore `public` first, then load `auth.users` and `auth.identities` data-only.
 5. Check:
-   - `select count(*) from auth.users;` is within a few rows of the figure recorded at backup time (20 on 6 October 2026).
-   - `select count(*) from storage.objects;` matches the bucket directory's file count (24 on 6 October 2026).
+   - Check the restored tables against the dump's `pg_restore --list` output. The weekly backup does not record row counts.
    - From the application checkout, `npm run check:migration-ledger` passes against the restored project.
    - `curl https://<host>/api/health` answers 200 with `"database":"ok"` once the app points at it.
-6. Restore bucket files: for each file under `bucket/pint-drops/`, upload it to the same path in the `pint-drops` bucket with the dashboard or the Storage API. Keep the bucket private.
+6. The weekly backup contains no photos. If a separate local photo copy exists, upload each file under `bucket/pint-drops/` to the same path in the private `pint-drops` bucket. Use the dashboard or the Storage API. Check the restored files against that copy. Without a separate copy, the photos cannot be restored from the weekly backup.
 7. Lift the freeze and follow the [gated API deploy](DEPLOYMENT.md#gated-api-deploy).
 
 ## 3. Rebuild from zero
@@ -229,7 +228,7 @@ no dump for the application itself. A dump only brings the data back.
 
 1. **Database.** Create a Supabase project in eu-west-2. Apply every file in `supabase/migrations/` in filename order with `supabase db push --include-all` (or the SQL editor). The captain applies migrations. Then `npm run check:migration-ledger` with `SUPABASE_PROJECT_REF` set to the new project.
 2. **Data.** Restore the newest dump as in section 2, or accept an empty database and let the harvest and refresh jobs refill the datasets.
-3. **Bucket.** Create the private `pint-drops` bucket, then upload `bucket/pint-drops/`. The migration `0021_private_pint_drops_storage` is the policy source.
+3. **Bucket.** Create the private `pint-drops` bucket. If a separate local photo copy exists, restore it as in section 2. The weekly database backup contains no photos. The migration `0021_private_pint_drops_storage` is the policy source.
 4. **Auth.** Re-enter the Supabase auth settings the dashboard holds and the migrations cannot: site URL, redirect allow-list (production hosts only), email provider, password rules. Clerk keeps its own settings, see section 5.
 5. **Vercel.** Create the project, link it with `vercel link --project <name>`, then set every Production variable named in [`.env.example`](../.env.example). The keys that matter most are `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL`, `CRON_SECRET`, `ADMIN_TOKEN`, `RATE_LIMIT_SALT`, `PLAN_IDEMPOTENCY_SECRET` and the Clerk pair. Salts and secrets can be new values, with the effects in section 5.
 6. **Domain.** Add `pubmaxxing.com` and `www.pubmaxxing.com` to the project. See section 6 for DNS.
