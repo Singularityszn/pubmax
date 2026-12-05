@@ -3,22 +3,32 @@
 // (Path=/api/plans/${planId}) is sent and planMemberCapability can restore
 // host authority after a hard navigation to /invite/[token]. The public
 // write path stays on /api/invite/[token]/rsvp. Both writes need a signed-in
-// account with a handle. Its bearer is in Authorization here, so the member
-// capability comes from the cookie or the body only.
+// account with a handle, and removal needs the host's account. Its bearer is in
+// Authorization here, so the member capability comes from the cookie or the
+// body only, and a seat another account claimed grants nothing.
 
 import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson, RequestBodyTooLargeError, requireJsonObject } from "@/lib/boundedRequest.server";
 import { clientIp, hashActor, hashIp } from "@/lib/supabase";
 import { isLimited } from "@/lib/pintDrops";
-import { publicApiError } from "@/lib/apiError";
+import { authUnavailableError, publicApiError } from "@/lib/apiError";
+import { verifyCallerAuth } from "@/lib/authServer";
 import { socialFreezeResponse } from "@/lib/opsFreeze";
+import { planSeatServesAccount } from "@/lib/planCrewIdentity";
 import { isPlanId } from "@/lib/plan";
 import { isRsvpStatus } from "@/lib/planInvite";
 import { inviteRsvpAccount } from "@/lib/planInviteRsvpAccount.server";
 import { resolveClassicInvitePlan } from "@/lib/planInviteResolve";
-import { attachPlanMemberSession, planMemberCapability, planMemberCapabilityBesideAccount } from "@/lib/planMemberCapability";
-import { planMemberIdentity, planMemberIdentityResult, planStateResult } from "@/lib/planStore";
-import { PlanCrewFullError, PlanInviteMembershipMismatchError, RsvpCapExceededError, UnknownPlanError, rsvpStore } from "@/lib/planInviteRsvpStore";
+import { attachPlanMemberSession, planMemberCapabilityBesideAccount } from "@/lib/planMemberCapability";
+import { planMemberIdentityResult, planStateResult } from "@/lib/planStore";
+import {
+  PlanCrewFullError,
+  PlanHostCannotRsvpError,
+  PlanInviteMembershipMismatchError,
+  RsvpCapExceededError,
+  UnknownPlanError,
+  rsvpStore,
+} from "@/lib/planInviteRsvpStore";
 import { deferPlanRsvpNotice } from "@/lib/hostRsvpNotice.server";
 import { readString } from "@/lib/textClean";
 
@@ -71,7 +81,11 @@ export async function POST(request: Request, context: Context): Promise<Response
     return publicApiError("RSVPs are unavailable.", "UNAVAILABLE", 503, { retryable: true });
   }
   const identity = identityResult.identity;
-  if (!identity) {
+  const serves = identity ? await planSeatServesAccount(planId, identity.memberId, caller.account.userId) : false;
+  if (serves === null) {
+    return publicApiError("RSVPs are unavailable.", "UNAVAILABLE", 503, { retryable: true });
+  }
+  if (!identity || !serves) {
     return publicApiError("This Plan session isn't valid.", "PLAN_MEMBER_SESSION_REVOKED", 403);
   }
   if (identity.role === "host") {
@@ -113,6 +127,9 @@ export async function POST(request: Request, context: Context): Promise<Response
     if (error instanceof PlanCrewFullError) {
       return publicApiError("This Plan's crew is full.", "PLAN_CREW_FULL", 409);
     }
+    if (error instanceof PlanHostCannotRsvpError) {
+      return publicApiError("Host is already in this Plan.", "PLAN_HOST_CANNOT_RSVP", 409);
+    }
     console.error("[plan-invite-rsvp] POST failed:", error instanceof Error ? error.stack || error.message : error);
     return publicApiError("RSVPs are unavailable.", "UNAVAILABLE", 503, { retryable: true });
   }
@@ -151,9 +168,20 @@ export async function DELETE(request: Request, context: Context): Promise<Respon
   const rsvpId = readString(body.rsvpId);
   if (!rsvpId) return publicApiError("Missing RSVP id.", "PLAN_INVITE_RSVP_MISSING_ID", 400);
 
-  const memberToken = planMemberCapability(request, body.memberToken);
-  const identity = await planMemberIdentity(planId, memberToken);
-  if (!identity || identity.role !== "host") {
+  const auth = await verifyCallerAuth(request);
+  if (auth.status === "unavailable") return authUnavailableError();
+  if (auth.status !== "verified") return publicApiError("Sign in to remove an RSVP.", "UNAUTHENTICATED", 401);
+  const memberToken = planMemberCapabilityBesideAccount(request, body.memberToken);
+  const member = await planMemberIdentityResult(planId, memberToken);
+  if (!member.ok) {
+    return publicApiError("Couldn't remove that RSVP.", "PLAN_INVITE_RSVP_UNAVAILABLE", 503, { retryable: true });
+  }
+  const identity = member.identity;
+  const serves = identity?.role === "host" ? await planSeatServesAccount(planId, identity.memberId, auth.identity.id) : false;
+  if (serves === null) {
+    return publicApiError("Couldn't remove that RSVP.", "PLAN_INVITE_RSVP_UNAVAILABLE", 503, { retryable: true });
+  }
+  if (!serves) {
     return publicApiError("Only the host can remove an RSVP.", "PLAN_INVITE_RSVP_FORBIDDEN", 403);
   }
 

@@ -64,6 +64,26 @@ describe("plan session capabilities", () => {
     });
   });
 
+  it("drops every Plan's volatile authority when the signed-in account changes, but not on its first answer", async () => {
+    const { setProviderAuthState, setProviderIdentity } = await import("@/lib/authProviderRevision");
+    const become = (account: string | null) => {
+      setProviderAuthState("supabase", account ? "authenticated" : "signed-out");
+      setProviderIdentity("supabase", account);
+    };
+    (globalThis as { window?: unknown }).window = { dispatchEvent: vi.fn(), sessionStorage: { setItem: vi.fn(), getItem: vi.fn() } };
+    writePlanCapability("plan-before-answer", { token: "host-before", collaborationAuthorized: true, role: "host" });
+    become("account-a");
+    expect(readPlanCapabilitySnapshot("plan-before-answer")).toBe("host-before|1|host");
+
+    for (const next of ["account-b", null, "account-a"]) {
+      writePlanCapability("plan-host", { token: "host-a", collaborationAuthorized: true, role: "host" });
+      writePlanCapability("plan-guest", { token: "guest-a", collaborationAuthorized: false, role: "guest" });
+      become(next);
+      expect(readPlanCapabilitySnapshot("plan-host")).toBe("|0|");
+      expect(readPlanCapabilitySnapshot("plan-guest")).toBe("|0|");
+    }
+  });
+
   it("cancels a pending restoration and makes the next call read the HttpOnly session again", async () => {
     const id = "66666666-7777-4888-8999-000000000000";
     (globalThis as { window?: unknown }).window = {
@@ -227,5 +247,77 @@ describe("plan session capabilities", () => {
     await rejection;
     expect(fetchMock).toHaveBeenCalledWith(`/api/plans/${id}/session`, expect.anything());
     vi.useRealTimers();
+  });
+  it("sends no Plan seat request on another account's read credential while the new account's save is in flight", async () => {
+    const { setProviderAuthState, setProviderIdentity } = await import("@/lib/authProviderRevision");
+    const { browserResumePersistence } = await import("@/lib/authResumePersistence");
+    const { markResumePersisted } = await import("@/lib/authSessionResumeClient");
+    const values = new Map<string, string>();
+    const localStorage = {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => void values.set(key, value),
+      removeItem: (key: string) => void values.delete(key),
+    };
+    (globalThis as { window?: unknown }).window = { dispatchEvent: vi.fn(), localStorage, sessionStorage: { getItem: () => null, removeItem: vi.fn() } };
+    vi.stubGlobal("sessionStorage", { getItem: () => null, removeItem: vi.fn() });
+    setProviderAuthState("supabase", "authenticated");
+    setProviderIdentity("supabase", "switch-account-a");
+    markResumePersisted(localStorage, { user: { id: "switch-account-a" }, refresh_token: "refresh-a" });
+
+    const calls: string[] = [];
+    const saves: Array<(response: Response) => void> = [];
+    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const call = `${init?.method ?? "GET"} ${String(input)}`;
+      calls.push(call);
+      if (call === "POST /api/auth/session") return new Promise<Response>((resolve) => saves.push(resolve));
+      if (call === "DELETE /api/auth/session") return Promise.resolve(Response.json({ ok: true }));
+      return Promise.resolve(Response.json({ active: false }));
+    }));
+
+    for (const [account, saved] of [["switch-account-b", 200], ["switch-account-c", 401]] as const) {
+      calls.length = 0;
+      setProviderIdentity("supabase", account);
+      void browserResumePersistence.persist({ access_token: `access-${account}`, refresh_token: `refresh-${account}`, user: { id: account } }, localStorage as unknown as Storage);
+      const planId = `plan-${account}`;
+      const restored = restorePlanCapability(planId).catch(() => null);
+      await Promise.resolve();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(calls).toEqual(["POST /api/auth/session"]);
+
+      saves.shift()!(new Response(null, { status: saved }));
+      await restored;
+      const read = calls.indexOf(`GET /api/plans/${planId}/session`);
+      expect(read).toBeGreaterThan(0);
+      // A save that failed leaves the cookie naming the previous account, so it is cleared first.
+      if (saved !== 200) expect(calls.indexOf("DELETE /api/auth/session")).toBeGreaterThan(0);
+      if (saved !== 200) expect(calls.indexOf("DELETE /api/auth/session")).toBeLessThan(read);
+      else expect(calls).not.toContain("DELETE /api/auth/session");
+    }
+  });
+
+  it("renews the account once and retries a Plan write the server refused for a lapsed sign-in", async () => {
+    const { fetchPlanSeat } = await import("@/lib/planSessionCapability") as unknown as { fetchPlanSeat: (input: string, init?: RequestInit) => Promise<Response> };
+    (globalThis as { window?: unknown }).window = { dispatchEvent: vi.fn(), sessionStorage: { getItem: () => null, removeItem: vi.fn() } };
+    const lapsed = () => Response.json({ error: "Sign in again to use this Plan.", code: "PLAN_SIGN_IN_REQUIRED" }, { status: 401 });
+    const fetchMock = vi.fn().mockResolvedValueOnce(lapsed()).mockResolvedValueOnce(Response.json({ ok: true }, { status: 201 }));
+    vi.stubGlobal("fetch", fetchMock);
+    signedInActionFetch.mockResolvedValueOnce(Response.json({ active: true, role: "host", collaborationAuthorized: true }));
+    const init = { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ expiresInMinutes: 30 }) };
+
+    const response = await fetchPlanSeat("/api/plans/lapsed-plan/invites", init);
+
+    expect(response.status).toBe(201);
+    expect(signedInActionFetch).toHaveBeenCalledTimes(1);
+    expect(signedInActionFetch).toHaveBeenCalledWith("/api/plans/lapsed-plan/session", expect.objectContaining({ method: "PATCH" }));
+    expect(fetchMock).toHaveBeenNthCalledWith(2, "/api/plans/lapsed-plan/invites", init);
+
+    // Signed out, or refused again: the answer comes back as it is, after one try.
+    for (const recovery of [null, Response.json({ active: false })]) {
+      signedInActionFetch.mockResolvedValueOnce(recovery);
+      const refused = vi.fn().mockResolvedValue(lapsed());
+      vi.stubGlobal("fetch", refused);
+      expect((await fetchPlanSeat("/api/plans/lapsed-plan/invites", init)).status).toBe(401);
+      expect(refused).toHaveBeenCalledTimes(1);
+    }
   });
 });

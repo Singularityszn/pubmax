@@ -23,6 +23,17 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
   return { ...actual, isSupabaseConfigured: () => false };
 });
 vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
+// The Supabase store answers an outage as { ok: false } from the Result read
+// and as null from the plain one, so a down member store looks like this.
+const memberStore = vi.hoisted(() => ({ down: false }));
+vi.mock("@/lib/planStore", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/planStore")>();
+  return {
+    ...actual,
+    planMemberIdentity: async (...args: Parameters<typeof actual.planMemberIdentity>) => memberStore.down ? null : actual.planMemberIdentity(...args),
+    planMemberIdentityResult: async (...args: Parameters<typeof actual.planMemberIdentityResult>) => memberStore.down ? { ok: false as const } : actual.planMemberIdentityResult(...args),
+  };
+});
 vi.mock("@/lib/pintDrops", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/pintDrops")>();
   return { ...actual, isLimited: async () => false };
@@ -46,6 +57,7 @@ import { __resetPlanCollaboration } from "@/lib/planCollaborationStore";
 import { __resetMemoryPlans, __setMemoryPlanOwnerUserId } from "@/lib/planStore";
 import { __resetMemoryRsvps, __resetMemoryReactions, rsvpStore } from "@/lib/planInviteRsvpStore";
 import { __resetMemoryProfiles, memoryProfileStore } from "@/lib/profileStore";
+import { readCredentialCookie } from "./helpers/planSeatAccount";
 import { accountWithHandle, AUTH_UNAVAILABLE_HEADERS, signedInAs } from "./helpers/inviteRsvpAccount";
 
 const PLANS_URL = "http://localhost/api/plans";
@@ -63,6 +75,7 @@ beforeEach(() => {
   __resetPlanCollaboration();
   __resetMemoryProfiles();
   vi.restoreAllMocks();
+  memberStore.down = false;
 });
 
 async function createPlan() {
@@ -75,9 +88,9 @@ async function createPlan() {
   return (await response.json()) as { plan: { plan: { id: string } }; memberToken: string; role: string };
 }
 
-async function ownInviteToken(planId: string, memberToken: string): Promise<string> {
+async function ownInviteToken(planId: string, memberToken: string, hostUserId = "test-host"): Promise<string> {
   const response = await GET_PLAN(
-    new Request(`${PLANS_URL}/${planId}`, { headers: { authorization: `Bearer ${memberToken}` } }),
+    new Request(`${PLANS_URL}/${planId}`, { headers: { authorization: `Bearer ${memberToken}`, cookie: await readCredentialCookie(hostUserId) } }),
     ctx(planId),
   );
   const body = (await response.json()) as { inviteToken?: string | null };
@@ -100,6 +113,9 @@ async function submitRsvp(token: string, handle: string) {
   return guest!.id;
 }
 
+/** The account that saved every Plan here (`signedInPlanSaves`). */
+const hostAccount = () => signedInAs("test-host");
+
 describe("DELETE /api/plans/[id]/invite-rsvp", () => {
   it("rejects oversized invite writes", async () => {
     const host = await createPlan();
@@ -121,6 +137,7 @@ describe("DELETE /api/plans/[id]/invite-rsvp", () => {
     const response = await REMOVE_RSVP(
       new Request(`${PLANS_URL}/${host.plan.plan.id}/invite-rsvp`, {
         method: "DELETE",
+        headers: hostAccount(),
         body: JSON.stringify({ rsvpId, memberToken: host.memberToken }),
       }),
       ctx(host.plan.plan.id),
@@ -128,6 +145,25 @@ describe("DELETE /api/plans/[id]/invite-rsvp", () => {
 
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ ok: true });
+  });
+
+  it("answers a member store outage as a retryable 503, not a refusal", async () => {
+    const host = await createPlan();
+    const inviteToken = await ownInviteToken(host.plan.plan.id, host.memberToken);
+    const rsvpId = await submitRsvp(inviteToken, "outage_guest");
+    memberStore.down = true;
+
+    const response = await REMOVE_RSVP(
+      new Request(`${PLANS_URL}/${host.plan.plan.id}/invite-rsvp`, {
+        method: "DELETE",
+        headers: hostAccount(),
+        body: JSON.stringify({ rsvpId, memberToken: host.memberToken }),
+      }),
+      ctx(host.plan.plan.id),
+    );
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ code: "PLAN_INVITE_RSVP_UNAVAILABLE", retryable: true });
   });
 
   it("authorizes the host via the path-scoped HttpOnly member cookie", async () => {
@@ -140,6 +176,7 @@ describe("DELETE /api/plans/[id]/invite-rsvp", () => {
         method: "DELETE",
         headers: {
           cookie: `pubmax_plan_member_${host.plan.plan.id}=${encodeURIComponent(host.memberToken)}`,
+          ...hostAccount(),
         },
         body: JSON.stringify({ rsvpId }),
       }),
@@ -161,6 +198,7 @@ describe("DELETE /api/plans/[id]/invite-rsvp", () => {
         method: "POST",
         headers: {
           authorization: `Bearer ${host.memberToken}`,
+          cookie: await readCredentialCookie("test-host"),
           "idempotency-key": "rsvp-mod-guest-invite",
         },
         body: JSON.stringify({ expiresInMinutes: 30 }),
@@ -183,6 +221,7 @@ describe("DELETE /api/plans/[id]/invite-rsvp", () => {
     const response = await REMOVE_RSVP(
       new Request(`${PLANS_URL}/${host.plan.plan.id}/invite-rsvp`, {
         method: "DELETE",
+        headers: await accountWithHandle("guest"),
         body: JSON.stringify({ rsvpId, memberToken: guest.memberToken }),
       }),
       ctx(host.plan.plan.id),
@@ -200,6 +239,7 @@ describe("DELETE /api/plans/[id]/invite-rsvp", () => {
     const response = await REMOVE_RSVP(
       new Request(`${PLANS_URL}/${host.plan.plan.id}/invite-rsvp`, {
         method: "DELETE",
+        headers: hostAccount(),
         body: JSON.stringify({ rsvpId }),
       }),
       ctx(host.plan.plan.id),
@@ -215,7 +255,7 @@ describe("POST /api/invite/[token]/rsvp", () => {
     try {
       const host = await createPlan();
       const id = host.plan.plan.id;
-      expect(__setMemoryPlanOwnerUserId(id, "user-host-rsvp")).toBe(true);
+      expect(__setMemoryPlanOwnerUserId(id, "test-host")).toBe(true);
       const token = await ownInviteToken(id, host.memberToken);
       const subscription = (name: string) => encodeWebPushSubscription({
         endpoint: `https://updates.push.services.mozilla.com/wpush/v2/${name}`,
@@ -224,7 +264,7 @@ describe("POST /api/invite/[token]/rsvp", () => {
       })!;
       const hostPush = subscription("host");
       await memoryPushTokenStore.writePlanOwner(
-        { token: hostPush, platform: "web" }, "user-host-rsvp", 1, undefined, undefined, 0,
+        { token: hostPush, platform: "web" }, "test-host", 1, undefined, undefined, 0,
       );
       await memoryPushTokenStore.writePlanOwner(
         { token: subscription("other"), platform: "web" }, "other-account", 1, undefined, undefined, 0,
@@ -276,10 +316,10 @@ describe("POST /api/invite/[token]/rsvp", () => {
       }
 
       const hostRead = await GET_PLAN(new Request(`${PLANS_URL}/${id}`, {
-        headers: { authorization: `Bearer ${host.memberToken}` },
+        headers: { authorization: `Bearer ${host.memberToken}`, cookie: await readCredentialCookie("test-host") },
       }), ctx(id));
       expect(hostRead.status).toBe(200);
-      expect((await hostRead.json()).crew.map((member: { name: string }) => member.name)).toEqual(["Host"]);
+      expect((await hostRead.json()).crew.map((member: { name: string }) => member.name)).toEqual(["@test_host"]);
       const revokedRead = await GET_PLAN(new Request(`${PLANS_URL}/${id}`, {
         headers: { authorization: `Bearer ${memberToken}` },
       }), ctx(id));
@@ -473,7 +513,7 @@ describe("an invite reply belongs to an account with a handle", () => {
       status: "maybe",
     });
     expect(sam.status).toBe(403);
-    expect(await sam.json()).toMatchObject({ code: "PLAN_INVITE_RSVP_FORBIDDEN" });
+    expect(await sam.json()).toMatchObject({ code: "PLAN_MEMBER_SESSION_REVOKED" });
     expect(await rsvpStore().summarize(planId)).toMatchObject({
       counts: { going: 1, maybe: 0 },
       guests: [{ displayName: "@priya", status: "going" }],

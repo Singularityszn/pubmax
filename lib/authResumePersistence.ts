@@ -56,6 +56,10 @@ export function createResumePersistence() {
 
   return {
     persist,
+    /** Wait for the save in flight. A save that already gave up is not tried again here. */
+    settled(): Promise<PersistResumeOutcome> {
+      return inFlight ?? Promise.resolve("stored");
+    },
     async clear(): Promise<void> {
       pending = null;
       await inFlight;

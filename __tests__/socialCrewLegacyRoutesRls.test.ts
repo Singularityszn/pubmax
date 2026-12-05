@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { defined } from "@/__tests__/helpers/defined";
 
+vi.mock("@/lib/planStore", async (original) => (await import("./helpers/planSeatAccount")).seatsActForTheirHolder(await original<typeof import("@/lib/planStore")>()));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/authServer", async (original) => ({
   ...await original<typeof import("@/lib/authServer")>(),

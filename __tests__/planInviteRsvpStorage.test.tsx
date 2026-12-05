@@ -6,7 +6,8 @@ import { afterEach, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({ signedIn: false }));
 vi.mock("@/components/auth/authContext", () => ({ useAuth: () => ({ user: state.signedIn ? { id: "user" } : null, handle: state.signedIn ? "guest" : null, identityResolved: true, identityUnavailable: false }) }));
 vi.mock("@/components/auth/useViewerSession", () => ({ useViewerSession: () => ({ signedIn: state.signedIn, signedOut: !state.signedIn }) }));
-vi.mock("@/lib/planSessionCapability", () => ({ planCapabilityEvent: () => "capability", readPlanCapabilitySnapshot: () => "|0|", parsePlanCapabilitySnapshot: () => ({ token: "", role: null }), restorePlanCapability: async () => null, clearPlanCapability: vi.fn(), writePlanCapability: vi.fn() }));
+vi.mock("@/lib/planSessionCapability", () => ({
+  fetchPlanSeat: (input: string, init?: RequestInit) => fetch(input, init), planCapabilityEvent: () => "capability", readPlanCapabilitySnapshot: () => "|0|", parsePlanCapabilitySnapshot: () => ({ token: "", role: null }), restorePlanCapability: async () => null, clearPlanCapability: vi.fn(), writePlanCapability: vi.fn() }));
 vi.mock("@/lib/safeStorage", () => ({ safeLocalStorage: () => ({ getItem: () => null, setItem: () => { throw new Error("blocked"); }, removeItem: () => {} }) }));
 vi.mock("@/components/plan/InviteMapLink", () => ({ default: () => null }));
 

@@ -112,6 +112,7 @@ import {
   parsePlanCapabilitySnapshot,
   readPlanCapabilitySnapshot,
   restorePlanCapability,
+  fetchPlanSeat,
 } from "@/lib/planSessionCapability";
 import { loadSlimVenues } from "@/lib/venuesSlim";
 import type { LastPintDecisionKind } from "@/lib/tfl";
@@ -546,7 +547,7 @@ function NightModeSheet({
       .finally(() => {
         if (isActive()) setRouteFetchSettled(true);
       });
-    void fetch(`/api/plans/${id}/getin`, { cache: "no-store" })
+    void fetchPlanSeat(`/api/plans/${id}/getin`, { cache: "no-store" })
       .then((response) => {
         if (!response.ok) {
           discardBody(response);
@@ -619,7 +620,7 @@ function NightModeSheet({
         // same capability the ending POST does.
         const memberToken = readMemberToken(id);
         if (!memberToken) return;
-        const response = await fetch(`/api/plans/${id}/complete`, {
+        const response = await fetchPlanSeat(`/api/plans/${id}/complete`, {
           cache: "no-store",
           headers: { authorization: `Bearer ${memberToken}` },
           signal: controller.signal,
@@ -797,7 +798,7 @@ function NightModeSheet({
           );
           return;
         }
-        const response = await fetch(`/api/plans/${id}/complete`, {
+        const response = await fetchPlanSeat(`/api/plans/${id}/complete`, {
           method: "POST",
           headers: {
             "content-type": "application/json",
@@ -822,7 +823,7 @@ function NightModeSheet({
         }
         let canonical = canonicalPlanFromCompleteBody(body);
         if (!canonical) {
-          const refreshed = await fetch(`/api/plans/${id}`, {
+          const refreshed = await fetchPlanSeat(`/api/plans/${id}`, {
             cache: "no-store",
           });
           canonical = refreshed.ok

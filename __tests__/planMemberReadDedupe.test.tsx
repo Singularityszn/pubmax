@@ -32,6 +32,7 @@ vi.mock("@/lib/authRedirect", () => ({
 }));
 vi.mock("@/lib/crewRealtime", () => ({ subscribeToPlanCrew: vi.fn(() => () => {}) }));
 vi.mock("@/lib/planSessionCapability", () => ({
+  fetchPlanSeat: (input: string, init?: RequestInit) => fetch(input, init),
   parsePlanCapabilitySnapshot: () => ({
     token: capability.token,
     collaborationAuthorized: true,

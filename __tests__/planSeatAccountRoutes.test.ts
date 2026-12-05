@@ -1,0 +1,284 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+// A Plan seat an account claimed acts only for that account. Every route under
+// /api/plans/[id] that takes a seat capability is walked with four callers:
+// the seat's own account, another signed-in account holding the stale cookie,
+// the cookie with nobody signed in, and an unclaimed seat by cookie alone. Each
+// answer is compared with the same request carrying a seat token that names no
+// seat, so a refused seat answers exactly like a wrong one and is never an
+// existence oracle.
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
+vi.mock("@/lib/supabase", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/supabase")>();
+  return { ...actual, isSupabaseConfigured: () => false };
+});
+vi.mock("@/lib/pintDrops", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/pintDrops")>();
+  return { ...actual, isLimited: async () => false };
+});
+vi.mock("@/lib/authServer", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/authServer")>();
+  const { testAccountVerification } = await import("./helpers/inviteRsvpAccount");
+  return {
+    ...actual,
+    verifyCallerAuth: testAccountVerification,
+    callerUserId: async (request: Request) => {
+      const verified = await testAccountVerification(request);
+      return verified.status === "verified" ? verified.identity.id : null;
+    },
+  };
+});
+vi.mock("@/lib/socialAccessServer", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/socialAccessServer")>();
+  return {
+    ...actual,
+    requireVerifiedSocialActor: async (request: Request) => {
+      const id = request.headers.get("x-test-account");
+      return id
+        ? { ok: true, actor: { accountId: `account-${id}`, profileId: `profile-${id}`, handle: id }, authUserId: id }
+        : { ok: false, status: 401, code: "SOCIAL_SIGN_IN_REQUIRED", error: "Sign in to use Social.", retryable: false };
+    },
+  };
+});
+vi.mock("@/lib/socialCrewStore", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/socialCrewStore")>();
+  return { ...actual, createSocialCrewStore: () => ({ openWithPlan: async () => ({ crewId: "opened" }) }) };
+});
+
+import * as planRoute from "@/app/api/plans/[id]/route";
+import * as actionsRoute from "@/app/api/plans/[id]/actions/route";
+import * as beaconRoute from "@/app/api/plans/[id]/beacon/route";
+import * as collaborationRoute from "@/app/api/plans/[id]/collaboration/route";
+import * as completeRoute from "@/app/api/plans/[id]/complete/route";
+import * as constraintsRoute from "@/app/api/plans/[id]/constraints/route";
+import * as resolveRoute from "@/app/api/plans/[id]/constraints/[constraintId]/resolve/route";
+import * as getinRoute from "@/app/api/plans/[id]/getin/route";
+import * as groupPrefsRoute from "@/app/api/plans/[id]/group-prefs/route";
+import * as rotateRoute from "@/app/api/plans/[id]/invite-rotate/route";
+import * as inviteRsvpRoute from "@/app/api/plans/[id]/invite-rsvp/route";
+import * as invitesRoute from "@/app/api/plans/[id]/invites/route";
+import * as inviteRoute from "@/app/api/plans/[id]/invites/[inviteId]/route";
+import * as redeemRoute from "@/app/api/plans/[id]/invites/redeem/route";
+import * as liveLocationRoute from "@/app/api/plans/[id]/live-location/route";
+import * as openCrewRoute from "@/app/api/plans/[id]/open-crew/route";
+import * as palsRoute from "@/app/api/plans/[id]/pals/route";
+import * as presenceRoute from "@/app/api/plans/[id]/presence/route";
+import * as presentationRoute from "@/app/api/plans/[id]/presentation/route";
+import * as proposalsRoute from "@/app/api/plans/[id]/proposals/route";
+import * as decisionRoute from "@/app/api/plans/[id]/proposals/[proposalId]/decision/route";
+import * as votesRoute from "@/app/api/plans/[id]/proposals/[proposalId]/votes/route";
+import * as recapRoute from "@/app/api/plans/[id]/recap/route";
+import * as sessionRoute from "@/app/api/plans/[id]/session/route";
+import * as shortlistRoute from "@/app/api/plans/[id]/shortlist/route";
+import * as usualDrinkRoute from "@/app/api/plans/[id]/usual-drink/route";
+import * as vibeVotesRoute from "@/app/api/plans/[id]/vibe-votes/route";
+import { AUTH_READ_COOKIE, mintAuthReadCredential } from "@/lib/authReadCredential.server";
+import { planMemberCookieName } from "@/lib/planMemberCapability";
+import { claimPlanMembership } from "@/lib/planCrewIdentity";
+import { __resetPlanCollaboration } from "@/lib/planCollaborationStore";
+import { pendingPlanRecapFromCompletion, type PendingPlanRecap } from "@/lib/planRecap";
+import { __resetMemoryPlans, planInviteToken, planMemberIdentity, planStore } from "@/lib/planStore";
+import { __resetMemoryRsvps } from "@/lib/planInviteRsvpStore";
+import { __resetMemoryProfiles } from "@/lib/profileStore";
+import { accountWithHandle } from "./helpers/inviteRsvpAccount";
+
+const HOST = "hosta";
+const GUEST = "guesta";
+const OTHER = "otherb";
+const userOf = (handle: string) => `user-${handle}`;
+const GUESS_TOKEN = "f".repeat(64);
+const FAKE_ID = "0f0f0f0f-0f0f-4f0f-8f0f-0f0f0f0f0f0f";
+const ENDING = {
+  ending: "get_home",
+  endingSelection: { kind: "get_home", optionId: "transport:nearest-station", evidenceSnapshot: { label: "Nearest station", confidence: "unknown" } },
+} as const;
+const STOPS = [
+  { venueId: "venue-1f5ygjb", venueName: "First" },
+  { venueId: "venue-xjf3n0", venueName: "Second" },
+  { venueId: "venue-3h52h", venueName: "Third" },
+];
+
+type Seat = "host" | "guest";
+type Caller = "own" | "other" | "signedOut" | "unclaimed";
+type Fixture = { planId: string; host: string; guest: string; inviteToken: string; recap: PendingPlanRecap | null };
+type Call = (fixture: Fixture, headers: Record<string, string>) => Promise<Response>;
+type Row = {
+  route: string;
+  seat: Seat;
+  kind: "read" | "write";
+  /** The route already reads the account from its Authorization header. */
+  bearer?: true;
+  completed?: true;
+  call: Call;
+};
+
+const url = (planId: string, path = "") => `http://localhost/api/plans/${planId}${path}`;
+function ctx<T extends Record<string, string>>(id: string, extra = {} as T): { params: Promise<{ id: string } & T> } {
+  return { params: Promise.resolve({ id, ...extra }) };
+}
+const json = (body: unknown) => JSON.stringify(body);
+
+function send(method: string, planId: string, path: string, headers: Record<string, string>, body?: unknown): Request {
+  return new Request(url(planId, path), {
+    method,
+    headers: { "content-type": "application/json", "idempotency-key": `seat-${crypto.randomUUID()}`, ...headers },
+    ...(body === undefined ? {} : { body: json(body) }),
+  });
+}
+
+const ROWS: Row[] = [
+  { route: "GET /api/plans/[id]", seat: "guest", kind: "read", call: (f, h) => planRoute.GET(send("GET", f.planId, "", h), ctx(f.planId)) },
+  { route: "PATCH /api/plans/[id]", seat: "host", kind: "write", call: (f, h) => planRoute.PATCH(send("PATCH", f.planId, "", h, { status: "ready" }), ctx(f.planId)) },
+  { route: "POST actions", seat: "guest", kind: "write", call: (f, h) => actionsRoute.POST(send("POST", f.planId, "/actions", h, { type: "arrived", stopPosition: 0 }), ctx(f.planId)) },
+  { route: "GET beacon", seat: "guest", kind: "read", call: (f, h) => beaconRoute.GET(send("GET", f.planId, "/beacon", h), ctx(f.planId)) },
+  { route: "PUT beacon", seat: "host", kind: "write", call: (f, h) => beaconRoute.PUT(send("PUT", f.planId, "/beacon", h, { expectedRouteRevision: 1, expectedArrivalId: FAKE_ID, symbol: "star", note: "By the bar" }), ctx(f.planId)) },
+  { route: "DELETE beacon", seat: "host", kind: "write", call: (f, h) => beaconRoute.DELETE(send("DELETE", f.planId, "/beacon", h, { expectedRouteRevision: 1, expectedArrivalId: FAKE_ID }), ctx(f.planId)) },
+  { route: "GET collaboration", seat: "guest", kind: "read", call: (f, h) => collaborationRoute.GET(send("GET", f.planId, "/collaboration", h), ctx(f.planId)) },
+  { route: "GET complete", seat: "guest", kind: "read", call: (f, h) => completeRoute.GET(send("GET", f.planId, "/complete", h), ctx(f.planId)) },
+  {
+    route: "POST complete", seat: "host", kind: "write",
+    call: (f, h) => completeRoute.POST(send("POST", f.planId, "/complete", h, { ...ENDING, expectedRouteRevision: 1 }), ctx(f.planId)),
+  },
+  { route: "POST constraints", seat: "guest", kind: "write", call: (f, h) => constraintsRoute.POST(send("POST", f.planId, "/constraints", h, { kind: "other", value: "Step-free please" }), ctx(f.planId)) },
+  { route: "POST constraints/[constraintId]/resolve", seat: "host", kind: "write", call: (f, h) => resolveRoute.POST(send("POST", f.planId, `/constraints/${FAKE_ID}/resolve`, h, {}), ctx(f.planId, { constraintId: FAKE_ID })) },
+  { route: "GET getin", seat: "guest", kind: "read", call: (f, h) => getinRoute.GET(send("GET", f.planId, "/getin", h), ctx(f.planId)) },
+  { route: "GET group-prefs", seat: "guest", kind: "read", call: (f, h) => groupPrefsRoute.GET(send("GET", f.planId, "/group-prefs", h), ctx(f.planId)) },
+  { route: "POST group-prefs", seat: "guest", kind: "write", call: (f, h) => groupPrefsRoute.POST(send("POST", f.planId, "/group-prefs", h, { budgetBand: "standard", atmosphereChip: "cosy" }), ctx(f.planId)) },
+  { route: "DELETE group-prefs", seat: "guest", kind: "write", call: (f, h) => groupPrefsRoute.DELETE(send("DELETE", f.planId, "/group-prefs", h, {}), ctx(f.planId)) },
+  { route: "POST invite-rotate", seat: "host", kind: "write", call: (f, h) => rotateRoute.POST(send("POST", f.planId, "/invite-rotate", h, {}), ctx(f.planId)) },
+  { route: "POST invite-rsvp", seat: "guest", kind: "write", bearer: true, call: (f, h) => inviteRsvpRoute.POST(send("POST", f.planId, "/invite-rsvp", h, { inviteToken: f.inviteToken, status: "going" }), ctx(f.planId)) },
+  { route: "DELETE invite-rsvp", seat: "host", kind: "write", bearer: true, call: (f, h) => inviteRsvpRoute.DELETE(send("DELETE", f.planId, "/invite-rsvp", h, { rsvpId: FAKE_ID }), ctx(f.planId)) },
+  { route: "POST invites", seat: "host", kind: "write", call: (f, h) => invitesRoute.POST(send("POST", f.planId, "/invites", h, {}), ctx(f.planId)) },
+  { route: "DELETE invites/[inviteId]", seat: "host", kind: "write", call: (f, h) => inviteRoute.DELETE(send("DELETE", f.planId, `/invites/${FAKE_ID}`, h, {}), ctx(f.planId, { inviteId: FAKE_ID })) },
+  { route: "POST invites/redeem", seat: "guest", kind: "write", call: (f, h) => redeemRoute.POST(send("POST", f.planId, "/invites/redeem", h, { inviteToken: f.inviteToken }), ctx(f.planId)) },
+  { route: "GET live-location", seat: "guest", kind: "read", call: (f, h) => liveLocationRoute.GET(send("GET", f.planId, "/live-location", h), ctx(f.planId)) },
+  { route: "PUT live-location", seat: "guest", kind: "write", call: (f, h) => liveLocationRoute.PUT(send("PUT", f.planId, "/live-location", h, { latitude: 51.51, longitude: -0.12, accuracyM: 20 }), ctx(f.planId)) },
+  { route: "DELETE live-location", seat: "guest", kind: "write", call: (f, h) => liveLocationRoute.DELETE(send("DELETE", f.planId, "/live-location", h), ctx(f.planId)) },
+  {
+    route: "POST open-crew", seat: "host", kind: "write", bearer: true,
+    call: (f, h) => openCrewRoute.POST(send("POST", f.planId, "/open-crew", h, { capacity: 6, meetingVenueId: "venue-xjf3n0", description: "Three pubs, a pint at each." }), ctx(f.planId)),
+  },
+  { route: "GET pals", seat: "guest", kind: "read", call: (f, h) => palsRoute.GET(send("GET", f.planId, "/pals", h), ctx(f.planId)) },
+  { route: "POST presence", seat: "guest", kind: "write", call: (f, h) => presenceRoute.POST(send("POST", f.planId, "/presence", h, { status: "on_the_way" }), ctx(f.planId)) },
+  { route: "GET presentation", seat: "guest", kind: "read", call: (f, h) => presentationRoute.GET(send("GET", f.planId, "/presentation", h), ctx(f.planId)) },
+  { route: "PUT presentation", seat: "host", kind: "write", call: (f, h) => presentationRoute.PUT(send("PUT", f.planId, "/presentation", h, { mysteryEnabled: true, expectedRouteRevision: 1 }), ctx(f.planId)) },
+  {
+    route: "POST proposals", seat: "guest", kind: "write",
+    call: (f, h) => proposalsRoute.POST(send("POST", f.planId, "/proposals", h, { reason: "Closer to the station", expectedRouteRevision: 1, stops: [...STOPS].reverse() }), ctx(f.planId)),
+  },
+  { route: "POST proposals/[proposalId]/decision", seat: "host", kind: "write", call: (f, h) => decisionRoute.POST(send("POST", f.planId, `/proposals/${FAKE_ID}/decision`, h, { decision: "rejected" }), ctx(f.planId, { proposalId: FAKE_ID })) },
+  { route: "POST proposals/[proposalId]/votes", seat: "guest", kind: "write", call: (f, h) => votesRoute.POST(send("POST", f.planId, `/proposals/${FAKE_ID}/votes`, h, { value: "approve" }), ctx(f.planId, { proposalId: FAKE_ID })) },
+  { route: "GET recap", seat: "guest", kind: "read", call: (f, h) => recapRoute.GET(send("GET", f.planId, "/recap", h), ctx(f.planId)) },
+  { route: "POST recap", seat: "host", kind: "write", bearer: true, completed: true, call: (f, h) => recapRoute.POST(send("POST", f.planId, "/recap", h, { recap: f.recap }), ctx(f.planId)) },
+  { route: "GET session", seat: "guest", kind: "read", call: (f, h) => sessionRoute.GET(send("GET", f.planId, "/session", h), ctx(f.planId)) },
+  { route: "POST session", seat: "guest", kind: "write", call: (f, h) => sessionRoute.POST(send("POST", f.planId, "/session", h), ctx(f.planId)) },
+  { route: "GET shortlist", seat: "host", kind: "read", call: (f, h) => shortlistRoute.GET(send("GET", f.planId, "/shortlist", h), ctx(f.planId)) },
+  { route: "POST shortlist", seat: "host", kind: "write", call: (f, h) => shortlistRoute.POST(send("POST", f.planId, "/shortlist", h, { venueId: "venue-xjf3n0", startTime: new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString() }), ctx(f.planId)) },
+  { route: "POST usual-drink", seat: "guest", kind: "write", call: (f, h) => usualDrinkRoute.POST(send("POST", f.planId, "/usual-drink", h, { usualDrink: "beer" }), ctx(f.planId)) },
+  { route: "POST vibe-votes", seat: "guest", kind: "write", call: (f, h) => vibeVotesRoute.POST(send("POST", f.planId, "/vibe-votes", h, { vibe: "lit" }), ctx(f.planId)) },
+];
+
+async function fixture(claimed: boolean, completed: boolean): Promise<Fixture> {
+  __resetMemoryPlans();
+  __resetMemoryRsvps();
+  __resetPlanCollaboration();
+  const created = await planStore().create({
+    title: "Friday crawl",
+    creatorName: "Host",
+    startTime: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
+    stops: STOPS,
+  }, { idempotencyKey: `seat-plan-${crypto.randomUUID()}` });
+  if (!created.ok) throw new Error("Plan fixture failed");
+  const planId = created.plan.plan.id;
+  const joined = await planStore().join(planId, "Guest", {
+    collaborationAuthorized: true,
+    idempotencyKey: `seat-guest-${crypto.randomUUID()}`,
+    ...(claimed ? { userId: userOf(GUEST) } : {}),
+  });
+  if (!joined.ok) throw new Error("Guest fixture failed");
+  if (claimed) {
+    const host = await planMemberIdentity(planId, created.memberToken);
+    expect(await claimPlanMembership(planId, host!.memberId, userOf(HOST))).toBe("claimed");
+  }
+  const invite = await planInviteToken(planId);
+  if (!invite.ok || !invite.inviteToken) throw new Error("Invite fixture failed");
+  let recap: PendingPlanRecap | null = null;
+  if (completed) {
+    expect((await planStore().addAction(planId, created.memberToken, { type: "arrived", stopPosition: 0, idempotencyKey: `seat-arrive-${crypto.randomUUID()}` })).ok).toBe(true);
+    const done = await planStore().complete(planId, created.memberToken, { ...ENDING, expectedRouteRevision: 1 });
+    if (!done.ok) throw new Error(`Completion fixture failed: ${done.error}`);
+    recap = pendingPlanRecapFromCompletion(done.completion, "Friday crawl");
+  }
+  return { planId, host: created.memberToken, guest: joined.memberToken, inviteToken: invite.inviteToken, recap };
+}
+
+const readCredential = (handle: string) => `${AUTH_READ_COOKIE}=${encodeURIComponent(mintAuthReadCredential(userOf(handle))!)}`;
+
+/** The account a caller speaks for, and where the route reads it from. */
+function headersFor(row: Row, fixture: Fixture, caller: Caller, token: string): Record<string, string> {
+  const owner = row.seat === "host" ? HOST : GUEST;
+  const account = caller === "own" ? owner : caller === "signedOut" ? null : OTHER;
+  const seatCookie = `${planMemberCookieName(fixture.planId)}=${encodeURIComponent(token)}`;
+  if (row.bearer) {
+    return { cookie: seatCookie, ...(account ? { "x-test-account": userOf(account) } : {}) };
+  }
+  return { cookie: account && caller !== "unclaimed" ? `${seatCookie}; ${readCredential(account)}` : seatCookie };
+}
+
+async function signature(response: Response): Promise<string> {
+  const body = await response.clone().json().catch(() => null) as Record<string, unknown> | null;
+  const keys = body && typeof body === "object" ? Object.keys(body).sort().join(",") : "";
+  return `${response.status} ${String(body?.code ?? "")} ${String(body?.visibility ?? "")} ${String(body?.active ?? "")} [${keys}]`;
+}
+
+/** The caller's answer, and the same request with a seat token that names no seat. */
+async function answer(row: Row, caller: Caller): Promise<{ seat: string; wrongSeat: string }> {
+  const claimed = caller !== "unclaimed";
+  let current = await fixture(claimed, row.completed === true);
+  const seat = await signature(await row.call(current, headersFor(row, current, caller, current[row.seat])));
+  current = await fixture(claimed, row.completed === true);
+  const wrongSeat = await signature(await row.call(current, headersFor(row, current, caller, GUESS_TOKEN)));
+  return { seat, wrongSeat };
+}
+
+beforeEach(async () => {
+  __resetMemoryProfiles();
+  for (const handle of [HOST, GUEST, OTHER]) await accountWithHandle(handle);
+});
+
+describe.each(ROWS)("$route", (row) => {
+  it("serves the seat's own account", async () => {
+    const { seat, wrongSeat } = await answer(row, "own");
+    expect(seat).not.toBe(wrongSeat);
+    expect(seat).not.toMatch(/^(401|503) /);
+  });
+
+  it("serves an unclaimed seat by its cookie alone", async () => {
+    const { seat, wrongSeat } = await answer(row, "unclaimed");
+    expect(seat).not.toBe(wrongSeat);
+    expect(seat).not.toMatch(/^(401|503) /);
+  });
+
+  it("grants another signed-in account nothing, answering as a wrong seat", async () => {
+    const { seat, wrongSeat } = await answer(row, "other");
+    expect(seat).toBe(wrongSeat);
+  });
+
+  it("grants a signed-out cookie holder nothing", async () => {
+    const { seat, wrongSeat } = await answer(row, "signedOut");
+    if (row.kind === "write" && !row.bearer) expect(seat).toMatch(/^401 PLAN_SIGN_IN_REQUIRED /);
+    else expect(seat).toBe(wrongSeat);
+  });
+});
+
+describe("GET vibe-votes", () => {
+  it("answers every caller the same public tally", async () => {
+    const current = await fixture(true, false);
+    const answers = await Promise.all([current.guest, GUESS_TOKEN].map(async (token) => signature(
+      await vibeVotesRoute.GET(send("GET", current.planId, "/vibe-votes", { cookie: `${planMemberCookieName(current.planId)}=${token}` }), ctx(current.planId)),
+    )));
+    expect(answers[0]).toBe(answers[1]);
+  });
+});

@@ -13,6 +13,7 @@ import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 
 import "./planTableBeacon.css";
+import { fetchPlanSeat } from "@/lib/planSessionCapability";
 
 type Props = {
   planId: string;
@@ -108,7 +109,7 @@ function TableBeaconMember({ planId, memberToken }: Pick<Props, "planId" | "memb
       }
     }, 8_000);
     try {
-      const response = await fetch(endpoint, { cache: "no-store", credentials: "same-origin", headers: { authorization: `Bearer ${memberToken}` }, signal: request.signal });
+      const response = await fetchPlanSeat(endpoint, { cache: "no-store", credentials: "same-origin", headers: { authorization: `Bearer ${memberToken}` }, signal: request.signal });
       const body: unknown = await response.json();
       if (request.signal.aborted || !alive.current || serial !== generation.current) return;
       if (!response.ok) throw new Error(errorMessageFrom(body, "The table sign could not be read. Try again."));
@@ -181,7 +182,7 @@ function TableBeaconMember({ planId, memberToken }: Pick<Props, "planId" | "memb
       }
     }, 8_000);
     try {
-      const response = await fetch(endpoint, {
+      const response = await fetchPlanSeat(endpoint, {
         method, credentials: "same-origin", cache: "no-store", signal: request.signal,
         headers: { authorization: `Bearer ${memberToken}`, "content-type": "application/json" },
         body: JSON.stringify({ symbol, note, expectedRouteRevision: view.routeRevision, expectedArrivalId: view.arrivalId }),

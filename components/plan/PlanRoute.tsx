@@ -21,6 +21,7 @@ import { stopEventChips, type StopEventChip } from "@/lib/planWhatsOn";
 import { SourceCredit } from "@/components/out/SourceCredit";
 import { FootballDataCredit } from "@/components/out/FootballDataCredit";
 import { cleanSelectedDrinkPriceEvidence, selectedDrinkPriceDescription, type SelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
+import { fetchPlanSeat } from "@/lib/planSessionCapability";
 
 type RouteStop = { venueId: string; venueName: string; position: number; selectedDrinkPriceEvidence?: SelectedDrinkPriceEvidence };
 
@@ -64,7 +65,7 @@ export default function PlanRoute({
 
   useEffect(() => {
     let active = true;
-    fetch(`/api/plans/${planId}/getin`, { cache: "no-store" })
+    fetchPlanSeat(`/api/plans/${planId}/getin`, { cache: "no-store" })
       .then((response) => (response.ok ? response.json() : Promise.reject(new Error("unavailable"))))
       .then((body: GetInReport) => {
         if (!active) return;
