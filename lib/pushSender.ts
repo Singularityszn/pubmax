@@ -10,6 +10,7 @@ import { DAY_MS } from "@/lib/dayMs";
 import { messageNotificationStore } from "@/lib/messageNotificationStore";
 import { readNativeMessagePushToken } from "@/lib/messagePushToken";
 import { isLimited } from "@/lib/pintDrops";
+import { isMissingDatabaseFunction } from "@/lib/storeBackend";
 import { decodeWebPushSubscription } from "@/lib/webPushSubscription";
 import { planCrewUserIds } from "@/lib/planCrewIdentity";
 import {
@@ -394,9 +395,18 @@ async function resolvePlanTokens(
   const members = await planCrewUserIds(planId);
   if (!members.ok) return [];
   const userIds = members.value.map(member => member.userId);
+  const planAlertTargets = async (ids: string[]) => {
+    try { return await pushTokenStore().planTargets(planId, ids); }
+    catch (error) {
+      // Before migration 0298 a decision push that nobody opted out of keeps
+      // the migration 0282 read, so its spent claim still delivers.
+      if (recipients || ids.length !== new Set(userIds).size || !isMissingDatabaseFunction(error)) throw error;
+      return pushTokenStore().planTargets(planId);
+    }
+  };
   // Without a recipient filter (proposal decisions) only Plan alert devices are
   // reached, but the account opt-out still applies.
-  return resolveSocialPushTargets(recipients ? await recipients(userIds) : userIds, (ids) => pushTokenStore().planTargets(planId, ids), async ids => {
+  return resolveSocialPushTargets(recipients ? await recipients(userIds) : userIds, planAlertTargets, async ids => {
     if (!recipients) return [];
     const current = await planCrewUserIds(planId);
     if (!current.ok) return [];
