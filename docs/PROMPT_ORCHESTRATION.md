@@ -107,8 +107,6 @@ accepted at runtime; keep these stable:
     `claimTourPromptBudget()` (thin, injectable wrappers over `promptBudget`).
   - `components/onboarding/FirstRunTour.tsx` gates `active` on
     `tourHasPromptBudget()` and claims via a `useEffect` when it shows.
-- Adds `__tests__/firstRunTour.test.ts` covering the tour's budget adoption
-  (respect, claim, sibling arbitration, and consent-priority stand-down).
 
 ---
 
