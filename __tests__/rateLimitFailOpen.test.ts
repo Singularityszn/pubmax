@@ -136,3 +136,31 @@ describe("isLimited fail-open WARN", () => {
     logSpy.mockRestore();
   });
 });
+
+describe("degraded-mode canary", () => {
+  it("bounds one client to 3 a window, keeps other clients open, alerts once and lifts on recovery", async () => {
+    const { isLimited } = await loadPintDrops();
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubEnv("PUBMAX_ALERT_WEBHOOK_URL", "https://hooks.example.com/alert");
+    const fetchMock = vi.fn(async () => new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchMock);
+    rpc.mockResolvedValue({ data: null, error: { message: "connection reset" } });
+
+    const verdicts: boolean[] = [];
+    for (let i = 0; i < 5; i++) verdicts.push(await isLimited("local:alice", "durable:alice", 8, 60_000));
+    expect(verdicts).toEqual([false, false, false, true, true]);
+    expect(await isLimited("local:bob", "durable:bob", 8, 60_000)).toBe(false);
+
+    const bodies = fetchMock.mock.calls.map((call) => String((call as unknown as [string, RequestInit])[1].body));
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]).toContain("rate_limit.fail_open");
+
+    rpc.mockResolvedValue({ data: false, error: null });
+    expect(await isLimited("local:alice", "durable:alice", 8, 60_000)).toBe(false);
+
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+});
