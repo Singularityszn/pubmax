@@ -6,6 +6,7 @@ import { DEFAULT_PLAN_COMPOSER_TITLE } from "@/lib/plan";
 import { isPlanId } from "@/lib/planId";
 import { isNativeApp } from "@/lib/nativePlatform";
 import { readApiJson } from "@/lib/apiErrorMessage";
+import { authedActionFetch } from "@/lib/authedFetch";
 import { refreshPlanInviteToken, writePlanInviteToken } from "@/lib/planInviteTokenClient";
 import { planInviteShareUrl } from "@/lib/planCrewInviteUrl";
 import { writePlanCapability } from "@/lib/planSessionCapability";
@@ -64,7 +65,7 @@ export function useFairPintSave(last: FairPintDrawn) {
             });
       attempted.current = { scope, payload };
       setAttemptedScope(scope);
-      const response = await fetch("/api/plans", {
+      const response = await authedActionFetch("/api/plans", {
         method: "POST",
         signal: controller.signal,
         headers: { "content-type": "application/json", "idempotency-key": scope },
@@ -73,8 +74,13 @@ export function useFairPintSave(last: FairPintDrawn) {
       const body = (await readApiJson(response)) as {
         plan?: { plan?: { id?: unknown; inviteToken?: unknown }; inviteToken?: unknown };
         memberToken?: unknown;
+        error?: unknown;
       } | null;
       if (controller.signal.aborted) return;
+      if ((response.status === 401 || response.status === 403) && typeof body?.error === "string") {
+        dispatch({ type: "notice", scope, notice: body.error });
+        return;
+      }
       const id = body?.plan?.plan?.id;
       if (!response.ok || !isPlanId(id)) throw new Error("Save failed");
       if (typeof body?.memberToken === "string")

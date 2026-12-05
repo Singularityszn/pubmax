@@ -1,6 +1,7 @@
 import { mkdir } from "node:fs/promises";
 
 import { expect, test } from "@playwright/test";
+import { signInForPlanner } from "./helpers/authDoubles";
 
 // Pub Pal V0.1 on a phone, keyless.
 //
@@ -130,6 +131,7 @@ test.describe("Pub Pal concierge at 390px", () => {
       window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
       window.localStorage.setItem("pubmax:identityNudge:dismissedAt:v1", String(Date.now()));
     });
+    await signInForPlanner(page);
     await page.goto("/pal/chat");
     const ask = "Plan a crawl in Soho for 4";
     await askOnPhone(page, ask);

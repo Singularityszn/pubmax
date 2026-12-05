@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import { LANDING_PRIMARY_NAME } from "./helpers/landingHero";
 import { describeFirstQuery } from "./helpers/planDescribeFirst";
 import { installNativeShell } from "./helpers/nativeShell";
+import { signInForPlanner } from "./helpers/authDoubles";
 
 const CONSENT_KEY = "pubmaxx:analytics-consent:v1";
 const VIEWPORT = { width: 390, height: 844 };
@@ -220,6 +221,7 @@ test("mobile consent never covers Today last-train while visible", async ({ page
 test("mobile consent never covers Plan primary action while visible", async ({ page }) => {
   test.setTimeout(60_000);
   await prepareUndecidedConsent(page);
+  await signInForPlanner(page, { analyticsConsent: "pending" });
   await page.goto("/plan", { waitUntil: "domcontentloaded" });
 
   const prompt = page.getByLabel("Anonymous analytics choice");

@@ -5,6 +5,7 @@ import {
   captureGateScreenshot,
   GATE_PRESENTATIONS,
 } from "./gateEvidence";
+import { signInForPlanner } from "./helpers/authDoubles";
 
 // §10 presentation matrix for the trusted-handoff surfaces. Every surface is
 // exercised in the 8 viewport × theme × motion combinations (GATE_PRESENTATIONS,
@@ -33,9 +34,13 @@ for (const surface of SURFACES) {
         window.localStorage.setItem("pubmax-tour-v1-done", "1");
         window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
       });
+      if (surface.path === "/plan") await signInForPlanner(page);
       await page.goto(surface.path);
 
       await expect(page.locator("main").first()).toBeVisible();
+      if (surface.path === "/plan") {
+        await expect(page.getByRole("heading", { level: 1, name: "Plan a pub crawl" })).toBeVisible();
+      }
 
       const overflow = await page.evaluate(() =>
         Math.ceil(document.documentElement.scrollWidth - document.documentElement.clientWidth),

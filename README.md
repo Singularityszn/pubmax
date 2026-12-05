@@ -43,7 +43,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 - **Appearance** - open **More** in the shared header and choose **Switch to light theme** or **Switch to dark theme**. The menu works on desktop, mobile web and native layouts, with or without sign-in. You can also use **Appearance** on the You page or the theme control in the map's Layers sheet. The command palette's **Toggle theme** uses the same choice.
 
   Each control keeps your choice through in-app navigation, even when the browser cannot save it. The night clock does not override your choice. When the browser can save your choice, it survives reloads and updates other open tabs for this site in the same browser. Otherwise, a reload can reset it. Without a choice, the theme follows the [automatic night-theme rule](docs/DESIGN_SYSTEM.md#daynight-coherence). Day and Tonight select content independently of the visual theme.
-- **Landing** - the home page opens with **Plan the night. See the pint prices.** Its main content is the hero, one pub card, the city price list and three FAQ questions. **Plan a night** opens `/plan` for everyone, signed in or not. The crawl planner asks for sign-in only when you lock, save, send or book it. **Open the map** opens `/map` without starting a price contribution. **Cheapest pints near me** opens `/near?locate=1` and asks for location there. The homepage never checks or requests your location, even with permission already granted.
+- **Landing** - the home page opens with **Plan the night. See the pint prices.** Its main content is the hero, one pub card, the city price list and three FAQ questions. **Plan a night** opens `/plan` for everyone. [Sign in and claim a handle](#plan-sign-in) to open the crawl planner. **Open the map** opens `/map` without starting a price contribution. **Cheapest pints near me** opens `/near?locate=1` and asks for location there. The homepage never checks or requests your location, even with permission already granted.
 
   After you request nearby pints on `/near`, returning Home through in-app navigation can reuse that London result. The result expires when its location fix is 60 seconds old. A reload or an area choice clears it.
 
@@ -65,7 +65,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   <a id="handle-setup"></a>
 
-  After sign-in, a new account needs only an available public handle. Select **Claim handle** or use the keyboard submit action. You can add private details later under **Private account details** in your profile.
+  Account setup asks a new account for an available public handle. [Plan sign-in](#plan-sign-in) requires this step before the planner opens. Select **Claim handle** or use the keyboard submit action. You can add private details later under **Private account details** in your profile.
 
   When email sign-in is available, you can select its button before you enter an address. An empty or invalid submission shows an error without sending a link.
 
@@ -358,28 +358,34 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   Large portraits use the seven authorised original species models, with pointer and keyboard controls. Original images remain visible until the model draws, and return if it fails. Reduced motion and compact avatars keep the still artwork. Local browser acceptance and live voice verification remain separate requirements. The [setup guide](docs/PUB_PAL_SETUP.md) explains provider requirements and verification limits.
 
-- <a id="group-night-shortlist"></a>**Group night shortlist** - from `/pubs`, choose **Shortlist pubs**. From an eligible London pub page, choose **Shortlist this pub**.
+- <a id="group-night-shortlist"></a>**Group night shortlist** - from `/pubs`, choose **Shortlist pubs**. From an eligible London pub page, choose **Shortlist this pub**. [Sign in and claim a handle](#plan-sign-in) to create a shortlist.
 
   1. Choose a London area and a vibe. Optionally enter **Maximum per pint** and **Whole outing budget per person**.
   2. Select **Find pubs**. Review each pub's reasons and prices. Choose up to three pubs, then select **Create shortlist**.
   3. Select **Send on WhatsApp** or **Copy invite link**. If copying fails, select the displayed link and copy it manually.
-  4. Friends open that link and vote without an account or app installation. They can change their choice in the same browser.
+  4. Friends open that link, sign in and claim a handle to vote. They can change their choice before confirmation.
   5. Select **Refresh votes** on the organiser page. Choose a pub and a future London time, then select **Confirm pub and time**.
 
   The per-pint limit checks an available current listed pint. An unknown or expired price does not establish that a pub meets the limit. The whole-outing budget is a private reference, not a checked total. Shared pages do not show participants' starting locations.
 
-  Votes use browser storage. Refreshing or retrying keeps one choice, but clearing storage or using another browser creates another voter identity. Only the organiser can confirm, including when nobody votes. The same invite URL then shows the chosen pub, London time and **Open directions**. Confirmation closes voting.
+  Each account has one vote per shortlist, including across devices. Only the organiser can confirm, including when nobody votes. The same invite URL then shows the chosen pub, London time and **Open directions**. Confirmation closes voting.
 
   Unconfirmed invites expire after seven days. Confirmation keeps the invite available until the [scheduled night end](lib/inviteExpiry.ts). **Make new invite link** revokes the old URL but does not extend expiry. Ask the organiser for a replacement after revocation, or a new shortlist after expiry.
 
-  Keep the organiser page available. A signed-in organiser can recover account-bound access in another browser. A signed-out organiser cannot recover a lost organiser cookie through the guest link.
+  Keep the organiser page available. An organiser can recover account-bound access in another browser.
 - **Crawl planner** - a fresh `/plan` offers **Make your own crawl** first, with **Suggest pubs** as an option. Existing drafts and incoming planning links resume their planning flow.
+
+  <a id="plan-sign-in"></a>
+
+  Sign in and claim a handle before opening the planner. If the account check fails, select **Try again**. After sign-in and handle setup, return to the planner to build your Plan.
+
+  If your session expires while you plan, sign in again at **Save crawl** or **Send on WhatsApp**. Your Plan stays available for the same account during recovery. Switching accounts clears the retained draft.
 
   To choose your own pubs:
 
   1. Choose **Make your own crawl**. Search by pub name or area and add each pub.
   2. Hold and drag a stop to reorder it. With the keyboard, use Alt and the arrow keys. Use **Remove** to delete a stop.
-  3. Enter your name and a future London date and time. If you leave **Name the crawl** blank, the planner uses the first pub's name followed by "crawl". Choose **Save crawl** and sign in if prompted.
+  3. Enter a future London date and time. If you leave **Name the crawl** blank, the planner uses the first pub's name followed by "crawl". Choose **Save crawl**.
 
   Exact and prefix name matches appear first. Within each match tier, pubs nearest your last stop appear first when coordinates are available, using straight-line distance. Results show an address, locality or borough when available.
 
@@ -419,7 +425,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   After you save a classic Plan while signed in, **Plan saved. My crawls** opens your profile's Crawls section. **My crawls** lists Plans you host or join that are not completed or abandoned, newest first. Select a crawl to open it. These Plans appear beside your crawl stories and count toward **Crawls**.
 
-  On a classic Plan invite, **Can you make it?** appears before the stops on phones and beside them on wider screens.
+  On a classic Plan invite, **Can you make it?** appears before the stops on phones and beside them on wider screens. Sign in and claim a handle to reply. The invite remains available to read without an account.
 
   Sign in and open **Plan alerts** in account settings to manage the account switch and this device separately. A host can receive a push in the browser or the app when a guest replies Going. Members can receive a push when the start changes. Eligible message alert devices can also receive these alerts. The [push runbook](docs/WEB_PUSH.md#plan-alerts) explains delivery limits.
 
@@ -433,7 +439,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   If a signed-in member loses the Plan session cookie, a crew-status action can restore access without reloading the page.
   After the crew returns, choose the status again to save it. The failed action is not sent again automatically.
-  A signed-out browser cannot restore lost access through an account. Open the host's invite link to join again.
+  A signed-out browser cannot restore lost access through an account. Open the host's invite link and sign in to join again.
 
   Crew-status changes, including **Here** on an open crawl, follow the [Plan status limits](docs/API_CONTRACTS_THE_LOCAL.md#crew-status).
 

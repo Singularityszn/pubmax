@@ -7,6 +7,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
   type RefObject,
 } from "react";
@@ -37,6 +38,8 @@ import { normalizeHandle } from "@/lib/profiles";
 import { assessPubmaxxHandle } from "@/lib/pubmaxxIdentity";
 import { useReconnectRecovery } from "@/lib/useReconnectRecovery";
 import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
+import { planActionDefersHandleClaim, subscribePlanAction } from "@/lib/planSignIn";
+import { safeSessionStorage } from "@/lib/safeStorage";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 
 import "./accountOnboarding.css";
@@ -562,6 +565,13 @@ export default function AccountOnboarding({
   onDismissAuthBannedNotice,
 }: AccountOnboardingProps = {}): React.JSX.Element | null {
   const { user, loading, session, identityResolved } = useAuth();
+  const subscribe = useCallback((onChange: () => void) =>
+    subscribePlanAction(safeSessionStorage(), user?.id ?? "", onChange), [user?.id]);
+  const planInProgress = useSyncExternalStore(
+    subscribe,
+    () => Boolean(user && planActionDefersHandleClaim(safeSessionStorage(), user.id)),
+    () => false,
+  );
   const sessionAccessToken = session?.access_token ?? null;
   const sessionUserId = session?.user.id ?? null;
   const auth = useMemo(
@@ -574,7 +584,7 @@ export default function AccountOnboarding({
     },
     [sessionAccessToken, sessionUserId, user?.id],
   );
-  if (loading || !user || !auth || typeof document === "undefined") {
+  if (loading || !user || !auth || typeof document === "undefined" || planInProgress) {
     return authBannedNotice ? <AuthAccountBannedNotice onDismiss={onDismissAuthBannedNotice} /> : null;
   }
   return createPortal(

@@ -836,7 +836,7 @@ describe("Pal handoff auto-generates once on /plan?query=", () => {
   });
 });
 
-describe("Your name is asked for once, beside Lock", () => {
+describe("The host name comes from the account", () => {
   async function generateRoute(): Promise<void> {
     setSearch(`?query=${encodeURIComponent(URL_ASK)}`);
     await mountComposer();
@@ -844,19 +844,16 @@ describe("Your name is asked for once, beside Lock", () => {
     expect(document.body.textContent).toContain("Route ready");
   }
 
-  it("seats an empty Your name in the pinned Lock bar", async () => {
+  it("does not ask for a separate host name", async () => {
     await generateRoute();
-    const field = document.querySelector<HTMLInputElement>("#plan-name");
-    expect(field?.closest(".planComposer__lock")).not.toBeNull();
-    expect(field?.value).toBe("");
+    expect(document.querySelector("#plan-name")).toBeNull();
   });
 
-  it("fills Your name from the last plan on this device and leaves it with the details", async () => {
+  it("does not show a previous host name from the device", async () => {
     localStorage.setItem(PLAN_HOST_NAME_KEY, "Karan");
     await generateRoute();
-    const field = document.querySelector<HTMLInputElement>("#plan-name");
-    expect(field?.value).toBe("Karan");
-    expect(field?.closest(".planComposer__lock")).toBeNull();
+    expect(document.querySelector("#plan-name")).toBeNull();
+    expect(document.body.textContent).not.toContain("Shown on the invite as Karan");
   });
 });
 

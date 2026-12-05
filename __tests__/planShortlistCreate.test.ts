@@ -3,10 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/authServer", async (original) => ({
   ...await original<typeof import("@/lib/authServer")>(),
   callerAuthIdentity: async () => ({ id: "fake-match-operator" }),
+  verifyCallerAuth: async (request: Request) => (await import("./helpers/inviteRsvpAccount")).testAccountVerification(request),
 }));
 
 const source = vi.hoisted(() => ({ available: true }));
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/planInviteRsvpAccount.server", async (original) => (await import("./helpers/inviteRsvpAccount")).signedInPlanSaves(await original<typeof import("@/lib/planInviteRsvpAccount.server")>()));
 vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/lib/supabase", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/supabase")>(),
@@ -33,6 +35,8 @@ vi.mock("@/lib/venueDetailIndex", () => ({
 }));
 
 import { GET as findShortlist } from "@/app/api/plans/shortlist/route";
+import { accountWithHandle, signedInAs } from "./helpers/inviteRsvpAccount";
+import { POST as voteShortlist } from "@/app/api/invite/[token]/vote/route";
 import { GET as guestShortlist } from "@/app/api/invite/[token]/vote/route";
 import { POST as propose } from "@/app/api/operator-proposals/route";
 import { __resetVenueOperators, memoryVenueOperatorStore } from "@/lib/venueOperatorsStore";
@@ -58,7 +62,8 @@ function create(key: string, body: typeof input & { title?: unknown } = input) {
   }));
 }
 
-beforeEach(() => {
+beforeEach(async () => {
+  await accountWithHandle("shortlistguest");
   __resetMemoryPlans();
   __resetOperatorProposals();
   __resetVenueOperators();
@@ -129,7 +134,7 @@ it.each(["2026-06-30T16:00:00.000Z", "2026-06-30T20:00:00.000Z"])(
     expect(readMemoryPlanShortlist(planId)?.shortlist.options[0]?.screening?.scheduleChange).toMatchObject({ kickoff: newKickoff });
     vi.setSystemTime(new Date("2026-06-30T18:15:00Z"));
     await memoryWhatsOnListingStore.replaceKind("sport", [], new Date().toISOString());
-    const guest = await guestShortlist(new Request(`http://localhost/api/invite/${token}/vote`), { params: Promise.resolve({ token }) });
+    const guest = await guestShortlist(new Request(`http://localhost/api/invite/${token}/vote`, { headers: signedInAs("user-shortlistguest") }), { params: Promise.resolve({ token }) });
     expect(await guest.json()).toMatchObject({ shortlist: {
       screeningChanged: true, screeningScheduleChange: { kickoff: newKickoff },
     } });
@@ -137,7 +142,7 @@ it.each(["2026-06-30T16:00:00.000Z", "2026-06-30T20:00:00.000Z"])(
     expect(await readPlanShortlist(planId)).toMatchObject({ status: "found", view: {
       screeningChanged: true, screeningScheduleChange: { kickoff },
     } });
-    const restoredGuest = await guestShortlist(new Request(`http://localhost/api/invite/${token}/vote`), { params: Promise.resolve({ token }) });
+    const restoredGuest = await guestShortlist(new Request(`http://localhost/api/invite/${token}/vote`, { headers: signedInAs("user-shortlistguest") }), { params: Promise.resolve({ token }) });
     expect(await restoredGuest.json()).toMatchObject({ shortlist: {
       screeningChanged: true, screeningScheduleChange: { kickoff },
     } });
@@ -208,7 +213,7 @@ it.each(["2026-06-30T16:00:00.000Z", "2026-06-30T20:00:00.000Z"])(
     expect(await readPlanShortlist(planId)).toMatchObject({ status: "found", view: {
       screeningChanged: false, screeningScheduleChange: { kickoff: newKickoff }, confirmed: { startTime: kickoff },
     } });
-    const guest = await guestShortlist(new Request(`http://localhost/api/invite/${token}/vote`), { params: Promise.resolve({ token }) });
+    const guest = await guestShortlist(new Request(`http://localhost/api/invite/${token}/vote`, { headers: signedInAs("user-shortlistguest") }), { params: Promise.resolve({ token }) });
     expect(await guest.json()).toMatchObject({ shortlist: {
       screeningChanged: false, screeningScheduleChange: { kickoff: newKickoff },
     } });
@@ -376,9 +381,31 @@ it("only plans the exact fixture confirmed by the verified pub", async () => {
   expect(await readPlanShortlist(planId)).toMatchObject({ status: "found", view: { screeningChanged: true } });
   vi.setSystemTime(new Date("2026-06-30T18:15:00Z"));
   const token = result.inviteToken;
-  const guest = await guestShortlist(new Request(`http://localhost/api/invite/${token}/vote`), {
+  const guest = await guestShortlist(new Request(`http://localhost/api/invite/${token}/vote`, { headers: signedInAs("user-shortlistguest") }), {
     params: Promise.resolve({ token }),
   });
   expect(guest.status).toBe(200);
   expect(await guest.json()).toMatchObject({ shortlist: { screeningChanged: true } });
+});
+
+
+it("requires a claimed account for shortlist votes and personal reads", async () => {
+  const created = await create("vote-account");
+  const { planId } = await created.json();
+  const shortlist = await readPlanShortlist(planId);
+  if (shortlist.status !== "found") throw new Error("Missing test shortlist");
+  const token = shortlist.inviteToken;
+  const context = { params: Promise.resolve({ token }) };
+  const request = (headers: Record<string, string>, method = "GET") => new Request(`http://localhost/api/invite/${token}/vote`, {
+    method, headers, ...(method === "POST" ? { body: JSON.stringify({ venueId: "venue-a" }) } : {}),
+  });
+  expect((await guestShortlist(request({}), context)).status).toBe(401);
+  expect((await voteShortlist(request({ "x-invite-voter": "anonymous-device-id" }, "POST"), context)).status).toBe(401);
+  expect((await guestShortlist(request(signedInAs("unclaimed")), context)).status).toBe(403);
+  expect((await voteShortlist(request(signedInAs("unclaimed"), "POST"), context)).status).toBe(403);
+  const account = signedInAs("user-shortlistguest");
+  expect((await voteShortlist(request(account, "POST"), context)).status).toBe(200);
+  expect(await (await guestShortlist(request(account), context)).json()).toMatchObject({ shortlist: { myVote: "venue-a" } });
+  const other = await accountWithHandle("anotherguest");
+  expect(await (await guestShortlist(request(other), context)).json()).toMatchObject({ shortlist: { myVote: null } });
 });

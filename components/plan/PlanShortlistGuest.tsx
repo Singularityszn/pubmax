@@ -3,7 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { getAnonId } from "@/lib/anonId";
+import { useAuth } from "@/components/auth/authContext";
+import { useViewerSession } from "@/components/auth/useViewerSession";
+import { authedActionFetch } from "@/lib/authedFetch";
+import { captureInviteAccount } from "@/lib/inviteAccountGuard";
+import { planAccountGate, planHandleClaimHref, planSignInHref } from "@/lib/planAccountGate";
 import { trackEvent } from "@/lib/analytics";
 import { errorMessageFrom, offlineOrMessage, readApiJson } from "@/lib/apiErrorMessage";
 import { restorePlanCapability } from "@/lib/planSessionCapability";
@@ -20,25 +24,38 @@ export default function PlanShortlistGuest({
   token: string;
   planId: string;
 }) {
-  const [view, setView] = useState<ShortlistView | null>(initial);
+  const { user, handle, identityResolved, identityUnavailable } = useAuth();
+  const session = useViewerSession();
+  const account = planAccountGate({ signedIn: session.signedIn, signedOut: session.signedOut, identityResolved, identityUnavailable, handle, userId: user?.id ?? null, deviceOwner: null, deviceHandle: "" });
+  const [view, setView] = useState<ShortlistView | null>(initial ? { ...initial, myVote: null } : null);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
   const recorded = useRef(false);
   const version = useRef(0);
   const requestPending = useRef(false);
+  const viewerId = useRef<string | null>(user?.id ?? null);
+  const pendingViewer = useRef<string | null>(null);
+  const refreshRef = useRef<() => void>(() => {});
   const endpoint = `/api/invite/${token}/vote`;
+  const viewKey = `${user?.id ?? ""}:${endpoint}:${account}`;
+  const [seenViewKey, setSeenViewKey] = useState(viewKey);
+  if (seenViewKey !== viewKey) {
+    setSeenViewKey(viewKey);
+    setView((current) => current ? { ...current, myVote: null } : current);
+  }
 
   useEffect(() => {
+    viewerId.current = user?.id ?? null;
     const controller = new AbortController();
     const refresh = async () => {
-      if (requestPending.current) return;
+      if (account !== "planner") return;
+      if (requestPending.current && viewerId.current === pendingViewer.current) return;
+      const action = captureInviteAccount(() => viewerId.current);
       const current = ++version.current;
       try {
-        const response = await fetch(endpoint, {
-          signal: controller.signal, headers: { "x-invite-voter": getAnonId() },
-        });
+        const response = await authedActionFetch(endpoint, { signal: controller.signal }, { requiresIdentity: true });
         const body = await readApiJson(response) as { shortlist?: ShortlistView } | null;
-        if (controller.signal.aborted || version.current !== current) return;
+        if (controller.signal.aborted || version.current !== current || !action.same()) return;
         if (response.status === 404 || response.status === 410) {
           setView(null);
           setMessage(errorMessageFrom(body, "This invite link is no longer valid."));
@@ -49,6 +66,7 @@ export default function PlanShortlistGuest({
         // The page still holds the server-rendered shortlist.
       }
     };
+    refreshRef.current = () => { void refresh(); };
     void refresh();
     window.addEventListener("focus", refresh);
     void restorePlanCapability(planId).then((capability) => {
@@ -60,23 +78,31 @@ export default function PlanShortlistGuest({
       controller.abort();
       window.removeEventListener("focus", refresh);
     };
-  }, [endpoint, planId]);
+  }, [account, endpoint, planId, user?.id]);
 
   async function vote(venueId: string) {
     if (requestPending.current) return;
-    const id = getAnonId();
-    if (!id) {
-      setMessage("Enable browser storage to save your vote.");
+    if (account === "sign-in" || account === "claim") {
+      const back = `/invite/${token}`;
+      window.location.assign(account === "sign-in" ? planSignInHref(back) : planHandleClaimHref(back));
       return;
     }
+    if (account !== "planner") {
+      setMessage("Could not check your account. Try again.");
+      return;
+    }
+    const action = captureInviteAccount(() => viewerId.current);
+    pendingViewer.current = viewerId.current;
+    const startedVersion = ++version.current;
     requestPending.current = true;
-    version.current++;
     setPending(true);
     setMessage("");
     try {
-      const headers = { "content-type": "application/json", "x-invite-voter": id };
-      const response = await fetch(endpoint, { method: "POST", headers, body: JSON.stringify({ venueId }) });
+      if (!action.same()) return;
+      const headers = { "content-type": "application/json" };
+      const response = await authedActionFetch(endpoint, { method: "POST", headers, body: JSON.stringify({ venueId }) }, { requiresIdentity: true });
       const result = await readApiJson(response) as { shortlist?: ShortlistView; changed?: boolean } | null;
+      if (!action.same() || version.current !== startedVersion) return;
       if (response.ok && result?.shortlist) {
         setView(result.shortlist);
         if (result.changed) trackEvent("plan_shortlist_vote_submitted");
@@ -84,18 +110,23 @@ export default function PlanShortlistGuest({
         return;
       }
       if (response.status === 409) {
-        const latest = await fetch(endpoint, { headers });
+        if (!action.same()) return;
+        const latest = await authedActionFetch(endpoint, { headers }, { requiresIdentity: true });
         const update = await readApiJson(latest) as { shortlist?: ShortlistView } | null;
+        if (!action.same() || version.current !== startedVersion) return;
         if (latest.ok && update?.shortlist) setView(update.shortlist);
         if (latest.status === 404 || latest.status === 410) setView(null);
       }
       if (response.status === 404 || response.status === 410) setView(null);
       setMessage(errorMessageFrom(result, "Could not save your vote. Try again."));
     } catch {
+      if (!action.same() || version.current !== startedVersion) return;
       setMessage(offlineOrMessage("Could not save your vote. Try again."));
     } finally {
+      const switched = !action.same();
       requestPending.current = false;
       setPending(false);
+      if (switched) refreshRef.current();
     }
   }
 
@@ -119,7 +150,7 @@ export default function PlanShortlistGuest({
                   <h2>{option.venueName}</h2>
                   <ShortlistOptionDetails option={option} />
                   <div className="planShortlist__actions">
-                    <Button type="button" variant="secondary" disabled={pending}
+                    <Button type="button" variant="secondary" disabled={pending || account === "pending"}
                       aria-pressed={view.myVote === option.venueId} onClick={() => void vote(option.venueId)}>
                       Vote for {option.venueName}
                     </Button>

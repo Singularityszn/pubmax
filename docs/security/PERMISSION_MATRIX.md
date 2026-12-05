@@ -81,7 +81,7 @@ The timed-deal cells use real routes, PostgreSQL and PostgREST in the core suite
 | invited participant (bob) | holds a pending Crew invitation, then a seat, then is removed |
 | unrelated user (dave) | a signed-in account with no relationship to anything here |
 | blocked user (carol) | a mutual follower of the owner whom the owner has blocked |
-| guest (device RSVP) | a Plan seat with a capability token and no account behind it |
+| legacy guest (device RSVP) | a Plan seat with a capability token and no account behind it |
 | capability | a Plan member token or invite token, which is not an identity |
 | staff (moderator) | the `ADMIN_TOKEN` credential through a header or admin session, never account ownership |
 
@@ -106,7 +106,7 @@ the honest refusal for that route (401, 403, 400 or 409) and no change.
 | Read A's Plan at the table (`plans`, `plan_stops`, `plan_crew_members`) | denied | no rows | own rows | seat bound to an account: rows while the seat is live |
 | The seat token column (`plan_crew_members.token_hash`) | denied | denied | denied | denied |
 | Edit A's Plan (`PATCH` stops, invite rotate, presence) | denied | denied | denied with a bare bearer | saving the route, deciding a proposal, rotating the link, removing an RSVP and completing the night: host token only (403 for a guest); vote, propose, add a need and check in: host or guest member token |
-| Shortlist invite and votes | current, unexpired invite link required | same as anonymous | same as anonymous | one vote per browser identity, confirmed links refuse votes |
+| Shortlist invite and votes | invite preview only, vote API denied | current invite and claimed handle required | same as user B | one vote per account, confirmed links refuse votes |
 | Shortlist confirmation and organiser view | denied | denied | denied with a bare bearer | live host token only. Browser roles cannot read or write shortlist rows |
 | Plan writes at the table | denied | denied | denied | denied |
 | Plan beacon and mystery reads (`GET /api/plans/[id]/beacon`, `presentation`) | denied | denied with a bare bearer | denied with a bare bearer | live collaboration-authorised member token only |
@@ -117,8 +117,8 @@ the honest refusal for that route (401, 403, 400 or 409) and no change.
 | Crew live location tables or RPC (`plan_live_locations`, `plan_live_location_stops`, `plan_live_location`) | denied | denied | denied | browser roles denied, service-mediated route only |
 | Read A's crew Pals (`GET /api/plans/[id]/pals`, "Crew Pals") | preview only | preview only | preview only with a bare account bearer | host or guest member token: the Pals of the OTHER members whose owners set `pub_pals.crew_visible` and did not hide them, by Pal name and look only, never an account id, seat id or handle |
 | Another member's Pal at the table (`pub_pals`, including `crew_visible`) | denied | no rows | own row only | n/a |
-| Invite acceptance (`POST /api/plans/[id]/join`, a Going RSVP at `POST /api/invite/[token]/rsvp`) | invite required: a bare plan id is 403 `PLAN_INVITE_REQUIRED` | one seat per account, spent invite refused | n/a | the host's current invite token: ONE guest capability, a seat that may vote, propose, add a need and check in, never edit; a rotated token lets nobody new in |
-| Decline a public Plan invite | current link and device identity required | may change the reply bound to their seat | n/a | a decline revokes the guest seat. The public list omits declined replies. Only the service role can read the RSVP table or call the write function. |
+| Invite acceptance (`POST /api/plans/[id]/join`, a Going RSVP at `POST /api/invite/[token]/rsvp`) | denied: sign-in and a handle are required | one seat per account, spent invite refused | n/a | the host's current invite token: ONE guest capability, a seat that may vote, propose, add a need and check in, never edit; a rotated token lets nobody new in |
+| Decline a public Plan invite | denied: sign-in and a handle are required | may change the reply bound to their seat | n/a | a decline revokes the guest seat. The public list omits declined replies. Only the service role can read the RSVP table or call the write function. |
 | Plan RSVP host push | n/a | n/a | n/a | a reply that becomes Going (new, or changed from Maybe or Declined) sends one alert per Plan in three minutes to the account linked to the host seat, on its browser and phone Plan alert registrations with active sessions, and on its message alert devices unless the account turned Plan alerts off. A phone alert shows only the Plan name. Maybe and Declined replies, including Going changed to either, send nothing. |
 | Removed member | n/a | preview at the route and no rows at the table, immediately | n/a | revoked token: preview, presence and live location refused, and their shared position deleted |
 | Unfurler (`/api/plan-card`) | PNG from the preview only | same | same | same |
@@ -263,7 +263,7 @@ no side effect, as above.
 | Write a saved-pub list (`POST /api/saved-pubs`) | 403 on a claimed handle, 404 on a handle with no profile row (no row is minted) | writes to their OWN list, never the named one ||||| allowed |
 | Carry the first-run "Been here" taps (`POST /api/saved-pubs` with `action: "carryBeenHere"`) | 401, after the 403 and 404 above | adds to their OWN "Been here" list, never the named one; adds only, never toggles, never another list ||||| adds to their own "Been here" list |
 | `saved_pubs` at the table | denied | no rows, and a write is refused at the grant (0172) ||||| own rows, SELECT only; a write is refused at the grant |
-| A device RSVP (capability, no account) | reads the Plan it is a seat on; may not collaborate; names nobody at the inbox, the Wanted list, the export or deletion |||||||
+| A legacy device RSVP (capability, no account) | reads the Plan it is a seat on; may not collaborate; names nobody at the inbox, the Wanted list, the export or deletion |||||||
 
 ## Nearby Been proof (migration 0240)
 

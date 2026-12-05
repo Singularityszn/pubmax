@@ -1,22 +1,25 @@
 import { isNonPublicVenueName } from "@/lib/venueKindFilters";
-import { test, expect, type Page } from "@playwright/test";
+import type { APIRequestContext, Page, Response } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
-import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+import { ACCOUNTS, installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+import { answerInviteRsvpAsAccount } from "./helpers/inviteRsvpDouble";
+import { expect, test } from "./helpers/ownClientIp";
 import { chooseDescribeFirstStopCount, describeFirstQuery, describeFirstSubmit } from "./helpers/planDescribeFirst";
 import { pinLondonEvening, setFirstPintIn } from "./helpers/planFirstPint";
 
-// Task: plan-invite-page. Proves the whole public invite feature end to end on
-// the production build: a real Plan's member-only invite token (exposed via
-// GET /api/plans/[id]'s member branch), the public /invite/[token] render, and
-// a genuine handle-free RSVP write driven through the rendered UI - not a bare
-// API call - so the client island and the server route are both proven live.
+// Task: plan-invite-page. Proves the public invite feature on the production
+// build: a real Plan's member-only invite token (exposed via GET
+// /api/plans/[id]'s member branch) and the public /invite/[token] render. A
+// reply needs a signed-in account with a handle, and the keyless server cannot
+// verify the doubled account, so the RSVP writes are answered in the page
+// (e2e/helpers/inviteRsvpDouble.ts) and these specs prove the client's doors.
 
 const PLAN_TITLE = "Karan invite spec crawl";
 const HOST_NAME = "Karan";
 
-test("public invite page accepts a handle-free RSVP and exports the Plan to calendar", async ({ request, page }) => {
+async function createInvite(request: APIRequestContext): Promise<{ token: string; venues: Array<{ id: string; name: string }>; startTime: string }> {
   const venues = ((await (await request.get("/data/venues_slim.json")).json() as { rows: Array<{
     id: string;
     name: string;
@@ -42,10 +45,20 @@ test("public invite page accepts a handle-free RSVP and exports the Plan to cale
   // resolvePlanProjection and carries the real inviteToken.
   const state = await (await request.get(`/api/plans/${id}`)).json() as { inviteToken?: string | null };
   expect(state.inviteToken).toBeTruthy();
-  const token = state.inviteToken as string;
+  return { token: state.inviteToken as string, venues, startTime };
+}
 
-  // The public page itself: a genuinely anonymous browser context, no member
-  // cookie, exactly like an uninvited link recipient.
+const rsvpWrite = (response: Response) =>
+  response.request().method() === "POST"
+  && /\/api\/(?:invite\/[^/]+\/rsvp|plans\/[^/]+\/invite-rsvp)$/.test(new URL(response.url()).pathname);
+
+test("a signed-out visitor sees the crawl and who's in, and replies once through sign-in", async ({ request, page }) => {
+  const { token, venues, startTime } = await createInvite(request);
+  const auth = await installAuthDoubles(page);
+  const rsvp = await answerInviteRsvpAsAccount(page);
+
+  // The public page itself: no account and no member cookie, exactly like an
+  // uninvited link recipient.
   await page.goto(`/invite/${token}`);
   await expect(page.locator(".invite__title")).toHaveText(PLAN_TITLE);
   await expect(page.locator(".invite__eyebrow")).toContainText(HOST_NAME);
@@ -63,26 +76,49 @@ test("public invite page accepts a handle-free RSVP and exports the Plan to cale
   // which must never render as if it were a real figure.
   await expect(page.locator(".invite")).not.toContainText("No price");
 
+  // Who's in stays public. There is no name to type: the reply is the account's.
   await expect(page.locator(".inviteRsvp__empty")).toBeVisible();
   await expect(page.locator(".inviteRsvp__guests")).toHaveCount(0);
   await expect(page.locator(".inviteRsvp__count").first()).toHaveText("0");
+  await expect(page.getByLabel("Your name")).toHaveCount(0);
+  await expect(page.locator(".inviteRsvp__as")).toHaveCount(0);
 
-  // Drive the actual RSVP write through the rendered client island.
-  const guestName = "Priya";
-  await page.locator(".inviteRsvp__nameInput").fill(guestName);
   await page.getByRole("button", { name: "Going", exact: true }).click();
-  await page.getByRole("button", { name: "RSVP", exact: true }).click();
+  await page.getByRole("button", { name: "Sign in to RSVP", exact: true }).click();
+  const back = `/invite/${token}?rsvp=going`;
+  await expect(page).toHaveURL((url) => url.pathname === "/login" && url.searchParams.get("from") === back);
+  expect(rsvp.posts).toHaveLength(0);
 
-  const guestRow = page.locator(".inviteRsvp__guest", { hasText: guestName });
-  await expect(guestRow).toBeVisible();
+  // Sign-in returns to the address it was handed. The tap is answered once.
+  await auth.signedInAs("A");
+  await page.goto(back);
+  const guestRow = page.locator(".inviteRsvp__guest", { hasText: `@${ACCOUNTS.A.handle}` });
   await expect(guestRow.locator(".inviteRsvp__guestStatus")).toHaveText("Going");
-  await expect(page.locator(".inviteRsvp__count").first()).toHaveText("1");
-  await expect(page.locator(".inviteRsvp__empty")).toHaveCount(0);
+  await expect(page.locator(".inviteRsvp__as")).toHaveText(`Replying as @${ACCOUNTS.A.handle}`);
+  await expect(page).toHaveURL((url) => url.pathname === `/invite/${token}` && url.search === "");
+  expect(rsvp.posts).toEqual([
+    { path: `/api/invite/${token}/rsvp`, account: ACCOUNTS.A.id, body: { status: "going" } },
+  ]);
 
-  // Reload proves the write actually persisted server-side, not just local state.
-  await page.reload();
-  await expect(page.locator(".inviteRsvp__guest", { hasText: guestName })).toBeVisible();
-  await expect(page.locator(".inviteRsvp__count").first()).toHaveText("1");
+  // Back to the same address: the tap was spent, so nothing is sent again.
+  await page.goto(back);
+  await expect(page.locator(".inviteRsvp__as")).toBeVisible();
+  await expect(page).toHaveURL((url) => url.pathname === `/invite/${token}` && url.search === "");
+  expect(rsvp.posts).toHaveLength(1);
+
+  // A signed-in guest changes the reply in place, still as the account.
+  await page.getByRole("button", { name: "Maybe", exact: true }).click();
+  const [maybe] = await Promise.all([
+    page.waitForResponse(rsvpWrite),
+    page.getByRole("button", { name: "RSVP", exact: true }).click(),
+  ]);
+  expect(JSON.parse(maybe.request().postData() ?? "{}")).toMatchObject({ status: "maybe" });
+  expect(rsvp.posts.at(-1)?.account).toBe(ACCOUNTS.A.id);
+  await expect(guestRow.locator(".inviteRsvp__guestStatus")).toHaveText("Maybe");
+
+  const mapLink = page.getByRole("link", { name: "Open these stops on the map" });
+  const mapUrl = new URL((await mapLink.getAttribute("href")) ?? "", "http://localhost");
+  expect(mapUrl.searchParams.get("pubs")).toBe(venues.map((venue) => venue.id).join(","));
 
   const [calendar] = await Promise.all([
     page.waitForEvent("download"),
@@ -94,9 +130,19 @@ test("public invite page accepts a handle-free RSVP and exports the Plan to cale
   expect(calendarText).toContain(`DTSTART:${startTime.slice(0, 19).replace(/[-:]/g, "")}Z\r\n`);
   expect(calendarText).toContain("TRIGGER:-PT60M\r\n");
 
-  // Emoji reaction round-trip too.
-  await page.getByRole("button", { name: "Cheers" }).click();
-  await expect(page.getByRole("button", { name: "Cheers" })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("a reply link nobody tapped on this device records nothing", async ({ request, page }) => {
+  const { token } = await createInvite(request);
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "B");
+  const rsvp = await answerInviteRsvpAsAccount(page);
+
+  await page.goto(`/invite/${token}?rsvp=going`);
+  await expect(page.locator(".inviteRsvp__as")).toHaveText(`Replying as @${ACCOUNTS.B.handle}`);
+  await expect(page).toHaveURL((url) => url.pathname === `/invite/${token}` && url.search === "");
+  await expect(page.locator(".inviteRsvp__empty")).toBeVisible();
+  expect(rsvp.posts).toHaveLength(0);
 });
 
 test("an unknown invite token renders the honest not-found state", async ({ page }) => {
@@ -144,7 +190,6 @@ test("Copy invite link shows for the host's own session and never for an anonymo
   // The route names the area it understood (the area picker itself is behind Tune details).
   await expect(page.getByRole("heading", { name: /^(Tonight|Today|Tomorrow night) in Clapham$/ })).toBeVisible();
   await expect(page.getByText("Route ready. Review the preview")).toBeVisible();
-  await page.getByLabel("Your name").fill("Karan");
   // Evening defaults can land in the past after ~19:00 London; a past First
   // pint keeps Lock disabled. Setting a future time marks the route stale, so
   // regenerate before locking.
@@ -198,137 +243,6 @@ test("Copy invite link shows for the host's own session and never for an anonymo
   await expect(anonymousPage.getByRole("heading", { name: /Who.s in/ })).toBeVisible();
   await expect(anonymousPage.getByRole("button", { name: "Copy invite link" })).toHaveCount(0);
   await anonymous.close();
-});
-
-test("invite loop: guest RSVP, host Remove via cookie path, guest map handoff", async ({
-  page,
-  browser,
-}) => {
-  await installAuthDoubles(page);
-  await seedSignedIn(page, "A");
-  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
-  await page.addInitScript(() => {
-    window.localStorage.setItem("pubmax-tour-v1-done", "1");
-    window.localStorage.setItem("pubmax_onboarding_dismissed", "1");
-    window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
-    window.localStorage.setItem("pubmax:identityNudge:dismissedAt:v1", String(Date.now()));
-  });
-  await pinLondonEvening(page);
-  await openHydratedPlanComposer(page);
-  await describeFirstQuery(page).fill("Quiet in Clapham for 4, not pricey");
-  await describeFirstSubmit(page).click();
-  // The route names the area it understood (the area picker itself is behind Tune details).
-  await expect(page.getByRole("heading", { name: /^(Tonight|Today|Tomorrow night) in Clapham$/ })).toBeVisible();
-  await expect(page.getByText("Route ready. Review the preview")).toBeVisible();
-  await page.getByLabel("Your name").fill("Karan");
-  await setFirstPintIn(page, 3 * 60);
-  await page.getByRole("button", { name: "Regenerate route" }).click();
-  await expect(page.getByText("Route refreshed. Review the preview")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Lock it in" })).toBeEnabled();
-  await page.getByRole("button", { name: "Lock it in" }).click();
-  await expect(page).toHaveURL(/\/plan\/[0-9a-f-]{36}/);
-
-  const copyButton = page.getByRole("button", { name: "Copy invite link" });
-  await expect(copyButton).toBeVisible();
-  await copyButton.click();
-  await expect(page.locator(".planHostInviteLink__status")).toHaveText("Invite link copied.");
-
-  // Read the invite URL from the host's capability projection (same cookie path
-  // the Remove button will later use).
-  const planUrl = page.url().replace(/#.*$/, "");
-  const planId = planUrl.split("/plan/")[1]!;
-  const state = await page.evaluate(async (id) => {
-    const res = await fetch(`/api/plans/${id}`);
-    return res.json() as Promise<{ inviteToken?: string | null }>;
-  }, planId);
-  expect(state.inviteToken).toBeTruthy();
-  const token = state.inviteToken as string;
-
-  const guest = await browser.newContext();
-  const guestPage = await guest.newPage();
-  await guestPage.goto(`/invite/${token}`);
-  // The page-level link moved into the RSVP island. It is still unconditional
-  // there, so arriving without an RSVP still reaches the stops, and there is
-  // exactly one of it.
-  await expect(guestPage.locator(".invite__mapLink")).toHaveCount(1);
-  await expect(
-    guestPage.getByRole("link", { name: "Open these stops on the map" }),
-  ).toBeVisible();
-
-  await guestPage.locator(".inviteRsvp__nameInput").fill("Priya");
-  await guestPage.getByRole("button", { name: "Going", exact: true }).click();
-  await guestPage.getByRole("button", { name: "RSVP", exact: true }).click();
-  await expect(guestPage.locator(".inviteRsvp__guest", { hasText: "Priya" })).toBeVisible();
-  const joinedSession = await guestPage.evaluate(async (id) => {
-    const response = await fetch(`/api/plans/${id}/session`, { cache: "no-store" });
-    return response.json() as Promise<{ active?: boolean; role?: string }>;
-  }, planId);
-  expect(joinedSession).toMatchObject({ active: true, role: "guest" });
-
-  await guestPage.getByRole("button", { name: "Maybe", exact: true }).click();
-  await Promise.all([
-    guestPage.waitForResponse((response) =>
-      response.request().method() === "POST"
-      && /\/api\/(?:invite\/[^/]+\/rsvp|plans\/[^/]+\/invite-rsvp)$/.test(new URL(response.url()).pathname),
-    ),
-    guestPage.getByRole("button", { name: "RSVP", exact: true }).click(),
-  ]);
-  const maybeSession = await guestPage.evaluate(async (id) => {
-    const response = await fetch(`/api/plans/${id}/session`, { cache: "no-store" });
-    return response.json() as Promise<{ active?: boolean }>;
-  }, planId);
-  expect(maybeSession.active).toBe(false);
-
-  await guestPage.getByRole("button", { name: "Going", exact: true }).click();
-  await Promise.all([
-    guestPage.waitForResponse((response) =>
-      response.request().method() === "POST"
-      && /\/api\/(?:invite\/[^/]+\/rsvp|plans\/[^/]+\/invite-rsvp)$/.test(new URL(response.url()).pathname),
-    ),
-    guestPage.getByRole("button", { name: "RSVP", exact: true }).click(),
-  ]);
-  const rejoinedSession = await guestPage.evaluate(async (id) => {
-    const response = await fetch(`/api/plans/${id}/session`, { cache: "no-store" });
-    return response.json() as Promise<{ active?: boolean; role?: string }>;
-  }, planId);
-  expect(rejoinedSession).toMatchObject({ active: true, role: "guest" });
-
-  // Guest map handoff.
-  const mapLink = guestPage.getByRole("link", { name: "Open these stops on the map" });
-  await expect(mapLink).toBeVisible();
-  const mapHref = await mapLink.getAttribute("href");
-  // Multi-stop invites open the ordered crawl; a single stop uses ?sel=.
-  expect(mapHref).toMatch(/^\/map\?(?:mode=build&.*pubs=|sel=)/);
-  await mapLink.click();
-  await expect(guestPage).toHaveURL(/\/map\?(?:mode=build&.*pubs=|sel=)/);
-
-  // Host revisits the invite page in the same context that created the plan
-  // (HttpOnly member cookie Path=/api/plans/$id + in-memory capability).
-  await page.goto(`/invite/${token}`);
-  const removeButton = page.getByRole("button", { name: "Remove Priya" });
-  await expect(removeButton).toBeVisible();
-  await removeButton.click();
-  await expect(page.locator(".inviteRsvp__guest", { hasText: "Priya" })).toHaveCount(0);
-  await page.reload();
-  await expect(page.locator(".inviteRsvp__guest", { hasText: "Priya" })).toHaveCount(0);
-
-  const removedSession = await guestPage.evaluate(async (id) => {
-    const response = await fetch(`/api/plans/${id}/session`, { cache: "no-store" });
-    return response.json() as Promise<{ active?: boolean }>;
-  }, planId);
-  expect(removedSession.active).toBe(false);
-
-  await guestPage.goBack();
-  await expect(guestPage).toHaveURL(new RegExp(`/invite/${token}$`));
-  await guestPage.getByRole("button", { name: "Going", exact: true }).click();
-  await guestPage.getByRole("button", { name: "RSVP", exact: true }).click();
-  await expect(guestPage.locator(".inviteRsvp__guest", { hasText: "Priya" })).toBeVisible();
-  const rejoinedAfterRemoval = await guestPage.evaluate(async (id) => {
-    const response = await fetch(`/api/plans/${id}/session`, { cache: "no-store" });
-    return response.json() as Promise<{ active?: boolean; role?: string }>;
-  }, planId);
-  expect(rejoinedAfterRemoval).toMatchObject({ active: true, role: "guest" });
-  await guest.close();
 });
 
 // The private one-use invite a host makes in the collaboration panel is 64

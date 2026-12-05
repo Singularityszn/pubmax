@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+import { ACCOUNTS, signInForPlanner } from "./helpers/authDoubles";
 import { openPlanSuggestions, openDescribeFirstOptions } from "./helpers/planDescribeFirst";
 
 // #1402 seated /plan's opening question on the Screen primitive, which
@@ -39,6 +39,7 @@ test.beforeEach(async ({ page }) => {
     window.localStorage.removeItem("pubmax:nightPatch:v1");
     window.sessionStorage.removeItem("pubmax:plan-draft:v1");
   });
+  await signInForPlanner(page);
 });
 
 test("the suggestions button opens the Plan guide", async ({
@@ -83,10 +84,12 @@ test("a suggestion chip generates a real priced route end to end, keyless", asyn
 test("reloading a recovered draft does not extend its near expiry", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-07-21T10:00:00.000Z"));
   await page.goto("/plan");
-  const expiresAt = await page.evaluate(() => {
+  const expiresAt = await page.evaluate((owner) => {
     const now = Date.now();
     const expires = new Date(now + 60_000).toISOString();
     window.sessionStorage.setItem("pubmax:test-preserve-intake", "1");
+    // The recovered draft is the signed-in account's own.
+    window.localStorage.setItem("pubmax_account_owner", owner);
     window.localStorage.setItem("pubmax:plan-intake:v1", JSON.stringify({
       storageVersion: 1,
       savedAt: new Date(now - 24 * 60 * 60 * 1000 + 60_000).toISOString(),
@@ -109,7 +112,7 @@ test("reloading a recovered draft does not extend its near expiry", async ({ pag
       },
     }));
     return expires;
-  });
+  }, ACCOUNTS.A.id);
 
   await page.reload();
   await expect(page.getByRole("heading", { name: "When are you heading out?" })).toBeVisible();
@@ -333,8 +336,6 @@ test("editing the exact start marks a generated preview stale", async ({ page })
 });
 
 test("submission revalidates that the exact start is still in the future", async ({ page }) => {
-  await installAuthDoubles(page);
-  await seedSignedIn(page, "A");
   let createRequests = 0;
   page.on("request", (request) => {
     if (request.method() === "POST" && new URL(request.url()).pathname === "/api/plans") {

@@ -16,7 +16,7 @@ export function isRsvpStatus(value: unknown): value is RsvpStatus {
   return value === "declined" || isPublicRsvpStatus(value);
 }
 
-export const GUEST_DISPLAY_NAME_MAX = 60;
+const GUEST_DISPLAY_NAME_MAX = 60;
 
 /**
  * F10: two separate ceilings. GUEST_LIST_DISPLAY_CAP trims the visible guest
@@ -82,7 +82,7 @@ export function isPlanInviteRsvpSummary(value: unknown): value is PlanInviteRsvp
 // permission: the map link below it is unconditional, because the stops are
 // what the link was opened for and a guest who answered on another device, or
 // cleared their browser, has lost nothing but the emphasis.
-const INVITE_RSVP_DEVICE_PREFIX = "pubmax:inviteRsvp:v1:";
+export const INVITE_RSVP_DEVICE_PREFIX = "pubmax:inviteRsvp:v1:";
 
 export type InviteRsvpDeviceStorage = Pick<Storage, "getItem" | "setItem">;
 
