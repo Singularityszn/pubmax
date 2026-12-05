@@ -32,6 +32,10 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 
+vi.mock("@/lib/authClient", async (original) => ({ ...await original<typeof import("@/lib/authClient")>(), getAccessToken: async () => viewer.signedIn ? "fixture-token" : null }));
+vi.mock("@/lib/abortableDelay", async (original) => (await import("./helpers/planComposerHarness")).composerDelayMock(await original<typeof import("@/lib/abortableDelay")>()));
+vi.mock("@/lib/authedFetch", async (original) => (await import("./helpers/planComposerHarness")).composerAuthMocks(await original<typeof import("@/lib/authedFetch")>(), () => ({ signedIn: viewer.signedIn, identityResolved: true })));
+
 vi.mock("@/components/auth/AuthProvider", () => ({
   useAuth: () => ({ user: viewer.signedIn ? viewer.user : null, session: null, loading: false, identityResolved: true }),
 }));
@@ -62,6 +66,7 @@ vi.mock("@/lib/analytics", () => ({
 }));
 
 import PlanComposer, { planComposerVenueIndexPath } from "@/components/plan/PlanComposer";
+import { registerPlanComposerSwapTest } from "./helpers/planComposerSwapTest";
 import { openPlanSuggestions, settlePlanComposer as settle } from "./helpers/planComposerHarness";
 import { nightAreaSelectorGroups } from "@/lib/nightAreaPicker";
 import NearMeSavedDrink from "@/components/nearme/NearMeSavedDrink";
@@ -3857,6 +3862,25 @@ describe("an accepted place the venue index has no name for", () => {
       nightContext: { nightArea, stopCount: 3 },
     });
     expect(document.querySelector("#plan-composer [role='alert']")).toBeNull();
+    await click([...document.querySelectorAll("button")].find((node) => node.textContent?.trim() === "Edit stops")!);
+    await vi.waitFor(() => {
+      expect(document.querySelector<HTMLButtonElement>('button[aria-label="Remove The Held Arms"]')?.disabled).toBe(true);
+      expect(document.querySelector<HTMLButtonElement>('button[aria-label="Swap The Held Arms"]')?.disabled).toBe(true);
+    });
+    await vi.waitFor(() => expect(document.querySelector('button[aria-label="Remove Pub B"]')).not.toBeNull());
+    await click(document.querySelector<HTMLButtonElement>('button[aria-label="Remove Pub B"]')!);
+    expect([...document.querySelectorAll(".planStop__name")].map((node) => node.textContent)).toEqual(["The Held Arms", "Pub C"]);
+    await act(async () => { root?.unmount(); });
+    await act(async () => { root = createRoot(host!); root.render(createElement(PlanComposer)); });
+    await settle();
+    expect(document.body.textContent).not.toContain(ROUTE_DETAILS_SAVE_FAILURE);
+    const title = document.querySelector<HTMLInputElement>("#plan-title")!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(title, "A night out");
+      title.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await settle();
+    expect(document.body.textContent).not.toContain(ROUTE_DETAILS_SAVE_FAILURE);
   });
 
   it("asks for an area once when held Arnos Arms is outside every supported London route area", async () => {
@@ -3945,32 +3969,4 @@ describe("an accepted place the venue index has no name for", () => {
   });
 });
 
-describe("swapping one stop in place", () => {
-  it("swaps to the generator's alternative and leaves the night lockable without a refresh", async () => {
-    fetchMock.mockImplementation(async (input) => {
-      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-      const body = url.includes("/api/plans/generate")
-        ? {
-            ...GENERATED,
-            stops: [
-              GENERATED.stops[0],
-              { ...GENERATED.stops[1], estimatedPintPricePence: 520, alternatives: [{ venueId: "venue-c", venueName: "Pub C", estimatedPintPricePence: 480 }] },
-            ],
-          }
-        : [];
-      return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
-    });
-    await mountComposer();
-    await sortIt("Quiet in Clapham for 4");
-
-    const swap = [...document.querySelectorAll<HTMLButtonElement>("button")]
-      .find((button) => button.getAttribute("aria-label") === "Swap stop 2, currently Pub B")!;
-    await act(async () => { swap.click(); });
-    await settle();
-
-    expect(document.querySelector("#plan-route-status")?.textContent).toBe("Stop 2 swapped to Pub C, £0.40 less.");
-    expect(document.querySelector(".planComposer__routeStale")).toBeNull();
-    expect(document.querySelector("#plan-lock-hint")?.textContent ?? "").not.toMatch(/Refresh the route/);
-    expect(document.body.textContent).toContain("Pub C");
-  });
-});
+registerPlanComposerSwapTest({ getFetchMock: () => fetchMock, generated: GENERATED, mountComposer, sortIt, settle });

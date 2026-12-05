@@ -102,6 +102,7 @@ the honest refusal for that route (401, 403, 400 or 409) and no change.
 | --- | --- | --- | --- | --- |
 | Public venue evidence (`/api/venue/[id]`, visible drops and prices) | allowed | allowed | allowed | n/a |
 | Read A's Plan (`GET /api/plans/[id]`, getin, recap) | preview only | preview only | preview only with a bare account bearer | host or guest member token: member state |
+| List the account's crawls (`GET /api/plans`) | denied (401) | B's hosted and joined non-terminal Plans only | A's hosted and joined non-terminal Plans only | n/a: a member token lists nothing |
 | Read A's Plan at the table (`plans`, `plan_stops`, `plan_crew_members`) | denied | no rows | own rows | seat bound to an account: rows while the seat is live |
 | The seat token column (`plan_crew_members.token_hash`) | denied | denied | denied | denied |
 | Edit A's Plan (`PATCH` stops, invite rotate, presence) | denied | denied | denied with a bare bearer | saving the route, deciding a proposal, rotating the link, removing an RSVP and completing the night: host token only (403 for a guest); vote, propose, add a need and check in: host or guest member token |
@@ -118,7 +119,7 @@ the honest refusal for that route (401, 403, 400 or 409) and no change.
 | Another member's Pal at the table (`pub_pals`, including `crew_visible`) | denied | no rows | own row only | n/a |
 | Invite acceptance (`POST /api/plans/[id]/join`, a Going RSVP at `POST /api/invite/[token]/rsvp`) | invite required: a bare plan id is 403 `PLAN_INVITE_REQUIRED` | one seat per account, spent invite refused | n/a | the host's current invite token: ONE guest capability, a seat that may vote, propose, add a need and check in, never edit; a rotated token lets nobody new in |
 | Decline a public Plan invite | current link and device identity required | may change the reply bound to their seat | n/a | a decline revokes the guest seat. The public list omits declined replies. Only the service role can read the RSVP table or call the write function. |
-| Plan RSVP host push | n/a | n/a | n/a | a reply that becomes Going (new, or changed from Maybe or Declined) sends one Web Push per Plan in three minutes to the account linked to the host seat, on its Plan alert registrations with active sessions. Maybe and Declined replies, including Going changed to either, send nothing. |
+| Plan RSVP host push | n/a | n/a | n/a | a reply that becomes Going (new, or changed from Maybe or Declined) sends one alert per Plan in three minutes to the account linked to the host seat, on its browser and phone Plan alert registrations with active sessions, and on its message alert devices unless the account turned Plan alerts off. A phone alert shows only the Plan name. Maybe and Declined replies, including Going changed to either, send nothing. |
 | Removed member | n/a | preview at the route and no rows at the table, immediately | n/a | revoked token: preview, presence and live location refused, and their shared position deleted |
 | Unfurler (`/api/plan-card`) | PNG from the preview only | same | same | same |
 | List Night Memories (`GET /api/night-memories`) | 401 | own only | own only | n/a |

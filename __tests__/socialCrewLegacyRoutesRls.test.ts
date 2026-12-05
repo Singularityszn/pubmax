@@ -334,7 +334,7 @@ describe("legacy Plan HTTP routes against production-order migrations", () => {
       expect(replay.status).toBe(200);
       await finishPushes();
     }
-    const startPushes = pushEffects.send.mock.calls.filter(([, payload]) => (JSON.parse(payload) as { body: string }).body.startsWith("Start moved"));
+    const startPushes = pushEffects.send.mock.calls.filter(([, payload]) => (JSON.parse(payload) as { body: string }).body === "Changed the start");
     expect(startPushes).toHaveLength(1);
     expect(startPushes[0]?.[0].endpoint).toBe(endpoint);
     const edit = await (await import("@/app/api/plans/[id]/route")).PATCH(
@@ -343,7 +343,7 @@ describe("legacy Plan HTTP routes against production-order migrations", () => {
     );
     expect(edit.status).toBe(200);
     await finishPushes();
-    expect(pushEffects.send.mock.calls.filter(([, payload]) => (JSON.parse(payload) as { body: string }).body.startsWith("Start moved"))).toHaveLength(2);
+    expect(pushEffects.send.mock.calls.filter(([, payload]) => (JSON.parse(payload) as { body: string }).body === "Changed the start")).toHaveLength(2);
   });
 
   it("runs invite, constraint, proposal, vote, and join lifecycles through PostgREST", async () => {
@@ -483,4 +483,22 @@ describe("legacy Plan HTTP routes against production-order migrations", () => {
       expect.objectContaining({ id: HOST_MEMBER_ID }),
     ]));
   });
+
+  it("lists the host's Plan through PostgREST and never a stranger's", async () => {
+    const host = "69696969-6969-4969-8969-696969696969";
+    const stranger = "6a6a6a6a-6a6a-4a6a-8a6a-6a6a6a6a6a6a";
+    const linked = session!.sql(`
+      insert into auth.users (id) values ('${host}'), ('${stranger}') on conflict (id) do nothing;
+      update public.plan_crew_members set user_id = '${host}' where id = '${HOST_MEMBER_ID}';
+    `);
+    if (!linked.ok) throw new Error(`Could not link the host account: ${linked.err}`);
+    const { listOwnSavedPlans } = await import("@/lib/savedPlans.server");
+
+    await expect(listOwnSavedPlans(host, 0)).resolves.toMatchObject({
+      plans: [{ id: PLAN_ID, title: "Route-backed legacy night" }],
+      total: 1,
+    });
+    await expect(listOwnSavedPlans(stranger, 0)).resolves.toEqual({ plans: [], total: 0 });
+  });
+
 });

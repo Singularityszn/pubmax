@@ -115,6 +115,7 @@ export default function LandingPage({
           <nav className="lpFooterSmallPrint" aria-label="Small print">
             <Link prefetch={false} href="/privacy">Privacy</Link>
             <Link prefetch={false} href="/terms">Terms of use</Link>
+            <Link prefetch={false} href="/help">Help</Link>
             <DataCreditsLink />
             <a href={HELLO_MAILTO}>Contact</a>
           </nav>

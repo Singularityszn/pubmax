@@ -38,6 +38,11 @@ const authFixture = vi.hoisted(() => ({
   handle: null as string | null,
   identityResolved: true,
 }));
+vi.mock("@/lib/authClient", async (original) => (await import("./helpers/planComposerHarness")).composerAuthClientMock(await original<typeof import("@/lib/authClient")>(), () => !!authFixture.user));
+vi.mock("@/lib/abortableDelay", async (original) => (await import("./helpers/planComposerHarness")).composerDelayMock(await original<typeof import("@/lib/abortableDelay")>()));
+vi.mock("@/lib/authedFetch", async (original) => (await import("./helpers/planComposerHarness")).composerAuthMocks(
+  await original<typeof import("@/lib/authedFetch")>(), () => ({ signedIn: !!authFixture.user, identityResolved: authFixture.identityResolved }),
+));
 vi.mock("@/components/auth/AuthProvider", () => ({
   useAuth: () => ({ ...authFixture, session: null, loading: false, providerAuthState: "signed-out" }),
 }));

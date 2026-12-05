@@ -54,7 +54,7 @@ These are the places where Codex's implementation diverges from #252 or `docs/pl
 THE LOCAL follows the existing plans pattern: **value before sign-in.** There is no API key and no required account for the core loop.
 
 - **Plan reads** (`GET /api/plans/:id` and Plan pages): a Plan id alone returns a redacted preview. Full state requires a valid host or guest capability. The projection owner is [`lib/planPrivacy.ts`](../lib/planPrivacy.ts), selected by [`resolvePlanProjection`](../lib/planPrivacyBoundary.server.ts). Night Area and late-food reads remain public.
-- **Own saved Plans** (`GET /api/plans?offset=<n>`): a verified Supabase Auth bearer session lists the caller's own non-terminal Plans, newest first, as `{ plans: [{ id, title, startTime }], total }`. Pages hold [`SAVED_PLAN_PAGE_SIZE`](../lib/authorCrawlList.ts) rows. A signed-out caller gets `401`, and responses are `private, no-store`.
+- **Own saved Plans** (`GET /api/plans?offset=<n>`): a verified Supabase Auth bearer session lists the caller's non-terminal Plans that they host or have joined with a live seat, newest first, as `{ plans: [{ id, title, startTime }], total }`. Pages hold [`SAVED_PLAN_PAGE_SIZE`](../lib/authorCrawlList.ts) rows. A signed-out caller gets `401`, and responses are `private, no-store`. The profile shows that list under Crawls as My crawls.
 - **Create** (`POST /api/plans`, `POST /api/plans/generate`): keyless. Classic persistence mints an opaque **member token**, returned as `memberToken` and stored as a salted SHA‑256 hash. Generation returns a draft without a member credential. [Shortlist creation](#group-night-shortlists) returns organiser authority through an HttpOnly cookie instead of a body token.
 - **Member-scoped writes** (`PATCH /api/plans/:id`, `POST /api/plans/:id/actions`, `POST /api/plans/:id/complete`, `POST /api/plans/:id/presence`): require the caller to present their member token, proving they belong to the crew.
   - Transport precedence follows the [shared capability reader](../lib/planMemberCapability.ts). Browser sessions use a path-scoped HttpOnly cookie. Clients can also supply an opaque Bearer token or a body field `memberToken`.
@@ -450,7 +450,7 @@ Rules:
   Each ID must resolve under the [public venue eligibility rules](#14-public-venue-eligibility), which return canonical names.
   Replacing the route increments `routeRevision`.
 - Route replacement uses the first-pub and completed-prefix checks described in [§5.5](#55-night-feature-contracts).
-- The grounded upgrade is permanent and unflagged: a `stops` replacement carrying a `groundingProof` plus an `operationKey` is verified against the exact new order, and only that path raises a one-Stop anchor draft to a grounded route and emits `plan_accepted` once. A legacy V1 creation proof is not an upgrade claim and takes the ordinary update path. Every V2 proof failure is a `422`.
+- A host can save an anchored route without a grounding proof when Stop 1 remains the saved anchor. This can turn an anchor-only draft into a route, but does not issue a grounded acceptance token. A replacement carrying a V2 `groundingProof` and `operationKey` is verified against the exact new order. A verified upgrade can emit `plan_accepted` once. A legacy V1 creation proof is not an upgrade claim. Every V2 proof failure is a `422`.
 - `context` must pass strict `cleanNightContext` or `400`.
 - At least one of `status` / `context` / `stops` must be present.
 - `status` change is rejected if `canTransitionPlannedNight(current, next)` is false (`403`/`400` via store).

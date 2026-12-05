@@ -89,6 +89,7 @@ function stopKeyHints(
 }
 
 type FinderOption = { value: string; venue: PlanVenueOption };
+const NO_MISSING_PRICES: ReadonlySet<string> = new Set();
 
 function placeOf(venue: PlanVenueOption): string | undefined {
   return venue.address ?? venue.locality ?? venue.borough;
@@ -188,28 +189,29 @@ function StopFinder({
 
 export type PlanStopListProps = {
   stops: readonly DraftStop[];
-  publicPriceAbsent: ReadonlySet<string>;
-  areaName: string | null;
-  heldVenueId: string | null;
+  publicPriceAbsent?: ReadonlySet<string>;
+  areaName?: string | null;
+  heldVenueId?: string | null;
   ownCrawl?: boolean;
+  onManualSwap?: (key: number) => void;
   measured: MeasuredLegMinutes;
   venues: readonly PlanVenueOption[];
   /** The fare-zone medians, or null when the plan is not priced in pints. */
   zoneIndex?: ZonePintIndex | null;
   allowPintPrices: boolean;
-  canAdd: boolean;
+  canAdd?: boolean;
   /** Counts up each time a new route arrives, so the cards cross-fade to it. */
   refreshKey: number;
   removable: boolean;
-  swapLabel: (stop: DraftStop, index: number) => string;
-  swapDisabled: (stop: DraftStop, index: number) => boolean;
-  removeLabel: (stop: DraftStop, index: number) => string;
-  removeDisabled: (stop: DraftStop, index: number) => boolean;
-  onSwap: (key: number) => void;
+  swapLabel?: (stop: DraftStop, index: number) => string;
+  swapDisabled?: (stop: DraftStop, index: number) => boolean;
+  removeLabel?: (stop: DraftStop, index: number) => string;
+  removeDisabled?: (stop: DraftStop, index: number) => boolean;
+  onSwap?: (key: number) => void;
   onRemove: (key: number) => void;
-  onPick: (key: number, venue: PlanVenueOption) => void;
+  onPick?: (key: number, venue: PlanVenueOption) => void;
   onReorder: (from: number, to: number) => void;
-  onAdd: () => void;
+  onAdd?: () => void;
 };
 
 /**
@@ -220,21 +222,22 @@ export type PlanStopListProps = {
  */
 export default function PlanStopList({
   stops,
-  publicPriceAbsent,
-  areaName,
-  heldVenueId,
+  publicPriceAbsent = NO_MISSING_PRICES,
+  areaName = null,
+  heldVenueId = null,
   ownCrawl = false,
+  onManualSwap,
   measured,
   venues,
   zoneIndex = null,
   allowPintPrices,
-  canAdd,
+  canAdd = false,
   refreshKey,
   removable,
   swapLabel,
   swapDisabled,
   removeLabel,
-  removeDisabled,
+  removeDisabled = () => false,
   onSwap,
   onRemove,
   onPick,
@@ -403,27 +406,35 @@ export default function PlanStopList({
                         {shownStamp ? (
                           <strong className={`planStop__price ${shownStamp.bandClass}`.trim()}>{shownStamp.text}</strong>
                         ) : <small className="planStop__unpriced">{priceStandingLabel("none")}</small>}
-                        {ownCrawl ? (
-                          <button
+                        {ownCrawl ? <>
+                          {onManualSwap ? (
+                            <button className="planStop__clear" type="button" data-stop-action
+                              disabled={firstLocked && index === 0}
+                              onClick={() => onManualSwap(stop.key)} aria-label={`Swap ${stop.venueName}`}>
+                              <ArrowLeftRight size={20} aria-hidden="true" />
+                            </button>
+                          ) : null}
+                          {removable ? <button
                             className="planStop__clear"
                             type="button"
                             data-stop-action
+                            disabled={!canDelete}
                             onClick={(event) => remove(index, event.detail === 0)}
                             aria-label={`Remove ${stop.venueName}`}
                           >
                             <X size={20} aria-hidden="true" />
-                          </button>
-                        ) : <span className="planStop__actions">
+                          </button> : null}
+                        </> : <span className="planStop__actions">
                           <button
                             className="planStop__swap planComposer__swap"
                             type="button"
                             data-stop-action
                             onClick={() => {
                               if (!stop.venueName.trim()) focusAfter.current = stop.key;
-                              onSwap(stop.key);
+                              onSwap?.(stop.key);
                             }}
-                            disabled={swapDisabled(stop, index)}
-                            aria-label={swapLabel(stop, index)}
+                            disabled={swapDisabled?.(stop, index)}
+                            aria-label={swapLabel?.(stop, index)}
                             title={stop.alternatives.length > 0 ? `${stop.alternatives.length} other pubs` : undefined}
                           >
                             <ArrowLeftRight size={20} aria-hidden="true" />
@@ -454,7 +465,7 @@ export default function PlanStopList({
                     data-stop-action
                     onClick={(event) => remove(index, event.detail === 0)}
                     disabled={removeDisabled(stop, index)}
-                    aria-label={removeLabel(stop, index)}
+                    aria-label={removeLabel?.(stop, index)}
                   >
                     Remove
                   </button>
@@ -469,7 +480,7 @@ export default function PlanStopList({
                       byValue={byValue}
                       onPick={(venue) => {
                         focusAfter.current = stop.key;
-                        onPick(stop.key, venue);
+                        onPick?.(stop.key, venue);
                       }}
                     />
                     {removable ? (
@@ -479,7 +490,7 @@ export default function PlanStopList({
                       data-stop-action
                       onClick={(event) => remove(index, event.detail === 0)}
                       disabled={removeDisabled(stop, index)}
-                      aria-label={removeLabel(stop, index)}
+                      aria-label={removeLabel?.(stop, index)}
                     >
                       Remove
                     </button>

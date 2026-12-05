@@ -969,9 +969,10 @@ the next isolated production sweep.
 
 The rule they close is that **a route the sitemap advertises carries a budget**,
 and `__tests__/sitemap.test.ts` enforces it per family. The gap it found was
-`/spoons-value`: crawlable, sitemap-listed and unmeasured while serving 683 KB
-of HTML over 806 server-rendered table rows, the heaviest document this site
-publishes. `scripts/check-budget-ratchet.mjs` already refuses the REMOVAL of a
+`/spoons-value`: crawlable and sitemap-listed. At the time, it was unmeasured
+and served 683 KB of HTML over 806 server-rendered table rows. The table now
+renders up to 24 matching rows on the server. Its current document size has not
+been measured here. `scripts/check-budget-ratchet.mjs` already refuses the REMOVAL of a
 budgeted route, on the reasoning that an unmeasured route reads as a pass and
 never fails again; it had no rule for a crawlable route that was never added.
 

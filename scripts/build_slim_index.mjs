@@ -17,6 +17,8 @@
 // the real TS, so the mirror can never silently drift.
 
 import { mkdir, readdir, readFile, unlink, writeFile } from "node:fs/promises";
+import { buildClock } from "./lib/buildClock.mjs";
+import { typeRelativePriceBands } from "./lib/typeRelativePriceBands.mjs";
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -94,32 +96,6 @@ const LON_MAX = 0.3;
 
 function inLondon(lat, lng) {
   return lat >= LAT_MIN && lat <= LAT_MAX && lng >= LON_MIN && lng <= LON_MAX;
-}
-
-function typeRelativePriceBands(rows) {
-  const bands = new Map();
-  for (const kind of ["bar", "food", "restaurant"]) {
-    const ranked = rows
-      .filter((row) => row.kind === kind)
-      .slice()
-      .sort(
-        (a, b) => a.anchor.price - b.anchor.price || a.id.localeCompare(b.id),
-      );
-    const lowCutoff = ranked[Math.ceil(ranked.length / 3) - 1]?.anchor.price;
-    const midCutoff =
-      ranked[Math.ceil((ranked.length * 2) / 3) - 1]?.anchor.price;
-    for (const row of ranked) {
-      bands.set(
-        row.id,
-        row.anchor.price <= lowCutoff
-          ? 0
-          : row.anchor.price <= midCutoff
-            ? 1
-            : 2,
-      );
-    }
-  }
-  return bands;
 }
 
 function famousVenueFilterHints(row) {
@@ -904,7 +880,8 @@ export function priceDatasetDigestFor(slim, detailText, selectionSources) {
 }
 
 async function main() {
-  const priceNow = Date.now();
+  const now = buildClock();
+  const priceNow = now.getTime();
   const rawText = await readFile(RAW_PATH, "utf8");
   const rows = JSON.parse(rawText);
   if (!Array.isArray(rows)) {
@@ -948,7 +925,7 @@ async function main() {
   const { builtAt, rows: famousRows } = famousRowsForRebuild(famousSeedRows, {
     lastSlim,
     removedIds: JSON.parse(await readFile(FAMOUS_VENUE_REMOVED_PATH, "utf8")),
-    refreshAt: process.argv.includes("--refresh") ? new Date() : null,
+    refreshAt: process.argv.includes("--refresh") ? now : null,
   });
   const famousPriceBands = typeRelativePriceBands(famousRows);
 

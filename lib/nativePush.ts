@@ -1,14 +1,18 @@
 // Registration scopes are defined in docs/WEB_PUSH.md. Keep the plugin import
 // dynamic and behind the native-platform check.
 
-import { isNativeApp, nativePlatform } from "@/lib/nativePlatform";
+import { normalizeHandle } from "@/lib/handleNormalize";
 import { navigateNativeBrowser } from "@/lib/nativeNavigation";
+import { isNativeApp, nativePlatform } from "@/lib/nativePlatform";
+import { isCrewId } from "@/lib/socialCrewId";
 
 const APP_ORIGIN = "https://pubmaxxing.com";
 const REGISTRATION_TIMEOUT_MS = 15_000;
 const PUSH_PATHS = ["/tonight", "/plan"] as const;
 const PUSH_PATH_PREFIXES = ["/plan/"] as const;
 const MESSAGE_PUSH_PATH = /^\/messages\/(?:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}|c\d+)$/i;
+const PROFILE_PUSH_PREFIX = "/u/";
+const CREW_PUSH_PREFIX = "/social/crews/";
 
 type NativePushNotification = {
   data?: Record<string, unknown>;
@@ -33,6 +37,16 @@ export function nativePushNavigationPath(
     const url = new URL(rawPath, APP_ORIGIN);
     if (url.origin !== APP_ORIGIN) return null;
     if (rawPath === url.pathname && MESSAGE_PUSH_PATH.test(rawPath)) return rawPath;
+    if (url.pathname.startsWith(PROFILE_PUSH_PREFIX)) {
+      const handle = url.pathname.slice(PROFILE_PUSH_PREFIX.length);
+      return handle && handle === normalizeHandle(handle) && rawPath === url.pathname ? rawPath : null;
+    }
+    if (url.pathname.startsWith(CREW_PUSH_PREFIX)) {
+      if (!isCrewId(url.pathname.slice(CREW_PUSH_PREFIX.length))) return null;
+      if (rawPath === url.pathname) return rawPath;
+      const invitation = url.searchParams.get("invitation");
+      return isCrewId(invitation) && rawPath === `${url.pathname}?invitation=${invitation}` ? rawPath : null;
+    }
     const allowed =
       PUSH_PATHS.some((path) => url.pathname === path) ||
       PUSH_PATH_PREFIXES.some((prefix) => url.pathname.startsWith(prefix));

@@ -7,6 +7,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import SpoonsValueLensControl from "@/components/map/SpoonsValueLensControl";
 import SpoonsValueTable from "@/app/spoons-value/SpoonsValueTable";
+import SpoonsValueFilters from "@/app/spoons-value/SpoonsValueFilters";
 import SpoonsValuePage, { metadata } from "@/app/spoons-value/page";
 import VenueOverviewTab from "@/components/map/inspector/VenueOverviewTab";
 import UnverifiedPubSheet from "@/components/map/UnverifiedPubSheet";
@@ -25,6 +26,11 @@ import {
 import { defined } from "@/__tests__/helpers/defined";
 
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+const replace = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...await importOriginal<typeof import("next/navigation")>(),
+  useRouter: () => ({ replace }),
+}));
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 
 function rendered(html: string): HTMLDivElement {
@@ -36,6 +42,79 @@ function rendered(html: string): HTMLDivElement {
 function renderLens(props: Parameters<typeof SpoonsValueLensControl>[0]) {
   return renderToStaticMarkup(createElement(SpoonsValueLensControl, props));
 }
+
+describe("ranking filters", () => {
+  const cuts = [{ id: "all", label: "Everywhere", count: 2 }, { id: "country:Scotland", label: "Scotland", count: 1 }] as const;
+
+  it("resets the controls when navigation clears the URL filters", async () => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    const view = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(view);
+    try {
+      await act(async () => root.render(createElement(SpoonsValueFilters, { cuts, cut: "country:Scotland", query: "Glasgow" })));
+      await act(async () => root.render(createElement(SpoonsValueFilters, { cuts, cut: "all", query: "" })));
+      expect(view.querySelector("input")?.value).toBe("");
+      expect(view.querySelectorAll('button[aria-pressed="true"]')[0]?.textContent).toContain("Everywhere");
+    } finally {
+      await act(async () => root.unmount());
+      view.remove();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("keeps newer typing when an earlier search navigation completes", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    replace.mockClear();
+    const view = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(view);
+    try {
+      await act(async () => root.render(createElement(SpoonsValueFilters, { cuts, cut: "all", query: "" })));
+      const input = defined(view.querySelector("input") ?? undefined);
+      const type = async (value: string) => act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      await type("Lon");
+      await act(async () => { vi.runOnlyPendingTimers(); });
+      await type("London");
+      await act(async () => root.render(createElement(SpoonsValueFilters, { cuts, cut: "all", query: "Lon" })));
+      expect(input.value).toBe("London");
+      await act(async () => { vi.runOnlyPendingTimers(); });
+      expect(replace).toHaveBeenLastCalledWith("/spoons-value?q=London", { scroll: false });
+    } finally {
+      await act(async () => root.unmount());
+      view.remove();
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("cancels a pending search when navigation clears the filters", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    replace.mockClear();
+    const view = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(view);
+    try {
+      await act(async () => root.render(createElement(SpoonsValueFilters, { cuts, cut: "country:Scotland", query: "Glasgow" })));
+      const input = defined(view.querySelector("input") ?? undefined);
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "Glasgows");
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      await act(async () => root.render(createElement(SpoonsValueFilters, { cuts, cut: "all", query: "" })));
+      await act(async () => { vi.runOnlyPendingTimers(); });
+      expect(input.value).toBe("");
+      expect(replace).not.toHaveBeenCalled();
+    } finally {
+      await act(async () => root.unmount());
+      view.remove();
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+});
 
 describe("the lens control", () => {
   it("is off by default and offers the ranking either way", () => {
@@ -163,6 +242,15 @@ describe("the ranking table", () => {
     expect(html).not.toContain("Pub 25");
   });
 
+  it("filters on the server while keeping national ranks", () => {
+    const html = renderToStaticMarkup(createElement(SpoonsValueTable, {
+      rows, cuts: spoonsValueCuts(rows), cut: "airports", query: "alicante",
+    }));
+    expect(html).toContain("The Airport One");
+    expect(html).toContain("805");
+    expect(html).not.toContain("The Best Value");
+  });
+
   // Astra's live walk (7 Sep 2026, finding B5a): every door off this page landed
   // on the ordinary pint map. The page is entirely about the units lens and
   // nothing on it could switch the lens on.
@@ -212,6 +300,15 @@ describe("the ranking table", () => {
 });
 
 describe("the ranking page", () => {
+  it("filters by the full search shown in the input", async () => {
+    const { pack } = await readSpoonsValue();
+    const name = defined(pack?.rows[0]).name;
+    const query = `${name}${" ".repeat(100)}unrelated`;
+    const page = rendered(renderToStaticMarkup(await SpoonsValuePage({ searchParams: Promise.resolve({ q: query }) })));
+    expect(page.querySelector<HTMLInputElement>('input[type="search"]')?.value).toBe(query);
+    expect(page.querySelector("table")?.textContent).toContain("No pubs match this search.");
+  });
+
   it("is canonical, has its own card, and never says most drunk", () => {
     expect(metadata.alternates?.canonical).toBe("/spoons-value");
     expect(metadata.openGraph?.title).toBe("What a tenner buys in a Wetherspoon");

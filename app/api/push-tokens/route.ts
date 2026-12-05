@@ -18,6 +18,7 @@
 
 import { callerUserId } from "@/lib/authServer";
 import { messageNotificationSessionId } from "@/lib/messageNotifications.server";
+import { messageNotificationStore } from "@/lib/messageNotificationStore";
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson, RequestBodyTooLargeError, requireJsonObject } from "@/lib/boundedRequest.server";
@@ -38,6 +39,17 @@ const RATE_LIMIT_MAX = 10;
 const GLOBAL_RATE_LIMIT_MAX = 300;
 const GLOBAL_LIMITER_KEY = "push-tokens:global";
 const RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000; // 1 hour
+
+export async function GET(request: Request): Promise<Response> {
+  const userId = await callerUserId(request);
+  if (!userId || !messageNotificationSessionId(request, userId)) return publicApiError("Sign in to manage Plan alerts.", "UNAUTHENTICATED", 401);
+  try {
+    const off = await messageNotificationStore().planAlertsOff(userId);
+    return jsonNoStore({ off });
+  } catch {
+    return publicApiError("Could not load Plan alerts.", "STORE_UNAVAILABLE", 503, { retryable: true });
+  }
+}
 
 export async function POST(request: Request): Promise<Response> {
   const addressKey = `push-tokens-admission:${hashIp(clientIp(request))}`;
@@ -135,6 +147,12 @@ export async function PATCH(request: Request): Promise<Response> {
   if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Too many requests.", "RATE_LIMITED", 429);
   try {
     const body = await boundedJson(request) as Record<string, unknown>;
+    if (typeof body.optOut === "boolean" && body.token === undefined) {
+      const userId = await callerUserId(request);
+      if (!userId || !messageNotificationSessionId(request, userId)) return publicApiError("Sign in to manage Plan alerts.", "UNAUTHENTICATED", 401);
+      await messageNotificationStore().setPlanAlertsOff(userId, body.optOut);
+      return jsonNoStore({ ok: true });
+    }
     const validation = validatePushToken(body);
     if (!validation.ok || !Number.isSafeInteger(body.sequence) || (body.sequence as number) < 1 || typeof body.expectedUserId !== "string" || !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(body.expectedUserId) || typeof body.expectedSessionId !== "string" || !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(body.expectedSessionId)) return publicApiError("Invalid request.", "INVALID_REQUEST", 400);
     const userId = await callerUserId(request);

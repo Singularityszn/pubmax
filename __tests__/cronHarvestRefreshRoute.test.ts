@@ -99,7 +99,7 @@ describe("the scheduled run cannot burn the account", () => {
     expect(body.ok).toBe(true);
   }, 30_000);
 
-  it("never sends a chain page its own terms refuse to Firecrawl", async () => {
+  it("never sends a chain page the policy refuses to Firecrawl", async () => {
     process.env.CRON_SECRET = "top-secret";
     process.env.FIRECRAWL_API_KEY = "fc-test";
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
@@ -114,10 +114,10 @@ describe("the scheduled run cannot burn the account", () => {
     const byId = new Map(body.sources.map((s: { sourceId: string }) => [s.sourceId, s]));
 
     expect(fetchSpy).toHaveBeenCalled();
-    expect(JSON.stringify(fetchSpy.mock.calls)).not.toContain("fullers.co.uk");
-    expect(byId.get("fullers-whats-on")).toMatchObject({
+    expect(JSON.stringify(fetchSpy.mock.calls)).not.toContain("mbplc.com");
+    expect(byId.get("mitchells-butlers-brands")).toMatchObject({
       status: "skipped",
-      skipReason: "terms-forbid-commercial-use",
+      skipReason: "robots-unreadable",
     });
   });
 
