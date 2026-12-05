@@ -43,13 +43,13 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 - **Appearance** - open **More** in the shared header and choose **Switch to light theme** or **Switch to dark theme**. The menu works on desktop, mobile web and native layouts, with or without sign-in. You can also use **Appearance** on the You page or the theme control in the map's Layers sheet. The command palette's **Toggle theme** uses the same choice.
 
   Each control keeps your choice through in-app navigation, even when the browser cannot save it. The night clock does not override your choice. When the browser can save your choice, it survives reloads and updates other open tabs for this site in the same browser. Otherwise, a reload can reset it. Without a choice, the theme follows the [automatic night-theme rule](docs/DESIGN_SYSTEM.md#daynight-coherence). Day and Tonight select content independently of the visual theme.
-- **Landing** - the home page opens with **Plan the night. See the pint prices.** Its main content is the hero, one pub card, the city price list and three FAQ questions. **Plan a night** opens `/plan` for everyone, signed in or not. The crawl planner asks for sign-in only when you lock, save, send or book it. **Open the map** opens `/map` without starting a price contribution. **Cheapest pints near me** opens `/near?locate=1` and asks for location there. The homepage never checks or requests your location, even with permission already granted.
+- **Landing** - the home page opens with **Plan the night. See the pint prices.** Its main content is the hero, one pub card, the city price list and three FAQ questions. **Plan a night** opens `/plan` for everyone. [Sign in and claim a handle](#plan-sign-in) to open the crawl planner. **Open the map** opens `/map` without starting a price contribution. **Cheapest pints near me** opens `/near?locate=1` and asks for location there. The homepage never checks or requests your location, even with permission already granted.
 
   After you request nearby pints on `/near`, returning Home through in-app navigation can reuse that London result. The result expires when its location fix is 60 seconds old. A reload or an area choice clears it.
 
-  The London card selects a qualifying Zone 1 pint with an archive row at build time. It favours lager, then the oldest source read, with lower price and pub name as tie-breakers. The pub name and price precede the label **A pint with a history**, because the card is not the cheapest pint. Its zone chip names the nearest station. That station's fare zone approximates the pub's zone. If no Zone 1 pub qualifies, the London card stays hidden. **Earlier prices** keeps the earlier figure and comparison limits inside a disclosure.
+  The London card selects a qualifying Zone 1 pint at build time. It favours a listed price, then lager, then the lower price, with pub name as the tie-breaker. The pub name and price precede the label **A pint in central London**, because the card is not always the cheapest pint. Its zone chip names the nearest station. That station's fare zone approximates the pub's zone. If no Zone 1 pub qualifies, the London card stays hidden.
 
-  **Cheapest pint finds, city by city** follows the hero. Each covered city shows its qualifying pint, pub and price, or explains why none qualifies. Current prices may differ. Cities without prices show **No prices yet. Log the first one.** with a price-recording link. Cities with only old prices offer **Log a newer one.** A failed hunt read omits the list.
+  **Cheapest pint finds, city by city** follows the hero. Each covered city shows its cheapest pint's price and pub. Cities without prices show **No prices yet. Log the first one.** with a price-recording link. Cities whose prices do not name the pint show **Prices listed, but none says which pint. Log yours.** A failed hunt read omits the list.
 
   About uses the London hunt minimum and omits it when no eligible pint is available or the hunt read fails. Its average and pub count follow the [price population contract](docs/rules/lib-prices-trust-and-drinks.md#comparable-pint-rankings).
 
@@ -65,7 +65,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   <a id="handle-setup"></a>
 
-  After sign-in, a new account needs only an available public handle. Select **Claim handle** or use the keyboard submit action. You can add private details later under **Private account details** in your profile.
+  Account setup asks a new account for an available public handle. [Plan sign-in](#plan-sign-in) requires this step before the planner opens. Select **Claim handle** or use the keyboard submit action. You can add private details later under **Private account details** in your profile.
 
   When email sign-in is available, you can select its button before you enter an address. An empty or invalid submission shows an error without sending a link.
 
@@ -150,7 +150,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
 - **Day and Tonight navigation** - the phone dock opens **Tonight** (`/tonight`). The desktop and homepage navigation uses the selected city's clock. All currently selectable cities use Europe/London. After the page loads, the link opens **Day** (`/today`) from 04:00 until 16:00. It opens **Tonight** (`/tonight`) from 16:00 across midnight until 04:00. Both pages mark the **Tonight** tab as current. The link updates at minute boundaries and when you return to the app. The open page stays at its current URL. Explicit links, bookmarks and the **Day | Tonight** page links keep their destinations. The app saves no Day or Tonight preference. Before JavaScript starts, or when it is disabled, the main link opens **Tonight**. The listings and planner keep their existing 04:00 rollover. The greeting keeps its separate 05:00 morning boundary. These content choices do not change the visual theme.
 
-- **Tonight** - if a live listing read fails, **On tonight** shows that listings are unavailable. Tonight labels cached dated listings that still qualify. After successful reads, **On tonight** says **See dated listings below** when music or chain listings appear without a primary listing. Expand **Regular nights** for recurring nights when the card has no dated listing to show. The rows stay separate from confirmed listings. Open plans come next, then the pubs Londoners keep recommending. Its first listing result or availability notice appears without JavaScript. Every pub shows its reason, which links to the recommendation, plus its cheapest listed pint when we hold one. Pubs the map can open come first, with **Open on map** beside the area; a recommendation older than 120 days is left off. Expand the additional-pubs list to read the remaining pubs. The **Live music tonight** section shows up to eight cards on desktop and mobile. Ticketmaster and Skiddle cards credit their publisher. Further down, **Tomorrow and the weekend** reads those listings when you pick a day, and open plans and the Drink Wall sit beside them (an old `/out` link redirects here, query included). When pub-matched live music appears below an empty primary list, Tonight names its listing count. Without that music, eligible chain listings below an empty primary list produce **Chain listings are available below.** Ended listings do not qualify. With neither music nor chain listings, successful empty event reads beside pub suggestions say **No confirmed events listed tonight.** When event listings lack a pub match, Tonight says **Some event listings are not matched to a pub.** Failed reads keep their own notices. **Today** (`/today`) shows daytime answers and links to Tonight for evening listings. See the [daytime page contract](docs/rules/lib-venues-areas-listings-and-nights.md#a-picks-section-is-four-words-and-tonight-is-the-one-surface-that-says-them). Today shows **Page prepared** in London time. This time dates the server-prepared page. After the page loads, Today shows an out-of-date notice when the prepared page is more than one hour old. After the page loads, Today's London date and greeting follow the browser clock. The first Tube notice uses central London. After the page loads, Tube status uses your remembered area. It refreshes every five minutes while the tab is visible and when you return to it. See the [listing states](docs/rules/lib-venues-areas-listings-and-nights.md#a-picks-section-is-four-words-and-tonight-is-the-one-surface-that-says-them) for the Tonight empty-picks contract.
+- **Tonight** - Today and Tonight require sign-in and a claimed handle. After setup, the app returns you to the page you opened. If a live listing read fails, **On tonight** shows that listings are unavailable. Tonight labels cached dated listings that still qualify. After successful reads, **On tonight** says **See dated listings below** when music or chain listings appear without a primary listing. Expand **Regular nights** for recurring nights when the card has no dated listing to show. The rows stay separate from confirmed listings. Open plans come next, then the pubs Londoners keep recommending. Its first listing result or availability notice appears without JavaScript. Every pub shows its reason, which links to the recommendation, plus its cheapest listed pint when we hold one. Pubs the map can open come first, with **Open on map** beside the area; a recommendation older than 120 days is left off. Expand the additional-pubs list to read the remaining pubs. The **Live music tonight** section shows up to eight cards on desktop and mobile. Ticketmaster and Skiddle cards credit their publisher. Further down, **Tomorrow and the weekend** reads those listings when you pick a day, and open plans and the Drink Wall sit beside them (an old `/out` link redirects here, query included). When pub-matched live music appears below an empty primary list, Tonight names its listing count. Without that music, eligible chain listings below an empty primary list produce **Chain listings are available below.** Ended listings do not qualify. With neither music nor chain listings, successful empty event reads beside pub suggestions say **No confirmed events listed tonight.** When event listings lack a pub match, Tonight says **Some event listings are not matched to a pub.** Failed reads keep their own notices. **Today** (`/today`) shows daytime answers and links to Tonight for evening listings. See the [daytime page contract](docs/rules/lib-venues-areas-listings-and-nights.md#a-picks-section-is-four-words-and-tonight-is-the-one-surface-that-says-them). Today shows **Page prepared** in London time. This time dates the server-prepared page. After the page loads, Today shows an out-of-date notice when the prepared page is more than one hour old. After the page loads, Today's London date and greeting follow the browser clock. The first Tube notice uses central London. After the page loads, Tube status uses your remembered area. It refreshes every five minutes while the tab is visible and when you return to it. See the [listing states](docs/rules/lib-venues-areas-listings-and-nights.md#a-picks-section-is-four-words-and-tonight-is-the-one-surface-that-says-them) for the Tonight empty-picks contract.
 
   The open-plan day runs from 05:00 until 05:00 the next morning in London time. Weekend open plans run from Friday 17:00 until Sunday 05:00. These boundaries follow the summer and winter clock changes.
 
@@ -358,34 +358,40 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   Large portraits use the seven authorised original species models, with pointer and keyboard controls. Original images remain visible until the model draws, and return if it fails. Reduced motion and compact avatars keep the still artwork. Local browser acceptance and live voice verification remain separate requirements. The [setup guide](docs/PUB_PAL_SETUP.md) explains provider requirements and verification limits.
 
-- <a id="group-night-shortlist"></a>**Group night shortlist** - from `/pubs`, choose **Shortlist pubs**. From an eligible London pub page, choose **Shortlist this pub**.
+- <a id="group-night-shortlist"></a>**Group night shortlist** - from `/pubs`, choose **Shortlist pubs**. From an eligible London pub page, choose **Shortlist this pub**. [Sign in and claim a handle](#plan-sign-in) to create a shortlist.
 
   1. Choose a London area and a vibe. Optionally enter **Maximum per pint** and **Whole outing budget per person**.
   2. Select **Find pubs**. Review each pub's reasons and prices. Choose up to three pubs, then select **Create shortlist**.
   3. Select **Send on WhatsApp** or **Copy invite link**. If copying fails, select the displayed link and copy it manually.
-  4. Friends open that link and vote without an account or app installation. They can change their choice in the same browser.
+  4. Friends open that link, sign in and claim a handle to vote. They can change their choice before confirmation.
   5. Select **Refresh votes** on the organiser page. Choose a pub and a future London time, then select **Confirm pub and time**.
 
   The per-pint limit checks an available current listed pint. An unknown or expired price does not establish that a pub meets the limit. The whole-outing budget is a private reference, not a checked total. Shared pages do not show participants' starting locations.
 
-  Votes use browser storage. Refreshing or retrying keeps one choice, but clearing storage or using another browser creates another voter identity. Only the organiser can confirm, including when nobody votes. The same invite URL then shows the chosen pub, London time and **Open directions**. Confirmation closes voting.
+  Each account has one vote per shortlist, including across devices. Only the organiser can confirm, including when nobody votes. The same invite URL then shows the chosen pub, London time and **Open directions**. Confirmation closes voting.
 
   Unconfirmed invites expire after seven days. Confirmation keeps the invite available until the [scheduled night end](lib/inviteExpiry.ts). **Make new invite link** revokes the old URL but does not extend expiry. Ask the organiser for a replacement after revocation, or a new shortlist after expiry.
 
-  Keep the organiser page available. A signed-in organiser can recover account-bound access in another browser. A signed-out organiser cannot recover a lost organiser cookie through the guest link.
+  Keep the organiser page available. An organiser can recover account-bound access in another browser.
 - **Crawl planner** - a fresh `/plan` offers **Make your own crawl** first, with **Suggest pubs** as an option. Existing drafts and incoming planning links resume their planning flow.
+
+  <a id="plan-sign-in"></a>
+
+  Sign in and claim a handle before opening the planner. If the account check fails, select **Try again**. After sign-in and handle setup, return to the planner to build your Plan.
+
+  If your session expires while you plan, sign in again at **Save crawl** or **Send on WhatsApp**. Your Plan stays available for the same account during recovery. Switching accounts clears the retained draft.
 
   To choose your own pubs:
 
   1. Choose **Make your own crawl**. Search by pub name or area and add each pub.
   2. Hold and drag a stop to reorder it. With the keyboard, use Alt and the arrow keys. Use **Remove** to delete a stop.
-  3. Enter your name and a future London date and time. If you leave **Name the crawl** blank, the planner uses the first pub's name followed by "crawl". Choose **Save crawl** and sign in if prompted.
+  3. Enter a future London date and time. If you leave **Name the crawl** blank, the planner uses the first pub's name followed by "crawl". Choose **Save crawl**.
 
   Exact and prefix name matches appear first. Within each match tier, pubs nearest your last stop appear first when coordinates are available, using straight-line distance. Results show an address, locality or borough when available.
 
   This flow keeps your chosen pubs without generating suggestions or requesting your location. Draft pubs, order and details return after a reload when browser storage is available. Walking times labelled **About** and **straight line** are estimates that do not follow streets.
 
-  The summary shows your pub count and the cost per person for one displayed drink at each pub. It omits the cost if any stop has no price. **About** marks a cost that includes estimated prices. The walking total appears only when every leg has a time and identifies any straight-line estimates. Legs over 30 minutes show **Long walk. Check transport.**
+  The summary shows your pub count and the cost per person for one displayed drink at each pub. It omits the cost if any stop has no price. The walking total appears only when every leg has a time and identifies any straight-line estimates. Legs over 30 minutes show **Long walk. Check transport.**
 
   For suggestions, choose **Suggest pubs**. A priced starter route appears when available. Choose **Plan it** to plan that night for your own date. To plan a different night, describe it first, such as "Quiet wine in Clapham for 2", and then choose **Plan it**. **Options** holds the stop picker, **£20 crawl**, **Dry round**, **Tonight near me** and the example nights. If no priced route is available, **Plan it** requires a description. **Step by step** opens the guided questions. Before adding a pub or description, **Make your own crawl** returns to manual planning.
 
@@ -419,7 +425,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   After you save a classic Plan while signed in, **Plan saved. My crawls** opens your profile's Crawls section. **My crawls** lists Plans you host or join that are not completed or abandoned, newest first. Select a crawl to open it. These Plans appear beside your crawl stories and count toward **Crawls**.
 
-  On a classic Plan invite, **Can you make it?** appears before the stops on phones and beside them on wider screens.
+  On a classic Plan invite, **Can you make it?** appears before the stops on phones and beside them on wider screens. Sign in and claim a handle to reply. The invite remains available to read without an account.
 
   Sign in and open **Plan alerts** in account settings to manage the account switch and this device separately. A host can receive a push in the browser or the app when a guest replies Going. Members can receive a push when the start changes. Eligible message alert devices can also receive these alerts. The [push runbook](docs/WEB_PUSH.md#plan-alerts) explains delivery limits.
 
@@ -433,7 +439,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   If a signed-in member loses the Plan session cookie, a crew-status action can restore access without reloading the page.
   After the crew returns, choose the status again to save it. The failed action is not sent again automatically.
-  A signed-out browser cannot restore lost access through an account. Open the host's invite link to join again.
+  A signed-out browser cannot restore lost access through an account. Open the host's invite link and sign in to join again.
 
   Crew-status changes, including **Here** on an open crawl, follow the [Plan status limits](docs/API_CONTRACTS_THE_LOCAL.md#crew-status).
 
@@ -465,7 +471,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   Select a numbered stop on the map or in its list to focus it and open its pub list. Pubs beside the walking line appear once, under their nearest stop, with the nearest pubs first. Each pub's distance is a straight-line estimate from that stop. Select a pub to open its details without replacing the walk. Price and saved-pub filters can change the panel's pub count.
 
-  Pub rows mark estimates and unknown prices. The **Pints from** summary and each stop's **from** figure use only comparable pints with complete price evidence. Each minimum names its winning pub beside the figure. Use **Copy link** to share the walk, or **Hide route** and **Show route** to control its line. Choose **Plan something else** to leave the walk. Shared walk links remain available outside its discovery season.
+  Pub rows show prices or **Price TBD** when a price is unknown. The **Pints from** summary and each stop's **from** figure use only comparable pints with complete price evidence. Each minimum names its winning pub beside the figure. Use **Copy link** to share the walk, or **Hide route** and **Show route** to control its line. Choose **Plan something else** to leave the walk. Shared walk links remain available outside its discovery season.
 
   When Social is enabled, `/crawls` keeps **Crawls you can join this week** visible above the curated routes while open crawls load. A one-line placeholder reserves space during this wait.
 
@@ -597,7 +603,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   See the [passport visibility and completeness rules](docs/rules/lib-saves-nudges-rounds-reports-and-pub-pal.md#the-passport-reads-what-the-reader-may-already-read-and-scores-nothing) for the sources each side includes and when comparison is withheld.
 
-- **Social** - `/social` is the canonical mobile and desktop Social shell, live by default with chronological Following, Nearby, and Across town lanes plus public pub discovery. Full posts and private activity stay closed unless the server confirms Social access; set `PUBMAX_SOCIAL_FRIENDS_LAUNCH=0` only for an emergency preview rollback. `/feed` and `/stories` now lead to this shell; `/discover` and `/drinks` open its Discover view. Plan joins use the [host connection policy](docs/prd/SOCIAL_LAUNCH_PRD.md#wp7---friend-graph-formation-crews-search-invites-m-l). Each new follow created by a join gives the person followed a private follow entry in `/activity`. Notification storage failures can prevent delivery. Existing follows and join retries add no duplicate entry. The entry names the follower and carries no plan or membership details.
+- **Social** - `/social` is the canonical mobile and desktop Social shell, live by default with chronological Following, Nearby, and Across town lanes plus public pub discovery. Social posts require sign-in and a claimed handle. After setup, the app returns you to the requested page. Pub discovery remains open without an account, including during an emergency preview rollback. Full posts and private activity stay closed unless the server confirms Social access; set `PUBMAX_SOCIAL_FRIENDS_LAUNCH=0` only for an emergency preview rollback. `/feed` and `/stories` now lead to this shell; `/discover` and `/drinks` open its Discover view. Plan joins use the [host connection policy](docs/prd/SOCIAL_LAUNCH_PRD.md#wp7---friend-graph-formation-crews-search-invites-m-l). Each new follow created by a join gives the person followed a private follow entry in `/activity`. Notification storage failures can prevent delivery. Existing follows and join retries add no duplicate entry. The entry names the follower and carries no plan or membership details.
 
   In Discover, choose **Plan a pub crawl** on **Tonight's crawl, sorted** to open `/plan`. Describe where you want to go and what you want to spend before generating a route.
 

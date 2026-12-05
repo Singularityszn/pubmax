@@ -28,7 +28,6 @@ type StopPrice = {
   text: string;
   bandClass: string;
   pence: number;
-  estimated: boolean;
   pint: boolean;
 };
 
@@ -39,16 +38,15 @@ function stampFor(
   allowPintPrices: boolean,
 ): StopPrice | null {
   const drink = stop.selectedDrinkPriceEvidence;
-  if (drink) return { text: formatPence(drink.pence), bandClass: "", pence: drink.pence, estimated: false, pint: false };
+  if (drink) return { text: formatPence(drink.pence), bandClass: "", pence: drink.pence, pint: false };
   const pence = stop.estimatedPintPricePence;
   if (typeof pence !== "number" || pence <= 0) {
-    if (estimate) return { ...estimate.stamp, pence: estimate.pence, estimated: true, pint: true };
+    if (estimate) return { ...estimate.stamp, pence: estimate.pence, pint: true };
     const listed = allowPintPrices ? planStopListedPintFallback(stop, venue, false) : null;
     return listed ? {
       text: formatPence(listed.pence),
       bandClass: priceBandClass(priceBand(listed.pence / 100, priceBandAreaForVenue(stop.venueId))),
       pence: listed.pence,
-      estimated: false,
       pint: true,
     } : null;
   }
@@ -56,16 +54,14 @@ function stampFor(
   const pint = evidence?.serving === "pint";
   const band = pint ? priceBand(pence / 100, priceBandAreaForVenue(stop.venueId)) : null;
   const figure = formatPence(pence);
-  const estimated = stop.priceKind === "estimated";
-  return { text: estimated ? `est. ${figure}` : figure, bandClass: priceBandClass(band), pence, estimated, pint };
+  return { text: figure, bandClass: priceBandClass(band), pence, pint };
 }
 
 function crawlCost(prices: readonly (StopPrice | null)[]): string | null {
   if (prices.length === 0 || prices.some((price) => price === null)) return null;
   const total = prices.reduce((pence, price) => pence + (price?.pence ?? 0), 0);
-  const about = prices.some((price) => price?.estimated) ? "About " : "";
   const drinks = prices.every((price) => price?.pint) ? "pints" : "drinks";
-  return `${about}${formatPence(total)} each for ${drinks}`;
+  return `${formatPence(total)} each for ${drinks}`;
 }
 
 /**

@@ -1,5 +1,13 @@
 import { expect, test } from "@playwright/test";
 
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+
+// Vibes (Day and Tonight) opens only for a claimed account.
+test.beforeEach(async ({ page }) => {
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
+});
+
 // The switch must prepare only the destination the reader intends to open.
 // Record route requests rather than relying on a fast local server's latency.
 test("Day prepares Tonight on intent and preserves the current page until the click", async ({ page }) => {

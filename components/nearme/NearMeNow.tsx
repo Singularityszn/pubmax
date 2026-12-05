@@ -873,7 +873,7 @@ function NearMeIdleIntro({
           sheet is a tighter host with its own title. */}
       {titledByHost ? null : (
         <p className="nmnQuickPatchesNote">
-          Each one lists its pubs cheapest first, with the day each price was listed.
+          Each one lists its pubs cheapest first.
         </p>
       )}
       <ul className="nmnAreaChips" aria-label="Pick an area">
@@ -939,8 +939,8 @@ function NearMeRequestingStatus({ patch }: { patch: NightPatch | null }) {
     <div className="nmnStatus" role="status">
       <span className="nmnSpinner" aria-hidden="true" />
       {patch
-        ? `Checking listed pint prices around ${patch.label}…`
-        : "Checking listed pint prices near you…"}
+        ? `Loading pint prices around ${patch.label}…`
+        : "Loading pint prices near you…"}
     </div>
   );
 }
@@ -974,7 +974,7 @@ function NearMeFallbackStatus() {
   return (
     <div className="nmnStatus" role="status">
       <span className="nmnSpinner" aria-hidden="true" />
-      Checking listed pint prices in town…
+      Loading pint prices in town…
     </div>
   );
 }

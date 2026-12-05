@@ -1,0 +1,163 @@
+import { describe, it, expect } from "vitest";
+import { buildMapVenueListModel, mapVenueListCheapest } from "@/lib/mapVenueList";
+import { buildPhoneMapVenueListModel } from "@/lib/mapPhoneVenueList";
+import { pubsToGeoJSON } from "@/components/map/canvas/geojson";
+import { zoneEstimatePinStandings } from "@/lib/zonePriceEstimate";
+import type { Venue } from "@/lib/venues";
+
+const RECENT_READ = new Date(Date.now() - 7 * 86_400_000).toISOString().slice(0, 10);
+
+function venue(overrides: Partial<Venue> & { id: string }): Venue {
+  return {
+    name: `Pub ${overrides.id}`,
+    latitude: 51.5,
+    longitude: -0.12,
+    cheapestPrice: null,
+    priceSource: "Pub menu",
+    priceObservedAt: RECENT_READ,
+    ...overrides,
+  } as Venue;
+}
+
+describe("phone list price evidence", () => {
+  const phoneRow = (...input: Parameters<typeof buildPhoneMapVenueListModel>) => buildPhoneMapVenueListModel(...input).rows[0];
+  it("prints the figure the desktop row prints beside a listed bundle row", () => {
+    const pub = { ...venue({ id: "listed", cheapestPrice: 4, prices: [] }), bundlePrices: { listed: {
+      priceGbp: 6.45, sourceUrl: "https://example.com/menu", publisher: "Pub menu", observedAt: RECENT_READ,
+    } } };
+    const row = phoneRow([pub], null);
+    expect(row?.priceEvidence).toEqual({ priceGbp: 6.45, priceLabel: "£6.45" });
+    expect(row?.priceLabel).toBe("£6.45");
+    const [pin] = pubsToGeoJSON([{ ...pub, amenities: { food: false, cocktails: false, beerGarden: false, liveSports: false, liveMusic: false, pubQuiz: false, darts: false, pool: false, happyHour: false, karaoke: false, nonAlcoholic: false } }], new Map(), null).features;
+    expect(pin?.properties?.priceLabel).toBe("£6.45");
+    const cheaper = venue({ id: "cheaper", cheapestPrice: 5 });
+    const sorted = buildPhoneMapVenueListModel([pub, cheaper], null, undefined, null, "this view", "ready", "cheapest");
+    expect(sorted.rows.map((item) => item.id)).toEqual(["cheaper", "listed"]);
+    const desktop = buildMapVenueListModel([pub, cheaper], null, 1, null, "this view", "ready", "cheapest");
+    expect(desktop.rows.map((item) => [item.id, item.priceLabel])).toEqual([["cheaper", "£5.00"]]);
+    expect(mapVenueListCheapest([pub, cheaper])).toEqual({ venue: cheaper, priceGbp: 5 });
+  });
+  it.each([
+    { priceSource: undefined, priceObservedAt: "2026-11-07" },
+    { priceSource: "Pub menu", priceObservedAt: undefined },
+    { priceSource: "Pub menu", priceObservedAt: "not-a-date" },
+  ])("prints a figure with incomplete evidence: %o", (evidence) => {
+    const pub = venue({ id: "incomplete", cheapestPrice: 4, prices: [], ...evidence });
+    expect(phoneRow([pub], null)?.priceEvidence).toEqual({ priceGbp: 4, priceLabel: "£4.00" });
+  });
+  it("prints a drinker report's figure with or without its date", () => {
+    const pub = venue({ id: "report", cheapestPrice: 4, prices: [] });
+    for (const signal of [{ latestContributorPrice: 5 }, { latestContributorPrice: 5, latestContributorAt: Date.parse("2026-11-20T12:00:00Z") }]) {
+      expect(phoneRow([pub], null, undefined, null, "this view", "ready", "nearest", new Map([[pub.id, signal]]))?.priceEvidence)
+        .toEqual({ priceGbp: 5, priceLabel: "£5.00" });
+    }
+  });
+  it.each([{ observedAt: "2026-11-20" }, {}])("prints the selected drink's figure with its label, never the pint: %o", (dated) => {
+    const pub = venue({ id: "wine", cheapestPrice: 4, prices: [] });
+    const prices = new Map([[pub.id, { venueId: pub.id, category: "wine" as const, categoryLabel: "Wine", priceGbp: 7, source: "community" as const, ...dated }]]);
+    expect(phoneRow([pub], null, undefined, prices)?.priceEvidence).toEqual({ priceGbp: 7, priceLabel: "Wine · £7.00" });
+  });
+  it("keeps the anchor item label with its price", () => {
+    const pub = venue({ id: "cocktail", kind: "bar", prices: [], cheapestPrice: 9, anchorLabel: "House cocktail", anchorObservedAt: "2026-11-20", anchorSourceUrl: "https://example.com/menu" });
+    expect(phoneRow([pub], null)?.priceEvidence?.priceLabel).toBe("House cocktail · £9.00");
+  });
+  it("ranks comparable pints ahead of a cheaper half pint on every map view", () => {
+    const half = venue({ id: "half", kind: "bar", cheapestPrice: 3.4, anchorLabel: "Half pint lager", anchorObservedAt: "2026-11-20", anchorSourceUrl: "https://example.com/menu" });
+    const pint = venue({ id: "pint", kind: "pub", cheapestPrice: 5 });
+    const venues = [half, pint];
+    expect(buildPhoneMapVenueListModel(venues, null, undefined, null, "this view", "ready", "cheapest").rows.map(row => row.id)).toEqual(["pint", "half"]);
+    expect(buildMapVenueListModel(venues, null, undefined, null, "this view", "ready", "cheapest").rows.map(row => row.id)).toEqual(["pint", "half"]);
+    expect(mapVenueListCheapest(venues)).toMatchObject({ venue: { id: "pint" }, priceGbp: 5 });
+  });
+  it("does not attach an anchor to a contributor price", () => {
+    const bar = venue({ id: "bar", kind: "bar", cheapestPrice: 3.4, anchorLabel: "Half pint lager", anchorObservedAt: "2026-11-20", anchorSourceUrl: "https://example.com/menu" });
+    const signals = new Map([[bar.id, { latestContributorPrice: 5 }]]);
+    expect(phoneRow([bar], null, undefined, null, "this view", "ready", "nearest", signals)?.priceEvidence?.priceLabel).toBe("£5.00");
+    expect(buildMapVenueListModel([bar], null, undefined, null, "this view", "ready", "nearest", signals).rows[0]).toMatchObject({ priceLabel: "£5.00", anchor: null });
+    const other = venue({ id: "other", cheapestPrice: 6 });
+    const venues = [other, bar];
+    expect(buildPhoneMapVenueListModel(venues, null, undefined, null, "this view", "ready", "cheapest", signals).rows.map(row => row.id)).toEqual(["bar", "other"]);
+    expect(buildMapVenueListModel(venues, null, undefined, null, "this view", "ready", "cheapest", signals).rows.map(row => row.id)).toEqual(["bar", "other"]);
+    expect(mapVenueListCheapest(venues, null, signals)).toMatchObject({ venue: { id: "bar" }, priceGbp: 5 });
+  });
+  it("ranks a listed pint using its own price despite a half-pint anchor", () => {
+    const bar = { ...venue({ id: "bar-listed", kind: "bar", cheapestPrice: 3.4, anchorLabel: "Half pint lager", anchorObservedAt: "2026-11-20", anchorSourceUrl: "https://example.com/menu" }), bundlePrices: { listed: { priceGbp: 4, sourceUrl: "https://example.com/menu", publisher: "Pub menu", observedAt: RECENT_READ } } };
+    const other = venue({ id: "other-pint", cheapestPrice: 5 });
+    const venues = [other, bar];
+    expect(buildPhoneMapVenueListModel(venues, null, undefined, null, "this view", "ready", "cheapest").rows.map(row => row.id)).toEqual(["bar-listed", "other-pint"]);
+    expect(buildMapVenueListModel(venues, null, undefined, null, "this view", "ready", "cheapest").rows.map(row => row.id)).toEqual(["bar-listed", "other-pint"]);
+    expect(mapVenueListCheapest(venues)).toMatchObject({ venue: { id: "bar-listed" }, priceGbp: 4 });
+  });
+  it.each([
+    { servingSize: "half pint", drinkLabel: "Lager" },
+    { servingSize: undefined, drinkLabel: "Lager 330ml" },
+  ])("does not rank a listed non-pint as a cheapest pint: %o", (serving) => {
+    const half = { ...venue({ id: "listed-half", cheapestPrice: 3, prices: [] }), bundlePrices: { listed: {
+      priceGbp: 3, sourceUrl: "https://example.com/menu", observedAt: RECENT_READ, ...serving,
+    } } };
+    const pint = venue({ id: "pint", cheapestPrice: 5 });
+    const venues = [half, pint];
+    expect(buildPhoneMapVenueListModel(venues, null, undefined, null, "this view", "ready", "cheapest").rows.map(row => row.id)).toEqual(["pint", "listed-half"]);
+    expect(buildMapVenueListModel(venues, null, undefined, null, "this view", "ready", "cheapest").rows.map(row => row.id)).toEqual(["pint", "listed-half"]);
+    expect(mapVenueListCheapest(venues)).toMatchObject({ venue: { id: "pint" }, priceGbp: 5 });
+  });
+  it("does not attach an anchor to an old listed price", () => {
+    const bar = { ...venue({ id: "old", kind: "bar", cheapestPrice: null, anchorLabel: "Half pint lager", anchorObservedAt: RECENT_READ, anchorSourceUrl: "https://example.com/menu" }), bundlePrices: { listed: {
+      priceGbp: 4, sourceUrl: "https://example.com/menu", observedAt: "2020-01-01", servingSize: "pint",
+    } } };
+    expect(phoneRow([bar], null)?.priceEvidence).toEqual({ priceGbp: 4, priceLabel: "£4.00" });
+    expect(buildMapVenueListModel([bar], null).rows[0]).toMatchObject({ priceLabel: "£4.00", anchor: null });
+    expect(mapVenueListCheapest([bar])).toMatchObject({ venue: { id: "old" }, priceGbp: 4 });
+  });
+  it("ranks old prices by the selected price's serving", () => {
+    const sourced = { ...venue({ id: "sourced-old", cheapestPrice: 5 }), sourcedPrice: {
+      provenance: "sourced" as const, sourceLabel: "Pub menu", sourceUrl: "https://example.com/menu", observedAt: "2020-01-01",
+    }, bundlePrices: { listed: { priceGbp: 3, sourceUrl: "https://example.com/menu", observedAt: "2020-01-01", servingSize: "half pint" } } };
+    const half = { ...venue({ id: "bundle-half", cheapestPrice: null }), bundlePrices: { listed: {
+      priceGbp: 3, sourceUrl: "https://example.com/menu", observedAt: "2020-01-01", servingSize: "half pint",
+    } } };
+    const other = venue({ id: "other", cheapestPrice: 6 });
+    const pubs = [half, other, sourced];
+    expect(buildPhoneMapVenueListModel(pubs, null, undefined, null, "this view", "ready", "cheapest").rows.map(row => row.id)).toEqual(["sourced-old", "other", "bundle-half"]);
+    expect(buildMapVenueListModel(pubs, null, undefined, null, "this view", "ready", "cheapest").rows.map(row => row.id)).toEqual(["sourced-old", "other", "bundle-half"]);
+    expect(mapVenueListCheapest(pubs)).toMatchObject({ venue: { id: "sourced-old" }, priceGbp: 5 });
+  });
+  it("orders phone prices by the figure shown", () => {
+    const pubs = [venue({ id: "undated", cheapestPrice: 2, prices: [], priceObservedAt: undefined }), venue({ id: "near", cheapestPrice: 5, prices: [] }),
+      venue({ id: "far", cheapestPrice: 5, prices: [], longitude: -0.2 }), venue({ id: "cheaper", cheapestPrice: 4, prices: [], longitude: -0.3 })];
+    const ids = (sortMode: "nearest" | "cheapest") => buildPhoneMapVenueListModel(pubs, [-0.12, 51.5], undefined, null, "this view", "ready", sortMode).rows.map((row) => row.id);
+    expect(ids("cheapest")).toEqual(["undated", "cheaper", "near", "far"]);
+    expect(ids("nearest")).toEqual(["undated", "near", "far", "cheaper"]);
+  });
+  it("shows estimates after recorded prices on phone and desktop", () => {
+    const pubs = [venue({ id: "listed", cheapestPrice: 5 }),
+      venue({ id: "estimate", cheapestPrice: null, zone: 1, publicPricePresence: "absent", hasRecordedPrice: false }),
+      venue({ id: "undated", cheapestPrice: 2, priceObservedAt: undefined })];
+    const zoneIndex = { rows: [{ zone: 1 as const, medianGbp: 4.5, pricedCount: 50, enough: true }],
+      ranked: [], dearest: null, cheapest: null, taxGbp: null, computedAt: "2026-11-10T00:00:00Z" };
+    const model = buildPhoneMapVenueListModel(pubs, null, 3, null, "this view", "ready", "cheapest", null, zoneIndex);
+    expect(model.rows.map((row) => [row.id, row.priceEvidence?.priceLabel])).toEqual([
+      ["undated", "£2.00"], ["listed", "£5.00"], ["estimate", "£4.50"],
+    ]);
+    expect(model.truncated).toBe(false);
+    const desktop = buildMapVenueListModel(pubs, null, 3, null, "this view", "ready", "cheapest", null, zoneIndex);
+    expect(desktop.rows.map((row) => [row.id, row.priceLabel])).toEqual([
+      ["undated", "£2.00"], ["listed", "£5.00"], ["estimate", "£4.50"],
+    ]);
+    expect(mapVenueListCheapest(pubs, null, null, zoneIndex)).toEqual({ venue: pubs[2], priceGbp: 2 });
+    expect(mapVenueListCheapest(pubs.slice(0, 2), null, null, zoneIndex)).toEqual({ venue: pubs[0], priceGbp: 5 });
+  });
+  it.each([
+    { lane: "listed", pub: venue({ id: "listed", cheapestPrice: 6.45, prices: [] }), figure: "£6.45" },
+    { lane: "aged", pub: venue({ id: "aged", cheapestPrice: 5.2, prices: [], priceObservedAt: "2023-01-10" }), figure: "£5.20" },
+    { lane: "estimate", pub: venue({ id: "estimate", cheapestPrice: null, prices: [], zone: 1, publicPricePresence: "absent", hasRecordedPrice: false }), figure: "£4.50" },
+  ])("prints the pin's figure on the phone and desktop rows for a $lane price", ({ pub, figure }) => {
+    const zoneIndex = { rows: [{ zone: 1 as const, medianGbp: 4.5, pricedCount: 50, enough: true }],
+      ranked: [], dearest: null, cheapest: null, taxGbp: null, computedAt: "2026-11-10T00:00:00Z" };
+    const [pin] = pubsToGeoJSON([{ ...pub, amenities: {} } as Venue], new Map(), null, null, null, null, null, zoneEstimatePinStandings([pub], new Map(), zoneIndex)).features;
+    const args: Parameters<typeof buildMapVenueListModel> = [[pub], null, undefined, null, "this view", "ready", "nearest", null, zoneIndex];
+    expect(pin?.properties?.priceLabel).toBe(figure);
+    expect(buildMapVenueListModel(...args).rows[0]?.priceLabel).toBe(figure);
+    expect(phoneRow(...args)?.priceEvidence?.priceLabel).toBe(figure);
+  });
+});

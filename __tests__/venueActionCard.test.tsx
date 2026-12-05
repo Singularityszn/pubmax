@@ -435,7 +435,7 @@ function renderSheet(
       detailLoading: false,
       priceReadStatus: "ready",
       dropReadStatus: "ready",
-      hasOldPrice: Boolean(venueOldListedPrice(pub, venueBundlePrices(pub))),
+      oldPriceGbp: venueOldListedPrice(pub, venueBundlePrices(pub))?.priceGbp ?? null,
     }),
     planDoor: createElement(VenuePeekPlanDoor, {
       door: phoneVenuePlanDoor({
@@ -520,8 +520,7 @@ describe("the card prints the sheet's own price without attribution", () => {
 
     expect(card.querySelector("[data-price-dated], [data-price-source]")).toBeNull();
     expect(block.textContent).not.toMatch(/Price reported|Logged by|Listed by/);
-    expect(block.querySelector(".priceBadge")?.classList.contains("priceBadge--aging")).toBe(state === "aged-out");
-    expect(block.querySelector(".priceBadge")?.textContent?.includes("may have changed")).toBe(state === "aged-out");
+    expect(block.querySelector(".priceBadge")?.textContent?.includes("may have changed")).toBe(false);
   });
 
   it("keeps unchecked prices unbanded and shows the walk when known", () => {
@@ -650,17 +649,21 @@ describe("no action appears twice on the sheet", () => {
 });
 
 
-it.each([1, null])("keeps the favourite pint age cue for observation age %s", (age) => {
-  const pub = venue({ cheapestPrice: 4.7, cheapestPint: "Guinness", prices: [{
-    pint_name: "Guinness", measure: "pint", price_gbp: 4.7,
-    pub_url: "https://example.com/price", scraped_at_values: age === null ? "" : daysAgo(age),
-  }] as Venue["prices"] });
-  const view = document.createElement("div");
-  view.innerHTML = renderToStaticMarkup(createElement(VenueActionFavoritePintPrice, {
-    venue: pub, beer: { id: "guinness", label: "Guinness" }, checking: false,
-  }));
-  expect(view.textContent).toContain("£4.70");
-  expect(view.querySelector(".priceBadge")?.classList.contains("priceBadge--aging")).toBe(age === null);
-  expect(view.textContent?.includes("may have changed")).toBe(age === null);
-  expect(view.innerHTML).not.toMatch(/example.com|Read date|Logged by|<time/);
+it("prints the favourite pint the same whether or not its read day is known", () => {
+  const render = (age: number | null) => {
+    const pub = venue({ cheapestPrice: 4.7, cheapestPint: "Guinness", prices: [{
+      pint_name: "Guinness", measure: "pint", price_gbp: 4.7,
+      pub_url: "https://example.com/price", scraped_at_values: age === null ? "" : daysAgo(age),
+    }] as Venue["prices"] });
+    const view = document.createElement("div");
+    view.innerHTML = renderToStaticMarkup(createElement(VenueActionFavoritePintPrice, {
+      venue: pub, beer: { id: "guinness", label: "Guinness" }, checking: false,
+    }));
+    return view;
+  };
+  const dated = render(1);
+  expect(dated.textContent).toContain("£4.70");
+  expect(dated.textContent?.includes("may have changed")).toBe(false);
+  expect(dated.innerHTML).not.toMatch(/example.com|Read date|Logged by|<time/);
+  expect(render(null).innerHTML).toBe(dated.innerHTML);
 });

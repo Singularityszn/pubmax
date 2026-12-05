@@ -106,9 +106,6 @@ describe.skipIf(skipReason !== null)("migrated gallery-only posts in durable fee
       const viewed = await store.feed(visitor, input);
       expect(viewed.posts.find((item) => item.id === post)?.photo?.mediaId).toBe(primary);
     }
-    const lane = await store.londonLane({ limit: 20 });
-    expect(lane.posts.map((item) => item.id)).toContain(ordinary);
-    expect(lane.posts.map((item) => item.id)).toContain(post);
   });
 
   it("keeps an all-held photo post visible to its author", async () => {
@@ -130,32 +127,6 @@ describe.skipIf(skipReason !== null)("migrated gallery-only posts in durable fee
     expect(mixed?.photo).toMatchObject({ mediaId: primary });
     const visitor = { accountId: ordinary, profileId: ordinary, handle: "visitor" };
     expect((await store.read(post, visitor))?.photo?.mediaId).toBe(primary);
-  });
-  it("includes approved gallery-only and video-only posts for signed-out readers", async () => {
-    const result = session!.sql(`
-      insert into public.social_post_media(id,generation,owner_profile_id,object_key,sha256,width,height,byte_size,moderation_state)
-      values ('a2920000-0000-4000-8000-000000000013','a2920000-0000-4000-8000-000000000013','${owner}',
-        'social/a2920000-0000-4000-8000-000000000013/a2920000-0000-4000-8000-000000000013/image.jpg',repeat('a',64),800,800,100,'needs_review');
-      insert into public.social_posts(id,author_profile_id,author_handle,kind,visibility,body,area_slug,comment_policy,photo_media_id,photo_alt_text,moderation_state,moderated_at)
-      values ('a2920000-0000-4000-8000-000000000010','${owner}','galleryproof','standard','public','','camden','open',
-        'a2920000-0000-4000-8000-000000000013','Held','approved',now());
-      insert into public.social_post_extra_photos(media_id,post_id,owner_profile_id,position,object_key,sha256,width,height,byte_size,alt_text,moderation_state)
-      values ('a2920000-0000-4000-8000-000000000011','a2920000-0000-4000-8000-000000000010','${owner}',2,'social-extra/a2920000-0000-4000-8000-000000000011/image.jpg',repeat('d',64),800,800,100,'Gallery only','approved');
-      insert into public.social_video_uploads(id,owner_profile_id,object_key,content_type,declared_bytes,expires_at)
-      values ('a2920000-0000-4000-8000-000000000012','${owner}','social-video/a2920000-0000-4000-8000-000000000012/video.mp4','video/mp4',100,now()+interval '1 hour');
-      select id from public.create_social_short_video_post('${owner}','galleryproof','standard','public','','camden',null,'{}','open',false,
-        'gallery-video-proof',repeat('f',64),'a2920000-0000-4000-8000-000000000012',100,98,1,
-        'social-video/${owner}/videos/a2920000-0000-4000-8000-000000000012/00000000-0000-4000-8000-000000000001/clip.mp4');
-    `);
-    if (!result.ok) throw new Error(result.err);
-    const videoId = result.out.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i)?.[0];
-    expect(videoId).toBeDefined();
-    const page = await store.londonLane({ limit: 20 });
-    const galleryPost = page.posts.find((item) => item.id === "a2920000-0000-4000-8000-000000000010");
-    expect(galleryPost?.extraPhotos?.[0]?.altText).toBe("Gallery only");
-    expect(page.posts.find((item) => item.id === videoId)?.video?.reviewState).toBe("approved");
-    expect(await store.londonLaneHasPost(galleryPost!.id)).toBe(true);
-    expect(await store.londonLaneHasPost(videoId!)).toBe(true);
   });
 
 });

@@ -13,22 +13,17 @@ import { trackEvent } from "@/lib/analytics";
 import type { LandingCtaTarget } from "@/lib/analyticsEvents";
 import {
   answerKicker,
-  archiveMovementLine,
   HERO_RAIL_SIZE,
   LANDING_PRIMARY_HREF,
   LANDING_PRIMARY_LABEL,
   LANDING_QUIET_DOORS,
   type LandingAnswerScope,
-  type LandingArchiveIndex,
-  type LandingArchiveThen,
   type LandingRailRow,
 } from "@/lib/landingHero";
 
 import type { LandingCardStation, LandingPubCardData } from "@/lib/landingPubCard";
 import { landingPhotoFor } from "@/lib/landingImagery";
 import { readRecentLondonPints, subscribeRecentLondonPints, type RecentLondonPints } from "@/lib/recentLondonPints";
-
-import { PRICE_NOT_COMPARED_LINE } from "@/lib/priceMovementLine";
 
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import { formatPrice } from "@/lib/venues";
@@ -67,15 +62,10 @@ type Answer = {
    * never does.
    */
   saving?: { line: string; name: string } | null;
-  then: LandingArchiveThen | null;
   rail: LandingRailRow[];
 };
 
-function anchorAnswer(
-  card: LandingPubCardData,
-  rail: LandingRailRow[],
-  archive: LandingArchiveIndex,
-): Answer {
+function anchorAnswer(card: LandingPubCardData, rail: LandingRailRow[]): Answer {
   return {
     id: card.id,
     name: card.name,
@@ -86,13 +76,11 @@ function anchorAnswer(
     drinkHref: card.drinkHref,
     scope: "anchor",
     station: card.station,
-    // The index holds the anchor's own then row with its printed labels.
-    then: archive[card.id] ?? null,
     rail,
   };
 }
 
-function nearAnswer({ ranked, savingLine }: RecentLondonPints, archive: LandingArchiveIndex): Answer | null {
+function nearAnswer({ ranked, savingLine }: RecentLondonPints): Answer | null {
   const [first, ...rest] = ranked.cards;
   if (!first || ranked.scope === "none") return null;
   return {
@@ -107,7 +95,6 @@ function nearAnswer({ ranked, savingLine }: RecentLondonPints, archive: LandingA
     station: null,
     walkMinutes: first.walkMinutes,
     saving: savingLine && ranked.nearest ? { name: ranked.nearest.name, line: savingLine } : null,
-    then: archive[first.id] ?? null,
     rail: rest.slice(0, HERO_RAIL_SIZE).map((card) => {
       const priceGbp = card.cheapestPrice;
       return {
@@ -118,7 +105,6 @@ function nearAnswer({ ranked, savingLine }: RecentLondonPints, archive: LandingA
         priceGbp,
         evidence: landingPriceEvidence(priceGbp, undefined, card),
         walkMinutes: card.walkMinutes,
-        hasThen: card.id in archive,
       };
     }),
   };
@@ -126,16 +112,14 @@ function nearAnswer({ ranked, savingLine }: RecentLondonPints, archive: LandingA
 
 export default function LandingHero({
   card,
-  archive,
   rail,
 }: {
   /** The one real pub, or null when the data cannot back one. */
   card: LandingPubCardData | null;
-  archive: LandingArchiveIndex;
   rail: LandingRailRow[];
 }) {
   const recent = useSyncExternalStore(subscribeRecentLondonPints, readRecentLondonPints, () => null);
-  const nearby = recent && nearAnswer(recent, archive);
+  const nearby = recent && nearAnswer(recent);
   const primary = (
     <Link<string>
       prefetch={false}
@@ -173,7 +157,7 @@ export default function LandingHero({
     >
       {card && (recent && nearby ? (
         <AnswerCard key={recent.locatedAt} answer={nearby} />
-      ) : <AnswerCard answer={anchorAnswer(card, rail, archive)} />)}
+      ) : <AnswerCard answer={anchorAnswer(card, rail)} />)}
     </Screen>
   );
 }
@@ -233,16 +217,6 @@ function AnswerCard({ answer }: { answer: Answer }) {
         </>
       ) : null}
 
-      {answer.then ? (
-        <details className="lpEarlierPrices">
-          <summary>Earlier prices</summary>
-          <p className="lpPubThen">
-            <strong>{formatPrice(answer.then.priceGbp)}</strong> in {answer.then.observedMonth}.{" "}
-            {archiveMovementLine(answer.then, answer.priceGbp) ?? PRICE_NOT_COMPARED_LINE}
-          </p>
-
-        </details>
-      ) : null}
       {photo ? <LandingPhotoCredit resolved={photo} className="lpPhotoCredit" /> : null}
     </article>
   );

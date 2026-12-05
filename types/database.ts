@@ -2611,6 +2611,52 @@ export type Database = {
         };
         Relationships: [];
       };
+      plan_account_join_requests: {
+        Row: {
+          plan_id: string;
+          key_hash: string;
+          request_hash: string;
+          user_id: string;
+          member_id: string;
+        };
+        Insert: {
+          plan_id: string;
+          key_hash: string;
+          request_hash: string;
+          user_id: string;
+          member_id: string;
+        };
+        Update: {
+          plan_id?: string;
+          key_hash?: string;
+          request_hash?: string;
+          user_id?: string;
+          member_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "plan_account_join_requests_member_id_fkey";
+            columns: ["member_id"];
+            isOneToOne: false;
+            referencedRelation: "plan_crew_members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "plan_account_join_requests_plan_id_fkey";
+            columns: ["plan_id"];
+            isOneToOne: false;
+            referencedRelation: "plans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "plan_account_join_requests_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       plan_actions: {
         Row: {
           id: string;
@@ -10229,6 +10275,22 @@ export type Database = {
         };
         Returns: string;
       };
+      join_plan_account_seat_atomic: {
+        Args: {
+          p_plan_id: string | null;
+          p_member_id: string | null;
+          p_member_name: string | null;
+          p_token_hash: string | null;
+          p_joined_at: string | null;
+          p_can_collaborate: boolean | null;
+          p_idempotency_key_hash: string | null;
+          p_request_hash: string | null;
+          p_user_id: string | null;
+          p_submitter_hash: string | null;
+          p_previous_token_hash: string | null;
+        };
+        Returns: string;
+      };
       join_plan_atomic: {
         Args: {
           p_plan_id: string | null;
@@ -11563,6 +11625,22 @@ export type Database = {
         };
         Returns: string;
       };
+      redeem_plan_account_invite_seat_atomic: {
+        Args: {
+          p_plan_id: string | null;
+          p_invite_token_hash: string | null;
+          p_member_id: string | null;
+          p_member_name: string | null;
+          p_member_token_hash: string | null;
+          p_joined_at: string | null;
+          p_idempotency_key_hash: string | null;
+          p_request_hash: string | null;
+          p_user_id: string | null;
+          p_submitter_hash: string | null;
+          p_previous_token_hash: string | null;
+        };
+        Returns: string;
+      };
       redeem_plan_invite_account_idempotent_atomic: {
         Args: {
           p_plan_id: string | null;
@@ -11936,6 +12014,24 @@ export type Database = {
           p_stops: Json;
         };
         Returns: string;
+      };
+      save_plan_account_invite_reply: {
+        Args: {
+          p_plan_id: string | null;
+          p_submitter_hash: string | null;
+          p_display_name: string | null;
+          p_status: string | null;
+          p_member_id: string | null;
+          p_existing_member_id: string | null;
+          p_member_name: string | null;
+          p_member_token_hash: string | null;
+          p_member_join_key_hash: string | null;
+          p_member_request_hash: string | null;
+          p_joined_at: string | null;
+          p_rsvp_ceiling: number | null;
+          p_user_id: string | null;
+        };
+        Returns: Json;
       };
       save_plan_invite_rsvp_reply: {
         Args: {

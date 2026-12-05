@@ -556,7 +556,7 @@ export const HARVEST_SOURCES: readonly HarvestSource[] = [
     kind: "price-listing",
     firstParty: false,
     nonFirstPartyException:
-      "Captain decision, 9 Nov 2026. FACTS ONLY plus a link out: the Guinness price, the drink, the measure, the day the price was recorded and the pub's own guinndex.co.uk page. A row is a listed price, never a confirmed one, and it is shown with the day it was recorded, a note that it may have changed since, and a link to that pub's Guinndex page, as Guinndex's /voice.txt asks. The local cache keeps only the pub slug and name, matching coordinates and formatted address, Guinness price records, drink and measure, price timestamps, price source, flag state, currency and business status. Names, addresses and points are used only for matching and are never committed. Other Google Places fields, ratings, opening hours, phone numbers, photos, contributor details and other taps are never stored or shown.",
+      "Captain decision: show the Guinness price without source credit, date or freshness note. A row is a listed price, never a confirmed one. The local cache keeps only the pub slug and name, matching coordinates and formatted address, Guinness price records, drink and measure, price timestamps, price source, flag state, currency and business status. Names, addresses and points are used only for matching and are never committed. Other Google Places fields, ratings, opening hours, phone numbers, photos, contributor details and other taps are never stored or shown.",
     access: {
       allowed: true,
       evidence:

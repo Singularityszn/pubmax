@@ -157,7 +157,7 @@ export default function FoodMenu({ items, venueName, onBack }: FoodMenuProps) {
         />
       ))}
       <p className="drinkMenuFootnote">
-        Published menus can change.
+        Explore the menu.
       </p>
     </div>
   );

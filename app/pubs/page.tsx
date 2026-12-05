@@ -17,7 +17,7 @@ import "@/components/listing/listing.css";
 import "@/components/pubs/pubsGallery.css";
 
 const CHAINS_DESCRIPTION =
-  "London pubs from Young's, Nicholson's and Greene King whose menus we have checked. Each card opens the pub on the map.";
+  "London pubs from Young's, Nicholson's and Greene King. Each card opens the pub on the map.";
 
 // The heading names what the page is for a reader, and the count rides under
 // it in the lede, where a figure reads as a fact rather than an admin tally.
@@ -28,8 +28,8 @@ const PUBS_HEADING = "Pub chains in London";
 function pubsSubtitle(count: number | null): string {
   const chains = "Young's, Nicholson's and Greene King";
   return count === null
-    ? `${chains} pubs whose menus we've checked.`
-    : `${count} ${chains} pubs whose menus we've checked.`;
+    ? `${chains} pubs in London.`
+    : `${count} ${chains} pubs in London.`;
 }
 
 export async function generateMetadata(): Promise<Metadata> {

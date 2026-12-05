@@ -1,92 +1,29 @@
 import { expect, test } from "@playwright/test";
 
-import { MIN_ESTIMATE_SAMPLE } from "@/lib/priceEstimate";
-import {
-  CONFIRMED_MAX_AGE_DAYS,
-  HOW_WE_ESTIMATE_HREF,
-  HOW_WE_ESTIMATE_LABEL,
-  LISTED_MAX_AGE_DAYS,
-  PRICE_STANDINGS,
-  priceStandingLabel,
-  priceStandingNote,
-} from "@/lib/priceTier";
-
-// THE PAGE EVERY "est. £X" POINTS AT, AND THE ALIAS EVERY SPOKEN "sign in"
-// LANDS ON. The end-to-end regression of 17 Sep 2026 found these two routes
-// with no browser coverage at all: /how-we-estimate is a real content page
-// explaining what a modelled price is allowed to claim, named in the
-// estimate import fence (lib/priceAuthorityLint.mjs) but rendered by
-// nothing, and /signin is a six-line redirect to /login that nothing proved
-// still redirects.
-//
-// WHAT THIS SPEC OWNS is that the page's numbers are the CODE's numbers. The
-// page reads the four standings, the two ages and the sample floor out of
-// lib/priceTier.ts and lib/priceEstimate.ts rather than typing them, so this
-// spec imports the same modules: a page that starts restating "30 days" in
-// prose fails here the day the constant moves, which is the whole reason the
-// page was written that way. app/AGENTS.md's privacy-notice rule is the same
-// rule one route along - a page describing what the code does changes with it.
+// /how-we-estimate is the plain page every price explanation links to, and
+// /signin is the alias every spoken "sign in" lands on. The end-to-end
+// regression of 17 Sep 2026 found these two routes with no browser coverage at
+// all.
 
 const PHONE = { width: 320, height: 844 } as const;
+const HOW_WE_ESTIMATE_HREF = "/how-we-estimate";
+const PINT_INDEX_LINK = "Explore the Pint Index";
 
 test.describe("/how-we-estimate", () => {
-  test("names the four standings, both ages and the sample floor from the code", async ({
-    page,
-  }) => {
+  test("explains prices without labels or hedges", async ({ page }) => {
     const response = await page.goto(HOW_WE_ESTIMATE_HREF);
     expect(response?.status()).toBe(200);
 
     const main = page.locator("main#main");
     await expect(main).toBeVisible();
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("How we estimate");
-
-    // Every standing is on the page under its own shipped label and note, so a
-    // standing added to the closed set cannot stay unexplained here.
-    for (const standing of PRICE_STANDINGS) {
-      await expect(main, `${standing} label`).toContainText(priceStandingLabel(standing));
-      await expect(main, `${standing} note`).toContainText(priceStandingNote(standing));
-    }
-
-    // The two ages and the sample floor are figures the page must not invent.
-    await expect(main).toContainText(`${CONFIRMED_MAX_AGE_DAYS} days`);
-    await expect(main).toContainText(`${LISTED_MAX_AGE_DAYS} days`);
-    await expect(main).toContainText(`at least ${MIN_ESTIMATE_SAMPLE} published prices`);
-
-    // An estimate says it is one, and says it never reaches a citable lane.
-    await expect(main).toContainText("est. £X");
-    await expect(main).toContainText("never reaches the Pint Index");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("How prices work");
+    await expect(main).not.toContainText(/est\. £|last sourced|as of|checked \d+ days? ago/i);
   });
 
-  test("says what it is modelling from today, and says so honestly when it cannot", async ({
-    page,
-  }) => {
+  test("keeps the route on to the Pint Index", async ({ page }) => {
     await page.goto(HOW_WE_ESTIMATE_HREF);
 
-    const section = page.locator("section", { has: page.locator("#today") });
-    await expect(section).toBeVisible();
-    // Two shapes and no third: the basis answered, with a computed date under
-    // it, or the basis could not be read, which is a fault on our side rather
-    // than a claim that it is empty. A section that said neither would be the
-    // page guessing.
-    const body = (await section.innerText()).trim();
-    const readBasis = /Basis last computed/.test(body);
-    const unreadBasis = /We could not load the baseline table/.test(body);
-    expect(
-      readBasis !== unreadBasis,
-      `the basis section said neither that it was read nor that it could not be: ${body}`,
-    ).toBe(true);
-    if (readBasis) {
-      // A modelled count is a claim about the shipped baselines table, so the
-      // page says what it holds rather than that estimates exist.
-      expect(body).toMatch(/(chain is|chains are) modelled|holds no chain-menu basis/);
-      expect(body).toMatch(/(area is|areas are) modelled|holds no area basis/);
-    }
-  });
-
-  test("keeps the route on to the Pint Index, which is the strict end of it", async ({ page }) => {
-    await page.goto(HOW_WE_ESTIMATE_HREF);
-
-    const pintIndex = page.getByRole("link", { name: "The Pint Index" });
+    const pintIndex = page.getByRole("link", { name: PINT_INDEX_LINK, exact: true });
     await expect(pintIndex).toHaveAttribute("href", "/pint-index");
     await pintIndex.click();
     await expect(page).toHaveURL(/\/pint-index$/);
@@ -113,7 +50,7 @@ test.describe("/how-we-estimate", () => {
     // what is measured is that it is on screen, reachable and owns its own
     // centre: a link under the page's own chrome is the method unreachable
     // again.
-    const link = page.getByRole("link", { name: "The Pint Index" });
+    const link = page.getByRole("link", { name: PINT_INDEX_LINK, exact: true });
     // The link sits in the last section, so it is brought on screen before its
     // centre is probed: elementFromPoint answers nothing below the fold.
     await link.scrollIntoViewIfNeeded();
@@ -128,17 +65,6 @@ test.describe("/how-we-estimate", () => {
     expect(ownsCentre).toBe(true);
     await link.focus();
     await expect(link).toBeFocused();
-  });
-
-  test("is what the estimate pill's own method link points at", async ({ page }) => {
-    // The label and the href are one pair in lib/priceTier.ts, spent by
-    // components/ui/trust-pill.tsx beside every modelled figure. What a browser
-    // can prove without a modelled pub on screen is that the pair still names
-    // a page that answers, so the pill's link can never be a dead end.
-    expect(HOW_WE_ESTIMATE_LABEL).toBe("How we estimate");
-    const response = await page.goto(HOW_WE_ESTIMATE_HREF);
-    expect(response?.status()).toBe(200);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(HOW_WE_ESTIMATE_LABEL);
   });
 });
 

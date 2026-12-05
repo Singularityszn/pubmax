@@ -359,20 +359,10 @@
   gap: 10px;
 }
 
-.inviteRsvp__nameInput {
-  width: 100%;
-  padding: 10px 12px;
-  min-height: 44px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  color: var(--ink);
-  font: inherit;
-}
-
-.inviteRsvp__nameInput:focus-visible {
-  outline: 2px solid var(--brass);
-  outline-offset: 1px;
+.inviteRsvp__as {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
 }
 
 .inviteRsvp__statusRow {
@@ -402,7 +392,7 @@
 .inviteRsvp__statusButton[aria-pressed="true"] {
   background: var(--state-selected-surface);
   border-color: var(--state-selected-border);
-  color: var(--ink-deep);
+  color: var(--state-selected-ink);
 }
 
 .inviteRsvp__submit {

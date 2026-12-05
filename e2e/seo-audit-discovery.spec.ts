@@ -1,11 +1,16 @@
 import { expect, test } from "@playwright/test";
 
+import { addSessionHint, installAuthDoubles } from "./helpers/authDoubles";
 import { openHeaderThemeControl } from "./helpers/headerThemeControl";
 
 test.describe("prepared briefs after hydration", () => {
   test.use({ timezoneId: "America/New_York" });
 
-  test("/today keeps its serialized London preparation label after hydration", async ({ page }) => {
+  test("/today keeps its serialized London preparation label after hydration", async ({ page, baseURL }) => {
+    await installAuthDoubles(page);
+    await page.goto("/nearby");
+    await page.evaluate(() => localStorage.setItem("__e2e_signed_in_account", "A"));
+    await addSessionHint(page, baseURL!);
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     const response = await page.goto("/today");
@@ -75,17 +80,13 @@ test.describe("completed public discovery documents without JavaScript", () => {
     }
   });
 
-  test("homepage exposes prices, history and planning in completed HTML", async ({ page }) => {
+  test("homepage exposes prices and planning in completed HTML", async ({ page }) => {
     expect((await page.goto("/"))?.status()).toBe(200);
     await expect(page).toHaveTitle("London pint prices and pub crawls with friends | PUBMAXX");
     await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /Plan a crawl and share the route with your mates/);
-    await expect(page.locator(".lpPubCard .lpPubPrice")).toContainText("£4.80");
-    await page.locator(".lpPubCard").getByText("Earlier prices", { exact: true }).click();
-    await expect(page.locator(".lpPubThen")).toContainText("£3.00 in December 2012");
-    await expect(page.locator(".lpPubThen")).toContainText("We can't tell it was the same pint");
-    await expect(page.locator("#cheapest-pint-by-city")).toContainText("Current prices may differ.");
+    await expect(page.locator(".lpPubCard .lpPubPrice")).toHaveText(/£\d+\.\d{2}/);
+    await expect(page.locator(".lpPubCard").getByText("Earlier prices", { exact: true })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "London pub crawl routes", exact: true })).toHaveAttribute("href", "/crawls");
-    await expect(page.locator("#faq")).toContainText("Prices can change, so check at the bar.");
     await expect(page.locator("#faq")).toContainText("sign in if asked");
     const graph = await page.locator('script[type="application/ld+json"]').first().textContent();
     const nodes = JSON.parse(graph ?? "[]") as Array<Record<string, unknown>>;
@@ -200,14 +201,17 @@ test.describe("completed public discovery documents without JavaScript", () => {
     await expect(page.locator('a[href="/pint-index/data.csv"]')).toHaveCount(0);
   });
 
-  test("Tonight exposes recommendations and a completed listing availability answer", async ({ page }) => {
+  test("Tonight asks a stranger to sign in and stays out of search", async ({ page, request }) => {
     const response = await page.goto("/tonight");
     expect(response?.status()).toBe(200);
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    // Recommendations can expire. The keyless listing availability answer
-    // must remain readable even when no recommendation clears its age limit.
-    await expect(page.locator('[data-testid="tonight-lede"]')).toBeVisible();
-    await expect(page.locator('[data-testid="tonight-lede"]')).not.toContainText("Loading listings");
-    await expect(page.locator('[data-testid="tonight-lede"]')).toContainText(/not available|No confirmed|not set up|not configured|couldn.t|unavailable|Nothing confirmed/i);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", "https://pubmaxxing.com/tonight/opengraph-image");
+    await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute("content", "https://pubmaxxing.com/tonight/opengraph-image");
+    await expect(page.getByRole("heading", { level: 1, name: "Sign in to use Vibes" })).toBeVisible();
+    await expect(page.locator("#main").getByRole("link", { name: "Sign in", exact: true }))
+      .toHaveAttribute("href", "/login?mode=signin&from=%2Ftonight");
+    await expect(page.locator("#main").getByRole("link", { name: "Explore", exact: true })).toHaveAttribute("href", "/map");
+    await expect(page.getByTestId("tonight-screen")).toHaveCount(0);
+    expect(await (await request.get("/sitemap.xml")).text()).not.toContain("<loc>https://pubmaxxing.com/tonight</loc>");
   });
 });

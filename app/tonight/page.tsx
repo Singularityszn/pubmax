@@ -19,55 +19,37 @@ import { TONIGHT_CHEAP_PINTS_LIMIT } from "@/lib/tonightCheapPints";
 import { getPricedVenues } from "@/lib/venuePriceIndex";
 import { loadTonightOperatorFacts } from "@/lib/tonightOperatorFacts.server";
 import { tonightNightAreas } from "@/lib/tonightNightAreas.server";
+import SocialAccountGate from "@/components/social/SocialAccountGate";
+import { sendsSocialPage } from "@/lib/socialAccountState";
+import { readSocialAccountState } from "@/lib/socialAccountState.server";
+import { safeSocialReturnTo } from "@/lib/accountClaimReturnTo";
 import TonightClient from "./TonightClient";
 import { initialTonightOutAnswer } from "./initialOutAnswer";
 
-// The server composes the public listing answer through the same readers as
-// Today. The browser revalidates it through the shared map and Out API readers.
-const title = "Tonight in London";
-const description =
-  "Check sourced London pub listings for tonight on PUBMAXX, with map links when available.";
-const image = "/tonight/opengraph-image";
-
+// The server composes the listing answer through the same readers as Today.
+// The browser revalidates it through the shared map and Out API readers. Vibes
+// needs an account with a handle, so the document is private and unindexed.
 export const metadata: Metadata = {
-  title,
-  description,
+  title: "Tonight in London",
+  description: "Check sourced London pub listings for tonight on PUBMAXX, with map links when available.",
   alternates: { canonical: "/tonight" },
+  robots: { index: false, follow: false },
   openGraph: {
-    title,
-    description,
+    title: "Tonight in London",
+    description: "Join your friends on PUBMAXX tonight.",
     type: "website",
     url: "/tonight",
-    images: [{ url: image, width: 1200, height: 630, alt: "What's on in London tonight. PUBMAXX" }],
+    images: [{ url: "/tonight/opengraph-image", width: 1200, height: 630, alt: "Tonight in London on PUBMAXX" }],
   },
   twitter: {
     card: "summary_large_image",
-    title,
-    description,
-    images: [image],
+    title: "Tonight in London",
+    description: "Join your friends on PUBMAXX tonight.",
+    images: ["/tonight/opengraph-image"],
   },
 };
 
 export const runtime = "nodejs";
-
-// THIS DOCUMENT IS PRERENDERED (captain 2026-09-05, "Widen", recorded in
-// proxy.ts beside CDN_CACHED_DOCUMENT_PATHS): it drops the per-request CSP
-// nonce so the Vercel CDN can hold it. Two rules follow, both enforced by
-// `__tests__/cdnCachedDocuments.test.ts`:
-//
-//   1. Nothing per-request may be read here. `force-static` makes that a build
-//      error rather than a silent per-request render, and it is also what stops
-//      the root layout's nonce read (`headers()`) from pulling this route back
-//      into dynamic rendering. The remembered area and every query parameter
-//      are read by the client after load.
-//   2. Nothing personal may reach this document. One prerendered copy is handed
-//      to every stranger. The browser revalidates the public listings.
-export const dynamic = "force-static";
-// The one input that moves between deploys is the London clock: the quiet-pint
-// window and the soft-plans window both read the hour. Five minutes bounds how
-// far a held copy can lag a window boundary, and the CDN regenerates in the
-// background so no reader waits for it.
-export const revalidate = 300;
 
 // The photographs this page may show, resolved here so neither photograph
 // table reaches the browser (components/listing/placePhotoRules.ts). A pub's own
@@ -93,7 +75,20 @@ function tonightPhotos(hypedVenueIds: readonly (string | null)[]): {
   return { pubPhotos, areaPhotos, londonPhoto: londonPlacePhoto() };
 }
 
-export default async function TonightPage() {
+export default async function TonightPage({ searchParams }: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+} = {}) {
+  const incoming = await searchParams;
+  const query = new URLSearchParams();
+  for (const key of ["day", "occasion", "mode"]) {
+    const value = incoming?.[key];
+    if (typeof value !== "string") continue;
+    const candidate = new URLSearchParams({ [key]: value });
+    if (safeSocialReturnTo(`/tonight?${candidate}`)) query.set(key, value);
+  }
+  const returnTo = query.size ? `/tonight?${query}` : "/tonight";
+  const account = await readSocialAccountState();
+  if (!sendsSocialPage(account)) return <SocialAccountGate surface="tonight" returnTo={returnTo} server={account} />;
   const now = new Date();
   const softPlansWindow = isQuietPintWindow(now);
 
@@ -114,9 +109,9 @@ export default async function TonightPage() {
       getPricedVenues().catch(() => []),
       loadHistoricPubs(),
       loadMapSelectableVenueIds(),
-      // The pubs Londoners keep recommending. Read here rather than in the browser:
-      // this document is prerendered, so the rows cost the reader no request and
-      // the route's byte ceiling is untouched.
+      // The pubs Londoners keep recommending. Read here rather than in the browser,
+      // so the rows cost the reader no request and the route's byte ceiling is
+      // untouched.
       loadHypedPubs(),
       loadTodayWhatsOnAnswer(now.getTime(), { pubOnly: true, limit: 60 }),
       loadTodayOutAnswer(now.getTime()),
@@ -166,7 +161,7 @@ export default async function TonightPage() {
     ),
   });
 
-  return (
+  const page = (
     <TonightClient
       nightAreas={tonightNightAreas()}
       initialListings={{
@@ -185,4 +180,5 @@ export default async function TonightPage() {
       cheapPints={cheapPints}
     />
   );
+  return <SocialAccountGate surface="tonight" returnTo={returnTo} server={account}>{page}</SocialAccountGate>;
 }

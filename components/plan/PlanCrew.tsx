@@ -3,12 +3,18 @@
 import { FormEvent, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
+import { useViewerSession } from "@/components/auth/useViewerSession";
 import { trackEvent } from "@/lib/analytics";
 import { authedActionFetch } from "@/lib/authedFetch";
-import { CREW_NAME_MAX, type CrewMemberDTO, type CrewPresenceStatus } from "@/lib/crew";
+import { captureInviteAccount, type InviteAccountGuard } from "@/lib/inviteAccountGuard";
+import type { CrewMemberDTO, CrewPresenceStatus } from "@/lib/crew";
 import { trackCrewArrivedReceipts } from "@/lib/hostLoopAnalytics";
 import { subscribeToPlanCrew } from "@/lib/crewRealtime";
-import { isClassicPlanInviteToken } from "@/lib/planCrewInviteUrl";
+import { displayHandle } from "@/lib/handleDisplay";
+import { planAccountGate, planHandleClaimHref, planSignInHref } from "@/lib/planAccountGate";
+import { isClassicPlanInviteToken, ONE_USE_PLAN_INVITE_TOKEN_PATTERN } from "@/lib/planCrewInviteUrl";
+import { heldPlanInviteJoin, holdPlanInviteJoin, releasePlanInviteJoin } from "@/lib/planInviteJoinHold";
+import { safeSessionStorage } from "@/lib/safeStorage";
 import { planRouteReady } from "@/lib/planPrivacy";
 import { NIGHT_CRAWL_ENGAGE_EVENT } from "@/lib/nightCrawlEngage";
 import { isIdentityNudgePending, recordPlanNudgeTrigger } from "@/lib/identityNudge";
@@ -26,13 +32,6 @@ function readInviteTokenFromHash(): string | null {
   return new URLSearchParams(window.location.hash.replace(/^#/, "")).get("invite");
 }
 
-/**
- * The one-use invite a host creates in the collaboration panel: 32 random
- * bytes in lowercase hex, the shape the join route redeems. Only the server
- * decides whether a well-shaped token is real, unexpired and unused.
- */
-const ONE_USE_PLAN_INVITE_TOKEN_PATTERN = /^[0-9a-f]{64}$/;
-
 /** The hash carries an invite shaped like neither kind (battle test L02). */
 function inviteHashIsMalformed(token: string | null): boolean {
   if (token === null) return false;
@@ -40,8 +39,44 @@ function inviteHashIsMalformed(token: string | null): boolean {
   return !isClassicPlanInviteToken(token);
 }
 
+/** The server refused this invite for good: not the account, and not a moment to retry. */
+function definitiveInviteRefusal(status: number, body: unknown): boolean {
+  const code = body && typeof body === "object" ? (body as { code?: unknown }).code : undefined;
+  return status >= 400 && status < 500 && ![401, 408, 429].includes(status) && code !== "HANDLE_REQUIRED";
+}
+
 const MALFORMED_INVITE_LINE =
   "This invite link isn't valid. Ask the host for a fresh one.";
+
+type PlanJoinRequest = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
+
+/** Join after the mutation key is ready, and drop the join if the account changed. */
+export async function submitPlanCrewJoin(
+  input: { planId: string; inviteToken: string; userId: string | null },
+  guard: InviteAccountGuard = captureInviteAccount(),
+  mutationKey: (scope: string, value: unknown) => Promise<string> = (scope, value) => persistentPlanMutationKey(scope, value),
+  request: PlanJoinRequest = (url, init) => authedActionFetch(url, init ?? {}, { requiresIdentity: true }),
+): Promise<{ response: Response; operationKey: string } | null> {
+  const operationScope = `join:${input.planId}`;
+  const operationKey = await mutationKey(operationScope, { inviteToken: input.inviteToken, userId: input.userId });
+  if (!guard.same()) return null;
+  let response: Response;
+  try {
+    response = await request(`/api/plans/${input.planId}/join`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "idempotency-key": operationKey },
+      body: JSON.stringify({ inviteToken: input.inviteToken }),
+    });
+  } catch (error) {
+    if (!guard.same()) return null;
+    throw error;
+  }
+  if (!guard.same()) {
+    discardBody(response);
+    return null;
+  }
+  return { response, operationKey };
+}
 
 const STATUS_LABELS: Record<CrewPresenceStatus, string> = {
   in: "In",
@@ -65,9 +100,23 @@ type PresenceRequestScope = {
 // full crew (names + presence + size) is fetched on mount from the
 // capability-gated /api/plans/[id] and only ever arrives for a valid member.
 export default function PlanCrew({ planId, hostName }: { planId: string; hostName: string }) {
-  const { identityResolved } = useAuth();
+  const { user, handle, identityResolved, identityUnavailable } = useAuth();
+  const userId = user?.id ?? null;
+  const accountIdRef = useRef(userId);
+  const session = useViewerSession();
+  // A seat goes out under the handle the server read for this account, so the
+  // device's stored handle never stands in for it here.
+  const account = planAccountGate({
+    signedIn: session.signedIn,
+    signedOut: session.signedOut,
+    identityResolved,
+    identityUnavailable,
+    handle,
+    userId,
+    deviceOwner: null,
+    deviceHandle: "",
+  });
   const [crew, setCrew] = useState<CrewMemberDTO[]>([]);
-  const [name, setName] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const presenceScope = useRef<PresenceRequestScope | null>(null);
@@ -186,11 +235,15 @@ export default function PlanCrew({ planId, hostName }: { planId: string; hostNam
   }, []);
 
   useEffect(() => {
-    const sync = () => setHashInviteToken(readInviteTokenFromHash());
+    accountIdRef.current = userId;
+  }, [userId]);
+
+  useEffect(() => {
+    const sync = () => setHashInviteToken(readInviteTokenFromHash() ?? heldPlanInviteJoin(safeSessionStorage(), planId, userId, Date.now()));
     sync();
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
-  }, [planId, restoredHashVersion]);
+  }, [planId, restoredHashVersion, userId]);
 
   useEffect(() => {
     if (!memberToken) return;
@@ -198,6 +251,7 @@ export default function PlanCrew({ planId, hostName }: { planId: string; hostNam
     if (!inviteToken) return;
     const clearInviteHash = () => {
       history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+      releasePlanInviteJoin(safeSessionStorage(), planId);
       setHashInviteToken(null);
     };
     // One guest capability (launch review 3.5): the host's classic link and a
@@ -218,7 +272,10 @@ export default function PlanCrew({ planId, hostName }: { planId: string; hostNam
     })
       .then(async (response) => ({ response, body: await response.json().catch(() => null) }))
       .then(({ response, body }) => {
-        if (!response.ok) throw new Error(errorMessageFrom(body, "Could not load crew decisions."));
+        if (!response.ok) {
+          if (definitiveInviteRefusal(response.status, body)) releasePlanInviteJoin(safeSessionStorage(), planId);
+          throw new Error(errorMessageFrom(body, "Could not load crew decisions."));
+        }
         writePlanCapability(planId, { token: memberToken, collaborationAuthorized: true, role: "guest" });
         // Only the non-secret invite row id may link this event to invite_created.
         // Replay and counting limits live in docs/METRICS_FUNNEL.md section 2.
@@ -277,32 +334,47 @@ export default function PlanCrew({ planId, hostName }: { planId: string; hostNam
 
   async function join(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!name.trim()) {
-      setError("Add your name to join.");
-      document.getElementById("join-name")?.focus();
-      return;
-    }
     const inviteToken = hashInviteToken ?? undefined;
     // Bare /plan/{id} must never POST join (invite-only after the IDOR close).
     if (!inviteToken) {
       setError("Open the invite link your host sent.");
       return;
     }
+    if (account === "pending" || account === "unavailable") return;
+    if (account === "sign-in" || account === "claim") {
+      if (!holdPlanInviteJoin(safeSessionStorage(), planId, inviteToken, userId, Date.now())) {
+        setError("Your invite could not be saved. After signing in, reopen the invite link your host sent.");
+        return;
+      }
+      const back = `/plan/${planId}`;
+      window.location.assign(account === "sign-in" ? planSignInHref(back) : planHandleClaimHref(back));
+      return;
+    }
     setPending(true);
     setError("");
+    const operationScope = `join:${planId}`;
+    accountIdRef.current = userId;
+    const guard = captureInviteAccount(() => accountIdRef.current);
     try {
-      const operationScope = `join:${planId}`;
-      const operationKey = await persistentPlanMutationKey(operationScope, { name: name.trim(), inviteToken });
-      const response = await authedActionFetch(`/api/plans/${planId}/join`, {
-        method: "POST",
-        headers: { "content-type": "application/json", "idempotency-key": operationKey },
-        body: JSON.stringify({ name, inviteToken }),
-      }, { requiresIdentity: true });
-      const body = await response.json();
-      if (!response.ok || !body?.memberToken) throw new Error(errorMessageFrom(body, "Could not join this plan."));
+      const submitted = await submitPlanCrewJoin({ planId, inviteToken, userId }, guard);
+      if (!submitted) return;
+      const { response, operationKey } = submitted;
+      const body = await response.json().catch(() => null);
+      if (!guard.same()) return;
+      if (!response.ok || !body?.memberToken) {
+        if (definitiveInviteRefusal(response.status, body)) releasePlanInviteJoin(safeSessionStorage(), planId);
+        throw new Error(
+          response.status === 401
+            ? "Sign in to join."
+            : body?.code === "HANDLE_REQUIRED"
+              ? "Choose a handle to join."
+              : errorMessageFrom(body, "Could not join this plan."),
+        );
+      }
       writePlanCapability(planId, { token: body.memberToken, collaborationAuthorized: body.collaborationAuthorized === true, role: "guest" });
       clearPersistentPlanMutationKey(operationScope, operationKey);
       history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+      releasePlanInviteJoin(safeSessionStorage(), planId);
       setHashInviteToken(null);
       rememberStatus("in");
       const nextCrew = body.plan?.crew ?? crew;
@@ -445,12 +517,14 @@ export default function PlanCrew({ planId, hostName }: { planId: string; hostNam
         </p>
       ) : !memberToken ? (
         <form className="planCrew__join" onSubmit={join}>
-          <label htmlFor="join-name">Your name is enough.</label>
-          <p className="planCrew__joinNote">
-            If you&rsquo;re signed in with a claimed handle, joining connects you
-            with the host in your lot.
-          </p>
-          <div><input id="join-name" type="text" autoComplete="name" maxLength={CREW_NAME_MAX} value={name} onChange={(event) => setName(event.target.value)} placeholder="Your name" aria-describedby={error ? "join-error" : undefined} /><button type="submit" disabled={pending}>I&rsquo;m in</button></div>
+          {account === "planner" && handle ? (
+            <p>Joining as {displayHandle(handle)}</p>
+          ) : account === "sign-in" || account === "claim" ? (
+            <p>You join this crew with your handle.</p>
+          ) : null}
+          <button type="submit" disabled={pending || account === "pending" || account === "unavailable"} aria-describedby={error ? "join-error" : undefined}>
+            {account === "sign-in" ? "Sign in to join" : account === "claim" ? "Choose a handle to join" : "I’m in"}
+          </button>
         </form>
       ) : (
         <div className="planCrew__presence" role="group" aria-label="Update your status">

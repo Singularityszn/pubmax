@@ -15,7 +15,6 @@ import {
 } from "@/components/map/useCommunityPrices";
 import {
   COMMUNITY_PRICE_MAX_AGE_MS,
-  communityTrustNote,
   freshestPintByVenue,
   type CommunityPrice,
   type CommunityPriceMapCandidate,
@@ -351,11 +350,9 @@ describe("mergeCommunityPriceSignals map candidate", () => {
     expect(merged.get("v1")?.latestContributorAt).toBe(NOW - 2 * MINUTE);
   });
 
-  it("shows the freshest row on the sheet, awaiting confirmation, while the map paints the corroborated one", () => {
-    // The split IS the design: sheet freshest-wins and honest about standing,
-    // map best-corroborated. Both facts ride on the same row.
+  it("shows the freshest row on the sheet while the map paints the corroborated one", () => {
+    // The split IS the design: sheet freshest-wins, map best-corroborated.
     expect(freshestCommunityPrice([contradicted])?.priceGbp).toBe(9);
-    expect(communityTrustNote(contradicted, NOW)).toMatch(/awaiting confirmation/i);
     const merged = merge(signals([["v1", baseline]]), [["v1", contradicted]]);
     expect(merged.get("v1")?.latestContributorPrice).toBe(4.2);
   });
@@ -540,142 +537,6 @@ describe("provisionalVenueIdKey", () => {
       provisionalVenueIdsFromKey(""),
     );
     expect(provisionalVenueIdsFromKey(empty).size).toBe(0);
-  });
-});
-
-// The sheet is the other half of the policy: gated prices still SHOW, they just
-// say where they stand. If this copy ever goes empty for a gated price the pub
-// page would silently imply a restamp that never happened.
-describe("communityTrustNote", () => {
-  const beer = { drinkCategory: "beer" as const };
-
-  it("says nothing when the price is corroborated and current", () => {
-    expect(communityTrustNote({ ...beer, corroborations: 2, submittedAt: NOW - MINUTE }, NOW)).toBe(
-      "",
-    );
-  });
-
-  it("tells a lone pint report where its provisional mark is, and what sets it", () => {
-    const note = communityTrustNote(
-      { ...beer, corroborations: 1, submittedAt: NOW - MINUTE },
-      NOW,
-    );
-    // The reader can go and look at the badge, so the note names it…
-    expect(note).toMatch(/marked on the map/i);
-    // …and still says plainly that the map has not moved yet.
-    expect(note).toMatch(/second drinker/i);
-  });
-
-  it("refuses to claim a mark when a corroborated figure already paints the pin", () => {
-    // A lone disagreeing report at a pub whose confirmed price is on the map:
-    // the pin is stamped, not provisional, so the note must not say "marked".
-    const note = communityTrustNote(
-      {
-        ...beer,
-        corroborations: 1,
-        submittedAt: NOW - MINUTE,
-        mapCandidate: { priceGbp: 4.2, submittedAt: NOW - 2 * MINUTE, corroborations: 2 },
-      },
-      NOW,
-    );
-    expect(note).toMatch(/awaiting confirmation/i);
-    expect(note).not.toMatch(/marked on the map/i);
-  });
-
-  it("explains an aged-out price has handed the map back to the record", () => {
-    expect(
-      communityTrustNote({ ...beer, corroborations: 5, submittedAt: NOW - 31 * DAY }, NOW),
-    ).toMatch(/30 days/i);
-  });
-
-  it("leads with age when a price is both stale and uncorroborated", () => {
-    // Age is the more useful fact: "confirm it" is not the advice for a price
-    // that would age out again anyway.
-    expect(
-      communityTrustNote({ ...beer, corroborations: 1, submittedAt: NOW - 31 * DAY }, NOW),
-    ).toMatch(/30 days/i);
-  });
-
-  it("keeps naming the mark on surfaces whose pin can carry it", () => {
-    // Reach defaults to "paint" and can be passed explicitly - either way a
-    // curated pub's lone pint report gets the marked-on-the-map standing.
-    const note = communityTrustNote(
-      { ...beer, corroborations: 1, submittedAt: NOW - MINUTE },
-      NOW,
-      "paint",
-    );
-    expect(note).toMatch(/marked on the map/i);
-  });
-
-  it("promises a base pin the mark it draws and never the colour it cannot", () => {
-    // A UK base pin CAN wear the provisional dot and can never wear a price:
-    // no band, no pin label, and the price merge never reaches a base id. So
-    // the note names the mark and must not offer a map move for a second
-    // report, which is the one promise this layer could never keep.
-    const waiting = communityTrustNote(
-      { ...beer, corroborations: 1, submittedAt: NOW - MINUTE },
-      NOW,
-      "mark",
-    );
-    expect(waiting).toMatch(/marked on the map/i);
-    expect(waiting).toMatch(/confirms the figure here/i);
-    expect(waiting).not.toMatch(/moves the map/i);
-
-    // Nor may it hand the map back to a "price on record" a base pub has not got.
-    const aged = communityTrustNote(
-      { ...beer, corroborations: 1, submittedAt: NOW - 31 * DAY },
-      NOW,
-      "mark",
-    );
-    expect(aged).toMatch(/30 days/i);
-    expect(aged).not.toMatch(/map/i);
-
-    // And a lone report at a base pub already holding a corroborated figure
-    // has no mark to point at, so it must not claim the map either way.
-    const contradicting = communityTrustNote(
-      {
-        ...beer,
-        corroborations: 1,
-        submittedAt: NOW - MINUTE,
-        mapCandidate: { priceGbp: 4.2, submittedAt: NOW - 2 * MINUTE, corroborations: 2 },
-      },
-      NOW,
-      "mark",
-    );
-    expect(contradicting).toMatch(/awaiting confirmation/i);
-    expect(contradicting).not.toMatch(/map/i);
-  });
-
-  it("never claims a mark on a surface whose pin cannot carry one", () => {
-    // A surface with no pin at all passes "page", so a lone pint report must
-    // read page-only.
-    const waiting = communityTrustNote(
-      { ...beer, corroborations: 1, submittedAt: NOW - MINUTE },
-      NOW,
-      "page",
-    );
-    expect(waiting).toMatch(/awaiting confirmation/i);
-    expect(waiting).not.toMatch(/map/i);
-    expect(waiting).not.toMatch(/mark/i);
-    const aged = communityTrustNote(
-      { ...beer, corroborations: 1, submittedAt: NOW - 31 * DAY },
-      NOW,
-      "page",
-    );
-    expect(aged).toMatch(/30 days/i);
-    expect(aged).not.toMatch(/map/i);
-  });
-
-  it("never promises the map to a drink the map does not price", () => {
-    // Pins and list rows are pint surfaces; a wine or cocktail row must state
-    // its standing without implying any amount of confirmation moves a pin.
-    const wine = { drinkCategory: "wine" as const, corroborations: 1 };
-    const waiting = communityTrustNote({ ...wine, submittedAt: NOW - MINUTE }, NOW);
-    expect(waiting).toMatch(/awaiting confirmation/i);
-    expect(waiting).not.toMatch(/map/i);
-    const aged = communityTrustNote({ ...wine, submittedAt: NOW - 31 * DAY }, NOW);
-    expect(aged).toMatch(/30 days/i);
-    expect(aged).not.toMatch(/map/i);
   });
 });
 

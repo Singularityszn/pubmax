@@ -1,5 +1,4 @@
 import "server-only";
-
 // Durable profile identity. ONE interface (ProfileStore), TWO implementations —
 // process-memory (dev/demo/test) and Supabase (public.profiles) — chosen at a
 // single seam by the API route (isSupabaseConfigured), exactly like
@@ -27,6 +26,7 @@ import {
   type ProfileImageSlot,
 } from "@/lib/profileImageSlots";
 import { isReservedContributorHandle } from "@/lib/pubmaxxIdentity";
+import { withE2eSocialFixture } from "@/lib/socialE2eProfileFixture";
 import { admin, isUniqueViolation, selectStore } from "@/lib/storeBackend";
 import { cleanHttpUrl, cleanText } from "@/lib/textClean";
 
@@ -1687,7 +1687,7 @@ export const memoryProfileStore: ProfileStore = {
 
 /** The single backend selection point (mirrors commentsStore / roundsStore). */
 export function profileStore(): ProfileStore {
-  return selectStore(memoryProfileStore, supabaseProfileStore);
+  return withE2eSocialFixture(selectStore(memoryProfileStore, supabaseProfileStore), memoryProfileStore, memoryProfiles.has("karan"), __seedMemoryOwnedProfile);
 }
 
 /** Test-only: clear the in-memory profile map between cases. */

@@ -54,10 +54,9 @@ describe("the landing FAQ", () => {
     expect(LANDING_FAQ[0]?.question).toBe("How does PUBMAXX work?");
   });
 
-  it("keeps the remaining actions without source explanations", () => {
+  it("names no price source or read date", () => {
     const html = renderToStaticMarkup(createElement(LandingFaq));
-    expect(html).not.toContain("Where do the prices come from?");
-    expect(html).not.toContain("pub menus, public directories and drinkers logging what they paid");
+    expect(html).not.toMatch(/where do the prices come from|public directories/i);
     expect(html).not.toContain("source read days where known");
     expect(html).not.toContain("Each price names its publisher when recorded, or says one is missing");
     expect(html).not.toMatch(/every price has a date|each figure shows the day/i);

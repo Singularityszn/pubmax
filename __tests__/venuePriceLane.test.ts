@@ -1,3 +1,4 @@
+import { peekPriceChip } from "@/lib/pubMap";
 // @vitest-environment jsdom
 
 import { createElement } from "react";
@@ -13,9 +14,6 @@ import type { UkBasePub } from "@/lib/ukBasePubs";
 
 import { isVenueUnpriced } from "@/lib/firstDropNudge";
 import {
-  BASELINE_NO_PUBLISHER_CAPTION,
-  PROVISIONAL_PRICE_LINE,
-  baselineTrustCaption,
   venueBundlePrices,
   venueOldListedPrice,
   venuePriceLane,
@@ -26,7 +24,7 @@ import {
   type VenuePriceLane,
   type VenuePriceLaneName,
 } from "@/lib/venuePriceLane";
-import type { PricedVenue } from "@/lib/priceUpdates";
+import { mergePriceUpdates, type PricedVenue } from "@/lib/priceUpdates";
 import { NO_PINT_PRICE_CAP, type Venue } from "@/lib/venues";
 import { priceStandingFigure, priceStandingFor } from "@/lib/priceTier";
 import { mapSplitListPrice } from "@/lib/mapSplitList";
@@ -77,8 +75,6 @@ describe("a pub's price while its reads settle", () => {
   });
 });
 
-// Minimal Venue factory (same shape the other map tests use). Defaults are the
-// fully-unpriced pub so each fixture overrides only the field it exercises.
 function makeVenue(overrides: Partial<Venue> = {}): Venue {
   return {
     publicPricePresence: "absent",
@@ -363,23 +359,31 @@ describe("the bundle lanes", () => {
     ).toEqual({ lane: "listed", listed: LISTED });
   });
 
-  it("never lets an April listing or index stamp stand as the price in November, and hands it back as an old price", () => {
+  it("keeps a recorded price ahead of an estimate", () => {
     const today = Date.parse("2026-11-23T12:00:00.000Z");
     const april = { priceGbp: 5.85, sourceUrl: "https://guinndex.example/pub", observedAt: "2026-04-11", publisher: "Guinndex" };
     const estimate = { ...ESTIMATE, computedAt: "2026-11-23T07:45:21.844Z" };
     const old = { priceGbp: 5.85, observedAt: "2026-04-11", publisher: "Guinndex" };
 
     expect(venuePriceLane(makeVenue(), null, null, { listed: april, estimate }, null, null, null, today))
-      .toEqual({ lane: "estimate", estimate });
-    expect(venuePriceLane(makeVenue(), null, null, { listed: april }, null, null, null, today)).toBeNull();
+      .toMatchObject({ lane: "old", old });
+    expect(venuePriceLane(makeVenue(), null, null, { listed: april }, null, null, null, today))
+      .toMatchObject({ lane: "old", old });
     expect(venueOldListedPrice(makeVenue(), { listed: april }, today)).toMatchObject(old);
+    const lane = venuePriceLane(makeVenue(), null, null, { listed: april, estimate }, null, null, null, today);
+    expect(peekPriceChip(lane, { listed: april, estimate })?.figure).toBe("£5.85");
+    expect(venuePriceLane(makeVenue(), 6.2, null, { listed: april, estimate }, null, null, null, today))
+      .toMatchObject({ lane: "contributor", contributorPrice: 6.2 });
 
     const stamped = makeVenue({ cheapestPrice: 5.85, priceSource: "Guinndex", priceObservedAt: "2026-04-11" });
-    expect(venuePriceLane(stamped, null, null, { estimate }, null, null, null, today)?.lane).toBe("estimate");
+    expect(venuePriceLane(stamped, null, null, { estimate }, null, null, null, today)).toMatchObject({ lane: "old", old });
+    expect(venuePriceLane(stamped, null, null, {}, null, null, null, today)).toMatchObject({ lane: "old", old });
     expect(venueOldListedPrice(stamped, {}, today)).toMatchObject(old);
 
     const demoted = makeVenue({ oldListedPrice: old });
     expect(venueOldListedPrice(demoted, {}, today)).toEqual(old);
+    expect(venuePriceLane(demoted, null, null, {}, null, null, null, today)).toEqual({ lane: "old", old });
+    expect(venuePriceLane(demoted, null, null, { estimate }, null, null, null, today)).toEqual({ lane: "old", old });
 
     const current = makeVenue({ cheapestPrice: 5.2, priceSource: "Guinndex", priceObservedAt: "2026-11-01" });
     expect(venuePriceLane(current, null, null, {}, null, null, null, today)?.lane).toBe("baseline");
@@ -392,6 +396,22 @@ describe("the bundle lanes", () => {
     expect(
       venuePriceLane(sourcedVenue, null, venueSourcedPrice(sourcedVenue), { listed: LISTED })?.lane,
     ).toBe("sourced");
+  });
+
+  it("keeps an expired price update ahead of older listings and estimates", () => {
+    const now = Date.parse("2026-11-23T12:00:00Z");
+    const venue = mergePriceUpdates([makeVenue({ cheapestPrice: 4 })], [{
+      venueKey: "pub", price: 5.75, source: { label: "Pub", url: "https://pub.example" }, observedAt: "2026-04-11",
+    }], () => "pub")[0]!;
+    const listed = { priceGbp: 4.5, sourceUrl: "https://pub.example/old", observedAt: "2026-03-01" };
+    const estimate = { ...ESTIMATE, computedAt: "2026-11-23T07:45:21Z" };
+    for (const bundle of [{}, { estimate }, { listed, estimate }]) {
+      const lane = venuePriceLane(venue, null, venue.sourcedPrice, bundle, null, null, null, now);
+      expect(lane).toMatchObject({ lane: "old", old: { priceGbp: 5.75, observedAt: "2026-04-11" } });
+      expect(peekPriceChip(lane, bundle)?.figure).toBe("£5.75");
+    }
+    expect(venuePriceLane(venue, 6.2, venue.sourcedPrice, {}, null, null, null, now))
+      .toMatchObject({ lane: "contributor", contributorPrice: 6.2 });
   });
 
   it("puts a modelled figure below everything anybody observed", () => {
@@ -411,10 +431,9 @@ describe("the bundle lanes", () => {
   // Issue #1362 asked which cities may show an estimate and what corroborates
   // one, and the answer is that nothing new corroborates it: the existing Pint
   // Drop does. A lone in-window report is somebody who was actually there, so
-  // it takes the area off the estimate and says what it still needs in the ONE
-  // wording the lane owns. It stays below every corroborated lane, so this is a
+  // it takes the area off the estimate. It stays below every corroborated lane, so this is a
   // swap of one unauthoritative claim for a better one, never a promotion.
-  it("lets one drinker's report supersede a modelled figure, and says what it still needs", () => {
+  it("lets one drinker's report supersede a modelled figure", () => {
     const PROVISIONAL = { priceGbp: 4.5, observedAt: Date.now() - 86_400_000 };
 
     expect(
@@ -424,7 +443,6 @@ describe("the bundle lanes", () => {
       provisionalPrice: 4.5,
       observedAt: PROVISIONAL.observedAt,
     });
-    expect(PROVISIONAL_PRICE_LINE).toBe("Logged once, needs a second drinker");
 
     // And the report has not become authoritative by displacing it: a published
     // page and a live contributor price both still outrank it.
@@ -469,7 +487,7 @@ describe("the fare-zone estimate", () => {
       lane: "estimate",
       estimate: { priceGbp: 5.45, basis: "zone_median", sampleSize: 10, computedAt: PUBLISHED.computedAt, zone: 2 },
     });
-    expect(priceStandingFigure(priceStandingFor({ estimate: lane?.lane === "estimate" ? lane.estimate : null }))).toBe("est. £5.45");
+    expect(priceStandingFigure(priceStandingFor({ estimate: lane?.lane === "estimate" ? lane.estimate : null }))).toBe("£5.45");
   });
 
   it.each([true, undefined])("withholds estimates when recorded-price availability is %s", (hasRecordedPrice) => {
@@ -487,7 +505,7 @@ describe("the fare-zone estimate", () => {
   it.each([undefined, "unknown", "absent"] as const)("shows an estimate while public-price presence is %s", (publicPricePresence) => {
     const pub = makeVenue({ zone: 2, publicPricePresence });
     expect(zoneEstimatePinStandings([pub], new Map(), PUBLISHED)?.get(pub.id)?.priceGbp).toBe(5.45);
-    expect(buildMapVenueListModel([pub], null, 1, null, "this view", "ready", "nearest", null, PUBLISHED).rows[0]?.priceLabel).toBe("est. £5.45");
+    expect(buildMapVenueListModel([pub], null, 1, null, "this view", "ready", "nearest", null, PUBLISHED).rows[0]?.priceLabel).toBe("£5.45");
     expect(mapSplitListPrice(pub, undefined, undefined, PUBLISHED).figure).toContain("5.45");
   });
 
@@ -514,7 +532,7 @@ describe("the fare-zone estimate", () => {
     expect(standings?.get("empty")?.priceGbp).toBe(5.45);
     expect(venueBundlePrices(listed, published)).toEqual({});
     expect(buildMapVenueListModel([listed, empty], null, 2, null, "this view", "ready", "nearest", null, published)
-      .rows.map((row) => row.priceLabel)).toEqual(["Price TBD", "est. £5.45"]);
+      .rows.map((row) => row.priceLabel)).toEqual(["Price TBD", "£5.45"]);
     expect(mapSplitListPrice(listed, undefined, undefined, published).figure).toBeNull();
     expect(mapSplitListPrice(empty, undefined, undefined, published).figure).toContain("5.45");
     expect(venueBundlePrices({ ...empty, hasRecordedPrice: true }, published)).toEqual({});
@@ -568,8 +586,8 @@ describe("the fare-zone estimate", () => {
       return standing ? priceStandingFigure(standing) : null;
     };
     // While the reads run, or after they fail, the pin holds what it had.
-    expect(pinLabel(new Map())).toBe("est. £5.45");
-    expect(pinLabel(new Map([[pub.id, { latestContributorPrice: null, pintTrust: "none" }]]))).toBe("est. £5.45");
+    expect(pinLabel(new Map())).toBe("£5.45");
+    expect(pinLabel(new Map([[pub.id, { latestContributorPrice: null, pintTrust: "none" }]]))).toBe("£5.45");
     expect(pinLabel(new Map([[pub.id, { latestContributorPrice: 5.9 }]]))).toBeNull();
     expect(pinLabel(new Map([[pub.id, { latestContributorPrice: null, pintTrust: "logged-once" }]]))).toBeNull();
   });
@@ -662,16 +680,8 @@ describe("the provisional lane", () => {
     expect(isVenueUnpriced(makeVenue(), null)).toBe(true);
     expect(isVenueUnpriced(makeVenue(), null, {}, REPORT)).toBe(false);
   });
-
-  it("owns the one line, and nothing else writes those words", () => {
-    expect(PROVISIONAL_PRICE_LINE).toBe("Logged once, needs a second drinker");
-  });
 });
 
-// A slim pin reaches the sheet before its detail rows do. The index already
-// stamped the publisher and read day the list row prints, so the sheet must
-// word the same evidence rather than claim "publisher not recorded" and then
-// flip a moment later (live audit, The Boot, 18 Nov 2026).
 describe("the baseline lane's index stamp", () => {
   const STAMPED = {
     cheapestPrice: 4.8,
@@ -692,7 +702,6 @@ describe("the baseline lane's index stamp", () => {
       listedIndex: { label: "Pint Prices", observedOn: "2026-11-09" },
       observedOn: "2026-11-09",
     });
-    expect(lane?.lane === "baseline" && baselineTrustCaption(lane)).toBe("Listed · source read 9 Nov");
   });
 
   it("prefers the detail row's own evidence once it has landed", () => {
@@ -714,20 +723,18 @@ describe("the baseline lane's index stamp", () => {
     expect(lane?.lane === "baseline" && lane.listedIndex).toBeUndefined();
   });
 
-  it("keeps an expired stamp only as an old price, never as the pub's price", () => {
+  it("keeps an expired stamp as the pub's recorded price", () => {
     const venue = makeVenue({ ...STAMPED, priceObservedAt: "2020-01-01" });
-    expect(venuePriceLane(venue, null, null)).toBeNull();
-    expect(venueOldListedPrice(venue, {})).toEqual({
+    expect(venuePriceLane(venue, null, null)).toEqual({ lane: "old", old: {
       priceGbp: venue.cheapestPrice,
       observedAt: "2020-01-01",
       publisher: "Pint Prices",
       sourceUrl: null,
-    });
+      drinkLabel: "",
+    } });
   });
 
   it("does not call a recorded publisher missing when its listing has aged out", () => {
-    // A named publisher whose read day is past the listed window is stale
-    // evidence, not absent evidence: the old price keeps the publisher.
     const venue = makeVenue({
         cheapestPrice: 4.8,
         prices: [{
@@ -737,19 +744,11 @@ describe("the baseline lane's index stamp", () => {
           scraped_at_values: "2020-01-01T13:07:13+00:00",
         } as Venue["prices"][number]],
       });
-    expect(venuePriceLane(venue, null, null)).toBeNull();
-    expect(venueOldListedPrice(venue, {})).toMatchObject({
+    expect(venuePriceLane(venue, null, null)).toMatchObject({ lane: "old", old: {
       priceGbp: 4.8,
       observedAt: "2020-01-01",
       publisher: "Pint Prices",
-    });
-  });
-
-  it("still says publisher not recorded when the index stamped nothing", () => {
-    const lane = venuePriceLane(makeVenue({ cheapestPrice: 6.2 }), null, null);
-    expect(lane?.lane === "baseline" && baselineTrustCaption(lane)).toBe(
-      BASELINE_NO_PUBLISHER_CAPTION,
-    );
+    } });
   });
 });
 
@@ -819,7 +818,7 @@ describe("the base-pub price summary", () => {
   it("shows a lone community report before no-price framing", () => {
     const view = renderPrice([price], "ready");
     expect(view.textContent).toContain("£4.60");
-    expect(view.textContent).toContain("Community price");
+    expect(view.querySelector(".unverifiedPubTag")?.textContent).toBe("Price");
     expect(view.textContent).not.toContain("No price yet");
     expect(view.textContent).not.toContain("Nobody has logged");
   });
@@ -832,7 +831,8 @@ describe("the base-pub price summary", () => {
       const view = renderPrice([], status);
       expect(view.textContent).not.toContain("No price yet");
       expect(view.textContent).not.toContain("Nobody has logged");
-      expect(view.textContent).toContain(status === "loading" ? "Checking community prices" : "Prices unread");
+      if (status === "loading") expect(view.querySelector(".unverifiedPubTag")).toBeNull();
+      else expect(view.textContent).toContain("Prices unread");
     }
   });
 });

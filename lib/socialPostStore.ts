@@ -21,7 +21,6 @@ import { socialRelationshipBetweenProfiles } from "@/lib/socialRelationships.ser
 import { socialMemoryBlockedProfiles, socialMemoryMutedProfiles } from "@/lib/socialBlockMemory";
 import { socialPostExtraPhotoStore } from "@/lib/socialPostExtraPhotoStore";
 import { matchesSocialPostFeedSelection, type SocialPostFeedLane } from "@/lib/socialPostFeedMembership";
-import { isLondonLaneArea } from "@/lib/socialLondonLane";
 import { compareSocialPostPositions, type SocialPostPage } from "@/lib/socialPostWindow";
 import {
   contentActuallyChanged, createPostRpc, hiddenNameCreateError,
@@ -107,7 +106,7 @@ type SocialPostCreateOptions = {
 type SocialPostEditOptions = SocialPostCreateOptions & { existingPhotoAltText?: string };
 
 type RelationshipResolver = (actor: SocialPostActor) => Promise<SocialPostRelationships>;
-type CursorLane = SocialPostFeedLane | "author" | "london";
+type CursorLane = SocialPostFeedLane | "author";
 type Cursor = {
   v: 1;
   lane: CursorLane;
@@ -155,21 +154,6 @@ export type SocialPostStore = {
     author: SocialPostAuthor,
     input: SocialPostAuthorInput,
   ): Promise<SocialPostFeedPage & { totalCount?: number }>;
-  /**
-   * THE LONDON LANE, read by nobody (captain decision 7, 1 Nov 2026): the
-   * Across-town rule for a reader who follows, blocks and mutes nobody, narrowed
-   * to posts tagged a London patch whose author's account is PUBLIC and still
-   * here. `keepLondonLane` is the whole rule. Newest first, paged like a lane,
-   * and every post is projected for no viewer: no pub, no ownership.
-   */
-  londonLane(input: SocialPostAuthorInput): Promise<SocialPostFeedPage>;
-  /**
-   * Whether this photo is the first photo of a post the London lane shows, by
-   * the same `keepLondonLane` rule, so the signed-out photo door can never
-   * serve a picture the lane would not.
-   */
-  londonLaneHasPhoto(mediaId: string): Promise<boolean>;
-  londonLaneHasPost(postId: string): Promise<boolean>;
   applyFeatureRequestUpdate(
     id: string,
     status: "planned" | "shipped" | "declined",
@@ -244,8 +228,7 @@ function serverProjection(post: SocialPost): SocialPostServerProjection {
 }
 
 /**
- * A cursor is signed under a SCOPE: the viewer's profile id for every signed-in
- * lane, and `LONDON_LANE_CURSOR_SCOPE` for the signed-out lane, so a cursor
+ * A cursor is signed under a SCOPE, the viewer's profile id, so a cursor
  * minted for one reader never pages another reader's lane.
  */
 function cursorSignature(encoded: string, scope: string): Buffer {
@@ -387,79 +370,6 @@ function feedAllows(
   if (!relationships.followingProfileIds.has(post.authorProfileId)) return false;
   return post.visibility === "public" ||
     (post.visibility === "friends" && relationships.mutualProfileIds.has(post.authorProfileId));
-}
-
-/**
- * NOBODY: the reader of the signed-out London lane. They match no author,
- * follow nobody, are nobody's mutual and block or mute nobody, so every lane
- * rule read for them is the public rule and nothing else. The durable read
- * passes SQL null for the same reader, which `social_post_readable` answers
- * with visible, approved, public posts only.
- */
-const SIGNED_OUT_READER: SocialPostActor = Object.freeze({ accountId: "", profileId: "", handle: "" });
-export const SIGNED_OUT_MEDIA_READER = Object.freeze({ profileId: null });
-
-function noRelationships(): SocialPostRelationships {
-  return { followingProfileIds: new Set(), mutualProfileIds: new Set() };
-}
-
-/** The scope the London lane's cursors are signed under; never a profile id. */
-const LONDON_LANE_CURSOR_SCOPE = "signed-out:london";
-
-/**
- * THE LONDON LANE'S RULE, in one place for both backends and the photo door.
- *
- *   1. The Across-town rule read for nobody (`feedAllows`): visible, public,
- *      and in the approved state. Hidden, removed, unpublished, friends-only
- *      and private posts stay out.
- *   2. London: an area tag from London's patches (`isLondonLaneArea`).
- *   3. The author's ACCOUNT is public (`lib/accountVisibility.ts`). An account
- *      the store cannot find answers absent and stays out: an account that
- *      chose private is not shown to strangers, even by a public post.
- *   4. The author is still here: a withdrawn author leaves every public read
- *      (`withdrawnHandles`), checked by the REAL handle, so a hidden-name post
- *      is checked too.
- *
- * It keeps the posts in the order given and asks the profile store once.
- */
-async function keepLondonLane(posts: readonly SocialPost[]): Promise<SocialPost[]> {
-  const eligible = posts.filter((post) =>
-    feedAllows(post, SIGNED_OUT_READER, noRelationships(), "discover", null) && isLondonLaneArea(post.area));
-  const mediaOnly = eligible.filter((post) => !post.body.trim() && !post.photo);
-  const ids = mediaOnly.map((post) => post.id);
-  const [extras, videos] = await Promise.all([
-    socialPostExtraPhotoStore().forPosts(ids, SIGNED_OUT_MEDIA_READER),
-    socialPostVideoStore().forPosts(ids, SIGNED_OUT_MEDIA_READER),
-  ]);
-  const london = eligible.filter((post) => post.body.trim().length > 0 || post.photo !== null ||
-    extras.has(post.id) || videos.has(post.id));
-  if (london.length === 0) return [];
-  const visibilities = await profileStore().getAccountVisibilitiesByIds(
-    [...new Set(london.map((post) => post.authorProfileId))],
-  );
-  const open = london.filter((post) => visibilities.get(post.authorProfileId) === "public");
-  if (open.length === 0) return [];
-  const withdrawn = await withdrawnHandles(open.map((post) => post.authorHandle));
-  return withdrawn.size === 0
-    ? open
-    : open.filter((post) => !withdrawn.has(normalizeHandle(post.authorHandle)));
-}
-
-async function signedOutMedia(posts: SocialPostDTO[]): Promise<SocialPostDTO[]> {
-  const ids = posts.map((post) => post.id);
-  const [extras, videos] = await Promise.all([
-    socialPostExtraPhotoStore().forPosts(ids, SIGNED_OUT_MEDIA_READER),
-    socialPostVideoStore().forPosts(ids, SIGNED_OUT_MEDIA_READER),
-  ]);
-  return posts.map((post) => ({ ...post,
-    ...(extras.has(post.id) ? { extraPhotos: extras.get(post.id) } : {}),
-    ...(videos.has(post.id) ? { video: videos.get(post.id) } : {}),
-  }));
-}
-
-/** A London lane post as nobody reads it: no pub, owned by nobody. */
-function signedOutPost(post: SocialPost): SocialPostDTO {
-  return socialPostDTO(post, { exactVenue: false, viewerProfileId: null });
 }
 
 /**
@@ -701,28 +611,6 @@ export function createMemorySocialPostStore(options: {
           : null,
       };
     },
-    async londonLane(input) {
-      const limit = resolvedLimit(input.limit);
-      const cursor = decodeCursor(input.cursor, LONDON_LANE_CURSOR_SCOPE, "london", null);
-      const matches = (await keepLondonLane([...rows.values()].filter((post) => isBefore(post, cursor))))
-        .sort(compareSocialPostPositions);
-      const pageRows = matches.slice(0, limit);
-      const last = pageRows.at(-1);
-      return {
-        posts: await signedOutMedia(pageRows.map(signedOutPost)),
-        nextCursor: matches.length > limit && last
-          ? encodeCursor({ v: 1, lane: "london", area: null, createdAt: last.createdAt, id: last.id }, LONDON_LANE_CURSOR_SCOPE)
-          : null,
-      };
-    },
-    async londonLaneHasPost(postId) {
-      const post = rows.get(postId);
-      return post ? (await keepLondonLane([post])).length > 0 : false;
-    },
-    async londonLaneHasPhoto(mediaId) {
-      const holders = [...rows.values()].filter((post) => post.photo?.mediaId === mediaId);
-      return holders.length > 0 && (await keepLondonLane(holders)).length > 0;
-    },
     async approvedTags(viewer, postIds) {
       const graph = viewer ? await relationships(viewer) : null;
       const result = new Map<string, Array<{ handle: string }>>();
@@ -792,15 +680,14 @@ type DiscoverScan = {
 
 /**
  * THE ACROSS-TOWN LANE, NARROWED. The lane's own read (`read_social_post_feed`)
- * decides who may see what, for `readerProfileId` or, given null, for nobody;
- * `keep` only narrows what it returns. It scans at most TAG_SCAN_PAGES pages of
- * the lane per request, so a rare match costs a bounded read, and the cursor is
- * always a row the lane really read, so the next page neither skips nor
- * repeats. One scan serves the tag filter and the signed-out London lane.
+ * decides who may see what for `readerProfileId`; `keep` only narrows what it
+ * returns. It scans at most TAG_SCAN_PAGES pages of the lane per request, so a
+ * rare match costs a bounded read, and the cursor is always a row the lane
+ * really read, so the next page neither skips nor repeats.
  */
 async function scanDiscoverLane(
-  readerProfileId: string | null,
-  keep: (rows: SocialPost[]) => SocialPost[] | Promise<SocialPost[]>,
+  readerProfileId: string,
+  keep: (rows: SocialPost[]) => SocialPost[],
   cursor: Cursor | null,
   limit: number,
 ): Promise<DiscoverScan> {
@@ -818,7 +705,7 @@ async function scanDiscoverLane(
     });
     if (error) throw error;
     const rows: SocialPost[] = (data ?? []).map(socialPostFromRow);
-    const kept = new Set((await keep(rows)).map((post) => post.id));
+    const kept = new Set(keep(rows).map((post) => post.id));
     for (const post of rows) {
       before = { createdAt: post.createdAt, id: post.id };
       if (kept.has(post.id)) matched.push(post);
@@ -1219,40 +1106,6 @@ export const supabaseSocialPostStore: SocialPostStore = {
           : null,
       };
     }, () => memorySocialPostStore.authorFeed(viewer, author, input), false);
-  },
-  async londonLane(input) {
-    const limit = resolvedLimit(input.limit);
-    const cursor = decodeCursor(input.cursor, LONDON_LANE_CURSOR_SCOPE, "london", null);
-    return durableOrMemory(async () => {
-      // The signed-in Across-town read, asked for NOBODY (SQL null), then the
-      // London rule over what it returns.
-      const { matched, before, exhausted } = await scanDiscoverLane(null, keepLondonLane, cursor, limit);
-      return {
-        posts: await signedOutMedia(matched.map(signedOutPost)),
-        nextCursor: !exhausted && before
-          ? encodeCursor({ v: 1, lane: "london", area: null, createdAt: before.createdAt, id: before.id }, LONDON_LANE_CURSOR_SCOPE)
-          : null,
-      };
-    }, () => memorySocialPostStore.londonLane(input), false);
-  },
-  async londonLaneHasPost(postId) {
-    return durableOrMemory(async () => {
-      const { data, error } = await requireSupabaseAdmin().from("social_posts").select("*").eq("id", postId).maybeSingle();
-      if (error) throw error;
-      return data ? (await keepLondonLane([socialPostFromRow(data)])).length > 0 : false;
-    }, () => memorySocialPostStore.londonLaneHasPost(postId), false);
-  },
-  async londonLaneHasPhoto(mediaId) {
-    return durableOrMemory(async () => {
-      const { data, error } = await requireSupabaseAdmin()
-        .from("social_posts")
-        .select("*")
-        .eq("photo_media_id", mediaId)
-        .eq("status", "visible")
-        .limit(5);
-      if (error) throw error;
-      return (await keepLondonLane((data ?? []).map(socialPostFromRow))).length > 0;
-    }, () => memorySocialPostStore.londonLaneHasPhoto(mediaId), false);
   },
 };
 

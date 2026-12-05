@@ -114,7 +114,7 @@ it.each(["empty", "unavailable", "http-error", "network-error"])("waits for the 
   const root = createRoot(container);
   try {
     await act(async () => root.render(createElement(UnverifiedPubSheet, { pub, communityPrices })));
-    expect(container.querySelector(".unverifiedPubTag")?.textContent).not.toContain("No price yet");
+    expect(container.querySelector(".unverifiedPubTag")).toBeNull();
     expect(container.querySelector(".unverifiedPubLead")).toBeNull();
     await act(async () => {
       if (result === "network-error") fail(new Error("offline"));
@@ -127,21 +127,23 @@ it.each(["empty", "unavailable", "http-error", "network-error"])("waits for the 
   }
 });
 
-it("keeps a listed price despite degraded metadata and clears it for another pub", async () => {
-  const listedPrice = { priceGbp: 6.5, publisher: "Guinndex", sourceUrl: "https://guinndex.co.uk/pub/the-pub-london", observedAt: new Date().toISOString() };
+it.each([new Date().toISOString(), "2020-01-01T00:00:00.000Z"])("keeps a listed price despite degraded metadata and clears it for another pub: %s", async (observedAt) => {
+  const listedPrice = { priceGbp: 6.5, publisher: "Guinndex", sourceUrl: "https://guinndex.co.uk/pub/the-pub-london", observedAt };
   vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ status: "degraded", overlay: null, listedPriceStatus: "ready", listedPrice }))));
   const container = document.createElement("div");
   const root = createRoot(container);
   try {
     await act(async () => root.render(createElement(UnverifiedPubSheet, { pub, communityPrices })));
     expect(container.textContent).toContain("£6.50");
-    expect(container.querySelector(".unverifiedPubTag")?.textContent).toContain("Published price");
+    expect(container.textContent).not.toMatch(/Guinndex|recorded|may have changed/i);
+    expect(container.querySelector('a[href*="guinndex.co.uk"]')).toBeNull();
+    expect(container.querySelector(".unverifiedPubTag")?.textContent).toBe("Price");
     vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => {})));
     const nextPub = { ...pub, id: "venue-osm-n2" };
     const nextPrices = { ...communityPrices, venuePriceStatus: new Map([[nextPub.id, "ready" as const]]) };
     await act(async () => root.render(createElement(UnverifiedPubSheet, { pub: nextPub, communityPrices: nextPrices })));
     expect(container.textContent).not.toContain("£6.50");
-    expect(container.querySelector(".unverifiedPubTag")?.textContent).not.toContain("No price yet");
+    expect(container.querySelector(".unverifiedPubTag")).toBeNull();
   } finally {
     await act(async () => root.unmount());
   }

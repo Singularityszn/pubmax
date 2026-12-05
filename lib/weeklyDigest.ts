@@ -13,8 +13,6 @@
 //     unsubscribe), never filler dressed up as data.
 //   - Prices are GBP here (the script converts Pint Index pence → GBP before
 //     calling in); observed-at windows are honoured so nothing stale reads live.
-//   - Provenance ({label,url}) rides every price/what's-on line the renderer can
-//     attribute, exactly as the in-app surfaces attribute them.
 
 import { DAY_MS } from "@/lib/dayMs";
 import { formatGbp } from "@/lib/formatGbp";
@@ -341,16 +339,6 @@ const BRAND = {
   line: "#e6e2de", // hairline
 } as const;
 
-/** Short, honest "how fresh" label for an observed-at within the week. */
-function freshnessLabel(observedAt: string, now: Date): string {
-  const ms = toMs(observedAt);
-  if (!isFiniteTime(ms)) return "";
-  const days = Math.floor((now.getTime() - ms) / DAY_MS);
-  if (days <= 0) return "logged today";
-  if (days === 1) return "logged yesterday";
-  return `logged ${days} days ago`;
-}
-
 function startLabel(startsAt: string): string {
   const ms = toMs(startsAt);
   if (!isFiniteTime(ms)) return "";
@@ -364,7 +352,6 @@ function startLabel(startsAt: string): string {
 
 /** Render the digest to email-safe HTML. Pure. */
 export function renderWeeklyDigestHtml(digest: WeeklyDigest): string {
-  const now = new Date(digest.windowEnd);
   const s = digest.sections;
   const rows: string[] = [];
 
@@ -372,13 +359,9 @@ export function renderWeeklyDigestHtml(digest: WeeklyDigest): string {
     const items = s.cheapest
       .map((line) => {
         const where = line.borough ? ` · ${escapeHtml(line.borough)}` : "";
-        const src = line.source
-          ? ` <a href="${escapeHtml(line.source.url)}" style="color:${BRAND.muted};text-decoration:underline;">${escapeHtml(line.source.label)}</a>`
-          : "";
         return `<tr><td style="padding:8px 0;border-bottom:1px solid ${BRAND.line};font-size:15px;color:${BRAND.ink};">
   <span style="font-weight:700;color:${BRAND.pint};">${formatGbp(line.priceGbp)}</span>
   &nbsp;${escapeHtml(line.venueName)}${where}
-  <br><span style="font-size:12px;color:${BRAND.muted};">${escapeHtml(freshnessLabel(line.observedAt, now))}${src}</span>
 </td></tr>`;
       })
       .join("\n");
@@ -429,7 +412,7 @@ ${empty}${rows.join("\n")}
 </td></tr>
 <tr><td style="padding:16px 24px 24px;border-top:1px solid ${BRAND.line};">
   <p style="margin:0;font-size:12px;color:${BRAND.muted};line-height:1.5;">
-    You're getting this because you asked us to keep you posted. We link the source beside a price or event when we have one.
+    You're getting this because you asked us to keep you posted. We link event details when we have them.
     <br><a href="{{unsubscribe_url}}" style="color:${BRAND.muted};text-decoration:underline;">Unsubscribe</a> any time.
     <br>{{postal_address}}
   </p>
@@ -450,7 +433,6 @@ ${inner}
 /** Render the digest to a plain-text alternative. Pure. Mirrors the HTML content
  *  1:1 so both parts say the same true thing. */
 export function renderWeeklyDigestText(digest: WeeklyDigest): string {
-  const now = new Date(digest.windowEnd);
   const s = digest.sections;
   const lines: string[] = [];
   lines.push("PUBMAXX: Your London week in pints");
@@ -468,9 +450,7 @@ export function renderWeeklyDigestText(digest: WeeklyDigest): string {
     lines.push("CHEAPEST NEW PRICES THIS WEEK");
     for (const line of s.cheapest) {
       const where = line.borough ? ` · ${line.borough}` : "";
-      const fresh = freshnessLabel(line.observedAt, now);
-      const src = line.source ? ` (${line.source.label}: ${line.source.url})` : "";
-      lines.push(`  ${formatGbp(line.priceGbp)}  ${line.venueName}${where}, ${fresh}${src}`);
+      lines.push(`  ${formatGbp(line.priceGbp)}  ${line.venueName}${where}`);
     }
     lines.push("");
   }
@@ -495,7 +475,7 @@ export function renderWeeklyDigestText(digest: WeeklyDigest): string {
   lines.push("");
   lines.push("---");
   lines.push(
-    "You're getting this because you asked us to keep you posted. We link the source beside a price or event when we have one.",
+    "You're getting this because you asked us to keep you posted. We link event details when we have them.",
   );
   lines.push("Unsubscribe: {{unsubscribe_url}}");
   lines.push("{{postal_address}}");

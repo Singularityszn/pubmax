@@ -1712,8 +1712,8 @@ export function buildPubs(ctx: SceneCtx) {
       "icon-opacity": 1,
       // The selected pub's tag is the one INVERTED figure on the map: paper on
       // ink, where every other tag is ink on paper. This layer only draws a
-      // selected pub that is not a pill (a mark rides its glass, or its price
-      // is aging), and the inversion is what says "this is the one you are on".
+      // selected pub that is not a pill (a mark rides its glass), and the
+      // inversion is what says "this is the one you are on".
       "text-color": dark ? tokens.inkDeep : tokens.paper,
       "text-halo-color": dark ? tokens.ink : tokens.inkDeep,
       "text-halo-width": PIN_PRICE_LABEL_HALO_WIDTH,

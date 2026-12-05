@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import SocialAccountGate from "@/components/social/SocialAccountGate";
 
 import ActivityClient from "./ActivityClient";
 
@@ -13,5 +14,5 @@ export const metadata: Metadata = {
 };
 
 export default function ActivityPage(): React.JSX.Element {
-  return <ActivityClient />;
+  return <SocialAccountGate returnTo="/activity"><ActivityClient /></SocialAccountGate>;
 }

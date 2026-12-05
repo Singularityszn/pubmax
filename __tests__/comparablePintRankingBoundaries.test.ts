@@ -108,15 +108,8 @@ describe("the captain's comparable-pint contract at ranking boundaries", () => {
 
   it.each(rejected)("the landing card, rail and photo prices refuse %j", (change) => {
     const venues = [venue("rejected", 2.49, { ...change, prices: [] }), venue("pint", 5)];
-    const history = {
-      version: 1,
-      observations: venues.map((pub) => ({
-        venueId: pub.id, venueName: pub.name, priceGbp: 2, observedOn: "2015-01-01", quote: "£2 a pint",
-        source: { label: "Archive", url: "https://archive.example/pub", licence: "quoted" },
-      })),
-    };
-    expect(buildLandingPubCard(venues, history, { now: NOW.getTime(), stations: STATIONS })).toMatchObject({ id: "pint", priceGbp: 5 });
-    expect(buildLandingAnchorRail(venues, {}, STATIONS).map((row) => row.id)).toEqual(["pint"]);
+    expect(buildLandingPubCard(venues, { now: NOW.getTime(), stations: STATIONS })).toMatchObject({ id: "pint", priceGbp: 5 });
+    expect(buildLandingAnchorRail(venues, STATIONS).map((row) => row.id)).toEqual(["pint"]);
     const photo = { ...defined(LONDON_COLLAGE_PHOTOS[0]), area: "test", spot: [51.5136, -0.1365] as const };
     expect(buildLondonCollageAreaPrices(venues, [photo])).toMatchObject({ test: { cheapestPrice: 5, pubName: "pint", pubCount: 1 } });
     expect(venues[0]?.cheapestPrice).toBe(change.cheapestPrice ?? 2.49);

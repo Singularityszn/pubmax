@@ -4,7 +4,6 @@ import PriceBadge from "@/components/PriceBadge";
 import { favoritePintPriceEvidence, type Beer } from "@/lib/beers";
 import { drinkLensUnknownRowLabel, type CategoryPriceIndexStatus, type MapLensPrice } from "@/lib/mapExperienceLens";
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
-import { priceAgeFor } from "@/lib/priceTier";
 import type { VenueActionCardWalk } from "@/lib/venueActionCard";
 import { formatPrice, type Venue } from "@/lib/venues";
 
@@ -34,11 +33,10 @@ export function VenueActionFavoritePintPrice({ venue, beer, checking, compact = 
   compact?: boolean;
 }) {
   const price = favoritePintPriceEvidence(venue, beer.id);
-  if (!price) return <span><small>{checking ? `Checking ${beer.label} price` : `${beer.label} price unavailable`}</small></span>;
-  const aging = priceAgeFor("published", price.observedAt) === "aging";
+  if (!price) return <span><small>{checking ? "Loading…" : `${beer.label} price unavailable`}</small></span>;
   return (
     <span className={compact ? "venueCompactPrice" : undefined}>
-      <PriceBadge band={priceBand(price.priceGbp, priceBandAreaForVenue(venue.id))} aging={aging}>
+      <PriceBadge band={priceBand(price.priceGbp, priceBandAreaForVenue(venue.id))}>
         {formatPrice(price.priceGbp)}
       </PriceBadge>
     </span>

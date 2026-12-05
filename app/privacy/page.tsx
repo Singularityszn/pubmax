@@ -188,12 +188,12 @@ export default function PrivacyPage() {
         </p>
         <p className="legalBody">
           A Plan can also publish a separate public invite link. Anyone with
-          that link can RSVP with a display name (Going or Maybe) and leave a
-          closed set of emoji reactions, without creating an account. We store
-          the display name you type, your RSVP choice, your reaction choices,
-          and a salted hash of a browser device id so the same device can update
-          its own RSVP instead of stacking duplicates. We do not store the raw
-          device id. Anyone who has the link can see the guest list and reaction
+          that link can see the crawl. To RSVP (Going or Maybe) or leave one of
+          a closed set of emoji reactions, you sign in and choose a handle, and
+          your reply shows under that handle. We store your handle, your RSVP
+          choice, your reaction choices, and a salted hash of your account id,
+          so one account keeps one reply per Plan on every device instead of
+          stacking duplicates. Anyone who has the link can see the guest list and reaction
           counts on that invite page. The Plan host can remove an RSVP from the
           list. Closing or deleting the Plan removes those invite RSVPs and
           reactions with it.
@@ -555,13 +555,11 @@ export default function PrivacyPage() {
           day and time. Its page and shared link previews can also show the
           meeting area, places left and a listed pint price range. Unavailable
           details are omitted. The price range is per pint, not a total for the
-          night. It shows the oldest observation date across the priced stops
-          and labels the source as listed prices. The range never names a publisher
-          or a remaining stop. Public discovery can also show how many people
-          are in the plan. The roster and remaining stops stay behind the member read.
+          night. The range never names a publisher or a remaining stop. Public
+          discovery can also show how many people are in the plan. The roster and remaining stops stay behind the member read.
           For a one-pub night, the public page can show aggregate counts of
           people who said yes and members marked here. It can also name the
-          listed pint, its price, its publisher and the source-read date.
+          listed pint and its price.
           These extra facts appear on the public page, not in shared image previews.
           Close the plan and it drops out of the public list.
         </p>

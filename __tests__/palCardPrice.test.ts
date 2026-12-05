@@ -43,13 +43,12 @@ describe("price attribution in the compact voice view", () => {
     onEnd: () => {}, onCarryOn: () => {}, onClose: () => {},
   }));
 
-  it.each([false, true])("keeps aging=%s through response normalization into the voice bar", (priceAging) => {
-    const answer = palChatResultFromBody({ answer: "Wine at the Lamb", cards: [{ ...card, priceAging, provenance: { ...source, kind: "community-price" } }] });
+  it("prints a normalized price in the voice bar with no source, date or hedge", () => {
+    const answer = palChatResultFromBody({ answer: "Wine at the Lamb", cards: [{ ...card, provenance: { ...source, kind: "community-price" } }] });
     if (answer.status === "error") throw new Error("Expected a price card");
     const markup = renderBar(answer.cards[0]!);
     expect(markup).toContain("£9.00");
-    expect(markup.includes("priceBadge--aging")).toBe(priceAging);
-    expect(markup.includes("may have changed")).toBe(priceAging);
+    expect(markup.includes("may have changed")).toBe(false);
     expect(markup).not.toMatch(/Evidence publisher|9 October 2026|price-evidence/);
   });
 

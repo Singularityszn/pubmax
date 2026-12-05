@@ -22,7 +22,7 @@ import { formatPrice } from "@/lib/venues";
 // so this file only prints it: an estimate can never reach it.
 
 /** The figure stamp, wearing its band and no other colour (lib/priceBand.ts). */
-export function HuntPrice({ pint }: { pint: HuntPint }) {
+export function HuntPrice({ pint }: { pint: Pick<HuntPint, "priceGbp" | "venueId"> }) {
   return (
     <PriceBadge variant="current" band={priceBand(pint.priceGbp, priceBandAreaForVenue(pint.venueId))}>
       {formatPrice(pint.priceGbp)}

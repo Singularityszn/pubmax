@@ -29,7 +29,6 @@ import { FootballDataCredit } from "@/components/out/FootballDataCredit";
 import { WhatsOnUrgencyBadge } from "@/components/map/WhatsOnUrgencyBadge";
 import {
   dealEndsCaption,
-  dealListingAgeCaption,
   dealProximityAnchor,
   orderDealsInPlace,
 } from "@/lib/dealsHonesty";
@@ -417,7 +416,7 @@ function TonightLaneOpen({
                   <TonightLaneCardBody card={card} when={when} KindIcon={KindIcon} sourceRow={sourceRow} />
                 </div>
               )}
-              {sourceRow ? <SourceCredit source={sourceRow.source} /> : null}
+              {sourceRow && sourceRow.kind !== "deal" ? <SourceCredit source={sourceRow.source} /> : null}
               <FootballDataCredit rowId={card.id} />
               <Link
                 href="/plan?src=tonight-lane"
@@ -486,11 +485,8 @@ function TonightLaneCardBody({
   KindIcon: typeof Tv;
   sourceRow?: WhatsOnRow;
 }) {
-  // Deal rows carry an exact window and a listing date, so they say when they
-  // close and how old the listing is. Both read straight off the row.
   const dealRow = sourceRow?.kind === "deal" ? sourceRow : undefined;
   const endsCaption = dealRow ? dealEndsCaption(dealRow) : null;
-  const listingAge = dealRow ? dealListingAgeCaption(dealRow) : null;
   return (
     <>
       <div className="tonightLaneCardMeta">
@@ -518,9 +514,6 @@ function TonightLaneCardBody({
         ) : null}
         {sourceRow ? <WhatsOnUrgencyBadge row={sourceRow} /> : null}
       </p>
-      {listingAge ? (
-        <p className="tonightLaneCardListingAge">{listingAge}</p>
-      ) : null}
     </>
   );
 }

@@ -161,7 +161,7 @@ function Receipt({ receipt, headingRef }: { receipt: NightReceipt; headingRef: R
                   <span className="planNightReceipt__price">
                     <PriceBadge variant="neutral">{formatPence(stop.price.pence)}</PriceBadge>
                     <span className="planNightReceipt__source">
-                      {stop.price.drink} · Serving size not recorded
+                      {stop.price.drink}
                     </span>
                   </span>
                 ) : (
@@ -175,7 +175,7 @@ function Receipt({ receipt, headingRef }: { receipt: NightReceipt; headingRef: R
         <p className="planNightReceipt__source">No stops on record.</p>
       )}
       <p className="planNightReceipt__note">
-        A price here is one a drinker logged, saved with the plan. It is not what you paid.
+        These prices are saved with your plan.
       </p>
       <dl className="planNightReceipt__facts">
         <div className="planNightReceipt__fact">

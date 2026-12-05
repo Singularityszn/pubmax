@@ -1,15 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 
-// The invite-reaction toggle trusts a body submitterId, so a caller rotating it
-// gets a fresh submitter budget each time. These cases drive the real
-// in-memory limiter to prove the per-IP and per-invite budgets bound that.
-
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/supabase")>();
   return { ...actual, isSupabaseConfigured: () => false };
 });
 vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
+vi.mock("@/lib/planInviteRsvpAccount.server", () => ({
+  inviteRsvpAccount: async (request: Request) => ({ account: { submitterHash: request.headers.get("x-account") ?? "reader", displayName: "@guest" } }),
+}));
 vi.mock("@/lib/opsFreeze", () => ({ socialFreezeResponse: () => null }));
 vi.mock("@/lib/planInviteResolve", () => ({
   resolveClassicInvitePlan: async () => ({ planId: "plan-reactions" }),
@@ -30,7 +29,7 @@ function toggle(token: string, ip: string, submitterId: string): Promise<Respons
   return POST(
     new Request(`http://localhost/api/invite/${token}/reactions`, {
       method: "POST",
-      headers: { "x-forwarded-for": ip },
+      headers: { "x-forwarded-for": ip, "x-account": submitterId },
       body: JSON.stringify({ reaction: "cheers", submitterId }),
     }),
     tokenCtx(token),

@@ -5,6 +5,7 @@ import { parseArgs } from "node:util";
 
 import { describe, expect, it, vi } from "vitest";
 import { parse } from "yaml";
+import { performanceBrowserArgs } from "@/scripts/e2e/performance-browser-command.mjs";
 
 import {
   INSTALL_SCRIPT_REASONS,
@@ -101,6 +102,16 @@ describe("dependency install scripts", () => {
 });
 
 describe("Mac pool browser commands", () => {
+  it.each([
+    ["--perf-budget", "e2e/performance-budget.spec.ts"],
+    ["--perf-ux", "e2e/ux-lane-perf-verification.spec.ts"],
+    ["--perf-gate-z", "e2e/gate-z-performance.spec.ts"],
+  ])("runs %s with one worker", (mode, spec) => {
+    expect(performanceBrowserArgs(mode)).toEqual([
+      "test", spec, "--grep", ".*", "--project=chromium", "--workers=1", "--trace=off",
+    ]);
+    expect(() => performanceBrowserArgs("--unknown")).toThrow();
+  });
   // Playwright starts half the machine's cores as workers when CI leaves the
   // count unset. A hosted macOS runner gave one; the Mac pool would give 9,
   // and four already killed the single production server on this rig.
@@ -116,6 +127,8 @@ describe("Mac pool browser commands", () => {
           for (const shard of job.strategy?.matrix?.shard ?? [1]) {
             const commands: string[][] = [];
             for (const step of job.steps) {
+              const mode = /node scripts\/e2e\/run-disposable-plan-auth\.mjs (--perf-(?:budget|ux))\b/.exec(step.run ?? "")?.[1];
+              if (mode) commands.push(["playwright", ...performanceBrowserArgs(mode)]);
               if (!step.run || !/\bplaywright\s+test\b/.test(step.run)) continue;
               const run = step.run
                 .replaceAll("${{ env.LAYOUT_SHARD }}", String(job.env?.LAYOUT_SHARD))

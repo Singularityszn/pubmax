@@ -16,16 +16,20 @@ import {
 //
 // Three states are driven through the SAME page and the SAME sheet, and for
 // each the fence is the regression that may never return: "No price yet" and
-// "No beer price logged here yet" while a visible public drop exists. The
-// chip is what is asserted, never the confirm action, because the action
-// lands in a sibling PR (second-drinker-write) and the two must merge in
-// either order: `[data-pint-trust]` is the element that action mounts against.
+// "No beer price logged here yet" while a visible public drop exists, or a
+// hedge beside the figure. The chip is what is asserted, never the confirm
+// action, because the action lands in a sibling PR (second-drinker-write) and
+// the two must merge in either order: `[data-pint-trust]` is the element that action mounts against.
 
 const VENUE_ID = COMMUNITY_SHEET_FIXTURE_VENUE_ID;
 const DAY_MS = 24 * 60 * 60 * 1000;
-const PROVISIONAL_LINE = "Logged once, needs a second drinker";
-const AGED_LINE = "Over 30 days old, needs a fresh drinker";
-const ABSENCES = ["No price yet", "No beer price logged here yet", "no beer price logged"];
+const ABSENCES = [
+  "No price yet",
+  "No beer price logged here yet",
+  "no beer price logged",
+  "needs a second drinker",
+  "needs a fresh drinker",
+];
 
 type DropRow = {
   id: string;
@@ -133,12 +137,6 @@ const actionCardChip = (page: Page, state: TrustState) =>
     `.venueInspector .venueActionCard [data-pint-trust="${state}"][data-venue-id="${VENUE_ID}"]`,
   );
 
-const EXPECTED_LINE: Record<TrustState, string> = {
-  "logged-once": PROVISIONAL_LINE,
-  confirmed: "Confirmed",
-  "aged-out": AGED_LINE,
-};
-
 for (const viewport of [
   { name: "phone", width: 390, height: 844 },
   { name: "desktop", width: 1440, height: 900 },
@@ -165,7 +163,6 @@ for (const viewport of [
         await expect(sheet).toBeVisible({ timeout: 60_000 });
         await expect(chip(page, state)).toBeVisible({ timeout: 30_000 });
         await expect(chip(page, state)).toContainText("£4.50");
-        await expect(chip(page, state)).toContainText(EXPECTED_LINE[state]);
 
         // The regression fence. Read the whole sheet, not one row, so a
         // second block wording an absence above or below the chip fails too.

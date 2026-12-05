@@ -65,6 +65,12 @@ function placementOrder(feature: GeoJSON.Feature): number {
 }
 
 describe("a pin's price standing", () => {
+  it("uses the selected old price for the pin and cluster", () => {
+    const venue = makeVenue({ cheapestPrice: null, oldListedPrice: { priceGbp: 4, observedAt: "2020-01-01", publisher: null }, priceObservedAt: "2020-01-01" });
+    const feature = defined(build([venue], null)[0]);
+    expect(feature.properties?.priceLabel).toBe("£4");
+    expect(feature.properties?.clusterPrice).toBe(4);
+  });
   it("changes nothing at all when no standings are passed", () => {
     const venue = makeVenue({ cheapestPrice: 5.4 });
     const [withoutArg] = build([venue], null);
@@ -74,7 +80,7 @@ describe("a pin's price standing", () => {
 
   it("prints a modelled figure as est. on a pub that has no price of its own", () => {
     const [feature] = build([makeVenue({ cheapestPrice: null })], new Map([["venue-1", estimateDecision(6.6)]]));
-    expect(defined(feature).properties?.priceLabel).toBe("est. £6.60");
+    expect(defined(feature).properties?.priceLabel).toBe("£6.60");
     expect(defined(feature).properties?.standing).toBe("estimate");
   });
 

@@ -1522,23 +1522,26 @@ commit.
   the invite bearer URL; host removal and rotation live under
   `/api/plans/[id]/…` so the path-scoped HttpOnly member cookie can authorize
   after a hard `/invite/[token]` open.
-- **Identity is handle-free by design:** the RSVP POST accepts a
-  server-hygiened display name and a Going/Maybe status, keyed by
-  `hashActor(submitterId)` where `submitterId` is the visitor's own device id
-  from `lib/anonId.ts`. No account, no Pubmaxx handle, no session. A unique
-  `(plan_id, submitter_hash)` row means resubmitting from the same device
-  updates that device's own RSVP rather than adding a second guest.
+- **Identity is a signed-in account with a handle:** both RSVP POSTs call
+  `inviteRsvpAccount` (`lib/planInviteRsvpAccount.server.ts`). No verified
+  bearer is 401 `UNAUTHENTICATED`, an account with no claimed handle is 403
+  `HANDLE_REQUIRED`, and a sign-in check or handle read that cannot answer is a
+  retryable 503. The row is keyed by `hashActor("account:" + userId)` and
+  named by the account's handle. A body display name or device id is ignored.
+  A unique `(plan_id, submitter_hash)` row means one account holds one reply
+  per Plan on every device. Rows written by device guests before this rule
+  stay readable and are not linked to an account. The member-bound POST
+  carries the account bearer in Authorization, so it reads the member
+  capability from the cookie or the body only.
 - **Token boundary:** public invite writes resolve the token through
   `resolveClassicInvitePlan` (`lib/planInviteResolve.ts`), which requires the
   classic-plan `planStateResult` gate. Crew-bound plans return 404 for these
   writes. Neither public write route accepts a plan id from the client.
-- **Text hygiene (boundary):** guest display names pass through
-  `cleanText`/`readString` (`lib/textClean.ts`), the same hygiene already used
-  for handles and comments, before persistence.
+- **Text hygiene (boundary):** an RSVP shows the account's normalized handle.
+  No typed name reaches the row.
 - **Rate limit (boundary):** `isLimited` (`lib/pintDrops.ts`) allows 8 RSVP
-  writes per submitter-hash and 32 per invite-token hash per 60 seconds, plus
-  40 reaction writes per submitter-hash per 60 seconds. Missing submitter ids
-  are rejected.
+  writes per account hash and 32 per invite-token hash per 60 seconds, plus
+  40 reaction writes per submitter-hash per 60 seconds.
 - **Freeze gate:** mutating invite routes call `socialFreezeResponse`
   (`lib/opsFreeze.ts`) first, the same ops-freeze posture as every other social write.
 - **Host-only removal:** RSVP `DELETE` on `/api/plans/[id]/invite-rsvp`
