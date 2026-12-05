@@ -15,9 +15,7 @@ import { openDescribeFirstOptions } from "./helpers/planDescribeFirst";
  *   3. the five quick price chips wrapping 4 + 1 at 390 on a deliberate ladder.
  *
  * Each is measured here in a real browser at the two widths the review walked,
- * because each defect is a COMPUTED value: a radius, a weight, a row cut. The
- * source-level laws sit beside them in __tests__/buttonPrimitive.test.tsx,
- * __tests__/chipPrimitive.test.tsx and __tests__/priceChipLadder.test.ts.
+ * because each defect is a COMPUTED value: a radius, a weight, a row cut.
  *
  * Proof shots land in the gitignored artifacts/proof/design-review-followups/ folder.
  */

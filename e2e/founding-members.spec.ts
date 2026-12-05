@@ -172,8 +172,7 @@ test.describe("a founding member", () => {
     await page.goto("/u/you");
     await page.waitForLoadState("domcontentloaded");
     // The account's own card. The mark on the PUBLIC profile card comes from
-    // the stored profile row instead, which a keyless server does not hold, so
-    // that half is proven in __tests__/foundingMemberRender.test.ts.
+    // the stored profile row instead, which a keyless server does not hold.
     const card = page.locator(".accountHubFounding");
     await expect(card).toBeVisible({ timeout: 15_000 });
     await expect(card.getByText("Founding member · No. 7")).toBeVisible();

@@ -50,7 +50,7 @@ function londonParts(now: Date): { year: number; month: number; day: number; hou
  * ("2026-11-02" from 21:30 on 2 November until 03:59 on the 3rd), or null
  * outside the night rule's hours.
  */
-export function nightFallKey(now: Date): string | null {
+function nightFallKey(now: Date): string | null {
   if (!isNightThemeTime(now)) return null;
   const { year, month, day, hour } = londonParts(now);
   // After midnight the night still belongs to the evening before.

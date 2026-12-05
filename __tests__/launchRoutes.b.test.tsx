@@ -75,8 +75,7 @@ vi.mock("@/components/social/FindYourLot", () => ({ default: () => null }));
 vi.mock("@/components/social/PeopleDirectory", () => ({ default: () => null }));
 vi.mock("@/components/social/StarterPacks", () => ({ default: () => null }));
 vi.mock("@/components/pal/PalPortrait", () => ({ default: () => null }));
-// The server pages read their packs from disk; the gallery under /pubs and
-// the scraped read behind it have their own coverage (__tests__/pubsPage.test.ts).
+// The server pages read their packs from disk.
 vi.mock("@/lib/scrapedPubs.server", () => ({
   readScrapedPubsForPage: async () => ({ pubs: [], complete: true }),
 }));

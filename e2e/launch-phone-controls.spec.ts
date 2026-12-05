@@ -13,10 +13,8 @@ import { expectLayoutSettled, expectPageAtRest } from "./helpers/layoutSettled";
 //   - every standalone control clears 44px tall and 24px wide;
 //   - every visible zoom-triggering form control computes to at least 16px.
 //
-// The computed-size sweep complements __tests__/iosFormZoomFloor.test.ts. That
-// static half guards the shared important floor and control selectors it can
-// identify; this rendered half also catches class-only selectors, shorthands,
-// nesting and inline styles after the browser resolves the cascade.
+// The computed-size sweep catches class-only selectors, shorthands, nesting
+// and inline styles after the browser resolves the cascade.
 //
 // WHAT COUNTS AS A STANDALONE CONTROL, and why the line is drawn there: a link
 // flowing inside a sentence is exempt from the target-size rule by WCAG's own

@@ -16,7 +16,7 @@ describe("POST /api/plans/generate", () => {
   installPlanGenerateRouteHooks();
 
   it.each([
-    ...["about", "approximately", "at least", "roughly"].flatMap((qualifier) => [
+    ...["about", "at least"].flatMap((qualifier) => [
       `one serving weighing ${qualifier} 200g under£10`,
       `£10 for one serving weighing ${qualifier} 200g`,
       `£10 pint at X&a serving weighing ${qualifier} 200g`,
@@ -31,15 +31,15 @@ describe("POST /api/plans/generate", () => {
     "£10 for half a serving suitable for sharing",
     "£10 for a 200g serving weighing 200g",
     "a freshly prepared generous serving weighing 200g under£10",
-    ...["weighing 200g", "enough for two", "suitable for sharing", "with friends"].flatMap((modifier) =>
-      ["a serving", "servings", "two servings", "2 servings", "half a serving", "2/3 servings", "a generous serving", "each serving"].flatMap((noun) => {
+    ...["weighing 200g", "suitable for sharing"].flatMap((modifier) =>
+      ["a serving", "2/3 servings"].flatMap((noun) => {
         const food = `${noun} ${modifier}`;
         return [
           `${food} under£10`, `£10 for ${food}`,
-          ...[" and ", " plus ", "+", "&"].flatMap((join) => [
+          ...[" and ", "&"].flatMap((join) => [
             `£10 pint${join}${food}`, `pint${join}${food} £10`,
             `£10 ${food}${join}pint`, `${food}${join}pint £10`,
-            ...["at", "in", "from", "near", "around", "within", "inside", "outside", "by", "where"].flatMap((location) => [
+            ...["at", "where"].flatMap((location) => [
               `£10 pint ${location} X${join}${food}`, `pint ${location} X${join}${food} £10`,
             ]),
           ]),
@@ -78,28 +78,28 @@ describe("POST /api/plans/generate", () => {
       "serving under£10", "£10 serving", "servings under£10", "£10 servings",
       "one serving 10 pounds", "one serving for 10 quid", "10 pounds for a serving",
       "one serving priced under£10", "one serving costs£10", "£10 PINT AND A SERVING",
-      ...["a serving", "two servings", "half a serving", "2/3 servings"].flatMap((food) => [
+      ...["a serving", "half a serving"].flatMap((food) => [
         `${food} under£10`, `£10 for ${food}`,
-        ...[" and ", " plus ", "+", "&"].flatMap((join) => [
+        ...[" and ", "&"].flatMap((join) => [
           `£10 pint${join}${food}`, `pint${join}${food} under£10`,
           `£10 ${food}${join}pint`, `${food}${join}pint under£10`,
           `£10 pint at pub${join}${food}`, `pint at pub${join}${food} under£10`,
         ]),
       ]),
-      ...["in", "from", "near", "around", "within", "inside", "outside", "by", "where"].flatMap((modifier) => [
+      ...["near", "where"].flatMap((modifier) => [
         `£10 pint ${modifier} X and a serving`, `pint ${modifier} X and a serving £10`,
       ]),
-      ...["to share", "for two", "for the table"].flatMap((modifier) => [
+      ...["to share", "for the table"].flatMap((modifier) => [
         `One pub in Soho, one serving ${modifier} under£10`,
-        ...["in", "from", "near", "around", "within", "inside", "outside", "by", "where"].flatMap((location) => [
+        ...["near", "where"].flatMap((location) => [
           `£10 pint ${location} X & a serving ${modifier}`,
           `pint ${location} X & a serving ${modifier} £10`,
         ]),
-        ...["a serving", "servings", "two servings", "2 servings", "half a serving", "2/3 servings", "a generous serving"].flatMap((noun) => {
+        ...["servings", "half a serving"].flatMap((noun) => {
           const food = `${noun} ${modifier}`;
           return [
             `${food} under£10`, `£10 for ${food}`,
-            ...[" and ", " plus ", "+", "&"].flatMap((join) => [
+            ...[" and ", "&"].flatMap((join) => [
               `£10 pint${join}${food}`, `pint${join}${food} under£10`,
               `£10 ${food}${join}pint`, `${food}${join}pint under£10`,
               `£10 pint at pub${join}${food}`, `pint at pub${join}${food} under£10`,

@@ -68,7 +68,6 @@ Both absence checks accept bounded refusal forms for their own topic.
 An optional venue name must match the referenced venue's indexed name or alias.
 The grader does not trust card titles as names. A venue suffix cannot consume
 extra predicates such as "remain unknown" or "have changed".
-`__tests__/palEvalGrade.test.ts` covers these shared absence forms and false positives.
 
 The hours suite checks named-pub matching, source selection and refusal behaviour
 through `runAsk`. [ADR 0014](../../docs/adr/0014-night-os-ask-agent.md) owns the

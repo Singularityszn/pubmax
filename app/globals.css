@@ -71,8 +71,7 @@
      paper rather than glow off it. Clears AA on every step of the light
      elevation ladder (5.6:1 on --paper, 4.8:1 on the recessed well), so the
      same token still carries destructive text. Read by the map at
-     documentElement (mapColor.css price buckets, mapKey.css legend swatch);
-     __tests__/mapPinBandContrast.test.ts holds the two tokens apart. */
+     documentElement (mapColor.css price buckets, mapKey.css legend swatch). */
   --brick: #b8323c; /* expensive / destructive (price job, not Plan CTA) */
   --brass: #ff5a5f; /* Plan CTA primary — Candle Coral (legacy name kept) */
   --brass-bright: #ff7a55; /* louder warm hover for Plan hierarchy */
@@ -88,7 +87,7 @@
      under candlelight rather than as a price. Clears AA on every step of the
      light ladder: 5.27:1 on --paper, 5.59:1 on --panel-raised, 4.78:1 on the
      recessed --panel. It is INK: a coral FILL still takes --brass with
-     --color-on-accent over it. __tests__/accentInkContrast.test.ts holds the ratios. */
+     --color-on-accent over it. */
   --brass-ink: #b43b1d;
   --river: #2864d8; /* tube blue / by-water + heritage — Field Guide semantic */
   --river-bright: #29b6f6;
@@ -187,8 +186,7 @@
      of inventing a percentage. The paired SURFACE keeps whatever tint it chose:
      only the ink moves. Each clears 4.5:1 over the worst pair in the tree (a
      20 per cent tint on the recessed panel in light, on the overlay in dark) in
-     both themes, measured in __tests__/accentInkContrast.test.ts, which also
-     sweeps every stylesheet for a hue put back on a tint of itself. They are a
+     both themes. They are a
      SEPARATE ROW from the price-band inks and a badge may not borrow one of
      those, but three of them land within a few units of their band's ink
      because they ARE the same hue deepened the same way: what stops a chain
@@ -219,8 +217,7 @@
      chosen segment say so in ink: a quiet ink tint, an ink edge and the page's
      own ink, never coral. Coral FILL is spent on the one primary action per
      screen and the floating create disc (docs/DESIGN_SYSTEM.md "Coral is
-     spent twice"); a selection painted in it read as a second primary.
-     __tests__/visualDiscipline.test.ts holds the selection rules to these. */
+     spent twice"); a selection painted in it read as a second primary. */
   --state-selected-surface: color-mix(in srgb, var(--ink) 9%, var(--panel-raised));
   --state-selected-border: color-mix(in srgb, var(--ink) 55%, var(--line));
   --state-selected-ink: var(--ink);
@@ -235,8 +232,7 @@
      They are literal and theme-independent by design: the contrast promise is
      made against the PHOTOGRAPH under the scrim, not against the page, so one
      pair is provable where a theme-following pair would be two promises with
-     only one of them proved. __tests__/landingImagery.test.ts spends the
-     arithmetic on the worst pixel a photograph could ever carry. */
+     only one of them proved. */
   --landing-photo-ink: #fbf9f6;
   --landing-photo-ink-soft: #e4dfd8;
 
@@ -295,8 +291,7 @@
   /* — Breakpoints: five named widths, and no others (lib/breakpoints.ts,
        docs/DESIGN_SYSTEM.md > Breakpoints). A custom property cannot sit in a
        media query and this build has no @custom-media, so each stylesheet
-       writes the figure; __tests__/breakpoints.test.ts holds every @media
-       width in app/ and components/ to this table.
+       writes the figure from this table.
          phoneSmall  max-width: 360px   / min-width: 361px
          phone       max-width: 640px   / min-width: 641px   (the tab bar)
          tablet      max-width: 900px   / min-width: 901px
@@ -698,8 +693,7 @@ select {
      styles cannot make one mobile form behave differently from another.
      `!important` is load-bearing: this selector has zero specificity, so a
      single component rule would otherwise win and that one surface would zoom
-     again. Restored after #1049 deleted it; __tests__/iosFormZoomFloor.test.ts
-     is the fence. */
+     again. Restored after #1049 deleted it. */
   font-size: max(16px, 1em) !important;
 }
 
@@ -4781,8 +4775,7 @@ body:has(.maplibregl-canvas) .analyticsConsentPrompt {
 
    NOT the sentence's own size: a consent notice is the one place on the phone
    where the words may not be shrunk to make room for the chrome asking about
-   them, and NOT the copy, whose 64-character bound
-   __tests__/analyticsConsentRow.test.ts holds against this measurement. */
+   them, and NOT the copy, which keeps its 64-character bound. */
 @media (max-width: 360px) {
   .analyticsConsentPrompt {
     gap: 6px;

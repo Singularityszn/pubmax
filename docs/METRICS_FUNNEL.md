@@ -485,9 +485,6 @@ closed rather than landing partial.
   behavior for all six new events (UUID inviteId accepted, non-UUID/free-text
   rejected; bounded numeric dayBucket accepted, `NaN`/negative rejected;
   no-prop events ignore any extra input).
-- `__tests__/dailyActivity.test.ts` — pure helpers: `dayBucketFromDate`,
-  `shouldRecordDailyActivity` (once-per-day dedupe), `parseStoredDayBucket`
-  (defensive parsing of a possibly-malformed stored value).
 - `__tests__/planCollaborationRoutes.test.ts` (pre-existing, unmodified)
   still passes with `upgradeMemberInvite`'s widened return type — it asserts
   via `toMatchObject`, so the added `inviteId` field is additive.
@@ -529,9 +526,6 @@ neither has a consenting browser we may speak for, so it may not become a
 PostHog event under ADR 0009. The durable count stays in `GET /api/freshness`
 (`communityPrices.corroboratedCategories`) and the Pint Index snapshot.
 
-Pin: `__tests__/analyticsTrackingPlan.test.ts`, which also fails the build when
-the registry grows an event the tracking plan does not name.
-
 ## Wave 0.5 loop metrics
 
 The closed registry also carries the complete Plan to Memory to Story loop.
@@ -553,8 +547,7 @@ user content.
 Account onboarding replaced `/api/identity/claim` and no surface has emitted
 either since, so "accepted for historical schema compatibility" was keeping a
 shape for events that will never arrive. The sanitizer now answers them the
-same null it answers any other invented name
-(`__tests__/analyticsEmitterFence.test.ts`).
+same null it answers any other invented name.
 
 `crewNight` on `plan_completed` is the server's own answer to whether the
 completed night's roster reached `CREW_NIGHT_MIN_PARTICIPANTS`, minted on the

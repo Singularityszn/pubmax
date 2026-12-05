@@ -174,8 +174,7 @@ const eslintConfig = [
     // edit leaves behind when it lifts a statement out and does not read the
     // line back. Both are errors because warnings do not fail lint.
     // docs/CI_RUNBOOK.md owns the merge requirements.
-    // The matching export-list debris (`export { a, b,  }`) has no core rule,
-    // so __tests__/handWrittenSourceFence.test.ts scans for it instead.
+    // The matching export-list debris (`export { a, b,  }`) has no core rule.
     rules: {
       "no-empty": ["error", { allowEmptyCatch: true }],
       "no-extra-semi": "error",

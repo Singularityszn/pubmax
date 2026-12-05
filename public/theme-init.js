@@ -99,8 +99,7 @@
     if (t !== "light" && t !== "dark") {
       // With no choice, London's night (21:30 to 03:59) is dark, then the OS
       // decides. The same rule and the same two numbers as
-      // lib/themePreference.ts (isNightThemeTime); __tests__/themeNight.test.tsx
-      // runs these bytes against it.
+      // lib/themePreference.ts (isNightThemeTime).
       var night = false;
       try {
         var parts = new Intl.DateTimeFormat("en-GB", {
@@ -165,8 +164,8 @@
 // breaking "Explore" and "Tonight" inside the word (design review, 6 Nov 2026),
 // and the consent card, Social head, profile grids and day chips take their
 // large-text layout. The root font is the reader's default, because no
-// stylesheet sets it. 1.3 is LARGE_TEXT_SCALE_FLOOR, held to it by
-// __tests__/webTextScale.test.ts. The shell publishes its own scale.
+// stylesheet sets it. 1.3 is LARGE_TEXT_SCALE_FLOOR. The shell publishes its
+// own scale.
 (function () {
   try {
     var capacitor = window.Capacitor;

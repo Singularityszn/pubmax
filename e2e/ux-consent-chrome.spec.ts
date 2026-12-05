@@ -441,7 +441,6 @@ for (const width of PHONE_WIDTHS) {
     // one owns is that the sentence itself is still all there.
     // Painted product chrome names the BRAND, never the app (lib/brandNaming.ts),
     // so this banner reads PUBMAXX beside a wordmark that reads the same.
-    // __tests__/analyticsConsentPrompt.test.ts owns that wording.
     const copy = prompt.locator("p");
     await expect(copy).toContainText(
       "PUBMAXX analytics show us what people use. Never sold, no ads.",

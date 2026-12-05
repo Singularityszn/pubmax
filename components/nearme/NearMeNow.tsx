@@ -1254,7 +1254,7 @@ function NearMeAreaAnswer({
 }
 
 /** The one caption for the whole list. It heads the list; it never rides a row. */
-export const NEAR_ME_PRICE_CAPTION = "Cheapest pint";
+const NEAR_ME_PRICE_CAPTION = "Cheapest pint";
 
 /** The visible action for the row's browse tap. */
 const NEAR_ME_VIEW_LABEL = "View pub";

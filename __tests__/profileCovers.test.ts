@@ -2,8 +2,7 @@
 // surface paints, and when it is allowed to move.
 //
 // Everything here is pure, so this file needs no bucket, no store and no DOM.
-// The routes are walked in `profileCoverPhotosRoute.test.ts` and the header in
-// `profileCoverCarousel.test.ts`.
+// The routes are walked in `profileCoverPhotosRoute.test.ts`.
 
 import { describe, expect, it } from "vitest";
 

@@ -260,10 +260,9 @@ function SignInSkeleton(): React.JSX.Element {
  *
  * With a primary it is the launch head (docs/design/LAUNCH_SCREENS.md): the
  * Screen primitive paints the ONE filled control. The kicker stays the brand,
- * because words painted beside the wordmark name the BRAND
- * (__tests__/brandNaming.test.ts renders this head on its own).
+ * because words painted beside the wordmark name the BRAND.
  */
-export function PageHead({
+function PageHead({
   title,
   lead,
   primary,

@@ -1,6 +1,6 @@
 // THE LAW: a referral milestone confers RECOGNITION and never a capability.
 //
-// This is `__tests__/foundingMembers.test.ts`'s law fence applied to the second
+// This is the founding-member law applied to the second
 // status the product hands out, and it exists because referrals used to work
 // the other way. Migration 0060 and `lib/referrals.ts` built a capability-grant
 // model: milestones 1, 3 and 5 each named a pro feature, the ledger could
