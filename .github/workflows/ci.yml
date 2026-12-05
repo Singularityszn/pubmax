@@ -73,9 +73,9 @@ jobs:
     # cache that pull requests restore.
     needs: [queue-proof]
     if: ${{ !cancelled() && github.event_name != 'schedule' }}
-    runs-on: >-
-      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
-      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
+    # GitHub-hosted for every event: the pubmax-linux Mac runner kills it for
+    # memory (exit 137). See docs/CI_RUNBOOK.md, "Runners".
+    runs-on: ubuntu-latest
     timeout-minutes: 41
     steps:
       - name: Checkout
@@ -196,9 +196,9 @@ jobs:
     name: Production build
     needs: [queue-proof]
     if: ${{ !cancelled() && github.event_name != 'schedule' }}
-    runs-on: >-
-      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
-      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
+    # GitHub-hosted for every event: the pubmax-linux Mac runner kills it for
+    # memory (exit 137). See docs/CI_RUNBOOK.md, "Runners".
+    runs-on: ubuntu-latest
     timeout-minutes: 44
     steps:
       - name: Checkout
@@ -691,11 +691,10 @@ jobs:
     name: RLS session check
     needs: [queue-proof]
     if: ${{ always() && github.event_name != 'schedule' }}
-    # ubuntu-26.04 has no postgresql-16 package. The workflow runner lint
-    # owns the Ubuntu 24.04 fallback pin.
-    runs-on: >-
-      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
-      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-24.04' }}
+    # ubuntu-26.04 has no postgresql-16 package. GitHub-hosted for every
+    # event: on the pubmax-linux Mac runner the job passes its 30 minute
+    # limit. The workflow runner lint owns the pin. See docs/CI_RUNBOOK.md.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
 
     steps:
@@ -834,9 +833,9 @@ jobs:
     name: Security CI check
     needs: [queue-proof]
     if: ${{ always() && (github.event_name != 'schedule' || github.event.schedule == '23 6 * * 1') }}
-    runs-on: >-
-      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
-      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
+    # GitHub-hosted for every event: semgrep-core fails under x64 emulation on
+    # the pubmax-linux Mac runner. See docs/CI_RUNBOOK.md, "Runners".
+    runs-on: ubuntu-latest
     timeout-minutes: 45
     # Git aborts an HTTP transfer that stays below 1000 bytes a second for 60
     # seconds, so a stalled fetch fails the step instead of the job limit.

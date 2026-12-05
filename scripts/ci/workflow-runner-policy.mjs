@@ -29,13 +29,13 @@ const PINNED_LINUX = {
     reason: "keeps production release checks fixed when ubuntu-latest moves to another image",
   },
 };
+// Jobs that run on the self-hosted pubmax-linux Mac runner for merge groups.
+// Lint and typecheck, Production build, RLS session check and Security CI check
+// stay on GitHub-hosted runners: under x64 emulation on the Mac they run out
+// of memory, time out, or crash (docs/CI_RUNBOOK.md).
 const MERGE_QUEUE_LINUX_JOBS = new Set([
-  "ci.yml / lint-and-types",
-  "ci.yml / production-build",
   "ci.yml / unit-tests",
   "ci.yml / check",
-  "ci.yml / rls-session",
-  "ci.yml / security",
   "ci.yml / freshness",
 ]);
 export const workflowExpressions = (value) => {
