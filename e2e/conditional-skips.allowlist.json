@@ -28,11 +28,12 @@
     {
       "file": "e2e/plan-capability-recovery.spec.ts",
       "condition": "process.env.PW_DISPOSABLE_PLAN_AUTH !== \"1\"",
-      "reason": "The keyless server cannot verify account identity. The disposable Plan auth runner creates real local accounts and runs both recovery tests.",
+      "reason": "The keyless server cannot verify account identity. The disposable Plan auth runner creates real local accounts and runs all three recovery tests. A saved Plan needs a verified account with a handle.",
       "ends": "Run npm run test:e2e:plan-auth with DOCKER_HOST set to the configured local Docker socket.",
       "tests": [
         "a signed-in host who lost the capability cookie recovers it on the Plan page",
-        "recovers lost capability on the mounted Plan after a crew status action"
+        "recovers lost capability on the mounted Plan after a crew status action",
+        "a signed-out browser never spends a recovery write"
       ]
     },
     {

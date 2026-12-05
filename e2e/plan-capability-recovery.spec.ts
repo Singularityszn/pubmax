@@ -1,6 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { completeRealPlanHostOnboarding, seedRealPlanHost } from "./helpers/realPlanAuth";
 import { chooseDescribeFirstStopCount, describeFirstQuery, describeFirstSubmit } from "./helpers/planDescribeFirst";
 
@@ -194,20 +193,17 @@ test.describe("signed-in Plan capability recovery", () => {
   });
 
   test("a signed-out browser never spends a recovery write", async ({ page }, testInfo) => {
+    test.skip(
+      process.env.PW_DISPOSABLE_PLAN_AUTH !== "1",
+      "No service-role key in the keyless e2e server: verifyCallerAuth answers \"unavailable\", so saving the Plan answers 503 by design.",
+    );
     testInfo.setTimeout(testInfo.timeout + RECOVERY_OBSERVATION_BUDGET_MS);
-    const realHost = process.env.PW_DISPOSABLE_PLAN_AUTH === "1"
-      ? await test.step("Enter the genuine disposable session", () => seedRealPlanHost(page)) : null;
+    const realHost = await test.step("Enter the genuine disposable session", () => seedRealPlanHost(page));
     try {
-      if (!realHost) {
-        await installAuthDoubles(page);
-        await seedSignedIn(page, "A");
-      }
-      if (realHost) await test.step("Complete genuine handle onboarding", () => completeRealPlanHostOnboarding(page));
-      const planId = await test.step("Create and claim the Plan", () => lockInAPlan(page, { waitForAccountClaim: realHost !== null }));
+      await test.step("Complete genuine handle onboarding", () => completeRealPlanHostOnboarding(page));
+      const planId = await test.step("Create and claim the Plan", () => lockInAPlan(page, { waitForAccountClaim: true }));
       await test.step("Remove only the Plan capability cookie", () => loseTheCapabilityCookie(page, planId));
-
-      if (realHost) await test.step("Sign out through genuine GoTrue", () => realHost.signOut());
-      else await page.evaluate(() => window.localStorage.clear());
+      await test.step("Sign out through genuine GoTrue", () => realHost.signOut());
 
       const documentRequestCount = trackMainFrameDocumentNavigations(page);
       const writes: string[] = [];
@@ -236,7 +232,7 @@ test.describe("signed-in Plan capability recovery", () => {
         page.getByRole("button", { name: "Copy invite link" }),
       ).toHaveCount(0);
     } finally {
-      await realHost?.cleanup();
+      await realHost.cleanup();
     }
   });
 });
