@@ -12,6 +12,7 @@ import PlanShortlistGuest from "@/components/plan/PlanShortlistGuest";
 import { readPlanShortlist } from "@/lib/planShortlistStore";
 import PlanInviteCalendar from "@/components/plan/PlanInviteCalendar";
 import PlanInviteRsvp from "@/components/plan/PlanInviteRsvp";
+import InviteMeetingChange from "@/components/plan/InviteMeetingChange";
 import type { PlanInviteRsvpSummary } from "@/lib/planInvite";
 import { reactionStore, rsvpStore } from "@/lib/planInviteRsvpStore";
 import type { PlanDTO } from "@/lib/plan";
@@ -272,6 +273,7 @@ export default async function PlanInvitePage({ params }: PageProps) {
           <p className="invite__start">{startLabel}</p>
           {meet ? (
             <div className="invite__meet">
+              <InviteMeetingChange key={lookup.planId} planId={lookup.planId} venueId={meet.venueId} startTime={state.plan.startTime} />
               <p className="invite__meetName">Meet at {meet.venueName}</p>
               {meet.address ? <p className="invite__meetAddress">{meet.address}</p> : null}
               {meet.coordinates ? (
