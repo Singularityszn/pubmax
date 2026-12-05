@@ -34,6 +34,7 @@ describe("readPubWatchVenue", () => {
       {
         category: "wine",
         drinkLabel: "Rebeland Swartland Chenin Blanc",
+        drinkSubtype: "wine-white",
         servingSize: "125ml",
         priceGbp: 8.75,
         observedAt: "2026-10-19",

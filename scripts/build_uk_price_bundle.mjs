@@ -60,6 +60,7 @@ import { fileURLToPath } from "node:url";
 
 import {
   bundleDrinkFieldsFromPrintedName,
+  isValidBundleDrinkSubtypeForRow,
 } from "@/lib/bundleDrinkFields";
 import { isDemoDrinkProvenance } from "@/lib/drinks";
 import { GUINNDEX_PUBLISHER, GUINNDEX_SOURCE_ID } from "@/lib/harvest/guinndex";
@@ -566,9 +567,16 @@ export function addListingSiteRows(
       basis: null,
       sampleSize: null,
       ...(typeof row.servingSize === "string" ? { servingSize: row.servingSize } : {}),
-      ...bundleDrinkFieldsFromPrintedName(row.drinkLabel ?? null, category),
+      ...listingDrinkFields(row, category),
     });
   }
+}
+
+/** The printed name's fields, filed under the subtype the listing states when the name states none. */
+function listingDrinkFields(row, category) {
+  const fields = bundleDrinkFieldsFromPrintedName(row.drinkLabel ?? null, category);
+  const stated = typeof row.drinkSubtype === "string" && isValidBundleDrinkSubtypeForRow(category, row.drinkSubtype);
+  return fields.drinkLabel && !fields.drinkSubtype && stated ? { ...fields, drinkSubtype: row.drinkSubtype } : fields;
 }
 
 /** Lane two: the reviewed drink-price publish. */
