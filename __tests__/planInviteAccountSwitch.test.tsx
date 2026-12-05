@@ -20,6 +20,7 @@ vi.mock("@/components/auth/useViewerSession", () => ({
 }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/lib/planSessionCapability", () => ({
+  fetchPlanSeat: (input: string, init?: RequestInit) => fetch(input, init),
   planCapabilityEvent: () => "capability",
   readPlanCapabilitySnapshot: () => "|0|",
   parsePlanCapabilitySnapshot: () => ({ token: "", role: null }),

@@ -9,6 +9,7 @@ const { restorePlanCapability } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/planSessionCapability", () => ({
+  fetchPlanSeat: (input: string, init?: RequestInit) => fetch(input, init),
   parsePlanCapabilitySnapshot: () => ({
     token: "",
     collaborationAuthorized: false,

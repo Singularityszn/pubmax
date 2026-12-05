@@ -277,7 +277,7 @@ describe("plan session capabilities", () => {
     for (const [account, saved] of [["switch-account-b", 200], ["switch-account-c", 401]] as const) {
       calls.length = 0;
       setProviderIdentity("supabase", account);
-      void browserResumePersistence.persist({ access_token: `access-${account}`, refresh_token: `refresh-${account}`, user: { id: account } }, localStorage);
+      void browserResumePersistence.persist({ access_token: `access-${account}`, refresh_token: `refresh-${account}`, user: { id: account } }, localStorage as unknown as Storage);
       const planId = `plan-${account}`;
       const restored = restorePlanCapability(planId).catch(() => null);
       await Promise.resolve();
