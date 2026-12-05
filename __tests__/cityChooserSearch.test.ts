@@ -48,6 +48,7 @@ describe("city chooser search model", () => {
       PLACES,
     );
 
+    if (!result) throw new Error("Expected a Sheffield search result");
     expect(cityChooserResultBadge(result.kind)).toBe("Pub map");
     expect(result).toEqual({
       kind: "uncovered",
