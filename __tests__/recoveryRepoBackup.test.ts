@@ -15,9 +15,9 @@ describe("keptBackups", () => {
     ]);
   });
 
-  it("ignores unrelated names and preserves future and legacy backups", () => {
+  it("ignores unrelated names and preserves future backups", () => {
     expect(keptBackups(["README.md", "2026-11-29.partial", "2027-01-01T00-00-00.000Z", "2026-11-22T03-30-00.000Z", "2026-11-21"], "2026-12-06T03-30-00.000Z")).toEqual([
-      "2026-12-06T03-30-00.000Z", "2027-01-01T00-00-00.000Z", "2026-11-22T03-30-00.000Z", "2026-11-21",
+      "2026-12-06T03-30-00.000Z", "2027-01-01T00-00-00.000Z", "2026-11-22T03-30-00.000Z",
     ]);
   });
 });

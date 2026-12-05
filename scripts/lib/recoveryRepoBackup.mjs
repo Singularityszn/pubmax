@@ -11,7 +11,7 @@ export const RECOVERY_KEEP_WEEKS = 8;
 export const PART_BYTES = 90 * 1024 * 1024;
 export const BACKUP_ROOT = "backups/db";
 
-const BACKUP_DIR = /^\d{4}-\d{2}-\d{2}(?:T\d{2}-\d{2}-\d{2}\.\d{3}Z)?$/;
+const BACKUP_DIR = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}\.\d{3}Z$/;
 
 export function backupTimestamp(date) {
   return date.toISOString().replaceAll(":", "-");
@@ -21,7 +21,7 @@ export function keptBackups(existing, current) {
   const cutoff = new Date(current.replace(/T(\d{2})-(\d{2})-(\d{2})/, "T$1:$2:$3"));
   cutoff.setUTCDate(cutoff.getUTCDate() - RECOVERY_KEEP_WEEKS * 7);
   const oldest = backupTimestamp(cutoff);
-  const older = existing.filter((name) => BACKUP_DIR.test(name) && (name.length === 10 ? name >= oldest.slice(0, 10) : name >= oldest) && name !== current);
+  const older = existing.filter((name) => BACKUP_DIR.test(name) && name >= oldest && name !== current);
   older.sort().reverse();
   return [current, ...older];
 }
