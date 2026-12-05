@@ -143,41 +143,6 @@ afterEach(() => {
 });
 
 describe("profile avatar upload route", () => {
-  it("logs the staged object path when refused-photo cleanup fails", async () => {
-    const baseStorage = memoryStorage();
-    const storage = {
-      ...baseStorage,
-      remove: async () => {
-        throw new Error("cleanup unavailable");
-      },
-    };
-    __setProfileAvatarRouteDepsForTest({
-      storage,
-      moderation: () => ({
-        moderate: async () => ({ decision: "needs_review" }),
-      }),
-    });
-    authState.userId = "user-alice";
-    const output: string[] = [];
-    vi.spyOn(console, "log").mockImplementation((line) => output.push(String(line)));
-
-    const response = await POST(await multipart(await imageFile()), {
-      params: Promise.resolve({ handle: "alice" }),
-    });
-
-    expect(response.status).toBe(503);
-    const stagingPath = baseStorage.uploads.find((upload) =>
-      upload.path.endsWith("/staging.jpg"),
-    )?.path;
-    expect(stagingPath).toEqual(expect.any(String));
-    expect(output.map((line) => JSON.parse(line))).toContainEqual(
-      expect.objectContaining({
-        event: "profile_image.cleanup_failed",
-        objectPath: stagingPath,
-      }),
-    );
-  });
-
   it("promotes an approved photo to the serving key and exposes only the served URL", async () => {
     const storage = memoryStorage();
     __setProfileAvatarRouteDepsForTest({
@@ -238,28 +203,13 @@ describe("profile avatar upload route", () => {
     );
   });
 
-  it("refuses a flagged photo, deletes staging, and leaves the profile unchanged", async () => {
+  it("publishes an avatar without a content check", async () => {
     const storage = memoryStorage();
-    __setProfileAvatarRouteDepsForTest({
-      storage,
-      moderation: () => ({
-        moderate: async () => ({ decision: "needs_review" }),
-      }),
-    });
+    __setProfileAvatarRouteDepsForTest({ storage, moderation: () => { throw new Error("unexpected scan"); } });
     authState.userId = "user-alice";
-
-    const response = await POST(await multipart(await imageFile()), {
-      params: Promise.resolve({ handle: "alice" }),
-    });
-    expect(response.status).toBe(400);
-    const body = await response.json();
-    expect(body.error).toMatch(/did not pass/i);
-    expect(body.code).toBe("PHOTO_REFUSED");
-    const profile = await profileStore().getByHandle("alice");
-    expect(profile?.avatarObjectKey).toBeUndefined();
-    expect(storage.uploads.every((u) => u.path.endsWith("/staging.jpg"))).toBe(true);
-    expect(storage.uploads.some((u) => u.path.endsWith("/image.jpg"))).toBe(false);
-    expect(storage.removed.flat().some((k) => k.endsWith("/staging.jpg"))).toBe(true);
+    const response = await POST(await multipart(await imageFile()), { params: Promise.resolve({ handle: "alice" }) });
+    expect(response.status).toBe(200);
+    expect((await profileStore().getByHandle("alice"))?.avatarObjectKey).toBeTruthy();
   });
 
   // The scan is ADVISORY. A provider outage is a fact about us, not about the

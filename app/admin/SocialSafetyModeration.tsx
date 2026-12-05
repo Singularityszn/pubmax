@@ -13,6 +13,7 @@ import { displayHandle } from "@/lib/handleDisplay";
 import { discardBody } from "@/lib/responseBody";
 import { SOCIAL_REPORT_REASON_LABELS } from "@/lib/socialInteractions";
 import {
+  ILLEGAL_CONTENT_CATEGORIES,
   parseSafetyQueues,
   parseMessageEvidence,
   parseReportedContentEvidence,
@@ -24,6 +25,7 @@ import {
   type FlaggedMessageItem,
   type SafetyQueues,
   type SafetyReportItem,
+  type IllegalContentCategory,
 } from "@/lib/socialSafetyModeration";
 
 type LoadState = "loading" | "ready" | "unavailable";
@@ -187,6 +189,28 @@ function ReportEvidence({ report, busy, view }: {
   );
 }
 
+function RemoveReportedContent({ report, busy, remove }: {
+  report: SafetyReportItem;
+  busy: boolean;
+  remove: (category: IllegalContentCategory) => void;
+}) {
+  const [category, setCategory] = useState("");
+  if (report.kind === "profile") return null;
+  return (
+    <label className="admin-field">
+      Illegal content decision
+      <select value={category} onChange={(event) => setCategory(event.target.value)}>
+        <option value="">Choose a category</option>
+        {ILLEGAL_CONTENT_CATEGORIES.map((value) => <option key={value} value={value}>{SOCIAL_REPORT_REASON_LABELS[value]}</option>)}
+      </select>
+      <button type="button" className="admin-btn admin-keep" disabled={busy || !ILLEGAL_CONTENT_CATEGORIES.includes(category as IllegalContentCategory)}
+        onClick={() => remove(category as IllegalContentCategory)}>
+        Remove reported content
+      </button>
+    </label>
+  );
+}
+
 export default function SocialSafetyModeration() {
   const [queues, setQueues] = useState<SafetyQueues>({ reports: [], flaggedMessages: [] });
   const [state, setState] = useState<LoadState>("loading");
@@ -327,6 +351,8 @@ export default function SocialSafetyModeration() {
                   <AccountBadge state={report.targetAccountState} />
                 </div>
                 <div className="admin-actions">
+                  <RemoveReportedContent report={report} busy={busy}
+                    remove={(category) => void post(report.reportId, { action: "remove_reported_content", reportId: report.reportId, category })} />
                   <button
                     type="button"
                     className="admin-btn"

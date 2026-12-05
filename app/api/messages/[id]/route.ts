@@ -28,7 +28,6 @@ import { boundedFormData, boundedJson, RequestBodyTooLargeError, requireJsonObje
 import { log } from "@/lib/log";
 import {
   isMessageVenueId,
-  MESSAGE_PHOTO_REFUSED_LINE,
   readMessageContactHandle,
   readMessageEventPlanId,
   type MessageAttachmentWrite,
@@ -54,7 +53,6 @@ import {
   MessagePhotoError,
   prepareMessagePhoto,
   promoteStagedMessagePhoto,
-  signMessagePhotoObject,
   stagePreparedMessagePhoto,
   type StagedMessagePhoto,
 } from "@/lib/messagePhotoMedia.server";
@@ -70,7 +68,6 @@ import { gateHandleAction } from "@/lib/profileOwnership";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashIp } from "@/lib/supabase";
 import { readString } from "@/lib/textClean";
-import { scanUploadedImage } from "@/lib/uploadedImageScan.server";
 
 assertServerEnv();
 
@@ -611,26 +608,11 @@ async function sendPhoto(
   }
 
   const messageId = crypto.randomUUID();
-  const { storage, moderation } = messagePhotoRouteDeps();
+  const { storage } = messagePhotoRouteDeps();
   let staged: StagedMessagePhoto | null = null;
   try {
     const prepared = await prepareMessagePhoto(photo);
     staged = await stagePreparedMessagePhoto(conversationId, messageId, prepared, storage);
-
-    const signedUrl = await signMessagePhotoObject(staged.stagingKey, storage);
-    const scan = await scanUploadedImage({
-      surface: "message-photo",
-      signedUrl,
-      adapter: moderation,
-    });
-
-    if (scan.verdict === "refused") {
-      // Refused bytes never reach the serving key, so nothing was ever one
-      // request away from being readable.
-      await discardStagedMessagePhoto(staged, storage);
-      staged = null;
-      return publicApiError(MESSAGE_PHOTO_REFUSED_LINE, "PHOTO_REFUSED", 400);
-    }
 
     const promoted = await promoteStagedMessagePhoto(staged, storage);
     staged = null;

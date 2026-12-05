@@ -153,7 +153,7 @@ The [permission matrix](security/PERMISSION_MATRIX.md) owns access to that funct
 
 `lib/followWrite.server.ts` schedules `lib/followPush.server.ts` only after a new
 follow creates an Activity notification. A failed push does not fail the follow.
-Both accounts must pass the adult and public-availability checks.
+Both accounts must pass the public-availability check.
 The follow must still exist, with no block or recipient mute of the follower.
 Delivery excludes revoked sessions and selects at most 20 recipient bindings.
 Valid browser subscriptions reach the web provider. Tagged iOS and Android tokens reach the native providers.

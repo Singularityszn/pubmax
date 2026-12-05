@@ -100,7 +100,7 @@ describe("buildSpillPreview", () => {
     expect(model.priceLabel).toBe(null);
   });
 
-  it("folds free-text 'with' names into the preview note, never a handle", () => {
+  it("previews handles as tags and keeps free-text names in the note", () => {
     const model = buildSpillPreview({
       ...BASE_INPUT,
       note: "Cracking night",
@@ -108,7 +108,7 @@ describe("buildSpillPreview", () => {
     });
     expect(model.note).toBe("Cracking night with Jo");
     expect(model.note).not.toContain("@sam");
-    expect(model.withLine).toBe("with 2 people");
+    expect(model.withLine).toBe("with @sam and @priya");
   });
 
   it("withholds the handle and initial when anonymous", () => {

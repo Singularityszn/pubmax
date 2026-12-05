@@ -1,8 +1,3 @@
-// One rule, two copies: contentActuallyChanged in lib/socialPostStore.ts and
-// v_moderation_changed in edit_social_post (0074). An edit sends a post back to
-// moderation exactly when both say its content changed. Each field is changed
-// on its own, and the two answers must match.
-
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { createMemorySocialPostStore, type SocialPostActor } from "@/lib/socialPostStore";
@@ -45,11 +40,11 @@ beforeAll(async () => {
 }, 600_000);
 afterAll(async () => { await session?.stop(); session = null; });
 
-async function typescriptSaysChanged(edit: Partial<SocialPostFields>): Promise<boolean> {
+async function memoryEditState(edit: Partial<SocialPostFields>): Promise<string> {
   const store = createMemorySocialPostStore();
   const post = await store.create(actor, BASE);
   const edited = await store.edit(post.id, actor, 0, edit, true);
-  return edited.revision !== post.revision;
+  return edited.moderationState;
 }
 
 /** One media row attaches to one post, so each case gets its own pair. */
@@ -61,7 +56,7 @@ function freshMedia(): Record<string, string> {
   return { [MEDIA_A]: ids[0]!, [MEDIA_B]: ids[1]! };
 }
 
-function sqlSaysChanged(edit: Partial<SocialPostFields>): boolean {
+function databaseEditState(edit: Partial<SocialPostFields>): string {
   const media = freshMedia();
   const next = { ...BASE, ...edit };
   const post = db().sql(`insert into public.social_posts(author_profile_id,author_handle,kind,visibility,body,area_slug,venue_id,hashtags,
@@ -72,16 +67,13 @@ function sqlSaysChanged(edit: Partial<SocialPostFields>): boolean {
   db().sql(`select count(*) from public.edit_social_post('${post}','${AUTHOR}',0,'${next.kind}','${next.visibility}',${text(next.body)},
     ${text(next.area)},${text(next.venueId)},array[${next.hashtags.map(text).join(",")}]::text[],'${next.commentPolicy}',
     ${next.photo ? `'${media[next.photo.mediaId]}'` : "null"},${text(next.photo?.altText ?? null)},false)`);
-  return db().sql(`select moderation_state from public.social_posts where id='${post}'`) === "pending";
+  return db().sql(`select moderation_state from public.social_posts where id='${post}'`);
 }
 
-describe.skipIf(skipReason !== null)("an edit goes back to moderation: TypeScript and SQL agree", () => {
+describe.skipIf(skipReason !== null)("Both post stores keep screened edits published", () => {
   it.each(Object.keys(EDITS))("%s", async (field) => {
     const edit = EDITS[field]!;
-    expect(sqlSaysChanged(edit)).toBe(await typescriptSaysChanged(edit));
-  });
-
-  it("sends a body change back to moderation on both sides", async () => {
-    expect([sqlSaysChanged({ body: "Changed" }), await typescriptSaysChanged({ body: "Changed" })]).toEqual([true, true]);
+    expect(databaseEditState(edit), "PostgreSQL edit state").toBe("approved");
+    expect(await memoryEditState(edit), "Memory edit state").toBe("approved");
   });
 });

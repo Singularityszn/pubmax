@@ -55,8 +55,12 @@ export type SafetyQueues = {
   flaggedMessages: FlaggedMessageItem[];
 };
 
+export const ILLEGAL_CONTENT_CATEGORIES = ["child_abuse_imagery", "terrorism"] as const;
+export type IllegalContentCategory = (typeof ILLEGAL_CONTENT_CATEGORIES)[number];
+
 export type SafetyModerationAction =
   | { action: "resolve_report"; reportId: string }
+  | { action: "remove_reported_content"; reportId: string; category: IllegalContentCategory }
   | { action: "review_message"; messageId: string }
   | { action: "view_message_evidence"; messageId: string }
   | { action: "view_report_evidence"; reportId: string }
@@ -203,6 +207,12 @@ export function parseSafetyModerationAction(value: unknown): SafetyModerationAct
   const row = record(value);
   if (!row) return null;
   const keys = Object.keys(row).sort().join(",");
+  if (row.action === "remove_reported_content") {
+    return keys === "action,category,reportId" && isUuid(row.reportId)
+      && ILLEGAL_CONTENT_CATEGORIES.includes(row.category as IllegalContentCategory)
+      ? { action: row.action, reportId: row.reportId, category: row.category as IllegalContentCategory }
+      : null;
+  }
   if (row.action === "resolve_report" || row.action === "view_report_evidence") {
     return keys === "action,reportId" && isUuid(row.reportId)
       ? { action: row.action, reportId: row.reportId }
