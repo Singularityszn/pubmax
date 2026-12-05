@@ -6,6 +6,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import type { Route } from "next";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
@@ -199,7 +200,7 @@ export function DiaryEntryRow({
   entry: DiaryEntryDTO;
   onChanged: (entry: DiaryEntryDTO, tagsFresh?: boolean) => void;
   onRemoved: (id: string) => void;
-  navigate?: (href: string) => void;
+  navigate?: (href: Route) => void;
 }): React.JSX.Element {
   const latest = latestDiaryVisitedOn();
   const [editing, setEditing] = useState(false);
