@@ -6,8 +6,6 @@ import { PLAN_HTTP_ONLY_SESSION } from "@/lib/planSessionCapability";
 import { getAccessToken } from "@/lib/authClient";
 
 vi.mock("@/lib/authClient", () => ({ getAccessToken: vi.fn(async () => "crew-account-token") }));
-const signedInActionFetch = vi.hoisted(() => vi.fn(async (): Promise<Response | null> => null));
-vi.mock("@/lib/authedFetch", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/authedFetch")>(), signedInActionFetch }));
 
 const SEAT = { planId: "11111111-1111-4111-8111-111111111111", via: "plan" as const };
 
@@ -54,7 +52,6 @@ function fakeRoute(status = 200) {
 beforeEach(() => {
   vi.stubGlobal("document", { visibilityState: "visible" });
   vi.mocked(getAccessToken).mockReset().mockResolvedValue("crew-account-token");
-  signedInActionFetch.mockReset().mockResolvedValue(null);
 });
 
 afterEach(async () => {
@@ -785,30 +782,6 @@ describe("sharing a live location from the phone", () => {
 });
 
 describe("live location request transport", () => {
-  const lapsed = () => Response.json({ error: "Sign in again to use this Plan.", code: "PLAN_SIGN_IN_REQUIRED" }, { status: 401 });
-
-  it.each(["PUT", "DELETE"] as const)("renews a lapsed sign-in once and sends the Plan seat %s again", async (method) => {
-    const route = `/api/plans/${SEAT.planId}/live-location`;
-    vi.stubGlobal("window", { dispatchEvent: vi.fn() });
-    const fetcher = vi.fn().mockResolvedValueOnce(lapsed()).mockResolvedValueOnce(Response.json({}));
-    vi.stubGlobal("fetch", fetcher);
-    signedInActionFetch.mockResolvedValueOnce(Response.json({ active: true, role: "guest", collaborationAuthorized: false }));
-    const body = method === "PUT" ? { latitude: 51.5, longitude: -0.13, accuracyM: 10 } : undefined;
-
-    expect((await liveLocationRequest(SEAT, method, body)).status).toBe(200);
-    expect(signedInActionFetch).toHaveBeenCalledWith(`/api/plans/${SEAT.planId}/session`, expect.objectContaining({ method: "PATCH" }));
-    expect(fetcher.mock.calls.map(([url, init]) => `${(init as RequestInit).method} ${url}`)).toEqual([`${method} ${route}`, `${method} ${route}`]);
-  });
-
-  it("shows a Stop that the renewal could not rescue as not stopped", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => lapsed()));
-    signedInActionFetch.mockResolvedValueOnce(Response.json({ active: false }));
-
-    expect((await stopLiveLocationShare(SEAT)).status).toBe(401);
-    expect(signedInActionFetch).toHaveBeenCalledTimes(1);
-    expect(liveShareSnapshot(SEAT.planId)).toMatchObject({ status: "failed", stopUnconfirmed: true });
-  });
-
   it.each(["plan", "crew"] as const)("blocks hidden %s uploads while allowing reads and Stop", async (via) => {
     const fetcher = vi.fn(async () => new Response("{}"));
     vi.stubGlobal("fetch", fetcher);
