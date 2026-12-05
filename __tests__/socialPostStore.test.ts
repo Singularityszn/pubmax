@@ -358,6 +358,28 @@ describe("Social person tags without keys", () => {
       .rejects.toThrow("invalid Social tags");
   });
 
+  it("removes old tags when a different photo is added without new tags", async () => {
+    const [author, friend] = await Promise.all(["photo_tag_author", "photo_tag_friend"]
+      .map((handle) => profileStore().createOwned(handle, `${handle}-user`)));
+    const poster: SocialPostActor = { accountId: "photo-author", profileId: author!.id, handle: author!.handle };
+    const tagged: SocialPostActor = { accountId: "photo-friend", profileId: friend!.id, handle: friend!.handle };
+    const photo = { mediaId: "11111111-1111-4111-8111-111111111111", altText: "First photo" };
+    const replacement = { mediaId: "22222222-2222-4222-8222-222222222222", altText: "Replacement photo" };
+    const inbox = async () => (await socialPostConsentStore.tagInbox(tagged, { lane: "approved", limit: 10 })).proposals;
+    const post = await socialPostStore().create(poster, { ...fields(), photo }, { tagHandles: [friend!.handle] });
+
+    expect(await inbox()).toMatchObject([{ postId: post.id, mediaId: photo.mediaId }]);
+    await socialPostStore().edit(post.id, poster, 0, { photo: replacement }, true);
+    expect(await inbox()).toEqual([]);
+    await expect(socialPostConsentStore.approvedTags(poster, [post.id])).resolves.toEqual(new Map());
+
+    const textPost = await socialPostStore().create(poster, fields(), { tagHandles: [friend!.handle] });
+    await socialPostStore().edit(textPost.id, poster, 0, { photo }, true);
+    expect(await inbox()).toEqual([]);
+    await socialPostStore().edit(textPost.id, poster, 1, { photo: replacement }, true, { tagHandles: [friend!.handle] });
+    expect(await inbox()).toMatchObject([{ postId: textPost.id, mediaId: replacement.mediaId }]);
+  });
+
   it("lets the tagged person see and withdraw a tag, and the author cancel one", async () => {
     const [author, friend, stranger] = await Promise.all(["withdraw_author", "withdraw_friend", "withdraw_stranger"]
       .map((handle) => profileStore().createOwned(handle, `${handle}-user`)));
