@@ -5,15 +5,15 @@ import path from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { keptBackupDates, RECOVERY_KEEP_WEEKS, writeParts } from "@/scripts/lib/recoveryRepoBackup.mjs";
+import { keptBackupDates, writeParts } from "@/scripts/lib/recoveryRepoBackup.mjs";
 
 describe("keptBackupDates", () => {
-  it("keeps today and the newest older backups, eight in all", () => {
-    const existing = Array.from({ length: 10 }, (_, week) => `2026-${String(9 + Math.floor(week / 4)).padStart(2, "0")}-0${(week % 4) + 1}`);
-    const kept = keptBackupDates(existing, "2026-12-06");
-    expect(kept).toHaveLength(RECOVERY_KEEP_WEEKS);
-    expect(kept[0]).toBe("2026-12-06");
-    expect(kept.slice(1)).toEqual([...existing].sort().reverse().slice(0, RECOVERY_KEEP_WEEKS - 1));
+  it("keeps all backups through 56 days, including manual runs", () => {
+    const existing = ["2026-10-10", "2026-10-11", "2026-11-29", "2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05"];
+    expect(keptBackupDates(existing, "2026-12-06")).toEqual([
+      "2026-12-06", "2026-12-05", "2026-12-04", "2026-12-03", "2026-12-02",
+      "2026-12-01", "2026-11-30", "2026-11-29", "2026-10-11",
+    ]);
   });
 
   it("replaces a same-day backup instead of keeping two", () => {

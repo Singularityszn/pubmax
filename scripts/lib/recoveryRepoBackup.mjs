@@ -18,14 +18,17 @@ export function backupDate(date) {
 }
 
 /**
- * The backup dates the new commit holds: today's plus the newest older ones,
- * RECOVERY_KEEP_WEEKS in all. A rerun on the same day replaces that day.
+ * The backup dates the new commit holds: today's plus those within eight weeks.
+ * A rerun on the same day replaces that day.
  * Names that are not dates are dropped.
  */
 export function keptBackupDates(existing, today) {
-  const older = existing.filter((name) => DATE_DIR.test(name) && name < today);
+  const cutoff = new Date(`${today}T00:00:00Z`);
+  cutoff.setUTCDate(cutoff.getUTCDate() - RECOVERY_KEEP_WEEKS * 7);
+  const oldest = backupDate(cutoff);
+  const older = existing.filter((name) => DATE_DIR.test(name) && name >= oldest && name < today);
   older.sort().reverse();
-  return [today, ...older.slice(0, RECOVERY_KEEP_WEEKS - 1)];
+  return [today, ...older];
 }
 
 /**

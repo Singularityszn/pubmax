@@ -2,8 +2,7 @@
 // The weekly database backup: a pg_dump, encrypted with age to the public keys
 // in scripts/backup-recipients.txt, pushed to the private recovery repository
 // under backups/db/<date>/. Each push is one new commit on its own branch
-// holding only the newest eight backups, so the repository does not grow
-// without limit. The plaintext dump exists only in a temporary directory and
+// holding backups from the last eight weeks. The plaintext dump exists only in a temporary directory and
 // is deleted on exit. .github/workflows/db-backup.yml runs it every week.
 // Restore steps: docs/DR_RUNBOOK.md section 2.
 //
@@ -110,7 +109,7 @@ async function runBackup() {
       throw new Error("The encrypted file has no age header.");
     }
 
-    // 3. Build the new branch tip: this backup plus the newest older ones.
+    // 3. Build the new branch tip with the backups within the retention window.
     const lease = git(["ls-remote", "--heads", remote, `refs/heads/${branch}`]).split(/\s+/)[0] || "";
     const previous = path.join(work, "previous");
     let existing = [];

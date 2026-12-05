@@ -24,7 +24,7 @@ Facts to start from:
 
 ## Targets
 
-- **Recovery point objective (RPO), the most data a loss can take: 7 days.** The encrypted dump runs every Sunday at 03:30 UTC, so a loss can take everything written since the last complete run. A failed run alerts through `alert-on-failure.yml`, and until a run succeeds this figure grows. Photos in the `pint-drops` bucket are not in this backup yet (owner decision, 5 December 2026).
+- **Recovery point objective (RPO), the most data a loss can take: 7 days.** The encrypted dump runs every Sunday at 03:30 UTC, so a loss can take everything written since the last complete run. A failed scheduled run alerts through `alert-on-failure.yml` when the webhook is configured. Manual failures do not alert. Until a run succeeds this figure grows. Photos in the `pint-drops` bucket are not in this backup yet (owner decision, 5 December 2026).
 - **Recovery time objective (RTO), the longest the restore may take: not measured yet.** The first restore drill sets it. Write the measured minutes in the drill log below, then write the target here. Until then there is no figure.
 
 Accepted risks. Each one is known and open today:
@@ -49,9 +49,9 @@ workflow). The run:
 2. Runs `pg_dump` 17 in custom format with the same five schemas as the local copy, and checks that `pg_restore --list` finds table data.
 3. Encrypts the dump with [age](https://age-encryption.org) to every public key in `scripts/backup-recipients.txt`, then deletes the plaintext. The plaintext exists only in the runner's temporary directory.
 4. Splits the encrypted file into parts under 100 MB and writes `SHA256SUMS`.
-5. Pushes one commit to the `db-backups` branch of `Singularityszn/pubmaxx-recovery`, under `backups/db/<YYYY-MM-DD>/`. The commit holds this backup and the seven newest older ones. Each push replaces the branch, so its history is always one commit and the repository does not grow. The push uses a lease, so it never overwrites a branch that moved during the run.
+5. Pushes one commit to the `db-backups` branch of `Singularityszn/pubmaxx-recovery`, under `backups/db/<YYYY-MM-DD>/`. The commit holds this backup and all backups up to 56 days old, including manual runs. Each push replaces the branch, so its history is always one commit. The push uses a lease, so it never overwrites a branch that moved during the run.
 
-A failed run pushes nothing, so it never removes an older backup. Pruning
+A failed run pushes nothing, so it never removes an older backup. Scheduled failures alert when the webhook is configured. Manual failures do not alert. Pruning
 happens only in a successful push. Nothing is uploaded as an Actions artifact,
 and the run log names no credential.
 
@@ -211,12 +211,12 @@ Use when data is lost or corrupt. The target is either the production project
 4. Restore. On a fresh project, restore everything. On the live project, restore only what was lost:
    - Fresh or empty schema: `pg_restore --no-owner --no-privileges --dbname "$PGDATABASE" <dump> 2> restore.log`, then `grep -A1 'ERROR:' restore.log`. Do not add `--exit-on-error`: a fresh database already has the `public` schema (a fresh Supabase project also has `auth` and `storage`), so the dump's `CREATE SCHEMA` fails at once and nothing is restored. Every error in the log must be one of two kinds, and only on `public`, `auth` or `storage` objects the project already holds: "already exists", or "multiple primary keys for table ... are not allowed" on a table that already has its primary key. Any other error means the restore is not complete. The automated restore test holds this list for the stand-in project, so read its `EXPECTED_RESTORE_ERRORS` first. A real project holds more `auth` and `storage` objects, so its log has more lines of these two kinds.
    - One table: `pg_restore --no-owner --data-only --table <name> --schema public --dbname "$PGDATABASE" <dump>`.
-   - After a full restore, run `psql "$PGDATABASE" -v ON_ERROR_STOP=1 -f scripts/db/restore-realtime-policies.sql`. The dump leaves the platform's `realtime` schema out, but migrations `0148` and `0171` put two policies on `realtime.messages`, and the restored migration ledger says both already ran. Without this step no signed-in browser can join private messaging or the Pint Drop channel. The restore proof holds the file equal to the migrated policies.
+   - After a full restore, change to the application checkout. Run `psql "$PGDATABASE" -v ON_ERROR_STOP=1 -f scripts/db/restore-realtime-policies.sql`. The dump leaves the platform's `realtime` schema out, but migrations `0148` and `0171` put two policies on `realtime.messages`, and the restored migration ledger says both already ran. Without this step no signed-in browser can join private messaging or the Pint Drop channel. The restore proof holds the file equal to the migrated policies.
    Supabase owns objects in `auth` and `storage`. If a restore of those schemas fails on ownership, restore `public` first, then load `auth.users` and `auth.identities` data-only.
 5. Check:
    - `select count(*) from auth.users;` is within a few rows of the figure recorded at backup time (20 on 6 October 2026).
    - `select count(*) from storage.objects;` matches the bucket directory's file count (24 on 6 October 2026).
-   - `npm run check:migration-ledger` passes against the restored project.
+   - From the application checkout, `npm run check:migration-ledger` passes against the restored project.
    - `curl https://<host>/api/health` answers 200 with `"database":"ok"` once the app points at it.
 6. Restore bucket files: for each file under `bucket/pint-drops/`, upload it to the same path in the `pint-drops` bucket with the dashboard or the Storage API. Keep the bucket private.
 7. Lift the freeze and follow the [gated API deploy](DEPLOYMENT.md#gated-api-deploy).
