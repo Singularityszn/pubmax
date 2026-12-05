@@ -345,6 +345,19 @@ describe("drink menu materialisation from updates", () => {
     expect(menu.some((d) => d.name === "Ignored")).toBe(false);
   });
 
+  it("selects the newest price for equivalent serving labels", () => {
+    const older = makeUpdate({ drinkName: "House wine", category: "wine", servingSize: "175ml", priceGbp: 5, observedAt: "2020-01-01" });
+    const newer = makeUpdate({ drinkName: "House wine", category: "wine", servingSize: "175 ml", priceGbp: 8, observedAt: "2021-01-01" });
+    for (const updates of [[older, newer], [newer, older]]) {
+      expect(parseDrinkPriceUpdates(updates, NOW).map((row) => row.priceGbp)).toEqual([8]);
+      expect(applyDrinkPriceUpdatesToMenu(older.venueKey, [], updates).map((drink) => drink.priceGbp)).toEqual([8]);
+      const existing = makeDrink({ name: "House wine", category: "wine", servingSize: "175ml" });
+      expect(applyDrinkPriceUpdatesToMenu(older.venueKey, [existing], updates).map((drink) => drink.priceGbp)).toEqual([8]);
+      const row = makeRow({ drinkName: "House wine", category: "wine", servingSize: "175ml" });
+      expect(mergeDrinkPriceUpdates([row], updates, (item) => item.venueKey)[0]?.priceGbp).toBe(8);
+    }
+  });
+
   it("appends the newest price for a stated serving across reads", () => {
     const venueKey = "the test arms|1 test street|51.50000|-0.10000";
     const menu = applyDrinkPriceUpdatesToMenu(venueKey, [], [

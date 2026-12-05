@@ -1,3 +1,4 @@
+import { measureFromServingSize } from "@/lib/drinkMeasure";
 import { isFiniteNumber } from "@/lib/finiteNumber";
 // Permissible-source DRINK price refresh layer (E2 of docs/PRD_ALL_DRINKS.md).
 //
@@ -147,6 +148,11 @@ export function rowKey(venueKey: string, drinkName: string, category: string, se
   return JSON.stringify([venueKey, drinkName.toLowerCase(), category.toLowerCase(), servingSize?.trim().toLowerCase() ?? ""]);
 }
 
+export function drinkSelectionKey(venueKey: string, drinkName: string, category: string, servingSize?: string): string {
+  const serving = measureFromServingSize(servingSize) ?? servingSize?.toLowerCase().replace(/\s+/g, "");
+  return rowKey(venueKey, drinkName, category, serving);
+}
+
 /** Separate namespace prevents reviewed servings from choosing a legacy rating ref. */
 export function reviewedDrinkItemId(row: {
   venueKey: string;
@@ -229,14 +235,14 @@ export function applyDrinkPriceUpdatesToMenu(
   if (scoped.length === 0) return existingDrinks;
   const byKey = new Map<string, DrinkPriceUpdate>();
   for (const update of scoped) {
-    const key = rowKey(venueKey, update.drinkName, update.category, update.servingSize);
+    const key = drinkSelectionKey(venueKey, update.drinkName, update.category, update.servingSize);
     const current = byKey.get(key);
     if (!current || observationOrderOf(update.observedAt) > observationOrderOf(current.observedAt)) byKey.set(key, update);
   }
   const used = new Set<string>();
 
   const merged = existingDrinks.map((drink) => {
-    const key = rowKey(venueKey, drink.name, drink.category, drink.servingSize);
+    const key = drinkSelectionKey(venueKey, drink.name, drink.category, drink.servingSize);
     const update = byKey.get(key);
     if (!update) return drink;
     used.add(key);
@@ -259,7 +265,7 @@ export function applyDrinkPriceUpdatesToMenu(
 
   const appended = new Map<string, DrinkPriceUpdate>();
   for (const update of scoped) {
-    const key = rowKey(venueKey, update.drinkName, update.category, update.servingSize);
+    const key = drinkSelectionKey(venueKey, update.drinkName, update.category, update.servingSize);
     if (used.has(key)) continue;
     const appendKey = update.servingSize?.trim().toLowerCase() === "unknown" ? `${key}|${update.priceGbp}` : key;
     const held = appended.get(appendKey);
@@ -297,7 +303,7 @@ export function parseDrinkPriceUpdates(raw: unknown, now: number = Date.now()): 
         rawRow.lane ??
         (isDemoDrinkSource(rawRow.source.label) ? "demo" : "publisher"),
     };
-    const key = rowKey(row.venueKey, row.drinkName, row.category, row.servingSize);
+    const key = drinkSelectionKey(row.venueKey, row.drinkName, row.category, row.servingSize);
     const id = stableDrinkId(row);
     if (row.itemId !== undefined) {
       if (suppliedIds.has(row.itemId)) rejectedIds.add(row.itemId);
@@ -343,13 +349,14 @@ export function mergeDrinkPriceUpdates<T extends DrinkMenuRow>(
   updates: DrinkPriceUpdate[],
   keyFor: (row: T) => string,
 ): PricedDrinkMenuRow<T>[] {
-  const byKey = new Map(
-    visibleDrinkPriceUpdates(updates).map(
-      (u) => [rowKey(u.venueKey, u.drinkName, u.category, u.servingSize), u] as const,
-    ),
-  );
+  const byKey = new Map<string, DrinkPriceUpdate>();
+  for (const update of visibleDrinkPriceUpdates(updates)) {
+    const key = drinkSelectionKey(update.venueKey, update.drinkName, update.category, update.servingSize);
+    const current = byKey.get(key);
+    if (!current || observationOrderOf(update.observedAt) > observationOrderOf(current.observedAt)) byKey.set(key, update);
+  }
   return existingDrinks.map((row) => {
-    const update = byKey.get(rowKey(keyFor(row), row.drinkName, row.category, row.servingSize));
+    const update = byKey.get(drinkSelectionKey(keyFor(row), row.drinkName, row.category, row.servingSize));
     if (!update) {
       return { ...row, sourcedPrice: null };
     }

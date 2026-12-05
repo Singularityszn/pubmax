@@ -26,7 +26,7 @@
 
 import { measureFromServingSize } from "@/lib/drinkMeasure";
 import type { DrinkCategory } from "@/lib/drinks";
-import { rowKey, visibleDrinkPriceUpdates, type DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
+import { drinkSelectionKey, visibleDrinkPriceUpdates, type DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
 import { observationOrderOf } from "@/lib/priceObservationDate";
 import {
   PLAN_USUAL_DRINK_MEASURE,
@@ -106,8 +106,7 @@ export function listedMenuDrinkFor(
     // The serving must be STATED as the measure the choice names. Wine reads
     // 175 ml rows only; a row with no stated size is size not stated.
     if (measure !== null && measureFromServingSize(row.servingSize) !== measure) continue;
-    const serving = measureFromServingSize(row.servingSize) ?? row.servingSize?.toLowerCase().replace(/\s+/g, "");
-    const key = rowKey("", row.drinkName, row.category, serving);
+    const key = drinkSelectionKey("", row.drinkName, row.category, row.servingSize);
     const current = newest.get(key);
     if (!current || observationOrderOf(row.observedAt) > observationOrderOf(current.observedAt)) newest.set(key, row);
   }
