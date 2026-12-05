@@ -156,13 +156,6 @@ export function formatAbv(abv: number | null | undefined): string {
   return `${abv}%`;
 }
 
-/** Brand ABV when set; otherwise undefined. */
-export function abvForBrand(brand: { abv?: number }): number | undefined {
-  return typeof brand.abv === "number" && Number.isFinite(brand.abv)
-    ? brand.abv
-    : undefined;
-}
-
 export function alcoholTypeForDrink(input: {
   name: string;
   abv?: number;
@@ -309,20 +302,4 @@ export function legacyPricesToDrinks(prices: LegacyPintPrice[]): Drink[] {
     });
   }
   return drinks;
-}
-
-// The inverse view: pull the beer Drinks back out of a mixed menu as legacy
-// pint prices, so any beer-only path (cheapest-pint colouring, price stats) can
-// keep consuming the pint shape unchanged. Non-beer drinks are dropped — beer
-// is the only category the pint model can represent. Pure.
-export function beerDrinksToLegacy(drinks: Drink[]): LegacyPintPrice[] {
-  return drinks
-    .filter((drink) => drink.category === "beer")
-    .map((drink) => ({
-      // Strip the "beer-" prefix legacyPricesToDrinks added, so the round-trip
-      // recovers the original app_price_id.
-      app_price_id: drink.id.startsWith("beer-") ? drink.id.slice(5) : drink.id,
-      pint_name: drink.name,
-      price_gbp: drink.priceGbp,
-    }));
 }

@@ -163,8 +163,6 @@ The component claims `"native-push"` only when the ask can show.
 Undecided consent and another surface's session claim still block it.
 Dismissal waits for another qualifying action, and a fresh document never revives
 a stored action sequence.
-[The render regression](../__tests__/nativePushPromptRender.test.tsx) covers gate
-release, consent priority, and dismissal.
 [The browser regression](../e2e/native-push-ask-lifecycle.spec.ts) covers the
 Map-to-Tonight transition after both onboarding finish choices and a fresh boot.
 

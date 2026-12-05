@@ -11,7 +11,7 @@ export type PlanClueDefinition = {
 
 // Only facts already held by the curated landmark records belong here.
 // The linked primary pages were read on the review date. A failed page stays out.
-export const PLAN_CLUE_CATALOGUE: readonly PlanClueDefinition[] = [
+const PLAN_CLUE_CATALOGUE: readonly PlanClueDefinition[] = [
   {
     landmarkId: "big-ben",
     question: "A famous nickname belongs to a great bell inside a clock tower. What is the nickname?",

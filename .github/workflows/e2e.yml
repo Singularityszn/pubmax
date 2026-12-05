@@ -93,8 +93,7 @@ jobs:
       # public/data/**) makes it "docs" or "data"; anything else, an empty diff
       # and every event other than a pull request is "code" and runs in full.
       # The job always runs and reports, so a required check never waits on a
-      # job that was skipped. Every copy of this step is identical
-      # (__tests__/ciChangeScope.test.ts).
+      # job that was skipped. Every copy of this step is identical.
       - name: Classify the change
         id: scope
         env:
@@ -511,8 +510,7 @@ jobs:
       LAYOUT_SHARD: 3
     steps: *layout-pin-steps
 
-  # The summary needs every pull-request job (__tests__/ciSummaryCheck.test.ts)
-  # and is
+  # The summary needs every pull-request job and is
   # red when any of them failed or was cancelled. `always()` makes it report
   # even then: a summary that was skipped would count as passed. A layout pin
   # skipped by its own `if` (no screen code, a fork, a pull request without
