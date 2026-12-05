@@ -7,7 +7,7 @@ type SourceCreditProps = {
 
 export function SourceCredit({ source }: SourceCreditProps) {
   const provider = outCardSource(source.label);
-  if (provider !== "ticketmaster" && provider !== "skiddle") return null;
+  if (provider !== "ticketmaster") return null;
   const credit = outRowSourceCredit(source);
   if (!credit.href) {
     return (

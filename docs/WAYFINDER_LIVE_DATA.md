@@ -90,8 +90,6 @@ The [cron runbook](CRON_PLANE_RUNBOOK.md) describes each job's activation contro
 workflow remains a recovery path that opens a review PR, not the production
 What's-On schedule: it commits nothing to `main` on its own.
 
-Email delivery controls belong to the [payday pint guide](EMAIL_CAPTURE.md)
-and the [older weekly digest guide](EMAIL_DIGEST.md).
 The [installed-web push runbook](WEB_PUSH.md) owns browser push activation.
 
 ---
