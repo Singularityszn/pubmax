@@ -37,7 +37,7 @@ When a lane only states a category, both fields stay absent. `drinkSubtype` is
 never guessed without a label that classifies.
 
 `lat`, `lng` and `londonBorough` are optional and come together. Only a listed
-`venue-uk-` row with a `drinkSubtype` carries them, stamped from the ledger
+`venue-uk-` row with a `drinkSubtype` carries them, stamped from the harvest
 row's own point, and only when that point lies in a London borough. A base pub
 has no curated record to place it, so this is how a London subtype view (the
 Lucia 🐐 lens on `/soft-drinks-and-water`) can rank it beside curated pubs. The
@@ -85,9 +85,8 @@ own the model's basis order, sample eligibility and display conditions.
 
 **The narrower governance table binds.** A row whose source host is refused on
 permission by `lib/harvest/sourcePolicy.ts` is dropped and counted, whatever
-`data/price_sources.json` says about it. Nicholson's rows were withdrawn from
-the site ledger and every tracked update snapshot on 2026-09-22; the build
-predicate also refuses them if they are introduced again.
+`data/price_sources.json` says about it. The [source permission rule](../../../docs/rules/scripts-harvest-and-source-permission.md)
+describes the current estate decision.
 
 **A page that names another branch is not this pub's price.** A site-harvest
 row whose source URL names a branch the pub never states about itself
