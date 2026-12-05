@@ -130,6 +130,20 @@ describe("unreadForViewer — per-viewer unread count", () => {
   });
 });
 
+describe("a direct thread with a deleted person", () => {
+  const marker = "x0123456789abcdef0123";
+  const row = { id: "c1", otherHandle: marker, otherDisplayName: null, lastMessageAt: "", unread: 0 } as unknown as Parameters<typeof conversationRowName>[0];
+
+  it("is named Deleted user everywhere, with no handle line and no profile card", () => {
+    const identity = { kind: "direct" as const, members: ["karan", marker], title: null };
+    expect(conversationRowName(row, "karan")).toBe("Deleted user");
+    expect(conversationRowHandle(row)).toBeNull();
+    expect(threadHeaderPrimaryLine(identity, marker, "karan")).toBe("Deleted user");
+    expect(threadHeaderSecondaryLine(identity, marker, null)).toBeNull();
+    expect(threadCardHandle(identity, marker)).toBeNull();
+  });
+});
+
 describe("thread header naming", () => {
   it("uses direct membership before message senders when naming the other person", () => {
     expect(

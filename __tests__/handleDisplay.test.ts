@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { displayHandle, dropAuthorLabel, handleOnly } from "@/lib/handleDisplay";
+import {
+  DELETED_USER_LABEL,
+  displayHandle,
+  dropAuthorLabel,
+  handleOnly,
+  isDeletedUserHandle,
+  personLabel,
+  profileHref,
+} from "@/lib/handleDisplay";
 import { ANON_HANDLE_LABEL } from "@/lib/pintDropShared";
 
 describe("displayHandle", () => {
@@ -82,5 +90,29 @@ describe("dropAuthorLabel", () => {
 
   it("shows a named author as their @handle", () => {
     expect(dropAuthorLabel("@London_W4")).toBe("@london_w4");
+  });
+});
+
+// Account deletion (0306) swaps a deleted person's handle in shared rows for a
+// marker: "x" and 20 hex characters. No live account can claim that shape.
+describe("a deleted person in a shared row", () => {
+  const marker = "x0123456789abcdef0123";
+
+  it("reads as a deleted user, with no @ and no profile link", () => {
+    expect(isDeletedUserHandle(marker)).toBe(true);
+    expect(personLabel(marker)).toBe(DELETED_USER_LABEL);
+    expect(profileHref(marker)).toBeNull();
+  });
+
+  it("keeps a live handle as its @handle and its profile link", () => {
+    for (const live of ["x0123456789abcdef012", "x0123456789abcdef01234", "x0123456789abcdef012g", "sam"]) {
+      expect(isDeletedUserHandle(live)).toBe(false);
+      expect(personLabel(live)).toBe(`@${live}`);
+      expect(profileHref(live)).toBe(`/u/${live}`);
+    }
+  });
+
+  it("links nowhere for an empty handle", () => {
+    expect(profileHref("")).toBeNull();
   });
 });
