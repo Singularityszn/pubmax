@@ -352,10 +352,10 @@ describe("refreshOfficialWhatsOnListings", () => {
         fetchTonight: async () => [eventRow("new")],
       },
       {
-        name: "skiddle",
+        name: "other-events",
         isConfigured: () => true,
         fetchTonight: async () => {
-          throw new Error("Skiddle unavailable");
+          throw new Error("Other events unavailable");
         },
       },
     ];
@@ -387,26 +387,6 @@ describe("refreshOfficialWhatsOnListings", () => {
       "new-ticketmaster",
       "old-other",
     ]);
-  });
-
-  it("does not preserve fenced Skiddle rows", async () => {
-    const store = memoryStore();
-    await store.replaceKind("event", [eventRow("old-skiddle", "Skiddle")], GENERATED);
-    const providers: OutLiveProvider[] = [
-      {
-        name: "ticketmaster",
-        isConfigured: () => true,
-        fetchTonight: async () => [eventRow("new-ticketmaster")],
-      },
-      {
-        name: "skiddle",
-        isConfigured: () => false,
-        fetchTonight: async () => [],
-      },
-    ];
-    const result = await refreshOfficialWhatsOnListings({ now: NOW, store, providers });
-    expect(result.ok).toBe(true);
-    expect((await store.readAll()).rows.map((row) => row.id)).toEqual(["new-ticketmaster"]);
   });
 
   it("does not invent a refresh when no provider is configured", async () => {

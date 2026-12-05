@@ -9,31 +9,25 @@
 //    fetcher belongs to and sets `Content-Signal: use=reference`. Re-read
 //    2026-09-07, unchanged. No adapter is built, and none may be.
 //  - Skiddle: robots.txt would admit the listing path, but Skiddle's terms make
-//    the events data non-commercial without written approval. The PERMITTED
-//    path is the official API, and that adapter already exists
-//    (lib/events/skiddle.ts) behind SKIDDLE_API_KEY and the brand-asset fence.
+//    the events data non-commercial without written approval. No adapter.
 //  - Common: permitted, narrowly, and its reader already runs
 //    (scripts/whatson/commonRefresh.mjs). Its rows join the same file /out
 //    serves, so the named slot the captain asked for is filled.
 //
 // The fixtures below are one raw payload per source, taken through the real
-// normaliser, so a row from any of the three arrives on /out as a whole row: a
+// normaliser, so a row from any of them arrives on /out as a whole row: a
 // title, a place, a time, a kind, and a credit that opens the source's own
 // event page.
 
 import { describe, expect, it } from "vitest";
 
-import { createSkiddleProvider } from "@/lib/events/skiddle";
 import { createTicketmasterProvider } from "@/lib/events/ticketmaster";
 import { harvestSource } from "@/lib/harvest/sourcePolicy";
 import { outRowSourceCredit } from "@/lib/out/attribution";
 import { outListingKind } from "@/lib/out/listingKind";
 import { outListingRoute } from "@/lib/out/listingRoute";
 import { groupOutListings } from "@/lib/outDesktopGrouping";
-import {
-  normaliseSkiddleEvents,
-  normaliseTicketmasterEvents,
-} from "@/lib/whatson/eventNormalise.mjs";
+import { normaliseTicketmasterEvents } from "@/lib/whatson/eventNormalise.mjs";
 import { toCommonEventRow } from "@/scripts/whatson/commonRefresh.mjs";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 
@@ -65,25 +59,6 @@ const TICKETMASTER_PAYLOAD = {
   },
 };
 
-const SKIDDLE_PAYLOAD = {
-  results: [
-    {
-      id: "40213371",
-      eventname: "Hard Techno All Night",
-      eventcode: "CLUB",
-      link: "https://www.skiddle.com/e/40213371",
-      startdate: "2026-09-07T22:00:00",
-      genre: "Techno",
-      entryprice: "12.00",
-      venue: {
-        name: "Corsica Studios",
-        latitude: "51.4938",
-        longitude: "-0.0994",
-      },
-    },
-  ],
-};
-
 const COMMON_POST = {
   url: "https://www.common-social.com/post/supper-club-at-the-eagle",
   parsed: {
@@ -97,11 +72,6 @@ function ticketmasterRow(): WhatsOnRow {
   const { rows } = normaliseTicketmasterEvents(TICKETMASTER_PAYLOAD, {
     observedAt: OBSERVED_AT,
   });
-  return rows[0] as WhatsOnRow;
-}
-
-function skiddleRow(): WhatsOnRow {
-  const { rows } = normaliseSkiddleEvents(SKIDDLE_PAYLOAD, { observedAt: OBSERVED_AT });
   return rows[0] as WhatsOnRow;
 }
 
@@ -124,16 +94,13 @@ describe("the allow-list is what decides a source, and it is the record", () => 
     expect(dice?.access.checkedOn).toBe("2026-09-07");
   });
 
-  it("refuses SCRAPING Skiddle while the official API stays the permitted path", () => {
+  it("refuses SCRAPING Skiddle on its commercial terms", () => {
     const skiddle = harvestSource("skiddle-listings");
     expect(skiddle?.access.allowed).toBe(false);
     expect(skiddle?.access.allowed === false && skiddle.access.reason).toBe(
       "terms-forbid-commercial-use",
     );
     expect(skiddle?.access.checkedOn).toBe("2026-09-07");
-    expect(skiddle?.notes).toContain("lib/events/skiddle.ts");
-    // The adapter exists and stays shut until the key and the licence allow it.
-    expect(createSkiddleProvider().name).toBe("skiddle");
   });
 
   it("keeps Common's named slot, pointed at a real URL", () => {
@@ -144,11 +111,8 @@ describe("the allow-list is what decides a source, and it is the record", () => 
   });
 
   it("builds no adapter for a source the allow-list refused", () => {
-    const providers = [createTicketmasterProvider(), createSkiddleProvider()];
-    expect(providers.map((provider) => provider.name).sort()).toEqual([
-      "skiddle",
-      "ticketmaster",
-    ]);
+    const providers = [createTicketmasterProvider()];
+    expect(providers.map((provider) => provider.name)).toEqual(["ticketmaster"]);
     expect(providers.map((provider) => provider.name)).not.toContain("dice");
   });
 });
@@ -159,11 +123,6 @@ describe("every source's rows arrive on /out as whole rows", () => {
       "Ticketmaster",
       ticketmasterRow,
       { kind: "gig", href: "https://www.ticketmaster.co.uk/event/G5vYZ9Xk1" },
-    ],
-    [
-      "Skiddle",
-      skiddleRow,
-      { kind: "club-night", href: "https://www.skiddle.com/e/40213371" },
     ],
     [
       "Common",
@@ -190,10 +149,10 @@ describe("every source's rows arrive on /out as whole rows", () => {
     });
   }
 
-  it("prints all three sources' rows in one night's group", () => {
-    const rows = [ticketmasterRow(), skiddleRow(), commonRow()];
+  it("prints every source's rows in one night's group", () => {
+    const rows = [ticketmasterRow(), commonRow()];
     const groups = groupOutListings(rows, NOW);
-    expect(groups.flatMap((group) => group.rows)).toHaveLength(3);
+    expect(groups.flatMap((group) => group.rows)).toHaveLength(2);
     expect(groups.map((group) => group.label)).toEqual(["Tonight"]);
   });
 });

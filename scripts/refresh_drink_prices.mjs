@@ -33,7 +33,7 @@
 //     the native Order & Pay app's private backend). So against today's real
 //     payloads the priced-item list is empty and this source contributes ZERO
 //     rows — reported honestly, never faked. The pipeline is real and will emit
-//     rows the moment a first-party priced feed exists. See lib/wetherspoons.ts.
+//     rows the moment a first-party priced feed exists.
 //   - Every other source id still returns [] (documented no-op).
 //
 // PERMISSION, settled 2026-10-16 (it used to fail open):
@@ -238,9 +238,7 @@ async function politeGet(url, ctx) {
   }
 }
 
-// --- parse helpers (mirror lib/wetherspoons.ts; JS runtime cannot import the TS
-// module directly, so the pure logic is duplicated and both are snapshot-tested
-// against the SAME fixtures via __tests__/wetherspoons.test.ts). ---------------
+// --- Wetherspoon pub-menu parse helpers ----------------------------------------
 
 const MENU_PATH_RE = /\/pub-menus\/([^/]+)\/?$/;
 const MULTIWORD_LOCALITY_TAILS = [
@@ -250,7 +248,6 @@ const MULTIWORD_LOCALITY_TAILS = [
   "ruislip-manor",
   "st-andrews",
 ];
-// Keep taxonomy lanes aligned with lib/wetherspoons.ts CATEGORY_RULES.
 const CATEGORY_RULES = [
   { test: /cocktail|pitcher|spritz/i, category: "cocktail" },
   { test: /\bshots?\b|shooter/i, category: "shot" },
@@ -354,7 +351,7 @@ function extractPricedItems(html) {
   return items;
 }
 
-// --- venue matcher (mirror lib/wetherspoons.ts matchVenue) --------------------
+// --- venue matcher -------------------------------------------------------------
 
 function normaliseMatch(v) {
   return v
@@ -564,7 +561,7 @@ async function fetchWetherspoons(source, policySource, options) {
   if (priced === 0) {
     console.log(
       "  HONEST RESULT: first-party pub-menu pages carry NO per-drink prices " +
-        "(prices live only in the Order & Pay app). 0 rows contributed — see lib/wetherspoons.ts.",
+        "(prices live only in the Order & Pay app). 0 rows contributed.",
     );
   }
   return { rows, refused: null };

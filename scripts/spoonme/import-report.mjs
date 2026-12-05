@@ -5,7 +5,7 @@
 // our own figure first and a third-party figure only where our packs cannot
 // answer. Measured on this tree (the numbers are in data/spoonme/README.md):
 // our Wetherspoon directory carries ZERO drink prices by construction - the
-// chain publishes none on the web, which lib/wetherspoons.ts records at length
+// chain publishes none on the web, which public/data/spoonme/SOURCE.md records
 // - and the UK price bundle carries no drink name, no serving size and no ABV
 // on any of its 4,355 rows. Units per £10 needs all three. So the brief's
 // fallback branch covers every row, and the honest thing is to say so rather

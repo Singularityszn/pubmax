@@ -77,7 +77,7 @@ function body(rows: WhatsOnRow[]): OutResponse {
     openPlans: [],
     openPlansStatus: "ready",
     attribution: [
-      { label: "Ticketmaster", logoRequired: false, url: "https://www.ticketmaster.co.uk/" },
+      { label: "Ticketmaster", url: "https://www.ticketmaster.co.uk/" },
     ],
     observedAt: {},
     providers: [{ name: "ticketmaster", configured: true, rows: rows.length, status: "ready" }],

@@ -19,7 +19,6 @@ vi.mock("@/lib/pushSender", async original => {
 });
 
 import { POST } from "@/app/api/plans/[id]/proposals/[proposalId]/decision/route";
-import { GET } from "@/app/api/night-signals/route";
 import { __resetMemoryPushTokens, memoryPushTokenStore } from "@/lib/pushTokenStore";
 import { fireAndForgetPush } from "@/lib/pushSender";
 import { __resetMemoryPlans, __setMemoryPlanOwnerUserId, memoryPlanStore } from "@/lib/planStore";
@@ -88,14 +87,5 @@ describe("Plan proposal updates", () => {
     expect(response.status).toBe(503);
     expect(decide).not.toHaveBeenCalled();
     expect(notice).not.toHaveBeenCalled();
-  });
-});
-
-describe("night-signals broadcast hook", () => {
-  it("returns the signals without starting a broadcast", async () => {
-    const response = await GET(new Request("http://localhost/api/night-signals"));
-    expect(response.status).toBe(200);
-    expect(maybeBroadcast).not.toHaveBeenCalled();
-    expect(await response.json()).toHaveProperty("claims");
   });
 });

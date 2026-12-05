@@ -30,8 +30,6 @@ const TICKETMASTER_URL =
 const TICKETMASTER_SUBDOMAIN_URL =
   "https://theatre.ticketmaster.co.uk/book/1H8DJ-abba-voyage-admissions/#perf=1H8DJ-G8I";
 const TICKETMASTER_HOME = "https://www.ticketmaster.co.uk/";
-const SKIDDLE_EVENT_URL =
-  "https://www.skiddle.com/whats-on/London/Fabric/e/40412345/";
 const COMMON_EVENT_URL =
   "https://www.common-social.com/post/the-big-pub-quiz";
 const VENUE_LISTING_URL = "https://theivyhousenunhead.com/whats-on";
@@ -101,7 +99,6 @@ describe("a homepage is not an event page", () => {
       "https://www.ticketmaster.co.uk/about",
       "https://www.universe.com/events",
       "https://www.universe.com/events/london",
-      "https://www.skiddle.com/whats-on/London/",
       "https://www.common-social.com/post/",
     ]) {
       expect(outSourceLinksToEventPage(url), url).toBe(false);
@@ -112,7 +109,6 @@ describe("a homepage is not an event page", () => {
     expect(outSourceLinksToEventPage(TICKETMASTER_URL)).toBe(true);
     expect(outSourceLinksToEventPage(UNIVERSE_URL)).toBe(true);
     expect(outSourceLinksToEventPage(TICKETMASTER_SUBDOMAIN_URL)).toBe(true);
-    expect(outSourceLinksToEventPage(SKIDDLE_EVENT_URL)).toBe(true);
     expect(outSourceLinksToEventPage(COMMON_EVENT_URL)).toBe(true);
   });
 

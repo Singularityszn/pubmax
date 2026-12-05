@@ -41,8 +41,6 @@ function validBodyForPath(pathname: string): Record<string, unknown> {
       return { rows: [], servedAt: "2026-09-01T00:00:00.000Z", sourceFreshnessKind: "bundled" };
     case "/api/out":
       return { status: "ready", events: [] };
-    case "/api/night-areas":
-      return { cityId: "london", areas: [] };
     case "/api/pint-drops":
       return { drops: [] };
     case "/api/map-search":
