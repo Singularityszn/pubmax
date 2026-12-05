@@ -14,6 +14,7 @@ import {
   MAX_GENDER_SELF_DESCRIBED,
   PRIVATE_IDENTITY_GENDER_VALUES,
   type PrivateIdentityGender,
+  type PrivateIdentitySex,
 } from "@/lib/privateIdentity";
 import { loadPrivateIdentity } from "@/lib/privateIdentityClient";
 import { Button } from "@/components/ui/button";
@@ -228,11 +229,24 @@ function PrivateIdentityEditorForAccount({
       );
       const body = (await response.json().catch(() => ({}))) as {
         error?: unknown;
+        fullName?: string;
+        gender?: PrivateIdentityGender;
+        sex?: PrivateIdentitySex;
+        genderSelfDescribed?: string;
+        dateOfBirth?: string;
       };
       if (response.ok) {
-        const savedName = nameChanged ? fullName.trim() : loaded.fullName;
-        setFullName((current) => current === fullName ? savedName : current);
-        setLoaded({ fullName: savedName, dateOfBirth, gender, genderSelfDescribed });
+        const saved = {
+          fullName: body.fullName ?? "",
+          gender: body.gender || genderFromLegacySex(body.sex ?? ""),
+          genderSelfDescribed: body.genderSelfDescribed ?? "",
+          dateOfBirth: body.dateOfBirth ?? "",
+        };
+        setFullName((current) => current === fullName ? saved.fullName : current);
+        setGender((current) => current === gender ? saved.gender : current);
+        setGenderSelfDescribed((current) => current === genderSelfDescribed ? saved.genderSelfDescribed : current);
+        setDateOfBirth((current) => current === dateOfBirth ? saved.dateOfBirth : current);
+        setLoaded(saved);
       }
       setMessage(
         response.ok

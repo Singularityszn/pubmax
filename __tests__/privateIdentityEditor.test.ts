@@ -143,9 +143,11 @@ describe("private identity editor", () => {
 
   it("saves optional details without a name and rejects clearing a changed name", async () => {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-    const request = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) =>
-      Response.json(init?.method === "PATCH" ? {} : { dateOfBirth: "1990-01-01" }),
-    );
+    let details: Record<string, string> = { dateOfBirth: "1990-01-01" };
+    const request = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === "PATCH") details = { ...details, ...JSON.parse(init.body as string) };
+      return Response.json(details);
+    });
     vi.stubGlobal("fetch", request);
     const host = document.body.appendChild(document.createElement("div"));
     const root = createRoot(host);
@@ -255,6 +257,47 @@ describe("private identity editor", () => {
       });
       expect(JSON.parse(request.mock.calls.at(-1)![1]!.body as string)).toEqual({ fullName: "New edit" });
       await act(async () => finishSave(Response.json({})));
+    } finally {
+      await act(async () => root.unmount());
+      host.remove();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("uses saved values and preserves edits made during the request", async () => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    let finishSave!: (response: Response) => void;
+    const request = vi.fn((_input: RequestInfo | URL, init?: RequestInit) =>
+      init?.method === "PATCH"
+        ? new Promise<Response>((resolve) => { finishSave = resolve; })
+        : Promise.resolve(Response.json({ fullName: "Original", gender: "self_described", genderSelfDescribed: "Original words", dateOfBirth: "1990-01-01" })),
+    );
+    vi.stubGlobal("fetch", request);
+    const host = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(host);
+    const change = async (input: HTMLInputElement, value: string) => {
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    };
+    try {
+      await act(async () => root.render(createElement(PrivateIdentityEditor)));
+      const name = host.querySelector('input[autocomplete="name"]') as HTMLInputElement;
+      const words = host.querySelector('input[maxlength="60"]') as HTMLInputElement;
+      const date = host.querySelector('input[type="date"]') as HTMLInputElement;
+      await change(name, "Anne  Smith");
+      await change(words, "New  words");
+      await change(date, "2000-01-01");
+      await act(async () => host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+      await change(date, "2001-01-01");
+      await act(async () => finishSave(Response.json({ fullName: "Anne Smith", gender: "self_described", genderSelfDescribed: "New words", dateOfBirth: "2000-01-01" })));
+      expect(name.value).toBe("Anne Smith");
+      expect(words.value).toBe("New words");
+      expect(date.value).toBe("2001-01-01");
+      await act(async () => host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+      expect(JSON.parse(request.mock.calls.at(-1)![1]!.body as string)).toEqual({ dateOfBirth: "2001-01-01" });
+      await act(async () => finishSave(Response.json({ fullName: "Anne Smith", gender: "self_described", genderSelfDescribed: "New words", dateOfBirth: "2001-01-01" })));
     } finally {
       await act(async () => root.unmount());
       host.remove();
