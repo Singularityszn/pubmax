@@ -20,10 +20,9 @@ The root coordinator owns the council review, publication and release decisions.
 ## Access and consent
 
 The protected route is `/api/social/crews/[crewId]/see-again`.
-The existing Social gate verifies an active adult account.
-SQL checks both accounts again for each paired read or write.
-Stored DOB decides adult status when present. A recorded adult assertion is the fallback.
-DOB and assertion details never enter the private roster or outcome payload.
+The route uses the [Social account rules](rules/lib-identity-accounts-and-sessions.md#everybody-who-joins-is-taken-to-be-an-adult-on-one-recorded-tap).
+SQL checks both linked accounts again for each paired read or write.
+Migration 0301 removes the SQL age requirement while retaining the other eligibility checks.
 
 Both people must remain accepted participants with current host-attested attendance for the same occurrence.
 The existing Crew owner, active host account and Plan seat authority must also remain valid.
@@ -82,9 +81,6 @@ The rollback restores the exact 0248 body. The 0248 forward file stays unchanged
 Host removal and departure cleanup retain the Crew exclusion before pair invalidation.
 An unrelated block or mute against a profile without a product account invalidates no pair.
 Mute inserts take ordered account locks before their invalidation trigger.
-SQL reads current age evidence after the participant locks wait.
-Existing identity and assertion writers retain their own order.
-No identity-row trigger acquires an account lock, which would invert deletion locks.
 Account rebinding takes no new account lock. It follows the existing provisioning order.
 Account unbinding deletes private pairs and cascades their choices before deletion commits.
 Crew deletion cascades every pair and direction.

@@ -48,7 +48,6 @@ for (const width of [390, 1440]) {
       await installAuthDoubles(page);
       await seedSignedIn(page, "A");
       await page.route("**/api/pub-pal", (route) => route.fulfill({ json: {
-        adultOnFile: true,
         pal: {
           id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", ownerId: ACCOUNTS.A.id,
           name: "Portrait audit", adultAttestedAt: timestamp,

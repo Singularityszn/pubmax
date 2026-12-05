@@ -274,7 +274,6 @@ export default function StepOutNudgePref(): React.JSX.Element | null {
         <ContributionGateDoor
           status={gate}
           subject="turn the weekly nudge on"
-          onAsserted={() => setGate(null)}
         />
       ) : (
         <div className="accountHubActions">

@@ -334,4 +334,29 @@ describe("drink menu materialisation from updates", () => {
     expect(menu.find((d) => d.name === "Lucky Saint 0.5%")!.alcoholType).toBe("low-no");
     expect(menu.some((d) => d.name === "Ignored")).toBe(false);
   });
+
+  it("appends the newest price for a stated serving across reads", () => {
+    const venueKey = "the test arms|1 test street|51.50000|-0.10000";
+    const menu = applyDrinkPriceUpdatesToMenu(venueKey, [], [
+      makeUpdate({ drinkName: "Python Premium Lager", servingSize: "pint", priceGbp: 6.7, observedAt: "2026-07-02T00:00:00.000Z" }),
+      makeUpdate({ drinkName: "Python Premium Lager", servingSize: "pint", priceGbp: 6.5, observedAt: "2026-07-01T00:00:00.000Z" }),
+    ]);
+
+    expect(menu.map((drink) => [drink.name, drink.priceGbp, drink.provenance?.observedAt])).toEqual([
+      ["Python Premium Lager", 6.7, "2026-07-02T00:00:00.000Z"],
+    ]);
+  });
+
+  it("lists a drink once when two reads state the same serving at the same price", () => {
+    const venueKey = "the test arms|1 test street|51.50000|-0.10000";
+    const menu = applyDrinkPriceUpdatesToMenu(venueKey, [], [
+      makeUpdate({ drinkName: "0% Mojito", category: "alcohol-free", priceGbp: 11, observedAt: "2026-07-01T00:00:00.000Z" }),
+      makeUpdate({ drinkName: "0% Mojito", category: "alcohol-free", priceGbp: 11, observedAt: "2026-07-02T00:00:00.000Z" }),
+      makeUpdate({ drinkName: "Lucky Saint", category: "alcohol-free", priceGbp: 5.3, servingSize: "unknown" }),
+      makeUpdate({ drinkName: "Lucky Saint", category: "alcohol-free", priceGbp: 6.7, servingSize: "unknown" }),
+    ]);
+
+    expect(menu.map((d) => [d.name, d.priceGbp])).toEqual([["0% Mojito", 11], ["Lucky Saint", 5.3], ["Lucky Saint", 6.7]]);
+    expect(menu[0]!.provenance?.observedAt).toBe("2026-07-02T00:00:00.000Z");
+  });
 });

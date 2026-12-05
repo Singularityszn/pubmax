@@ -2,7 +2,7 @@
 
 Status: Retired pre-implementation security model for the Clerk and Yoti
 Verified Social Night Loop. It is retained as historical context. The shipped
-Social access path uses Supabase identity and the adult-answer policy in
+Social access path uses Supabase identity and the active account and handle policy in
 `lib/socialAccessServer.ts` and `lib/socialLaunch.ts`; rollout policy lives in
 [`docs/SOFT_LAUNCH_RUNBOOK.md`](../SOFT_LAUNCH_RUNBOOK.md).
 

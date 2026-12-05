@@ -256,9 +256,15 @@ export function applyDrinkPriceUpdatesToMenu(
     };
   });
 
-  for (const [key, update] of byKey) {
-    if (!used.has(key)) merged.push(drinkFromPriceUpdate(update));
+  const appended = new Map<string, DrinkPriceUpdate>();
+  for (const update of scoped) {
+    const key = rowKey(venueKey, update.drinkName, update.category, update.servingSize);
+    if (used.has(key)) continue;
+    const appendKey = update.servingSize?.trim().toLowerCase() === "unknown" ? `${key}|${update.priceGbp}` : key;
+    const held = appended.get(appendKey);
+    if (!held || Date.parse(update.observedAt) > Date.parse(held.observedAt)) appended.set(appendKey, update);
   }
+  merged.push(...[...appended.values()].map(drinkFromPriceUpdate));
   return merged;
 }
 
