@@ -8,7 +8,8 @@
  * - Prefer honest enrichment links over invented £ prices.
  * - Do not copy secrets (FIRECRAWL_API_KEY etc.) into data/.
  *
- * Matching helpers for Nicholson's and Young's pubs live in this script.
+ * Matching helpers are mirrored from lib/nicholsons.ts + lib/youngs.ts
+ * (plain Node cannot import TS; unit tests pin the TS originals).
  *
  * Usage: node scripts/merge_london_chain_scrapes.mjs
  */
@@ -57,7 +58,7 @@ function stableVenueIdFromKey(key) {
   return `venue-${(hash >>> 0).toString(36)}`;
 }
 
-// --- Nicholson's helpers ---
+// --- mirror of lib/nicholsons.ts (subset used by merge) ---
 
 const LOCALITY_SUFFIXES = [
   "cambridgecircus",
@@ -343,7 +344,7 @@ function matchNicholsonVenue(identity, dataset, minScore = 0.6) {
   return top;
 }
 
-// --- Young's helpers ---
+// --- mirror of lib/youngs.ts (subset) ---
 
 function youngsHostname(url) {
   try {

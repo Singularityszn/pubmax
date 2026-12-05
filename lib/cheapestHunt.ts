@@ -28,7 +28,7 @@
 //     Nothing is ever scaled.
 //
 // THE WETHERSPOON UK DATA IS NOT A LANE. The chain's directory carries no
-// per-pub price, and the SpoonMe import is units per
+// per-pub price (lib/wetherspoons.ts), and the SpoonMe import is units per
 // tenner, which by law may never become a price. London's Wetherspoon pints
 // reach this module through the London lane like any other listed pint.
 //

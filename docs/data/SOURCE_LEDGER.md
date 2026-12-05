@@ -13,7 +13,7 @@ refused. Open Pubs may be evaluated against identity; it does not auto-merge int
 | Temptation | Why refused |
 |---|---|
 | Scrape X / Instagram / TikTok for prices | ToS, brittle, unverifiable; not a price authority |
-| Reverse Wetherspoons Order & Pay (or any private chain app) | Private backend; first-party web fence only |
+| Reverse Wetherspoons Order & Pay (or any private chain app) | Private backend; first-party web fence only (`lib/wetherspoons.ts`) |
 | Dump WhatPub / Untappd / Tripadvisor catalogues | Proprietary volunteer/commercial IP; not open data |
 | Social vibes into pin colour or cheapest buckets | Breaks provenance monopoly |
 | Invent prices to fill empty coffee / food / AF views | Empty stays explicit |
