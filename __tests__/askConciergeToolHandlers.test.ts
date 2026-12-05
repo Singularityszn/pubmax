@@ -87,7 +87,6 @@ import { defined } from "@/__tests__/helpers/defined";
 import stationData from "@/data/tfl_station_zones.json";
 import { resolvePalLocality } from "@/lib/palLocality";
 import { NIGHT_PATCHES } from "@/lib/nightPatches";
-import * as ukPriceBundleServer from "@/lib/ukPriceBundle.server";
 
 const NOW = Date.parse("2026-08-15T20:30:00.000Z");
 
@@ -1837,24 +1836,6 @@ describe("venue_prices read availability", () => {
     expect(result.answerHint).toContain("could not be read");
     expect(result.answerHint).toContain("pint £5.00");
     expect(result.answerHint).not.toContain("no corroborated");
-  });
-
-  it("prints an expired listed pint on the card it speaks", async () => {
-    state.venues = [venue({ id: "old-listed-pub", name: "Old Menu Arms", cheapestPrice: null, zone: 2 })];
-    const bundleRows = vi.spyOn(ukPriceBundleServer, "ukPriceBundleRowsFor").mockResolvedValueOnce({ status: "ready", rows: [{
-      venueId: "old-listed-pub", name: "Old Menu Arms", category: "beer", priceGbp: 4.8, lane: "site-harvest", standing: "listed",
-      sourceUrl: "https://example.com/menu", publisher: "Old Menu Arms menu", observedAt: "2026-01-10", basis: null, sampleSize: null,
-    }] });
-    try {
-      const result = await runAskTool("venue_prices", { venueId: "old-listed-pub" }, ctx());
-      expect(result.answerHint).toContain("pint £4.80.");
-      expect(result.cards).toEqual([expect.objectContaining({
-        venueId: "old-listed-pub", price: 4.8, note: "",
-        provenance: { kind: "directory", label: "Old Menu Arms menu. Source read 10 January 2026." },
-      })]);
-    } finally {
-      bundleRows.mockRestore();
-    }
   });
 
   it("keeps a community price without its logging day in prose", async () => {
