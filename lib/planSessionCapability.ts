@@ -1,5 +1,6 @@
 import type { PlanMemberRole } from "@/lib/plan";
 import { signedInActionFetch } from "@/lib/authedFetch";
+import { readProviderAnsweredAccountSignal } from "@/lib/authProviderRevision";
 import { discardBody } from "@/lib/responseBody";
 
 type VolatileCapability = { token: string; collaborationAuthorized: boolean; role: PlanMemberRole | null };
@@ -99,6 +100,7 @@ export function parsePlanCapabilitySnapshot(snapshot: string): VolatileCapabilit
 }
 
 export function writePlanCapability(planId: string, capability: VolatileCapability): void {
+  watchAccountBoundary();
   volatile.set(planId, capability);
   // Bearer capabilities are intentionally memory-only. Persisted plan
   // continuity stores role labels, never mutation authority or secrets.
@@ -115,8 +117,23 @@ export function clearPlanCapability(planId: string): void {
   window.dispatchEvent(new Event(planCapabilityEvent(planId)));
 }
 
+/** Drop every Plan's volatile authority. A seat belongs to an account, so a new account starts with none. */
+function clearAllPlanCapabilities(): void {
+  for (const planId of new Set([...volatile.keys(), ...restoration.keys(), ...legacyRecovery.keys()])) clearPlanCapability(planId);
+}
+
+let watchedAccount: AbortSignal | null = null;
+
+function watchAccountBoundary(): void {
+  const signal = readProviderAnsweredAccountSignal();
+  if (signal === watchedAccount) return;
+  watchedAccount = signal;
+  signal.addEventListener("abort", clearAllPlanCapabilities, { once: true });
+}
+
 /** Recover script-inaccessible plan authority without exposing the bearer. */
 export function restorePlanCapability(planId: string): Promise<VolatileCapability | null> {
+  watchAccountBoundary();
   const current = volatile.get(planId);
   if (current) return Promise.resolve(current);
   const pending = restoration.get(planId);

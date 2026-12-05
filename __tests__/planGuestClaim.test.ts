@@ -288,7 +288,7 @@ describe("guest Plan account claim", () => {
 
     const recovered = await recover(plan.id, "lost-guest-recovery");
     expect(recovered.status).toBe(200);
-    const recoveredCookie = `${recovered.headers.get("set-cookie")?.split(";")[0] ?? ""}; ${await readCredentialCookie(auth.userId)}`;
+    const recoveredCookie = recovered.headers.getSetCookie().map((cookie) => cookie.split(";")[0]).join("; ");
     const before = await collaboration.list(plan.id, plan.memberToken);
     expect(before.ok && before.invites[0]?.redeemedAt).toBeNull();
 

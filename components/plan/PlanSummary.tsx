@@ -178,13 +178,14 @@ export default function PlanSummary({
   const { identityResolved } = useAuth();
   // The session lane, gated the way PlanCrew gates its own: asking before
   // identity has resolved cannot spend the recovery write, so it would be a
-  // question that could never come back a member.
-  const sessionAsked = useRef(false);
+  // question that could never come back a member. An account change drops the
+  // Plan's authority, so each account asks once.
+  const sessionAsked = useRef<string | null>(null);
   useEffect(() => {
-    if (!identityResolved || sessionAsked.current) return;
-    sessionAsked.current = true;
+    if (!identityResolved || sessionAsked.current === accountKey) return;
+    sessionAsked.current = accountKey;
     void restorePlanCapability(planId).catch(() => undefined);
-  }, [identityResolved, planId]);
+  }, [accountKey, identityResolved, planId]);
   const readPlan = useCallback((isActive: () => boolean) => {
     // A previous account or capability cannot lend its pending read to this one.
     if (lastReadScope.current !== readScope) {

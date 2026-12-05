@@ -3,6 +3,7 @@ import { clientIp, hashIp } from "@/lib/supabase";
 import { isLimited } from "@/lib/pintDrops";
 import { publicApiError } from "@/lib/apiError";
 import { verifyCallerAuth } from "@/lib/authServer";
+import { authReadSetCookie } from "@/lib/authReadCredential.server";
 import { isPlanId } from "@/lib/plan";
 import { crawlPlanSeatId } from "@/lib/openCrawlInvite.server";
 import {
@@ -132,16 +133,15 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
       404,
     );
   }
-  return attachPlanMemberSession(
-    jsonNoStore({
-      active: true,
-      role: recovered.identity.role,
-      collaborationAuthorized: recovered.identity.collaborationAuthorized,
-    }),
-    request,
-    id,
-    memberToken,
-  );
+  // The seat is claimed, so its reads need the account too. GoTrue has just
+  // verified this bearer, and an expired read credential must not undo the recovery.
+  const response = jsonNoStore({
+    active: true,
+    role: recovered.identity.role,
+    collaborationAuthorized: recovered.identity.collaborationAuthorized,
+  });
+  response.headers.append("Set-Cookie", authReadSetCookie(auth.identity.id));
+  return attachPlanMemberSession(response, request, id, memberToken);
 }
 
 /** Bind a guest-created Plan to the account that now owns its member session. */
