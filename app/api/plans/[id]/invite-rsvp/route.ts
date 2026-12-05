@@ -18,7 +18,14 @@ import { inviteRsvpAccount } from "@/lib/planInviteRsvpAccount.server";
 import { resolveClassicInvitePlan } from "@/lib/planInviteResolve";
 import { attachPlanMemberSession, planMemberCapability, planMemberCapabilityBesideAccount } from "@/lib/planMemberCapability";
 import { planMemberIdentity, planMemberIdentityResult, planStateResult } from "@/lib/planStore";
-import { PlanCrewFullError, PlanInviteMembershipMismatchError, RsvpCapExceededError, UnknownPlanError, rsvpStore } from "@/lib/planInviteRsvpStore";
+import {
+  PlanCrewFullError,
+  PlanHostCannotRsvpError,
+  PlanInviteMembershipMismatchError,
+  RsvpCapExceededError,
+  UnknownPlanError,
+  rsvpStore,
+} from "@/lib/planInviteRsvpStore";
 import { deferPlanRsvpNotice } from "@/lib/hostRsvpNotice.server";
 import { readString } from "@/lib/textClean";
 
@@ -112,6 +119,9 @@ export async function POST(request: Request, context: Context): Promise<Response
     }
     if (error instanceof PlanCrewFullError) {
       return publicApiError("This Plan's crew is full.", "PLAN_CREW_FULL", 409);
+    }
+    if (error instanceof PlanHostCannotRsvpError) {
+      return publicApiError("Host is already in this Plan.", "PLAN_HOST_CANNOT_RSVP", 409);
     }
     console.error("[plan-invite-rsvp] POST failed:", error instanceof Error ? error.stack || error.message : error);
     return publicApiError("RSVPs are unavailable.", "UNAVAILABLE", 503, { retryable: true });

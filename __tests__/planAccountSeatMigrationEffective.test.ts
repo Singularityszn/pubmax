@@ -7,6 +7,7 @@ const migrations = join(process.cwd(), "supabase/migrations");
 const forward = "20261205140000_0304_plan_account_invite_seat.sql";
 const followup = "20261205160000_0306_plan_account_host_reply_and_invite_reuse.sql";
 const rollback = join(migrations, "rollback", forward.replace(".sql", "_rollback.sql"));
+const followupRollback = join(migrations, "rollback", followup.replace(".sql", "_rollback.sql"));
 const applied = readdirSync(migrations).filter((name) => name.endsWith(".sql") && name <= followup).sort();
 const skip = postgresSkipReason();
 const plan = "10000000-0000-4000-8000-000000000001";
@@ -187,6 +188,18 @@ describe.skipIf(skip !== null)("account RSVP and Join share a seat", () => {
     expect(JSON.parse(session.sql(reply())).outcome).toBe("saved");
     expect(seats()).toBe("1");
     expect(session.sql(`select member_id from public.plan_invite_rsvps where plan_id='${plan}'`)).toBe(joined);
+  });
+
+  it("answers the host reply as forbidden under the 0306 rollback and as host once 0306 is back", () => {
+    session.sql(`update public.plan_crew_members set user_id='${user}' where id='${host}'`);
+    session.applyFile(followupRollback);
+    try {
+      expect(JSON.parse(session.sql(reply())).outcome).toBe("forbidden");
+    } finally {
+      session.applyFile(join(migrations, followup));
+    }
+    expect(JSON.parse(session.sql(reply())).outcome).toBe("host");
+    expect(session.sql(`select count(*) from public.plan_invite_rsvps where plan_id='${plan}'`)).toBe("0");
   });
 
   it("restricts the new function and removes it on rollback", () => {
