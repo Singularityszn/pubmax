@@ -194,7 +194,24 @@ describe("the round forecast", () => {
       menuRow({ priceGbp: 8.2, servingSize: "175ml" }),
       menuRow({ priceGbp: 7.9, servingSize: "175 ml" }),
     ];
-    expect(listedMenuDrinkFor(rows, "wine")?.priceGbp).toBe(5);
+    expect(listedMenuDrinkFor(rows, "wine")?.priceGbp).toBe(7.9);
+  });
+
+  it("uses the newest observation of each drink and serving before comparing prices", () => {
+    const older = menuRow({ priceGbp: 5, servingSize: "175ml", observedAt: LONG_AGO });
+    const newer = menuRow({ priceGbp: 8, servingSize: "175ml" });
+    for (const rows of [[older, newer], [newer, older]]) {
+      const pub = venue({ priceUpdates: { drink: rows, food: [] } });
+      expect(stopRound(pub, [{ id: "m", name: "Ali", usualDrink: "wine" }]).listedTotalPence).toBe(800);
+    }
+  });
+
+  it("retains lone undated or future prices and ranks them behind dated observations", () => {
+    for (const observedAt of ["", "invalid", "2999-01-01"]) {
+      const row = menuRow({ priceGbp: 5, category: "soft-drink", observedAt });
+      expect(listedMenuDrinkFor([row], "soft")?.priceGbp).toBe(5);
+      expect(listedMenuDrinkFor([row, { ...row, priceGbp: 8, observedAt: LONG_AGO }], "soft")?.priceGbp).toBe(8);
+    }
   });
 
   it("prints the row's own name for a kind-only choice", () => {

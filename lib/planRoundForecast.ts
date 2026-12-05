@@ -26,7 +26,8 @@
 
 import { measureFromServingSize } from "@/lib/drinkMeasure";
 import type { DrinkCategory } from "@/lib/drinks";
-import { visibleDrinkPriceUpdates, type DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
+import { rowKey, visibleDrinkPriceUpdates, type DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
+import { observationOrderOf } from "@/lib/priceObservationDate";
 import {
   PLAN_USUAL_DRINK_MEASURE,
   type PlanUsualDrink,
@@ -99,12 +100,18 @@ export function listedMenuDrinkFor(
 ): RoundListedPrice | null {
   const category = MENU_CATEGORY[drink];
   const measure = PLAN_USUAL_DRINK_MEASURE[drink];
-  let best: DrinkPriceUpdate | null = null;
+  const newest = new Map<string, DrinkPriceUpdate>();
   for (const row of visibleDrinkPriceUpdates(rows)) {
     if (row.category !== category || !positiveFigure(row.priceGbp)) continue;
     // The serving must be STATED as the measure the choice names. Wine reads
     // 175 ml rows only; a row with no stated size is size not stated.
     if (measure !== null && measureFromServingSize(row.servingSize) !== measure) continue;
+    const key = rowKey("", row.drinkName, row.category, row.servingSize);
+    const current = newest.get(key);
+    if (!current || observationOrderOf(row.observedAt) > observationOrderOf(current.observedAt)) newest.set(key, row);
+  }
+  let best: DrinkPriceUpdate | null = null;
+  for (const row of newest.values()) {
     if (!best || row.priceGbp < best.priceGbp) best = row;
   }
   if (!best) return null;
