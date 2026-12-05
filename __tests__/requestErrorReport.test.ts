@@ -3,6 +3,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { onRequestError } from "@/instrumentation";
 import { reportRequestError } from "@/lib/requestErrorReport";
 
+const posthogCapture = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/posthogServer", () => ({ capturePosthogServerEvent: posthogCapture }));
+
 function errorLines(spy: { mock: { calls: unknown[][] } }): Record<string, unknown>[] {
   return spy.mock.calls
     .map((call) => {
@@ -18,6 +21,7 @@ function errorLines(spy: { mock: { calls: unknown[][] } }): Record<string, unkno
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
+  posthogCapture.mockClear();
 });
 
 describe("reportRequestError", () => {
@@ -67,6 +71,21 @@ describe("reportRequestError", () => {
 });
 
 describe("instrumentation onRequestError", () => {
+  it("reports Node request exceptions to existing PostHog tracking without private details", async () => {
+    vi.stubEnv("NEXT_RUNTIME", "nodejs");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await onRequestError(
+      new TypeError("private user email@example.test"),
+      { path: "/api/profiles/private-user?token=secret", method: "GET", headers: {} },
+      { routePath: "/api/profiles/[handle]", routeType: "route" },
+    );
+    expect(posthogCapture).toHaveBeenCalledWith(expect.objectContaining({
+      event: "$exception",
+      properties: { $exception_list: [{ type: "TypeError", value: "Redacted (/api/profiles/[handle])" }] },
+    }));
+    expect(JSON.stringify(posthogCapture.mock.calls)).not.toMatch(/private-user|email@example|token=secret/);
+  });
+
   it("is exported, reports the error and never throws", async () => {
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     await expect(
