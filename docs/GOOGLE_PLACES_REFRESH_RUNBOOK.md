@@ -36,7 +36,7 @@ If production settings must stay unchanged, use the preview only.
 2. Preview the push and the spend: `npm run enrich:google-places -- --dry-run --usage --refresh`. Add `--pack=uk_cities` for the UK-city pack. Check that the planned calls fit the cap it reports.
 3. Wait for any other job that shares the key to finish, then run `npm run enrich:google-places -- --write --exclusive --refresh` (with the same `--pack=`). A push that stops part way resumes with the same command without `--refresh`.
 4. Run `npm run build:places-enrichment` so `data/places_enrichment_stamp.json` matches the packs.
-5. Run `npm run check:freshness`, `npm run validate-data` and `npx vitest run __tests__/placesEnrichmentData.test.ts __tests__/placesFreshnessLead.test.ts`, then commit the packs and the stamp.
+5. Run `npm run check:freshness`, `npm run validate-data` and `npx vitest run __tests__/placesEnrichmentData.test.ts`, then commit the packs and the stamp.
 
 The full rules (spend ledger, row failures, quota handling) are in `docs/rules/lib-venues-areas-listings-and-nights.md`.
 
