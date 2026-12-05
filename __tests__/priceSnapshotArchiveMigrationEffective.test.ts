@@ -2,7 +2,7 @@ import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { connectionEnvironment, snapshotImportSql, snapshotRecord } from "@/scripts/import_price_snapshots.mjs";
+import { snapshotImportSql, snapshotRecord } from "@/scripts/import_price_snapshots.mjs";
 import { asBrowserRole, postgresSkipReason, startPostgres, type PostgresSession } from "./helpers/postgres";
 
 const migrations = join(process.cwd(), "supabase/migrations");
@@ -34,22 +34,6 @@ function load(records: ReturnType<typeof snapshotRecord>[]): void {
 }
 
 const counts = () => db().sql(`select source_file || ':' || row_count || ':' || (select count(*) from public.price_snapshot_rows r where r.source_file = s.source_file) from public.price_snapshots s order by source_file`);
-
-describe("snapshot import connection URI", () => {
-  it.each([
-    ["postgresql://user@host1:5432,host2:5433/db", "host1,host2", "5432,5433"],
-    ["postgresql://user@[::1]:5432/db", "::1", "5432"],
-    ["postgresql://user@%2Fvar%2Frun%2Fpostgresql/db", "/var/run/postgresql", ""],
-    ["postgresql://user@host1,host2:5433/db", "host1,host2", ",5433"],
-  ])("translates libpq hosts in %s", (url, host, port) => {
-    expect(connectionEnvironment(url, {})).toMatchObject({ PGHOST: host, PGPORT: port, PGUSER: "user", PGDATABASE: "db" });
-  });
-
-  it("uses query parameters in preference to the authority", () => {
-    expect(connectionEnvironment("postgresql://user@host1:5432/db?host=other&port=6543", {}))
-      .toMatchObject({ PGHOST: "other", PGPORT: "6543" });
-  });
-});
 
 describe.skipIf(postgresSkipReason() !== null)("dated price snapshot archive", () => {
   beforeAll(async () => {
