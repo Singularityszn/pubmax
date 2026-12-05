@@ -45,11 +45,11 @@ export function planRequestAccount(request: Request): string | null {
   return verifyAuthReadCredential(authReadCredentialFromHeader(request.headers.get("cookie")));
 }
 
-export function planSignInRequiredResponse(): Response {
+function planSignInRequiredResponse(): Response {
   return publicApiError("Sign in again to use this Plan.", "PLAN_SIGN_IN_REQUIRED", 401);
 }
 
-export function planSeatUnavailableResponse(): Response {
+function planSeatUnavailableResponse(): Response {
   return publicApiError("Plan session temporarily unavailable.", "PLAN_SESSION_UNAVAILABLE", 503, { retryable: true });
 }
 
