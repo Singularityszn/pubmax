@@ -16,7 +16,7 @@ export function seatsActForTheirHolder(original: PlanStoreModule): PlanStoreModu
 }
 
 /** The ambient read credential a signed-in browser sends beside a Plan seat cookie. */
-export async function readCredentialCookie(userId: string): Promise<string> {
+export async function readCredentialCookie(userId: string, mintedAt: number = Date.now()): Promise<string> {
   const { AUTH_READ_COOKIE, mintAuthReadCredential } = await import("@/lib/authReadCredential.server");
-  return `${AUTH_READ_COOKIE}=${encodeURIComponent(mintAuthReadCredential(userId)!)}`;
+  return `${AUTH_READ_COOKIE}=${encodeURIComponent(mintAuthReadCredential(userId, mintedAt)!)}`;
 }

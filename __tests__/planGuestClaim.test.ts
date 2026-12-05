@@ -61,6 +61,7 @@ vi.mock("@/lib/authServer", () => ({
 }));
 
 import { readCredentialCookie } from "./helpers/planSeatAccount";
+import { POST as CREATE_INVITE } from "@/app/api/plans/[id]/invites/route";
 import { POST as REDEEM_INVITE } from "@/app/api/plans/[id]/invites/redeem/route";
 import * as sessionRoute from "@/app/api/plans/[id]/session/route";
 import {
@@ -197,6 +198,39 @@ describe("guest Plan account claim", () => {
     const replay = await recover(guest.id, "recover-plan-membership-from-another-tab");
     expect(replay.status).toBe(200);
     expect(replay.headers.getSetCookie().map((cookie) => cookie.split(";")[0])).toContain(recoveredCookie);
+  });
+
+  it("keeps a signed-in host in the seat when only the 24-hour read credential lapsed", async () => {
+    const guest = await createGuestPlan();
+    auth.status = "verified";
+    expect((await claim(guest.id, guest.cookie)).status).toBe(200);
+    const lapsed = `${guest.cookie}; ${await readCredentialCookie(auth.userId, Date.now() - 25 * 60 * 60 * 1000)}`;
+    const createInvite = (cookie: string, key: string) => CREATE_INVITE(new Request(`${PLAN_URL}/${guest.id}/invites`, {
+      method: "POST",
+      headers: { cookie, "content-type": "application/json", "idempotency-key": key },
+      body: JSON.stringify({}),
+    }), ctx(guest.id));
+    expect((await createInvite(lapsed, "lapsed-invite")).status).toBe(401);
+    await expect((await sessionRoute.GET(
+      new Request(`${PLAN_URL}/${guest.id}/session`, { headers: { cookie: lapsed } }),
+      ctx(guest.id),
+    )).json()).resolves.toEqual({ active: false });
+
+    // The session lane answers inactive, so the signed-in client spends its one recovery write.
+    const recovered = await recover(guest.id, "lapsed-read-credential-recovery");
+    expect(recovered.status).toBe(200);
+    const jar = new Map(lapsed.split("; ").map((pair) => [pair.split("=")[0], pair] as const));
+    for (const cookie of recovered.headers.getSetCookie()) {
+      const pair = cookie.split(";")[0]!;
+      jar.set(pair.split("=")[0]!, pair);
+    }
+    const renewed = [...jar.values()].join("; ");
+
+    await expect((await sessionRoute.GET(
+      new Request(`${PLAN_URL}/${guest.id}/session`, { headers: { cookie: renewed } }),
+      ctx(guest.id),
+    )).json()).resolves.toMatchObject({ active: true, role: "host" });
+    expect((await createInvite(renewed, "renewed-invite")).status).toBe(201);
   });
 
   it("scopes recovery budget per Plan and keeps a global IP ceiling", async () => {
