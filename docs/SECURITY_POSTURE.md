@@ -71,17 +71,25 @@ paths.
 - **Blast radius:** One league only. A joiner sees the board: member handles, points and the district map. Blocks, mutes and private profiles still apply. The board does not disclose auth user ids or profile ids. A league holds at most 20 members and one account joins at most 10.
 - **Repair:** The owner can issue a new code (`POST /api/leagues/[id]/code`). The old code stops working at once.
 
-**Plan invite links (#3597):**
-- **Format:** A 64-character hex token. `lib/planCollaborationStore.ts` derives it on the server, with 256 bits of output.
-- **Storage:** Never plaintext. The app stores a salted SHA-256 digest (`PLAN_INVITE_TOKEN_SALT`). Migration 0279 then HMACs that digest with a 32-byte salt in `pubmax_private.plan_invite_salt`, which no API role can read.
-- **Join limit:** 30 requests per minute per IP on the invite, redeem, rotate and RSVP routes. RSVPs also have a per-submitter limit and a per-token limit.
-- **Blast radius:** One Plan only. A link expires at the Plan's end or after its TTL (5 minutes to 7 days), whichever comes first. The host can rotate it, and the old link stops working.
+Plans have two different invite tokens. Do not treat one as the other.
+
+**Classic Plan share links (`/invite/{token}`):**
+- **Format:** 32 hex characters (`CLASSIC_PLAN_INVITE_TOKEN_PATTERN` in `lib/planCrewInviteUrl.ts`). `lib/planStore.ts` makes it with `randomBytes(16)`, so the space is 2^128.
+- **Storage:** Plaintext in `plans.invite_token`, on purpose, so the host can read the same link back (migration 0081). `resolvePlanIdByInviteToken` matches it directly. Only the service role reads it.
+- **Limits:** 30 requests per minute per IP on the rotate and RSVP routes. RSVPs also have a per-submitter limit and a per-token limit. The 2^128 space, not a limit, is what stops guessing.
+- **Blast radius:** One Plan only. The link is multi-use and does not expire on its own. The host can rotate it (`POST /api/plans/[id]/invite-rotate`), and the old link stops working.
+
+**One-use collaboration invites (#3597):**
+- **Format:** 64 hex characters (`ONE_USE_PLAN_INVITE_TOKEN_PATTERN`). `lib/planCollaborationStore.ts` derives it on the server, with 256 bits of output.
+- **Storage:** Never plaintext. The app stores a salted SHA-256 digest (`PLAN_INVITE_TOKEN_SALT`) in `plan_invites`. Migration 0279 then HMACs that digest with a 32-byte salt in `pubmax_private.plan_invite_salt`, which no API role can read.
+- **Limits:** 30 requests per minute per IP on the invite and redeem routes.
+- **Blast radius:** One Plan only, and one redemption. The invite expires at the Plan's end or after its TTL (5 minutes to 7 days), whichever comes first.
 
 **Tests:** `__tests__/permissionMatrixEffective.test.ts` ("private leagues (0239)") proves that an unknown code gets 404 `INVALID_CODE` and changes nothing. `__tests__/leaguesMigrationEffective.test.ts` proves the code shape and the membership limits. `__tests__/leagueInvites.test.ts` covers the 429 path of the shared league door. `__tests__/planInviteHardening.test.ts` proves that the IP limit runs before the invite lookup. `__tests__/planInvitePrivateSaltMigrationEffective.test.ts` proves the salted storage. No test pins the numbers 10 per 10 minutes on the league join route.
 
-**Rule:** Do not shrink the alphabet, the code length, the token length or a join rate limit, and do not store a Plan invite token unhashed, without updating this section and its math.
+**Rule:** Do not shrink the alphabet, the code length, the token length or a join rate limit, and do not store a one-use collaboration invite token unhashed, without updating this section and its math.
 
-**Decision:** Accepted. The code space and the per-account limit make guessing impractical, and a leak exposes one league or one Plan.
+**Decision:** Accepted. The code space and the per-account limit make guessing impractical, and a leak exposes one league or one Plan. A classic share link is plaintext and long-lived, so its 2^128 space and host rotation are its only defences.
 
 ---
 
