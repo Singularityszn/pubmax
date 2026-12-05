@@ -218,6 +218,30 @@ describe("post-callback handle claim routing", () => {
     expect(accountClaimReturnToFromUrl(`https://pubmaxxing.com${destination}`)).toBe(door);
   });
 
+  it.each([
+    "/plan",
+    "https://pubmaxxing.com/plan?occasion=birthday",
+  ])("keeps the planner through callback and handle claiming: %s", async (landedUrl) => {
+    const door = landedUrl.replace("https://pubmaxxing.com", "");
+    const destination = await handleClaimRouteAfterSignIn(
+      SESSION, landedUrl, storageWith(new Map()), requestAnswering(null),
+    );
+    expect(destination).toBe(`/u/you?returnTo=${encodeURIComponent(door)}`);
+    expect(accountClaimReturnToFromUrl(`https://pubmaxxing.com${destination}`)).toBe(door);
+  });
+
+  it.each([
+    "/invite/0123456789abcdef0123456789abcdef?rsvp=going",
+    "https://pubmaxxing.com/invite/0123456789abcdef0123456789abcdef",
+  ])("keeps a crawl invite reply through callback and handle claiming: %s", async (landedUrl) => {
+    const door = landedUrl.replace("https://pubmaxxing.com", "");
+    const destination = await handleClaimRouteAfterSignIn(
+      SESSION, landedUrl, storageWith(new Map()), requestAnswering(null),
+    );
+    expect(destination).toBe(`/u/you?returnTo=${encodeURIComponent(door)}`);
+    expect(accountClaimReturnToFromUrl(`https://pubmaxxing.com${destination}`)).toBe(door);
+  });
+
   it("keeps a tapped one-pub night through the claim", async () => {
     const door = "/social/crews/50000000-0000-4000-8000-000000000001?there=1";
     await expect(

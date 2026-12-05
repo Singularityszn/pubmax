@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { NATIVE_FIRST_RUN_HANDOFF_KEY } from "@/lib/nativeFirstRun";
 
 import { installNativeShell } from "./helpers/nativeShell";
-import { ACCOUNTS, installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+import { ACCOUNTS, installAuthDoubles, seedSignedIn, signInForPlanner } from "./helpers/authDoubles";
 import { expectMobileMapShellReady, mobileMapShellControl } from "./helpers/mobileMapShell";
 
 const CORE_ROUTES = [
@@ -39,15 +39,17 @@ for (const scale of [1.3, 1.5, 2]) {
         localStorage.setItem("pubmax:map-first-visit-arrival:v1", "dismissed");
         sessionStorage.setItem("pubmax:map-first-visit-arrival:v1", "dismissed");
       }, scale);
-      // Vibes needs a claimed account. Every other route keeps the stranger.
+      // Vibes and the planner need a claimed account. Every other route keeps the stranger.
       if (route === "/tonight") {
         await installAuthDoubles(page);
         await seedSignedIn(page, "A");
       }
+      if (route === "/plan") await signInForPlanner(page);
       await page.goto(route);
       await expect(page.locator("html")).toHaveAttribute("data-native-shell", "android");
       await expect(page.locator(".mobileTabBar")).toBeVisible();
       if (route === "/tonight") await expect(page.getByTestId("tonight-screen")).toBeVisible();
+      if (route === "/plan") await expect(page.getByRole("heading", { level: 1, name: "Plan a pub crawl" })).toBeVisible();
       if (route === "/map") {
         await expectMobileMapShellReady(page, 60_000);
       }

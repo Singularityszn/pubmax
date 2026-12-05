@@ -257,12 +257,12 @@ describe("legal content pages", () => {
     expect(privacy).toMatch(/existing session can’t recreate/);
   });
 
-  it("discloses handle-free Plan public invite RSVPs and reactions", () => {
-    expect(privacy).toMatch(/Plan can also publish a separate public invite link/i);
-    expect(privacy).toMatch(/RSVP with a display name/i);
-    expect(privacy).toMatch(/salted hash of a browser device id/i);
-    expect(privacy).toMatch(/do not store the raw\s+device id/i);
-    expect(privacy).toMatch(/Plan host can remove an RSVP/i);
+  it("discloses account-held Plan public invite RSVPs and reactions", () => {
+    expect(privacyText).toMatch(/Plan can also publish a separate public invite link/i);
+    expect(privacyText).toMatch(/you sign in and choose a handle/i);
+    expect(privacyText).toMatch(/salted hash of your account id/i);
+    expect(privacyText).not.toMatch(/salted hash of a browser device id/i);
+    expect(privacyText).toMatch(/Plan host can remove an RSVP/i);
   });
 
   it("discloses precise location processing without overstating retention", () => {

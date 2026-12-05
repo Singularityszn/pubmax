@@ -7,6 +7,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
   type RefObject,
 } from "react";
@@ -38,6 +39,8 @@ import { assessPubmaxxHandle } from "@/lib/pubmaxxIdentity";
 import { useReconnectRecovery } from "@/lib/useReconnectRecovery";
 import { accountClaimReturnToFromUrl, isCrewPagePath } from "@/lib/accountClaimReturnTo";
 import { parseSocialShellSearch } from "@/lib/socialShell";
+import { planActionDefersHandleClaim, subscribePlanAction } from "@/lib/planSignIn";
+import { safeSessionStorage } from "@/lib/safeStorage";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 
 import "./accountOnboarding.css";
@@ -229,7 +232,7 @@ function AccountOnboardingForUser({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const socialState = pathname === "/social" ? parseSocialShellSearch(searchParams.toString()) : null;
-  const gatedRoute = pathname === "/login" || pathname === "/signin" || pathname === "/u/you"
+  const gatedRoute = pathname === "/login" || pathname === "/signin" || pathname === "/u/you" || pathname === "/plan"
     || /^\/(?:social|today|tonight|activity|messages)(?:\/|$)/.test(pathname ?? "")
     || /^\/u\/[^/]+\/people\/(?:followers|following)$/.test(pathname ?? "");
   const claimDeferred = pathname === AUTH_ACCOUNT_BANNED_TERMS_PATH || isCrewPagePath(pathname)
@@ -570,6 +573,13 @@ export default function AccountOnboarding({
   onDismissAuthBannedNotice,
 }: AccountOnboardingProps = {}): React.JSX.Element | null {
   const { user, loading, session, identityResolved } = useAuth();
+  const subscribe = useCallback((onChange: () => void) =>
+    subscribePlanAction(safeSessionStorage(), user?.id ?? "", onChange), [user?.id]);
+  const planInProgress = useSyncExternalStore(
+    subscribe,
+    () => Boolean(user && planActionDefersHandleClaim(safeSessionStorage(), user.id)),
+    () => false,
+  );
   const sessionAccessToken = session?.access_token ?? null;
   const sessionUserId = session?.user.id ?? null;
   const auth = useMemo(
@@ -582,7 +592,7 @@ export default function AccountOnboarding({
     },
     [sessionAccessToken, sessionUserId, user?.id],
   );
-  if (loading || !user || !auth || typeof document === "undefined") {
+  if (loading || !user || !auth || typeof document === "undefined" || planInProgress) {
     return authBannedNotice ? <AuthAccountBannedNotice onDismiss={onDismissAuthBannedNotice} /> : null;
   }
   return createPortal(

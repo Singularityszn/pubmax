@@ -975,7 +975,7 @@ describe("invite capability", () => {
     expect(await readJson(await readPals(HOST_TOKEN))).toEqual({ visibility: "member", pals: [] });
   });
 
-  it("the invite is spent: a second redemption is refused, and one account holds one seat", async () => {
+  it("refuses a spent invite and reuses the account's seat for a fresh invite", async () => {
     const replay = await defined(handlers.join)(
       request(`/api/plans/${PLAN_ID}/join`, {
         key: "matrix-join-replay",
@@ -1002,7 +1002,7 @@ describe("invite capability", () => {
       }),
       context({ id: PLAN_ID }),
     );
-    expect(secondSeat.status).toBe(409);
+    expect(secondSeat.status).toBe(200);
     expect(truth(
       `select count(*) from public.plan_crew_members where plan_id = '${PLAN_ID}' and user_id = '${BOB}'`,
     )).toBe("1");

@@ -464,6 +464,22 @@ export async function addSessionHint(page: Page, url: string, key: AccountKey = 
   ]);
 }
 
+/**
+ * The planner opens only for an account with a handle. Account A has one, so
+ * this signs A in on every document without navigating. Call it after any init
+ * script of the spec's own that clears storage: init scripts run in order.
+ */
+export async function signInForPlanner(
+  page: Page,
+  options: Parameters<typeof installAuthDoubles>[1] = {},
+): Promise<Stub> {
+  await page.addInitScript(
+    ({ whichKey, value }) => window.localStorage.setItem(whichKey, value),
+    { whichKey: WHICH_ACCOUNT_KEY, value: "A" satisfies AccountKey },
+  );
+  return installAuthDoubles(page, options);
+}
+
 /** Seed the browser as if the account key had signed in before the first load. */
 export async function seedSignedIn(page: Page, key: AccountKey, userId?: string): Promise<void> {
   await page.goto("/today");

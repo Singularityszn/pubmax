@@ -5,12 +5,14 @@ import { HANDLE_MAX } from "@/lib/handleNormalize";
 import { safeInviteReturnTo } from "@/lib/inviteReturnTo";
 import { isPlanId } from "@/lib/planId";
 import { CLASSIC_PLAN_INVITE_TOKEN_PATTERN } from "@/lib/planCrewInviteUrl";
+import { safePlanInviteRsvpReturnTo } from "@/lib/planInviteRsvpReturn";
 import { safeTableRequestReturnTo } from "@/lib/tableRequestIntent";
 import { safeLeagueInviteReturnTo } from "@/lib/leagueInvite";
 import { safeSocialPostPermalink } from "@/lib/socialPostPermalink";
 import { parseSocialShellSearch, socialShellHref } from "@/lib/socialShell";
 import { parseOutDayWindow } from "@/lib/outListings";
 import { parsePlanOccasionIdFromSearch } from "@/lib/planOccasionIds";
+import { PLAN_ACTION_RETURN_PARAM, safePlanActionReturnTo } from "@/lib/planSignIn";
 
 const RETURN_ORIGIN = "https://pubmax.invalid";
 
@@ -26,6 +28,8 @@ export function safePalChatReturnTo(raw: string | null | undefined): Route | nul
 }
 
 export function safePlanReturnTo(raw: string | null | undefined): Route | null {
+  const actionReturn = safePlanActionReturnTo(raw);
+  if (actionReturn) return actionReturn as Route;
   if (typeof raw !== "string") return null;
   const candidate = raw.trim();
   if (
@@ -44,6 +48,29 @@ export function safePlanReturnTo(raw: string | null | undefined): Route | null {
     return url.pathname.startsWith("/plan/") && isPlanId(planId)
       ? (url.pathname as Route)
       : null;
+  } catch {
+    return null;
+  }
+}
+
+const PLAN_COMPOSER_RETURN_MAX = 1000;
+
+/** The planner itself, with the handoff it was opened with (?query=, ?occasion= and the rest). */
+export function safePlanComposerReturnTo(raw: string | null | undefined): Route | null {
+  if (typeof raw !== "string") return null;
+  const candidate = raw.trim();
+  if (
+    candidate.length > PLAN_COMPOSER_RETURN_MAX ||
+    !candidate.startsWith("/plan") ||
+    candidate.includes("\\") ||
+    candidate.includes("#")
+  ) {
+    return null;
+  }
+  try {
+    const url = new URL(candidate, RETURN_ORIGIN);
+    if (url.origin !== RETURN_ORIGIN || url.pathname !== "/plan" || url.hash || url.searchParams.has(PLAN_ACTION_RETURN_PARAM)) return null;
+    return `/plan${url.search}` as Route;
   } catch {
     return null;
   }
@@ -78,6 +105,8 @@ export function safePintDropDoorReturnTo(raw: string | null | undefined): Route 
 function accountClaimReturnTo(raw: string | null | undefined): Route | null {
   return safeInviteReturnTo(raw)
     ?? safePlanReturnTo(raw)
+    ?? safePlanComposerReturnTo(raw)
+    ?? safePlanInviteRsvpReturnTo(raw)
     ?? safeTableRequestReturnTo(raw)
     ?? safePintDropDoorReturnTo(raw)
     ?? safeSocialReturnTo(raw)

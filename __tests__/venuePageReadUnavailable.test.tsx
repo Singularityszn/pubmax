@@ -115,7 +115,7 @@ const FAMOUS_BAR_NAME = "American Bar at The Savoy";
 const aliasDoc = JSON.parse(read("public/data/venue_id_aliases.json")) as {
   aliases: Record<string, string>;
 };
-const mergedId = Object.keys(aliasDoc.aliases)[0];
+const mergedId = "venue-1qxsjqv";
 const mergedCanonical = groupVenuePrices(rows).find(
   (row) => row.id === aliasDoc.aliases[defined(mergedId)],
 )!;

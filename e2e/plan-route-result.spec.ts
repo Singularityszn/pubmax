@@ -3,6 +3,7 @@ import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { storeThemeChoice } from "./helpers/themeClock";
 
 import { openPlanSuggestions } from "./helpers/planDescribeFirst";
+import { signInForPlanner } from "./helpers/authDoubles";
 // The Plan result reads as a route. After "Plan it" the first thing on the page
 // is a heading, ONE summary line, the stops as cards with the walk between
 // them, and the settings behind "Tune details". There is no field to type a
@@ -37,6 +38,10 @@ const GENERATED = {
   stops: STOPS,
   alternatives: [],
 };
+
+test.beforeEach(async ({ page }) => {
+  await signInForPlanner(page);
+});
 
 async function sortARoute(page: Page): Promise<void> {
   await page.route("**/api/plans/generate", (route) =>

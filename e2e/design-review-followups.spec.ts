@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { PRICE_CHIP_COLUMNS, PRICE_CHIP_MIN_COLUMN_PX } from "@/lib/priceChipLadder";
 
-import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+import { installAuthDoubles, seedSignedIn, signInForPlanner } from "./helpers/authDoubles";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { openDescribeFirstOptions } from "./helpers/planDescribeFirst";
 
@@ -179,6 +179,7 @@ for (const viewport of WIDTHS) {
     test.slow();
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await quietPage(page);
+    await signInForPlanner(page);
 
     // A box measured in the frame a row is still laying out is a smaller box,
     // not a smaller control, so each read is retried rather than made looser.

@@ -5,9 +5,9 @@
 // "Create private invite" mints 32 random bytes as 64 lowercase hex and puts
 // them in the plan link's #invite= hash, and the join route redeems that
 // token. The crew panel knew only the 32-hex classic link, so it told a guest
-// the link was not valid. These cases render the crew panel the way a
-// signed-out guest meets it, for each kind of link. The server still decides
-// whether a well-shaped token is real, unexpired and unused.
+// the link was not valid. These cases render the crew panel the way a guest
+// meets it, for each kind of link. The server still decides whether a
+// well-shaped token is real, unexpired and unused.
 
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -21,14 +21,28 @@ const NO_LINK_LINE = "Open the invite link your host sent to join this crew.";
 
 const seams = vi.hoisted(() => ({
   joins: [] as Array<{ url: string; body: unknown }>,
+  joinAnswer: null as (() => Response) | null,
   writeCapability: vi.fn(),
+  account: { userId: "user-priya" as string | null, handle: "priya" as string | null },
 }));
 
 vi.mock("@/components/auth/AuthProvider", () => ({
-  useAuth: () => ({ user: null, session: null, identityResolved: true }),
+  useAuth: () => ({
+    user: seams.account.userId ? { id: seams.account.userId } : null,
+    handle: seams.account.handle,
+    identityResolved: true,
+    identityUnavailable: false,
+  }),
+}));
+vi.mock("@/components/auth/useViewerSession", () => ({
+  useViewerSession: () => ({
+    signedIn: seams.account.userId !== null,
+    signedOut: seams.account.userId === null,
+    unresolved: false,
+  }),
 }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn(), trackMeaningfulCoreAction: vi.fn() }));
-vi.mock("@/lib/authRedirect", () => ({ subscribeToAuthFragmentRestored: vi.fn(() => () => {}) }));
+vi.mock("@/lib/authRedirect", () => ({ HANDLE_CLAIM_NEXT: "/u/you", subscribeToAuthFragmentRestored: vi.fn(() => () => {}) }));
 vi.mock("@/lib/crewRealtime", () => ({ subscribeToPlanCrew: vi.fn(() => () => {}) }));
 vi.mock("@/lib/identityNudge", () => ({ isIdentityNudgePending: () => false, recordPlanNudgeTrigger: vi.fn() }));
 vi.mock("@/lib/nativePushPrompt", () => ({ recordPlanHighIntentAction: vi.fn() }));
@@ -48,12 +62,15 @@ vi.mock("@/lib/planSessionCapability", () => ({
 vi.mock("@/lib/authedFetch", () => ({
   authedActionFetch: vi.fn(async (url: string, init: RequestInit) => {
     seams.joins.push({ url, body: JSON.parse(String(init.body)) });
-    return Response.json({ memberToken: "guest-token", collaborationAuthorized: true });
+    return seams.joinAnswer?.() ?? Response.json({ memberToken: "guest-token", collaborationAuthorized: true });
   }),
 }));
 
 import PlanCrew from "@/components/plan/PlanCrew";
 import { clearPlanMemberProjectionRead } from "@/components/plan/usePlanMemberRead";
+import { DEVICE_ACCOUNT_OWNER_KEY, releaseDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
+import { setProviderIdentity } from "@/lib/authProviderRevision";
+import { persistentPlanMutationKey } from "@/lib/planMutationKey";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -74,27 +91,52 @@ async function openCrew(hash: string): Promise<void> {
   await settle();
 }
 
-function nameField(): HTMLInputElement | null {
-  return host.querySelector<HTMLInputElement>("#join-name");
+function joinButton(): HTMLButtonElement | null {
+  return host.querySelector<HTMLButtonElement>('.planCrew__join button[type="submit"]');
 }
 
-async function joinAs(name: string): Promise<void> {
-  const field = nameField();
-  if (!field) throw new Error("The join form is not on screen.");
-  await act(async () => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(field, name);
-    field.dispatchEvent(new Event("input", { bubbles: true }));
-  });
-  const submit = host.querySelector<HTMLButtonElement>('.planCrew__join button[type="submit"]');
+async function join(): Promise<void> {
+  const submit = joinButton();
   if (!submit) throw new Error("The join button is not on screen.");
   await act(async () => submit.click());
   await settle();
 }
 
+/** Tap the account door and return every address the page sent the guest to. */
+async function tapAccountDoor(): Promise<string[]> {
+  const assigned: string[] = [];
+  const realWindow = window;
+  const location = {
+    get pathname() { return realWindow.location.pathname; },
+    get search() { return realWindow.location.search; },
+    get hash() { return realWindow.location.hash; },
+    assign: (url: string | URL) => { assigned.push(String(url)); },
+  };
+  vi.stubGlobal("window", new Proxy(realWindow, {
+    get: (target, key) => key === "location" ? location : Reflect.get(target, key, target),
+  }));
+  try {
+    await join();
+  } finally {
+    vi.stubGlobal("window", realWindow);
+  }
+  return assigned;
+}
+
+async function remount(hash: string): Promise<void> {
+  act(() => root.unmount());
+  root = createRoot(host);
+  await openCrew(hash);
+}
+
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   seams.joins.length = 0;
+  seams.joinAnswer = null;
   seams.writeCapability.mockClear();
+  sessionStorage.clear();
+  seams.account.userId = "user-priya";
+  seams.account.handle = "priya";
   clearPlanMemberProjectionRead(PLAN);
   // The preview projection a non-member reads carries no crew.
   vi.stubGlobal("fetch", vi.fn(async () => Response.json({ visibility: "preview" })));
@@ -112,16 +154,30 @@ afterEach(() => {
 });
 
 describe("the crew panel and a guest's invite link", () => {
+  it("drops a join when the account changes while its request key loads", async () => {
+    setProviderIdentity("supabase", "account-a");
+    let finishKey!: (value: string) => void;
+    vi.mocked(persistentPlanMutationKey).mockImplementationOnce(() => new Promise((resolve) => { finishKey = resolve; }));
+    await openCrew(`#invite=${ONE_USE_TOKEN}`);
+    await act(async () => joinButton()!.click());
+    setProviderIdentity("supabase", "account-b");
+    await act(async () => finishKey("join-request-key"));
+    expect(seams.joins).toEqual([]);
+    expect(seams.writeCapability).not.toHaveBeenCalled();
+    expect(joinButton()?.disabled).toBe(false);
+    setProviderIdentity("supabase", null);
+  });
+
   it("opens the join form for a host's private one-use invite and sends that exact token", async () => {
     await openCrew(`#invite=${ONE_USE_TOKEN}`);
 
     expect(host.textContent).not.toContain(MALFORMED_LINE);
-    expect(nameField()).not.toBeNull();
+    expect(host.querySelector("input")).toBeNull();
 
-    await joinAs("Priya");
+    await join();
 
     expect(seams.joins).toEqual([
-      { url: `/api/plans/${PLAN}/join`, body: { name: "Priya", inviteToken: ONE_USE_TOKEN } },
+      { url: `/api/plans/${PLAN}/join`, body: { inviteToken: ONE_USE_TOKEN } },
     ]);
     expect(seams.writeCapability).toHaveBeenCalledWith(PLAN, {
       token: "guest-token",
@@ -135,7 +191,139 @@ describe("the crew panel and a guest's invite link", () => {
     await openCrew(`#invite=${CLASSIC_TOKEN}`);
 
     expect(host.textContent).not.toContain(MALFORMED_LINE);
-    expect(nameField()).not.toBeNull();
+    expect(joinButton()).not.toBeNull();
+  });
+
+  it.each([
+    ["signed out", null, null, "Sign in to join"],
+    ["signed in with no handle", "user-new", null, "Choose a handle to join"],
+  ])("sends a guest who is %s to the account door before any join", async (_label, userId, handle, door) => {
+    seams.account.userId = userId;
+    seams.account.handle = handle;
+    await openCrew(`#invite=${CLASSIC_TOKEN}`);
+
+    expect(joinButton()?.textContent).toBe(door);
+    expect(seams.joins).toEqual([]);
+  });
+
+  it.each([
+    ["signed out", null, null, "/login?from="],
+    ["signed in with no handle", "user-new", null, "/u/you?returnTo="],
+  ])("keeps a one-use invite on the device when a guest who is %s takes the account door", async (_label, userId, handle, door) => {
+    seams.account.userId = userId;
+    seams.account.handle = handle;
+    await openCrew(`#invite=${ONE_USE_TOKEN}`);
+
+    const assigned = await tapAccountDoor();
+
+    expect(assigned).toEqual([`${door}${encodeURIComponent(`/plan/${PLAN}`)}`]);
+    expect(assigned[0]).not.toContain(ONE_USE_TOKEN);
+    expect(decodeURIComponent(assigned[0]!)).not.toContain(ONE_USE_TOKEN);
+    expect(seams.joins).toEqual([]);
+  });
+
+  it.each([
+    ["signed out", null, null],
+    ["signed in with no handle", "user-new", null],
+  ])("warns a guest who is %s when the invite cannot be saved", async (_label, userId, handle) => {
+    seams.account.userId = userId;
+    seams.account.handle = handle;
+    await openCrew(`#invite=${ONE_USE_TOKEN}`);
+    const blocked = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("blocked"); });
+    try {
+      expect(await tapAccountDoor()).toEqual([]);
+      expect(host.querySelector('[role="alert"]')?.textContent).toContain("reopen the invite link your host sent");
+      expect(seams.joins).toEqual([]);
+    } finally {
+      blocked.mockRestore();
+    }
+  });
+
+  it("offers the held invite on the bare Plan page once the guest is back with a handle, then lets it go", async () => {
+    seams.account.userId = null;
+    seams.account.handle = null;
+    await openCrew(`#invite=${ONE_USE_TOKEN}`);
+    await tapAccountDoor();
+
+    seams.account.userId = "user-priya";
+    seams.account.handle = "priya";
+    await remount("");
+
+    expect(host.textContent).not.toContain(NO_LINK_LINE);
+    expect(joinButton()?.textContent).toBe("I’m in");
+    await join();
+
+    expect(seams.joins).toEqual([
+      { url: `/api/plans/${PLAN}/join`, body: { inviteToken: ONE_USE_TOKEN } },
+    ]);
+    await remount("");
+    expect(host.textContent).toContain(NO_LINK_LINE);
+    expect(joinButton()).toBeNull();
+  });
+
+  it("lets a held invite go when the server refuses it for good", async () => {
+    seams.account.userId = null;
+    seams.account.handle = null;
+    await openCrew(`#invite=${CLASSIC_TOKEN}`);
+    await tapAccountDoor();
+
+    seams.account.userId = "user-priya";
+    seams.account.handle = "priya";
+    seams.joinAnswer = () => Response.json(
+      { error: "That invite link isn't valid for this Plan.", code: "PLAN_INVITE_INVALID" },
+      { status: 403 },
+    );
+    await remount("");
+    await join();
+
+    expect(seams.joins).toHaveLength(1);
+    await remount("");
+    expect(host.textContent).toContain(NO_LINK_LINE);
+  });
+
+  it("keeps a held invite through a refusal that asks for the account first", async () => {
+    seams.account.userId = null;
+    seams.account.handle = null;
+    await openCrew(`#invite=${CLASSIC_TOKEN}`);
+    await tapAccountDoor();
+
+    seams.account.userId = "user-priya";
+    seams.account.handle = "priya";
+    seams.joinAnswer = () => Response.json({ error: "Choose a handle.", code: "HANDLE_REQUIRED" }, { status: 403 });
+    await remount("");
+    await join();
+
+    await remount("");
+    expect(joinButton()?.textContent).toBe("I’m in");
+  });
+
+  it("forgets a held invite when the account signs out", async () => {
+    seams.account.userId = null;
+    seams.account.handle = null;
+    await openCrew(`#invite=${CLASSIC_TOKEN}`);
+    await tapAccountDoor();
+
+    localStorage.setItem(DEVICE_ACCOUNT_OWNER_KEY, "user-priya");
+    releaseDeviceAccountOwner(localStorage, sessionStorage);
+    await remount("");
+
+    expect(host.textContent).toContain(NO_LINK_LINE);
+    expect(joinButton()).toBeNull();
+  });
+
+  it("never offers a join held by one account to the next account on this tab", async () => {
+    seams.account.userId = "user-new";
+    seams.account.handle = null;
+    await openCrew(`#invite=${ONE_USE_TOKEN}`);
+    await tapAccountDoor();
+
+    seams.account.userId = "user-other";
+    seams.account.handle = "other";
+    await remount("");
+
+    expect(host.textContent).toContain(NO_LINK_LINE);
+    expect(joinButton()).toBeNull();
+    expect(seams.joins).toEqual([]);
   });
 
   it.each([
@@ -146,7 +334,7 @@ describe("the crew panel and a guest's invite link", () => {
     await openCrew(`#invite=${token}`);
 
     expect(host.textContent).toContain(MALFORMED_LINE);
-    expect(nameField()).toBeNull();
+    expect(joinButton()).toBeNull();
     expect(seams.joins).toEqual([]);
   });
 
@@ -155,6 +343,6 @@ describe("the crew panel and a guest's invite link", () => {
 
     expect(host.textContent).toContain(NO_LINK_LINE);
     expect(host.textContent).not.toContain(MALFORMED_LINE);
-    expect(nameField()).toBeNull();
+    expect(joinButton()).toBeNull();
   });
 });

@@ -5,7 +5,7 @@ import {
   captureAccountAuth,
   type AccountBoundRequest,
 } from "@/lib/accountBoundFetch";
-import { safePalChatReturnTo, safePintDropDoorReturnTo, safeSocialReturnTo } from "@/lib/accountClaimReturnTo";
+import { safePalChatReturnTo, safePintDropDoorReturnTo, safePlanComposerReturnTo, safeSocialReturnTo } from "@/lib/accountClaimReturnTo";
 import { HANDLE_CLAIM_NEXT } from "@/lib/authRedirect";
 import {
   deviceAccountOwner,
@@ -18,7 +18,10 @@ import {
 } from "@/lib/currentIdentityRead";
 import { discardBody } from "@/lib/responseBody";
 import { normalizeHandle } from "@/lib/profiles";
+import { planActionDefersHandleClaim } from "@/lib/planSignIn";
+import { safeSessionStorage } from "@/lib/safeStorage";
 import { clearClaimedRoundAnonymousHandle } from "@/lib/roundRequest";
+import { safePlanInviteRsvpReturnTo } from "@/lib/planInviteRsvpReturn";
 
 import {
   IDENTITY_HANDLE_CHANGED_EVENT,
@@ -140,9 +143,8 @@ export async function resolveCanonicalIdentity(
 }
 
 /**
- * Post-callback routing. Creating the account comes first and choosing a
- * handle is the step after, and /u/you is the only surface carrying the claim
- * form, so a freshly established session with no claimed handle routes there.
+ * Post-callback routing normally sends a new session without a claimed handle
+ * to /u/you. `lib/planSignIn.ts` owns the Plan action deferral exception.
  * Only a destination accepted by the return-path validators survives the claim.
  * The one-pub destination checks the device's tap
  * before it joins.
@@ -170,12 +172,15 @@ export async function handleClaimRouteAfterSignIn(
   let returnTo: string | null;
   try {
     const landed = new URL(landedUrl, "https://pubmax.invalid");
+    if (planActionDefersHandleClaim(safeSessionStorage(), userId)) return null;
     if (landed.hash) return null;
     if (landed.pathname === HANDLE_CLAIM_NEXT) return null;
     const destination = `${landed.pathname}${landed.search}`;
     returnTo = safePintDropDoorReturnTo(destination)
       ?? safeSocialReturnTo(destination)
-      ?? safePalChatReturnTo(destination);
+      ?? safePalChatReturnTo(destination)
+      ?? safePlanComposerReturnTo(destination)
+      ?? safePlanInviteRsvpReturnTo(destination);
   } catch {
     return null;
   }

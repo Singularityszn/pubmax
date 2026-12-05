@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { measureHitArea, resolvedColour } from "@/e2e/helpers/hitArea";
 import { desktopVenueDrawer } from "@/e2e/helpers/mapSurfaceDrawers";
 import { expectHydrated } from "@/e2e/helpers/streamedPage";
+import { signInForPlanner } from "@/e2e/helpers/authDoubles";
 
 // The small fixes from the signed-in and signed-out QA sweeps, measured in the
 // browser under the shipped stylesheets. The arrival ask beside an open drawer
@@ -102,6 +103,7 @@ test.describe("44px hit areas at 390", () => {
   });
 
   test("the walking route link is 44px tall and does not push the layout", async ({ page }) => {
+    await signInForPlanner(page);
     await page.goto("/plan");
     await inject(
       page,

@@ -7,13 +7,28 @@
 // with no host. Both paths now carry the site origin, and never a viewer
 // coordinate.
 
-import { act, createElement } from "react";
+import { act, createElement, Fragment, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-const viewer = vi.hoisted(() => ({ user: { id: "host" } as { id: string } | null, state: "signed-out" as "signed-out" | "authenticated", push: vi.fn() }));
+const viewer = vi.hoisted(() => ({
+  user: { id: "host" } as { id: string } | null,
+  state: "signed-out" as "signed-out" | "authenticated" | "unresolved" | "unavailable",
+  socialProviders: { google: false, apple: false, microsoft: false },
+  push: vi.fn(),
+}));
 vi.mock("@/lib/planSignIn", async (original) => ({ ...await original<typeof import("@/lib/planSignIn")>(), openPlanSignIn: viewer.push }));
-vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => ({ user: viewer.user, loading: false, providerAuthState: viewer.state }) }));
-vi.mock("@/components/auth/authContext", () => ({ useAuth: () => ({ user: viewer.user, loading: false, providerAuthState: viewer.state }) }));
+vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => ({ user: viewer.user, loading: false, providerAuthState: viewer.state, socialProviders: viewer.socialProviders }) }));
+vi.mock("@/components/auth/authContext", () => ({ useAuth: () => ({ user: viewer.user, loading: false, providerAuthState: viewer.state, socialProviders: viewer.socialProviders }) }));
+vi.mock("next/dynamic", () => ({
+  default: () => ({ children, title }: { children: ReactNode; title: string }) => createElement("section", { role: "dialog", "aria-label": title }, children),
+}));
+vi.mock("next/navigation", () => ({
+  usePathname: () => location.pathname,
+  useSearchParams: () => new URLSearchParams(location.search),
+}));
+vi.mock("@/lib/openExternalTab", async (original) => ({
+  openExternalTab: vi.fn((await original<typeof import("@/lib/openExternalTab")>()).openExternalTab),
+}));
 
 const PLAN = "6a7d6f2e-0c1a-4c4b-9c3d-1f2a3b4c5d6e";
 const TOKEN = "693fb655a1c34e7d8b0f2a1c4d5e6f70";
@@ -52,9 +67,25 @@ vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 
 import PlanInviteNextStep from "@/components/plan/PlanInviteNextStep";
 import { trackEvent } from "@/lib/analytics";
+import { bindDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
+import { openExternalTab } from "@/lib/openExternalTab";
+import { usePlanActionSignIn } from "@/components/plan/PlanActionSignIn";
+import { addLinkAwareDestination } from "@/lib/addLink";
+import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
 
 let root: Root;
 let container: HTMLDivElement;
+
+async function renderShare() {
+  await act(async () => {
+    root.render(createElement(PlanInviteNextStep, {
+      planId: PLAN,
+      title: "Friday sorted",
+      text: "Friday sorted",
+      initialVibeSlug: null,
+    }));
+  });
+}
 
 function sharedPayload(href: string): string {
   const url = new URL(href);
@@ -65,23 +96,15 @@ function sharedPayload(href: string): string {
 beforeEach(async () => {
   viewer.user = { id: "host" };
   viewer.state = "signed-out";
+  viewer.socialProviders = { google: false, apple: false, microsoft: false };
+  window.history.replaceState({}, "", `/plan/${PLAN}#share`);
   localStorage.clear();
   sessionStorage.clear();
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
-  await act(async () => {
-    root.render(
-      createElement(PlanInviteNextStep, {
-        planId: PLAN,
-        title: "Friday sorted",
-        text: "Friday sorted",
-        initialVibeSlug: null,
-      }),
-    );
-    await Promise.resolve();
-  });
+  await renderShare();
 });
 
 afterEach(async () => {
@@ -92,6 +115,27 @@ afterEach(async () => {
 });
 
 describe("Send on WhatsApp carries the absolute invite page URL", () => {
+  it("opens sign-in when the host session expires on the sharing page", async () => {
+    bindDeviceAccountOwner("host", localStorage, sessionStorage);
+    viewer.socialProviders = { google: true, apple: false, microsoft: false };
+    viewer.user = null;
+    viewer.state = "unavailable";
+    await renderShare();
+    await act(async () => container.querySelector<HTMLAnchorElement>("a.planInviteNext__whatsapp")!.click());
+    expect(container.querySelector('[role="dialog"][aria-label="Sign in to send"]')).not.toBeNull();
+    expect(container.textContent).not.toContain("Still checking your sign-in");
+  });
+
+  it("keeps sign-in blocked when the retained owner changes", async () => {
+    bindDeviceAccountOwner("other", localStorage, sessionStorage);
+    viewer.user = null;
+    viewer.state = "unavailable";
+    await renderShare();
+    await act(async () => container.querySelector<HTMLAnchorElement>("a.planInviteNext__whatsapp")!.click());
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
+    expect(container.textContent).toContain("Still checking your sign-in");
+  });
+
   it("accepts an authenticated Clerk session without a Supabase user", async () => {
     viewer.user = null;
     viewer.state = "authenticated";
@@ -103,7 +147,7 @@ describe("Send on WhatsApp carries the absolute invite page URL", () => {
     expect(open).toHaveBeenCalledTimes(1);
     expect(viewer.push).not.toHaveBeenCalled();
   });
-  it("asks a guest to sign in at Send without opening WhatsApp", async () => {
+  it.each(["signin", "signup", "claim"])("resumes a guest's Send in the same tab once after %s", async (door) => {
     viewer.user = null;
     await act(async () => root.render(createElement(PlanInviteNextStep, { planId: PLAN, title: "Friday sorted", text: "Friday sorted", initialVibeSlug: null })));
     const open = vi.fn();
@@ -113,6 +157,23 @@ describe("Send on WhatsApp carries the absolute invite page URL", () => {
     act(() => anchor.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })));
     expect(open).not.toHaveBeenCalled();
     expect(viewer.push).toHaveBeenCalledWith(expect.stringContaining("/login?from="));
+    const login = new URL(viewer.push.mock.lastCall?.[0] ?? "/", location.origin);
+    const from = login.searchParams.get("from")!;
+    const returnTo = door === "claim"
+      ? accountClaimReturnToFromUrl(`https://pubmaxxing.com/u/you?returnTo=${encodeURIComponent(from)}`)!
+      : addLinkAwareDestination(door as "signin" | "signup", from, "/u/you");
+    vi.mocked(openExternalTab).mockReturnValueOnce(true);
+    viewer.user = { id: "host" };
+    bindDeviceAccountOwner(viewer.user.id, localStorage, sessionStorage);
+    window.history.replaceState({}, "", returnTo);
+    await renderShare();
+    window.history.replaceState({}, "", returnTo);
+    await renderShare();
+    expect(openExternalTab).toHaveBeenCalledExactlyOnceWith(
+      `https://wa.me/?text=${encodeURIComponent(`Friday sorted https://pubmaxxing.com/invite/${TOKEN}`)}`,
+      "_self",
+    );
+    expect(open).not.toHaveBeenCalled();
   });
   it("puts the site origin and the /invite page in the anchor href, not a bare /plan path", () => {
     const anchor = container.querySelector<HTMLAnchorElement>("a.planInviteNext__whatsapp");
@@ -142,6 +203,26 @@ describe("Send on WhatsApp carries the absolute invite page URL", () => {
     const anchor = container.querySelector<HTMLAnchorElement>("a.planInviteNext__whatsapp");
     const payload = sharedPayload(anchor!.href);
     expect(payload).not.toMatch(/lat=|lng=|lon=|near=/);
+  });
+});
+
+function SignInFixture() {
+  const { requireAccount, dialog } = usePlanActionSignIn("save", () => {});
+  return createElement(Fragment, null, createElement("button", { onClick: requireAccount }, "Save fixture"), dialog);
+}
+
+describe("the open Plan sign-in dialog follows the viewer session", () => {
+  it.each(["unresolved", "unavailable", "authenticated"] as const)("hides the dialog when the session becomes %s", async (state) => {
+    viewer.user = null;
+    viewer.socialProviders = { google: true, apple: true, microsoft: false };
+    await act(async () => root.render(createElement(SignInFixture)));
+    await act(async () => container.querySelector<HTMLButtonElement>("button")!.click());
+    expect(container.querySelector('[role="dialog"]')).not.toBeNull();
+    expect([...container.querySelectorAll('[role="dialog"] button[aria-label]')].map((button) => button.getAttribute("aria-label")))
+      .toEqual(["Continue with Google", "Continue with Apple"]);
+    viewer.state = state;
+    await act(async () => root.render(createElement(SignInFixture)));
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
   });
 });
 

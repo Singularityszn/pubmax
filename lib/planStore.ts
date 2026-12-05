@@ -12,7 +12,7 @@ import { CLASSIC_PLAN_INVITE_TOKEN_PATTERN } from "@/lib/planCrewInviteUrl";
 import type { NightContext } from "@/lib/nightPlanning";
 import { isMissingDatabaseFunction, selectStore } from "@/lib/storeBackend";
 export { isMissingDatabaseFunction } from "@/lib/storeBackend";
-import { isSupabaseConfigured, requireSupabaseAdmin } from "@/lib/supabase";
+import { hashActor, isSupabaseConfigured, requireSupabaseAdmin } from "@/lib/supabase";
 import { isPlanStopCount } from "@/lib/planStopCount";
 import { cleanSelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
 import { PLAN_SHORTLIST_TTL_MS, transitionShortlist, type ShortlistMutation, type ShortlistOption } from "@/lib/planShortlist";
@@ -89,6 +89,10 @@ export function isPlanIdempotencyKey(value: unknown): value is string {
 export function planIdempotencyDigest(scope: string, key: string): string {
   const salt = process.env.PLAN_IDEMPOTENCY_SECRET ?? process.env.RATE_LIMIT_SALT ?? process.env.PLAN_MEMBER_TOKEN_SALT ?? "pubmax-plan-idempotency";
   return createHmac("sha256", salt).update(`${scope}:${key.trim()}`).digest("hex");
+}
+
+export function planAccountMemberToken(planId: string, userId: string): string {
+  return planIdempotencyDigest(`plan-account-member:${planId}`, userId);
 }
 
 export function planIdempotentUuid(scope: string, key: string): string {
@@ -404,7 +408,7 @@ export const supabasePlanStore: PlanStore = {
       collaborationAuthorized: options.collaborationAuthorized === true,
       ...(userId ? { userId } : {}),
     });
-    const memberToken = planIdempotencyDigest(`plan-join-token:${id}`, key);
+    const memberToken = userId ? planAccountMemberToken(id, userId) : planIdempotencyDigest(`plan-join-token:${id}`, key);
     const memberId = planIdempotentUuid(`plan-join-member:${id}`, key);
     const joinedAt = new Date().toISOString();
     try {
@@ -420,10 +424,11 @@ export const supabasePlanStore: PlanStore = {
         p_request_hash: requestHash,
       };
       const { data, error } = await admin.rpc(userId
-        ? "join_plan_account_idempotent_atomic"
+        ? "join_plan_account_seat_atomic"
         : "join_plan_idempotent_atomic", {
         ...joinArgs,
-        ...(userId ? { p_user_id: userId } : {}),
+        ...(userId ? { p_user_id: userId, p_submitter_hash: hashActor(`account:${userId}`),
+          p_previous_token_hash: hashPlanMemberToken(planIdempotencyDigest(`plan-join-token:${id}`, key)) } : {}),
       });
       if (error) throw new Error(error.message);
       if (data === "full") return { ok: false, error: "full" };
@@ -762,18 +767,24 @@ export const memoryPlanStore: PlanStore = {
       if (replay.requestHash !== requestHash) return { ok: false, error: "conflict" };
       const member = plan.crew.find((candidate) => candidate.id === replay.memberId);
       if (!member) return { ok: false, error: "error" };
-      const memberToken = planIdempotencyDigest(`plan-join-token:${id}`, key);
+      const memberToken = userId ? planAccountMemberToken(id, userId) : planIdempotencyDigest(`plan-join-token:${id}`, key);
       if (member.tokenHash !== hashPlanMemberToken(memberToken)) return { ok: false, error: "conflict" };
       return {
         ok: true, plan: await publicValidatedState(plan), memberToken,
         role: "guest", collaborationAuthorized: options.collaborationAuthorized === true,
       };
     }
-    if (userId && plan.crew.some((member) => member.userId === userId)) {
-      return { ok: false, error: "account_conflict" };
+    const accountMember = userId ? plan.crew.find((member) => member.userId === userId) : undefined;
+    if (accountMember) {
+      if (plan.crew[0]?.id === accountMember.id) return { ok: false, error: "account_conflict" };
+      const memberToken = planAccountMemberToken(id, userId);
+      accountMember.tokenHash = hashPlanMemberToken(memberToken);
+      accountMember.collaborationAuthorized ||= options.collaborationAuthorized === true;
+      planMemory.joinRequests.set(`${id}:${keyHash}`, { requestHash, memberId: accountMember.id, origin: "plan" });
+      return { ok: true, plan: await publicValidatedState(plan), memberToken, role: "guest", collaborationAuthorized: accountMember.collaborationAuthorized };
     }
     if (plan.crew.length >= CREW_MAX_MEMBERS) return { ok: false, error: "full" };
-    const memberToken = planIdempotencyDigest(`plan-join-token:${id}`, key);
+    const memberToken = userId ? planAccountMemberToken(id, userId) : planIdempotencyDigest(`plan-join-token:${id}`, key);
     const at = stamp();
     const collaborationAuthorized = options.collaborationAuthorized === true;
     const memberId = planIdempotentUuid(`plan-join-member:${id}`, key);
@@ -1054,11 +1065,11 @@ export async function joinMemoryPlanInviteRsvpMember(
   id: string,
   name: string,
   idempotencyKey: string,
+  userId?: string,
 ): Promise<MemoryPlanInviteMembershipResult> {
   if (isSupabaseConfigured()) return { ok: false, error: "error" };
   const memberName = cleanCrewName(name);
   if (!memberName) return { ok: false, error: "invalid" };
-  const memberId = planIdempotentUuid(`plan-join-member:${id}`, idempotencyKey);
   const keyHash = planIdempotencyDigest(`plan-join-key:${id}`, idempotencyKey);
   const replayKey = `${id}:${keyHash}`;
   const existingReplay = planMemory.joinRequests.get(replayKey);
@@ -1070,36 +1081,36 @@ export async function joinMemoryPlanInviteRsvpMember(
   const joined = await memoryPlanStore.join(id, memberName, {
     collaborationAuthorized: true,
     idempotencyKey,
+    userId,
   });
   if (!joined.ok) {
     if (joined.error !== "conflict") return joined;
     const replay = planMemory.joinRequests.get(replayKey);
-    const member = memoryPlans.get(id)?.crew.find((candidate) => candidate.id === memberId);
+    const member = memoryPlans.get(id)?.crew.find((candidate) => candidate.id === replay?.memberId);
     if (
       !replay
       || replay.origin !== "invite_rsvp"
-      || replay.memberId !== memberId
       || !member
     ) return joined;
     member.name = memberName;
     member.updatedAt = stamp();
     member.collaborationAuthorized = true;
-    replay.requestHash = planRequestDigest({ name: memberName, collaborationAuthorized: true });
+    replay.requestHash = planRequestDigest({ name: memberName, collaborationAuthorized: true, ...(userId ? { userId } : {}) });
     const plan = await memoryPlanStore.get(id);
     return plan
       ? {
           ok: true,
           plan,
-          memberToken: planIdempotencyDigest(`plan-join-token:${id}`, idempotencyKey),
+          memberToken: userId ? planAccountMemberToken(id, userId) : planIdempotencyDigest(`plan-join-token:${id}`, idempotencyKey),
           role: "guest",
           collaborationAuthorized: true,
-          memberId,
+          memberId: member.id,
         }
       : { ok: false, error: "error" };
   }
-  const member = memoryPlans.get(id)?.crew.find((candidate) => candidate.id === memberId);
+  const member = memoryPlans.get(id)?.crew.find((candidate) => candidate.tokenHash === hashPlanMemberToken(joined.memberToken));
   const replay = planMemory.joinRequests.get(replayKey);
-  if (!member || !replay || replay.memberId !== memberId) {
+  if (!member || !replay || replay.memberId !== member.id) {
     return { ok: false, error: "error" };
   }
   if (!existingReplay) replay.origin = "invite_rsvp";
@@ -1107,7 +1118,7 @@ export async function joinMemoryPlanInviteRsvpMember(
     member.name = memberName;
     member.updatedAt = stamp();
   }
-  return { ...joined, memberId };
+  return { ...joined, memberId: member.id };
 }
 
 /**
@@ -1310,12 +1321,15 @@ export async function reconcileMemoryPlanAccountJoin(
   }
   const member = plan.crew.find((candidate) => candidate.id === replay.memberId);
   if (!member) return { ok: false, error: "error" };
-  const memberToken = planIdempotencyDigest(`plan-join-token:${planId}`, key);
-  if (member.tokenHash !== hashPlanMemberToken(memberToken)) return { ok: false, error: "conflict" };
+  const previousToken = planIdempotencyDigest(`plan-join-token:${planId}`, key);
+  const memberToken = planAccountMemberToken(planId, userId);
+  if (member.tokenHash !== hashPlanMemberToken(previousToken) && member.tokenHash !== hashPlanMemberToken(memberToken)) return { ok: false, error: "conflict" };
   if (member.userId && member.userId !== userId) return { ok: false, error: "conflict" };
   const claim = claimMemoryPlanMembership(planId, member.id, userId);
   if (claim === "conflict") return { ok: false, error: "account_conflict" };
   if (claim === "not_found") return { ok: false, error: "error" };
+  member.tokenHash = hashPlanMemberToken(memberToken);
+  replay.requestHash = accountRequestHash;
   return {
     ok: true,
     plan: await publicValidatedState(plan),

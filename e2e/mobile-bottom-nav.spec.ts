@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
+import { ACCOUNTS, signInForPlanner } from "./helpers/authDoubles";
 import { openNearbyListFromMobileMap, openPlanFromMobileMap } from "./helpers/mobileMapShell";
 import { expectHydrated } from "./helpers/streamedPage";
 
@@ -177,11 +178,14 @@ test.describe("mobile bottom-tab navigation", () => {
       await installAuthDoubles(page);
       await seedSignedIn(page, "A");
       await page.clock.setFixedTime(new Date("2026-01-15T10:00:00Z"));
+      await signInForPlanner(page);
       await page.goto("/today");
       const dock = primaryNav(page);
       await expect(dock.getByRole("link")).toHaveText(["Explore", "Vibes", "Social"]);
       await expect(dock.locator('[aria-current="page"]')).toHaveText("Vibes");
       if (width === 440) {
+        // The draft in progress is the signed-in account's own.
+        await page.evaluate((owner) => localStorage.setItem("pubmax_account_owner", owner), ACCOUNTS.A.id);
         await page.evaluate(() => sessionStorage.setItem("pubmaxx:plan-draft:v1", JSON.stringify({
           title: "Dock fixture", creatorName: "", startTime: "", conciergeQuery: "", entryMode: "manual",
           stops: [{ key: 1, venueId: "venue-a3iffy", venueName: "Hercules Pillars" }],

@@ -5,6 +5,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { openPlanSuggestions } from "./helpers/planDescribeFirst";
 import { planMemberCookieName } from "@/lib/planMemberCapability";
+import { signInForPlanner } from "./helpers/authDoubles";
 
 // Design-QA artifacts for the Gate-Z baseline. The configured Playwright
 // projects own the desktop/mobile and light/dark matrix.
@@ -356,6 +357,7 @@ test.describe("screenshot baseline", () => {
 
       test("plan", async ({ page }) => {
         await setTheme(page, theme);
+        await signInForPlanner(page);
         const response = await page.goto("/plan");
         expect(response?.status()).toBe(200);
         // Deterministic: the plan builder's h1 guards against shooting a
@@ -371,6 +373,7 @@ test.describe("screenshot baseline", () => {
         test.skip(isDesktop || viewportName !== "390", "390px mobile evidence only");
         await setTheme(page, theme);
         await mockGeolocation(page, { latitude: 51.527, longitude: -0.08 });
+        await signInForPlanner(page);
         const response = await page.goto("/plan");
         expect(response?.status()).toBe(200);
         // Open suggestions from the blank-start entry, then "Step by step"
@@ -392,6 +395,7 @@ test.describe("screenshot baseline", () => {
         test.skip(isDesktop || viewportName !== "390", "390px mobile evidence only");
         await setTheme(page, theme);
         await mockGeolocation(page, { latitude: 53.48, longitude: -2.24 });
+        await signInForPlanner(page);
         const response = await page.goto("/plan");
         expect(response?.status()).toBe(200);
         // Open suggestions from the blank-start entry, then "Step by step"
