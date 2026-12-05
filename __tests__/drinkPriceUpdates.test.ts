@@ -347,6 +347,20 @@ describe("drink menu materialisation from updates", () => {
     ]);
   });
 
+  it("prefers valid observations over undated or future prices in both menu paths", () => {
+    const venueKey = "the test arms|1 test street|51.50000|-0.10000";
+    for (const date of ["", "invalid", "2099-01-01"]) {
+      const uncertain = makeUpdate({ servingSize: "pint", priceGbp: 5, observedAt: date });
+      const valid = makeUpdate({ servingSize: "pint", priceGbp: 8, observedAt: "2020-01-01" });
+      for (const updates of [[uncertain, valid], [valid, uncertain]]) {
+        for (const existing of [[], [makeDrink()]]) {
+          expect(applyDrinkPriceUpdatesToMenu(venueKey, existing, updates)[0]?.priceGbp).toBe(8);
+        }
+      }
+      expect(applyDrinkPriceUpdatesToMenu(venueKey, [], [uncertain])[0]?.priceGbp).toBe(5);
+    }
+  });
+
   it("lists a drink once when two reads state the same serving at the same price", () => {
     const venueKey = "the test arms|1 test street|51.50000|-0.10000";
     const menu = applyDrinkPriceUpdatesToMenu(venueKey, [], [

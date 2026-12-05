@@ -22,6 +22,7 @@ import { isFiniteNumber } from "@/lib/finiteNumber";
 import type { Provenance } from "@/lib/curation";
 import { demoDrinksEnabled } from "@/lib/demoContent";
 import { isHttpUrl } from "@/lib/httpUrl";
+import { observationOrderOf } from "@/lib/priceObservationDate";
 import { isNonEmptyString, isValidObservedAt } from "@/lib/priceUpdateRowShape";
 import {
   alcoholTypeForDrink,
@@ -230,7 +231,7 @@ export function applyDrinkPriceUpdatesToMenu(
   for (const update of scoped) {
     const key = rowKey(venueKey, update.drinkName, update.category, update.servingSize);
     const current = byKey.get(key);
-    if (!current || Date.parse(update.observedAt) > Date.parse(current.observedAt)) byKey.set(key, update);
+    if (!current || observationOrderOf(update.observedAt) > observationOrderOf(current.observedAt)) byKey.set(key, update);
   }
   const used = new Set<string>();
 
@@ -262,7 +263,7 @@ export function applyDrinkPriceUpdatesToMenu(
     if (used.has(key)) continue;
     const appendKey = update.servingSize?.trim().toLowerCase() === "unknown" ? `${key}|${update.priceGbp}` : key;
     const held = appended.get(appendKey);
-    if (!held || Date.parse(update.observedAt) > Date.parse(held.observedAt)) appended.set(appendKey, update);
+    if (!held || observationOrderOf(update.observedAt) > observationOrderOf(held.observedAt)) appended.set(appendKey, update);
   }
   merged.push(...[...appended.values()].map(drinkFromPriceUpdate));
   return merged;
