@@ -13,7 +13,7 @@ import type { PintPriceSplit } from "@/lib/pintDropAgreement";
 import type { AnswerPublisher } from "@/lib/landingHero";
 import { heldPriceEvidence, type HeldPrice } from "@/lib/heldPriceEvidence";
 import type { PricedVenue } from "@/lib/priceUpdates";
-import type { EstimatedPriceInput, ListedPriceInput, PriceStanding } from "@/lib/priceTier";
+import { isValidObservationDate, type EstimatedPriceInput, type ListedPriceInput, type PriceStanding } from "@/lib/priceTier";
 import { trustPillLabel } from "@/lib/trustPill";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
 import type { Venue } from "@/lib/venues";
@@ -187,11 +187,11 @@ export function venuePriceLane(
   if (latestContributorPrice !== null && latestContributorPrice !== undefined) {
     return { lane: "contributor", contributorPrice: latestContributorPrice };
   }
-  if (sourcedPrice) return { lane: "sourced", sourcedPrice, cheapestPrice };
+  if (sourcedPrice && isValidObservationDate(sourcedPrice.observedAt)) return { lane: "sourced", sourcedPrice, cheapestPrice };
   // A LISTED BUNDLE ROW OUTRANKS THE BASELINE, because it carries the page it
   // was published at and the day it was read, and the baseline carries a
   // hand-maintained stamp and often no publisher at all.
-  if (bundle.listed) return { lane: "listed", listed: bundle.listed };
+  if (bundle.listed && isValidObservationDate(bundle.listed.observedAt)) return { lane: "listed", listed: bundle.listed };
   // ONE DRINKER'S REPORT SITS BELOW THE LISTED ROW AND ABOVE THE BASELINE. Below,
   // for the same reason the listed row outranks the baseline: it carries a page
   // a reader can open and this carries a drinker. Above, because a report from

@@ -70,12 +70,12 @@ function listedPintFor(venue: Venue): RoundListedPrice | null {
   if (!lane) return null;
   if (lane.lane === "sourced") {
     const observedAt = lane.sourcedPrice.observedAt;
-    return positiveFigure(lane.cheapestPrice) && isValidObservationDate(observedAt)
+    return positiveFigure(lane.cheapestPrice)
       ? { priceGbp: lane.cheapestPrice, observedAt, drinkName: null }
       : null;
   }
   if (lane.lane === "listed") {
-    return positiveFigure(lane.listed.priceGbp) && isValidObservationDate(lane.listed.observedAt)
+    return positiveFigure(lane.listed.priceGbp)
       ? { priceGbp: lane.listed.priceGbp, observedAt: lane.listed.observedAt, drinkName: null }
       : null;
   }
