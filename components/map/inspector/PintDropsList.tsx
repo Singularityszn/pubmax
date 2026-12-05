@@ -13,7 +13,6 @@ import { Flag } from "lucide-react";
 import { RECEIPT_PHOTO_LABEL, isUncheckedPrice } from "@/lib/pintDropReceipt";
 import { drinkMeasureName, measureIsPint } from "@/lib/drinkMeasure";
 import { formatPrice, type Venue } from "@/lib/venues";
-import { priceAgeFor } from "@/lib/priceTier";
 import { lastTrainBadge } from "@/lib/lastTrainBadge";
 import type { LastPintDecision } from "@/lib/tfl";
 import type { DropWithPhotos, PintDropsState } from "@/components/map/usePintDrops";
@@ -62,7 +61,6 @@ export default function PintDropsList({
         // See lib/lastTrainBadge.ts — no live kind / leave-by → no badge.
         const withSummary = summaries.get(drop.id);
         const unchecked = isUncheckedPrice(drop);
-        const aging = !drop.optimistic && drop.provenance !== "demo" && priceAgeFor("drinker", drop.createdAt) === "aging";
         const trainBadge = lastTrainBadge(
           drop.createdAt,
           drop.leaveByIso ?? lastTrainDecision?.leaveByIso,
@@ -85,9 +83,9 @@ export default function PintDropsList({
                     never trust, and a figure nobody has checked is not given
                     one (captain decision 9). */}
                 {drop.priceGbp === null ? null : measureIsPint(drop.measure) && !unchecked && !drop.optimistic ? (
-                  <PintPriceBadge priceGbp={drop.priceGbp} venueId={venue.id} aging={aging} />
+                  <PintPriceBadge priceGbp={drop.priceGbp} venueId={venue.id} />
                 ) : (
-                  <PriceBadge aging={aging}>{formatPrice(drop.priceGbp)}</PriceBadge>
+                  <PriceBadge>{formatPrice(drop.priceGbp)}</PriceBadge>
                 )}
                 {drop.optimistic || drop.priceGbp !== null ? null : <ProvenanceChip provenance={drop.provenance} />}
               </span>

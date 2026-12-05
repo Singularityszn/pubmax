@@ -47,7 +47,7 @@ import "./about.css";
 
 const PAGE_TITLE = "About PUBMAXX";
 const PAGE_DESCRIPTION =
-  `${SITE_PRODUCT_DESCRIPTION} Free to browse, with named sources where recorded. Nobody pays to rank.`;
+  `${SITE_PRODUCT_DESCRIPTION} Free to browse. Nobody pays to rank.`;
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,
@@ -228,27 +228,18 @@ export default async function AboutPage() {
         </p>
         <p className="aboutBody">
           You can also find coffee, food and alcohol-free choices. Food listings
-          name their source and stay separate from pint prices.
+          stay separate from pint prices.
         </p>
       </section>
 
       <section className="aboutSection" aria-labelledby="fights">
         <h2 id="fights" className="aboutH2">How we handle prices</h2>
         <p className="aboutBody">
-          Listed prices name their publisher when recorded and say when one is
-          missing. Drinker reports show the day they were logged. Prices can
-          change, so check at the bar.
+          Compare drink prices and log the price you pay.
         </p>
         <details className="aboutDisclosure">
-          <summary>Sources, confirmation and coverage</summary>
+          <summary>Prices and coverage</summary>
         <ul className="aboutEthos">
-          <li>
-            <strong>A price needs confirmation.</strong> A single report can
-            show on the pub&rsquo;s own page. It only sets the pin colour after
-            a second independent drinker agrees while the report is recent
-            enough. The same requirement applies to cheapest-price lists,
-            soft drinks, alcohol-free drinks and logged coffee prices.
-          </li>
           <li>
             <strong>Wetherspoons prices.</strong> Their public web menus don&rsquo;t
             give per-pub drink prices today. Where we have no price, we say
@@ -300,22 +291,6 @@ export default async function AboutPage() {
           The London photographs on the homepage are Karan&apos;s own. They show
           the streets, pubs and places behind the map.
         </p>
-        <details className="aboutDisclosure">
-          <summary>A note on sources</summary>
-        <figure className="aboutFounderNote">
-          <blockquote className="aboutFounderQuote">
-            <p className="aboutBody">
-              If PUBMAXX shows you a figure, it tells you its source status: a
-              named publisher where one is recorded, an honest note when a
-              publisher is not recorded, or a drinker who logged it on a stated
-              day. If nobody has logged a figure, it says so.
-            </p>
-          </blockquote>
-          <figcaption className="aboutFounderSig">
-            Karan Manoharan, founder of PUBMAXX
-          </figcaption>
-        </figure>
-        </details>
       </section>
 
       {/* ── Traction / numbers (real, computed at request time). One
@@ -327,8 +302,7 @@ export default async function AboutPage() {
             <p className="aboutBody">
               {pricedPubs.status === "degraded" ? null : <>{pricedPubsSentence(pricedPubs.count)}{" "}</>}
               Our pub price list holds{" "}
-              <Figure>{fmtInt(stats.pintPricesObserved)}</Figure> pint prices,
-              each with its source status shown.{" "}
+              <Figure>{fmtInt(stats.pintPricesObserved)}</Figure> pint prices.{" "}
               <Figure>{fmtInt(stats.historicPubsCited)}</Figure> historic pubs carry
               a cited fact, and <Figure>{fmtInt(stats.citiesCovered)}</Figure> UK
               cities are live, London first. Every figure here is counted from the
@@ -443,13 +417,12 @@ export default async function AboutPage() {
                   <strong>{fmtInt(pintIndexSummary.boroughCount)}</strong>{" "}
                   boroughs from{" "}
                   <strong>{fmtInt(pintIndexSnapshot.observations.length)}</strong>{" "}
-                  dated prices across{" "}
+                  prices across{" "}
                   <strong>{fmtInt(pintIndexSummary.pubCount)}</strong> pubs.
                 </li>
                 <li>
-                  <strong>A price series, not a one-off headline.</strong> Only
-                  prices with a public source and date enter the Index. Closed
-                  months keep their own frozen edition.
+                  <strong>Follow prices over time.</strong> Closed months keep
+                  their own frozen edition.
                 </li>
               </>
             ) : (

@@ -6,9 +6,8 @@
 // it and we could not: our own Wetherspoon directory carries no drink prices,
 // because the chain publishes none on the web (lib/wetherspoons.ts records the
 // probe at length), and the UK price bundle carries no drink name, no serving
-// size and no strength on any of its rows. Units need all three. So this lane
-// is credited and linked wherever it is printed, and it may never wear the
-// authority a price of ours wears.
+// size and no strength on any of its rows. Units need all three. This lane
+// may never wear the authority a price of ours wears.
 //
 // WHAT WE DO OWN IS THE ARITHMETIC. scripts/spoonme/import-report.mjs re-costs
 // every basket from its own lines, re-adds every unit, re-checks the £10
@@ -73,7 +72,7 @@ export type SpoonsValueRow = Readonly<{
   checkedAt: string;
 }>;
 
-export type SpoonsValueCredit = Readonly<{
+type SpoonsValueCredit = Readonly<{
   title: string;
   author: string;
   publisher: string;
@@ -435,9 +434,6 @@ export const BEST_VALUE_ROUND_LABEL = "Best value round";
 /** The lens's own name, on the control and in a sentence. */
 export const SPOONS_VALUE_LENS_LABEL = "Spoons value";
 
-/** What the figure IS, wherever a column or a row needs a head. */
-export const SPOONS_VALUE_FIGURE_LABEL = "Units for £10";
-
 export const SPOONS_VALUE_PAGE_TITLE = "What a tenner buys in a Wetherspoon";
 
 /**
@@ -465,16 +461,7 @@ export function spoonsValueLede(
   return `${swing}${usual} ${SPOONS_VALUE_RESPONSIBLE_LINE}`;
 }
 
-/** How the credit reads wherever an imported figure is printed. */
-export function spoonsValueCreditLine(credit: SpoonsValueCredit): string {
-  return `Ranking method after ${credit.publisher} by ${credit.author}`;
-}
-
-export const SPOONS_VALUE_NOT_OUR_FIGURE_LINE =
-  "These figures are read off Wetherspoon menus by SpoonMe, not logged here.";
-
-export const SPOONS_VALUE_NOT_AFFILIATED_LINE =
-  "Neither we nor SpoonMe are connected to J D Wetherspoon plc.";
+export const SPOONS_VALUE_NOT_AFFILIATED_LINE = "Not connected to J D Wetherspoon plc.";
 
 /**
  * What one pub's sheet holds about it, as GET /api/spoons-value answers it.

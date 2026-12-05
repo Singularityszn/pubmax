@@ -13,19 +13,11 @@ describe("the absence line beside a price nobody logged", () => {
     expect(drinkLensEmptyVenueNote("beer", "ready")).toBe("No beer price logged here yet.");
   });
 
-  it("says no drinker has logged one when a listed price is on screen", () => {
-    const note = drinkLensEmptyVenueNote("beer", "ready", true);
-    expect(note).toBe("No beer price logged by a drinker here yet.");
-    expect(note).not.toBe("No beer price logged here yet.");
-  });
-
-  it("leaves the unread and failed lines alone", () => {
-    expect(drinkLensEmptyVenueNote("beer", "degraded", true)).toBe(
-      drinkLensEmptyVenueNote("beer", "degraded"),
+  it("distinguishes a failed read from loading", () => {
+    expect(drinkLensEmptyVenueNote("beer", "degraded")).toBe(
+      "We could not read this pub's beer prices just now.",
     );
-    expect(drinkLensEmptyVenueNote("beer", "loading", true)).toBe(
-      drinkLensEmptyVenueNote("beer", "loading"),
-    );
+    expect(drinkLensEmptyVenueNote("beer", "loading")).toBe("Loading…");
   });
 });
 

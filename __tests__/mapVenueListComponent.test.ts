@@ -28,7 +28,7 @@ describe("MapVenueList", () => {
     const root = createRoot(host);
     act(() => root.render(createElement(MapVenueList, {
       model: { rows: [{ id: "venue-example", name: "Example pub", typeLabel: "Pub", priceLabel: "£5.00", anchor: null,
-        priceEvidence: { priceGbp: 5, priceLabel: "£5.00", sourceLabel: "Example source", dateLabel: "26 Jul 2026", dateKind: "Read" } }], total: 1, shown: 1, truncated: false, coverageNote: null },
+        priceEvidence: { priceGbp: 5, priceLabel: "£5.00" } }], total: 1, shown: 1, truncated: false, coverageNote: null },
       phone: true, ukBaseModel: emptyBase, cityName: "Leeds", open: true, loaded: true,
       onOpenChange: () => {}, onSelectVenue: () => {}, onSelectUkBasePub: () => {}, onPrefetchVenue: () => {},
     })));
@@ -115,7 +115,7 @@ describe("MapVenueList", () => {
         {
           id: "venue-uk-n123",
           name: "Base Arms",
-          priceLabel: "Other pub · price not checked",
+          priceLabel: "Other pub",
           pub: {
             id: "venue-uk-n123",
             name: "Base Arms",
@@ -149,7 +149,7 @@ describe("MapVenueList", () => {
     expect(html).toContain('aria-label="Listed pubs and venues"');
     expect(html).toContain('aria-label="Other pubs and bars"');
     expect(html).toContain("Base Arms");
-    expect(html).toContain("Other pub · price not checked");
+    expect(html).toContain("Other pub");
   });
 
   it("gives every restaurant pin in view a row, so a keyboard reader can open it", () => {
@@ -327,7 +327,7 @@ describe("MapVenueList", () => {
       rows: [{
         id: "venue-uk-n123",
         name: "Base Arms",
-        priceLabel: "Other pub · price not checked",
+        priceLabel: "Other pub",
         pub: { id: "venue-uk-n123", name: "Base Arms", address: "", lat: 51.5, lng: -0.1, curatedVenueId: "", kind: "pub" },
       }],
       total: 1,

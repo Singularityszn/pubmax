@@ -4,7 +4,7 @@ import {
   namedLegacyPintPriceSource,
   type LegacyPintPrice,
 } from "@/lib/drinks";
-import { formatTrustDate, formatTrustDay } from "@/lib/trustPill";
+import { formatTrustDate } from "@/lib/trustPill";
 import { legacyCheapestPriceRow } from "@/lib/legacyPriceEvidence.mjs";
 
 export type NearPriceTrustVenue = {
@@ -27,12 +27,6 @@ export type NearPriceTrustResponse = {
   collectedAt: string;
   results: NearPriceTrustItem[];
 };
-
-export type NearPriceTrustDisplayState =
-  | "loading"
-  | "named"
-  | "unrecorded"
-  | "degraded";
 
 export const NEAR_PRICE_TRUST_COLLECTED_DATE =
   PINT_DATASET_OBSERVED_AT.toISOString().slice(0, 10);
@@ -76,21 +70,4 @@ export function nearPriceTrustObservedAt(
   venueId: string,
 ): string | null {
   return results.find((item) => item.venueId === venueId)?.observedAt ?? null;
-}
-
-export function nearPriceTrustLabel(
-  state: NearPriceTrustDisplayState,
-  publisher: string | null = null,
-  observedAt: string | null = null,
-): string {
-  if (state === "loading") return "On record · Checking publisher";
-  if (state === "degraded") return "On record · Publisher could not be checked";
-  const label =
-    state === "unrecorded"
-      ? "On record · Publisher not recorded"
-      : publisher
-        ? `On record · ${publisher}`
-        : "On record · Publisher could not be checked";
-  const readMs = observedAt ? Date.parse(observedAt) : Number.NaN;
-  return Number.isFinite(readMs) ? `${label} · read ${formatTrustDay(readMs)}` : label;
 }

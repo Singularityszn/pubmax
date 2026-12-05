@@ -142,7 +142,7 @@ function ProfilePosts({ authorHandle, isOwn, onCountChange }: Props) {
   }, [load, loadingMore, nextCursor, onCountChange]);
 
   if (state === "hidden") return null;
-  const hasMedia = posts.some((post) => post.photo || post.video);
+  const hasMedia = posts.some((post) => post.photo || post.video || post.extraPhotos?.some((photo) => photo.moderationState === "approved"));
   const postList = (
     <div className="socialPostList">
       {posts.map((post) => <SocialPostCard key={post.id} post={post} interactive />)}

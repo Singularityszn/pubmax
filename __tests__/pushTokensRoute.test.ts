@@ -60,7 +60,7 @@ function uncheckedWebToken(endpoint: string): string {
 
 beforeEach(() => {
   __resetMemoryPushTokens();
-  isLimitedMock.mockClear();
+  isLimitedMock.mockReset();
   isLimitedMock.mockResolvedValue(false);
 });
 
@@ -70,6 +70,18 @@ describe("POST /api/push-tokens", () => {
     const request = new Request(URL_BASE, { method, body: "{" });
     expect((await (method === "POST" ? POST : DELETE)(request)).status).toBe(429);
     expect(request.bodyUsed).toBe(false);
+  });
+
+  it("limits the Plan alert settings read per address", async () => {
+    isLimitedMock.mockResolvedValueOnce(true);
+    expect((await GET(new Request(URL_BASE))).status).toBe(429);
+    expect(isLimitedMock.mock.calls[0]?.[0]).toMatch(/^push-tokens-settings:/);
+  });
+
+  it.each(["{not json", "null", "[]", "\"optOut\""])("400s a malformed PATCH body %s in the flat public envelope", async (body) => {
+    const res = await PATCH(new Request(URL_BASE, { method: "PATCH", body, headers: { "content-type": "application/json" } }));
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "Malformed request body.", code: "MALFORMED_REQUEST", retryable: false });
   });
 
   it.each(["POST", "DELETE"] as const)("rejects an oversized %s body", async (method) => {
@@ -302,7 +314,7 @@ it("lets a message-only account turn Plan alerts off", async () => {
     followerFailure.mockRestore();
   }
   expect((await PATCH(new Request(URL_BASE, { method: "PATCH", headers, body: JSON.stringify({ optOut: true }) }))).status).toBe(200);
-  expect(await memoryMessageNotificationStore.planAlertTargets(user)).toEqual([]);
+  expect(await memoryMessageNotificationStore.planAlertsOff(user)).toBe(true);
 });
 
 it("keeps consent independent of device registration and removal", async () => {

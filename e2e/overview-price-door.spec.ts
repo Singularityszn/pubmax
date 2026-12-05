@@ -8,6 +8,7 @@ import {
 import { installAuthDoubles } from "./helpers/authDoubles";
 import { expectLayoutSettled } from "./helpers/layoutSettled";
 import { MAP_LENS_DRINK_CATEGORIES, type DrinkCategory } from "@/lib/drinks";
+import { PRICE_PENDING_LINE } from "@/lib/venuePriceLane";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { mobileMapShellControl } from "./helpers/mobileMapShell";
 
@@ -155,12 +156,12 @@ test("keeps the price neutral until the selected pub's drops answer", async ({ p
     const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
     await expect(sheet).toBeVisible({ timeout: 30_000 });
     const peek = sheet.locator(".mobileVenuePeekSummary");
-    await expect(peek).toContainText("Checking prices", { timeout: 10_000 });
+    await expect(peek).toContainText(PRICE_PENDING_LINE, { timeout: 10_000 });
     await expect(peek).not.toContainText(/est\.|No price yet/);
     await expect(sheet.locator(".venueInspector")).not.toContainText(/est\. £/);
     releaseRead();
     await expect(peek).toContainText("£4.70", { timeout: 20_000 });
-    await expect(peek).not.toContainText("Checking prices");
+    await expect(peek).not.toContainText(PRICE_PENDING_LINE);
     await page.screenshot({ path: test.info().outputPath("price-settled.png") });
   } finally {
     releaseRead();
@@ -181,7 +182,7 @@ test("a pending pub read never claims an empty drinker price record in Overview"
     const sheet = await openVenueSheet(page);
     const inspector = sheet.locator(".venueInspector");
     await sheet.getByText("Price details", { exact: true }).click();
-    const pending = inspector.getByRole("status").filter({ hasText: "Checking prices" });
+    const pending = inspector.getByRole("status").filter({ hasText: PRICE_PENDING_LINE });
     await expect(pending).toBeVisible();
     await pending.scrollIntoViewIfNeeded();
     const prematureAbsence = await inspector.getByText("No beer price logged by a drinker here yet.", { exact: true }).isVisible();
@@ -201,8 +202,8 @@ test("a failed pub price read ends checking and names the unavailable read", asy
   await page.goto(`/map?sel=${UNPRICED}`);
   const sheet = await openVenueSheet(page);
   await expect(sheet.locator(".venueInspector")).toContainText("could not read", { timeout: 20_000 });
-  await expect(sheet.locator(".venueInspector")).not.toContainText("Checking prices");
-  await expect(sheet.locator(".mobileVenuePeekSummary")).not.toContainText("Checking prices");
+  await expect(sheet.locator(".venueInspector")).not.toContainText(PRICE_PENDING_LINE);
+  await expect(sheet.locator(".mobileVenuePeekSummary")).not.toContainText(PRICE_PENDING_LINE);
   await expect(sheet.locator(".mobileVenuePeekSummary")).toContainText("could not read");
   await expect(sheet.locator(".mobileVenuePeekDrop")).toHaveCount(0);
   await page.screenshot({ path: test.info().outputPath("price-read-unavailable.png") });
@@ -273,14 +274,14 @@ for (const view of refreshViews) {
       await selectPub(COMMUNITY_SHEET_FIXTURE_VENUE_NAME, HATTON);
       await startedRead;
       await expect(peek).toContainText("£2.50");
-      await expect(peek).not.toContainText("Checking prices");
+      await expect(peek).not.toContainText(PRICE_PENDING_LINE);
       const settledRead = page.waitForResponse((response) =>
         new URL(response.url()).searchParams.get("venueId") === HATTON &&
         new URL(response.url()).pathname === "/api/pint-drops");
       releaseRead();
       await settledRead;
       await expect(peek).toContainText("£2.50");
-      await expect(peek).not.toContainText("Checking prices");
+      await expect(peek).not.toContainText(PRICE_PENDING_LINE);
     } finally {
       releaseRead();
     }
@@ -300,10 +301,10 @@ test("an absent drink lane stays neutral during a read despite a known pint pric
     const peek = page.locator('.mobileSheetPortal[data-sheet-kind="venue"] .mobileVenuePeekSummary');
     await expect(peek).toContainText("Unknown", { timeout: 30_000 });
     await expect(peek).toContainText("no wine price logged");
-    await expect(peek).not.toContainText(/Checking prices|£/);
+    await expect(peek).not.toContainText(/Loading prices|£/);
     releaseRead();
     await expect(peek).toContainText("Unknown");
-    await expect(peek).not.toContainText(/Checking prices|£/);
+    await expect(peek).not.toContainText(/Loading prices|£/);
   } finally {
     releaseRead();
   }
@@ -360,13 +361,13 @@ test("city-wide confirmed pint stays visible while selected venue details load",
     await expect(peek).toContainText("£4.70");
     await expect(peek.locator(".venueCompactPrice")).toHaveText("£4.70");
     await expect(peek.locator('[data-pint-trust="confirmed"]')).toBeVisible();
-    await expect(peek).not.toContainText(/Checking prices|No price yet|est\./);
+    await expect(peek).not.toContainText(/Loading prices|No price yet|est\./);
     expect(detailSettled).toBe(false);
     releaseRead();
     await expect.poll(() => detailSettled).toBe(true);
     await expect(peek).toContainText("£4.70");
     await expect(peek.locator('[data-pint-trust="confirmed"]')).toBeVisible();
-    await expect(peek).not.toContainText("Checking prices");
+    await expect(peek).not.toContainText(PRICE_PENDING_LINE);
   } finally {
     releaseRead();
   }
@@ -434,7 +435,7 @@ for (const fixture of RESELECTED_PRICE_CASES) {
     const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
     const peek = sheet.locator(".mobileVenuePeekSummary");
     const expectLensEvidence = async () => {
-      await expect(peek).not.toContainText("Checking prices");
+      await expect(peek).not.toContainText(PRICE_PENDING_LINE);
       if (fixture.shown === "category") {
         await expect(peek).toContainText("£6.00");
         await expect(peek.locator(".venueCompactPrice")).toHaveText("£6.00");
@@ -468,7 +469,7 @@ for (const fixture of RESELECTED_PRICE_CASES) {
       await initialRead;
       await expect(peek).toBeVisible({ timeout: 30_000 });
       if (fixture.shown === "pint") {
-        await expect(peek).toContainText(/est\. £\d+\.\d{2}/);
+        await expect(peek).toContainText("£6.50");
       } else await expectLensEvidence();
       const otherRead = page.waitForResponse((response) => {
         const url = new URL(response.url());
@@ -479,9 +480,8 @@ for (const fixture of RESELECTED_PRICE_CASES) {
       await selectThroughSearch(COMMUNITY_SHEET_FIXTURE_VENUE_NAME, HATTON);
       await expect.poll(() => targetReads).toBe(2);
       if (fixture.shown === "pint") {
-        await expect(peek).toContainText("Checking prices");
-        await expect(peek).not.toContainText(/est\. £/);
-        await expect(peek).not.toContainText(/£6\.00|£4\.70/);
+        await expect(peek).toContainText(PRICE_PENDING_LINE);
+        await expect(peek).not.toContainText(/£6\.00|£6\.50|£4\.70/);
       } else await expectLensEvidence();
       const renewedRead = page.waitForResponse((response) => {
         const url = new URL(response.url());
@@ -491,8 +491,8 @@ for (const fixture of RESELECTED_PRICE_CASES) {
       await renewedRead;
       if (fixture.shown === "pint") {
         await expect(peek).toContainText("£4.70");
-        await expect(peek).not.toContainText("Checking prices");
-        await expect(peek).not.toContainText(/est\. £/);
+        await expect(peek).not.toContainText(PRICE_PENDING_LINE);
+        await expect(peek).not.toContainText("£6.50");
       } else await expectLensEvidence();
     } finally {
       releaseRead();

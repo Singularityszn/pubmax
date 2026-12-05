@@ -74,7 +74,7 @@ function initialDraft(post?: SocialPostDTO): Draft {
     visibility: post?.visibility ?? "friends",
     kind: post?.kind ?? "standard",
     hashtags: post?.hashtags.join(" ") ?? "",
-    tagHandles: "",
+    tagHandles: (post?.tags ?? post?.photo?.tags ?? []).map((tag) => tag.handle).join(" "),
     rating: null,
     nameHidden: false,
   };
@@ -268,6 +268,7 @@ async function prepareVideo(
   if (duration !== null && duration > SOCIAL_VIDEO_MAX_SECONDS) return { error: SOCIAL_VIDEO_LENGTH_ERROR };
   try {
     const poster = await captureSocialVideoPoster(video);
+    if (!poster) throw new Error("The video cover could not be made.");
     return { file: video, poster, uploadId: await uploadSocialVideo(video) };
   } catch (cause) {
     return { error: cause instanceof Error ? cause.message : "That video did not finish uploading. Try again." };
@@ -330,7 +331,9 @@ function socialPostRequestBody(data: unknown, photo: File | null, video: StagedV
   const form = new FormData();
   form.set("post", json);
   if (photo) form.set("photo", photo);
-  if (video) form.set("poster", video.poster);
+  if (video) {
+    form.set("poster", video.poster);
+  }
   return form;
 }
 
@@ -390,7 +393,7 @@ function HiddenNameField({ draft, onDraft }: { draft: Draft; onDraft: (draft: Dr
           onChange={(event) => {
             const nameHidden = event.currentTarget.checked;
             onDraft(nameHidden
-              ? { ...draft, nameHidden, visibility: "public", venueId: null, venueName: "", rating: null, tagHandles: "" }
+              ? { ...draft, nameHidden, visibility: "public", rating: null }
               : { ...draft, nameHidden });
           }}
         />
@@ -402,8 +405,7 @@ function HiddenNameField({ draft, onDraft }: { draft: Draft; onDraft: (draft: Dr
 }
 
 /**
- * Who the post names: the hidden-name switch on a new post, then the pub and
- * its score, which a hidden-name post cannot carry.
+ * The hidden-name switch, pub and optional score.
  */
 function PlaceFields({ editing, nameHidden, draft, onDraft, venueEditor }: {
   editing: boolean;
@@ -417,7 +419,7 @@ function PlaceFields({ editing, nameHidden, draft, onDraft, venueEditor }: {
       {editing
         ? nameHidden ? <p className="socialHiddenName__hint">{HIDDEN_NAME_OWN_LINE}</p> : null
         : <HiddenNameField draft={draft} onDraft={onDraft} />}
-      {nameHidden ? null : venueEditor}
+      {venueEditor}
       {!editing && !nameHidden && draft.venueId && draft.kind === "standard"
         ? <ReviewEditor draft={draft} onDraft={onDraft} />
         : null}
@@ -425,11 +427,11 @@ function PlaceFields({ editing, nameHidden, draft, onDraft, venueEditor }: {
   );
 }
 
-function PolicyFields({ draft, hasPhoto, nameHidden, onDraft }: { draft: Draft; hasPhoto: boolean; nameHidden: boolean; onDraft: (draft: Draft) => void }) {
+function PolicyFields({ draft, canTag, onDraft }: { draft: Draft; canTag: boolean; onDraft: (draft: Draft) => void }) {
   return (
     <>
       <label>Hashtags<input value={draft.hashtags} onChange={(event) => onDraft({ ...draft, hashtags: event.currentTarget.value })} /></label>
-      {hasPhoto && !nameHidden ? <label>Photo tags<input value={draft.tagHandles} onChange={(event) => onDraft({ ...draft, tagHandles: event.currentTarget.value })} /></label> : null}
+      {canTag ? <label>Person tags<input value={draft.tagHandles} onChange={(event) => onDraft({ ...draft, tagHandles: event.currentTarget.value })} /></label> : null}
       <label>Post type<select value={draft.kind} onChange={(event) => onDraft({ ...draft, kind: event.currentTarget.value as Draft["kind"] })}><option value="standard">Post</option><option value="feature_request">Feature request</option></select></label>
     </>
   );
@@ -776,9 +778,7 @@ export default function SocialComposer({
       ...(photo || (editing && basePost?.photo && !removePhoto)
         ? { photoAltText: draft.altText }
         : {}),
-      ...(photo
-        ? { tagHandles: draft.tagHandles.split(/[\s,]+/).filter(Boolean) }
-        : {}),
+      tagHandles: draft.tagHandles.split(/[\s,]+/).filter(Boolean),
       ...(editing && removePhoto && !photo ? { removePhoto: true } : {}),
       ...(editing ? {} : newPostExtras(draft, media.video)),
     };
@@ -1001,7 +1001,7 @@ export default function SocialComposer({
               )}
             />
 
-            <PolicyFields draft={draft} hasPhoto={Boolean(photo)} nameHidden={nameHidden} onDraft={setDraft} />
+            <PolicyFields draft={draft} canTag onDraft={setDraft} />
 
             {concurrent ? (
               <p className="socialComposerConcurrent" role="status">

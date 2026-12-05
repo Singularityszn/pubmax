@@ -6,7 +6,6 @@ import {
   SocialPhotoError,
   uploadPreparedSocialPhoto,
   purgeClaimedSocialPhotoRows,
-  signSocialPhotoObject,
 } from "@/lib/socialPostMedia.server";
 
 async function imageFile(
@@ -63,7 +62,6 @@ describe("Social post private photo processing", () => {
           uploads.push({ path, bytes, contentType });
         },
         remove: async () => undefined,
-        sign: async () => null,
       },
     );
 
@@ -78,19 +76,6 @@ describe("Social post private photo processing", () => {
       contentType: "image/jpeg",
     });
     expect(uploads[0]?.bytes.equals(result.bytes)).toBe(true);
-  });
-
-  it("keeps the stable owner identifier out of moderation signed URLs", async () => {
-    const owner = "11111111-1111-4111-8111-111111111111";
-    const uploaded = await uploadPreparedSocialPhoto(owner, await prepareSocialPhoto(await imageFile("jpeg", 100, 100)), {
-      upload: async () => undefined, remove: async () => undefined,
-      sign: async (path) => `https://storage.test/${path}`,
-    });
-    const signed = await signSocialPhotoObject(uploaded.objectKey, {
-      upload: async () => undefined, remove: async () => undefined,
-      sign: async (path) => `https://storage.test/${path}`,
-    });
-    expect(signed).not.toContain(owner);
   });
 
   it("uses typed safe failures", () => {

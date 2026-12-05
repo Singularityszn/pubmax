@@ -67,6 +67,7 @@ export function ownedObjectFolders(input: {
 }): string[] {
   const folders: string[] = [];
   if (input.profileId) {
+    folders.push(`social-video/${input.profileId}/videos`);
     for (const slot of Object.values(PROFILE_IMAGE_SLOT_SPECS)) {
       folders.push(`${slot.prefix}/${input.profileId}`);
     }
@@ -104,6 +105,9 @@ export function ownedObjectKeysFromRows(
     const trimmed = typeof key === "string" ? key.trim() : "";
     if (!trimmed) continue;
     out.add(trimmed);
+    if (/^social-video\/[a-f0-9-]{36}\/(?:[a-f0-9-]{36}\/)?clip\.mp4$/.test(trimmed)) {
+      out.add(trimmed.replace(/clip\.mp4$/, "poster.jpg"));
+    }
     const videoUploadId = socialVideoSourceUploadId(trimmed);
     if (videoUploadId) {
       const { clip, poster } = socialVideoDerivedKeys(videoUploadId);

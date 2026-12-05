@@ -346,16 +346,13 @@ async function assertLandingContract(
   }
   await expect(fromPrice).toHaveText(`From ${CHECKED_VICTORIA_GUINNESS_FIXTURE.firstRow.priceLabel}`);
 
-  // A pub here with no listed price reads the area estimate: the middle of the
-  // listed prices, every one of them on the page, and never a plain figure.
+  // A pub here with no listed price reads the area price: the middle of the
+  // listed prices, every one of them on the page, printed plainly.
   const middle = Math.floor(prices.length / 2);
   const areaMedian = prices.length % 2 ? prices[middle]! : (prices[middle - 1]! + prices[middle]!) / 2;
   const estimate = page.locator(".drinkBrandDirectory__estimate");
   await expect(estimate).toBeVisible();
-  await expect(estimate.locator("strong")).toHaveText(`est. £${areaMedian.toFixed(2)}`);
-  await expect(estimate).toContainText(`the middle of the ${CHECKED_VICTORIA_GUINNESS_FIXTURE.totalPricedVenues} listed prices`);
-  await expect(estimate.getByRole("link", { name: "How we estimate", exact: true }))
-    .toHaveAttribute("href", "/how-we-estimate");
+  await expect(estimate).toHaveText(`Area pint price: £${areaMedian.toFixed(2)}`);
   await expectHorizontallyInsideViewport(page, estimate, `${viewportName}px ${theme} area estimate`);
 
   const firstRow = rows.first();

@@ -35,7 +35,7 @@ const MAP_AVAILABLE: CityCapabilityEvidence = {
 const PRICES_COVERAGE_VARIES: CityCapabilityEvidence = {
   availability: "unavailable",
   asOf: null,
-  explanation: "Price coverage varies by place and source.",
+  explanation: "Price coverage varies by place.",
 };
 
 const EVENTS_LONDON_ONLY: CityCapabilityEvidence = {
@@ -119,7 +119,7 @@ export const CITY_CAPABILITY_PROFILES = {
     prices: {
       availability: "available",
       asOf: isoDate(PINT_DATASET_OBSERVED_AT),
-      explanation: "London pint prices are available with visible collection dates.",
+      explanation: "London pint prices are available.",
     },
     events: {
       availability: "available",

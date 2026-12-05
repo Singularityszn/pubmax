@@ -1,7 +1,7 @@
 import { authedActionFetch } from "@/lib/authedFetch";
 import { normalizeHandle } from "@/lib/handleNormalize";
 import { discardBody } from "@/lib/responseBody";
-import { splitWithInput, WITH_TAG_MAX } from "@/lib/pintDropWithTags";
+import { splitWithInput } from "@/lib/pintDropWithTags";
 import type { Visibility } from "@/lib/spill";
 
 /**
@@ -53,11 +53,10 @@ async function postTags(dropId: string, handles: readonly string[]): Promise<{ o
 }
 
 /**
- * Send the "With" handles to the tag inbox once the drop has an id. Fail-soft:
+ * Add the "With" tags once the drop has an id. Fail-soft:
  * the drop has already landed, and a tag that did not send leaves it saying
- * nothing about that person, which is the consented default anyway. A
- * transient failure is tried once more; a handle already sent for this drop
- * is skipped.
+ * nothing about that person. A transient failure is tried once more.
+ * A handle already sent for this drop is skipped.
  */
 export async function proposeWithTags(dropId: string, handles: readonly unknown[]): Promise<boolean> {
   if (!dropId || !Array.isArray(handles)) return false;
@@ -66,7 +65,6 @@ export async function proposeWithTags(dropId: string, handles: readonly unknown[
     const handle = typeof raw === "string" ? normalizeHandle(raw) : "";
     if (!handle || wanted.includes(handle) || sentPairs.has(pairKey(dropId, handle))) continue;
     wanted.push(handle);
-    if (wanted.length >= WITH_TAG_MAX) break;
   }
   if (wanted.length === 0) return false;
   // Claimed before the first await, so two calls in one task send once.

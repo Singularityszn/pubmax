@@ -1,10 +1,11 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { assertCurrentFamousVenueRows } from "@/scripts/build_slim_index.mjs";
+import { assertCurrentFamousVenueRows, canonicalFamousRows } from "@/scripts/build_slim_index.mjs";
 
 const ROOT = path.resolve(__dirname, "..", "..");
 const FAMOUS_DIR = path.join(ROOT, "data", "famous_venues");
+const ALIASES_PATH = path.join(ROOT, "public", "data", "venue_id_aliases.json");
 const SLIM_PATH = path.join(ROOT, "public", "data", "venues_slim.json");
 
 /** Two weeks before the seed window closes, the freshness gate should already be stale. */
@@ -44,7 +45,8 @@ export function famousSeedLapsedAt(): Date {
 }
 
 function currentFamousVenueRows(asOf: Date = slimPayloadGeneratedAt()) {
-  return assertCurrentFamousVenueRows(loadFamousSeedRows(), asOf);
+  const aliases = JSON.parse(readFileSync(ALIASES_PATH, "utf8")).aliases;
+  return canonicalFamousRows(assertCurrentFamousVenueRows(loadFamousSeedRows(), asOf), aliases) as FamousSeedRow[];
 }
 
 export function expectedSlimFamousCounts(asOf: Date = slimPayloadGeneratedAt()) {

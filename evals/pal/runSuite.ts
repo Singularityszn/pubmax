@@ -5,7 +5,7 @@ import { runAsk } from "@/lib/ask/runAsk";
 import { claudeApiKey, claudeClient, claudeModel } from "@/lib/claudeClient.server";
 import { createUsageCapture } from "./captureUsage";
 import { gradePalCase } from "./grade";
-import { loadPalEvalSuite } from "./loadSuite";
+import { caseAskedAt, loadPalEvalSuite } from "./loadSuite";
 import { offlineFetch } from "./offlineFetch";
 import type { PalEvalCaseResult, PalEvalScoreboard } from "./types";
 import { loadPalEvalVenueIndex } from "./venueIndex";
@@ -55,7 +55,7 @@ async function runSuiteWithoutTypesafe(options: RunPalEvalOptions): Promise<PalE
       query: caseDef.query,
       cityId: caseDef.cityId ?? "london",
       turns: caseDef.turns,
-      now,
+      now: caseAskedAt(expect, now),
       skipModel: !live,
       fetchImpl: offlineFetch,
       ...(usageCapture ? { claude: usageCapture.claude } : {}),

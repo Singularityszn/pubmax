@@ -8,6 +8,6 @@ export default function PalCardPrice({ card, className }: { card: PalCard; class
   const pint = card.menuEvidence
     ? card.menuEvidence.menu === "drink" && card.menuEvidence.category === "beer" && card.menuEvidence.serving?.trim().toLowerCase() === "pint"
     : card.provenance.kind === "directory";
-  return pint ? <PintPriceBadge aging={card.priceAging} className={className} priceGbp={card.price} venueId={card.venueId || null} />
-    : <PriceBadge aging={card.priceAging} className={className}>{formatGbp(card.price)}</PriceBadge>;
+  return pint ? <PintPriceBadge className={className} priceGbp={card.price} venueId={card.venueId || null} />
+    : <PriceBadge className={className}>{formatGbp(card.price)}</PriceBadge>;
 }

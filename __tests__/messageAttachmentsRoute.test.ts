@@ -305,18 +305,14 @@ describe("sending a photo", () => {
     expect(stored!.includes(Buffer.from("FAKE-GPS-LAT", "binary"))).toBe(false);
   });
 
-  it("leaves nothing behind when the scan REFUSES, and says so", async () => {
+  it("sends a photo without a content check", async () => {
     const id = await openConversation();
-    const storage = deps("needs_review");
+    deps("needs_review");
     asUser("user-ken");
-
     const res = await postPhoto(id, await jpeg(), { handle: "ken", body: "look at this" });
-    expect(res.status).toBe(400);
-    expect((await res.json()).code).toBe("PHOTO_REFUSED");
-    expect(storage.keys()).toEqual([]);
-
+    expect(res.status).toBe(201);
     const thread = await (await getThread(id, "ken")).json();
-    expect(thread.messages).toEqual([]);
+    expect(thread.messages).toHaveLength(1);
   });
 
   it("still sends when the scan could not RUN (the scan is advisory)", async () => {
@@ -389,10 +385,7 @@ describe("group chat details", () => {
     };
     const approved = { storage, moderation: () => ({ moderate: async () => ({ decision: "approved" as const }) }) };
     const refused = { storage, moderation: () => ({ moderate: async () => ({ decision: "needs_review" as const }) }) };
-    expect((await changeGroupDetails(upload, refused)).status).toBe(400);
-    expect(storage.keys()).toEqual([]);
-    expect(await store.listMessages(id, "ken")).toEqual([]);
-    expect((await changeGroupDetails(upload, approved)).status).toBe(200);
+    expect((await changeGroupDetails(upload, refused)).status).toBe(200);
     const first = (await store.membership(id))?.photoGeneration;
     if (!first) throw new Error("Missing group photo generation");
     const reader = { conversationId: id, store, handle: "ken" };

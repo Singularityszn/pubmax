@@ -5,11 +5,6 @@ import { describe, expect, it, onTestFinished, vi } from "vitest";
 import VenueDrinkPrices, { VenueDrinkAbsence } from "@/components/map/VenueDrinkPrices";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
 
-// The sheet said "No beer price logged here yet." directly above a listed beer
-// price. With a figure nobody logged on screen, the block holds its line and
-// the one under the price says no DRINKER has logged one, so it never denies
-// the price beside it.
-
 const LANE = {
   rows: [],
   activeLane: "beer",
@@ -48,15 +43,15 @@ describe("VenueDrinkPrices absence line", () => {
       onLogPrice: () => {},
       canLog: false,
     }));
-    expect(html).toMatch(/priceBadge--aging[^>]*>£4\.50<span class="sr-only"> · may have changed<\/span>/);
+    expect(html).toContain("£4.50</span>");
     expect(html).toContain("£6.00</span>");
-    expect(html.match(/may have changed/g)).toHaveLength(1);
+    expect(html).not.toContain("may have changed");
     expect(html).not.toMatch(/2026-10-01|2026-12-01|<time/);
   });
 
-  it("says no drinker has logged one when another price is shown", () => {
+  it("omits an empty-price line when another price is shown", () => {
     const html = renderToStaticMarkup(createElement(VenueDrinkAbsence, LANE));
-    expect(html).toContain("No beer price logged by a drinker here yet.");
+    expect(html).toBe("");
     expect(render(true)).not.toContain("price logged");
   });
 

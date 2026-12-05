@@ -75,7 +75,7 @@ silently stale.
 | paydayPintStore | factory-eligible, policy-heavy | Shared backend selection for confirmation requests, consent withdrawal, active subscribers, and weekly delivery claims. |
 | pendingPlanRecapStore | factory-ready | Small pending-plan recap store. |
 | pintDropsStore | legacy-exception | Inline Supabase configuration branch around Pint Drop and Storage work. |
-| pintDropWithTagsStore | legacy-exception | "With" handle tags on a Pint Drop: proposal, consent, withdrawal and block refusal. Inline Supabase configuration checks around the drop read and the block check. |
+| pintDropWithTagsStore | legacy-exception | "With" handle tags on a Pint Drop. See the [tag contract](WRITE_SURFACE_CERTIFICATION.md#appapisocialtagswith---verified-pint-drop-with-tags). Inline Supabase configuration checks around the drop read and the block check. |
 | planCollaborationStore | factory-ready | Shared selector with `globalThis` memory state. |
 | planBeaconStore | factory-eligible, policy-heavy | Private, expiring arrival signs with live membership and route checks. |
 | planPresentationStore | factory-eligible, policy-heavy | Host-controlled mystery settings with private member reads and route revision checks. |
@@ -103,10 +103,10 @@ silently stale.
 | socialCrewStore | not dual-backend | Supabase-only Crew RPCs and open-crawl arrival operations. |
 | socialInteractionStore | factory-eligible, policy-heavy | Social relationship, block, and interaction policy. |
 | socialPostConsentStore | not dual-backend | Supabase-only RPC store. |
-| socialPostExtraPhotoStore | factory-eligible, policy-heavy | Photos 2 to 4: owner and first-photo checks, per-photo moderation. |
+| socialPostExtraPhotoStore | factory-eligible, policy-heavy | Photos 2 to 4: owner and first-photo checks. See the [image rules](rules/lib-images-uploads-and-photo-walls.md#social-image-checks). |
 | socialPostReviewStore | factory-eligible, policy-heavy | Own-post, named-venue and half-step score policy. |
-| socialPostStore | factory-eligible, policy-heavy | Moderation, visibility, consent, and relationship policy. |
-| socialPostVideoStore | factory-eligible, policy-heavy | Upload intents, held-until-watched review and signed playback. |
+| socialPostStore | factory-eligible, policy-heavy | Publication, visibility, tag state and relationship policy. |
+| socialPostVideoStore | factory-eligible, policy-heavy | Upload intents, immediate publication and signed playback. |
 | socialPubRankingStore | factory-eligible, policy-heavy | Adjacent-neighbour placement and stale-list refusal (0186). |
 | socialSafetyModerationStore | not dual-backend | Service-role RPCs for moderator report queues, reported-content and flagged-message evidence, reviews and audited suspension decisions. No memory implementation. |
 | stepOutNudgeStore | factory-ready | Nudge preference and send-stamp rows with shared backend selection. |
@@ -243,6 +243,7 @@ Every production file with an inline `selectStore` or `isSupabaseConfigured` bra
     "lib/priceAlertSnapshotJob.server.ts",
     "lib/priceAlertStore.ts",
     "lib/privateIdentityStore.ts",
+    "lib/profileCoverCleanup.server.ts",
     "lib/profileCoverPhotoRoute.server.ts",
     "lib/profileCoverPhotoStore.ts",
     "lib/profileImageMedia.server.ts",
@@ -265,6 +266,7 @@ Every production file with an inline `selectStore` or `isSupabaseConfigured` bra
     "lib/socialInteractionStore.ts",
     "lib/socialMutual.server.ts",
     "lib/socialOAuth.ts",
+    "lib/socialPostConsentStore.ts",
     "lib/socialPostCreateRequest.server.ts",
     "lib/socialPostExtraPhotoStore.ts",
     "lib/socialPostMedia.server.ts",

@@ -3,6 +3,7 @@ import { expect, test } from "./helpers/ownClientIp";
 
 import { expectMobileMapShellReady, openPlanFromMobileMap } from "./helpers/mobileMapShell";
 import { sortDescribeFirst } from "./helpers/planDescribeFirst";
+import { signInForPlanner } from "./helpers/authDoubles";
 
 const SCENARIOS = [
   { stopCount: 5, width: 390, height: 844 },
@@ -33,6 +34,7 @@ for (const scenario of SCENARIOS) {
     test.setTimeout(180_000);
     await page.setViewportSize({ width: scenario.width, height: scenario.height });
     await clearPlannerDrafts(page);
+    await signInForPlanner(page);
     const errors = watchPageErrors(page);
 
     const landing = await page.goto("/plan");

@@ -4,6 +4,8 @@ import path from "node:path";
 import { expect, test, type Locator, type Page, type Request } from "@playwright/test";
 import { TONIGHT_SOURCE_EXPLANATION } from "./helpers/tonightSourceCopy";
 
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+
 // Explicit Venue acceptance, the spine's single fetch and honest freshness.
 // The grouping half of this surface is e2e/tonight-trusted-ui-grouping.spec.ts.
 
@@ -118,6 +120,12 @@ async function shoot(page: Page, name: string) {
 }
 
 test.describe("Tonight trusted UI", () => {
+  // Before each test's own init scripts, so a test's stored consent answer wins.
+  test.beforeEach(async ({ page }) => {
+    await installAuthDoubles(page);
+    await seedSignedIn(page, "A");
+  });
+
   test("keeps a Venue for tonight only after the explicit action", async ({ page }) => {
     await mockWhatsOn(page);
     await openTonight(page);
@@ -279,11 +287,13 @@ test.describe("Discover secondary lanes still self-fetch", () => {
     await mockWhatsOn(page);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.addInitScript(() => window.localStorage.setItem("pubmax-tour-v1-done", "1"));
+    // Discover needs a claimed account.
+    await installAuthDoubles(page);
+    await seedSignedIn(page, "A");
     const response = await page.goto("/discover");
     expect(response?.status()).toBe(200);
-    await page.waitForTimeout(800);
     // On Discover the lanes have no host rows, so they self-fetch by kind.
-    expect(urls.some((u) => u.includes("kind=deal"))).toBe(true);
+    await expect.poll(() => urls.some((u) => u.includes("kind=deal"))).toBe(true);
   });
 });
 
@@ -298,6 +308,8 @@ test("no floating control sits on pub recommendation text", async ({ page }) => 
     sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
   });
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
   await mockWhatsOn(page);
   for (const width of [390, 320, 430]) {
     await page.setViewportSize({ width, height: 626 });

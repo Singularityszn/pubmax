@@ -1,6 +1,5 @@
 import type { CategoryPriceIndexStatus } from "@/lib/mapExperienceLens";
 import { priceBandLegendLabel, type PriceBandArea } from "@/lib/priceBand";
-import { CONFIRMED_MAX_AGE_DAYS } from "@/lib/priceTier";
 import {
   SPOONS_VALUE_BANDS,
   SPOONS_VALUE_LENS_LABEL,
@@ -134,13 +133,6 @@ const MAP_SHAPES: MapKeyEntry[] = [
   },
 ];
 
-/**
- * What the broken rim on a glass says, in the windows the standings own. A
- * listing past its window never reaches a pin (lib/slimPayload.ts), so only a
- * drinker's old log or a missing read date can break the rim.
- */
-const AGING_PRICE_MARK_DETAIL = `Its price may have changed: a drinker logged it over ${CONFIRMED_MAX_AGE_DAYS} days ago, or it has no read date.`;
-
 const MAP_MARKS: [MapKeyEntry, ...MapKeyEntry[]] = [
   {
     id: "your-location",
@@ -156,13 +148,6 @@ const MAP_MARKS: [MapKeyEntry, ...MapKeyEntry[]] = [
     id: "pint-drop",
     label: "Blue ring",
     detail: "This pub has a visible Pint Drop.",
-  },
-  {
-    // An aging price (lib/priceTier.ts `priceAgeFor`): the glass keeps its band
-    // colour and its rim breaks, because colour carries the band alone.
-    id: "aging-price",
-    label: "Glass with a broken rim",
-    detail: AGING_PRICE_MARK_DETAIL,
   },
   { id: "quiz", label: "Amber ring", detail: "Quiz on tonight." },
   { id: "sport", label: "Bright blue ring", detail: "Live sport shown here." },
@@ -409,12 +394,6 @@ function routeMarks(storyColour: string | null): MapKeyEntry[] {
   ];
 }
 
-/**
- * The key's hint is the map's own claim about how complete its colours are, so
- * it reports the index's three states apart: a partial read still painted real
- * figures and keeps the "trusted prices" sentence, while a failed read says so
- * rather than letting an all-unknown map read as a city with no prices in it.
- */
 function drinkHint(
   drink: string,
   status: CategoryPriceIndexStatus,
@@ -422,20 +401,20 @@ function drinkHint(
 ): string {
   if (status === "idle" || status === "loading") {
     if (hasKnownBand) {
-      return `Checking for more ${drink} prices. Pin colours show trusted prices already loaded; pubs without one stay unknown.`;
+      return `Loading… Pin colours show prices already loaded; pubs without one stay unknown.`;
     }
-    return `Checking ${drink} prices. Pubs without a trusted one stay unknown.`;
+    return `Loading… Pubs without a price stay unknown.`;
   }
   if (status === "degraded") {
     if (hasKnownBand) {
-      return `We could not refresh the ${drink} prices just now. Pin colours still show trusted prices already loaded; pubs without one stay unknown.`;
+      return `We could not refresh the ${drink} prices just now. Pin colours still show prices already loaded; pubs without one stay unknown.`;
     }
     return `We could not read the ${drink} prices just now, so no pub is coloured by one yet.`;
   }
   if (status === "partial") {
-    return `Pin colours follow trusted ${drink} prices, read from part of the list. Pubs without one stay unknown.`;
+    return `Pin colours follow ${drink} prices, read from part of the list. Pubs without one stay unknown.`;
   }
-  return `Pin colours follow trusted ${drink} prices. Pubs without one stay unknown.`;
+  return `Pin colours follow ${drink} prices. Pubs without one stay unknown.`;
 }
 
 function drinkCluster(
@@ -451,7 +430,7 @@ function drinkCluster(
     );
   }
   return countCluster(
-    `No current venue has a trusted ${drink} price. A cluster shows every venue in it.`,
+    `No ${drink} price is shown for the current venues. A cluster shows every venue in it.`,
   );
 }
 
@@ -542,7 +521,7 @@ export function mapPriceLegend(
               ),
         shapes: MAP_SHAPES,
         marks: mapMarks(
-          "A recent pint report. It doesn't set a pin's value band. A UK base pub keeps only the dot.",
+          "A Pint Drop at this pub. It doesn't set a pin's value band. A UK base pub keeps only the dot.",
           storyColour,
         ),
         routeMarks: routeMarks(storyColour),
@@ -565,14 +544,14 @@ export function mapPriceLegend(
         ariaLabel: "Food map key: pins and clusters do not show prices",
         title: "Food view",
         hint:
-          "Pins and clusters stay grey. Any sourced menu prices stay on venue cards and sheets.",
+          "Pins and clusters stay grey. Menu prices stay on venue cards and sheets.",
       },
       {
         cluster:
           priceBuckets.length === 0 ? null : countCluster(FOOD_CLUSTER_NOTE),
         shapes: MAP_SHAPES,
         marks: mapMarks(
-          "A recent pint report. It doesn't set a food pin's colour. A UK base pub keeps only the dot.",
+          "A Pint Drop at this pub. It doesn't set a food pin's colour. A UK base pub keeps only the dot.",
           storyColour,
         ),
         routeMarks: routeMarks(storyColour),
@@ -605,7 +584,7 @@ export function mapPriceLegend(
         ),
         shapes: MAP_SHAPES,
         marks: mapMarks(
-          "A recent pint report. It doesn't set the selected drink band. A UK base pub keeps only the dot.",
+          "A Pint Drop at this pub. It doesn't set the selected drink band. A UK base pub keeps only the dot.",
           storyColour,
         ),
         routeMarks: routeMarks(storyColour),
@@ -632,7 +611,7 @@ export function mapPriceLegend(
         cluster: defaultCluster(priceBuckets, clusterPrices),
         shapes: MAP_SHAPES,
         marks: mapMarks(
-          "A recent pint report. On a listed pub in the standard pint view, a second independent drinker reporting a similar price can set the pin's band. A UK base pub keeps only the dot.",
+          "A Pint Drop at this pub. A UK base pub keeps only the dot.",
           storyColour,
         ),
         routeMarks: routeMarks(storyColour),
@@ -656,7 +635,7 @@ export function mapPriceLegend(
         cluster: defaultCluster(priceBuckets, clusterPrices),
         shapes: MAP_SHAPES,
         marks: mapMarks(
-          "A recent pint report. It doesn't set a non-pub venue's band. A UK base pub keeps only the dot.",
+          "A Pint Drop at this pub. It doesn't set a non-pub venue's band. A UK base pub keeps only the dot.",
           storyColour,
         ),
         routeMarks: routeMarks(storyColour),
@@ -676,7 +655,7 @@ export function mapPriceLegend(
         cluster: null,
         shapes: MAP_SHAPES,
         marks: mapMarks(
-          "A recent pint report. A UK base pub keeps only the dot.",
+          "A Pint Drop at this pub. A UK base pub keeps only the dot.",
           storyColour,
         ),
         routeMarks: routeMarks(storyColour),
@@ -697,7 +676,7 @@ export function mapPriceLegend(
       cluster: defaultCluster(priceBuckets, clusterPrices),
       shapes: MAP_SHAPES,
       marks: mapMarks(
-        "A recent pint report. On a listed pub in the standard pint view, a second independent drinker reporting a similar price can set the pin's band. A UK base pub keeps only the dot.",
+        "A Pint Drop at this pub. A UK base pub keeps only the dot.",
         storyColour,
       ),
       routeMarks: routeMarks(storyColour),

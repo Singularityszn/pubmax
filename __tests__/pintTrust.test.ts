@@ -22,7 +22,6 @@ import { firstDropNudgeCopy } from "@/lib/firstDropNudge";
 import { drinkLensEmptyVenueNote } from "@/lib/mapExperienceLens";
 import { buildPintIndexSnapshotFromConfirmations } from "@/lib/pintIndexFromConfirmations";
 import {
-  PINT_TRUST_LINE,
   PINT_TRUST_PIN_PAINT,
   PINT_TRUST_STATES,
   dropLaneInput,
@@ -36,10 +35,6 @@ import {
 import { CONFIRMED_MAX_AGE_DAYS, priceStandingFor } from "@/lib/priceTier";
 import { peekPriceChip } from "@/lib/pubMap";
 import {
-  AGED_PRICE_LINE,
-  PROVISIONAL_PRICE_LINE,
-  UNCHECKED_PRICE_LINE,
-  uncheckedPriceLine,
   venueBundlePrices,
   venuePriceLane,
   venueSourcedPrice,
@@ -534,13 +529,7 @@ describe("the Overview chip", () => {
     }
   });
 
-  it("prints each state's one line", () => {
-    expect(PINT_TRUST_LINE["logged-once"]).toBe(PROVISIONAL_PRICE_LINE);
-    expect(PINT_TRUST_LINE.unchecked).toBe(UNCHECKED_PRICE_LINE);
-    expect(PINT_TRUST_LINE["aged-out"]).toBe(AGED_PRICE_LINE);
-    expect(renderOverview([drop()])).toContain(PROVISIONAL_PRICE_LINE);
-    expect(renderOverview([uncheckedDrop()])).toContain(UNCHECKED_PRICE_LINE);
-    expect(renderOverview([drop({ createdAt: daysAgo(90) })])).toContain(AGED_PRICE_LINE);
+  it("prints no drinker line under a corroborated price", () => {
     expect(renderOverview(corroboratedPair())).not.toContain("Latest price from a drinker");
   });
 
@@ -589,16 +578,14 @@ describe("the phone peek chip", () => {
       expect(chip).not.toBeNull();
       expect(chip!.figure).toBe("£4.50");
       expect(chip!.trust).toBe(state);
-      expect(chip!.caption).toBe(PINT_TRUST_LINE[state] ?? "current recorded price");
     },
   );
 
-  it("prints an unchecked price named and unbanded", () => {
+  it("prints an unchecked price unbanded", () => {
     const chip = peekChip([uncheckedDrop()]);
     expect(chip).not.toBeNull();
     expect(chip!.figure).toBe("£4.50");
     expect(chip!.trust).toBe("unchecked");
-    expect(chip!.caption).toBe(uncheckedPriceLine("tester"));
     // `priceGbp` is what the chip bands, so withholding it keeps the band off.
     expect(chip!.priceGbp).toBeNull();
   });
@@ -646,10 +633,9 @@ describe("the Pint Index cites the same confirmations this module calls confirme
   });
 });
 
-// Owner decision 16 Oct 2026: an aging price must look aging on the sheet as
-// on the pin, never fresh. A price with no read at all breaks the plaque's
-// edge and says why in words; a recent read gets neither. Colour stays the band's.
-describe("an aging price on record looks aging", () => {
+// Captain's decision: a price on record shows no staleness mark. Its plaque
+// looks the same whether it was read this month, long ago or never.
+describe("a price on record looks the same whatever its age", () => {
   const onRecord = (scrapedAt: string) =>
     venue({
       cheapestPrice: 4.5,
@@ -664,23 +650,21 @@ describe("an aging price on record looks aging", () => {
       ] as unknown as Venue["prices"],
     });
 
-  it("leaves a price read this month clean", () => {
-    const html = renderOverview([], onRecord(daysAgo(10)));
-    expect(html).toContain("£4.50");
-    expect(html).not.toContain("priceBadge--aging");
-    expect(html).not.toContain('data-price-age="aging"');
+  it("shows the recorded price at any age or without a date", () => {
+    for (const date of [daysAgo(10), daysAgo(200), ""]) {
+      expect(renderOverview([], onRecord(date))).toMatch(/class="[^"]*priceBadge[^"]*"[^>]*>£4\.50</);
+    }
   });
 
-  it("withholds expired prices from the current price display", () => {
+  it("shows an expired price on record as the pub's price, with no staleness wording", () => {
     const html = renderOverview([], onRecord(daysAgo(200)));
-    expect(html).not.toContain("priceBadge");
-    expect(html).toContain("No current price here.");
-    expect(html).not.toContain("Old price £4.50");
+    expect(html).toMatch(/class="[^"]*priceBadge[^"]*"[^>]*>£4\.50</);
+    expect(html).not.toContain("No current price");
+    expect(html).not.toContain("Old price");
   });
 
-  it("never lets a price with no read date look fresh", () => {
+  it("says nothing about a missing read date", () => {
     const html = renderOverview([], onRecord(""));
-    expect(html).toMatch(/class="[^"]*priceBadge--aging[^"]*"/);
     expect(html).not.toContain("No read date on record, so this price may have changed.");
   });
 });

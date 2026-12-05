@@ -85,7 +85,7 @@ const archive = (snapshot: PintIndexSnapshot): ArchivedPintIndexSnapshot => ({
 const empty: PintIndexSnapshot = { ...base, observationWindow: null, observations: [], sources: [] };
 
 async function live(): Promise<string> {
-  return renderToStaticMarkup(await PintIndexPage());
+  return renderToStaticMarkup(await PintIndexPage({}));
 }
 
 async function edition(): Promise<string> {

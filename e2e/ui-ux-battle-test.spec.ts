@@ -5,6 +5,8 @@ import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+
 import {
   AUDITED_ORIGINS,
   AUDITED_ROUTES,
@@ -277,6 +279,8 @@ test("Tonight keeps its server answer during browser revalidation", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
   let releaseReads!: () => void;
   const readsHeld = new Promise<void>((resolve) => { releaseReads = resolve; });
   const requested: string[] = [];
@@ -315,6 +319,8 @@ test("Tonight keeps its server answer during browser revalidation", async ({
 
 test("Tonight error settles without holding loading space", async ({ baseURL, page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
   await page.route("**/api/whats-on?**", async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 250));
     await route.fulfill({
@@ -357,6 +363,8 @@ test("Tonight keeps the conditions room when the conditions read fails", async (
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
   await page.route("**/api/tonight-conditions**", async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 600));
     await route.fulfill({
@@ -428,6 +436,9 @@ test("keyless readiness waits for client hydration", async ({ baseURL, page }) =
 
 test("audited labels keep readable contrast in reachable states", async ({ baseURL, page }) => {
   test.setTimeout(120_000);
+  // Tonight needs a claimed account. Landing and Crawls read the same signed in.
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
   for (const theme of ["light", "dark"]) {
     await page.goto("/");
     await page.evaluate((value) => localStorage.setItem("pubmax-theme", value), theme);
@@ -528,7 +539,16 @@ test.describe("UI UX battle-test guardrails", () => {
       sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
     });
 
-    for (const route of AUDITED_ROUTES) {
+    // Vibes (Today and Tonight) needs a claimed account. The other routes keep
+    // the stranger's chrome, so they run first.
+    const isVibes = (route: (typeof AUDITED_ROUTES)[number]) => route.name === "today" || route.name === "tonight";
+    const signedOutRoutes = AUDITED_ROUTES.filter((route) => !isVibes(route));
+    const vibesRoutes = AUDITED_ROUTES.filter(isVibes);
+    for (const route of [...signedOutRoutes, ...vibesRoutes]) {
+      if (route === vibesRoutes[0]) {
+        await installAuthDoubles(page);
+        await seedSignedIn(page, "A");
+      }
       await navigateToAuditedRoute(page, baseURL!, route);
 
       const result = await measureAuditedTapTargets(page);

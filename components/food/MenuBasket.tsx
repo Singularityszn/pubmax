@@ -26,7 +26,7 @@ export default function MenuBasket({ venueId, food, drinks }: { venueId: string;
     <details className="menuBasket">
       <summary>Add up food and drinks</summary>
       <div className="menuBasketBody">
-        <p id={labelId}>Choose your items and quantities. These are listed menu prices, so check them with the venue.</p>
+        <p id={labelId}>Choose your items and quantities.</p>
         <label className="menuBasketAdd">
           Add an item
           <select aria-label="Add an item" value="" onChange={(event) => {
@@ -36,7 +36,7 @@ export default function MenuBasket({ venueId, food, drinks }: { venueId: string;
             <option value="">Choose food or a drink</option>
             {(["food", "drink"] as const).map((kind) => <optgroup key={kind} label={kind === "food" ? "Food" : "Drinks"}>
               {rows.filter((item) => item.kind === kind).map((item) => <option key={item.id} value={item.id}>
-                {item.name}{item.serving ? ` (${item.serving})` : ""} · {item.unitPence === null ? "Price needs checking" : money(item.unitPence)}
+                {item.name}{item.serving ? ` (${item.serving})` : ""} · {item.unitPence === null ? "No price yet" : money(item.unitPence)}
               </option>)}
             </optgroup>)}
           </select>
@@ -48,7 +48,7 @@ export default function MenuBasket({ venueId, food, drinks }: { venueId: string;
               <label>
                 <span>{item.name}</span>
                 <span className="menuBasketMeta">{item.kind === "food" ? "Food" : "Drink"} · {item.serving ?? "Serving size not recorded"}</span>
-                <span className="menuBasketAmount">{item.unitPence === null ? "Price needs checking" : money(item.unitPence)}</span>
+                <span className="menuBasketAmount">{item.unitPence === null ? "No price yet" : money(item.unitPence)}</span>
                 <input type="number" min={0} max={100} step={1} inputMode="numeric" aria-label={`Quantity of ${item.name}`} aria-invalid={quantity === "" || undefined} value={quantity} onChange={(event) => {
                   const next = event.target.valueAsNumber;
                   setQuantities((old) => ({ ...old, [item.id]: Number.isInteger(next) && next >= 0 && next <= 100 ? next : "" }));
@@ -63,7 +63,6 @@ export default function MenuBasket({ venueId, food, drinks }: { venueId: string;
             <p>Menu subtotal: <strong>{quote?.menuSubtotalPence == null ? "Incomplete" : money(quote.menuSubtotalPence)}</strong></p>
             {pending ? <p>Enter a whole quantity from 0 to 100 for each item.</p> : null}
             <p>Full cost unknown. Required fees, tax, deposits and availability need checking.</p>
-            {quote?.reasons.some((r) => r.code === "stale") ? <p>Some prices need a new check.</p> : null}
             <Button variant="ghost" type="button" onClick={() => setQuantities({})}>Clear items</Button>
           </> : <p>Choose an item to see the menu subtotal.</p>}
         </div>

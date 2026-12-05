@@ -12,9 +12,10 @@ type Store = {
   preferences(userId: string): Promise<MessageNotificationPreferences>;
   savePreferences(userId: string, prefs: MessageNotificationPreferences): Promise<void>;
   followerTargets(userId: string): Promise<string[]>;
-  /** Message-bound devices that may also receive Plan, host RSVP, Crew and
-   * start-change alerts: message alerts on, an active session, and no Plan alert opt-out. */
-  planAlertTargets(userId: string): Promise<string[]>;
+  /** The accounts among `userIds` that turned Plan alerts off. Null before
+   * migration 0302: message-bound devices then get no Plan, host RSVP, Crew or
+   * start-change alerts, while Plan alert bindings still do. */
+  planAlertOptOuts(userIds: readonly string[]): Promise<Set<string> | null>;
   planAlertsOff(userId: string): Promise<boolean>;
   setPlanAlertsOff(userId: string, off: boolean): Promise<void>;
   muted(userId: string, conversationId: string): Promise<boolean>;
@@ -64,23 +65,17 @@ const durableMessageNotificationStore: Store = {
     if (error) throw error;
     return (data ?? []).map((row: { token: string }) => row.token);
   },
-  async planAlertTargets(userId) {
-    try {
-      const { data, error } = await admin().from(prefsTable).select("plan_alerts_off").eq("user_id", userId).maybeSingle();
-      if (error) throw error;
-      return data?.plan_alerts_off === true ? [] : this.followerTargets(userId);
-    } catch (error) {
-      if (missingPlanAlertsOff(error as { code?: string; message?: string })) return [];
+  async planAlertOptOuts(userIds) {
+    if (!userIds.length) return new Set();
+    const { data, error } = await admin().from(prefsTable).select("user_id, plan_alerts_off").in("user_id", [...userIds]);
+    if (error) {
+      if (missingPlanAlertsOff(error)) return null;
       throw error;
     }
+    return new Set((data ?? []).filter(row => row.plan_alerts_off === true).map(row => String(row.user_id)));
   },
   async planAlertsOff(userId) {
-    const { data, error } = await admin().from(prefsTable).select("plan_alerts_off").eq("user_id", userId).maybeSingle();
-    if (error) {
-      if (missingPlanAlertsOff(error)) return false;
-      throw error;
-    }
-    return data?.plan_alerts_off === true;
+    return (await this.planAlertOptOuts([userId]))?.has(userId) ?? false;
   },
   async setPlanAlertsOff(userId, off) {
     const { error } = await admin().from(prefsTable).upsert({ user_id: userId, plan_alerts_off: off }, { onConflict: "user_id" });
@@ -180,9 +175,7 @@ export const memoryMessageNotificationStore: Store = {
   async followerTargets(userId) {
     return (await this.preferences(userId)).enabled ? this.tokens(userId) : [];
   },
-  async planAlertTargets(userId) {
-    return planAlertOptOuts.has(userId) ? [] : this.followerTargets(userId);
-  },
+  async planAlertOptOuts(userIds) { return new Set(userIds.filter(userId => planAlertOptOuts.has(userId))); },
   async planAlertsOff(userId) { return planAlertOptOuts.has(userId); },
   async setPlanAlertsOff(userId, off) {
     if (off) planAlertOptOuts.add(userId);

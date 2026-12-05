@@ -27,7 +27,6 @@ import {
   drinkAgreementKey,
   joinPriceFigures,
   pintDropsAgree,
-  pintPriceSplitLine,
   pintPriceSplitOf,
   pintPriceSplitRange,
 } from "@/lib/pintDropAgreement";
@@ -42,7 +41,6 @@ import {
 } from "@/lib/pintTrust";
 import { peekPriceChip } from "@/lib/pubMap";
 import {
-  PROVISIONAL_PRICE_LINE,
   venueBundlePrices,
   venuePriceLane,
   venueSourcedPrice,
@@ -291,7 +289,7 @@ describe("the split reading", () => {
     ];
     const split = disputedPintPrices(three, NOW)!.split;
     expect(split).toEqual({ prices: [4.5, 4.7], reporters: 3 });
-    expect(pintPriceSplitLine(split)).toBe("Three drinkers, two prices: £4.50 and £4.70");
+    expect(joinPriceFigures(split.prices)).toBe("£4.50 and £4.70");
   });
 
   it("counts one account twice as ONE drinker", () => {
@@ -303,7 +301,7 @@ describe("the split reading", () => {
     ];
     const split = disputedPintPrices(repeated, NOW)!.split;
     expect(split).toEqual({ prices: [4.5, 4.7], reporters: 2 });
-    expect(pintPriceSplitLine(split)).toBe("Two drinkers, two prices: £4.50 and £4.70");
+    expect(joinPriceFigures(split.prices)).toBe("£4.50 and £4.70");
   });
 
   it("reads a lane label as no drink, so the two price doors can still agree", () => {
@@ -331,8 +329,8 @@ describe("the split reading", () => {
   });
 
   it("words the split the same way everywhere", () => {
-    expect(pintPriceSplitLine({ prices: [4.5, 4.7], reporters: 2 })).toBe(
-      "Two drinkers, two prices: £4.50 and £4.70",
+    expect(joinPriceFigures([4.5, 4.7])).toBe(
+      "£4.50 and £4.70",
     );
     expect(joinPriceFigures([4.5, 4.7, 5])).toBe("£4.50, £4.70 and £5.00");
     expect(pintPriceSplitRange({ prices: [4.5, 4.7], reporters: 2 })).toBe("£4.50-£4.70");
@@ -353,10 +351,11 @@ describe("one projection, read the same way on every surface", () => {
     expect(signal.disputedPrices).toEqual({ prices: [4.5, 4.7], reporters: 2 });
   });
 
-  it("the Overview says both prices and never 'Logged once'", () => {
+  it("the Overview says both prices", () => {
     const html = renderOverview(hattonDrops());
-    expect(html).toContain("Two drinkers, two prices: £4.50 and £4.70");
-    expect(html).not.toContain(PROVISIONAL_PRICE_LINE);
+    expect(html).toContain("£4.50");
+    expect(html).toContain("£4.70");
+    expect(html).not.toContain("Two drinkers");
     expect(html).toContain('data-pint-trust="disputed"');
     expect(html).not.toContain("No price yet");
   });
@@ -369,10 +368,9 @@ describe("one projection, read the same way on every surface", () => {
     expect(html).not.toContain("Still £4.70?");
   });
 
-  it("the peek chip prints the range and the same line, with no band", () => {
+  it("the peek chip prints the range with no band", () => {
     const chip = peekChip(hattonDrops())!;
     expect(chip.figure).toBe("£4.50-£4.70");
-    expect(chip.caption).toBe("Two drinkers, two prices: £4.50 and £4.70");
     expect(chip.trust).toBe("disputed");
     // Two prices have no one band, so the chip carries no figure to colour by.
     expect(chip.priceGbp).toBeNull();

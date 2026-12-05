@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { signInForPlanner } from "./helpers/authDoubles";
 
 // §10 business-state matrix (client half). Every enumerated storage state the
 // composer can hydrate from must fail SOFT: /plan always renders its composer,
@@ -58,7 +59,7 @@ function expiredIntentJson(): string {
 }
 
 const STATES: StateFixture[] = [
-  { name: "clean signed-out storage", seed: {} },
+  { name: "clean storage", seed: {} },
   { name: "valid restored PlanningIntent", seed: { session: { [INTENT_KEY]: validIntentJson() } } },
   { name: "expired PlanningIntent", seed: { session: { [INTENT_KEY]: expiredIntentJson() } } },
   { name: "malformed PlanningIntent (bad JSON)", seed: { session: { [INTENT_KEY]: "{not json" } } },
@@ -109,6 +110,8 @@ for (const viewport of [
 
       await page.setViewportSize(viewport);
       await applySeed(page, state.seed);
+      // The composer opens for an account with a handle.
+      await signInForPlanner(page);
       await page.goto("/plan");
 
       // The composer always resolves. The arbitration/parsers absorb every

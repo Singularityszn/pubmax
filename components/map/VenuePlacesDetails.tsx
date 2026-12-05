@@ -34,7 +34,7 @@ export default function VenuePlacesDetails({ venue, links = false, websiteLink =
   const websiteHref = links && websiteLink ? contacts.websiteHref : null;
   const copied = CONTACT_FIELDS.flatMap(([field, label]) => {
     const observation = record[field];
-    return usablePlacesObservation(observation, now) ? [{ label, observedAt: observation.observedAt }] : [];
+    return usablePlacesObservation(observation, now) ? [label] : [];
   });
   const rating = usablePlacesObservation(record.rating, now) ? record.rating : null;
   const count = usablePlacesObservation(record.userRatingCount, now) ? record.userRatingCount : null;
@@ -44,16 +44,14 @@ export default function VenuePlacesDetails({ venue, links = false, websiteLink =
     const observation = record[field];
     return usablePlacesObservation(observation, now) ? [{ label, ...observation }] : [];
   });
-  const amenityDates = [...new Set(amenities.map((row) => row.observedAt))];
   const options = OPTION_GROUPS.flatMap(([field, name, labels]) => {
     const observation = record[field];
     if (!usablePlacesObservation<Partial<Record<string, boolean>>>(observation, now)) return [];
     const shown = Object.entries(labels).flatMap(([key, label]) => observation.value[key] === true ? [label] : []);
-    return shown.length ? [{ field, name, labels: shown, observedAt: observation.observedAt }] : [];
+    return shown.length ? [{ field, name, labels: shown }] : [];
   });
   if (![hours, phoneHref, websiteHref, rating, count, price, summary].some(Boolean) && !copied.length && !amenities.length && !options.length) return null;
-  const names = copied.map((row) => row.label);
-  const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0];
+  const list = copied.length > 1 ? `${copied.slice(0, -1).join(", ")} and ${copied.at(-1)}` : copied[0];
   return (
     <div className="venuePlacesDetails">
       {rating ? <p>Google rating: {rating.value.toFixed(1)} / 5{count?.observedAt === rating.observedAt ? ` · ${count.value.toLocaleString("en-GB")} ratings` : ""}
@@ -68,13 +66,13 @@ export default function VenuePlacesDetails({ venue, links = false, websiteLink =
       {summary ? <p>{summary.value.text}
         <small className="venuePlacesDetailsCredit">Google Places</small>
       </p> : null}
-      {amenityDates.map((observedAt) => <div key={observedAt}>
+      {amenities.length ? <div>
         <div className="amenityRow" aria-label="Google Places amenities">
-          {amenities.filter((row) => row.observedAt === observedAt).map(({ label, value }) =>
+          {amenities.map(({ label, value }) =>
             <Amenity key={label} label={label} status={value ? "known-true" : "known-false"} />)}
         </div>
         <small className="venuePlacesDetailsCredit">Google Places</small>
-      </div>)}
+      </div> : null}
       {options.map(({ field, name, labels }) => <div key={field}>
         <div className="accessibilityChips" aria-label={name}>
           {labels.map((label) => <span className="accessibilityChip" key={label}>{label}</span>)}

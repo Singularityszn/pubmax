@@ -1,4 +1,5 @@
 import { jsonNoStore } from "@/lib/apiResponses";
+import { planSaveAccount } from "@/lib/planInviteRsvpAccount.server";
 import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
 import { publicApiError } from "@/lib/apiError";
 import { callerUserId } from "@/lib/authServer";
@@ -171,6 +172,8 @@ export async function POST(request: Request): Promise<Response> {
   if (await isLimited(limiterKey, limiterKey, undefined, undefined, { failClosed: true })) {
     return publicApiError("Too many Plans, slow down.", "PLAN_CREATE_RATE_LIMITED", 429, { retryable: true });
   }
+  const host = await planSaveAccount(request);
+  if ("response" in host) return host.response;
   let body: Record<string, unknown>;
   try {
     body = await boundedJson(request) as Record<string, unknown>;

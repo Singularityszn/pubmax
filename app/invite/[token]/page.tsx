@@ -41,10 +41,11 @@ import "@/components/plan/planShortlist.css";
 // (resolvePlanIdByInviteToken), never the plan's own guarded RLS row. Social
 // proof (RSVP + reactions) mounts as a client island below the static card.
 //
-// Handle-free RSVP write and host-only removal already live at
-// app/api/invite/[token]/rsvp/route.ts; this page only reads.
+// The RSVP write (a signed-in account with a handle) lives at
+// app/api/invite/[token]/rsvp/route.ts; this page only reads. Anyone with the
+// link sees the crawl and the guest list.
 //
-// Classic Plans keep their guest RSVP. A published crawl uses the Crew's
+// Classic Plans keep their RSVP. A published crawl uses the Crew's
 // admission flow. An unlisted crawl still needs the current invite token.
 
 const readInviteToken = cache(resolvePlanIdByInviteToken);

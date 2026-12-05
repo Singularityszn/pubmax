@@ -14,7 +14,7 @@ export type LiveSession = {
 };
 
 export function voicePriceCardCases(startLiveSession: () => Promise<LiveSession>, host: () => HTMLElement): void {
-  it.each([false, true])("keeps aging=%s on a full voice result", async (priceAging) => {
+  it("shows a price without age warnings", async () => {
     const canvas = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
     try {
       const session = await startLiveSession();
@@ -22,15 +22,14 @@ export function voicePriceCardCases(startLiveSession: () => Promise<LiveSession>
         session.onAgentToolRequest?.({ tool_call_id: "aging", event_id: 2, tool_name: "venue_drinks" });
         session.onAgentToolResponse?.({ tool_call_id: "aging", event_id: 2, tool_name: "venue_drinks", is_error: false, is_called: true,
           full_tool_result: JSON.stringify({ result: { ok: true, tool: "venue_drinks", answerHint: "Wine at the Lamb",
-            cards: [{ key: "wine", venueId: "venue-lamb", title: "Wine", place: "Camden", note: "", price: 4.7, priceAging,
+            cards: [{ key: "wine", venueId: "venue-lamb", title: "Wine", place: "Camden", note: "", price: 4.7,
               provenance: { kind: "community-price", label: "Evidence publisher, read 9 October 2026", url: "https://example.com/evidence" } }],
           } }),
         });
       });
       const results = host().querySelector('[aria-label="Pubs from the voice answer"]');
       expect(results?.textContent).toContain("£4.70");
-      expect(results?.querySelector(".priceBadge")?.classList.contains("priceBadge--aging")).toBe(priceAging);
-      expect(results?.textContent?.includes("may have changed")).toBe(priceAging);
+      expect(results?.textContent).not.toContain("may have changed");
       expect(results?.textContent).not.toMatch(/Evidence publisher|9 October 2026/);
     } finally { canvas.mockRestore(); }
   });

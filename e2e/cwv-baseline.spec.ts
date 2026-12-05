@@ -1,9 +1,10 @@
+import { cleanupPerfAccounts, signInPerfAccount } from "./helpers/perfRealAuth";
+import { execFileSync } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import { expect, test, type Page } from "@playwright/test";
 
-import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { COMMUNITY_SHEET_FIXTURE_MAP_PATH } from "./helpers/communitySheetFixture";
 
 import {
@@ -11,8 +12,6 @@ import {
   CWV_BASELINE,
   MEASURABLE_BASELINE_ROUTES,
   carriedDebtKeys,
-  findProductTimingRegressions,
-  findVitalsRegressions,
   formatBaselineTable,
   formatProductTimingTable,
   formatRegressionTable,
@@ -35,6 +34,7 @@ import {
   VITALS_DEVICES,
   applyVitalsDevice,
   clearSampleResidue,
+  closeMapControlsAfterMeasurement,
   coolBrowser,
   exercisePrimaryAction,
   installVitalsProbe,
@@ -45,6 +45,7 @@ import {
   timePlanEditable,
   timeVenueSheet,
 } from "./helpers/webVitals";
+import { CWV_METHOD_CHANGED_ROUTES, CWV_METHOD_CHANGED_TIMINGS, CWV_METHOD_DEBT, cwvMethodChanged, findComparableProductTimingRegressions, findComparableVitalsRegressions } from "./helpers/cwvComparison";
 
 /**
  * The product's Core Web Vitals sweep: the recorded baseline, and the fence.
@@ -81,16 +82,6 @@ import {
 const RECORD = !!process.env.PUBMAX_CWV_RECORD;
 const SWEEP = !!process.env.PUBMAX_CWV_SWEEP;
 const RUNS = Number(process.env.PUBMAX_CWV_RUNS ?? 5);
-/**
- * Which copy of the map's cold-open init script this run measures.
- *
- * This is how the "before" half of a before-and-after table is taken without
- * reverting the working tree: the shipped script stays committed and the arm is
- * chosen at the wire. It names a file, so a run says in its own command line
- * which arm it measured, and it DEFAULTS to the shipped one rather than to no
- * interception at all - see serveMapInitScript for why an un-intercepted arm is
- * not comparable to an intercepted one.
- */
 const MAP_INIT_SCRIPT = process.env.PUBMAX_CWV_LEGACY_MAP_INIT?.trim() || SHIPPED_MAP_INIT_SCRIPT;
 const DEVICES: VitalsDevice[] = (process.env.PUBMAX_CWV_DEVICES ?? "mobile,desktop")
   .split(",")
@@ -100,8 +91,9 @@ const DEVICES: VitalsDevice[] = (process.env.PUBMAX_CWV_DEVICES ?? "mobile,deskt
 /** How the route is proved to have arrived before its vitals are read. */
 const ROUTE_READY: Record<string, string> = {
   "/": "main",
-  "/tonight": "main",
-  "/today": "main",
+  // Vibes paints an account gate in a <main> of its own before the account resolves.
+  "/tonight": '[data-testid="tonight-screen"]',
+  "/today": '[data-testid="today-screen"]',
   "/plan": "main.planPage",
   // `.palExperience` rather than `.palMeeting`: clearSampleResidue puts every
   // sample back on the meeting screen, and a gate naming one screen would spend
@@ -112,6 +104,9 @@ const ROUTE_READY: Record<string, string> = {
 };
 
 const ROUTE_READY_TIMEOUT_MS = 180_000;
+
+/** These interactions need a claimed account. */
+const ACCOUNT_ROUTES: ReadonlySet<string> = new Set(["/tonight", "/today", "/pal"]);
 
 /**
  * The venue the sel-variant opens.
@@ -180,8 +175,16 @@ async function sampleRoute(
   temperature: VitalsTemperature,
 ): Promise<RouteVitalsSample> {
   if (temperature === "cold") {
-    await coolBrowser(page);
+    await coolBrowser(page, ACCOUNT_ROUTES.has(routePath));
+    if (ACCOUNT_ROUTES.has(routePath)) {
+      await signInPerfAccount(page);
+      // Signing in loads a page, so empty the cache it filled.
+      const session = await page.context().newCDPSession(page);
+      await session.send("Network.clearBrowserCache");
+      await session.detach();
+    }
   } else {
+    if (ACCOUNT_ROUTES.has(routePath)) await signInPerfAccount(page);
     // Warm means the browser has already had this route once. The priming load
     // is not measured; it is what fills the cache the measured load reads.
     await clearSampleResidue(page, routePath);
@@ -192,49 +195,33 @@ async function sampleRoute(
   await clearSampleResidue(page, routePath);
   await loadAndSettle(page, routePath);
   const interacted = await exercisePrimaryAction(page, routePath);
-  return { ...(await readVitals(page)), interacted };
+  const sample = { ...(await readVitals(page)), interacted };
+  await closeMapControlsAfterMeasurement(page);
+  return sample;
 }
 
 /**
  * The one interaction the sweep cannot suppress: a save that must really be
  * written, because the number is the acknowledgement rather than the tap.
  *
- * It runs on the keyless build's own in-memory plan store, so no durable row is
- * involved. Locking needs an account, so the host signs in through the auth
- * doubles before the clock starts. Only this timing installs them, so every
- * other route is measured signed out. The clock starts on the tap rather than on
- * navigation: everything before it is the /plan editable timing, already
- * recorded separately, and adding the two together would report neither.
+ * It runs against the disposable local database. The host signs in before the
+ * clock starts. The clock starts on the tap rather than on navigation: everything
+ * before it is the /plan editable timing, already recorded separately, and
+ * adding the two together would report neither.
  */
-const signedInHosts = new WeakSet<Page>();
 async function timeAcknowledgedSave(page: Page): Promise<number> {
-  if (!signedInHosts.has(page)) {
-    await installAuthDoubles(page);
-    signedInHosts.add(page);
-  }
-  await seedSignedIn(page, "A");
+  await signInPerfAccount(page);
   await page.goto("/plan", { waitUntil: "load" });
-  const query = page.locator("#plan-describe-first-query");
-  await expect(query).toBeEditable({ timeout: PRODUCT_TIMING_CEILING_MS });
-  await query.fill("quiet in Clapham, not pricey");
-
-  // A control painted on the SERVER is tappable before React attaches, so
-  // Playwright's actionability check passes and the tap is dropped with nothing
-  // on screen saying so. The route then never posts and the wait spends its
-  // whole budget reporting an absence that was really a dropped tap. The house
-  // idiom is to retry the TAP rather than to assert harder on what follows it
-  // (AGENTS.md; e2e/plan-single-stop.spec.ts).
-  await expect(async () => {
-    await page.getByRole("button", { name: "Plan it", exact: true }).click();
-    await expect(page.locator(".planComposer__stop").first()).toBeVisible({ timeout: 20_000 });
-  }).toPass({ timeout: PRODUCT_TIMING_CEILING_MS });
-
-  const nameField = page.getByLabel("Your name");
-  if (await nameField.count()) await nameField.fill("Perf baseline");
-
-  // The clock starts on the tap that asks for the save, and the save is latched
-  // in the app, so a retried tap cannot mint a second plan.
-  const lockIn = page.getByRole("button", { name: "Lock it in" });
+  const start = page.getByRole("button", { name: "Build a crawl", exact: true });
+  await expect(start).toBeEnabled({ timeout: PRODUCT_TIMING_CEILING_MS });
+  await start.click();
+  const search = page.getByRole("searchbox", { name: "Find a pub" });
+  await expect(search).toBeEditable({ timeout: PRODUCT_TIMING_CEILING_MS });
+  await search.fill("Masque Haunt");
+  await page.getByRole("button", { name: "Add The Masque Haunt", exact: true }).click();
+  await page.getByRole("textbox", { name: "Name the crawl" }).fill("Performance baseline");
+  await page.getByLabel("Your name").fill("Perf baseline");
+  const lockIn = page.getByRole("button", { name: "Save crawl", exact: true });
   await expect(lockIn).toBeEnabled({ timeout: PRODUCT_TIMING_CEILING_MS });
   const startedAt = Date.now();
   await expect(async () => {
@@ -246,6 +233,8 @@ async function timeAcknowledgedSave(page: Page): Promise<number> {
   });
   return Date.now() - startedAt;
 }
+
+test.afterEach(async () => { await cleanupPerfAccounts(); });
 
 test.describe("Core Web Vitals baseline", () => {
   test.skip(!RECORD && !SWEEP, "Spent by hand: npm run perf:cwv-sweep or perf:cwv-record.");
@@ -320,7 +309,7 @@ test.describe("Core Web Vitals baseline", () => {
         let ms: number;
         try {
           for (let run = 0; run < RUNS; run += 1) {
-            await coolBrowser(page);
+            await coolBrowser(page, key === "plan-acknowledged-save");
             runs.push(await take());
           }
           ms = medianProductSamples(runs);
@@ -365,6 +354,9 @@ test.describe("Core Web Vitals baseline", () => {
 
     console.log(`\n[cwv] routes\n${formatBaselineTable(routeRecords)}`);
     console.log(`\n[cwv] product timings\n${formatProductTimingTable(productRecords)}`);
+    if (cwvMethodChanged(CWV_BASELINE.method.recordedOn)) {
+      console.log(`[cwv] /today, /tonight, /pal, /plan INP, plan-editable and plan-acknowledged-save are evidence only: ${CWV_METHOD_DEBT}`);
+    }
 
     // A valid run's own tables, kept as an artifact in either mode, so a
     // re-measurement can be pasted into a PR without re-reading a log.
@@ -372,7 +364,7 @@ test.describe("Core Web Vitals baseline", () => {
     const artifact = path.join(testInfo.outputDir, "cwv-run.json");
     await writeFile(
       artifact,
-      `${JSON.stringify({ routes: routeRecords, productTimings: productRecords }, null, 2)}\n`,
+      `${JSON.stringify({ routes: routeRecords, productTimings: productRecords, measurementDebt: { reason: CWV_METHOD_DEBT, routes: CWV_METHOD_CHANGED_ROUTES, productTimings: CWV_METHOD_CHANGED_TIMINGS } }, null, 2)}\n`,
       "utf8",
     );
 
@@ -391,6 +383,8 @@ test.describe("Core Web Vitals baseline", () => {
             note: CWV_BASELINE.note,
             method: {
               ...CWV_BASELINE.method,
+              recordedOn: new Date().toISOString().slice(0, 10),
+              commit: execFileSync("git", ["rev-parse", "--short=9", "HEAD"], { encoding: "utf8" }).trim(),
               runs: RUNS,
               devices: {
                 ...CWV_BASELINE.method.devices,
@@ -425,8 +419,8 @@ test.describe("Core Web Vitals baseline", () => {
     }
 
     const regressions = [
-      ...findVitalsRegressions(CWV_BASELINE.routes, measuredVitals),
-      ...findProductTimingRegressions(CWV_BASELINE.productTimings, measuredTimings),
+      ...findComparableVitalsRegressions(CWV_BASELINE.routes, measuredVitals, CWV_BASELINE.method.recordedOn),
+      ...findComparableProductTimingRegressions(CWV_BASELINE.productTimings, measuredTimings, CWV_BASELINE.method.recordedOn),
     ];
     expect(
       regressions,

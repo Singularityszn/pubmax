@@ -42,7 +42,7 @@ const PLACES_CITY_PARAM = "city";
 export const PLACES_KICKER = "Places";
 export const PLACES_TITLE = "London first.";
 export const PLACES_LEDE =
-  "London is our starting point for planning a night. Price coverage varies by place and source.";
+  "London is our starting point for planning a night. Price coverage varies by place.";
 
 /**
  * The city request, the list screen's quiet way onward.

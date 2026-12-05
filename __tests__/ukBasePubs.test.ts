@@ -87,7 +87,7 @@ describe("parseUkBaseShard", () => {
     const target = defined(pub);
     expect(target.estimate).toMatchObject({ basis, priceGbp: 6, sampleSize: 3 });
     const feature = defined(ukBasePubsToGeoJSON([target], null, null, new Map([[target.id, "absent"]])).features[0]);
-    expect(feature.properties?.estimateLabel).toBe("est. £6.00");
+    expect(feature.properties?.estimateLabel).toBe("£6.00");
     expect(ukBasePubFromFeature(feature)?.estimate).toEqual(target.estimate);
   });
   it("retains a sampled estimate on a streamed pub", () => {
@@ -112,7 +112,7 @@ describe("parseUkBaseShard", () => {
     const target = defined(pub);
     const feature = (presence: "absent" | "present" | "unknown") =>
       defined(ukBasePubsToGeoJSON([target], null, null, new Map([[target.id, presence]])).features[0]);
-    expect(feature("absent").properties?.estimateLabel).toBe("est. £5.50");
+    expect(feature("absent").properties?.estimateLabel).toBe("£5.50");
     expect(feature("present").properties?.estimateLabel).toBeUndefined();
     expect(feature("unknown").properties?.estimateLabel).toBeUndefined();
     for (const state of ["absent", "present", "unknown"] as const) {

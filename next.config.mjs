@@ -60,7 +60,7 @@ const ukBaseGeneration =
 // those requests - and every other /data request behind it - paid a Node
 // function. It is a routing rule with no per-request input, so it belongs here:
 // Vercel applies it at the edge and the CDN keeps serving the packs.
-const LEGACY_UK_BASE_GENERATIONS = ["e229e760f3e7a2fd", "ac5c2f9df58b1e55", "ff603943b50329e4", "1312bc897c8c1f9c"];
+const LEGACY_UK_BASE_GENERATIONS = ["e229e760f3e7a2fd", "ac5c2f9df58b1e55", "ff603943b50329e4", "1312bc897c8c1f9c", "f3ccf316536edb58", "89fd352b7d436a52"];
 
 // The freshness spine reads each dataset's artifact by a path taken from
 // data/freshness_registry.json AT RUNTIME (join(process.cwd(), dataset.artifact)).
@@ -259,9 +259,8 @@ const nextConfig = {
   // STALE (SEO audit #2126, finding 3). A per-route expire needs
   // cacheComponents, so this is one GLOBAL value (captain, 30 Oct 2026).
   // Next sends `s-maxage=<revalidate>, stale-while-revalidate=<expire -
-  // revalidate>`, and no stale window when the two are equal. With 3900:
-  // /today and /tonight are fresh for 5 minutes, then may be served stale for
-  // up to 60 more (65 in all); the hourly routes get a 5-minute stale window.
+  // revalidate>`, and no stale window when the two are equal. With 3900, the
+  // hourly routes get a 5-minute stale window.
   // These are the windows the header asks for, not a promise about age: a
   // regeneration that fails can leave older content in place for longer.
   expireTime: ISR_EXPIRE_SECONDS,

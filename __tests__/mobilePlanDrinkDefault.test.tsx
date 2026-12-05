@@ -83,13 +83,12 @@ async function generate() {
 }
 
 describe("map drink default in the phone planner", () => {
-  it.each([
-    ["low", "Rough guess, yours to change"], ["medium", "Not all checked"], ["high", "Prices checked"],
-  ] as const)("renders the %s planning confidence in pub words", async (level, label) => {
+  it.each(["low", "medium", "high"] as const)("shows the budget without a %s confidence label", async (level) => {
     confidenceLevel = level;
     await render();
     await generate();
-    expect(container.querySelector(".mobilePlannerConfidence strong")?.textContent).toBe(label);
+    expect(container.querySelector(".mobilePlannerConfidence strong")).toBeNull();
+    expect(container.querySelector(".mobilePlannerConfidence")?.textContent).toContain("We don't have prices for the drink you picked.");
   });
   it("keeps an onboarding pint cap separate from the night budget", async () => {
     writePlannerHandoff({ patch: null, budget: "six" });
@@ -137,7 +136,8 @@ describe("map drink default in the phone planner", () => {
     await generate();
     expect(requests).toHaveLength(1);
     expect(requests[0]!.context.drinkCategory).toBe("wine");
-    expect(container.querySelector(".mobilePlannerConfidence")?.textContent).toContain("We don't have recorded prices for the drink you picked.");
+    expect(container.querySelector(".mobilePlannerConfidence")).not.toBeNull();
+    expect(container.querySelector(".mobilePlannerConfidence")?.textContent).not.toContain("£6.15");
     expect(container.querySelector(".mobilePlannerConfidence")?.textContent).not.toContain("one recorded pint");
   });
 

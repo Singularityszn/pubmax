@@ -80,6 +80,8 @@ let hiddenDrops: Record<string, unknown>[];
 let communityPriceFailure = false;
 let moderationFailure: "json" | "text" | null = null;
 let moderationFailureResponse: Response | null = null;
+let sessionAuthenticated = true;
+let sessionTokens: string[] = [];
 let fetchMock: ReturnType<typeof vi.fn>;
 let host: HTMLDivElement;
 let root: Root;
@@ -96,7 +98,12 @@ function responseFor(input: string, init?: RequestInit): Response | Promise<Resp
   const path = new URL(input, "http://localhost").pathname + new URL(input, "http://localhost").search;
 
   if (path === "/api/admin/session") {
-    return method === "POST" ? new Response(null, { status: 200 }) : jsonResponse({ authenticated: true });
+    if (method !== "POST") return jsonResponse({ authenticated: sessionAuthenticated });
+    const { token } = JSON.parse(String(init?.body)) as { token: string };
+    sessionTokens.push(token);
+    if (token !== "right-token") return jsonResponse({ error: "Not authorised." }, 403);
+    sessionAuthenticated = true;
+    return new Response(null, { status: 200 });
   }
 
   if (path === "/api/admin/community-prices") {
@@ -160,6 +167,26 @@ async function renderAdmin(): Promise<void> {
   });
 }
 
+async function submitToken(token: string): Promise<void> {
+  const input = host.querySelector<HTMLInputElement>('input[aria-label="Admin token"]');
+  if (!input?.form) throw new Error("Admin token form not found");
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, token);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await act(async () => {
+    input.form!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+}
+
+function storedValues(): string[] {
+  return [localStorage, sessionStorage].flatMap((storage) =>
+    Array.from({ length: storage.length }, (_, index) => storage.getItem(storage.key(index) ?? "") ?? ""),
+  );
+}
+
 async function click(button: HTMLButtonElement): Promise<void> {
   await act(async () => {
     button.click();
@@ -171,6 +198,9 @@ async function click(button: HTMLButtonElement): Promise<void> {
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   localStorage.clear();
+  sessionStorage.clear();
+  sessionAuthenticated = true;
+  sessionTokens = [];
   communityPrices = [];
   reportedDrops = [];
   hiddenDrops = [];
@@ -466,18 +496,50 @@ describe("admin moderation queues", () => {
     });
 
     communityPrices = [{ ...reportedPrice, hidden: true }, secondPrice];
-    const action = click(
-      communityCard("price-1").querySelector<HTMLButtonElement>("button")!,
-    );
-    await act(async () => {
-      await Promise.resolve();
-      await Promise.resolve();
-    });
+    await click(communityCard("price-1").querySelector<HTMLButtonElement>("button")!);
     expect(communityCard("price-2").querySelector<HTMLButtonElement>("button")?.disabled).toBe(
       true,
     );
 
-    resolveRefresh(jsonResponse({ prices: communityPrices }));
-    await action;
+    await act(async () => {
+      resolveRefresh(jsonResponse({ prices: communityPrices }));
+      await refresh;
+    });
+    expect(communityCard("price-2").querySelector<HTMLButtonElement>("button")?.disabled).toBe(
+      false,
+    );
+  });
+});
+
+describe("admin console session", () => {
+  it("removes a raw admin token left by an older console when it mounts", async () => {
+    localStorage.setItem("pubmax_admin_token", "legacy-local-token");
+    sessionStorage.setItem("pubmax_admin_token", "legacy-session-token");
+
+    await renderAdmin();
+
+    expect(localStorage.getItem("pubmax_admin_token")).toBeNull();
+    expect(sessionStorage.getItem("pubmax_admin_token")).toBeNull();
+  });
+
+  it("re-enters an expired session with a typed token and keeps no raw token", async () => {
+    sessionAuthenticated = false;
+    reportedDrops = [{ id: "reported-drop", venueId: "venue-1", handle: "Tester", drink: "pint", priceGbp: 5.5,
+      passedDownNote: "Seen after re-entry", era: "tonight", status: "reported", reportCount: 1 }];
+    await renderAdmin();
+    await click(findButton("Load reported drops"));
+
+    expect(host.textContent).toContain("Not authorised. Check the admin token.");
+    expect(host.textContent).not.toContain("Seen after re-entry");
+
+    await submitToken("wrong-token");
+    expect(host.querySelector<HTMLInputElement>('input[aria-label="Admin token"]')?.value).toBe("");
+    expect(host.textContent).not.toContain("Seen after re-entry");
+
+    await submitToken("right-token");
+    expect(sessionTokens).toEqual(["wrong-token", "right-token"]);
+    expect(host.textContent).toContain("Seen after re-entry");
+    expect(host.querySelector('input[aria-label="Admin token"]')).toBeNull();
+    expect(storedValues().filter((value) => value.includes("token"))).toEqual([]);
   });
 });
