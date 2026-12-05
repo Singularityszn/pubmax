@@ -4147,6 +4147,11 @@ function PlanComposerForm({
           className="planComposer__submit"
           type="submit"
           disabled={lockBusy}
+          onMouseDown={(event) => {
+            // Preserve form focus so the bar cannot move between press and release.
+            if (event.currentTarget.form?.contains(document.activeElement)
+              && !event.currentTarget.parentElement?.contains(document.activeElement)) event.preventDefault();
+          }}
           aria-disabled={!lockBusy && !canLockPlan ? true : undefined}
           aria-describedby={lockHint ? "plan-lock-hint" : undefined}
         >{submitting ? "Locking it in…" : "Lock it in"}</button>

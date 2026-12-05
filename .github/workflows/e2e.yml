@@ -173,6 +173,7 @@ jobs:
           e2e/landing-find-my-pint.spec.ts
           e2e/out-tab.spec.ts
           e2e/one-good-night-recovery.spec.ts
+          e2e/log-intent-doors.spec.ts
           --project=chromium
           --workers=1
 
