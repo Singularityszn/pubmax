@@ -803,12 +803,12 @@ function readComposerAcceptanceRecords(): Omit<ComposerRequestOwner, "identity">
   };
 }
 
-function ownsAcceptance(owner: ComposerRequestOwner | null): boolean {
+function ownsAcceptance(owner: ComposerRequestOwner | null, pendingIntent?: string): boolean {
   if (!owner) return true;
   const current = readComposerAcceptanceRecords();
   const rawIntent = current.session?.[PLANNING_INTENT_STORAGE_KEY];
   const intent = rawIntent ? parsePlanningIntent(rawIntent) : null;
-  if (intent && owner.identity) {
+  if (intent && owner.identity && rawIntent !== pendingIntent) {
     const anchor = owner.identity;
     if (anchor.venueId !== intent.acceptedVenueId || anchor.source !== intent.source
       || anchor.cityId !== intent.cityId || anchor.startsAt !== intent.startsAt
@@ -2201,7 +2201,11 @@ function PlanComposerForm({
   // anchored generation body and the draft the effects persist - stops holding
   // an acceptance in the same beat.
   const [acceptanceReleased, setAcceptanceReleased] = useState(false);
+  const [eventResolved, setEventResolved] = useState(false);
   const handoff = acceptanceReleased ? null : hydratedHandoff;
+  const eventConflict = eventResolved ? undefined : handoff?.conflicts.find(
+    (conflict) => conflict.code === "intent-preserved-existing" && conflict.setAside?.venueId,
+  );
   const heldVenueId = handoff?.heldVenueId ?? null;
   const liveHeldVenueId = useRef(heldVenueId);
   useEffect(() => {
@@ -3160,6 +3164,42 @@ function PlanComposerForm({
       { release: isUnnamedHeldStop(stops[index]!, index) },
     );
     if (removed) haptic("selection-released");
+  }
+
+  const pendingEvent = acceptedOwner?.session?.[PLANNING_INTENT_STORAGE_KEY];
+  const eventIntent = pendingEvent ? parsePlanningIntent(pendingEvent) : null;
+  const suggestedVenueId = eventConflict?.setAside?.venueId;
+  const suggestedVenue = eventIntent?.source === "tonight" && eventIntent.acceptedVenueId === suggestedVenueId
+    ? venueById.get(eventIntent.acceptedVenueId) : undefined;
+  const canAddEvent = suggestedVenue && stops.length < MAX_PLAN_STOP_COUNT
+    && !stops.some((stop) => stop.venueId === suggestedVenue.id);
+
+  function resolveEventSuggestion(add: boolean) {
+    const owner = requestOwner.current;
+    const session = safeSessionStorage();
+    if (!canPersist || activityRef.current !== "idle" || !pendingEvent || !owner?.session || !session) return;
+    if (owner.session[PLANNING_INTENT_STORAGE_KEY] !== pendingEvent) return;
+    if (!parsePlanningIntent(pendingEvent) || !ownsAcceptance(owner, pendingEvent)) {
+      setDraftSaveMessage("This suggestion changed. Reopen Plan to see the latest draft.");
+      return;
+    }
+    if (add && !canAddEvent) return;
+    settlePlanningIntent("dismissed", { storage: session });
+    if (readComposerAcceptanceRecords().session?.[PLANNING_INTENT_STORAGE_KEY] !== null) {
+      setDraftSaveMessage("We could not save that choice. Try again.");
+      return;
+    }
+    owner.session[PLANNING_INTENT_STORAGE_KEY] = null;
+    setEventResolved(true);
+    if (!add || !suggestedVenue) return;
+
+    applyStopIdentityMutation(
+      [...stops, pickedPlanStop({
+        key: Math.max(0, ...stops.map((stop) => stop.key)) + 1,
+        venueId: "", venueName: "", alternatives: [],
+      }, suggestedVenue)],
+      "Stop added. Refresh the route before locking.",
+    );
   }
 
   function addStop() {
@@ -4137,7 +4177,15 @@ function PlanComposerForm({
       {generationFailed ? <p>Your request stays here. <a data-plan-recovery="map" href="/map" target="_blank" rel="noopener noreferrer">Browse pubs on the map</a></p> : null}
       {handoff && (
         <AcceptedContextPanel
-          handoff={handoff}
+          handoff={eventResolved ? { ...handoff, conflicts: handoff.conflicts.filter(
+            (conflict) => conflict.code !== "intent-preserved-existing",
+          ) } : handoff}
+          eventActions={eventConflict && eventIntent?.source === "tonight" ? <>
+            {canAddEvent && <Button type="button" variant="secondary" disabled={!canPersist || submitting}
+              onClick={() => resolveEventSuggestion(true)}>Add {suggestedVenue?.name} as a stop</Button>}
+            <Button type="button" variant="secondary" disabled={!canPersist || submitting}
+              onClick={() => resolveEventSuggestion(false)}>Keep my plan</Button>
+          </> : null}
           acceptedVenueName={acceptedVenueName}
           venues={venues}
           onRelease={releaseAcceptance}

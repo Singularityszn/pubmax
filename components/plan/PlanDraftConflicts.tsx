@@ -25,10 +25,12 @@ export default function PlanDraftConflicts({
   conflicts,
   areaLabel,
   venues = [],
+  eventActions,
 }: {
   conflicts: readonly DraftArbitrationConflict[];
   areaLabel: AreaLabel;
   venues?: VenueNames;
+  eventActions?: React.ReactNode;
 }) {
   if (conflicts.length === 0) return null;
   const editable = conflicts.some((conflict) => conflict.recoveryAction === "review-existing-plan"
@@ -47,6 +49,7 @@ export default function PlanDraftConflicts({
                 <div><dt>Not used</dt><dd>{setAside.join(" · ")}</dd></div>
               </dl>
             ) : null}
+            {conflict.code === "intent-preserved-existing" ? eventActions : null}
           </div>
         );
       })}
