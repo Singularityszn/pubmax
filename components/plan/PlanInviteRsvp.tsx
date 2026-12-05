@@ -146,7 +146,7 @@ export async function postInviteRsvp(
     discardBody(response);
     return null;
   }
-  if (input.capability?.role !== "guest" || response.status !== 403) {
+  if (!input.capability || response.status !== 403) {
     return { response, capability: input.capability };
   }
   const error = await response.clone().json().catch(() => null) as { code?: unknown } | null;
@@ -382,7 +382,7 @@ export default function PlanInviteRsvp({
       setRemovingId(rsvpId);
       setRemoveError(null);
       try {
-        const res = await fetch(`/api/plans/${planId}/invite-rsvp`, {
+        const res = await accountRequest(`/api/plans/${planId}/invite-rsvp`, {
           method: "DELETE",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ rsvpId, memberToken }),

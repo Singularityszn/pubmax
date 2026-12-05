@@ -285,8 +285,8 @@ describe("one guest capability through the host's classic link", () => {
 
     const removal = await REMOVE_RSVP(new Request(`${URL}/${planId}/invite-rsvp`, {
       method: "DELETE",
-      headers: auth,
-      body: JSON.stringify({ rsvpId: "00000000-0000-4000-8000-000000000000" }),
+      headers: await accountWithHandle("guest_priya"),
+      body: JSON.stringify({ rsvpId: "00000000-0000-4000-8000-000000000000", memberToken: guest.memberToken }),
     }), ctx(planId));
     expect(removal.status).toBe(403);
     expect(await removal.json()).toMatchObject({ code: "PLAN_INVITE_RSVP_FORBIDDEN" });

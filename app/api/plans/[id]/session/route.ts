@@ -5,9 +5,11 @@ import { publicApiError } from "@/lib/apiError";
 import { verifyCallerAuth } from "@/lib/authServer";
 import { isPlanId } from "@/lib/plan";
 import { crawlPlanSeatId } from "@/lib/openCrawlInvite.server";
+import { authReadCredentialFromHeader, verifyAuthReadCredential } from "@/lib/authReadCredential.server";
 import {
   claimPlanMembership,
   planAccountRecoveryToken,
+  planSeatServesAccount,
   recoverPlanMembership,
 } from "@/lib/planCrewIdentity";
 import {
@@ -31,6 +33,13 @@ export async function GET(request: Request, context: Context): Promise<Response>
   const result = await planMemberIdentityResult(id, token);
   if (!result.ok) return publicApiError("Plan session temporarily unavailable.", "PLAN_SESSION_UNAVAILABLE", 503, { retryable: true });
   if (!result.identity) return jsonNoStore({ active: false }, { status: 200 });
+  // The read carries no bearer, so the signed-in account comes from the ambient read credential.
+  const account = verifyAuthReadCredential(authReadCredentialFromHeader(request.headers.get("cookie")));
+  if (account) {
+    const serves = await planSeatServesAccount(id, result.identity.memberId, account);
+    if (serves === null) return publicApiError("Plan session temporarily unavailable.", "PLAN_SESSION_UNAVAILABLE", 503, { retryable: true });
+    if (!serves) return jsonNoStore({ active: false }, { status: 200 });
+  }
   return jsonNoStore({
     active: true,
     role: result.identity.role,

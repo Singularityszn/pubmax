@@ -100,6 +100,9 @@ async function submitRsvp(token: string, handle: string) {
   return guest!.id;
 }
 
+/** The account that saved every Plan here (`signedInPlanSaves`). */
+const hostAccount = () => signedInAs("test-host");
+
 describe("DELETE /api/plans/[id]/invite-rsvp", () => {
   it("rejects oversized invite writes", async () => {
     const host = await createPlan();
@@ -121,6 +124,7 @@ describe("DELETE /api/plans/[id]/invite-rsvp", () => {
     const response = await REMOVE_RSVP(
       new Request(`${PLANS_URL}/${host.plan.plan.id}/invite-rsvp`, {
         method: "DELETE",
+        headers: hostAccount(),
         body: JSON.stringify({ rsvpId, memberToken: host.memberToken }),
       }),
       ctx(host.plan.plan.id),
@@ -140,6 +144,7 @@ describe("DELETE /api/plans/[id]/invite-rsvp", () => {
         method: "DELETE",
         headers: {
           cookie: `pubmax_plan_member_${host.plan.plan.id}=${encodeURIComponent(host.memberToken)}`,
+          ...hostAccount(),
         },
         body: JSON.stringify({ rsvpId }),
       }),
@@ -183,6 +188,7 @@ describe("DELETE /api/plans/[id]/invite-rsvp", () => {
     const response = await REMOVE_RSVP(
       new Request(`${PLANS_URL}/${host.plan.plan.id}/invite-rsvp`, {
         method: "DELETE",
+        headers: await accountWithHandle("guest"),
         body: JSON.stringify({ rsvpId, memberToken: guest.memberToken }),
       }),
       ctx(host.plan.plan.id),
@@ -200,6 +206,7 @@ describe("DELETE /api/plans/[id]/invite-rsvp", () => {
     const response = await REMOVE_RSVP(
       new Request(`${PLANS_URL}/${host.plan.plan.id}/invite-rsvp`, {
         method: "DELETE",
+        headers: hostAccount(),
         body: JSON.stringify({ rsvpId }),
       }),
       ctx(host.plan.plan.id),
@@ -473,7 +480,7 @@ describe("an invite reply belongs to an account with a handle", () => {
       status: "maybe",
     });
     expect(sam.status).toBe(403);
-    expect(await sam.json()).toMatchObject({ code: "PLAN_INVITE_RSVP_FORBIDDEN" });
+    expect(await sam.json()).toMatchObject({ code: "PLAN_MEMBER_SESSION_REVOKED" });
     expect(await rsvpStore().summarize(planId)).toMatchObject({
       counts: { going: 1, maybe: 0 },
       guests: [{ displayName: "@priya", status: "going" }],

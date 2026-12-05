@@ -449,10 +449,11 @@ describe("POST /api/invite/[token]/rsvp guest-list ceiling", () => {
     const planId = host.plan.plan.id;
     const inviteToken = await ownInviteToken(planId, host.memberToken);
 
+    await memoryProfileStore.createOwned("test_host", "test-host");
     const going = await UPDATE_RSVP(
       new Request(`${PLANS_URL}/${planId}/invite-rsvp`, {
         method: "POST",
-        headers: await accountWithHandle("host_account"),
+        headers: signedInAs("test-host"),
         body: JSON.stringify({
           inviteToken,
           status: "going",
@@ -576,6 +577,7 @@ describe("POST /api/invite/[token]/rsvp guest-list ceiling", () => {
     const removed = await REMOVE_RSVP(
       new Request(`${PLANS_URL}/${planId}/invite-rsvp`, {
         method: "DELETE",
+        headers: signedInAs("test-host"),
         body: JSON.stringify({ rsvpId, memberToken: host.memberToken }),
       }),
       ctx(planId),
