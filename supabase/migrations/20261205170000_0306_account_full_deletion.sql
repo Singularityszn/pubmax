@@ -1,0 +1,558 @@
+-- 0306: Deleting an account deletes the profile and everything that hangs off it.
+-- Captain applies. Agents ship SQL only.
+--
+-- Before: the auth delete kept the profile row as a tombstone, so the cascades
+-- from public.profiles never fired. Follows, cheers, reposts, saves, tags,
+-- blocks, mutes, notifications, stories, rankings, reviews, videos, message
+-- words and the handle stayed.
+--
+-- After: a BEFORE DELETE trigger on auth.users
+--   1. copies every row it will delete or rewrite into deleted_account_records
+--      (service role only), walking every foreign key from the auth user;
+--   2. keeps prices and visit reports with every name replaced by one random
+--      pseudonym per account;
+--   3. keeps moderation reports, illegal-content evidence and anti-abuse audit
+--      with the person's id set to null;
+--   4. removes the content of messages they sent, ends their seats in plans and
+--      groups, and hands a shared league to its next member;
+--   5. deletes the profile row, so every cascade fires;
+--   6. reserves each handle they held in retired_handles, with no link to them.
+--
+-- Profiles that were tombstoned before this file stay as they are.
+-- The ledger keeps its writes until the Story reader moves to the new table.
+--
+-- Reverse: supabase/migrations/rollback/20261205170000_0306_account_full_deletion_rollback.sql
+-- Proof: __tests__/accountFullDeletionMigrationEffective.test.ts
+
+begin;
+
+create table if not exists public.deleted_account_records (
+  id bigint generated always as identity primary key,
+  account_user_id uuid not null,
+  deleted_at timestamptz not null default now(),
+  category text not null,
+  source_table text not null,
+  source_id text not null,
+  row_data jsonb not null,
+  constraint deleted_account_records_category_chk check (category in (
+    'kept_contribution', 'moderation_evidence', 'abuse_audit',
+    'account_record', 'shared_content', 'personal'
+  )),
+  constraint deleted_account_records_once unique (account_user_id, source_table, source_id)
+);
+
+comment on table public.deleted_account_records is
+  'A copy of every row a deleted account had, taken before the deletion removed or rewrote it. Service role reads only. No app reader.';
+
+create index if not exists deleted_account_records_account_idx
+  on public.deleted_account_records (account_user_id);
+
+alter table public.deleted_account_records enable row level security;
+revoke all on table public.deleted_account_records from public, anon, authenticated, service_role;
+grant select on table public.deleted_account_records to service_role;
+drop policy if exists deleted_account_records_client_deny on public.deleted_account_records;
+create policy deleted_account_records_client_deny
+  on public.deleted_account_records
+  for all to anon, authenticated
+  using (false) with check (false);
+
+create table if not exists public.retired_handles (
+  handle text primary key,
+  retired_at timestamptz not null default now(),
+  constraint retired_handles_format_chk check (
+    handle = lower(handle) and char_length(handle) between 1 and 30
+  )
+);
+
+comment on table public.retired_handles is
+  'Handles a deleted account held, and the pseudonyms its kept prices carry. Never re-issued. Holds no account link.';
+
+alter table public.retired_handles enable row level security;
+revoke all on table public.retired_handles from public, anon, authenticated, service_role;
+grant select on table public.retired_handles to service_role;
+drop policy if exists retired_handles_client_deny on public.retired_handles;
+create policy retired_handles_client_deny
+  on public.retired_handles
+  for all to anon, authenticated
+  using (false) with check (false);
+
+-- Kept rows lose the person, not the row.
+alter table public.social_content_reports alter column reporter_profile_id drop not null;
+alter table public.social_content_reports drop constraint social_content_reports_reporter_profile_id_fkey;
+alter table public.social_content_reports add constraint social_content_reports_reporter_profile_id_fkey
+  foreign key (reporter_profile_id) references public.profiles(id) on delete set null;
+
+alter table public.private_social_accounts alter column profile_id drop not null;
+alter table public.private_social_accounts drop constraint private_social_accounts_profile_id_fkey;
+alter table public.private_social_accounts add constraint private_social_accounts_profile_id_fkey
+  foreign key (profile_id) references public.profiles(id) on delete set null;
+
+alter table public.social_post_edit_audit alter column actor_profile_id drop not null;
+alter table public.social_post_edit_audit drop constraint social_post_edit_audit_actor_profile_id_fkey;
+alter table public.social_post_edit_audit add constraint social_post_edit_audit_actor_profile_id_fkey
+  foreign key (actor_profile_id) references public.profiles(id) on delete set null;
+
+alter table public.social_post_tag_events alter column actor_profile_id drop not null;
+alter table public.social_post_tag_events drop constraint social_post_tag_events_actor_profile_id_fkey;
+alter table public.social_post_tag_events add constraint social_post_tag_events_actor_profile_id_fkey
+  foreign key (actor_profile_id) references public.profiles(id) on delete set null;
+
+alter table public.kitchen_reports alter column reporter_user_id drop not null;
+alter table public.kitchen_reports drop constraint kitchen_reports_reporter_user_id_fkey;
+alter table public.kitchen_reports add constraint kitchen_reports_reporter_user_id_fkey
+  foreign key (reporter_user_id) references auth.users(id) on delete set null;
+
+alter table public.venue_occupancy_reports alter column reporter_user_id drop not null;
+alter table public.venue_occupancy_reports drop constraint venue_occupancy_reports_reporter_user_id_fkey;
+alter table public.venue_occupancy_reports add constraint venue_occupancy_reports_reporter_user_id_fkey
+  foreign key (reporter_user_id) references auth.users(id) on delete set null;
+
+alter table public.regular_night_reports alter column reporter_user_id drop not null;
+alter table public.regular_night_reports drop constraint regular_night_reports_reporter_user_id_fkey;
+alter table public.regular_night_reports add constraint regular_night_reports_reporter_user_id_fkey
+  foreign key (reporter_user_id) references auth.users(id) on delete set null;
+
+-- The category a copied row is filed under, by its table.
+create or replace function pubmax_private.deleted_record_category(p_table text, p_default text)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  select case
+    when p_table in (
+      'pint_drops', 'structured_visit_reports', 'weather_recommendations',
+      'community_prices', 'community_price_reports', 'price_confirms',
+      'deal_prices', 'deal_price_reports', 'venue_ratings', 'drink_ratings',
+      'kitchen_reports', 'venue_occupancy_reports', 'regular_night_reports'
+    ) then 'kept_contribution'
+    when p_table in (
+      'social_content_reports', 'profile_cover_illegal_evidence',
+      'social_moderation_actions', 'social_post_edit_audit', 'social_post_tag_events',
+      'social_post_media_lifecycle_events', 'social_interaction_moderation_jobs',
+      'social_post_moderation_actions', 'social_post_moderation_jobs'
+    ) then 'moderation_evidence'
+    when p_table in (
+      'referral_erasure_blocks', 'private_social_account_audit',
+      'social_account_moderation_audit', 'private_social_accounts',
+      'private_social_crew_write_receipts'
+    ) then 'abuse_audit'
+    when p_table in (
+      'profiles', 'profile_handle_aliases', 'account_retention_ledger',
+      'pubmax_private.founding_member_renumber_0190'
+    ) then 'account_record'
+    when p_table in (
+      'conversations', 'conversation_members', 'messages', 'message_poll_votes',
+      'plans', 'rounds', 'leagues', 'league_members', 'night_stories',
+      'night_story_contributors', 'night_story_publish_proposals'
+    ) or p_table like 'plan\_%' or p_table like 'round\_%' or p_table like 'social\_crew%'
+      then 'shared_content'
+    else p_default
+  end
+$$;
+
+-- Copies the rows of p_table that p_where selects, then every row that refers
+-- to them by a foreign key. Credentials are left out of the copy.
+create or replace function pubmax_private.archive_account_rows(
+  p_account uuid,
+  p_category text,
+  p_table regclass,
+  p_where text,
+  p_depth integer default 0
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_name text;
+  v_fk record;
+begin
+  if p_depth > 6 then return; end if;
+  select case when n.nspname = 'public' then c.relname else n.nspname || '.' || c.relname end
+    into v_name
+    from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+   where c.oid = p_table;
+
+  execute format(
+    'insert into public.deleted_account_records
+       (account_user_id, category, source_table, source_id, row_data)
+     select $1, $2, %L,
+            coalesce(r.j ->> ''id'', pg_catalog.md5(r.j::text)),
+            coalesce((select pg_catalog.jsonb_object_agg(e.key, e.value)
+                        from pg_catalog.jsonb_each(r.j) e
+                       where e.key !~ ''(^|_)(token|ciphertext|verifier|password|secret)($|_)|(token|key|nonce|request|endpoint)_hash$''),
+                     ''{}''::jsonb)
+       from (select pg_catalog.to_jsonb(t) as j from %s t where %s) r
+     on conflict (account_user_id, source_table, source_id) do nothing',
+    v_name, p_table, p_where)
+  using p_account, pubmax_private.deleted_record_category(v_name, p_category);
+
+  for v_fk in
+    select c.conrelid::regclass as child, a.attname as child_col, ra.attname as parent_col
+      from pg_catalog.pg_constraint c
+      join pg_catalog.pg_class cc on cc.oid = c.conrelid
+      join pg_catalog.pg_namespace cn on cn.oid = cc.relnamespace
+      join pg_catalog.pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
+      join pg_catalog.pg_attribute ra on ra.attrelid = c.confrelid and ra.attnum = c.confkey[1]
+     where c.contype = 'f'
+       and c.confrelid = p_table
+       and pg_catalog.cardinality(c.conkey) = 1
+       and cn.nspname in ('public', 'pubmax_private')
+  loop
+    perform pubmax_private.archive_account_rows(
+      p_account, p_category, v_fk.child,
+      format('%I in (select t.%I from %s t where %s)', v_fk.child_col, v_fk.parent_col, p_table, p_where),
+      p_depth + 1);
+  end loop;
+end;
+$$;
+
+revoke all on function pubmax_private.archive_account_rows(uuid, text, regclass, text, integer) from public, anon, authenticated;
+revoke all on function pubmax_private.deleted_record_category(text, text) from public, anon, authenticated;
+
+-- A retired handle is never claimed again.
+create or replace function pubmax_private.refuse_profile_handle_held_by_alias()
+returns trigger
+language plpgsql
+security definer
+set search_path to ''
+as $$
+begin
+  if exists (
+    select 1
+      from public.profile_handle_aliases as alias
+     where lower(alias.handle) = lower(new.handle)
+       and alias.profile_id <> new.id
+  ) or exists (
+    select 1 from public.retired_handles r where r.handle = lower(new.handle)
+  ) then
+    raise exception 'profile handle % is held by another profile''s alias', new.handle
+      using errcode = '23505';
+  end if;
+  return new;
+end;
+$$;
+
+-- A late writer under a deleted handle is refused once the profile row is gone.
+create or replace function public._refuse_deleted_handle_write()
+returns trigger
+language plpgsql
+security definer
+set search_path to ''
+as $$
+declare
+  v_row jsonb := pg_catalog.to_jsonb(new);
+  v_column text;
+  v_handle text;
+  v_profile uuid;
+begin
+  foreach v_column in array tg_argv loop
+    v_handle := pg_catalog.lower(v_row ->> v_column);
+    continue when v_handle is null;
+    for v_profile in
+      select p.id from public.profiles p where pg_catalog.lower(p.handle) = v_handle
+      union
+      select a.profile_id from public.profile_handle_aliases a where pg_catalog.lower(a.handle) = v_handle
+    loop
+      perform public._lock_live_author(v_profile);
+    end loop;
+    if exists (select 1 from public.retired_handles r where r.handle = v_handle) then
+      raise exception using errcode = 'P0262', message = 'author_account_deleted';
+    end if;
+  end loop;
+  return new;
+end;
+$$;
+
+-- The Social audit stays append-only, except inside an account deletion, which
+-- copies each audit row into deleted_account_records before it goes.
+create or replace function public.reject_social_append_only_change()
+returns trigger
+language plpgsql
+security definer
+set search_path to 'public'
+as $$
+begin
+  if current_setting('pubmax.account_deletion', true) = 'on' then
+    return case when tg_op = 'DELETE' then old else new end;
+  end if;
+  raise exception 'append-only Social audit';
+end;
+$$;
+
+create or replace function public.delete_account_on_auth_user_delete()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_profile_id uuid;
+  v_handle text;
+  v_display_name text;
+  v_handles text[];
+  v_alias text := 'x' || substr(md5(random()::text || clock_timestamp()::text || old.id::text), 1, 20);
+  v_actor text;
+  v_member_ids uuid[];
+begin
+  select p.id, p.handle, p.display_name
+    into v_profile_id, v_handle, v_display_name
+    from public.profiles p
+   where p.user_id = old.id
+   limit 1;
+  v_actor := 'profile:' || v_profile_id::text;
+  perform set_config('pubmax.account_deletion', 'on', true);
+
+  select coalesce(array_agg(distinct h.handle), '{}'::text[])
+    into v_handles
+    from (
+      select lower(v_handle) as handle where v_handle is not null
+      union
+      select v_handle where v_handle is not null
+      union
+      select lower(a.handle)
+        from public.profile_handle_aliases a
+       where v_profile_id is not null and a.profile_id = v_profile_id
+    ) h;
+
+  -- The ledger stays written until the Story reader moves to deleted_account_records.
+  insert into public.account_retention_ledger as l (
+    account_user_id, retired_handle, profile_id, deleted_at, retired_display_name,
+    retired_handles, night_story_ids, pint_drop_ids, visit_report_ids,
+    community_price_ids, weather_recommendation_ids, night_memory_ids,
+    night_moment_ids, venue_photo_ids
+  )
+  values (
+    old.id, v_handle, v_profile_id, now(), v_display_name, v_handles,
+    coalesce((select array_agg(distinct linked.story_id order by linked.story_id)
+      from (
+        select c.story_id from public.night_story_contributors c where c.profile_id = old.id
+        union
+        select c.story_id from public.night_moment_consents c where c.owner_id = old.id
+      ) linked), '{}'),
+    coalesce((select array_agg(d.id order by d.id) from public.pint_drops d
+               where d.handle = any(v_handles)), '{}'),
+    coalesce((select array_agg(r.id order by r.id) from public.structured_visit_reports r
+               where r.handle = any(v_handles)), '{}'),
+    coalesce((select array_agg(c.id order by c.id) from public.community_prices c
+               where v_profile_id is not null and c.actor = v_actor), '{}'),
+    coalesce((select array_agg(w.id order by w.id) from public.weather_recommendations w
+               where w.contributor_handle = any(v_handles)), '{}'),
+    coalesce((select array_agg(m.id order by m.id) from public.night_memories m
+               where m.owner_id = old.id), '{}'),
+    coalesce((select array_agg(mo.id order by mo.id) from public.night_moments mo
+               where mo.owner_id = old.id), '{}'),
+    coalesce((select array_agg(vp.id order by vp.id) from public.venue_photos vp
+               where v_profile_id is not null and vp.author_profile_id = v_profile_id), '{}')
+  )
+  on conflict (account_user_id) do update
+    set retired_handle = excluded.retired_handle,
+        profile_id = excluded.profile_id,
+        deleted_at = excluded.deleted_at,
+        retired_display_name = excluded.retired_display_name,
+        retired_handles = excluded.retired_handles,
+        night_story_ids = excluded.night_story_ids,
+        pint_drop_ids = excluded.pint_drop_ids,
+        visit_report_ids = excluded.visit_report_ids,
+        community_price_ids = excluded.community_price_ids,
+        weather_recommendation_ids = excluded.weather_recommendation_ids,
+        night_memory_ids = excluded.night_memory_ids,
+        night_moment_ids = excluded.night_moment_ids,
+        venue_photo_ids = excluded.venue_photo_ids
+   where l.account_user_id = excluded.account_user_id;
+
+  -- 1. The copy, before anything changes.
+  perform pubmax_private.archive_account_rows(old.id, 'personal', 'auth.users'::regclass,
+    format('id = %L', old.id));
+  if cardinality(v_handles) > 0 then
+    perform pubmax_private.archive_account_rows(old.id, 'personal', t.tbl, format('%I = any(%L)', t.col, v_handles))
+      from (values
+        ('public.pint_drops'::regclass, 'handle'),
+        ('public.structured_visit_reports'::regclass, 'handle'),
+        ('public.weather_recommendations'::regclass, 'contributor_handle'),
+        ('public.community_prices'::regclass, 'contributor_handle'),
+        ('public.venue_ratings'::regclass, 'handle'),
+        ('public.drink_ratings'::regclass, 'handle'),
+        ('public.messages'::regclass, 'sender_handle'),
+        ('public.conversation_members'::regclass, 'handle'),
+        ('public.message_poll_votes'::regclass, 'voter_handle'),
+        ('public.conversation_deletions'::regclass, 'handle'),
+        ('pubmax_private.conversation_message_reads'::regclass, 'handle'),
+        ('public.pub_presence'::regclass, 'handle'),
+        ('public.notifications'::regclass, 'recipient_handle'),
+        ('public.notifications'::regclass, 'actor_handle'),
+        ('public.round_members'::regclass, 'handle'),
+        ('public.round_spends'::regclass, 'payer_handle'),
+        ('public.round_spends'::regclass, 'recorded_by_handle')
+      ) as t(tbl, col);
+  end if;
+  if v_profile_id is not null then
+    perform pubmax_private.archive_account_rows(old.id, 'personal', t.tbl, format('%I = %L', t.col, t.val))
+      from (values
+        ('public.community_prices'::regclass, 'actor', v_actor),
+        ('public.price_confirms'::regclass, 'actor', v_actor),
+        ('public.deal_prices'::regclass, 'actor', v_actor),
+        ('public.wanteds'::regclass, 'owner_actor', v_actor),
+        ('public.step_out_nudge_prefs'::regclass, 'owner_actor', v_actor),
+        ('public.messages'::regclass, 'sender_profile_id', v_profile_id::text),
+        ('public.profile_cover_illegal_evidence'::regclass, 'profile_id', v_profile_id::text),
+        ('public.social_post_media_lifecycle_events'::regclass, 'actor_profile_id', v_profile_id::text)
+      ) as t(tbl, col, val);
+    -- Reports about their content name it by id, with no foreign key.
+    perform pubmax_private.archive_account_rows(old.id, 'personal', 'public.social_content_reports'::regclass,
+      format('content_id in (select id from public.social_posts where author_profile_id = %1$L
+                             union select id from public.social_comments where author_profile_id = %1$L
+                             union select id from public.social_quotes where author_profile_id = %1$L
+                             union select %1$L::uuid)', v_profile_id));
+  end if;
+
+  -- 2. Prices and visit reports stay, under one pseudonym per account.
+  insert into public.retired_handles (handle)
+  select h from unnest(v_handles || array[v_alias]) h
+   where h = lower(h)
+  on conflict (handle) do nothing;
+
+  if cardinality(v_handles) > 0 then
+    update public.pint_drops
+       set handle = v_alias, author_retired_at = coalesce(author_retired_at, now())
+     where handle = any(v_handles);
+    update public.structured_visit_reports
+       set handle = v_alias, author_retired_at = coalesce(author_retired_at, now())
+     where handle = any(v_handles);
+    update public.weather_recommendations
+       set contributor_handle = v_alias, author_retired_at = coalesce(author_retired_at, now())
+     where contributor_handle = any(v_handles);
+    update public.community_prices set contributor_handle = v_alias
+     where contributor_handle = any(v_handles);
+    update public.venue_ratings set handle = v_alias where handle = any(v_handles);
+    update public.drink_ratings set handle = v_alias where handle = any(v_handles);
+  end if;
+  if v_profile_id is not null then
+    update public.community_prices set actor = 'retired:' || v_alias where actor = v_actor;
+    update public.price_confirms set actor = 'retired:' || v_alias where actor = v_actor;
+    update public.deal_prices set actor = 'retired:' || v_alias where actor = v_actor;
+  end if;
+
+  -- 3. Social account: suspended and unbound, kept so a banned person cannot rejoin.
+  update public.private_social_accounts
+     set ownership_state = 'suspended',
+         ownership_changed_at = now(),
+         supabase_user_id = null,
+         updated_at = now()
+   where supabase_user_id = old.id;
+
+  -- 4. What they shared with other people.
+  if cardinality(v_handles) > 0 then
+    update public.conversation_members
+       set left_at = coalesce(left_at, now())
+     where handle = any(v_handles) and left_at is null;
+    delete from public.message_poll_votes where lower(voter_handle) = any(v_handles);
+    delete from public.conversation_deletions where lower(handle) = any(v_handles);
+    delete from pubmax_private.conversation_message_reads where lower(handle) = any(v_handles);
+    delete from public.pub_presence where lower(handle) = any(v_handles);
+    delete from public.notifications
+     where lower(recipient_handle) = any(v_handles) or lower(actor_handle) = any(v_handles);
+  end if;
+
+  -- Their messages read as removed. A reported message keeps its words for review.
+  update public.messages m
+     set body = case when m.flagged_at is not null then m.body else '' end,
+         attachment_kind = null,
+         attachment_object_key = null,
+         attachment_width = null,
+         attachment_height = null,
+         attachment_venue_id = null,
+         attachment_contact_handle = null,
+         attachment_plan_id = null,
+         attachment_poll_question = null,
+         attachment_poll_options = null,
+         unsent_at = coalesce(m.unsent_at, now()),
+         sender_user_id = null,
+         sender_profile_id = null
+   where m.sender_user_id = old.id
+      or (v_profile_id is not null and m.sender_profile_id = v_profile_id)
+      or lower(m.sender_handle) = any(v_handles);
+
+  -- A plan they ran alone goes. A shared plan stays, and their seat reads as a deleted user.
+  delete from public.plans pl
+   where pl.owner_user_id = old.id
+     and not exists (
+       select 1 from public.plan_crew_members cm
+        where cm.plan_id = pl.id
+          and cm.user_id is distinct from old.id
+          and cm.membership_revoked_at is null
+     );
+
+  select coalesce(array_agg(cm.id), '{}') into v_member_ids
+    from public.plan_crew_members cm where cm.user_id = old.id;
+  if cardinality(v_member_ids) > 0 then
+    delete from public.plan_votes where member_id = any(v_member_ids);
+    delete from public.plan_vote_requests where member_id = any(v_member_ids);
+    delete from public.plan_vibe_votes where member_id = any(v_member_ids);
+    delete from public.plan_vibe_vote_requests where member_id = any(v_member_ids);
+    delete from public.plan_member_group_prefs where member_id = any(v_member_ids);
+    delete from public.plan_member_group_pref_requests where member_id = any(v_member_ids);
+    delete from public.plan_invite_rsvps where member_id = any(v_member_ids);
+    delete from public.plan_live_location_stops where member_id = any(v_member_ids);
+    delete from public.plan_live_locations where member_id = any(v_member_ids);
+    delete from public.plan_account_join_requests where member_id = any(v_member_ids);
+    update public.plan_crew_members
+       set name = 'Deleted user',
+           usual_drink = null,
+           token_hash = md5(random()::text || id::text) || md5(clock_timestamp()::text || id::text),
+           join_key_hash = null,
+           join_request_hash = null,
+           recovery_key_hash = null,
+           recovery_request_hash = null,
+           membership_revoked_at = coalesce(membership_revoked_at, now()),
+           updated_at = now()
+     where id = any(v_member_ids);
+  end if;
+
+  -- A league they own with others passes to the member who joined first after them.
+  update public.leagues lg
+     set owner_user_id = next_owner.user_id
+    from (
+      select distinct on (lm.league_id) lm.league_id, lm.user_id
+        from public.league_members lm
+        join public.leagues l on l.id = lm.league_id
+       where l.owner_user_id = old.id and lm.user_id <> old.id
+       order by lm.league_id, lm.joined_at, lm.user_id
+    ) next_owner
+   where lg.id = next_owner.league_id;
+
+  -- 5. Everything else personal. Lanes keyed by text, then the ones a cascade cannot reach.
+  if v_profile_id is not null then
+    delete from public.wanteds where owner_actor = v_actor;
+    delete from public.step_out_nudge_prefs where owner_actor = v_actor;
+    delete from public.social_interaction_moderation_jobs
+     where (content_kind = 'comment' and content_id in (
+       select id from public.social_comments where author_profile_id = v_profile_id
+     )) or (content_kind = 'quote' and content_id in (
+       select id from public.social_quotes where author_profile_id = v_profile_id
+     ));
+    delete from public.social_stories where author_profile_id = v_profile_id;
+    delete from public.crawl_stories where author_id = v_profile_id;
+    delete from public.social_post_tag_proposals where author_profile_id = v_profile_id;
+    delete from public.social_posts where author_profile_id = v_profile_id;
+    delete from public.social_post_media where owner_profile_id = v_profile_id;
+    delete from public.profiles where id = v_profile_id;
+  end if;
+
+  perform set_config('pubmax.account_deletion', 'off', true);
+  return old;
+end;
+$$;
+
+revoke all on function public.delete_account_on_auth_user_delete() from public, anon, authenticated;
+
+drop trigger if exists profiles_tombstone_on_auth_user_delete on auth.users;
+drop trigger if exists profiles_delete_on_auth_user_delete on auth.users;
+create trigger profiles_delete_on_auth_user_delete
+  before delete on auth.users
+  for each row
+  execute function public.delete_account_on_auth_user_delete();
+
+commit;

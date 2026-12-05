@@ -1,0 +1,109 @@
+-- 0306 rollback: deleting an account tombstones the profile again (the 0264 trigger).
+--
+-- Cost: rows 0306 already deleted stay deleted, and their copies stay in
+-- deleted_account_records, which this rollback keeps (service role only) so no
+-- retained record is lost. retired_handles is kept but no longer read, so a
+-- handle of an account deleted under 0306 can be claimed again. The columns
+-- 0306 made nullable stay nullable, because kept rows now hold nulls there; their
+-- foreign keys get their old delete actions back.
+
+begin;
+
+drop trigger if exists profiles_delete_on_auth_user_delete on auth.users;
+drop trigger if exists profiles_tombstone_on_auth_user_delete on auth.users;
+create trigger profiles_tombstone_on_auth_user_delete
+  before delete on auth.users
+  for each row
+  execute function public.stamp_profile_tombstone_on_auth_user_delete();
+
+drop function if exists public.delete_account_on_auth_user_delete();
+drop function if exists pubmax_private.archive_account_rows(uuid, text, regclass, text, integer);
+drop function if exists pubmax_private.deleted_record_category(text, text);
+
+create or replace function public.reject_social_append_only_change()
+returns trigger
+language plpgsql
+security definer
+set search_path to 'public'
+as $$
+begin
+  raise exception 'append-only Social audit';
+end;
+$$;
+
+create or replace function pubmax_private.refuse_profile_handle_held_by_alias()
+returns trigger
+language plpgsql
+security definer
+set search_path to ''
+as $$
+begin
+  if exists (
+    select 1
+      from public.profile_handle_aliases as alias
+     where lower(alias.handle) = lower(new.handle)
+       and alias.profile_id <> new.id
+  ) then
+    raise exception 'profile handle % is held by another profile''s alias', new.handle
+      using errcode = '23505';
+  end if;
+  return new;
+end;
+$$;
+
+create or replace function public._refuse_deleted_handle_write()
+returns trigger
+language plpgsql
+security definer
+set search_path to ''
+as $$
+declare
+  v_row jsonb := pg_catalog.to_jsonb(new);
+  v_column text;
+  v_handle text;
+  v_profile uuid;
+begin
+  foreach v_column in array tg_argv loop
+    v_handle := pg_catalog.lower(v_row ->> v_column);
+    continue when v_handle is null;
+    for v_profile in
+      select p.id from public.profiles p where pg_catalog.lower(p.handle) = v_handle
+      union
+      select a.profile_id from public.profile_handle_aliases a where pg_catalog.lower(a.handle) = v_handle
+    loop
+      perform public._lock_live_author(v_profile);
+    end loop;
+  end loop;
+  return new;
+end;
+$$;
+
+alter table public.social_content_reports drop constraint social_content_reports_reporter_profile_id_fkey;
+alter table public.social_content_reports add constraint social_content_reports_reporter_profile_id_fkey
+  foreign key (reporter_profile_id) references public.profiles(id) on delete cascade;
+
+alter table public.private_social_accounts drop constraint private_social_accounts_profile_id_fkey;
+alter table public.private_social_accounts add constraint private_social_accounts_profile_id_fkey
+  foreign key (profile_id) references public.profiles(id) on delete restrict;
+
+alter table public.social_post_edit_audit drop constraint social_post_edit_audit_actor_profile_id_fkey;
+alter table public.social_post_edit_audit add constraint social_post_edit_audit_actor_profile_id_fkey
+  foreign key (actor_profile_id) references public.profiles(id) on delete restrict;
+
+alter table public.social_post_tag_events drop constraint social_post_tag_events_actor_profile_id_fkey;
+alter table public.social_post_tag_events add constraint social_post_tag_events_actor_profile_id_fkey
+  foreign key (actor_profile_id) references public.profiles(id) on delete restrict;
+
+alter table public.kitchen_reports drop constraint kitchen_reports_reporter_user_id_fkey;
+alter table public.kitchen_reports add constraint kitchen_reports_reporter_user_id_fkey
+  foreign key (reporter_user_id) references auth.users(id) on delete cascade;
+
+alter table public.venue_occupancy_reports drop constraint venue_occupancy_reports_reporter_user_id_fkey;
+alter table public.venue_occupancy_reports add constraint venue_occupancy_reports_reporter_user_id_fkey
+  foreign key (reporter_user_id) references auth.users(id) on delete cascade;
+
+alter table public.regular_night_reports drop constraint regular_night_reports_reporter_user_id_fkey;
+alter table public.regular_night_reports add constraint regular_night_reports_reporter_user_id_fkey
+  foreign key (reporter_user_id) references auth.users(id) on delete cascade;
+
+commit;
