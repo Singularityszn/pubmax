@@ -189,14 +189,14 @@ async function openVenueSheet(page: Page): Promise<Locator> {
   return sheet;
 }
 
-/** Type tonight's price and send it, retrying the door's first tap. */
+/** Type tonight's price and send it through the price correction door. */
 async function typeAndLog(sheet: Locator, price: string): Promise<void> {
-  const door = sheet.locator('[data-price-door="log"]');
+  await sheet.getByText("Price details", { exact: true }).click();
+  await sheet.getByRole("button", { name: /^That's wrong: tell us about/ }).click();
+  await sheet.getByLabel("Price has changed").check();
+  await sheet.getByRole("button", { name: "Log the new price" }).click();
   const submit = sheet.locator(".venuePriceSubmit");
-  await expect(async () => {
-    await door.click();
-    await expect(submit).toBeVisible({ timeout: 1_500 });
-  }).toPass({ timeout: 20_000 });
+  await expect(submit).toBeVisible();
   await submit.getByRole("textbox").fill(price);
   await attachBill(submit);
   await submit.getByRole("button", { name: "Log it" }).click();
