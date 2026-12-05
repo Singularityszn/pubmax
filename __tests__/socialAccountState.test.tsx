@@ -8,6 +8,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AUTH_READ_COOKIE, mintAuthReadCredential } from "@/lib/authReadCredential.server";
 import { AUTH_RESUME_COOKIE } from "@/lib/authSessionResume";
+import {
+  __resetMemoryProfileWithdrawals,
+  __setMemoryAuthUserBanned,
+  __setMemoryProfileWithdrawn,
+} from "@/lib/accountPublicAccess.server";
 import { __resetMemoryProfiles, __seedMemoryOwnedProfile, profileStore } from "@/lib/profileStore";
 
 const request = vi.hoisted(() => ({ cookie: "" }));
@@ -55,6 +60,7 @@ function gate(element: unknown): ReactElement<{ server?: string; children?: unkn
 beforeEach(() => {
   request.cookie = "";
   __resetMemoryProfiles();
+  __resetMemoryProfileWithdrawals();
   vi.clearAllMocks();
 });
 
@@ -155,6 +161,22 @@ describe("the server's account answer for Vibes and Social", () => {
       unlinkSync(fixture);
       rmdirSync(directory);
     }
+  });
+
+  it.each([
+    ["suspended from Social", (profileId: string) => __setMemoryProfileWithdrawn(profileId, true)],
+    ["banned", () => __setMemoryAuthUserBanned(USER_ID, true)],
+  ])("keeps an account %s out, though it owns a handle", async (_, withdraw) => {
+    withdraw(__seedMemoryOwnedProfile("karan", USER_ID).id);
+    request.cookie = signedInCookie();
+    expect(await readSocialAccountState()).toBe("suspended");
+  });
+
+  it("never lets a deleted profile in", async () => {
+    const owned = __seedMemoryOwnedProfile("karan", USER_ID);
+    vi.spyOn(profileStore(), "getByUserId").mockResolvedValue({ ...owned, tombstonedAt: new Date().toISOString() });
+    request.cookie = signedInCookie();
+    expect(await readSocialAccountState()).toBe("signed_out");
   });
 
   it("says it could not check when the profile read fails", async () => {

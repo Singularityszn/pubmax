@@ -112,6 +112,15 @@ describe("the account gate's first paint", () => {
     expect(firstPaint("ready")).toContain("Create your handle");
   });
 
+  it("keeps a suspended account out, though the browser holds its handle", () => {
+    Object.assign(viewer, { signedIn: true, identityResolved: true, handle: "alice" });
+    const html = firstPaint("suspended");
+
+    expect(html).toContain("This account is suspended.");
+    expect(html).not.toContain("Tonight listings");
+    expect(html).toContain('href="/map"');
+  });
+
   it.each(["ready", "signed_out", "needs_handle", "unavailable", undefined] as const)(
     "fails closed when identity is unavailable with server state %s",
     (server) => {
