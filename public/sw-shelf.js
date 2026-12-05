@@ -8,14 +8,17 @@
  * ladder in sw.js still answers when the network is down.
  *
  * A shelved shell answers early only while it is no older than its page's own
- * revalidate window (SHELL_FRESH_FOR_MS): the CDN may already hand out a copy
- * that old, so the shelf is never staler than the network would be. The
- * network answer always refreshes the shelf.
+ * revalidate window (SHELL_FRESH_FOR_MS). Within one deploy the CDN may hand
+ * out a copy that old. Across a deploy the shelf is older than the network:
+ * the first return visit in that window shows the previous deploy's document
+ * and its build-time prices, and its network answer refreshes the shelf.
  *
  *  - The plain /map shell answers at once, and only while Cache Storage holds
- *    every build file its own tags load. A shelf that names a trimmed file
- *    waits for the network, so it never names a chunk the cache lost. The
- *    document renders per deploy, not per visitor (app/map/page.tsx).
+ *    every build file its own tags load, and it names at least one. Chunks the
+ *    page loads later at run time are not checked: after a deploy, one the
+ *    HTTP cache lost is asked of the new deploy, and a failed lazy chunk takes
+ *    the one-shot reload in lib/deploymentSkewRecovery.ts. The document
+ *    renders per deploy, not per visitor (app/map/page.tsx).
  *  - "/" and "/tonight" answer only after the network stalls. "/" redirects
  *    some queries in proxy.ts, and the shelf keys it by path alone.
  *  - A /map document twin (a town, a share card) renders per request, so no
@@ -54,7 +57,7 @@
   }
 
   function create(deps) {
-    async function missingAssetUrls(shelved) {
+    async function missingAssetUrls(named) {
       const held = new Set();
       for (const name of await deps.assetCacheNames()) {
         for (const request of await (await deps.caches.open(name)).keys()) {
@@ -62,7 +65,6 @@
           held.add(`${url.pathname}${url.search}`);
         }
       }
-      const named = shellAssetUrls(await shelved.clone().text());
       return [...named].filter((url) => !held.has(url));
     }
 
@@ -99,7 +101,8 @@
         const shelved = await (await deps.caches.open(deps.shellCache)).match("/map");
         if (!shelved) return;
         const cache = await deps.caches.open(deps.assetCache);
-        await Promise.allSettled((await missingAssetUrls(shelved)).map(async (url) => {
+        const named = shellAssetUrls(await shelved.clone().text());
+        await Promise.allSettled((await missingAssetUrls(named)).map(async (url) => {
           await deps.store(cache, url, await deps.fetch(url));
         }));
       },
@@ -109,7 +112,8 @@
       async earlyAnswer(url, network) {
         if (url.pathname === "/map") {
           const shelved = await freshShelf(url);
-          if (shelved && (await missingAssetUrls(shelved)).length === 0) return shelved;
+          const named = shelved ? shellAssetUrls(await shelved.clone().text()) : new Set();
+          if (named.size > 0 && (await missingAssetUrls(named)).length === 0) return shelved;
         }
         if (!(await freshShelf(url)) || !(await afterStall(network))) return undefined;
         return freshShelf(url);
