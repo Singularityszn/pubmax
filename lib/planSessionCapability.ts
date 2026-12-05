@@ -1,6 +1,13 @@
 import type { PlanMemberRole } from "@/lib/plan";
 import { signedInActionFetch } from "@/lib/authedFetch";
-import { readProviderAnsweredAccountSignal } from "@/lib/authProviderRevision";
+import {
+  providerHasAnswered,
+  providerOwnsSession,
+  readProviderAnsweredAccountSignal,
+  readProviderAuthState,
+} from "@/lib/authProviderRevision";
+import { browserResumePersistence } from "@/lib/authResumePersistence";
+import { clearPersistedSession, readResumePersistedAccount } from "@/lib/authSessionResumeClient";
 import { discardBody } from "@/lib/responseBody";
 
 type VolatileCapability = { token: string; collaborationAuthorized: boolean; role: PlanMemberRole | null };
@@ -20,11 +27,34 @@ export class PlanSessionUnavailableError extends Error {
   }
 }
 
+function deviceStorage(): Storage | null {
+  try {
+    return window.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A Plan seat request speaks for the account its read credential names, so it
+ * waits until that credential names this device's account, or nobody. An
+ * account change starts the new account's save at once; a save that failed
+ * leaves the previous account's credential, which is cleared first.
+ */
+async function settlePlanAccountCookie(): Promise<void> {
+  await browserResumePersistence.settled();
+  if (!providerHasAnswered(readProviderAuthState("supabase"))) return;
+  const named = readResumePersistedAccount(deviceStorage());
+  if (named === null || providerOwnsSession("supabase", named)) return;
+  if (!(await clearPersistedSession())) throw new PlanSessionUnavailableError();
+}
+
 async function fetchPlanSession(
   input: RequestInfo | URL,
   init?: RequestInit,
   cancellation?: AbortSignal,
 ): Promise<Response> {
+  await settlePlanAccountCookie();
   const controller = new AbortController();
   const cancel = () => controller.abort();
   if (cancellation?.aborted) cancel();
@@ -227,4 +257,42 @@ export function restorePlanCapability(planId: string): Promise<VolatileCapabilit
   });
   restoration.set(planId, request);
   return request;
+}
+
+/** Restore a claimed seat for the signed-in account, which also renews its read credential. */
+async function renewPlanSeatAccount(planId: string): Promise<boolean> {
+  try {
+    const response = await fetchSignedInPlanSession(`/api/plans/${planId}/session`, {
+      method: "PATCH",
+      cache: "no-store",
+      headers: { "idempotency-key": globalThis.crypto?.randomUUID?.() ?? `plan-renewal-${Date.now().toString(36)}` },
+    });
+    if (!response) return false;
+    if (!response.ok) {
+      discardBody(response);
+      return false;
+    }
+    const body = await response.json().catch(() => null) as { active?: unknown; role?: unknown; collaborationAuthorized?: unknown } | null;
+    if (body?.active !== true || (body.role !== "host" && body.role !== "guest")) return false;
+    writePlanCapability(planId, { token: PLAN_HTTP_ONLY_SESSION, collaborationAuthorized: body.collaborationAuthorized === true, role: body.role });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Every browser request that a Plan seat authorizes. It goes only on this
+ * account's read credential, and a write refused because that credential
+ * lapsed renews the signed-in account once and is sent once more.
+ */
+export async function fetchPlanSeat(input: string, init?: RequestInit): Promise<Response> {
+  await settlePlanAccountCookie();
+  const response = await fetch(input, init);
+  if (response.status !== 401) return response;
+  const planId = /^\/api\/plans\/([^/?#]+)/.exec(input)?.[1];
+  const body = await response.clone().json().catch(() => null) as { code?: unknown } | null;
+  if (!planId || body?.code !== "PLAN_SIGN_IN_REQUIRED" || !(await renewPlanSeatAccount(planId))) return response;
+  discardBody(response);
+  return fetch(input, init);
 }
