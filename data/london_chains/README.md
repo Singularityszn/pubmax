@@ -48,7 +48,7 @@ node scripts/merge_london_chain_scrapes.mjs
 What it does:
 
 1. Copies useful `.firecrawl/` markdown into `*/raw/` (no secrets).
-2. Parses Nicholson's slugs → display names (`lib/nicholsons.ts`).
+2. Parses Nicholson's slugs → display names.
 3. Matches pubs to `public/data/pint_prices_app_dataset.json` via website hostname / Nicholson's path, or conservative fuzzy name + London locality.
 4. Updates `venue_menu_enrichment.json`:
    - Nicholson's: `menuUrl=…/foodmenu`, `bookingUrl=…/bookings`, Food + Drinks tiles
@@ -56,7 +56,7 @@ What it does:
 5. Refuses drink-price emission when foodmenu markdown has no reliable £ text (current Nicholson's hubs are image-only).
 6. Writes `match_report.json` (including `youngs.beerGardenHints` for a future slim rebuild — not forced into `venues_slim.json` here).
 
-Helpers + unit tests: `lib/nicholsons.ts`, `lib/youngs.ts`, `__tests__/londonChains.test.ts`.
+The matching helpers live in `scripts/merge_london_chain_scrapes.mjs`.
 
 ## Editorial
 
