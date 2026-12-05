@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { PHASE_PRODUCTION_BUILD } from "next/constants.js";
+import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD } from "next/constants.js";
 
 import { analyticsBuildEnv } from "./lib/analyticsAttribution.mjs";
 import { LEGACY_VENUE_ROUTES, LEGACY_VENUE_SECTION_PARAM } from "./lib/legacyVenueRoutes.mjs";
@@ -242,7 +242,7 @@ const cacheRule = (source, value) => ({
 const nextConfig = {
   deploymentId,
   typescript: {
-    tsconfigPath: writeBuildTsconfig(projectRoot, distDir),
+    tsconfigPath: "./tsconfig.build.json",
     // CI only (docs/CI_RUNBOOK.md, "Build cache and type check"). The CI
     // Typecheck (TypeScript 6) job already checks tsconfig.json, which covers
     // every file this one does, with the same compiler, so the CI build skips
@@ -559,8 +559,12 @@ const nextConfig = {
 };
 
 export default function configure(phase) {
+  const readsBuildTsconfig = phase === PHASE_PRODUCTION_BUILD || phase === PHASE_DEVELOPMENT_SERVER;
   return {
     ...nextConfig,
+    ...(readsBuildTsconfig
+      ? { typescript: { ...nextConfig.typescript, tsconfigPath: writeBuildTsconfig(projectRoot, distDir) } }
+      : {}),
     ...(phase === PHASE_PRODUCTION_BUILD ? { outputFileTracingIncludes: buildTracingIncludes() } : {}),
   };
 }

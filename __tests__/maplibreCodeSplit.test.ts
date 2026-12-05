@@ -118,7 +118,7 @@ describe("maplibre cold-open code split", () => {
 
     try {
       copyFileSync(join(root, "next.config.mjs"), join(fixture, "next.config.mjs"));
-      for (const entry of [".git", "data", "lib", "node_modules", "package.json", "scripts", "tsconfig.build.json"]) {
+      for (const entry of [".git", "data", "lib", "node_modules", "package.json", "scripts"]) {
         symlinkSync(join(root, entry), join(fixture, entry));
       }
       mkdirSync(join(fixture, "public"));

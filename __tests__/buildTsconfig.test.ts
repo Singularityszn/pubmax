@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 
 import { writeBuildTsconfig } from "@/scripts/lib/buildTsconfig.mjs";
 
-const DIST_DIRS = [".next", ".next-prod", ".next-e2e", ".next-isolated/1-a"];
+const DIST_DIRS = [".next", ".next-prod", ".next-e2e", ".next-isolated/1-a", ".next-isolated_1-a"];
 
 describe("writeBuildTsconfig", () => {
   it("type-checks the app with only the active dist dir's route types", () => {
@@ -25,8 +25,9 @@ describe("writeBuildTsconfig", () => {
       write("app/page.ts", "export {};\n");
       for (const distDir of DIST_DIRS) write(`${distDir}/types/link.d.ts`, "export {};\n");
 
-      for (const distDir of DIST_DIRS) {
-        const config = writeBuildTsconfig(root, distDir);
+      const configs = new Map(DIST_DIRS.map((distDir) => [distDir, writeBuildTsconfig(root, distDir)]));
+      expect(new Set(configs.values()).size).toBe(DIST_DIRS.length);
+      for (const [distDir, config] of configs) {
         const resolved = JSON.parse(execFileSync(
           process.execPath,
           [join(process.cwd(), "node_modules/typescript/bin/tsc"), "--showConfig", "-p", config],

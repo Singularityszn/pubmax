@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 const BASE_CONFIG = "tsconfig.build.json";
@@ -20,8 +20,8 @@ export function writeBuildTsconfig(projectRoot, distDir) {
       fromConfig(path.join(distDir, "dev/types/**/*.ts")),
     ],
   };
-  const slug = path.relative(projectRoot, path.resolve(projectRoot, distDir)).replace(/[^A-Za-z0-9.-]/g, "_");
-  const file = path.join(configDir, `${slug}.json`);
+  const distKey = path.relative(projectRoot, path.resolve(projectRoot, distDir)).split(path.sep).join("/");
+  const file = path.join(configDir, `${encodeURIComponent(distKey)}.json`);
   const content = `${JSON.stringify(config, null, 2)}\n`;
   let current = null;
   try {
@@ -29,7 +29,9 @@ export function writeBuildTsconfig(projectRoot, distDir) {
   } catch {}
   if (current !== content) {
     mkdirSync(configDir, { recursive: true });
-    writeFileSync(file, content);
+    const temporary = `${file}.${process.pid}.tmp`;
+    writeFileSync(temporary, content);
+    renameSync(temporary, file);
   }
   return path.relative(projectRoot, file).split(path.sep).join("/");
 }
