@@ -1,8 +1,19 @@
 import { isPlanId } from "@/lib/planId";
 import { PLAN_HANDOFF_PARAMS } from "@/lib/mapArrivalParams";
+import {
+  IDLE_PLAN_CONTINUATION,
+  PLAN_CONTINUATION_MAX_AGE_MS,
+  parsePlanContinuation,
+  planContinuationIsOwed,
+  planContinuationResumes,
+  serializePlanContinuation,
+  transitionPlanContinuation,
+  type PlanContinuation,
+  type PlanContinuationEvent,
+} from "@/lib/planActionContinuation";
 
 type DraftStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
-type PendingPlanAction = { at: number; id: string | null; path: string };
+type PendingPlanAction = { at: number; id: string; path: string };
 type GuestPlan = {
   local: Record<string, string>;
   session: Record<string, string>;
@@ -16,7 +27,7 @@ const PLAN_ACTION_SHARE_OPENED = "pubmax:plan-action-share-opened";
 export const PUB_IMPORT_REVIEW_KEY = "pubmax:pub-import-review:v1";
 const LOCAL_KEYS = ["pubmaxx:plan-route-draft:v1", "pubmax:plan-route-draft:v2", "pubmax:plan-intake:v1"];
 const SESSION_KEYS = ["pubmaxx:plan-draft:v1", "pubmax:plan-draft:v2", PUB_IMPORT_REVIEW_KEY, "pubmax:ask-plan-draft:v1"];
-const MAX_AGE = 30 * 60_000;
+const MAX_AGE = PLAN_CONTINUATION_MAX_AGE_MS;
 
 export function openPlanSignIn(href: string): void {
   window.location.assign(href);
@@ -93,32 +104,54 @@ export function restoreGuestPlanAfterSignIn(held: GuestPlan | null, local: Draft
     for (const [storage, values] of [[local, held.local], [session, held.session]] as const) {
       for (const [key, value] of Object.entries(values)) storage?.setItem(key, value);
     }
-    if (held.action) session?.setItem(PLAN_ACTION_RETURN_KEY, JSON.stringify({ ...held.action, userId }));
+    if (held.action) {
+      const ready = transitionPlanContinuation({ phase: "awaiting_sign_in", ...held.action }, { type: "signed_in", userId });
+      writeContinuation(session, ready);
+    }
   } catch {}
 }
 
-function ownedPlanAction(session: DraftStorage | null, userId: string) {
+function ownedContinuation(session: DraftStorage | null, userId: string): PlanContinuation {
   try {
-    const action = JSON.parse(session?.getItem(PLAN_ACTION_RETURN_KEY) ?? "null") as
-      (PendingPlanAction & { userId: string }) | null;
-    return action && action.userId === userId && recent(action.at) ? action : null;
-  } catch { return null; }
+    return parsePlanContinuation(session?.getItem(PLAN_ACTION_RETURN_KEY) ?? null, userId, Date.now());
+  } catch { return IDLE_PLAN_CONTINUATION; }
+}
+
+function writeContinuation(session: DraftStorage | null, state: PlanContinuation): boolean {
+  if (!session) return false;
+  try {
+    const raw = serializePlanContinuation(state);
+    if (raw === null) session.removeItem(PLAN_ACTION_RETURN_KEY);
+    else session.setItem(PLAN_ACTION_RETURN_KEY, raw);
+    return true;
+  } catch { return false; }
+}
+
+/** Applies one event to this account's continuation. False when it was refused or not stored. */
+function advanceContinuation(session: DraftStorage | null, userId: string, event: PlanContinuationEvent): boolean {
+  const before = ownedContinuation(session, userId);
+  const after = transitionPlanContinuation(before, event);
+  return after !== before && writeContinuation(session, after);
+}
+
+function continuationExpiresAt(state: PlanContinuation): number | null {
+  return "at" in state ? state.at + MAX_AGE : null;
 }
 
 export function planActionDefersHandleClaim(session: DraftStorage | null, userId: string): boolean {
-  return ownedPlanAction(session, userId) !== null;
+  return planContinuationIsOwed(ownedContinuation(session, userId));
 }
 
 export function subscribePlanAction(session: DraftStorage | null, userId: string, onChange: () => void): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const update = () => {
     clearTimeout(timer);
-    const action = ownedPlanAction(session, userId);
-    if (action) timer = setTimeout(update, action.at + MAX_AGE - Date.now() + 1);
+    const expiresAt = continuationExpiresAt(ownedContinuation(session, userId));
+    if (expiresAt !== null) timer = setTimeout(update, expiresAt - Date.now() + 1);
     onChange();
   };
-  const action = ownedPlanAction(session, userId);
-  if (action) timer = setTimeout(update, action.at + MAX_AGE - Date.now() + 1);
+  const expiresAt = continuationExpiresAt(ownedContinuation(session, userId));
+  if (expiresAt !== null) timer = setTimeout(update, expiresAt - Date.now() + 1);
   window.addEventListener(PLAN_ACTION_SHARE_OPENED, update);
   window.addEventListener("focus", update);
   return () => {
@@ -134,35 +167,24 @@ export function subscribePlanAction(session: DraftStorage | null, userId: string
  */
 export function ownedPlanActionReturn(session: DraftStorage | null, userId: string, from: string | null): string | null {
   const next = safePlanActionReturnTo(from);
-  const action = ownedPlanAction(session, userId);
-  if (!next || !action?.id) return null;
+  if (!next) return null;
   const url = new URL(next, "https://pubmax.invalid");
-  return action.path === url.pathname && action.id === url.searchParams.get(PLAN_ACTION_RETURN_PARAM) ? next : null;
+  return planContinuationResumes(ownedContinuation(session, userId), url.pathname, url.searchParams.get(PLAN_ACTION_RETURN_PARAM)) ? next : null;
 }
 
 /** Only the tab that asked to save/send can spend its return ticket, once. */
 export function consumePlanActionReturn(session: DraftStorage | null, userId: string, path: string, id: string): boolean {
-  const action = ownedPlanAction(session, userId);
-  if (!action || !recent(action.at) || action.path !== path || action.id !== id || !session) return false;
-  try {
-    session.setItem(PLAN_ACTION_RETURN_KEY, JSON.stringify({ ...action, id: null }));
-    return true;
-  } catch { return false; }
+  return advanceContinuation(session, userId, { type: "returned", userId, path, id });
 }
 
 export function bindPlanActionToSavedPlan(session: DraftStorage | null, userId: string | undefined, planId: string): void {
-  const action = userId ? ownedPlanAction(session, userId) : null;
-  if (action?.path !== "/plan") return;
-  try {
-    session?.setItem(PLAN_ACTION_RETURN_KEY, JSON.stringify({ ...action, id: null, path: `/plan/${planId}` }));
-  } catch {}
+  if (userId) advanceContinuation(session, userId, { type: "saved", userId, planId });
 }
 
 export function finishPlanActionShare(session: DraftStorage | null, userId: string | undefined, planId: string): boolean {
-  if (!userId || ownedPlanAction(session, userId)?.path !== `/plan/${planId}`) return false;
+  if (!userId || !advanceContinuation(session, userId, { type: "shared", userId, planId })) return false;
   try {
-    session?.removeItem(PLAN_ACTION_RETURN_KEY);
     if (typeof window !== "undefined") window.dispatchEvent(new Event(PLAN_ACTION_SHARE_OPENED));
-    return true;
-  } catch { return false; }
+  } catch {}
+  return true;
 }
