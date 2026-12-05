@@ -52,6 +52,25 @@ begin
 end;
 $$;
 
+create or replace function public._lock_live_author(p_profile_id uuid)
+returns void language plpgsql security definer set search_path=''
+as $$
+declare
+  v_user uuid;
+  v_tombstoned_at timestamptz;
+begin
+  select p.user_id, p.tombstoned_at into v_user, v_tombstoned_at
+    from public.profiles p where p.id = p_profile_id;
+  if not found then return; end if;
+  if v_tombstoned_at is null then
+    if v_user is null then return; end if;
+    perform 1 from auth.users u where u.id = v_user for key share;
+    if found then return; end if;
+  end if;
+  raise exception using errcode = 'P0262', message = 'author_account_deleted';
+end;
+$$;
+
 create or replace function public._refuse_deleted_handle_write()
 returns trigger
 language plpgsql

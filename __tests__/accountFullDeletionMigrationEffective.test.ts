@@ -239,13 +239,15 @@ describe.skipIf(skipReason)("0306: deleting an account deletes the profile and e
     it("preserves other members and archives cleared shared text", () => {
       expect(count(`select count(*) from public.conversations where id = 'd0000000-0000-4000-8000-0000000000a1' and title is null`)).toBe(1);
       expect(count(`select count(*) from public.conversation_members where conversation_id = 'd0000000-0000-4000-8000-0000000000a1' and handle like 'x%'`)).toBe(1);
+      expect(count(`select count(*) from public.rounds where id = 'd0000000-0000-4000-8000-0000000000b0' and title = ''`)).toBe(1);
+      expect(scalar(`select row_data->>'title' from public.deleted_account_records where source_table = 'rounds' and source_id = 'd0000000-0000-4000-8000-0000000000b0'`)).toBe('Round');
       expect(count(`select count(*) from public.round_members where round_id = 'd0000000-0000-4000-8000-0000000000b0' and handle like 'x%'`)).toBe(1);
       expect(count(`select count(distinct case when handle_a = 'stayer305' then handle_b else handle_a end) from public.conversations where id in ('d0000000-0000-4000-8000-0000000000a0', 'd0000000-0000-4000-8000-0000000000a7')`)).toBe(2);
       expect(count(`select count(*) from public.plan_constraints where id = 'd0000000-0000-4000-8000-0000000000c0'`)).toBe(0);
       expect(count(`select count(*) from public.plan_constraints where id = 'd0000000-0000-4000-8000-0000000000c3' and value = 'stayer constraint' and resolution_evidence is null`)).toBe(1);
       expect(JSON.parse(scalar(`select row_data from public.deleted_account_records where source_table = 'plan_constraints' and source_id = 'd0000000-0000-4000-8000-0000000000c3'`))).toEqual({ id: 'd0000000-0000-4000-8000-0000000000c3', resolution_evidence: { note: 'private evidence' } });
       expect(JSON.parse(scalar(`select row_data - 'id' from public.deleted_account_records where source_table = 'kitchen_reports' and row_data->>'confirmed_by' = '${LEAVER_USER}'`))).toEqual({ confirmed_by: LEAVER_USER });
-      expect(count(`select count(*) from public.plan_route_proposals where id = 'd0000000-0000-4000-8000-0000000000c1' and reason is null`)).toBe(1);
+      expect(count(`select count(*) from public.plan_route_proposals where id = 'd0000000-0000-4000-8000-0000000000c1' and reason = ''`)).toBe(1);
       expect(count(`select count(*) from public.plan_votes where id = 'd0000000-0000-4000-8000-0000000000c2'`)).toBe(1);
       expect(count(`select count(*) from public.deleted_account_records where source_table = 'plan_votes' and source_id = 'd0000000-0000-4000-8000-0000000000c2'`)).toBe(0);
       expect(scalar(`select row_data->>'value' from public.deleted_account_records where source_table = 'plan_constraints' and source_id = 'd0000000-0000-4000-8000-0000000000c0'`)).toBe('private constraint');
@@ -332,6 +334,18 @@ describe.skipIf(skipReason)("0306: deleting an account deletes the profile and e
         `insert into public.pint_drops (venue_id, handle, price_gbp) values ('venue-1', 'leaver305', 5)`,
       );
       expect(said).toMatch(/author_account_deleted/);
+    });
+
+    it("refuses a late Wanted for a deleted profile and accepts a live author", () => {
+      const said = pg.expectRefusal(
+        `insert into public.wanteds (owner_actor, venue_kind, venue_id) values ('profile:${LEAVER_PROFILE}', 'curated', 'venue-2')`,
+      );
+      expect(said).toMatch(/P0262/);
+      expect(said).toMatch(/author_account_deleted/);
+      expect(inRolledBackTransaction([
+        `insert into public.wanteds (owner_actor, venue_kind, venue_id) values ('profile:${STAYER_PROFILE}', 'curated', 'venue-2')`,
+        `select count(*) from public.wanteds where owner_actor = 'profile:${STAYER_PROFILE}' and venue_id = 'venue-2'`,
+      ])).toEqual(['1']);
     });
 
     it("the Social audit stays append-only outside an account deletion", () => {

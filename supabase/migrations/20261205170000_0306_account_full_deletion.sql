@@ -113,6 +113,9 @@ alter table public.regular_night_reports add constraint regular_night_reports_re
   foreign key (reporter_user_id) references auth.users(id) on delete set null;
 
 alter table public.plan_route_proposals alter column reason drop not null;
+alter table public.plan_route_proposals drop constraint plan_route_proposals_reason_check;
+alter table public.plan_route_proposals add constraint plan_route_proposals_reason_check
+  check (char_length(reason) between 0 and 300);
 
 -- The category a copied row is filed under, by its table.
 create or replace function pubmax_private.deleted_record_category(p_table text, p_default text)
@@ -256,6 +259,27 @@ begin
       using errcode = '23505';
   end if;
   return new;
+end;
+$$;
+
+create or replace function public._lock_live_author(p_profile_id uuid)
+returns void language plpgsql security definer set search_path=''
+as $$
+declare
+  v_user uuid;
+  v_tombstoned_at timestamptz;
+begin
+  select p.user_id, p.tombstoned_at into v_user, v_tombstoned_at
+    from public.profiles p where p.id = p_profile_id;
+  if not found then
+    raise exception using errcode = 'P0262', message = 'author_account_deleted';
+  end if;
+  if v_tombstoned_at is null then
+    if v_user is null then return; end if;
+    perform 1 from auth.users u where u.id = v_user for key share;
+    if found then return; end if;
+  end if;
+  raise exception using errcode = 'P0262', message = 'author_account_deleted';
 end;
 $$;
 
@@ -559,7 +583,7 @@ begin
       insert into public.retired_handles(handle) values (v_marker);
       delete from public.round_members m where m.round_id = v_shared.id and lower(m.handle) = any(v_handles)
         and m.id <> (select m2.id from public.round_members m2 where m2.round_id = v_shared.id and lower(m2.handle) = any(v_handles) order by m2.joined_at, m2.id limit 1);
-      update public.rounds set created_by_handle = v_marker where id = v_shared.id and lower(created_by_handle) = any(v_handles);
+      update public.rounds set created_by_handle = v_marker, title = '' where id = v_shared.id and lower(created_by_handle) = any(v_handles);
       update public.round_members set handle = v_marker where round_id = v_shared.id and lower(handle) = any(v_handles);
       update public.round_stops set added_by_handle = v_marker where round_id = v_shared.id and lower(added_by_handle) = any(v_handles);
       update public.round_spends set payer_handle = case when lower(payer_handle) = any(v_handles) then v_marker else payer_handle end,
@@ -592,7 +616,7 @@ begin
   if cardinality(v_member_ids) > 0 then
     update public.plan_constraints set resolution_evidence = null where resolved_by_member_id = any(v_member_ids) and not (member_id = any(v_member_ids));
     delete from public.plan_constraints where member_id = any(v_member_ids);
-    update public.plan_route_proposals set reason = null where proposed_by_member_id = any(v_member_ids);
+    update public.plan_route_proposals set reason = '' where proposed_by_member_id = any(v_member_ids);
     delete from public.plan_votes where member_id = any(v_member_ids);
     delete from public.plan_vote_requests where member_id = any(v_member_ids);
     delete from public.plan_vibe_votes where member_id = any(v_member_ids);
