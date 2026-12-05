@@ -617,7 +617,7 @@ const SAFE_STRING_VALUES = new Set([
   "empty", "some-seats", "full", "fresh", "stale", "none", "venue-sheet",
   "place", "accept", "decline",
   // Out card sources. Closed set; never a free-text publisher or venue name.
-  "ticketmaster", "skiddle", "common",
+  "ticketmaster", "common",
   // Late-food hours confidence (late_food_added). The bands "0" and "1-3" and
   // the recap visibilities "public"/"unlisted" already sit above.
   "high", "medium", "low",

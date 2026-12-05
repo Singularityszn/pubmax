@@ -1,4 +1,4 @@
-import type { PaydayConsentEvent, PaydayConsentState } from "@/lib/paydayPintConsent";
+import type { PaydayConsentEvent, PaydayConsentState } from "./paydayConsentModel";
 
 const pending = { phase: "pending" } as const;
 const confirmed = { phase: "confirmed", consentAt: "2026-11-01T00:00:00.000Z", confirmedAt: "2026-11-01T01:00:00.000Z" } as const;

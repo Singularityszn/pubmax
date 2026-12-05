@@ -28,7 +28,7 @@ export function lintWorkflows(workflows, actions = []) {
       findings.push(`${where}: ${policy}: ${error.message}`);
     }
   };
-  for (const file of ["events-refresh.yml", "weekly-digest.yml", "uptime.yml", "tavily-london-nightly.yml"]) {
+  for (const file of ["events-refresh.yml", "uptime.yml", "tavily-london-nightly.yml"]) {
     check(file, "policy workflow exists", () => assert(workflows.some((workflow) => workflow.file === file)));
   }
   const browserJobs = [];

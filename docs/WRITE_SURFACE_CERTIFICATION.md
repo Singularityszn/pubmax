@@ -132,8 +132,6 @@ local helpers each handler calls. Protection in a sibling method cannot certify 
 - `POST app/api/night-stories/[id]/publish-proposals`
 - `POST app/api/notifications`
 - `POST app/api/operator-proposals`
-- `POST app/api/payday-pint/subscribe`
-- `POST app/api/payday-pint/unsubscribe`
 - `POST app/api/pint-drops`
 - `POST app/api/pint-drops/comments`
 - `POST app/api/pint-drops/reactions`

@@ -20,13 +20,6 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
   You can receive at most one alert per area per London calendar day. Each alert shows the price and opens the pub on the map. **Turn off** stops future price alerts. See the [privacy notice](https://pubmaxxing.com/privacy) for stored data and the [push runbook](docs/WEB_PUSH.md#price-alerts) for delivery limits.
 
   Price alerts require a supported web browser. On iPhone or iPad, add PUBMAXX to the Home Screen and open it there first. The native shells do not support price alerts yet.
-- <a id="payday-pint-email"></a>**Payday pint email** - when signup is available, open `/payday-pint`.
-
-  1. Enter your email and choose your home station.
-  2. Confirm that you are 18 or over and want the email. Select **Email me**.
-  3. Open the confirmation email's link and select **Confirm email**.
-
-  Each weekly email lets you unsubscribe. See the [payday pint guide](docs/EMAIL_CAPTURE.md) for station eligibility, availability and delivery controls.
 - **Guides** - open `/guides` from the desktop **More** menu. The page shows a cited historic pub of the week, with links to its map pin and story. The pick changes at midnight each Monday in London time. **Challenges** shows the challenge sets, marks the challenge of the month, and links to your profile progress. **Short guides** opens curated crawl routes on the map with their stops in order. **London's famous pubs** lists cited historic pubs by their recorded age, oldest first, with links to their stories and sources.
 - <a id="historic-meetup"></a>**Historic meetup pilot** - open `/historic/the-sir-george-robey` for the cited story of the former pub. When there is a dated listing, **Meet at a separate pub** links to The Black Stock and shows the listed pint price. The story belongs to the Robey. To plan a visit, open The Black Stock's own pub page.
 - **Pub comparison** - open `/tools` to compare an order before choosing a pub. The [pub comparison guide](docs/PUB_COMPARISON.md) explains search, prices, walking routes and sharing.
@@ -885,41 +878,6 @@ The `journey-ready-v3 (ms)` metric measures elapsed time from navigation start u
 For the first priced pin, the browser records a visible early price button or a visible canvas frame with a priced pin or cluster.
 This timestamp can precede `DOMContentLoaded` and does not require all map tiles to finish loading.
 Comparisons use the latest numeric median for the same journey, profile and metric. Earlier `legacy-unverified (ms)` rows are excluded.
-
-### WebMCP Agent Night Board
-
-Open [`/webmcp`](http://localhost:3000/webmcp) to build one visible Crawl Route with a person and a browser agent. It works without secrets or sign-in. ChatGPT's in-app browser supports WebMCP. Google Chrome 149 or later needs `chrome://flags/#enable-webmcp-testing` enabled.
-
-Challenge source: [karanmrn/pubmaxx-webmcp](https://github.com/karanmrn/pubmaxx-webmcp).
-
-The page registers five top-level tools only while the Night Board is open:
-
-- `search_pubmaxx_venues`
-- `read_london_night_context`
-- `draft_pub_crawl`
-- `swap_crawl_stop`
-- `open_crawl_in_pubmaxx`
-
-Registration uses the native imperative API:
-
-```ts
-document.modelContext.registerTool(
-  {
-    name: "search_pubmaxx_venues",
-    description: "Search the curated PUBMAXX Venue Dataset by venue name or area.",
-    inputSchema: {
-      type: "object",
-      properties: { query: { type: "string", minLength: 2, maxLength: 80 } },
-      required: ["query"],
-      additionalProperties: false,
-    },
-    execute: async (input, context) => searchPubmaxxVenues(input, context.signal),
-  },
-  { signal: registrationController.signal },
-);
-```
-
-Implementation, trust boundaries, browser test steps, and tool contracts are in [`docs/WEBMCP.md`](docs/WEBMCP.md). Challenge answers and the demo script are in [`docs/WEBMCP_SUBMISSION.md`](docs/WEBMCP_SUBMISSION.md).
 
 For PUBMAXX Night Architect in ChatGPT, see the [integration and pilot guide](docs/integrations/chatgpt-night-architect.md).
 The separate loopback prototype retains its [public map setup guide](scripts/chatgpt-map/README.md).

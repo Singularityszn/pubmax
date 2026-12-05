@@ -12,7 +12,6 @@ describe("DAY_MS owner", () => {
 
   it("is the only 86_400_000 in the scoped day-window owner consumers", () => {
     for (const rel of [
-      "lib/weeklyDigest.ts",
       "lib/pintContributions.ts",
       "lib/a2hsPrompt.ts",
       "lib/dailyActivity.ts",

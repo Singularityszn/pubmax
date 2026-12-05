@@ -64,7 +64,7 @@ export type WhatsOnRow = {
   title: string;
   detail?: string;
   priceGbp?: number;
-  /** Ticketmaster / Skiddle listing image. Never a pub photo. */
+  /** Ticketmaster listing image. Never a pub photo. */
   imageUrl?: string;
   /** Provider event id. Dedupes a refresh that sees the same listing twice. */
   sourceId?: string;
