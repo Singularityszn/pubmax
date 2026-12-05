@@ -14,7 +14,7 @@ import "./map/mapCameraControls.css";
 
 import * as maplibregl from "maplibre-gl";
 
-import { MAPLIBRE_WORKER_URL } from "@/lib/maplibreWorkerAssets";
+import { releaseMapWorkers, startMapWorkersOnMapRoute } from "@/components/map/canvas/mapWorkers";
 import { followMapPixelRatio, mapPixelRatio, probeWebGl2 } from "@/components/map/canvas/webgl";
 import { createPalMapMarker, palPinIsCheap, type PalMapMarker } from "@/components/map/canvas/palMarker";
 import { legRouteToLines } from "@/components/map/canvas/legRouteScene";
@@ -277,11 +277,7 @@ import {
 } from "@/lib/mapOpeningPreview";
 import { holdOpeningFrame } from "@/components/map/canvas/openingFrame";
 
-
-// MapLibre 6 is ESM-only. Its worker imports a sibling shared module, which
-// Next's asset URL transform does not emit beside the worker. The copy step
-// `npm run dev` and `npm run build` start with preserves that pair under one same-origin public path.
-maplibregl.setWorkerUrl(MAPLIBRE_WORKER_URL);
+startMapWorkersOnMapRoute();
 
 type PubMapCanvasProps = {
   venues: Venue[];
@@ -3931,6 +3927,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       }
       onMapInstanceRef.current?.(null);
       map.remove();
+      releaseMapWorkers();
       mapRef.current = null;
       styleStructureReadyRef.current = false;
       publishMapReady(false);
