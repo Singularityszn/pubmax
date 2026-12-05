@@ -140,10 +140,9 @@ describe("durable Social interaction projections", () => {
     ]);
   });
 
-  it("files an illegal-content report before migration 0303 allows its reason", async () => {
-    await expect(supabaseSocialInteractionStore.report(viewer, { kind: "post", id: state.postRow.id, reason: "child_abuse_imagery" }))
-      .resolves.toMatchObject({ id: "44444444-4444-4444-8444-444444444444" });
-    expect(state.reportReasons).toEqual(["child_abuse_imagery", "other"]);
+  it.each(["child_abuse_imagery", "terrorism"] as const)("rejects %s when the database cannot preserve it", async (reason) => {
+    await expect(supabaseSocialInteractionStore.report(viewer, { kind: "post", id: state.postRow.id, reason })).rejects.toBeDefined();
+    expect(state.reportReasons).toEqual([reason]);
   });
 
   it("refuses to hide a reply outside the reported-content removal", async () => {

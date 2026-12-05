@@ -1137,9 +1137,7 @@ export const supabaseSocialInteractionStore: SocialInteractionStore = {
         p_content_id: input.id,
         p_reason: reason,
       });
-      let { data, error } = await file(input.reason);
-      // Before migration 0303 the reason check refuses the illegal-content reasons.
-      if (error?.code === "23514" && /social_content_reports_reason_check/.test(error.message)) ({ data, error } = await file("other"));
+      const { data, error } = await file(input.reason);
       if (error) throw error;
       const value = row((data ?? [])[0]);
       return { id: String(value.id), createdAt: String(value.created_at) };
