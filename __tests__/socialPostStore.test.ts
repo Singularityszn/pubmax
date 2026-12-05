@@ -332,4 +332,29 @@ describe("Social person tags without keys", () => {
     await expect(socialPostStore().create(tagger, fields(), { tagHandles: ["nobody_by_this_name"] }))
       .rejects.toThrow("invalid Social tags");
   });
+
+  it("lets the tagged person see and withdraw a tag, and the author cancel one", async () => {
+    const [author, friend, stranger] = await Promise.all(["withdraw_author", "withdraw_friend", "withdraw_stranger"]
+      .map((handle) => profileStore().createOwned(handle, `${handle}-user`)));
+    const actor = (profile: typeof author): SocialPostActor => ({ accountId: `${profile!.handle}-account`, profileId: profile!.id, handle: profile!.handle });
+    const [poster, tagged, outsider] = [actor(author), actor(friend), actor(stranger)];
+    const inbox = async () => (await socialPostConsentStore.tagInbox(tagged, { lane: "approved", limit: 10 })).proposals;
+
+    const first = await socialPostStore().create(poster, fields(), { tagHandles: [friend!.handle] });
+    const second = await socialPostStore().create(poster, fields(), { tagHandles: [friend!.handle] });
+    const tags = await inbox();
+    expect(tags.map((tag) => tag.postId).sort()).toEqual([first.id, second.id].sort());
+    const firstTag = tags.find((tag) => tag.postId === first.id);
+    const secondTag = tags.find((tag) => tag.postId === second.id);
+    await expect(socialPostConsentStore.tagInbox(tagged, { lane: "proposed", limit: 10 })).resolves.toEqual({ proposals: [], nextCursor: null });
+
+    await expect(socialPostConsentStore.actOnTag(outsider, firstTag!.id, "withdraw")).rejects.toThrow("Tag choice was not saved.");
+    await expect(socialPostConsentStore.actOnTag(poster, firstTag!.id, "withdraw")).rejects.toThrow("Tag choice was not saved.");
+    await socialPostConsentStore.actOnTag(tagged, firstTag!.id, "withdraw");
+    await expect(socialPostConsentStore.approvedTags(poster, [first.id])).resolves.toEqual(new Map());
+
+    await expect(socialPostConsentStore.actOnTag(tagged, secondTag!.id, "cancel")).rejects.toThrow("Tag choice was not saved.");
+    await socialPostConsentStore.actOnTag(poster, secondTag!.id, "cancel");
+    await expect(inbox()).resolves.toEqual([]);
+  });
 });

@@ -144,7 +144,7 @@ export function createSocialPostConsentStore(): SocialPostConsentStore {
   return {
     async approvedTags(viewer, postIds) {
       if (postIds.length === 0) return new Map();
-      if (selectStore(true, false)) return memorySocialPostTags(viewer, postIds);
+      if (selectStore(true, false)) return memorySocialPostTags.approved(viewer, postIds);
       const result = new Map<string, SocialPostTag[]>();
       for (const item of rows(await rpc("read_social_post_tags_many", {
         p_viewer: viewer?.profileId ?? null,
@@ -171,6 +171,28 @@ export function createSocialPostConsentStore(): SocialPostConsentStore {
       const limit = boundedLimit(input.limit);
       const scope = `tags:${input.lane}`;
       const cursor = decodeCursor(input.cursor, viewer.profileId, scope);
+      if (selectStore(true, false)) {
+        // Keyless tags publish directly, so the proposed lane is always empty.
+        const tagged = input.lane === "proposed" ? [] : memorySocialPostTags.of(viewer)
+          .filter(({ tag }) => !cursor || tag.createdAt < cursor.createdAt || (tag.createdAt === cursor.createdAt && tag.id < cursor.id));
+        const page = tagged.slice(0, limit).map(({ tag, post }): SocialPostTagProposal => ({
+          id: tag.id,
+          postId: post.id,
+          mediaId: post.photo?.mediaId ?? null,
+          authorHandle: post.authorHandle,
+          state: "approved",
+          visibility: post.visibility,
+          photoAltText: post.photo?.altText ?? null,
+          reviewRevision: post.revision,
+          audienceAtApproval: { visibility: post.visibility, revision: post.revision, shownAt: tag.createdAt },
+          createdAt: tag.createdAt,
+        }));
+        const last = page.at(-1);
+        return {
+          proposals: page,
+          nextCursor: tagged.length > limit && last ? encodeCursor(last.createdAt, last.id, viewer.profileId, scope) : null,
+        };
+      }
       const parsed = rows(await rpc("read_social_tag_inbox", {
         p_viewer: viewer.profileId,
         p_lane: input.lane,
@@ -224,6 +246,10 @@ export function createSocialPostConsentStore(): SocialPostConsentStore {
       };
     },
     async actOnTag(viewer, proposalId, action, expectedAudienceRevision) {
+      if (selectStore(true, false)) {
+        if ((action === "withdraw" || action === "cancel") && memorySocialPostTags.remove(viewer, proposalId, action)) return;
+        throw new SocialPostConsentStoreError("Tag choice was not saved.");
+      }
       const result = await rpc("act_social_post_tag", {
         p_actor: viewer.profileId,
         p_proposal_id: proposalId,
