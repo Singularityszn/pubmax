@@ -15,7 +15,7 @@
 @media (min-width: 1024px) {
   .desktopRail {
     position: sticky;
-    top: 96px; /* clears the floating SiteNav pill */
+    top: var(--desktop-rail-top, 96px); /* clears the floating SiteNav pill */
     align-self: start;
   }
 }
