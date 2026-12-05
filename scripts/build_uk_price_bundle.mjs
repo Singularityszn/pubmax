@@ -489,10 +489,17 @@ export function ownReadingDays(heldRows, curatedDays) {
   return days;
 }
 
-/** The day each curated venue's own pint price on record was read. */
+const LISTING_PUBLISHERS = new Set(LISTING_PACKS.map(({ listing }) => listing.publisher));
+
+/**
+ * The day each curated venue's own pint price on record was read. A slim pint
+ * a third party's listing gave is that listing's reading, not the pub's, so a
+ * second build reads the same baseline as the first.
+ */
 export function curatedBaselineDays(slimRows) {
   const days = new Map();
   for (const row of Array.isArray(slimRows) ? slimRows : []) {
+    if (LISTING_PUBLISHERS.has(row?.priceSource)) continue;
     if (typeof row?.id === "string" && typeof row.priceObservedAt === "string") {
       days.set(ownReadingKey(row.id, "beer"), row.priceObservedAt.slice(0, 10));
     }
