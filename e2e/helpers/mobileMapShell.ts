@@ -57,7 +57,7 @@ function shellControlLocator(page: Page, control: MobileMapShellControl): Locato
   const dock = page.locator(".exploreMapDock");
   switch (control) {
     case "search":
-      return dock.getByRole("button", { name: /^Search the map:/ });
+      return dock.getByRole("button", { name: /, search the map$/ });
     case "area":
       return dock.getByRole("button", { name: /^Map area:/ });
     case "price":

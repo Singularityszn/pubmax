@@ -190,7 +190,11 @@ test.describe("keyboard: the core loop is operable with no pointer", () => {
       names.length,
     );
 
-    // On a phone the one price door sits in the sheet footer's More actions.
+    // On a phone the one price door sits in the sheet footer's More actions,
+    // and the Tab ring above must reach it.
+    expect(names, "Tab reaches the sheet's More actions").toEqual(
+      expect.arrayContaining([expect.stringMatching(/^More actions for /)]),
+    );
     const more = page.getByRole("button", { name: /^More actions for / });
     await more.focus();
     await page.keyboard.press("Enter");

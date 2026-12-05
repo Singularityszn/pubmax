@@ -109,8 +109,8 @@ export default function ExploreMapDock({
         <div className="exploreMapSearch">
           <button type="button" className="exploreMapSearchTrigger" aria-expanded={searchOpen} onClick={onSearch}>
             <Search size={20} aria-hidden="true" />
-            <span className="exploreMapSearchHint">Search the map: </span>
             <span>{searchLabel}</span>
+            <span className="sr-only">, search the map</span>
           </button>
           {onClear ? (
             <button type="button" className="exploreMapClear" aria-label="Clear pub search" onClick={onClear}>
