@@ -4,14 +4,14 @@
   "sourceDateEpoch": 1796471774,
   "rowsPath": "/data/uk_prices/rows.json",
   "counts": {
-    "rows": 60640,
+    "rows": 60636,
     "venues": 38883,
     "byStanding": {
-      "listed": 22104,
+      "listed": 22100,
       "estimate": 38536
     },
     "byLane": {
-      "listing-site": 4934,
+      "listing-site": 4930,
       "estimate": 38536,
       "site-harvest": 16004,
       "drink-price-update": 1166
@@ -23,6 +23,6 @@
     "listing-site: 2548 Guinndex row(s) considered",
     "listing-site: 2859 PubWatch UK row(s) considered",
     "estimate: 38541 UK pub(s) offered to the engine, 0 with no basis",
-    "dropped: 0 on a host refused on permission, 5 read off another branch's page, 3 demo fixture(s), 59 with no resolvable venue, 0 failing the row shape, 963 evidenced category contradiction(s), 394 listing(s) older than the price on record"
+    "dropped: 0 on a host refused on permission, 5 read off another branch's page, 3 demo fixture(s), 59 with no resolvable venue, 0 failing the row shape, 963 evidenced category contradiction(s), 401 listing(s) older than the price on record"
   ]
 }
