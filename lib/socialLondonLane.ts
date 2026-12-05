@@ -19,6 +19,8 @@
 
 import { LONDON_NIGHT_AREA_SLUGS } from "@/lib/nightAreaSlugs";
 import type { SocialPostDTO } from "@/lib/socialPosts";
+import { isSocialPostExtraSlot, socialExtraPhotoPath } from "@/lib/socialPostPhotos";
+import { socialVideoPlaybackPath } from "@/lib/socialPostVideos";
 
 /** The `lane` value `GET /api/social/posts` reads for the signed-out lane. */
 export const SOCIAL_LONDON_LANE = "london";
@@ -49,8 +51,7 @@ export function isLondonLaneArea(area: string | null | undefined): boolean {
  * `revision` and `mutationVersion`, which only an editor needs; the pub, its
  * name and the author's score, which only a mutual reads; the face, because
  * whether a public card wears a face is still the captain's open question
- * (launch review, decision 5); and photos 2 to 4 and a reel, which are served
- * only to a signed-in reader.
+ * (launch review, decision 5). Approved gallery photos and videos are public.
  */
 export type SocialLondonLanePost = {
   id: string;
@@ -59,7 +60,10 @@ export type SocialLondonLanePost = {
   body: string;
   area: SocialPostDTO["area"];
   hashtags: string[];
+  tags?: Array<{ handle: string }>;
   photo: { mediaId: string; altText: string; tags: Array<{ handle: string }> } | null;
+  extraPhotos?: NonNullable<SocialPostDTO["extraPhotos"]>;
+  video?: NonNullable<SocialPostDTO["video"]>;
   nameHidden: boolean;
   /** Null on a hidden-name post: readers see "a PUBMAXXER" and nothing else. */
   author: { handle: string | null };
@@ -89,6 +93,7 @@ export function londonLanePost(post: SocialPostDTO): SocialLondonLanePost {
     body: post.body,
     area: post.area,
     hashtags: [...post.hashtags],
+    ...(!post.photo && post.tags?.length ? { tags: post.tags.map((tag) => ({ handle: tag.handle })) } : {}),
     photo: post.photo
       ? {
           mediaId: post.photo.mediaId,
@@ -96,6 +101,8 @@ export function londonLanePost(post: SocialPostDTO): SocialLondonLanePost {
           tags: (post.photo.tags ?? []).map((tag) => ({ handle: tag.handle })),
         }
       : null,
+    ...(post.extraPhotos?.length ? { extraPhotos: post.extraPhotos.filter((photo) => photo.moderationState === "approved") } : {}),
+    ...(post.video?.reviewState === "approved" ? { video: post.video } : {}),
     nameHidden: post.nameHidden,
     author: { handle: post.author.handle },
     createdAt: post.createdAt,
@@ -134,6 +141,29 @@ function parsePhoto(value: unknown): SocialLondonLanePost["photo"] | undefined {
   return tags ? { mediaId: value.mediaId, altText: value.altText, tags } : undefined;
 }
 
+function parseExtraPhotos(value: unknown): NonNullable<SocialPostDTO["extraPhotos"]> | null {
+  const photos: NonNullable<SocialPostDTO["extraPhotos"]> = [];
+  if (value === undefined) return photos;
+  if (!Array.isArray(value)) return null;
+  for (const item of value) {
+    if (!isRecord(item) || typeof item.mediaId !== "string" || !isSocialPostExtraSlot(item.slot) ||
+        typeof item.altText !== "string" || item.moderationState !== "approved") return null;
+    photos.push({ mediaId: item.mediaId, slot: item.slot, altText: item.altText,
+      url: socialExtraPhotoPath(item.mediaId), moderationState: "approved" });
+  }
+  return photos;
+}
+
+function parseVideo(value: unknown, postId: string): NonNullable<SocialPostDTO["video"]> | null | undefined {
+  if (value === undefined) return undefined;
+  if (!isRecord(value) || value.reviewState !== "approved" ||
+      (value.contentType !== "video/mp4" && value.contentType !== "video/quicktime" && value.contentType !== "video/webm") ||
+      (value.durationSeconds !== null && typeof value.durationSeconds !== "number")) return null;
+  const url = socialVideoPlaybackPath(postId);
+  return { url, contentType: value.contentType, durationSeconds: value.durationSeconds as number | null,
+    reviewState: "approved", ...(typeof value.posterUrl === "string" ? { posterUrl: `${url}?asset=poster` } : {}) };
+}
+
 function parsePost(value: unknown): SocialLondonLanePost | null {
   if (!isRecord(value) || !isRecord(value.author)) return null;
   const photo = parsePhoto(value.photo);
@@ -150,6 +180,11 @@ function parsePost(value: unknown): SocialLondonLanePost | null {
     typeof value.createdAt !== "string" ||
     (value.editedAt !== null && typeof value.editedAt !== "string")
   ) return null;
+  const tags = value.tags === undefined ? [] : parseTags(value.tags);
+  if (!tags) return null;
+  const extraPhotos = parseExtraPhotos(value.extraPhotos);
+  const video = parseVideo(value.video, value.id);
+  if (extraPhotos === null || video === null) return null;
   return {
     id: value.id,
     kind: value.kind,
@@ -157,7 +192,10 @@ function parsePost(value: unknown): SocialLondonLanePost | null {
     body: value.body,
     area: value.area as SocialLondonLanePost["area"],
     hashtags: value.hashtags as string[],
+    ...(tags.length ? { tags } : {}),
     photo,
+    ...(extraPhotos.length ? { extraPhotos } : {}),
+    ...(video ? { video } : {}),
     nameHidden: value.nameHidden,
     author: { handle: value.author.handle as string | null },
     createdAt: value.createdAt,

@@ -151,11 +151,7 @@ export default function PrivacyPage() {
           Your public profile may also contain a display name, home city and
           short bio. A profile picture is an optional upload you choose: we
           store the normalised JPEG under our own private storage (not a
-          hotlinked URL), strip embedded metadata before it is saved, and scan
-          a short-lived signed copy before the picture is publicly addressable. If the check
-          refuses the picture, we refuse the upload and keep your previous
-          picture (or none). If the check cannot run or gives no usable
-          decision, the upload can proceed without scan approval. Readers may
+          hotlinked URL) and strip embedded metadata before it is saved. Readers may
           report a profile picture; a report joins a private review queue and
           does not hide the picture on its own. A named staff member must hide or restore it, and that
           decision keeps a private audit record. Hiding stops public delivery
@@ -164,11 +160,6 @@ export default function PrivacyPage() {
           file from our storage. If you connect an external social profile (X,
           Instagram, TikTok) we store the account details you connected and any
           provider tokens encrypted at rest.
-        </p>
-        <p className="legalBody">
-          Profile pictures, primary and gallery covers, private-message photos,
-          venue photos and drink-wall photos use an advisory OpenAI moderation check.
-          When OpenAI is not set up, an AI model performs the check.
         </p>
 
         <h3 className="legalH3">If you use an invite link</h3>
@@ -225,46 +216,37 @@ export default function PrivacyPage() {
           location in the background.
         </p>
         <p className="legalBody">
-          We store Social post text in a private moderation queue, then send
-          it to OpenAI for omni moderation. A post stays held from every Social
-          feed and direct read until OpenAI returns a decision. If OpenAI is
-          unavailable or returns no usable decision, the post stays held. No
-          account ID, public handle, area or exact venue is included in that
-          moderation request. Social photos are normalised to JPEG, resized and
-          stripped of embedded metadata before private storage. OpenAI receives
-          a short-lived signed copy with the post text for moderation. Photo
-          tags appear only after the tagged person approves them and can be
-          withdrawn later. The browser keeps unfinished text and selected photo
-          data on this device until you post or clear the draft.
+          We resize Social photos, convert them to JPEG and strip embedded
+          metadata. Social photos, videos, text, captions, comments and tags
+          publish without automated content screening. A person tagged in a photo can remove the
+          tag. The browser keeps drafts on this device until you post or clear them.
         </p>
         <p className="legalBody">
           You can hide your name on a public Social post. Other people then see
           &ldquo;a PUBMAXXER&rdquo; instead of your handle, with no picture and
           no link to your profile. We still store your account and handle with
           the post. Moderators can see them, and a report on the post reaches
-          your account. A post with your name hidden cannot name a pub or tag
-          anybody.
+          your account. A post with your name hidden can name a pub and tag
+          people without showing your handle.
         </p>
         <p className="legalBody">
           Failed or interrupted Social photo uploads can stay temporarily in
           private server storage so an exact retry cannot damage another upload. They become
-          eligible for deletion after 24 hours. A daily scheduled cleanup
+          eligible for deletion after 24 hours. A scheduled cleanup
           removes them. Storage or database outages can delay that cleanup.
         </p>
         <p className="legalBody">
           Cheers, comments, private saves, reposts and quote posts are tied to
           your stable Social profile. Saves are private and have no public
-          count. Comments and quote-post text enter the same kind of private
-          queue, go to OpenAI for omni moderation, and stay held until a usable
-          decision returns. In-app notifications store the people and source
-          records involved, not a copy of protected post or comment text.
+          count. In-app notifications store the people and source records.
+          They do not store protected post or comment text.
         </p>
         <p className="legalBody">
           Blocks remove interactions from both people&rsquo;s Social reads.
           Feature requests keep an append-only staff status and response
           history. Reports from readers join a private review queue and do not hide content.
-          A named staff member must hide or restore a comment or quote,
-          and that decision keeps a private audit record.
+          Staff can remove reported illegal content. We keep a private record
+          of the decision.
         </p>
         <p className="legalBody">
           Social edits keep revision numbers, changed-field names and content
@@ -613,7 +595,7 @@ export default function PrivacyPage() {
           without who recorded them or why.
         </p>
         <p className="legalBody">
-          Private see-again lets active adults who the host marked as attending
+          Private see-again lets active members who the host marked as attending
           choose to reconnect as friends after the same night. Both people must
           still hold an accepted place. A choice does not follow anyone or change
           who can message you. Only a mutual choice appears to those two people,
@@ -789,15 +771,9 @@ export default function PrivacyPage() {
           <div className="legalRow">
             <dt>OpenAI</dt>
             <dd>
-              Social post text goes to OpenAI for omni moderation after the
-              post enters our moderation queue. It stays held until OpenAI
-              returns a decision. We don&rsquo;t send the Social account ID,
-              handle, area or venue with that text. Normalised Social photos go
-              to OpenAI through short-lived signed links for the same moderation
-              decision. Profile pictures, primary and gallery covers, private-message
-              photos, venue photos and drink-wall photos use an advisory OpenAI
-              moderation check. When OpenAI is not set up, an AI model performs
-              that check. A Social post stays held until a usable decision returns.
+              We do not send Social photos, videos, text, captions, comments or
+              tags to OpenAI for content screening.
+              We do not send uploaded photos to OpenAI for content screening.
             </dd>
           </div>
           <div className="legalRow">
@@ -946,8 +922,7 @@ export default function PrivacyPage() {
               and the free text a planning ask carries. Traces go to{" "}
               <code>otlp.arize.com</code> in the United States. Email addresses
               and @handles are replaced before a trace leaves our server;
-              nothing else in the text is. The moderation calls named above
-              send Arize no text and no picture. A trace carries no IP address,
+              nothing else in the text is. A trace carries no IP address,
               no account ID and no handle of its own, and nothing is sent at
               all unless both Arize keys are set on the deployment.
             </dd>

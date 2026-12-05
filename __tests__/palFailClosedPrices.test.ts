@@ -18,9 +18,9 @@ import * as ukPriceBundle from "@/lib/ukPriceBundle.server";
 
 const now = Date.parse(dataset.now);
 const index = loadPalEvalVenueIndex();
-const zoneOne = { priceGbp: 6.2, zone: 1, sampleSize: 352 };
-const zoneTwo = { priceGbp: 5.7, zone: 2, sampleSize: 291 };
-const zoneThree = { priceGbp: 5.35, zone: 3, sampleSize: 123 };
+const zoneOne = { priceGbp: 6.2, zone: 1, sampleSize: 367 };
+const zoneTwo = { priceGbp: 5.75, zone: 2, sampleSize: 312 };
+const zoneThree = { priceGbp: 5.475, zone: 3, sampleSize: 140 };
 const recordedZoneMedians: Record<string, typeof zoneOne> = {
   "venue-60y3sa": zoneTwo,
   "venue-10paqy": zoneThree,
@@ -135,19 +135,19 @@ describe("Pal fail-closed price eval", () => {
       });
       expect(result.data).toMatchObject({
         curatedPrice: null,
-        zoneEstimate: estimates ? { estimateGbp: 5.7, zone: 2, sampleSize: 291 } : null,
+        zoneEstimate: estimates ? { estimateGbp: 5.75, zone: 2, sampleSize: 312 } : null,
       });
       expect(result.degraded).toBe(false);
       const body = await ask("How much is a pint at The Coronet?");
       expect(body.toolsUsed).toContain("venue_prices");
       expect(body.cards.find((card) => card.venueId === "venue-60y3sa")?.price).toBeNull();
       if (estimates) {
-        expect(body.answer).toContain("pint £5.70");
+        expect(body.answer).toContain("pint £5.75");
       } else {
-        expect(body.answer).not.toContain("£5.70");
+        expect(body.answer).not.toContain("£5.75");
         expect(body.answer).toContain("no recorded pint price");
         expect(body.cards.find((card) => card.venueId === "venue-60y3sa")?.note).not.toContain("No recorded pint.");
-        expect(body.cards.find((card) => card.venueId === "venue-60y3sa")?.note).not.toContain("£5.70");
+        expect(body.cards.find((card) => card.venueId === "venue-60y3sa")?.note).not.toContain("£5.75");
         expect(result.priceEvidence).toEqual([]);
       }
     },
@@ -168,7 +168,7 @@ describe("Pal fail-closed price eval", () => {
     const body = await ask("How much is a pint at The Coronet?");
     expect(body.status).toBe("degraded");
     expect(body.answer).toContain("recorded pint prices are unavailable");
-    expect(body.answer).not.toContain("£5.70");
+    expect(body.answer).not.toContain("£5.75");
     expect(body.cards[0]?.price).toBeNull();
   });
 
@@ -229,11 +229,11 @@ describe("Pal fail-closed price eval", () => {
     }
   });
 
-  it.each(["£5.70", "GBP 5.70", "5.70 pounds", "570p", "5.70"])(
+  it.each(["£5.75", "GBP 5.75", "5.75 pounds", "575p", "5.75"])(
     "accepts the grounded numeric price form %s without a label",
     async (amount) => {
       const body = await ask("How much is a pint at The Coronet?");
-      const expected = { priceAnswer: { venueId: "venue-60y3sa", value: null, estimateGbp: 5.7 } };
+      const expected = { priceAnswer: { venueId: "venue-60y3sa", value: null, estimateGbp: 5.75 } };
       const claim = `A pint costs ${amount}.`;
       for (const response of [
         { ...body, answer: claim },

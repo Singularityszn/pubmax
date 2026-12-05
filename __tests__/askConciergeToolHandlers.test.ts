@@ -1813,7 +1813,7 @@ describe("venue_prices read availability", () => {
     const result = await runAskTool("venue_prices", { venueId: "unpriced-test-pub" }, ctx());
     expect(result.data).toMatchObject({
       communityDegraded: degraded,
-      zoneEstimate: degraded ? null : { estimateGbp: 5.75, zone: 2, sampleSize: 299 },
+      zoneEstimate: degraded ? null : { estimateGbp: 5.775, zone: 2, sampleSize: 318 },
     });
     if (degraded) {
       expect(result.degraded).toBe(true);
@@ -1822,7 +1822,7 @@ describe("venue_prices read availability", () => {
       expect(result.cards[0]?.note).toContain("couldn't read");
       expect(result.cards[0]?.note).not.toContain("No recorded pint");
     } else {
-      expect(result.answerHint).toContain("pint £5.75.");
+      expect(result.answerHint).toContain("pint £5.78.");
       expect(result.answerHint).not.toMatch(/estimate|recorded pint|Zone 2/i);
     }
   });

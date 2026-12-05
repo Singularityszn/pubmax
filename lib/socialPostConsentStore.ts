@@ -5,19 +5,19 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { socialPostFromRow, type SocialPostActor } from "@/lib/socialPostStore";
 import {
   socialPostDTO,
-  type SocialPost,
   type SocialPostDTO,
   type SocialPostVisibility,
 } from "@/lib/socialPosts";
 import type { Database } from "@/types/database";
 import { requireSupabaseAdmin } from "@/lib/supabase";
 import { trustedSigningKey } from "@/lib/trustedSigningKey.server";
+import { selectStore } from "@/lib/storeBackend";
 
 type SocialPostTag = { handle: string };
 type SocialPostTagProposal = {
   id: string;
   postId: string;
-  authorHandle: string;
+  authorHandle: string | null;
   state: "proposed" | "approved";
   mediaId: string | null;
   visibility: SocialPostVisibility;
@@ -26,32 +26,12 @@ type SocialPostTagProposal = {
   audienceAtApproval: {
     visibility: SocialPostVisibility;
     revision: number;
-    shownAt: string;
+    shownAt: string | null;
   } | null;
   createdAt: string;
 };
 type SocialPostTagInboxPage = { proposals: SocialPostTagProposal[]; nextCursor: string | null };
 type SocialPostOutboxPage = { posts: SocialPostDTO[]; nextCursor: string | null };
-type SocialPostHeldItem = {
-  staffDisplayName: string;
-  postId: string;
-  mediaId: string | null;
-  moderationClaim: string;
-  createdAt: string;
-};
-type SocialPostAdminHeldItem = SocialPostHeldItem & {
-  revision: number;
-  authorHandle: string;
-  body: string;
-  photoAltText: string | null;
-  area: string | null;
-  venueId: string | null;
-  visibility: SocialPost["visibility"];
-  commentPolicy: SocialPost["commentPolicy"];
-  moderationState: Exclude<SocialPost["moderationState"], "pending">;
-  updatedAt: string;
-};
-
 export type SocialPostConsentStoreErrorKind = "invalid" | "conflict" | "unavailable";
 
 export class SocialPostConsentStoreError extends Error {
@@ -138,58 +118,6 @@ async function rpc<Name extends SocialPostConsentRpc>(name: Name, input: Databas
   return data;
 }
 
-function heldItemFromRow(item: Record<string, unknown>): SocialPostHeldItem {
-  if (
-    typeof item.staff_display_name !== "string" || typeof item.post_id !== "string" ||
-    (item.media_id !== null && typeof item.media_id !== "string") ||
-    typeof item.moderation_claim !== "string" || typeof item.created_at !== "string"
-  ) throw new SocialPostConsentStoreError("Social moderation queue is unavailable.");
-  return {
-    staffDisplayName: item.staff_display_name,
-    postId: item.post_id,
-    mediaId: item.media_id as string | null,
-    moderationClaim: item.moderation_claim,
-    createdAt: item.created_at,
-  };
-}
-
-function heldJobMatches(
-  held: SocialPostHeldItem,
-  item: Record<string, unknown>,
-  post: SocialPost,
-): boolean {
-  return (
-    item.state === "done" && item.post_id === held.postId && item.media_id === held.mediaId &&
-    item.moderation_claim === held.moderationClaim &&
-    post.id === held.postId && (post.photo?.mediaId ?? null) === held.mediaId &&
-    post.revision === item.revision && post.status === "visible"
-  );
-}
-
-function adminHeldItemFromRow(
-  held: SocialPostHeldItem,
-  item: Record<string, unknown>,
-): SocialPostAdminHeldItem | null {
-  const rawPost = Array.isArray(item.social_posts) ? item.social_posts[0] : item.social_posts;
-  if (!rawPost || typeof rawPost !== "object" || Array.isArray(rawPost)) return null;
-  const post = socialPostFromRow(rawPost);
-  if (!heldJobMatches(held, item, post) || post.moderationState === "pending") return null;
-  return {
-    ...held,
-    revision: post.revision,
-    authorHandle: post.authorHandle,
-    body: post.body,
-    photoAltText: post.photo?.altText ?? null,
-    area: post.area,
-    venueId: post.venueId,
-    visibility: post.visibility,
-    commentPolicy: post.commentPolicy,
-    moderationState: post.moderationState,
-    createdAt: post.createdAt,
-    updatedAt: post.updatedAt,
-  };
-}
-
 function rows(value: unknown): Record<string, unknown>[] {
   if (!Array.isArray(value)) throw new SocialPostConsentStoreError("Social consent data is unavailable.");
   return value.map(row);
@@ -197,7 +125,7 @@ function rows(value: unknown): Record<string, unknown>[] {
 
 export type SocialPostConsentStore = {
   /**
-   * The photo tags the tagged person approved for each post's current audience,
+   * Active photo tags for each post's current audience,
    * as `viewer` may read them. A null viewer is NOBODY, the signed-out London
    * lane's reader: SQL null matches no author, no tagged person and no block,
    * so only approved tags on public posts come back.
@@ -213,21 +141,12 @@ export type SocialPostConsentStore = {
     expectedAudienceRevision?: number,
   ): Promise<void>;
   outbox(viewer: SocialPostActor, input: PageInput): Promise<SocialPostOutboxPage>;
-  heldQueueForAdmin(staffRoleId: string, limit: number): Promise<SocialPostAdminHeldItem[]>;
-  adminMediaObjectKey(staffRoleId: string, mediaId: string): Promise<string | null>;
-  moderateHeldForAdmin(
-    staffRoleId: string,
-    postId: string,
-    mediaId: string | null,
-    expectedRevision: number,
-    action: "approve" | "hide",
-  ): Promise<void>;
 };
 
 export function createSocialPostConsentStore(): SocialPostConsentStore {
   return {
     async approvedTags(viewer, postIds) {
-      if (postIds.length === 0) return new Map();
+      if (postIds.length === 0 || selectStore(true, false)) return new Map();
       const result = new Map<string, SocialPostTag[]>();
       for (const item of rows(await rpc("read_social_post_tags_many", {
         p_viewer: viewer?.profileId ?? null,
@@ -263,7 +182,7 @@ export function createSocialPostConsentStore(): SocialPostConsentStore {
       })).map((item) => {
         if (
           typeof item.proposal_id !== "string" || typeof item.post_id !== "string" ||
-          (item.media_id !== null && typeof item.media_id !== "string") || typeof item.author_handle !== "string" ||
+          (item.media_id !== null && typeof item.media_id !== "string") || (item.author_handle !== null && typeof item.author_handle !== "string") ||
           (item.state !== "proposed" && item.state !== "approved") ||
           (item.visibility !== "public" && item.visibility !== "friends" && item.visibility !== "private") ||
           (item.photo_alt_text !== null && typeof item.photo_alt_text !== "string") || !Number.isInteger(item.review_revision) ||
@@ -278,7 +197,7 @@ export function createSocialPostConsentStore(): SocialPostConsentStore {
         }
         if (hasAudience && (
           (item.audience_visibility !== "public" && item.audience_visibility !== "friends" && item.audience_visibility !== "private") ||
-          !Number.isInteger(item.audience_revision) || typeof item.audience_shown_at !== "string"
+          !Number.isInteger(item.audience_revision) || (item.audience_shown_at !== null && typeof item.audience_shown_at !== "string")
         )) throw new SocialPostConsentStoreError("Social consent data is unavailable.");
         return {
           id: item.proposal_id,
@@ -292,7 +211,7 @@ export function createSocialPostConsentStore(): SocialPostConsentStore {
           audienceAtApproval: hasAudience ? {
             visibility: item.audience_visibility as SocialPostVisibility,
             revision: Number(item.audience_revision),
-            shownAt: String(item.audience_shown_at),
+            shownAt: item.audience_shown_at as string | null,
           } : null,
           createdAt: item.created_at,
         };
@@ -336,72 +255,6 @@ export function createSocialPostConsentStore(): SocialPostConsentStore {
           ? encodeCursor(last.createdAt, last.id, viewer.profileId, scope)
           : null,
       };
-    },
-    async heldQueueForAdmin(staffRoleId, limit) {
-      const held = rows(await rpc("read_social_post_moderation_queue_admin", {
-        p_staff_role_id: staffRoleId,
-        p_limit: limit,
-      })).map(heldItemFromRow);
-      if (held.length === 0) return [];
-      const { data, error } = await requireSupabaseAdmin()
-        .from("social_post_moderation_jobs")
-        .select(`
-          post_id,
-          revision,
-          media_id,
-          moderation_claim,
-          state,
-          social_posts!inner(
-            id,
-            author_handle,
-            visibility,
-            status,
-            body,
-            area_slug,
-            venue_id,
-            comment_policy,
-            photo_media_id,
-            photo_alt_text,
-            moderation_state,
-            revision,
-            created_at,
-            updated_at
-          )
-        `)
-        .in("post_id", held.map((item) => item.postId))
-        .eq("state", "done");
-      if (error) throw new SocialPostConsentStoreError(error.message);
-      const candidates = rows(data);
-      return held.flatMap((item) => {
-        for (const candidate of candidates) {
-          const parsed = adminHeldItemFromRow(item, candidate);
-          if (parsed) return [parsed];
-        }
-        return [];
-      });
-    },
-    async adminMediaObjectKey(staffRoleId, mediaId) {
-      const result = rows(await rpc("read_social_post_media_admin", {
-        p_staff_role_id: staffRoleId,
-        p_media_id: mediaId,
-      }));
-      if (result.length === 0) return null;
-      return typeof result[0]?.object_key === "string" ? result[0].object_key : null;
-    },
-    async moderateHeldForAdmin(staffRoleId, postId, mediaId, expectedRevision, action) {
-      const result = await rpc("moderate_social_post_admin", {
-        p_staff_role_id: staffRoleId,
-        p_post_id: postId,
-        p_media_id: mediaId,
-        p_expected_revision: expectedRevision,
-        p_action: action,
-      });
-      if (result !== true) {
-        throw new SocialPostConsentStoreError(
-          "Social moderation choice was not saved.",
-          "conflict",
-        );
-      }
     },
   };
 }

@@ -222,6 +222,9 @@ exist (`lib/siteContact.mjs` owns the address); make sure a reviewer can reach
 each one without an account where the surface allows it. The support mailbox
 itself must answer before submission: see section 8, "Before either store".
 
+Social photos and videos publish without content screening. Users can report content
+and block accounts in the app. Staff can remove reported content.
+
 ### Google Play (IARC questionnaire)
 
 | Question | Answer |

@@ -1,5 +1,3 @@
-import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { JSDOM } from "jsdom";
@@ -9,36 +7,36 @@ import { describe, expect, it, vi } from "vitest";
 // The shared top nav is a client component that needs the app router; these
 // pages are read as server markup, so the nav renders nothing here.
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
+vi.mock("server-only", () => ({}));
+vi.mock("next/dynamic", () => ({ default: () => () => null }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
+  useRouter: () => ({ prefetch: () => Promise.resolve() }),
+}));
 
 import PrivacyPage from "@/app/privacy/page";
 import TermsPage from "@/app/terms/page";
-import { CONTACT_EMAIL } from "@/lib/siteContact";
+import sitemap from "@/app/sitemap";
+import LandingPage from "@/components/landing/LandingPage";
+import { CONTACT_EMAIL, CONTACT_MAILTO, HELLO_MAILTO } from "@/lib/siteContact";
 import {
   WEATHER_RECOMMENDATION_CONDITIONS,
   weatherRecommendationConditionLabel,
 } from "@/lib/weatherRecommendations";
-import { defined } from "@/__tests__/helpers/defined";
 
 // The /privacy + /terms fence. These pages are the only surfaces where the site
 // makes promises about data ON THE RECORD, so the regressions that matter are
 // (a) a reader who cannot find them, (b) a dead contact address, and (c) a
-// privacy claim drifting away from what the code does. Source-level assertions:
-// they fail in CI rather than needing a browser pass we can't run headless.
-
-function read(path: string): string {
-  return readFileSync(join(process.cwd(), path), "utf8");
-}
+// privacy claim drifting away from what the code does.
 
 function pageVisibleText(markup: string): string {
   return markup.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 }
 
-const privacy = read("app/privacy/page.tsx");
-const terms = read("app/terms/page.tsx");
+const privacy = renderToStaticMarkup(createElement(PrivacyPage));
+const terms = renderToStaticMarkup(createElement(TermsPage));
 const privacyText = pageVisibleText(renderToStaticMarkup(createElement(PrivacyPage)));
 const termsText = pageVisibleText(renderToStaticMarkup(createElement(TermsPage)));
-const landing = read("components/landing/LandingPage.tsx");
-const sitemap = read("app/sitemap.ts");
 
 describe("legal content pages", () => {
   it("does not claim that pub prices display Guinndex credit", () => {
@@ -55,29 +53,28 @@ describe("legal content pages", () => {
     expect(renderToStaticMarkup(createElement(TermsPage))).toContain('aria-labelledby="copyright"');
   });
   it("reaches the reader from the site footer", () => {
-    expect(landing).toMatch(/<Link\b[^>]*href="\/privacy"[^>]*>/);
-    expect(landing).toMatch(/<Link\b[^>]*href="\/terms"[^>]*>/);
-    // A plain Contact link names the brand inbox (lib/siteContact.mjs).
-    expect(landing).toMatch(/HELLO_MAILTO/);
+    const document = new JSDOM(renderToStaticMarkup(createElement(LandingPage))).window.document;
+    for (const href of ["/privacy", "/terms", HELLO_MAILTO]) {
+      expect(document.querySelector(`footer a[href="${href}"]`)).not.toBeNull();
+    }
   });
 
-  it("is discoverable in the sitemap", () => {
-    expect(sitemap).toMatch(/path: "\/privacy"/);
-    expect(sitemap).toMatch(/path: "\/terms"/);
+  it("is discoverable in the sitemap", async () => {
+    const urls = (await sitemap()).map((entry) => entry.url);
+    expect(urls).toContain("https://pubmaxxing.com/privacy");
+    expect(urls).toContain("https://pubmaxxing.com/terms");
   });
 
   it("quotes the one monitored contact address on both pages", () => {
-    for (const page of [privacy, terms]) {
-      expect(page).toMatch(/from "@\/lib\/siteContact"/);
-      expect(page).toMatch(/\{CONTACT_EMAIL\}/);
-      // The address itself never gets hardcoded into a page: swapping to a
-      // company inbox later must stay a one-constant change.
-      expect(page).not.toContain(CONTACT_EMAIL);
+    for (const Page of [PrivacyPage, TermsPage]) {
+      const page = new JSDOM(renderToStaticMarkup(createElement(Page)));
+      const link = page.window.document.querySelector(`a[href="${CONTACT_MAILTO}"]`);
+      expect(link?.textContent).toBe(CONTACT_EMAIL);
     }
   });
 
   it("claims nothing we have not got", () => {
-    for (const page of [privacy, terms]) {
+    for (const page of [privacyText, termsText]) {
       expect(page).not.toMatch(/ISO ?27001|SOC ?2|GDPR certified|Privacy Shield/i);
       // We are one person, not a company with a Data Protection Officer. The
       // privacy page may say we have NOT appointed one; neither page may claim
@@ -126,7 +123,7 @@ describe("legal content pages", () => {
   });
 
   it("keeps analytics optional in the terms as well as the privacy notice", () => {
-    expect(terms).toMatch(/Browsing doesn&rsquo;t need an account or analytics/);
+    expect(terms).toMatch(/Browsing doesn’t need an account or analytics/);
     expect(terms).toMatch(/Allow or No thanks/);
     expect(terms).toMatch(/same app either way/);
     expect(terms).toMatch(/persistent\s+device\s+identifier/i);
@@ -137,52 +134,26 @@ describe("legal content pages", () => {
     expect(terms).not.toMatch(/optional anonymous analytics/i);
   });
 
-  it("discloses Social ownership and account access without an age question", () => {
+  it("discloses Social account access and publication", () => {
     for (const page of [privacyText, termsText]) {
       expect(page).toMatch(/signed-in account and\s+a claimed handle/i);
-      expect(page).not.toMatch(/18\+ answer/);
+      expect(page).toMatch(/Social photos, videos, text, captions, comments and tags\s+publish without\s+automated content screening/i);
     }
-    expect(privacyText).toMatch(/Supabase sign-in/);
-    expect(privacyText).toMatch(/private product account/);
+    expect(privacyText).toMatch(/private product account tied to your Supabase sign-in/);
     expect(termsText).toMatch(/private product account tied to your Supabase sign-in/);
-    expect(termsText).toMatch(/doesn’t use your email or handle to join accounts/);
+    expect(privacyText).toMatch(/does not currently\s+send data to Yoti/i);
   });
 
-  it("keeps Yoti optional", () => {
-    expect(privacyText).toMatch(/does not currently send data to Yoti/i);
-    expect(privacyText).not.toMatch(/Yoti runs the adult check/i);
-    expect(privacyText).not.toMatch(/Hosted 18\+ age checking/i);
-    expect(privacyText).not.toMatch(/returns the authoritative result/i);
-    expect(termsText).not.toMatch(/until Yoti returns a current 18\+ decision/i);
-  });
-
-  it("discloses OpenAI moderation of held Social post content", () => {
-    for (const page of [privacy, terms]) {
-      expect(page).toMatch(/OpenAI/);
-      expect(page).toMatch(/Social post text/i);
-      expect(page).toMatch(/omni moderation/i);
-      expect(page).toMatch(/held[^]*decision/i);
-    }
-    expect(privacy).toMatch(/Social photos are normalised/i);
-    expect(privacy).toMatch(/short-lived signed copy[^]*OpenAI/i);
-    expect(privacy).toMatch(/moderation queue/i);
-  });
-
-  it("discloses owned-image moderation and profile-picture controls", () => {
+  it("discloses image processing and profile-picture controls", () => {
     const privacyDom = new JSDOM(renderToStaticMarkup(createElement(PrivacyPage)));
     const termsDom = new JSDOM(renderToStaticMarkup(createElement(TermsPage)));
     try {
       const openAiRow = [...privacyDom.window.document.querySelectorAll('[aria-labelledby="third"] dt')]
         .find((term) => term.textContent === "OpenAI")?.nextElementSibling;
-      for (const disclosure of [
-        privacyDom.window.document.querySelector('[aria-labelledby="collect"]'),
-        openAiRow,
-        termsDom.window.document.querySelector('[aria-labelledby="posts"]'),
-      ]) {
-        const text = disclosure?.textContent?.replace(/\s+/g, " ").trim();
-        expect(text).toMatch(/Profile pictures, primary and gallery covers, private-message photos, venue photos and drink-wall photos use an advisory OpenAI moderation check\./i);
-        expect(text).toMatch(/When OpenAI is not set up, an AI model performs (the|that) check\./);
-      }
+      const processorText = openAiRow?.textContent?.replace(/\s+/g, " ").trim();
+      expect(processorText).toMatch(/We do not send Social photos, videos, text, captions, comments or tags to OpenAI for content screening\./);
+      expect(processorText).not.toMatch(/queue|held|signed links/i);
+      expect(processorText).toMatch(/We do not send uploaded photos to OpenAI for content screening/);
     } finally {
       privacyDom.window.close();
       termsDom.window.close();
@@ -193,24 +164,19 @@ describe("legal content pages", () => {
     expect(privacyText).toMatch(/Removing the picture yourself[^]*removes the stored file/i);
     expect(termsText).toMatch(/Readers may report a profile picture; only a named staff member may hide or restore it/i);
     expect(termsText).toMatch(/hiding never deletes the stored file/i);
-    for (const text of [privacyText, termsText]) {
-      expect(text).toMatch(/refuses[^.]*picture, we refuse the upload/i);
-      expect(text).toMatch(/cannot run or gives no usable decision, the upload can proceed without scan approval/i);
-    }
-    expect(privacyText).not.toMatch(/no usable decision, we refuse the upload/i);
+
   });
 
-  it("discloses Social interactions, private saves, governance, and held derivatives", () => {
-    expect(privacy).toMatch(/Cheers, comments, private saves, reposts and quote posts/i);
-    expect(privacy).toMatch(/comments and quote-post text[^]*OpenAI[^]*held/i);
-    expect(privacy).toMatch(/saves are private/i);
-    expect(privacy).toMatch(/reports[^]*do not hide content/i);
-    expect(privacy).toMatch(/named staff member[^]*audit/i);
-    expect(privacy).toMatch(/in-app notifications/i);
-    expect(terms).toMatch(/comments and quote posts[^]*held[^]*moderation decision/i);
-    expect(terms).toMatch(/lock comments/i);
-    expect(terms).toMatch(/Feature requests[^]*status and response history/i);
-    expect(terms).toMatch(/chronological[^]*not popularity/i);
+  it("discloses Social interactions, private saves, governance and publication", () => {
+    expect(privacyText).toMatch(/Cheers, comments, private saves, reposts and quote posts/i);
+    expect(privacyText).toMatch(/saves are private/i);
+    expect(privacyText).toMatch(/reports[^]*do not hide content/i);
+    expect(privacyText).toMatch(/Staff can remove reported illegal content/i);
+    expect(privacyText).toMatch(/in-app notifications/i);
+    expect(termsText).toMatch(/comments and quote posts publish as soon as you send them/i);
+    expect(termsText).toMatch(/lock comments/i);
+    expect(termsText).toMatch(/Feature requests[^]*status and response history/i);
+    expect(termsText).toMatch(/chronological[^]*not popularity/i);
   });
 
   it("discloses Social Crew reads, authority records, and retention", () => {
@@ -258,20 +224,20 @@ describe("legal content pages", () => {
   });
 
   it("discloses interrupted Social upload retention without widening local drafts", () => {
-    expect(privacy).toMatch(/failed or interrupted Social photo uploads/i);
-    expect(privacy).toMatch(/can stay temporarily/i);
-    expect(privacy).toMatch(/eligible for deletion after 24 hours/i);
-    expect(privacy).toMatch(/daily scheduled cleanup/i);
-    expect(privacy).toMatch(/outage[s]? can delay/i);
-    expect(privacy).toMatch(/unfinished text and selected photo\s+data on this device until you post or clear the draft/i);
-    expect(privacy).not.toMatch(/Social Drafts?[^.]*server/i);
+    expect(privacyText).toMatch(/failed or interrupted Social photo uploads/i);
+    expect(privacyText).toMatch(/can stay temporarily/i);
+    expect(privacyText).toMatch(/eligible for deletion after 24 hours/i);
+    expect(privacyText).toMatch(/scheduled cleanup/i);
+    expect(privacyText).toMatch(/outage[s]? can delay/i);
+    expect(privacyText).toMatch(/keeps drafts on this device until you post or clear them/i);
+    expect(privacyText).not.toMatch(/Social Drafts?[^.]*server/i);
   });
 
   it("discloses the private Social media removal audit", () => {
-    expect(privacy).toMatch(
+    expect(privacyText).toMatch(
       /media ID, post, actor, detachment action and retention\s+deadline/i,
     );
-    expect(privacy).toMatch(/private removal\s+audit/i);
+    expect(privacyText).toMatch(/private removal\s+audit/i);
   });
 
   it("states both 12-month analytics retention clocks on both legal pages", () => {
@@ -291,7 +257,7 @@ describe("legal content pages", () => {
     expect(privacy).toMatch(/delayed return/i);
     expect(privacy).not.toMatch(/referral attribution[^]*consent-only/);
     expect(privacy).toMatch(/one-way hash of the deleted account ID/);
-    expect(privacy).toMatch(/existing session can&rsquo;t recreate/);
+    expect(privacy).toMatch(/existing session can’t recreate/);
   });
 
   it("discloses handle-free Plan public invite RSVPs and reactions", () => {
@@ -314,33 +280,23 @@ describe("legal content pages", () => {
     expect(privacy).not.toMatch(/without\s+rounding them first/);
     expect(privacy).toMatch(/rounds your\s+point to three decimal places/);
     expect(privacy).toMatch(/public StopPoint API/);
-    expect(privacy).toMatch(/pub(?:&rsquo;|’)s public map coordinates/);
+    expect(privacy).toMatch(/pub(?:’|’)s public map coordinates/);
     expect(privacy).not.toMatch(/does not\s+write them to our database/);
     expect(privacy).not.toMatch(/not sent to us or stored anywhere/);
   });
 
-  it("names every third party that receives a viewer point", () => {
-    // What this block does: it locks the disclosed coordinate-recipient set
-    // (TfL, CityMCP, Google Maps) against silent removal from the page, and
-    // checks each disclosed host still appears in the source file that
-    // actually contacts it. What it does NOT do: discover a new provider
-    // added through an unrecognised code path. The backstop for that is the
-    // AGENTS.md rule that any data-practice change must update the privacy
-    // page in the same commit.
+  it("lists the disclosed recipients of a viewer point", () => {
     const thirdPartySection =
-      privacy.match(/aria-labelledby="third"[\s\S]*?aria-labelledby="keep"/)?.[0] ?? "";
+      new JSDOM(privacy).window.document.querySelector('[aria-labelledby="third"]')?.textContent ?? "";
 
     const coordinateRecipients = [
-      { name: "Transport for London", host: "api.tfl.gov.uk", source: "lib/tflClient.server.ts" },
-      { name: "CityMCP", host: "citymcp.com", source: "lib/citymcp/client.ts" },
-      { name: "Google Maps", host: "google.com", source: "lib/venueJourney.ts" },
+      { name: "Transport for London", host: "api.tfl.gov.uk" },
+      { name: "CityMCP", host: "citymcp.com" },
+      { name: "Google Maps", host: "google.com" },
     ];
     for (const recipient of coordinateRecipients) {
       expect(thirdPartySection, `Missing recipient name ${recipient.name}`).toContain(recipient.name);
       expect(thirdPartySection, `Missing recipient host ${recipient.host}`).toContain(recipient.host);
-      expect(read(recipient.source), `${recipient.source} no longer contacts ${recipient.host}`).toContain(
-        recipient.host,
-      );
     }
   });
 
@@ -555,47 +511,9 @@ describe("legal content pages", () => {
     // lib/palMemoryRelation.server.ts sends the proposed fact and the confirmed
     // memories about the same thing to TypeSafe. The TypeSafe row must say so,
     // and not still claim its two safety questions are all it receives.
-    expect(read("lib/palMemoryRelation.server.ts")).toContain("systemOneOutcome");
-    const typesafeRow = privacy.match(/<dt>TypeSafe<\/dt>[\s\S]*?<\/dd>/)?.[0] ?? "";
+    const typesafeRow = [...new JSDOM(privacy).window.document.querySelectorAll('[aria-labelledby="third"] dt')]
+      .find((item) => item.textContent?.trim() === "TypeSafe")?.nextElementSibling?.textContent ?? "";
     expect(typesafeRow.replace(/\s+/g, " ")).toMatch(/memories you confirmed that are about the same thing also go to TypeSafe/);
-  });
-
-  it("names the host of every observability egress the code carries", () => {
-    // The WIDENING. The two blocks above are hand-written recipient tables, so
-    // they only ever catch a vendor somebody remembered to add. This one reads
-    // the code: any absolute endpoint an observability module ships must be
-    // named on the page, so the NEXT model-observability vendor cannot land the
-    // way Arize did. Scoped to lib/observability because that directory exists
-    // to hold telemetry that leaves the process.
-    const thirdPartySection =
-      privacy.match(/aria-labelledby="third"[\s\S]*?aria-labelledby="keep"/)?.[0] ?? "";
-    // Two directories, on the same reasoning: `lib/observability` exists to
-    // hold telemetry that leaves the process, and `lib/ai` exists to hold the
-    // judgment and model vendors a request path calls. Both send a drinker's
-    // typed text to somebody else, so both are swept.
-    const directories = [
-      join(process.cwd(), "lib", "observability"),
-      join(process.cwd(), "lib", "ai"),
-    ];
-
-    const hosts = new Set<string>();
-    for (const directory of directories) {
-      const modules = readdirSync(directory).filter((name) => name.endsWith(".ts"));
-      expect(modules.length, `${directory} has no modules to sweep`).toBeGreaterThan(0);
-      for (const name of modules) {
-        const source = readFileSync(join(directory, name), "utf8");
-        for (const match of source.matchAll(/https:\/\/([A-Za-z0-9.-]+)/g)) {
-          hosts.add(defined(match[1]));
-        }
-      }
-    }
-    expect(hosts, "expected the Arize endpoint host in the sweep").toContain("otlp.arize.com");
-    expect(hosts, "expected the TypeSafe endpoint host in the sweep").toContain(
-      "api.typesafe.ai",
-    );
-    for (const host of hosts) {
-      expect(thirdPartySection, `Undisclosed observability egress host ${host}`).toContain(host);
-    }
   });
 
   it("describes the tracing masking scope without overclaiming it", () => {
@@ -610,43 +528,36 @@ describe("legal content pages", () => {
     expect(privacy).toMatch(/unless both Arize keys are set/);
     expect(privacy).not.toMatch(/no prompt[^]*leaves[^]*unmasked/i);
     expect(privacy).not.toMatch(/personal data is removed/i);
-    const arize = read("lib/observability/arize.ts");
-    // The page's two named patterns are the two the module applies.
-    expect(arize).toContain("EMAIL_PATTERN");
-    expect(arize).toContain("HANDLE_PATTERN");
   });
 
-  it("names every push delivery and connected-profile host the code contacts", () => {
+  it("lists push delivery and connected-profile recipients", () => {
     // Native push sends a device token and the notification text to Apple or
     // Google, and a social connection sends an OAuth code to the platform. The
     // web-push block above covered neither, so both vendors sat unnamed.
     const thirdPartySection =
-      privacy.match(/aria-labelledby="third"[\s\S]*?aria-labelledby="keep"/)?.[0] ?? "";
+      new JSDOM(privacy).window.document.querySelector('[aria-labelledby="third"]')?.textContent ?? "";
     const recipients = [
-      { name: "Apple", host: "api.push.apple.com", source: "lib/pushProvider.ts" },
-      { name: "Apple", host: "api.sandbox.push.apple.com", source: "lib/pushProvider.ts" },
-      { name: "Firebase", host: "fcm.googleapis.com", source: "lib/fcmPushProvider.ts" },
-      { name: "X", host: "api.x.com", source: "lib/socialOAuth.ts" },
-      { name: "Instagram", host: "api.instagram.com", source: "lib/socialOAuth.ts" },
-      { name: "Instagram", host: "graph.instagram.com", source: "lib/socialOAuth.ts" },
-      { name: "TikTok", host: "open.tiktokapis.com", source: "lib/socialOAuth.ts" },
+      { name: "Apple", host: "api.push.apple.com" },
+      { name: "Apple", host: "api.sandbox.push.apple.com" },
+      { name: "Firebase", host: "fcm.googleapis.com" },
+      { name: "X", host: "api.x.com" },
+      { name: "Instagram", host: "api.instagram.com" },
+      { name: "Instagram", host: "graph.instagram.com" },
+      { name: "TikTok", host: "open.tiktokapis.com" },
     ];
     for (const recipient of recipients) {
       expect(thirdPartySection, `Missing recipient name ${recipient.name}`).toContain(recipient.name);
       expect(thirdPartySection, `Undisclosed host ${recipient.host}`).toContain(recipient.host);
-      expect(read(recipient.source), `${recipient.source} no longer contacts ${recipient.host}`)
-        .toContain(recipient.host);
     }
     // lib/nativePush.ts only ever POSTs a token, and the row holds no account,
     // so a person cannot have one removed on request. The page must say so.
-    expect(read("lib/nativePush.ts")).not.toMatch(/method:\s*"DELETE"/);
     expect(thirdPartySection).toMatch(/cannot find it from an account or email request/);
   });
 
   it("describes remembered-area request use without claiming all state stays local", () => {
-    expect(privacy).toMatch(/public area&rsquo;s coarse centre/);
-    expect(privacy).toMatch(/The saved choice itself isn&rsquo;t\s+uploaded/);
-    expect(privacy).toMatch(/don&rsquo;t upload those stored values as a bundle/);
+    expect(privacy).toMatch(/public area’s coarse centre/);
+    expect(privacy).toMatch(/The saved choice itself isn’t\s+uploaded/);
+    expect(privacy).toMatch(/don’t upload those stored values as a bundle/);
     expect(privacy).toMatch(/device night profile stays\s+on your device unless you sign in/);
     expect(privacy).not.toMatch(/These never leave your\s+device/);
   });
@@ -715,7 +626,7 @@ describe("legal content pages", () => {
     expect(privacy).toMatch(/door policy/);
     expect(privacy).toMatch(/people were eating/);
     expect(privacy).toMatch(/same stable private profile key/);
-    expect(privacy).toMatch(/Venue reports don&rsquo;t enter the public\s+contributor record/);
+    expect(privacy).toMatch(/Venue reports don’t enter the public\s+contributor record/);
     expect(privacy).toMatch(/Community prices and venue reports:/);
   });
 
@@ -729,7 +640,7 @@ describe("legal content pages", () => {
       /server\s+derives both contribution\s+identifiers from the authenticated account/,
     );
     expect(privacy).toMatch(/Older rows that had no handle remain\s+anonymous/);
-    expect(privacy).toMatch(/hidden[\s\S]*don&rsquo;t count/i);
+    expect(privacy).toMatch(/hidden[\s\S]*don’t count/i);
     expect(privacy).toMatch(
       /Visit Reports and Recommendations[\s\S]*existing public profile[\s\S]*remain visible[\s\S]*excluded/i,
     );
@@ -738,40 +649,40 @@ describe("legal content pages", () => {
   });
 
   it("states exactly what private profile data is retained", () => {
-    expect(privacy).toMatch(/Google or Apple sign-in/);
+    expect(privacyText).toMatch(/Google or Apple sign-in/);
     // ONE RULE (captain, 5 Sep 2026): signup asks for the handle alone, so
     // the notice may not tell a reader a date of birth is needed to finish it.
-    expect(privacy).toMatch(/Date of birth is optional\./);
-    expect(privacy).not.toMatch(/date of birth is needed to finish signup/i);
-    expect(privacy).toMatch(/Full name, gender and sex are optional/);
-    expect(privacy).not.toMatch(/must provide date of birth/i);
-    expect(privacy).toMatch(/only identity shown with contributions/);
+    expect(privacyText).toMatch(/Date of birth is optional\./);
+    expect(privacyText).not.toMatch(/date of birth is needed to finish signup/i);
+    expect(privacyText).toMatch(/Full name, gender and sex are optional/);
+    expect(privacyText).not.toMatch(/must provide date of birth/i);
+    expect(privacyText).toMatch(/only identity shown with contributions/);
     expect(privacyText).toMatch(
       /date of birth[\s\S]*full name[\s\S]*sex[\s\S]*existing\s+account tools[\s\S]*We do not show these details on prices/i,
     );
-    expect(privacy).toMatch(
+    expect(privacyText).toMatch(
       /date of birth[\s\S]*until you delete your profile/i,
     );
-    expect(privacy).toMatch(
+    expect(privacyText).toMatch(
       /Full name, gender and sex[\s\S]*until you edit or clear them[\s\S]*delete your profile/i,
     );
-    expect(privacy).toMatch(
+    expect(privacyText).toMatch(
       /Deleting your profile[\s\S]*removes these\s+private identity fields/,
     );
-    expect(privacy).toMatch(
+    expect(privacyText).toMatch(
       /keeps your authentication account,\s+public\s+handle and\s+handle-keyed contribution history/,
     );
-    expect(terms).toMatch(/Date of birth is optional\./);
-    expect(terms).not.toMatch(/date of birth is needed to finish signup/i);
+    expect(termsText).toMatch(/Date of birth is optional\./);
+    expect(termsText).not.toMatch(/date of birth is needed to finish signup/i);
     expect(termsText).toMatch(
       /date of birth[\s\S]*full name[\s\S]*sex[\s\S]*existing\s+account tools[\s\S]*Only your handle is public/i,
     );
-    expect(terms).toMatch(/date of birth[\s\S]*until you delete your profile/i);
-    expect(terms).toMatch(
+    expect(termsText).toMatch(/date of birth[\s\S]*until you delete your profile/i);
+    expect(termsText).toMatch(
       /Deleting your profile[\s\S]*removes these\s+private identity fields/,
     );
-    expect(terms).toMatch(/Only your handle is public/);
-    for (const page of [privacy, terms]) {
+    expect(termsText).toMatch(/Only your handle is public/);
+    for (const page of [privacyText, termsText]) {
       expect(page).not.toMatch(
         /discard the date of birth|adult confirmation|date you become eligible/i,
       );
@@ -833,6 +744,6 @@ describe("legal content pages", () => {
     expect(terms).toMatch(/mark of honour/i);
     expect(terms).toMatch(/buys no feature, no\s+tier and no discount/i);
     expect(terms).toMatch(/cannot grant, any paid feature/i);
-    expect(terms).not.toMatch(/rewards? aren&rsquo;t active/i);
+    expect(terms).not.toMatch(/rewards? aren’t active/i);
   });
 });

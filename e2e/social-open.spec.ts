@@ -336,7 +336,7 @@ test.describe("crawl preview journeys", () => {
   });
 
   for (const publicStatus of [200, 404]) {
-    test(`a missing handle leads to Social setup and recovers with public status ${publicStatus}`, async ({ page }) => {
+    test(`a handle claimed on the crawl page recovers with public status ${publicStatus}`, async ({ page }) => {
       const access: SocialAccessMock = { state: "onboarding_required", handle: null };
       await installSocialOpenBoundary(page, E2E_AUTH_USER_ID, access, false);
       await page.route(`${api}/public*`, (route) => route.fulfill({ status: publicStatus,
@@ -351,14 +351,12 @@ test.describe("crawl preview journeys", () => {
       await expect(page.getByRole("heading", { name: "Choose a handle to use Social." })).toBeVisible();
       await expect(page.getByRole("heading", { name: preview.title })).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Request to join", exact: true })).toHaveCount(0);
-      await page.getByRole("link", { name: "Set up Social", exact: true }).click();
-      await expect(page).toHaveURL(/\/social$/);
+      // An account with no handle meets the account handle sheet over the crawl.
       await page.getByLabel("Your handle").fill("night_owl");
       await expect(page.getByText("Handle available.")).toBeVisible();
       await page.getByRole("button", { name: "Claim handle", exact: true }).click();
-      await expect(page.getByRole("button", { name: "Post", exact: true })).toBeEnabled();
-      await page.goBack();
       await expect(page.getByRole("heading", { name: preview.title })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Choose a handle to use Social." })).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Request to join", exact: true })).toBeVisible();
     });
   }
