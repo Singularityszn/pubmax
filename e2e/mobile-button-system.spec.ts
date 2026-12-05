@@ -86,6 +86,13 @@ for (const width of [390, 1440]) {
   }
 }
 
+/** Vibes needs a claimed account. Every other route keeps the stranger. */
+async function signInForVibes(page: Page, route: string): Promise<void> {
+  if (route !== "/tonight" && route !== "/today") return;
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
+}
+
 async function setTheme(page: Page, theme: (typeof THEMES)[number]): Promise<void> {
   await page.addInitScript((value) => {
     window.localStorage.setItem("pubmax-theme", value);
@@ -180,6 +187,7 @@ for (const surface of RIGHT_CELL_SURFACES) {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await setTheme(page, "light");
+    await signInForVibes(page, surface.route);
     await page.goto(surface.route);
     await expect(page.locator(".createFab")).toHaveCount(0);
 
@@ -219,8 +227,11 @@ for (const route of BUTTON_SYSTEM_ROUTES) {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await setTheme(page, "light");
     if (route === "/plan") await signInForPlanner(page);
+    await signInForVibes(page, route);
     await page.goto(route);
     await expect(page.locator("main, .appShell").first()).toBeVisible();
+    if (route === "/tonight") await expect(page.getByTestId("tonight-screen")).toBeVisible();
+    if (route === "/today") await expect(page.getByTestId("today-screen")).toBeVisible();
     if (route === "/plan") await expect(page.getByRole("heading", { level: 1, name: "Plan a pub crawl" })).toBeVisible();
 
     const findings = await page.evaluate(() => {
@@ -328,6 +339,7 @@ for (const route of ["/tonight", "/today"] as const) {
       await page.setViewportSize({ width, height: 900 });
       await page.emulateMedia({ reducedMotion: "reduce" });
       await setTheme(page, "light");
+      await signInForVibes(page, route);
       await page.goto(route);
       const segment = page.locator(".nowSegment");
       await expect(segment).toBeVisible();
@@ -397,6 +409,7 @@ for (const surface of UNIFIED_CONTROLS) {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await setTheme(page, "light");
+    await signInForVibes(page, surface.route);
     await page.goto(surface.route);
     if (surface.fold) await openOverviewFold(page, surface.fold, 45_000);
     const controls = page.locator(surface.selector);
@@ -555,6 +568,7 @@ for (const surface of FAMILY_SURFACES) {
         window.localStorage.removeItem("pubmax:map-first-visit-arrival:v1");
       });
     }
+    await signInForVibes(page, surface.route);
     await page.goto(surface.route);
     const controls = page.locator(surface.selector);
     // The map's controls arrive with the map chunk (see the drawer case above).
@@ -662,6 +676,7 @@ for (const width of [390, 1440] as const) {
     await page.setViewportSize({ width, height: width > 640 ? 900 : 844 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await setTheme(page, "light");
+    await signInForVibes(page, "/today");
     await page.goto("/today");
     const action = page.locator(".todayGetThere > .todayTextButton");
     await expect(action).toBeVisible();
@@ -688,8 +703,8 @@ test("1440px: /activity starts its sign-in action on the heading's edge", async 
   await expect(action).toHaveAttribute("href", "/login?mode=signin&from=%2Factivity");
   await expect(action).toBeVisible();
   const delta = await page.evaluate(() => {
-    const title = document.querySelector(".emptyState .emptyStateTitle")!.getBoundingClientRect();
-    const field = document.querySelector(".emptyState .emptyStateAction")!.getBoundingClientRect();
+    const title = document.querySelector("main .screenTitle")!.getBoundingClientRect();
+    const field = document.querySelector("main .screenPrimary a")!.getBoundingClientRect();
     return field.left - title.left;
   });
   expect(Math.abs(delta)).toBeLessThanOrEqual(1);

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { ACCOUNTS, signInForPlanner } from "./helpers/authDoubles";
 import { openNearbyListFromMobileMap, openPlanFromMobileMap } from "./helpers/mobileMapShell";
@@ -173,6 +174,9 @@ test.describe("mobile bottom-tab navigation", () => {
   for (const width of [390, 440]) {
     test(`Vibes opens the crawl builder in one more tap at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
+      // Vibes needs a claimed account.
+      await installAuthDoubles(page);
+      await seedSignedIn(page, "A");
       await page.clock.setFixedTime(new Date("2026-01-15T10:00:00Z"));
       await signInForPlanner(page);
       await page.goto("/today");
@@ -204,6 +208,8 @@ test.describe("mobile bottom-tab navigation", () => {
   }
 
   test("the dock has three tabs in order, and Out is Tonight", async ({ page }) => {
+    await installAuthDoubles(page);
+    await seedSignedIn(page, "A");
     await page.goto("/map");
 
     const tabs = primaryNav(page).locator(".mobileTab");

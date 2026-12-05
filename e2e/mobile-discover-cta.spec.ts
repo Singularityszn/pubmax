@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { seedSignedIn, signInForPlanner } from "./helpers/authDoubles";
 import { expectHydrated, expectStreamedPageSettled } from "./helpers/streamedPage";
-import { signInForPlanner } from "./helpers/authDoubles";
 
 test.use({ isMobile: true, hasTouch: true });
 
@@ -11,7 +11,9 @@ test("mobile discover redirects to its selected Social tab and opens the planner
     window.localStorage.setItem("pubmax-tour-v1-done", "1");
     window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
   });
+  // Discover needs a claimed account, and its planner link needs one too.
   await signInForPlanner(page);
+  await seedSignedIn(page, "A");
 
   const response = await page.goto("/discover", { waitUntil: "domcontentloaded" });
   expect(response?.status()).toBe(200);

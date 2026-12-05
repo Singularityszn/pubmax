@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 
 const CONSENT_KEY = "pubmaxx:analytics-consent:v1";
 
@@ -14,6 +15,12 @@ async function captureAnalytics(page: import("@playwright/test").Page): Promise<
 
 test.describe("trusted handoff analytics consent boundary", () => {
   test.use({ viewport: { width: 390, height: 844 } });
+
+  // Vibes needs a claimed account. Each test sets its own consent after this.
+  test.beforeEach(async ({ page }) => {
+    await installAuthDoubles(page);
+    await seedSignedIn(page, "A");
+  });
 
   test("consent granted sends one fixed sanitized Tonight event", async ({ page }) => {
     await page.addInitScript((key) => localStorage.setItem(key, "granted"), CONSENT_KEY);

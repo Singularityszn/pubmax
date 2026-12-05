@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { openHeaderThemeControl } from "./helpers/headerThemeControl";
 import { signInForPlanner } from "./helpers/authDoubles";
 
@@ -32,6 +33,11 @@ for (const control of [
   { path: "/tonight", name: "Tomorrow", result: "later-listings" },
 ]) {
   test(`${control.name} cannot silently drop a click while scripts load`, async ({ page }) => {
+    // Vibes opens only for a claimed account. Sign in before scripts are held.
+    if (control.path === "/tonight" || control.path === "/today") {
+      await installAuthDoubles(page);
+      await seedSignedIn(page, "A");
+    }
     const release = await delayScripts(page);
     if (control.planner) await signInForPlanner(page);
     try {

@@ -17,13 +17,11 @@ import { profilePath } from "@/lib/appLink";
 import type { FollowRelation } from "@/lib/followRelation";
 import { arrivalDestination, type ArrivalIntent } from "@/lib/arrivalWelcome";
 import { displayHandle } from "@/lib/handleDisplay";
-import { safePalChatReturnTo, safePintDropDoorReturnTo, safePlanComposerReturnTo, safeStillTrueReturnTo } from "@/lib/accountClaimReturnTo";
+import { safePalChatReturnTo, safePintDropDoorReturnTo, safePlanComposerReturnTo, safeSocialReturnTo } from "@/lib/accountClaimReturnTo";
 import { consumeDoorTaken, markDoorTaken, peekDoorTaken, type DoorMarkerStorage } from "@/lib/doorMarker";
-import { safeLeagueInviteReturnTo } from "@/lib/leagues";
 import { safeInviteReturnTo } from "@/lib/inviteReturnTo";
 import { safePlanInviteRsvpReturnTo } from "@/lib/planInviteRsvpReturn";
 import { normalizeHandle } from "@/lib/profiles";
-import { safeSocialPostPermalink } from "@/lib/socialPostPermalink";
 import { safePlanActionReturnTo } from "@/lib/planSignIn";
 
 /**
@@ -88,9 +86,7 @@ export function addLinkAwareDestination(
   if (planReturnTo) return planReturnTo;
   const claimReturnTo = safeInviteReturnTo(from)
     ?? safePintDropDoorReturnTo(from)
-    ?? safeLeagueInviteReturnTo(from)
-    ?? safeStillTrueReturnTo(from)
-    ?? safeSocialPostPermalink(from ?? "")
+    ?? safeSocialReturnTo(from)
     ?? safePalChatReturnTo(from)
     ?? safePlanComposerReturnTo(from)
     ?? safePlanInviteRsvpReturnTo(from);

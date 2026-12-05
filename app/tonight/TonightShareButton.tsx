@@ -4,9 +4,9 @@ import { ReadyButton } from "@/components/ui/ready-button";
 
 import { offlineOrMessage } from "@/lib/apiErrorMessage";
 
-// "Share tonight" affordance (Wave D · D1). Shares the /tonight URL — whose
-// crawler card is the D1 OG poster (app/tonight/opengraph-image) — via the
-// native share sheet, falling back to clipboard. Fires the D0 `poster_shared`
+// "Share tonight" affordance (Wave D · D1). Shares an invite to the /tonight
+// URL via the native share sheet, falling back to clipboard. Vibes needs an
+// account, so a friend who opens it signs in first and the invite says so. Fires the D0 `poster_shared`
 // signal on a real share/copy. Failures stay visible, and a successful copy shows a brief
 // "Link copied" acknowledgement on the clipboard path.
 
@@ -24,7 +24,7 @@ export default function TonightShareButton(): React.JSX.Element {
     const url = `${window.location.origin}/tonight`;
     const shareData = {
       title: "Tonight in London · PUBMAXX",
-      text: "What's on in London tonight.",
+      text: "Join me on PUBMAXX tonight",
       url,
     };
     setError("");
@@ -60,7 +60,7 @@ export default function TonightShareButton(): React.JSX.Element {
           type="button"
           className="tonightShare pressable"
           onClick={onShare}
-          aria-label="Share tonight's listings"
+          aria-label={copied ? "Link copied" : "Share tonight with a friend"}
         >
           {copied ? (
             <>

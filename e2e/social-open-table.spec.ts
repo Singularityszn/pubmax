@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { ACCOUNTS, installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { storeThemeChoice } from "./helpers/themeClock";
 
 // The shipped selection is null, so empty Social keeps its general crawl link.
@@ -21,6 +22,11 @@ async function openSocial(page: Page, theme: "light" | "dark", textScale = 1): P
       });
     }
   }, textScale);
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
+  await page.route("**/api/social/access", (route) => route.fulfill({
+    json: { state: "verified", viewerHandle: ACCOUNTS.A.handle, draftScope: "a".repeat(43) },
+  }));
   await page.goto("/social");
   return crewReads;
 }

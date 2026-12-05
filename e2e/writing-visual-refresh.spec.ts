@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 
 import { expect, test } from "@playwright/test";
 
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { holdLondonEvening } from "./helpers/themeClock";
 
 
@@ -21,6 +22,9 @@ for (const width of [390, 768, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await page.emulateMedia({ colorScheme: theme });
       await page.addInitScript((value) => localStorage.setItem("pubmax-theme", value), theme);
+      // Discover needs a claimed account.
+      await installAuthDoubles(page);
+      await seedSignedIn(page, "A");
       await page.goto("/social?tab=discover");
       const coverage = page.locator(".nightAreaCoverage");
       await expect(coverage.getByText("Browse pubs", { exact: true }).first()).toBeVisible();

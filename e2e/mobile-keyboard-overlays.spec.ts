@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { COMMUNITY_SHEET_FIXTURE_MAP_PATH } from "./helpers/communitySheetFixture";
 import { openPlanFromMobileMap } from "./helpers/mobileMapShell";
 import { pinLondonEvening } from "./helpers/planFirstPint";
@@ -108,6 +109,9 @@ test("venue and planner sheets preserve primary navigation and Enter submits", a
 // The create menu and its scrim left with the five-tab dock (captain, 1 Nov
 // 2026), so no page carries a floating compose control to hide over a field.
 test("no floating compose control rides over the compose routes", async ({ page }) => {
+  // Vibes needs a claimed account, or /tonight is only its sign-in gate.
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
   await page.setViewportSize({ width: 412, height: 844 });
   await signInForPlanner(page);
   for (const path of ["/tonight", "/moment", "/plan"]) {

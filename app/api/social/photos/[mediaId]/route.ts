@@ -2,9 +2,7 @@ import { publicApiError } from "@/lib/apiError";
 import { isLimited } from "@/lib/pintDrops";
 import { requireVerifiedSocialActor } from "@/lib/socialAccessServer";
 import { socialPostExtraPhotoStore } from "@/lib/socialPostExtraPhotoStore";
-import { clientIp, hashActor, hashIp } from "@/lib/supabase";
-import { SIGNED_OUT_MEDIA_READER, socialPostStore } from "@/lib/socialPostStore";
-import { socialLondonLaneOpen } from "@/lib/socialLondonLane.server";
+import { hashActor } from "@/lib/supabase";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,26 +21,20 @@ function missing(): Response {
  */
 export async function GET(request: Request, context: Context): Promise<Response> {
   const access = await requireVerifiedSocialActor(request);
-  return serve(request, access, context);
+  return serve(access, context);
 }
 
 async function serve(
-  request: Request,
   access: Awaited<ReturnType<typeof requireVerifiedSocialActor>>,
   context: Context,
 ): Promise<Response> {
+  if (!access.ok) return missing();
+  const key = `social-extra-photo-read:${hashActor(access.actor.profileId)}`;
+  if (await isLimited(key, key, 240, 60_000)) return missing();
   const { mediaId } = await context.params;
   if (!UUID.test(mediaId)) return missing();
-  const viewer = access.ok ? access.actor : SIGNED_OUT_MEDIA_READER;
-  if (!access.ok && !socialLondonLaneOpen()) return missing();
-  const key = access.ok ? `social-extra-photo-read:${hashActor(access.actor.profileId)}` : `social-london-media:${hashIp(clientIp(request))}`;
-  if (await isLimited(key, key, 240, 60_000)) return missing();
   try {
-    if (!access.ok) {
-      const postId = await socialPostExtraPhotoStore().approvedPostId(mediaId);
-      if (!postId || !(await socialPostStore().londonLaneHasPost(postId))) return missing();
-    }
-    const image = await socialPostExtraPhotoStore().read(viewer, mediaId);
+    const image = await socialPostExtraPhotoStore().read(access.actor, mediaId);
     if (!image) return missing();
     return new Response(new Uint8Array(image.bytes), {
       status: 200,

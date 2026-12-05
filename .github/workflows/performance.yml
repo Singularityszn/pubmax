@@ -115,6 +115,17 @@ jobs:
           git rev-parse --verify "refs/remotes/origin/$BUDGET_BASE_BRANCH" >/dev/null
           node scripts/check-budget-ratchet.mjs "origin/$BUDGET_BASE_BRANCH"
 
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.5.0
+
+      - name: Select the local Docker socket
+        run: |
+          docker_host="$(docker context inspect "$(docker context show)" --format '{{.Endpoints.docker.Host}}')"
+          case "$docker_host" in unix:///*) ;; *) echo "A local Docker socket is required."; exit 1 ;; esac
+          echo "DOCKER_HOST=$docker_host" >> "$GITHUB_ENV"
+
       - name: Restore Playwright's browsers
         uses: ./.github/actions/pubmax-playwright-browsers
 
@@ -141,7 +152,7 @@ jobs:
           PW_SKIP_KEYLESS_WEBSERVER: "1"
         # One worker, same cap as Browser law pins: four killed the single
         # production server on this rig.
-        run: npx playwright test e2e/performance-budget.spec.ts --project=chromium --workers=1
+        run: node scripts/e2e/run-disposable-plan-auth.mjs --perf-budget
 
       # WAS IT THE BRANCH, OR WAS IT THE BOX?
       #
@@ -181,7 +192,7 @@ jobs:
           # of it. __tests__/ciReleaseGateWorkflow.test.ts holds the two figures
           # together so neither can move alone.
           PUBMAX_PERF_AB_JOB_WALL_MS: "3300000"
-        run: node scripts/perf-ab.mjs
+        run: node scripts/e2e/run-disposable-plan-auth.mjs --perf-ab
 
       - name: Keep the A/B evidence with the run
         if: failure()
@@ -230,6 +241,17 @@ jobs:
           npm ci
           npm run deps:install-scripts
 
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.5.0
+
+      - name: Select the local Docker socket
+        run: |
+          docker_host="$(docker context inspect "$(docker context show)" --format '{{.Endpoints.docker.Host}}')"
+          case "$docker_host" in unix:///*) ;; *) echo "A local Docker socket is required."; exit 1 ;; esac
+          echo "DOCKER_HOST=$docker_host" >> "$GITHUB_ENV"
+
       - name: Restore Playwright's browsers
         uses: ./.github/actions/pubmax-playwright-browsers
 
@@ -249,7 +271,7 @@ jobs:
           PUBMAX_E2E_KEYLESS: "1"
           PW_SKIP_KEYLESS_WEBSERVER: "1"
         # One worker, same cap as the budget sweep above.
-        run: npx playwright test e2e/ux-lane-perf-verification.spec.ts --project=chromium --workers=1
+        run: node scripts/e2e/run-disposable-plan-auth.mjs --perf-ux
 
       # The spec writes the table into its own Playwright output directory, so
       # this glob names that file rather than the renamed attachments copy

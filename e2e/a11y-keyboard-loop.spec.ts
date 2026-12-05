@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { PHONE_NAV_ITEMS } from "../components/nav/navigationModel";
-import { signInForPlanner } from "./helpers/authDoubles";
+import { installAuthDoubles, seedSignedIn, signInForPlanner } from "./helpers/authDoubles";
 
 /**
  * Captain's audit J37, section 5.5: the core loop must work KEYBOARD-ONLY, and
@@ -280,8 +280,11 @@ test.describe("keyboard: the core loop is operable with no pointer", () => {
 test.describe("keyboard: the chrome every journey rides", () => {
   test.describe.configure({ timeout: 120_000 });
 
+  // Both tests ride /tonight, which only a claimed account opens.
   test.beforeEach(async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
+    await installAuthDoubles(page);
+    await seedSignedIn(page, "A");
   });
 
   test("the phone dock is a run of reachable destinations", async ({ page }) => {
@@ -339,6 +342,10 @@ test.describe("reduced motion: no meaning is carried by movement alone", () => {
       await seedReturningVisitor(page);
       if (route === "/plan") await signInForPlanner(page);
       await page.setViewportSize(PHONE);
+      if (route === "/tonight") {
+        await installAuthDoubles(page);
+        await seedSignedIn(page, "A");
+      }
       await page.goto(route);
       await page.waitForTimeout(2_000);
 

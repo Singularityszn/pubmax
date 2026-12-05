@@ -1,43 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
-
-// Social Launch WP5 dress rehearsal (opt-in). Export both:
-//   PW_SOCIAL_OPEN=1 PUBMAX_SOCIAL_FRIENDS_LAUNCH=1 npx playwright test e2e/social-open.spec.ts
-//
-// The flag-on server must match the launch switch; browser route doubles stand in
-// for Supabase auth while the real /api/social/access route stays dark in the
-// default chromium project. This rehearses the captain demo: sign in, claim a
-// handle, land in verified Social with no age question, and prove
-// friends-only posts stay invisible to a non-mutual third account.
+import { randomBytes } from "node:crypto";
+import { cleanupPerfAccounts, signInPerfAccount } from "./helpers/perfRealAuth";
 
 const VIEWPORT = { width: 390, height: 844 };
 const E2E_AUTH_USER_ID = "00000000-0000-4000-8000-000000000001";
-const MUTUAL_USER_ID = "00000000-0000-4000-8000-000000000002";
-const STRANGER_USER_ID = "00000000-0000-4000-8000-000000000003";
 const E2E_AUTH_STORAGE_KEY = "sb-pubmaxx-e2e-auth-token";
-const FRIENDS_POST_ID = "11111111-1111-4111-8111-111111111111";
 // 43 url-safe characters, the exact shape parseDraftScope accepts.
 const DRAFT_SCOPE = "abcdefghijklmnopqrstuvwxyz0123456789abcdefg";
-
-const friendsOnlyPost = {
-  id: FRIENDS_POST_ID,
-  kind: "standard",
-  visibility: "friends",
-  body: "Friends-only rehearsal pint",
-  area: "camden",
-  venueId: null,
-  venueName: null,
-  hashtags: [],
-  commentPolicy: "open",
-  photo: null,
-  moderationState: "approved",
-  featureRequest: null,
-  revision: 0,
-  editedAt: null,
-  createdAt: "2026-08-05T19:00:00.000Z",
-  updatedAt: "2026-08-05T19:00:00.000Z",
-  ownedByViewer: false,
-  author: { handle: "night_owl" },
-};
 
 type SocialAccessMock = {
   state: "sign_in_required" | "onboarding_required" | "verified";
@@ -164,6 +133,10 @@ test.describe("social open dress rehearsal", () => {
     testInfo.setTimeout(60_000);
   });
 
+  test.afterEach(async () => {
+    await cleanupPerfAccounts();
+  });
+
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize(VIEWPORT);
     await page.addInitScript(() => {
@@ -172,7 +145,7 @@ test.describe("social open dress rehearsal", () => {
     });
   });
 
-  test("fresh sign-in claims a handle and can post", async ({
+  test("fresh sign-in claims a handle before opening the feed", async ({
     page,
   }) => {
     const access: SocialAccessMock = {
@@ -181,24 +154,17 @@ test.describe("social open dress rehearsal", () => {
     };
 
     await page.goto("/social");
-    // Signed out, a stranger can explore open crawls.
-    await expect(
-      page.getByRole("heading", { name: "Find a crawl to join", exact: true }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Sign in to use Social", exact: true })).toBeVisible();
 
-    await seedSession(page, E2E_AUTH_USER_ID, "social-open@example.test");
-    access.state = "onboarding_required";
-    await installSocialOpenBoundary(page, E2E_AUTH_USER_ID, access, false);
+    await signInPerfAccount(page, { claimHandle: false });
+    access.handle = `night_${randomBytes(4).toString("hex")}`;
 
     await page.goto("/social");
-    await expect(
-      page.getByRole("status").getByText("Choose a handle to use Social.", { exact: true }),
-    ).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Let's get you in" }),
     ).toBeVisible();
 
-    await page.getByLabel("Your handle").fill("night_owl");
+    await page.getByLabel("Your handle").fill(access.handle!);
     await expect(page.getByText("Handle available.")).toBeVisible();
     await page.getByRole("button", { name: "Claim handle" }).click();
 
@@ -206,15 +172,27 @@ test.describe("social open dress rehearsal", () => {
     await expect(page.getByRole("button", { name: "Post", exact: true })).toBeEnabled();
   });
 
+  test("a handle claimed from Vibes fills the header without a reload", async ({ page }) => {
+    await signInPerfAccount(page, { claimHandle: false });
+    await page.goto("/today");
+    await page.getByRole("link", { name: "Create handle", exact: true }).click();
+    await page.getByLabel("Your handle").fill(`night_${randomBytes(4).toString("hex")}`);
+    await expect(page.getByText("Handle available.")).toBeVisible();
+    await page.getByRole("button", { name: "Claim handle", exact: true }).click();
+    await expect(page).toHaveURL(/\/today$/);
+    const nav = page.getByRole("navigation", { name: "Site navigation" });
+    await expect(nav.getByRole("link", { name: "Messages" })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "You", exact: true })).toBeVisible();
+    await expect(nav.getByRole("link", { name: /^Activity/ })).toBeVisible();
+  });
+
   for (const size of [
     { name: "phone", width: 390, height: 844 },
     { name: "desktop", width: 1440, height: 900 },
   ]) {
     test(`a signed-in account with a handle can post without age checks (${size.name})`, async ({ page }) => {
-      const access: SocialAccessMock = { state: "verified", handle: "night_owl" };
       await page.setViewportSize({ width: size.width, height: size.height });
-      await seedSession(page, E2E_AUTH_USER_ID, "social-open@example.test");
-      await installSocialOpenBoundary(page, E2E_AUTH_USER_ID, access, true);
+      await signInPerfAccount(page);
       await page.goto("/social");
       await expect(page.getByRole("button", { name: "Post", exact: true })).toBeEnabled();
       await expect(page.getByRole("button", { name: "I'm 18 or over", exact: true })).toHaveCount(0);
@@ -225,58 +203,111 @@ test.describe("social open dress rehearsal", () => {
     browser,
     baseURL,
   }) => {
+    const authorContext = await browser.newContext({ baseURL });
     const mutualContext = await browser.newContext({ baseURL });
     const strangerContext = await browser.newContext({ baseURL });
-
+    const authorPage = await authorContext.newPage();
     const mutualPage = await mutualContext.newPage();
     const strangerPage = await strangerContext.newPage();
+    const author = await signInPerfAccount(authorPage);
+    const mutual = await signInPerfAccount(mutualPage);
+    const stranger = await signInPerfAccount(strangerPage);
+    const admin = author.admin;
+    const users = [author.userId, mutual.userId, stranger.userId];
+    const profiles = await admin.from("profiles").select("id, user_id, handle").in("user_id", users);
+    expect(profiles.error).toBeNull();
+    expect(profiles.data).toHaveLength(3);
+    const profile = (userId: string) => {
+      const row = profiles.data!.find((item) => item.user_id === userId);
+      if (!row) throw new Error("Disposable Social profile missing.");
+      return row;
+    };
+    const authorProfile = profile(author.userId);
+    const mutualProfile = profile(mutual.userId);
+    const strangerProfile = profile(stranger.userId);
+    const body = `Friends-only rehearsal pint ${randomBytes(8).toString("hex")}`;
+    const publicBody = `Public rehearsal pint ${randomBytes(8).toString("hex")}`;
+    let postId: string | undefined;
+    let publicPostId: string | undefined;
+    try {
+      const follows = await admin.from("follows").insert([
+        { follower_id: mutualProfile.id, followee_id: authorProfile.id },
+        { follower_id: authorProfile.id, followee_id: mutualProfile.id },
+        { follower_id: strangerProfile.id, followee_id: authorProfile.id },
+      ]);
+      expect(follows.error).toBeNull();
+      const post = await admin.from("social_posts").insert({
+        author_profile_id: authorProfile.id,
+        author_handle: authorProfile.handle,
+        kind: "standard",
+        visibility: "friends",
+        body,
+        comment_policy: "open",
+        moderation_state: "approved",
+        moderated_at: new Date().toISOString(),
+      }).select("id").single();
+      expect(post.error).toBeNull();
+      if (!post.data) throw new Error("Disposable Social post missing.");
+      postId = post.data.id;
+      const publicPost = await admin.from("social_posts").insert({
+        author_profile_id: authorProfile.id,
+        author_handle: authorProfile.handle,
+        kind: "standard",
+        visibility: "public",
+        body: publicBody,
+        comment_policy: "open",
+        moderation_state: "approved",
+        moderated_at: new Date().toISOString(),
+      }).select("id").single();
+      expect(publicPost.error).toBeNull();
+      if (!publicPost.data) throw new Error("Disposable public Social post missing.");
+      publicPostId = publicPost.data.id;
 
-    for (const page of [mutualPage, strangerPage]) {
-      await page.setViewportSize(VIEWPORT);
-      await page.addInitScript(() => {
-        window.localStorage.setItem("pubmax-tour-v1-done", "1");
-        window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
-      });
+      const loadFeed = async (page: Page) => {
+        const response = page.waitForResponse((reply) => {
+          const url = new URL(reply.url());
+          return reply.request().method() === "GET" && url.pathname === "/api/social/posts"
+            && url.searchParams.get("lane") === "following";
+        });
+        await page.goto("/social");
+        const feed = await response;
+        expect(feed.status()).toBe(200);
+        const result = await feed.json() as { posts: Array<{ id: string }> };
+        await expect(page.getByRole("button", { name: "Refresh posts" })).toBeVisible();
+        return result.posts;
+      };
+
+      for (const [page, visible] of [
+        [mutualPage, true],
+        [strangerPage, false],
+      ] as const) {
+        await page.setViewportSize(VIEWPORT);
+        await page.addInitScript(() => {
+          localStorage.setItem("pubmax-tour-v1-done", "1");
+          sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
+        });
+        const posts = await loadFeed(page);
+        await expect(page.getByText(publicBody)).toBeVisible();
+        if (visible) await expect(page.getByText(body)).toBeVisible();
+        else await expect(page.getByText(body)).toHaveCount(0);
+        expect(posts.some((item) => item.id === postId)).toBe(visible);
+      }
+      const exposed = await admin.from("social_posts").update({ visibility: "public" }).eq("id", postId);
+      expect(exposed.error).toBeNull();
+      const publicPosts = await loadFeed(strangerPage);
+      expect(publicPosts.some((item) => item.id === postId)).toBe(true);
+      await expect(strangerPage.getByText(body)).toBeVisible();
+    } finally {
+      if (publicPostId) {
+        const deleted = await admin.from("social_posts").delete().eq("id", publicPostId);
+        if (deleted.error) throw new Error("Disposable public Social post cleanup failed.");
+      }
+      if (postId) {
+        const deleted = await admin.from("social_posts").delete().eq("id", postId);
+        if (deleted.error) throw new Error("Disposable Social post cleanup failed.");
+      }
+      await Promise.all([authorContext.close(), mutualContext.close(), strangerContext.close()]);
     }
-
-    const mutualAccess: SocialAccessMock = {
-      state: "verified",
-      handle: "mutual_viewer",
-    };
-    const strangerAccess: SocialAccessMock = {
-      state: "verified",
-      handle: "stranger_viewer",
-    };
-
-    await seedSession(mutualPage, MUTUAL_USER_ID, "mutual@example.test");
-    await seedSession(strangerPage, STRANGER_USER_ID, "stranger@example.test");
-    await installSocialOpenBoundary(mutualPage, MUTUAL_USER_ID, mutualAccess, true);
-    await installSocialOpenBoundary(strangerPage, STRANGER_USER_ID, strangerAccess, true);
-
-    const mutualPosts = async (route: import("@playwright/test").Route) => {
-      await route.fulfill({
-        contentType: "application/json",
-        body: JSON.stringify({ posts: [friendsOnlyPost], nextCursor: null }),
-      });
-    };
-    const emptyPosts = async (route: import("@playwright/test").Route) => {
-      await route.fulfill({
-        contentType: "application/json",
-        body: JSON.stringify({ posts: [], nextCursor: null }),
-      });
-    };
-
-    await mutualPage.route("**/api/social/posts**", mutualPosts);
-    await strangerPage.route("**/api/social/posts**", emptyPosts);
-
-    await mutualPage.goto("/social");
-    await expect(mutualPage.getByText("Friends-only rehearsal pint")).toBeVisible();
-
-    await strangerPage.goto("/social");
-    await expect(strangerPage.getByText("Friends-only rehearsal pint")).toHaveCount(0);
-
-    await mutualContext.close();
-    await strangerContext.close();
   });
 });
 

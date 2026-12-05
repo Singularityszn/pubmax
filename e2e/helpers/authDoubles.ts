@@ -1,3 +1,5 @@
+import { createHmac } from "node:crypto";
+
 import { expect, type Page } from "@playwright/test";
 import type { DeviceAccountRecord } from "../../lib/deviceAccountSessions";
 
@@ -21,7 +23,7 @@ export const ACCOUNTS = {
 } as const;
 
 export type AccountKey = keyof typeof ACCOUNTS;
-type Account = (typeof ACCOUNTS)[AccountKey];
+type Account = { id: string; handle: string; email: string; name: string; refreshToken: string };
 
 /** Switch through the control tab's UI, without treating shared storage as its session. */
 export async function switchRememberedAccount(page: Page, from: AccountKey, to: AccountKey): Promise<void> {
@@ -46,6 +48,16 @@ export const DEVICE_ACCOUNTS_KEY = "pubmax_device_sessions_v1";
 const WHICH_ACCOUNT_KEY = "__e2e_signed_in_account";
 const DEVICE_HANDLE_KEY = "pubmax_handle";
 const RESUME_COOKIE = "pubmax_session_resume";
+const SESSION_HINT = "e2e-session-hint";
+const READ_COOKIE = "pubmax_session_read";
+
+function signedReadCredential(account: Account): string {
+  const secret = process.env.PUBMAX_E2E_SOCIAL_SIGNING_SECRET;
+  if (!secret || Buffer.byteLength(secret) < 32) throw new Error("The browser fixture needs its test signing secret.");
+  const claims = base64url(JSON.stringify({ v: 1, uid: account.id, exp: Date.now() + 60 * 60 * 1000 }));
+  const signature = createHmac("sha256", secret).update(`auth-read:v1:${claims}`).digest("base64url");
+  return `${claims}.${signature}`;
+}
 
 export type Stub = {
   /** Whose session the init script installs on the next document. */
@@ -155,10 +167,18 @@ export async function installAuthDoubles(
     realResumeCookie?: boolean;
     analyticsConsent?: "denied" | "pending";
     providerAvatars?: Partial<Record<AccountKey, string>>;
+    accountAId?: string;
   } = {},
 ): Promise<Stub> {
+  const accounts = { ...ACCOUNTS, A: { ...ACCOUNTS.A, id: options.accountAId ?? ACCOUNTS.A.id } };
+  const accountByBearer = (header: string | null | undefined): Account | null => {
+    const original = accountForBearer(header);
+    if (original) return original.id === ACCOUNTS.A.id ? accounts.A : accounts.B;
+    const token = header?.replace(/^Bearer\s+/i, "");
+    return token === accessJwt(accounts.A) ? accounts.A : null;
+  };
   const providerAvatar = (account: Account): string | undefined =>
-    options.providerAvatars?.[account.id === ACCOUNTS.A.id ? "A" : "B"];
+    options.providerAvatars?.[account.id === accounts.A.id ? "A" : "B"];
   /** undefined: derive the handle from the caller. Otherwise force this answer. */
   let handleOverride: string | null | undefined = undefined;
 
@@ -177,9 +197,17 @@ export async function installAuthDoubles(
           ? ((request.postDataJSON() ?? {}) as { action?: string })
           : null;
       if (body?.action === "persist") {
+        const account = accountByBearer(request.headers().authorization);
+        if (account) {
+          await page.context().addCookies([{
+            name: READ_COOKIE, value: signedReadCredential(account),
+            domain: new URL(request.url()).hostname, path: "/", httpOnly: true,
+          }]);
+        }
         await route.fulfill({
           status: 200,
           contentType: "application/json",
+          headers: { "set-cookie": `${RESUME_COOKIE}=${SESSION_HINT}; Path=/; SameSite=Lax` },
           body: JSON.stringify({ ok: true }),
         });
         return;
@@ -225,7 +253,7 @@ export async function installAuthDoubles(
       );
     },
     {
-      accounts: ACCOUNTS,
+      accounts,
       providerAvatars: options.providerAvatars,
       authStorageKey: AUTH_STORAGE_KEY,
       whichKey: WHICH_ACCOUNT_KEY,
@@ -257,7 +285,8 @@ export async function installAuthDoubles(
     }
     if (url.includes("/auth/v1/token")) {
       const sent = (request.postDataJSON() ?? {}) as { refresh_token?: string };
-      const account = accountForRefreshToken(sent.refresh_token);
+      const original = accountForRefreshToken(sent.refresh_token);
+      const account = original?.id === ACCOUNTS.A.id ? accounts.A : original;
       if (!account) {
         await route.fulfill({
           status: 400,
@@ -282,7 +311,7 @@ export async function installAuthDoubles(
       });
       return;
     }
-    const bearer = accountForBearer(await request.headerValue("authorization"));
+    const bearer = accountByBearer(await request.headerValue("authorization"));
     if (url.includes("/auth/v1/user") && !bearer) {
       await route.fulfill({
         status: 401,
@@ -308,7 +337,7 @@ export async function installAuthDoubles(
   // reason: after a switch the live session is A's, and answering B's handle
   // would let the app name the new account after the previous one.
   await page.route("**/api/identity/handle/current", async (route) => {
-    const bearer = accountForBearer(await route.request().headerValue("authorization"));
+    const bearer = accountByBearer(await route.request().headerValue("authorization"));
     if (!bearer) {
       await route.fulfill({ status: 401, json: { code: "UNAUTHENTICATED" } });
       return;
@@ -322,7 +351,7 @@ export async function installAuthDoubles(
     });
   });
   await page.route("**/api/identity/onboarding", async (route) => {
-    const bearer = accountForBearer(await route.request().headerValue("authorization"));
+    const bearer = accountByBearer(await route.request().headerValue("authorization"));
     if (!bearer) {
       await route.fulfill({ status: 401, json: { code: "UNAUTHENTICATED" } });
       return;
@@ -426,6 +455,16 @@ export async function gotoUnstoredProfile(page: Page, path: string): Promise<voi
 }
 
 /**
+ * A signed-in browser carries the durable session cookie on its next document.
+ * The keyless server verifies the fixture credential with the test signing key.
+ */
+export async function addSessionHint(page: Page, url: string, key: AccountKey = "A", userId?: string): Promise<void> {
+  await page.context().addCookies([
+    { name: READ_COOKIE, value: signedReadCredential({ ...ACCOUNTS[key], id: userId ?? ACCOUNTS[key].id }), domain: new URL(url).hostname, path: "/", httpOnly: true },
+  ]);
+}
+
+/**
  * The planner opens only for an account with a handle. Account A has one, so
  * this signs A in on every document without navigating. Call it after any init
  * script of the spec's own that clears storage: init scripts run in order.
@@ -442,8 +481,9 @@ export async function signInForPlanner(
 }
 
 /** Seed the browser as if the account key had signed in before the first load. */
-export async function seedSignedIn(page: Page, key: AccountKey): Promise<void> {
+export async function seedSignedIn(page: Page, key: AccountKey, userId?: string): Promise<void> {
   await page.goto("/today");
+  await addSessionHint(page, page.url(), key, userId);
   await page.evaluate(
     ({ whichKey, value }) => window.localStorage.setItem(whichKey, value),
     { whichKey: WHICH_ACCOUNT_KEY, value: key },
