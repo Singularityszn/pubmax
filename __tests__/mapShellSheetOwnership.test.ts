@@ -231,7 +231,7 @@ describe("an open overlay's own control closes it down the trail", () => {
 
   it("still opens a closed overlay through onOverlayChange", () => {
     const props = mount({ overlay: "none" });
-    tapControl("Search the map");
+    act(() => document.body.querySelector<HTMLButtonElement>(".exploreMapSearchTrigger")!.click());
     expect(props.onOverlayChange).toHaveBeenCalledWith("search");
     expect(props.onBack).not.toHaveBeenCalled();
   });

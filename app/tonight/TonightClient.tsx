@@ -97,10 +97,7 @@ import {
   type RememberedArea,
 } from "@/lib/nightPatches";
 import { VibeChipButton, VibeChipLink, VibeChips } from "@/components/vibe/VibeChips";
-import { readPlanDraftEnvelope } from "@/lib/planDraft";
-import { readPlanIntakeDraft } from "@/lib/planIntake";
-import { readPlanRouteDraftEnvelope } from "@/lib/planRouteDraft";
-import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
+import { planInProgress } from "@/lib/planInProgress";
 import { planOccasionHref, TONIGHT_SOFT_PLAN_CHIPS } from "@/lib/planOccasion";
 import { DRY_ROUND_LABEL, dryRoundPlanHref } from "@/lib/dryRound";
 import { palChatHref, visibleTonightVibeChips } from "@/lib/vibeChips";
@@ -362,11 +359,7 @@ export default function TonightClient({
     // remembered area lands next microtask, before the first fetch settles.
     void Promise.resolve().then(() => {
       if (cancelled) return;
-      setHasPlanDraft(Boolean(
-        readPlanDraftEnvelope(safeSessionStorage()) ||
-        readPlanIntakeDraft() ||
-        readPlanRouteDraftEnvelope(safeLocalStorage())
-      ));
+      setHasPlanDraft(planInProgress());
       setRemembered(readRememberedArea());
       setOccasion(parsePlanOccasionIdFromSearch(window.location.search));
     });
