@@ -419,7 +419,7 @@ The full release matrix includes:
 | `PRD_WHATS_ON.md` | Authoritative appendix | Shipped data governance; remainder in Tonight wave |
 | `PRD_YOU_PUB_PAL_SOCIAL_PROFILE_2026-07-15.md` | Authoritative appendix | Owned profile and Pal implementation seam |
 | `prd/PUBPAL_CONNECTIONS_PRD.md` | Authoritative appendix | PubPal voice, get-home ride handoff, and food-ending connection packages |
-| `prd/SOCIAL_LAUNCH_PRD.md` | Authoritative appendix | Friends-only social launch and uploaded, pre-publish-moderated profile pictures; captain decisions D1-D3 locked |
+| `prd/SOCIAL_LAUNCH_PRD.md` | Implementation record | Social launch history; current photo publication rules live in `rules/lib-images-uploads-and-photo-walls.md` |
 | `prd/SOCIAL_NIGHT_OS_VISION_PRD.md` | Draft vision appendix | Post-launch social Night OS: Wanted + reel paste import, taste personality, friends-only Tonight snaps, Night Stories, kudos; sits on Social Launch floor |
 | `prd/UK_MAP_COVERAGE_AND_SEARCH_PRD.md` | Draft execution appendix | National UK pub search, intent classifier, Wikidata notable pubs, London bar densification roadmap; never merge base into slim |
 | `prd/UI_UX_FIX_PRD.md` | Authoritative appendix | Screenshot-audited UI/UX fix wave with mission preamble; one PR per numbered item |
