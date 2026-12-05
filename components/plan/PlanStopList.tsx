@@ -16,6 +16,8 @@ import { priceBand, priceBandAreaForVenue, priceBandClass } from "@/lib/priceBan
 import { priceStandingLabel } from "@/lib/priceTier";
 import { legMinutes } from "@/lib/routeLegs";
 import {
+  routePriceLabel,
+  routePriceTotals,
   walkLabel,
   walkMinutesBetween,
   type MeasuredLegMinutes,
@@ -55,13 +57,6 @@ function stampFor(
   const band = pint ? priceBand(pence / 100, priceBandAreaForVenue(stop.venueId)) : null;
   const figure = formatPence(pence);
   return { text: figure, bandClass: priceBandClass(band), pence, pint };
-}
-
-function crawlCost(prices: readonly (StopPrice | null)[]): string | null {
-  if (prices.length === 0 || prices.some((price) => price === null)) return null;
-  const total = prices.reduce((pence, price) => pence + (price?.pence ?? 0), 0);
-  const drinks = prices.every((price) => price?.pint) ? "pints" : "drinks";
-  return `${formatPence(total)} each for ${drinks}`;
 }
 
 /**
@@ -315,7 +310,11 @@ export default function PlanStopList({
     return straight === null ? null : { minutes: straight, straight: true };
   });
   const walking = ownCrawl ? crawlWalkSummary(legs) : null;
-  const cost = ownCrawl ? crawlCost(prices) : null;
+  const cost = ownCrawl ? routePriceLabel(
+    routePriceTotals(prices.map((price) => price?.pence)),
+    stops.length,
+    prices.every((price) => price?.pint),
+  ) : null;
 
   return (
     <div className="planStops">

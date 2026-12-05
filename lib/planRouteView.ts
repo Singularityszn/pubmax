@@ -9,12 +9,14 @@
 
 import { londonNightsAhead, parseLondonInput } from "@/lib/planIntake";
 import { matchingPlanPintPriceEvidence, type PlanPintPriceFields } from "@/lib/planPintPrice";
+import type { SelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
 import { legMinutes } from "@/lib/routeLegs";
 import type { WalkLegDistance } from "@/lib/walkRoute";
 
 export type RouteViewStop = PlanPintPriceFields & {
   venueId: string;
   venueName: string;
+  selectedDrinkPriceEvidence?: Pick<SelectedDrinkPriceEvidence, "pence"> | null;
   /** Minutes from the stop before it, as the generator timed them. */
   walkingMinutesFromPrevious?: number | null;
   /** The stop the generator timed that walk FROM. A reorder breaks the match. */
@@ -85,25 +87,38 @@ function stopCountLabel(count: number): string {
   return count === 1 ? "1 stop" : `${count} stops`;
 }
 
-export function routeTotals(
-  stops: readonly RouteViewStop[],
-  measured?: MeasuredLegMinutes,
-): {
-  pricePence: number | null;
-  subtotalPence: number | null;
-  pricedStops: number;
-  walkMinutes: number | null;
-} {
+export function routePriceTotals(amounts: readonly (number | null | undefined)[]) {
   let sum = 0;
   let pricedStops = 0;
-  for (const { estimatedPintPricePence: pence } of stops) {
+  for (const pence of amounts) {
     if (typeof pence !== "number" || !Number.isSafeInteger(pence) || pence <= 0) continue;
     sum += pence;
     pricedStops += 1;
   }
   const subtotalPence = pricedStops > 0 ? sum : null;
-  const pricePence = pricedStops === stops.length ? subtotalPence : null;
-  const prices = { pricePence, subtotalPence, pricedStops };
+  const pricePence = pricedStops === amounts.length ? subtotalPence : null;
+  return { pricePence, subtotalPence, pricedStops };
+}
+
+export function routePriceLabel(
+  totals: ReturnType<typeof routePriceTotals>,
+  stopCount: number,
+  knownPintServings: boolean,
+): string | null {
+  if (totals.pricePence !== null) {
+    return `${formatPence(totals.pricePence)} each for ${knownPintServings ? "pints" : "drinks"}`;
+  }
+  if (totals.subtotalPence === null) return null;
+  return `${formatPence(totals.subtotalPence)}, ${totals.pricedStops} of ${stopCount} priced`;
+}
+
+export function routeTotals(
+  stops: readonly RouteViewStop[],
+  measured?: MeasuredLegMinutes,
+): ReturnType<typeof routePriceTotals> & { walkMinutes: number | null } {
+  const prices = routePriceTotals(stops.map((stop) =>
+    stop.selectedDrinkPriceEvidence?.pence ?? stop.estimatedPintPricePence,
+  ));
   let walkMinutes = 0;
   for (let index = 1; index < stops.length; index += 1) {
     const leg = walkMinutesBetween(stops[index - 1]!, stops[index]!, measured);
@@ -115,7 +130,7 @@ export function routeTotals(
 
 export function routeHasKnownPintServings(stops: readonly RouteViewStop[]): boolean {
   return stops.length > 0 && stops.every((stop) =>
-    matchingPlanPintPriceEvidence(
+    !stop.selectedDrinkPriceEvidence && matchingPlanPintPriceEvidence(
       stop.venueId, stop.estimatedPintPricePence, stop.priceKind, stop.pintPriceEvidence,
     )?.serving === "pint",
   );
@@ -134,17 +149,10 @@ export function routeSummaryLine(
   startInput?: string,
 ): string {
   const totals = routeTotals(stops, measured);
-  let price: string | null = null;
-  if (totals.pricePence !== null) {
-    const drinks = routeHasKnownPintServings(stops) ? "pints" : "drinks";
-    price = `${formatPence(totals.pricePence)} each for ${drinks}`;
-  } else if (totals.subtotalPence !== null) {
-    price = `${formatPence(totals.subtotalPence)}, ${totals.pricedStops} of ${stops.length} priced`;
-  }
   return [
     startInput ? routeStartLabel(startInput) : null,
     stopCountLabel(stops.length),
-    price,
+    routePriceLabel(totals, stops.length, routeHasKnownPintServings(stops)),
     totals.walkMinutes === null ? null : walkLabel(totals.walkMinutes),
   ].filter((part): part is string => part !== null).join(" · ");
 }
