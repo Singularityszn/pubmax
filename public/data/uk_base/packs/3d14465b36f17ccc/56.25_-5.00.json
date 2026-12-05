@@ -1,1 +1,5 @@
+<<<<<<<< HEAD:public/data/uk_base/packs/1a73ca0b0cde0bc6/56.25_-5.00.json
 {"version":1,"cell":"56.25_-5.00","estimateComputedAt":"2026-12-06T05:58:07.000Z","pubs":[["w264086995","Fyne Ales Tap Room","",56.27602,-4.91205,"","bar"]]}
+========
+{"version":1,"cell":"56.25_-5.00","estimateComputedAt":"2026-12-05T23:50:07.000Z","pubs":[["w264086995","Fyne Ales Tap Room","",56.27602,-4.91205,"","bar"]]}
+>>>>>>>> fd7f93bce0 (data(prices): rebuild the map with every matched Guinndex price):public/data/uk_base/packs/7b736eab7da44db2/56.25_-5.00.json

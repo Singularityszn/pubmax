@@ -1,1 +1,5 @@
+<<<<<<<< HEAD:public/data/uk_base/packs/1a73ca0b0cde0bc6/55.25_-3.50.json
 {"version":1,"cell":"55.25_-3.50","estimateComputedAt":"2026-12-06T05:58:07.000Z","pubs":[["n3842339951","Coachman Bar","3, High Street, Moffat, DG10 9ET",55.33235,-3.44412,"","bar"]]}
+========
+{"version":1,"cell":"55.25_-3.50","estimateComputedAt":"2026-12-05T23:50:07.000Z","pubs":[["n3842339951","Coachman Bar","3, High Street, Moffat, DG10 9ET",55.33235,-3.44412,"","bar"]]}
+>>>>>>>> fd7f93bce0 (data(prices): rebuild the map with every matched Guinndex price):public/data/uk_base/packs/7b736eab7da44db2/55.25_-3.50.json
