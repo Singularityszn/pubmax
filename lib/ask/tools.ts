@@ -172,7 +172,7 @@ async function toolSearchVenues(
   try {
     const parsed = await parseConciergeIntent(query, { skipModel: true });
     const loadedVenues = await loadConciergeVenues(ctx.cityId, ctx.now);
-    const otherCity = otherCityToolResult("search_venues", parsed.intent, ctx.cityId, query, loadedVenues);
+    const otherCity = otherCityToolResult("search_venues", parsed.intent, ctx.cityId, query, loadedVenues, ctx.query);
     if (otherCity) return otherCity;
     const exclude = ctx.excludeVenueIds;
     const venues = loadedVenues.filter((venue) => !exclude?.has(venue.id));
@@ -834,7 +834,7 @@ async function toolProposePlan(
   try {
     const parsed = await parseConciergeIntent(query, { skipModel: true });
     const loadedVenues = await loadConciergeVenues(ctx.cityId, ctx.now);
-    const otherCity = otherCityToolResult("propose_plan", parsed.intent, ctx.cityId, query, loadedVenues);
+    const otherCity = otherCityToolResult("propose_plan", parsed.intent, ctx.cityId, query, loadedVenues, ctx.query);
     if (otherCity) return otherCity;
     const requirements = venueRequirementsInText(query);
     const context = await requirementContext(requirements, ctx, query);

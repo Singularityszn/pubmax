@@ -72,6 +72,20 @@ describe("an ask that names another known city", () => {
     expect(result).toMatchObject({ cards: [], proposals: [], answerHint: LIMITATION });
   });
 
+  it.each([
+    ["search_venues", "pubs"],
+    ["propose_plan", "a pub crawl"],
+  ] as const)("guards the original request for %s", async (tool, query) => {
+    const result = await runAskTool(tool, { query }, ctx("london", OXFORD_FIND));
+    expect(result).toMatchObject({ cards: [], proposals: [], answerHint: LIMITATION });
+  });
+
+  it.each(["search_venues", "propose_plan"] as const)("limits Oxford station for %s", async (tool) => {
+    const query = "pubs near Oxford station";
+    const result = await runAskTool(tool, { query }, ctx("london", query));
+    expect(result).toMatchObject({ cards: [], proposals: [], answerHint: LIMITATION });
+  });
+
   it("offers the switch only when the named city is enabled", async () => {
     const enabled = CITIES.oxford.enabled;
     try {
@@ -90,6 +104,7 @@ describe("London places and pubs that carry the word Oxford", () => {
     ["search_venues", "pubs on Manchester Road"],
     ["search_venues", "pubs near Oxford Circus"],
     ["search_venues", "pubs near Liverpool Street"],
+    ["search_venues", "pubs near Liverpool Street station"],
     ["search_venues", "pubs in Cambridge Heath"],
   ] as const)("does not reject the London place in %s: %s", async (tool, query) => {
     const result = await runAskTool(tool, { query }, ctx("london", query));
