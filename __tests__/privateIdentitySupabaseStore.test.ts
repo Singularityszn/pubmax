@@ -107,7 +107,7 @@ describe("Supabase private identity updates", () => {
     await supabasePrivateIdentityStore.updateDetails("user-1", { dateOfBirth: "1990-01-01" });
     expect((await supabasePrivateIdentityStore.read("user-1"))?.dateOfBirth).toBe("1990-01-01");
     await supabasePrivateIdentityStore.updateDetails("user-1", { dateOfBirth: null });
-    expect(state.rows[0].date_of_birth).toBeNull();
+    expect(state.rows[0]).toMatchObject({ date_of_birth: null });
     expect(await supabasePrivateIdentityStore.read("user-1")).not.toHaveProperty("dateOfBirth");
   });
 
