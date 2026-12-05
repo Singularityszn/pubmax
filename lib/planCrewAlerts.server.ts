@@ -28,12 +28,12 @@ async function sendPlanEditNotice(planId: string): Promise<void> {
   const [state, host] = await Promise.all([planStateResult(planId), planHostUserIdResult(planId)]);
   if (!state.ok || !state.plan || !host.ok) return;
   const start = state.plan.stops[0];
-  const time = formatWhatsOnTime(state.plan.plan.startTime);
-  if (!start || !time) return;
+  if (!start || !formatWhatsOnTime(state.plan.plan.startTime)) return;
   const profiles = profileStore();
   const hostProfile = host.userId ? await profiles.getByUserId(host.userId) : null;
-  const title = hostProfile && !isProfileTombstoned(hostProfile) ? alertPersonName(hostProfile) : "Plan update";
-  const body = `Start moved to ${start.venueName}, ${time}`;
+  // The lock screen names only the sender or the Plan. The new start shows in the app.
+  const title = hostProfile && !isProfileTombstoned(hostProfile) ? alertPersonName(hostProfile) : state.plan.plan.title;
+  const body = "Changed the start";
   const contentHash = createHash("sha256")
     .update(`${canonicalBundledVenueId(start.venueId)}\n${state.plan.plan.startTime}`)
     .digest("hex");

@@ -345,7 +345,7 @@ describe("legacy Plan HTTP routes against production-order migrations", () => {
       expect(replay.status).toBe(200);
       await finishPushes();
     }
-    const startPushes = pushEffects.send.mock.calls.filter(([, payload]) => (JSON.parse(payload) as { body: string }).body.startsWith("Start moved"));
+    const startPushes = pushEffects.send.mock.calls.filter(([, payload]) => (JSON.parse(payload) as { body: string }).body === "Changed the start");
     expect(startPushes).toHaveLength(1);
     expect(startPushes[0]?.[0].endpoint).toBe(endpoint);
     const edit = await (await import("@/app/api/plans/[id]/route")).PATCH(
@@ -354,7 +354,7 @@ describe("legacy Plan HTTP routes against production-order migrations", () => {
     );
     expect(edit.status).toBe(200);
     await finishPushes();
-    expect(pushEffects.send.mock.calls.filter(([, payload]) => (JSON.parse(payload) as { body: string }).body.startsWith("Start moved"))).toHaveLength(2);
+    expect(pushEffects.send.mock.calls.filter(([, payload]) => (JSON.parse(payload) as { body: string }).body === "Changed the start")).toHaveLength(2);
   });
 
   it("runs invite, constraint, proposal, vote, and join lifecycles through PostgREST", async () => {

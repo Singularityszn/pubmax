@@ -70,7 +70,7 @@ describe("Plan start alerts", () => {
     };
     const sentBodies = () => planEffects.send.mock.calls.map(([tokens, payload]) => {
       expect(tokens).toEqual([guest.handle]);
-      expect(payload).toMatchObject({ title: "@plan_host", data: { url: "/plan" } });
+      expect(payload).toMatchObject({ title: "@plan_host", data: { url: `/plan/${id}` } });
       return payload.body;
     });
 
@@ -82,7 +82,8 @@ describe("Plan start alerts", () => {
     await finishPlanAlerts();
     const c = await update(["venue-3h52h", "venue-xjf3n0", "venue-1f5ygjb"]);
     await finishPlanAlerts();
-    expect(sentBodies()).toEqual([`Start moved to ${b}, 6:30 pm`, `Start moved to ${c}, 6:30 pm`]);
+    expect(b).not.toBe(c);
+    expect(sentBodies()).toEqual(["Changed the start", "Changed the start"]);
 
     deferPlanEditNotice(id);
     await finishPlanAlerts();
@@ -98,7 +99,7 @@ describe("Plan start alerts", () => {
       later.push(await update(venueIds));
       await finishPlanAlerts();
     }
-    expect(sentBodies().slice(2)).toEqual(later.slice(0, 3).map((name) => `Start moved to ${name}, 6:30 pm`));
+    expect(sentBodies().slice(2)).toEqual(later.slice(0, 3).map(() => "Changed the start"));
   });
 
   it("releases a start claim when no member has a push target", async () => {
@@ -208,7 +209,7 @@ describe("Plan start alerts", () => {
       deferPlanEditNotice(id);
       await finishPlanAlerts();
       expect(planEffects.send).toHaveBeenCalledOnce();
-      expect(planEffects.send.mock.calls[0]![1].body).toBe("Start moved to Restored pub, 6:30 pm");
+      expect(planEffects.send.mock.calls[0]![1].body).toBe("Changed the start");
     } finally {
       targetSpy.mockRestore();
     }
@@ -240,8 +241,8 @@ describe("Plan start alerts", () => {
     await moveStartTo("venue-1g0tt6c");
     await moveStartTo("venue-sd46gn");
     expect(planEffects.send.mock.calls.map(([, payload]) => payload.body)).toEqual([
-      "Start moved to The Red Lion, 6:30 pm",
-      "Start moved to The Red Lion, 6:30 pm",
+      "Changed the start",
+      "Changed the start",
     ]);
   });
 
@@ -268,6 +269,7 @@ describe("Plan start alerts", () => {
     expect(response.status).toBe(200);
     await finishPlanAlerts();
     expect(planEffects.send.mock.calls.map(([tokens]) => tokens)).toEqual([["plan-guest-user-web"]]);
+    expect(planEffects.send.mock.calls[0]![1]).toMatchObject({ title: "Friday near Bank", body: "Changed the start" });
   });
 
   it("alerts the crew once when the host confirms the shortlist pub and time", async () => {

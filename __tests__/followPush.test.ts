@@ -41,12 +41,14 @@ function webToken(device: string) {
 }
 
 describe("new follower alerts", () => {
-  it("alerts only the recipient's bound browser, once across retries and repeated follows", async () => {
+  it("alerts only the recipient's bound devices, once across retries and repeated follows", async () => {
     const actor = await memoryProfileStore.createOwned("follower", "actor-follow-test");
     const recipient = await memoryProfileStore.createOwned("recipient", "recipient-follow-test");
     const web = webToken("recipient");
+    const ios = "a1b2c3d4";
     await bindings.savePreferences(recipient.userId!, { enabled: true, preview: false });
     await bindings.saveToken(recipient.userId!, web, session, 1);
+    await bindings.saveToken(recipient.userId!, `ios:${ios}`, session, 2);
     await bindings.saveToken(actor.userId!, webToken("actor"), session, 1);
 
     await Promise.all([followOnce(actor.handle, recipient.handle), followOnce(actor.handle, recipient.handle)]);
@@ -55,11 +57,17 @@ describe("new follower alerts", () => {
     await followOnce(actor.handle, recipient.handle);
     await finishPushWork();
 
-    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledTimes(2);
     expect(send).toHaveBeenCalledWith("web", [web], expect.objectContaining({
       title: "New follower",
       data: { kind: "follow", url: "/activity" },
     }));
+    expect(send).toHaveBeenCalledWith("ios", [ios], {
+      title: "@follower",
+      body: "New follower",
+      threadId: "follows",
+      data: { kind: "follow", url: "/u/follower" },
+    });
     expect((await notificationsStore().list(recipient.handle)).notifications[0]).toMatchObject({ kind: "follow" });
   });
 

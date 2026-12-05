@@ -12,6 +12,11 @@ type Store = {
   preferences(userId: string): Promise<MessageNotificationPreferences>;
   savePreferences(userId: string, prefs: MessageNotificationPreferences): Promise<void>;
   followerTargets(userId: string): Promise<string[]>;
+  /** Message-bound devices that may also receive Plan, host RSVP, Crew and
+   * start-change alerts: message alerts on, an active session, and no Plan alert opt-out. */
+  planAlertTargets(userId: string): Promise<string[]>;
+  planAlertsOff(userId: string): Promise<boolean>;
+  setPlanAlertsOff(userId: string, off: boolean): Promise<void>;
   muted(userId: string, conversationId: string): Promise<boolean>;
   setMuted(userId: string, conversationId: string, muted: boolean): Promise<void>;
   saveToken(userId: string, token: string, sessionId: string, sequence: number): Promise<void>;
@@ -38,6 +43,12 @@ const tokensTable = "message_push_subscriptions";
 const mutesTable = "message_notification_mutes";
 const claimsTable = "message_notification_claims";
 
+// Before migration 0302 the opt-out column is missing. Reads then fail closed,
+// so message-bound devices get no Plan alerts, and writes have nothing to keep.
+function missingPlanAlertsOff(error: { code?: string; message?: string }): boolean {
+  return (error.code === "42703" || error.code === "PGRST204") && (error.message ?? "").includes("plan_alerts_off");
+}
+
 const durableMessageNotificationStore: Store = {
   async preferences(userId) {
     const { data, error } = await admin().from(prefsTable).select("enabled, preview").eq("user_id", userId).maybeSingle();
@@ -52,6 +63,29 @@ const durableMessageNotificationStore: Store = {
     const { data, error } = await admin().rpc("new_follower_push_targets", { p_user_id: userId });
     if (error) throw error;
     return (data ?? []).map((row: { token: string }) => row.token);
+  },
+  async planAlertTargets(userId) {
+    try {
+      const { data, error } = await admin().from(prefsTable).select("plan_alerts_off").eq("user_id", userId).maybeSingle();
+      if (error) throw error;
+      return data?.plan_alerts_off === true ? [] : this.followerTargets(userId);
+    } catch (error) {
+      if (missingPlanAlertsOff(error as { code?: string; message?: string })) return [];
+      throw error;
+    }
+  },
+  async planAlertsOff(userId) {
+    const { data, error } = await admin().from(prefsTable).select("plan_alerts_off").eq("user_id", userId).maybeSingle();
+    if (error) {
+      if (missingPlanAlertsOff(error)) return false;
+      throw error;
+    }
+    return data?.plan_alerts_off === true;
+  },
+  async setPlanAlertsOff(userId, off) {
+    const { error } = await admin().from(prefsTable).upsert({ user_id: userId, plan_alerts_off: off }, { onConflict: "user_id" });
+    // Before migration 0302 an opt-out cannot be stored, so it must not be acknowledged.
+    if (error && (off || !missingPlanAlertsOff(error))) throw error;
   },
   async muted(userId, conversationId) {
     const { data, error } = await admin().from(mutesTable).select("conversation_id").eq("user_id", userId).eq("conversation_id", conversationId).maybeSingle();
@@ -139,11 +173,20 @@ const preferences = new Map<string, MessageNotificationPreferences>();
 const tokens = new Map<string, { userId: string; token: string; sessionId: string; sequence: number; conversationId?: string | null; lastSeen?: number; activityId?: number; revision?: number; generation?: number }>();
 const mutes = new Set<string>();
 const claims = new Set<string>();
+const planAlertOptOuts = new Set<string>();
 export const memoryMessageNotificationStore: Store = {
   async preferences(userId) { return { ...(preferences.get(userId) ?? DEFAULTS) }; },
   async savePreferences(userId, prefs) { preferences.set(userId, { ...prefs }); },
   async followerTargets(userId) {
     return (await this.preferences(userId)).enabled ? this.tokens(userId) : [];
+  },
+  async planAlertTargets(userId) {
+    return planAlertOptOuts.has(userId) ? [] : this.followerTargets(userId);
+  },
+  async planAlertsOff(userId) { return planAlertOptOuts.has(userId); },
+  async setPlanAlertsOff(userId, off) {
+    if (off) planAlertOptOuts.add(userId);
+    else planAlertOptOuts.delete(userId);
   },
   async muted(userId, conversationId) { return mutes.has(`${userId}:${conversationId}`); },
   async setMuted(userId, conversationId, muted) {

@@ -4,9 +4,11 @@ import { isProfileWithdrawnFromPublic } from "@/lib/accountPublicAccess.server";
 import { followStore } from "@/lib/followStore";
 import { messageNotificationStore } from "@/lib/messageNotificationStore";
 import { messageNotificationSenderAllowed } from "@/lib/messageNotifications.server";
+import { readNativeMessagePushToken } from "@/lib/messagePushToken";
 import { isLimited } from "@/lib/pintDrops";
 import type { ProfileRecord } from "@/lib/profileStore";
-import { selectPushProvider } from "@/lib/pushProvider";
+import { sendPushToTokens } from "@/lib/pushSender";
+import type { PushTokenInput } from "@/lib/pushTokenStore";
 import { decodeWebPushSubscription } from "@/lib/webPushSubscription";
 
 const HOUR = 60 * 60 * 1_000;
@@ -28,13 +30,26 @@ export async function notifyNewFollower(actor: ProfileRecord, recipient: Profile
   const actorKey = `follow-push:${actor.id}`;
   if (await isLimited(actorKey, actorKey, 10, HOUR, { failClosed: true })) return;
 
-  const tokens = (await store.followerTargets(recipientId)).filter((token) => decodeWebPushSubscription(token));
-  if (tokens.length === 0) return;
-  const results = await selectPushProvider("web").send(tokens, {
-    title: "New follower",
-    body: "Open Activity to see who followed you.",
-    threadId: "follows",
-    data: { kind: "follow", url: "/activity" },
-  });
-  await Promise.allSettled(results.filter((result) => result.status === "invalid").map(({ token }) => store.removeToken(recipientId, token)));
+  const web: PushTokenInput[] = [];
+  const native: PushTokenInput[] = [];
+  for (const token of await store.followerTargets(recipientId)) {
+    const target = readNativeMessagePushToken(token);
+    if (target) native.push(target);
+    else if (decodeWebPushSubscription(token)) web.push({ platform: "web", token });
+  }
+  const threadId = "follows";
+  await Promise.all([
+    sendPushToTokens(web, {
+      title: "New follower",
+      body: "Open Activity to see who followed you.",
+      threadId,
+      data: { kind: "follow", url: "/activity" },
+    }, ({ token }) => store.removeToken(recipientId, token)),
+    sendPushToTokens(native, {
+      title: actor.displayName || `@${actor.handle}`,
+      body: "New follower",
+      threadId,
+      data: { kind: "follow", url: `/u/${actor.handle}` },
+    }, ({ platform, token }) => store.removeToken(recipientId, `${platform}:${token}`)),
+  ]);
 }
