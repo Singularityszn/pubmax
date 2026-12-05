@@ -649,33 +649,18 @@ describe("legal content pages", () => {
 
   it("states exactly what private profile data is retained", () => {
     expect(privacyText).toMatch(/Google or Apple sign-in/);
-    // Signup asks for the handle alone, and PUBMAXX asks no date of birth.
-    expect(privacyText).toMatch(/We do not ask your date of birth\./);
-    expect(privacyText).not.toMatch(/date of birth is needed to finish signup/i);
-    expect(privacyText).toMatch(/Full name, gender and sex are optional/);
-    expect(privacyText).not.toMatch(/must provide date of birth/i);
-    expect(privacyText).toMatch(/only identity shown with contributions/);
-    expect(privacyText).toMatch(
-      /date of birth[\s\S]*full name[\s\S]*sex[\s\S]*existing\s+account tools[\s\S]*We do not show these details on prices/i,
-    );
-    expect(privacyText).toMatch(
-      /date of birth[\s\S]*until you delete your profile/i,
-    );
-    expect(privacyText).toMatch(
-      /Full name, gender and sex[\s\S]*until you edit or clear them[\s\S]*delete your profile/i,
-    );
+    expect(privacyText).toMatch(/date of birth are optional private details/i);
+    expect(privacyText).toMatch(/add, change or clear your date of birth in your private account details/i);
+    expect(privacyText).toMatch(/date of birth stays private and never limits or changes/i);
     expect(privacyText).toMatch(
       /Deleting your profile[\s\S]*removes these\s+private identity fields/,
     );
     expect(privacyText).toMatch(
       /keeps your authentication account,\s+public\s+handle and\s+handle-keyed contribution history/,
     );
-    expect(termsText).toMatch(/We do not ask your date of birth\./);
-    expect(termsText).not.toMatch(/date of birth is needed to finish signup/i);
-    expect(termsText).toMatch(
-      /date of birth[\s\S]*full name[\s\S]*sex[\s\S]*existing\s+account tools[\s\S]*Only your handle is public/i,
-    );
-    expect(termsText).toMatch(/date of birth[\s\S]*until you delete your profile/i);
+    expect(termsText).toMatch(/date of birth are optional private details/i);
+    expect(termsText).toMatch(/add, change or clear your date of birth in your private account details/i);
+    expect(termsText).toMatch(/date of birth stays private and never limits or changes/i);
     expect(termsText).toMatch(
       /Deleting your profile[\s\S]*removes these\s+private identity fields/,
     );
@@ -708,7 +693,6 @@ describe("legal content pages", () => {
 
   it("separates public browsing from contributions and Social", () => {
     for (const text of [termsText, privacyText]) {
-      expect(text).toMatch(/do(?:es)? not ask your age/);
       expect(text).toContain("The public map and public pub photos can be read without an account.");
       expect(text).toContain("Price submissions and posting to pub photo walls require a signed-in account and a claimed handle.");
       expect(text).toContain("Checking age is the venue’s job. Pubs check age at the bar and decide who they serve.");

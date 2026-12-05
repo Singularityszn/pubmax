@@ -16,7 +16,6 @@ import { selectStore } from "@/lib/storeBackend";
 import { cleanText } from "@/lib/textClean";
 
 type PrivateIdentityRecord = {
-  /** Kept only where an older save stored one. Nothing asks for it now. */
   dateOfBirth?: string;
   fullName?: string;
   sex?: PrivateIdentitySex;
@@ -27,6 +26,7 @@ type PrivateIdentityRecord = {
 };
 
 type PrivateIdentityDetailsInput = {
+  dateOfBirth?: string | null;
   fullName?: unknown;
   sex?: unknown;
   gender?: unknown;
@@ -195,6 +195,10 @@ export const memoryPrivateIdentityStore: PrivateIdentityStore = {
       createdAt: previous?.createdAt ?? now,
       updatedAt: now,
     };
+    if ("dateOfBirth" in details) {
+      if (details.dateOfBirth) record.dateOfBirth = details.dateOfBirth;
+      else delete record.dateOfBirth;
+    }
     if ("fullName" in details) {
       const fullName = cleanFullName(details.fullName);
       if (fullName) record.fullName = fullName;
@@ -257,6 +261,7 @@ export const supabasePrivateIdentityStore: PrivateIdentityStore = {
       user_id: key,
       updated_at: new Date().toISOString(),
     };
+    if ("dateOfBirth" in details) row.date_of_birth = details.dateOfBirth ?? null;
     if ("fullName" in details) {
       row.full_name = cleanFullName(details.fullName) ?? null;
     }
@@ -270,8 +275,6 @@ export const supabasePrivateIdentityStore: PrivateIdentityStore = {
         cleanGenderSelfDescribed(gender, details.genderSelfDescribed) ?? null;
     }
     const table = requireSupabaseAdmin().from(TABLE);
-    // A save CREATES the row when the account has none yet. An update leaves
-    // any stored date of birth as it is.
     const write = current
       ? table.update(row).eq("user_id", key)
       : table.insert(row);

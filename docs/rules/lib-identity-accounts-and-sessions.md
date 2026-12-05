@@ -69,7 +69,7 @@ PUBMAXX asks no age question anywhere. Venues check age at the bar.
 
   Contributions, pub photo walls, check-ins, presence, table requests, Pub Pal and dating ask no age question either. The [contribution rules](#contributing-asks-two-questions-and-the-age-one-is-the-10-aug-rule-s) describe the contribution gate. Regression coverage: `__tests__/socialAccessServer.test.ts`, `__tests__/messageSafetyRoutes.test.ts`, `__tests__/crewSeeAgainWithoutAgeMigrationEffective.test.ts` and `e2e/social-open.spec.ts`.
 
-`updateDetails` in `lib/privateIdentityStore.ts` saves full name, gender and sex with no date of birth. It updates the existing row, or inserts the first one, and never sends `date_of_birth`, so a stored date stays as it was. The insert needs migration 0305, which lets `date_of_birth` be null. Regression coverage: `__tests__/identityOnboardingRoute.test.ts` and `__tests__/privateIdentitySupabaseStore.test.ts`.
+`updateDetails` in `lib/privateIdentityStore.ts` saves optional private details, including a date of birth when supplied. An omitted date stays unchanged and an empty date clears it. The insert needs migration 0305, which lets `date_of_birth` be null. Regression coverage: `__tests__/identityOnboardingRoute.test.ts` and `__tests__/privateIdentitySupabaseStore.test.ts`.
 
 <a id="a-new-conversation-opens-between-mates-until-the-age-check-is-live"></a>
 
@@ -79,7 +79,7 @@ PUBMAXX asks no age question anywhere. Venues check age at the bar.
 
 - **Contributions require a verified account and a claimed handle.** `resolveContributionIdentity` verifies the session and resolves the profile. It does not ask for an age answer. A priced crawl uses the same gate. An unpriced crawl can be saved anonymously. The [user guide](../../README.md#handle-setup) owns signup and handle instructions.
 
-PUBMAXX asks no date of birth. A date an earlier version stored stays in the row, and no feature reads it.
+The owner can add, change or clear an optional private date of birth. It never changes access.
 
 <a id="clerk-is-optional-and-two-key-gated"></a>
 

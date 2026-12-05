@@ -114,13 +114,11 @@ export default function TermsPage() {
           the closed product events described in our privacy notice. PostHog
           deletes analytics events 12 months after collection and pseudonymous
           person and device records 12 months after their last activity. You need
-          a handle to finish signup. We do not ask your date of birth.
-          Full name, gender and sex are optional. We store full name, gender
-          and sex as private details for existing account tools, and a date of
-          birth only where an earlier version of the app stored one.
-          A stored date of birth stays until you delete your profile.
-          Full name, gender and sex stay until you edit or clear them, or
-          delete your profile. Deleting your profile removes these private identity fields and clears
+          a handle to finish signup. Full name, gender, sex and date of birth are optional private details.
+          You can add, change or clear your date of birth in your private account details.
+          Your date of birth stays private and never limits or changes what you
+          can do in PUBMAXX.
+          Deleting your profile removes these private identity fields and clears
           its editable public details, while keeping your
           authentication account, public handle and handle-keyed contribution
           history. Only your handle is public.

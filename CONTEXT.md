@@ -175,8 +175,8 @@ The recognition an account earns for bringing people in, printed on its owner's 
 _Avoid_: Reward, unlock, public referral count, referral-gated feature
 
 **Private Account Identity**:
-The optional full name, gender and sex attached to an authenticated account, plus any date of birth an earlier version stored. PUBMAXX asks no date of birth and no feature reads one. Checking age is the venue's job at the bar. PUBMAXX stores these details privately and the Handle remains the only public identity.
-_Avoid_: Date of birth question, age gate, public age
+The optional full name, gender, sex and date of birth attached to an authenticated account. The owner can add, change or clear their date of birth. A date of birth never changes access. Checking age is the venue's job at the bar. PUBMAXX stores these details privately and the Handle remains the only public identity.
+_Avoid_: Age gate, public age
 
 **Superseded Round Line**:
 An earlier Round price line whose community-price ownership was successfully replaced by a later line from the same account for the same venue and drink category. It stays in the Round diary but no longer claims current status; a failed replacement leaves the existing owner unchanged.

@@ -102,6 +102,15 @@ describe("Supabase private identity updates", () => {
     });
   });
 
+  it("changes and clears the private date", async () => {
+    state.rows = [{ ...existing }];
+    await supabasePrivateIdentityStore.updateDetails("user-1", { dateOfBirth: "1990-01-01" });
+    expect((await supabasePrivateIdentityStore.read("user-1"))?.dateOfBirth).toBe("1990-01-01");
+    await supabasePrivateIdentityStore.updateDetails("user-1", { dateOfBirth: null });
+    expect(state.rows[0]).toMatchObject({ date_of_birth: null });
+    expect(await supabasePrivateIdentityStore.read("user-1")).not.toHaveProperty("dateOfBirth");
+  });
+
   it("creates the identity row with no date of birth for an account that has none", async () => {
     // A handle claimed through the early path has no row. The first details
     // save makes one, and it asks for no date of birth.
