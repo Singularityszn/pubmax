@@ -43,6 +43,14 @@ import SocialPageClient from "@/app/social/SocialPageClient";
 import TodayPage from "@/app/today/page";
 import TonightPage from "@/app/tonight/page";
 import { readSocialAccountState } from "@/lib/socialAccountState.server";
+import ActivityPage from "@/app/activity/page";
+import MessagesInboxPage from "@/app/messages/page";
+import MessageThreadPage from "@/app/messages/[id]/page";
+import MatesBoardPage from "@/app/social/leaderboard/page";
+import LeaguesPage from "@/app/social/leagues/page";
+import LeaguePage from "@/app/social/leagues/[id]/page";
+import JoinLeaguePage from "@/app/social/leagues/join/[code]/page";
+import ProfilePeoplePage from "@/app/u/[handle]/people/[relation]/page";
 
 const USER_ID = "00000000-0000-4000-8000-0000000000a1";
 
@@ -237,6 +245,33 @@ describe("the account-only pages", () => {
     expect(page.props.server).toBe(state);
     expect(page.props.children).toBeUndefined();
     expect(loads.pricedVenues).not.toHaveBeenCalled();
+  });
+
+  const GATED_SOCIAL_PAGES: ReadonlyArray<[string, () => unknown]> = [
+    ["/activity", () => ActivityPage()],
+    ["/messages", () => MessagesInboxPage()],
+    ["/messages/[id]", () => MessageThreadPage({ params: Promise.resolve({ id: "thread-1" }) })],
+    ["/social/leaderboard", () => MatesBoardPage({ searchParams: Promise.resolve({}) } as Parameters<typeof MatesBoardPage>[0])],
+    ["/social/leagues", () => LeaguesPage()],
+    ["/social/leagues/[id]", () => LeaguePage({ params: Promise.resolve({ id: "league-1" }) })],
+    ["/social/leagues/join/[code]", () => JoinLeaguePage({ params: Promise.resolve({ code: "ABCD2345" }) })],
+    ["/u/[handle]/people/[relation]", () => ProfilePeoplePage({ params: Promise.resolve({ handle: "karan", relation: "followers" }) })],
+  ];
+
+  it.each(GATED_SOCIAL_PAGES)("sends a signed-out visitor %s's sign-in wall in the first response", async (_, render) => {
+    const page = gate(await render());
+
+    expect(page.props.server).toBe("signed_out");
+    expect(page.props.children).toBeUndefined();
+  });
+
+  it.each(GATED_SOCIAL_PAGES)("sends a claimed account %s in the first response", async (_, render) => {
+    __seedMemoryOwnedProfile("karan", USER_ID);
+    request.cookie = signedInCookie();
+    const page = gate(await render());
+
+    expect(page.props.server).toBe("ready");
+    expect(page.props.children).toBeDefined();
   });
 
   it("sends a signed-out visitor the Social gate without loading it", async () => {
