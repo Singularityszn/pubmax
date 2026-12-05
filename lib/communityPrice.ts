@@ -1,3 +1,4 @@
+import { isPastObservation } from "@/lib/priceObservationDate";
 // BROWSER-SAFE core of the community price-submission domain - "I'm in this pub
 // and a pint is £4.20 tonight". Pure: no server imports, no node builtins, so
 // the submit UI and the API route share ONE validator and can never drift
@@ -276,8 +277,8 @@ export function isCorroborated(price: Pick<CommunityPrice, "corroborations">): b
  * Does this report carry a date? A price does not age out (captain, 5 Dec
  * 2026), so this is a row check and nothing more.
  */
-export function hasReportDate(price: Pick<CommunityPrice, "submittedAt">): boolean {
-  return Number.isFinite(price.submittedAt);
+export function hasReportDate(price: Pick<CommunityPrice, "submittedAt">, now: number = Date.now()): boolean {
+  return isPastObservation(price.submittedAt, now);
 }
 
 /**

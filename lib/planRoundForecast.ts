@@ -24,6 +24,7 @@
 // 4. A FORECAST, NOTHING MORE. No payment, settlement or per-person split is
 //    derived from it.
 
+import { isValidObservationDate } from "@/lib/priceTier";
 import { measureFromServingSize } from "@/lib/drinkMeasure";
 import type { DrinkCategory } from "@/lib/drinks";
 import { visibleDrinkPriceUpdates, type DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
@@ -69,17 +70,17 @@ function listedPintFor(venue: Venue): RoundListedPrice | null {
   if (!lane) return null;
   if (lane.lane === "sourced") {
     const observedAt = lane.sourcedPrice.observedAt;
-    return positiveFigure(lane.cheapestPrice)
+    return positiveFigure(lane.cheapestPrice) && isValidObservationDate(observedAt)
       ? { priceGbp: lane.cheapestPrice, observedAt, drinkName: null }
       : null;
   }
   if (lane.lane === "listed") {
-    return positiveFigure(lane.listed.priceGbp)
+    return positiveFigure(lane.listed.priceGbp) && isValidObservationDate(lane.listed.observedAt)
       ? { priceGbp: lane.listed.priceGbp, observedAt: lane.listed.observedAt, drinkName: null }
       : null;
   }
   if (lane.lane === "baseline" && lane.standing === "listed" && lane.publisher && lane.observedOn) {
-    return positiveFigure(lane.cheapestPrice)
+    return positiveFigure(lane.cheapestPrice) && isValidObservationDate(lane.observedOn)
       ? { priceGbp: lane.cheapestPrice, observedAt: lane.observedOn, drinkName: null }
       : null;
   }
@@ -101,7 +102,7 @@ export function listedMenuDrinkFor(
   const measure = PLAN_USUAL_DRINK_MEASURE[drink];
   let best: DrinkPriceUpdate | null = null;
   for (const row of visibleDrinkPriceUpdates(rows)) {
-    if (row.category !== category || !positiveFigure(row.priceGbp)) continue;
+    if (row.category !== category || !positiveFigure(row.priceGbp) || !isValidObservationDate(row.observedAt)) continue;
     // The serving must be STATED as the measure the choice names. Wine reads
     // 175 ml rows only; a row with no stated size is size not stated.
     if (measure !== null && measureFromServingSize(row.servingSize) !== measure) continue;

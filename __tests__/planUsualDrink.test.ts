@@ -197,6 +197,15 @@ describe("the round forecast", () => {
     expect(listedMenuDrinkFor(rows, "wine")?.priceGbp).toBe(5);
   });
 
+  it("rejects invalid and future dates while retaining old menu prices", () => {
+    const rows = [
+      menuRow({ priceGbp: 1, servingSize: "175ml", observedAt: "invalid" }),
+      menuRow({ priceGbp: 2, servingSize: "175ml", observedAt: "2999-01-01" }),
+      menuRow({ priceGbp: 5, servingSize: "175ml", observedAt: LONG_AGO }),
+    ];
+    expect(listedMenuDrinkFor(rows, "wine")?.priceGbp).toBe(5);
+  });
+
   it("prints the row's own name for a kind-only choice", () => {
     const rows = [menuRow({ priceGbp: 5.2, category: "alcohol-free", drinkName: "Lucky Saint" })];
     expect(listedMenuDrinkFor(rows, "alcohol_free")?.drinkName).toBe("Lucky Saint");

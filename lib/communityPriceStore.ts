@@ -351,8 +351,6 @@ const VENUE_SCAN_ROWS = 200;
 // is not something a read path should ever be able to ask for. When the cap is
 // hit the answer is reported as a floor (`truncated`), never as a total.
 const CORROBORATION_SCAN_ROWS = 20_000;
-const PROVISIONAL_VENUE_SCAN_ROWS =
-  MAX_PROVISIONAL_BASE_VENUE_IDS * VENUE_SCAN_ROWS;
 // PostgREST silently caps any single response at the project's server-side
 // max-rows setting (hosted default 1000), so one `.limit(20_000)` request can
 // come back short without ever saying so. The durable scan therefore pages in
@@ -1734,32 +1732,23 @@ export const supabaseCommunityPriceStore: CommunityPriceStore = {
       onError: () => ({ venueIds: [], degraded: true }),
       run: async () => {
         const scanned: unknown[] = [];
-        let complete = false;
-        for (let offset = 0; offset < PROVISIONAL_VENUE_SCAN_ROWS; ) {
-          const pageEnd = Math.min(
-            offset + CORROBORATION_SCAN_PAGE,
-            PROVISIONAL_VENUE_SCAN_ROWS,
-          );
-          const { data, error } = await admin()
+        let cursor: string | null = null;
+        while (true) {
+          let query = admin()
             .from("community_prices")
-            .select(
-              "id, venue_id, drink_category, price_pennies, submitted_at, actor, hidden_at, report_count",
-            )
+            .select("id, venue_id, drink_category, price_pennies, submitted_at, actor, hidden_at, report_count")
             .in("venue_id", [...currentOf.keys()])
             .eq("drink_category", "beer")
-            .order("submitted_at", { ascending: false })
             .order("id", { ascending: true })
-            .range(offset, pageEnd - 1);
+            .limit(CORROBORATION_SCAN_PAGE);
+          if (cursor !== null) query = query.gt("id", cursor);
+          const { data, error } = await query;
           if (error) throw new Error(error.message);
           const page = Array.isArray(data) ? data : [];
           scanned.push(...page);
-          if (page.length < pageEnd - offset) {
-            complete = true;
-            break;
-          }
-          offset = pageEnd;
+          if (page.length < CORROBORATION_SCAN_PAGE) break;
+          cursor = page[page.length - 1].id;
         }
-        if (!complete) return { venueIds: [], degraded: true };
         return {
           venueIds: provisionalVenueIdsFromRows(
             rowsToCountableRows(scanned).map((row) => ({

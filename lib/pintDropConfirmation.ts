@@ -146,15 +146,16 @@ export function findSecondReporterConfirmation(
       (standingAt === null || Date.parse(drop.createdAt) > standingAt) &&
       (!standing || !pintDropsAgree(standing, drop)),
   );
-  const pair = agreeingPair(evidence);
+  const pair = agreeingPair(evidence, now);
   if (!pair) return null;
   return { dropId: pair.confirmed.id, confirmingDropId: pair.peer.id };
 }
 
 function agreeingPair(
   drops: readonly ConfirmableDrop[],
+  now: number,
 ): { confirmed: ConfirmableDrop; peer: ConfirmableDrop } | null {
-  const confirmed = corroboratedPriceDrop(drops);
+  const confirmed = corroboratedPriceDrop(drops, now);
   if (!confirmed) return null;
   const confirmedKey = confirmed.authorityKey?.trim();
   if (!confirmedKey || typeof confirmed.priceGbp !== "number") return null;
@@ -163,7 +164,7 @@ function agreeingPair(
   for (const drop of drops) {
     if (drop.id === confirmed.id) continue;
     if (!isPricedObservation(drop)) continue;
-    if (!hasReportDate({ submittedAt: Date.parse(drop.createdAt) })) continue;
+    if (!hasReportDate({ submittedAt: Date.parse(drop.createdAt) }, now)) continue;
     const key = drop.authorityKey?.trim();
     if (!key || key === confirmedKey) continue;
     // EXACT, AND ABOUT ONE DRINK (captain 7 Sept 2026). This asked
@@ -222,7 +223,7 @@ export function readSecondReporter(
   const keyed = drops.filter(
     (drop) =>
       isPricedObservation(drop) &&
-      hasReportDate({ submittedAt: Date.parse(drop.createdAt) }) &&
+      hasReportDate({ submittedAt: Date.parse(drop.createdAt) }, now) &&
       Boolean(drop.authorityKey?.trim()),
   );
   // The answer compares the caller's submitted drop with their earlier report.

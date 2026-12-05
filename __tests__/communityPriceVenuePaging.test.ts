@@ -13,6 +13,7 @@ vi.mock("@/lib/supabase", () => ({
         select: () => query,
         in: () => query,
         not: () => query,
+        eq: () => query,
         order: () => query,
         limit: (value: number) => { limit = value; return query; },
         gt: (_column: string, value: string) => { cursor = value; return query; },
@@ -44,4 +45,14 @@ describe("durable venue price history", () => {
       mapCandidate: { priceGbp: 5, corroborations: 2 },
     });
   });
+  it("keeps a provisional mark beyond the former history cap", async () => {
+    database.rows = Array.from({ length: 12801 }, (_, index) => ({
+      id: String(index).padStart(5, "0"), venue_id: "venue-a", drink_category: "beer",
+      price_pennies: 500, submitted_at: "2024-01-01T00:00:00Z", actor: "person",
+      hidden_at: index < 12800 ? "2024-01-02T00:00:00Z" : "",
+    }));
+    const result = await supabaseCommunityPriceStore.latestProvisionalVenueIds([["venue-a"]]);
+    expect(result).toEqual({ venueIds: ["venue-a"], degraded: false });
+  });
+
 });

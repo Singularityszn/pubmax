@@ -1108,6 +1108,12 @@ describe("mergeVenueDrops", () => {
       );
     });
 
+    it("rejects future observations from a corroborated pair", () => {
+      const drops = corroboratedPair(4.5);
+      drops[0] = { ...drops[0], createdAt: "2999-01-01T00:00:00Z" };
+      expect(corroboratedPriceDrop(drops)).toBeNull();
+    });
+
     it("a corroborated pair yields the newest agreeing drop as the candidate", () => {
       const drops = corroboratedPair(4.5);
       const candidate = corroboratedPriceDrop(drops);

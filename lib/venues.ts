@@ -878,11 +878,12 @@ function isPintPricedDrop(drop: SummaryDrop): boolean {
 
 export function corroboratedPriceDrop<D extends SummaryDrop>(
   drops: readonly D[],
+  now: number = Date.now(),
 ): D | null {
   const inWindow = drops.filter(
     (drop) =>
       isPintPricedDrop(drop) &&
-      hasReportDate({ submittedAt: Date.parse(drop.createdAt) }),
+      hasReportDate({ submittedAt: Date.parse(drop.createdAt) }, now),
   );
   if (inWindow.length < COMMUNITY_PRICE_CORROBORATION_THRESHOLD) return null;
   let best: D | null = null;
@@ -951,7 +952,7 @@ export function authoritativePriceDrop<D extends SummaryDrop>(
   now: number = Date.now(),
 ): D | null {
   const confirmed = confirmedPriceDrop(drops, now);
-  const corroborated = corroboratedPriceDrop(drops);
+  const corroborated = corroboratedPriceDrop(drops, now);
   if (!confirmed) return corroborated;
   if (!corroborated) return confirmed;
   return Date.parse(corroborated.createdAt) > Date.parse(confirmed.createdAt) ? corroborated : confirmed;
@@ -995,8 +996,8 @@ export function provisionalPriceDrop<D extends SummaryDrop>(
     if (!isPintPricedDrop(drop)) continue;
     if (isUncheckedPrice(drop)) continue;
     const at = Date.parse(drop.createdAt);
-    if (!hasReportDate({ submittedAt: at })) continue;
-    if (!Number.isFinite(at) || at <= bestAt) continue;
+    if (!hasReportDate({ submittedAt: at }, now)) continue;
+    if (at <= bestAt) continue;
     best = drop;
     bestAt = at;
   }
@@ -1078,8 +1079,8 @@ export function uncheckedPriceDrop<D extends SummaryDrop>(
   for (const drop of drops) {
     if (!isPintPricedDrop(drop) || !isUncheckedPrice(drop)) continue;
     const at = Date.parse(drop.createdAt);
-    if (!hasReportDate({ submittedAt: at })) continue;
-    if (!Number.isFinite(at) || at <= bestAt) continue;
+    if (!hasReportDate({ submittedAt: at }, now)) continue;
+    if (at <= bestAt) continue;
     best = drop;
     bestAt = at;
   }

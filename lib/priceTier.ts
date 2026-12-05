@@ -10,6 +10,7 @@
 // This module imports one leaf formatter and nothing else, so a surface that
 // needs a standing does not pull the venue index in behind it.
 
+import { isPastObservation } from "@/lib/priceObservationDate";
 import { formatGbp } from "@/lib/formatGbp";
 
 /**
@@ -83,7 +84,7 @@ function isFinitePrice(value: unknown): value is number {
 
 export function isValidObservationDate(value: string): boolean {
   const timestamp = Date.parse(value);
-  return Number.isFinite(timestamp) && timestamp <= Date.now();
+  return isPastObservation(timestamp);
 }
 
 function isPublicHttpUrl(value: unknown): value is string {
