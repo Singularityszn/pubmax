@@ -1,16 +1,16 @@
 {
   "inputs": {
     "data/pint_prices_canonical_enriched.csv": {
-      "sha256": "c86e76daa690f37730c5487cdb9cd44cece5ea8280e4d62ab3355bdb05271f5b"
+      "sha256": "a4d4b1da25605265bb9f34ea82844c65d1f39001d1124e270cbb500232a5348f"
     },
     "data/borough_embedded_pint_prices.csv": {
-      "sha256": "40c8e02b5aa4e818f048237bcae666104ce710a72b79e422b45ace3be5c0edc6"
+      "sha256": "b30a2ee71abc0324d844f823bc0483d702cd0d8628d7e5569903f39559f52284"
     },
     "data/pub_page_pint_prices.csv": {
-      "sha256": "4bde028b4242740372fed5f7678b4e34887e8f3ba4e0fccc231a0c16bb49dc24"
+      "sha256": "29eaff7b6b9bf019674f5f4113833f8a8aa1322736e556a98833c36acbf7bde8"
     },
     "data/osm/uk/uk_osm_pubs.json": {
-      "sha256": "5280bd5012c59487582ef35585da5146dc9c41bec17ca5405df99197dc79cc4c"
+      "sha256": "47fef146de4891913ad555bc37833381b21466625ec0214dcdb690ee06cc46ee"
     },
     "data/postcode_coordinate_corrections.json": {
       "sha256": "15e5351a53e9a47aec0c0726663318e733c9077e56bf23577ac8b9f5bce3d782"

@@ -20,7 +20,6 @@
         "name": "The Fishes",
         "operator": "Peach",
         "outdoor_seating": "yes",
-        "phone": "+44 1865 249795",
         "source": "photograph",
         "website": "https://www.fishesoxford.co.uk"
       }
@@ -61,7 +60,6 @@
         "opening_hours": "Mo-Su 10:30-00:00",
         "operator": "Young & Co.'s Brewery",
         "outdoor_seating": "yes",
-        "phone": "+44 1865 242369",
         "real_ale": "yes",
         "toilets:wheelchair": "no",
         "website": "https://www.kingsarmsoxford.co.uk/",
@@ -176,10 +174,8 @@
         "amenity": "pub",
         "check_date": "2025-11-21",
         "check_date:opening_hours": "2025-11-21",
-        "email": "tilak1973@live.co.uk",
         "name": "Donnington Arms",
         "opening_hours": "Mo-Su 12:00-14:00, 17:30-22:30",
-        "phone": "+44 1865 251555",
         "website": "https://www.everest-nepalese.com/"
       }
     },
@@ -262,7 +258,6 @@
         "amenity": "pub",
         "brand": "Marston's",
         "brand:wikidata": "Q6773982",
-        "email": "seacourtbridge.oxford@phoenixpub.co.uk",
         "fhrs:id": "264086",
         "internet_access": "yes",
         "name": "The Seacourt Bridge",
@@ -270,7 +265,6 @@
         "opening_hours:kitchen": "Mo-Su 11:00-20:30",
         "operator": "Marston's",
         "outdoor_seating": "yes",
-        "phone": "+44 1865 243636",
         "source": "Website",
         "website": "https://www.seacourtbridgepub.co.uk/"
       }
@@ -309,7 +303,6 @@
         "fhrs:id": "268734",
         "name": "The Wheatsheaf",
         "outdoor_seating": "no",
-        "phone": "+44 1865 721156",
         "source": "gps_survey",
         "toilets:wheelchair": "no",
         "wheelchair": "limited"
@@ -326,8 +319,7 @@
         "addr:postcode": "OX4 1UE",
         "addr:street": "Cowley Road",
         "amenity": "pub",
-        "name": "The Bullingdon",
-        "phone": "+44 1865 244516"
+        "name": "The Bullingdon"
       }
     },
     {
@@ -386,7 +378,6 @@
         "brand": "Wetherspoon",
         "brand:wikidata": "Q6109362",
         "brand:wikipedia": "en:Wetherspoons",
-        "contact:phone": "+44 1865 260690",
         "contact:website": "https://www.jdwetherspoon.com/pubs/all-pubs/england/oxfordshire/the-swan--castle-oxford",
         "diet:vegan": "yes",
         "diet:vegetarian": "yes",
@@ -454,7 +445,6 @@
         "food": "yes",
         "name": "The Four Candles",
         "opening_hours": "Mo-We 09:00-23:00; Th-Sa 09:00-01:00; Su 09:00-24:00",
-        "phone": "+44 1865 263110",
         "website": "https://www.jdwetherspoon.com/pubs/all-pubs/england/oxfordshire/the-four-candles-oxford",
         "website:menu": "https://order.jdwetherspoon.com/venue/jdw/6019/menus",
         "wheelchair": "limited",
@@ -560,12 +550,10 @@
         "amenity": "pub",
         "brewery": "various",
         "cuisine": "international",
-        "email": "info@tapsocialmovement.com",
         "fhrs:id": "950914",
         "microbrewery": "yes",
         "name": "Tap Social Movement",
         "outdoor_seating": "yes",
-        "phone": "+44 1865 236330",
         "smoking": "outside",
         "website": "https://www.tapsocialmovement.com/",
         "wheelchair": "yes"
@@ -631,8 +619,7 @@
         "fhrs:id": "502628",
         "name": "The Cow and Creek",
         "opening_hours": "Mo-Th 11:00-23:00, Fr-Sa 11:00-02:00, Su 11:00-22:00",
-        "opening_hours:kitchen": "Mo-Sa 11:00-20:30, Su 12:00-20:30",
-        "phone": "+44 1865 250 099"
+        "opening_hours:kitchen": "Mo-Sa 11:00-20:30, Su 12:00-20:30"
       }
     },
     {
@@ -735,7 +722,6 @@
         "fhrs:id": "268691",
         "food": "yes",
         "name": "The Anchor",
-        "phone": "+44 1865 510 282",
         "website": "https://theanchoroxford.com/"
       }
     },
@@ -763,7 +749,6 @@
         "note": "Not to be confused with the North Parade Avenue one, to the ENE of here.",
         "opening_hours": "Mo-Tu 17:00-21:00; We-Sa 12:00-14:30, 17:00-21:00; Su 12:00-20:00",
         "outdoor_seating": "yes",
-        "phone": "+44 1865 559814",
         "ref:GB:uprn": "100120833660;10090777335",
         "website": "https://www.thegardenersarms.com/"
       }
@@ -848,7 +833,6 @@
         "opening_hours:kitchen": "Mo-Su 11:00-21:00",
         "operator": "Greene King",
         "outdoor_seating": "yes",
-        "phone": "+44 1865 243235",
         "real_ale": "5 beers including guests, may vary",
         "source": "Bing;OS_OpenData_StreetView",
         "toilets:wheelchair": "no",
@@ -876,11 +860,9 @@
         "contact:instagram": "theporterhouse",
         "contact:twitter": "porterhouseox",
         "cuisine": "breakfast;steak_house",
-        "email": "reservations@theporterhouse-oxford.com",
         "fhrs:id": "997130",
         "name": "The Porterhouse",
         "opening_hours": "Mo-Su 09:00-23:00",
-        "phone": "+441865 248546",
         "ref:GB:uprn": "10090777310;100120829380",
         "smoking": "no",
         "tourism": "guest_house",
@@ -929,14 +911,12 @@
         "check_date:opening_hours": "2025-08-01",
         "contact:facebook": "https://www.facebook.com/theperchoxford/",
         "contact:instagram": "https://www.instagram.com/theperchoxford/",
-        "email": "info@the-perch.co.uk",
         "fhrs:id": "621602",
         "food": "yes",
         "name": "The Perch",
         "opening_hours": "Mo-Su 11:00-22:00",
         "opening_hours:url": "https://the-perch.co.uk/",
         "outdoor_seating": "yes",
-        "phone": "+44 1865 728891",
         "source:addr": "FHRS Open Data",
         "source:opening_hours": "website",
         "website": "https://the-perch.co.uk/",
@@ -996,7 +976,6 @@
         "fhrs:id": "269434",
         "food": "yes",
         "name": "Jude the Obscure",
-        "phone": "+44 1865 557309",
         "source": "survey",
         "source:geometry": "Bing",
         "website": "https://www.greeneking.co.uk/pubs/oxfordshire/jude-the-obscure"
@@ -1020,7 +999,6 @@
         "food": "yes",
         "name": "The Victoria",
         "opening_hours": "Tu-Fr 16:00-00:00; Sa 12:00-00:00; Su 12:00-20:00",
-        "phone": "+44 1865 511516",
         "ref:GB:uprn": "100121296048",
         "website": "https://www.victorianpub.co.uk/"
       }
@@ -1039,12 +1017,10 @@
         "addr:street": "Walton Street",
         "amenity": "pub",
         "building": "retail",
-        "email": "info@thejerichooxford.co.uk",
         "fhrs:id": "269436",
         "food": "yes",
         "name": "Jericho Tavern",
         "opening_hours": "Mo-Th 12:00-23:00, Fr,Sa 12:00-24:00, Su 12:00-23:00",
-        "phone": "+44 1865 311775",
         "source:addr:postcode": "FHRS Open Data",
         "source:geometry": "Bing",
         "toilets:wheelchair": "yes",
@@ -1080,7 +1056,6 @@
         "name": "The Royal Oak",
         "opening_hours": "Mo-Sa 12:00-23:30; Su 12:00-22:30",
         "outdoor_seating": "yes",
-        "phone": "+44 1865 310187",
         "real_ale": "yes",
         "ref:GB:uprn": "100121367535;100120843881",
         "source:geometry": "Bing",
@@ -1140,7 +1115,6 @@
         "opening_hours": "Mo-Th 12:00-23:00; Fr-Sa 12:00-24:00; Su 12:00-23:00",
         "operator": "Dodo Pub Company",
         "outdoor_seating": "no",
-        "phone": "+441865 424 581",
         "real_ale": "yes",
         "ref:GB:uprn": "100120846048;100121296464",
         "source": "survey",
@@ -1197,7 +1171,6 @@
         "food": "yes",
         "name": "The Oxford Blue",
         "outdoor_seating": "yes",
-        "phone": "+44 1865 953282",
         "ref:GB:uprn": "100120828600",
         "source": "Bing",
         "source:addr": "FHRS Open Data",
@@ -1254,7 +1227,6 @@
         "payment:lightning": "yes",
         "payment:lightning_contactless": "no",
         "payment:onchain": "no",
-        "phone": "+44 1865 244691",
         "ref:GB:uprn": "200004685240;10012801347;200004688469",
         "source": "Bing",
         "source:opening_hours": "survey",
@@ -1279,7 +1251,6 @@
         "building": "yes",
         "fhrs:id": "268558",
         "name": "Black Swan",
-        "phone": "+44 1865 242153",
         "ref:GB:uprn": "100120814619",
         "source": "Bing",
         "website": "https://www.theblackswanoxford.co.uk/",
@@ -1302,7 +1273,6 @@
         "building": "yes",
         "fhrs:id": "848732",
         "name": "The Cowley Retreat",
-        "phone": "+44 1865 439496",
         "ref:GB:uprn": "10091105872;100121299456",
         "source": "Bing"
       }
@@ -1327,7 +1297,6 @@
         "operator": "Stonegate",
         "operator:wikidata": "Q7619176",
         "outdoor_seating": "yes",
-        "phone": "+44 1865 725299",
         "ref:GB:uprn": "10002415858;100120846002",
         "source": "Bing",
         "website": "https://www.crafted-social.co.uk/city-arms-oxford",
@@ -1425,7 +1394,6 @@
         "building": "yes",
         "building:levels": "2",
         "cuisine": "local",
-        "email": "info@theisisfarmhouse.co.uk",
         "fhrs:id": "997147",
         "name": "Isis Farmhouse",
         "old_name": "The Isis Tavern",
@@ -1435,7 +1403,6 @@
         "payment:apple_pay": "yes",
         "payment:cards": "yes",
         "payment:cash": "yes",
-        "phone": "+44 1865 243854",
         "ref:GB:uprn": "100121300528;10012801340;200004681961",
         "source:addr": "FHRS Open Data",
         "website": "https://www.theisisfarmhouse.co.uk/",
@@ -1528,7 +1495,6 @@
         "payment:cash": "yes",
         "payment:credit_cards": "yes",
         "payment:debit_cards": "yes",
-        "phone": "+44 1865 246172",
         "ref:GB:uprn": "100120847978",
         "smoking": "outside",
         "source": "survey",
@@ -1554,7 +1520,6 @@
         "fhrs:id": "268817",
         "name": "The Fir Tree",
         "outdoor_seating": "yes",
-        "phone": "+44 1865 245290",
         "source:geometry": "Bing",
         "website": "http://www.thefirtree.com"
       }
@@ -1875,7 +1840,6 @@
         "fhrs:id": "1669031;1437894",
         "name": "The Castle",
         "operator": "Hook Norton Brewery",
-        "phone": "+44 1865 201510",
         "ref:GB:uprn": "100120848474",
         "toilets:wheelchair": "no",
         "wheelchair": "no"
@@ -1901,7 +1865,6 @@
         "food": "yes",
         "name": "The Marsh Harrier",
         "operator": "Fullers",
-        "phone": "+44 1865 775937",
         "ref:GB:uprn": "100120828343",
         "source:building": "Bing",
         "website": "https://marshharriercowley.co.uk/"
@@ -1951,7 +1914,6 @@
         "food": "yes",
         "internet_access": "wlan",
         "name": "Dew Drop Inn",
-        "phone": "+44 1865 559 372",
         "ref:GB:uprn": "200004676948"
       }
     },
@@ -1971,7 +1933,6 @@
         "fhrs:id": "269488",
         "name": "The Plough",
         "opening_hours": "We-Fr 11:30-15:00,17:45-23:30; Sa 11:30-23:30; Su 12:00-21:00",
-        "phone": "+44 1865 556969",
         "ref:GB:uprn": "200004682352",
         "website": "https://www.theploughoxford.co.uk/"
       }
@@ -2099,7 +2060,6 @@
         "old_name": "Red Lion;Jacobs Inn",
         "opening_hours": "Mo-Su 12:00-23:00",
         "outdoor_seating": "yes",
-        "phone": "+44 1865 514333",
         "source": "Website",
         "website": "https://www.wolvercoteoxford.co.uk/",
         "wikidata": "Q26299415"
@@ -2123,13 +2083,11 @@
         "diet:local": "yes",
         "diet:vegan": "yes",
         "diet:vegetarian": "only",
-        "email": "reservations@thepunteroxford.co.uk",
         "fhrs:id": "268410",
         "indoor_seating": "yes",
         "name": "The Punter",
         "opening_hours": "Su-Th 12:00-22:30; Fr,Sa 12:00-23:00",
         "outdoor_seating": "yes",
-        "phone": "+44 1865 248832",
         "ref:GB:uprn": "100120836784;10024244544",
         "website": "https://www.thepunteroxford.co.uk/"
       }
@@ -2234,7 +2192,6 @@
         "opening_hours": "Mo 12:00-22:30; Tu-Sa 12:00-23:00; Su 12:00-22:30",
         "operator": "Fullers",
         "outdoor_seating": "yes",
-        "phone": "+44 1865 728164",
         "real_ale": "3 Fullers + 1 guest, may vary",
         "ref:GB:uprn": "100120845079",
         "source": "yahoo",
@@ -2309,7 +2266,6 @@
         "check_date": "2025-07-21",
         "fhrs:id": "269344",
         "name": "The Half Moon",
-        "phone": "+44 1865 247808",
         "website": "https://www.halfmoonoxford.com/"
       }
     },
@@ -2334,7 +2290,6 @@
         "name": "The Old Bookbinders",
         "opening_hours": "Tu-Sa 12:00-24:00; Su 16:00-23:00",
         "outdoor_seating": "yes",
-        "phone": "+44 1865 553549",
         "ref:GB:uprn": "100121296593",
         "short_name": "Bookbinders",
         "toilets:wheelchair": "no",
@@ -2360,7 +2315,6 @@
         "check_date": "2025-08-16",
         "check_date:opening_hours": "2025-08-02",
         "check_date:toilets:wheelchair": "2025-08-16",
-        "email": "info@magdalenarms.co.uk",
         "fhrs:id": "268819",
         "indoor_seating": "yes",
         "name": "The Magdalen Arms",
@@ -2370,7 +2324,6 @@
         "outdoor_seating": "yes",
         "payment:credit_cards": "yes",
         "payment:debit_cards": "yes",
-        "phone": "+441865243159",
         "ref:GB:uprn": "10093788890;100120823575",
         "source:opening_hours": "website",
         "toilets": "yes",
