@@ -51,7 +51,7 @@ import { __resetMemoryFollows, memoryFollowStore } from "@/lib/followStore";
 import { __resetMemoryNotifications } from "@/lib/notificationsStore";
 import { __resetMemoryProfiles, memoryProfileStore } from "@/lib/profileStore";
 import { __resetMemoryPlans, memoryPlanStore, planInviteToken, planMemberIdentity } from "@/lib/planStore";
-import { claimPlanMembership } from "@/lib/planCrewIdentity";
+import { claimPlanMembership, planCrewUserIds } from "@/lib/planCrewIdentity";
 import { __resetPlanCollaboration, planCollaborationStore } from "@/lib/planCollaborationStore";
 import { clearSocialMemoryBlocks, setSocialMemoryBlock } from "@/lib/socialBlockMemory";
 import { __resetMemoryProfileWithdrawals, __setMemoryProfileWithdrawn } from "@/lib/accountPublicAccess.server";
@@ -408,4 +408,26 @@ describe("plan-join Activity", () => {
       failure.mockRestore();
     }
   });
+});
+
+it.each(["classic", "collaboration"] as const)("claims a %s seat without following the host", async (kind) => {
+  const plan = await createPlan();
+  const invite = kind === "classic" ? plan.inviteToken : await (async () => {
+    const result = await planCollaborationStore().createInvite(plan.id, plan.memberToken, {
+      expiresInMinutes: 30, idempotencyKey: crypto.randomUUID(),
+    });
+    if (!result.ok) throw new Error(result.error);
+    return result.token;
+  })();
+  const key = crypto.randomUUID();
+  const joined = await join(plan.id, invite, key);
+  expect(joined.status).toBe(200);
+  const body = await joined.json();
+  expect(body).toMatchObject({ role: "guest", collaborationAuthorized: true });
+  expect((await join(plan.id, invite, key)).status).toBe(200);
+  expect(await planCrewUserIds(plan.id)).toMatchObject({ ok: true, value: [
+    { userId: accounts.get("local-host") }, { userId: accounts.get("local-guest") },
+  ] });
+  expect(await memoryFollowStore.isFollowing("host", "guest")).toBe(false);
+  expect(await memoryFollowStore.isFollowing("guest", "host")).toBe(false);
 });
