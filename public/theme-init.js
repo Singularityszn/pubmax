@@ -1,8 +1,8 @@
 // The decisions that have to land BEFORE FIRST PAINT, in the order they matter:
 // the native shell's entry route, then the theme and view flags, then the
 // landing-only aperture splash. These bytes are canonical source: the root
-// layout inlines them and carries its request nonce when present, while the
-// static /app-entry document loads this file directly under CSP `script-src 'self'`.
+// layout inlines them and carries its request nonce when present, and the
+// static /app-entry document inlines them as a CDN document.
 //
 // Everything here is a no-flash guarantee of some kind: the page never shows
 // the wrong theme, and the shell never shows a route it is about to leave. One
