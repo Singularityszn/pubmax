@@ -6,6 +6,7 @@ import { PHASE_PRODUCTION_BUILD } from "next/constants.js";
 import { analyticsBuildEnv } from "./lib/analyticsAttribution.mjs";
 import { LEGACY_VENUE_ROUTES, LEGACY_VENUE_SECTION_PARAM } from "./lib/legacyVenueRoutes.mjs";
 import { resolveBuildStamp } from "./lib/buildInfo.mjs";
+import { writeBuildTsconfig } from "./scripts/lib/buildTsconfig.mjs";
 import { readWorkingTreeCommitSha, requireDataRevision } from "./lib/dataRevision.mjs";
 import {
   freshnessArtifactIncludeById,
@@ -21,6 +22,7 @@ import { VENUE_ALIAS_FILES, flattenVenueAliasChains } from "./lib/venueAliasesFi
 import { writeMapLibreWorkerModules } from "./scripts/lib/maplibreWorkerModules.mjs";
 
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));
+const distDir = process.env.NEXT_DIST_DIR ?? ".next";
 
 // `next dev` serves public/ as it finds it, and a bare `next dev` skips the npm
 // step that writes the MapLibre worker there. Without the worker no map draws.
@@ -240,7 +242,7 @@ const cacheRule = (source, value) => ({
 const nextConfig = {
   deploymentId,
   typescript: {
-    tsconfigPath: "./tsconfig.build.json",
+    tsconfigPath: writeBuildTsconfig(projectRoot, distDir),
     // CI only (docs/CI_RUNBOOK.md, "Build cache and type check"). The CI
     // Typecheck (TypeScript 6) job already checks tsconfig.json, which covers
     // every file this one does, with the same compiler, so the CI build skips
@@ -264,7 +266,7 @@ const nextConfig = {
   // These are the windows the header asks for, not a promise about age: a
   // regeneration that fails can leave older content in place for longer.
   expireTime: ISR_EXPIRE_SECONDS,
-  distDir: process.env.NEXT_DIST_DIR ?? ".next",
+  distDir,
   images: {
     qualities: [75, 78],
     // Serve AVIF first (then WebP) for every next/image. Next negotiates by

@@ -12,8 +12,7 @@
     "lib/**/*.tsx",
     "types/**/*.ts",
     ".next/types/**/*.ts",
-    ".next/dev/types/**/*.ts",
-    ".next-prod/types/**/*.ts"
+    ".next/dev/types/**/*.ts"
   ],
   "exclude": ["node_modules", "e2e", "skills", "__tests__", "scripts"]
 }
