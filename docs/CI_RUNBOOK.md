@@ -166,9 +166,31 @@ The `PINNED_LINUX` list in the same file owns hosted Ubuntu image pins. The
 Effective RLS job uses `ubuntu-24.04` on GitHub because that image has PostgreSQL 16.
 
 The CI, RLS session tests, Security CI and Freshness release gate workflows use
-`pubmax-linux` for merge groups. Set the repository variable
-`PUBMAX_SELF_HOSTED` to `off` to route new merge groups to GitHub-hosted Ubuntu.
-Requeue merge groups that already have jobs waiting for `pubmax-linux`.
+`pubmax-linux` for merge groups. `pubmax-linux-mac-1` is an x64 Linux runner
+on Apple silicon, so it runs x64 code under emulation. These jobs run on the
+Mac for merge groups:
+
+- CI: `Unit tests (1-3/3)`, `Coverage`, `Data validation` and `CI check`.
+- RLS session tests: `RLS session check`.
+- Security CI: `zizmor`, `osv-scanner`, `gitleaks` and `Security CI check`.
+- Freshness release gate: all three jobs.
+
+These jobs stay on GitHub-hosted runners for every event, because they fail on
+the Mac. The evidence is the merge-group runs of 4 and 5 Dec 2026:
+
+| Job | On the Mac | On GitHub-hosted |
+| --- | --- | --- |
+| `Semgrep CE (SAST)` | semgrep-core prints its usage and exits 2 | passes |
+| `Lint and typecheck` | the kernel kills the type check (exit 137) | 3-4 minutes |
+| `Typecheck (TypeScript 6)` | the kernel kills `tsc` (exit 137) | 3 minutes |
+| `Production build` | killed while it generates pages (exit 137) in 5 of 8 runs | 2 minutes |
+| `Effective RLS (Postgres 16 + PostgREST 14)` | stops at its 30 minute limit | 5-8 minutes |
+
+`MERGE_QUEUE_LINUX_JOBS` in `scripts/ci/workflow-runner-policy.mjs` lists the
+Mac jobs, and `npm run lint:workflows` holds each workflow to it. Set the
+repository variable `PUBMAX_SELF_HOSTED` to `off` to route new merge groups to
+GitHub-hosted Ubuntu. Requeue merge groups that already have jobs waiting for
+`pubmax-linux`.
 
 GitHub's free plan runs about 20 hosted Linux jobs at once. Hosted macOS
 jobs waited a long time in GitHub's queue, so the macOS jobs moved to the
