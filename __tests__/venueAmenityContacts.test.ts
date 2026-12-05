@@ -131,24 +131,26 @@ describe("venueAmenityStatus", () => {
 });
 
 describe("venueContacts", () => {
-  it("refuses a website URL sitting in the phone column", () => {
-    const [venue] = groupVenuePrices([
-      row({
-        phone_number: "🌐 https://www.lsesu.com/social/three-tuns/",
-        website: "https://www.lsesu.com/social/three-tuns/",
-      }),
-    ]);
-    const contacts = venueContacts(defined(venue));
-    expect(contacts.phoneNumber).toBeNull();
-    expect(contacts.phoneHref).toBeNull();
-    expect(contacts.websiteHref).toBe("https://www.lsesu.com/social/three-tuns/");
+  it("publishes no phone number or email address out of the source rows", () => {
+    // The bundled rows ship as a public file, so they no longer carry a
+    // scraped phone or email. A row still holding one must not reach a reader.
+    const legacy = { phone_number: "020 7123 4567", email: "landlord@gmail.com" };
+    const [venue] = groupVenuePrices([row(legacy as Partial<VenuePrice>)]);
+    expect(venueContacts(defined(venue))).toEqual({
+      phoneNumber: null,
+      phoneHref: null,
+      websiteHref: null,
+      bookingHref: null,
+    });
   });
 
-  it("publishes a real number and its dialable href", () => {
-    const [venue] = groupVenuePrices([row({ phone_number: "020 7123 4567" })]);
+  it("reads the website and booking page from the venue", () => {
+    const [venue] = groupVenuePrices([
+      row({ website: "https://www.lsesu.com/social/three-tuns/", booking_link: "https://book.example/three-tuns" }),
+    ]);
     expect(venueContacts(defined(venue))).toMatchObject({
-      phoneNumber: "02071234567",
-      phoneHref: "tel:02071234567",
+      websiteHref: "https://www.lsesu.com/social/three-tuns/",
+      bookingHref: "https://book.example/three-tuns",
     });
   });
 
@@ -160,55 +162,9 @@ describe("venueContacts", () => {
         phoneNumber: "02071234567",
         phoneHref: "tel:02071234567",
         websiteHref: "https://stamped.example",
-        emailHref: null,
         bookingHref: null,
       },
     };
     expect(venueContacts(stamped).websiteHref).toBe("https://stamped.example");
-  });
-
-  it("takes the first value that PARSES, not the first non-blank one", () => {
-    // The three leading values below are real shapes out of the shipped
-    // dataset: 478 of the 852 pubs holding any phone value lead with something
-    // that is not a number, and six of them carry a clean one in a later row.
-    // Taking the first non-blank value threw that number away and answered null
-    // over a pub whose own rows hold a dialable one.
-    const [venue] = groupVenuePrices([
-      row({
-        app_price_id: "row-a",
-        phone_number: "🌐 https://www.theoldhatealing.co.uk/ 🍽️ Food available ☀️ Beer garden available",
-        email: "🍽️ Food available",
-      }),
-      row({ app_price_id: "row-b", phone_number: "🍽️ Food available 🍹 Cocktails available" }),
-      row({ app_price_id: "row-c", phone_number: "020 8840 9430", email: "hello@theoldhat.example" }),
-    ]);
-    expect(venueContacts(defined(venue))).toMatchObject({
-      phoneNumber: "02088409430",
-      phoneHref: "tel:02088409430",
-      emailHref: "mailto:hello@theoldhat.example",
-    });
-  });
-
-  it("still answers null when no row holds a value that parses", () => {
-    const [venue] = groupVenuePrices([
-      row({ app_price_id: "row-a", phone_number: "🌐 https://www.theblueboat.co.uk/" }),
-      row({ app_price_id: "row-b", phone_number: "❓ Pub quiz available", email: "not an address" }),
-    ]);
-    expect(venueContacts(defined(venue))).toMatchObject({
-      phoneNumber: null,
-      phoneHref: null,
-      emailHref: null,
-    });
-  });
-
-  it("answers every field null for a venue holding nothing", () => {
-    const [venue] = groupVenuePrices([row()]);
-    expect(venueContacts(defined(venue))).toEqual({
-      phoneNumber: null,
-      phoneHref: null,
-      websiteHref: null,
-      emailHref: null,
-      bookingHref: null,
-    });
   });
 });
