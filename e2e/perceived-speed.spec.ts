@@ -61,6 +61,7 @@ test.describe("perceived speed", () => {
     expect(listUrls).toContain("/crawls");
     expect(listUrls).toContain("/social?tab=discover");
     expect(listUrls).not.toContain("/feed");
+    expect(listUrls).not.toContain("/social");
 
     const matchers = prerender
       .map((r) => r.where?.href_matches)

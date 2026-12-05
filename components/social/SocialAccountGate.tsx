@@ -103,6 +103,7 @@ export default function SocialAccountGate({
   let screen: SocialAccountState | "checking" =
     server === undefined ? "checking" : sendsSocialPage(server) ? "ready" : server;
   if (signedOut) screen = "signed_out";
+  else if (server === "suspended") screen = "suspended";
   else if (signedIn && identityUnavailable) screen = "unavailable";
   else if (signedIn && identityResolved && !handle) screen = "needs_handle";
   else if (ready) screen = pageSent ? "ready" : staleServer && !stuck ? "checking" : "unavailable";
@@ -124,6 +125,8 @@ export default function SocialAccountGate({
     title = "Create your handle";
     lede = `Choose the name people will see on ${name}.`;
     primary = <Link<string> href={socialHandleClaimHref(returnTo)}>Create handle</Link>;
+  } else if (screen === "suspended") {
+    title = "This account is suspended.";
   } else if (screen === "unavailable") {
     title = "We couldn't check your account.";
     const retry = identityUnavailable ? retryIdentity : () => window.location.reload();
