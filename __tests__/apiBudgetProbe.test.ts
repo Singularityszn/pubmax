@@ -270,8 +270,6 @@ describe("probe-api-budgets CLI", () => {
               sourceFreshnessKind: "bundled",
               status: "ready",
               events: [],
-              cityId: "london",
-              areas: [],
               drops: [],
               intent: { primary: "venue" },
               nationalPubs: [],
@@ -294,7 +292,7 @@ describe("probe-api-budgets CLI", () => {
 
       expect(result.code).toBe(0);
       const p50Rows = result.stdout.split("\n").filter((line) => line.includes("p50 (ms)"));
-      expect(p50Rows).toHaveLength(6);
+      expect(p50Rows).toHaveLength(5);
       for (const row of p50Rows) {
         const cells = row.trim().split(/\s{2,}/);
         expect(Number(cells[2])).toBeLessThan(25);
