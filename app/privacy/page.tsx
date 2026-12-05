@@ -980,7 +980,7 @@ export default function PrivacyPage() {
               Removing the device from Plan alerts or leaving the account detaches its Plan binding.
               We retain a hash of its token, account and session IDs, and ordering numbers to
               reject delayed requests. Plan decision IDs are kept to prevent duplicate alerts.
-              Plan start-change alerts show the host&rsquo;s name or the Plan name. Crew alerts
+              Plan start-change alerts show the host&rsquo;s name or the Plan name. Phone host RSVP alerts show the Plan name you typed on the lock screen. Crew alerts
               show the sender&rsquo;s name. To stop a repeated start-change alert, we keep a hash of the start pub and
               time from the last start-change alert we tried for each Plan. Deleting your account removes its Plan device bindings and session records.
               Message and new-follower alerts share one opt-in and are off by default. Browser follower alerts open
