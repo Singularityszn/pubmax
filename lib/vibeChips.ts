@@ -104,14 +104,6 @@ export const VIBE_CHIPS: readonly VibeChip[] = [
   },
 ] as const;
 
-/** Killed register (spec kill-list). Pinned absent from every chip surface. */
-export const VIBE_KILLED_TERMS = [
-  "turnt",
-  "no cap",
-  "bussin",
-  "real ones",
-] as const;
-
 /** The seven owner-locked chip ids — the ONLY valid vibe votes (spec, binding). */
 export const VIBE_CHIP_IDS: readonly VibeChipId[] = VIBE_CHIPS.map((chip) => chip.id);
 

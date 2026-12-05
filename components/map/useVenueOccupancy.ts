@@ -166,10 +166,6 @@ export function trackOccupancyRead(venueId: string, state: string): void {
   trackEvent("occupancy_read", { state });
 }
 
-export function __resetOccupancyReadTracking(): void {
-  readsSeen.clear();
-}
-
 export async function confirmOccupancyProposal(
   input: { venueId: string; level: OccupancyLevel },
   auth: AccountAuthSnapshot | null,

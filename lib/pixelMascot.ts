@@ -9,7 +9,7 @@
 
 export const MASCOT_GRID = 16;
 
-export const MASCOT_SPRITES = {
+const MASCOT_SPRITES = {
   /** The lager, saying hello. A first meeting. */
   hello: [
     "................",

@@ -24,7 +24,7 @@ import { londonHour } from "@/lib/londonHour";
 import { demoPintDrops, isManchesterVenueId } from "@/lib/pintDropSeeds";
 
 /** Hard cap on the ambient count for one venue — a glance, never a crowd. */
-export const MAX_AMBIENT_PER_VENUE = 6;
+const MAX_AMBIENT_PER_VENUE = 6;
 
 // The hour-of-day shape (Europe/London wall clock): [min, max] inclusive counts.
 // The PRNG picks inside the band, so the curve's ORDER is guaranteed by
@@ -74,7 +74,6 @@ function mulberry32(seed: number): () => number {
   };
 }
 
-export { londonHour };
 
 /**
  * Deterministic ambient presence count for one venue at one moment. Seeded on

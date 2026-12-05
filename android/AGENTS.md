@@ -5,7 +5,7 @@ The Android half of every native promise: the manifest, Gradle, the notification
 ## Traps
 
 - **The Android half of a promise is a different file, and it fails without a sign.** A camera needs `CAMERA` in `android/app/src/main/AndroidManifest.xml`, with the hardware feature marked not required. App Links need `public/.well-known/assetlinks.json`. `__tests__/nativeWrap.test.ts` holds each iOS and Android pair together.
-- **The notification icon is three files.** `android/app/src/main/res/drawable/ic_stat_pubmaxx.xml`, the two `default_notification_*` meta-data lines in the manifest, and `android/app/src/main/res/values/colors.xml`. `__tests__/androidNotificationIcon.test.ts` holds them together.
+- **The notification icon is three files.** `android/app/src/main/res/drawable/ic_stat_pubmaxx.xml`, the two `default_notification_*` meta-data lines in the manifest, and `android/app/src/main/res/values/colors.xml`.
 - **The splash has one master.** `public/store-assets/splash.svg` serves light and dark. `scripts/gen-native-app-icons.mjs` reads it for both platforms.
 - **`npx @capacitor/assets@3 generate` writes more than icons.** Revert its changes to `public/manifest.webmanifest` and the Android manifest after every run.
 - **No key reaches the repository.** The Firebase config and the keystore files are gitignored. `android/app/google-services.json.example` is the committed placeholder. A skipped Firebase or signing lane prints at Gradle lifecycle level.

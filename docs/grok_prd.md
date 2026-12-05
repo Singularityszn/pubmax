@@ -26,7 +26,7 @@ This document is the corrected rationale behind the **2026-07-28 execution propo
 | [`docs/UNKNOWNS_MAP_2026-07-21.md`](./UNKNOWNS_MAP_2026-07-21.md) | Living risks (OSA, mid-crawl UX, image rights, push) |
 | [`AGENTS.md`](../AGENTS.md) | Engineering contracts (price trust, map density, phone chrome) |
 
-Superseded as implementation authority (evidence only): `PRD_UI_NEXT.md`, mobile-first next-wave, Fable broad-appeal Phase 1 bug lists, archive under `docs/archive/`.
+Superseded as implementation authority (evidence only): mobile-first next-wave, Fable broad-appeal Phase 1 bug lists, archive under `docs/archive/`.
 
 ---
 
@@ -41,7 +41,7 @@ Superseded as implementation authority (evidence only): `PRD_UI_NEXT.md`, mobile
 
 ### 2.2 Recently shipped (do not rebuild)
 
-Plans under `docs/superpowers/plans/` from 2026-07-26 onward map to merged PRs. Treat as **verify / smoke**, not greenfield:
+These themes map to merged PRs. Treat them as **verify / smoke**, not greenfield:
 
 | Theme | PR |
 |---|---|
@@ -177,7 +177,7 @@ Wave 6  Memory / store / expansion (gated)
 | W1.2 | Pint Index league empty: shorter copy that still separates zone strip vs sourced league | P1 | **Complete:** short copy keeps the wider fare-zone picture separate from the dated public-source league |
 | W1.3 | Mobile venue sheet: price captions wrap, never ellipsis | Verify | Passes the venue-sheet 'venue captions stay uncut' check in `e2e/ui-consistency-layout.spec.ts` at 390px |
 | W1.4 | Dark mode pass: landing, map, venue sheet vs Night Out tokens | Verify | Both themes screenshot-read; no black-on-black pin rims |
-| W1.5 | **Complete:** Nav discoverability for Plan / Near (P2) | P2 | Contextual entry points supplement More without changing the six-tab navigation model; placement is pinned in `__tests__/journeyEntryPoints.test.ts` and `e2e/today-journey-entry-points.spec.ts` |
+| W1.5 | **Complete:** Nav discoverability for Plan / Near (P2) | P2 | Contextual entry points supplement More without changing the six-tab navigation model; `e2e/today-journey-entry-points.spec.ts` covers placement |
 | W1.6 | Contribute / log-price entry points from sheet | Verify | First-time drinker can find price submit without docs |
 
 **Evidence:** desktop + 390px, light + dark for changed surfaces.

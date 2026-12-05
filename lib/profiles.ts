@@ -263,7 +263,7 @@ export function formatCheapestPint(gbp: number | null): string {
  * "we could not look" are two findings, and a tile printing 0 for the second
  * one states a fact nobody measured, about somebody's own record.
  */
-export const UNCOUNTED_STAT = "Not counted";
+const UNCOUNTED_STAT = "Not counted";
 
 /**
  * One owner for how a TRI-STATE count reaches a stat face, shared by the

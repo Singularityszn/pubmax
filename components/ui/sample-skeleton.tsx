@@ -20,7 +20,7 @@ import "./sampleSkeleton.css";
  * busy region rather than inside it, because `aria-busy` holds back a live
  * region beneath it, and the line fills after mount, because a live region
  * speaks a change and not the text it was born with (the sign-in skeleton
- * found both, __tests__/loginSkeletonAnnouncement.test.ts). It fills after
+ * found both). It fills after
  * the same 600 ms grace as the shapes, so a fast read is not announced.
  *
  * The shapes wait 600 ms before they show, the grace the listings wait uses,

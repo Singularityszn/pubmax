@@ -105,7 +105,7 @@ function TabPendingReport({
   return null;
 }
 
-export function shouldShowMobileTabBar(pathname: string): boolean {
+function shouldShowMobileTabBar(pathname: string): boolean {
   void pathname;
   return true;
 }
