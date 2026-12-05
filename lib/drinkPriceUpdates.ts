@@ -96,7 +96,7 @@ function isValidOptionalAbv(value: unknown): boolean {
 
 // Hand-rolled row guard — drop malformed rows rather than throw. `now` is
 // injectable for deterministic tests.
-export function isValidDrinkPriceUpdate(value: unknown, now: number = Date.now()): boolean {
+export function isValidDrinkPriceUpdate(value: unknown, now: number = Date.now(), allowUndated = false): boolean {
   if (typeof value !== "object" || value === null) return false;
   const row = value as Record<string, unknown>;
   if (!isNonEmptyString(row.venueKey)) return false;
@@ -133,7 +133,7 @@ export function isValidDrinkPriceUpdate(value: unknown, now: number = Date.now()
   // A licence string is mandatory — an unlicensed source is not permissible
   // (governance: every fact is {source, licence, observedAt}).
   if (!isNonEmptyString(src.licence)) return false;
-  if (!isValidObservedAt(row.observedAt, now)) return false;
+  if (!allowUndated && !isValidObservedAt(row.observedAt, now)) return false;
   if (row.lane !== undefined && row.lane !== "publisher" && row.lane !== "demo") {
     return false;
   }

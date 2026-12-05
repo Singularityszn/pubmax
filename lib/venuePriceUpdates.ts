@@ -62,12 +62,12 @@ export function namedBundleMenuUpdates(rows: readonly UkPriceBundleRow[], now = 
         if (alcoholTypeForDrink({ name: label, abv: Number(match[1]!.replace(",", ".")) }) !== "low-no") return [];
       }
     }
-    const update: DrinkPriceUpdate = { venueKey: row.venueId, drinkName: row.drinkLabel, category: row.category, priceGbp: row.priceGbp, source: { label: row.publisher, url: row.sourceUrl, licence: "Published menu price facts" }, observedAt: row.observedAt, lane: "publisher", ...(row.servingSize ? { servingSize: row.servingSize } : {}) };
+    const update: DrinkPriceUpdate = { venueKey: row.venueId, drinkName: row.drinkLabel, category: row.category, priceGbp: row.priceGbp, source: { label: row.publisher, url: row.sourceUrl, licence: "Published menu price facts" }, observedAt: row.observedAt ?? "", lane: "publisher", ...(row.servingSize ? { servingSize: row.servingSize } : {}) };
     // A glass and a bottle of one drink need their own rating ref. Coffee and
     // alcohol-free rows keep the legacy refs their ratings already use.
     const menuUpdate = update.servingSize && row.category !== "coffee" && row.category !== "alcohol-free"
       ? { ...update, itemId: reviewedDrinkItemId(update) }
       : update;
-    return isValidDrinkPriceUpdate(menuUpdate, now) ? [menuUpdate] : [];
+    return isValidDrinkPriceUpdate(menuUpdate, now, true) ? [menuUpdate] : [];
   });
 }

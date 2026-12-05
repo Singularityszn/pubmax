@@ -3,6 +3,11 @@ import { namedBundleMenuUpdates } from "@/lib/venuePriceUpdates";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { venueMenuForInspector } from "@/lib/venueMenu";
 const coffee: UkPriceBundleRow = { venueId: "pub-1", name: "Pub", category: "coffee", priceGbp: 2.5, lane: "site-harvest", standing: "listed", sourceUrl: "https://example.com/menu", publisher: "example.com", observedAt: "2026-10-25T10:00:00Z", basis: null, sampleSize: null, drinkLabel: "Single Espresso" };
+it("keeps named prices with future, invalid, and missing dates", () => {
+  const dates = ["2099-01-01", "invalid", ""];
+  const rows = dates.map((observedAt) => ({ ...coffee, category: "wine", drinkLabel: "House Malbec", servingSize: "175ml", priceGbp: 8, observedAt }));
+  expect(namedBundleMenuUpdates(rows, Date.parse("2026-10-25T12:00:00Z"))).toEqual(dates.map((observedAt) => expect.objectContaining({ drinkName: "House Malbec", priceGbp: 8, observedAt })));
+});
 it("shows harvested beer, wine and soft drinks in the venue sheet menu with their stated servings", () => {
   const observations = [
     { ...coffee, category: "beer", drinkLabel: "Neck Oil", priceGbp: 3.5, servingSize: "Half pint" },
