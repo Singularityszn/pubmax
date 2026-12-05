@@ -24618,6 +24618,43 @@
         "rowCount": 56353,
         "siteHarvestRows": 14169
       }
+    },
+    {
+      "decidedOn": "2026-12-05",
+      "rule": "isCategoryQuarantined (lib/ukPriceBundle.ts)",
+      "reason": "category-contradicts-the-page",
+      "note": "The Coach and Horses page prints these two lines as food, each with its calorie count. The crawl filed them as a beer and a cocktail price. The bundle drops each row. The original row stays in the ledger.",
+      "afterLaterPublications": 446,
+      "rows": [
+        {
+          "sha256": "d8fd1b34d2915c609d7c5c8a6467d9c79ac8ec099670575c264a01818e06f843",
+          "host": "the-coach-and-horses.co.uk",
+          "venueId": "venue-uk-n10266440578",
+          "category": "beer",
+          "drinkLabel": "Fish Finger haddock, tartare sauce, lettuce 726Kcal",
+          "priceGbp": 11,
+          "sourceUrl": "https://www.the-coach-and-horses.co.uk/food-and-drink/",
+          "observedAt": "2026-09-21T18:31:34.577Z"
+        },
+        {
+          "sha256": "1c345c6de088d522ca6a755f97908f1021d586d55c79757314fdd9d7ad6915f5",
+          "host": "the-coach-and-horses.co.uk",
+          "venueId": "venue-uk-n10266440578",
+          "category": "cocktail",
+          "drinkLabel": "Bubble and Squeak sour cream (vg) 592Kcl",
+          "priceGbp": 6.5,
+          "sourceUrl": "https://www.the-coach-and-horses.co.uk/food-and-drink/",
+          "observedAt": "2026-09-21T18:31:34.577Z"
+        }
+      ],
+      "historicalBundle": {
+        "rowCount": 6401,
+        "siteHarvestRows": 2286
+      },
+      "currentBundle": {
+        "rowCount": 57179,
+        "siteHarvestRows": 14996
+      }
     }
   ],
   "bundleReconciliations": [
