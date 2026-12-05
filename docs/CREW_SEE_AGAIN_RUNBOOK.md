@@ -22,7 +22,7 @@ The root coordinator owns the council review, publication and release decisions.
 The protected route is `/api/social/crews/[crewId]/see-again`.
 The route uses the [Social account rules](rules/lib-identity-accounts-and-sessions.md#everybody-who-joins-is-taken-to-be-an-adult-on-one-recorded-tap).
 SQL checks both linked accounts again for each paired read or write.
-Migration 0299 removes the SQL age requirement while retaining the other eligibility checks.
+Migration 0301 removes the SQL age requirement while retaining the other eligibility checks.
 
 Both people must remain accepted participants with current host-attested attendance for the same occurrence.
 The existing Crew owner, active host account and Plan seat authority must also remain valid.

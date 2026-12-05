@@ -874,7 +874,7 @@ describe("POST /api/rounds/[code] — actions", () => {
     });
   });
 
-  it("keeps a member's spend without an age answer", async () => {
+  it("keeps a handled member's spend in the diary with no age question", async () => {
     const { round } = await newRound("ken");
     await action(round.code, {
       action: "addStop",
@@ -899,6 +899,8 @@ describe("POST /api/rounds/[code] — actions", () => {
       { authorization: "Bearer valid" },
     );
 
+    // A handle is the whole gate: this account has answered no age question
+    // and the spend is still kept as a private diary line.
     expect(response.status).toBe(200);
     const state = (await (await get(round.code)).json()) as RoundState;
     expect(state.spends).toMatchObject([

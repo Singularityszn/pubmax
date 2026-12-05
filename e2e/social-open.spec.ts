@@ -6,7 +6,7 @@ import { expect, test, type Page } from "@playwright/test";
 // The flag-on server must match the launch switch; browser route doubles stand in
 // for Supabase auth while the real /api/social/access route stays dark in the
 // default chromium project. This rehearses the captain demo: sign in, claim a
-// handle, pass the adult date-of-birth gate, land in verified Social, and prove
+// handle, land in verified Social with no age question, and prove
 // friends-only posts stay invisible to a non-mutual third account.
 
 const VIEWPORT = { width: 390, height: 844 };

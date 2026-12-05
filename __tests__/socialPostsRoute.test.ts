@@ -206,8 +206,8 @@ describe("/api/social/posts", () => {
     state.access = {
       ok: false,
       status: 403,
-      code: "SOCIAL_ADULT_VERIFICATION_REQUIRED",
-      error: "Adult verification is needed for Social.",
+      code: "SOCIAL_ONBOARDING_REQUIRED",
+      error: "Choose a handle to use Social.",
     };
     const response = await list(request("/api/social/posts?lane=discover"));
     expect(response.status).toBe(403);
@@ -476,15 +476,15 @@ describe("/api/social/posts", () => {
 });
 
 describe("/api/social/posts/[postId]", () => {
-  it.each(["adult_check_required", "adult_check_failed", "onboarding_required"])("preserves the %s gate on shared-post refusals", async (gate) => {
+  it.each(["onboarding_required"])("preserves the %s gate on shared-post refusals", async (gate) => {
     state.access = {
-      ok: false, status: 403, code: "SOCIAL_ADULT_VERIFICATION_REQUIRED",
-      error: "Adult verification is needed for Social.", gate,
+      ok: false, status: 403, code: "SOCIAL_ONBOARDING_REQUIRED",
+      error: "Choose a handle to use Social.", gate,
     };
     const postId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
     const response = await read(request(`/api/social/posts/${postId}?view=shared`), { params: Promise.resolve({ postId }) });
     expect(response.status).toBe(403);
-    expect(await response.json()).toMatchObject({ code: "SOCIAL_ADULT_VERIFICATION_REQUIRED", details: { gate } });
+    expect(await response.json()).toMatchObject({ code: "SOCIAL_ONBOARDING_REQUIRED", details: { gate } });
     expect(state.calls).toEqual([]);
   });
   const postId = "11111111-1111-4111-8111-111111111111";

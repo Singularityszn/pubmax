@@ -81,7 +81,8 @@ export default function TermsPage() {
         <h2 id="age" className="legalH2">Age and alcohol</h2>
         <p className="legalBody">
           The public map can be read without an age check. Price submissions and
-          posting to pub photo walls require a signed-in account and a claimed handle.
+          posting to pub photo walls require a signed-in account and a claimed
+          handle. They do not ask your age.
           The <Link href="/privacy#age" className="legalLink">Age and access privacy notice</Link>{" "}
           explains how we use age answers.
           Public pub photos can be read without an age check or account.

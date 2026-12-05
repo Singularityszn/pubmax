@@ -4887,7 +4887,7 @@ export type Database = {
           id: string;
           owner_id: string;
           name: string;
-          adult_attested_at: string;
+          adult_attested_at: string | null;
           appearance: Json;
           personality: Json;
           voice: Json;
@@ -4903,7 +4903,7 @@ export type Database = {
           id: string;
           owner_id: string;
           name: string;
-          adult_attested_at: string;
+          adult_attested_at?: string | null;
           appearance: Json;
           personality: Json;
           voice: Json;
@@ -4919,7 +4919,7 @@ export type Database = {
           id?: string;
           owner_id?: string;
           name?: string;
-          adult_attested_at?: string;
+          adult_attested_at?: string | null;
           appearance?: Json;
           personality?: Json;
           voice?: Json;

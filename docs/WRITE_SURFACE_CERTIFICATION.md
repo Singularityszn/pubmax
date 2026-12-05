@@ -675,11 +675,12 @@ owns receipt counting and deduplication rules.
   freezes that handle against the account that later claims it. A follow
   no longer shares it: both follow lanes refuse a caller with no bearer (401
   `UNAUTHENTICATED`), because an add link needs an account.
+  POST asks no age question.
 - **DELETE stance:** deliberately skips `socialFreezeResponse()` — turning off is
   safety-reducing, so a solo-operator emergency freeze of social writes must
   never block it. It hard-deletes every check-in the caller authored
   (`deleteForHandle`); a check-in is single-purpose (one "we're out" state per
-  handle), so no extra scoping is needed. DELETE has no adult gate. Idempotent:
+  handle), so no extra scoping is needed. Idempotent:
   deleting with no active check-in still returns 200.
 - **Privacy:** the [privacy notice](../app/privacy/page.tsx) owns the audience
   and expiry promise. The default GET requires `requireVerifiedSocialActor`
@@ -703,7 +704,7 @@ owns receipt counting and deduplication rules.
 - **Methods:** POST marks the caller at a pub. DELETE removes the caller's marks
   across venues. The venue sheet's Leave control uses DELETE.
 - **Authority:** both methods use `resolveMessageHandle` and `gateHandleAction`.
-  DELETE has no social freeze check.
+  Neither method asks an age question. DELETE has no social freeze check.
 - **Rate limit:** both methods use `isPresenceLimited`, which calls `isLimited`
   with the handle and a durable handle-plus-hashed-IP key. A refusal returns 429.
 - **Deletion:** `leavePresence` removes rows by the caller's actor hash and owned
@@ -891,7 +892,8 @@ owns receipt counting and deduplication rules.
   hour per account (`venue-correction-actor:${actor}`). The moderator verdict
   is metered at 60 a minute per hashed IP.
 - **Auth stance:** `resolveContributionIdentity` derives the owner from the
-  session (sign_in_required and onboarding_required answer first); a body owner is ignored. The 0203 table keys to `auth.users` with ON
+  session (sign_in_required and onboarding_required
+  first); a body owner is ignored. The 0203 table keys to `auth.users` with ON
   DELETE CASCADE and no browser grant. Both admin verbs are `isModerator`-gated,
   and `resolved_by` records the named moderator role or `admin`. A hard store
   failure answers 503, never a fake success.
@@ -927,7 +929,8 @@ owns receipt counting and deduplication rules.
   hour per account. The moderator verdict is metered at 60 a minute per hashed
   IP, and the public read at 60 a minute per hashed IP.
 - **Auth stance:** `resolveContributionIdentity` derives the reporter from the
-  session (sign_in_required and onboarding_required answer first); a body owner is ignored. Both 0206 tables key to `auth.users` with
+  session (sign_in_required and onboarding_required
+  first); a body owner is ignored. Both 0206 tables key to `auth.users` with
   ON DELETE CASCADE and no browser grant, and account deletion walks the
   reporter's board-photo folder (`lib/accountOwnedObjects.ts`). Both admin
   verbs are `isModerator`-gated. A hard store failure answers 503, never a
@@ -958,7 +961,8 @@ owns receipt counting and deduplication rules.
   per account (`kitchen-report-actor:${actor}`). The public read is metered at
   60 a minute per hashed IP.
 - **Auth stance:** `resolveContributionIdentity` derives the reporter from the
-  session (sign_in_required and onboarding_required answer first); a body owner is ignored. The 0209 table keys the reporter to
+  session (sign_in_required and onboarding_required
+  first); a body owner is ignored. The 0209 table keys the reporter to
   `auth.users` with ON DELETE CASCADE and the confirmer with ON DELETE SET
   NULL, and has no browser grant. A hard store failure answers 503, never a
   fake success. No admin verb: a report is two fixed words and no free text.
@@ -969,7 +973,7 @@ owns receipt counting and deduplication rules.
 The [summon usage guide](../README.md#features) owns the reader journey.
 `requireVerifiedSocialActor` derives the sender from the session.
 Access refusals preserve the error code and include `details.gate` when available.
-The dialog uses that gate to offer account setup.
+The dialog uses that gate to offer sign-in or account setup.
 GET and POST use separate profile-based `isLimited` budgets and private, no-store responses.
 POST also honours `socialFreezeResponse`.
 `lib/summonMates.server.ts` checks every candidate's current eligibility before delivery starts.
@@ -1003,7 +1007,8 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
   ten a day per account, both failing CLOSED, then twenty an hour per pub. The
   operator read is metered at 30 a minute per account.
 - **Auth stance:** `resolveContributionIdentity` derives the requester from the
-  session (sign_in_required and onboarding_required answer first, in the house envelope with their `status`); a body owner is ignored.
+  session (sign_in_required and onboarding_required
+  first, in the house envelope with their `status`); a body owner is ignored.
   The operator is found through `venueOperatorsStore().verifiedOperatorAccountIds`
   and their address is read from Supabase Auth on the service role
   (`lib/operatorAccountAddress.server.ts`), never from a body or a venue
@@ -1504,9 +1509,9 @@ commit.
   made about somebody else is not an assertion. Missing authority is 401.
 - **Rate limit (boundary):** `isLimited` (`lib/pintDrops.ts`) on a per-account
   key.
-- **Access policy:** the reply carries no access state. The
-  [contribution access rules](rules/lib-identity-accounts-and-sessions.md#contributing-asks-two-questions-and-the-age-one-is-the-10-aug-rule-s)
-  own the shared age decision and the recovery behaviour for each contribution path.
+- **Access policy:** the reply carries no access state. Only opt-in dating
+  asks this question. Contributions ask none (see the
+  [contribution access rules](rules/lib-identity-accounts-and-sessions.md#contributing-asks-two-questions-and-the-age-one-is-the-10-aug-rule-s)).
 
 ### `app/api/invite/[token]/rsvp`, `app/api/invite/[token]/reactions`, `app/api/plans/[id]/invite-rsvp`, and `app/api/plans/[id]/invite-rotate` - Plan public invite RSVP, reactions, and link rotation (route 89)
 
@@ -1707,7 +1712,7 @@ npx vitest run __tests__/writeSurfaceCertification.test.ts __tests__/rateLimit.t
 - **Identity and attribution:** creation requires `resolveContributionIdentity`,
   which derives the public handle and a profile-based actor
   (`profile:${profile.id}`) from the authenticated account's immutable profile
-  id. Body handles and body ages are ignored. The stored row
+  id. Posting asks no age question. Body handles are ignored. The stored row
   carries the stable actor, so a public handle rename never strands a photo; the
   public wall projects the handle, avatar and founding number through the ONE
   shared projection (`publicProfileFromRecord`), never a second field list.
@@ -1780,7 +1785,8 @@ npx vitest run __tests__/writeSurfaceCertification.test.ts __tests__/rateLimit.t
   city photo needs no venue lookup.
 - **Identity and attribution:** the same as the pub walls:
   `resolveContributionIdentity` derives the handle and the profile-based actor
-  from the authenticated account. Body handles and body ages are ignored.
+  from the authenticated account before any bytes are read. Posting asks no age
+  question. Body handles are ignored.
 - **Rate limit (boundary):** the pub walls' own per-account durable budget
   (`venue-photo:${actor}`), `failClosed`, so the two walls share one limit.
   It is counted before any bytes are prepared or staged.

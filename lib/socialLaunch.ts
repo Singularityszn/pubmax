@@ -109,9 +109,7 @@ export function subscribeSocialFriendsLaunchFromDocument(): () => void {
  * directly in new code.
  */
 export {
-  ADULT_SELF_ASSERTION_ACTION,
   accountIsAdult,
   isAdultDateOfBirth,
   isRecordedAdultAssertion,
-  needsAdultSelfAssertion,
 } from "@/lib/adultGate";

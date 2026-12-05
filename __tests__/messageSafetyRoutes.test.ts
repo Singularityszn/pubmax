@@ -17,7 +17,6 @@ vi.mock("@/lib/authServer", async (importOriginal) => {
 import { POST as POST_INBOX } from "@/app/api/messages/route";
 import { POST as POST_THREAD } from "@/app/api/messages/[id]/route";
 import * as accountPublicAccess from "@/lib/accountPublicAccess.server";
-import { __resetMemoryAdultSelfAssertions } from "@/lib/adultSelfAssertionStore";
 import { __resetMemoryFollows, memoryFollowStore } from "@/lib/followStore";
 import { MESSAGE_BLOCKED_LINE, MESSAGE_MATES_ONLY_LINE } from "@/lib/messageSafety";
 import { __resetMemoryMessages, memoryMessagesStore } from "@/lib/messagesStore";
@@ -83,7 +82,6 @@ beforeEach(async () => {
   __resetMemoryMessages();
   __resetMemoryProfiles();
   __resetPintDrops();
-  __resetMemoryAdultSelfAssertions();
   __resetMemoryPrivateIdentities();
   accountPublicAccess.__resetMemoryProfileWithdrawals();
   clearSocialMemoryBlocks();

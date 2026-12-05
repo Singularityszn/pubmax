@@ -266,15 +266,12 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   `/pal` asks what kind of night you want and takes the answer there: four vibe chips and a chat box under them. A chip or a typed ask opens the chat with it sent. Setup is optional and sits beside it as **Meet your Pub Pal**.
   You can type in the chat signed out. Pal asks you to sign in when you send, and your question comes back with you.
-  The chat and table requests need no 18+ answer.
-  Creating a Pal requires sign-in and confirmation that you are 18 or over.
-  If your stored date of birth says you are under 18, you cannot use the chat, create a Pal or start voice.
-  An adult confirmation cannot override that date.
-  If the account date cannot be checked, both actions are temporarily unavailable.
+  Pal asks no age question. The chat, table requests and summons need no 18+ answer.
+  Creating a Pal requires sign-in. Setup starts at the Pal's form and name.
+  If your stored date of birth says you are under 18, you cannot use the chat or start voice. You can still create a Pal.
+  If the account date cannot be checked, the chat and voice are temporarily unavailable.
   The map's voice chip stays hidden until the server confirms that the account date does not block voice.
   A failed check keeps the voice chip hidden.
-  Adults and accounts without a stored date keep the same setup requirements.
-  Pal setup records the adult confirmation time without storing a birth date in the Pal record.
 
   For a group table request, ask "A table for 8 near Soho on Friday".
   When Pal recognises one supported group size, known pub cards offer **Ask for a table**.

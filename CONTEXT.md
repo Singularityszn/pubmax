@@ -179,7 +179,7 @@ The optional date of birth, full name and sex attached to an authenticated accou
 _Avoid_: Required date of birth, date of birth at signup, public age
 
 **Adult Self-Assertion**:
-The one recorded tap by which an account says it is 18 or over, and the answer PUBMAXX takes where no date of birth is stored. A stored date of birth still decides where there is one, in both directions, so an assertion may answer the age question but never overturn an answer the account already gave. `lib/adultGate.ts` owns this shared age decision. The [contribution access rules](docs/rules/lib-identity-accounts-and-sessions.md#contributing-asks-two-questions-and-the-age-one-is-the-10-aug-rule-s) define where the shared age decision applies.
+The one recorded tap by which an account says it is 18 or over. Only opt-in dating asks it. A stored date of birth still decides where there is one, in both directions, so an assertion may answer the age question but never overturn an answer the account already gave. `lib/adultGate.ts` owns this age decision. Contributions, Social and Pub Pal ask no age question (see the [contribution access rules](docs/rules/lib-identity-accounts-and-sessions.md#contributing-asks-two-questions-and-the-age-one-is-the-10-aug-rule-s)).
 _Avoid_: Age verification, identity document check, capability, Social feature flag
 
 **Superseded Round Line**:
@@ -288,7 +288,7 @@ A typed preference, correction, or completed-night outcome that the user has exp
 _Avoid_: Chat history, inferred profile, hidden memory
 
 **Voice Session Grant**:
-A short-lived, server-issued credential that lets an authenticated adult start a user-initiated Pub Pal voice session without exposing the provider API key. It carries an expiry, allowance, connection type, privacy mode, and propose-then-confirm mutation policy.
+A short-lived, server-issued credential that lets an authenticated account start a user-initiated Pub Pal voice session without exposing the provider API key. It carries an expiry, allowance, connection type, privacy mode, and propose-then-confirm mutation policy.
 _Avoid_: ElevenLabs API key in the browser, always-listening session, durable transcript
 
 **Nightlife Mastery**:

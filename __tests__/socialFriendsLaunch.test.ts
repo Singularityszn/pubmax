@@ -8,7 +8,6 @@ import {
   isAdultDateOfBirth,
   isRecordedAdultAssertion,
   isSocialFriendsLaunchEnabled,
-  needsAdultSelfAssertion,
   socialDocumentRobots,
   socialListedInSitemap,
 } from "@/lib/socialLaunch";
@@ -85,25 +84,14 @@ describe("the one adult gate", () => {
     ).toBe(true);
   });
 
-  it("asks for the one tap when neither answer exists", () => {
+  it("admits nobody who has given neither answer", () => {
     expect(accountIsAdult({}, now)).toBe(false);
     expect(accountIsAdult({ dateOfBirth: "  ", adultSelfAssertedAt: "" }, now)).toBe(
       false,
     );
-    expect(needsAdultSelfAssertion({})).toBe(true);
-    expect(
-      needsAdultSelfAssertion({ dateOfBirth: null, adultSelfAssertedAt: null }),
-    ).toBe(true);
   });
 
-  it("never offers the tap once either answer exists", () => {
-    // A recorded assertion is answered, so nobody is asked twice.
-    expect(
-      needsAdultSelfAssertion({ adultSelfAssertedAt: "2026-08-10T18:00:00.000Z" }),
-    ).toBe(false);
-    // A stored under-18 date of birth is answered too. Offering a tap that
-    // would not be honoured is worse than the plain refusal.
-    expect(needsAdultSelfAssertion({ dateOfBirth: "2015-02-03" })).toBe(false);
+  it("never lets a tap overturn an under-18 date of birth", () => {
     expect(
       accountIsAdult(
         { dateOfBirth: "2015-02-03", adultSelfAssertedAt: "2026-08-10T18:00:00.000Z" },

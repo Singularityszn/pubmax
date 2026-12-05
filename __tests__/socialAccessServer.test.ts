@@ -63,14 +63,13 @@ describe("server Social access resolution", () => {
   });
 
   it.each([
-    ["1990-01-01", true],
-    ["2010-01-01", true],
-  ] as const)("checks another account by its user id, with date of birth %s", async (dateOfBirth, verified) => {
+    ["active", true],
+    ["suspended", false],
+  ] as const)("checks another account by its user id without an age answer, when %s", async (ownershipState, verified) => {
     const RECIPIENT = "55555555-5555-4555-8555-555555555555";
     const readAccess = vi.fn<SocialAccessServerDependencies["readFriendsLaunchAccess"]>(async () => ({
-      account: { id: "account-2", ownershipState: "active" },
+      account: { id: "account-2", ownershipState },
       profile: { id: "profile-2", handle: "bob" },
-      dateOfBirth,
     }));
     await expect(socialAccountVerified(RECIPIENT, dependencies({
       verifySupabaseSession: async () => ({ status: "absent" }),

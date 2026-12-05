@@ -16,14 +16,6 @@ alter table public.social_content_reports add constraint social_content_reports_
 alter table public.social_content_reports add column if not exists illegal_content_category text
   check (illegal_content_category in ('child_abuse_imagery', 'terrorism'));
 
-create or replace function public._see_again_adult(p_account uuid) returns boolean
-language sql stable security definer set search_path='' as $$
-  select exists(select 1 from public.private_social_accounts a
-    join auth.users u on u.id=a.supabase_user_id
-    join public.profiles p on p.id=a.profile_id and p.user_id=u.id and p.tombstoned_at is null
-    where a.id=p_account and a.ownership_state='active' and p.handle is not null);
-$$;
-
 alter table public.social_posts drop constraint if exists social_posts_hashtag_count_check;
 alter table public.social_posts alter column moderation_state set default 'approved';
 alter table public.social_post_media alter column moderation_state set default 'approved';

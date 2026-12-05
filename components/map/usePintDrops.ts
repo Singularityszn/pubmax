@@ -115,7 +115,6 @@ export type DropMsg = {
   /** The receipt a saved public drop offers to share (lib/pintReceipt.ts). */
   receipt?: ReceiptShare | null;
   accountRevision?: number;
-  ageRecovery?: { accountRevision: number };
   retry?: { venueId: string; send: () => Promise<void> };
 };
 
@@ -388,14 +387,6 @@ export function usePintDrops(
     readProviderAccountRevision,
     readProviderAccountRevision,
   );
-  // The price an adult refusal held back. The adult tap finishes it as the
-  // same request, so the drinker never types the price twice.
-  const ageHeldDrop = useRef<{ accountRevision: number; finish: () => Promise<void> } | null>(null);
-  const ageAsserted = useCallback(() => {
-    const held = ageHeldDrop.current;
-    ageHeldDrop.current = null;
-    if (held?.accountRevision === readProviderAccountRevision()) void held.finish();
-  }, []);
   const pintInputRef = useRef<HTMLInputElement>(null);
   const venueInputRef = useRef<HTMLInputElement>(null);
   const receiptInputRef = useRef<HTMLInputElement>(null);
@@ -864,7 +855,7 @@ export function usePintDrops(
       });
     };
 
-    const markFailed = (message: string, status?: string) => {
+    const markFailed = (message: string) => {
       if (submittedAccountRevision !== readProviderAccountRevision()) return;
       if (publishToFeed) {
         updateOptimisticFeedStorage((current) => failOptimisticSpill(current, clientRequestId, message));
@@ -874,12 +865,7 @@ export function usePintDrops(
       setDropMsg({
         ok: false,
         text: message,
-        retry: submittedRating !== null && status !== "adult_check_required"
-          ? { venueId, send } : undefined,
-        accountRevision: status === "adult_check_required" || status === "adult_check_failed"
-          ? submittedAccountRevision : undefined,
-        ageRecovery: status === "adult_check_required"
-          ? { accountRevision: submittedAccountRevision } : undefined,
+        retry: submittedRating !== null ? { venueId, send } : undefined,
       });
     };
 
@@ -931,10 +917,7 @@ export function usePintDrops(
         );
         if (answered.phase === "posting") return;
         if (answered.phase === "failed") {
-          if (data?.status === "adult_check_required") {
-            ageHeldDrop.current = { accountRevision: submittedAccountRevision, finish: finishAfterAdultTap };
-          }
-          markFailed(answered.message, data?.status);
+          markFailed(answered.message);
           return;
         }
         writeLastLoggedDrink(safeLocalStorage(), user?.id ?? null, submittedDrink);
@@ -1015,17 +998,6 @@ export function usePintDrops(
         if (submittedRating !== null && submittedAccountRevision === readProviderAccountRevision() && ownsComposer()) setSubmitting(false);
         submittedAccountSignal.removeEventListener("abort", disposeAbandonedSubmission);
       }
-    };
-    // The refused row goes back to saving, then the same request goes again.
-    const finishAfterAdultTap = () => {
-      if (submittedAccountSignal.aborted) return Promise.resolve();
-      if (publishToFeed) {
-        updateOptimisticFeedStorage((current) =>
-          upsertOptimisticSpill(current, optimisticDrop, buildOptimisticSpillRetryPayload(optimisticInput)),
-        );
-      }
-      setOptimisticRow(optimisticDrop.optimistic);
-      return send();
     };
     return send();
   }
@@ -1198,7 +1170,6 @@ export function usePintDrops(
     resetComposer,
     submitting,
     dropMsg: dropMsg && dropMsg.accountRevision === accountRevision ? dropMsg : null,
-    ageAsserted,
     submitDrop,
     reportDrop,
   };

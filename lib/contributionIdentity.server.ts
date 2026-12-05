@@ -9,14 +9,7 @@ import {
 import { identityHandleStore } from "@/lib/identityHandleStore";
 import { profileStore } from "@/lib/profileStore";
 
-// The vocabulary is a pure leaf so the browser can read it too; every name is
-// re-exported here, because this module is the one a reader reaches for.
-export {
-  contributionAdultRefusal,
-  CONTRIBUTION_ADULT_REFUSAL,
-  CONTRIBUTION_HANDLE_REFUSAL,
-  CONTRIBUTION_UNDER_18_REFUSAL,
-} from "@/lib/contributionGateStatus";
+export { CONTRIBUTION_HANDLE_REFUSAL } from "@/lib/contributionGateStatus";
 
 export type ContributionIdentityResolution =
   | {

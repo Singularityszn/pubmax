@@ -521,6 +521,6 @@ for (const viewport of VIEWPORTS.filter(({ width }) => width >= 390)) {
     await page.getByRole("button", { name: "Meet your Pub Pal" }).click();
     const progress = page.locator(".palTopbar > span");
     await expect(progress).toBeVisible();
-    await expectUnclippedCaption(progress, "1 of 5");
+    await expectUnclippedCaption(progress, "1 of 4");
   });
 }

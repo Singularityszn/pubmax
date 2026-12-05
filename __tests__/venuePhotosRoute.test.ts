@@ -298,12 +298,19 @@ describe("posting a photo to a wall", () => {
     expect(storage.uploads).toHaveLength(0);
   });
 
-  it.each([null, "2015-01-01"])("accepts a photo with age evidence %s", async (dateOfBirth) => {
+  // The wall asks no age question: an account with no age answer and one whose
+  // stored date of birth says under 18 both post, and the photo is stored.
+  it.each([
+    ["no age answer", null],
+    ["an under-18 date of birth", new Date().toISOString().slice(0, 10)],
+  ])("lets an account with %s post to the wall", async (_label, dateOfBirth) => {
     dobState.dateOfBirth = dateOfBirth;
-    deps("approved");
+    const storage = deps("approved");
     const response = await POST(upload(await jpeg()));
     expect(response.status).toBe(201);
-    expect((await response.json()).photo.venueId).toBe(VENUE);
+    const body = await response.json();
+    expect(await venuePhotoStore().getById(body.photo.id)).not.toBeNull();
+    expect(storage.keys()).toEqual([venuePhotoServingKey(VENUE, body.photo.id)]);
   });
 
   it("refuses an off-taxonomy tag rather than quietly untagging it", async () => {

@@ -1,45 +1,11 @@
 import "server-only";
 
-import {
-  accountIsAdult,
-  isAdultDateOfBirth,
-  type AccountAdultEvidence,
-} from "@/lib/adultGate";
-import { adultSelfAssertionStore } from "@/lib/adultSelfAssertionStore";
+import { isAdultDateOfBirth } from "@/lib/adultGate";
 import { privateIdentityStore } from "@/lib/privateIdentityStore";
 import { publicApiError } from "@/lib/apiError";
 
 const PAL_UNDER_18_REFUSAL =
   "The date of birth on your account is under 18, so a Pub Pal is not open to you.";
-
-/** Read both account answers. Write gates must distinguish a failed read. */
-async function accountAdultEvidence(
-  userId: string,
-  options?: { strict?: boolean },
-): Promise<AccountAdultEvidence> {
-  const [privateIdentity, adultSelfAssertedAt] = await Promise.all([
-    privateIdentityStore().read(userId),
-    adultSelfAssertionStore().read(userId, options),
-  ]);
-  return { dateOfBirth: privateIdentity?.dateOfBirth ?? null, adultSelfAssertedAt };
-}
-
-/**
- * Has this account ALREADY answered the age question as an adult? A stored
- * date of birth decides in both directions and, only where there is none, the
- * recorded one tap does (`accountIsAdult`, the one adult gate). A surface that
- * would ask again ("we ask once") reads this first and skips its own question.
- *
- * This helper uses the assertion store's default read policy. Rejected reads
- * return false.
- */
-export async function accountAdultOnFile(userId: string): Promise<boolean> {
-  try {
-    return accountIsAdult(await accountAdultEvidence(userId));
-  } catch {
-    return false;
-  }
-}
 
 /**
  * Did this account tell us a date of birth under 18? An account with no stored
@@ -52,8 +18,8 @@ async function accountDateOfBirthIsMinor(userId: string): Promise<boolean> {
 
 /**
  * True when the stored date of birth is under 18 or cannot be read.
- * Voice offers must require false. Pal creation and voice enforce the same
- * stored-date rule through palUnder18Refusal.
+ * Chat and voice offers must require false. The chat and voice routes enforce
+ * the same stored-date rule through palUnder18Refusal.
  */
 export async function accountUnder18ForPal(userId: string): Promise<boolean> {
   try {
@@ -63,10 +29,7 @@ export async function accountUnder18ForPal(userId: string): Promise<boolean> {
   }
 }
 
-/**
- * The Pal door for an account whose stored date of birth says under 18. Pal
- * creation and voice both ask it, so neither trusts the body's 18+ tick alone.
- */
+/** The Pal chat and voice door for an account whose stored date of birth says under 18. */
 export async function palUnder18Refusal(userId: string): Promise<Response | null> {
   try {
     if (!await accountDateOfBirthIsMinor(userId)) return null;

@@ -2,7 +2,7 @@
 //
 // A pure leaf with no server import, so the composer, the post card and the
 // store all read the same rule and the same words. The rule is mirrored by the
-// table CHECK in migration 0300; the reading rule (who sees the handle) is
+// table CHECK in migration 0302; the reading rule (who sees the handle) is
 // `socialPostDTO` in `lib/socialPosts.ts`.
 //
 // WHAT HIDING THE NAME MEANS. Readers see "a PUBMAXXER" instead of the handle,

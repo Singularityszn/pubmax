@@ -21,15 +21,6 @@ vi.mock("@/lib/pintDropsStore", async () => {
   };
 });
 
-vi.mock("@/lib/adultSelfAssertionStore", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/adultSelfAssertionStore")>();
-  return {
-    ...actual,
-    adultSelfAssertionStore: () => supaGuard.durableAssertions
-      ? actual.adultSelfAssertionStore()
-      : actual.memoryAdultSelfAssertionStore,
-  };
-});
 vi.mock("@/lib/privateIdentityStore", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/privateIdentityStore")>();
   return { ...actual, privateIdentityStore: () => actual.memoryPrivateIdentityStore };
@@ -55,7 +46,7 @@ const { storeCreate, checkRateLimitDurableDetailed, supaGuard, adminRef, reportA
   checkRateLimitDurableDetailed: vi.fn<
     (key: string) => Promise<{ verdict: boolean | null; reason?: "missing-rpc" | "error" | "no-client" }>
   >(),
-  supaGuard: { configured: false, requiresStore: false, durableAssertions: false },
+  supaGuard: { configured: false, requiresStore: false },
   adminRef: { client: null as unknown },
   reportAuth: { userId: null as string | null },
 }));
@@ -199,10 +190,6 @@ vi.mock("@/lib/profileOwnership", async (importOriginal) => {
 
 import { GET, POST } from "@/app/api/pint-drops/route";
 import {
-  __resetMemoryAdultSelfAssertions,
-  memoryAdultSelfAssertionStore,
-} from "@/lib/adultSelfAssertionStore";
-import {
   __resetPintDrops,
   addPintDrop,
   type PintDrop,
@@ -341,10 +328,7 @@ describe("dropMatchesCityScope", () => {
 });
 
 beforeEach(async () => {
-  supaGuard.durableAssertions = false;
   __resetPintDrops();
-  __resetMemoryAdultSelfAssertions();
-  await memoryAdultSelfAssertionStore.record("demo-account");
   // The moderator gate still reads process.env.NODE_ENV at runtime; keep the
   // stub for it. The durable-store guard is driven by the mocked supaGuard flags
   // (reset to the in-memory demo defaults here), NOT by NODE_ENV — see the
@@ -412,16 +396,20 @@ describe("GET /api/pint-drops (own latest drink)", () => {
 });
 
 describe("POST /api/pint-drops (create)", () => {
-  it.each([true, false])("accepts a priced drop without an age answer (bill: %s)", async (withBill) => {
+  it.each([true, false])("saves and lists a priced drop from an account with no age answer (bill: %s)", async (withBill) => {
     const submit = withBill ? post : postWithoutBill;
     reportAuth.userId = "account-age-unanswered";
     await memoryProfileStore.createOwned("age_unanswered", reportAuth.userId);
+    expect(await memoryPrivateIdentityStore.read(reportAuth.userId)).toBeNull();
     const response = await submit({ venueId: VENUE, handle: "age_unanswered", priceGbp: 4.2 });
     expect(response.status).toBe(201);
-    expect((await (await get(VENUE)).json()).drops).toHaveLength(1);
+    const { drop } = await response.json();
+    expect((await (await get(VENUE)).json()).drops).toEqual([
+      expect.objectContaining({ id: drop.id, handle: "age_unanswered", priceGbp: 4.2, status: "visible" }),
+    ]);
   });
 
-  it.each([true, false])("accepts a priced drop with an under-18 birth date (bill: %s)", async (withBill) => {
+  it.each([true, false])("saves and lists a priced drop from an account whose stored birth date is under 18 (bill: %s)", async (withBill) => {
     const submit = withBill ? post : postWithoutBill;
     reportAuth.userId = "account-age-under18";
     await memoryPrivateIdentityStore.completeOnboarding({
@@ -429,7 +417,10 @@ describe("POST /api/pint-drops (create)", () => {
     });
     const response = await submit({ venueId: VENUE, handle: "age_under18", priceGbp: 4.2 });
     expect(response.status).toBe(201);
-    expect((await (await get(VENUE)).json()).drops).toHaveLength(1);
+    const { drop } = await response.json();
+    expect((await (await get(VENUE)).json()).drops).toEqual([
+      expect.objectContaining({ id: drop.id, handle: "age_under18", priceGbp: 4.2, status: "visible" }),
+    ]);
   });
 
   it("requires a verified account before validating a production Pint Drop", async () => {
@@ -457,7 +448,6 @@ describe("POST /api/pint-drops (create)", () => {
   it("keeps a signed-in observed price visible through the GET seam", async () => {
     reportAuth.userId = "account-pint-drop-flow";
     await memoryProfileStore.createOwned("signed_in_drinker", reportAuth.userId);
-    await memoryAdultSelfAssertionStore.record(reportAuth.userId);
 
     const created = await post({
       venueId: VENUE,
@@ -487,49 +477,6 @@ describe("POST /api/pint-drops (create)", () => {
     );
   });
 
-  it("posts and lists a priced drop with an adult assertion and no birth date", async () => {
-    // ONE RULE (captain, 5 Sep 2026). This route asks for a linked handle and
-    // a verified actor and NEVER for a date of birth, so an account that
-    // answered the age question with the recorded tap posts its price here the
-    // same way it now does through /api/price-submit.
-    reportAuth.userId = "account-tapped";
-    await memoryProfileStore.createOwned("tapped_drinker", reportAuth.userId);
-    const assertedAt = await memoryAdultSelfAssertionStore.record(reportAuth.userId);
-    expect(await memoryAdultSelfAssertionStore.read(reportAuth.userId)).toBe(assertedAt);
-    expect(await memoryPrivateIdentityStore.read(reportAuth.userId)).toBeNull();
-
-    const created = await post({
-      venueId: VENUE,
-      handle: "tapped_drinker",
-      priceGbp: 4.6,
-      drink: "Pint of ale",
-    });
-
-    expect(created.status).toBe(201);
-    const { drop } = await created.json();
-    expect(drop).toMatchObject({
-      venueId: VENUE,
-      handle: "tapped_drinker",
-      priceGbp: 4.6,
-      provenance: "contributor",
-      status: "visible",
-    });
-    const listed = await get(VENUE);
-    expect(listed.status).toBe(200);
-    expect((await listed.json()).drops).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          id: drop.id,
-          venueId: VENUE,
-          handle: "tapped_drinker",
-          priceGbp: 4.6,
-          status: "visible",
-        }),
-      ]),
-    );
-    expect(await memoryPrivateIdentityStore.read(reportAuth.userId)).toBeNull();
-  });
-
   it("requires account onboarding instead of claiming a body handle", async () => {
     const accountId = "account-without-profile";
     reportAuth.userId = accountId;
@@ -553,7 +500,6 @@ describe("POST /api/pint-drops (create)", () => {
   it("adds server-derived price authority for a verified account", async () => {
     reportAuth.userId = "account-a";
     await memoryProfileStore.createOwned("authority_ale", reportAuth.userId);
-    await memoryAdultSelfAssertionStore.record(reportAuth.userId);
 
     const verified = await post({ venueId: VENUE, handle: "authority_ale", priceGbp: 4.2 });
     expect(verified.status).toBe(201);
@@ -611,7 +557,6 @@ describe("POST /api/pint-drops (create)", () => {
   it("stores authority for an anonymous drop and publishes neither handle nor key", async () => {
     reportAuth.userId = "account-anon";
     await memoryProfileStore.createOwned("verified_anon", reportAuth.userId);
-    await memoryAdultSelfAssertionStore.record(reportAuth.userId);
 
     const response = await post({
       venueId: VENUE,
@@ -650,7 +595,6 @@ describe("POST /api/pint-drops (create)", () => {
   it("takes a priced drop with no photo of the bill from a verified account, as unchecked", async () => {
     reportAuth.userId = "account-noproof";
     await memoryProfileStore.createOwned("no_proof", reportAuth.userId);
-    await memoryAdultSelfAssertionStore.record(reportAuth.userId);
     const res = await postWithoutBill({ venueId: VENUE, handle: "no_proof", priceGbp: 4.5 });
     expect(res.status).toBe(201);
     const { drop, confirmationOutcome } = await res.json();
@@ -685,7 +629,6 @@ describe("POST /api/pint-drops (create)", () => {
     billChecks.keyed = true;
     reportAuth.userId = "account-billed";
     await memoryProfileStore.createOwned("billed_drinker", reportAuth.userId);
-    await memoryAdultSelfAssertionStore.record(reportAuth.userId);
     const res = await post({ venueId: VENUE, handle: "billed_drinker", priceGbp: 4.5, measure, measureLabel });
     expect(res.status).toBe(201);
     const body = await res.json();
@@ -702,7 +645,6 @@ describe("POST /api/pint-drops (create)", () => {
     billChecks.keyed = false;
     reportAuth.userId = "account-keyless";
     await memoryProfileStore.createOwned("keyless_drinker", reportAuth.userId);
-    await memoryAdultSelfAssertionStore.record(reportAuth.userId);
     const res = await post({ venueId: VENUE, handle: "keyless_drinker", priceGbp: 4.5 });
     billChecks.keyed = true;
     expect(res.status).toBe(201);
@@ -716,7 +658,6 @@ describe("POST /api/pint-drops (create)", () => {
     billChecks.schedule.mockClear();
     reportAuth.userId = "account-nobill";
     await memoryProfileStore.createOwned("no_bill", reportAuth.userId);
-    await memoryAdultSelfAssertionStore.record(reportAuth.userId);
     const typed = await postWithoutBill({ venueId: VENUE, handle: "no_bill", priceGbp: 4.5 });
     expect(typed.status).toBe(201);
     expect(await typed.json()).not.toHaveProperty("billCheck");
@@ -728,7 +669,6 @@ describe("POST /api/pint-drops (create)", () => {
   it("never lets a body claim a bill it did not send", async () => {
     reportAuth.userId = "account-claimer";
     await memoryProfileStore.createOwned("claimer", reportAuth.userId);
-    await memoryAdultSelfAssertionStore.record(reportAuth.userId);
     const res = await postWithoutBill({
       venueId: VENUE,
       handle: "claimer",
@@ -750,7 +690,6 @@ describe("POST /api/pint-drops (create)", () => {
   it("an unchecked price stays under the daily cap like any other", async () => {
     reportAuth.userId = "account-capped";
     await memoryProfileStore.createOwned("capped", reportAuth.userId);
-    await memoryAdultSelfAssertionStore.record(reportAuth.userId);
     expect((await postWithoutBill({ venueId: VENUE, handle: "capped", priceGbp: 4.5 })).status).toBe(201);
     expect((await postWithoutBill({ venueId: VENUE, handle: "capped", priceGbp: 4.6 })).status).toBe(409);
   });
@@ -758,13 +697,11 @@ describe("POST /api/pint-drops (create)", () => {
   it("a second independent account agreeing with an unchecked price confirms the pair", async () => {
     reportAuth.userId = "account-typed-first";
     await memoryProfileStore.createOwned("typed_first", reportAuth.userId);
-    await memoryAdultSelfAssertionStore.record(reportAuth.userId);
     const first = await postWithoutBill({ venueId: VENUE, handle: "typed_first", priceGbp: 4.4 });
     expect(first.status).toBe(201);
 
     reportAuth.userId = "account-typed-second";
     await memoryProfileStore.createOwned("typed_second", reportAuth.userId);
-    await memoryAdultSelfAssertionStore.record(reportAuth.userId);
     const second = await postWithoutBill({ venueId: VENUE, handle: "typed_second", priceGbp: 4.4 });
     expect(second.status).toBe(201);
     // Neither sent a bill. Two independent people agreeing is the decision's
@@ -780,7 +717,6 @@ describe("POST /api/pint-drops (create)", () => {
     // reader needs to be able to check.
     reportAuth.userId = "account-lore";
     await memoryProfileStore.createOwned("lore_teller", reportAuth.userId);
-    await memoryAdultSelfAssertionStore.record(reportAuth.userId);
     const res = await post({
       venueId: VENUE,
       handle: "lore_teller",
@@ -804,7 +740,6 @@ describe("POST /api/pint-drops (create)", () => {
   it("confirms an anonymous price against a second account's public one", async () => {
     reportAuth.userId = "account-anon-payer";
     await memoryProfileStore.createOwned("quiet_drinker", reportAuth.userId);
-    await memoryAdultSelfAssertionStore.record(reportAuth.userId);
     const anonymous = await post({
       venueId: VENUE,
       handle: "quiet_drinker",
@@ -815,7 +750,6 @@ describe("POST /api/pint-drops (create)", () => {
 
     reportAuth.userId = "account-second-payer";
     await memoryProfileStore.createOwned("loud_drinker", reportAuth.userId);
-    await memoryAdultSelfAssertionStore.record(reportAuth.userId);
     const named = await post({
       venueId: VENUE,
       handle: "loud_drinker",
@@ -833,7 +767,6 @@ describe("POST /api/pint-drops (create)", () => {
   it("tells the same account its repeat confirms nothing, and stamps nothing", async () => {
     reportAuth.userId = "account-repeat";
     await memoryProfileStore.createOwned("repeat_drinker", reportAuth.userId);
-    await memoryAdultSelfAssertionStore.record(reportAuth.userId);
     // One account, two London days, one figure. The daily cap refuses a
     // same-day repeat at the route, so the earlier day's row is placed in the
     // store and the pass is asked directly: it reads the two as one reporter.
@@ -877,12 +810,10 @@ describe("POST /api/pint-drops (create)", () => {
   it("mints for a second account and hands the confirming drop its record", async () => {
     reportAuth.userId = "account-door-one";
     await memoryProfileStore.createOwned("door_one", reportAuth.userId);
-    await memoryAdultSelfAssertionStore.record(reportAuth.userId);
     expect((await post({ venueId: VENUE, handle: "door_one", priceGbp: 4.5 })).status).toBe(201);
 
     reportAuth.userId = "account-door-two";
     await memoryProfileStore.createOwned("door_two", reportAuth.userId);
-    await memoryAdultSelfAssertionStore.record(reportAuth.userId);
     const res = await post({ venueId: VENUE, handle: "door_two", priceGbp: 4.5 });
     expect(res.status).toBe(201);
     const body = (await res.json()) as {
@@ -1254,8 +1185,6 @@ describe("POST /api/pint-drops — a retry resends its first clientRequestId", (
   });
 
   it("keeps two accounts' equal keys apart", async () => {
-    await memoryAdultSelfAssertionStore.record("account-reg");
-    await memoryAdultSelfAssertionStore.record("account-other");
     gateActor.userId = "account-reg";
     expect((await post({ venueId: "retry-shared", handle: "reg", priceGbp: 4.5, clientRequestId: KEY })).status).toBe(201);
     gateActor.userId = "account-other";

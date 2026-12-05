@@ -216,11 +216,17 @@ describe("POST /api/table-requests: who may ask", () => {
     expect(await response.json()).toMatchObject({ code: "HANDLE_REQUIRED", status: "onboarding_required" });
   });
 
-  it("accepts a request without an age answer or date of birth", async () => {
+  it("asks no age question: no answer and an under-18 date of birth both send", async () => {
+    await verifyOperator(OPERATOR, "venue-crown");
     state.asserted.delete(ALICE);
-    state.dateOfBirth.delete(ALICE);
-    const response = await POST(post(request()));
-    expect(response.status).toBe(200);
+    const unasked = await POST(post(request()));
+    expect(unasked.status).toBe(201);
+    expect(await unasked.json()).toEqual({ outcome: "sent" });
+
+    state.dateOfBirth.set(ALICE, "2012-05-01");
+    const under = await POST(post(request({ requestKey: "test-key-dddddddddddddddd" })));
+    expect(under.status).toBe(201);
+    expect(state.sent).toHaveLength(2);
   });
 });
 

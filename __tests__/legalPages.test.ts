@@ -709,10 +709,10 @@ describe("legal content pages", () => {
     );
   });
 
-  it("describes account requirements for contributions and Social", () => {
+  it("separates public browsing from contributions and Social", () => {
     for (const text of [termsText, privacyText]) {
       expect(text).toContain("The public map can be read without an age check.");
-      expect(text).toContain("Price submissions and posting to pub photo walls require a signed-in account and a claimed handle.");
+      expect(text).toContain("Price submissions and posting to pub photo walls require a signed-in account and a claimed handle. They do not ask your age.");
       expect(text).toContain("Public pub photos can be read without an age check or account.");
     }
     expect(termsText).toMatch(/Social is live by default/i);
