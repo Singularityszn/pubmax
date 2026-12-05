@@ -75,7 +75,7 @@ export function validateDrinkWallSubmission(input: unknown): DrinkWallValidation
 }
 
 /** The upload refusal for a dog photo with no pub linked. */
-export const DRINK_WALL_DOG_NEEDS_PUB_LINE = "Link the pub you met this dog at.";
+const DRINK_WALL_DOG_NEEDS_PUB_LINE = "Link the pub you met this dog at.";
 
 export function drinkWallEmptyLine(degraded: boolean): string {
   return degraded

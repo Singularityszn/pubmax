@@ -1,4 +1,4 @@
-export type DiscoverLazyWindow = {
+type DiscoverLazyWindow = {
   IntersectionObserver?: typeof IntersectionObserver;
   requestIdleCallback?: (
     callback: IdleRequestCallback,

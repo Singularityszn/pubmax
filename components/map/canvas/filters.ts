@@ -29,18 +29,8 @@ export const AMBIENT_CATEGORIES: readonly PoiCategory[] = [
   "sight",
 ];
 
-/** Dot and label layers controlled by Parks, Gardens, Markets, Historic, Views, and Sights. */
-export const POI_AMBIENT_LAYERS = ["pois-dot", "pois-label"] as const;
-
-/** Station and stop symbols controlled by Tube, Rail, Bus, and River. */
-export const POI_TRANSPORT_LAYERS = [
-  "pois-transport-major",
-  "pois-transport-minor",
-  "pois-transport-label",
-] as const;
-
 /** Coloured TfL line network governed by `isTransitNetworkVisible`. */
-export const TUBE_LINE_LAYERS = [
+const TUBE_LINE_LAYERS = [
   "tube-lines-casing",
   "tube-lines-color",
   "tube-lines-label",
@@ -319,7 +309,7 @@ export const CLUSTER_PRICE_KEY_PROPERTY: maplibregl.ExpressionSpecification = [
 ];
 
 /** The band (0..2) of the cluster's cheapest figure, or 3 and up for none. */
-export const CLUSTER_FIGURE_BAND_EXPR: maplibregl.ExpressionSpecification = [
+const CLUSTER_FIGURE_BAND_EXPR: maplibregl.ExpressionSpecification = [
   "%",
   ["coalesce", ["get", "minPriceKey"], CLUSTER_PRICE_KEY_NONE],
   10,
@@ -525,7 +515,7 @@ export function pubIconOpacityExpr(selectedId: string): maplibregl.ExpressionSpe
 // M1 selection spotlight — the breathing pulse for `pubs-selected-glow`,
 // driven off the map's EXISTING RAF loop (no second requestAnimationFrame).
 // Pure function of `now` (ms) so it's unit-testable without a map/DOM.
-export function glowPulsePaint(now: number): { opacity: number; width: number } {
+function glowPulsePaint(now: number): { opacity: number; width: number } {
   const phase = ((now % GLOW_PULSE_PERIOD_MS) / GLOW_PULSE_PERIOD_MS) * Math.PI * 2;
   const wave = (1 + Math.sin(phase)) / 2; // 0..1, smooth breathing cycle
   return {
@@ -591,23 +581,6 @@ export function hashEntranceSeed(id: string, buckets: number): number {
   return Math.abs(hash) % Math.max(1, buckets);
 }
 
-// Per-feature entrance progress (0..1) at `elapsedMs` since the entrance
-// started: bucket `seed` gets a proportional delay across `staggerMs`, then
-// ramps 0→1 over `rampMs` — the plain-number twin of
-// pinEntranceLocalTExpr below, used by unit tests and by the t=0 synchronous
-// first paint (settleSceneReady) before the RAF loop takes over.
-export function pinEntranceLocalT(
-  elapsedMs: number,
-  seed: number,
-  buckets: number,
-  staggerMs: number,
-  rampMs: number,
-): number {
-  const delay = (seed / Math.max(1, buckets)) * staggerMs;
-  const t = (elapsedMs - delay) / rampMs;
-  return Math.max(0, Math.min(1, t));
-}
-
 // MapLibre-expression twin of pinEntranceLocalT — data-driven off the
 // feature's own `entranceSeed` property, so one setPaintProperty /
 // setLayoutProperty call per RAF frame animates every pin's ramp without a
@@ -619,7 +592,7 @@ export function pinEntranceLocalT(
 // `-` on a missing (`null`) get would poison every downstream arithmetic op.
 // `coalesce` to 0 — the same "no stagger delay" value seed 0 already
 // produces — so the pin still ramps in on schedule instead of freezing.
-export function pinEntranceLocalTExpr(
+function pinEntranceLocalTExpr(
   elapsedMs: number,
   buckets: number,
   staggerMs: number,

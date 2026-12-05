@@ -26,7 +26,7 @@ import { useEffect, useRef, useState } from "react";
 // Minimal structural types — we do not rely on the DOM lib shipping the Wake
 // Lock types (they are absent in some target lib configs), so we model just the
 // surface we touch.
-export type WakeLockSentinelLike = {
+type WakeLockSentinelLike = {
   released?: boolean;
   release(): Promise<void>;
   addEventListener?(type: "release", listener: () => void): void;
@@ -37,16 +37,16 @@ type WakeLockApiLike = {
   request(type: "screen"): Promise<WakeLockSentinelLike>;
 };
 
-export type WakeLockNavigatorLike = {
+type WakeLockNavigatorLike = {
   wakeLock?: WakeLockApiLike;
 };
 
 /** True only when this environment exposes a usable Screen Wake Lock API. */
-export function wakeLockSupported(nav: WakeLockNavigatorLike | undefined | null): boolean {
+function wakeLockSupported(nav: WakeLockNavigatorLike | undefined | null): boolean {
   return !!nav && typeof nav.wakeLock?.request === "function";
 }
 
-export type WakeLockManager = {
+type WakeLockManager = {
   /** Whether the underlying API exists at all. */
   readonly supported: boolean;
   /** Arm the lock and acquire it now (idempotent). */
@@ -70,7 +70,7 @@ export type WakeLockManager = {
  * Every acquire is wrapped: a rejected request (denied, transient failure)
  * simply leaves the lock inactive rather than throwing into the caller.
  */
-export function createWakeLockManager(
+function createWakeLockManager(
   nav: WakeLockNavigatorLike | undefined | null,
   onChange?: (active: boolean) => void,
   onError?: () => void,

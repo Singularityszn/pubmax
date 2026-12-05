@@ -38,13 +38,13 @@ export const NEAR_ME_MAP_MIN_VENUES = 20;
  * Street level. The reader asked where THEY are, so the camera lands close
  * enough to read the street under their feet.
  */
-export const NEAR_ME_MAX_ZOOM = 16;
+const NEAR_ME_MAX_ZOOM = 16;
 
 /**
  * The floor a thin area may fall back to. It reaches a few streets out, and it
  * is far tighter than the city: the near-me camera never frames London.
  */
-export const NEAR_ME_MIN_ZOOM = 13.5;
+const NEAR_ME_MIN_ZOOM = 13.5;
 
 /**
  * The ground the camera shows even when a pub stands on the reader's doorstep.
@@ -61,8 +61,6 @@ const NEAR_ME_MIN_BAND_PX = 96;
 /** Metres per pixel at the equator, zoom 0 — MapLibre's Web Mercator constant. */
 const EQUATOR_METRES_PER_PIXEL = 156543.03392;
 
-const METRES_PER_DEGREE_LAT = 111320;
-
 /** The strip of the map container the reader can actually see, in CSS pixels. */
 export type MapVisibleBand = { top: number; bottom: number };
 
@@ -77,11 +75,6 @@ export type NearMeCameraFrame = {
    */
   offset: [number, number];
 };
-
-/** Ground resolution in metres per pixel at a zoom and latitude. */
-export function metresPerPixel(zoom: number, latitudeDeg: number): number {
-  return (EQUATOR_METRES_PER_PIXEL * Math.cos((latitudeDeg * Math.PI) / 180)) / 2 ** zoom;
-}
 
 /** The zoom whose ground resolution is `metres` per pixel at this latitude. */
 function zoomForMetresPerPixel(metres: number, latitudeDeg: number): number {
@@ -149,37 +142,6 @@ export function nearMeCameraFrame(input: {
     zoom,
     offset: [0, offsetY],
   };
-}
-
-/**
- * The geographic box the reader can SEE under a frame — the visible band, not
- * the whole canvas.
- *
- * A flat (unpitched) approximation. It exists so the promise "the reader is on
- * screen, and the screen is not the city" can be asserted as a number.
- */
-export function nearMeVisibleBounds(
-  frame: NearMeCameraFrame,
-  viewport: { width: number; height: number },
-  band: MapVisibleBand,
-): [[number, number], [number, number]] {
-  const [centreLng, centreLat] = frame.center;
-  const resolution = metresPerPixel(frame.zoom, centreLat);
-  // Screen y grows downward, so a reader sitting BELOW the band centre means
-  // the band shows ground to the north of them. A negative offset lifts the
-  // reader up the screen, which is what closes that gap.
-  const readerScreenY = viewport.height / 2 + frame.offset[1];
-  const bandCentreGapPx = readerScreenY - (band.top + band.bottom) / 2;
-  const halfWidthM = (viewport.width / 2) * resolution;
-  const halfHeightM = ((band.bottom - band.top) / 2) * resolution;
-  const centreShiftM = bandCentreGapPx * resolution;
-  const latPerMetre = 1 / METRES_PER_DEGREE_LAT;
-  const lngPerMetre = 1 / (METRES_PER_DEGREE_LAT * Math.cos((centreLat * Math.PI) / 180));
-  const bandCentreLat = centreLat + centreShiftM * latPerMetre;
-  return [
-    [centreLng - halfWidthM * lngPerMetre, bandCentreLat - halfHeightM * latPerMetre],
-    [centreLng + halfWidthM * lngPerMetre, bandCentreLat + halfHeightM * latPerMetre],
-  ];
 }
 
 /**

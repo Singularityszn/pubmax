@@ -22,7 +22,7 @@ export type BoroughLink = { href: Route; label: string };
 const NIGHT_AREA_LINK_FLOOR = 5;
 
 /** Slugs of the boroughs holding at least NIGHT_AREA_LINK_FLOOR of the area's priced pubs. */
-export function nightAreaBoroughSlugs(areaSlug: string, venues: readonly Venue[]): string[] {
+function nightAreaBoroughSlugs(areaSlug: string, venues: readonly Venue[]): string[] {
   const counts = new Map<string, number>();
   for (const venue of venues) {
     if (venue.cheapestPrice === null) continue;

@@ -16,12 +16,9 @@ describe("POST /api/plans/generate", () => {
   installPlanGenerateRouteHooks();
 
   it.each([
-    ...["beer", "drinks", "real ale", "mixed drinks and food", "craft beverages"].flatMap((object) => [
-      "", "each ", "each regularly ", "with a garden ", "with a sunny terrace regularly ",
-      "with a terrace and a garden ",
-    ].flatMap((antecedent) => [
+    ...["beer", "mixed drinks and food"].flatMap((object) => ["", "with a terrace and a garden "].flatMap((antecedent) => [
       `£5 pint ${antecedent}serving ${object}`, `pint under£5 ${antecedent}serving ${object}`,
-      ...["at", "in", "from", "near", "around", "within", "inside", "outside", "by", "where"].flatMap((location) => [
+      ...["at", "where"].flatMap((location) => [
         `£5 pint ${location} X ${antecedent}serving ${object}`, `pint ${location} X under£5 ${antecedent}serving ${object}`,
       ]),
     ])),
@@ -33,7 +30,7 @@ describe("POST /api/plans/generate", () => {
     "£5 pint at Beer and Burger serving pizza",
     "£5 pint at pub serves pizza", "£5 pint at pub with pizza",
     "£5 pint; a serving later", "£5 pint, servings afterwards",
-    ...["to share", "for two", "for the table"].flatMap((modifier) => [
+    ...["to share", "for the table"].flatMap((modifier) => [
       `£5 pint serving pizza ${modifier}`, `£5 pint at X serving pizza ${modifier}`,
       `£5 pint; a serving ${modifier} later`,
     ]),

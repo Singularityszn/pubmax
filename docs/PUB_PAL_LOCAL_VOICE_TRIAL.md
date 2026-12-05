@@ -1,6 +1,6 @@
 # Pub Pal local voice trial harness
 
-A disposable synthetic harness for evaluating a future local, open-source voice loop before product integration. It lives in `scripts/pubpal/local-voice-trial/` and its tests are `__tests__/localVoiceTrial.test.ts`. No app route, component or library module currently imports it. The tests do not enforce that separation.
+A disposable synthetic harness for evaluating a future local, open-source voice loop before product integration. It lives in `scripts/pubpal/local-voice-trial/`. No app route, component or library module currently imports it.
 
 It is not a replacement for the shipped ElevenLabs voice, it is not wired to any Pub Pal route, provider, session, memory, tool or privacy module, and a pass here proves nothing about a real model, a real phone or a real voice.
 

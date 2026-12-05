@@ -50,7 +50,7 @@ type State =
   | { kind: "error" }
   | { kind: "ready"; stats: ContributionLaneStats };
 
-export type ContributionLanesCardState = State;
+type ContributionLanesCardState = State;
 
 type ImpactState =
   | { kind: "loading" }
@@ -66,7 +66,7 @@ function measureLabel(count: number, one: string, many: string): string {
   return count === 1 ? one : many;
 }
 
-export function ContributionLanesCardContent({ state, impact }: ContentProps) {
+function ContributionLanesCardContent({ state, impact }: ContentProps) {
   if (state.kind === "loading") {
     return (
       <section

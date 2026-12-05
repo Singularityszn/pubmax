@@ -3,7 +3,7 @@
 
 import { londonDayKey } from "@/lib/pintContributions";
 
-export const NIGHTS_KEPT_STORAGE_KEY = "pubmax:nights-kept:v1";
+const NIGHTS_KEPT_STORAGE_KEY = "pubmax:nights-kept:v1";
 const NIGHTS_KEPT_VERSION = 1 as const;
 
 export type NightsKeptRecord = {
@@ -20,7 +20,7 @@ function emptyRecord(): NightsKeptRecord {
   return { version: NIGHTS_KEPT_VERSION, days: [], lastPlanId: null };
 }
 
-export function parseNightsKept(raw: string | null): NightsKeptRecord {
+function parseNightsKept(raw: string | null): NightsKeptRecord {
   if (!raw) return emptyRecord();
   try {
     const parsed = JSON.parse(raw) as Partial<NightsKeptRecord>;
@@ -79,7 +79,7 @@ export function recordNightKept(
 }
 
 /** Consecutive London days ending today or yesterday with a kept night. */
-export function nightsKeptStreak(record: NightsKeptRecord, now: Date = new Date()): number {
+function nightsKeptStreak(record: NightsKeptRecord, now: Date = new Date()): number {
   const today = londonDayKey(now);
   if (!today || record.days.length === 0) return 0;
   const set = new Set(record.days);

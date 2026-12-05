@@ -6,8 +6,7 @@ import {
   boroughHeritageForSlug,
 } from "@/lib/boroughHeritage";
 
-// Minimal factory — only the fields the rollup reads. Mirrors the fixture in
-// historicFilter.test.ts so both suites share the same tiny record shape.
+// Minimal factory - only the fields the rollup reads.
 function pub(over: Partial<HistoricPub>): HistoricPub {
   return {
     venueId: "venue-x",
