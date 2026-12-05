@@ -70,6 +70,7 @@ import PlanComposer, { planComposerVenueIndexPath } from "@/components/plan/Plan
 import { NIGHT_PATCHES } from "@/lib/nightPatches";
 import { PLAN_INTAKE_STORAGE_KEY } from "@/lib/planIntake";
 import { parsePlanDraft, PLAN_DRAFT_KEY } from "@/lib/planDraft";
+import { livePlanControl } from "./helpers/planComposerHarness";
 
 const GENERATE_PATH = "/api/plans/generate";
 const DIAGNOSTIC_STOP_BODY = JSON.stringify({ error: "Q2 diagnostic stop" });
@@ -242,12 +243,11 @@ it("starts an empty crawl and finds a pub by area without location or generation
       : fetchIndex(input, init),
   ));
   await mountComposer();
-  await press(prerequisite(buttonByText("Build a crawl"), "manual crawl action"));
-  const search = prerequisite(document.querySelector<HTMLInputElement>('input[type="search"]'), "pub search");
+  await press(await livePlanControl(() => buttonByText("Build a crawl"), "manual crawl action"));
+  const search = await livePlanControl(() => document.querySelector<HTMLInputElement>('input[type="search"]'), "pub search");
   expect(document.querySelector('[aria-label="Stops, in walking order"] li')).toBeNull();
   await typeInto(search, "Camden");
-  const result = document.querySelector<HTMLButtonElement>('[aria-label="Add The Elephants Head"]');
-  await press(prerequisite(result, "Camden pub search result"));
+  await press(await livePlanControl(() => document.querySelector<HTMLButtonElement>('[aria-label="Add The Elephants Head"]'), "Camden pub search result"));
   await vi.waitFor(() => {
     expect(document.querySelector('[aria-label="Stops, in walking order"]')?.textContent).toContain("The Elephants Head");
   });
@@ -284,14 +284,14 @@ it("saves an unnamed manual crawl using its first pub as the title", async () =>
   });
   vi.stubGlobal("fetch", fetchPlan);
   await mountComposer();
-  await press(prerequisite(buttonByText("Build a crawl"), "manual crawl action"));
-  const search = prerequisite(document.querySelector<HTMLInputElement>("#plan-own-crawl-search"), "pub search");
+  await press(await livePlanControl(() => buttonByText("Build a crawl"), "manual crawl action"));
+  const search = await livePlanControl(() => document.querySelector<HTMLInputElement>("#plan-own-crawl-search"), "pub search");
   for (const name of ["The Anchor", "The Crown"]) {
     await typeInto(search, name);
-    await press(prerequisite(document.querySelector<HTMLButtonElement>(`[aria-label="Add ${name}"]`), name));
+    await press(await livePlanControl(() => document.querySelector<HTMLButtonElement>(`[aria-label="Add ${name}"]`), name));
   }
-  await typeInto(prerequisite(document.querySelector<HTMLInputElement>("#plan-name"), "host name"), "Test host");
-  await typeInto(prerequisite(document.querySelector<HTMLInputElement>("#plan-time"), "start time"), `${new Date().getUTCFullYear() + 1}-01-05T19:00`);
+  await typeInto(await livePlanControl(() => document.querySelector<HTMLInputElement>("#plan-name"), "host name"), "Test host");
+  await typeInto(await livePlanControl(() => document.querySelector<HTMLInputElement>("#plan-time"), "start time"), `${new Date().getUTCFullYear() + 1}-01-05T19:00`);
   await press(prerequisite(buttonByText("Save crawl"), "save action"));
   await vi.waitFor(() => {
     const call = fetchPlan.mock.calls.find(([url]) => requestUrl(url) === "/api/plans");
@@ -322,16 +322,16 @@ it("saves the selected pubs in order through Plan creation", async () => {
   });
   vi.stubGlobal("fetch", fetchPlan);
   await mountComposer();
-  await press(prerequisite(buttonByText("Build a crawl"), "manual crawl action"));
-  const search = prerequisite(document.querySelector<HTMLInputElement>("#plan-own-crawl-search"), "pub search");
+  await press(await livePlanControl(() => buttonByText("Build a crawl"), "manual crawl action"));
+  const search = await livePlanControl(() => document.querySelector<HTMLInputElement>("#plan-own-crawl-search"), "pub search");
   for (const name of ["The Anchor", "The Crown"]) {
     await typeInto(search, name);
-    await press(prerequisite(document.querySelector<HTMLButtonElement>(`[aria-label="Add ${name}"]`), name));
+    await press(await livePlanControl(() => document.querySelector<HTMLButtonElement>(`[aria-label="Add ${name}"]`), name));
   }
   const start = `${new Date().getUTCFullYear() + 1}-01-05T19:00`;
-  await typeInto(prerequisite(document.querySelector<HTMLInputElement>("#plan-title"), "crawl name"), "Camden with mates");
-  await typeInto(prerequisite(document.querySelector<HTMLInputElement>("#plan-name"), "host name"), "Test host");
-  await typeInto(prerequisite(document.querySelector<HTMLInputElement>("#plan-time"), "start time"), start);
+  await typeInto(await livePlanControl(() => document.querySelector<HTMLInputElement>("#plan-title"), "crawl name"), "Camden with mates");
+  await typeInto(await livePlanControl(() => document.querySelector<HTMLInputElement>("#plan-name"), "host name"), "Test host");
+  await typeInto(await livePlanControl(() => document.querySelector<HTMLInputElement>("#plan-time"), "start time"), start);
   await press(prerequisite(buttonByText("Save crawl"), "save action"));
 
   await vi.waitFor(() => {
