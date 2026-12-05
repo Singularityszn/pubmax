@@ -1,7 +1,7 @@
 "use client";
 
 import { startTransition, useEffect, useState } from "react";
-import { safeSessionStorage } from "@/lib/safeStorage";
+import { safeLocalStorage } from "@/lib/safeStorage";
 
 export default function InviteMeetingChange({ planId, venueId, startTime }: {
   planId: string;
@@ -11,20 +11,21 @@ export default function InviteMeetingChange({ planId, venueId, startTime }: {
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
-    const storage = safeSessionStorage();
+    const storage = safeLocalStorage();
     if (!storage) return;
-    const key = `pubmax:invite-meeting:v1:${planId}`;
+    const key = "pubmax:invite-meetings:v1";
     try {
-      const previous = storage.getItem(key);
-      const current = JSON.stringify([venueId, startTime]);
-      if (previous === current) return;
-      storage.setItem(key, current);
-      if (previous === null) return;
-      const earlier: unknown = JSON.parse(previous);
-      if (!Array.isArray(earlier) || earlier.length !== 2
-        || typeof earlier[0] !== "string" || typeof earlier[1] !== "string") return;
-      startTransition(() => setNotice(earlier[0] !== venueId
-        ? earlier[1] !== startTime
+      const stored: unknown = JSON.parse(storage.getItem(key) ?? "[]");
+      const entries: string[][] = Array.isArray(stored)
+        ? stored.filter((entry): entry is string[] => Array.isArray(entry)
+          && entry.length === 3 && entry.every((value: unknown) => typeof value === "string"))
+        : [];
+      const earlier = entries.find((entry) => entry[0] === planId);
+      const recent = entries.filter((entry) => entry[0] !== planId);
+      storage.setItem(key, JSON.stringify([...recent, [planId, venueId, startTime]].slice(-20)));
+      if (!earlier || (earlier[1] === venueId && earlier[2] === startTime)) return;
+      startTransition(() => setNotice(earlier[1] !== venueId
+        ? earlier[2] !== startTime
           ? "The meeting point and time changed."
           : "The meeting point changed."
         : "The meeting time changed."));

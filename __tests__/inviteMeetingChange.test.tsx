@@ -18,12 +18,32 @@ it.each([
   } finally {
     await act(async () => first.unmount());
   }
+  sessionStorage.clear();
   const second = createRoot(container);
   try {
     await act(async () => second.render(<InviteMeetingChange planId="plan-a" venueId={venueId} startTime={startTime} />));
     expect(container.querySelector("[role=status]")?.textContent).toBe(expected);
   } finally {
     await act(async () => second.unmount());
-    sessionStorage.clear();
+    localStorage.clear();
+  }
+});
+
+it("keeps separate plans and evicts the oldest after 20 visits", async () => {
+  const container = document.createElement("div");
+  const render = async (planId: string, venueId: string) => {
+    const root = createRoot(container);
+    await act(async () => root.render(<InviteMeetingChange planId={planId} venueId={venueId} startTime="2026-12-05T19:00:00.000Z" />));
+    const notice = container.querySelector("[role=status]")?.textContent;
+    await act(async () => root.unmount());
+    return notice;
+  };
+  try {
+    for (let i = 0; i < 21; i++) await render(`plan-${i}`, "venue-a");
+    expect(await render("plan-1", "venue-b")).toBe("The meeting point changed.");
+    expect(await render("plan-0", "venue-b")).toBeUndefined();
+    expect(JSON.parse(localStorage.getItem("pubmax:invite-meetings:v1")!).length).toBe(20);
+  } finally {
+    localStorage.clear();
   }
 });
