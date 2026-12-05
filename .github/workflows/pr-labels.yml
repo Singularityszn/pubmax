@@ -1,0 +1,43 @@
+name: PR labels
+
+# Sets one size:XS..XXL label on every pull request, plus `data` when
+# generated data changes and `migration` when a Supabase migration changes.
+# docs/agents/pr-labels.md lists every label.
+#
+# pull_request_target gives the job token write access on fork pull requests
+# too. The job checks out the base branch only and never runs pull request
+# code: it reads the changed file list from the API. A label added with the
+# job token starts no other workflow.
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  label:
+    name: Label the pull request
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Checkout the labeller from the base branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ci/pr-labels.mjs
+          sparse-checkout-cone-mode: false
+
+      - name: Set the size, data and migration labels
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: node scripts/ci/pr-labels.mjs apply "$REPO" "$PR_NUMBER"

@@ -1,0 +1,50 @@
+# Pull request labels
+
+Labels let people and agents find a pull request and see its state at a glance. `scripts/ci/pr-labels.mjs` owns
+every name, colour and description below.
+
+## Set by the workflow
+
+`.github/workflows/pr-labels.yml` sets these labels when a pull request opens, reopens or gets a push. It also
+removes them when they stop applying. Do not set them by hand.
+
+The size counts added plus deleted lines. It ignores generated data under `public/data/`, `data/uk_prices/`,
+`data/cities/` and `data/generated/`, so a data refresh is not always `size:XXL`.
+
+- `size:XS`: 0-9 changed lines.
+- `size:S`: 10-29 changed lines.
+- `size:M`: 30-99 changed lines.
+- `size:L`: 100-499 changed lines.
+- `size:XL`: 500-999 changed lines.
+- `size:XXL`: 1000 or more changed lines.
+- `data`: the pull request changes generated data.
+- `migration`: the pull request adds or changes a file in `supabase/migrations/`.
+
+## Set by agents
+
+An agent sets one lifecycle label on its own pull request and moves it as the work moves.
+
+- `pr:in-progress`: an agent is working on this pull request.
+- `pr:ready`: every gate passed. The pull request waits for the captain to merge.
+- `pr:needs-captain`: the pull request needs the captain's decision, or it is blocked.
+- `pr:in-merge-queue`: the pull request is in the merge queue.
+- `needs-deploy-step`: a migration must be applied at deploy. Set it beside `migration`.
+
+Area labels say which part of the product a pull request touches. Set every one that applies.
+
+- `social`: friends, crews and sharing.
+- `plans`: Plan and nights out.
+- `prices`: prices, Pint Drops and price data.
+- `map`: the map, pins and the venue sheet.
+- `auth`: sign-in, accounts and RLS.
+- `push`: push notifications.
+- `ci`: workflows, gates and tooling.
+
+## Create or update the labels
+
+Run this once after a label changes in `scripts/ci/pr-labels.mjs`. It is safe to run again. It updates the colour
+and description of a label that exists and creates one that does not.
+
+```sh
+node scripts/ci/pr-labels.mjs sync Singularityszn/pubmax
+```
