@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { autoLabels, revisionChanged, labelChanges, sizeLabel } from "@/scripts/ci/pr-labels.mjs";
+import { autoLabels, LABELS, revisionChanged, labelChanges, sizeLabel } from "@/scripts/ci/pr-labels.mjs";
 
 describe("PR size labels", () => {
   it("skips backfill when the PR head or base changes", () => {
@@ -16,14 +16,24 @@ describe("PR size labels", () => {
     expect(sizeLabel(lines)).toBe(label);
   });
 
-  it("counts additions and deletions but not generated data", () => {
+  it("counts additions and deletions including generated data", () => {
+    expect(autoLabels([{ filename: "public/data/bundle.json", additions: 1000, deletions: 0 }]))
+      .toEqual(["size:XXL", "data"]);
     expect(autoLabels([
       { filename: "lib/prices.ts", additions: 20, deletions: 15 },
       { filename: "public/data/uk_prices/bundle.json", additions: 90_000, deletions: 80_000 },
       { filename: "data/uk_prices/site_harvest.jsonl", additions: 4_000, deletions: 0 },
       { filename: "data/cities/bath/osm_pubs.json", additions: 3_000, deletions: 10 },
       { filename: "data/generated/venue_details.jsonl", additions: 7_000, deletions: 7_000 },
-    ])).toEqual(["size:M", "data"]);
+    ])).toEqual(["size:XXL", "data"]);
+  });
+
+  it("includes the required manual labels in the sync catalogue", () => {
+    const names = LABELS.map(({ name }) => name);
+    expect(names).toEqual(expect.arrayContaining([
+      "vouch:trusted", "pr:needs-julius", "takeover:blocked", "takeover:in-progress",
+      "takeover:needs-julius", "takeover:ready", "via-triage:would-merge", "preview:web", "📱 Native Change",
+    ]));
   });
 
   it("keeps hand-written data in the size and marks a migration", () => {

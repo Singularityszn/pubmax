@@ -18,7 +18,7 @@ export const LABELS = [
   ...SIZE_BANDS.map(({ name, min, max, color }) => ({
     name,
     color,
-    description: max === Infinity ? `${min}+ changed lines, generated data excluded` : `${min}-${max} changed lines, generated data excluded`,
+    description: max === Infinity ? `${min}+ changed lines` : `${min}-${max} changed lines`,
   })),
   { name: "data", color: "0E8A16", description: "Changes generated data: public/data, data/uk_prices, data/cities or data/generated" },
   { name: "migration", color: "B60205", description: "Adds or changes a Supabase migration" },
@@ -26,7 +26,16 @@ export const LABELS = [
   { name: "pr:in-progress", color: "FBCA04", description: "An agent is working on this PR" },
   { name: "pr:ready", color: "0E8A16", description: "Every gate passed. Waits for the captain to merge" },
   { name: "pr:needs-captain", color: "D93F0B", description: "Needs the captain's decision, or is blocked" },
+  { name: "pr:needs-julius", color: "D93F0B", description: "Needs the owner, or is blocked" },
   { name: "pr:in-merge-queue", color: "1D76DB", description: "In the merge queue" },
+  { name: "vouch:trusted", color: "0E8A16", description: "Trusted author" },
+  { name: "takeover:blocked", color: "B60205", description: "Takeover blocked; reason in the PR body" },
+  { name: "takeover:in-progress", color: "FBCA04", description: "A takeover lead is working on this PR" },
+  { name: "takeover:needs-julius", color: "D93F0B", description: "Takeover complete; the owner decides" },
+  { name: "takeover:ready", color: "0E8A16", description: "Takeover complete; ready when gates pass" },
+  { name: "via-triage:would-merge", color: "0E8A16", description: "Triage recommends this PR for merge" },
+  { name: "preview:web", color: "1D76DB", description: "Web preview available" },
+  { name: "📱 Native Change", color: "1D76DB", description: "Changes native app behaviour" },
   { name: "security", color: "B60205", description: "Security-related change" },
   { name: "performance", color: "D4C5F9", description: "Performance-related change" },
   { name: "dependencies", color: "0366D6", description: "Dependency-related change" },
@@ -54,7 +63,7 @@ export function autoLabels(files) {
   let migration = false;
   for (const { filename, additions = 0, deletions = 0 } of files) {
     if (isGeneratedData(filename)) data = true;
-    else lines += additions + deletions;
+    lines += additions + deletions;
     if (MIGRATION.test(filename)) migration = true;
   }
   return [sizeLabel(lines), ...(data ? ["data"] : []), ...(migration ? ["migration"] : [])];

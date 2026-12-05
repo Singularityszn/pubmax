@@ -8,8 +8,7 @@ every name, colour and description below.
 `.github/workflows/pr-labels.yml` sets these labels when a pull request opens, reopens or gets a push. It also
 removes them when they stop applying. Do not set them by hand.
 
-The size counts added plus deleted lines. It ignores generated data under `public/data/`, `data/uk_prices/`,
-`data/cities/` and `data/generated/`, so a data refresh is not always `size:XXL`.
+The size counts added plus deleted lines, including generated data.
 After the base branch moves, the size label can be stale until the next push or a hand-run backfill updates it.
 
 - `size:XS`: 0-9 changed lines.
@@ -28,12 +27,21 @@ An agent sets one lifecycle label on its own pull request and moves it as the wo
 - `pr:in-progress`: an agent is working on this pull request.
 - `pr:ready`: every gate passed. The pull request waits for the captain to merge.
 - `pr:needs-captain`: the pull request needs the captain's decision, or it is blocked.
+- `pr:needs-julius`: the pull request needs the owner, or it is blocked.
 - `pr:in-merge-queue`: the pull request is in the merge queue.
 - `needs-deploy-step`: a migration must be applied at deploy. Set it beside `migration`.
 - `security`: the pull request changes security.
 - `performance`: the pull request changes performance.
 - `dependencies`: the pull request changes dependencies.
 - `needs-tests`: the pull request needs additional tests.
+- `vouch:trusted`: the author is trusted.
+- `takeover:blocked`: the takeover is blocked, with the reason in the pull request body.
+- `takeover:in-progress`: a takeover lead is working on the pull request.
+- `takeover:needs-julius`: the takeover is complete and the owner must decide.
+- `takeover:ready`: the takeover is complete and can land when the gates pass.
+- `via-triage:would-merge`: triage recommends the pull request for merge.
+- `preview:web`: a web preview is available.
+- `📱 Native Change`: the pull request changes native app behaviour.
 
 Area labels say which part of the product a pull request touches. Set every one that applies.
 
