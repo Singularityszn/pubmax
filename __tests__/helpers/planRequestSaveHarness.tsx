@@ -45,7 +45,7 @@ export const START = "2026-11-03T19:00";
 
 export let root: Root | null = null;
 
-export let host: HTMLElement | null = null;
+let host: HTMLElement | null = null;
 
 export let fetchMock: ReturnType<typeof vi.fn<typeof fetch>>;
 
