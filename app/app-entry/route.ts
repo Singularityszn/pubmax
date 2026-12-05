@@ -9,12 +9,11 @@ const themeInitSource = readThemeInitSource();
 // when the bridge or storage is unavailable. The script is inline, so the
 // launch decides before any further request, and the CDN serves this document
 // with no function in front (proxy.ts, CDN_CACHED_DOCUMENT_PATHS).
-// The refresh comes first, and a scripted replace supersedes it without
-// cancelling this document's load: Capacitor iOS treats any failed main-frame
-// load, even a cancel, as offline. It fires only when the script never runs,
-// and then hands the launch to the root.
+// The refresh comes first, so the script's own replace supersedes it. It
+// fires only when the script never runs, and then hands the launch to the
+// root. The document is constant per deploy, so it has no revalidate: an
+// hourly re-render would put a function in front of an idle launch.
 export const dynamic = "force-static";
-export const revalidate = 3600;
 
 export function GET(): Response {
   return new Response(`<!doctype html>

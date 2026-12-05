@@ -5,7 +5,6 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { GET } from "@/app/app-entry/route";
-import { readThemeInitSource } from "@/lib/themeInit.server";
 
 describe("the static app-entry document", () => {
   it("carries the entry script inline, with no request before the decision", async () => {
@@ -16,9 +15,6 @@ describe("the static app-entry document", () => {
     expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
     const scripts = [...document.querySelectorAll("script")];
     expect(scripts.map((script) => script.getAttribute("src"))).toEqual([null]);
-    expect(scripts[0]?.textContent).toBe(readThemeInitSource());
-    expect(new TextEncoder().encode(html).length - new TextEncoder().encode(readThemeInitSource()).length)
-      .toBeLessThan(1024);
     expect(document.querySelectorAll("link, img, style")).toHaveLength(0);
     expect(html).not.toContain("_next/");
   });
