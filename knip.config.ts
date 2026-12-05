@@ -225,7 +225,7 @@ const config: KnipConfig = {
   // from it (scripts/lib/googlePlacesQuota.mjs). The Pal stage renderer reads a
   // voice line's loudness and lays it under the video with ffmpeg
   // (scripts/pubpal/render-pal-stage.mjs). None of them is an npm binary.
-  ignoreBinaries: ["ipcs", "ipcrm", "ps", "gcloud", "pg_dump", "pg_restore", "ffmpeg", "osv-scanner"],
+  ignoreBinaries: ["ipcs", "ipcrm", "ps", "gcloud", "pg_dump", "pg_restore", "psql", "ffmpeg", "osv-scanner"],
 };
 
 // This optional local MCP CLI has its own pinned package manifest and named
