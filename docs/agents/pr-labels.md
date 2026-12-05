@@ -1,22 +1,19 @@
 # Pull request labels
 
 Labels let people and agents find a pull request and see its state at a glance. `scripts/ci/pr-labels.mjs` owns
-every name, colour and description below.
+the label names, colours and descriptions.
 
 ## Set by the workflow
 
-`.github/workflows/pr-labels.yml` sets these labels when a pull request opens, reopens or gets a push. It also
-removes them when they stop applying. Do not set them by hand.
+`.github/workflows/pr-labels.yml` sets these labels when a pull request opens, reopens, gets a push,
+becomes ready for review, or changes its base branch. It removes them when they stop applying.
+Do not set them by hand.
 
-The size counts added plus deleted lines, including generated data.
+The size counts added plus deleted lines, including generated data. The size bands are defined in
+`SIZE_BANDS` in `scripts/ci/pr-labels.mjs`. GitHub limits the file list to 3,000 files. The script warns
+when the list is incomplete, and the automatic labels can then be inaccurate.
 After the base branch moves, the size label can be stale until the next push or a hand-run backfill updates it.
 
-- `size:XS`: 0-9 changed lines.
-- `size:S`: 10-29 changed lines.
-- `size:M`: 30-99 changed lines.
-- `size:L`: 100-499 changed lines.
-- `size:XL`: 500-999 changed lines.
-- `size:XXL`: 1000 or more changed lines.
 - `data`: the pull request changes generated data.
 - `migration`: the pull request adds or changes a file in `supabase/migrations/`.
 

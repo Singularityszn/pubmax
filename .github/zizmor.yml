@@ -16,7 +16,7 @@ rules:
   # workflows it watches need no secrets context.
   # pr-labels.yml is the one pull_request_target workflow. It checks out only
   # the base branch's labeller, never pull request code, and reads the changed
-  # files from the API with a job token that can only write labels.
+  # files from the API with a job token that has pull request write access.
   dangerous-triggers:
     ignore:
       - alert-on-failure.yml
