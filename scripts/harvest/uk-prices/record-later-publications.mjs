@@ -303,6 +303,11 @@ export function readCapturedSectionPrices(text, candidateNames = [], omissions) 
   return rows;
 }
 
+function bundleState(bundle) {
+  const fromRegionPack = regionHarvestBundleRowTest();
+  return { rowCount: bundle.length, siteHarvestRows: bundle.filter((row) => row.lane === "site-harvest" && !fromRegionPack(row)).length };
+}
+
 function replaySavedPublications(report, lines, date) {
   const hasLiveLedger = existsSync(LIVE_LEDGER_PATH);
   if (hasLiveLedger && readFileSync(LIVE_LEDGER_PATH, "utf8").trimEnd() !== lines.join("\n")) {
@@ -373,7 +378,7 @@ function replaySavedPublications(report, lines, date) {
     publication.sourceEvidenceSha256 = sha256(evidenceText);
     publication.addedRows = saved.rows.length;
     publication.currentLedger = ledgerState(ordered);
-    publication.currentBundle = { rowCount: bundle.length, siteHarvestRows: bundle.filter((row) => row.lane === "site-harvest").length };
+    publication.currentBundle = bundleState(bundle);
     evidenceWrites.push([file, evidenceText]);
     console.log(`${publication.sourceUrl}: ${saved.rows.length} rows, ${readings.length} saved-text readings, ${omissions.length} priced omission(s)`);
   }
@@ -444,8 +449,6 @@ export async function readEvidence(url, rows, robots, fetchImpl = fetch) {
 function reconcileRecordedBundle(report, head) {
   const bundleText = readFileSync(BUNDLE_ROWS, "utf8");
   const bundle = JSON.parse(bundleText);
-  const fromRegionPack = regionHarvestBundleRowTest();
-  const siteRows = bundle.filter((row) => row.lane === "site-harvest" && !fromRegionPack(row));
   const ledger = parseSiteHarvestLedgerText(`${head.join("\n")}\n`);
   const laneRows = [...ledger, ...regionHarvestRows()];
   const pubs = basePubs();
@@ -478,7 +481,7 @@ function reconcileRecordedBundle(report, head) {
   if (ledgerIdentities.size > 0) {
     throw new Error("site-harvest bundle is missing a selected ledger identity");
   }
-  const currentBundle = { rowCount: bundle.length, siteHarvestRows: siteRows.length };
+  const currentBundle = bundleState(bundle);
   const currentLedger = ledgerState(head);
   const publicationCount = report.laterPublications.length;
   const withdrawalCount = (report.bundleWithdrawals ?? []).length;
@@ -543,10 +546,7 @@ async function main() {
 
   const robots = createRobotsChecker();
   const bundle = JSON.parse(readFileSync(BUNDLE_ROWS, "utf8"));
-  const currentBundle = {
-    rowCount: bundle.length,
-    siteHarvestRows: bundle.filter((row) => row.lane === "site-harvest").length,
-  };
+  const currentBundle = bundleState(bundle);
   const ordered = [...head];
   const publications = [];
   const evidenceWrites = [];
