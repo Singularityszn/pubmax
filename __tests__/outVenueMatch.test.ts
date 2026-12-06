@@ -266,20 +266,17 @@ describe("attachPintBefore", () => {
     expect(OUT_PINT_BEFORE_MAX_WALK_MINUTES).toBe(10);
   });
 
-  it("never pairs a pub whose price has no source or no date", () => {
-    const undated = { ...nearer, priceObservedAt: "" };
+  it("never pairs a pub whose price has no source", () => {
     const unsourced = { ...nearer, priceSource: " " };
-    const [paired] = attachPintBefore([theatre], [undated, unsourced, near]);
+    const [paired] = attachPintBefore([theatre], [unsourced, near]);
     expect(defined(paired).pintBefore?.venueId).toBe("venue-near");
   });
 
-  it("never pairs a listed price that has aged out of its window", () => {
-    const now = Date.parse("2026-12-05T12:00:00.000Z");
-    const stale = { ...nearer, priceObservedAt: "2026-04-29" };
-    const [paired] = attachPintBefore([theatre], [stale, near], now);
-    expect(defined(paired).pintBefore?.venueId).toBe("venue-near");
-    const [alone] = attachPintBefore([theatre], [stale], now);
-    expect(defined(alone).pintBefore).toBeUndefined();
+  it("pairs a held price whatever its age, and with a missing or bad date", () => {
+    for (const priceObservedAt of ["2019-04-29", "", "not-a-date"]) {
+      const [paired] = attachPintBefore([theatre], [{ ...nearer, priceObservedAt }, near]);
+      expect(defined(paired).pintBefore?.venueId).toBe(nearer.venueId);
+    }
   });
 
   it("never suggests a bar the public cannot walk into", () => {

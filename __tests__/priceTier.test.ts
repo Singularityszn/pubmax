@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  CONFIRMED_MAX_AGE_DAYS,
-  LISTED_MAX_AGE_DAYS,
   PRICE_STANDINGS,
-  listedPriceExpired,
   priceStandingFigure,
   priceStandingFor,
   priceStandingLabel,
@@ -32,108 +29,58 @@ describe("price standings", () => {
         listed: { priceGbp: 5.9, sourceUrl: "https://pub.example/menu", observedAt: daysAgo(2) },
         estimate: { priceGbp: 6.2, basis: "chain_menu", sampleSize: 12, computedAt: daysAgo(1) },
       },
-      NOW,
     );
     expect(decision.standing).toBe("confirmed");
     expect(decision.priceGbp).toBe(5.4);
   });
 
-  it("expires a confirmation past its window and falls through to the listed price", () => {
-    const decision = priceStandingFor(
-      {
-        confirmed: { priceGbp: 5.4, observedAt: daysAgo(CONFIRMED_MAX_AGE_DAYS + 1) },
-        listed: { priceGbp: 5.9, sourceUrl: "https://pub.example/menu", observedAt: daysAgo(10) },
-      },
-      NOW,
-    );
-    expect(decision.standing).toBe("listed");
-    expect(decision.sourceUrl).toBe("https://pub.example/menu");
+  it("keeps a confirmation standing however old it is", () => {
+    const decision = priceStandingFor({ confirmed: { priceGbp: 5.4, observedAt: daysAgo(400) } });
+    expect(decision.standing).toBe("confirmed");
+    expect(decision.priceGbp).toBe(5.4);
   });
 
-  it("expires a listed price past its own window and reports why", () => {
-    const menu = (days: number) => ({ priceGbp: 5.9, sourceUrl: "https://pub.example/menu", observedAt: daysAgo(days) });
-    expect(priceStandingFor({ listed: menu(180) }, NOW).standing).toBe("listed");
-    expect(priceStandingFor({ listed: menu(181) }, NOW).reason).toBe("listed_expired");
-    const decision = priceStandingFor(
-      { listed: { priceGbp: 5.9, sourceUrl: "https://pub.example/menu", observedAt: daysAgo(LISTED_MAX_AGE_DAYS + 1) } },
-      NOW,
-    );
-    expect(decision.standing).toBe("none");
-    expect(decision.reason).toBe("listed_expired");
-    expect(decision.priceGbp).toBeNull();
-  });
-
-  it("never lets an April listing read as current in November, and keeps it only as an old price", () => {
-    const today = Date.parse("2026-11-23T12:00:00.000Z");
+  it("keeps an April listing as the listed price in November, ahead of an estimate", () => {
     const april = { priceGbp: 5.85, sourceUrl: "https://guinndex.example/pub", observedAt: "2026-04-11", publisher: "Guinndex" };
     const estimate = { priceGbp: 5.5, basis: "postcode_area:LL", sampleSize: 26, computedAt: "2026-11-23T07:45:21.844Z" };
 
-    const withEstimate = priceStandingFor({ listed: april, estimate }, today);
-    expect(withEstimate.standing).toBe("estimate");
-    expect(priceStandingFigure(withEstimate)).toBe("£5.50");
-    expect(withEstimate.sourceUrl).toBeNull();
-    expect(withEstimate.oldListed).toEqual(april);
-
-    const alone = priceStandingFor({ listed: april }, today);
-    expect(alone.standing).toBe("none");
-    expect(priceStandingFigure(alone)).toBeNull();
-    expect(alone.oldListed).toEqual(april);
-
-    expect(listedPriceExpired(april.observedAt, today)).toBe(true);
-  });
-
-  it("calls a listing expired only when its read day is past the window", () => {
-    expect(listedPriceExpired(daysAgo(LISTED_MAX_AGE_DAYS), NOW)).toBe(false);
-    expect(listedPriceExpired(daysAgo(LISTED_MAX_AGE_DAYS + 1), NOW)).toBe(true);
-    expect(listedPriceExpired(daysAgo(-3), NOW)).toBe(false);
-    expect(listedPriceExpired(undefined, NOW)).toBe(false);
-    expect(listedPriceExpired("not a day", NOW)).toBe(false);
-    expect(priceStandingFor({ listed: { priceGbp: 5.9, sourceUrl: "https://pub.example/menu", observedAt: daysAgo(5) } }, NOW).oldListed)
-      .toBeUndefined();
+    const decision = priceStandingFor({ listed: april, estimate });
+    expect(decision.standing).toBe("listed");
+    expect(priceStandingFigure(decision)).toBe("£5.85");
+    expect(decision.sourceUrl).toBe(april.sourceUrl);
   });
 
   it("refuses a listed price whose source is not a public http(s) URL", () => {
     for (const sourceUrl of ["", "javascript:alert(1)", "file:///menu", "https://user:pw@pub.example/menu"]) {
       const decision = priceStandingFor(
         { listed: { priceGbp: 5.9, sourceUrl, observedAt: daysAgo(1) } },
-        NOW,
       );
       expect(decision.standing).not.toBe("listed");
     }
   });
 
-  it("refuses a future observation rather than treating it as the freshest evidence", () => {
-    const decision = priceStandingFor(
-      { confirmed: { priceGbp: 5.4, observedAt: daysAgo(-3) } },
-      NOW,
-    );
-    expect(decision.standing).toBe("none");
-  });
-
   it("refuses an estimate that will not name its basis, its sample or its day", () => {
     const complete = { priceGbp: 6, basis: "chain_menu", sampleSize: 9, computedAt: daysAgo(1) };
-    expect(priceStandingFor({ estimate: complete }, NOW).standing).toBe("estimate");
-    expect(priceStandingFor({ estimate: { ...complete, basis: "  " } }, NOW).standing).toBe("none");
-    expect(priceStandingFor({ estimate: { ...complete, sampleSize: 0 } }, NOW).standing).toBe("none");
-    expect(priceStandingFor({ estimate: { ...complete, computedAt: "not a date" } }, NOW).standing).toBe("none");
+    expect(priceStandingFor({ estimate: complete }).standing).toBe("estimate");
+    expect(priceStandingFor({ estimate: { ...complete, basis: "  " } }).standing).toBe("none");
+    expect(priceStandingFor({ estimate: { ...complete, sampleSize: 0 } }).standing).toBe("none");
+    expect(priceStandingFor({ estimate: { ...complete, computedAt: "not a date" } }).standing).toBe("none");
   });
 
   it("prints an estimate as a price while retaining its internal standing", () => {
     const estimate = priceStandingFor(
       { estimate: { priceGbp: 5.8, basis: "regional_baseline", sampleSize: 40, computedAt: daysAgo(1) } },
-      NOW,
     );
     expect(priceStandingFigure(estimate)).toBe("£5.80");
 
     const listed = priceStandingFor(
       { listed: { priceGbp: 5.8, sourceUrl: "https://pub.example/menu", observedAt: daysAgo(1) } },
-      NOW,
     );
     expect(priceStandingFigure(listed)).toBe("£5.80");
   });
 
   it("answers null rather than an empty string when there is no figure", () => {
-    expect(priceStandingFigure(priceStandingFor({}, NOW))).toBeNull();
+    expect(priceStandingFigure(priceStandingFor({}))).toBeNull();
   });
 
   it("keeps a modelled price out of every lane that speaks with authority", () => {
@@ -142,4 +89,13 @@ describe("price standings", () => {
     expect(standingCarriesAuthority("estimate")).toBe(false);
     expect(standingCarriesAuthority("none")).toBe(false);
   });
+});
+
+
+it("keeps a price whatever its date says", () => {
+  for (const observedAt of ["invalid", "2999-01-01"]) {
+    expect(priceStandingFor({ listed: { priceGbp: 4, sourceUrl: "https://pub.example/menu", observedAt } }).standing).toBe("listed");
+    expect(priceStandingFor({ confirmed: { priceGbp: 4, observedAt } }).standing).toBe("confirmed");
+  }
+  expect(priceStandingFor({ listed: { priceGbp: 4, sourceUrl: "https://pub.example/menu", observedAt: "2000-01-01" } }).standing).toBe("listed");
 });

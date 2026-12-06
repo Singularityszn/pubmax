@@ -84,14 +84,13 @@ export async function loadUkEstimateModel(root, { bundleRows, computedAt }) {
   }
   for (const row of london.rows ?? []) {
     if (sampledIds.has(row.id) || !setsAreaEstimates(row.priceSource)) continue;
-    const price = comparablePint(row, now);
+    const price = comparablePint(row);
     if (price !== null) {
       const venue = venues.get(row.id);
       samples.push({ ...venue, id: sampleId(venue, row.id), priceGbp: price, observedAt: row.priceObservedAt });
     }
   }
-  samples.sort((a, b) => Date.parse(b.observedAt) - Date.parse(a.observedAt) || a.priceGbp - b.priceGbp);
-  const estimateFromPrices = buildUkEstimateModel(samples);
+  const estimateFromPrices = buildUkEstimateModel(samples, now);
   const estimateFor = (pub) => {
     const estimate = estimateFromPrices(pub);
     return estimate ? { ...estimate, computedAt } : null;

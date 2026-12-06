@@ -727,7 +727,7 @@ describe("pubsToGeoJSON Pint Drop trust gate (AGENTS.md pin law: an uncorroborat
   function pinPropsFor(venue: Venue, drops: SummaryDrop[]) {
     const dropsByVenueId = new Map([[venue.id, drops]]);
     const [merged] = mergeVenueDrops([venue], dropsByVenueId, NOW);
-    const candidate = corroboratedPriceDrop(drops, NOW);
+    const candidate = corroboratedPriceDrop(drops);
     const signals = new Map<string, VenueSignal>([
       [
         venue.id,

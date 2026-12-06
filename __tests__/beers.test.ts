@@ -109,31 +109,31 @@ describe("priceForBeer", () => {
     expect(priceForBeer(venue, "guinness")).toBeNull();
   });
 
-  it("selects current evidence before the minimum, retaining its publisher and day", () => {
+  it("selects the cheapest pint whatever its day, retaining its publisher and day", () => {
     const venue = makeVenue([
-      makeRow({ pint_name: "Guinness", price_gbp: 4, scraped_at_values: "2026-01-01" }),
+      makeRow({ pint_name: "Guinness", price_gbp: 6, scraped_at_values: "2026-11-01" }),
       makeRow({
-        pint_name: "Guinness", price_gbp: 6,
-        scraped_at_values: "2026-11-01", pub_url: "https://pint-prices.com/pub/test-arms",
+        pint_name: "Guinness", price_gbp: 4,
+        scraped_at_values: "2026-01-01", pub_url: "https://pint-prices.com/pub/test-arms",
       }),
     ]);
-    expect(priceForBeer(venue, "guinness")).toBe(6);
+    expect(priceForBeer(venue, "guinness")).toBe(4);
     expect(favoritePintPriceEvidence(venue, "guinness")).toEqual({
-      priceGbp: 6,
+      priceGbp: 4,
       publisher: { label: "Pint Prices", url: "https://pint-prices.com/pub/test-arms" },
-      observedAt: "2026-11-01T00:00:00.000Z",
+      observedAt: "2026-01-01T00:00:00.000Z",
     });
   });
 
-  it("keeps a listing at 180 days and excludes it immediately afterwards", () => {
-    vi.setSystemTime(new Date("2026-11-28T00:00:00.000Z"));
+  it("keeps a listing however old it is", () => {
     const venue = makeVenue([
       makeRow({ pint_name: "Guinness", price_gbp: 5, scraped_at_values: "2026-06-01" }),
     ]);
+    vi.setSystemTime(new Date("2026-11-28T00:00:00.000Z"));
     expect(priceForBeer(venue, "guinness")).toBe(5);
-    vi.setSystemTime(new Date("2026-11-28T00:00:00.001Z"));
-    expect(priceForBeer(venue, "guinness")).toBeNull();
-    expect(favoritePintPriceEvidence(venue, "guinness")).toBeNull();
+    vi.setSystemTime(new Date("2029-11-28T00:00:00.000Z"));
+    expect(priceForBeer(venue, "guinness")).toBe(5);
+    expect(favoritePintPriceEvidence(venue, "guinness")?.priceGbp).toBe(5);
   });
 
   it("reads the selected pint's flat evidence before detail hydration", () => {
@@ -151,7 +151,6 @@ describe("priceForBeer", () => {
     for (const overrides of [
       { measure: "half" },
       { cheapestPint: "Guinness 330ml bottle" },
-      { priceObservedAt: "2026-01-01" },
       { cheapestPrice: null },
       { cheapestPrice: Number.NaN },
       { cheapestPrice: 0 },
@@ -161,13 +160,13 @@ describe("priceForBeer", () => {
     }
   });
 
-  it("does not use flat evidence to replace refused or different priced rows", () => {
+  it("keeps the venue's own priced row ahead of flat evidence and does not replace a different drink", () => {
     const venue = {
       ...makeVenue([makeRow({ pint_name: "Guinness", price_gbp: 5, scraped_at_values: "2026-01-01" })]),
       cheapestPrice: 4.2, cheapestPint: "Guinness", priceSource: "Guinndex", priceObservedAt: "2026-10-01",
     };
-    expect(priceForBeer(venue, "guinness")).toBeNull();
-    expect(favoritePintPriceEvidence(venue, "guinness")).toBeNull();
+    expect(priceForBeer(venue, "guinness")).toBe(5);
+    expect(favoritePintPriceEvidence(venue, "guinness")?.priceGbp).toBe(5);
     venue.prices = [makeRow({ pint_name: "Peroni", price_gbp: 5 })];
     expect(priceForBeer(venue, "guinness")).toBeNull();
     expect(favoritePintPriceEvidence(venue, "guinness")).toBeNull();

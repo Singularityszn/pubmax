@@ -160,3 +160,22 @@ export function PalSiteNavButton({ pathname }: { pathname: string }) {
     </Link>
   );
 }
+
+/** The Pal's door as a pill with the word "Pal": the phone map's top bar (#3913). */
+export function PalPillButton({ pathname }: { pathname: string }) {
+  const { pal, cheering } = usePalForNav();
+  const active = palNavActive(pathname);
+  return (
+    <Link<string>
+      href={PAL_NAV_HREF}
+      prefetch={false}
+      className={"palPillDoor navPendingLink" + (active ? " isActive" : "") + (cheering ? " isCheering" : "")}
+      aria-label={palNavLabel(pal)}
+      aria-current={active ? "page" : undefined}
+    >
+      <PalNavFace pal={pal} size={32} />
+      <span className="palPillDoorWord">Pal</span>
+      <NavPendingIndicator />
+    </Link>
+  );
+}

@@ -19,7 +19,7 @@ import {
 } from "@/lib/authorCrawlList";
 import { withdrawnHandles } from "@/lib/accountPublicAccess.server";
 import { totalGbp, VIBE_TAGS, type CrawlStory } from "@/lib/crawlStory";
-import { cleanCrawlStopPrice, readPriceSnapshot, snapshotStopPrice, type CrawlPriceSnapshot } from "@/lib/crawlStopPrice.server";
+import { cleanCrawlStopPrice, readPriceSnapshot, snapshotStopPrice, withoutUndatedSnapshots, type CrawlPriceSnapshot } from "@/lib/crawlStopPrice.server";
 import { crawlPriceEvidenceRef, type CrawlPriceEvidenceRef } from "@/lib/crawlPriceEvidence";
 import { identityHandleStore } from "@/lib/identityHandleStore";
 import { normalizeHandle } from "@/lib/profiles";
@@ -413,11 +413,11 @@ async function createInSupabase(parts: CreateParts): Promise<{ slug: string; aut
         arrived_at: null as string | null,
         price_snapshot: stop.priceSnapshot,
       }));
-      const saveFunction = stored.stops.some((stop) => stop.priceSnapshot) ? "save_crawl_story_with_prices" : "save_crawl_story";
-      const { data, error } = await admin().rpc(saveFunction, {
-        p_story: { ...storyRow, save_key: parts.requestKey, save_hash: parts.requestHash },
-        p_stops: stopRows,
-      });
+      const save = (rows: typeof stopRows) => admin().rpc(rows.some((row) => row.price_snapshot) ? "save_crawl_story_with_prices" : "save_crawl_story", {
+        p_story: { ...storyRow, save_key: parts.requestKey, save_hash: parts.requestHash }, p_stops: rows });
+      let { data, error } = await save(stopRows);
+      const dated = error?.code === "23514" ? withoutUndatedSnapshots(stopRows) : null;
+      if (dated) ({ data, error } = await save(dated));
       if (error) {
         if (isUniqueViolation(error)) continue;
         throw new Error(error.message);

@@ -77,7 +77,7 @@ describe("named route pages", () => {
     ]);
   });
 
-  it("uses one comparable pint row for the price, drink, publisher and day", () => {
+  it("uses one comparable pint row for the price, drink, publisher and day, and keeps an undated row's price", () => {
     const ids = curatedCrawlById("victorian-soho")!.venueIds;
     const first = venue(ids[0]!, -0.1, 51.5);
     const template = dataset[0]!.prices[0]!;
@@ -94,8 +94,9 @@ describe("named route pages", () => {
     expect(buildNamedRoute("victorian-soho", [{ ...sourced, anchorLabel: "Half pint house lager" }])!.stops[0]?.pint).toBeNull();
     expect(buildNamedRoute("victorian-soho", [{ ...sourced, prices: [{ ...sourced.prices[0]!, pint_name: "Half pint lager" }] }])!.stops[0]?.pint).toBeNull();
     expect(buildNamedRoute("victorian-soho", [{ ...sourced, prices: [{ ...sourced.prices[0]!, pub_url: "" }] }])!.stops[0]?.pint).toBeNull();
-    expect(buildNamedRoute("victorian-soho", [{ ...sourced, prices: [{ ...sourced.prices[0]!, scraped_at_values: "" }] }])!.stops[0]?.pint).toBeNull();
-    expect(buildNamedRoute("victorian-soho", [{ ...sourced, prices: [{ ...sourced.prices[0]!, scraped_at_values: "2999-01-01T12:00:00Z" }] }])!.stops[0]?.pint).toBeNull();
+    const undated = { priceGbp: 5, drinkName: "House lager", source: "first.example", readDay: null };
+    expect(buildNamedRoute("victorian-soho", [{ ...sourced, prices: [{ ...sourced.prices[0]!, scraped_at_values: "" }] }])!.stops[0]?.pint).toEqual(undated);
+    expect(buildNamedRoute("victorian-soho", [{ ...sourced, prices: [{ ...sourced.prices[0]!, scraped_at_values: "2999-01-01T12:00:00Z" }] }])!.stops[0]?.pint).toEqual(undated);
   });
 
   it.each([

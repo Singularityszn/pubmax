@@ -80,6 +80,21 @@ describe("UK estimate model", () => {
       priceGbp: 6, basis: "uk_median", sampleSize: 3, detail: "UK",
     });
   });
+  it("keeps a pub's dated price over its undated one, then the cheaper of two equal reads", () => {
+    const [a, b, c] = samples;
+    const north = { ...b, postcode: "IV1 1AA" };
+    const now = Date.parse("2026-11-21T00:00:00Z");
+    const model = buildUkEstimateModel([
+      { ...a, priceGbp: 11 },
+      { ...a, priceGbp: 5, observedAt: "2026-11-01" },
+      { ...north, priceGbp: 9, observedAt: "2026-11-02T10:00:00Z" },
+      { ...north, priceGbp: 6, observedAt: "2026-11-02T10:00:00Z" },
+      { ...c, postcode: null },
+    ], now);
+    expect(model({ id: "remote", lat: 49.9, lng: -6.3 })).toEqual({
+      priceGbp: 6, basis: "uk_median", sampleSize: 3, detail: "UK",
+    });
+  });
   it("excludes the target and invalid or duplicate records from the wider bases", () => {
     const model = buildUkEstimateModel([...samples, samples[0], { ...samples[0], id: "invalid", priceGbp: 99 }]);
     expect(model({ id: "a", lat: 49.9, lng: -6.3 })).toBeNull();

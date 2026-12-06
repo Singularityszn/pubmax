@@ -326,14 +326,14 @@ describe("place-based pub search", () => {
   });
 });
 
-describe("search price clock", () => {
-  it("applies the supplied instant to budget filtering and price preference", async () => {
+describe("search price date", () => {
+  it("keeps a future-dated sourced pint in budget filtering and price preference", async () => {
     state.venues = [
       venue({ id: "valid", name: "Pub Valid", cheapestPrice: 5, priceObservedAt: "2026-08-15T19:00:00Z" }),
       venue({ id: "future", name: "Pub Future", cheapestPrice: 3, priceObservedAt: "2026-08-15T21:00:00Z" }),
     ];
     const result = await runAskTool("search_venues", { query: "Pints under £6 in Camden" }, ctx({ query: "Pints under £6 in Camden" }));
-    expect(result.cards.map((card) => card.venueId)).toEqual(["valid"]);
+    expect(result.cards.map((card) => card.venueId)).toEqual(["future", "valid"]);
   });
 });
 
@@ -1090,14 +1090,14 @@ describe("cheapest_pint_near", () => {
     ]);
   });
 
-  it.each([{ area: "Camden" }, { area: "London" }, { venueName: "The Lamb" }])("uses the supplied price clock for %j", async (args) => {
+  it.each([{ area: "Camden" }, { area: "London" }, { venueName: "The Lamb" }])("keeps a future-dated sourced pint for %j", async (args) => {
     state.venues = [
       venue({ id: "anchor", name: "The Lamb", cheapestPrice: null }),
       venue({ id: "valid", name: "Pub Valid", cheapestPrice: 5, priceObservedAt: "2026-08-15T19:00:00Z" }),
       venue({ id: "future", name: "Pub Future", cheapestPrice: 3, priceObservedAt: "2026-08-15T21:00:00Z" }),
     ];
     const result = await runAskTool("cheapest_pint_near", args, ctx());
-    expect(result.cards.map((card) => card.venueId)).toEqual(["valid"]);
+    expect(result.cards.map((card) => card.venueId)).toEqual(["future", "valid"]);
   });
 
   it("ranks the listed pints round a named pub and leaves the anchor out", async () => {
@@ -1111,7 +1111,7 @@ describe("cheapest_pint_near", () => {
     expect(result.cards.map((card) => card.venueId)).toEqual(["near-cheap", "near-dear"]);
     expect(result.answerHint).toContain("The Crown at £4.50");
     for (const card of result.cards) {
-      expect(card.provenance?.label).toBe("Pub menu. Source read 1 January 2026. Link unavailable.");
+      expect(card.provenance?.label).toBe("Pub menu. Link unavailable.");
       expect(card.note).toContain("Drink not recorded · Serving not recorded");
     }
   });
@@ -1123,11 +1123,11 @@ describe("cheapest_pint_near", () => {
     ];
     const result = await runAskTool("cheapest_pint_near", { area: "Camden" }, ctx());
     expect(result.cards.map((card) => [card.venueId, card.price])).toEqual([["first", 5], ["second", 5]]);
-    expect(result.cards[0]).toMatchObject({ note: "First lager · Pint", provenance: { label: "First menu. Source read 12 January 2026. Link unavailable." } });
-    expect(result.cards[1]).toMatchObject({ note: "Second ale · Serving not recorded", provenance: { label: "Second menu. Source read 14 February 2026. Link unavailable." } });
+    expect(result.cards[0]).toMatchObject({ note: "First lager · Pint", provenance: { label: "First menu. Link unavailable." } });
+    expect(result.cards[1]).toMatchObject({ note: "Second ale · Serving not recorded", provenance: { label: "Second menu. Link unavailable." } });
     expect(result.provenance.map((source) => source.label)).toEqual([
-      "First menu. Source read 12 January 2026. Link unavailable.",
-      "Second menu. Source read 14 February 2026. Link unavailable.",
+      "First menu. Link unavailable.",
+      "Second menu. Link unavailable.",
     ]);
     expect(result.proposals.every((proposal) => proposal.kind === "open_venue")).toBe(true);
   });
@@ -1449,10 +1449,10 @@ describe("venue_drinks", () => {
   });
 
   it.each([
-    [{ priceObservedAt: "2026-07-03" }, "Pub menu. Source read 3 July 2026."],
+    [{ priceObservedAt: "2026-07-03" }, "Pub menu."],
     [{ priceSource: undefined, priceObservedAt: undefined }, "On record"],
     [{ priceObservedAt: "2026-08-16" }, "Pub menu."],
-  ])("dates the listed pint card from its own row: %o", async (evidence, label) => {
+  ])("labels the listed pint card from its own row: %o", async (evidence, label) => {
     state.venues = [venue({ id: "v1", name: "The Lamb", cheapestPrice: 5, ...evidence })];
     const result = await runAskTool("venue_drinks", { venueName: "The Lamb" }, ctx({ query: "Drink prices at The Lamb" }));
     expect(result.cards.find((card) => card.key === "v1:listed")?.provenance).toEqual({ kind: "directory", label });
@@ -1616,7 +1616,7 @@ describe("venue_drinks", () => {
     const result = await runAskTool("venue_drinks", { venueId: "v1" }, ctx());
     expect(result.cards.map((card) => card.price)).toEqual([5.4, 8, 5]);
     expect(result.cards.slice(0, 2).map((card) => card.note)).toEqual(["", ""]);
-    expect(result.cards[2]?.provenance?.label).toBe("Pub menu. Source read 1 January 2026.");
+    expect(result.cards[2]?.provenance?.label).toBe("Pub menu.");
   });
 
   it("resolves a routed short pub name but never a borough", async () => {
@@ -1656,7 +1656,7 @@ describe("venue_drinks", () => {
     expect(result.degraded).toBe(true);
     expect(result.answerHint).toContain("Some drink prices could not be read");
     expect(result.cards.map((card) => card.price)).toEqual([5]);
-    expect(result.cards[0]?.provenance?.label).toBe("Pub menu. Source read 1 January 2026.");
+    expect(result.cards[0]?.provenance?.label).toBe("Pub menu.");
   });
 });
 

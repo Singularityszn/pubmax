@@ -14,7 +14,6 @@ import {
   upsertPrice,
 } from "@/components/map/useCommunityPrices";
 import {
-  COMMUNITY_PRICE_MAX_AGE_MS,
   freshestPintByVenue,
   type CommunityPrice,
   type CommunityPriceMapCandidate,
@@ -69,9 +68,8 @@ function signals(
 function merge(
   input: Map<string, PricedVenueSignal>,
   prices: Array<[string, CommunityPrice]>,
-  now: number = NOW,
 ) {
-  return mergeCommunityPriceSignals(input, new Map(prices), now);
+  return mergeCommunityPriceSignals(input, new Map(prices));
 }
 
 describe("mergeCommunityPriceSignals", () => {
@@ -96,6 +94,7 @@ describe("mergeCommunityPriceSignals", () => {
       hasPintDrops: false,
       latestContributorPrice: 6.4,
       latestContributorAt: NOW - MINUTE,
+      communityCorroborated: true,
     });
   });
 
@@ -186,7 +185,6 @@ describe("mergeCommunityPriceSignals trust gate", () => {
     const merged = mergeCommunityPriceSignals(
       signals([["v1", baseline]]),
       new Map([["v1", observation]]),
-      NOW,
       [{ id: "v1", cheapestPrice: null, hasRecordedPrice: false }],
     );
     expect(merged.get("v1")?.latestContributorPrice).toBe(4.2);
@@ -198,7 +196,6 @@ describe("mergeCommunityPriceSignals trust gate", () => {
     const merged = mergeCommunityPriceSignals(
       signals([["v1", baseline]]),
       new Map([["v1", observation]]),
-      NOW,
       [{ id: "v1", cheapestPrice: null, hasRecordedPrice: false }],
     );
     expect(merged.get("v1")?.latestContributorPrice).toBe(4.2);
@@ -209,38 +206,25 @@ describe("mergeCommunityPriceSignals trust gate", () => {
     const merged = mergeCommunityPriceSignals(
       signals([["v1", baseline]]),
       new Map([["v1", observation]]),
-      NOW,
       [{ id: "v1", cheapestPrice: 5.1, priceSource: "Listed menu" }],
     );
     expect(merged.get("v1")?.latestContributorPrice).toBeNull();
   });
 
-  it("keeps a lone account report off a pub whose listed price has expired", () => {
-    const observation = { ...price("v1", 4.2, NOW - MINUTE, "beer", 1), accountVerified: true as const };
-    const oldListedPrice = { priceGbp: 5.1, observedAt: "2025-01-10", publisher: "Listed menu" };
-    const merged = mergeCommunityPriceSignals(
-      signals([["v1", baseline]]),
-      new Map([["v1", observation]]),
-      NOW,
-      [{ id: "v1", cheapestPrice: null, hasRecordedPrice: false, oldListedPrice }],
-    );
-    expect(merged.get("v1")?.latestContributorPrice).toBeNull();
-  });
-
-  it("does not use an anonymous or expired report as the estimate's replacement", () => {
+  it("does not use an anonymous report as the estimate's replacement, and keeps an old account report", () => {
     const venue = [{ id: "v1", cheapestPrice: null, hasRecordedPrice: false }];
     const anonymous = price("v1", 4.2, NOW - MINUTE, "beer", 1);
-    const expired = { ...price("v1", 4.2, NOW - 31 * DAY, "beer", 1), accountVerified: true as const };
-    for (const observation of [anonymous, expired]) {
-      const merged = mergeCommunityPriceSignals(signals([["v1", baseline]]), new Map([["v1", observation]]), NOW, venue);
-      expect(merged.get("v1")?.latestContributorPrice).toBeNull();
-    }
+    const old = { ...price("v1", 4.2, NOW - 400 * DAY, "beer", 1), accountVerified: true as const };
+    const paint = (observation: CommunityPrice) =>
+      mergeCommunityPriceSignals(signals([["v1", baseline]]), new Map([["v1", observation]]), venue).get("v1")?.latestContributorPrice;
+    expect(paint(anonymous)).toBeNull();
+    expect(paint(old)).toBe(4.2);
   });
 
   it("keeps a lone account report off a pub whose bundle pint is listed or unknown", () => {
     const observation = { ...price("v1", 4.2, NOW - MINUTE, "beer", 1), accountVerified: true as const };
     const paint = (venue: { id: string; cheapestPrice: null; hasRecordedPrice?: boolean }, recordedPintVenueIds?: string[]) =>
-      mergeCommunityPriceSignals(signals([["v1", baseline]]), new Map([["v1", observation]]), NOW, [venue],
+      mergeCommunityPriceSignals(signals([["v1", baseline]]), new Map([["v1", observation]]), [venue],
         recordedPintVenueIds ? { recordedPintVenueIds } : null).get("v1")?.latestContributorPrice;
     expect(paint({ id: "v1", cheapestPrice: null })).toBeNull();
     expect(paint({ id: "v1", cheapestPrice: null }, ["v1"])).toBeNull();
@@ -274,32 +258,19 @@ describe("mergeCommunityPriceSignals trust gate", () => {
       .toBeNull();
   });
 
-  it("keeps driving the map on the last day inside the 30-day window", () => {
+  it("keeps driving the map with a corroborated price however old it is", () => {
     const merged = merge(signals([["v1", baseline]]), [
-      ["v1", price("v1", 4.2, NOW - COMMUNITY_PRICE_MAX_AGE_MS + MINUTE)],
+      ["v1", price("v1", 4.2, NOW - 400 * DAY)],
     ]);
     expect(merged.get("v1")?.latestContributorPrice).toBe(4.2);
   });
 
-  it("stops driving the map at 31 days, falling back to the scraped baseline", () => {
-    const scraped: PricedVenueSignal = { hasPintDrops: false, latestContributorPrice: null };
-    const merged = merge(signals([["v1", scraped]]), [
-      ["v1", price("v1", 4.2, NOW - 31 * DAY)],
-    ]);
-    // Nothing merged at all, so the venue keeps exactly the signal it had and
-    // geojson.ts falls through to venue.cheapestPrice for the pin colour.
-    expect(merged.get("v1")).toBe(scraped);
-  });
-
-  it("an aged-out submission never displaces a live Pint Drop either", () => {
+  it("an older submission never displaces a newer Pint Drop", () => {
     const withDrop: PricedVenueSignal = {
       hasPintDrops: true,
       latestContributorPrice: 5.5,
-      latestContributorAt: NOW - 40 * DAY,
+      latestContributorAt: NOW - 20 * DAY,
     };
-    // Freshest-wins alone would take the submission (it IS newer than the drop).
-    // The age gate refuses first: neither observation is about tonight, and the
-    // one we keep is the one already on record.
     const merged = merge(signals([["v1", withDrop]]), [["v1", price("v1", 4.2, NOW - 31 * DAY)]]);
     expect(merged.get("v1")?.latestContributorPrice).toBe(5.5);
   });
@@ -308,7 +279,7 @@ describe("mergeCommunityPriceSignals trust gate", () => {
     const input = signals([["v1", baseline], ["v2", baseline]]);
     const merged = merge(input, [
       ["v1", price("v1", 4.2, NOW - MINUTE, "beer", 1)],
-      ["v2", price("v2", 5.0, NOW - 31 * DAY)],
+      ["v2", price("v2", 5.0, NOW - MINUTE, "beer", 1)],
     ]);
     // Identity, not just equality: React memo consumers downstream re-run the
     // whole pin scene when this map changes reference, so a gated-out render
@@ -367,16 +338,13 @@ describe("mergeCommunityPriceSignals map candidate", () => {
     expect(merged.get("v1")?.latestContributorPrice).toBe(9);
   });
 
-  it("cedes the map when the best-corroborated candidate has aged out", () => {
-    const input = signals([["v1", baseline]]);
-    const stale = price("v1", 9, NOW - MINUTE, "beer", 1, {
+  it("keeps an old best-corroborated candidate on the map", () => {
+    const old = price("v1", 9, NOW - MINUTE, "beer", 1, {
       priceGbp: 4.2,
-      submittedAt: NOW - 31 * DAY,
+      submittedAt: NOW - 400 * DAY,
       corroborations: 2,
     });
-    // Nothing merged: the candidate fails the age gate and the fresh sheet row
-    // never was the map's business, so the scraped baseline stands.
-    expect(merge(input, [["v1", stale]])).toBe(input);
+    expect(merge(signals([["v1", baseline]]), [["v1", old]]).get("v1")?.latestContributorPrice).toBe(4.2);
   });
 
   it("still yields to a Pint Drop newer than the candidate", () => {
@@ -396,8 +364,7 @@ describe("mergeCommunityPriceSignals map candidate", () => {
 describe("provisionalCommunityPriceVenueIds", () => {
   const pending = (
     prices: Array<[string, CommunityPrice]>,
-    now: number = NOW,
-  ) => provisionalCommunityPriceVenueIds(new Map(prices), now);
+  ) => provisionalCommunityPriceVenueIds(new Map(prices));
 
   it("marks a venue on its FIRST in-window pint report", () => {
     const lone = price("v1", 4.2, NOW - MINUTE, "beer", 1);
@@ -413,15 +380,8 @@ describe("provisionalCommunityPriceVenueIds", () => {
     expect(pending([["v1", confirmed]]).size).toBe(0);
   });
 
-  it("drops the mark once the report ages out of the window", () => {
-    const stale = price("v1", 4.2, NOW - COMMUNITY_PRICE_MAX_AGE_MS - MINUTE, "beer", 1);
-    expect(pending([["v1", stale]]).size).toBe(0);
-  });
-
-  it("keeps the mark on the last in-window day and loses it on the next", () => {
-    const edge = NOW - COMMUNITY_PRICE_MAX_AGE_MS;
-    expect(pending([["v1", price("v1", 4.2, edge, "beer", 1)]]).size).toBe(1);
-    expect(pending([["v1", price("v1", 4.2, edge - 1, "beer", 1)]]).size).toBe(0);
+  it("keeps the mark on an old lone report", () => {
+    expect(pending([["v1", price("v1", 4.2, NOW - 400 * DAY, "beer", 1)]]).size).toBe(1);
   });
 
   it("never marks a pin for a drink the map does not price", () => {
@@ -442,19 +402,10 @@ describe("provisionalCommunityPriceVenueIds", () => {
     expect(pending([["v1", contradiction]]).size).toBe(0);
   });
 
-  it("re-marks a pub whose corroborated price has aged out from under it", () => {
-    const revived = price("v1", 4.4, NOW - MINUTE, "beer", 1, {
-      priceGbp: 4.2,
-      submittedAt: NOW - COMMUNITY_PRICE_MAX_AGE_MS - DAY,
-      corroborations: 3,
-    });
-    expect([...pending([["v1", revived]])]).toEqual(["v1"]);
-  });
-
   it("does not mark a pub whose lone account pint paints the pin, and marks one with a listed price", () => {
     const account = { ...price("v1", 4.2, NOW - MINUTE, "beer", 1), accountVerified: true as const };
     const mark = (venue: { id: string; cheapestPrice: number | null; hasRecordedPrice?: boolean; priceSource?: string }) =>
-      provisionalCommunityPriceVenueIds(new Map([["v1", account]]), NOW, new Map(), [venue]);
+      provisionalCommunityPriceVenueIds(new Map([["v1", account]]), new Map(), [venue]);
     expect(mark({ id: "v1", cheapestPrice: null, hasRecordedPrice: false }).size).toBe(0);
     expect([...mark({ id: "v1", cheapestPrice: 5.1, priceSource: "Listed menu" })]).toEqual(["v1"]);
     expect([...mark({ id: "v1", cheapestPrice: null })]).toEqual(["v1"]);
@@ -466,8 +417,8 @@ describe("provisionalCommunityPriceVenueIds", () => {
     const optimistic = { ...price("v1", 4.2, NOW - MINUTE, "beer", 1), pending: true as const };
     const input = signals([["v1", { hasPintDrops: false, latestContributorPrice: null }]]);
     for (const venues of [unpriced, listed]) {
-      expect(provisionalCommunityPriceVenueIds(new Map([["v1", optimistic]]), NOW, input, venues).size).toBe(0);
-      expect(mergeCommunityPriceSignals(input, new Map([["v1", optimistic]]), NOW, venues)).toBe(input);
+      expect(provisionalCommunityPriceVenueIds(new Map([["v1", optimistic]]), input, venues).size).toBe(0);
+      expect(mergeCommunityPriceSignals(input, new Map([["v1", optimistic]]), venues)).toBe(input);
     }
   });
 
@@ -484,8 +435,8 @@ describe("provisionalCommunityPriceVenueIds", () => {
     const before = freshestPintByVenue(new Map([["v1", [confirmed]]]));
     const during = freshestPintByVenue(new Map([["v1", [covering]]]), before);
     expect(during).toBe(before);
-    expect(mergeCommunityPriceSignals(input, during, NOW, unpriced).get("v1")?.latestContributorPrice).toBe(5);
-    expect([...provisionalCommunityPriceVenueIds(during, NOW, input, listed)]).toEqual(["v1"]);
+    expect(mergeCommunityPriceSignals(input, during, unpriced).get("v1")?.latestContributorPrice).toBe(5);
+    expect([...provisionalCommunityPriceVenueIds(during, input, listed)]).toEqual(["v1"]);
     const firstReport = { ...covering, confirmed: undefined };
     expect(freshestPintByVenue(new Map([["v1", [firstReport]]])).has("v1")).toBe(false);
   });

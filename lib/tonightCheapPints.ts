@@ -92,7 +92,7 @@ export function tonightCheapPintHref(row: Pick<TonightCheapPint, "venueId" | "ma
 /** How many rows the quiet page carries. Enough to choose from, short enough to read. */
 export const TONIGHT_CHEAP_PINTS_LIMIT = 4;
 
-export const TONIGHT_CHEAP_PINTS_TITLE = "Cheapest listed pints";
+export const TONIGHT_CHEAP_PINTS_TITLE = "Cheapest pints lately";
 
 const CHAIN_LABELS: Record<TonightChainLaneKey, string> = {
   wetherspoon: "Wetherspoon",
@@ -189,7 +189,6 @@ export function tonightCheapPintCandidates(
   return pints.filter((pint) => comparablePint({
     cheapestPrice: pint.priceGbp,
     priceSource: pint.publisher?.label,
-    priceObservedAt: pint.observedOn,
   }) !== null).map((pint) => {
     const venue = venues.get(pint.venueId);
     return {

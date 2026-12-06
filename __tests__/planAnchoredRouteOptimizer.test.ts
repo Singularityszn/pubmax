@@ -224,11 +224,6 @@ describe("selectAnchoredGroundedPlanRoute", () => {
         anchor: { price: { pence: 100, source: null, confidenceState: "fresh" } },
         required: { budgetLimitPence: 500 },
       },
-      {
-        requirement: "a hard budget with a stale anchor price",
-        anchor: { price: { pence: 100, source: { ...SOURCE, observedAt: "2026-01-01T12:00:00.000Z" }, confidenceState: "stale" } },
-        required: { budgetLimitPence: 500 },
-      },
     ])("refuses an anchor that fails $requirement", ({ anchor, required }) => {
       const result = selectAnchoredGroundedPlanRoute(
         [candidate("a", anchor), ...companions],

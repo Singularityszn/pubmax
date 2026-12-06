@@ -254,7 +254,7 @@ describe("the CSP the proxy actually ships", () => {
 // 'unsafe-inline'` instead. The list opened as `/` and `/map` (2026-08-09) and
 // widened to the other logged-out pages, such as `/near` (captain
 // 2026-09-05, "Widen"), then to `/plan` and `/pal` (product decision
-// 2026-10-17). `/tonight` and `/today` left it when Vibes began to read the
+// 2026-10-17). `/tonight` and `/today` left it when Tonight began to read the
 // account. What
 // must never happen is the exception
 // spreading to a route where a session is resolved, a handle is printed, or a

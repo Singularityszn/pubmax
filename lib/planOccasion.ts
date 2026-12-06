@@ -25,16 +25,6 @@ const SOFT_PLAN_OCCASIONS: Record<SoftPlanOccasionId, string> = {
   chill: "chill Wetherspoons in Clapham for 3",
 };
 
-/** Extra soft outings on Tonight that are not one of the seven vibe chips. */
-export const TONIGHT_SOFT_PLAN_CHIPS: ReadonlyArray<{
-  id: Exclude<SoftPlanOccasionId, "quiet">;
-  label: string;
-}> = [
-  { id: "coffee", label: "Coffee catch-up" },
-  { id: "af", label: "Alcohol-free outing" },
-  { id: "chill", label: "Chill afternoon" },
-];
-
 function resolveSoftPlanOccasionQuery(id: SoftPlanOccasionId): string {
   return SOFT_PLAN_OCCASIONS[id];
 }

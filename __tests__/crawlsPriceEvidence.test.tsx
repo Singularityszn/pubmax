@@ -21,7 +21,7 @@ const fixtures: SlimVenue[] = [
   listed("venue-25y8c7", "The Counting House", 6.65, "High menu", "2025-09-11"),
   listed("venue-zottpx", "The Crosse Keys", 2.99, "Equal-price source", "2025-10-15"),
   { ...listed("venue-6r6xa3", "The Lord Aberconway", 1, "Half menu", "2025-10-03"), measure: "half" },
-  listed("venue-10mil9j", "Railway", 99, "Future menu", "2999-10-04"),
+  listed("venue-10mil9j", "Railway", 5.5, "Future menu", "2999-10-04"),
   listed("venue-1ufn31x", "The Nellie Dean", 4.2, "Soho low menu", "2025-08-03"),
   listed("venue-1t8siin", "The Crown & Two Chairmen", 5.9, "Soho high menu", "2025-07-04"),
   listed("venue-11u4gpi", "Imperial", 3.5, "Leicester menu", "2025-06-05"),
@@ -66,7 +66,7 @@ describe("crawl catalogue price evidence", () => {
     await act(async () => root.render(createElement(CrawlsPageClient, { pack: "quiet-table" })));
     const featured = host.querySelector("#pint-park-view");
     expect(featured?.textContent).toContain("£2.99-£6.65");
-    expect(featured?.textContent).toContain("3 of 5 stops");
+    expect(featured?.textContent).toContain("4 of 5 stops");
     const endpoints = featured?.querySelector('ul[aria-label="Price range endpoints"]');
     expect(endpoints?.children).toHaveLength(2);
     expect(endpoints?.children[0]?.textContent).toContain("Kings Arms");
@@ -79,7 +79,6 @@ describe("crawl catalogue price evidence", () => {
     expect(endpoints?.children[1]?.textContent).toContain("£6.65");
     expect(endpoints?.children[1]?.textContent).not.toContain("High menu. Source read 11 September 2025.");
     expect(featured?.textContent).not.toContain("£1.00");
-    expect(featured?.textContent).not.toContain("£99.00");
   });
 
   it("keeps the compact ranges with their own endpoints outside the plan links", async () => {
@@ -120,7 +119,7 @@ describe("crawl catalogue price evidence", () => {
   });
 
   it("states when none of the stops has comparable price evidence", async () => {
-    rows = [{ ...fixtures[0]!, priceSource: undefined }, fixtures[3]!, fixtures[4]!];
+    rows = [{ ...fixtures[0]!, priceSource: undefined }, fixtures[3]!];
     await act(async () => root.render(createElement(CrawlsPageClient, { pack: "quiet-table" })));
     const featured = host.querySelector("#pint-park-view");
     expect(featured?.textContent).toContain("No comparable listed pint prices recorded for these stops.");

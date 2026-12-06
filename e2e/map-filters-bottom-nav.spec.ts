@@ -23,7 +23,7 @@ test.describe("map filters sheet and bottom navigation", () => {
     const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="filters"]');
     await expect(sheet).toBeVisible();
 
-    const tonight = primaryNav(page).getByRole("link", { name: "Vibes", exact: true });
+    const tonight = primaryNav(page).getByRole("link", { name: "Tonight", exact: true });
     await expect(tonight).toBeVisible();
     await tonight.click({ force: false });
 

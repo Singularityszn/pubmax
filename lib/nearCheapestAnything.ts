@@ -113,7 +113,7 @@ export function nearPintRows(venues: readonly NearDrinkPoint[]): NearDrinkRow[] 
     const price = venue.cheapestPrice;
     const publisher = typeof venue.priceSource === "string" ? venue.priceSource.trim() : "";
     const observedOn = nearDrinkReadDay(venue.priceObservedAt);
-    if (comparablePint(venue) === null || typeof price !== "number" || !publisher || !observedOn) continue;
+    if (comparablePint(venue) === null || typeof price !== "number" || !publisher) continue;
     rows.push([venue.id, price, observedOn, publisher, null, "pint"]);
   }
   return rows;

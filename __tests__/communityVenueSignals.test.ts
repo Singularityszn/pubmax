@@ -11,7 +11,7 @@ import {
   type CommunityVenueSignalKey,
   type CommunityVenueSignalValue,
 } from "@/lib/communityVenueSignals";
-import { COMMUNITY_PRICE_MAX_AGE_MS } from "@/lib/communityPrice";
+import { COMMUNITY_SIGNAL_MAX_AGE_MS } from "@/lib/communityVenueSignals";
 
 const NOW = Date.parse("2026-07-28T20:00:00Z");
 
@@ -156,7 +156,7 @@ describe("communityVenueSignalText", () => {
         const text = communityVenueSignalText(
           signalKey,
           signal(signalKey, signalValue, {
-            submittedAt: NOW - COMMUNITY_PRICE_MAX_AGE_MS - 1,
+            submittedAt: NOW - COMMUNITY_SIGNAL_MAX_AGE_MS - 1,
           }),
           NOW,
         );
@@ -169,7 +169,7 @@ describe("communityVenueSignalText", () => {
       communityVenueSignalText(
         "step-free-venue",
         signal("step-free-venue", "step-free", {
-          submittedAt: NOW - COMMUNITY_PRICE_MAX_AGE_MS - 1,
+          submittedAt: NOW - COMMUNITY_SIGNAL_MAX_AGE_MS - 1,
         }),
         NOW,
       ).detail,
@@ -181,10 +181,10 @@ describe("communityVenueSignalText", () => {
   it("keeps a stale corroborated access answer unknown too", () => {
     const stale = signal("step-free-toilets", "step-free", {
       corroborations: 3,
-      submittedAt: NOW - COMMUNITY_PRICE_MAX_AGE_MS - 1,
+      submittedAt: NOW - COMMUNITY_SIGNAL_MAX_AGE_MS - 1,
       establishedCandidate: {
         signalValue: "step-free",
-        submittedAt: NOW - COMMUNITY_PRICE_MAX_AGE_MS - 1,
+        submittedAt: NOW - COMMUNITY_SIGNAL_MAX_AGE_MS - 1,
         corroborations: 3,
       },
     });
@@ -275,10 +275,10 @@ describe("communityVenueSignalText", () => {
   it("does not present an old corroborated report as established tonight", () => {
     const old = signal("door-policy", "groups", {
       corroborations: 3,
-      submittedAt: NOW - COMMUNITY_PRICE_MAX_AGE_MS - 1,
+      submittedAt: NOW - COMMUNITY_SIGNAL_MAX_AGE_MS - 1,
       establishedCandidate: {
         signalValue: "groups",
-        submittedAt: NOW - COMMUNITY_PRICE_MAX_AGE_MS - 1,
+        submittedAt: NOW - COMMUNITY_SIGNAL_MAX_AGE_MS - 1,
         corroborations: 3,
       },
     });
@@ -332,10 +332,10 @@ describe("communityVenueSignalText", () => {
   it("does not present an old corroborated na-friendly report as established tonight", () => {
     const old = signal("na-friendly", "good-na-options", {
       corroborations: 3,
-      submittedAt: NOW - COMMUNITY_PRICE_MAX_AGE_MS - 1,
+      submittedAt: NOW - COMMUNITY_SIGNAL_MAX_AGE_MS - 1,
       establishedCandidate: {
         signalValue: "good-na-options",
-        submittedAt: NOW - COMMUNITY_PRICE_MAX_AGE_MS - 1,
+        submittedAt: NOW - COMMUNITY_SIGNAL_MAX_AGE_MS - 1,
         corroborations: 3,
       },
     });

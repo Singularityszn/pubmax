@@ -1078,7 +1078,7 @@ export function usePintDrops(
         latestDemoPrice: number | null;
         /** The venue's live confirmation as priceStandingFor takes it, or null. */
         confirmedPrice: ConfirmedPriceInput | null;
-        /** An in-window report that has NOT earned the map, for the sheet alone. */
+        /** A report that has NOT earned the map, for the sheet alone. */
         provisionalContributorPrice: number | null;
         /** Epoch ms that provisional report was logged, or null. */
         provisionalContributorAt: number | null;
@@ -1099,7 +1099,7 @@ export function usePintDrops(
     for (const [venueId, venueDrops] of mapDropsByVenueId) {
       // ONE READING of the drop lane (lib/pintTrust.ts), projected into every
       // drop-lane field of the signal. What has earned the map, what is one
-      // report short, what is past the window and whether the server minted a
+      // report short, what is aged and whether the server minted a
       // confirmation are four answers to one question, and they used to be
       // asked here as four separate calls. The order inside that reading is
       // the point: the minted confirmation comes first because the browser is

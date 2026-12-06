@@ -277,14 +277,14 @@ describe("the packs", () => {
 describe("which curated prices count as a pint", () => {
   const sourced = { cheapestPrice: 5.2, priceSource: "Pint Prices", priceObservedAt: "2026-10-02" };
 
-  it("keeps a sourced, dated pint and refuses a half, an unsourced or an undated figure", () => {
+  it("keeps a sourced pint with or without a read day and refuses a half or an unsourced figure", () => {
     expect(isSourcedPint(sourced)).toBe(true);
     // The French House: a half-pint anchor with no source and no day.
     expect(isSourcedPint({ cheapestPrice: 3.4, anchorLabel: "Half pint house lager" })).toBe(false);
     expect(isSourcedPint({ ...sourced, anchorLabel: "Half pint house lager" })).toBe(false);
     expect(isSourcedPint({ ...sourced, priceSource: undefined })).toBe(false);
-    expect(isSourcedPint({ ...sourced, priceObservedAt: undefined })).toBe(false);
-    expect(isSourcedPint({ ...sourced, priceObservedAt: "2026-10" })).toBe(false);
+    expect(isSourcedPint({ ...sourced, priceObservedAt: undefined })).toBe(true);
+    expect(isSourcedPint({ ...sourced, priceObservedAt: "2026-10" })).toBe(true);
     expect(isSourcedPint({ ...sourced, cheapestPrice: 0 })).toBe(false);
   });
 

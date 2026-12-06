@@ -17,7 +17,7 @@ import {
   type ConfirmableDrop,
 } from "@/lib/pintDropConfirmation";
 import { priceStandingFor } from "@/lib/priceTier";
-import { authoritativePriceDrop } from "@/lib/venues";
+import { authoritativePriceDrop, confirmedPriceDrop } from "@/lib/venues";
 import { __resetPintDrops, addPintDrop, type PintDrop } from "@/lib/pintDrops";
 import {
   confirmPintDropByModerator,
@@ -178,7 +178,7 @@ describe("second independent reporter", () => {
     ).toBeNull();
   });
 
-  it("does not confirm when the agreeing report is over 30 days old", () => {
+  it("confirms when the agreeing report is old", () => {
     expect(
       findSecondReporterConfirmation(
         candidates(
@@ -186,12 +186,12 @@ describe("second independent reporter", () => {
           drop({
             id: "b",
             authorityKey: "key-two",
-            createdAt: new Date(NOW - 31 * DAY_MS).toISOString(),
+            createdAt: new Date(NOW - 400 * DAY_MS).toISOString(),
           }),
         ),
         NOW,
       ),
-    ).toBeNull();
+    ).not.toBeNull();
   });
 
   it("does not re-mint over a venue that already holds a live confirmation", () => {
@@ -216,8 +216,8 @@ describe("second independent reporter", () => {
   });
 });
 
-describe("a confirmation ages out", () => {
-  it("stops answering as live past 30 days and reads grey", () => {
+describe("a confirmation does not age out", () => {
+  it("stays live however old it is", () => {
     const fresh = {
       confirmationId: "one",
       confirmedAt: new Date(NOW - 29 * DAY_MS).toISOString(),
@@ -225,19 +225,12 @@ describe("a confirmation ages out", () => {
     };
     const aged = {
       confirmationId: "two",
-      confirmedAt: new Date(NOW - 31 * DAY_MS).toISOString(),
+      confirmedAt: new Date(NOW - 400 * DAY_MS).toISOString(),
       basis: "second_reporter" as const,
     };
     expect(confirmationIsLive(fresh, NOW)).toBe(true);
-    expect(confirmationIsLive(aged, NOW)).toBe(false);
-
-    const agedRow = candidates(drop({ id: "a", confirmation: aged }));
-    // The read seam answers null, so the ONE decider falls the pub through to
-    // whatever weaker standing its own evidence supports rather than green.
-    expect(confirmedPriceInputFor(agedRow, NOW)).toBeNull();
-    expect(priceStandingFor({ confirmed: confirmedPriceInputFor(agedRow, NOW) }, NOW).standing).toBe(
-      "none",
-    );
+    expect(confirmationIsLive(aged, NOW)).toBe(true);
+    expect(confirmationIsLive({ ...aged, confirmedAt: new Date(NOW + DAY_MS).toISOString() }, NOW)).toBe(false);
 
     const freshRow = candidates(
       drop({ id: "a", priceGbp: 4.2, confirmation: fresh }),
@@ -247,8 +240,8 @@ describe("a confirmation ages out", () => {
       priceGbp: 4.2,
       observedAt: fresh.confirmedAt,
     });
-    expect(priceStandingFor({ confirmed: confirmedPriceInputFor(freshRow, NOW) }, NOW)).toMatchObject(
-      { standing: "confirmed", reason: "confirmed_in_window", priceGbp: 4.2 },
+    expect(priceStandingFor({ confirmed: confirmedPriceInputFor(freshRow, NOW) })).toMatchObject(
+      { standing: "confirmed", reason: "confirmed", priceGbp: 4.2 },
     );
   });
 
@@ -462,6 +455,16 @@ describe("a confirmed pair with one drop withdrawn (F13)", () => {
     expect(authoritativePriceDrop(candidates(b), NOW)).toBeNull();
   });
 
+  it.each(["invalid", new Date(NOW + DAY_MS).toISOString()])(
+    "keeps the confirmation when the partner date is %s",
+    (createdAt) => {
+      const [a, b] = pairAt450();
+      const rows = [a, { ...b, createdAt }];
+      expect(confirmedPriceInputFor(candidates(...rows), NOW)).not.toBeNull();
+      expect(confirmedPriceDrop(rows, NOW)).toBe(a);
+    },
+  );
+
   it("stops reading Confirmed once a moderator hides the second drop", async () => {
     addPintDrop(drop({ id: "a", authorityKey: "key-one", priceGbp: 3 }));
     addPintDrop(drop({ id: "b", authorityKey: "key-two", priceGbp: 3 }));
@@ -496,7 +499,7 @@ describe("a newer agreed price at a confirmed pub (K13)", () => {
     const { pintDropsStore } = await import("@/lib/pintDropsStore");
     const rows = await pintDropsStore().listConfirmationCandidates(VENUE);
     expect(confirmedPriceInputFor(rows, NOW)?.priceGbp).toBe(5.2);
-    expect(priceStandingFor({ confirmed: confirmedPriceInputFor(rows, NOW) }, NOW).priceGbp).toBe(5.2);
+    expect(priceStandingFor({ confirmed: confirmedPriceInputFor(rows, NOW) }).priceGbp).toBe(5.2);
   });
 
   it("replaces the confirmed price even when more later reports repeat it", async () => {

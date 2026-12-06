@@ -56,11 +56,11 @@ async function londonPub(venueId: string): Promise<"listed" | "missing" | "unava
   return venueIdMatchesCity(venueId, "london") ? "listed" : "missing";
 }
 
-async function datedPrice(venueId: string, nowMs: number): Promise<FeaturedOpenTable["price"]> {
+async function listedPrice(venueId: string): Promise<FeaturedOpenTable["price"]> {
   try {
     const detail = await lookupPricedVenue(venueId);
     if (!detail || detail.status !== "found" || detail.venue.id !== venueId) return null;
-    const evidence = selectSummonPrice(detail.venue, nowMs);
+    const evidence = selectSummonPrice(detail.venue);
     return evidence ? { sentence: summonPriceSentence(evidence), sourceUrl: evidence.sourceUrl } : null;
   } catch {
     return null;
@@ -99,7 +99,7 @@ async function readFeaturedOpenTable(
     price: null,
   };
   prepared(table);
-  const price = await datedPrice(selection.meetingVenueId, nowMs);
+  const price = await listedPrice(selection.meetingVenueId);
   return { status: "upcoming", table: { ...table, price } };
 }
 

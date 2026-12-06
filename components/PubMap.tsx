@@ -1,4 +1,5 @@
 "use client";
+import { activeMapDrinkChip, pickMapDrinkChip } from "@/lib/mapDrinkChips";
 import { boundsForOpeningView } from "@/lib/mapOpeningBounds";
 
 import { nextCameraRequestToken } from "@/lib/cameraIntent";
@@ -175,9 +176,8 @@ class MapCanvasBoundary extends Component<
     );
   }
 }
-const MobileMapShell = dynamic(() => import("@/components/mobile/MobileMapShell"), {
-  ssr: false,
-});
+const MobileMapShell = dynamic(() => import("@/components/mobile/MobileMapShell"), { ssr: false });
+const MapBestPintCard = dynamic(() => import("@/components/map/goldenPint/MapBestPintCard"), { ssr: false });
 import { Sheet } from "@/components/ui/sheet";
 import { useMobileTflStatus } from "@/components/mobile/useMobileTflStatus";
 import { Button } from "@/components/ui/button";
@@ -186,9 +186,7 @@ const SpoonsValueLensControl = dynamic(
   () => import("@/components/map/SpoonsValueLensControl"),
   { ssr: false },
 );
-const DrinkLanePicker = dynamic(() => import("@/components/map/DrinkLanePicker"), {
-  ssr: false,
-});
+const DrinkLanePicker = dynamic(() => import("@/components/map/DrinkLanePicker"), { ssr: false });
 const DrinkShapeChips = dynamic(() => import("@/components/map/DrinkShapeChips"), {
   ssr: false,
 });
@@ -627,7 +625,7 @@ import { currentSurface, homeActionLabel, type SurfaceEntry } from "@/lib/surfac
 import { readMapSurfaceHistory } from "@/lib/mapSurfaceHistory";
 import { mapListOpenFromSearch } from "@/lib/mapListRoute";
 import { buildTonightChip } from "@/lib/mapChromeTiers";
-import { planActivationPill } from "@/lib/planActivationPill";
+import { planDoorWords, type PlanDoor } from "@/lib/planActivationPill";
 import { tonightPubListingCount } from "@/lib/tonightOutListings";
 import type { ExplorePin } from "@/components/mobile/ExploreMapDock";
 import {
@@ -1619,7 +1617,6 @@ export default function PubMap({
   }, [spoonsValueOn]);
   const [experienceLens, setExperienceLens] =
     useState<MapExperienceLensValue>("all");
-  const [experiencePolicyNow] = useState(() => Date.now());
   const [mapOverlay, setMapOverlay] = useState<MapOverlay>(() => {
     const restored = restoredMobileSession?.openSheet;
     return restored && !["venue", "planner"].includes(restored) ? restored : "none";
@@ -1934,12 +1931,10 @@ export default function PubMap({
         ? trustedDrinkLensPrices(
             communityPrices.byVenueId,
             mapDrinkLensCategory,
-            experiencePolicyNow,
           )
         : null,
     [
       communityPrices.byVenueId,
-      experiencePolicyNow,
       mapDrinkLensCategory,
     ],
   );
@@ -1947,9 +1942,8 @@ export default function PubMap({
     () =>
       trustedNoAlcoholLensPrices(
         communityPrices.byVenueId,
-        experiencePolicyNow,
       ),
-    [communityPrices.byVenueId, experiencePolicyNow],
+    [communityPrices.byVenueId],
   );
   // Live map pins (issue #37): refetch the drops layer on a new-drop signal (or
   // a 30s poll when realtime is unavailable). Self-contained, signal-only.
@@ -2721,7 +2715,7 @@ export default function PubMap({
     () => publishedOrLoadedZoneIndex(zonePintIndex, pubVenues),
     [zonePintIndex, pubVenues],
   );
-  const venueSignals = useMemo(() => mergeCommunityPriceSignals(dropSignals, communityPrices.freshestByVenueId, undefined, venues, zoneIndex), [dropSignals, communityPrices.freshestByVenueId, venues, zoneIndex]);
+  const venueSignals = useMemo(() => mergeCommunityPriceSignals(dropSignals, communityPrices.freshestByVenueId, venues, zoneIndex), [dropSignals, communityPrices.freshestByVenueId, venues, zoneIndex]);
   // The OTHER half of the same loop: the pubs whose first report is in but not
   // yet confirmed. Ungated on purpose - a first submitter has to see the map
   // change under their thumb, or there is no reason to log a second price
@@ -2742,18 +2736,18 @@ export default function PubMap({
   // layer each time anyone tapped a pin.
   const provisionalVenueIdKeyValue = useMemo(() => {
     const local = provisionalCommunityPriceVenueIds(
-      communityPrices.freshestByVenueId, undefined, dropSignals, venues, zoneIndex,
+      communityPrices.freshestByVenueId, dropSignals, venues, zoneIndex,
     );
     const combined = new Set(local);
     for (const venueId of communityPrices.provisionalBaseVenueIds) {
       // A locally loaded or optimistic row is newer than the viewport read.
-      // Its absence from `local` means it paints, or it aged out, so it
+      // Its absence from `local` means it paints, so it
       // actively overrides a stale provisional id from the batch response.
       if (!communityPrices.freshestByVenueId.has(venueId)) {
         combined.add(venueId);
       }
     }
-    // The Pint Drop lane feeds the same mark: a lone in-window drop no longer
+    // The Pint Drop lane feeds the same mark: a lone drop no longer
     // paints a band or prints a figure (corroboratedPriceDrop gate), so its
     // first submitter sees the map change HERE instead — visibility without
     // authority, the same deal community submissions get.
@@ -3704,10 +3698,9 @@ export default function PubMap({
         ? trustedDrinkLensPrices(
             communityPrices.byVenueId,
             routeLensCategory,
-            experiencePolicyNow,
           )
         : null,
-    [communityPrices.byVenueId, experiencePolicyNow, routeLensCategory],
+    [communityPrices.byVenueId, routeLensCategory],
   );
   const routeDrinkPriceStatus = drinkIndexStatusFor(
     routeLensCategory,
@@ -5594,15 +5587,14 @@ export default function PubMap({
       </Button>
     );
   }
+  function mobilePlanDoor(): PlanDoor {
+    const builtStopCount = builtStopCountFor({ mode, routeMappedActive, builtCount: builtIds.length });
+    const planActive = routeMappedActive || activePlanRoute.length >= 2;
+    const door = planDoorWords({ planActive, planStopCount: routeForMap.length, builtStopCount, fixedWalk: Boolean(walkForMap), activePlanHref });
+    return { ...door, open: () => (door.href ? window.location.assign(door.href) : openPlanning()) };
+  }
   function renderMobileLayersPanel() {
-    const pickedStops = builtStopCountFor({ mode, routeMappedActive, builtCount: builtIds.length });
-    const planAction = planActivationPill({
-      planActive: routeMappedActive || activePlanRoute.length >= 2,
-      planStopCount: routeForMap.length,
-      builtStopCount: pickedStops,
-      fixedWalk: Boolean(walkForMap),
-    });
-    const planLabel = activePlanHref && !planAction.active ? "Open active Plan" : planAction.label;
+    const door = mobilePlanDoor();
     return (
       <Tabs className="mobileLayersPanel" value={!isLondon && mobileLayersTab === "transit" ? "key" : mobileLayersTab} onValueChange={(value) => setMobileLayersTab(value as typeof mobileLayersTab)}>
         <TabsList
@@ -5625,11 +5617,8 @@ export default function PubMap({
         </TabsContent>
         <TabsContent value="layers" className="mobileLayersPanel">
           <div className="mobileLayerShortcuts">
-            <Button className="mobilePlannerLaunch w-full uiButton--start" aria-label={planLabel} onClick={() => {
-              if (activePlanHref && pickedStops === 0) window.location.assign(activePlanHref);
-              else openPlanning();
-            }}>
-              <MapPinned size={16} aria-hidden="true" />{planAction.active ? planAction.strong : planLabel}
+            <Button className="mobilePlannerLaunch w-full uiButton--start" aria-label={door.label} onClick={door.open}>
+              <MapPinned size={16} aria-hidden="true" />{door.text}
             </Button>
             <Button asChild variant="secondary"><Link prefetch={false} href="/nearby">Nearby list</Link></Button>
             {isLondon ? (
@@ -5845,6 +5834,9 @@ export default function PubMap({
         priceLabel={hasPintPriceCap(filters.maxPrice) ? `≤${formatGbp(filters.maxPrice)}` : "Price"}
         drinkFiltersActive={drinkFiltersActive}
         drinkLaneLabel={drinkLaneLabel(activeMapDrinkLane)}
+        planDoor={mobilePlanDoor()}
+        drinkChip={activeMapDrinkChip(filters)}
+        onDrinkChip={(chip) => pickMapDrinkChip(chip, { experienceLens, changeExperienceLens, changeFavoritePint, setFilters })}
         experienceFilterLabel={
           experienceLens === "no-alcohol"
             ? "no-alcohol view"
@@ -5876,6 +5868,8 @@ export default function PubMap({
         }}
         onDismissPin={() => setExplorePin(undefined)}
         mapNotice={renderMapSurfaceToast()}
+        restCard={pinsRevealed && experienceLens === "all" && !spoonsValueLane && !favoriteBeer ? <MapBestPintCard map={liveMap}
+          venues={canvasVenues} lensPrices={activeLensPrices} signals={venueSignals} zoneIndex={zoneIndex} drink={activeMapDrinkLane} onOpen={selectVenue} /> : null}
         pricesTabOpen={mobileLayersTab === "prices"}
         onOpenControls={(tab) => {
           setMobileLayersTab(tab);
@@ -6389,7 +6383,7 @@ export default function PubMap({
         onBoundsChange={handleMapBoundsChange}
         onMapInstance={setLiveMap}
       />
-      <MapLiveOverlays map={liveMap} sunChaserOn={sunChaserOn} venues={filteredPubVenues} />
+      <MapLiveOverlays map={liveMap} sunChaserOn={sunChaserOn} venues={filteredPubVenues} drink={experienceLens === "all" ? activeMapDrinkLane : null} />
       </MapCanvasBoundary>
     );
   }

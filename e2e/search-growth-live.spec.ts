@@ -94,7 +94,7 @@ for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 1000 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.addInitScript(() => localStorage.setItem("pubmax-theme", "light"));
-    await page.goto("/");
+    await page.goto("/?home=1");
     await expect(page.getByTestId("landing-hunt-card")).toContainText("The cheapest pint we found across UK cities");
     await expect(page.getByTestId("landing-hunt-card")).not.toContainText(/may differ/i);
     await capturePage(page, { path: info.outputPath(`home-${width}.png`), fullPage: true });

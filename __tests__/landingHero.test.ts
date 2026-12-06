@@ -104,7 +104,6 @@ describe("landing hero policy", () => {
           },
         ],
       },
-      NOW,
     );
     // Read at 23:10 UTC on 3 July, which London calls 4 July: the day a caption prints.
     expect(named).toEqual({
@@ -114,11 +113,10 @@ describe("landing hero policy", () => {
     });
     const unnamed = answerEvidenceFor(
       { priceGbp: 6.5, prices: [{ app_price_id: "p1", pint_name: "X", price_gbp: 6.5 }] },
-      NOW,
     );
     expect(unnamed).toEqual({ publisher: null, standing: "none", observedOn: null });
-    // A listing past its window falls to none, however good its page.
-    const stale = answerEvidenceFor(
+    // An old listing stays listed.
+    const old = answerEvidenceFor(
       {
         priceGbp: 6.5,
         prices: [
@@ -131,9 +129,8 @@ describe("landing hero policy", () => {
           },
         ],
       },
-      NOW,
     );
-    expect(stale.standing).toBe("none");
+    expect(old.standing).toBe("listed");
   });
 
   it("keeps an official menu's publisher link and source-read day without calling it community-confirmed", () => {
@@ -146,7 +143,7 @@ describe("landing hero policy", () => {
         pub_url: "https://pub.example/drinks",
         scraped_at_values: "2026-07-04T12:00:00+01:00",
       }],
-    }, NOW);
+    });
     expect(evidence).toEqual({
       publisher: { label: "pub.example", url: "https://pub.example/drinks" },
       standing: "listed",
@@ -170,7 +167,6 @@ describe("landing hero policy", () => {
           },
         ],
       },
-      NOW,
     );
     const unread = answerEvidenceFor(
       {
@@ -185,7 +181,6 @@ describe("landing hero policy", () => {
           },
         ],
       },
-      NOW,
     );
     expect(restated.observedOn).toBe("2026-10-02");
     expect(unread.observedOn).toBe("2026-08-21");
@@ -197,7 +192,6 @@ describe("landing hero policy", () => {
           { app_price_id: "p3", pint_name: "X", price_gbp: 6, pub_url: "https://www.pint-prices.com/pub/x" },
         ],
       },
-      NOW,
     );
     expect(undated).toEqual({
       publisher: { label: "Pint Prices", url: "https://www.pint-prices.com/pub/x" },
@@ -207,7 +201,6 @@ describe("landing hero policy", () => {
   });
 
   it("takes a row re-read this morning as evidence this morning", () => {
-    const readAt = Date.parse("2026-10-02T07:09:42Z");
     const evidence = answerEvidenceFor(
       {
         priceGbp: 6,
@@ -221,7 +214,6 @@ describe("landing hero policy", () => {
           },
         ],
       },
-      readAt + 60 * 60 * 1000,
     );
     expect(evidence).toMatchObject({ standing: "listed", observedOn: "2026-10-02" });
   });
@@ -236,7 +228,7 @@ describe("landing hero policy", () => {
           pub_url: "https://example.com/menu", scraped_at_values: "2026-10-02T11:48:33Z",
         },
       ],
-    }, NOW);
+    });
     expect(evidence).toEqual({ publisher: null, standing: "none", observedOn: null });
   });
 
@@ -261,7 +253,6 @@ describe("landing hero policy", () => {
           },
         ],
       },
-      NOW,
     );
     expect(evidence.observedOn).toBe("2026-10-02");
   });
