@@ -3,15 +3,13 @@
 // isolation. Two jobs:
 //   1. Derive the live "instant preview card" model from the raw composer form,
 //      matching the final 9:16 feedSpill treatment (photo, price stamp,
-//      provenance badge, handle scrim) WITHOUT flattening provenance.
+//      handle scrim). Like the feed card, it names no price source.
 //   2. Map the one-tap destination chips ("Add to Tonight / My Round / Family
 //      Table / Ledger") onto the EXISTING visibility semantics — no new backend.
 
 import { formatGbp } from "@/lib/formatGbp";
 import { ANON_HANDLE_LABEL } from "@/lib/pintDropShared";
-import { type Provenance } from "@/lib/curation";
 // Shared chip vocabulary — seeded content always reads "Demo", never "Sample".
-import { PROVENANCE_LABEL } from "@/lib/provenanceLabels";
 import { displayHandle } from "@/lib/handleDisplay";
 import { formatWithLine, splitWithInput } from "@/lib/pintDropWithTags";
 import { appendWithSuffix, formatPriceGbp, type Visibility } from "@/lib/spill";
@@ -131,10 +129,7 @@ export function mergePriceChips(
 }
 
 // ── Instant preview model ─────────────────────────────────────────────────────
-// The preview card mirrors FeedCard's feedSpill treatment. Provenance is derived
-// the SAME way the server derives it (a priced Spill is `contributor`, a memory
-// is `anecdote`) so the badge the writer sees while composing matches what will
-// be stored — provenance is never flattened to a single "preview" value.
+// The preview card mirrors FeedCard's feedSpill treatment.
 
 export type SpillPreviewInput = {
   handle: string;
@@ -161,8 +156,6 @@ export type SpillPreviewModel = {
    * The draft tag line from lib/pintDropWithTags.ts. "" when nobody is tagged.
    */
   withLine: string;
-  provenance: Provenance;
-  provenanceLabel: string;
   venueName: string;
   hasPhoto: boolean;
 };
@@ -193,10 +186,6 @@ export function buildSpillPreview(input: SpillPreviewInput): SpillPreviewModel {
   const priceValue = parsePrice(input.price);
   const priceLabel = priceValue !== null ? formatGbp(priceValue) : null;
 
-  // Same rule as lib/pintDrops: a priced Spill is a `contributor` claim, a
-  // price-less memory is an `anecdote`. Never flattened.
-  const provenance: Provenance = priceValue !== null ? "contributor" : "anecdote";
-
   return {
     shownHandle,
     initial,
@@ -206,8 +195,6 @@ export function buildSpillPreview(input: SpillPreviewInput): SpillPreviewModel {
     withLine: anonymous
       ? ""
       : formatWithLine({ approved: splitWithInput(input.withWho).handles, pending: 0 }),
-    provenance,
-    provenanceLabel: PROVENANCE_LABEL[provenance],
     venueName: input.venueName,
     hasPhoto: input.hasPhoto,
   };

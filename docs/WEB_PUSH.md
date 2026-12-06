@@ -222,29 +222,6 @@ The initial community dispatch uses `fireAndForgetPush()`, so its failure does
 not fail the Pint Drop write. Regression coverage is in `__tests__/priceAlert*.test.ts`
 and `__tests__/priceAlertPref.test.tsx`.
 
-## Night Signal broadcasts
-
-`GET /api/night-signals` reads the feed without notification writes.
-An operator starts delivery through the authenticated moderator route:
-
-```sh
-curl -sS -X POST -H "x-admin-token: $ADMIN_TOKEN" -H 'content-type: application/json' \
-  -d '{"action":"publish-snapshot"}' \
-  https://pubmaxxing.com/api/admin/night-signals
-```
-
-The action uses active highlights from the deployed snapshot. It does not
-publish candidate reviews or change the snapshot file. Empty highlights spend
-no claim. Migration 0271 adds the service-only version claim and outcome store,
-`night_signal_broadcasts`. Migration application requires the captain's separate instruction.
-
-`lib/nightSignalPublishJob.server.ts` owns delivery outcomes. A known refusal
-with no successful sends permits another operator attempt. Partial or uncertain
-delivery remains `unknown` and cannot be reclaimed automatically. Delivered
-versions cannot be reclaimed. Counts and outcomes remain attached to the version.
-The forward migration preserves legacy claims. Its rollback preserves versions
-that cannot safely retry in the legacy limiter before removing the outcome store.
-
 ## Plan alerts
 
 Plan device bindings are off until a signed-in person enables them for the device.
@@ -290,6 +267,9 @@ migration and deploying require separate captain instructions.
 | Host RSVP | 0294 adds the reply status check. 0298 reads the host's targets. Without both, the reply saves and the host gets no alert. |
 | Crew join request and invitation | 0298 reads the account's targets. |
 | Any of these on a message-bound device | 0293 reads the message-bound devices. 0302 adds the Plan alert opt-out. |
+
+Apply 0298 before 0302. The 0282 read does not know the opt-out, so with 0302
+alone a member who joins and opts out while a decision is sent can still get it.
 
 
 ## Step Out weekly nudge

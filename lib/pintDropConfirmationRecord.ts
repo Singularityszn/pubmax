@@ -1,19 +1,14 @@
-// Browser-safe leaf for confirmation records, age checks and standing selection.
+// Browser-safe leaf for confirmation records, date checks and standing selection.
 //
 // `lib/pintDropConfirmation.ts` owns the producer policy and re-exports the
-// record type and its age and basis checks. `lib/venues.ts` reads standing
+// record type and its date and basis checks. `lib/venues.ts` reads standing
 // selection here to avoid an import cycle.
 //
 // The house rule this follows is AGENTS.md's: "A fact several modules need
 // lives in ONE leaf module", the same shape `lib/handleNormalize.ts` has.
-//
-// The WINDOW is not decided here. `lib/priceTier.ts` is the one module that
-// says how long a confirmation stands, so this reads CONFIRMED_MAX_AGE_DAYS
-// off it rather than restating 30 days.
 
 import { measureIsPint, type DrinkMeasure } from "@/lib/drinkMeasure";
-import { DAY_MS } from "@/lib/dayMs";
-import { CONFIRMED_MAX_AGE_DAYS } from "@/lib/priceTier";
+import { observationOrderOf } from "@/lib/priceObservationDate";
 
 /** How a confirmation came about. Closed: nothing else may mint one. */
 const PINT_DROP_CONFIRMATION_BASES = ["second_reporter", "moderator"] as const;
@@ -44,9 +39,8 @@ export type PintDropConfirmation = {
 };
 
 /**
- * Is this confirmation still inside the window that keeps a standing green?
- * The window belongs to lib/priceTier.ts; a confirmation dated in the future is
- * a bad row rather than a fresh one, exactly as that module reads it.
+ * Does this confirmation stand? A confirmation does not age out (captain, 5 Dec
+ * 2026). One with no date or a date in the future is a bad row.
  */
 export function confirmationIsLive(
   confirmation: PintDropConfirmation | null | undefined,
@@ -55,12 +49,12 @@ export function confirmationIsLive(
   if (!confirmation) return false;
   const at = Date.parse(confirmation.confirmedAt);
   if (!Number.isFinite(at)) return false;
-  const ageDays = (now - at) / DAY_MS;
-  return ageDays >= 0 && ageDays <= CONFIRMED_MAX_AGE_DAYS;
+  return at <= now;
 }
 
 type ConfirmationDrop = {
   id?: string;
+  createdAt: string;
   priceGbp: number | null;
   measure?: DrinkMeasure;
   provenance?: string;
@@ -78,19 +72,32 @@ function isPintPriced(drop: ConfirmationDrop): boolean {
   );
 }
 
+export function confirmationPartnerIndex(
+  drops: readonly ConfirmationDrop[],
+): Map<string, ConfirmationDrop[]> {
+  const index = new Map<string, ConfirmationDrop[]>();
+  for (const drop of drops) {
+    const id = drop.confirmation?.confirmationId;
+    if (id === undefined || !isPintPriced(drop)) continue;
+    const candidates = index.get(id) ?? [];
+    if (candidates.length === 0 || (candidates.length === 1 && candidates[0] !== drop && (drop.id === undefined || candidates[0]!.id !== drop.id))) {
+      candidates.push(drop);
+      index.set(id, candidates);
+    }
+  }
+  return index;
+}
+
 export function confirmationPairPresent(
   drop: ConfirmationDrop,
   drops: readonly ConfirmationDrop[],
+  index = confirmationPartnerIndex(drops),
 ): boolean {
   const confirmation = drop.confirmation;
   if (!confirmation) return false;
   if (confirmation.basis !== "second_reporter") return true;
-  return drops.some(
-    (other) =>
-      other !== drop &&
-      (drop.id === undefined || other.id !== drop.id) &&
-      isPintPriced(other) &&
-      other.confirmation?.confirmationId === confirmation.confirmationId,
+  return (index.get(confirmation.confirmationId) ?? []).some(
+    (other) => other !== drop && (drop.id === undefined || other.id !== drop.id),
   );
 }
 
@@ -104,13 +111,15 @@ export function standingConfirmation(
   drops: readonly ConfirmationDrop[],
   now: number = Date.now(),
 ): PintDropConfirmation | null {
+  const index = confirmationPartnerIndex(drops);
   let best: PintDropConfirmation | null = null;
   let bestAt = Number.NEGATIVE_INFINITY;
   for (const drop of drops) {
     if (!isPintPriced(drop) || !confirmationIsLive(drop.confirmation, now)) continue;
-    if (!confirmationPairPresent(drop, drops)) continue;
-    const at = Date.parse((drop.confirmation as PintDropConfirmation).confirmedAt);
-    if (at <= bestAt) continue;
+    if (!confirmationPairPresent(drop, drops, index)) continue;
+    const at = observationOrderOf(drop.createdAt, now);
+    if (best && (at < bestAt || (at === bestAt &&
+      observationOrderOf(drop.confirmation!.confirmedAt, now) <= observationOrderOf(best.confirmedAt, now)))) continue;
     best = drop.confirmation as PintDropConfirmation;
     bestAt = at;
   }

@@ -113,8 +113,6 @@ function main() {
       borough_urls: "",
       pub_key: pubKey,
       pint_position_for_pub: "1",
-      phone_number: "",
-      email: "",
       website: "",
       booking_link: "",
       image_url: "",

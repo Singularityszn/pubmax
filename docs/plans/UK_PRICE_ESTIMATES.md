@@ -84,16 +84,14 @@ is the **narrower** of the two governance tables:
 - `data/price_sources.json` must mark the source permissible, and
 - `lib/harvest/sourcePolicy.ts` must not refuse its estate.
 
-That is what keeps the 1,914 Nicholson's rows out today. `sourcePolicy` refuses
-Mitchells & Butlers on `robots-unreadable`, `price_sources.json` marks
-Nicholson's permissible, and the narrower rule binds. Resolving that
-contradiction by re-reading robots is PR 2's job, not a judgement made here.
+The [source permission rule](../rules/scripts-harvest-and-source-permission.md)
+owns the current estate decision.
 
-### What the table holds today
+### Original basis table
 
 | Basis | Rows | Why |
 | --- | --- | --- |
-| Chains | **0** | No chain we are permitted to read has published a single pint price. The 1,538 Greene King rows in the tree are 863 wines and 675 cocktails, with no beer among them. |
+| Chains | **0** | The initial table had no eligible chain pint prices. |
 | Regions | **29** | London boroughs, from the bundled dataset's own per-borough average. |
 
 ### The London rows are modelled off a scrape, and say so

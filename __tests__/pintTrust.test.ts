@@ -6,7 +6,7 @@
 // `now`: an expired confirmation drops back with nothing written. (2) The
 // projection into a `VenueSignal` gives each state exactly the reach the
 // paint table says: authority paints the band and the figure, a mark paints
-// the badge, aged-out and none paint nothing. (3) The regression that may
+// the badge, unchecked and none paint nothing. (3) The regression that may
 // never return: "No price yet" and "No beer price logged here yet" while a
 // visible public drop exists, on the Overview, the peek chip and the pin.
 
@@ -32,7 +32,8 @@ import {
   trustChipStateFor,
   type PintTrustState,
 } from "@/lib/pintTrust";
-import { CONFIRMED_MAX_AGE_DAYS, priceStandingFor } from "@/lib/priceTier";
+import { priceStandingFor } from "@/lib/priceTier";
+
 import { peekPriceChip } from "@/lib/pubMap";
 import {
   venueBundlePrices,
@@ -40,7 +41,6 @@ import {
   venueSourcedPrice,
 } from "@/lib/venuePriceLane";
 import {
-  agedPriceDrop,
   mergeVenueDrops,
   provisionalPintDropVenueIds,
   type SummaryDrop,
@@ -174,7 +174,6 @@ const FIXTURES: Record<PintTrustState, () => SummaryDrop[]> = {
   disputed: splitPair,
   "logged-once": () => [drop()],
   unchecked: () => [uncheckedDrop()],
-  "aged-out": () => [drop({ createdAt: daysAgo(90) })],
   none: () => [],
 };
 
@@ -216,7 +215,6 @@ function renderOverview(drops: SummaryDrop[], base: Venue = venue()): string {
         signal.provisionalContributorAt,
         signal.uncheckedBy,
       ),
-      agedPrice: dropLaneInput(signal.agedContributorPrice, signal.agedContributorAt, signal.uncheckedBy),
       disputedPrice: splitLaneInput(signal.disputedPrices, signal.disputedAt),
       communityPrices: communityPrices(VENUE_ID),
       experienceLens: "all",
@@ -250,7 +248,6 @@ function peekChip(drops: SummaryDrop[], base: Venue = venue()) {
       venueSourcedPrice(defined(merged)),
       bundle,
       dropLaneInput(signal.provisionalContributorPrice, signal.provisionalContributorAt, signal.uncheckedBy),
-      dropLaneInput(signal.agedContributorPrice, signal.agedContributorAt, signal.uncheckedBy),
       splitLaneInput(signal.disputedPrices, signal.disputedAt),
     ),
     bundle,
@@ -295,7 +292,6 @@ describe("pintTrustFor: seven states, one order", () => {
       "disputed",
       "logged-once",
       "unchecked",
-      "aged-out",
       "none",
     ]);
   });
@@ -305,7 +301,7 @@ describe("pintTrustFor: seven states, one order", () => {
   });
 
   it("carries the figure and the drop's own day on every priced state", () => {
-    for (const state of ["confirmed", "corroborated", "logged-once", "unchecked", "aged-out"] as const) {
+    for (const state of ["confirmed", "corroborated", "logged-once", "unchecked"] as const) {
       const reading = pintTrustFor(FIXTURES[state](), NOW);
       expect(reading.priceGbp, state).toBe(4.5);
       expect(reading.drop, state).not.toBeNull();
@@ -317,39 +313,25 @@ describe("pintTrustFor: seven states, one order", () => {
   it("hands lib/priceTier.ts a confirmed input on `confirmed` alone, dated to the mint", () => {
     const reading = pintTrustFor(confirmedPair(3), NOW);
     expect(reading.confirmedPrice).toEqual({ priceGbp: 4.5, observedAt: daysAgo(3) });
-    expect(priceStandingFor({ confirmed: reading.confirmedPrice }, NOW).standing).toBe("confirmed");
-    for (const state of ["corroborated", "disputed", "logged-once", "unchecked", "aged-out", "none"] as const) {
+    expect(priceStandingFor({ confirmed: reading.confirmedPrice }).standing).toBe("confirmed");
+    for (const state of ["corroborated", "disputed", "logged-once", "unchecked", "none"] as const) {
       expect(pintTrustFor(FIXTURES[state](), NOW).confirmedPrice, state).toBeNull();
     }
   });
 
-  it("a confirmation past the window drops back to aged-out at READ time, and nothing is written", () => {
-    const pair = confirmedPair(CONFIRMED_MAX_AGE_DAYS + 1);
-    const before = JSON.stringify(pair);
-    const reading = pintTrustFor(pair, NOW);
-    expect(reading.state).toBe("aged-out");
-    expect(reading.priceGbp).toBe(4.5);
-    expect(reading.confirmedPrice).toBeNull();
-    expect(priceStandingFor({ confirmed: reading.confirmedPrice }, NOW).standing).toBe("none");
-    expect(JSON.stringify(pair)).toBe(before);
-    // The same pair read one day earlier is still confirmed: the boundary is
-    // the window's own, and the state is a function of `now`.
-    expect(pintTrustFor(pair, NOW - DAY_MS - 1).state).toBe("confirmed");
+  it("an old confirmation stays confirmed, and an old report stays logged once", () => {
+    const reading = pintTrustFor(confirmedPair(400), NOW);
+    expect(reading.state).toBe("confirmed");
+    expect(priceStandingFor({ confirmed: reading.confirmedPrice }).standing).toBe("confirmed");
+    expect(pintTrustFor([drop({ createdAt: daysAgo(400) })], NOW).state).toBe("logged-once");
   });
 
-  it("the window is the one lib/priceTier.ts owns, to the day", () => {
-    expect(pintTrustFor(confirmedPair(CONFIRMED_MAX_AGE_DAYS), NOW).state).toBe("confirmed");
-    expect(pintTrustFor([drop({ createdAt: daysAgo(CONFIRMED_MAX_AGE_DAYS) })], NOW).state).toBe("logged-once");
-    expect(pintTrustFor([drop({ createdAt: daysAgo(CONFIRMED_MAX_AGE_DAYS + 1) })], NOW).state).toBe("aged-out");
-  });
-
-  it("a demo seed and an unpriced note read as none, and a future-dated row is never aged", () => {
+  it("a demo seed and an unpriced note read as none", () => {
     expect(pintTrustFor([drop({ provenance: "demo" })], NOW).state).toBe("none");
     expect(pintTrustFor([drop({ priceGbp: null, passedDownNote: "Grandad's local." })], NOW).state).toBe("none");
-    expect(agedPriceDrop([drop({ createdAt: daysAgo(-1) })], NOW)).toBeNull();
   });
 
-  it("one aged report and one fresh one read as logged-once: the fresh report speaks", () => {
+  it("one old report and one fresh one read as logged-once: the fresh report speaks", () => {
     const reading = pintTrustFor([drop({ createdAt: daysAgo(90) }), drop({ createdAt: daysAgo(1) })], NOW);
     expect(reading.state).toBe("logged-once");
     expect(reading.observedAtMs).toBe(Date.parse(daysAgo(1)));
@@ -360,11 +342,11 @@ describe("pintTrustFor: seven states, one order", () => {
 // as "logged by @handle, not checked" with its date. It does not colour the pin
 // until a second, independent person confirms it.
 describe("an unchecked price (no bill): the sheet, never the map, until a second drinker", () => {
-  it("a billed report outranks it, and it outranks a report past the window", () => {
+  it("a billed report outranks it, however old", () => {
     expect(pintTrustFor([uncheckedDrop(), drop({ handle: "billed", createdAt: daysAgo(2) })], NOW).state).toBe(
       "logged-once",
     );
-    expect(pintTrustFor([uncheckedDrop(), drop({ createdAt: daysAgo(90) })], NOW).state).toBe("unchecked");
+    expect(pintTrustFor([uncheckedDrop(), drop({ createdAt: daysAgo(90) })], NOW).state).toBe("logged-once");
   });
 
   it("alone it never marks the pin, paints a band or prints a figure on it", () => {
@@ -409,11 +391,11 @@ describe("an unchecked price (no bill): the sheet, never the map, until a second
     expect(pin(pair).priceLabel).toBe("£4.50");
   });
 
-  it("past the window it ages out like any report, and keeps its name off the band", () => {
-    const aged = [uncheckedDrop({ createdAt: daysAgo(90) })];
-    expect(pintTrustFor(aged, NOW).state).toBe("aged-out");
-    expect(pintTrustSignalFields(pintTrustFor(aged, NOW)).uncheckedBy).toBe("tester");
-    expect(pin(aged).provisional).toBe(false);
+  it("an old one stays unchecked and keeps its name off the band", () => {
+    const old = [uncheckedDrop({ createdAt: daysAgo(90) })];
+    expect(pintTrustFor(old, NOW).state).toBe("unchecked");
+    expect(pintTrustSignalFields(pintTrustFor(old, NOW)).uncheckedBy).toBe("tester");
+    expect(pin(old).provisional).toBe(false);
   });
 });
 
@@ -428,7 +410,6 @@ describe("what each state paints on the pin", () => {
       "logged-once": "mark",
       // Captain decision 9: a price with no bill touches the pin not at all.
       unchecked: "none",
-      "aged-out": "none",
       none: "none",
     });
   });
@@ -451,10 +432,6 @@ describe("what each state paints on the pin", () => {
     expect(unchecked.priceLabel).toBeUndefined();
     expect(unchecked.provisional).toBe(false);
 
-    const aged = pin([drop({ createdAt: daysAgo(90) })]);
-    expect(aged.priceLabel).toBeUndefined();
-    expect(aged.provisional).toBe(false);
-
     const none = pin([]);
     expect(none.priceLabel).toBeUndefined();
     expect(none.provisional).toBe(false);
@@ -465,16 +442,15 @@ describe("what each state paints on the pin", () => {
     expect(pin(corroboratedPair()).standing).toBeUndefined();
     expect(pin([drop()]).standing).toBeUndefined();
     expect(pintTrustPinStanding("confirmed")).toBe("confirmed");
-    for (const state of ["corroborated", "logged-once", "unchecked", "aged-out", "none"] as const) {
+    for (const state of ["corroborated", "logged-once", "unchecked", "none"] as const) {
       expect(pintTrustPinStanding(state), state).toBeNull();
     }
   });
 
-  it("an expired confirmation un-paints the pin at read time", () => {
-    const expired = pin(confirmedPair(CONFIRMED_MAX_AGE_DAYS + 1));
-    expect(expired.standing).toBeUndefined();
-    expect(expired.priceLabel).toBeUndefined();
-    expect(expired.provisional).toBe(false);
+  it("an old confirmation keeps painting the pin", () => {
+    const old = pin(confirmedPair(400));
+    expect(old.standing).toBe("confirmed");
+    expect(old.priceLabel).toBe("£4.50");
   });
 
   it("confirmed may lead the cheapest-pint story: the merge takes its figure", () => {
@@ -503,13 +479,12 @@ describe("the signal projection gives each state its reach and no more", () => {
       state === "logged-once" || state === "unchecked" ? 4.5 : null,
     );
     expect(fields.uncheckedBy).toBe(state === "unchecked" ? "tester" : null);
-    expect(fields.agedContributorPrice).toBe(state === "aged-out" ? 4.5 : null);
     expect(fields.confirmedPrice === null).toBe(state !== "confirmed");
   });
 });
 
 describe("the Overview chip", () => {
-  it.each(["confirmed", "corroborated", "logged-once", "unchecked", "aged-out"] as const)(
+  it.each(["confirmed", "corroborated", "logged-once", "unchecked"] as const)(
     "carries data-pint-trust=%s and the venue id, and words no absence",
     (state) => {
       const html = renderOverview(FIXTURES[state]());
@@ -524,7 +499,7 @@ describe("the Overview chip", () => {
     const html = renderOverview(confirmedPair(3));
     expect(html).toContain('data-pint-trust="confirmed"');
     expect(html).not.toContain("Confirmed");
-    for (const state of ["corroborated", "logged-once", "aged-out"] as const) {
+    for (const state of ["corroborated", "logged-once"] as const) {
       expect(renderOverview(FIXTURES[state]()), state).not.toContain("trustPill");
     }
   });
@@ -552,9 +527,6 @@ describe("the Overview chip", () => {
     const lane = { lane: "provisional" as const, provisionalPrice: 4.5, observedAt: null };
     expect(trustChipStateFor(lane, "none")).toBe("logged-once");
     expect(trustChipStateFor({ ...lane, uncheckedBy: "tester" }, "none")).toBe("unchecked");
-    expect(trustChipStateFor({ lane: "aged", agedPrice: 4.5, observedAt: null, uncheckedBy: "tester" }, "none")).toBe(
-      "aged-out",
-    );
   });
 
   it("words the absence only when there is no public drop at all", () => {
@@ -571,7 +543,7 @@ describe("the Overview chip", () => {
 });
 
 describe("the phone peek chip", () => {
-  it.each(["confirmed", "corroborated", "logged-once", "aged-out"] as const)(
+  it.each(["confirmed", "corroborated", "logged-once"] as const)(
     "prints the figure and carries %s",
     (state) => {
       const chip = peekChip(FIXTURES[state]());
@@ -616,14 +588,11 @@ describe("the Pint Index cites the same confirmations this module calls confirme
     } as unknown as Parameters<typeof buildPintIndexSnapshotFromConfirmations>[0]);
   }
 
-  it("a live confirmation is cited; an expired one is counted out, as this module reads it", () => {
-    const live = snapshotFor(confirmedPair(3));
-    expect(pintTrustFor(confirmedPair(3), NOW).state).toBe("confirmed");
-    expect(live.published).toBeGreaterThan(0);
-
-    const expired = snapshotFor(confirmedPair(CONFIRMED_MAX_AGE_DAYS + 1));
-    expect(pintTrustFor(confirmedPair(CONFIRMED_MAX_AGE_DAYS + 1), NOW).state).toBe("aged-out");
-    expect(expired.published).toBe(0);
+  it("a confirmation is cited however old it is", () => {
+    for (const age of [3, 400]) {
+      expect(pintTrustFor(confirmedPair(age), NOW).state).toBe("confirmed");
+      expect(snapshotFor(confirmedPair(age)).published).toBeGreaterThan(0);
+    }
   });
 
   it("an unchecked price alone is never cited; once a second drinker's confirmation is minted, it is", () => {

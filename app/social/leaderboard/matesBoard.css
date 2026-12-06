@@ -1,11 +1,36 @@
 /* The mates' board (app/social/leaderboard). Launch tokens only
    (docs/DESIGN_SYSTEM.md "Launch tokens"). Rows come from the RowList
-   primitive. No coral: the board has no action, and a figure is neutral ink
-   set in the data face. The reader's own row says "(You)" in its title. */
+   primitive. The one coral is the Screen's Log a price; a figure is neutral
+   ink set in the data face. The reader's own row says "(You)" in its title. */
 
 .matesBoardShell {
   margin: 0 auto;
   padding-bottom: calc(var(--space-12) * 2 + env(safe-area-inset-bottom, 0px));
+}
+
+/* The Social tabs sit in the same column as the Screen under them. */
+.matesBoardTabs {
+  width: min(var(--content-max-wide), 100%);
+  margin: 0 auto;
+  padding-inline: var(--page-gutter);
+}
+
+/* The Board's page heading is for screen readers: the tabs name the page. */
+.matesBoardShell .screenTitle:has(> .sr-only) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.matesBoardHeading {
+  margin: var(--space-4) 0 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  line-height: var(--leading-tight);
 }
 
 .matesBoard {

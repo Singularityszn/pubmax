@@ -4,7 +4,6 @@ import { PintPriceBadge } from "@/components/PriceBadge";
 
 import { shortlistOptionView, type ShortlistOption, type ShortlistView } from "@/lib/planShortlist";
 import { londonMatchTime, type MatchFixture } from "@/lib/sport/matchDay";
-import { useLiveClock } from "@/lib/useLiveClock";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
 import PlanShortlistPrice from "./PlanShortlistPrice";
 
@@ -20,8 +19,7 @@ export function FixtureKickoff({ fixture, confirmed }: { fixture: MatchFixture; 
 }
 
 export function ShortlistOptionDetails({ option }: { option: ShortlistOption }) {
-  const now = useLiveClock(60_000);
-  const current = shortlistOptionView(option, now?.getTime());
+  const current = shortlistOptionView(option);
   return <>
     {current.screening ? <p>{current.venueName} confirmed on <time dateTime={current.screening.confirmedAt}>
       {new Date(current.screening.confirmedAt).toLocaleDateString("en-GB", { timeZone: "Europe/London", dateStyle: "medium" })}

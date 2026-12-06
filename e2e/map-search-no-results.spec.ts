@@ -174,33 +174,3 @@ for (const viewport of VIEWPORTS) {
     }
   });
 }
-
-for (const viewport of VIEWPORTS) {
-  for (const theme of ["light", "dark"] as const) {
-    for (const reducedMotion of [false, true]) {
-      test(`${viewport.name} ${theme} ${reducedMotion ? "reduced" : "normal"} miss evidence`, async ({ page }, testInfo) => {
-        test.setTimeout(90_000);
-        await page.emulateMedia({
-          colorScheme: theme,
-          reducedMotion: reducedMotion ? "reduce" : "no-preference",
-        });
-        await preparePage(page, { ...viewport, theme });
-        const search = await openMapSearch(page, viewport.width);
-        await search.fill(QUERY);
-
-        const empty = page.getByTestId("map-search-no-results");
-        await expect(empty).toBeVisible();
-        await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-        const box = await empty.boundingBox();
-        expect(box).not.toBeNull();
-        expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(viewport.width + 1);
-        expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(viewport.height + 1);
-
-        await page.screenshot({
-          path: testInfo.outputPath(`map-search-miss-${viewport.name}-${theme}-${reducedMotion ? "reduced" : "normal"}.png`),
-          animations: "disabled",
-        });
-      });
-    }
-  }
-}

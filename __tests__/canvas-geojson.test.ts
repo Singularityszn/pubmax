@@ -69,7 +69,7 @@ describe("priceBucket", () => {
   it.each([
     { label: "default", area: undefined, thresholds: thresholdsTable.all },
     { label: "London", area: { city: "london" }, thresholds: thresholdsTable.cities.london },
-    { label: "thin city", area: { city: "manchester" }, thresholds: thresholdsTable.all },
+    { label: "thin city", area: { city: "bath" }, thresholds: thresholdsTable.all },
     { label: "unknown city", area: { city: "atlantis" }, thresholds: thresholdsTable.all },
     { label: "missing city", area: { city: null }, thresholds: thresholdsTable.all },
     { label: "missing area", area: null, thresholds: thresholdsTable.all },
@@ -87,7 +87,7 @@ describe("priceBucket", () => {
 describe("pin city price bands", () => {
   it.each([
     { id: "venue-1ibgcpd", bucket: 0 },
-    { id: "venue-mcr-boundary", bucket: 0 },
+    { id: "venue-mcr-boundary", bucket: 1 },
     { id: "venue-uk-n123", bucket: 0 },
   ])("uses the published city boundary for $id across pin lanes", ({ id, bucket }) => {
     const venue = makeVenue({ id, kind: "pub", cheapestPrice: 5.50 });
@@ -283,13 +283,13 @@ describe("bandCorridorGeoJSON", () => {
 describe("pubsToGeoJSON", () => {
   const signals = new Map<string, VenueSignal>();
 
-  it("marks serves=false when a favoritePint returns no beer price", () => {
+  it("marks serves=false when a favoritePint returns no beer price, or a search does not answer the pub", () => {
     const venue = makeVenue({ id: "no-beer" });
-    const fc = pubsToGeoJSON([venue], signals, "some-unserved-beer");
-    const props = fc.features[0]?.properties;
+    const props = pubsToGeoJSON([venue], signals, "some-unserved-beer").features[0]?.properties;
     expect(props?.serves).toBe(false);
-    // No lens override, no beer price → bucket falls to null → 3.
-    expect(props?.bucket).toBe(priceBucket(null));
+    expect(props?.bucket).toBe(priceBucket(null)); // no lens, no beer price
+    const searched = (ids: string[]) => pubsToGeoJSON([venue], signals, null, null, null, null, null, null, null, 0, new Set(ids)).features[0]?.properties?.serves;
+    expect([searched([]), searched(["no-beer"])]).toEqual([false, true]);
   });
 
   it("falls back to venue hint categories for drinkKind without a lens", () => {
@@ -727,7 +727,7 @@ describe("pubsToGeoJSON Pint Drop trust gate (AGENTS.md pin law: an uncorroborat
   function pinPropsFor(venue: Venue, drops: SummaryDrop[]) {
     const dropsByVenueId = new Map([[venue.id, drops]]);
     const [merged] = mergeVenueDrops([venue], dropsByVenueId, NOW);
-    const candidate = corroboratedPriceDrop(drops, NOW);
+    const candidate = corroboratedPriceDrop(drops);
     const signals = new Map<string, VenueSignal>([
       [
         venue.id,

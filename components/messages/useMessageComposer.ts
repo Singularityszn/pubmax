@@ -191,16 +191,16 @@ export function useMessageComposer(options: Options) {
     onStored(stored);
   }, [onStored]);
 
-  const send = useCallback(async () => {
+  const sendBody = useCallback(async (source: string, attached: PendingMessageAttachment | null) => {
     const handle = normalizeHandle(authHandle ?? "") || normalizeHandle(safeLocalStorage()?.getItem("pubmax_handle") ?? "");
-    const bodyText = draft.trim();
-    if (inFlight.current || preparing || !user || !handle || draft.length > MAX_MESSAGE_BODY || (!bodyText && !pending)) return;
+    const bodyText = source.trim();
+    if (inFlight.current || preparing || !user || !handle || source.length > MAX_MESSAGE_BODY || (!bodyText && !attached)) return;
     inFlight.current = true;
     const revision = scope.current;
     const signal = readProviderAccountSignal();
     const current = () => revision === scope.current && !signal.aborted;
-    const photos = messagePhotos(pending);
-    const jobs: Array<PendingMessageAttachment | null> = photos.length ? photos.map(photo => ({ kind: "photo", ...photo, remaining: undefined })) : [pending];
+    const photos = messagePhotos(attached);
+    const jobs: Array<PendingMessageAttachment | null> = photos.length ? photos.map(photo => ({ kind: "photo", ...photo, remaining: undefined })) : [attached];
     const rows = jobs.map((attachment, index): OutboxMessage => ({
       id: `outbox-${newMessageClientId()}`, conversationId, senderHandle: handle,
       body: index === 0 ? bodyText : "", createdAt: new Date().toISOString(), read: false, flagged: false,
@@ -260,11 +260,17 @@ export function useMessageComposer(options: Options) {
       }
     } catch {
       takeBack();
-      if (current()) setError(offlineOrMessage(pending ? MESSAGE_PHOTO_FAILED_LINE : "Could not send that message. Try again."));
+      if (current()) setError(offlineOrMessage(attached ? MESSAGE_PHOTO_FAILED_LINE : "Could not send that message. Try again."));
     } finally {
       if (revision === scope.current) { inFlight.current = false; dispatch({ type: "finish", scope: owner }); }
     }
-  }, [conversationId, authHandle, draft, pending, preparing, user, refresh, acknowledge, onSignedOut, owner, setError]);
+  }, [conversationId, authHandle, preparing, user, refresh, acknowledge, onSignedOut, owner, setError]);
+
+  /** Sends the draft and any attachment, or `text` alone: a quick reply, offered only while the field is empty. */
+  const send = useCallback(
+    (text?: string) => (text === undefined ? sendBody(draft, pending) : sendBody(text, null)),
+    [sendBody, draft, pending],
+  );
 
   const releaseSentPhoto = useCallback((id: string, previewUrl?: string) => {
     setSentPhotos(value => {

@@ -20,7 +20,7 @@ const realFetch = global.fetch;
 const ORIGINAL_SUPABASE_URL = process.env.SUPABASE_URL;
 const ORIGINAL_SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-function storeRegistry(feedKey = "price_update_retrieval") {
+function storeRegistry(feedKey = "weather") {
   return {
     version: 1,
     datasets: [
@@ -70,11 +70,10 @@ describe("evaluateFreshness — store-kind dataset, dependency-free PostgREST mi
     process.env.SUPABASE_URL = "https://example.supabase.co";
     process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-role-key";
     global.fetch = vi.fn(async (url, init) => {
-      expect(String(url)).toContain("/rest/v1/feed_freshness");
-      expect(String(url)).toContain("feed=eq.price_update_retrieval");
+      expect(String(url)).toContain("/rest/v1/weather_snapshots");
       expect(init.headers.apikey).toBe("test-service-role-key");
       expect(init.headers.Authorization).toBe("Bearer test-service-role-key");
-      return new Response(JSON.stringify([{ observed_at: "2026-07-16T00:00:00Z" }]), { status: 200 });
+      return new Response(JSON.stringify([{ generated_at: "2026-07-16T00:00:00Z" }]), { status: 200 });
     });
 
     const { results, breached } = await evaluateFreshness({ now: NOW, registry: storeRegistry() });
@@ -140,7 +139,7 @@ describe("evaluateFreshness — store-kind dataset, dependency-free PostgREST mi
     global.fetch = vi.fn(
       async () =>
         new Response(
-          JSON.stringify({ message: "Could not find the table 'public.feed_freshness' in the schema cache" }),
+          JSON.stringify({ message: "Could not find the table 'public.weather_snapshots' in the schema cache" }),
           { status: 404 },
         ),
     );
@@ -151,6 +150,21 @@ describe("evaluateFreshness — store-kind dataset, dependency-free PostgREST mi
     expect(defined(results[0]).detail).toContain("could not be queried");
     expect(defined(results[0]).detail).toContain("migration 0047");
     expect(breached).toBe(true);
+  });
+
+  it("reports a store feed with no durable source as unmeasurable, like the app route, never a fetch", async () => {
+    process.env.SUPABASE_URL = "https://example.supabase.co";
+    process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-role-key";
+    global.fetch = vi.fn();
+
+    const { results } = await evaluateFreshness({
+      now: NOW,
+      registry: storeRegistry("price_update_retrieval"),
+    });
+
+    expect(global.fetch).not.toHaveBeenCalled();
+    expect(defined(results[0]).status).toBe("unknown");
+    expect(defined(results[0]).detail).toContain("unmeasurable");
   });
 
   it("an unmeasurable store never counts as stale, even far past any implicit cadence", async () => {

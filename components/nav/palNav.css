@@ -34,8 +34,7 @@
 /* The shared icon button (components/ui/icon-button.tsx) gives the 44px
    circle; the face inside it is 32px with a 2px ring, so the ring never meets
    the button's own edge. The page you are on reads in ink, never coral, and
-   by the border alone: a ghost button keeps a transparent surface
-   (e2e/mobile-button-system.spec.ts reads every rendered Button). */
+   by the border alone: a ghost button keeps a transparent surface. */
 .palIconDoor {
   position: relative;
 }
@@ -48,13 +47,42 @@
   border-color: var(--state-selected-border);
 }
 
-/* The top-bar door is a phone control. The desktop bar uses .siteNavPal
-   instead. Two classes outrank the primitive's own `display`. */
-.siteNavActions .palTopBarDoor {
+/* ── The pill: the Pal's face and the word "Pal" ────────────────────────── */
+/* The phone's door on the map's top bar and in the inner screens' capsule
+   (#3913). Each host gives it its surface. The page you are on reads in ink. */
+.palPillDoor {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 14px 0 6px;
+  border-radius: var(--radius-pill);
+  color: var(--ink);
+  font-weight: 650;
+  text-decoration: none;
+}
+.palPillDoor .palNavFace {
+  width: 32px;
+  height: 32px;
+  border-width: 2px;
+}
+.palPillDoor.isActive {
+  background: var(--state-selected-surface);
+  color: var(--state-selected-ink);
+}
+.palPillDoor:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+/* The pill is the phone form in SiteNav. The desktop bar uses .siteNavPal. */
+.siteNavActions .palPillDoor {
   display: none;
 }
 @media (max-width: 640px) {
-  .siteNavActions .palTopBarDoor {
+  .siteNavActions .palPillDoor {
     display: inline-flex;
   }
 }
@@ -102,8 +130,7 @@
    room to spare (components/nav/siteNav.css; from 1024px the doors wear
    icons and a ten-letter name wrapped the row), so the door is the face
    alone there, a 44px disc like the More button, and the Pal's name stays in
-   its accessible name. Read off the rendered bar in e2e/pal-nav-button.spec.ts
-   and e2e/site-nav-large-text.spec.ts. */
+   its accessible name. */
 @media (max-width: 1279px) {
   .siteNavPal {
     justify-content: center;
@@ -128,6 +155,7 @@
 /* ── The hop for a Pal moment ───────────────────────────────────────────── */
 @media (prefers-reduced-motion: no-preference) {
   .palIconDoor.isCheering .palNavFace,
+  .palPillDoor.isCheering .palNavFace,
   .siteNavPal.isCheering .palNavFace {
     animation: palNavHop 1.1s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
   }

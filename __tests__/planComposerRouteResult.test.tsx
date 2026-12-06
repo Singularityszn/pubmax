@@ -16,8 +16,8 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/components/plan/usePlanActionAccount", () => ({ usePlanActionAccount: () => () => true, usePlanActionRecovery: () => false }));
 
 vi.mock("next/link", () => ({
-  default: ({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) =>
-    createElement("a", { href, className }, children),
+  default: ({ href, children, className, target, rel, "data-plan-recovery": recovery }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { "data-plan-recovery"?: string }) =>
+    createElement("a", { href, className, target, rel, "data-plan-recovery": recovery }, children),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -69,6 +69,7 @@ vi.mock("@/lib/analytics", () => ({
 
 import PlanComposer, { planComposerVenueIndexPath } from "@/components/plan/PlanComposer";
 import { registerPlanComposerSwapTest } from "./helpers/planComposerSwapTest";
+import { registerPlanComposerPriceEstimateTests } from "./helpers/planComposerPriceEstimateTest";
 import { openPlanSuggestions, settlePlanComposer as settle } from "./helpers/planComposerHarness";
 import { nightAreaSelectorGroups } from "@/lib/nightAreaPicker";
 import NearMeSavedDrink from "@/components/nearme/NearMeSavedDrink";
@@ -156,47 +157,6 @@ async function mountComposer(): Promise<void> {
     await vi.waitFor(() => expect(document.querySelector(".planStops__placeholder")).toBeNull(), { timeout: 4000 });
   }
 }
-
-describe("restored Plan price estimates", () => {
-  it.each([
-    ["unknown", "unknown"],
-    ["present", "present"],
-    ["absent", "unknown"],
-    ["unknown", "absent"],
-    ["absent", "present"],
-    ["present", "absent"],
-    ["absent", "absent"],
-  ])("checks both venues before showing a total for %s and %s", async (first, second) => {
-    const restoredStops = GENERATED.stops.map((stop) => ({
-      ...stop, priceKind: "estimated", estimatedPintPricePence: 600,
-    }));
-    localStorage.setItem(PLAN_ROUTE_DRAFT_KEY, JSON.stringify({ stops: restoredStops, nightContext: null }));
-    let resolvePresence!: (presence: Record<string, string>) => void;
-    const presenceResponse = new Promise<Record<string, string>>((resolve) => { resolvePresence = resolve; });
-    fetchMock.mockImplementation(async (input) => {
-      if (String(input).includes("scope=public-price-presence")) return Response.json({ presence: await presenceResponse });
-      return Response.json([]);
-    });
-
-    await mountComposer();
-    const summary = () => document.querySelector('[data-testid="plan-route-summary"]')?.textContent;
-    expect(summary()).toContain("2 stops");
-    expect(summary()).not.toContain("Estimated");
-    expect(summary()).not.toContain("£12");
-    expect(document.querySelector(".planStops")?.textContent).not.toContain("£6.00");
-
-    await act(async () => {
-      resolvePresence({ "venue-a": first, "venue-b": second });
-    });
-    expect(summary()).not.toContain("Estimated");
-    if (first === "absent" && second === "absent") {
-      expect(summary()).toContain("£12 each for drinks");
-      expect(document.querySelector(".planStops")?.textContent).toContain("£6.00");
-    } else {
-      expect(summary()).not.toContain("£12");
-    }
-  });
-});
 
 describe("onboarding after a kept pub", () => {
   beforeEach(() => {
@@ -451,7 +411,8 @@ describe("onboarding after a kept pub", () => {
 });
 
 describe("route failure recovery", () => {
-  it("offers the map without losing the request after a refused route", async () => {
+  it.each([["web", "_blank"], ["ios", null], ["android", null]] as const)("offers the map without losing the request on %s", async (platform, target) => {
+    vi.stubGlobal("Capacitor", { isNativePlatform: () => platform !== "web", getPlatform: () => platform });
     fetchMock.mockImplementation(async (input) => String(input).includes("/api/plans/generate")
       ? Response.json({ error: { message: "We could not verify a 3-stop route in Soho with the information available." } }, { status: 422 })
       : Response.json([]));
@@ -464,8 +425,7 @@ describe("route failure recovery", () => {
     });
     await settle();
     const map = document.querySelector<HTMLAnchorElement>('a[data-plan-recovery="map"]');
-    expect(map?.getAttribute("href")).toBe("/map");
-    expect(map?.getAttribute("target")).toBe("_blank");
+    expect([map?.getAttribute("href"), map?.getAttribute("target")]).toEqual(["/map", target]);
     expect(document.body.textContent).toContain("could not verify");
     expect(JSON.stringify(sessionStorage)).toContain("step-free");
   });
@@ -1123,6 +1083,7 @@ describe("the Plan result", () => {
     const oldSession = session.getItem(PLAN_DRAFT_V2_KEY);
     await mountComposer();
     now += 1000;
+    await act(async () => { [...document.querySelectorAll<HTMLButtonElement>("button")].find((node) => node.textContent === "Add more pubs")?.click(); });
     await act(async () => {
       [...document.querySelectorAll<HTMLButtonElement>("button")]
         .find((button) => button.textContent === "Add another stop")!.click();
@@ -2531,6 +2492,7 @@ describe("the Plan result", () => {
     await sortIt("Clapham tonight");
     await remountComposer();
     expect(selectedCount()).toBe("3");
+    if (action !== "remove") await act(async () => { document.querySelector<HTMLButtonElement>(".planAddMore__open")?.click(); });
     const control = action === "remove"
       ? document.querySelector<HTMLButtonElement>('button[aria-label="Remove stop 3"]')!
       : document.querySelector<HTMLButtonElement>(".planStops__add")!;
@@ -2731,6 +2693,7 @@ describe("the Plan result", () => {
     await mountComposer();
     await sortIt("Clapham tonight");
     expect(document.querySelectorAll(".planStop__name")).toHaveLength(3);
+    if (action !== "remove") await act(async () => { document.querySelector<HTMLButtonElement>(".planAddMore__open")?.click(); });
     const control = action === "remove"
       ? document.querySelector<HTMLButtonElement>('button[aria-label="Remove stop 3"]')!
       : document.querySelector<HTMLButtonElement>(".planStops__add")!;
@@ -2835,6 +2798,7 @@ describe("the Plan result", () => {
     expect(document.body.textContent).toContain("Opening times are not checked.");
     expect(document.body.textContent).toContain("Check travel before you go.");
     expect(document.querySelectorAll(".planStop")).toHaveLength(2);
+    await act(async () => { [...document.querySelectorAll<HTMLButtonElement>("button")].find((node) => node.textContent === "Add more pubs")?.click(); });
     const add = [...document.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent === "Add another stop")!;
     await act(async () => { add.click(); });
     expect(document.body.textContent).toContain("Opening and travel checks are unavailable for this draft.");
@@ -3610,6 +3574,7 @@ describe("an accepted place the venue index has no name for", () => {
       startTime: "", ...(held ? { acceptedAnchor: { venueId: existing.id } } : {}), stops: order.map((venue) => ({ venueId: venue.id })),
     });
     if (reload) { const mounted = root!; await act(async () => { mounted.unmount(); }); host?.remove(); await mountHeld(); }
+    await act(async () => { [...document.querySelectorAll<HTMLButtonElement>("button")].find((node) => node.textContent === "Add more pubs")?.click(); });
     if (emptyCard) await click([...document.querySelectorAll("button")].find((node) => node.textContent?.trim() === "Add another stop")!);
 
     await vi.waitFor(() => expect(document.querySelector(".planComposer__regenerate")?.textContent).toBe("Regenerate route"), { timeout: 4000 });
@@ -3620,6 +3585,34 @@ describe("an accepted place the venue index has no name for", () => {
       context: { stopCount: 3 },
     });
     expect(String(sent?.[1]?.body)).not.toContain('"stopCount":4');
+  });
+
+  it.each([false, true])("keeps a pub added from Add more pubs through the refresh (reload between: %s)", async (reload) => {
+    const a = { id: "venue-a", name: "Pub A", lat: 51.5, lng: -0.1 };
+    const b = { id: "venue-b", name: "Pub B", lat: 51.501, lng: -0.1 };
+    const c = { id: "venue-c", name: "Pub C", lat: 51.502, lng: -0.1 };
+    sessionStorage.setItem(PLAN_DRAFT_KEY, JSON.stringify({
+      title: "Saved night", creatorName: "K", startTime: "", conciergeQuery: "Soho",
+      stops: [a, b].map((venue, index) => ({ key: index + 1, venueId: venue.id, venueName: venue.name })),
+    }));
+    serveIndex([a, b, c]);
+    await mountHeld();
+    await click([...document.querySelectorAll<HTMLButtonElement>("button")].find((node) => node.textContent === "Add more pubs")!);
+    // The keyboard's Search key never submits, and so never locks, the plan.
+    const enter = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+    document.querySelector<HTMLInputElement>('.planAddMore input[type="search"]')!.dispatchEvent(enter);
+    expect(enter.defaultPrevented).toBe(true);
+    await click(button("Add Pub C"));
+    expect(stopNames()).toEqual(["Pub A", "Pub B", "Pub C"]);
+    if (reload) { const mounted = root!; await act(async () => { mounted.unmount(); }); host?.remove(); await mountHeld(); }
+
+    await vi.waitFor(() => expect(document.querySelector(".planComposer__regenerate")?.textContent).toBe("Regenerate route"), { timeout: 4000 });
+    await click(document.querySelector<HTMLButtonElement>(".planComposer__regenerate")!);
+    const sent = vi.mocked(fetch).mock.calls.find(([input]) => String(input).includes("/api/plans/generate"));
+    expect(JSON.parse(String(sent?.[1]?.body))).toMatchObject({
+      anchor: { venueIds: ["venue-a", "venue-b", "venue-c"] },
+      context: { stopCount: 3 },
+    });
   });
 
   it("shows a held place that is not a pub as a card, and Swap releases it for a pub of the reader's choosing", async () => {
@@ -3684,6 +3677,7 @@ describe("an accepted place the venue index has no name for", () => {
     serveIndex([{ id: HELD, name: "The Cocktail Den", kind: "bar" }]);
     await mountHeld();
 
+    await act(async () => { [...document.querySelectorAll<HTMLButtonElement>("button")].find((node) => node.textContent === "Add more pubs")?.click(); });
     await click([...document.querySelectorAll<HTMLButtonElement>("button")].find((node) => node.textContent === "Add another stop")!);
     const remove = button("Remove stop 1");
     expect(remove.disabled).toBe(false);
@@ -3706,6 +3700,7 @@ describe("an accepted place the venue index has no name for", () => {
       return new Promise<Response>((resolve) => { deliver = resolve; });
     }));
     await mountHeld();
+    await act(async () => { [...document.querySelectorAll<HTMLButtonElement>("button")].find((node) => node.textContent === "Add more pubs")?.click(); });
     await click([...document.querySelectorAll<HTMLButtonElement>("button")].find((node) => node.textContent === "Add another stop")!);
 
     expect(stopNames()).toEqual(["Your chosen place", "Find a pub for stop 2"]);
@@ -3978,3 +3973,4 @@ describe("an accepted place the venue index has no name for", () => {
 });
 
 registerPlanComposerSwapTest({ getFetchMock: () => fetchMock, generated: GENERATED, mountComposer, sortIt, settle });
+registerPlanComposerPriceEstimateTests({ getFetchMock: () => fetchMock, generated: GENERATED, mountComposer });

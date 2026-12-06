@@ -40,8 +40,6 @@ function priceRow(over: Partial<VenuePrice>): VenuePrice {
     scraped_at_values: "2026-01-01",
     constructed_pub_url: "",
     borough_urls: "",
-    phone_number: "",
-    email: "",
     website: "",
     booking_link: "",
     image_url: "",

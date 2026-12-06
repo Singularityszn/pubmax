@@ -24,7 +24,6 @@ import {
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 import { trackEvent } from "@/lib/analytics";
-import type { VenueContactContract } from "@/lib/venueTruth";
 import { Button } from "@/components/ui/button";
 
 import "./contributionGate.css";
@@ -34,7 +33,8 @@ export type ContributionGateDialogMode = ContributionGateStatus;
 export type ContributionGatePurpose = "contribution" | "table_request" | "deal";
 type TableRequestGateContext = Readonly<{
   venueName: string;
-  contacts: VenueContactContract;
+  bookingHref: string | null;
+  websiteHref: string | null;
 }>;
 
 function TableRequestAlternatives({
@@ -42,32 +42,23 @@ function TableRequestAlternatives({
 }: {
   tableRequest?: TableRequestGateContext;
 }): React.JSX.Element | null {
-  const contacts = tableRequest?.contacts;
-  const venueName = tableRequest?.venueName;
-  if (!contacts || !venueName) return null;
-
-  return (
-    <>
-      {contacts.bookingHref ? (
-        <p>
-          <Button variant="secondary" asChild><a href={contacts.bookingHref}>Open {venueName}&apos;s booking page</a></Button>
-        </p>
-      ) : null}
-      {contacts.emailHref || contacts.phoneHref ? (
-        <p>
-          Contact the pub directly:{" "}
-          {contacts.emailHref ? <Button variant="secondary" asChild><a href={contacts.emailHref}>Email {venueName}</a></Button> : null}
-          {contacts.emailHref && contacts.phoneHref ? ", " : null}
-          {contacts.phoneHref ? <Button variant="secondary" asChild><a href={contacts.phoneHref}>Call {venueName}</a></Button> : null}
-        </p>
-      ) : null}
-      {!contacts.bookingHref && !contacts.emailHref && !contacts.phoneHref && contacts.websiteHref ? (
-        <p>
-          <Button variant="secondary" asChild><a href={contacts.websiteHref}>Visit {venueName}&apos;s website</a></Button> for contact details.
-        </p>
-      ) : null}
-    </>
-  );
+  if (!tableRequest) return null;
+  const { venueName, bookingHref, websiteHref } = tableRequest;
+  if (bookingHref) {
+    return (
+      <p>
+        <Button variant="secondary" asChild><a href={bookingHref}>Open {venueName}&apos;s booking page</a></Button>
+      </p>
+    );
+  }
+  if (websiteHref) {
+    return (
+      <p>
+        <Button variant="secondary" asChild><a href={websiteHref}>Visit {venueName}&apos;s website</a></Button>
+      </p>
+    );
+  }
+  return null;
 }
 
 type ContributionGateDialogProps = {

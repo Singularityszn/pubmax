@@ -929,9 +929,7 @@ export default function PrivacyPage() {
               of the person who acted, the crawl title and a link to the crawl.
               We only send these emails when email delivery is set up. If you choose
               to request a table, Resend sends your request and contact details
-              to the pub so it can reply to you. If you choose the weekly payday pint email, Resend receives your email address,
-              chosen station and the message. Signup requires email confirmation,
-              and each email has an unsubscribe link. If you turn public notifications on,
+              to the pub so it can reply to you. If you turn public notifications on,
               PUBMAXX stores your browser&rsquo;s push subscription, the endpoint
               plus its keys, so it can send you the notification; the
               subscription itself belongs to your own browser&rsquo;s push service.
@@ -1051,11 +1049,16 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>After you delete your account:</strong>{" "}we remove your
-            Social posts, comments and quotes with their photos and videos, and
-            delete your saved lists, check-ins and Pubs to try list. Your display
-            name and bio are cleared. The prices and reports you logged stay up
-            with your handle taken off them, and we keep a private record,
-            readable only by us, of which deleted account logged which of them.
+            profile, your Social posts, comments, quotes and stories with their
+            photos and videos, your follows, cheers and saves, your memories,
+            your saved lists, check-ins and Pubs to try list, and your places in
+            plans, crews and leagues. The words and photos you sent in messages
+            are removed, and the people you talked to see Deleted user. The
+            prices and reports you logged stay up with your handle taken off
+            them. Round amounts you paid stay so other people&rsquo;s shares
+            still add up. We keep a private copy of the deleted account and
+            what it posted, readable only by us, for safety, abuse prevention
+            and legal requests. It is not shown in the app.
           </li>
           <li>
             <strong>Backups:</strong>{" "}data you delete, including a deleted
@@ -1157,10 +1160,10 @@ export default function PrivacyPage() {
             <a href={CONTACT_MAILTO} className="legalLink">{CONTACT_EMAIL}</a>.
           </li>
           <li>
-            <strong>Payday pint email:</strong>{" "}if you request it, we store your
-            email address, station, consent text and times, confirmation state,
-            and unsubscribe token. We keep the record after you unsubscribe so
-            we can respect your choice. Ask us to delete it at{" "}
+            <strong>Legacy payday pint addresses:</strong>{" "}earlier signups to the
+            payday pint email remain stored with their station, consent and
+            unsubscribe records. We no longer offer or send this email. Ask us
+            to delete yours at{" "}
             <a href={CONTACT_MAILTO} className="legalLink">{CONTACT_EMAIL}</a>.
           </li>
           <li>

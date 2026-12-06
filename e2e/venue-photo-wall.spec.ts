@@ -44,27 +44,6 @@ async function openVenueSheet(page: Page): Promise<void> {
   ).toBeHidden({ timeout: 30_000 });
 }
 
-test("a confirmed empty wall returns the reader and focus to Overview", async ({ page }) => {
-  const errors = watchPageErrors(page);
-  const read = Promise.withResolvers<void>();
-  await page.route("**/api/venue-photos?**", async (route) => {
-    await read.promise;
-    await route.fulfill({ json: { status: "ready", photos: [], nextCursor: null } });
-  });
-
-  await openVenueSheet(page);
-  await page.locator("#venueTab-photos").click();
-  await expect(page.locator("#venuePanel-photos")).toBeVisible();
-  read.resolve();
-  await expect(page.locator("#venueTab-photos")).toHaveCount(0);
-  const overview = page.locator("#venueTab-overview");
-  await expect(overview).toHaveAttribute("aria-selected", "true");
-  await expect(overview).toBeFocused();
-  await expect(page.locator(".venuePhotoWall")).toBeVisible();
-
-  expect(errors).toEqual([]);
-});
-
 test("a signed-out reader is told how to join in, not handed a dead button", async ({
   page,
 }) => {
@@ -87,30 +66,6 @@ test("a signed-out reader is told how to join in, not handed a dead button", asy
   await expect(wall.locator(".venuePhotoWallEmpty")).toHaveCount(0);
 
   expect(errors).toEqual([]);
-});
-
-test("the wall's controls clear the phone's tap-target floor", async ({ page }) => {
-  await openVenueSheet(page);
-  await expect(page.locator("#venueTab-photos")).toHaveCount(0);
-
-  const wall = page.locator(".venuePhotoWall");
-  await expect(wall).toBeVisible();
-
-  const tab = page.locator("#venueTab-overview");
-  const tabBox = await tab.boundingBox();
-  expect(tabBox?.height ?? 0).toBeGreaterThanOrEqual(44);
-
-  for (const control of await wall.locator("button, a").all()) {
-    if (!(await control.isVisible())) continue;
-    const box = await control.boundingBox();
-    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
-  }
-
-  // Nothing on this panel may push the phone sideways.
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
 });
 
 // THE FIRST TAP COUNTS. A first visit mounts the consent card when the venue

@@ -45,7 +45,7 @@ export function venuePriceUpdatesOf(venue: Venue): VenuePriceUpdates {
 /** Named menu observations ride the existing venue-menu read. */
 export function namedBundleMenuUpdates(rows: readonly UkPriceBundleRow[], now = Date.now()): DrinkPriceUpdate[] {
   return authoritativeBundleRows(rows).flatMap((row) => {
-    if (!isDrinkCategory(row.category) || !row.drinkLabel || !row.sourceUrl || !row.publisher || strongestBundleRow([row], now).standing !== "listed") return [];
+    if (!isDrinkCategory(row.category) || !row.drinkLabel || !row.sourceUrl || !row.publisher || strongestBundleRow([row]).standing !== "listed") return [];
     // A column row never states its serving, so the menu cannot tell its prices apart.
     if (row.priceColumn !== undefined) return [];
     // The legacy reader can mistake a coffee liqueur or its neighbour for coffee.
@@ -62,12 +62,12 @@ export function namedBundleMenuUpdates(rows: readonly UkPriceBundleRow[], now = 
         if (alcoholTypeForDrink({ name: label, abv: Number(match[1]!.replace(",", ".")) }) !== "low-no") return [];
       }
     }
-    const update: DrinkPriceUpdate = { venueKey: row.venueId, drinkName: row.drinkLabel, category: row.category, priceGbp: row.priceGbp, source: { label: row.publisher, url: row.sourceUrl, licence: "Published menu price facts" }, observedAt: row.observedAt, lane: "publisher", ...(row.servingSize ? { servingSize: row.servingSize } : {}) };
+    const update: DrinkPriceUpdate = { venueKey: row.venueId, drinkName: row.drinkLabel, category: row.category, priceGbp: row.priceGbp, source: { label: row.publisher, url: row.sourceUrl, licence: "Published menu price facts" }, observedAt: row.observedAt ?? "", lane: "publisher", ...(row.servingSize ? { servingSize: row.servingSize } : {}) };
     // A glass and a bottle of one drink need their own rating ref. Coffee and
     // alcohol-free rows keep the legacy refs their ratings already use.
     const menuUpdate = update.servingSize && row.category !== "coffee" && row.category !== "alcohol-free"
       ? { ...update, itemId: reviewedDrinkItemId(update) }
       : update;
-    return isValidDrinkPriceUpdate(menuUpdate, now) ? [menuUpdate] : [];
+    return isValidDrinkPriceUpdate(menuUpdate, now, true) ? [menuUpdate] : [];
   });
 }

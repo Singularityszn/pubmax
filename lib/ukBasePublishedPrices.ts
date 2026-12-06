@@ -40,8 +40,8 @@ export function curatedReviewedPriceKeys(pubs: readonly UkBasePriceIdentity[], r
   }));
 }
 
-export function currentBaseListedPint(rows: readonly UkPriceBundleRow[], now = Date.now()) {
+export function currentBaseListedPint(rows: readonly UkPriceBundleRow[]) {
   const currentPints = rows.filter((row) => row.category === BUNDLE_DEFAULT_CATEGORY &&
-    isPintServingField(row.servingSize) && strongestBundleRow([row], now).standing === "listed");
+    isPintServingField(row.servingSize) && strongestBundleRow([row]).standing === "listed");
   return bundlePricesForCategory(currentPints, BUNDLE_DEFAULT_CATEGORY).listed;
 }

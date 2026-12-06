@@ -4,7 +4,6 @@ import { fingerprintedListedPriceRows, listedPriceAlertId, listedPriceAlertEvent
 import { dispatchPriceAlert, priceAlertDeliveryOutcome, type PriceAlertDelivery } from "@/lib/priceAlertDispatch.server";
 import { confirmedPriceAlertEvent } from "@/lib/priceAlertLanded.server";
 import { matchesPriceAlert } from "@/lib/priceAlert";
-import { listedPriceExpired } from "@/lib/priceTier";
 import { priceAlertStore } from "@/lib/priceAlertStore";
 import { priceAlertVenue } from "@/lib/priceAlertVenue.server";
 import { newPriceAlertSnapshotLease, priceAlertSnapshotStore, priceAlertSnapshotVersion } from "@/lib/priceAlertSnapshotJob.server";
@@ -75,7 +74,7 @@ export async function scanListedPriceAlerts(requestStartedAt: number = Date.now(
           else await dispatchPriceAlert({ ...item.event, venueName: current.event.venueName, lat: current.event.lat, lng: current.event.lng }, { ...delivery, list: async () => [item.recipient] }, item.recordedAt);
         } else {
           const membership = await snapshots.membership(version, item.event.id);
-          if (membership === "missing" || listedPriceExpired(item.event.observedAt)) {
+          if (membership === "missing") {
             await store.dismissRetry(item.recipient.userId, item.event.id);
           } else if (membership === "present") {
             const index = await getVenueIndexSnapshot();

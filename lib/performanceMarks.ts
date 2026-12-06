@@ -1,3 +1,5 @@
+import { warmHeldFaces } from "@/lib/faceHold";
+
 export type PubmaxPerformanceMark =
   | "pubmax:auth-provider-mounted"
   | "pubmax:auth-sdk-requested"
@@ -73,6 +75,7 @@ export function markPubmaxTiming(name: PubmaxPerformanceMark): void {
       // The field-timing reporter listens for this; a restricted event API
       // must never affect the pins themselves.
     }
+    if (name === PINS_VISIBLE_EVENT) warmHeldFaces();
     return;
   }
   if (name !== FIRST_PINS_EVENT) return;
@@ -89,4 +92,27 @@ export function markPubmaxTiming(name: PubmaxPerformanceMark): void {
     // The first-pins signal is an enhancement gate. A restricted event API
     // must never affect map rendering or its timing mark.
   }
+}
+
+/**
+ * Runs `run` once, at the first idle moment after the pin layers first show.
+ * Code that no first pin needs loads here, so it never shares the network with
+ * the pins. Returns a cancel.
+ */
+export function afterPinsVisible(run: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  let idle: number | undefined;
+  let timer: number | undefined;
+  const schedule = () => {
+    if (typeof window.requestIdleCallback === "function") idle = window.requestIdleCallback(run, { timeout: 2000 });
+    else timer = window.setTimeout(run, 0);
+  };
+  const shown = typeof performance !== "undefined" && performance.getEntriesByName?.(PINS_VISIBLE_EVENT).length > 0;
+  if (shown) schedule();
+  else window.addEventListener(PINS_VISIBLE_EVENT, schedule, { once: true });
+  return () => {
+    window.removeEventListener(PINS_VISIBLE_EVENT, schedule);
+    if (idle !== undefined) window.cancelIdleCallback(idle);
+    if (timer !== undefined) window.clearTimeout(timer);
+  };
 }

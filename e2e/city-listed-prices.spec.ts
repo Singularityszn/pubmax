@@ -94,14 +94,13 @@ test("Manchester landing, pub sheet, pin and pin card agree on the landing's lis
     body: JSON.stringify({ name, id, price }),
     contentType: "application/json",
   });
-  await expect(page.locator(".cityPubsOnlyNote")).toContainText("Few prices here yet.");
   await capture(page, "manchester-priced-pin-card");
 });
 
 for (const city of ["bath", "birmingham", "bristol", "cambridge", "durham", "glasgow", "leeds", "liverpool", "llandudno", "oxford"]) {
   test(`${city} map agrees with the landing's recorded pint`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 1000 });
-    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.goto("/?home=1", { waitUntil: "domcontentloaded" });
     const row = page.locator(`.lpHuntCityRow[data-city="${city}"]`);
     await expect(row).toBeVisible();
     // A city names a cheapest pint only from a price its map pins show, so a
@@ -123,7 +122,6 @@ for (const city of ["bath", "birmingham", "bristol", "cambridge", "durham", "gla
     await expectMapLoadingFrameReleased(page);
     const id = new URL(example.href, "http://local").searchParams.get("sel")!;
     const listed = page.locator(`.mapSplitList [data-venue-id="${id}"]`);
-    await expect(page.locator(".cityPubsOnlyNote")).toContainText("Few prices here yet.");
     await expect(listed).toContainText(example.price);
     await listed.click();
     await expect(page.getByRole("heading", { name: example.name, exact: true })).toBeVisible();

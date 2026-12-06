@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import SocialAccountGate from "@/components/social/SocialAccountGate";
+import { gatedSocialPage } from "@/components/social/gatedSocialPage";
 
 import LeagueClient from "./LeagueClient";
 
@@ -12,9 +12,5 @@ export const metadata: Metadata = {
 
 export default async function LeaguePage({ params }: { params: Promise<{ id: string }> }): Promise<React.JSX.Element> {
   const { id } = await params;
-  return (
-    <SocialAccountGate returnTo={`/social/leagues/${encodeURIComponent(id)}`}>
-      <LeagueClient id={id} />
-    </SocialAccountGate>
-  );
+  return gatedSocialPage(`/social/leagues/${encodeURIComponent(id)}`, <LeagueClient id={id} />);
 }

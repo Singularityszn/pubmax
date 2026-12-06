@@ -14,7 +14,7 @@ let openingIndex: Promise<MapSearchIndex> | undefined;
 
 async function loadOpeningIndex(): Promise<MapSearchIndex> {
   const path = join(/* turbopackIgnore: true */ process.cwd(), "public", "data", "venues_slim.json");
-  const rows = rowsFromSlimPayload(JSON.parse(await readFile(path, "utf8")), null) as SlimVenue[] | null;
+  const rows = rowsFromSlimPayload(JSON.parse(await readFile(path, "utf8"))) as SlimVenue[] | null;
   if (!rows?.length) throw new Error("The London map search index is empty.");
   const london = getCity("london");
   return buildMapSearchIndex([london], [{

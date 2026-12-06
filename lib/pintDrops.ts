@@ -736,9 +736,8 @@ export function listReportedPintDrops(): PintDrop[] {
  * Record a minted confirmation against one drop. The in-memory mirror of the
  * durable write in lib/pintDropsStore.ts, and idempotent in the same way: a
  * drop that already carries a LIVE confirmation keeps the one it has, so a
- * replayed pass cannot move the day a trust pill prints. A confirmation that
- * has aged out is replaceable, because a fresh second reporter is a fresh
- * event.
+ * replayed pass cannot move the day a trust pill prints. A confirmation with
+ * an invalid or future date is replaceable.
  *
  * True means this call WROTE. An unknown id and a drop that kept a live
  * confirmation both answer false, because both mean the same thing to the
@@ -771,8 +770,7 @@ export function grantPintDropReceipt(id: string): boolean {
 }
 
 /** Moderator lane: visible drops carrying a confirmation, newest confirmation
- *  first. Aged-out confirmations stay in the lane - the queue is a record of
- *  what was confirmed, and the trust window is a reading of it. */
+ *  first. The queue records confirmations even when their dates cannot stand. */
 export function listConfirmedPintDrops(): PintDrop[] {
   return Array.from(drops.values())
     .flat()

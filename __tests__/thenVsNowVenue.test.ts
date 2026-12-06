@@ -338,8 +338,8 @@ describe("computeVenuePriceStory", () => {
     const listedStory = computeVenuePriceStory(listed, [], NOW);
     expect(listedStory.baseline?.label).toBe("Listed");
 
-    const stale = listedVenue({ scraped_at_values: "2025-01-02T12:00:00Z" });
-    expect(computeVenuePriceStory(stale, [], NOW).baseline?.label).toBe("Price on record");
+    const old = listedVenue({ scraped_at_values: "2025-01-02T12:00:00Z" });
+    expect(computeVenuePriceStory(old, [], NOW).baseline?.label).toBe("Listed");
     const unpublished = v({ id: "v1", name: "The Anchor", cheapestPrice: 4 });
     expect(computeVenuePriceStory(unpublished, [], NOW).baseline?.label).toBe("Price on record");
 
@@ -548,6 +548,21 @@ describe("computeVenuePriceStory", () => {
     expect(story.inflation).toBeNull();
     expect(story.deltaGbp).toBeNull();
     expect(story.pct).toBeNull();
+  });
+
+  it("shows an expired listing's figure, as the pin and Overview do", () => {
+    // The Esquire House slim row: Guinndex read a £3.00 pint on 5 April 2026.
+    const at = Date.parse("2026-12-06T12:00:00.000Z");
+    const venue = v({
+      id: "venue-glw-9w6eeu", name: "The Esquire House", cheapestPrice: 3, cheapestPint: "Guinness",
+      measure: "pint", priceSource: "Guinndex", priceObservedAt: "2026-04-05",
+    } as Venue);
+    const story = computeVenuePriceStory(venue, [], at);
+    expect(story.isEmpty).toBe(false);
+    expect(story.baseline?.gbp).toBe(3);
+    const markup = renderToStaticMarkup(createElement(VenuePriceStory, { venue, drops: [] }));
+    expect(markup).toContain("£3.00");
+    expect(markup).not.toContain("No prices on record");
   });
 
   it("shows a baseline-only story with no delta when there is no community price", () => {

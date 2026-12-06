@@ -12,6 +12,7 @@ const viewer = vi.hoisted(() => ({
   identityResolved: false,
   identityUnavailable: false,
   handle: null as string | null,
+  userId: "account-a",
 }));
 const persist = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/authResumePersistence", () => ({ browserResumePersistence: { persist } }));
@@ -25,7 +26,7 @@ vi.mock("@/components/auth/useViewerSession", () => ({
 }));
 vi.mock("@/components/auth/AuthProvider", () => ({
   useAuth: () => ({
-    session: viewer.signedIn ? { user: { id: "account-a" } } : null,
+    session: viewer.signedIn ? { user: { id: viewer.userId } } : null,
     handle: viewer.handle,
     identityResolved: viewer.identityResolved,
     identityUnavailable: viewer.identityUnavailable,
@@ -55,6 +56,7 @@ beforeEach(() => {
     identityResolved: false,
     identityUnavailable: false,
     handle: null,
+    userId: "account-a",
   });
 });
 
@@ -69,16 +71,16 @@ describe("the account gate's first paint", () => {
   it("paints the server's sign-in gate before the browser answers", () => {
     const html = firstPaint("signed_out");
 
-    expect(html).toContain("Sign in to use Vibes");
+    expect(html).toContain("Sign in to use Tonight");
     expect(html).toContain('href="/login?mode=signin&amp;from=%2Ftonight"');
   });
 
-  it("returns a signed-out visitor to the daytime Vibes page after sign-in", () => {
+  it("returns a signed-out visitor to the daytime Tonight page after sign-in", () => {
     const html = renderToStaticMarkup(
       createElement(SocialAccountGate, { surface: "today", returnTo: "/today", server: "signed_out" }),
     );
 
-    expect(html).toContain("Sign in to use Vibes");
+    expect(html).toContain("Sign in to use Tonight");
     expect(html).toContain('href="/login?mode=signin&amp;from=%2Ftoday"');
   });
 
@@ -94,7 +96,7 @@ describe("the account gate's first paint", () => {
     viewer.signedOut = true;
     const html = firstPaint("ready");
 
-    expect(html).toContain("Sign in to use Vibes");
+    expect(html).toContain("Sign in to use Tonight");
     expect(html).not.toContain("Tonight listings");
   });
 
@@ -103,13 +105,22 @@ describe("the account gate's first paint", () => {
     const html = firstPaint("signed_out");
 
     expect(html).toContain("Checking your account");
-    expect(html).not.toContain("Sign in to use Vibes");
+    expect(html).not.toContain("Sign in to use Tonight");
   });
 
   it("asks an account without a handle to create one, even on a page the server sent", () => {
     viewer.signedIn = true;
     viewer.identityResolved = true;
     expect(firstPaint("ready")).toContain("Create your handle");
+  });
+
+  it("keeps a suspended account out, though the browser holds its handle", () => {
+    Object.assign(viewer, { signedIn: true, identityResolved: true, handle: "alice" });
+    const html = firstPaint("suspended");
+
+    expect(html).toContain("This account is suspended.");
+    expect(html).not.toContain("Tonight listings");
+    expect(html).toContain('href="/map"');
   });
 
   it.each(["ready", "signed_out", "needs_handle", "unavailable", undefined] as const)(
@@ -141,15 +152,34 @@ it("shows an error without reloading when session persistence fails", async () =
   host.remove();
 });
 
+it("rechecks a suspended answer after the person switches to another account", async () => {
+  Object.assign(viewer, { signedIn: true, identityResolved: true, handle: "alice" });
+  persist.mockClear().mockResolvedValue(false);
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  const gate = () => createElement(SocialAccountGate, { returnTo: "/social", server: "suspended" });
+  await act(async () => root.render(gate()));
+  expect(host.textContent).toContain("This account is suspended.");
+  expect(persist).not.toHaveBeenCalled();
+
+  Object.assign(viewer, { userId: "account-b", handle: "bob" });
+  await act(async () => root.render(gate()));
+  expect(host.textContent).not.toContain("This account is suspended.");
+  expect(persist).toHaveBeenCalledWith({ user: { id: "account-b" } }, expect.anything());
+  await act(async () => root.unmount());
+  host.remove();
+});
+
 it("clears the recovery guard when the server sends the page", async () => {
   sessionStorage.setItem("pubmax:account-gate-reloaded-at", String(Date.now()));
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);
   await act(async () => {
-    root.render(createElement(SocialAccountGate, { returnTo: "/today", server: "ready" }, "Vibes"));
+    root.render(createElement(SocialAccountGate, { returnTo: "/today", server: "ready" }, "Tonight"));
   });
-  expect(host.textContent).toContain("Vibes");
+  expect(host.textContent).toContain("Tonight");
   expect(sessionStorage.getItem("pubmax:account-gate-reloaded-at")).toBeNull();
   await act(async () => root.unmount());
   host.remove();

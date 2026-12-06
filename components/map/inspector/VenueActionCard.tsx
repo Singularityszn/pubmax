@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useEffectEvent, useId, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { GlassWater, Megaphone, MoreHorizontal, Share2, Users } from "lucide-react";
+import { GlassWater, Megaphone, MoreHorizontal, Users } from "lucide-react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { ContributionGateDialog } from "@/components/identity/ContributionGateDialog";
@@ -22,7 +22,7 @@ import {
 } from "@/lib/summonMates";
 import type { ShareFeedback } from "@/lib/venueShare";
 import { isPubVenue } from "@/lib/venueKindFilters";
-import { venueContacts, type Venue } from "@/lib/venues";
+import type { Venue } from "@/lib/venues";
 
 import "./venueActionCard.css";
 import VenueDirectionsButton from "./VenueDirectionsButton";
@@ -44,7 +44,6 @@ export default function VenueActionCard({
   venue,
   summary,
   onLogPrice,
-  shareVenue,
   currentShareFeedback,
   acceptanceError = null,
 }: {
@@ -52,7 +51,7 @@ export default function VenueActionCard({
   /** The price, the walk and the coral door, read by the map (VenueActionSummary). */
   summary?: ReactNode;
   onLogPrice?: () => void;
-  shareVenue: () => Promise<void>;
+  /** What the photo's Share button just did. */
   currentShareFeedback: ShareFeedback | null;
   acceptanceError?: string | null;
 }) {
@@ -163,16 +162,6 @@ export default function VenueActionCard({
         </p>
       ) : null}
       <div className="venueSheetStickyBar venueActionCardActions" role="group" aria-label="Venue actions">
-        <button
-          type="button"
-          className="venueSheetStickyGhost"
-          data-venue-share=""
-          onClick={() => { void shareVenue(); }}
-          aria-label={`Share ${venue.name}`}
-        >
-          <Share2 size={16} aria-hidden="true" />
-          <span>Share</span>
-        </button>
         <VenueDirectionsButton venue={venue} />
         {pub ? (
           <>
@@ -263,7 +252,7 @@ export default function VenueActionCard({
         <ContributionGateDialog
           mode={gateStatus}
           purpose="table_request"
-          tableRequest={{ venueName: venue.name, contacts: venueContacts(venue) }}
+          tableRequest={{ venueName: venue.name, bookingHref: venue.bookingLink || null, websiteHref: venue.website || null }}
           error={null}
           onClose={closeGate}
           returnTo={initialPartySize === undefined ? undefined : venueTableRequestUrl(venue.id, initialPartySize)}

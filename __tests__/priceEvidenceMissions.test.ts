@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  COMMUNITY_PRICE_MAX_AGE_MS,
   SUBMITTABLE_DRINK_CATEGORIES,
   type CommunityPrice,
 } from "@/lib/communityPrice";
@@ -20,6 +19,8 @@ import {
   type PriceEvidenceMission,
   type VenueMissionRows,
 } from "@/lib/priceEvidenceMissions";
+
+const THIRTY_DAYS_MS = 30 * 86_400_000;
 
 const NOW = Date.parse("2026-08-16T18:00:00.000Z");
 
@@ -115,7 +116,7 @@ describe("rankPriceEvidenceMission", () => {
     const mission = rankPriceEvidenceMission(
       venues([
         { venueId: "venue-stale", prices: [row("venue-stale", "beer", {
-          submittedAt: NOW - COMMUNITY_PRICE_MAX_AGE_MS - 1,
+          submittedAt: NOW - THIRTY_DAYS_MS - 1,
         })] },
         { venueId: "venue-missing", prices: [] },
         { venueId: "venue-live", prices: [row("venue-live", "wine")] },
@@ -135,7 +136,7 @@ describe("rankPriceEvidenceMission", () => {
       venues([
         { venueId: "venue-missing", prices: [] },
         { venueId: "venue-stale", prices: [row("venue-stale", "coffee", {
-          submittedAt: NOW - COMMUNITY_PRICE_MAX_AGE_MS - 1,
+          submittedAt: NOW - THIRTY_DAYS_MS - 1,
         })] },
       ]),
       NOW,
@@ -144,7 +145,7 @@ describe("rankPriceEvidenceMission", () => {
       venueId: "venue-stale",
       reason: "stale",
       drinkCategory: "coffee",
-      observedAt: NOW - COMMUNITY_PRICE_MAX_AGE_MS - 1,
+      observedAt: NOW - THIRTY_DAYS_MS - 1,
     });
   });
 
@@ -365,8 +366,8 @@ describe("missionReceiptFromReadback", () => {
     ).toEqual({ outcome: "logged", line: "Logged." });
   });
 
-  it("says nothing stronger than logged over an aged-out or empty pint lane", () => {
-    for (const trust of ["aged-out", "none"] as const) {
+  it("says nothing stronger than logged over an unchecked or empty pint lane", () => {
+    for (const trust of ["unchecked", "none"] as const) {
       expect(
         missionReceiptFromReadback({
           price: row("venue-live", "beer", { corroborations: 2 }),

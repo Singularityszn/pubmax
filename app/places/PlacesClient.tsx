@@ -217,11 +217,15 @@ function CityList({ preferredCity }: { preferredCity: CityId | null }) {
                             {cityChooserResultContext(town)}
                           </span>
                         ) : null}
-                        <span className="placesPill">
-                          {cityChooserResultBadge(town.kind)}
-                        </span>
+                        {cityChooserResultBadge(town.kind) ? (
+                          <span className="placesPill">
+                            {cityChooserResultBadge(town.kind)}
+                          </span>
+                        ) : null}
                       </span>
-                      <span className="placesCityTagline">{town.description}</span>
+                      {town.kind === "curated" ? (
+                        <span className="placesCityTagline">{town.description}</span>
+                      ) : null}
                     </span>
                   </Link>
                 </li>

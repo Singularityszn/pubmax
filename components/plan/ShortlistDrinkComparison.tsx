@@ -8,7 +8,6 @@ import { formatPence } from "@/lib/formatGbp";
 import type { ShortlistOption } from "@/lib/planShortlist";
 import { comparisonEvidenceEligible, type PubComparisonDrink, type PubComparisonResponse } from "@/lib/pubComparison";
 
-import { useLiveClock } from "@/lib/useLiveClock";
 import { fetchPubComparison, usePubComparisonCatalogue } from "@/lib/usePubComparisonCatalogue";
 
 export default function ShortlistDrinkComparison({ options }: { options: ShortlistOption[] }) {
@@ -48,7 +47,6 @@ function DrinkPrices({ venueKey, drink }: { venueKey: string; drink: PubComparis
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const { category, drinkLabel, serving } = drink;
-  const now = useLiveClock(60_000);
   useEffect(() => {
     const controller = new AbortController();
     void fetchPubComparison({
@@ -67,7 +65,7 @@ function DrinkPrices({ venueKey, drink }: { venueKey: string; drink: PubComparis
   if (!answer) return <p role="status">Loading prices…</p>;
   const rows = answer.venues.map((venue) => {
     const item = venue.items[0];
-    const evidence = item?.status === "matched" && item.evidence && (!now || comparisonEvidenceEligible(item.evidence, now.getTime())) ? item.evidence : null;
+    const evidence = item?.status === "matched" && item.evidence && comparisonEvidenceEligible(item.evidence) ? item.evidence : null;
     return { venue, evidence };
   });
   const known = rows.flatMap(({ evidence }) => evidence ? [evidence.pricePence] : []);
@@ -75,7 +73,7 @@ function DrinkPrices({ venueKey, drink }: { venueKey: string; drink: PubComparis
   const tied = known.filter((price) => price === lowest).length > 1;
   return <table className="shortlistComparison__prices">
     <caption className="sr-only">{drinkLabel}, {serving}</caption>
-    <thead><tr><th scope="col">Pub</th><th scope="col">Listed price</th></tr></thead>
+    <thead><tr><th scope="col">Pub</th><th scope="col">Price</th></tr></thead>
     <tbody>{rows.map(({ venue, evidence }) => {
       const duplicateName = rows.some((other) => other.venue.id !== venue.id && other.venue.name === venue.name);
       return <tr key={venue.id}>
@@ -84,7 +82,7 @@ function DrinkPrices({ venueKey, drink }: { venueKey: string; drink: PubComparis
 
         </th>
         <td>{evidence ? <><strong>{formatPence(evidence.pricePence)}</strong>
-          {evidence.pricePence === lowest ? <small>{tied ? "Joint lowest listed" : "Lowest listed"}</small> : null}
+          {evidence.pricePence === lowest ? <small>{tied ? "Joint lowest" : "Lowest"}</small> : null}
         </> : "Unknown"}</td>
       </tr>;
     })}</tbody>

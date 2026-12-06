@@ -22,7 +22,6 @@ function directoryPub(
     slug: "test",
     pageUrl: "https://www.jdwetherspoon.com/pubs/test/",
     menuUrl: null,
-    phone: null,
     fullAddress: null,
     addressLine1: null,
     addressLine2: null,

@@ -50,6 +50,14 @@ const POINTS_EACH = {
 
 export type PointsLineKey = keyof typeof POINTS_EACH;
 
+/** The four ways to earn the Board leads with, at their real values. */
+export const BOARD_EARN_RULES = [
+  { key: "priceLogged", points: POINTS_EACH.priceLogged, label: "Log a price" },
+  { key: "priceChecked", points: POINTS_EACH.priceChecked, label: "Price checked" },
+  { key: "been", points: POINTS_EACH.been, label: "New pub proven" },
+  { key: "district", points: POINTS_EACH.district, label: "Postcode finished" },
+] as const satisfies readonly { key: PointsLineKey; points: number; label: string }[];
+
 /** One-time points for the account and what is on the profile now. */
 export const PROFILE_LINE_KEYS = [
   "account", "handle", "displayName", "profilePicture", "coverPicture",

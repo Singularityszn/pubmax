@@ -330,7 +330,7 @@
 .visitReportDate input:focus-visible,
 .visitReportHandle:focus-visible,
 .visitReportNote:focus-visible {
-  outline: 3px solid var(--color-focus, var(--river, #2f6e8e));
+  outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }
 

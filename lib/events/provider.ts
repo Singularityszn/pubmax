@@ -1,7 +1,7 @@
 // Runtime events-provider seam for the Tonight surface.
 //
 // The build-time What's-On EVENTS vertical (scripts/whatson/eventsRefresh.mjs)
-// ingests Ticketmaster + Skiddle into the bundled events_london.json baseline.
+// ingests Ticketmaster into the bundled events_london.json baseline.
 // This module is the sibling REQUEST-TIME seam: a small provider interface plus
 // a fail-soft aggregator, so a live-per-request source (today: Eventbrite) can
 // contribute WhatsOnRow[] into the same Tonight surface without a build/deploy.

@@ -30,22 +30,35 @@ const C: RouteViewStop = {
 
 describe("the Plan result summary line", () => {
   it("shows the subtotal without a price label and leaves its serving unspecified", () => {
-    expect(routeSummaryLine([A, B, C])).toBe("3 stops · £17.40 each for drinks · 9 min walk");
+    expect(routeSummaryLine([A, B, C])).toBe("3 stops · £17.40 a head · 9 min walk");
   });
 
   it("keeps the subtotal without claiming pints when a listed price has no serving evidence", () => {
-    expect(routeSummaryLine([A, B])).toBe("2 stops · £10.80 each for drinks · 4 min walk");
+    expect(routeSummaryLine([A, B])).toBe("2 stops · £10.80 a head · 4 min walk");
   });
 
   it("shows the known subtotal and keeps the full total unavailable after an unpriced swap", () => {
     const unpriced = { ...C, estimatedPintPricePence: null };
     expect(routeSummaryLine([{ ...A, estimatedPintPricePence: 575 }, { ...B, estimatedPintPricePence: 550 }, unpriced]))
-      .toBe("3 stops · £11.25 known + 1 unpriced stop · 9 min walk");
+      .toBe("3 stops · £11.25 for 2 priced stops · 9 min walk");
     expect(routeTotals([A, B, unpriced]).pricePence).toBeNull();
   });
 
+  it("counts the prices shown on the stops and omits a cost when none are priced", () => {
+    const unpriced = { ...B, estimatedPintPricePence: null };
+    expect(routeSummaryLine([A, unpriced, C])).toBe("3 stops · £12.20 for 2 priced stops · 9 min walk");
+    expect(routeSummaryLine([unpriced])).toBe("1 stop");
+  });
+
+  it("counts the selected drink on a priced stop when other stops have no price", () => {
+    const wine = { ...A, estimatedPintPricePence: null, selectedDrinkPriceEvidence: { pence: 685 } };
+    const unpriced = { ...B, estimatedPintPricePence: null };
+    expect(routeSummaryLine([wine, unpriced])).toBe("2 stops · £6.85 for 1 priced stop · 4 min walk");
+    expect(routeSummaryLine([wine])).toBe("1 stop · £6.85 a head");
+  });
+
   it("says one stop in the singular and prints no walk for it", () => {
-    expect(routeSummaryLine([A])).toBe("1 stop · £5.60 each for pints");
+    expect(routeSummaryLine([A])).toBe("1 stop · £5.60 a head");
   });
 
   // The composer's default steps over tonight late in the evening, so the
@@ -53,16 +66,16 @@ describe("the Plan result summary line", () => {
   // infer it (captain, 16 Oct 2026).
   it("leads with the night's own date and time when it is given the start", () => {
     expect(routeSummaryLine([A, B, C], undefined, "2026-10-16T19:00"))
-      .toBe("Fri 16 Oct, 19:00 · 3 stops · £17.40 each for drinks · 9 min walk");
+      .toBe("Fri 16 Oct, 19:00 · 3 stops · £17.40 a head · 9 min walk");
     expect(routeSummaryLine([A, B, C], undefined, "2026-10-16T00:15"))
-      .toBe("Fri 16 Oct, 00:15 · 3 stops · £17.40 each for drinks · 9 min walk");
+      .toBe("Fri 16 Oct, 00:15 · 3 stops · £17.40 a head · 9 min walk");
     expect(routeStartLabel("2026-10-17T19:00")).toBe("Sat 17 Oct, 19:00");
   });
 
   it("drops the date rather than print a wrong one when the start is not a London time", () => {
-    expect(routeSummaryLine([A, B, C], undefined, "")).toBe("3 stops · £17.40 each for drinks · 9 min walk");
+    expect(routeSummaryLine([A, B, C], undefined, "")).toBe("3 stops · £17.40 a head · 9 min walk");
     expect(routeSummaryLine([A, B, C], undefined, "2026-02-30T19:00"))
-      .toBe("3 stops · £17.40 each for drinks · 9 min walk");
+      .toBe("3 stops · £17.40 a head · 9 min walk");
     expect(routeStartLabel("not a time")).toBeNull();
   });
 

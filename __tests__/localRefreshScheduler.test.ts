@@ -96,7 +96,6 @@ describe("local refresh key loading", () => {
       BROWSERBASE_API_KEY: "browserbase-secret",
       TAVILY_API_KEY: "tavily-secret",
       TICKETMASTER_API_KEY: "ticketmaster-secret",
-      SKIDDLE_API_KEY: "skiddle-secret",
       CONTEXT_DEV_API_KEY: "context-dev-secret",
     };
 
@@ -275,7 +274,7 @@ describe("local refresh scraper sequence", () => {
         nodeArgs: EVENTS_REFRESH_NODE_ARGS,
         args: ["scripts/whatson/eventsRefresh.mjs"],
         independent: true,
-        requiresAnyKey: ["TICKETMASTER_API_KEY", "SKIDDLE_API_KEY", "CONTEXT_DEV_API_KEY"],
+        requiresAnyKey: ["TICKETMASTER_API_KEY", "CONTEXT_DEV_API_KEY"],
       },
       {
         executable: process.execPath,
@@ -400,7 +399,6 @@ describe("local refresh publication", () => {
       "BROWSERBASE_API_KEY",
       "TAVILY_API_KEY",
       "TICKETMASTER_API_KEY",
-      "SKIDDLE_API_KEY",
     ];
     execFileSync("git", ["init", "-q", "--bare", "--initial-branch=main", remote]);
     execFileSync("git", ["init", "-q", "-b", "main"], { cwd: repository });
@@ -461,7 +459,6 @@ fs.writeFileSync(${JSON.stringify(capturePath)}, JSON.stringify({
       BROWSERBASE_API_KEY: "browserbase-secret",
       TAVILY_API_KEY: "tavily-secret",
       TICKETMASTER_API_KEY: "ticketmaster-secret",
-      SKIDDLE_API_KEY: "skiddle-secret",
     };
 
     await validatePreparedData({

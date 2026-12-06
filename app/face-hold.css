@@ -1,0 +1,7 @@
+/* A cold map visit holds the display and body faces on their matched
+   fallbacks (public/theme-init.js, lib/faceHold.ts). The faces are set inline
+   on <html>, so the hold needs !important to win. */
+html[data-face-hold="on"] {
+  --font-display: var(--font-display-held) !important;
+  --font-body: var(--font-body-held) !important;
+}

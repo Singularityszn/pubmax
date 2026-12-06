@@ -26,17 +26,6 @@
   background: var(--line);
 }
 
-.venueInspector > h3 {
-  max-width: 18ch;
-  margin: 0 0 16px;
-  color: var(--ink);
-  font-size: clamp(1.7rem, 3vw, 2.35rem);
-  font-weight: 740;
-  line-height: 0.98;
-  letter-spacing: -0.04em;
-  text-wrap: balance;
-}
-
 .venueAcceptanceReceipt {
   margin: 0 0 12px;
   padding: 10px 12px;
@@ -490,74 +479,6 @@
    sheet pads its own body instead. */
 .mapDrawer.right:not(.mobileSharedSheet) .venueInspector {
   padding-inline: 18px;
-}
-
-/* The portal sheet's own header (.mobileSharedSheetHeader > h2) already shows
-   the venue name as the centred sheet title, so the in-panel area and kind
-   kicker and the duplicate <h3> name are redundant there - the name rendered
-   twice, once in the sheet header and once in the panel. Trim both on the
-   portal path ONLY: the desktop legacy drawer has no titled head, so its
-   unscoped .inspectorTitle + <h3> stay the single source of the name. Scoped to
-   direct children of .venueInspector so the tab panels' own .inspectorTitle
-   headings ("On record", "Place stories", …) are untouched. */
-.mobileSharedSheet .venueInspector > .inspectorTitle,
-.mobileSharedSheet .venueInspector > h3 {
-  display: none;
-}
-
-/* The sign art is the Overview's first look. Another tab keeps a compact head
-   (the name above, the area line here, the price in the footer) and gives the
-   art's room to the tab. At large text the header and footer take most of a
-   phone sheet, so the Overview gives the art's room to its tabs too. */
-.mobileSharedSheet .venueInspector:not([data-venue-tab="overview"]) > .venueBaselinePhoto,
-html[data-text-scale="large"] .mobileSharedSheet .venueInspector > .venueBaselinePhoto {
-  display: none;
-}
-
-.mobileSharedSheet .venueInspector:not([data-venue-tab="overview"]) > .inspectorTitle,
-html[data-text-scale="large"] .mobileSharedSheet .venueInspector > .inspectorTitle {
-  display: flex;
-  justify-content: center;
-  margin: 0;
-}
-
-/* Below the full snap, the Overview's first line must end above the price
-   footer on a 320-375px phone. The 176px sign frame left no room, so the same
-   art sits in a 48px row beside its tag. The frame keeps that height before
-   the sign's lazy chunk lands, so nothing moves when it does. The stage's 3:2
-   is the sign's viewBox (PubSign.tsx). */
-@media (max-width: 640px) {
-  .mobileSharedSheet:not(.sheet-full) [data-compact-prices] > .venueBaselinePhoto:not(.venueImage--empty) {
-    aspect-ratio: auto;
-    height: 8rem;
-    margin-block-end: var(--space-4);
-  }
-
-  .mobileSharedSheet [data-compact-prices] > .venueTabs {
-    margin-block-end: var(--space-4);
-  }
-
-  .mobileSharedSheet:not(.sheet-full) .venueInspector > .venueBaselinePhoto.venueImage--named {
-    height: 48px;
-    padding-block: 2px;
-  }
-
-  .mobileSharedSheet:not(.sheet-full) .venueInspector > .venueBaselinePhoto .pubSign--compact {
-    grid-template-rows: none;
-    grid-template-columns: auto minmax(0, max-content);
-    align-items: center;
-    justify-content: center;
-    column-gap: var(--space-2);
-  }
-
-  .mobileSharedSheet:not(.sheet-full) .venueInspector > .venueBaselinePhoto .pubSign__stage {
-    height: 44px;
-    aspect-ratio: 3 / 2;
-  }
-
-  .mobileSharedSheet:not(.sheet-full) .venueInspector > .venueBaselinePhoto .pubSign__tag {
-    text-align: start;
-  }
 }
 
 /* THE SCROLL CONTAINER SAYS WHICH PART OF ITSELF IS THE VIEWING REGION. A
@@ -1501,8 +1422,7 @@ html[data-theme="dark"] .trainBadge[data-tone="risk"] {
    a production build at 320x844 (17 Sep 2026), against the shipped Inter
    metrics rather than an estimate: at 3px a side, gap 0 and a 2px strip inset
    the row asked 256.1px of a 244px line, so Lore wrapped to a second 44px row
-   and the strip stood 94px tall (e2e/venue-tabs-fit.spec.ts:31,
-   e2e/mobile-venue-sheet-tabs.spec.ts:362).
+   and the strip stood 94px tall.
 
    The room is bought twice over, and from two different places, because the
    margin this row had was four pixels either way. 2px of pill padding and

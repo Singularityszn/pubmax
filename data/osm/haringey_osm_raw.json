@@ -26,7 +26,6 @@
         "name": "The Old Ale Emporium",
         "opening_hours": "Mo-Th 11:00-00:00; Fr-Sa 11:00-01:00; Su 12:00-23:00",
         "outdoor_seating": "yes",
-        "phone": "+44 20 8348 6200",
         "real_ale": "yes",
         "real_fire": "no",
         "toilets": "yes",
@@ -79,10 +78,8 @@
         "addr:street": "Seven Sisters Road",
         "amenity": "pub",
         "check_date": "2025-12-10",
-        "email": "info@blackstockpub.com",
         "name": "The BlackStock",
-        "opening_hours": "Mo-Th 14:00-24:00; Fr 14:00-24:00; Sa 00:00-02:00,11:00-24:00; Su 00:00-02:00,11:00-24:00",
-        "phone": "+44 20 7561 1337"
+        "opening_hours": "Mo-Th 14:00-24:00; Fr 14:00-24:00; Sa 00:00-02:00,11:00-24:00; Su 00:00-02:00,11:00-24:00"
       }
     },
     {
@@ -206,7 +203,6 @@
         "name": "The Rochester Castle",
         "opening_hours": "Su-Th 08:00-24:00; Fr-Sa 08:00-25:00",
         "outdoor_seating": "yes",
-        "phone": "+44 20 7249 6016",
         "real_ale": "6",
         "toilets": "yes",
         "toilets:access": "customers",
@@ -228,13 +224,11 @@
         "amenity": "pub",
         "contact:twitter": "AuldShill",
         "drink:guinness": "yes",
-        "email": "info@theauldshillelagh.co.uk",
         "fhrs:id": "736453",
         "indoor_seating": "yes",
         "name": "The Auld Shillelagh",
         "opening_hours": "Mo-We 12:00-24:00; Th-Sa 12:00-25:00; Su 12:00-24:00",
         "outdoor_seating": "yes",
-        "phone": "+44 20 7249 5951",
         "theme": "irish",
         "toilets:wheelchair": "no",
         "website": "http://theauldshillelagh.co.uk/",
@@ -392,7 +386,6 @@
         "addr:street": "Tottenham Lane",
         "air_conditioning": "no",
         "amenity": "pub",
-        "email": "mccaffertyscrouchend@pubsupport.co.uk",
         "fhrs:id": "1559742",
         "level": "0",
         "live_sport": "yes",
@@ -401,7 +394,6 @@
         "old_name": "The Hope & Anchor",
         "opening_hours": "Mo-Th 11:00-23:00; Fr-Sa 11:00-25:00; Su 11:00-23:00",
         "outdoor_seating": "yes",
-        "phone": "+44 2083 413 182",
         "real_fire": "no",
         "toilets": "yes",
         "website": "https://crouchend.mccaffertysbars.com/"
@@ -573,7 +565,6 @@
         "amenity": "pub",
         "brewery": "Foster's;Carlsberg",
         "cuisine": "pizza",
-        "email": "phoenix.bar@alexandrapalace.com",
         "fhrs:id": "1416805",
         "name": "The Phoenix",
         "opening_hours": "Mo-Th 11:00-22:30; Fr-Sa 11:00-23:00; Su 11:00-22:30",
@@ -638,7 +629,6 @@
         "brewery": "redemption",
         "name": "The Antwerp Arms",
         "opening_hours": "Tu-Th 16:00-23:00; Fr 14:00-00:00; Sa 12:00-00:00; Su 12:00-22:30",
-        "phone": "+44 20 8216 9289",
         "website": "https://www.antwerparms.co.uk/"
       }
     },
@@ -749,7 +739,6 @@
         "name": "Furlong",
         "opening_hours:covid19": "closed",
         "opening_hours:signed": "no",
-        "phone": "+44 20 8444 4176",
         "wheelchair": "limited"
       }
     },
@@ -804,8 +793,7 @@
         "addr:street": "West Green Road",
         "amenity": "pub",
         "name": "The Fountain",
-        "outdoor_seating": "yes",
-        "phone": "+44 20 8802 0433"
+        "outdoor_seating": "yes"
       }
     },
     {
@@ -826,7 +814,6 @@
         "name": "The Bluecoats Pub",
         "opening_hours": "Mo-Th 16:00-23:00; Fr,Sa 12:00-23:00; Su 13:00-22:00",
         "outdoor_seating": "yes",
-        "phone": "+44 20 8885 6555",
         "smoking": "outside",
         "source": "website;survey"
       }
@@ -860,8 +847,6 @@
         "amenity": "bar",
         "check_date": "2024-11-25",
         "check_date:opening_hours": "2024-11-25",
-        "contact:email": "secretary@langhamclub.co.uk",
-        "contact:phone": "+44 20 8800 3057",
         "leisure": "social_club",
         "name": "Langham Working Mens Club",
         "opening_hours": "Mo-Th 16:30-32:00; Fr 13:00-24:00; Sa 12:00-24:00; Su 12:00-23:00",
@@ -1007,7 +992,6 @@
         "note": "Pub in an old public toilet",
         "opening_hours": "Su 12:00-22:30; Tu-We 16:00-23:00; Th-Sa 12:00-23:00",
         "outdoor_seating": "yes",
-        "phone": "+44 20 8292 8115",
         "smoking": "outside",
         "source:addr": "FHRS Open Data",
         "website": "https://www.instagram.com/highcrosslondon/"
@@ -1069,7 +1053,6 @@
         "amenity": "bar",
         "craft": "brewery",
         "name": "Neckstamper Brewing",
-        "phone": "+44 20 7018 1760",
         "website": "https://neckstamper.com/"
       }
     },
@@ -1143,7 +1126,6 @@
         "name": "K K McCools",
         "name:en": "KK McCools",
         "opening_hours": "Mo-Th 11:00-00:00; Fr-Sa 11:00-01:00; Su 12:00-00:00",
-        "phone": "+44 2088 818 036",
         "real_ale": "yes",
         "sport": "billiards"
       }
@@ -1192,7 +1174,6 @@
         "name": "The Tav",
         "opening_hours": "Mo-Th 12:00-23:00; Fr-Sa 12:00-26:00; Su 12:00-22:30",
         "outdoor_seating": "yes",
-        "phone": "+44 2083 406 517",
         "sport": "darts"
       }
     },
@@ -1388,7 +1369,6 @@
         "addr:postcode": "N17 9ST",
         "addr:street": "Ashley Road",
         "amenity": "bar",
-        "email": "localsn17@motherkellys.co.uk",
         "food": "snacks",
         "name": "Mother Kelly's",
         "opening_hours": "Tu-We 16:00-23:00; Th 12:00-23:00; Fr-Sa 12:00-00:00; Su 12:00-22:30",
@@ -1440,13 +1420,11 @@
         "addr:street": "High Street",
         "air_conditioning": "no",
         "amenity": "pub",
-        "email": "manager@threecompassespub.com",
         "level": "0",
         "microbrewery": "no",
         "name": "Three Compasses",
         "opening_hours": "Mo-Th 15:00-23:00; Fr 15:00-00:00; Sa 12:00-00:00; Su 12:00-23:00",
         "outdoor_seating": "yes",
-        "phone": "+44 20 3154 4646",
         "real_fire": "no",
         "sport": "snooker;pool;darts",
         "toilets": "yes",
@@ -1469,7 +1447,6 @@
         "name": "North Eight",
         "old_name": "The Hornsey Tavern",
         "opening_hours": "Mo-Th 12:00-00:00; Fr-Sa 11:00-27:00; Su 11:00-00:00",
-        "phone": "+44 7958 688 191",
         "sport": "billiards;darts"
       }
     },
@@ -1484,11 +1461,9 @@
         "addr:postcode": "N8 8SE",
         "addr:street": "Tottenham Lane",
         "amenity": "bar",
-        "email": "info@no5dining.co.uk",
         "name": "No5 Dining and Lounge",
         "opening_hours": "Mo-Th 17:00-25:00; Fr 17:00-25:30; Sa 14:00-25:30; Su 14:00-25:00",
         "outdoor_seating": "no",
-        "phone": "+4420 8341 2112",
         "website": "https://no5dining.co.uk"
       }
     },
@@ -1545,7 +1520,6 @@
         "name": "The Fox at Crouch End",
         "old_name": "Allora Hall",
         "opening_hours": "Mo-Th 12:00-23:00; Fr-Sa 11:00-24:00; Su 11:00-22:30",
-        "phone": "+44 2081 610 388",
         "website": "https://www.urbanpubsandbars.com/venues/the-fox-at-crouch-end"
       }
     },
@@ -1562,7 +1536,6 @@
         "amenity": "pub",
         "check_date": "2026-05-25",
         "check_date:smoking": "2026-05-25",
-        "email": "info@maynardarmsn8.co.uk",
         "food": "yes",
         "indoor_seating": "yes",
         "name": "Maynard Arms",
@@ -1570,7 +1543,6 @@
         "outdoor_seating": "yes",
         "payment:credit_cards": "yes",
         "payment:debit_cards": "yes",
-        "phone": "+44 2083 416 283",
         "smoking": "outside",
         "toilets": "yes",
         "toilets:access": "customers",
@@ -1605,7 +1577,6 @@
         "amenity": "pub",
         "name": "The Railway Tavern",
         "opening_hours": "Mo-We 16:00-23:00; Th-Sa 12:00-24:00; Su 12:00-23:00",
-        "phone": "+44 20 8348 3396",
         "website": "https://www.the-railwaytavern.co.uk/"
       }
     },
@@ -1668,7 +1639,6 @@
         "name": "40ft Brewery",
         "opening_hours": "Th-Fr 17:00-23:00; Sa 12:00-23:00; Su 12:00-20:00",
         "operator": "Hackney Brewery",
-        "phone": "+44 20 3489 9595",
         "source:addr": "survey",
         "website": "https://www.hackneybrewery.com/"
       }
@@ -1703,7 +1673,6 @@
         "name": "Big Penny Social",
         "opening_hours": "Mo-We 12:00-23:00; Th 12:00-00:00; Fr,Sa 12:00-01:00; Su 12:00-22:00",
         "outdoor_seating": "yes",
-        "phone": "+44 20 3700 1040",
         "source": "survey 8/8/20",
         "source:addr": "survey",
         "toilets": "yes",
@@ -1776,7 +1745,6 @@
         "addr:street": "Junction Road",
         "amenity": "pub",
         "building": "yes",
-        "contact:phone": "+44 20 7272 1587",
         "contact:website": "http://www.stjohnstavern.com/",
         "cuisine": "tapas",
         "name": "St John's Tavern",
@@ -1798,7 +1766,6 @@
         "addr:street": "Junction Road",
         "amenity": "bar",
         "building": "yes",
-        "contact:phone": "+44 20 7561 0779",
         "name": "Siorai",
         "website": "https://www.sioraibar.com/"
       }
@@ -1820,13 +1787,11 @@
         "building": "yes",
         "contact:facebook": "oakandpastor",
         "contact:instagram": "oakandpastor",
-        "email": "office@oakandpastor.com",
         "food": "yes",
         "indoor_seating": "yes",
         "name": "Oak & Pastor",
         "old_name": "Drum and Monkey",
         "outdoor_seating": "yes",
-        "phone": "+44 20 8616 0943",
         "smoking": "outside",
         "toilets": "yes",
         "wikidata": "Q133288301",
@@ -1868,7 +1833,6 @@
         "diet:vegan": "yes",
         "diet:vegetarian": "yes",
         "dog": "yes",
-        "email": "princessofwales@youngs.co.uk",
         "fhrs:id": "470275",
         "food": "yes",
         "highchair": "yes",
@@ -1881,7 +1845,6 @@
         "outdoor_seating": "yes",
         "payment:credit_cards": "yes",
         "payment:debit_cards": "yes",
-        "phone": "+44 20 8533 5463",
         "toilets": "yes",
         "toilets:wheelchair": "yes",
         "website": "https://www.princessofwalesclapton.co.uk"
@@ -1933,7 +1896,6 @@
         "name": "The Ferry Boat Inn",
         "operator": "Heritage Pubs",
         "outdoor_seating": "yes",
-        "phone": "+44 20 8808 4980",
         "roof:levels": "1",
         "source:addr:postcode": "FHRS Open Data",
         "toilets": "yes",
@@ -1961,7 +1923,6 @@
         "opening_hours": "Mo-Th 12:00-23:00; Fr 12:00-24:00; Sa 11:00-24:00; Su 11:00-22:30; PH 12:00-23:00",
         "operator": "Castle Pubs",
         "outdoor_seating": "no",
-        "phone": "+44 20 8889 9436",
         "source": "Bing;survey",
         "website": "https://www.thestartinggate.co.uk/",
         "wikidata": "Q26353898"
@@ -1994,7 +1955,6 @@
         "outdoor_seating": "yes",
         "payment:credit_cards": "yes",
         "payment:debit_cards": "yes",
-        "phone": "+44 20 3058 1166",
         "reservation": "yes",
         "source": "Bing;survey",
         "toilets": "yes",
@@ -2045,7 +2005,6 @@
         "outdoor_seating": "yes",
         "payment:credit_cards": "yes",
         "payment:debit_cards": "yes",
-        "phone": "+44 20 8341 0510",
         "reservation": "yes",
         "website": "https://www.thebullhighgate.com/",
         "wikidata": "Q27085740"
@@ -2112,13 +2071,11 @@
         "alt_name": "The Stapleton Tavern",
         "amenity": "pub",
         "building": "yes",
-        "email": "stapleton@anticlondon.com",
         "fhrs:id": "417629",
         "fhrs:local_authority_id": "PI/000151793",
         "name": "Stapleton Tavern",
         "old_name": "The Larrik",
         "opening_hours": "Mo-Th 16:00-23:00; Fr 14:00-00:00; Sa 12:00-00:00; Su 12:00-22:00",
-        "phone": "+44 20 7272 5395",
         "website": "https://stapletontavern.com/",
         "wheelchair": "yes"
       }
@@ -2165,7 +2122,6 @@
         "description:floor": "rough wood",
         "diet:vegetarian": "yes",
         "dog": "yes",
-        "email": "shaftesburyt@remarkablepubs.co.uk",
         "fhrs:id": "417491",
         "flickr": "http://www.flickr.com/photos/55935853@N00/6774709754/",
         "food": "yes",
@@ -2178,7 +2134,6 @@
         "payment:cash": "no",
         "payment:credit_cards": "yes",
         "payment:debit_cards": "yes",
-        "phone": "+44 20 7272 7950",
         "real_ale": "3 or so",
         "real_cider": "yes",
         "real_fire": "yes",
@@ -2225,12 +2180,10 @@
         "building": "yes",
         "building:levels": "4",
         "cuisine": "burger;sunday_dinner",
-        "email": "salisburyhotel@yahoo.co.uk",
         "listed_status": "Grade II",
         "name": "The Salisbury",
         "opening_hours": "Mo-Su 12:00-22:00",
         "opening_hours:covid19": "restricted",
-        "phone": "+44 20 8800 9617",
         "smoking": "outside",
         "website": "https://thesalisburyhotelpub.co.uk",
         "wikidata": "Q7762114",
@@ -2279,7 +2232,6 @@
         "payment:credit_cards": "yes",
         "payment:debit_cards": "yes",
         "payment:not_cash": "yes",
-        "phone": "+44 20 8348 8553",
         "smoking": "outside",
         "source": "local_knowledge",
         "website": "https://www.brouhahabar.com"
@@ -2340,7 +2292,6 @@
         "amenity": "pub",
         "building": "yes",
         "disused:amenity": "pub",
-        "email": "enquiries@thegoodreader.co.uk",
         "name": "The Good Reader",
         "old_name": "Princess Alexandra",
         "opening_hours": "Mo off; Tu-We 15:00-23:00; Th 12:00-23:00; Fr-Sa 12:00-24:00; Su 12:00-22:00",
@@ -2494,7 +2445,6 @@
         "opening_hours": "Mo-Th 12:00-23:00; Fr-Sa 12:00-00:00; Su 12:00-22:30",
         "operator": "Four Acres Taverns Ltd",
         "outdoor_seating": "yes",
-        "phone": "+44 20 7018 3830",
         "website": "https://www.therobinlondon.com/",
         "wheelchair": "no"
       }
@@ -2517,7 +2467,6 @@
         "name": "The Famous Royal Oak",
         "opening_hours": "Mo-We 12:00-23:00; Th-Sa 12:00-24:00; Su 12:00-22:30",
         "outdoor_seating": "yes",
-        "phone": "+44 20 3489 2845",
         "source": "bing",
         "sport": "billiards",
         "toilets": "yes",
@@ -2565,7 +2514,6 @@
         "building:levels": "3",
         "building:material": "brick",
         "check_date": "2023-06-23",
-        "contact:phone": "+44 20 8802 0494",
         "contact:website": "http://thebrownswood.co.uk/",
         "diet:vegetarian": "yes",
         "fhrs:id": "470632",
@@ -2631,12 +2579,10 @@
         "addr:street": "North Road",
         "amenity": "pub",
         "building": "yes",
-        "email": "contact@thegatehousen6.com",
         "indoor_seating": "yes",
         "name": "The Gatehouse",
         "opening_hours": "Mo-Th 11:00-23:30; Fr 11:00-00:00; Sa 10:00-00:00; Su 11:00-22:30",
         "outdoor_seating": "yes",
-        "phone": "+44 20 8340 8054",
         "toilets": "yes",
         "toilets:access": "customers",
         "website": "https://thegatehousen6.com/",
@@ -2751,7 +2697,6 @@
         "fhrs:id": "416801",
         "food": "yes",
         "name": "Whittington Stone",
-        "phone": "+44 20 7281 0905",
         "source": "bing",
         "source:addr": "FHRS Open Data",
         "toilets": "yes",
@@ -2948,13 +2893,11 @@
         "building": "yes",
         "building:levels": "4",
         "diet:vegetarian": "yes",
-        "email": "greatnorthernrailway.office@fullers.co.uk",
         "food": "yes",
         "listed_status": "Grade II",
         "name": "The Great Northern Railway Tavern",
         "opening_hours": "Mo-Th 12:00-23:00; Fr-Sa 12:00-00:00; Su 12:00-22:30",
         "outdoor_seating": "yes",
-        "phone": "+44 2081 276 632",
         "website": "https://www.thegreatnorthernrailway.co.uk/",
         "wikidata": "Q17361849",
         "wikipedia": "en:Great Northern Railway Tavern"
@@ -2978,7 +2921,6 @@
         "food": "yes",
         "name": "The Faltering Fullback",
         "outdoor_seating": "roof_terrace",
-        "phone": "+44 20 7272 5834",
         "television": "yes",
         "website": "https://falteringfullback.com/"
       }
@@ -3031,7 +2973,6 @@
         "payment:cash": "no",
         "payment:credit_cards": "yes",
         "payment:debit_cards": "yes",
-        "phone": "+44 20 7249 9471",
         "real_ale": "yes",
         "reservation": "yes",
         "roof:levels": "1",
@@ -3064,7 +3005,6 @@
         "indoor_seating": "yes",
         "name": "The Axe",
         "outdoor_seating": "garden",
-        "phone": "+44 20 7254 9559",
         "reservation": "yes",
         "website": "https://www.theaxepub.com/"
       }
@@ -3138,7 +3078,6 @@
         "outdoor_seating": "yes",
         "payment:credit_cards": "yes",
         "payment:debit_cards": "yes",
-        "phone": "+44 20 8340 4297",
         "real_fire": "yes",
         "toilets:wheelchair": "no",
         "website": "https://thewrestlershighgate.com/",
@@ -3229,7 +3168,6 @@
         "outdoor_seating": "yes",
         "payment:credit_cards": "yes",
         "payment:debit_cards": "yes",
-        "phone": "+44 20 8348 7346",
         "smoking": "outside",
         "source:addr": "FHRS Open Data",
         "website": "https://www.theflaskhighgate.com/",
@@ -3328,7 +3266,6 @@
         "cuisine": "italian",
         "diet:vegan": "yes",
         "diet:vegetarian": "yes",
-        "email": "anchorclapton@gmail.com",
         "fhrs:id": "468804",
         "food": "yes",
         "indoor_seating": "yes",
@@ -3339,7 +3276,6 @@
         "payment:cash": "yes",
         "payment:credit_cards": "yes",
         "payment:debit_cards": "yes",
-        "phone": "+44 20 8806 1730",
         "roof:levels": "0",
         "toilets:wheelchair": "no",
         "website": "https://www.anchor-and-hope-clapton.co.uk/"
@@ -3477,7 +3413,6 @@
         "outdoor_seating": "yes",
         "payment:credit_cards": "yes",
         "payment:debit_cards": "yes",
-        "phone": "+44 20 8808 3567",
         "real_ale": "no",
         "reservation": "yes",
         "roof:levels": "1",
@@ -3566,7 +3501,6 @@
         "addr:suburb": "Tottenham",
         "amenity": "pub",
         "building": "yes",
-        "email": "info@thevictoriatottenham.com",
         "fhrs:id": "422548",
         "name": "The Victoria",
         "opening_hours": "Mo-Th 16:00-23:00; Fr-Sa 12:00-01:00; Su 12:00-23:00",
@@ -3594,7 +3528,6 @@
         "name": "The Nag's Head",
         "opening_hours": "Mo-Th 10:00-23:00; Fr-Sa 10:00-24:00",
         "outdoor_seating": "yes",
-        "phone": "+44 20 8889 0376",
         "smoking": "no",
         "sport": "billiards",
         "website": "https://thenagshead.pub/"
@@ -3642,7 +3575,6 @@
         "amenity": "pub",
         "building": "industrial",
         "check_date": "2025-05-10",
-        "contact:email": "hello@thequeerbrewingproject.com",
         "contact:facebook": "https://www.facebook.com/QueerBrewing",
         "diet:vegan": "yes",
         "dog": "yes",

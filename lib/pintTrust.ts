@@ -8,48 +8,40 @@
 // every surface asks THIS module for the state and reads its own words and
 // tone off the closed tables below.
 //
-// SEVEN STATES, weakest last, and each is a READING at `now`, never a write.
+// SIX STATES, weakest last, and each is a READING at `now`, never a write.
 //
-//   confirmed     the server minted a confirmation and it is inside the window
-//                 lib/priceTier.ts owns (CONFIRMED_MAX_AGE_DAYS). Paints the
+//   confirmed     the server minted a confirmation and it stands
+//                 (confirmationIsLive). Paints the
 //                 pin's band and figure, wears the confirmed badge (a hollow
 //                 ring, never a colour), prints the trust pill, may lead the
 //                 cheapest-pint story.
 //   corroborated  no minted confirmation, but this browser can still prove two
-//                 independent in-window reports from the keys it was handed
+//                 independent reports from the keys it was handed
 //                 (corroboratedPriceDrop). Same authority as `confirmed` on the
 //                 map, because it IS the same agreement; it only lacks the
 //                 record the server writes. No badge, no pill.
-//   disputed      two or more in-window public reports about the same drink and
-//                 measure, holding DIFFERENT figures (disputedPintPrices).
+//   disputed      two or more public reports from about the same time, about
+//                 the same drink and measure, holding DIFFERENT figures
+//                 (disputedPintPrices).
 //                 Captain 7 Sept 2026, over Grok's reading of the 08:37 deploy:
 //                 Hatton held £4.50 and £4.70 and every surface said "Logged
 //                 once, needs a second drinker". The second drinker had already
 //                 arrived and disagreed, so the product prints both figures
 //                 ("£4.50-£4.70"). Paints the same provisional MARK as one
 //                 report, and no band, because two figures have no one band.
-//   logged-once   one in-window public report with receipt or legacy evidence
+//   logged-once   one public report with receipt or legacy evidence
 //                 (provisionalPriceDrop). Paints the pin's provisional MARK
 //                 and nothing else.
-//   unchecked     the only in-window public report has unchecked evidence
+//   unchecked     the only public report has unchecked evidence
 //                 (uncheckedPriceDrop; meanings owned by lib/pintDropReceipt.ts).
 //                 Paints NOTHING on the pin, not even the mark; the sheet
 //                 prints the figure without its band. A second
 //                 independent drinker agreeing with it reads `corroborated`
 //                 (or `confirmed` once minted), exactly as for any report.
-//   aged-out      every public priced report here is past the window
-//                 (agedPriceDrop), an expired confirmation included. Paints
-//                 NOTHING on the pin; the sheet still prints the figure,
-//                 because the drop list below it prints that same drop and
-//                 "No price yet" above it would be untrue.
 //   none          no public priced report at all.
 //
-// A confirmation older than the window therefore drops back at read time: the
-// pair's drops are older than the confirmation, so the pub reads `aged-out`,
-// and nothing is deleted or rewritten to get there.
-//
-// This module DECIDES NOTHING OF ITS OWN. Each state is one of the six drop
-// lanes in lib/venues.ts asked in order, the window is lib/priceTier.ts's, the
+// This module DECIDES NOTHING OF ITS OWN. Each state is one of the five drop
+// lanes in lib/venues.ts asked in order, the
 // agreement bar is lib/pintDropAgreement.ts's and the words are
 // lib/venuePriceLane.ts's. It exists so the order and the
 // projection into a `VenueSignal` are written once.
@@ -71,7 +63,6 @@ import { confirmPintActionLabel } from "@/lib/pintDropSecondDrinker";
 import { type PintPriceSplit } from "@/lib/pintDropAgreement";
 import { isUncheckedPrice } from "@/lib/pintDropReceipt";
 import {
-  agedPriceDrop,
   confirmedPriceDrop,
   corroboratedPriceDrop,
   disputedPintPrices,
@@ -88,7 +79,6 @@ export const PINT_TRUST_STATES = [
   "disputed",
   "logged-once",
   "unchecked",
-  "aged-out",
   "none",
 ] as const;
 export type PintTrustState = (typeof PINT_TRUST_STATES)[number];
@@ -117,7 +107,6 @@ export const PINT_TRUST_PIN_PAINT: Record<PintTrustState, PintTrustPinPaint> = {
   // An unchecked price earns neither the band nor the mark on its own.
   // lib/pintDropReceipt.ts owns how a bill can change its evidence.
   unchecked: "none",
-  "aged-out": "none",
   none: "none",
 };
 
@@ -157,7 +146,7 @@ function epochOf(iso: string): number | null {
   return Number.isFinite(ms) ? ms : null;
 }
 
-/** THE reading. Six lanes asked in order, strongest first. */
+/** THE reading. Five lanes asked in order, strongest first. */
 export function pintTrustFor<D extends SummaryDrop>(
   drops: readonly D[],
   now: number = Date.now(),
@@ -218,8 +207,7 @@ export function pintTrustFor<D extends SummaryDrop>(
       split: null,
     };
   }
-  // BELOW a report with a bill and ABOVE one past the window: it is this
-  // month's figure, and it has not been checked (captain decision 9).
+  // BELOW a report with a bill: it has not been checked (captain decision 9).
   const unchecked = uncheckedPriceDrop(drops, now);
   if (unchecked) {
     return {
@@ -231,24 +219,13 @@ export function pintTrustFor<D extends SummaryDrop>(
       split: null,
     };
   }
-  const aged = agedPriceDrop(drops, now);
-  if (aged) {
-    return {
-      state: "aged-out",
-      drop: aged,
-      priceGbp: aged.priceGbp as number,
-      observedAtMs: epochOf(aged.createdAt),
-      confirmedPrice: null,
-      split: null,
-    };
-  }
   return NONE;
 }
 
 /**
  * The drop-lane fields of a `VenueSignal`, projected from ONE reading so the
- * authority figure, the confirmation, the provisional figure and the aged
- * figure can never be read over different drops.
+ * authority figure, the confirmation and the provisional figure can never be
+ * read over different drops.
  */
 export type PintTrustSignalFields = {
   pintTrust: PintTrustState;
@@ -257,10 +234,8 @@ export type PintTrustSignalFields = {
   confirmedPrice: ConfirmedPriceInput | null;
   provisionalContributorPrice: number | null;
   provisionalContributorAt: number | null;
-  agedContributorPrice: number | null;
-  agedContributorAt: number | null;
   /**
-   * The public handle behind the provisional or aged figure when that figure
+   * The public handle behind the provisional figure when that figure
    * is unchecked under lib/pintDropReceipt.ts, or null. It accompanies the
    * figure so a surface can keep the band off without reading the drops again.
    */
@@ -278,9 +253,7 @@ export function pintTrustSignalFields(reading: PintTrustReading): PintTrustSigna
   // provisional slot. `uncheckedBy` is what tells the two apart downstream.
   const loggedOnce = reading.state === "logged-once" || reading.state === "unchecked";
   const disputed = reading.state === "disputed";
-  const aged = reading.state === "aged-out";
-  const uncheckedBy =
-    (loggedOnce || aged) && isUncheckedPrice(reading.drop) ? (reading.drop?.handle ?? "") : null;
+  const uncheckedBy = loggedOnce && isUncheckedPrice(reading.drop) ? (reading.drop?.handle ?? "") : null;
   return {
     pintTrust: reading.state,
     latestContributorPrice: authority ? reading.priceGbp : null,
@@ -288,8 +261,6 @@ export function pintTrustSignalFields(reading: PintTrustReading): PintTrustSigna
     confirmedPrice: reading.confirmedPrice,
     provisionalContributorPrice: loggedOnce ? reading.priceGbp : null,
     provisionalContributorAt: loggedOnce ? reading.observedAtMs : null,
-    agedContributorPrice: aged ? reading.priceGbp : null,
-    agedContributorAt: aged ? reading.observedAtMs : null,
     uncheckedBy,
     // A split reaches the two fields below and NOTHING else. It may not fill the
     // provisional pair, which is what let one of two disagreeing figures print
@@ -334,31 +305,27 @@ export function dropLaneInput(
 export type DropLaneSignal = {
   provisionalContributorPrice?: number | null;
   provisionalContributorAt?: number | null;
-  agedContributorPrice?: number | null;
-  agedContributorAt?: number | null;
   uncheckedBy?: string | null;
   disputedPrices?: PintPriceSplit | null;
   disputedAt?: number | null;
 };
 
 /**
- * ALL THREE drop-lane inputs `venuePriceLane` takes, built from one signal.
+ * BOTH drop-lane inputs `venuePriceLane` takes, built from one signal.
  * The sheet and the phone peek both call this, so `uncheckedBy` cannot ride
  * one surface's figure and miss the other's (captain decision 9).
  */
 export function dropLaneInputsFor(signal: DropLaneSignal | null | undefined): {
   provisional: ProvisionalPriceInput | null;
-  aged: ProvisionalPriceInput | null;
   disputed: DisputedPriceInput | null;
 } {
-  if (!signal) return { provisional: null, aged: null, disputed: null };
+  if (!signal) return { provisional: null, disputed: null };
   return {
     provisional: dropLaneInput(
       signal.provisionalContributorPrice,
       signal.provisionalContributorAt,
       signal.uncheckedBy,
     ),
-    aged: dropLaneInput(signal.agedContributorPrice, signal.agedContributorAt, signal.uncheckedBy),
     disputed: splitLaneInput(signal.disputedPrices, signal.disputedAt),
   };
 }
@@ -397,8 +364,6 @@ export function trustChipStateFor(
       return venuePriceLaneUncheckedBy(lane) !== null ? "unchecked" : "logged-once";
     case "disputed":
       return "disputed";
-    case "aged":
-      return "aged-out";
     default:
       return null;
   }
@@ -447,7 +412,6 @@ export const OVERVIEW_PRICE_DOOR_KIND: Record<PintTrustState, OverviewPriceDoorK
   // A second drinker's agreeing report is exactly what an unchecked price is
   // waiting for, so it is offered the same door: "Still £4.50?".
   unchecked: "confirm",
-  "aged-out": "confirm",
   none: "log",
 };
 

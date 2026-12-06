@@ -28,15 +28,9 @@ export function selectedVenuePintEvidence(venue: ComparablePintVenue, now?: numb
 /** Other drink lenses retain their own serving and ranking rules. */
 export function comparableLensPrice(price: MapLensPrice, venue: Venue): number | null {
   if (price.category !== "beer") return price.priceGbp;
-  const at = price.observedAt ?? (
-    typeof price.submittedAt === "number" && Number.isFinite(new Date(price.submittedAt).getTime())
-      ? new Date(price.submittedAt).toISOString()
-      : undefined
-  );
   return comparablePint({
     cheapestPrice: price.priceGbp,
     priceSource: price.source === "community" ? "Corroborated community price" : price.sourceUrl,
-    priceObservedAt: at,
     anchorLabel: price.source === "sourced-anchor" ? venue.anchorLabel : undefined,
   });
 }
@@ -87,7 +81,7 @@ export function comparableVenuePint(
   now?: number,
 ): number | null {
   const selected = selectedComparableVenuePint(venue, signal, allowVenueContributor, now);
-  return selected ? comparablePint(selected, now) : null;
+  return selected ? comparablePint(selected) : null;
 }
 
 export type PintCapQualification = "match" | "over" | "unknown" | "not-pint" | "off";

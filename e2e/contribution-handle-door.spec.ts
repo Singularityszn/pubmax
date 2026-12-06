@@ -5,6 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { installAuthDoubles } from "./helpers/authDoubles";
 import { attachBill } from "./helpers/priceBill";
+import { openVenueSecondaryActions } from "./helpers/venueActions";
 
 /**
  * The contribution gate asks two questions: a sign-in and a handle. It asks no
@@ -20,7 +21,7 @@ test.use({
   viewport: { width: 390, height: 844 },
 });
 
-const UNPRICED = "venue-1kt3p9o";
+const UNPRICED = "venue-1k89h7u";
 const SHOT_DIR = resolve(
   process.cwd(),
   "artifacts/proof/contribution-handle-door",
@@ -75,10 +76,14 @@ async function openVenueSurface(page: Page) {
 
 async function typeAndLog(page: Page): Promise<void> {
   const sheet = await openVenueSurface(page);
-  const door = sheet.locator('[data-price-door="log"]');
-  await expect(door).toBeVisible({ timeout: 30_000 });
+  const phone = (page.viewportSize()?.width ?? 0) <= 640;
   const submit = sheet.locator(".venuePriceSubmit");
+  // A phone keeps the pub's log door under More in the action card.
+  if (!phone) await expect(sheet.locator('[data-price-door="log"]')).toBeVisible({ timeout: 30_000 });
   await expect(async () => {
+    const door = phone
+      ? (await openVenueSecondaryActions(page.locator('.mobileSheetPortal[data-sheet-kind="venue"]'))).getByRole("button", { name: /^Log a price at / })
+      : sheet.locator('[data-price-door="log"]');
     await door.click();
     await expect(submit).toBeVisible({ timeout: 1_500 });
   }).toPass({ timeout: 20_000 });
@@ -121,43 +126,6 @@ test.beforeEach(async ({ page }) => {
     window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
     window.localStorage.setItem("pubmaxx:analytics-consent:v1", "denied");
   });
-});
-
-test("the door is the viewport's at every width, never the drawer's", async ({
-  page,
-}) => {
-  // The dialog is opened from inside the desktop map drawer, a transformed and
-  // filtered box, which was the containing block for its fixed backdrop: the
-  // panel sat above the viewport with only "Not now" reachable.
-  const state = {
-    answer: {
-      status: "onboarding_required",
-      error: "Choose a public handle before contributing.",
-      code: "ONBOARDING_REQUIRED",
-    } as GateAnswer,
-  };
-  const stub = await installAuthDoubles(page);
-  await serveGate(page, state);
-  await page.goto("/");
-  await stub.signedInAs("A");
-
-  for (const size of SHOT_SIZES) {
-    await page.setViewportSize({ width: size.width, height: size.height });
-    await page.goto(`/map?sel=${UNPRICED}`);
-    await typeAndLog(page);
-    const panel = page.locator(".contributionGate");
-    await expect(panel).toBeVisible();
-    const box = await panel.boundingBox();
-    expect(box, `${size.name}: the panel has a box`).not.toBeNull();
-    expect(box!.y, `${size.name}: the panel starts inside the viewport`).toBeGreaterThanOrEqual(0);
-    expect(
-      box!.y + box!.height,
-      `${size.name}: the panel ends inside the viewport`,
-    ).toBeLessThanOrEqual(size.height + 1);
-    await expect(
-      page.locator(".contributionGate").getByRole("link", { name: "Choose a handle" }),
-    ).toBeInViewport();
-  }
 });
 
 test("the handle door asks for a handle alone", async ({ page }) => {

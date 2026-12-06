@@ -3,6 +3,9 @@ import { expect, test } from "./helpers/ownClientIp";
 
 import { describeFirstQuery, openPlanSuggestions, sortDescribeFirst } from "./helpers/planDescribeFirst";
 import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+import { readCamera } from "./helpers/mapCameraProbe";
+import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
+import { installNativeShell } from "./helpers/nativeShell";
 
 const MOBILE_VIEWPORT = { width: 390, height: 844 };
 
@@ -117,6 +120,7 @@ test("mobile Plan flow stays tappable and usable at 390px", async ({ page }) => 
   await expectTouchHeight(page.locator(".planStop__surface").first());
   await expectTouchHeight(page.getByRole("button", { name: /^Swap stop 1/ }));
   await expectTouchHeight(page.getByRole("button", { name: "Remove stop 1" }));
+  await page.getByRole("button", { name: "Add more pubs" }).click();
   await expectTouchHeight(page.getByRole("button", { name: "Add another stop" }));
   await expectTouchHeight(page.getByRole("button", { name: "Lock it in" }), 48);
 
@@ -209,5 +213,64 @@ for (const { viewport, submit } of BUDGET_PLAN_CASES) {
     const firstName = await stops.first().locator("a").first().innerText();
     await expect(page.locator(".planBudgetLedger").getByText(firstName)).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Lock it in" })).toBeInViewport({ ratio: 0.99 });
+  });
+}
+
+
+for (const platform of ["ios", "android"] as const) {
+  test(`native ${platform} planner can browse the map twice and retain its request`, async ({ page, context }, testInfo) => {
+    await page.setViewportSize(MOBILE_VIEWPORT);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await installNativeShell(page, platform);
+    await installDeterministicMapBasemap(page);
+    await page.addInitScript((theme) => {
+      localStorage.setItem("pubmax-theme", theme);
+      localStorage.setItem("pubmax-tour-v2-done", "1");
+      localStorage.setItem("pubmaxx:analytics-consent:v1", "denied");
+    }, platform === "ios" ? "light" : "dark");
+    await page.route("**/api/plans/generate", (route) => route.request().method() === "POST"
+      ? route.fulfill({ status: 422, json: { error: { message: "Choose a different area." } } })
+      : route.fallback());
+
+    await page.goto("/map?plan=1");
+    const url = page.url();
+    const portal = page.locator('.mobileSheetPortal[data-sheet-kind="planner"]');
+    const sheet = portal.locator(".mobileSharedSheet");
+    const form = portal.locator(".mobilePlannerIntent");
+    const query = form.locator("#mobile-plan-query");
+    const expand = portal.getByRole("button", { name: "Expand sheet" });
+    await query.fill("Quiet in Soho");
+    await form.getByRole("spinbutton", { name: "People" }).fill("5");
+    await form.getByRole("button", { name: "Make a plan" }).click();
+    const browse = form.getByRole("link", { name: "Browse pubs on the map" });
+    await browse.click();
+
+    await expect(sheet).toHaveClass(/sheet-peek/);
+    await expect(sheet).toHaveAttribute("data-sheet-motion", "idle");
+    await expect(expand).toBeFocused();
+    await expect(expand).toBeInViewport({ ratio: 1 });
+    await expect(portal).toHaveAttribute("data-map-interactive", "true");
+    await expect.poll(async () => (await readCamera(page)).moving).toBe(false);
+    const initial = await readCamera(page);
+    await page.mouse.move(162, 340);
+    await page.mouse.down();
+    await page.mouse.move(270, 340, { steps: 10 });
+    await page.mouse.up();
+    await expect.poll(async () => {
+      const { center } = await readCamera(page);
+      return Math.hypot(center[0] - initial.center[0], center[1] - initial.center[1]);
+    }).toBeGreaterThan(0.001);
+
+    await expand.click();
+    await expect(sheet).toHaveClass(/sheet-full/);
+    await expect(query).toHaveValue("Quiet in Soho");
+    await expect(form.getByRole("spinbutton", { name: "People" })).toHaveValue("5");
+    await browse.click();
+    await expect(sheet).toHaveClass(/sheet-peek/);
+    await expect(sheet).toHaveAttribute("data-sheet-motion", "idle");
+    await expect(expand).toBeFocused();
+    expect(page.url()).toBe(url);
+    expect(context.pages()).toHaveLength(1);
+    await page.screenshot({ path: testInfo.outputPath("planner-map-recovery.png"), animations: "disabled" });
   });
 }

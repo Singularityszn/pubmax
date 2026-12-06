@@ -146,7 +146,7 @@ export function boroughPlacePhoto(borough: string | null | undefined): PlacePhot
  * captioned with its place, or none (rule 2). It leads a page or a section
  * ABOUT that area, never a row or a route.
  */
-export function areaPlacePhoto(areaSlug: string | null | undefined): PlacePhoto | null {
+function areaPlacePhoto(areaSlug: string | null | undefined): PlacePhoto | null {
   if (areaSlug === "canary-wharf") {
     const founder = LONDON_COLLAGE_PHOTOS.find((photo) => photo.id === "canary-wharf-night");
     if (founder) return fromCollage(founder);

@@ -166,7 +166,7 @@ export function mergeMapSearchVenueSuggestions(input: {
       pint: venue
         ? mapSearchPintRank(venue.kind, mapSearchVerifiedPrice(venue))
         : row.type === "indexedVenue"
-          ? mapSearchPintRank(row.item.venueKind, row.item.pintPrice, row.item.priceObservedAt, row.item.hasPintPrice)
+          ? mapSearchPintRank(row.item.venueKind, row.item.pintPrice, row.item.hasPintPrice)
           : mapSearchPintRank(row.item.kind, null),
     };
   };
@@ -306,7 +306,7 @@ export function buildMapPlaceSuggestions(input: {
       key: `place:${result.kind}:${result.href}:${result.name}`,
       name: result.name,
       contextLabel: result.kind === "uncovered" ? result.context : "",
-      description: result.description,
+      description: result.kind === "curated" ? result.description : "",
       href: result.href,
       placeKind: result.kind,
       ...(result.kind === "curated" ? { cityId: result.cityId } : {}),

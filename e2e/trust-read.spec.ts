@@ -14,7 +14,7 @@ import {
 // shape /api/pint-drops answers, so the test needs no durable store and no
 // clock the server holds.
 //
-// Three states are driven through the SAME page and the SAME sheet, and for
+// Two states are driven through the SAME page and the SAME sheet, and for
 // each the fence is the regression that may never return: "No price yet" and
 // "No beer price logged here yet" while a visible public drop exists, or a
 // hedge beside the figure. The chip is what is asserted, never the confirm
@@ -97,7 +97,6 @@ const FIXTURES = {
       }),
     ];
   },
-  "aged-out": () => [row({ createdAt: new Date(Date.now() - 90 * DAY_MS).toISOString() })],
 } as const;
 
 type TrustState = keyof typeof FIXTURES;
@@ -134,7 +133,7 @@ const chip = (page: Page, state: TrustState) =>
 
 const actionCardChip = (page: Page, state: TrustState) =>
   page.locator(
-    `.venueInspector .venueActionCard [data-pint-trust="${state}"][data-venue-id="${VENUE_ID}"]`,
+    `.venueInspector [data-venue-hero-price] [data-pint-trust="${state}"][data-venue-id="${VENUE_ID}"]`,
   );
 
 for (const viewport of [
@@ -173,10 +172,10 @@ for (const viewport of [
 
         if (viewport.name === "phone") {
           // The peek chip a phone shows over the sheet carries the same state.
-          const peek = page.locator(`.mobileVenuePeekSummary [data-pint-trust="${state}"]`);
+          const peek = page.locator(`[data-venue-hero-price] [data-pint-trust="${state}"]`);
           await expect(peek).toBeVisible({ timeout: 15_000 });
           await expect(peek).toContainText("£4.50");
-          await expect(page.locator(".mobileVenuePeekSummary")).not.toContainText("No price yet");
+          await expect(page.locator("[data-venue-hero-price]")).not.toContainText("No price yet");
         } else {
           // The action card at the top of the desktop sheet carries the same
           // state, so the two prices on one sheet can never disagree.

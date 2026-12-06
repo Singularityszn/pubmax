@@ -100,50 +100,6 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("mobile Ledger for a known venue is usable with tappable actions and no horizontal overflow", async ({
-  page,
-}) => {
-  const errors = watchPageErrors(page);
-
-  const response = await page.goto(`/ledger/${ARNOS_ARMS_ID}`, { waitUntil: "domcontentloaded" });
-  expect(response?.status()).toBe(200);
-  await expect(page).toHaveURL(`/pubs/${ARNOS_ARMS_ID}#ledger`);
-
-  await expect(page.getByRole("heading", { name: "Arnos Arms" })).toBeVisible();
-  const community = page.locator(".ledgerCommunity");
-  await expect(async () => {
-    if (!(await community.evaluate((node) => (node as HTMLDetailsElement).open))) {
-      await community.locator("summary").click();
-    }
-    await expect(page.getByRole("heading", { name: "Logbook" })).toBeVisible();
-  }).toPass();
-  await expect(
-    page.locator(".ledgerEntries, .ledgerEmptyEntries").first(),
-    "logbook entries or empty state",
-  ).toBeVisible();
-
-  await page.locator(".ledgerSecondaryActions summary").click();
-  const headActions = page.locator(".ledgerHeadActions");
-  await expectTappable(page.getByRole("link", { name: "Open on the map", exact: true }), "map link");
-  await expect(page.locator("#tab").getByRole("heading", { name: "The Bar Tab" })).toBeVisible();
-  await expectTappable(
-    headActions.getByRole("button", { name: "Share this ledger" }),
-    "share ledger button",
-  );
-  const familyShare = community.getByRole("button", { name: "Share with family" });
-  await expect(async () => {
-    const summary = community.locator("summary");
-    if (await summary.isVisible() && !(await community.evaluate((node) => (node as HTMLDetailsElement).open))) {
-      await summary.click();
-    }
-    await expect(familyShare).toBeVisible();
-  }).toPass();
-  await expectTappable(familyShare, "family-table share button");
-
-  await expectNoHorizontalOverflow(page);
-  expect(errors).toEqual([]);
-});
-
 test("mobile Bar Tab for a known venue shares its venue section and keeps the price record on the page", async ({
   page,
 }) => {

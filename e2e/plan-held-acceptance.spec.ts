@@ -138,7 +138,7 @@ test("held pub shows one describe box, names the area, and release un-anchors wh
   expect((creates[0] as { stops: unknown[] }).stops).toHaveLength(3);
 });
 
-test("Keep on Near then Add to crawl shows one describe box and names the area", async ({ page }) => {
+test("Keep on Near then Add to plan shows one describe box and names the area", async ({ page }) => {
   await signInForPlanner(page);
   await page.goto("/near?patch=clapham");
   await expect(page.locator(".nmnAccept").first()).toBeVisible();
@@ -146,7 +146,7 @@ test("Keep on Near then Add to crawl shows one describe box and names the area",
   await expect(page).toHaveURL(/[?&]accept=1(&|$)/);
 
   const portal = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
-  const acceptStop1 = portal.getByRole("button", { name: /^Add to crawl: .+$/ });
+  const acceptStop1 = portal.getByRole("button", { name: /^Add to plan: .+$/ });
   await expect(acceptStop1).toBeVisible({ timeout: 30_000 });
   await acceptStop1.click();
   await expect(page).toHaveURL(/\/plan$/);

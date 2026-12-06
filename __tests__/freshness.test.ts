@@ -880,24 +880,10 @@ describe("data/freshness_registry.json integrity", () => {
     // heading claims. See lib/feedSightings.ts.
     expect(SIGHTING_MAX_AGE_HOURS).toBe(336);
     expect(byId.has("price_update_retrieval")).toBe(false);
-    expect(byId.get("night_signal_candidates")?.class).toBe("cron");
   });
 
   it("keeps cron ingestion feeds separate from the artifacts they cannot publish", () => {
     const byId = new Map(registry.datasets.map((dataset) => [dataset.id, dataset]));
-
-    // An ingestion feed a serverless cron stamps carries no committed artifact,
-    // so a run can never be mistaken for a publish of the file readers get. Its
-    // age instead comes from a store-kind stamp naming its own feed key, read
-    // from the durable feed_freshness table (see resolveStoreStamp).
-    for (const id of ["night_signal_candidates"]) {
-      expect(byId.get(id)).toMatchObject({
-        class: "cron",
-        artifact: null,
-        stamp: { kind: "store", feedKey: id },
-        stalenessBudgetHours: null,
-      });
-    }
 
     expect(byId.get("price_updates")?.artifact).toBe(
       "public/data/price_updates/latest.json",

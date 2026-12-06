@@ -1,24 +1,26 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-const BASE_CONFIG = "tsconfig.build.json";
-
 // Next adds `<distDir>/types` to the build tsconfig itself only when that file
 // has no `extends`, and a static list cannot follow NEXT_DIST_DIR. So the build
-// type-checks a generated config: the base include list without its dist dir
-// globs, plus the active dist dir's generated types. Turbopack cannot read a
-// tsconfig inside the dist dir, so it lives in node_modules/.cache.
-export function writeBuildTsconfig(projectRoot, distDir) {
-  const base = JSON.parse(readFileSync(path.join(projectRoot, BASE_CONFIG), "utf8"));
-  const configDir = path.join(projectRoot, "node_modules", ".cache", "pubmax-tsconfig");
+// and `npm run typecheck` read a generated config: the base include list
+// without its dist dir globs, plus the active dist dir's generated types. The
+// base exclude list loses its dist dir entries, or `.next-*` would hide them.
+// Turbopack cannot read a tsconfig inside the dist dir, so it lives in
+// node_modules/.cache.
+export function writeDistTsconfig(projectRoot, distDir, baseConfig) {
+  const base = JSON.parse(readFileSync(path.join(projectRoot, baseConfig), "utf8"));
+  const configDir = path.join(projectRoot, "node_modules", ".cache", "pubmax-tsconfig", path.basename(baseConfig, ".json"));
   const fromConfig = (target) => path.relative(configDir, path.resolve(projectRoot, target)).split(path.sep).join("/");
+  const notDistDir = (entry) => !/^\.next[^/]*(\/|$)/.test(entry);
   const config = {
-    extends: fromConfig(BASE_CONFIG),
+    extends: fromConfig(baseConfig),
     include: [
-      ...base.include.filter((entry) => !/^\.next[^/]*\//.test(entry)).map(fromConfig),
+      ...base.include.filter(notDistDir).map(fromConfig),
       fromConfig(path.join(distDir, "types/**/*.ts")),
       fromConfig(path.join(distDir, "dev/types/**/*.ts")),
     ],
+    ...(base.exclude ? { exclude: base.exclude.filter(notDistDir).map(fromConfig) } : {}),
   };
   const distKey = path.relative(projectRoot, path.resolve(projectRoot, distDir)).split(path.sep).join("/");
   const file = path.join(configDir, `${encodeURIComponent(distKey)}.json`);

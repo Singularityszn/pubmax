@@ -67,7 +67,10 @@ export type HarvestSourceKind =
   // pack under a narrow facts-only exception. It is not first party for any
   // pub, so a row it yields is a listed price and never a confirmed one. Its
   // builder takes its URLs from `openDataSourceUrl` like an open-data builder.
-  | "price-listing";
+  | "price-listing"
+  // A listings site's public city pages, read by one structured reader into
+  // What's-On rows. Never a venue's own page, so never the Context.dev lane.
+  | "event-listing";
 
 type HarvestSourceAccess =
   | { allowed: true; evidence: string; checkedOn: string }
@@ -151,11 +154,19 @@ const GUINNDEX_CHECKED_ON = "2026-11-09";
 // The PubWatch UK price listing, read against its live robots.txt, /terms and
 // /sitemap.xml on this day.
 const PUBWATCH_CHECKED_ON = "2026-12-04";
+// Luma's discover pages, read against the live robots.txt on this day.
+const LUMA_CHECKED_ON = "2026-12-05";
+// The Cheapest Pint site, read against its live robots.txt, sitemap and pub
+// pages on this day.
+const CHEAPEST_PINT_CHECKED_ON = "2026-12-05";
 // The Stonegate terms of use, read under the superseded 7 Nov 2026 ruling.
 const TERMS_CHECKED_ON = "2026-11-12";
 // The captain's ruling that public pub data is read regardless of robots.txt
 // or site terms. Other existing terms and robots refusals await removal.
 const PUBLIC_PUB_DATA_RULED_ON = "2026-12-03";
+// The captain's decision that public menus and prices are read regardless of
+// robots.txt or site terms, applied to the Mitchells & Butlers menus.
+const MB_MENU_RULED_ON = "2026-12-04";
 const FULLERS_ACCESS_EVIDENCE =
   "Captain ruling, 3 Dec 2026: public pub data is read regardless of robots.txt or site terms. Fuller's refusal is lifted; other existing terms and robots refusals remain enforced pending removal. robots.txt, read live on 12 Nov 2026, disallows /sitecore/, /homepage/ and three internal paths only and permits this page.";
 
@@ -294,14 +305,13 @@ export const HARVEST_SOURCES: readonly HarvestSource[] = [
     kind: "chain-menu-prices",
     firstParty: true,
     access: {
-      allowed: false,
-      reason: "robots-unreadable",
+      allowed: true,
       evidence:
-        "robots.txt re-read live 2026-09-22: https://www.nicholsonspubs.co.uk/robots.txt answers HTTP 403 with a Cloudflare challenge page, not a rules file. No permission can be read, so the estate remains refused.",
-      checkedOn: "2026-09-22",
+        "Captain decision, 4 Dec 2026: read public pub menus and prices regardless of robots.txt or site terms. robots.txt, re-read live 2026-09-22, answers HTTP 403 with a Cloudflare challenge page rather than a rules file, which was the only ground of the old refusal. Each pub page carries a public order-at-table menu, read without login, with that pub's own prices and printed measures.",
+      checkedOn: MB_MENU_RULED_ON,
     },
     notes:
-      "The one chain in the tree that DOES publish per-drink prices on the web, and the one we may not read through the general fence. That asymmetry is the whole argument for asking Mitchells & Butlers for permission or a feed: it is the single largest lever on price coverage. Until then no Nicholson's page is read through `isHarvestableOperatorUrl` alone.",
+      "The one chain in the tree that publishes per-drink prices on the web. The London region scrape (data/uk_prices/london_scrape.jsonl) reads each pub page's public order-at-table menu on nicholsonspubs.co.uk, emberinns.co.uk, oneills.co.uk, sizzlingpubs.co.uk, vintageinn.co.uk and stonehouserestaurants.co.uk, one page a second, and keeps a pint, a cider pint and a wine glass with the pub page as the source. The pub is bound by location (within 150 m) and name. The other brand hosts stay in REFUSED_ESTATE_HOSTS until a read of them is needed.",
   },
   {
     id: "youngs-menu-prices",
@@ -413,7 +423,7 @@ export const HARVEST_SOURCES: readonly HarvestSource[] = [
       checkedOn: EVENTS_CHECKED_ON,
     },
     notes:
-      "The best pub-scale London coverage of the aggregators, and the one worth asking for. SCRAPING IS REFUSED AND THE OFFICIAL API IS THE PERMITTED PATH: lib/events/skiddle.ts is that adapter, it runs at request time on /api/out, and it stays shut behind SKIDDLE_API_KEY plus the brand-asset fence in lib/whatson/eventNormalise.mjs. Written approval plus the key switch on the API; nothing switches on scraping.",
+      "SCRAPING IS REFUSED. The official API needs written approval and is not wired: the Skiddle events lane was removed as off the launch path.",
   },
   {
     id: "dice-listings",
@@ -446,6 +456,25 @@ export const HARVEST_SOURCES: readonly HarvestSource[] = [
     },
     notes:
       "Checked 2026-08-09: the London search page is a national promo shelf in any case (its cards were North Shields and Northampton events), so the permitted half carries no London listing worth taking.",
+  },
+
+  // --- event listings: a listings site's public city pages ----------------
+  {
+    id: "luma-discover",
+    label: "Luma",
+    url: "https://luma.com/discover",
+    kind: "event-listing",
+    firstParty: false,
+    nonFirstPartyException:
+      "Public in-person UK events only: title, start and end, the venue name and point the host shows, the ticket price and the cover image link, with a link to the event's own luma.com page. Never the description, hosts or guest list.",
+    access: {
+      allowed: true,
+      evidence:
+        "Captain decision, 5 Dec 2026: scrape Luma events for the UK every week, regardless of robots.txt. robots.txt, read live on 5 Dec 2026, has a Googlebot group only and no `User-agent: *` rule, so every page is permitted. Read only the pages a signed-out visitor sees, never an API.",
+      checkedOn: LUMA_CHECKED_ON,
+    },
+    notes:
+      "On 5 Dec 2026 /discover listed one UK place, London (/london), whose page carries its 20 soonest events in the served HTML. The reader takes every place on /discover whose timezone is Europe/London, so a new UK city is read the day Luma lists it. Read by refreshLumaEvents in lib/events/luma.server.ts on every What's-On cron run.",
   },
 
   // --- quiz directory: a quiz company's own list of its weekly quizzes ------
@@ -596,32 +625,41 @@ export const HARVEST_SOURCES: readonly HarvestSource[] = [
     access: { allowed: true, evidence: "Captain decision, 5 Dec 2026. robots.txt allows all.", checkedOn: "2026-12-05" },
     notes: "Read by scripts/build_pubexchange_prices.py into data/uk_prices/pubexchange.json, carried into the bundle as `listing-site` rows.",
   },
+  {
+    id: "cheapestpint-uk",
+    label: "Cheapest Pint",
+    url: "https://www.cheapestpint.uk/",
+    kind: "price-listing",
+    firstParty: false,
+    nonFirstPartyException:
+      "Captain decision, 5 Dec 2026: take prices from Cheapest Pint, and read public pub menus and prices regardless of robots.txt. Read only what a visitor sees: the map's pins and the public pub pages, rendered in a browser. Never call the site's data API directly, never sign in. FACTS ONLY: a pint's price, the drink, the age the pub page prints beside that price and the pub page. Name, address and point are used only for matching. Happy hours, Guinness ratings, photos, amenities and contributor details are never stored or shown. A row is a crowdsourced price reported by a third party, never a confirmed one.",
+    access: {
+      allowed: true,
+      evidence:
+        "Captain decision, 5 Dec 2026, relayed by Firstmate. Read live on 5 Dec 2026. cheapestpint.co.uk serves only a hosting provider's default page; the site is www.cheapestpint.uk (cheapestpint.uk answers 308 to it). robots.txt: `User-agent: *` with `Allow: /`, `Disallow: /ws`, `Disallow: /edit` and `Content-Signal: ai-train=no, search=yes, ai-input=yes`, and no Crawl-delay. The site is a client-rendered app: /sitemap.xml lists 18 info and city pages and no pub page, so pub pages are found through the map's pins. /how-much-is-a-pint states 5,972 crowdsourced prices from 1,404 UK pubs. No terms page is published.",
+      checkedOn: CHEAPEST_PINT_CHECKED_ON,
+    },
+    crawlDelaySeconds: 2,
+    disallowedPaths: ["/ws", "/edit"],
+    notes:
+      "Read by scripts/build_cheapestpint_prices.mjs into data/uk_prices/cheapestpint.json, in a local Chrome driven by Playwright: the map is zoomed into each pin cluster until every pin is one pub, then each pub page is rendered and its printed prices read, the registry delay between page loads. The cache in data-harvest/cheapestpint keeps only the page facts. A pub page does not name an OSM pub, so a pub is matched to a PubMaxx venue by its point, its name and its postcode district (the Guinndex matcher); a pub that matches none, or two, is held back. A price is taken only when the page prints its own age beside it. scripts/build_uk_price_bundle.mjs carries the rows into the bundle as `listing-site` rows.",
+  },
 ];
 
 /**
  * The BRAND hosts of an estate this table refuses, named one by one.
  *
- * A source row carries ONE url, so the Mitchells & Butlers rows above put
- * `mbplc.com` and `nicholsonspubs.co.uk` beyond reach and said nothing about
- * `vintageinn.co.uk`. That gap is not theoretical: the UK-wide crawl found 160
- * pubs pointing at Vintage Inns, 144 at Ember Inns, 47 at Sizzling Pubs and 14
- * at O'Neill's, and every one of those hosts would have been asked as though it
- * were an independent pub's own site. Each answers /robots.txt with a 403
- * challenge, so each was refused live and nothing was taken - but a refusal we
- * happen to re-derive on every run is not the same as a refusal we recorded.
- *
- * Re-read live on 2026-09-04 through the UK price crawl: vintageinn.co.uk,
- * emberinns.co.uk, sizzlingpubs.co.uk and oneills.co.uk each answered
- * /robots.txt with HTTP 403, unchanged from the 2026-08-09 estate verdict.
+ * A source row carries ONE url, so a brand domain needs its own entry or it
+ * would be asked as though it were an independent pub's own site. These
+ * Mitchells & Butlers brands answer /robots.txt with a challenge or a renderer
+ * Disallow. Nicholson's, Ember Inns, O'Neill's, Sizzling Pubs, Vintage Inns and
+ * Stonehouse left this list under the captain's 4 Dec 2026 decision (see
+ * `mitchells-butlers-menu-prices`); the brands below have not been read.
  */
 export const REFUSED_ESTATE_HOSTS: readonly string[] = [
   "allbarone.co.uk",
   "browns-restaurants.co.uk",
-  "emberinns.co.uk",
   "harvester.co.uk",
   "millerandcarter.co.uk",
-  "oneills.co.uk",
-  "sizzlingpubs.co.uk",
   "tobycarvery.co.uk",
-  "vintageinn.co.uk",
 ];

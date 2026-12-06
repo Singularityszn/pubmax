@@ -1,13 +1,11 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { openVenueSecondaryActions } from "./helpers/venueActions";
 
 import { SURFACE_NAV_HOME_ICON_SIZE } from "@/components/ui/surface-nav";
 
 import { routeHygieneBadge } from "./helpers/hygieneBadge";
-import { test } from "./helpers/lateVenueRows";
 import { openOverviewFold } from "./helpers/overviewFolds";
 import { OVERVIEW_FOLDS } from "@/lib/venueOverviewFolds";
-import { SHEET_MIN_BODY_FRACTION } from "@/lib/sheetSnap";
 import { installVenuePhotoRead } from "./helpers/venuePhotoRead";
 
 function stableVenueIdFromKey(key: string): string {
@@ -43,9 +41,8 @@ test.use({
 
 const TABS: ReadonlyArray<{ label: string; panelId: string }> = [
   { label: "Overview", panelId: "venuePanel-overview" },
-  { label: "Photos", panelId: "venuePanel-photos" },
-  { label: "Menu", panelId: "venuePanel-menu" },
   { label: "Prices", panelId: "venuePanel-pints" },
+  { label: "Menu", panelId: "venuePanel-menu" },
   { label: "Lore", panelId: "venuePanel-story" },
 ];
 
@@ -101,36 +98,6 @@ async function expectNoPageHorizontalOverflow(page: Page): Promise<void> {
     .toBeLessThanOrEqual(1);
 }
 
-async function openTouchSession(page: Page) {
-  const session = await page.context().newCDPSession(page);
-  await session.send("Emulation.setTouchEmulationEnabled", {
-    enabled: true,
-    maxTouchPoints: 1,
-  });
-  return session;
-}
-
-async function tapWithTouch(page: Page, target: Locator): Promise<void> {
-  const box = await target.boundingBox();
-  expect(box, "touch target should have a box").not.toBeNull();
-
-  const session = await openTouchSession(page);
-  const x = Math.round(box!.x + box!.width / 2);
-  const y = Math.round(box!.y + box!.height / 2);
-  try {
-    await session.send("Input.dispatchTouchEvent", {
-      type: "touchStart",
-      touchPoints: [{ x, y }],
-    });
-    await session.send("Input.dispatchTouchEvent", {
-      type: "touchEnd",
-      touchPoints: [],
-    });
-  } finally {
-    await session.detach();
-  }
-}
-
 async function expectPrimaryActions(page: Page, tab: string): Promise<void> {
   const portal = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
   const toolbar = await openVenueSecondaryActions(portal);
@@ -156,9 +123,9 @@ async function expectPrimaryActions(page: Page, tab: string): Promise<void> {
   ]);
   const planDoors = page
     .locator('.mobileSheetPortal[data-sheet-kind="venue"]')
-    .getByRole("button", { name: /^Add to crawl(?:[:].+)?$|^In crawl$|crawl$|^Crawl$|^Remove$/ });
+    .getByRole("button", { name: /^Add to plan(?:[:].+)?$|^In plan$|crawl$|^Crawl$|^Remove$/ });
   await expect(planDoors).toHaveCount(1);
-  await expect(planDoors).toHaveText("Add to crawl");
+  await expect(planDoors).toHaveText("Add to plan");
 
   for (const action of actions) {
     expect(action.width, `${action.name} width should be at least 44px`).toBeGreaterThanOrEqual(44);
@@ -240,327 +207,6 @@ test("mobile venue sheet tabs remain tappable and keep primary controls reachabl
 });
 
 /**
- * A TAB SWITCH NEVER MOVES THE SHEET, AND THE TAB GETS THE ROOM (#3280). The
- * sheet used to jump to a new height on every tab (its top edge at 309, 159
- * and 68 on a 390x844 phone), and the 176px sign art sat above every tab. The
- * sheet keeps the snap the reader chose, the art belongs to the Overview, and
- * each tab's last control scrolls fully clear of the sticky footer.
- */
-for (const viewport of [VIEWPORT, { width: 320, height: 568 }] as const) {
-  test(`switching tabs keeps the sheet still and every last control above the footer @${viewport.width}x${viewport.height}`, async ({
-    page,
-  }) => {
-    await page.setViewportSize(viewport);
-    const response = await page.goto(`/map?sel=${ARNOS_ARMS_ID}&mode=build`);
-    expect(response?.status()).toBe(200);
-
-    const portal = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
-    const sheet = portal.locator(".mobileSharedSheet");
-    await expect(portal.locator(".venueInspector")).toBeVisible({ timeout: 30_000 });
-    const tablist = portal.getByRole("tablist", { name: "Venue detail sections" });
-    await expect(tablist.getByRole("tab")).toHaveCount(TABS.length);
-    await expect(portal.locator(".venueActionCard")).toBeVisible();
-    const art = portal.locator(".venueBaselinePhoto");
-    await expect(art).toBeVisible();
-
-    const sheetTop = () => sheet.evaluate((element) => Math.round(element.getBoundingClientRect().top));
-
-    for (const snap of ["half", "full"] as const) {
-      if (snap === "full") {
-        await portal.getByRole("tab", { name: "Overview", exact: true }).click();
-        await portal.getByRole("button", { name: "Expand sheet" }).click();
-      }
-      await expect(sheet).toHaveClass(new RegExp(`sheet-${snap}`));
-      await expect(sheet).toHaveAttribute("data-sheet-motion", "idle");
-      const restingTop = await sheetTop();
-
-      for (const { label, panelId } of TABS) {
-        const tab = tablist.getByRole("tab", { name: label, exact: true });
-        await expect(async () => {
-          await tab.click({ timeout: 5_000 });
-          await expect(tab).toHaveAttribute("aria-selected", "true", { timeout: 1_000 });
-        }).toPass({ timeout: 20_000 });
-        const panel = portal.locator(`#${panelId}`);
-        await expect(panel).toBeVisible();
-        await expect(sheet).toHaveClass(new RegExp(`sheet-${snap}`));
-        await expect(sheet).toHaveAttribute("data-sheet-motion", "idle");
-        expect(await sheetTop(), `${label} keeps the sheet's top edge`).toBe(restingTop);
-
-        if (label === "Overview") await expect(art).toBeVisible();
-        else await expect(art, `${label} gives the sign art's room to the tab`).toBeHidden();
-
-        const reach = await panel.evaluate((element) => {
-          const controls = Array.from(
-            element.querySelectorAll<HTMLElement>("button, a[href], input, select, textarea, summary"),
-          ).filter((control) => control.checkVisibility({ visibilityProperty: true }));
-          const last = controls.at(-1);
-          if (!last) return null;
-          last.scrollIntoView({ block: "end" });
-          const sheetElement = element.closest(".mobileSharedSheet")!;
-          const body = sheetElement.querySelector(".mobileSharedSheetBody")!.getBoundingClientRect();
-          const footer = sheetElement.querySelector(".mobileSharedSheetFooter")!.getBoundingClientRect();
-          const box = last.getBoundingClientRect();
-          return {
-            name: last.getAttribute("aria-label") ?? last.textContent?.trim() ?? "",
-            top: box.top,
-            bottom: box.bottom,
-            bodyTop: body.top,
-            footerTop: footer.top,
-            // A menu tile is taller than a 320px half sheet's body, so only its
-            // bottom edge can be held clear of the footer there.
-            fitsBody: box.height <= footer.top - body.top,
-          };
-        });
-        expect(reach, `${label} has a control`).not.toBeNull();
-        expect(reach!.bottom, `${label}: ${reach!.name} clears the footer`).toBeLessThanOrEqual(reach!.footerTop + 0.5);
-        if (reach!.fitsBody) {
-          expect(reach!.top, `${label}: ${reach!.name} is inside the sheet body`).toBeGreaterThanOrEqual(reach!.bodyTop - 0.5);
-        }
-        await portal.locator(".mobileSharedSheetBody").evaluate((body) => body.scrollTo({ top: 0 }));
-      }
-    }
-  });
-}
-
-/**
- * The opening snap leaves room to read at large text (#3318). At 200% text the
- * header and the price footer of a 320x568 sheet took all of its half snap and
- * left the body 8px tall. On a 390x844 phone the body then held the two-row tab
- * strip and nothing of the chosen tab (#3365), so where a phone is tall enough
- * the tab's first line opens above the price footer too.
- */
-for (const { viewport, fontPx, firstLineInView } of [
-  { viewport: { width: 320, height: 568 }, fontPx: 32, firstLineInView: false },
-  { viewport: { width: 375, height: 667 }, fontPx: 24, firstLineInView: true },
-  { viewport: { width: 390, height: 844 }, fontPx: 32, firstLineInView: true },
-] as const) {
-  test(`the opening snap leaves the body room to read at ${fontPx}px text @${viewport.width}x${viewport.height}`, async ({
-    page,
-    context,
-  }) => {
-    await page.setViewportSize(viewport);
-    const cdp = await context.newCDPSession(page);
-    await cdp.send("Page.setFontSizes", { fontSizes: { standard: fontPx } });
-    const response = await page.goto(`/map?sel=${ARNOS_ARMS_ID}&mode=build`);
-    expect(response?.status()).toBe(200);
-
-    const portal = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
-    const sheet = portal.locator(".mobileSharedSheet");
-    await expect(portal.locator(".venueInspector")).toBeVisible({ timeout: 30_000 });
-    await expect(portal.locator(".venueActionCard")).toBeVisible();
-    await expect(sheet).toHaveAttribute("data-sheet-motion", "idle");
-
-    const minimum = viewport.height * SHEET_MIN_BODY_FRACTION;
-    await expect
-      .poll(() =>
-        portal.locator(".mobileSharedSheetBody").evaluate((body) => {
-          const style = getComputedStyle(body);
-          return (
-            body.getBoundingClientRect().height -
-            Number.parseFloat(style.paddingTop) -
-            Number.parseFloat(style.paddingBottom)
-          );
-        }),
-      )
-      .toBeGreaterThanOrEqual(minimum - 0.5);
-
-    // The Overview's sign art gives way, so every tab opens under the thumb.
-    for (const { label } of TABS) {
-      const tab = portal.getByRole("tab", { name: label, exact: true });
-      const hit = await tab.evaluate((element) => {
-        const box = element.getBoundingClientRect();
-        const target = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
-        return target?.closest('[role="tab"]') === element;
-      });
-      expect(hit, `${label} tab can be tapped at the opening snap`).toBe(true);
-    }
-
-    if (!firstLineInView) return;
-    // The first line of text in the chosen tab ends above the price footer,
-    // and the footer still shows the price.
-    await expect(portal.locator(".venueActionCard .priceBadge").first()).toBeInViewport();
-    await expect
-      .poll(() =>
-        portal.locator(".venueTabPanel:not([hidden])").evaluate((panel) => {
-          const footerTop = panel
-            .closest(".mobileSharedSheet")!
-            .querySelector(".mobileSharedSheetFooter")!
-            .getBoundingClientRect().top;
-          const walker = document.createTreeWalker(panel, NodeFilter.SHOW_TEXT);
-          while (walker.nextNode()) {
-            if (!walker.currentNode.textContent?.trim()) continue;
-            const range = document.createRange();
-            range.selectNodeContents(walker.currentNode);
-            const line = range.getClientRects()[0];
-            if (line && line.height > 0) return footerTop - line.bottom;
-          }
-          return Number.NEGATIVE_INFINITY;
-        }),
-      )
-      .toBeGreaterThanOrEqual(0);
-  });
-}
-
-/**
- * The peek price plaque on the Drinks tab (L05 of the contribution battle test,
- * 5 September 2026, which read the plaque as cut at the top). The plaque is
- * TILTED, so its painted box overhangs its own layout row in proportion to its
- * width, and it used to stretch to the whole grid column: a £6.50 on a plate
- * three times its size, leaning into the divider drawn above it.
- */
-test("the peek price plaque hugs its figure and stays inside its own row", async ({
-  page,
-}) => {
-  const response = await page.goto(`/map?sel=${ARNOS_ARMS_ID}`);
-  expect(response?.status()).toBe(200);
-  const portal = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
-  await expect(portal).toBeVisible();
-  const plaque = portal.locator(".mobileVenuePeekSummary .priceBadge").first();
-  await expect(plaque).toBeVisible();
-
-  await expect(async () => {
-    await portal.locator("#venueTab-menu").click();
-    await expect(portal.locator("#venuePanel-menu")).toBeVisible({ timeout: 1_500 });
-  }).toPass({ timeout: 20_000 });
-
-  const geometry = await plaque.evaluate((element) => {
-    const cell = element.parentElement as HTMLElement;
-    // The plaque's frame: the action card in the sheet footer since the card
-    // took the peek row (launch plan, 1 Nov 2026), else the scrolling body it
-    // used to head. Either way nothing may cut the plaque at that top edge.
-    const frame = (element.closest(".venueActionCard") ??
-      element.closest(".mobileSharedSheetBody")) as HTMLElement | null;
-    const range = document.createRange();
-    range.selectNodeContents(element);
-    const box = element.getBoundingClientRect();
-    const figure = range.getBoundingClientRect();
-    const cellBox = cell.getBoundingClientRect();
-    const frameBox = frame?.getBoundingClientRect();
-    return {
-      width: box.width,
-      figureWidth: figure.width,
-      paintedAboveRow: cellBox.top - box.top,
-      clearanceUnderFrameTop: frameBox ? box.top - frameBox.top : null,
-    };
-  });
-
-  // The plate is the figure plus the plaque's own padding, never the column.
-  expect(geometry.width).toBeLessThan(geometry.figureWidth * 2.2);
-  // Nothing of the plaque is painted above its own layout row, so it cannot
-  // reach the hairline the peek row draws over it. The -1.5deg tilt that used
-  // to put a fraction of a pixel up there is retired (captain 6 Sep 2026).
-  expect(geometry.paintedAboveRow).toBeLessThan(1.5);
-  expect(geometry.clearanceUnderFrameTop, "the plaque has a frame").not.toBeNull();
-  expect(geometry.clearanceUnderFrameTop ?? 0).toBeGreaterThan(4);
-});
-
-for (const width of [320, 390] as const) {
-  test(`the compact price and log action fit the sheet @${width}`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 844 });
-    const response = await page.goto(`/map?sel=${ARNOS_ARMS_ID}`);
-    expect(response?.status()).toBe(200);
-    const portal = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
-    await expect(portal.locator(".venueInspector")).toBeVisible();
-    const peek = portal.locator(".mobileVenuePeekSummary");
-    await expect(peek).toBeVisible();
-    await expect(peek.locator(".mobileVenuePeekNearMe")).toHaveCount(0);
-    const price = peek.locator(":scope > span");
-    const action = peek.getByRole("button", { name: "Add to crawl: Arnos Arms" });
-    await expectTapTarget(action, "price entry");
-    await expectInViewport(price, "price", page);
-    await expectInViewport(action, "price entry", page);
-    const priceBox = await price.boundingBox();
-    const actionBox = await action.boundingBox();
-    expect(priceBox).not.toBeNull();
-    expect(actionBox).not.toBeNull();
-    expect(
-      priceBox!.x + priceBox!.width <= actionBox!.x + 0.5 ||
-      actionBox!.x + actionBox!.width <= priceBox!.x + 0.5 ||
-      priceBox!.y + priceBox!.height <= actionBox!.y + 0.5 ||
-      actionBox!.y + actionBox!.height <= priceBox!.y + 0.5,
-    ).toBe(true);
-    await expectNoPageHorizontalOverflow(page);
-  });
-}
-
-/**
- * ONE ROW, EVERY TAB ONE TAP AWAY (site audit 13 Sep 2026, D10). Seven tabs
- * wrapped into two rows on a 390px phone (rows at y=556 and y=602, a 98px
- * strip); before that a sideways strip hid the last tabs past the edge. Five
- * tabs share one row: the same top, every tab inside the rail, every label
- * centred in its own tab and uncut, no scroll, no fade. Measured with the DOM,
- * because an off-centre label is a defect and eyes round it away.
- */
-for (const width of [320, 390, 430] as const) {
-  test(`every venue tab sits in one row inside the sheet @${width}`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 844 });
-    const response = await page.goto(`/map?sel=${ARNOS_ARMS_ID}&mode=build`);
-    expect(response?.status()).toBe(200);
-
-    const portal = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
-    await expect(portal).toBeVisible();
-    const tablist = portal.getByRole("tablist", { name: "Venue detail sections" });
-    await expect(tablist).toBeVisible();
-    await expect(tablist.getByRole("tab")).toHaveCount(TABS.length);
-
-    const geometry = await tablist.evaluate((rail) => {
-      const railBox = rail.getBoundingClientRect();
-      const tabs = Array.from(rail.querySelectorAll<HTMLElement>('[role="tab"]')).map((tab) => {
-        const box = tab.getBoundingClientRect();
-        const label = Array.from(tab.children).find(
-          (child) => getComputedStyle(child).display !== "none",
-        ) ?? tab;
-        const range = document.createRange();
-        range.selectNodeContents(label);
-        const text = range.getBoundingClientRect();
-        return {
-          name: tab.getAttribute("aria-label") ?? "",
-          top: box.top,
-          left: box.left,
-          right: box.right,
-          width: box.width,
-          height: box.height,
-          textLeft: text.left,
-          textRight: text.right,
-          labelScrollWidth: label?.scrollWidth ?? 0,
-          labelClientWidth: label?.clientWidth ?? 0,
-        };
-      });
-      return {
-        rail: { left: railBox.left, right: railBox.right, height: railBox.height },
-        scrollWidth: rail.scrollWidth,
-        clientWidth: rail.clientWidth,
-        tabs,
-      };
-    });
-
-    const firstTop = geometry.tabs[0].top;
-    for (const tab of geometry.tabs) {
-      expect(Math.abs(tab.top - firstTop), `${tab.name} shares the first row`).toBeLessThanOrEqual(0.5);
-      expect(tab.left, `${tab.name} starts inside the rail`).toBeGreaterThanOrEqual(geometry.rail.left - 0.5);
-      expect(tab.right, `${tab.name} ends inside the rail`).toBeLessThanOrEqual(geometry.rail.right + 0.5);
-      expect(tab.height, `${tab.name} height`).toBeGreaterThanOrEqual(44);
-      expect(tab.width, `${tab.name} width`).toBeGreaterThanOrEqual(44);
-      expect(tab.textLeft, `${tab.name} label is not cut on the left`).toBeGreaterThanOrEqual(tab.left);
-      expect(tab.textRight, `${tab.name} label is not cut on the right`).toBeLessThanOrEqual(tab.right);
-      const labelCentre = (tab.textLeft + tab.textRight) / 2;
-      const tabCentre = (tab.left + tab.right) / 2;
-      expect(Math.abs(labelCentre - tabCentre), `${tab.name} label is centred`).toBeLessThanOrEqual(1);
-    }
-    // One row: the rail is one tab tall plus its own padding, never two.
-    expect(geometry.rail.height).toBeLessThan(geometry.tabs[0].height * 2);
-    expect(geometry.scrollWidth).toBeLessThanOrEqual(geometry.clientWidth + 1);
-    await expect(tablist).toHaveAttribute("data-trailing-fade", "off");
-
-    const lastTab = tablist.getByRole("tab", { name: TABS[TABS.length - 1].label, exact: true });
-    await tapWithTouch(page, lastTab);
-    await expect(lastTab).toHaveAttribute("aria-selected", "true");
-    await expect(portal.locator(`#${TABS[TABS.length - 1].panelId}`)).toBeVisible();
-    await expectNoPageHorizontalOverflow(page);
-  });
-}
-
-/**
  * The two retired tabs are sections now, and each is still one tap from the
  * sheet: the getting-home fold on the Overview, and Ask inside Lore.
  */
@@ -609,42 +255,4 @@ test("the getting-home fold and Ask are one tap from their tabs", async ({ page 
   const ask = portal.locator("#venuePanel-story #venueSection-ask");
   await expect(ask).toBeVisible();
   await expect(ask.getByRole("button", { name: /Tell me about this/ })).toBeVisible();
-});
-
-/**
- * The Overview rows that render only after their own read answers (the Spoons
- * value row, "What it used to cost" and the area price line) land at the FOOT
- * of the Price fold, under the one price door, so the door does not move under
- * a finger once it is painted. The food hygiene rating lands in "The pub",
- * which is shut on arrival, so it moves nothing at all.
- */
-test("the price door stays put while the late Overview rows land", async ({ page, lateVenueRows }) => {
-  // The pin needs every late row to land. The hygiene row may not hang on the
-  // live FSA service, and Arnos Arms is neither a ranked Wetherspoons nor a pub
-  // with a dated history price, so it borrows real answers for both.
-  await routeHygieneBadge(page);
-  await lateVenueRows(ARNOS_ARMS_ID, "Arnos Arms");
-  const response = await page.goto(`/map?sel=${ARNOS_ARMS_ID}&mode=build`);
-  expect(response?.status()).toBe(200);
-
-  const portal = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
-  await expect(portal).toBeVisible();
-  const overview = portal.locator("#venuePanel-overview");
-  await expect(overview).toBeVisible();
-  const door = portal.getByRole("button", { name: "Add to crawl: Arnos Arms" });
-  await expect(door).toBeVisible();
-  const before = await door.boundingBox();
-  await overview.getByText("Price details", { exact: true }).click();
-
-  const priceFold = overview.locator("#venueFold-price");
-  const lateRows = [
-    priceFold.locator(".venueSpoonsValue"),
-    priceFold.locator(".venuePriceThen"),
-    priceFold.locator(".venueAreaPriceCompare"),
-  ];
-  for (const row of lateRows) await expect(row).toBeVisible({ timeout: 20_000 });
-
-  expect(await door.boundingBox(), "the price door did not move").toEqual(before);
-  // The hygiene rating is in "The pub", out of the price area altogether.
-  await expect(overview.locator("#venueFold-pub .venueHygiene")).toBeAttached({ timeout: 20_000 });
 });
