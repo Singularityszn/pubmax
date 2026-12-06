@@ -23,6 +23,7 @@ import { ResumePlanAction, usePlanActionSignIn } from "@/components/plan/PlanAct
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { usePlanActionRecovery } from "@/components/plan/usePlanActionAccount";
 
+import PlanChatSend from "@/components/plan/PlanChatSend";
 import PlanHostInviteLink, {
   INVITE_TOKEN_MISSING_LINE,
   INVITE_TOKEN_UNAVAILABLE_LINE,
@@ -217,6 +218,9 @@ export default function PlanInviteNextStep({
                 : "Preparing your WhatsApp invite…"}
         </p>
       )}
+      {signedIn && role === "host" ? (
+        <PlanChatSend planId={planId} inviteUrl={inviteToken ? toAbsoluteUrl(relativeUrl) : null} />
+      ) : null}
       {shareError ? (
         <p className="planInviteNext__error" role="status">
           {shareError}

@@ -4,8 +4,11 @@ import { useOwnedActivePlan } from "@/components/night/useOwnedActivePlan";
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
+import Link from "next/link";
+
 import VenueImage from "@/components/media/VenueImage";
 import OpenItUp from "@/components/plan/OpenItUp";
+import { usePlanChatSent } from "@/components/plan/PlanChatSend";
 import { canonicalStateFromBody } from "@/components/plan/PlanSummary";
 import PlanRoundForecast from "@/components/plan/PlanRoundForecast";
 import { readPlanMemberProjection, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
@@ -13,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { isPlanActiveNow, subscribeActivePlan } from "@/lib/activePlan";
 import { NIGHT_CRAWL_ENGAGE_EVENT, NIGHT_CRAWL_STOP_CONFIRMED_EVENT } from "@/lib/nightCrawlEngage";
 import type { PlanState } from "@/lib/plan";
+import { planChatHref } from "@/lib/planChatSent";
 import { planVisitedRevealPositions } from "@/lib/planPresentation";
 import { isPlanPreviewProjection } from "@/lib/planPrivacy";
 import { loadSurfaceJson } from "@/lib/surfaceDataCache";
@@ -29,7 +33,8 @@ import { venueDirectionsUrl } from "@/lib/venueJourney";
 // that comes back as the preview takes the card down again.
 //
 // Coral is spent once here. Before the night, "Send to the crew" is the card's
-// one filled action. While the night is on, "Night mode" takes it and the
+// one filled action, and once the host sent the plan to a group chat
+// (PlanChatSend.tsx) "Open the chat" takes its place. While the night is on, "Night mode" takes it and the
 // invite is ink. While the card stands the page head (which paints the same
 // action) steps aside in app/plan/plan.css. "Who's in" and "Directions" are
 // ink.
@@ -145,6 +150,7 @@ export default function PlanCard({ planId, completed = false }: { planId: string
     };
   }, [planId, readPlan]);
   const onTonight = usePlanOnTonight(planId);
+  const sentChatId = usePlanChatSent(planId);
   // The card leads with the stop the crew goes to next: the first one in route
   // order with no check-in or skip recorded. Before the night that is Stop 1.
   // Once every stop is done it stays on the last one and says nothing more.
@@ -212,7 +218,11 @@ export default function PlanCard({ planId, completed = false }: { planId: string
             size="large"
             className={onTonight ? "planCard__secondary" : "planCard__primary"}
           >
-            <a href="#share">Send to the crew</a>
+            {sentChatId ? (
+              <Link<string> href={planChatHref(sentChatId, planId)} prefetch={false}>Open the chat</Link>
+            ) : (
+              <a href="#share">Send to the crew</a>
+            )}
           </Button>
           <Button asChild variant="secondary" size="large" className="planCard__secondary">
             <a href={`#${PLAN_CREW_ANCHOR}`}>Who&rsquo;s in</a>
