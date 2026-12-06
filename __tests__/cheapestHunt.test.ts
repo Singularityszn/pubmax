@@ -600,3 +600,41 @@ describe("the hunt", () => {
     expect(empty.cities.every((city) => city.pint === null)).toBe(true);
   });
 });
+
+// "The cheapest pint in London" named Good Companion, Borehamwood (6 Dec 2026):
+// inside London's map box, in Hertfordshire.
+describe("a London claim is a pub in a London borough", () => {
+  const BOREHAMWOOD = { lat: 51.6567, lng: -0.2745 };
+  // A stand-in for the borough boundaries: everything south of Barnet's edge.
+  const inLondon = (lat: number) => lat < 51.65;
+  const sources: HuntPlaceSources = {
+    londonPubs: new Map([
+      ["venue-lon1", { name: "The Listed Lion", address: "1 Test Street, London", lat: 51.5, lng: -0.1 }],
+      ["venue-lon9", { name: "The Pennsylvanian", address: "High Street, Rickmansworth", lat: 51.66, lng: -0.47 }],
+    ]),
+    basePubs: new Map([
+      ["venue-uk-n9", { name: "Good Companion", address: "133 Shenley Rd, Borehamwood", ...BOREHAMWOOD }],
+      ["venue-uk-n5", { name: "Enid Street Tavern", address: "Enid Street, London", lat: 51.4973, lng: -0.0716 }],
+    ]),
+    inLondon,
+  };
+
+  it("places no pub that stands outside every borough, from either list", () => {
+    const pints = bundleHuntPints(
+      byVenue([
+        row({ venueId: "venue-uk-n9", name: "Good Companion", priceGbp: 2 }),
+        row({ venueId: "venue-lon9", name: "The Pennsylvanian", priceGbp: 2.9 }),
+        row({ venueId: "venue-uk-n5", name: "Enid Street Tavern", priceGbp: 3.4 }),
+        row({ venueId: "venue-lon1", name: "The Listed Lion", priceGbp: 3.9 }),
+      ]),
+      huntPlaceResolver(sources),
+    );
+    expect(pints.map((pint) => pint.pubName)).toEqual(["Enid Street Tavern", "The Listed Lion"]);
+    expect(buildCheapestHunt(pints).cities.find((city) => city.cityId === "london")?.pint?.pubName).toBe("Enid Street Tavern");
+  });
+
+  it("holds the London list to the same rule", () => {
+    const outside = { ...londonVenue("venue-lon9", "The Pennsylvanian", 2.9), latitude: 51.66, longitude: -0.47 };
+    expect(londonHuntPints([outside, londonVenue("venue-lon1", "The Listed Lion", 3.9)], inLondon).map((pint) => pint.pubName)).toEqual(["The Listed Lion"]);
+  });
+});
