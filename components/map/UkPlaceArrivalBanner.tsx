@@ -7,6 +7,7 @@ import { createUkBaseLoader, type UkBasePub } from "@/lib/ukBasePubs";
 import type { Venue } from "@/lib/venues";
 import type { DropWithPhotos } from "@/components/map/usePintDrops";
 import type { CommunityPrice } from "@/lib/communityPrice";
+import type { VenuePriceReadStatus } from "@/lib/mapExperienceLens";
 import { haversineKm } from "@/lib/haversine";
 import { UK_PLACE_PRICE_RADIUS_KM, ukPlaceArrivalHasNoPrices, type UkPlaceMapArrival } from "@/lib/ukPlaceSearch";
 
@@ -16,12 +17,14 @@ export default function UkPlaceArrivalBanner({
   arrival,
   drops,
   prices,
+  priceReads,
   venues,
   dropsComplete,
 }: {
   arrival: UkPlaceMapArrival;
   drops: ReadonlyMap<string, DropWithPhotos[]>;
   prices: ReadonlyMap<string, CommunityPrice[]>;
+  priceReads: ReadonlyMap<string, VenuePriceReadStatus>;
   venues: readonly Venue[];
   dropsComplete: boolean;
 }) {
@@ -55,7 +58,7 @@ export default function UkPlaceArrivalBanner({
       <MapPin className="ukPlaceArrivalIcon" size={16} aria-hidden="true" />
       <span className="ukPlaceArrivalCopy">
         <strong>{arrival.name} pubs are on the map.</strong>
-        {dropsComplete && evidence?.key === key && !nearbyPricedVenue && ukPlaceArrivalHasNoPrices(arrival, evidence.pubs, pricedIds) ? (
+        {dropsComplete && evidence?.key === key && !nearbyPricedVenue && ukPlaceArrivalHasNoPrices(arrival, evidence.pubs, pricedIds, priceReads) ? (
           <span>No prices logged here yet. Tap a pub and you could be first.</span>
         ) : null}
       </span>
