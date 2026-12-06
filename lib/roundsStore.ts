@@ -177,6 +177,7 @@ function memberFromRow(row: Record<string, unknown>): RoundMemberDTO {
   return {
     handle: String(row.handle ?? ""),
     joinedAt: String(row.joined_at ?? new Date(0).toISOString()),
+    departedAt: row.departed_at != null ? String(row.departed_at) : null,
   };
 }
 
@@ -189,6 +190,14 @@ function stopFromRow(row: Record<string, unknown>): RoundStopDTO {
     ...(row.drop_ref != null ? { dropRef: String(row.drop_ref) } : {}),
     createdAt: String(row.created_at ?? new Date(0).toISOString()),
   };
+}
+
+async function selectMembers(roundId: string) {
+  const select = (columns: string) => admin().from(MEMBERS)
+    .select<string, Record<string, unknown>>(columns, { count: "exact" }).eq("round_id", roundId).order("joined_at", { ascending: true });
+  const members = await select("handle, joined_at, departed_at");
+  const { code, message } = members.error ?? {};
+  return (code === "42703" || code === "PGRST204") && message?.includes("departed_at") ? await select("handle, joined_at") : members;
 }
 
 const supabaseRoundsStore: RoundsStore = {
@@ -269,7 +278,7 @@ const supabaseRoundsStore: RoundsStore = {
       const round = roundFromRow(roundRow as Record<string, unknown>);
 
       const [members, { data: stopRows }, spends] = await Promise.all([
-        admin().from(MEMBERS).select("handle, joined_at", { count: "exact" }).eq("round_id", round.id).order("joined_at", { ascending: true }),
+        selectMembers(round.id),
         admin().from(STOPS).select("id, venue_id, venue_name, added_by_handle, drop_ref, created_at").eq("round_id", round.id).order("created_at", { ascending: true }),
         admin()
           .from(SPENDS)
