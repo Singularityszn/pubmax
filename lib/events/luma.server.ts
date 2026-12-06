@@ -73,8 +73,9 @@ function lumaUkPlaces(discoverHtml: string): LumaPlace[] {
   const places = new Map<string, LumaPlace>();
   const data = readNextData(discoverHtml, "/discover") as { props?: { pageProps?: { initialData?: { places?: unknown } } } };
   const entries = data?.props?.pageProps?.initialData?.places;
-  if (!Array.isArray(entries) || entries.some((entry) => !entry || typeof entry !== "object" || typeof entry.api_id !== "string" || typeof entry.slug !== "string" || typeof entry.name !== "string" || typeof entry.timezone !== "string")) throw new Error("Luma /discover: unrecognized places");
-  collectPlaces(entries, places);
+  const wrapped = Array.isArray(entries) ? entries.map((entry) => (entry as { place?: Record<string, unknown> } | null)?.place) : undefined;
+  if (!wrapped || wrapped.some((place) => !place || typeof place !== "object" || typeof place.api_id !== "string" || typeof place.slug !== "string" || typeof place.name !== "string" || typeof place.timezone !== "string")) throw new Error("Luma /discover: unrecognized places");
+  collectPlaces(wrapped, places);
   return [...places.values()];
 }
 
