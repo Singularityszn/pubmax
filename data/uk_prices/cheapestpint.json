@@ -3,10 +3,10 @@
   "sourceId": "cheapestpint-uk",
   "readAt": "2026-12-05T23:49:27.059Z",
   "counts": {
-    "pagesRead": 1369,
-    "pricedPages": 1264,
-    "matchedPubs": 1029,
-    "rows": 1029,
+    "pagesRead": 1368,
+    "pricedPages": 1263,
+    "matchedPubs": 1028,
+    "rows": 1028,
     "undatedRows": 2252,
     "unmatched": {
       "no-identity": 0,
@@ -7604,16 +7604,6 @@
       "servingSize": "Pint",
       "priceGbp": 5.7,
       "observedAt": "2024-02-28"
-    },
-    {
-      "venueId": "venue-uk-w186004389",
-      "venueName": "The Savoy",
-      "sourceUrl": "https://www.cheapestpint.uk/pub/the-savoy-(wetherspoon),-swindon,-sn1-1jl,-uk",
-      "category": "beer",
-      "drinkLabel": "Brains",
-      "servingSize": "Pint",
-      "priceGbp": 2.63,
-      "observedAt": "2023-12-03"
     },
     {
       "venueId": "venue-uk-w186608067",

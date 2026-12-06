@@ -102,6 +102,16 @@ describe("buildCheapestPintPack", () => {
       },
     ]);
   });
+
+  it("holds back a page whose operator has left the pub, even when it matches a venue", () => {
+    const savoyGrid = indexCandidates(
+      venueCandidates({ baseRows: [["w186004389", "The Savoy", "Regent Street, Swindon, SN1 1JL", 51.559653, -1.782328, null]], slimRows: [] }),
+    );
+    const savoy = page("/pub/the-savoy-(wetherspoon),-swindon,-sn1-1jl,-uk", "The Savoy (Wetherspoon)", "Swindon, SN1 1JL, UK", 51.559653, -1.782328);
+    const kept = { ...savoy, path: "/pub/the-savoy,-swindon,-sn1-1jl,-uk" };
+    const pack = buildCheapestPintPack([savoy, kept], savoyGrid, "https://www.cheapestpint.uk");
+    expect(pack.rows.map((row) => row.sourceUrl)).toEqual(["https://www.cheapestpint.uk/pub/the-savoy,-swindon,-sn1-1jl,-uk"]);
+  });
 });
 
 describe("addListingSiteRows for Cheapest Pint", () => {

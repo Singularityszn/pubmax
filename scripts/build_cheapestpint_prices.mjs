@@ -50,6 +50,21 @@ const UK_VIEW = { lat: 54.6, lng: -3.4, span: 12 };
 /** A cluster still standing at this span is pubs on one spot; its pins are read as they are. */
 const MIN_SPAN = 0.0015;
 
+/**
+ * Pages whose prices belong to an operator that has left the pub. A UK base pub
+ * carries no `price_superseded` marker, so the page is held back here.
+ */
+const EXCLUDED_PAGES = new Map([
+  [
+    "/pub/the-savoy-(wetherspoon),-swindon,-sn1-1jl,-uk",
+    {
+      reason: "Operator left: Wetherspoon last traded on 8 Nov 2026",
+      source: "https://www.swindonadvertiser.co.uk/news/26688113.swindon-wetherspoons-pub-confirms-exact-date-closure/",
+      recordedOn: "2026-12-06",
+    },
+  ],
+]);
+
 const read = (file) => JSON.parse(readFileSync(file, "utf8"));
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -233,6 +248,7 @@ export function buildCheapestPintPack(cached, grid, origin) {
   for (const facts of cached) {
     if (typeof facts?.path !== "string" || cheapestPintPubPath(facts.path.slice("/pub/".length)) !== facts.path) continue;
     if (typeof facts.readAt !== "string" || !Array.isArray(facts.rows)) continue;
+    if (EXCLUDED_PAGES.has(facts.path)) continue;
     counts.pagesRead += 1;
     if (facts.readAt > readAt) readAt = facts.readAt;
     const observations = readCheapestPintPub(facts.rows, facts.readAt);
