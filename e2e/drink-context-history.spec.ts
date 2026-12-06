@@ -103,7 +103,7 @@ test("1440px canonical Bristol contribution resets an empty query into a cocktai
 test("390px Drink retains Wine through Back Forward Home and reload", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/map/manchester");
-  const drinkButton = page.getByRole("button", { name: /^Drink shown on the map:/ });
+  const drinkButton = page.getByRole("button", { name: /Drink shown on the map:/ });
   const drinkSheet = page.locator('.mobileSheetPortal[data-sheet-kind="drink"]');
   await expect(async () => {
     await drinkButton.click();

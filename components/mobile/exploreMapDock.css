@@ -246,6 +246,26 @@
     color: var(--paper);
   }
 
+  /* A lens is not a filter: it changes what every pin says. Its chip turns
+     amber while it is on, so the map shows that the lens is on. */
+  .mapChip[data-tone="lens"][aria-pressed="true"] {
+    border-color: transparent;
+    background: var(--price-band-average);
+    color: var(--color-on-accent-strong);
+    font-weight: 650;
+  }
+
+  .mapChipBandDot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+
+  .mapChipBandDot[data-band="cheap"] { background: var(--price-band-cheap); }
+  .mapChipBandDot[data-band="average"] { background: var(--price-band-average); }
+  .mapChipBandDot[data-band="expensive"] { background: var(--price-band-expensive); }
+
   .mapTopBar :is(button, a):focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;

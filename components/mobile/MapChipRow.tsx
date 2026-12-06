@@ -15,14 +15,19 @@ export function MapChipRow({ label, children }: { label: string; children: React
 export function MapChip({
   pressed,
   onClick,
+  tone,
+  label,
   children,
 }: {
   pressed: boolean;
   onClick: () => void;
+  /** "lens" paints the pressed chip amber, so a lens reads apart from a filter. */
+  tone?: "lens";
+  label?: string;
   children: ReactNode;
 }) {
   return (
-    <button type="button" className="mapChip" aria-pressed={pressed} onClick={onClick}>
+    <button type="button" className="mapChip" data-tone={tone} aria-pressed={pressed} aria-label={label} onClick={onClick}>
       {children}
     </button>
   );
