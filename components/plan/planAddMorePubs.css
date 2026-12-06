@@ -1,10 +1,11 @@
 .planAddMore__open { width: 100%; gap: var(--space-2); }
-.planAddMore { display: grid; gap: var(--space-3); }
+.planAddMore { display: grid; gap: var(--space-3); scroll-margin-top: calc(env(safe-area-inset-top, 0px) + var(--space-4)); }
 .planAddMore__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .planAddMore__head > span { display: grid; gap: var(--space-1); min-width: 0; }
 .planAddMore__head strong { color: var(--ink); font-size: var(--text-md); }
 .planAddMore__head small { color: var(--muted); font-size: var(--text-xs); overflow-wrap: anywhere; }
-.planAddMore__list { max-height: min(60vh, 440px); overflow-y: auto; overscroll-behavior: contain; }
+/* The list, its title, its search and "Add another stop" fit between the top of the screen and the sticky lock bar. */
+.planAddMore__list { max-height: clamp(160px, calc(100dvh - 440px), 440px); overflow-y: auto; overscroll-behavior: contain; }
 .planAddMore__list ul { display: grid; margin: 0; padding: 0; list-style: none; }
 .planAddMore__row {
   display: grid;

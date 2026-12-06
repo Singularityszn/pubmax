@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
@@ -77,6 +77,11 @@ function AddMorePubsPanel({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const listRef = useRef<HTMLDivElement | null>(null);
+  const sectionRef = useRef<HTMLElement | null>(null);
+  // The list opens low on the screen, under the sticky Lock it in bar. Bring it to the top so its rows show.
+  useEffect(() => {
+    if (open) sectionRef.current?.scrollIntoView?.({ block: "start" });
+  }, [open]);
   if (!open) {
     return (
       <Button type="button" variant="secondary" shape="pill" className="planAddMore__open" onClick={() => setOpen(true)}>
@@ -119,7 +124,7 @@ function AddMorePubsPanel({
   };
 
   return (
-    <section className="planAddMore" aria-labelledby="plan-add-more-title">
+    <section ref={sectionRef} className="planAddMore" aria-labelledby="plan-add-more-title">
       <div className="planAddMore__head">
         <span>
           <strong id="plan-add-more-title">Add more pubs</strong>
