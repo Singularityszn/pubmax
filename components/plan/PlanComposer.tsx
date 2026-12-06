@@ -4053,12 +4053,12 @@ function PlanComposerForm({
         {error ? <PlanComposerErrorNotice message={error} /> : null}
       </>}
     >
-      <fieldset className="planOwnCrawl__controls" disabled={submitting || !canPersist} onFocus={startOwnCrawl} onChange={startOwnCrawl}>
+      <fieldset className="planOwnCrawl__controls" disabled={submitting || !canPersist} onFocus={startOwnCrawl} onChange={startOwnCrawl} onClick={startOwnCrawl}>
         <PlanManualStops
           stops={stops}
           lockedFirstVenueId={heldVenueId ?? planAnchor?.venueId}
           displayStops={priceStops}
-          venues={venues}
+          venues={venues} areaCityId={acceptedCityId}
           measured={measured}
           onChange={updateOwnStops}
           indexStatus={venueIndexStatus}
