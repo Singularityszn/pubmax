@@ -25,7 +25,7 @@ export function recordedPintVenueIdsFromSlimPayload(value: unknown): string[] | 
 export function rowsFromSlimPayload(value: unknown): unknown[] | null {
   if (Array.isArray(value)) return value.map(withoutPricedEstimate);
   if (typeof value !== "object" || value === null) return null;
-  const metadata = value as { rows?: unknown; ft?: unknown; fu?: unknown };
+  const metadata = value as { rows?: unknown; ft?: unknown; fu?: unknown; et?: unknown };
   const rows = metadata.rows;
   if (!Array.isArray(rows)) return null;
   const recordedIds = recordedPintVenueIdsFromSlimPayload(value);

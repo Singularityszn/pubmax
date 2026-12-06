@@ -90,7 +90,6 @@ async function authorizeContributor(userId: string, handle: string): Promise<str
   const onboarding = await memoryPrivateIdentityStore.completeOnboarding({
     userId,
     handle,
-    dateOfBirth: "1990-01-01",
   });
   expect(onboarding).toMatchObject({ ok: true });
   const contributor = await resolveContributionIdentity(get("?venueId=venue-xjf3n0"));

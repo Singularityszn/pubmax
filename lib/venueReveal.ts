@@ -12,7 +12,7 @@ export {
   VENUE_REVEAL_CINEMA_MS,
   VENUE_REVEAL_REDUCED_MOTION_QUERY,
   VENUE_REVEAL_SHORT_MS,
-  VENUE_REVEAL_STALE_MS,
+  
   type VenueRevealForm,
 } from "@/lib/sheetSnap";
 

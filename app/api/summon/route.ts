@@ -2,8 +2,8 @@
 //   GET                                   → { mates: string[] }
 //   POST { venueId, time, mates: [...] }  → { sent: string[], failed: string[] }
 //
-// Both need a verified Social account: signed in, a handle, the adult check
-// passed and not suspended. A summon is a direct message with the pub
+// Both need a verified Social account: signed in, a handle and not
+// suspended. A summon is a direct message with the pub
 // attached, so it reaches only live mates with no block or mute either way.
 
 import { publicApiError } from "@/lib/apiError";

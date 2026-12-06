@@ -84,14 +84,3 @@ export function subscribeSocialFriendsLaunchFromDocument(): () => void {
   // The flag is env-driven and only changes on a full navigation after deploy.
   return () => {};
 }
-
-/**
- * The adult gate moved to `lib/adultGate.ts`, which imports no Social module.
- * These re-exports keep the existing callers working; reach for the gate module
- * directly in new code.
- */
-export {
-  accountIsAdult,
-  isAdultDateOfBirth,
-  isRecordedAdultAssertion,
-} from "@/lib/adultGate";

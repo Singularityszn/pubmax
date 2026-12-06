@@ -43,7 +43,7 @@ export type RouteEndingCardProps = {
   className?: string;
 };
 
-export const DEFAULT_ROUTE_ENDINGS = [
+const DEFAULT_ROUTE_ENDINGS = [
   {
     id: "food",
     title: "Find food",

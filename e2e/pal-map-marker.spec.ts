@@ -34,7 +34,7 @@ async function seedPal(page: Page, hidden = false): Promise<void> {
     window.localStorage.setItem("pubmax_account_owner", palOwnerId);
     window.localStorage.setItem("pubmax_pub_pal_v1", JSON.stringify({
       id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", ownerId: palOwnerId, name: "Ripley",
-      adultAttestedAt: now, appearance, personality, voice, muted: false, hidden: palHidden,
+      appearance, personality, voice, muted: false, hidden: palHidden,
       proposalPreferences: {}, masteryPoints: 0, createdAt: now, updatedAt: now,
     }));
   }, { ...DEFAULT_PAL_DRAFT, hidden, ownerId: ACCOUNTS.A.id });

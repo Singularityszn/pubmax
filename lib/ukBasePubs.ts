@@ -129,7 +129,7 @@ export function parseUkBaseEstimate(value: unknown): UkBasePub["estimate"] {
   if (typeof priceGbp !== "number" || !Number.isFinite(priceGbp) || priceGbp < 2 || priceGbp > 12 ||
     typeof sampleSize !== "number" || !Number.isInteger(sampleSize) || sampleSize < 3 ||
     typeof computedAt !== "string" || !Number.isFinite(Date.parse(computedAt)) ||
-    !((basis === "nearby" && detail === 2) ||
+    !((basis === "nearby" && (detail === 0.8 || detail === 2)) ||
       ((basis === "locality" || basis === "postcode_area" || basis === "nearest_region" || basis === "uk_median" || basis === "regional_baseline" || basis === "chain_menu") && typeof detail === "string" && detail.trim().length > 0))) return undefined;
   return { priceGbp, basis, sampleSize, detail, computedAt };
 }

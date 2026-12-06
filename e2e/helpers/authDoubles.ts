@@ -197,17 +197,16 @@ export async function installAuthDoubles(
           ? ((request.postDataJSON() ?? {}) as { action?: string })
           : null;
       if (body?.action === "persist") {
+        // The app sends this persist without waiting, so it can land as the
+        // test ends. The cookies ride on the answer: a context call here can
+        // outlive the test and fail the worker.
         const account = accountByBearer(request.headers().authorization);
-        if (account) {
-          await page.context().addCookies([{
-            name: READ_COOKIE, value: signedReadCredential(account),
-            domain: new URL(request.url()).hostname, path: "/", httpOnly: true,
-          }]);
-        }
+        const cookies = [`${RESUME_COOKIE}=${SESSION_HINT}; Path=/; SameSite=Lax`];
+        if (account) cookies.push(`${READ_COOKIE}=${signedReadCredential(account)}; Path=/; HttpOnly; SameSite=Lax`);
         await route.fulfill({
           status: 200,
           contentType: "application/json",
-          headers: { "set-cookie": `${RESUME_COOKIE}=${SESSION_HINT}; Path=/; SameSite=Lax` },
+          headers: { "set-cookie": cookies.join("\n") },
           body: JSON.stringify({ ok: true }),
         });
         return;

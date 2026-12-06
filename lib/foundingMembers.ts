@@ -169,7 +169,7 @@ export function foundersDiscordInviteUrl(
  * reading this can never name, route or act as a person, and it self-corrects on
  * an account switch instead of needing to be cleared.
  */
-export const FOUNDERS_WELCOME_SHOWN_KEY = "pubmax:founders-discord:v1";
+const FOUNDERS_WELCOME_SHOWN_KEY = "pubmax:founders-discord:v1";
 
 type MarkerStorage = Pick<Storage, "getItem" | "setItem">;
 

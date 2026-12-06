@@ -144,4 +144,4 @@ describe("buildHeritageCrawls", () => {
 });
 
 // The era→year parsing that ordered the crawls above now lives in the shared
-// eraStartYear helper (lib/historicFilter), covered by __tests__/historicFilter.test.ts.
+// eraStartYear helper (lib/historicFilter).

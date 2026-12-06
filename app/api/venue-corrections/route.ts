@@ -15,8 +15,8 @@
 // the existing log flow on the same sheet.
 //
 // WHO MAY SEND ONE: a signed-in account with a claimed handle, through the
-// shared contribution gate (sign_in_required, onboarding_required and the adult
-// check). The owner comes from the SESSION, never from the body. The venue must
+// shared contribution gate (sign_in_required and onboarding_required). The
+// owner comes from the SESSION, never from the body. The venue must
 // resolve through the one community-write door, so the id is in the curated
 // index or the UK base. Every write is durably rate limited per account, a hard
 // store failure answers 503 and never a fake success, and nothing is cached.

@@ -290,13 +290,11 @@ async function newRound(handle = "ken"): Promise<RoundState> {
 async function authorizeContributor(
   userId: string,
   handle: string,
-  dateOfBirth = "1990-01-01",
 ): Promise<void> {
   authState.userId = userId;
   const onboarding = await memoryPrivateIdentityStore.completeOnboarding({
     userId,
     handle,
-    dateOfBirth,
   });
   expect(onboarding).toMatchObject({ ok: true });
 }
@@ -1621,8 +1619,8 @@ describe("POST /api/rounds/[code] — actions", () => {
     });
   });
 
-  it("keeps an under-18 account's Round line in the diary and out of the price store", async () => {
-    await authorizeContributor("user-young", "young_person", "2015-02-03");
+  it("keeps an unbilled Round line in the diary and out of the price store", async () => {
+    await authorizeContributor("user-young", "young_person");
     const { round } = await newRound("young_person");
     await action(round.code, {
       action: "addStop",
@@ -1649,8 +1647,8 @@ describe("POST /api/rounds/[code] — actions", () => {
     expect(await readCommunityPrices("venue-1")).toHaveLength(0);
   });
 
-  it("shares an adult account's Round line to the price store", async () => {
-    await authorizeContributor("user-grown", "grown_person", "1990-02-03");
+  it("shares a billed Round line to the price store", async () => {
+    await authorizeContributor("user-grown", "grown_person");
     const { round } = await newRound("grown_person");
     await action(round.code, {
       action: "addStop",

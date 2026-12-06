@@ -50,7 +50,7 @@ async function submissionBody(request: Request): Promise<{
       return { input: await boundedJson(request), photo: null, poster: null };
     }
     const form = await boundedFormData(request, SOCIAL_PHOTO_MAX_BYTES + 64 * 1024);
-    if ([...form.keys()].some((key) => key !== "post" && key !== "photo" && key !== "poster" && key !== "frame")) return null;
+    if ([...form.keys()].some((key) => key !== "post" && key !== "photo" && key !== "poster")) return null;
     const postParts = form.getAll("post");
     const photoParts = form.getAll("photo");
     const posterParts = form.getAll("poster");

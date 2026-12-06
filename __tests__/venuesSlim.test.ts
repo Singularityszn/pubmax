@@ -532,7 +532,7 @@ describe("venues_slim.json", () => {
                 "sourceName",
                 "priceSource",
                 "fairPint",
-                "hasRecordedPrice",
+                "hasRecordedPrice", "estimate",
                 "cheapestPint",
                 "measure",
                 // The day the cheapest figure was last read (lib/priceReadDay.mjs).

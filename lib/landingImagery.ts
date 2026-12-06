@@ -16,8 +16,7 @@
 //     /api/image-proxy) are deliberately NOT reachable from here: those are
 //     Google Places photographs, whose terms forbid our re-hosting them, and
 //     the chains' own marketing images, which nobody licensed us to re-encode.
-//     scripts/landing/build-landing-photos.mjs carries that reading in full,
-//     and __tests__/landingImagery.test.ts fences it.
+//     scripts/landing/build-landing-photos.mjs carries that reading in full.
 //
 // (2) NOTHING IS GENERATED AND NOTHING IS STOCK-DRESSED AS A PUB. A photograph
 //     is of a REAL place, `place` says which, and `landingPhotoFor` reports the
@@ -296,14 +295,6 @@ export function landingPhotoSrcSet(photo: LandingPhoto, format: "avif" | "webp")
 }
 
 /**
- * The credit line under a photograph. One sentence, the author and the
- * licence, because a licence with no name beside it credits nobody.
- */
-export function landingPhotoCreditLine(photo: LandingPhoto): string {
-  return `${photo.place}. Photo: ${photo.credit.author}, ${photo.credit.licence}`;
-}
-
-/**
  * Whether the credit has to name the PLACE as well as the photographer.
  *
  * It does whenever the photograph is not of the thing the surface already
@@ -322,69 +313,6 @@ export function landingPhotoCreditNamesPlace(scope: LandingPhotoScope): boolean 
  */
 export function landingPhotoAlt(resolved: ResolvedLandingPhoto): string {
   return resolved.photo.alt;
-}
-
-// ── The contrast contract ───────────────────────────────────────────────────
-//
-// A photo card is its own dark surface in BOTH themes, because the promise is
-// made against the photograph rather than against the page: a theme-following
-// scrim would be a different promise in each theme and only one of them could
-// be proved. The numbers below are the shipped ones; app/globals.css states
-// them once and components/landing/landingPhoto.css spends them.
-
-/** The scrim colour, as sRGB 0-255. `#0C0A09`, the ink-deep end of the ramp. */
-const LANDING_SCRIM_RGB = [12, 10, 9] as const;
-/** How much of the scrim covers the photograph, everywhere text sits. */
-export const LANDING_SCRIM_ALPHA = 0.72;
-/** The ink a photo card prints its own name and figures in. */
-export const LANDING_PHOTO_INK = "#FBF9F6";
-/** The quieter ink for a source line or a credit. */
-export const LANDING_PHOTO_INK_SOFT = "#E4DFD8";
-
-function channelLuminance(value: number): number {
-  const channel = value / 255;
-  return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
-}
-
-function relativeLuminance(rgb: readonly [number, number, number]): number {
-  const [r, g, b] = rgb.map(channelLuminance) as [number, number, number];
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
-function parseHex(hex: string): [number, number, number] {
-  const clean = hex.replace("#", "");
-  return [
-    Number.parseInt(clean.slice(0, 2), 16),
-    Number.parseInt(clean.slice(2, 4), 16),
-    Number.parseInt(clean.slice(4, 6), 16),
-  ];
-}
-
-/**
- * The contrast an ink really gets over the scrim, in the WORST case a
- * photograph can produce.
- *
- * The worst case is a pure white pixel: the scrim composites toward the photo,
- * so the lighter the photograph the lighter the surface under the ink. Passing
- * here means passing over every photograph that could ever join the set, which
- * is why this is arithmetic rather than a sample of the nine we hold.
- */
-export function landingPhotoScrimContrast(
-  ink: string,
-  alpha: number = LANDING_SCRIM_ALPHA,
-  photoPixel: readonly [number, number, number] = [255, 255, 255],
-): number {
-  const blend = (channel: number, pixel: number) => alpha * channel + (1 - alpha) * pixel;
-  const composite: [number, number, number] = [
-    blend(LANDING_SCRIM_RGB[0], photoPixel[0]),
-    blend(LANDING_SCRIM_RGB[1], photoPixel[1]),
-    blend(LANDING_SCRIM_RGB[2], photoPixel[2]),
-  ];
-  const surface = relativeLuminance(composite);
-  const foreground = relativeLuminance(parseHex(ink));
-  const [lighter, darker] =
-    foreground > surface ? [foreground, surface] : [surface, foreground];
-  return (lighter + 0.05) / (darker + 0.05);
 }
 
 // ── Where a street photograph was taken ─────────────────────────────────────

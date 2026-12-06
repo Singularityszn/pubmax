@@ -11,7 +11,7 @@
 // that means friendship formed. Keep this module presentation-free: the labels
 // are copy, the relation is the fact.
 
-export const FOLLOW_RELATIONS = [
+const FOLLOW_RELATIONS = [
   "none",
   "following",
   "follows_you",

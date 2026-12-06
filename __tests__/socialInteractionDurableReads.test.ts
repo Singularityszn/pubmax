@@ -130,6 +130,12 @@ describe("durable Social interaction projections", () => {
     ]);
   });
 
+  it("refuses to hide a reply outside the reported-content removal", async () => {
+    await expect(supabaseSocialInteractionStore.moderate(viewer, { kind: "comment", id: state.postRow.id, action: "hide" }))
+      .rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect(state.calls).not.toContain("moderate_social_interaction");
+  });
+
   it("maps an absent feature status projection to not found", async () => {
     await expect(supabaseSocialInteractionStore.featureHistory(viewer, state.postRow.id, { limit: 20 }))
       .rejects.toMatchObject({ code: "NOT_FOUND" });

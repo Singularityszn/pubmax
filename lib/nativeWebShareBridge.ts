@@ -38,7 +38,7 @@ export type NativeWebShareBridgeDeps = {
 };
 
 /** Whether a share payload has anything the OS picker can carry. */
-export function webShareDataIsShareable(data: ShareInput | null | undefined): boolean {
+function webShareDataIsShareable(data: ShareInput | null | undefined): boolean {
   if (!data || typeof data !== "object") return false;
   return [data.title, data.text, data.url].some((value) => typeof value === "string" && value.length > 0);
 }

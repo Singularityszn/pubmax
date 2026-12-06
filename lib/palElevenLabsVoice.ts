@@ -6,7 +6,7 @@ import {
 } from "@/lib/pubPal";
 
 /** Server env name for a Pal species voice (e.g. fox → ELEVENLABS_VOICE_FOX). */
-export function elevenLabsVoiceEnvKeyForSpecies(species: PubPalSpecies): string {
+function elevenLabsVoiceEnvKeyForSpecies(species: PubPalSpecies): string {
   const normalized = species.replace(/-/g, "_").toUpperCase();
   return `ELEVENLABS_VOICE_${normalized}`;
 }
@@ -47,8 +47,4 @@ export function resolveElevenLabsVoiceForPal(pal: PubPal): PalVoiceSelection {
   return speciesVoice
     ? { voiceId: speciesVoice, voiceSource: "species", pickedVoiceMissing }
     : { voiceId: null, voiceSource: "agent-default", pickedVoiceMissing };
-}
-
-export function resolveElevenLabsVoiceIdForPal(pal: PubPal): string | null {
-  return resolveElevenLabsVoiceForPal(pal).voiceId;
 }
