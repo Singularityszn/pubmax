@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import type { Route } from "playwright";
 
 import { cheapestPintObservedDay, cheapestPintPubPath, readCheapestPintPub } from "@/lib/harvest/cheapestPint";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
-import { buildCheapestPintPack } from "../scripts/build_cheapestpint_prices.mjs";
+import { buildCheapestPintPack, routeCheapestPintNavigation } from "../scripts/build_cheapestpint_prices.mjs";
 import { indexCandidates, venueCandidates } from "../scripts/build_guinndex_prices.mjs";
 import { addListingSiteRows } from "../scripts/build_uk_price_bundle.mjs";
 
@@ -137,5 +138,32 @@ describe("addListingSiteRows for Cheapest Pint", () => {
     });
     expect(pushed.map((pushedRow) => pushedRow.observedAt)).toEqual(["2024-03-01"]);
     expect(report.droppedBeforeOperatorChange).toBe(2);
+  });
+});
+
+
+describe("Cheapest Pint navigation fence", () => {
+  it("does not fetch a redirect to a refused same-host path", async () => {
+    const fetch = vi.fn().mockResolvedValue({ status: () => 302, headers: () => ({ location: "/edit/example" }) });
+    const abort = vi.fn().mockResolvedValue(undefined);
+    const fulfill = vi.fn();
+    const route = { request: () => ({ url: () => "https://www.cheapestpint.uk/pub/a" }), fetch, abort, fulfill } as unknown as Route;
+    await routeCheapestPintNavigation(route);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledWith(expect.objectContaining({ maxRedirects: 0 }));
+    expect(abort).toHaveBeenCalled();
+    expect(fulfill).not.toHaveBeenCalled();
+  });
+
+  it("follows an allowed redirect only after validating its destination", async () => {
+    const final = { status: () => 200, headers: () => ({}) };
+    const fetch = vi.fn().mockResolvedValueOnce({ status: () => 302, headers: () => ({ location: "/pub/b" }) }).mockResolvedValueOnce(final);
+    const abort = vi.fn();
+    const fulfill = vi.fn().mockResolvedValue(undefined);
+    const route = { request: () => ({ url: () => "https://www.cheapestpint.uk/pub/a" }), fetch, abort, fulfill } as unknown as Route;
+    await routeCheapestPintNavigation(route);
+    expect(fetch).toHaveBeenNthCalledWith(2, expect.objectContaining({ url: "https://www.cheapestpint.uk/pub/b", maxRedirects: 0 }));
+    expect(fulfill).toHaveBeenCalledWith({ response: final });
+    expect(abort).not.toHaveBeenCalled();
   });
 });

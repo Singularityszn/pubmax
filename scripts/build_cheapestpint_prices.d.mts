@@ -1,3 +1,4 @@
+import type { Route } from "playwright";
 import type { CheapestPintObservation, CheapestPintPriceRow } from "@/lib/harvest/cheapestPint";
 
 /** What a rendered pub page states. */
@@ -31,3 +32,5 @@ export declare function buildCheapestPintPack(
   };
   rows: CheapestPintPackRow[];
 };
+
+export declare function routeCheapestPintNavigation(route: Route): Promise<void>;

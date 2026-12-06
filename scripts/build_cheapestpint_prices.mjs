@@ -70,6 +70,26 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 class StopRun extends Error {}
 
+/** Fetch each navigation redirect only after the registry allows its destination. */
+export async function routeCheapestPintNavigation(route) {
+  try {
+    let url = openDataSourceUrl(CHEAPEST_PINT_SOURCE_ID, route.request().url());
+    for (let redirects = 0; redirects <= 5; redirects += 1) {
+      const response = await route.fetch({ url: url.href, maxRedirects: 0 });
+      if (response.status() < 300 || response.status() >= 400) {
+        await route.fulfill({ response });
+        return;
+      }
+      const location = response.headers().location;
+      if (!location || redirects === 5) break;
+      url = openDataSourceUrl(CHEAPEST_PINT_SOURCE_ID, new URL(location, url).href);
+    }
+  } catch {
+    // Refused destinations and network failures stop the navigation.
+  }
+  await route.abort();
+}
+
 // --- reading the site --------------------------------------------------------
 
 /** The pins in view once the map has stopped changing: one pub, or a cluster and its size. */
@@ -209,6 +229,14 @@ async function collect(log) {
   const browser = await chromium.launch({ channel: "chrome", headless: true });
   try {
     const page = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+    await page.route("**/*", async (route) => {
+      const request = route.request();
+      if (request.isNavigationRequest() && request.frame() === page.mainFrame()) {
+        await routeCheapestPintNavigation(route);
+      } else {
+        await route.continue();
+      }
+    });
     mkdirSync(PAGES_DIR, { recursive: true });
     let listing = existsSync(PUBS_FILE) ? read(PUBS_FILE) : null;
     if (!listing || process.argv.includes("--relist")) {
@@ -217,7 +245,7 @@ async function collect(log) {
       writeFileSync(PUBS_FILE, `${JSON.stringify(listing)}\n`);
       log(`map: ${listing.paths.length} pub page(s) from ${listing.views} view(s); the map counted ${listing.total}`);
     }
-    let read = 0;
+    let pagesRead = 0;
     let unreadable = 0;
     for (const pathname of listing.paths) {
       if (existsSync(pageFile(pathname))) continue;
@@ -228,10 +256,10 @@ async function collect(log) {
         continue;
       }
       writeFileSync(pageFile(pathname), `${JSON.stringify(facts)}\n`);
-      read += 1;
-      if (read % 50 === 0) log(`${read} pub page(s) read`);
+      pagesRead += 1;
+      if (pagesRead % 50 === 0) log(`${pagesRead} pub page(s) read`);
     }
-    return { listed: listing.paths.length, read, unreadable };
+    return { listed: listing.paths.length, read: pagesRead, unreadable };
   } finally {
     await browser.close();
   }
