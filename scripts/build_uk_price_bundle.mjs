@@ -57,7 +57,7 @@ import { fileURLToPath } from "node:url";
 
 import {
   bundleDrinkFieldsFromPrintedName,
-  isValidBundleDrinkSubtypeForRow,
+  listingBundleDrinkFields,
 } from "@/lib/bundleDrinkFields";
 import { isDemoDrinkProvenance } from "@/lib/drinks";
 import { GUINNDEX_PUBLISHER, GUINNDEX_SOURCE_ID } from "@/lib/harvest/guinndex";
@@ -337,10 +337,8 @@ export async function collectRows(report, computedAt) {
   }
 
   // --- lane 3: third parties' price listings, each under its own exception --
-  const baselineDays = ownReadingDays(
-    held.values(),
-    curatedBaselineDays(existsSync(LONDON_SLIM) ? read(LONDON_SLIM).rows : []),
-  );
+  const slimRows = existsSync(LONDON_SLIM) ? read(LONDON_SLIM).rows : [];
+  const baselineDays = ownReadingDays(held.values(), curatedBaselineDays(slimRows));
   const leftDays = operatorLeftDays();
   for (const { file, listing } of LISTING_PACKS) {
     if (!existsSync(file)) continue;
@@ -508,9 +506,8 @@ export function ownReadingKey(venueId, category) {
 /**
  * The newest day each venue's own prices of each drink category were read:
  * the curated pint on record, or any listed row the pub's own site or a
- * reviewed publish gave. A beer row counts only when it states a live pint,
- * so a food line or a bottle filed as beer never hides a listed pint.
- * Keyed by `ownReadingKey`.
+ * reviewed publish gave. A beer row counts only when it states a live pint, so a
+ * food line or a bottle filed as beer never hides a listed pint. Keyed by `ownReadingKey`.
  */
 export function ownReadingDays(heldRows, curatedDays) {
   const days = new Map(curatedDays);
@@ -546,11 +543,7 @@ function operatorLeftDays() {
 
 const LISTING_PUBLISHERS = new Set(LISTING_PACKS.map(({ listing }) => listing.publisher));
 
-/**
- * The day each curated venue's own pint price on record was read. A slim pint
- * a third party's listing gave is that listing's reading, not the pub's, so a
- * second build reads the same baseline as the first.
- */
+/** The day each curated venue's own pint on record was read. A listing-given slim pint is not the pub's reading, so a second build reads the same baseline. */
 export function curatedBaselineDays(slimRows) {
   const days = new Map();
   for (const row of Array.isArray(slimRows) ? slimRows : []) {
@@ -632,16 +625,9 @@ export function addListingSiteRows(
       basis: null,
       sampleSize: null,
       ...(typeof row.servingSize === "string" ? { servingSize: row.servingSize } : {}),
-      ...listingDrinkFields(row, category),
+      ...listingBundleDrinkFields(row, category),
     });
   }
-}
-
-/** The printed name's fields, filed under the subtype the listing states when the name states none. */
-function listingDrinkFields(row, category) {
-  const fields = bundleDrinkFieldsFromPrintedName(row.drinkLabel ?? null, category);
-  const stated = typeof row.drinkSubtype === "string" && isValidBundleDrinkSubtypeForRow(category, row.drinkSubtype);
-  return fields.drinkLabel && !fields.drinkSubtype && stated ? { ...fields, drinkSubtype: row.drinkSubtype } : fields;
 }
 
 /** Lane two: the reviewed drink-price publish. */
