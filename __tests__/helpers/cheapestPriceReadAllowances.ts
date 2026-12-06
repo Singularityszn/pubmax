@@ -209,7 +209,7 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
     {"owner": "tonightCheapestAnswer", "count": 2, "reason": "Prints the qualified nearby winner."},
   ],
   "lib/tonightCheapPints.ts": [
-    {"owner": "tonightCheapPints", "count": 4, "reason": "Orders the stronger hunt output and preserves chain diversity."},
+    {"owner": "tonightCheapPintRows", "count": 4, "reason": "Orders the stronger hunt output for Tonight and the map's cheapest pint card."},
   ],
   "lib/venueFoodMenu.ts": [
     {"owner": "anchorFoodItem", "count": 3, "reason": "Preserves non-pint food display and serving contracts."},
