@@ -94,7 +94,7 @@ describe("UK place map arrival", () => {
     expect(view.bearing).toBe(CITIES.london.mapView.bearing);
   });
 
-  it("states uncovered price status and invites the first report", () => {
+  it("names the place and makes no price claim", () => {
     const html = renderToStaticMarkup(
       createElement(UkPlaceArrivalBanner, {
         arrival: { name: "Sheffield", lat: 53.3800941, lng: -1.4789213 },
@@ -102,8 +102,7 @@ describe("UK place map arrival", () => {
     );
 
     expect(html).toContain("Sheffield pubs are on the map");
-    expect(html).toContain("No prices logged here yet");
-    expect(html).toContain("you could be first");
+    expect(html).not.toMatch(/no prices/i);
     expect(html).not.toContain("0 pubs");
     expect(html).toContain('aria-label="Dismiss Sheffield map note"');
   });
