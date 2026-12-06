@@ -1,8 +1,5 @@
 import type { Route } from "next";
 import { enabledCityContainingPoint } from "@/lib/cities";
-import { haversineKm } from "@/lib/haversine";
-import type { VenuePriceReadStatus } from "@/lib/mapExperienceLens";
-import type { UkBasePub } from "@/lib/ukBasePubs";
 import {
   displayUkPlaceName,
   isPublishableUkPlaceName,
@@ -44,27 +41,6 @@ export type UkPlaceMapArrival = {
 };
 
 export const UK_PLACE_MAP_ZOOM = 12.5;
-
-/** About the ground a phone shows at UK_PLACE_MAP_ZOOM. */
-export const UK_PLACE_PRICE_RADIUS_KM = 4;
-
-/**
- * Whether the arrival note may say the place has no prices: the pubs around
- * the place are loaded, each one's community price read has finished, and
- * none of them carries a price. Unknown coverage never reads as no prices.
- */
-export function ukPlaceArrivalHasNoPrices(
-  arrival: UkPlaceMapArrival,
-  pubs: readonly UkBasePub[],
-  pricedVenueIds: ReadonlySet<string>,
-  priceReads: ReadonlyMap<string, VenuePriceReadStatus>,
-): boolean {
-  const centre: [number, number] = [arrival.lng, arrival.lat];
-  const nearby = pubs.filter((pub) => haversineKm(centre, [pub.lng, pub.lat]) <= UK_PLACE_PRICE_RADIUS_KM);
-  const read = (pub: UkBasePub) => priceReads.get(pub.id) === "ready" || (!!pub.curatedVenueId && priceReads.get(pub.curatedVenueId) === "ready");
-  return nearby.length > 0 && nearby.every((pub) =>
-    !pub.listedPint && !pricedVenueIds.has(pub.id) && !pricedVenueIds.has(pub.curatedVenueId) && read(pub));
-}
 
 const UK_LNG_MIN = -8.7;
 const UK_LNG_MAX = 1.9;

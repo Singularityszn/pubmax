@@ -6191,7 +6191,7 @@ export default function PubMap({
           </button>
         </aside>
       ) : (pintDrops.cityDropStatus === "unavailable" || pintDrops.cityDropStatus === "retrying") ? <MapPintDropsUnavailable retrying={pintDrops.cityDropStatus === "retrying"} onRetry={pintDrops.retryCityDrops} /> : !mapAmbientBannersVisible({ canvasUnavailable: mapCanvasUnavailable }) ? null : ukPlaceArrival ? (
-        <UkPlaceArrivalBanner arrival={ukPlaceArrival} drops={pintDrops.arrivalDropsByVenueId} prices={communityPrices.byVenueId} priceReads={communityPrices.venuePriceStatus} venues={baseVenues} dropsComplete={pintDrops.cityDropsComplete} />
+        <UkPlaceArrivalBanner arrival={ukPlaceArrival} />
       ) : ukNationalBrowse ? (
         <UkNationalBrowseBanner variant="national" />
       ) : outsideCuratedBounds ? (
