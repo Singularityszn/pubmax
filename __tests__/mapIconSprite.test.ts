@@ -315,6 +315,18 @@ describe("scene icon registration", () => {
     expect(ready.images.get("lm:clock-tower")?.image).toMatchObject({ width: 60, height: 60 });
   });
 
+  it("loads the main sheet at once for a reader whose cache already holds it", async () => {
+    vi.stubGlobal("window", Object.assign(new EventTarget(), {
+      localStorage: { getItem: (key: string) => (key === "pubmax:first-pins-seen:v1" ? "1" : null) },
+    }));
+    const fetch = serveSprites();
+    const { preloadMapIconSprite } = await loaded();
+
+    preloadMapIconSprite("light");
+
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual([manifest.sheets.main.themes.light.url]);
+  });
+
   it.each(THEMES.flatMap((theme) =>
     ["fetch", "Response", "DecompressionStream"].map((capability) => ({ theme, capability })),
   ))("draws held $theme landmarks after pins appear without $capability", async ({ theme, capability }) => {
