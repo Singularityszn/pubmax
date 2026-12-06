@@ -11,6 +11,7 @@ import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
 // source of truth (lib/planGetIn) so the shapes cannot drift. Erased at build,
 // so no server code reaches the client bundle.
 import type { PlanGetInReportDTO, PlanGetInStopDTO } from "@/lib/planGetIn";
+import PlanReceipt from "@/components/plan/PlanReceipt";
 import PlanRouteMiniMap from "@/components/plan/PlanRouteMiniMap";
 import { MysteryStopTitle } from "@/components/plan/PlanNightPresentation";
 import { buildCrawlMapHref } from "@/lib/crawlUrl";
@@ -58,6 +59,7 @@ export default function PlanRoute({
   visitedPositions = [],
   drink = null,
   listedPints = NO_LISTED_PINTS,
+  receiptTitle,
 }: {
   planId: string;
   startTime: string;
@@ -65,6 +67,8 @@ export default function PlanRoute({
   visitedPositions?: readonly number[];
   drink?: Pick<NightContext, "drinkCategory" | "zeroProof"> | null;
   listedPints?: ReadonlyMap<string, PlanStopListedPint>;
+  /** The plan's name: shows Get the receipt under the total. */
+  receiptTitle?: string;
 }) {
   const [report, setReport] = useState<GetInReport | null>(null);
   const [state, setState] = useState<FetchState>("loading");
@@ -177,6 +181,9 @@ export default function PlanRoute({
           <p className="planRoute__total" data-testid="plan-route-total">
             {drinkName} · {routePriceLabel(routePriceTotals(prices)) ?? NO_PRICES_YET}
           </p>
+        ) : null}
+        {receiptTitle && stops.length > 0 ? (
+          <PlanReceipt title={receiptTitle} drinkName={drinkName} stops={stops} prices={prices} planId={planId} />
         ) : null}
       </div>
     </div>
