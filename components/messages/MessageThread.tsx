@@ -860,7 +860,7 @@ export default function MessageThread({
     }
     if (attachment.kind === "venue") return <MessageVenueCard card={attachment.card} />;
     if (attachment.kind === "contact") return <MessageContactCard card={attachment.card} />;
-    if (attachment.kind === "event") return <MessagePlanCard planId={attachment.planId} card={attachment.card} />;
+    if (attachment.kind === "event") return <MessagePlanCard planId={attachment.planId} card={attachment.card} threadRead={messages} />;
     return (
       <MessagePollCard
         poll={attachment.poll}
