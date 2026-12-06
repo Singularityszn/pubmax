@@ -37,6 +37,7 @@ import {
 } from "@/lib/harvest/cheapestPint";
 import { harvestSource, openDataSourceUrl } from "@/lib/harvest/sourcePolicy";
 import { baseRowsFromShards, indexCandidates, matchGuinndexPub, venueCandidates } from "./build_guinndex_prices.mjs";
+import { haversineMeters } from "./lib/venueCanonicalization.mjs";
 
 const ROOT = process.cwd();
 const OUT_FILE = path.join(ROOT, "data/uk_prices/cheapestpint.json");
@@ -44,6 +45,8 @@ const CACHE_DIR = path.join(ROOT, "data-harvest/cheapestpint");
 const PUBS_FILE = path.join(CACHE_DIR, "pubs.json");
 const PAGES_DIR = path.join(CACHE_DIR, "pages");
 const LONDON_SLIM = path.join(ROOT, "public/data/venues_slim.json");
+const WETHERSPOONS = path.join(ROOT, "public/data/wetherspoons/pubs.json");
+const BUNDLE_ROWS = path.join(ROOT, "public/data/uk_prices/rows.json");
 
 /** The whole UK, as the map's first view. */
 const UK_VIEW = { lat: 54.6, lng: -3.4, span: 12 };
@@ -225,10 +228,18 @@ async function collect(log) {
 // --- building the committed file ---------------------------------------------
 
 /** The price pack the cached pages support. */
-export function buildCheapestPintPack(cached, grid, origin) {
+// A page that names Wetherspoon prices the pub as a Wetherspoon. Where the
+// chain's own directory lists no open pub, that price is from before the chain
+// left, so it is not today's price.
+const WETHERSPOON_NAME = /wetherspoon/i;
+const WETHERSPOON_RADIUS_M = 120;
+
+// A pub whose own menu was read is its own authority: a listing never stands
+// beside it.
+export function buildCheapestPintPack(cached, grid, origin, openWetherspoons = [], ownMenuVenues = new Set()) {
   const rows = [];
   const unmatched = { "no-identity": 0, "no-venue": 0, ambiguous: 0 };
-  const counts = { pagesRead: 0, pricedPages: 0, matchedPubs: 0, rows: 0, undatedRows: 0 };
+  const counts = { pagesRead: 0, pricedPages: 0, matchedPubs: 0, rows: 0, undatedRows: 0, leftWetherspoon: 0, ownMenu: 0 };
   let readAt = "";
   for (const facts of cached) {
     if (typeof facts?.path !== "string" || cheapestPintPubPath(facts.path.slice("/pub/".length)) !== facts.path) continue;
@@ -242,6 +253,17 @@ export function buildCheapestPintPack(cached, grid, origin) {
     const match = matchGuinndexPub({ name: facts.name, lat: facts.lat, lng: facts.lng, formatted_address: facts.address }, grid);
     if (!match.ok) {
       unmatched[match.reason] += 1;
+      continue;
+    }
+    if (
+      WETHERSPOON_NAME.test(`${facts.name} ${facts.path}`) &&
+      !openWetherspoons.some((pub) => haversineMeters(facts.lat, facts.lng, pub.lat, pub.lng) <= WETHERSPOON_RADIUS_M)
+    ) {
+      counts.leftWetherspoon += 1;
+      continue;
+    }
+    if (ownMenuVenues.has(match.venueId)) {
+      counts.ownMenu += 1;
       continue;
     }
     counts.matchedPubs += 1;
@@ -280,8 +302,20 @@ async function main() {
     .sort()
     .map((file) => read(path.join(PAGES_DIR, file)));
   const slim = existsSync(LONDON_SLIM) ? read(LONDON_SLIM) : { rows: [] };
-  const grid = indexCandidates(venueCandidates({ baseRows: baseRowsFromShards(), slimRows: Array.isArray(slim.rows) ? slim.rows : [] }));
-  const pack = buildCheapestPintPack(cached, grid, openDataSourceUrl(CHEAPEST_PINT_SOURCE_ID, "/").origin);
+  const baseRows = baseRowsFromShards();
+  const grid = indexCandidates(venueCandidates({ baseRows, slimRows: Array.isArray(slim.rows) ? slim.rows : [] }));
+  const openWetherspoons = (read(WETHERSPOONS).pubs ?? [])
+    .filter((pub) => (pub.statuses ?? []).includes("Open") && Number.isFinite(pub.latitude) && Number.isFinite(pub.longitude))
+    .map((pub) => ({ lat: pub.latitude, lng: pub.longitude }));
+  const ownMenuVenues = new Set(
+    (existsSync(BUNDLE_ROWS) ? read(BUNDLE_ROWS) : [])
+      .filter((row) => row.lane === "site-harvest" || row.lane === "drink-price-update")
+      .map((row) => row.venueId),
+  );
+  for (const pub of baseRows) {
+    if (typeof pub[5] === "string" && ownMenuVenues.has(pub[5])) ownMenuVenues.add(`venue-uk-${pub[0]}`);
+  }
+  const pack = buildCheapestPintPack(cached, grid, openDataSourceUrl(CHEAPEST_PINT_SOURCE_ID, "/").origin, openWetherspoons, ownMenuVenues);
   if (pack.rows.length === 0) throw new Error("The cache supports no matched, dated price: the price pack was left unchanged");
   writeFileSync(OUT_FILE, `${JSON.stringify(pack, null, 2)}\n`);
   log(JSON.stringify(pack.counts));
