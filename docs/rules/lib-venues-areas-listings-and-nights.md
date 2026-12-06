@@ -112,7 +112,7 @@ The server intake shape excludes this device metadata. Generation uses the exist
 The session draft also stores optional `requestIntake`, validated by `parsePlanIntakeRequest`.
 Recovery uses it only when the session request wins and any other valid session copy agrees on these answers.
 These answers preserve wizard choices when local intake writes fail. They do not certify route context, acceptance, or proof.
-Coverage: `__tests__/planRequestContextMetadata.test.ts` and `__tests__/planRequestSaveFreshness.test.tsx`.
+Coverage: `__tests__/planRequestContextMetadata.test.ts` and `__tests__/planRequestSaveFreshness*.test.tsx`.
 
 Paired session and local-intake writes use one timestamp.
 A newer dated session record wins, including an UNKNOWN count. Equal timestamps prefer the session record.

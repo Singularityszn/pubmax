@@ -260,13 +260,11 @@ function get(query: string): Request {
 async function authorizeContributor(
   userId: string,
   handle: string,
-  dateOfBirth = "1990-01-01",
 ): Promise<void> {
   authState.userId = userId;
   const onboarding = await memoryPrivateIdentityStore.completeOnboarding({
     userId,
     handle,
-    dateOfBirth,
   });
   expect(onboarding).toMatchObject({ ok: true });
 }
@@ -571,7 +569,7 @@ describe("POST /api/price-submit", () => {
     expect(await readCommunityPrices("venue-xjf3n0")).toHaveLength(1);
   });
 
-  it("requires completed onboarding, and takes a price from an under-18 stored date of birth", async () => {
+  it("requires completed onboarding, and takes a price with no age answer", async () => {
     authState.userId = "user-not-onboarded";
     let res = await POST(
       post({ venueId: "venue-xjf3n0", drinkCategory: "beer", priceGbp: 4.2 }),
@@ -580,7 +578,7 @@ describe("POST /api/price-submit", () => {
     expect(await res.json()).toMatchObject({ status: "onboarding_required" });
     expect(await readCommunityPrices("venue-xjf3n0")).toHaveLength(0);
 
-    await authorizeContributor("user-young", "young_person", "2015-02-03");
+    await authorizeContributor("user-young", "young_person");
     res = await POST(
       post({ venueId: "venue-xjf3n0", drinkCategory: "beer", priceGbp: 4.2 }),
     );

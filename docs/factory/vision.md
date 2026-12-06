@@ -67,7 +67,6 @@ Profiles, photos, stories and posts exist to bring people back out together; a s
 Joining a crawl permits the host to coordinate that crawl, and nothing more.
 Meeting new people and dating are separate opt-in experiences, apart from planning with friends.
 A person can turn either experience off without losing their plans or their mates.
-Dating alone requires a self-declared 18+ step.
 Social and the rest of the app remain open to anyone.
 No one is introduced to anyone because of a shared RSVP; an introduction opens only when both people say yes in private.
 A person's precise live location is never shared without their explicit consent for that moment.

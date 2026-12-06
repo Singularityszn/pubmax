@@ -59,56 +59,16 @@
   color: var(--ink);
 }
 
-/* The operator panel was drawn for the Ledger page. On the sheet it reads the
-   sheet's own tokens at either theme, so a dark system setting under a light
-   app theme never paints dark fields on a light sheet. */
+/* On the sheet the operator panel sits flat in the pub fold. */
 .venueFromThePub .operatorRail {
   margin: 8px 0 0;
 }
 
 .venueFromThePub .operatorRailTrigger {
   font-size: var(--text-xs);
-  color: var(--muted);
 }
 
 .venueFromThePub .operatorRailCard {
   border-color: var(--line-soft);
   background: transparent;
-}
-
-.venueFromThePub .operatorRailTitle {
-  color: var(--ink);
-}
-
-.venueFromThePub .operatorRailClose,
-.venueFromThePub .operatorRailBody,
-.venueFromThePub .operatorRailField {
-  color: var(--muted);
-}
-
-.venueFromThePub .operatorRailField input,
-.venueFromThePub .operatorRailField select,
-.venueFromThePub .operatorRailField textarea {
-  border-color: var(--hairline);
-  background: var(--paper);
-  color: var(--ink);
-}
-
-.venueFromThePub .operatorRailSubmit {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--paper);
-}
-
-/* The sheet has no green or red word token, so the panel's answer reads in
-   ink; its role="status" is what announces it. */
-.venueFromThePub .operatorRailOk,
-.venueFromThePub .operatorRailError {
-  color: var(--ink);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .venueFromThePub .operatorRailTrigger:hover {
-    color: var(--ink);
-  }
 }

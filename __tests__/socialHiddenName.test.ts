@@ -48,6 +48,7 @@ import {
   HIDDEN_NAME_PUBLIC_ONLY_MESSAGE,
   hiddenNamePostRefusal,
 } from "@/lib/socialHiddenName";
+import { profileStore } from "@/lib/profileStore";
 import { parseSocialCreateSubmission } from "@/lib/socialPostSubmission";
 import { socialPostRequestDigest } from "@/lib/socialPostIdempotency.server";
 import {
@@ -226,6 +227,7 @@ describe("hidden-name posts in the memory store", () => {
 
   it("accepts tags and pub edits while keeping the post public", async () => {
     const store = storeWhereBobFollowsAlice();
+    await profileStore().createOwned("bob", "bob-user");
     await expect(store.create(alice, fields(), { tagHandles: ["bob"] }))
       .resolves.toMatchObject({ nameHidden: true });
     const post = await store.create(alice, fields());

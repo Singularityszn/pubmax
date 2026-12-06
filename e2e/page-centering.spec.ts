@@ -41,7 +41,6 @@ async function seedReturningPal(page: Page) {
       id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
       ownerId: ACCOUNTS.A.id,
       name: "Ripley",
-      adultAttestedAt: timestamp,
       muted: false,
       hidden: false,
       proposalPreferences: { memories: true, routes: true },
