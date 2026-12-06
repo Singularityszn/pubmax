@@ -11,7 +11,7 @@ import { __resetPintDrops, addPintDrop } from "@/lib/pintDrops";
 import type { PintDrop } from "@/lib/pintDropShared";
 import { memoryPintDropStore } from "@/lib/pintDropsStore";
 import { canonicalizeSaved, type SavedPub } from "@/lib/savedPubs";
-import { __resetMemorySavedPubs, memorySavedPubsStore } from "@/lib/savedPubsStore";
+import { __resetMemorySavedPubs, memorySavedPubsStore, type SavedPubsStore } from "@/lib/savedPubsStore";
 import { spoonsValueRowFor } from "@/lib/spoonsValue.server";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { resetVenueAliasesForTests, setVenueAliasesPathForTests } from "@/lib/venueAliases";
@@ -24,6 +24,15 @@ import {
   retiredCityVenues,
   supersededCityVenueIds,
 } from "../scripts/lib/cityVenueIdAliases.mjs";
+
+async function toggledRows(
+  store: Pick<SavedPubsStore, "toggleSaved">,
+  input: Parameters<SavedPubsStore["toggleSaved"]>[0],
+) {
+  const read = await store.toggleSaved(input);
+  if (read.status !== "ready") throw new Error("The toggle was unavailable.");
+  return read.rows;
+}
 
 // A city venue id is a hash of the pub's name, address and point, so the
 // 2 October OpenStreetMap refresh gave 27 Birmingham pubs and 2 Leeds pubs new
@@ -193,7 +202,7 @@ describe("a superseded city id still names the same pub", () => {
     const file = path.join(dir, "venue_id_aliases.json");
     writeFileSync(file, JSON.stringify({ aliases: {} }));
     setVenueAliasesPathForTests(file);
-    await memorySavedPubsStore.toggleSaved({ handle: "brummie", venueId, listType: "Want to Visit" });
+    await toggledRows(memorySavedPubsStore, { handle: "brummie", venueId, listType: "Want to Visit" });
     resetVenueAliasesForTests();
   }
 
@@ -221,7 +230,7 @@ describe("a superseded city id still names the same pub", () => {
         listType: "Want to Visit",
       }),
     ).toEqual({ outcome: "already_saved" });
-    const afterToggle = await memorySavedPubsStore.toggleSaved({
+    const afterToggle = await toggledRows(memorySavedPubsStore, {
       handle: "brummie",
       venueId: HARE_AND_HOUNDS.current,
       listType: "Want to Visit",
@@ -296,7 +305,7 @@ describe("a pub that left OpenStreetMap is retired, never orphaned", () => {
   });
 
   it("names a save stored against it as that pub, noted once, never a London fallback", async () => {
-    await memorySavedPubsStore.toggleSaved({
+    await toggledRows(memorySavedPubsStore, {
       handle: "brummie",
       venueId: HENMAN_AND_COOPER,
       listType: "Want to Visit",

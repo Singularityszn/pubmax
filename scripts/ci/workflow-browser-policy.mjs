@@ -5,7 +5,7 @@ import { browserJobCondition, browserJobName } from "./githubExpressions.ts";
 const LAYOUT = ["layout-pins-1", "layout-pins-2", "layout-pins-3"];
 const FULL = ["full-suite", "full-suite-gl"];
 const NAMES = {
-  "queue-proof": "Merge queue proof", "law-pins": "Browser law pins", "change-scope": "Change scope",
+  "change-scope": "Change scope",
   "e2e-build": "Build the browser servers", "layout-pins-1": "Browser layout pins (1/3)",
   "layout-pins-2": "Browser layout pins (2/3)", "layout-pins-3": "Browser layout pins (3/3)",
   check: "Browser tests check", "full-suite": "Full browser suite (1/8)",
@@ -13,11 +13,29 @@ const NAMES = {
 };
 
 export function browserPolicy(workflows, check) {
+  const lawPins = workflows.find(({ file }) => file === "ci.yml")?.parsed?.jobs?.["law-pins"];
+  if (lawPins) check("ci.yml / law-pins", "law pins run on every event but a schedule or a proved main push, gated only by the browser area", () => {
+    for (const event of ["pull_request", "merge_group", "push", "workflow_dispatch"]) assert.equal(browserJobCondition(lawPins.if, { event }), true, event);
+    assert.equal(browserJobCondition(lawPins.if, { event: "schedule" }), false);
+    assert.equal(browserJobCondition(lawPins.if, { cancelled: true }), false);
+    assert.equal(browserJobName(lawPins.name), "Browser law pins");
+    assert.equal(lawPins["runs-on"], "ubuntu-latest");
+    const area = lawPins.steps.findIndex((entry) => entry.name === "Classify the browser area");
+    assert.equal(area, 1);
+    assert.equal(lawPins.steps[0].with?.["fetch-depth"], 2);
+    // The classifier never fails the job: an unreadable diff runs the pins.
+    assert.equal(lawPins.steps[area].if, undefined);
+    assert.equal(lawPins.steps[area]["continue-on-error"], undefined);
+    for (const entry of lawPins.steps.slice(area + 1)) {
+      const expected = entry.uses?.startsWith("actions/upload-artifact@") ? "${{ failure() && steps.area.outputs.run == 'true' }}" : "steps.area.outputs.run == 'true'";
+      assert.equal(entry.if, expected, entry.name);
+    }
+  });
   const workflow = workflows.find(({ file }) => file === "e2e.yml")?.parsed;
   if (!workflow?.jobs) return;
   const { jobs } = workflow;
   check("e2e.yml", "browser workflow shape and retired flags", () => {
-    assert.deepEqual(Object.keys(jobs), ["queue-proof", "law-pins", "change-scope", "e2e-build", ...LAYOUT, "check", ...FULL, "nightly-failure-issue"]);
+    assert.deepEqual(Object.keys(jobs), ["change-scope", "e2e-build", ...LAYOUT, "check", ...FULL, "nightly-failure-issue"]);
     assert(!Object.hasOwn(workflow.on, "schedule"));
     assert(Object.hasOwn(workflow.on, "workflow_dispatch"));
     assert(Object.hasOwn(workflow.on, "pull_request"));
@@ -26,7 +44,6 @@ export function browserPolicy(workflows, check) {
     for (const env of envs) for (const flag of ["TONIGHT_GROUPING", "MAP_ROUTE_TRANSFER", "PAL_HANDOFF"].map((name) => `PUBMAX_${name}`)) assert(!Object.hasOwn(env ?? {}, flag));
     assert.deepEqual(jobs["full-suite"].strategy?.matrix?.shard, [1, 2, 3, 4, 5, 6, 7, 8]);
     assert.equal(browserJobName(jobs["full-suite"].name), "Full browser suite (1/8)");
-    assert.equal(browserJobCondition(jobs["law-pins"].if), true);
   });
   check("e2e.yml", "unrelated labels skip jobs under distinct check names", () => {
     const context = { action: "labeled", label: "needs-triage", labels: ["layout-pins", "needs-triage"], results: ["failure"] };

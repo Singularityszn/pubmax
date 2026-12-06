@@ -97,4 +97,4 @@ nearest ancestor's while the page declares `twitter: summary_large_image`.
 | Route, metadata, 404, destinations, OG card | `__tests__/drinkBrandLandingPage.test.ts`, `__tests__/drinkBrandAreaLandingPage.test.ts` |
 | Exactly the governed URL set, and `/area/{slug}` only for an area on the floor | `__tests__/sitemap.test.ts`, `__tests__/areaLanding.test.tsx` |
 | Dataset reaches every reader function | `__tests__/venueIndexTracing.test.ts` |
-| Rendered geometry, focus, both themes, exact hrefs | `e2e/drink-brand-landing.spec.ts`, `e2e/drink-brand-area-landing.spec.ts` |
+| Exact hrefs, the Map journey and Back. Geometry, focus and themes have no browser pin | `e2e/drink-brand-landing.spec.ts`, `e2e/drink-brand-area-landing.spec.ts` |

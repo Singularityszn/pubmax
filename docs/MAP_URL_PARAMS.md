@@ -118,7 +118,8 @@ Pending writes retain their originating history entry and yield to a new externa
 Curated links also resolve through `useCuratedCrawlHydration`, including links with `crawl` and no `pubs`.
 `lib/mapSeedCrawl.ts` resolves the catalogue entry on arrival and after mounted-map navigation.
 Fixed walks use that entry's `walk.stops` and `walk.path`, rather than pub IDs.
-Regression cases live in `__tests__/mapWalkingRouteAdoption.test.tsx`, `e2e/map-crawl-spa-handoff.spec.ts` and `e2e/christmas-walk.spec.ts`.
+Regression cases live in `__tests__/mapWalkingRouteAdoption.test.tsx` and `e2e/map-crawl-spa-handoff.spec.ts`.
+`e2e/christmas-walk.spec.ts` checks that a shared curated walk link shows all its stops when the map scripts do not load.
 
 The [map camera and search contract](rules/components-map-canvas-and-pins.md#a-camera-move-has-an-owner-and-the-map-a-reader-is-looking-at-loads-first)
 owns query framing, surrounding price pins, and sheet behavior after reload.

@@ -117,15 +117,11 @@ leak into the client.
     [design system](DESIGN_SYSTEM.md#stacking-z-index) owns the stacking rules.
 
   Area matching has rendered coverage in `__tests__/cityStatusViewedArea.test.tsx`.
-  `e2e/area-news-toast.spec.ts` covers the area picker, Near me, route stops, and modal controls.
-  `e2e/area-news-context.spec.ts` covers normal-motion picker flights, Richmond aliases,
-  and camera movement outside London.
 - **`useMobileTflStatus(cityId)`** in `components/mobile/useMobileTflStatus.ts`
   reads `/api/citymcp/status` through `loadSurfaceJson` only for London. A failed
   London read retries on reconnect. Other cities make no request from this hook,
   register no failed-read recovery and receive an empty status.
-  `e2e/mobile-city-transport.spec.ts` checks London recovery and Manchester
-  request suppression. User-facing availability is in [README](../README.md#features).
+  User-facing availability is in [README](../README.md#features).
 - **`components/map/CityPlaceStrip.tsx`** — a compact "Around now" dossier
   strip in the venue-sheet Overview (rating, open-now, hygiene-if-present,
   transit snippet). London-only. Matches the venue via `search_places` by

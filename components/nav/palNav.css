@@ -34,8 +34,7 @@
 /* The shared icon button (components/ui/icon-button.tsx) gives the 44px
    circle; the face inside it is 32px with a 2px ring, so the ring never meets
    the button's own edge. The page you are on reads in ink, never coral, and
-   by the border alone: a ghost button keeps a transparent surface
-   (e2e/mobile-button-system.spec.ts reads every rendered Button). */
+   by the border alone: a ghost button keeps a transparent surface. */
 .palIconDoor {
   position: relative;
 }
@@ -102,8 +101,7 @@
    room to spare (components/nav/siteNav.css; from 1024px the doors wear
    icons and a ten-letter name wrapped the row), so the door is the face
    alone there, a 44px disc like the More button, and the Pal's name stays in
-   its accessible name. Read off the rendered bar in e2e/pal-nav-button.spec.ts
-   and e2e/site-nav-large-text.spec.ts. */
+   its accessible name. */
 @media (max-width: 1279px) {
   .siteNavPal {
     justify-content: center;

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const recorded = vi.hoisted(() => ({
   inserts: [] as { table: string; row: Record<string, unknown> }[],
+  failing: new Set<string>(),
 }));
 
 const KNOWN = new Map<string, Record<string, unknown>>([
@@ -31,6 +32,7 @@ function makeQuery(table: string) {
   let afterId: string | undefined;
 
   function result() {
+    if (recorded.failing.has(table)) return { data: null, error: { message: `${table} is down` } };
     if (inserted) return { data: [inserted], error: null };
     if (table === "profiles") {
       const handle = filters.find((filter) => filter.column === "handle")?.value;
@@ -106,10 +108,21 @@ import {
   supabaseSavedListFollowsStore,
   supabaseSavedListsStore,
   supabaseSavedPubsStore,
+  type SavedPubsStore,
 } from "@/lib/savedPubsStore";
+
+async function toggledRows(
+  store: Pick<SavedPubsStore, "toggleSaved">,
+  input: Parameters<SavedPubsStore["toggleSaved"]>[0],
+) {
+  const read = await store.toggleSaved(input);
+  if (read.status !== "ready") throw new Error("The toggle was unavailable.");
+  return read.rows;
+}
 
 beforeEach(() => {
   recorded.inserts.length = 0;
+  recorded.failing.clear();
 });
 
 function profileInserts(): { table: string; row: Record<string, unknown> }[] {
@@ -118,7 +131,7 @@ function profileInserts(): { table: string; row: Record<string, unknown> }[] {
 
 describe("durable saved pubs do not mint a profile", () => {
   it("stores nothing for an anonymous handle that has no row", async () => {
-    const saved = await supabaseSavedPubsStore.toggleSaved({
+    const saved = await toggledRows(supabaseSavedPubsStore, {
       handle: "freshmint",
       venueId: "venue-mint-test",
       listType: "Historic",
@@ -130,7 +143,7 @@ describe("durable saved pubs do not mint a profile", () => {
   });
 
   it("saves against a profile that already exists and does not insert another", async () => {
-    const saved = await supabaseSavedPubsStore.toggleSaved({
+    const saved = await toggledRows(supabaseSavedPubsStore, {
       handle: "ken",
       venueId: "venue-mint-test",
       listType: "Historic",
@@ -183,5 +196,23 @@ describe("durable list follows do not mint a profile", () => {
         },
       },
     ]);
+  });
+});
+
+describe("a failed saved-list read is unavailable, never empty", () => {
+  it("answers a toggle whose write and read fail as unavailable", async () => {
+    await toggledRows(supabaseSavedPubsStore, { handle: "ken", venueId: "venue-mint-test", listType: "Historic" });
+    recorded.failing.add("saved_pubs");
+
+    await expect(
+      supabaseSavedPubsStore.toggleSaved({ handle: "ken", venueId: "venue-mint-test", listType: "Historic" }),
+    ).resolves.toEqual({ status: "unavailable" });
+  });
+
+  it("answers a failed custom-list read as null", async () => {
+    recorded.failing.add("saved_lists");
+
+    await expect(supabaseSavedListsStore.listCustom("ken")).resolves.toBeNull();
+    await expect(supabaseSavedListsStore.createList("ken", "Sunday Roasts")).resolves.toBeNull();
   });
 });

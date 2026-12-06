@@ -59,6 +59,40 @@ paths.
 
 ---
 
+### Invite and Capability Codes: Leagues and Plan Invites
+
+**Risk:** A league invite code and a Plan invite link are capabilities. Knowing one is access. The only defences are the size of the code space, the join rate limits and the scope of what a code opens.
+
+**League invite codes:**
+- **Format:** 8 characters from `INVITE_CODE_ALPHABET` in `lib/leagueInvite.ts`. That is 32 symbols with no 0, O, 1 or I. The space is 32^8 = 2^40, about 1.1 x 10^12 codes. `lib/leagues.server.ts` draws each character with `crypto.randomInt`. The `leagues_invite_code_check` constraint in migration 0239 holds the shape.
+- **Storage:** Plaintext in `public.leagues.invite_code`, on purpose. Every member is shown the code to pass on. The table is service-role only, with RLS on and no browser grant. `sendLeagueInvite` also puts the join link, code included, into a direct-message body.
+- **Join limit:** `app/api/leagues/join/route.ts` allows 10 attempts per 10 minutes per verified account, through `leagueDoor` in `lib/leagueHttp.server.ts`. A well-shaped code from a signed-out caller gets 401. A malformed code gets 400 before the door. One account can make about 1,440 guesses a day. With 10,000 live leagues, one account needs about 200 years on average for one hit. The limit is per account only, with no IP or global limit, so N accounts divide that time by N.
+- **Limiter outage:** If the durable limiter cannot answer, `lib/pintDrops.ts` falls back to 3 attempts per window per server instance. `RATE_LIMIT_STRICT=1` refuses instead.
+- **Blast radius:** One league only. A joiner sees the board: member handles, points and the district map. Blocks, mutes and private profiles still apply. The board does not disclose auth user ids or profile ids. A league holds at most 20 members and one account joins at most 10.
+- **Repair:** The owner can issue a new code (`POST /api/leagues/[id]/code`). The old code stops working at once.
+
+Plans have two different invite tokens. Do not treat one as the other.
+
+**Classic Plan share links (`/invite/{token}`):**
+- **Format:** 32 hex characters (`CLASSIC_PLAN_INVITE_TOKEN_PATTERN` in `lib/planCrewInviteUrl.ts`). The column default in migration 0081 makes the first token with `gen_random_bytes(16)`, and `mintInviteToken` in `lib/planStore.ts` makes rotated ones with `randomBytes(16)`. The space is 2^128.
+- **Storage:** Plaintext in `plans.invite_token`, on purpose, so the host can read the same link back (migration 0081). `resolvePlanIdByInviteToken` matches it directly. Only the service role reads it.
+- **Limits:** 30 requests per minute per IP on the rotate and RSVP routes. RSVPs also have a per-submitter limit and a per-token limit. The 2^128 space, not a limit, is what stops guessing.
+- **Blast radius:** One Plan only. The link is multi-use and does not expire on its own. The host can rotate it (`POST /api/plans/[id]/invite-rotate`), and the old link stops working.
+
+**One-use collaboration invites (#3597):**
+- **Format:** 64 hex characters (`ONE_USE_PLAN_INVITE_TOKEN_PATTERN`). In the Supabase store, `createInvite` in `lib/planCollaborationStore.ts` derives it as SHA-256 of the salt, Plan id, host member id, host member token and idempotency key. It is not random bytes. It is unguessable only while the salt or the host member token is secret. The salt is `PLAN_INVITE_TOKEN_SALT`, then `ACTOR_HASH_SALT`, then the public literal `pubmax-plan-invite`. Production must set one of the two env salts. Only the memory store uses `randomBytes(32)`.
+- **Storage:** Never plaintext. The app stores a salted SHA-256 digest (`PLAN_INVITE_TOKEN_SALT`) in `plan_invites`. Migration 0279 then HMACs that digest with a 32-byte salt in `pubmax_private.plan_invite_salt`, which no API role can read. 0279 also keeps each pre-HMAC digest in the owner-only `pubmax_private.plan_invite_rollback_digests`.
+- **Limits:** 30 requests per minute per IP on the invite and redeem routes.
+- **Blast radius:** One Plan only, and one redemption. The invite expires at the Plan's end or after its TTL (5 minutes to 7 days), whichever comes first.
+
+**Tests:** `__tests__/permissionMatrixEffective.test.ts` ("private leagues (0239)") proves that an unknown code gets 404 `INVALID_CODE` and changes nothing. `__tests__/leaguesMigrationEffective.test.ts` proves the code shape and the membership limits. `__tests__/leagueInvites.test.ts` covers the 429 path of the shared league door. `__tests__/planInviteHardening.test.ts` proves that the IP limit runs before the invite lookup. `__tests__/planInvitePrivateSaltMigrationEffective.test.ts` proves the salted storage. No test pins the numbers 10 per 10 minutes on the league join route.
+
+**Rule:** Do not shrink the alphabet, the code length, the token length or a join rate limit, and do not store a one-use collaboration invite token unhashed, without updating this section and its math.
+
+**Decision:** Accepted. The code space and the per-account limit make guessing impractical, and a leak exposes one league or one Plan. A classic share link is plaintext and long-lived, so its 2^128 space and host rotation are its only defences.
+
+---
+
 ### CSP `style-src 'unsafe-inline'`
 
 **Risk:** Content-Security-Policy allows `style-src 'unsafe-inline'`. This is required because MapLibre GL injects inline styles at runtime (canvas controls, marker positioning). An XSS vulnerability could inject arbitrary CSS.

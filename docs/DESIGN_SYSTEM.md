@@ -69,8 +69,8 @@ rather than minting a second gate.
 | Law | Where it is written | The fence |
 |---|---|---|
 | The token set a launch surface may paint with | Launch tokens, below; `app/globals.css` owns the values | None |
-| A text button is one row of `--control-*` tokens, and `button.css` sits outside every cascade layer | Launch tokens > Text buttons | `e2e/mobile-button-system.spec.ts` |
-| A chip reads that same row, and a number square is ONE family across the planner and /pubs | Launch tokens > Text buttons; `components/ui/chip.css` | `e2e/design-review-followups.spec.ts` |
+| A text button is one row of `--control-*` tokens, and `button.css` sits outside every cascade layer | Launch tokens > Text buttons | None |
+| A chip reads that same row, and a number square is ONE family across the planner and /pubs | Launch tokens > Text buttons; `components/ui/chip.css` | None |
 | One painted primary per screen, a quiet row of at most two ways onward, and a form screen paints no head primary | `docs/design/LAUNCH_SCREENS.md` | `__tests__/coreUiAudit.test.ts`, `__tests__/launchPrimitives.test.tsx` |
 | The accent as a WORD takes `--brass-ink`; opacity is never a muted token | Colour, below | None |
 | A pint price on a row or a card goes through `PriceBadge` / `PintPriceBadge` with its band; never a bare coloured number | Launch tokens > Status and price | None |
@@ -133,9 +133,9 @@ semantic names are `--color-surface-panel`, `--color-surface`,
 (dark ink on coral), `--color-on-accent-strong`, `--color-on-inverse` (cream
 on ink-deep), `--color-on-photo` (white on a scrim).
 
-**Edges.** `--line`, `--line-soft`, `--hairline`, `--hairline-strong`;
-semantic `--color-border`, `--color-border-soft`. Borders are for inputs,
-hairlines for structure (see "Edges: the de-box rule").
+**Edges.** Use `--color-border-input` for field edges. Use `--color-border`,
+`--color-border-soft`, `--hairline`, and `--hairline-strong` for structure.
+See "Edges: the de-box rule".
 
 **Accent.** One coral: `--brass` as `--color-accent` and `--accent-action`,
 `--brass-bright` as `--color-accent-strong` and `--accent-action-strong`.
@@ -202,7 +202,6 @@ sizes: `--text-2xs`, `--text-xs`, `--text-sm`, `--text-base`, `--text-md`,
 `--page-gutter` is the one horizontal inset;
 `--content-max` the reading column; `--content-max-wide` the page.
 Both Pub Pal meeting and returning pages use the page cap and shared gutter.
-`e2e/page-centering.spec.ts` checks their balanced margins and horizontal overflow.
 
 **Shape and depth.** `--radius`, `--radius-sm`, `--radius-lg`, `--radius-pill`
 and `--control-radius` for buttons and control chips. `--shadow`,
@@ -363,6 +362,8 @@ should prefer the semantic name so a future palette change (e.g. retuning
 --input-placeholder       → var(--muted)
 --color-border            → var(--line)
 --color-border-soft       → var(--line-soft)
+--color-border-input      → var(--muted)
+--color-focus             → var(--brass-ink)
 ```
 
 ### Text on painted fills
@@ -386,7 +387,7 @@ At rest, it pairs `--accent-action` with `--color-on-accent`.
 On hover, it pairs `--accent-action-strong` with `--color-on-accent-strong`.
 The navigation popover leaves this marker unset, so its submit stays quiet.
 `app/auth/auth.css` owns the form styles.
-`e2e/login-page.spec.ts` measures rendered label contrast at rest and on hover in both themes, with a 4.5:1 minimum.
+Both pairs must give label contrast of at least 4.5:1 at rest and on hover in both themes. No browser test measures it.
 
 ## Type
 
@@ -404,7 +405,6 @@ via `next/font/local` from its vendored file in `app/_fonts/`.
 The display and body variables also receive their generated `style.fontFamily`
 chains inline on `<html>`, preserving their metric-matched fallbacks against theme overrides.
 Components read the shared variables without per-component font imports.
-Cascade coverage is in `e2e/root-font-cascade.spec.ts`.
 
 `--serif` is kept as a permanent alias for `--font-display`: every existing
 `h1`/`h2`/`h3`/`.eyebrow`/card-title that already reads `var(--serif)` now
@@ -586,7 +586,7 @@ than a tablist.
   every choice is a route push or a fetch passes `{ activate: false }`, so the
   arrows move focus and Enter or Space chooses. With nothing selected, the
   first tab holds the stop.
-- **Focus.** The shared outline uses `--brass-ink` for contrast. Keep it visible
+- **Focus.** The shared outline uses `--color-focus` for contrast. Keep it visible
   on selected controls. Use `outline-offset: -2px` inside a bordered group.
   A pill restates its own radius under `:focus-visible`.
 

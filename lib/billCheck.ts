@@ -311,14 +311,6 @@ export function judgeBill(
   return { result: "match", lines: evidenceLines(kept) };
 }
 
-/**
- * The line the drinker reads after a price with a bill lands. The check runs
- * after the answer, so the receipt says what happens next rather than what has
- * happened. Copy may claim the mark and never the colour.
- */
-export const BILL_READING_RECEIPT_LINE =
-  "We're reading your bill. If it shows this price, the map marks it.";
-
 /** What the moderation queue calls a bill that does not show its price. */
 export const BILL_MISMATCH_QUEUE_TITLE = "Bills that do not show the price";
 

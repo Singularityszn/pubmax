@@ -36,7 +36,7 @@ repeatable, so re-run it after any late merge.
 |---|---|---|---|---|
 | 1.1.1 | Full local gate | Fleet | `npm run ci` exits 0. Record the exact `main` SHA beside it. | `npm run ci` |
 | 1.1.2 | Hosted CI green | Fleet | The `ci` workflow passes on the release SHA. A runner or billing fault is a gate failure, not a pass. | `gh run list --repo Singularityszn/pubmax --workflow=ci.yml` |
-| 1.1.3 | Effective RLS green | Fleet | The `rls-session` workflow passes on the same SHA. | `gh run list --repo Singularityszn/pubmax --workflow=rls-session.yml` |
+| 1.1.3 | Effective RLS green | Fleet | The `RLS session check` job of CI passes on the same SHA. | `gh run list --repo Singularityszn/pubmax --workflow=ci.yml` |
 | 1.1.4 | Browser suite green | Fleet | Playwright passes on a clean port. Install the browser first. | `npx playwright install --with-deps chromium && npm run test:e2e` |
 | 1.1.5 | Migration ledger matches the tree | Captain | `supabase migration list` and `supabase/migrations/` agree. Runbook 1.3 owns the reconciliation notes. | `supabase migration list` |
 

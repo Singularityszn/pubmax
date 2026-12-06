@@ -1,5 +1,5 @@
 import { openVenueSecondaryActions } from "./helpers/venueActions";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./helpers/routeTeardown";
 
 import {
   COMMUNITY_SHEET_FIXTURE_VENUE_ID,
@@ -18,7 +18,7 @@ test.use({
 });
 
 const HATTON = COMMUNITY_SHEET_FIXTURE_VENUE_ID;
-const UNPRICED = "venue-1kt3p9o";
+const UNPRICED = "venue-1k89h7u";
 const LISTED_ONLY = "venue-133bdp8";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -299,11 +299,10 @@ test("an absent drink lane stays neutral during a read despite a known pint pric
   try {
     await page.goto(`/map?drink=wine&sel=${LISTED_ONLY}`);
     const peek = page.locator('.mobileSheetPortal[data-sheet-kind="venue"] .mobileVenuePeekSummary');
-    await expect(peek).toContainText("Unknown", { timeout: 30_000 });
-    await expect(peek).toContainText("no wine price logged");
+    await expect(peek).toContainText("No wine price here", { timeout: 30_000 });
     await expect(peek).not.toContainText(/Loading prices|£/);
     releaseRead();
-    await expect(peek).toContainText("Unknown");
+    await expect(peek).toContainText("No wine price here");
     await expect(peek).not.toContainText(/Loading prices|£/);
   } finally {
     releaseRead();
@@ -441,8 +440,7 @@ for (const fixture of RESELECTED_PRICE_CASES) {
         await expect(peek.locator(".venueCompactPrice")).toHaveText("£6.00");
         await expect(peek).not.toContainText(/£6\.50|£4\.70/);
       } else {
-        await expect(peek).toContainText("Unknown");
-        await expect(peek).toContainText("no wine price logged");
+        await expect(peek).toContainText("No wine price here");
         await expect(peek).not.toContainText(/£6\.00|£6\.50|£4\.70/);
       }
     };

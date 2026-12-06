@@ -2,6 +2,11 @@
    pint neon go. No purple mesh/glow. See DESIGN.md + PRODUCT.md.
    Overrides the same tokens :root sets in globals.css. Do NOT edit globals.css here. */
 
+:root {
+  --color-focus: var(--brass-ink);
+  --color-border-input: var(--muted);
+}
+
 html:not([data-theme="dark"]) {
   color-scheme: light;
 }

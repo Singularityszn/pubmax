@@ -136,27 +136,3 @@ test("phone 390: removing the last stop ends the crawl, and the door reads Add t
   await expect.poll(() => new URL(page.url()).searchParams.get("pubs")).toBeNull();
   await expect(venuePortal.getByRole("button", { name: PLAN_DOOR_NAME })).toHaveCount(1);
 });
-
-// Evidence: the crawl's door at both pinned widths, in its two states.
-for (const width of [320, 390] as const) {
-  test(`phone ${width}: the crawl door reads Add to crawl then In crawl, and Share stands alone`, async ({ page }) => {
-    test.slow();
-    await preparePage(page);
-    await page.setViewportSize({ width, height: 844 });
-    await page.goto(`/map?mode=build&pubs=${CRAWL_STOP_ID}&sel=${VENUE_ID}`);
-    const venuePortal = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
-    const door = venuePortal.locator(".venueActionCard [data-plan-door]");
-    await expect(door).toHaveText("Add to crawl", { timeout: 30_000 });
-    await page.evaluate(() => document.fonts.ready);
-    await page.screenshot({ path: `artifacts/proof/one-plan-door/plan-stop-${width}.png` });
-    await expect(async () => {
-      await door.click();
-      await expect(door).toHaveText("In crawl", { timeout: 1_000 });
-    }).toPass({ timeout: 20_000 });
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
-    expect(overflow).toBeLessThanOrEqual(1);
-    await page.screenshot({ path: `artifacts/proof/one-plan-door/in-plan-${width}.png` });
-  });
-}

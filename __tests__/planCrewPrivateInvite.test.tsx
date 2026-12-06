@@ -45,7 +45,7 @@ vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn(), trackMeaningfulCoreActi
 vi.mock("@/lib/authRedirect", () => ({ HANDLE_CLAIM_NEXT: "/u/you", subscribeToAuthFragmentRestored: vi.fn(() => () => {}) }));
 vi.mock("@/lib/crewRealtime", () => ({ subscribeToPlanCrew: vi.fn(() => () => {}) }));
 vi.mock("@/lib/identityNudge", () => ({ isIdentityNudgePending: () => false, recordPlanNudgeTrigger: vi.fn() }));
-vi.mock("@/lib/nativePushPrompt", () => ({ recordPlanHighIntentAction: vi.fn() }));
+vi.mock("@/lib/webPushPrompt", () => ({ recordWebPushHighIntentAction: vi.fn() }));
 vi.mock("@/lib/planMutationKey", () => ({
   persistentPlanMutationKey: vi.fn(async () => "join-request-key"),
   clearPersistentPlanMutationKey: vi.fn(),

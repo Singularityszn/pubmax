@@ -6,6 +6,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // @/lib/supabase so isSupabaseConfigured()/requiresSupabaseStore() both read
 // false — the memory followStore is selected regardless of Vercel's env timing.
 vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
+// These reads need a verified Social account. That gate is proved in
+// socialReadProtectionRoutes.test.ts; this file proves what the read answers.
+vi.mock("@/lib/socialAccessServer", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/socialAccessServer")>()),
+  requireVerifiedSocialActor: async () => ({
+    ok: true,
+    actor: { accountId: "account-viewer", profileId: "profile-viewer", handle: "viewer" },
+    authUserId: "user-viewer",
+  }),
+}));
 vi.mock("@/lib/supabase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/supabase")>();
   return { ...actual, isSupabaseConfigured: () => false, requiresSupabaseStore: () => false };

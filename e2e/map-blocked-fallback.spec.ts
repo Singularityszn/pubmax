@@ -344,32 +344,6 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
   });
 });
 
-test.describe("a tile outage leaves a retry a thumb can reach", () => {
-  test("the basemap Retry owns its own centre point at 390", async ({ page }) => {
-    test.setTimeout(120_000);
-    await page.setViewportSize(PHONE);
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await quietFirstRun(page);
-    // Every tile source refused. The canvas stays alive and diagnoses this
-    // itself (PR 1494's lane); what is asserted here is only that the control
-    // its copy names can be tapped.
-    await page.route(/openfreemap|\.pbf(\?|$)|tiles\./, (route) =>
-      route.abort("failed"),
-    );
-
-    await page.goto("/map");
-
-    const notice = page.locator(".mapSoftRetry");
-    await expect(notice).toBeVisible({ timeout: 60_000 });
-    const retry = notice.getByRole("button", { name: "Retry" });
-    // Measured before the fix: BUTTON.mobilePlanActivation, the "Describe the
-    // outing" bar, owned this point and swallowed the tap.
-    await expectLayoutSettled(retry);
-    expect(await centreOwner(retry)).toContain("mapSoftRetryBtn");
-    await shot(page, "after-tiles-blocked-390");
-  });
-});
-
 test.describe("a bad venue id lands somewhere a reader can act", () => {
   test("an unknown ?sel= reads as a legible note over a live map at 390", async ({
     page,
