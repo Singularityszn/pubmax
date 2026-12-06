@@ -33,7 +33,6 @@ test("a voice session can end, restart, recover from transport loss, and start a
       id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
       ownerId: ACCOUNTS.A.id,
       name: "Recovery Pal",
-      adultAttestedAt: stamp,
       muted: false,
       hidden: false,
       proposalPreferences: { memories: true, routes: true },

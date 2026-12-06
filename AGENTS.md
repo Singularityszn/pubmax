@@ -48,7 +48,7 @@ of these applied:
 
 - **Widths:** 390, 768 and 1440. Large text. Light and night theme.
 - **Shells:** web, iOS (Capacitor), Android.
-- **People:** signed out, signed in, under 18, a new account.
+- **People:** signed out, signed in, a new account.
 - **Places:** London, a city with prices, a city with no prices.
 - **Doors:** the map, the venue sheet, Plan, Pal, a shared link. A way in needs a way out.
 - **Copy:** `docs/VOICE.md`. Tokens and primitives: `docs/DESIGN_SYSTEM.md`. Tests fence both.

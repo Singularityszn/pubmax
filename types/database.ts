@@ -4224,7 +4224,7 @@ export type Database = {
       private_account_identities: {
         Row: {
           user_id: string;
-          date_of_birth: string;
+          date_of_birth: string | null;
           full_name: string | null;
           sex: string | null;
           created_at: string;
@@ -4234,7 +4234,7 @@ export type Database = {
         };
         Insert: {
           user_id: string;
-          date_of_birth: string;
+          date_of_birth?: string | null;
           full_name?: string | null;
           sex?: string | null;
           created_at?: string;
@@ -4244,7 +4244,7 @@ export type Database = {
         };
         Update: {
           user_id?: string;
-          date_of_birth?: string;
+          date_of_birth?: string | null;
           full_name?: string | null;
           sex?: string | null;
           created_at?: string;
