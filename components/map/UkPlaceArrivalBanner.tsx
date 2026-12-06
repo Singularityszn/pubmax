@@ -17,13 +17,13 @@ export default function UkPlaceArrivalBanner({
   drops,
   prices,
   venues,
-  dropsReady,
+  dropsComplete,
 }: {
   arrival: UkPlaceMapArrival;
   drops: ReadonlyMap<string, DropWithPhotos[]>;
   prices: ReadonlyMap<string, CommunityPrice[]>;
   venues: readonly Venue[];
-  dropsReady: boolean;
+  dropsComplete: boolean;
 }) {
   const [dismissed, setDismissed] = useState(false);
   const [evidence, setEvidence] = useState<{ key: string; pubs: UkBasePub[] } | null>(null);
@@ -55,7 +55,7 @@ export default function UkPlaceArrivalBanner({
       <MapPin className="ukPlaceArrivalIcon" size={16} aria-hidden="true" />
       <span className="ukPlaceArrivalCopy">
         <strong>{arrival.name} pubs are on the map.</strong>
-        {dropsReady && evidence?.key === key && !nearbyPricedVenue && ukPlaceArrivalHasNoPrices(arrival, evidence.pubs, pricedIds) ? (
+        {dropsComplete && evidence?.key === key && !nearbyPricedVenue && ukPlaceArrivalHasNoPrices(arrival, evidence.pubs, pricedIds) ? (
           <span>No prices logged here yet. Tap a pub and you could be first.</span>
         ) : null}
       </span>
