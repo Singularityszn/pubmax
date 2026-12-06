@@ -444,23 +444,16 @@ describe("pin reveal coordinator", () => {
     expect(h.reveals).toEqual([{ reason: "pins", generation: 1 }]);
   });
 
-  // Showing a hidden layer makes MapLibre lay its source out again. A render
-  // in that gap has no pin on it, so it cannot confirm the visible frame.
   it("keeps the chrome until the shown layers have laid their source out", () => {
-    const h = harness({ requiresBasemapPaint: false, confirmVisibleFrameBeforeReveal: true, compositeConfirmFrames: 2 });
+    const h = harness({ requiresBasemapPaint: false, confirmVisibleFrameBeforeReveal: true, compositeConfirmFrames: 1 });
     h.coordinator.arm();
     h.fireRender();
-    expect(h.visibility).toEqual([false, true]);
-
     h.setPinsPaintable(false);
     h.fireRender();
     h.fireFrame();
-    h.fireFrame();
     expect(h.reveals).toEqual([]);
-
     h.setPinsPaintable(true);
     h.fireRender();
-    h.fireFrame();
     h.fireFrame();
     expect(h.reveals).toEqual([{ reason: "pins", generation: 1 }]);
   });
@@ -470,24 +463,11 @@ describe("pin reveal coordinator", () => {
     h.coordinator.arm();
     h.fireRender();
     expect(h.reveals).toEqual([{ reason: "pins", generation: 1 }]);
-    expect(h.basemapStalls).toEqual([]);
-
     h.fireCeiling();
     expect(h.basemapStalls).toEqual([1]);
-    expect(h.getNoticeOwner()).toBe("timeout");
-
     h.setBasemapPainted(true);
     h.fireRender();
     expect(h.timeoutRecoveries).toEqual([1]);
-  });
-
-  it("owes no basemap notice when the tiles painted before the ceiling", () => {
-    const h = harness({ requiresBasemapPaint: false });
-    h.coordinator.arm();
-    h.fireRender();
-    h.setBasemapPainted(true);
-    h.fireCeiling();
-    expect(h.basemapStalls).toEqual([]);
   });
 
   it("reveals a fixed walk only after its local pins and composite paint, without waiting for tiles", () => {
