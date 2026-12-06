@@ -166,9 +166,9 @@ export type CultureUnknownCost = (typeof CULTURE_UNKNOWN_COSTS)[number];
 
 const ALWAYS_UNKNOWN_COSTS: readonly CultureUnknownCost[] = ["admission", "food", "transport"];
 
-type CultureCostSource = { label: string; url: string; observedAt: string };
+type CultureCostSource = { label: string; url: string; observedAt: string | null };
 
-/** One recorded pint at a chosen stop, with the source and date it was read. */
+/** One recorded pint at a chosen stop, with its source. */
 type CultureKnownCost = {
   venueId: string;
   venueName: string;
@@ -275,11 +275,11 @@ function cleanCostSource(value: unknown): CultureCostSource | null {
   if (!isRecord(value)) return null;
   const { label, url, observedAt } = value;
   if (!isFilledString(label) || typeof url !== "string" || !/^https?:\/\//.test(url)) return null;
-  if (typeof observedAt !== "string" || !Number.isFinite(Date.parse(observedAt))) return null;
+  if (observedAt !== null && (typeof observedAt !== "string" || !Number.isFinite(Date.parse(observedAt)))) return null;
   return { label, url, observedAt };
 }
 
-/** A known cost needs a whole-pence price and a dated, linked source. */
+/** A known cost needs a whole-pence price and a linked source. */
 function cleanKnownCost(value: unknown): CultureKnownCost | null {
   if (!isRecord(value)) return null;
   const source = cleanCostSource(value.source);

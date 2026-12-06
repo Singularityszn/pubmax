@@ -190,7 +190,7 @@ export type DryRoundWire = {
 
 type PintEvidence = {
   pence: number | null;
-  source: { label: string; observedAt: string } | null;
+  source: { label: string; observedAt: string | null } | null;
 };
 
 /**
@@ -208,7 +208,7 @@ export function dryRoundWire(
     const alcoholFree = listed.get(venueId);
     if (!alcoholFree) continue;
     const evidence = pints.get(venueId);
-    const pint = evidence && typeof evidence.pence === "number" && evidence.pence > 0 && evidence.source
+    const pint = evidence && typeof evidence.pence === "number" && evidence.pence > 0 && evidence.source?.observedAt
       ? { pence: evidence.pence, publisher: evidence.source.label, observedAt: evidence.source.observedAt }
       : null;
     venues.push({ venueId, alcoholFree, pint });
