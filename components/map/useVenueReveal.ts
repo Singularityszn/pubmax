@@ -110,7 +110,6 @@ export function useVenueReveal(externallyInterrupted = false) {
       const lead = ordered[0]?.price;
       const priceMotion = venuePriceRevealMotion(
         { communityLead: lead },
-        visualStartAt,
       );
       if (elapsed >= duration) {
         revealRunningRef.current = false;
@@ -163,7 +162,7 @@ export function useVenueReveal(externallyInterrupted = false) {
       setReveal((current) => {
         if (!current?.active || current.venueId !== venueId) return current;
         const lead = orderVenueDrinkPrices(rows, lane)[0]?.price;
-        const priceMotion = venuePriceRevealMotion({ communityLead: lead }, Date.now());
+        const priceMotion = venuePriceRevealMotion({ communityLead: lead });
         return {
           ...current,
           priceMotion,

@@ -22,7 +22,7 @@ function venue(id: string, northKm: number, kind: Venue["kind"] = "pub"): Venue 
 }
 
 function evidence(priceGbp: number): CheaperNearbyEvidence {
-  return { priceGbp, source: "drinker report", dated: "logged 2 days ago" };
+  return { priceGbp, source: "drinker report" };
 }
 
 function priced(prices: Record<string, number | null>) {
@@ -46,7 +46,7 @@ describe("cheaperNearbyFor", () => {
     expect(answer?.label).toBe("Cheapest closest");
   });
 
-  it("compares nothing when this pub has no dated figure", () => {
+  it("compares nothing when this pub has no figure", () => {
     expect(cheaperNearbyFor(harp, [harp, venue("cheap", 0.3)], priced({ harp: null, cheap: 3 }))).toBeNull();
   });
 
@@ -57,20 +57,18 @@ describe("cheaperNearbyFor", () => {
 });
 
 describe("pintLaneEvidence", () => {
-  it("dates a drinker's pint and a published one with their sources", () => {
-    expect(pintLaneEvidence({ lane: "contributor", contributorPrice: 4.8 }, "2026-12-03T18:00:00.000Z", NOW)).toEqual({
+  it("names a drinker's pint and a published one with their sources", () => {
+    expect(pintLaneEvidence({ lane: "contributor", contributorPrice: 4.8 })).toEqual({
       priceGbp: 4.8,
       source: "drinker report",
-      dated: expect.stringMatching(/^logged /),
     });
     const listed: VenuePriceLane = {
       lane: "listed",
       listed: { priceGbp: 5.1, sourceUrl: "https://example.test/menu", observedAt: "2026-12-01", publisher: "The pub's menu" },
     };
-    expect(pintLaneEvidence(listed, null, NOW)).toEqual({
+    expect(pintLaneEvidence(listed)).toEqual({
       priceGbp: 5.1,
       source: "The pub's menu",
-      dated: expect.stringMatching(/read/),
     });
   });
 
@@ -79,23 +77,26 @@ describe("pintLaneEvidence", () => {
       { lane: "provisional", provisionalPrice: 3, observedAt: "2026-12-04T18:00:00.000Z" },
       { lane: "aged", agedPrice: 3, observedAt: "2026-01-04T18:00:00.000Z" },
       { lane: "estimate", estimate: { priceGbp: 3 } },
-      { lane: "old", old: { priceGbp: 3, observedAt: "2025-01-04" } },
     ] as VenuePriceLane[];
-    for (const lane of unearned) expect(pintLaneEvidence(lane, "2026-12-04T18:00:00.000Z", NOW)).toBeNull();
-    expect(pintLaneEvidence(null, null, NOW)).toBeNull();
+    for (const lane of unearned) expect(pintLaneEvidence(lane)).toBeNull();
+    expect(pintLaneEvidence(null)).toBeNull();
   });
 
-  it("names no figure without a date", () => {
-    expect(pintLaneEvidence({ lane: "contributor", contributorPrice: 4.8 }, null, NOW)).toBeNull();
+  it("keeps a figure that carries no date", () => {
+    const undated: VenuePriceLane = {
+      lane: "listed",
+      listed: { priceGbp: 5.1, sourceUrl: "https://example.test/menu", observedAt: "", publisher: "The pub's menu" },
+    };
+    expect(pintLaneEvidence(undated)).toEqual({ priceGbp: 5.1, source: "The pub's menu" });
   });
 });
 
 describe("lensCheaperEvidence", () => {
-  it("dates a lens figure and refuses one with no date", () => {
+  it("names a lens figure's source and keeps one with no date", () => {
     const base = { venueId: "harp", category: "wine" as const, categoryLabel: "Wine", priceGbp: 7 };
-    expect(lensCheaperEvidence({ ...base, source: "community", submittedAt: Date.parse("2026-12-04T18:00:00.000Z") }, NOW)?.source)
+    expect(lensCheaperEvidence({ ...base, source: "community", submittedAt: Date.parse("2026-12-04T18:00:00.000Z") })?.source)
       .toBe("drinker report");
-    expect(lensCheaperEvidence({ ...base, source: "sourced-anchor" }, NOW)).toBeNull();
+    expect(lensCheaperEvidence({ ...base, source: "sourced-anchor" })).toEqual({ priceGbp: 7, source: "listed price" });
   });
 });
 

@@ -2,6 +2,7 @@
 
 import { Send, ChevronLeft, ImageIcon, MapPin, Plus, CalendarDays } from "lucide-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -95,6 +96,7 @@ import {
   type TimelineItem,
 } from "@/lib/messageTimeline";
 import { normalizeHandle } from "@/lib/profiles";
+import { safePlanReturnTo } from "@/lib/accountClaimReturnTo";
 import { safeLocalStorage } from "@/lib/safeStorage";
 import { forgetSurfaceSnapshot, readSurfaceSnapshot } from "@/lib/surfaceDataCache";
 import { messageSnapshotKey, rememberMessageSnapshot, rememberSentMessage, type ThreadSnapshot } from "@/lib/messageReadSnapshots";
@@ -229,6 +231,8 @@ export default function MessageThread({
   conversationId: string;
 }): React.JSX.Element {
   useMessageThreadPresence(conversationId);
+  // A chat opened from a plan (lib/planChatSent.ts) goes back to that plan.
+  const backHref = safePlanReturnTo(useSearchParams()?.get("from"));
   const { accountRevision, user, handle: authHandle } = useAuth();
   // The phase settles once per boot, and the refresh below re-keys on it so a
   // thread that waited for the session reloads the moment it answers.
@@ -1187,7 +1191,7 @@ export default function MessageThread({
       >
       <div className="threadHeaderGroup">
       <div className="threadHeader">
-        <Link data-pressable href="/messages" className="threadBackLink" aria-label="Back to inbox">
+        <Link<string> data-pressable href={backHref ?? "/messages"} className="threadBackLink" aria-label={backHref ? "Back to the plan" : "Back to inbox"}>
           <ChevronLeft size={24} aria-hidden="true" />
         </Link>
         {renderThreadWith()}

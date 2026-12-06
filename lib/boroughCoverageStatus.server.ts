@@ -47,7 +47,7 @@ export async function loadSeedBoroughCoverage(
   const counts = new Map<string, number>();
   for (const price of index.prices) {
     if (price.drinkCategory !== "beer") continue;
-    if (!drivesMap(price, now)) continue;
+    if (!drivesMap(price)) continue;
     const slug = venueBorough.get(price.venueId);
     if (!slug) continue;
     counts.set(slug, (counts.get(slug) ?? 0) + 1);

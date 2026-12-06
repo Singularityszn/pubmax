@@ -157,7 +157,6 @@ export type AnswerPublisher = { label: string; url: string };
  */
 export function answerEvidenceFor(
   input: { priceGbp: number; prices: readonly LegacyPintPrice[] },
-  now: number = Date.now(),
 ): { publisher: AnswerPublisher | null; standing: PriceStanding; observedOn: string | null } {
   let evidence: { row: LegacyPintPrice; publisher: AnswerPublisher } | null = null;
   for (const row of input.prices) {
@@ -179,7 +178,6 @@ export function answerEvidenceFor(
           ? { priceGbp: input.priceGbp, sourceUrl: publisher.url, observedAt }
           : null,
     },
-    now,
   );
   return { publisher, standing, observedOn };
 }

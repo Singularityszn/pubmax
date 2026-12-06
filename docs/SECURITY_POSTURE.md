@@ -48,7 +48,7 @@ authority or authorize current community price or venue-signal writes.
 - Atomic `claim_pubmaxx_handle` creates only absent handles with `user_id`
   already set. Every existing profile is taken, and unique constraints plus
   advisory locking prevent handle land-grab races.
-- A Round code carries diary-write capability, not community-price identity. Itemised lines reach the community price store only for a verified account with a claimed public handle, then charge that stable profile actor's account budget. Anonymous lines stay in the Round diary. Each line persists its promotion state so failed writes can retry without claiming success. Map authority remains behind corroboration and max-age gates - boundary certified in `docs/WRITE_SURFACE_CERTIFICATION.md`
+- A Round code carries diary-write capability, not community-price identity. Itemised lines reach the community price store only for a verified account with a claimed public handle, then charge that stable profile actor's account budget. Anonymous lines stay in the Round diary. Each line persists its promotion state so failed writes can retry without claiming success. Map authority remains behind corroboration gates - boundary certified in `docs/WRITE_SURFACE_CERTIFICATION.md`
 
 **Decision:** Accepted for foundation-first staging. Direct community price and
 venue-signal writes now require Supabase Auth and an account-owned handle.

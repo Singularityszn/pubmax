@@ -1619,7 +1619,6 @@ export default function PubMap({
   }, [spoonsValueOn]);
   const [experienceLens, setExperienceLens] =
     useState<MapExperienceLensValue>("all");
-  const [experiencePolicyNow] = useState(() => Date.now());
   const [mapOverlay, setMapOverlay] = useState<MapOverlay>(() => {
     const restored = restoredMobileSession?.openSheet;
     return restored && !["venue", "planner"].includes(restored) ? restored : "none";
@@ -1934,12 +1933,10 @@ export default function PubMap({
         ? trustedDrinkLensPrices(
             communityPrices.byVenueId,
             mapDrinkLensCategory,
-            experiencePolicyNow,
           )
         : null,
     [
       communityPrices.byVenueId,
-      experiencePolicyNow,
       mapDrinkLensCategory,
     ],
   );
@@ -1947,9 +1944,8 @@ export default function PubMap({
     () =>
       trustedNoAlcoholLensPrices(
         communityPrices.byVenueId,
-        experiencePolicyNow,
       ),
-    [communityPrices.byVenueId, experiencePolicyNow],
+    [communityPrices.byVenueId],
   );
   // Live map pins (issue #37): refetch the drops layer on a new-drop signal (or
   // a 30s poll when realtime is unavailable). Self-contained, signal-only.
@@ -2721,7 +2717,7 @@ export default function PubMap({
     () => publishedOrLoadedZoneIndex(zonePintIndex, pubVenues),
     [zonePintIndex, pubVenues],
   );
-  const venueSignals = useMemo(() => mergeCommunityPriceSignals(dropSignals, communityPrices.freshestByVenueId, undefined, venues, zoneIndex), [dropSignals, communityPrices.freshestByVenueId, venues, zoneIndex]);
+  const venueSignals = useMemo(() => mergeCommunityPriceSignals(dropSignals, communityPrices.freshestByVenueId, venues, zoneIndex), [dropSignals, communityPrices.freshestByVenueId, venues, zoneIndex]);
   // The OTHER half of the same loop: the pubs whose first report is in but not
   // yet confirmed. Ungated on purpose - a first submitter has to see the map
   // change under their thumb, or there is no reason to log a second price
@@ -2742,18 +2738,18 @@ export default function PubMap({
   // layer each time anyone tapped a pin.
   const provisionalVenueIdKeyValue = useMemo(() => {
     const local = provisionalCommunityPriceVenueIds(
-      communityPrices.freshestByVenueId, undefined, dropSignals, venues, zoneIndex,
+      communityPrices.freshestByVenueId, dropSignals, venues, zoneIndex,
     );
     const combined = new Set(local);
     for (const venueId of communityPrices.provisionalBaseVenueIds) {
       // A locally loaded or optimistic row is newer than the viewport read.
-      // Its absence from `local` means it paints, or it aged out, so it
+      // Its absence from `local` means it paints, so it
       // actively overrides a stale provisional id from the batch response.
       if (!communityPrices.freshestByVenueId.has(venueId)) {
         combined.add(venueId);
       }
     }
-    // The Pint Drop lane feeds the same mark: a lone in-window drop no longer
+    // The Pint Drop lane feeds the same mark: a lone drop no longer
     // paints a band or prints a figure (corroboratedPriceDrop gate), so its
     // first submitter sees the map change HERE instead — visibility without
     // authority, the same deal community submissions get.
@@ -3704,10 +3700,9 @@ export default function PubMap({
         ? trustedDrinkLensPrices(
             communityPrices.byVenueId,
             routeLensCategory,
-            experiencePolicyNow,
           )
         : null,
-    [communityPrices.byVenueId, experiencePolicyNow, routeLensCategory],
+    [communityPrices.byVenueId, routeLensCategory],
   );
   const routeDrinkPriceStatus = drinkIndexStatusFor(
     routeLensCategory,

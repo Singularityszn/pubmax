@@ -351,7 +351,6 @@ async function main() {
   const { generatedAt: computedAt } = JSON.parse(await readFile(path.join(ROOT, "public/data/uk_prices/manifest.json"), "utf8"));
   const estimates = indexUkBeerEstimates(bundle);
   const listedRows = bundleRowsByVenue(parseUkPriceBundleRows(bundle));
-  const priceClock = Date.parse(computedAt);
   const pack = JSON.parse(await readFile(PACK_PATH, "utf8"));
   const pubs = Array.isArray(pack?.pubs) ? pack.pubs : [];
   if (pubs.length === 0) {
@@ -492,7 +491,7 @@ async function main() {
           { id: `venue-uk-${ref}`, sourceName, address, lat, lng, curatedVenueId },
           (venueId) => listedRows.get(venueId) ?? [],
         );
-        const pint = currentBaseListedPint(prices, priceClock);
+        const pint = currentBaseListedPint(prices);
         return pint ? [[ref, [Math.round(pint.priceGbp * 100), pint.observedAt]]] : [];
       }));
       const body = JSON.stringify({

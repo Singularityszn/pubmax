@@ -125,6 +125,19 @@ function confirmedPair(): ConfirmableDrop[] {
   ];
 }
 
+describe("authoritative price selection", () => {
+  it("selects the newest qualifying pair in either direction", () => {
+    const old = confirmedPair().map((row) => ({ ...row, priceGbp: 5 }));
+    const newer = [
+      drop({ id: "new-a", priceGbp: 7, authorityKey: "new-a", createdAt: new Date(NOW - 1000).toISOString() }),
+      drop({ id: "new-b", priceGbp: 7, authorityKey: "new-b", createdAt: new Date(NOW - 2000).toISOString() }),
+    ];
+    expect(authoritativePriceDrop([...old, ...newer], NOW)?.priceGbp).toBe(7);
+    const older = newer.map((row) => ({ ...row, createdAt: new Date(NOW - 3 * DAY_MS).toISOString() }));
+    expect(authoritativePriceDrop([...old, ...older], NOW)?.priceGbp).toBe(5);
+  });
+});
+
 /** The same pair with BOTH rows anonymous: the browser sees no key at all. */
 function anonymousPair(): ConfirmableDrop[] {
   return [
@@ -148,7 +161,7 @@ describe("the pin lane reads the server's confirmation", () => {
     // browser's own corroboration finds nothing, and the confirmation still
     // speaks.
     const drops = anonymousPair();
-    expect(corroboratedPriceDrop(drops, NOW)).toBeNull();
+    expect(corroboratedPriceDrop(drops)).toBeNull();
     expect(confirmedPriceDrop(drops, NOW)).not.toBeNull();
     expect(authoritativePriceDrop(drops, NOW)?.priceGbp).toBe(4.5);
   });
@@ -168,7 +181,6 @@ describe("the pin lane reads the server's confirmation", () => {
     const drops = anonymousPair();
     const decision = priceStandingFor(
       { confirmed: confirmedPriceInputFor(drops, NOW) },
-      NOW,
     );
     expect(decision.standing).toBe("confirmed");
     expect(decision.priceGbp).toBe(4.5);
@@ -185,7 +197,7 @@ describe("the pin lane reads the server's confirmation", () => {
     expect(authoritativePriceDrop(drops, NOW)).not.toBeNull();
     expect(defined(merged).latestContributorPrice).toBe(4.5);
     expect(
-      priceStandingFor({ confirmed: confirmedPriceInputFor(drops, NOW) }, NOW).standing,
+      priceStandingFor({ confirmed: confirmedPriceInputFor(drops, NOW) }).standing,
     ).toBe("confirmed");
   });
 });
@@ -205,7 +217,7 @@ describe("what the confirmation lane still refuses", () => {
     expect(defined(merged).latestContributorPrice).toBeNull();
     expect(defined(merged).cheapestPrice).toBeNull();
     expect(
-      priceStandingFor({ confirmed: confirmedPriceInputFor(drops, NOW) }, NOW).standing,
+      priceStandingFor({ confirmed: confirmedPriceInputFor(drops, NOW) }).standing,
     ).toBe("none");
   });
 
@@ -225,15 +237,13 @@ describe("what the confirmation lane still refuses", () => {
     expect(authoritativePriceDrop(drops, NOW)?.priceGbp).toBe(4.5);
   });
 
-  it("falls through when the confirmation ages out, deleting nothing", () => {
-    const drops = anonymousPair().map((row) => ({ ...row, confirmation: confirmation(90) }));
-    expect(confirmedPriceDrop(drops, NOW)).toBeNull();
-    expect(authoritativePriceDrop(drops, NOW)).toBeNull();
+  it("keeps an old confirmation on the map", () => {
+    const drops = anonymousPair().map((row) => ({ ...row, confirmation: confirmation(400) }));
+    expect(confirmedPriceDrop(drops, NOW)).not.toBeNull();
+    expect(authoritativePriceDrop(drops, NOW)).not.toBeNull();
     expect(
-      priceStandingFor({ confirmed: confirmedPriceInputFor(drops, NOW) }, NOW).standing,
-    ).toBe("none");
-    // The row is still there, and still says what the drinker paid.
-    expect(defined(drops[0]).confirmation?.confirmationId).toBe("conf-1");
+      priceStandingFor({ confirmed: confirmedPriceInputFor(drops, NOW) }).standing,
+    ).toBe("confirmed");
   });
 
   it("never lets a demo seed carry a confirmation onto the map", () => {
@@ -248,12 +258,25 @@ describe("what the confirmation lane still refuses", () => {
     expect(authoritativePriceDrop(drops, NOW)).toBeNull();
   });
 
+  it("selects the newest observation even when an older price was confirmed later", () => {
+    const oldConfirmation = { ...confirmation(1), confirmationId: "old" };
+    const newConfirmation = { ...confirmation(2), confirmationId: "new" };
+    const drops = [
+      drop({ id: "old-a", priceGbp: 5, createdAt: new Date(NOW - 10 * DAY_MS).toISOString(), confirmation: oldConfirmation }),
+      drop({ id: "old-b", priceGbp: 5, createdAt: new Date(NOW - 9 * DAY_MS).toISOString(), confirmation: oldConfirmation }),
+      drop({ id: "new-a", priceGbp: 7, createdAt: new Date(NOW - 4 * DAY_MS).toISOString(), confirmation: newConfirmation }),
+      drop({ id: "new-b", priceGbp: 7, createdAt: new Date(NOW - 3 * DAY_MS).toISOString(), confirmation: newConfirmation }),
+    ];
+    expect(confirmedPriceDrop(drops, NOW)?.id).toBe("new-b");
+    expect(authoritativePriceDrop(drops, NOW)?.priceGbp).toBe(7);
+  });
+
   it("takes the freshest confirmation when a pub holds two", () => {
     const older = confirmation(10, "drop-a2");
     const newer = { ...confirmation(1, "drop-b2"), confirmationId: "conf-2" };
     const drops = [
-      drop({ id: "drop-a1", priceGbp: 4.5, confirmation: older }),
-      drop({ id: "drop-a2", priceGbp: 4.5, confirmation: older }),
+      drop({ id: "drop-a1", priceGbp: 4.5, createdAt: new Date(NOW - 4 * DAY_MS).toISOString(), confirmation: older }),
+      drop({ id: "drop-a2", priceGbp: 4.5, createdAt: new Date(NOW - 4 * DAY_MS).toISOString(), confirmation: older }),
       drop({
         id: "drop-b1",
         priceGbp: 5.2,
@@ -343,5 +366,23 @@ describe("a verified submission and the held figure it supersedes (#3550)", () =
     const drops = confirmedPair().map((row) => ({ ...row, priceGbp: 4.2 }));
     const [merged] = mergeVenueDrops([evidenced], new Map([[VENUE_ID, drops]]), NOW);
     expect(defined(merged).cheapestPrice).toBe(4.2);
+  });
+});
+
+describe("corroborated price selection", () => {
+  it("keeps a corroborated pair when one report has a future date, and ranks that report last", () => {
+    const future = drop({ id: "a", authorityKey: "key-a", createdAt: "2999-01-01T00:00:00Z" });
+    const valid = drop({ id: "b", authorityKey: "key-b" });
+    expect(corroboratedPriceDrop([future, valid], NOW)).toBe(valid);
+  });
+
+  it("selects the newest corroborated report in a large history", () => {
+    const history = Array.from({ length: 20_000 }, (_, index) => drop({
+      id: `drop-${index}`,
+      drink: index === 19_999 ? "Beer" : "Guinness",
+      authorityKey: index === 19_999 ? "second" : "first",
+      createdAt: new Date(NOW - (index === 19_999 ? 1 : 2) * DAY_MS).toISOString(),
+    }));
+    expect(corroboratedPriceDrop(history, NOW)).toBe(history[19_999]);
   });
 });

@@ -12,7 +12,7 @@ import { oneTapPriceDropId } from "@/lib/oneTapPriceDropId";
 import { duplicateOneTapDrop } from "@/lib/oneTapDuplicate";
 import { submitMemoryCommunityPrice, resetCommunityPriceCategoryIndexMemo } from "@/lib/communityPriceStore";
 import type { CommunityPrice } from "@/lib/communityPrice";
-import { COMMUNITY_PRICE_MAX_AGE_MS, isWithinMaxAge } from "@/lib/communityPrice";
+import { isRecentReport, PRICE_ASK_WINDOW_MS } from "@/lib/priceAskWindow";
 import { cleanVenueId } from "@/lib/cleanVenueId";
 import { pintDropAuthorityKey } from "@/lib/pintDropAuthority.server";
 
@@ -45,7 +45,8 @@ import {
   isPintDropConfirmationBasis,
   type PintDropConfirmation,
 } from "@/lib/pintDropConfirmation";
-import { confirmationPairPresent } from "@/lib/pintDropConfirmationRecord";
+import { confirmationPairPresent, confirmationPartnerIndex } from "@/lib/pintDropConfirmationRecord";
+import { everyIdPage, KEYSET_PAGE } from "@/lib/keysetPages";
 import { menuPricesFrom } from "@/lib/menuCheck";
 import { cleanPriceEvidence, priceEvidenceFor } from "@/lib/pintDropReceipt";
 import {
@@ -94,7 +95,6 @@ function cleanVibeTagsOrUndefined(value: unknown): VibeTag[] | undefined {
   const tags = cleanVibeTags(value);
   return tags.length ? tags : undefined;
 }
-import { PRICE_AUTHORITY_MAX_AGE_MS } from "@/lib/priceAuthorityWindow";
 import { UPLOAD_PHOTO_MAX_BYTES, uploadPhotoSizeLabel } from "@/lib/uploadBodyLimit";
 import { admin, selectStore, whereVenueIdIn } from "@/lib/storeBackend";
 import { STORAGE_BUCKET } from "@/lib/supabase";
@@ -126,15 +126,9 @@ function publicConfirmedDrops(drops: readonly PintDrop[], now: number): PintDrop
       measureIsPint(drop.measure) &&
       confirmationIsLive(drop.confirmation, now),
   );
-  return publicPints.filter((drop) => confirmationPairPresent(drop, publicPints));
+  const index = confirmationPartnerIndex(publicPints);
+  return publicPints.filter((drop) => confirmationPairPresent(drop, publicPints, index));
 }
-
-/**
- * The ceiling on ONE Pint Index build. It is deliberately far above today's
- * confirmed count and the producer FAILS LOUD when it is reached, because a
- * silently truncated Index drops the pubs it could not fit and says nothing.
- */
-export const MAX_INDEX_CONFIRMED_DROPS = 5000;
 
 /** Bounded public reads: the visible listing never returns more than this. */
 export const MAX_PUBLIC_DROPS = 500;
@@ -327,11 +321,9 @@ export type PintDropStore = {
   ): Promise<boolean>;
   /**
    * Every publicly readable, priced drop carrying a LIVE confirmation, newest
-   * first, for the Pint Index producer. Capped at `MAX_INDEX_CONFIRMED_DROPS`;
-   * the producer compares the count against that cap and refuses to publish a
-   * truncated Index rather than dropping pubs in silence.
+   * first, for the Pint Index producer.
    */
-  listConfirmedDrops(now?: number, limit?: number): Promise<PintDrop[]>;
+  listConfirmedDrops(now?: number): Promise<PintDrop[]>;
   /**
    * Which of these venues the Index can date: those holding a live confirmation.
    * ONE read for the whole page, because the missions surface asks about up to
@@ -979,7 +971,7 @@ export const memoryPintDropStore: PintDropStore = {
       const currentId = keys[0];
       if (currentId && keys.some((key) => {
         const authorityKey = pintDropAuthorityKey(key, accountId);
-        return authorityKey && hasCurrentPricedPintDrop(key, authorityKey, now - COMMUNITY_PRICE_MAX_AGE_MS);
+        return authorityKey && hasCurrentPricedPintDrop(key, authorityKey, now - PRICE_ASK_WINDOW_MS);
       })) covered.add(currentId);
     }
     return covered;
@@ -1105,11 +1097,10 @@ export const memoryPintDropStore: PintDropStore = {
     return grantPintDropReceipt(id);
   },
   async listConfirmationCandidates(venueId) {
-    return newestFirstCapped(
-      (await storedVenueIds(venueId))
-        .flatMap((id) => listVisiblePintDrops(id))
-        .filter((d) => d.priceGbp !== null && isPubliclyReadableDrop(d)),
-    );
+    return (await storedVenueIds(venueId))
+      .flatMap((id) => listVisiblePintDrops(id))
+      .filter((d) => d.priceGbp !== null && isPubliclyReadableDrop(d))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   },
   async confirm(ids, confirmation, now = Date.now()) {
     let wrote = false;
@@ -1118,10 +1109,9 @@ export const memoryPintDropStore: PintDropStore = {
     }
     return wrote;
   },
-  async listConfirmedDrops(now = Date.now(), limit = MAX_INDEX_CONFIRMED_DROPS) {
+  async listConfirmedDrops(now = Date.now()) {
     return publicConfirmedDrops(listConfirmedPintDrops(), now)
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-      .slice(0, limit);
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   },
   async listConfirmedVenueIds(venueIds, now = Date.now()) {
     const requestedOf = await requestedIdByStoredId(venueIds);
@@ -1551,7 +1541,7 @@ export const supabasePintDropStore: PintDropStore = {
       .in("venue_id", [...currentOf.keys()])
       .in("authority_key", [...authorityOf.values()])
       .not("price_gbp", "is", null)
-      .gte("created_at", new Date(now - COMMUNITY_PRICE_MAX_AGE_MS).toISOString())
+      .gte("created_at", new Date(now - PRICE_ASK_WINDOW_MS).toISOString())
       .limit(limit);
     if (error) throw new Error(error.message);
     if (!Array.isArray(data) || count !== data.length || data.length > limit) {
@@ -1566,7 +1556,7 @@ export const supabasePintDropStore: PintDropStore = {
       if (!venueId || row.authority_key !== authorityOf.get(storedId)
         || typeof row.price_gbp !== "number" || !Number.isFinite(row.price_gbp)
         || typeof row.created_at !== "string"
-        || !isWithinMaxAge({ submittedAt: Date.parse(row.created_at) }, now)) {
+        || !isRecentReport({ submittedAt: Date.parse(row.created_at) }, now)) {
         throw new Error("Invalid Pint Drop coverage row.");
       }
       covered.add(venueId);
@@ -2022,28 +2012,31 @@ export const supabasePintDropStore: PintDropStore = {
   /** The venue's publicly readable priced drops, newest-first. The window,
    *  tolerance and independence rules stay in the pure finder. */
   async listConfirmationCandidates(venueId) {
-    const { data, error } = await whereVenueIdIn(
-      admin().from(TABLE).select("*").eq("status", "visible"),
-      await storedVenueIds(venueId),
-    )
-      .in("visibility", ["public", "anonymous"])
-      .not("price_gbp", "is", null)
-      .order("created_at", { ascending: false })
-      .limit(MAX_PUBLIC_DROPS);
-    if (error) throw new Error(error.message);
-    return newestFirstCapped((data ?? []).map(pintDropFromRow));
+    const venueIds = await storedVenueIds(venueId);
+    const rows = (await everyIdPage((cursor) => {
+      const query = whereVenueIdIn(
+        admin().from(TABLE).select("*").eq("status", "visible"),
+        venueIds,
+      )
+        .in("visibility", ["public", "anonymous"])
+        .not("price_gbp", "is", null)
+        .order("id", { ascending: true })
+        .limit(KEYSET_PAGE);
+      return cursor === null ? query : query.gt("id", cursor);
+    })).map(pintDropFromRow);
+    return rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   },
 
   /**
    * ONE statement over both named drops, so a pair is confirmed together or not
    * at all. The `or` filter is the idempotence guard the memory mirror applies
    * in JS: write only where nothing is confirmed yet, or where the confirmation
-   * on record has already aged out of the trust window. Returns the ids it
+   * on record is dated in the future, which is a bad row. Returns the ids it
    * actually wrote, so a replay reports honestly that it changed nothing.
    */
   async confirm(ids, confirmation, now = Date.now()) {
     if (ids.length === 0) return false;
-    const staleBefore = new Date(now - PRICE_AUTHORITY_MAX_AGE_MS).toISOString();
+    const nowIso = new Date(now).toISOString();
     const { data, error } = await admin()
       .from(TABLE)
       .update({
@@ -2053,46 +2046,45 @@ export const supabasePintDropStore: PintDropStore = {
         confirming_drop_id: confirmation.confirmingDropId ?? null,
       })
       .in("id", [...ids])
-      .or(`confirmation_id.is.null,confirmed_at.lt.${staleBefore}`)
+      .or(`confirmation_id.is.null,confirmed_at.gt.${nowIso}`)
       .select("id");
     if (error) throw new Error(error.message);
     return (data ?? []).length > 0;
   },
 
-  async listConfirmedDrops(now = Date.now(), limit = MAX_INDEX_CONFIRMED_DROPS) {
-    const liveSince = new Date(now - PRICE_AUTHORITY_MAX_AGE_MS).toISOString();
-    const { data, error } = await admin()
-      .from(TABLE)
-      .select("*")
-      .eq("status", "visible")
-      .in("visibility", ["public", "anonymous"])
-      .not("price_gbp", "is", null)
-      .not("confirmation_id", "is", null)
-      .gte("confirmed_at", liveSince)
-      .order("created_at", { ascending: false })
-      .limit(limit);
-    if (error) throw new Error(error.message);
-    if ((data ?? []).length >= limit) {
-      throw new Error(`The confirmed Pint Drop read reached its cap of ${limit}`);
-    }
-    return publicConfirmedDrops((data ?? []).map(pintDropFromRow), now);
+  async listConfirmedDrops(now = Date.now()) {
+    const rows = (await everyIdPage((cursor) => {
+      const query = admin()
+        .from(TABLE)
+        .select("*")
+        .eq("status", "visible")
+        .in("visibility", ["public", "anonymous"])
+        .not("price_gbp", "is", null)
+        .not("confirmation_id", "is", null)
+        .order("id", { ascending: true })
+        .limit(KEYSET_PAGE);
+      return cursor === null ? query : query.gt("id", cursor);
+    })).map(pintDropFromRow);
+    return publicConfirmedDrops(rows, now).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   },
 
   async listConfirmedVenueIds(venueIds, now = Date.now()) {
     if (venueIds.length === 0) return new Set<string>();
     const requestedOf = await requestedIdByStoredId(venueIds);
-    const liveSince = new Date(now - PRICE_AUTHORITY_MAX_AGE_MS).toISOString();
-    const { data, error } = await admin()
-      .from(TABLE)
-      .select("*")
-      .eq("status", "visible")
-      .in("visibility", ["public", "anonymous"])
-      .in("venue_id", [...requestedOf.keys()])
-      .not("confirmation_id", "is", null)
-      .gte("confirmed_at", liveSince);
-    if (error) throw new Error(error.message);
+    const rows = (await everyIdPage((cursor) => {
+      const query = admin()
+        .from(TABLE)
+        .select("*")
+        .eq("status", "visible")
+        .in("visibility", ["public", "anonymous"])
+        .in("venue_id", [...requestedOf.keys()])
+        .not("confirmation_id", "is", null)
+        .order("id", { ascending: true })
+        .limit(KEYSET_PAGE);
+      return cursor === null ? query : query.gt("id", cursor);
+    })).map(pintDropFromRow);
     return new Set(
-      publicConfirmedDrops((data ?? []).map(pintDropFromRow), now).flatMap((drop) => {
+      publicConfirmedDrops(rows, now).flatMap((drop) => {
         const requested = requestedOf.get(drop.venueId);
         return requested ? [requested] : [];
       }),

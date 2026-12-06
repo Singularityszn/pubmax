@@ -1,4 +1,3 @@
-import { listedPriceExpired } from "@/lib/priceTier";
 import { readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
@@ -281,14 +280,21 @@ describe("slim legacy and curated price boundaries", () => {
     expect(pinsToSlimVenues([{ ...pin, legacyOsmBar: marker } as unknown as typeof pin])[0]?.legacyOsmBar).toBeUndefined();
   });
 
+  it.each([{ priceObservedAt: undefined }, { priceObservedAt: "invalid" }])("keeps a sourced legacy bar price whatever its date: %j", async (claim) => {
+    const legacy = { ...defined(slim.find((row) => row.id === "venue-1uvk466")), ...claim };
+    const payload = { revision: "legacy-undated", rows: [legacy] };
+    serveSlimPayload(payload);
+    expect(await loadSlimVenuesFromPathResult("/data/legacy-undated.json", {
+      expectedRevision: payload.revision,
+    })).toEqual({ rows: [legacy], status: "ready" });
+  });
+
   it.each([
     { legacyOsmBar: undefined },
     { legacyOsmBar: false },
     { legacyOsmBar: "true" },
     { priceSource: undefined },
     { priceSource: " " },
-    { priceObservedAt: undefined },
-    { priceObservedAt: "invalid" },
     { priceBand: 0 },
     { anchorLabel: "Pint" },
     { anchorObservedAt: "2026-07-18" },
@@ -582,13 +588,7 @@ describe("venues_slim.json", () => {
     expect.soft(cold.rows.map((row) => row.id)).toEqual(payload.rows.map((row) => row.id));
     for (const source of payload.rows) {
       const loaded = cold.rows.find((row) => row.id === source.id);
-      // An expired listing reaches the reader as an old price, never a current one.
-      const expired = source.cheapestPrice !== null && !source.anchorLabel && listedPriceExpired(source.priceObservedAt);
-      expect.soft(loaded, source.id).toMatchObject(expired ? {
-        id: source.id,
-        cheapestPrice: null,
-        oldListedPrice: { priceGbp: source.cheapestPrice, observedAt: source.priceObservedAt },
-      } : {
+      expect.soft(loaded, source.id).toMatchObject({
         id: source.id,
         lat: source.lat,
         lng: source.lng,

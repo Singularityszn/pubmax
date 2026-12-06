@@ -8,10 +8,10 @@
 import { cleanVenueId } from "@/lib/cleanVenueId";
 import {
   isCorroborated,
-  isWithinMaxAge,
   SUBMITTABLE_DRINK_CATEGORIES,
   type CommunityPrice,
 } from "@/lib/communityPrice";
+import { isRecentReport } from "@/lib/priceAskWindow";
 import { isMapLensDrinkCategory, isDrinkCategory, type DrinkCategory } from "@/lib/drinks";
 // Type-only, so this browser-safe module pulls no drop-lane runtime behind it.
 import type { PintTrustState } from "@/lib/pintTrust";
@@ -130,8 +130,8 @@ function candidateForVenue(
   const stale: CommunityPrice[] = [];
   for (const price of byCategory.values()) {
     if (actorCovered.has(price.drinkCategory)) continue;
-    if (isWithinMaxAge(price, now) && isCorroborated(price)) continue;
-    if (isWithinMaxAge(price, now)) provisional.push(price);
+    if (isRecentReport(price, now) && isCorroborated(price)) continue;
+    if (isRecentReport(price, now)) provisional.push(price);
     else stale.push(price);
   }
 
@@ -256,13 +256,13 @@ export function missionReceiptFromReadback(input: {
       ? beerReceiptFromTrust(input.pintTrust)
       : { outcome: "logged", line: "Logged." };
   }
-  if (isWithinMaxAge(price, now) && isCorroborated(price)) {
+  if (isRecentReport(price, now) && isCorroborated(price)) {
     if (!isMapLensDrinkCategory(price.drinkCategory)) {
       return { outcome: "logged", line: "Logged." };
     }
     return { outcome: "trusted", line: "Price saved." };
   }
-  if (isWithinMaxAge(price, now) && !isCorroborated(price)) {
+  if (isRecentReport(price, now) && !isCorroborated(price)) {
     return {
       outcome: "needs_check",
       line: "Price saved.",

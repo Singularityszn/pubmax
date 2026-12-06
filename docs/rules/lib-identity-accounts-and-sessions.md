@@ -127,7 +127,7 @@ The route follows the Friends launch switch and returns private, uncached respon
 
 <a id="a-stranger-reads-the-london-lane-and-nothing-in-it-describes-the-reader"></a>
 
-- **Social and Vibes require a signed-in account with a claimed handle.** The account gate (`components/social/SocialAccountGate.tsx`) checks canonical account identity before it mounts Social pages, `/tonight` and `/today`. After sign-in or claim, an allowlisted return path restores the Social page, feed filter or Vibes. Feed and photo requests still check access on the server. Explore, public profiles, public crawl previews and invite pages remain readable without an account.
+- **Social and Tonight require a signed-in account with a claimed handle.** The account gate (`components/social/SocialAccountGate.tsx`) checks canonical account identity before it mounts Social pages, `/tonight` and `/today`. After sign-in or claim, an allowlisted return path restores the Social page, feed filter or Tonight. Feed and photo requests still check access on the server. Explore, public profiles, public crawl previews and invite pages remain readable without an account.
 
 `loadSocialAlternatives` projects bundled public data on the server. Public alternatives contain no posts, accounts or crew data.
 

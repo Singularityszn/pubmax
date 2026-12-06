@@ -1,4 +1,4 @@
-import { CalendarClock, Coins, Images, Map, Route, UserRound, type LucideIcon } from "lucide-react";
+import { Calendar, Coins, Map, Route, UserRound, Users, type LucideIcon } from "lucide-react";
 
 import type { PrimaryNavKey } from "@/components/nav/navigationModel";
 
@@ -11,10 +11,10 @@ import type { PrimaryNavKey } from "@/components/nav/navigationModel";
  */
 const NAV_ICONS: Record<PrimaryNavKey, LucideIcon> = {
   map: Map,
-  now: CalendarClock,
+  now: Calendar,
   plan: Route,
   spoons: Coins,
-  social: Images,
+  social: Users,
   you: UserRound,
 };
 

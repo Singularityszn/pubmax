@@ -169,14 +169,14 @@ describe("landing pub card", () => {
     expect(buildLandingPubCard(venues.slice(0, 2), { now: NOW, stations: STATIONS })?.id).toBe("venue-cheap");
   });
 
-  it("prefers a listed figure, then breaks a price tie on the name", () => {
+  it("keeps an old listed figure, then breaks a price tie on the name", () => {
     const venues = [
-      // The cheapest, but past its window, so it cannot stand as listed.
-      venue("venue-expired", "Expired Arms", 2.5, undefined, "2024-01-01T12:00:00Z"),
+      venue("venue-old", "Old Arms", 2.5, undefined, "2024-01-01T12:00:00Z"),
       venue("venue-b", "Bell", 3),
       venue("venue-a", "Anchor", 3),
     ];
-    const card = buildLandingPubCard(venues, { now: NOW, stations: STATIONS });
+    expect(buildLandingPubCard(venues, { now: NOW, stations: STATIONS })?.id).toBe("venue-old");
+    const card = buildLandingPubCard(venues.slice(1), { now: NOW, stations: STATIONS });
     expect(card?.id).toBe("venue-a");
     expect(card?.standing).toBe("listed");
     expect(card?.publisher).not.toBeNull();
@@ -218,14 +218,12 @@ describe("landing pub card", () => {
     expect(card).toBeNull();
   });
 
-  it("lets a listed price expire: past a year the standing is none, the figure still prints", () => {
-    // The dataset was collected this summer, but this row was last read in
-    // 2024: its own day decides, not the collection day.
+  it("keeps an old listed price listed", () => {
     const card = buildLandingPubCard(
       [venue("venue-a", "Old Menu", 5, "https://www.pint-prices.com/pub/x", "2024-01-01T12:00:00Z")],
       { now: NOW, stations: STATIONS },
     );
-    expect(card?.standing).toBe("none");
+    expect(card?.standing).toBe("listed");
     expect(card?.priceGbp).toBe(5);
   });
 });

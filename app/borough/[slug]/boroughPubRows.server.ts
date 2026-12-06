@@ -26,8 +26,6 @@ export function boroughPubRowData(pub: Venue): BoroughPubListRow {
   );
   const figure = lane === null ? null : lane.lane === "contributor"
     ? lane.contributorPrice
-    : lane.lane === "old"
-      ? lane.old.priceGbp
     : lane.lane === "listed"
       ? lane.listed.priceGbp
       : lane.lane === "provisional"
@@ -36,9 +34,11 @@ export function boroughPubRowData(pub: Venue): BoroughPubListRow {
           ? lane.estimate.priceGbp
           : pub.cheapestPrice;
   const serving = selectedComparableVenuePint(pub, null, true) ?? pub;
-  const pintServing = lane?.lane === "old"
-    ? (lane.old.servingSize == null || isPintServingField(lane.old.servingSize)) &&
-      isComparablePintServing({ cheapestPint: lane.old.drinkLabel, measure: lane.old.measure })
+  const listedServing = lane?.lane === "listed" && (lane.listed.servingSize != null || lane.listed.drinkLabel != null)
+    ? lane.listed : null;
+  const pintServing = listedServing
+    ? (listedServing.servingSize == null || isPintServingField(listedServing.servingSize)) &&
+      isComparablePintServing({ cheapestPint: listedServing.drinkLabel })
     : isComparablePintServing({
       measure: "measure" in serving ? serving.measure : undefined,
       cheapestPint: "cheapestPint" in serving ? serving.cheapestPint : undefined,

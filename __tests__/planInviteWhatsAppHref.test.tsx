@@ -25,6 +25,7 @@ vi.mock("next/dynamic", () => ({
 vi.mock("next/navigation", () => ({
   usePathname: () => location.pathname,
   useSearchParams: () => new URLSearchParams(location.search),
+  useRouter: () => ({ push: vi.fn() }),
 }));
 vi.mock("@/lib/openExternalTab", async (original) => ({
   openExternalTab: vi.fn((await original<typeof import("@/lib/openExternalTab")>()).openExternalTab),

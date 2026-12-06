@@ -10,46 +10,43 @@
 //
 // SEVEN STATES, weakest last, and each is a READING at `now`, never a write.
 //
-//   confirmed     the server minted a confirmation and it is inside the window
-//                 lib/priceTier.ts owns (CONFIRMED_MAX_AGE_DAYS). Paints the
+//   confirmed     the server minted a confirmation and it stands
+//                 (confirmationIsLive). Paints the
 //                 pin's band and figure, wears the confirmed badge (a hollow
 //                 ring, never a colour), prints the trust pill, may lead the
 //                 cheapest-pint story.
 //   corroborated  no minted confirmation, but this browser can still prove two
-//                 independent in-window reports from the keys it was handed
+//                 independent reports from the keys it was handed
 //                 (corroboratedPriceDrop). Same authority as `confirmed` on the
 //                 map, because it IS the same agreement; it only lacks the
 //                 record the server writes. No badge, no pill.
-//   disputed      two or more in-window public reports about the same drink and
-//                 measure, holding DIFFERENT figures (disputedPintPrices).
+//   disputed      two or more public reports from about the same time, about
+//                 the same drink and measure, holding DIFFERENT figures
+//                 (disputedPintPrices).
 //                 Captain 7 Sept 2026, over Grok's reading of the 08:37 deploy:
 //                 Hatton held £4.50 and £4.70 and every surface said "Logged
 //                 once, needs a second drinker". The second drinker had already
 //                 arrived and disagreed, so the product prints both figures
 //                 ("£4.50-£4.70"). Paints the same provisional MARK as one
 //                 report, and no band, because two figures have no one band.
-//   logged-once   one in-window public report with receipt or legacy evidence
+//   logged-once   one public report with receipt or legacy evidence
 //                 (provisionalPriceDrop). Paints the pin's provisional MARK
 //                 and nothing else.
-//   unchecked     the only in-window public report has unchecked evidence
+//   unchecked     the only public report has unchecked evidence
 //                 (uncheckedPriceDrop; meanings owned by lib/pintDropReceipt.ts).
 //                 Paints NOTHING on the pin, not even the mark; the sheet
 //                 prints the figure without its band. A second
 //                 independent drinker agreeing with it reads `corroborated`
 //                 (or `confirmed` once minted), exactly as for any report.
-//   aged-out      every public priced report here is past the window
-//                 (agedPriceDrop), an expired confirmation included. Paints
+//   aged-out      the weakest read of a public priced report
+//                 (agedPriceDrop). No price ages out. Paints
 //                 NOTHING on the pin; the sheet still prints the figure,
 //                 because the drop list below it prints that same drop and
 //                 "No price yet" above it would be untrue.
 //   none          no public priced report at all.
 //
-// A confirmation older than the window therefore drops back at read time: the
-// pair's drops are older than the confirmation, so the pub reads `aged-out`,
-// and nothing is deleted or rewritten to get there.
-//
 // This module DECIDES NOTHING OF ITS OWN. Each state is one of the six drop
-// lanes in lib/venues.ts asked in order, the window is lib/priceTier.ts's, the
+// lanes in lib/venues.ts asked in order, the
 // agreement bar is lib/pintDropAgreement.ts's and the words are
 // lib/venuePriceLane.ts's. It exists so the order and the
 // projection into a `VenueSignal` are written once.
@@ -218,8 +215,8 @@ export function pintTrustFor<D extends SummaryDrop>(
       split: null,
     };
   }
-  // BELOW a report with a bill and ABOVE one past the window: it is this
-  // month's figure, and it has not been checked (captain decision 9).
+  // BELOW a report with a bill and ABOVE the aged lane: it has not been
+  // checked (captain decision 9).
   const unchecked = uncheckedPriceDrop(drops, now);
   if (unchecked) {
     return {

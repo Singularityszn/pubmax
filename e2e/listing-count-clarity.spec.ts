@@ -28,7 +28,7 @@ test("Tonight's later listings distinguish listings shown from their accepted ve
       observedAt: {}, providers: [],
     },
   }));
-  // Vibes needs a claimed account.
+  // Tonight needs a claimed account.
   await installAuthDoubles(page);
   await seedSignedIn(page, "A");
   // /out folded into /tonight: the listings live behind its Tomorrow switch.

@@ -151,7 +151,7 @@ The record minted when a Second Drinker agrees with a priced Pint Drop, or when 
 _Avoid_: Like, upvote, IP-counted confirm, self-confirmation
 
 **Pint Trust**:
-What a pub's own Pint Drops add up to right now: confirmed, corroborated, logged-once, aged-out, or none. Every state is a reading at the current moment rather than a stored flag, so a confirmation that has aged out reads aged-out and nothing is rewritten. `lib/pintTrust.ts` composes it and says what each state may paint and print.
+What a pub's own Pint Drops add up to right now: confirmed, corroborated, logged-once, aged-out, or none. Every state is a reading at the current moment rather than a stored flag, so a confirmation whose date is missing, invalid or in the future stops answering and nothing is rewritten. `lib/pintTrust.ts` composes it and says what each state may paint and print.
 _Avoid_: Stored trust status, a colour, Price Standing
 
 **Passed-Down Note**:
@@ -227,7 +227,7 @@ A public Social Post whose author chose, when posting, that readers see "a PUBMA
 _Avoid_: Anonymous post, untraceable post, anonymous account
 
 **Social access**:
-Social and Vibes (`/tonight` and `/today`) require a signed-in account with a claimed PUBMAXX Handle. Public Explore listings, profiles, crawl pages and invite previews remain readable without an account.
+Social and Tonight (`/tonight` and `/today`) require a signed-in account with a claimed PUBMAXX Handle. Public Explore listings, profiles, crawl pages and invite previews remain readable without an account.
 
 **Mute**:
 One Pubmaxxer&rsquo;s private choice to stop seeing another&rsquo;s Social Posts in their own lanes. It is one-way and the muted account is never told: their follow, their own view and a direct link are untouched. A Block is the two-way version, and neither is a Report. `public.social_mutes`, `components/social/ProfileMuteBlock.tsx`.

@@ -44,8 +44,8 @@
     },
     "cheapest-near-lamb": {
       "minCards": 1,
-      "topVenueId": "venue-jqrxqp",
-      "topPrice": 6.5,
+      "topVenueId": "venue-59ibpp",
+      "topPrice": 4,
       "expectedTools": [
         "cheapest_pint_near"
       ]

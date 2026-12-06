@@ -133,7 +133,7 @@ describe("which listed price a pub shows, and which pubs may be stops", () => {
 });
 
 describe("the wire", () => {
-  it("carries the pint only where it names its publisher and day, and reads back defensively", () => {
+  it("carries the pint only where it names its publisher, and reads back defensively", () => {
     const listed = dryRoundListedPrices([["a", 4.9, "2026-09-21", "a.example", "Lucky Saint", "bottle"]]);
     const wire = dryRoundWire(["a", "a", "missing"], listed, new Map([
       ["a", { pence: 610, source: { label: "Pint Prices", observedAt: "2026-10-02T12:00:00.000Z" } }],
@@ -145,6 +145,15 @@ describe("the wire", () => {
     });
     const noPint = dryRoundWire(["a"], listed, new Map([["a", { pence: 610, source: null }]]));
     expect(noPint.venues[0]?.pint).toBeNull();
+    const undated = dryRoundWire(["a"], listed, new Map([["a", { pence: 450, source: { label: "Pint Prices", observedAt: null } }]]));
+    expect(cleanDryRoundPrices(JSON.parse(JSON.stringify(undated)))?.get("a")?.pint).toEqual({
+      pence: 450, publisher: "Pint Prices", observedAt: null,
+    });
+    expect(cleanDryRoundPrices({ venues: [{
+      venueId: "a",
+      alcoholFree: { priceGbp: 4.9, measure: null },
+      pint: { pence: 450, publisher: "Pint Prices", observedAt: "not-a-date" },
+    }] })?.get("a")?.pint).toEqual({ pence: 450, publisher: "Pint Prices", observedAt: null });
     expect(cleanDryRoundPrices(null)).toBeNull();
     expect(cleanDryRoundPrices({ venues: [{ venueId: "a", alcoholFree: { priceGbp: -1 } }] })?.size).toBe(0);
     expect(cleanDryRoundPrices({ venues: [{ venueId: "a", alcoholFree: { priceGbp: 4, measure: "jug" } }] })?.size).toBe(0);
