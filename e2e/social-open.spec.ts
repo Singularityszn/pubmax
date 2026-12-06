@@ -154,7 +154,7 @@ test.describe("social open dress rehearsal", () => {
     };
 
     await page.goto("/social");
-    await expect(page.getByRole("heading", { name: "Sign in to use Social", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Your mates, their pints", exact: true })).toBeVisible();
 
     await signInPerfAccount(page, { claimHandle: false });
     access.handle = `night_${randomBytes(4).toString("hex")}`;

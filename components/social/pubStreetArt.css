@@ -1,0 +1,65 @@
+/* The pub street drawing (components/social/PubStreetArt.tsx). It is a picture,
+   so it keeps its own flat palette in both themes, the way a photo does. Only
+   the sky follows the theme, so the drawing sits on the page and not on a
+   white card at night. */
+
+.pubStreetArt {
+  --art-ink: #17171a;
+  --art-sky: #f6dcbd;
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-lg);
+}
+
+html[data-theme="dark"] .pubStreetArt {
+  --art-sky: #4a3622;
+}
+
+.pubStreetArt .artInk {
+  stroke: var(--art-ink);
+  stroke-width: 3.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.pubStreetArt .artSky { fill: var(--art-sky); }
+.pubStreetArt .artMoon { fill: #fff8e8; }
+.pubStreetArt .artStars { fill: var(--art-ink); }
+.pubStreetArt .artFront--coral { fill: #ff5a5f; }
+.pubStreetArt .artFront--green { fill: #18a76d; }
+.pubStreetArt .artFront--gold { fill: #f2a71b; }
+.pubStreetArt .artSign { fill: var(--art-ink); }
+.pubStreetArt .artWindow { fill: #ffe39a; }
+.pubStreetArt .artDoor,
+.pubStreetArt .artBrown { fill: #5a3b26; }
+.pubStreetArt .artBody { fill: #9a6a45; }
+.pubStreetArt .artCoral { fill: #ff5a5f; }
+.pubStreetArt .artGold { fill: #f2a71b; }
+.pubStreetArt .artFoam { fill: #fff8e8; }
+.pubStreetArt .artEye { fill: var(--art-ink); }
+.pubStreetArt .artShine { fill: #fff; }
+
+.pubStreetArt .artSignText {
+  fill: #fff;
+  font-family: var(--font-display);
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.pubStreetArt .artRoute {
+  fill: none;
+  stroke: var(--art-ink);
+  stroke-width: 3;
+  stroke-dasharray: 1 10;
+  stroke-linecap: round;
+}
+
+.pubStreetArt .artStop { fill: #fff8e8; stroke-width: 3; }
+
+.pubStreetArt .artStopText {
+  fill: var(--art-ink);
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 700;
+}

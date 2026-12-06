@@ -98,7 +98,7 @@ describe("public discovery access", () => {
       expect(html).toContain("Pubs and pints");
       expect(html).toContain("Browse");
       expect(html).toContain("socialDiscoverBody");
-      expect(html).not.toContain("Sign in to use Social");
+      expect(html).not.toContain("Your mates, their pints");
       expect(html).not.toContain("Create your handle");
     }
     expect(reads.rivalry).toHaveBeenCalledTimes(3);
