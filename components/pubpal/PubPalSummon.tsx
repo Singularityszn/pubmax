@@ -31,8 +31,10 @@ import { playPalVoiceSound } from "./palVoiceSounds";
 /** How long the chip celebrates a moment before it goes back to its offer. */
 const PAL_SUMMON_CHEER_MS = 6_000;
 
+// Only the map: there the chip starts voice in place. Every other page carries
+// the Pal's door in its top bar, so a floating link to /pal would be a twin.
 export function shouldShowPubPalSummon(pathname: string): boolean {
-  return pathname === "/" || pathname === "/map" || pathname.startsWith("/map/") || pathname === "/plan" || pathname.startsWith("/plan/");
+  return pathname === "/map" || pathname.startsWith("/map/");
 }
 
 /** What the chip says while it celebrates: what happened, never a score. */
@@ -40,10 +42,6 @@ function palSummonCheerLine(moment: PalMoment): string {
   if (moment.kind === "price-added") return "Thanks for the price";
   if (moment.kind === "night-finished") return "That's the night";
   return moment.stops > 1 ? `Walked all ${moment.stops} stops` : "Walked it";
-}
-
-function onMapPath(pathname: string): boolean {
-  return pathname === "/map" || pathname.startsWith("/map/");
 }
 
 /** Voice talks about London today, so a map of another city says so on the chip. */
@@ -79,8 +77,8 @@ export default function PubPalSummon() {
   // One prompt at a time: the chip waits while the first-visit ask holds the map.
   const askOpen = useSyncExternalStore(subscribeMapFirstVisitArrival, mapFirstVisitArrivalBlocksConsent, () => false);
   const signInWaits = useSyncExternalStore(subscribeMapFirstVisitArrival, mapFirstVisitHoldsPalSignIn, () => true);
-  if ((fairSuppressed || askOpen) && onMapPath(pathname)) return null;
-  if (!ownerId) return signedOut && onMapPath(pathname) && !signInWaits ? <SignInPalChip pathname={pathname} /> : null;
+  if (!shouldShowPubPalSummon(pathname) || fairSuppressed || askOpen) return null;
+  if (!ownerId) return signedOut && !signInWaits ? <SignInPalChip pathname={pathname} /> : null;
   // Each account gets a new instance before paint. Old callbacks cannot
   // transfer a cheer or a night offer into the next account's instance.
   return <OwnedPubPalSummon key={ownerId} ownerId={ownerId} pathname={pathname} />;
@@ -120,14 +118,14 @@ function OwnedPubPalSummon({ ownerId, pathname }: { ownerId: string; pathname: s
     });
     return () => { active = false; unsubscribe(); window.clearTimeout(timer); };
   }, []);
-  if (!ownerId || !pal || pal.ownerId !== ownerId || pal.hidden || !shouldShowPubPalSummon(pathname)) return null;
+  if (!ownerId || !pal || pal.ownerId !== ownerId || pal.hidden) return null;
   const genome = pal.id ? palGenomeFor(pal.id, pal.personality) : undefined;
   const line = cheer ? palSummonCheerLine(cheer) : offer ? palSummonLine({ ...offer, muted: pal.muted }) : pal.muted ? "Muted" : "Tap to talk or plan";
-  if (onMapPath(pathname) && !pal.muted) {
+  if (!pal.muted) {
     return <MapPalTalk ownerId={ownerId} pal={pal} genome={genome} cheer={cheer !== null}
       line={palSummonOutsideLondon(pathname) ? "Talks about London for now" : line} />;
   }
-  return <Link className={cheer ? "palSummon isCheering" : "palSummon"} data-pal-state={pal.muted ? "sleeping" : undefined} href="/pal" prefetch={false} aria-label={`Summon ${pal.name}, your Pub Pal`} onClick={() => trackEvent("pub_pal_summoned", { surface: pathname === "/" ? "home" : pathname.startsWith("/map") ? "map" : "plan" })}><PubPalAvatar appearance={pal.appearance} name={pal.name} compact genome={genome}/><span><strong>{pal.name}</strong><small role="status">{line}</small></span></Link>;
+  return <Link className={cheer ? "palSummon isCheering" : "palSummon"} data-pal-state={pal.muted ? "sleeping" : undefined} href="/pal" prefetch={false} aria-label={`Summon ${pal.name}, your Pub Pal`} onClick={() => trackEvent("pub_pal_summoned", { surface: "map" })}><PubPalAvatar appearance={pal.appearance} name={pal.name} compact genome={genome}/><span><strong>{pal.name}</strong><small role="status">{line}</small></span></Link>;
 }
 
 const PAL_SUMMON_WARMING_LINE = "Warming up voice";

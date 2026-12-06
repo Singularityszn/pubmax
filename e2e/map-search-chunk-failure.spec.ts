@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/routeTeardown";
 
 // A lost chunk for the lazy Search panel stays inside the panel. It used to
 // reach app/error.tsx and replace the whole map with "Spilled." (QA finding F03).

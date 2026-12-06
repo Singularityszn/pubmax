@@ -1,3 +1,4 @@
+export declare const REFUSED_HOSTS: readonly string[];
 type DrinkModel = {
   category: "wine" | "cocktail";
   minGbp: number;

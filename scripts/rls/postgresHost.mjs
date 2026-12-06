@@ -144,11 +144,17 @@ export const POSTGRES_SLOT_ROOT = join(tmpdir(), "pubmax-postgres-slots");
  * synchronous psql does not hear that timer. 15s is long enough for a
  * snapshot read and short enough that an idle session dies while the suite
  * is still running.
+ *
+ * autovacuum is off because an autovacuum worker holds SHARE UPDATE EXCLUSIVE
+ * on whatever table it visits, at a moment no proof controls. A rollback that
+ * locks its tables with NOWAIT then fails on that worker instead of on the
+ * session the proof set up.
  */
 export const HARNESS_CLUSTER_SETTINGS = Object.freeze([
   "lock_timeout = 15s",
   "statement_timeout = 60s",
   "idle_in_transaction_session_timeout = 15s",
+  "autovacuum = off",
 ]);
 /**
  * Six live clusters against a macOS default of 32 SysV segments leaves room for

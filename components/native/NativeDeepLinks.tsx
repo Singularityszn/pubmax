@@ -5,14 +5,10 @@ import { useEffect } from "react";
 import { activateNativeBackGesture } from "@/lib/nativeBackGesture";
 import { activateNativeDeepLinks } from "@/lib/nativeDeepLinks";
 import { nativePlatform } from "@/lib/nativePlatform";
-import {
-  activateNativePushNavigation,
-  refreshNativePushRegistration,
-} from "@/lib/nativePush";
-import { hasEnabledNativePush } from "@/lib/nativePushPrompt";
+import { activateNativePushNavigation } from "@/lib/nativePush";
 
 /**
- * Renderless native app-link, notification-tap, Android Back and push-refresh
+ * Renderless native app-link, notification-tap and Android Back
  * lifecycle. Every activator has the same shape (async, resolves a cleanup,
  * no-op off-native) so adding one is adding it to this list.
  */
@@ -32,7 +28,6 @@ export default function NativeDeepLinks(): null {
         else deactivators.push(cleanup);
       });
     }
-    if (hasEnabledNativePush()) void refreshNativePushRegistration();
 
     return () => {
       disposed = true;

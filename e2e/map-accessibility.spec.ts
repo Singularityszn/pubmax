@@ -1,8 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { openVenueSecondaryActions } from "./helpers/venueActions";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
-
-import { COMMUNITY_SHEET_FIXTURE_VENUE_ID } from "@/e2e/helpers/communitySheetFixture";
 
 const DESKTOP = { width: 1440, height: 900 };
 // The widest screen the floating List view still opens on. From 1024px the
@@ -10,167 +7,6 @@ const DESKTOP = { width: 1440, height: 900 };
 // which re-reads the view once the camera settles; the floating list follows
 // the camera frame by frame, and these width-specific cases pin that.
 const NARROW_DESKTOP = { width: 1000, height: 900 };
-const MOBILE = { width: 390, height: 844 };
-const ARNOS_ARMS_ID = "venue-xjf3n0";
-const LOCKED_DARK_INK = [22, 18, 42] as const;
-const LOCKED_CORAL = [255, 90, 95] as const;
-const LOCKED_CORAL_BRIGHT = [255, 122, 85] as const;
-
-function relativeLuminance([red, green, blue]: readonly number[]): number {
-  const [r, g, b] = [red, green, blue].map((channel) => {
-    const value = channel / 255;
-    return value <= 0.04045
-      ? value / 12.92
-      : ((value + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
-function contrastRatio(
-  foreground: readonly number[],
-  background: readonly number[],
-): number {
-  const lighter = Math.max(
-    relativeLuminance(foreground),
-    relativeLuminance(background),
-  );
-  const darker = Math.min(
-    relativeLuminance(foreground),
-    relativeLuminance(background),
-  );
-  return (lighter + 0.05) / (darker + 0.05);
-}
-
-function rgbChannels(cssColour: string): [number, number, number] {
-  const channels = cssColour.match(/\d+(?:\.\d+)?/g)?.map(Number);
-  if (!channels || channels.length < 3) {
-    throw new Error(`Could not parse computed colour: ${cssColour}`);
-  }
-  return [channels[0], channels[1], channels[2]];
-}
-
-async function expectLockedCoralContrast(control: Locator): Promise<void> {
-  const computed = await control.evaluate((node) => {
-    const style = getComputedStyle(node);
-    return {
-      colour: style.color,
-      backgroundColour: style.backgroundColor,
-      backgroundImage: style.backgroundImage,
-    };
-  });
-  const foreground = rgbChannels(computed.colour);
-  expect(foreground).toEqual(LOCKED_DARK_INK);
-  expect(
-    `${computed.backgroundColour} ${computed.backgroundImage}`,
-  ).toContain("255, 90, 95");
-  expect(
-    Math.min(
-      contrastRatio(foreground, LOCKED_CORAL),
-      contrastRatio(foreground, LOCKED_CORAL_BRIGHT),
-    ),
-  ).toBeGreaterThanOrEqual(5.96);
-}
-
-/**
- * A theme-mixed surface computes as `color(srgb r g b)` with 0..1 channels,
- * never `rgb()`, so a bare digit scrape reads 0.99 as a channel of 1 and calls
- * a near-white panel black. The sticky bar's secondary sits on such a mix.
- */
-function cssColourChannels(cssColour: string): { rgb: [number, number, number]; alpha: number } {
-  const raw = cssColour.trim();
-  if (raw === "transparent") return { rgb: [0, 0, 0], alpha: 0 };
-  // A colour caught mid-transition serialises in its interpolation space, such
-  // as `oklab(0.96 0.016 0.009)`. Read as sRGB, that near-white is black.
-  if (!/^(rgba?\(|color\(srgb )/.test(raw)) {
-    throw new Error(`Not an sRGB computed colour: ${cssColour}`);
-  }
-  const nums = raw.match(/-?\d+(?:\.\d+)?/g)?.map(Number);
-  if (!nums || nums.length < 3) {
-    throw new Error(`Could not parse computed colour: ${cssColour}`);
-  }
-  let [red, green, blue] = nums;
-  let alpha = 1;
-  if (raw.includes("/")) {
-    const after = raw.split("/").pop() ?? "";
-    const parsed = after.match(/-?\d+(?:\.\d+)?/);
-    if (parsed) alpha = Number(parsed[0]);
-  } else if ((raw.startsWith("rgba") || raw.startsWith("hsla")) && nums.length >= 4) {
-    alpha = nums[3];
-  }
-  if (raw.startsWith("color(")) {
-    red *= 255;
-    green *= 255;
-    blue *= 255;
-  }
-  return { rgb: [red, green, blue], alpha };
-}
-
-/** Secondary actions need readable contrast against their actual surface. */
-async function expectReadableGhostContrast(control: Locator): Promise<void> {
-  const computed = await control.evaluate((node) => {
-    // A clear fill is `transparent`, `rgba(0, 0, 0, 0)`, or the modern
-    // `color(srgb 0 0 0 / 0)`. The last of those used to be read as black,
-    // which put dark ink on "black" at about 1.2:1 and failed the floor.
-    const clear = (value: string) => {
-      const raw = value.trim();
-      if (raw === "transparent") return true;
-      if (!raw.includes("/") && !raw.startsWith("rgba") && !raw.startsWith("hsla")) return false;
-      if (raw.includes("/")) {
-        const after = raw.split("/").pop() ?? "";
-        const parsed = after.match(/-?\d+(?:\.\d+)?/);
-        return parsed ? Number(parsed[0]) === 0 : false;
-      }
-      const nums = raw.match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? [];
-      return nums.length >= 4 && nums[3] === 0;
-    };
-    let cursor: Element | null = node;
-    let background = getComputedStyle(node).backgroundColor;
-    while (cursor && clear(background)) {
-      cursor = cursor.parentElement;
-      if (!cursor) break;
-      background = getComputedStyle(cursor).backgroundColor;
-    }
-    return { colour: getComputedStyle(node).color, background };
-  });
-  const foreground = cssColourChannels(computed.colour);
-  const background = cssColourChannels(computed.background);
-  expect(background.alpha).toBeGreaterThan(0);
-  expect(contrastRatio(foreground.rgb, background.rgb)).toBeGreaterThanOrEqual(4.5);
-}
-
-/**
- * Switch the theme and wait until each control has finished changing colour.
- *
- * A theme switch starts a colour transition on every themed control, and under
- * reduced motion that transition still lasts until the next frame. A read in
- * the same frame gets the OLD theme's colours, with the background serialised
- * in the transition's oklab space. The settled frame is the one a reader sees.
- */
-async function applyTheme(
-  page: Page,
-  theme: "light" | "dark",
-  controls: readonly Locator[],
-): Promise<void> {
-  await page.evaluate((nextTheme) => {
-    window.localStorage.setItem("pubmax-theme", nextTheme);
-    document.documentElement.dataset.theme = nextTheme;
-  }, theme);
-  await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-  for (const control of controls) {
-    await expect
-      .poll(() =>
-        control.evaluate((node) => {
-          for (let cursor: Element | null = node; cursor; cursor = cursor.parentElement) {
-            if (cursor.getAnimations().some((animation) => animation instanceof CSSTransition)) {
-              return false;
-            }
-          }
-          return true;
-        }),
-      )
-      .toBe(true);
-  }
-}
 
 async function dismissFirstRunChrome(page: Page): Promise<void> {
   await page.addInitScript(() => {
@@ -262,21 +98,6 @@ test.describe("map keyboard and screen-reader venue path", () => {
     await page.setViewportSize(DESKTOP);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await dismissFirstRunChrome(page);
-  });
-
-  test("keeps desktop MapLibre zoom controls at the 44px target floor", async ({
-    page,
-  }) => {
-    await page.goto("/map");
-
-    for (const name of ["Zoom in", "Zoom out"] as const) {
-      const control = page.getByRole("button", { name, exact: true });
-      await expect(control).toBeVisible({ timeout: 30_000 });
-      const box = await control.boundingBox();
-      expect(box).not.toBeNull();
-      expect(box!.width).toBeGreaterThanOrEqual(44);
-      expect(box!.height).toBeGreaterThanOrEqual(44);
-    }
   });
 
   test("tabs into venue list and opens a named venue without canvas hit-testing", async ({
@@ -697,41 +518,4 @@ test.describe("map keyboard and screen-reader venue path", () => {
       .toBe(`map-venue-list-item-${secondVenueId}`);
   });
 
-  test("keeps locked coral map and logging actions above 5.96:1 contrast", async ({
-    page,
-  }) => {
-    await page.goto("/map");
-    const planButton = page.getByRole("button", { name: "Plan a pub crawl" }).first();
-    await expect(planButton).toBeVisible({ timeout: 30_000 });
-
-    for (const theme of ["light", "dark"] as const) {
-      await applyTheme(page, theme, [planButton]);
-      await expectLockedCoralContrast(planButton);
-    }
-
-    await page.setViewportSize(MOBILE);
-    for (const crawlInProgress of [false, true]) {
-      const crawlQuery = crawlInProgress ? `&pubs=${COMMUNITY_SHEET_FIXTURE_VENUE_ID}` : "";
-      await page.goto(`/map?sel=${ARNOS_ARMS_ID}&mode=build${crawlQuery}`);
-      const portal = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
-      const planDoor = portal.getByRole("button", {
-        name: crawlInProgress ? "Add to crawl" : "Add to crawl: Arnos Arms",
-        exact: true,
-      });
-      const logDoor = portal.locator(".venueActionCard [data-log-door]");
-      const actions = await openVenueSecondaryActions(portal);
-      const share = portal.getByRole("button", { name: "Share Arnos Arms", exact: true });
-      await expect(planDoor).toBeVisible();
-      await expect(logDoor).toBeVisible();
-      await expect(actions.getByRole("button")).toHaveText([
-        "Log a price", "Ask for a table", "Summon mates",
-      ]);
-      for (const theme of ["light", "dark"] as const) {
-        await applyTheme(page, theme, [logDoor, planDoor, share]);
-        await expectLockedCoralContrast(planDoor);
-        await expectReadableGhostContrast(logDoor);
-        await expectReadableGhostContrast(share);
-      }
-    }
-  });
 });

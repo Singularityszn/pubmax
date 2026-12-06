@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/routeTeardown";
 import { AUTH_STORAGE_KEY, answerClaimedHandleReads, stubSocialAuthProviders } from "./helpers/authDoubles";
 
 const IPHONE_USER_AGENT = "Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148";

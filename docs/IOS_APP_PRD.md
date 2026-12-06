@@ -33,7 +33,7 @@ Source branches read for this PRD (all open, none merged — Sol's queue):
 The three native superpowers the shell adds on top of the site:
 
 1. **Real camera** — moment capture goes through `@capacitor/camera` instead of the WKWebView file-input (`lib/nativeCamera.ts`, wired into `components/moment/MomentCapture.tsx`). The web `capture="environment"` attribute is unreliable inside WKWebView; the native path returns a `File` shaped exactly like a file-input selection, so the rest of the moment pipeline is unchanged.
-2. **Push** — device-token registration today (`lib/nativePush.ts` → `POST /api/push-tokens`), server-side delivery behind an APNs-ready seam (`lib/pushProvider.ts`, `lib/pushSender.ts`). The launch payload is the **night-signal "went live" broadcast** (`broadcastNightSignalLive()`), the only push that can send pre-identity (see §2).
+2. **Push** — account-bound device-token registration (`lib/nativePush.ts`), server-side delivery behind an APNs-ready seam (`lib/pushProvider.ts`, `lib/pushSender.ts`). Native push carries account alerts only, so it needs a signed-in person.
 3. **Home-screen presence** - a real App Store icon and the [native-entry contract](CAPACITOR_WRAP.md#native-entry).
 
 **What v1 deliberately is NOT:**
@@ -102,9 +102,7 @@ Consequence: the web bundle is provably unaffected by the wrap. The same deploy 
     (stacked on #295)              (stacked on #295)
     • lib/nativeFirstRun.ts        • lib/pushProvider.ts  (noop | apns seam)
       (root→onboarding, once)      • lib/pushSender.ts    (fan-out, prune, dedup)
-    • lib/nativePushPrompt.ts      • broadcastNightSignalLive() — the launch push
-    • components/native/           • notifyPlanUpdate() — DORMANT (no identity)
-      NativePushPrompt.tsx
+                                   • notifyPlanUpdate() — DORMANT (no identity)
 ```
 
 Two adjacent (non-stacked) prompt surfaces the shell must coordinate with:
@@ -114,11 +112,11 @@ Two adjacent (non-stacked) prompt surfaces the shell must coordinate with:
 ### 2.4 Prompt orchestration (identity > push > A2HS)
 
 Three interruptive prompts can become eligible around the same session. Current source enforces **location or map first-visit arrival > analytics consent > identity > push > A2HS** through `docs/PROMPT_ORCHESTRATION.md` and `lib/promptBudget.ts`:
-- **The push gate already defers structurally.** `lib/nativePushPrompt.ts` never fires at boot — iOS' permission dialog is one-shot, so it waits for the first *meaningful* plan action (join / start / confirm), shows an in-app explainer first, and only "Enable" calls `registerNativePush()`. "Later" re-offers only after the *next* qualifying action (monotonic action-sequence gate).
+- **Native push never prompts on its own.** iOS' permission dialog is one-shot, so the shell asks only when a signed-in person turns on an account alert.
 - **A2HS has its own proven-value gate** (`lib/a2hsPrompt.ts`: second distinct day OR one completed night), uses the shared per-session budget, and classifies a Capacitor shell as already installed.
 
 The shared budget is adopted by the tour, analytics consent, identity nudge,
-native push, web push, and A2HS surfaces. `PlanCrew` also encodes the same-tap
+web push, and A2HS surfaces. `PlanCrew` also encodes the same-tap
 identity-before-push rule explicitly. These are source guarantees only until a
 wrapped runtime pass exercises them.
 
@@ -172,12 +170,12 @@ When the owner enrolls (the longest pole):
 1. **Enroll** in the Apple Developer Program ($99/yr). Obtain the **Team ID**.
 2. **APNs Auth Key** — create an APNs key in the developer portal; note `APNS_KEY_ID` and the `.p8` private key.
 3. **Server env vars** - set `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_PRIVATE_KEY`, and `APNS_ENV` together. Use `APNS_ENV=production` for TestFlight and App Store production tokens. Use `APNS_ENV=sandbox` only for development-signed sandbox tokens. A configured send with missing or invalid `APNS_ENV` fails closed instead of guessing a host. Never commit the `.p8` key.
-4. **Verify `apnsPushProvider.send()`** - the HTTP/2 transport, ES256 provider JWT, payload mapping, invalid-token pruning, and night-signal fan-out are implemented. Live delivery still needs the owner APNs key, entitlement, signed build, and physical-device receipt proof.
+4. **Verify `apnsPushProvider.send()`** - the HTTP/2 transport, ES256 provider JWT, payload mapping, invalid-token pruning, and account alert fan-out are implemented. Live delivery still needs the owner APNs key, entitlement, signed build, and physical-device receipt proof.
 5. **AASA Team ID** — replace `TEAMID` in `public/.well-known/apple-app-site-association` with the real Team ID (final appID `TEAMID.com.pubmaxx.app`), deploy, and verify `https://pubmaxxing.com/.well-known/apple-app-site-association` returns `Content-Type: application/json` (header rule in `next.config.mjs`).
 6. **Xcode capabilities** — add **Push Notifications** and **Associated Domains** (`applinks:pubmaxxing.com`) to the App target.
 7. **Verify AppDelegate APNs forwarding** - committed `ios/App/App/AppDelegate.swift` forwards `didRegisterForRemoteNotificationsWithDeviceToken` and `didFailToRegisterForRemoteNotificationsWithError` to Capacitor. It remains unproved until Xcode compiles the shell and a signed device registers.
 8. **TestFlight** — archive, upload, internal testing.
-9. **Review-readiness (Apple's thin-wrapper bar).** Apple rejects apps that are "just a website." Our three superpowers are the answer, and they must be demonstrably live at review time: **real camera** capture in moments, **push** notifications (night-signal go-live), and **universal links** that deep-link `/plan`, `/rounds`, `/p` into the app. The [native-entry contract](CAPACITOR_WRAP.md#native-entry) owns launch behaviour. Do not submit for review until push actually delivers (step 4) and universal links verify (step 5-6), or the thin-wrapper rejection is likely.
+9. **Review-readiness (Apple's thin-wrapper bar).** Apple rejects apps that are "just a website." Our three superpowers are the answer, and they must be demonstrably live at review time: **real camera** capture in moments, **push** notifications (account alerts), and **universal links** that deep-link `/plan`, `/rounds`, `/p` into the app. The [native-entry contract](CAPACITOR_WRAP.md#native-entry) owns launch behaviour. Do not submit for review until push actually delivers (step 4) and universal links verify (step 5-6), or the thin-wrapper rejection is likely.
 
 ---
 

@@ -14,9 +14,7 @@
 // WHAT MAY FEED A BASIS. Only prices a permitted first-party publisher actually
 // published. Permission is the NARROWER of the two governance tables: a source
 // is used only when data/price_sources.json marks it permissible AND
-// lib/harvest/sourcePolicy.ts does not refuse its estate. That is what keeps
-// the 1,914 Nicholson's rows out today: sourcePolicy refuses Mitchells &
-// Butlers on `robots-unreadable`, and the narrower rule binds.
+// lib/harvest/sourcePolicy.ts does not refuse its estate.
 //
 // THE LONDON REGION ROWS ARE MODELLED FROM A SCRAPE, AND SAY SO. The bundled
 // London dataset carries its own per-borough average in
@@ -77,12 +75,7 @@ export const DRINK_MODELS = [
 // Hosts whose estate lib/harvest/sourcePolicy.ts refuses. Kept as a literal
 // list rather than imported because this is a plain-node CLI and that module is
 // TypeScript; __tests__/refusedEstateHosts.test.ts holds the two in step.
-const REFUSED_HOSTS = [
-  "nicholsonspubs.co.uk",
-  "emberinns.co.uk",
-  "vintageinn.co.uk",
-  "oneills.co.uk",
-  "sizzlingpubs.co.uk",
+export const REFUSED_HOSTS = [
   "allbarone.co.uk",
   "harvester.co.uk",
   "millerandcarter.co.uk",

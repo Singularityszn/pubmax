@@ -1,4 +1,4 @@
-import { test as base } from "@playwright/test";
+import { test as base } from "./routeTeardown";
 
 // The e2e server is a production build, so it keeps production rate limits
 // (lib/e2eRateLimitAllowance.ts). Every worker reaches it from loopback, so
