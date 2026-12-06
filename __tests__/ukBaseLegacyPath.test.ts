@@ -28,7 +28,7 @@ const ACTIVE_MANIFEST = JSON.parse(
 // (#1425). It is a routing rule with no per-request input, so it is a
 // build-time rewrite now and the packs stay on the edge.
 describe("UK base generation compatibility", () => {
-  it.each(["e229e760f3e7a2fd", "ac5c2f9df58b1e55", "ff603943b50329e4", "1312bc897c8c1f9c", "b327d17973dcb3bb"])("rewrites requests for generation %s to active shards", async (generation) => {
+  it.each(["e229e760f3e7a2fd", "ac5c2f9df58b1e55", "ff603943b50329e4", "1312bc897c8c1f9c", "b327d17973dcb3bb", "600fed511fff5f62"])("rewrites requests for generation %s to active shards", async (generation) => {
     const activeGeneration =
       ACTIVE_MANIFEST.urlPrefix.match(/packs\/([a-f0-9]{16})\//)?.[1] ?? "";
     expect(activeGeneration).toMatch(/^[a-f0-9]{16}$/);
