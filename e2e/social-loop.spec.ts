@@ -343,7 +343,7 @@ test("/map mounts the map region without crashing (WebGL-agnostic overlay guard)
 // expose no <main> landmark (their sibling read pages — feed, crawls, u/[handle],
 // p/[id] — all do). A screen-reader "jump to main content" lands nowhere on those
 // two. Low severity, but the landmark should be added for parity.
-for (const path of ["/", "/feed", "/discover", "/borough"]) {
+for (const path of ["/?home=1", "/feed", "/discover", "/borough"]) {
   test(`a11y: ${path} exposes a reachable <h1> and at most one main landmark, no page errors`, async ({
     page,
   }) => {
