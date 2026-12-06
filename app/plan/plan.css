@@ -755,7 +755,9 @@
 }
 
 /* The composer's own input rule sets the padding shorthand at a higher
-   specificity, which put the placeholder under the icon. */
+   specificity, which put the placeholder under the icon. The saved plan's
+   stop editor has no composer around it and keeps the first selector. */
+.planOwnCrawl .planOwnCrawl__searchField > input,
 .planComposer.planOwnCrawl .planOwnCrawl__searchField > input:not(.houseSearchField input) {
   width: 100%;
   padding-inline-start: 48px;
