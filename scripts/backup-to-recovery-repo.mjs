@@ -10,7 +10,6 @@
 //   PUBMAX_BACKUP_DB_URL     postgres:// URL. Password-free with cli-read-only.
 //   SUPABASE_URL, SUPABASE_ACCESS_TOKEN   temporary read-only login.
 //   RECOVERY_REPO_REMOTE     git remote of the recovery repository.
-// `--dry-run` prints the plan and touches nothing.
 
 import { execFileSync, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
@@ -22,7 +21,6 @@ import { cliLoginConfig, cliReadOnlyPgEnv, pgDumpArgs, pgEnvFromUrl } from "./li
 import { BACKUP_ROOT, backupTimestamp, keptBackups, writeParts } from "./lib/recoveryRepoBackup.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const dryRun = process.argv.includes("--dry-run");
 const POOLER_CONNECT_RETRY_MS = [1_000, 2_000, 4_000, 8_000];
 const SECRET_NAMES = ["PUBMAX_BACKUP_DB_URL", "SUPABASE_ACCESS_TOKEN", "SUPABASE_SERVICE_ROLE_KEY", "PGPASSWORD"];
 const env = process.env;
@@ -59,11 +57,6 @@ async function runBackup() {
   const today = backupTimestamp(startedAt);
   const baseName = `pubmax-${today}.dump.age`;
   console.log(`[backup] dump from ${pgEnv.PGHOST} with cli-read-only; ${recipientCount} recipient(s); branch ${branch}; folder ${BACKUP_ROOT}/${today}`);
-  if (dryRun) {
-    console.log("[backup] dry run: nothing was read or written.");
-    return;
-  }
-
   const work = mkdtempSync(path.join(env.RUNNER_TEMP || os.tmpdir(), "pubmax-db-backup-"));
   try {
     // 1. Dump and verify. A client error can carry connection details, so in
@@ -143,6 +136,7 @@ async function runBackup() {
 }
 
 try {
+  if (process.argv.length > 2) throw new Error("This command takes no arguments.");
   await runBackup();
 } catch (error) {
   // Only git runs through execFileSync. Its stderr names the remote and the
