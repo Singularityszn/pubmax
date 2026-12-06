@@ -26,3 +26,5 @@ export declare function matchGuinndexPub(
 ):
   | { ok: true; venueId: string; venueName: string; metres: number }
   | { ok: false; reason: "no-identity" | "no-venue" | "ambiguous" };
+
+export declare function baseRowsFromShards(): unknown[][];

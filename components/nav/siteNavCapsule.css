@@ -1,0 +1,115 @@
+/* THE PHONE TOP BAR ON AN INNER SCREEN (#3913). The wordmark sits bare on the
+   page, and one glass capsule on the right holds More, Messages, the bell, the
+   Pal's pill and the face. The map keeps its own floating bar (MapTopBar.tsx).
+
+   The capsule is budgeted, and the wordmark pays, as in siteNav.css: four 44px
+   discs (More, Messages, the bell, the face), the 90px Pal pill, their 2px
+   gaps, the capsule's 3px padding and 1px edge. The wordmark is up to 5em
+   wide while the display face loads, so the type is capped at a fifth of what
+   is left. */
+@media (max-width: 640px) {
+  :root {
+    --topbar-capsule-w: calc(4 * 44px + 90px + 4 * 2px + 2 * 3px + 2px);
+    --topbar-brand-font: min(
+      var(--text-lg),
+      calc((100vw - 2 * var(--topbar-side) - var(--topbar-capsule-w) - var(--topbar-seam) - 6px) / 5)
+    );
+  }
+
+  .siteNavBar:not(.siteNavBarFloating) {
+    justify-content: space-between;
+    padding-inline: 0;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .siteNavBar:not(.siteNavBarFloating) .siteNavActions {
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-pill);
+    background: var(--glass-fill);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
+  }
+
+  .siteNavBar:not(.siteNavBarFloating) .palPillDoor {
+    border: 1px solid var(--hairline-strong);
+  }
+
+  /* The face is a solid ink disc until a photo covers it. */
+  .siteNavBar:not(.siteNavBarFloating) .youAvatarLinkFace {
+    width: 38px;
+    height: 38px;
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  /* More is the compact chevron disc here, as in the tablet band, so the
+     capsule keeps its budget. Its word stays in the accessible name. */
+  .siteNavBar:not(.siteNavBarFloating) .siteNavMoreBtn {
+    width: 44px;
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+  }
+
+  html:not([data-text-scale="large"]) .siteNavBar:not(.siteNavBarFloating) .siteNavMoreBtn > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  html:not([data-text-scale="large"]) .siteNavBar:not(.siteNavBarFloating) .siteNavMoreChevron {
+    display: block;
+  }
+
+  html[data-text-scale="large"] {
+    --topbar-capsule-w: calc(5 * 44px + 4 * 2px + 2 * 3px + 2px);
+  }
+
+  html[data-text-scale="large"] .siteNavActions .palPillDoor {
+    justify-content: center;
+    width: 44px;
+    padding: 0;
+  }
+
+  html[data-text-scale="large"] .siteNavActions .palPillDoorWord {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* Below 361px, as at large text, the pill is the face alone. "Pal" stays in
+   the door's accessible name. */
+@media (max-width: 360px) {
+  :root {
+    --topbar-capsule-w: calc(5 * 44px + 4 * 2px + 2 * 3px + 2px);
+  }
+
+  .siteNavActions .palPillDoor {
+    justify-content: center;
+    width: 44px;
+    padding: 0;
+  }
+
+  .siteNavActions .palPillDoorWord {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

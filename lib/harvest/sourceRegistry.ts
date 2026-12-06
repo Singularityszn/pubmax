@@ -156,6 +156,9 @@ const GUINNDEX_CHECKED_ON = "2026-11-09";
 const PUBWATCH_CHECKED_ON = "2026-12-04";
 // Luma's discover pages, read against the live robots.txt on this day.
 const LUMA_CHECKED_ON = "2026-12-05";
+// The Cheapest Pint site, read against its live robots.txt, sitemap and pub
+// pages on this day.
+const CHEAPEST_PINT_CHECKED_ON = "2026-12-05";
 // The Stonegate terms of use, read under the superseded 7 Nov 2026 ruling.
 const TERMS_CHECKED_ON = "2026-11-12";
 // The captain's ruling that public pub data is read regardless of robots.txt
@@ -621,6 +624,25 @@ export const HARVEST_SOURCES: readonly HarvestSource[] = [
     nonFirstPartyException: "Captain decision, 5 Dec 2026. Pint prices only.",
     access: { allowed: true, evidence: "Captain decision, 5 Dec 2026. robots.txt allows all.", checkedOn: "2026-12-05" },
     notes: "Read by scripts/build_pubexchange_prices.py into data/uk_prices/pubexchange.json, carried into the bundle as `listing-site` rows.",
+  },
+  {
+    id: "cheapestpint-uk",
+    label: "Cheapest Pint",
+    url: "https://www.cheapestpint.uk/",
+    kind: "price-listing",
+    firstParty: false,
+    nonFirstPartyException:
+      "Captain decision, 5 Dec 2026: take prices from Cheapest Pint, and read public pub menus and prices regardless of robots.txt. Read only what a visitor sees: the map's pins and the public pub pages, rendered in a browser. Never call the site's data API directly, never sign in. FACTS ONLY: a pint's price, the drink, the age the pub page prints beside that price and the pub page. Name, address and point are used only for matching. Happy hours, Guinness ratings, photos, amenities and contributor details are never stored or shown. A row is a crowdsourced price reported by a third party, never a confirmed one.",
+    access: {
+      allowed: true,
+      evidence:
+        "Captain decision, 5 Dec 2026, relayed by Firstmate. Read live on 5 Dec 2026. cheapestpint.co.uk serves only a hosting provider's default page; the site is www.cheapestpint.uk (cheapestpint.uk answers 308 to it). robots.txt: `User-agent: *` with `Allow: /`, `Disallow: /ws`, `Disallow: /edit` and `Content-Signal: ai-train=no, search=yes, ai-input=yes`, and no Crawl-delay. The site is a client-rendered app: /sitemap.xml lists 18 info and city pages and no pub page, so pub pages are found through the map's pins. /how-much-is-a-pint states 5,972 crowdsourced prices from 1,404 UK pubs. No terms page is published.",
+      checkedOn: CHEAPEST_PINT_CHECKED_ON,
+    },
+    crawlDelaySeconds: 2,
+    disallowedPaths: ["/ws", "/edit"],
+    notes:
+      "Read by scripts/build_cheapestpint_prices.mjs into data/uk_prices/cheapestpint.json, in a local Chrome driven by Playwright: the map is zoomed into each pin cluster until every pin is one pub, then each pub page is rendered and its printed prices read, the registry delay between page loads. The cache in data-harvest/cheapestpint keeps only the page facts. A pub page does not name an OSM pub, so a pub is matched to a PubMaxx venue by its point, its name and its postcode district (the Guinndex matcher); a pub that matches none, or two, is held back. A price is taken only when the page prints its own age beside it. scripts/build_uk_price_bundle.mjs carries the rows into the bundle as `listing-site` rows.",
   },
 ];
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { messagePlanDetail } from "@/lib/messagePlanDetail";
+import { messagePlanDetail, planJoinedLine } from "@/lib/messagePlanDetail";
 
 const member = {
   plan: { id: "plan-1", title: "Covent Garden crawl", startTime: "2026-12-05T19:00:00.000Z" },
@@ -17,7 +17,7 @@ const member = {
 
 describe("messagePlanDetail", () => {
   it("orders the stops, shows only the prices the plan holds, and names who joined after the host", () => {
-    expect(messagePlanDetail(member, "Karan")).toEqual({
+    expect(messagePlanDetail(member, ["Karan"])).toEqual({
       title: "Covent Garden crawl",
       stops: [{ name: "The Harp", price: "£5.90" }, { name: "The Montagu Pyke", price: null }],
       perHead: null,
@@ -27,10 +27,18 @@ describe("messagePlanDetail", () => {
 
   it("adds up a head only when every stop has a price", () => {
     const priced = { ...member, stops: member.stops.map((stop, index) => ({ ...stop, selectedDrinkPriceEvidence: { pence: [315, 590][index] } })) };
-    expect(messagePlanDetail(priced, "Karan")?.perHead).toBe("£9.05");
+    expect(messagePlanDetail(priced, ["Karan"])?.perHead).toBe("£9.05");
   });
 
   it("gives nothing for the anonymous preview a non-member reads", () => {
-    expect(messagePlanDetail({ visibility: "preview", hostDisplayName: "Karan", stopCount: 3 }, "Karan")).toBeNull();
+    expect(messagePlanDetail({ visibility: "preview", hostDisplayName: "Karan", stopCount: 3 }, ["Karan"])).toBeNull();
+  });
+
+  it("names who is in on one line, leaving out the reader", () => {
+    expect(messagePlanDetail(member, ["karan", "SAM"])?.joined).toEqual(["Alex"]);
+    expect(planJoinedLine([])).toBeNull();
+    expect(planJoinedLine(["Sam"])).toBe("Sam is in");
+    expect(planJoinedLine(["Sam", "Alex"])).toBe("Sam and Alex are in");
+    expect(planJoinedLine(["Sam", "Alex", "Jo", "Kit"])).toBe("Sam, Alex and 2 more are in");
   });
 });
