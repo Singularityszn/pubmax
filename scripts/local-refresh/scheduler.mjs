@@ -32,7 +32,7 @@ const MODULE_PATH = fileURLToPath(import.meta.url);
 const REPO_ROOT = join(dirname(MODULE_PATH), "..", "..");
 const LABELS = ["com.pubmax.refresh-prices", "com.pubmax.refresh-events"];
 const PRICE_PROVIDER_KEYS = ["EXA_API_KEY", "BROWSERBASE_API_KEY", "TAVILY_API_KEY"];
-const EVENT_PROVIDER_KEYS = ["TICKETMASTER_API_KEY", "SKIDDLE_API_KEY", "CONTEXT_DEV_API_KEY"];
+const EVENT_PROVIDER_KEYS = ["TICKETMASTER_API_KEY", "CONTEXT_DEV_API_KEY"];
 const PROVIDER_SECRET_ENV_KEYS = [...PRICE_PROVIDER_KEYS, ...EVENT_PROVIDER_KEYS];
 /**
  * The runtime flags `scripts/whatson/eventsRefresh.mjs` is run with, wherever it
@@ -89,7 +89,7 @@ export function redactSecrets(text, values) {
  * Which lanes of a mode can run with the keys on this machine.
  *
  * Readiness is per LANE, not per mode. The Common reader needs no provider key
- * at all, so a machine with neither TICKETMASTER_API_KEY nor SKIDDLE_API_KEY
+ * at all, so a machine with no TICKETMASTER_API_KEY
  * must still run it - gating the whole events mode on a provider key meant the
  * keyless lane could never seed itself, which is the same coupling the
  * independent-lane loop below exists to remove. A skipped lane is REPORTED,

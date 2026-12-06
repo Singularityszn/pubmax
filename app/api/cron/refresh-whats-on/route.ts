@@ -1,6 +1,6 @@
 // GET /api/cron/refresh-whats-on - scheduled What's-On feed refresh.
 //
-// Ticketmaster, Skiddle, and the bounded feed refreshers write every kind to
+// Ticketmaster and the bounded feed refreshers write every kind to
 // the durable whats_on_listings store (migration 0119). The read side prefers
 // that store and falls back to the committed public/data/whats_on files.
 // GitHub workflows remain available as a secondary recovery path.

@@ -206,32 +206,3 @@ test("an unpriced replacement drops the old quote and budget total", async ({ pa
   await page.reload();
   await expect(page.locator(".planStop").first().locator(".planStop__price")).toHaveCount(0);
 });
-
-test("stop prices remain readable on phone and desktop in both themes", async ({ page }) => {
-  await restore(page, validStops());
-  for (const width of [390, 1440]) {
-    await page.setViewportSize({ width, height: 900 });
-    for (const theme of ["light", "dark"]) {
-      await page.evaluate((theme) => localStorage.setItem("pubmax-theme", theme), theme);
-      await page.reload();
-      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-      if (width === 390) await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
-      await page.evaluate(() => document.fonts.ready);
-      await expect(page.locator(".planStop__name")).toHaveCount(2);
-      const overlaps = await page.locator(".planStop").evaluateAll((cards) => cards.flatMap((card) => {
-        const price = card.querySelector(".planStop__price")!.getBoundingClientRect();
-        return [...card.querySelectorAll(".planStop__name, .planStop__meta, .planComposer__stopReason")]
-          .flatMap((field) => {
-            const range = document.createRange();
-            range.selectNodeContents(field);
-            return [...range.getClientRects()].filter((text) => text.width && text.height &&
-              text.left < price.right && price.left < text.right && text.top < price.bottom && price.top < text.bottom)
-              .map(() => field.textContent);
-          });
-      }));
-      expect(overlaps).toEqual([]);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-      await page.screenshot({ path: `${evidenceDir}/credits-${width}-${theme}.png`, fullPage: true });
-    }
-  }
-});

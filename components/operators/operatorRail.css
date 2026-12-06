@@ -15,7 +15,7 @@
   margin: -10px 0;
   font: inherit;
   font-size: var(--text-base);
-  color: var(--ledger-muted, #6b6257);
+  color: var(--muted);
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
@@ -23,16 +23,16 @@
 
 @media (hover: hover) and (pointer: fine) {
   .operatorRailTrigger:hover {
-    color: var(--ledger-ink, #2b2620);
+    color: var(--ink);
   }
 }
 
 .operatorRailCard {
-  border: 1px solid var(--ledger-rule, rgba(0, 0, 0, 0.14));
+  border: 1px solid var(--hairline);
   border-radius: var(--radius);
   padding: 1rem 1.1rem;
   max-width: 34rem;
-  background: var(--ledger-card, rgba(0, 0, 0, 0.02));
+  background: var(--panel-raised);
 }
 
 .operatorRailHead {
@@ -46,7 +46,7 @@
 .operatorRailTitle {
   font-weight: 650;
   font-size: var(--text-base);
-  color: var(--ledger-ink, #2b2620);
+  color: var(--ink);
 }
 
 .operatorRailClose {
@@ -55,7 +55,7 @@
   background: none;
   font-size: var(--text-md);
   line-height: 1;
-  color: var(--ledger-muted, #6b6257);
+  color: var(--muted);
   cursor: pointer;
   padding: 0 0.15rem;
 }
@@ -63,7 +63,7 @@
 .operatorRailBody {
   font-size: var(--text-sm);
   line-height: 1.5;
-  color: var(--ledger-muted, #6b6257);
+  color: var(--muted);
   margin: 0 0 0.75rem;
 }
 
@@ -78,7 +78,7 @@
   flex-direction: column;
   gap: 0.25rem;
   font-size: var(--text-sm);
-  color: var(--ledger-muted, #6b6257);
+  color: var(--muted);
 }
 
 .operatorRailField input,
@@ -87,10 +87,10 @@
   font: inherit;
   font-size: var(--text-sm);
   padding: 0.5rem 0.6rem;
-  border: 1px solid var(--ledger-rule, rgba(0, 0, 0, 0.18));
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-sm);
-  background: var(--ledger-bg, #fff);
-  color: var(--ledger-ink, #2b2620);
+  background: var(--paper);
+  color: var(--ink);
 }
 
 .operatorRailField textarea {
@@ -101,10 +101,10 @@
 .operatorRailSubmit {
   align-self: flex-start;
   appearance: none;
-  border: 1px solid var(--ledger-ink, #2b2620);
+  border: 1px solid var(--ink);
   border-radius: var(--radius);
-  background: var(--ledger-ink, #2b2620);
-  color: var(--ledger-bg, #fff);
+  background: var(--ink);
+  color: var(--paper);
   font: inherit;
   font-size: var(--text-sm);
   font-weight: 600;
@@ -119,49 +119,12 @@
 
 .operatorRailOk {
   font-size: var(--text-sm);
-  color: var(--ledger-ok, #2f6b3a);
+  color: var(--ink);
 }
 
 .operatorRailError {
   font-size: var(--text-sm);
-  color: var(--ledger-error, #a3341f);
-}
-
-@media (prefers-color-scheme: dark) {
-  .operatorRailCard {
-    border-color: rgba(255, 255, 255, 0.16);
-    background: rgba(255, 255, 255, 0.03);
-  }
-  .operatorRailField input,
-  .operatorRailField select,
-  .operatorRailField textarea {
-    border-color: rgba(255, 255, 255, 0.2);
-    background: rgba(0, 0, 0, 0.25);
-    color: #ece6dc;
-  }
-  .operatorRailTrigger {
-    color: #b8ad9d;
-  }
-  .operatorRailTitle {
-    color: #ece6dc;
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .operatorRailTrigger:hover {
-      color: #ece6dc;
-    }
-  }
-  .operatorRailSubmit {
-    border-color: #ece6dc;
-    background: #ece6dc;
-    color: #201c16;
-  }
-  .operatorRailOk {
-    color: #86c48f;
-  }
-  .operatorRailError {
-    color: #e5806c;
-  }
+  color: var(--color-negative);
 }
 
 /* The verified operator's table requests (OperatorTableRequests.tsx): a plain

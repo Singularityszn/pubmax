@@ -1,0 +1,6 @@
+/* "No wine price here" is a sentence, so it leaves the figure face. */
+.mobileVenuePeekSummary .venueActionLensAbsent strong {
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  line-height: 1.15;
+}

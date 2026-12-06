@@ -44,7 +44,7 @@ import { trackEvent } from "@/lib/analytics";
 import { haptic } from "@/lib/nativeHaptics";
 import { pickNativePhoto } from "@/lib/nativeCamera";
 import { isNativeApp } from "@/lib/nativePlatform";
-import { recordPlanHighIntentAction } from "@/lib/nativePushPrompt";
+import { recordWebPushHighIntentAction } from "@/lib/webPushPrompt";
 import { recordKeptAction } from "@/lib/nativeReviewPrompt";
 import MeasureChips from "@/components/map/composer/MeasureChips";
 import PriceContributionImpact from "@/components/map/PriceContributionImpact";
@@ -489,9 +489,9 @@ export default function VenuePriceSubmit({
         noteCrawlBingoAction("price", venueId);
         // A price the drinker kept is the first kept action for most people, and
         // until now only a plan could offer notifications. The explainer still
-        // decides whether to show (lib/nativePushPrompt.ts); this only says an
+        // decides whether to show (lib/webPushPrompt.ts); this only says an
         // action worth being offered one happened.
-        recordPlanHighIntentAction();
+        recordWebPushHighIntentAction();
         // A logged price is a kept action, so it also counts towards the once-ever
         // store review ask. lib/nativeReviewPrompt.ts owns whether this is the
         // moment; nothing is awaited and the receipt below never waits on it.

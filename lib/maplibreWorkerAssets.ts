@@ -5,10 +5,11 @@
 // does not emit that sibling beside the worker, so both files are copied into
 // public/vendor/maplibre/<version> by scripts/copy_maplibre_worker.mjs
 // (npm run prepare:maplibre-worker), which runs before dev and before every
-// build, and PubMapCanvas tells MapLibre to spawn the worker from here. The
+// build, and components/map/canvas/mapWorkers.ts tells MapLibre to spawn the worker from here. The
 // version in the path makes the URL immutable (next.config.mjs).
 //
-// The document never names the worker. MapLibre fetches it when the canvas starts.
+// The document never names the worker. On a map route the pool starts when the
+// canvas module runs (`startMapWorkersOnMapRoute`), elsewhere at the first map.
 
 /** The worker module MapLibre is told to spawn. */
 export const MAPLIBRE_WORKER_URL =

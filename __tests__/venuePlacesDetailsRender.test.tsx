@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
 
-import { act, createElement } from "react";
+import { act, createElement, Fragment } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it } from "vitest";
 
 import VenuePlacesDetails from "@/components/map/VenuePlacesDetails";
+import VenueSiteDetails from "@/components/map/VenueSiteDetails";
 import { placesEnrichmentRecord } from "@/lib/placesEnrichment";
 import { slimVenueToPin } from "@/lib/slimPins";
 import { applyPlacesEnrichment } from "@/lib/venuePlacesEnrichment";
+import { applyVenueSiteFacts } from "@/lib/venueSiteFacts";
 import { venueContactContract } from "@/lib/venueTruth";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -76,5 +78,23 @@ it("shows Google rating, venue price level and stated amenities without dates or
   expect(container.textContent).not.toContain("Beer garden");
   expect(container.textContent).toContain("A neighbourhood pub.");
   expect(venue.cheapestPrice).toBeNull();
+  act(() => root.unmount());
+});
+
+it("leaves the hours to the pub's own site when its Google Places hours are too old to decide open state", () => {
+  const record = placesEnrichmentRecord("venue-osm-n3", "ChIJVerified123", {
+    nationalPhoneNumber: "020 7946 0123",
+    regularOpeningHours: { periods: [{ open: { day: 1, hour: 11, minute: 0 }, close: { day: 1, hour: 23, minute: 0 } }] },
+  }, "2025-01-05T09:00:00Z");
+  const pin = slimVenueToPin({ id: "venue-osm-n3", name: "Test Arms", lat: 51.5, lng: -0.1, borough: "Camden", cheapestPrice: null });
+  const siteHours = { hours: { 1: [{ opens: "11:00", closes: "23:00" }] }, statedDays: [1], evidence: "Monday 11:00 - 23:00" };
+  const venue = applyPlacesEnrichment(applyVenueSiteFacts(pin, { sourceUrl: "https://pub.example/", readOn: "2025-01-06", hours: siteHours }), record);
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  act(() => root.render(createElement(Fragment, null,
+    createElement(VenuePlacesDetails, { venue, links: true }),
+    createElement(VenueSiteDetails, { venue }))));
+  expect([...container.querySelectorAll("summary")].map((summary) => summary.textContent)).toEqual(["Opening hours"]);
+  expect(container.querySelector("details dl div:nth-child(2) dd")?.textContent).toBe("Not stated");
   act(() => root.unmount());
 });

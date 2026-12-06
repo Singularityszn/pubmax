@@ -249,7 +249,7 @@
    colour and reads as a link by its underline. */
 .curatedName a {
   /* A 44px target that reaches past the name's line rather than spacing the
-     card out (e2e/ui-ux-battle-test.spec.ts). */
+     card out. */
   display: inline-flex;
   align-items: center;
   justify-content: center;

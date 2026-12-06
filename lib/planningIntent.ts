@@ -27,7 +27,7 @@ const PLANNING_INTENT_EVIDENCE_KINDS = [
   "price",
   "whats-on",
   "directory",
-  // A listing the Out lane carried (Ticketmaster, Skiddle, Common). It is dated
+  // A listing the Out lane carried (Ticketmaster, Common). It is dated
   // by that read, so it may not be recorded as a what's-on observation.
   "out-listing",
 ] as const;

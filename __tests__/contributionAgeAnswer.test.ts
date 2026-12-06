@@ -33,10 +33,7 @@ import {
   __resetMemoryIdentityHandles,
   memoryIdentityHandleStore,
 } from "@/lib/identityHandleStore";
-import {
-  __resetMemoryPrivateIdentities,
-  memoryPrivateIdentityStore,
-} from "@/lib/privateIdentityStore";
+import { __resetMemoryPrivateIdentities } from "@/lib/privateIdentityStore";
 import { __resetMemoryProfiles } from "@/lib/profileStore";
 
 const request = new Request("http://localhost/api/contribution");
@@ -59,23 +56,6 @@ describe("the contribution gate asks no age question", () => {
       ok: true,
       accountId: "user-silent",
       handle: "silent_drinker",
-    });
-  });
-
-  it("admits an account whose stored date of birth says under 18", async () => {
-    authState.userId = "user-minor";
-    expect(
-      await memoryPrivateIdentityStore.completeOnboarding({
-        userId: "user-minor",
-        handle: "young_drinker",
-        dateOfBirth: "2012-01-01",
-      }),
-    ).toMatchObject({ ok: true });
-
-    await expect(resolveContributionIdentity(request)).resolves.toMatchObject({
-      ok: true,
-      accountId: "user-minor",
-      handle: "young_drinker",
     });
   });
 

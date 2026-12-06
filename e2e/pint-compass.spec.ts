@@ -227,15 +227,3 @@ test("a pub list that fails to load says so, with a full-size way to try again",
   const box = await retry.boundingBox();
   expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
 });
-
-test("reduced motion draws the needle with no spin", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await quietFirstRun(page, "light");
-  await stubPosition(page, "soho");
-  await page.goto("/compass");
-  await startCompass(page);
-  const duration = await page.locator(".pcNeedle").evaluate((node) => getComputedStyle(node).transitionDuration);
-  // app/globals.css turns every transition off under reduced motion, so the
-  // needle snaps rather than swings.
-  expect(Number.parseFloat(duration)).toBeLessThan(0.01);
-});

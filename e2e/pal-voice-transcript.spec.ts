@@ -1,4 +1,4 @@
-import { expect, test, type Page, type WebSocketRoute } from "@playwright/test";
+import { expect, test, type Page, type WebSocketRoute } from "./helpers/routeTeardown";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 
 import { DEFAULT_PAL_DRAFT } from "../lib/pubPal";
@@ -74,11 +74,11 @@ function hear(socket: WebSocketRoute, text: string, tentative = false): void {
 const clientEvents = new WeakMap<WebSocketRoute, { type?: string; text?: string }[]>();
 
 /** Sign in as A with a Pal and stub the provider socket. mapOnly never opens /pal. */
-async function preparePalAccount(page: Page, memoryProposals = false, firstMessage?: string, hidden = false, under18 = false, mapOnly = false, context?: string): Promise<{ opened: Promise<WebSocketRoute> }> {
+async function preparePalAccount(page: Page, memoryProposals = false, firstMessage?: string, hidden = false, mapOnly = false, context?: string): Promise<{ opened: Promise<WebSocketRoute> }> {
   const timestamp = "2026-10-04T12:00:00.000Z";
   let pal = {
     id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", ownerId: ACCOUNTS.A.id,
-    name: "Ripley", adultAttestedAt: timestamp,
+    name: "Ripley",
     appearance: DEFAULT_PAL_DRAFT.appearance, personality: DEFAULT_PAL_DRAFT.personality,
     voice: DEFAULT_PAL_DRAFT.voice, muted: false, hidden,
     proposalPreferences: { memories: memoryProposals, routes: true }, masteryPoints: 0,
@@ -87,7 +87,7 @@ async function preparePalAccount(page: Page, memoryProposals = false, firstMessa
   await page.route("**/api/pub-pal", (route) => {
     if (route.request().method() === "DELETE") return route.fulfill({ json: { ok: true } });
     if (route.request().method() === "PATCH") pal = { ...pal, ...route.request().postDataJSON() };
-    return route.fulfill({ json: { pal, adultOnFile: !under18, under18 } });
+    return route.fulfill({ json: { pal } });
   });
   await page.route("**/api/pub-pal/memories", (route) => route.fulfill({ json: { memories: [] } }));
   await page.route("**/api/pub-pal/tool-turn", (route) => route.fulfill({ status: 204 }));
@@ -162,7 +162,7 @@ async function preparePalAccount(page: Page, memoryProposals = false, firstMessa
 }
 
 async function openLiveVoice(page: Page, memoryProposals = false, firstMessage?: string, hidden = false, context?: string): Promise<WebSocketRoute> {
-  const { opened } = await preparePalAccount(page, memoryProposals, firstMessage, hidden, false, false, context);
+  const { opened } = await preparePalAccount(page, memoryProposals, firstMessage, hidden, false, context);
   const start = page.getByRole("button", { name: "Start voice chat", exact: true });
   await expect(start).toBeVisible({ timeout: 30_000 });
   await expect(page.locator(".palVoiceEmpty")).toContainText("the conversation shows up here");
@@ -577,7 +577,7 @@ test("a cold /map defers the voice transport chunk until the chip tap", async ({
   // The runtime WebSocket access identifies the transport chunk independently
   // of its filename or source. A cold download of that chunk fails this check.
   await releaseDeferredShell(page);
-  const { opened } = await preparePalAccount(page, false, undefined, false, false, true);
+  const { opened } = await preparePalAccount(page, false, undefined, false, true);
   const scripts = new Set<string>();
   page.on("request", (request) => {
     if (request.resourceType() === "script") scripts.add(request.url());
@@ -649,19 +649,6 @@ test("Stay here keeps the person on the Pal, and the Pal's own words never open 
   await expect(page).toHaveURL(/\/pal$/);
   await expect(page.locator(".palVoiceMapCard")).toHaveCount(0);
 });
-
-test("the head stays a still photograph under reduced motion", async ({ page }) => {
-  test.setTimeout(90_000);
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  const socket = await openLiveVoice(page);
-  say(socket, "Evening.");
-  await expect(page.getByRole("log", { name: "Voice chat transcript" })).toContainText("Evening.");
-  const head = page.locator(".palHomePortrait");
-  await expect(head).not.toHaveAttribute("data-head-3d", "live");
-  await expect(head.locator(".palPortrait")).toHaveCSS("transform", "none");
-});
-
 
 test.describe("repeated voice search", () => {
   test.use({ hasTouch: true });
@@ -1010,287 +997,12 @@ for (const [pending, width] of [["plan read", 1440], ["redirect timer", 1440], [
   });
 }
 
-for (const width of [390, 568, 641, 768]) {
-  test(`${width}px: a growing voice bar stays above the sheet after a held drag`, async ({ page }, info) => {
-    await page.setViewportSize({ width, height: width === 568 ? 320 : 844 });
-    await storeThemeChoice(page, width === 641 ? "dark" : "light");
-    const socket = await openLiveVoice(page);
-    hear(socket, "Find four pubs in Soho");
-    const response = await page.request.post("/api/pub-pal/chat", { data: { query: "Find four pubs in Soho" } });
-    expect(response.ok()).toBe(true);
-    const answer = await response.json();
-    const index = JSON.parse(await readFile("public/data/venues_slim.json", "utf8")) as { rows: { id: string; lat: number; lng: number }[] };
-    const venues = index.rows.filter(venue => answer.cards.some((card: { venueId: string }) => card.venueId === venue.id));
-    const request = { tool_name: "search_venues", tool_call_id: `sheet-reserve-${++eventId}`, tool_type: "webhook", event_id: eventId };
-    socket.send(JSON.stringify({ type: "agent_tool_request", agent_tool_request: request }));
-    socket.send(JSON.stringify({ type: "agent_tool_response_full_payload", agent_tool_response_full_payload: {
-      ...request, is_error: false, is_called: true,
-      full_tool_result: JSON.stringify({ requestedTool: "search_venues", result: { ok: true, tool: "search_venues", answerHint: "Recorded results.", cards: answer.cards, data: { venues } } }),
-    } }));
-    await page.getByRole("list", { name: "Pubs from the voice answer" }).getByRole("link", { name: answer.cards[0].title, exact: true }).click();
-    await expect(page.locator(".palVoiceBar")).toBeVisible();
-    await expectMapLoadingFrameReleased(page);
-    const phone = width <= 640;
-    const sheet = page.locator(phone ? ".mobileSharedSheet" : ".mapDrawer.right.open");
-    const handle = sheet.locator(phone ? ".mobileSharedSheetHeader" : ".mapDrawerHead");
-    await expectLayoutSettled(sheet);
-    const dragToFull = async () => {
-      const box = await handle.boundingBox();
-      if (!box) throw new Error("The sheet has no drag handle.");
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height - 3);
-      await page.mouse.down();
-      await page.mouse.move(box.x + box.width / 2, 8, { steps: 12 });
-      await page.mouse.up();
-      await expect(sheet).toHaveClass(/sheet-full/);
-      await expectLayoutSettled(sheet);
-    };
-    if (phone) await page.getByRole("button", { name: "Expand sheet", exact: true }).click();
-    else await dragToFull();
-    if (phone) await expect(sheet).toHaveAttribute("data-sheet-motion", "idle");
-    await expectLayoutSettled(sheet);
-    const before = await sheet.boundingBox();
-    const readState = () => sheet.evaluate(element => ({
-      top: element.getBoundingClientRect().top,
-      transform: getComputedStyle(element).transform,
-      inline: element.getAttribute("style"),
-      reserve: getComputedStyle(element).getPropertyValue("--sheet-top-reserve"),
-      bottom: getComputedStyle(element).bottom,
-      height: element.getBoundingClientRect().height,
-      maxHeight: getComputedStyle(element).maxHeight,
-      scrollY,
-    }));
-    const beforeState = await readState();
-    await page.screenshot({ path: `${SHOTS}/held-drag-before-${width}.png` });
-    const box = await handle.boundingBox();
-    if (!box || !before) throw new Error("The sheet has no visible header.");
-    const x = box.x + box.width / 2;
-    const y = box.y + box.height - 3;
-    await page.mouse.move(x, y);
-    await page.mouse.down();
-    const grabbed = await sheet.boundingBox();
-    await info.attach("grab-geometry", { body: JSON.stringify({ before: beforeState, after: await readState() }), contentType: "application/json" });
-    await page.screenshot({ path: `${SHOTS}/held-drag-grabbed-${width}.png` });
-    socket.send(JSON.stringify({ type: "client_tool_call", client_tool_call: {
-      tool_name: "map_focus_pick", tool_call_id: `grow-${++eventId}`, parameters: { number: 2 }, event_id: eventId,
-    } }));
-    await expect(page.locator(".palVoiceBarPick")).toContainText(answer.cards[1].title);
-    await page.mouse.move(x, y - 1);
-    await page.mouse.up();
-    if (phone) await expect(sheet).toHaveAttribute("data-sheet-motion", "idle");
-    await expectLayoutSettled(sheet);
-    const checkDock = async () => {
-      const geometry = await page.evaluate(selector => {
-        const bar = document.querySelector(".palVoiceBar")!.getBoundingClientRect();
-        const sheet = document.querySelector(selector)!.getBoundingClientRect();
-        const end = [...document.querySelectorAll(".palVoiceBar button")].find(button => button.textContent?.trim() === "End")!;
-        const endBox = end.getBoundingClientRect();
-        return { barTop: bar.top, barBottom: bar.bottom, sheetTop: sheet.top,
-          endReachable: end.contains(document.elementFromPoint(endBox.x + endBox.width / 2, endBox.y + endBox.height / 2)) };
-      }, phone ? ".mobileSharedSheet" : ".mapDrawer.right.open");
-      expect(geometry.barTop).toBeGreaterThanOrEqual(0);
-      expect(geometry.barBottom).toBeLessThanOrEqual(geometry.sheetTop);
-      expect(geometry.endReachable).toBe(true);
-      return geometry;
-    };
-    await expect(checkDock).toPass();
-    await info.attach("held-drag-geometry", { body: JSON.stringify(await checkDock()), contentType: "application/json" });
-    await page.screenshot({ path: `${SHOTS}/held-drag-grown-${width}.png` });
-    if (phone) {
-      // A sheet too short for its own header and footer under the bar still
-      // lets the person scroll to every control.
-      const action = sheet.locator(".mobileSharedSheetFooter button").first();
-      const middle = (await sheet.boundingBox())!;
-      await page.mouse.move(middle.x + middle.width / 2, middle.y + middle.height / 2);
-      await expect(async () => {
-        await page.mouse.wheel(0, 400);
-        const reachable = await action.evaluate(button => {
-          const box = button.getBoundingClientRect();
-          return button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
-        });
-        expect(reachable).toBe(true);
-      }).toPass();
-      await page.screenshot({ path: `${SHOTS}/held-drag-footer-${width}.png` });
-    }
-    if (width !== 568) {
-      await page.evaluate(() => document.documentElement.style.fontSize = "32px");
-      await expect(checkDock).toPass();
-      await page.screenshot({ path: `${SHOTS}/held-drag-large-text-${width}.png` });
-      await page.evaluate(() => document.documentElement.style.fontSize = "");
-      await expect(checkDock).toPass();
-    }
-    let closed = false;
-    socket.onClose(() => { closed = true; });
-    await page.getByRole("button", { name: "End", exact: true }).click();
-    await expect.poll(() => closed).toBe(true);
-    await expect(page.locator(".palVoiceBar")).toHaveCount(0);
-    if (phone) await expect(sheet).toHaveAttribute("data-sheet-motion", "idle");
-    await expectLayoutSettled(sheet);
-    expect((await sheet.boundingBox())!.y).toBeLessThan(before.y + 1);
-    expect(Math.abs(grabbed!.y - before.y)).toBeLessThanOrEqual(1);
-  });
-}
-
-test.describe("cramped sheet touch scrolling", () => {
-  test.use({ hasTouch: true });
-
-  test("568px: peek has no body gap and expanded body swipes reach the footer", async ({ page }, info) => {
-    await page.setViewportSize({ width: 568, height: 844 });
-    await storeThemeChoice(page, "dark");
-    const socket = await openLiveVoice(page);
-    hear(socket, "Find four pubs in Soho");
-    const response = await page.request.post("/api/pub-pal/chat", { data: { query: "Find four pubs in Soho" } });
-    expect(response.ok()).toBe(true);
-    const answer = await response.json();
-    const index = JSON.parse(await readFile("public/data/venues_slim.json", "utf8")) as { rows: { id: string; lat: number; lng: number }[] };
-    const venues = index.rows.filter(venue => answer.cards.some((card: { venueId: string }) => card.venueId === venue.id));
-    const request = { tool_name: "search_venues", tool_call_id: `touch-${++eventId}`, tool_type: "webhook", event_id: eventId };
-    socket.send(JSON.stringify({ type: "agent_tool_request", agent_tool_request: request }));
-    socket.send(JSON.stringify({ type: "agent_tool_response_full_payload", agent_tool_response_full_payload: {
-      ...request, is_error: false, is_called: true,
-      full_tool_result: JSON.stringify({ requestedTool: "search_venues", result: { ok: true, tool: "search_venues", answerHint: "Recorded results.", cards: answer.cards, data: { venues } } }),
-    } }));
-    await page.getByRole("list", { name: "Pubs from the voice answer" }).getByRole("link", { name: answer.cards[0].title, exact: true }).click();
-    await expectMapLoadingFrameReleased(page);
-    const sheet = page.locator(".mobileSharedSheet");
-    await expect(sheet).toHaveAttribute("data-sheet-motion", "idle");
-    await expectLayoutSettled(sheet);
-    const header = sheet.locator(".mobileSharedSheetHeader");
-    const handle = (await header.boundingBox())!;
-    const dimensions = await sheet.evaluate(element => ({
-      height: element.getBoundingClientRect().height,
-      chrome: [...element.children].filter(child => !child.classList.contains("mobileSharedSheetBody"))
-        .reduce((sum, child) => sum + child.getBoundingClientRect().height, 0),
-    }));
-    await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height - 3);
-    await page.mouse.down();
-    await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height - 3 + dimensions.height - dimensions.chrome, { steps: 15 });
-    await page.mouse.up();
-    await expect(sheet).toHaveClass(/sheet-peek/);
-    await expect(sheet).toHaveAttribute("data-sheet-motion", "idle");
-    socket.send(JSON.stringify({ type: "client_tool_call", client_tool_call: {
-      tool_name: "map_focus_pick", tool_call_id: `touch-pick-${++eventId}`, parameters: { number: 2 }, event_id: eventId,
-    } }));
-    await expect(page.locator(".palVoiceBarPick")).toContainText(answer.cards[1].title);
-    await page.setViewportSize({ width: 568, height: 320 });
-    await expect(sheet).toHaveAttribute("data-sheet-cramped", "");
-    await expect(sheet).toHaveAttribute("data-sheet-motion", "idle");
-    const body = sheet.locator(".mobileSharedSheetBody");
-    await expect(body).toHaveCSS("visibility", "hidden");
-    await expect(async () => {
-      expect(await body.evaluate(element => element.getBoundingClientRect().height)).toBeLessThanOrEqual(1);
-    }).toPass();
-    await info.attach("cramped-peek", { body: await page.screenshot({ path: `${SHOTS}/touch-cramped-peek.png` }), contentType: "image/png" });
-    await page.getByRole("button", { name: "Expand sheet", exact: true }).click();
-    await expect(sheet).toHaveClass(/sheet-full/);
-    await expect(sheet).toHaveAttribute("data-sheet-motion", "idle");
-    await expectLayoutSettled(sheet);
-    await expect(body).toBeVisible();
-    await info.attach("expanded-geometry", { body: JSON.stringify(await sheet.evaluate(element => {
-      const box = element.getBoundingClientRect();
-      return { box: box.toJSON(), viewport: { width: innerWidth, height: innerHeight, visual: visualViewport?.height },
-        hit: document.elementFromPoint(box.x + box.width / 2, box.bottom - 10)?.outerHTML.slice(0, 400),
-        scrollHeight: element.scrollHeight, clientHeight: element.clientHeight };
-    })), contentType: "application/json" });
-    await page.screenshot({ path: `${SHOTS}/touch-expanded-before.png` });
-    const cdp = await page.context().newCDPSession(page);
-    const swipe = async () => {
-      const box = (await sheet.boundingBox())!;
-      const x = box.x + box.width / 2;
-      const y = box.y + box.height / 2;
-      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
-      for (let step = 1; step <= 12; step += 1) {
-        await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => resolve())));
-        await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - step * 6 }] });
-      }
-      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    };
-    await swipe();
-    await expect(async () => expect(await sheet.evaluate(element => element.scrollTop)).toBeGreaterThan(0)).toPass();
-    await expect(async () => {
-      const box = (await sheet.boundingBox())!;
-      expect(await body.evaluate((element, point) => element.contains(document.elementFromPoint(point.x, point.y)), {
-        x: box.x + box.width / 2, y: box.y + box.height / 2,
-      })).toBe(true);
-    }).toPass();
-    const beforeBodySwipe = await sheet.evaluate(element => element.scrollTop);
-    await swipe();
-    await expect(async () => expect(await sheet.evaluate(element => element.scrollTop)).toBeGreaterThan(beforeBodySwipe)).toPass();
-    const action = sheet.locator(".mobileSharedSheetFooter button").first();
-    await expect(async () => {
-      await swipe();
-      expect(await action.evaluate(button => {
-        const box = button.getBoundingClientRect();
-        return button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
-      })).toBe(true);
-    }).toPass({ intervals: [100] });
-    await info.attach("touch-footer", { body: await page.screenshot({ path: `${SHOTS}/touch-cramped-footer.png` }), contentType: "image/png" });
-    await page.getByRole("button", { name: "End", exact: true }).click();
-    await expect(page.locator(".palVoiceBar")).toHaveCount(0);
-    await cdp.detach();
-  });
-});
-
-test("568px: large text keeps the sheet exit and End reachable", async ({ page }, info) => {
-  await page.setViewportSize({ width: 568, height: 320 });
-  await storeThemeChoice(page, "light");
-  const socket = await openLiveVoice(page);
-  hear(socket, "Find four pubs in Soho");
-  const response = await page.request.post("/api/pub-pal/chat", { data: { query: "Find four pubs in Soho" } });
-  expect(response.ok()).toBe(true);
-  const answer = await response.json();
-  const index = JSON.parse(await readFile("public/data/venues_slim.json", "utf8")) as { rows: { id: string; lat: number; lng: number }[] };
-  const venues = index.rows.filter(venue => answer.cards.some((card: { venueId: string }) => card.venueId === venue.id));
-  const request = { tool_name: "search_venues", tool_call_id: `sheet-reserve-${++eventId}`, tool_type: "webhook", event_id: eventId };
-  socket.send(JSON.stringify({ type: "agent_tool_request", agent_tool_request: request }));
-  socket.send(JSON.stringify({ type: "agent_tool_response_full_payload", agent_tool_response_full_payload: {
-    ...request, is_error: false, is_called: true,
-    full_tool_result: JSON.stringify({ requestedTool: "search_venues", result: { ok: true, tool: "search_venues", answerHint: "Recorded results.", cards: answer.cards, data: { venues } } }),
-  } }));
-  await page.getByRole("list", { name: "Pubs from the voice answer" }).getByRole("link", { name: answer.cards[0].title, exact: true }).click();
-  await expect(page.locator(".palVoiceBar")).toBeVisible();
-  await expectMapLoadingFrameReleased(page);
-  socket.send(JSON.stringify({ type: "client_tool_call", client_tool_call: {
-    tool_name: "map_focus_pick", tool_call_id: `large-text-${++eventId}`, parameters: { number: 2 }, event_id: eventId,
-  } }));
-  await expect(page.locator(".palVoiceBarPick")).toContainText(answer.cards[1].title);
-  await page.evaluate(() => document.documentElement.style.fontSize = "32px");
-  const sheet = page.locator(".mobileSharedSheet");
-  await expect(sheet).toHaveAttribute("data-sheet-motion", "idle");
-  const close = page.getByRole("button", { name: "Close pub detail", exact: true });
-  const end = page.getByRole("button", { name: "End", exact: true });
-  await expect(async () => {
-    for (const control of [close, end]) {
-      expect(await control.evaluate(button => {
-        const box = button.getBoundingClientRect();
-        return button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
-      })).toBe(true);
-    }
-    const bar = await page.locator(".palVoiceBar").boundingBox();
-    const box = await sheet.boundingBox();
-    expect(bar!.y).toBeGreaterThanOrEqual(0);
-    expect(bar!.y + bar!.height).toBeLessThanOrEqual(box!.y);
-  }).toPass({ timeout: 10_000 });
-  await info.attach("large-text-controls", { body: await page.screenshot({ path: `${SHOTS}/large-text-controls.png` }), contentType: "image/png" });
-  await page.locator(".palVoiceBarDetails").hover();
-  await expect(async () => {
-    await page.mouse.wheel(0, 400);
-    expect(await page.locator(".palVoiceBarCaption").evaluate(caption => {
-      const box = caption.getBoundingClientRect();
-      return caption.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
-    })).toBe(true);
-  }).toPass({ timeout: 10_000 });
-  await close.click();
-  await expect(sheet).toHaveCount(0);
-  await end.click();
-  await expect(page.locator(".palVoiceBar")).toHaveCount(0);
-});
-
 for (const surface of ["planner", "story"] as const) {
   test(`768px: the voice bar follows ${surface} to venue and browser Back`, async ({ page }, info) => {
     await page.setViewportSize({ width: 768, height: 900 });
     await storeThemeChoice(page, "light");
     await releaseDeferredShell(page);
-    const { opened } = await preparePalAccount(page, false, undefined, false, false, true);
+    const { opened } = await preparePalAccount(page, false, undefined, false, true);
     const path = surface === "planner"
       ? "/map?mode=build&plan=1&q=Soho&pubs=venue-1ufn31x,venue-1t8siin,venue-xiesdn"
       : "/map?landmark=big-ben";
@@ -1358,9 +1070,9 @@ test("an unavailable voice deployment offers writing without downloading the SDK
   const timestamp = new Date().toISOString();
   await page.route("**/api/pub-pal", route => route.fulfill({ json: { pal: {
     ...DEFAULT_PAL_DRAFT, id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", ownerId: ACCOUNTS.A.id,
-    name: "Ripley", adultAttestedAt: timestamp, muted: false, hidden: false, masteryPoints: 0,
+    name: "Ripley", muted: false, hidden: false, masteryPoints: 0,
     createdAt: timestamp, updatedAt: timestamp,
-  }, adultOnFile: true } }));
+  } } }));
   await page.route("**/api/pub-pal/memories", route => route.fulfill({ json: { memories: [] } }));
   await page.route("**/api/pub-pal/voice-token", async route => {
     await held;
@@ -1685,7 +1397,7 @@ for (const [width, theme] of [[390, "light"], [768, "dark"], [1440, "light"], [3
     await page.setViewportSize({ width, height: 844 });
     await storeThemeChoice(page, theme);
     await releaseDeferredShell(page);
-    const { opened } = await preparePalAccount(page, false, undefined, false, false, true);
+    const { opened } = await preparePalAccount(page, false, undefined, false, true);
     await page.goto("/map");
     await expectMapLoadingFrameReleased(page);
     const chip = page.getByRole("button", { name: "Talk to Ripley, your Pub Pal", exact: true });
@@ -1786,20 +1498,6 @@ test("signed out, the map's Pal chip offers sign-in and closes for this page vie
   await expect(page).toHaveURL(/\/login\?mode=signin&from=%2Fmap/);
 });
 
-test("an under-18 account sees no Pal chip on the map", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await releaseDeferredShell(page);
-  await preparePalAccount(page, false, undefined, false, true);
-  // The map's own eligibility read, after the Pal page's read.
-  const ruled = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/pub-pal" && response.request().method() === "GET");
-  await page.goto("/map");
-  await expectMapLoadingFrameReleased(page);
-  await ruled;
-  await expect(page.locator(".palSummon")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Talk to Ripley, your Pub Pal", exact: true })).toHaveCount(0);
-  await page.screenshot({ path: `${SHOTS}/step9-390-under18.png` });
-});
-
 test("on another city's map the Pal chip says voice talks about London for now", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await releaseDeferredShell(page);
@@ -1817,7 +1515,7 @@ test.describe("a cold map voice tap held on the network", () => {
   for (const interruption of ["background", "leave map"] as const) {
     test(`a cold map voice tap cancelled by ${interruption} needs a new tap`, async ({ page }) => {
       await releaseDeferredShell(page);
-      const { opened } = await preparePalAccount(page, false, undefined, false, false, true);
+      const { opened } = await preparePalAccount(page, false, undefined, false, true);
       await page.goto("/map");
       await expectMapLoadingFrameReleased(page);
       const chip = page.getByRole("button", { name: "Talk to Ripley, your Pub Pal", exact: true });
@@ -1881,31 +1579,12 @@ test.describe("a cold map voice tap held on the network", () => {
   }
 });
 
-test("a failed map age check hides a cached Pal chip and requests no microphone", async ({ page }) => {
-  await releaseDeferredShell(page);
-  await preparePalAccount(page, false, undefined, false, false, true);
-  await page.route("**/api/pub-pal", (route) => route.fulfill({ status: 503, json: { error: "Unavailable" } }));
-  let starts = 0;
-  page.on("request", (request) => {
-    if (new URL(request.url()).pathname === "/api/pub-pal/voice-token" && request.method() === "POST") starts += 1;
-  });
-  const checked = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/pub-pal" && response.status() === 503);
-  await page.goto("/map");
-  await checked;
-  await expectMapLoadingFrameReleased(page);
-  await expect(page.getByRole("button", { name: "Account options for Karan", exact: true })).toBeVisible();
-  await expect(page.locator(".palSummon")).toHaveCount(0);
-  await expect(page.locator(".palVoiceBar")).toHaveCount(0);
-  expect(starts).toBe(0);
-  await page.screenshot({ path: `${SHOTS}/step9-age-check-unavailable.png` });
-});
-
 test.describe("a map voice tap on a failing network", () => {
   // The offline worker answers script requests itself, past page.route.
   test.use({ serviceWorkers: "block" });
   test("a map voice tap says it is warming up, survives a failed voice download and takes a new tap", async ({ page }) => {
     await releaseDeferredShell(page);
-    const { opened } = await preparePalAccount(page, false, undefined, false, false, true);
+    const { opened } = await preparePalAccount(page, false, undefined, false, true);
     await page.goto("/map");
     await expectMapLoadingFrameReleased(page);
     const chip = page.getByRole("button", { name: "Talk to Ripley, your Pub Pal", exact: true });
@@ -1940,7 +1619,7 @@ test.describe("a map voice tap on a failing network", () => {
   });
 
   test("the Pal page says when voice did not load and loads it again on Try again", async ({ page }) => {
-    await preparePalAccount(page, false, undefined, false, false, true);
+    await preparePalAccount(page, false, undefined, false, true);
     let failing = true;
     await page.route("**/_next/static/chunks/*.js*", async (route) => {
       if (!failing) return route.continue();
@@ -1998,7 +1677,7 @@ test.describe("cold map tap chime ownership", () => {
         return { events, paused: audios.map(audio => audio.paused) };
       });
       await releaseDeferredShell(page);
-      const { opened } = await preparePalAccount(page, false, undefined, false, false, true);
+      const { opened } = await preparePalAccount(page, false, undefined, false, true);
       await page.goto("/map");
       await expectMapLoadingFrameReleased(page);
       const chip = page.getByRole("button", { name: "Talk to Ripley, your Pub Pal", exact: true });

@@ -331,7 +331,6 @@ async function prepareClearanceLanding(page: Page, theme: "light" | "dark", with
     id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
     ownerId: ACCOUNTS.A.id,
     name: "Ripley",
-    adultAttestedAt: now,
     muted: false,
     hidden: false,
     proposalPreferences: {},
@@ -431,7 +430,7 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
         await prepareClearanceLanding(page, theme, withPal);
         await page.goto("/?home=1");
         if (withPal) {
-          await expect(page.getByRole("link", { name: "Summon Ripley, your Pub Pal", exact: true })).toBeVisible();
+          await expect(page.locator(".siteNavBar").getByRole("link", { name: "Pub Pal, Ripley", exact: true })).toBeVisible();
           await page.setViewportSize(viewport);
         }
 
@@ -453,18 +452,16 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
   }
 }
 
-test("desktop homepage retains the saved Pal shortcut beside the primary action", async ({ page }) => {
+test("desktop homepage carries the saved Pal in the top bar and nowhere else", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await prepareClearanceLanding(page, "dark", true);
   await page.goto("/?home=1");
   const primary = page.locator(".lpHero [data-primary-action]").getByRole("link", { name: LANDING_PRIMARY_NAME });
-  const summon = page.getByRole("link", { name: "Summon Ripley, your Pub Pal", exact: true });
+  const door = page.locator(".siteNavBar").getByRole("link", { name: "Pub Pal, Ripley", exact: true });
   await expect(primary).toBeVisible();
-  await expect(summon).toBeVisible();
-  await expect(summon).toHaveAttribute("href", "/pal");
-  const action = (await primary.boundingBox())!;
-  const shortcut = (await summon.boundingBox())!;
-  expect(action.y + action.height).toBeLessThanOrEqual(shortcut.y);
+  await expect(door).toBeVisible();
+  await expect(door).toHaveAttribute("href", "/pal");
+  await expect(page.locator(".palSummon")).toHaveCount(0);
 });
 
 // This doubles CSS text size in a desktop engine. It does not simulate native
@@ -475,7 +472,7 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
     await page.setViewportSize({ width: 1440, height: 900 });
     await prepareClearanceLanding(page, "dark", true);
     await page.goto("/?home=1");
-    await expect(page.getByRole("link", { name: "Summon Ripley, your Pub Pal", exact: true })).toBeVisible();
+    await expect(page.locator(".siteNavBar").getByRole("link", { name: "Pub Pal, Ripley", exact: true })).toBeVisible();
     await page.setViewportSize(viewport);
 
     const primary = page.locator(".lpHero [data-primary-action]").getByRole("link", { name: LANDING_PRIMARY_NAME });

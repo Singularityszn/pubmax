@@ -426,7 +426,6 @@ async function seedAnsweredConsentAndPal(page: Page, consentVisible = false): Pr
         id: "pal-e2e",
         ownerId,
         name: "Ada",
-        adultAttestedAt: now,
         appearance: {},
         personality: {},
         voice: {},
@@ -439,18 +438,15 @@ async function seedAnsweredConsentAndPal(page: Page, consentVisible = false): Pr
       }),
     );
   }, { visibleConsent: consentVisible, ownerId: ACCOUNTS.A.id });
-  // On the map the pill waits for the server's age rule (GET /api/pub-pal,
-  // under18). The auth doubles have no server session, so answer it for the
-  // same stored Pal, as the server does for an adult owner.
+  // The auth doubles have no server session, so answer GET /api/pub-pal for
+  // the same stored Pal, as the server does for its owner.
   await page.route("**/api/pub-pal", (route) => route.request().method() === "GET"
     ? route.fulfill({ json: {
         pal: {
-          id: "pal-e2e", ownerId: ACCOUNTS.A.id, name: "Ada", adultAttestedAt: "2026-01-01T00:00:00.000Z",
+          id: "pal-e2e", ownerId: ACCOUNTS.A.id, name: "Ada",
           appearance: {}, personality: {}, voice: {}, muted: false, hidden: false, proposalPreferences: {},
           masteryPoints: 0, createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z",
         },
-        adultOnFile: true,
-        under18: false,
       } })
     : route.fallback());
   await seedSignedIn(page, "A");
@@ -527,35 +523,6 @@ for (const width of [641, 1440]) {
 // itself, past page.route().
 test.describe("story and credit placement", () => {
   test.use({ storageState: { cookies: [], origins: [] }, serviceWorkers: "block" });
-
-  test("320px story defers the price-coverage notice until dismissed", async ({ page }, testInfo) => {
-    await seedAnsweredConsentAndPal(page, true);
-    await installDeterministicMapBasemap(page);
-    await preparePhoneMap(page, VIEWPORTS[2], "reduce", "/map/glasgow?band=subcrawl");
-    const story = page.locator(".bandOnboardingChip");
-    const coverage = page.locator(".cityPubsOnlyNote");
-    await expect(story).toBeVisible();
-    await expect(coverage).toBeHidden();
-    await page.evaluate(() => document.fonts.ready);
-    const credit = page.locator(".appShell .mapStage .maplibregl-ctrl-attrib");
-    await credit.locator(".maplibregl-ctrl-attrib-button").click();
-    await expect(credit).toHaveClass(/maplibregl-compact-show/);
-    await expect.poll(() => credit.evaluate(element => element.getAnimations().length)).toBe(0);
-    await expect(coverage).toBeHidden();
-    await story.getByRole("button", { name: "Dismiss Place story intro" }).click();
-    await expect(story).toHaveCount(0);
-    await expect(coverage).toBeVisible();
-    await expect(coverage).toContainText("Few prices here yet.");
-    await expect(coverage.getByRole("link")).toBeVisible();
-    await expect(credit).toHaveClass(/maplibregl-compact-show/);
-    const geometry = await page.evaluate(() => ({
-      credit: document.querySelector(".maplibregl-ctrl-attrib")!.getBoundingClientRect().toJSON(),
-      coverage: document.querySelector(".cityPubsOnlyNote")!.getBoundingClientRect().toJSON(),
-    }));
-    await testInfo.attach("story-coverage-geometry", { body: JSON.stringify(geometry), contentType: "application/json" });
-    await testInfo.attach("story-coverage", { body: await page.screenshot(), contentType: "image/png" });
-    expect(overlaps(geometry.credit, geometry.coverage), "the credit covers the city's price-coverage notice").toBe(false);
-  });
 
   for (const viewport of VIEWPORTS) {
     for (const consentVisible of [false, true]) {

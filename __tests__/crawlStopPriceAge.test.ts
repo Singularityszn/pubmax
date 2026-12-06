@@ -60,11 +60,8 @@ import {
 } from "@/lib/identityHandleStore";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import * as pintDrops from "@/lib/pintDrops";
-import {
-  __resetMemoryPrivateIdentities,
-  memoryPrivateIdentityStore,
-} from "@/lib/privateIdentityStore";
-import { __resetMemoryProfiles, memoryProfileStore } from "@/lib/profileStore";
+import { __resetMemoryPrivateIdentities } from "@/lib/privateIdentityStore";
+import { __resetMemoryProfiles } from "@/lib/profileStore";
 
 const URL_BASE = "http://localhost/api/crawls";
 
@@ -121,21 +118,6 @@ describe("POST /api/crawls stop prices ask the price door's question", () => {
     await claim("user-unanswered", "unanswered_drinker");
 
     const accepted = await post(PRICED, { authorHandle: "unanswered_drinker" });
-    expect(accepted.status).toBe(201);
-    expect(storedCount()).toBe(1);
-  });
-
-  it("takes a priced crawl from an account whose stored date of birth is under 18", async () => {
-    authState.userId = "user-minor";
-    expect(
-      await memoryPrivateIdentityStore.completeOnboarding({
-        userId: "user-minor",
-        handle: "minor_drinker",
-        dateOfBirth: "2015-01-01",
-      }),
-    ).toMatchObject({ ok: true });
-
-    const accepted = await post(PRICED);
     expect(accepted.status).toBe(201);
     expect(storedCount()).toBe(1);
   });

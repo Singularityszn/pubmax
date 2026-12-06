@@ -18,26 +18,19 @@ export type {
 export {
   EMPTY_EVENT_DROPS,
   EVENT_REFRESH_CITIES,
-  SKIDDLE_BRAND_ASSET_PRESENT,
-  SKIDDLE_EVENTCODE_KIND,
-  SKIDDLE_SOURCE,
   TICKETMASTER_SEGMENT_KIND,
   TICKETMASTER_SOURCE,
   cityGeo,
   dedupeEventRowsBySourceId,
   emptyEventDrops,
-  mapSkiddleEvent,
   mapTicketmasterEvent,
-  normaliseSkiddleEvents,
   normaliseTicketmasterEvents,
-  skiddleLaneFenced,
   summariseEventDrops,
   toIsoInstant,
 } from "../../lib/whatson/eventNormalise.d.mts";
 
 export declare function providerLaneStatus(env?: Record<string, string | undefined>): {
   ticketmaster: "configured" | "not-configured";
-  skiddle: "configured" | "not-configured";
   contextdev: "configured" | "not-configured";
 };
 export declare function eventsOutputPath(city?: string): string;

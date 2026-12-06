@@ -61,8 +61,8 @@ import {
 import type { LastPintDecision } from "@/lib/tfl";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import type { PintPriceSplit } from "@/lib/pintDropAgreement";
-import { BILL_READING_RECEIPT_LINE } from "@/lib/billCheck";
 import {
+  BILL_READING_RECEIPT_LINE,
   UNCHECKED_RECEIPT_LINE,
   isPricedWrite,
   isUncheckedPrice,

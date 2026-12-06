@@ -16,8 +16,8 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/components/plan/usePlanActionAccount", () => ({ usePlanActionAccount: () => () => true, usePlanActionRecovery: () => false }));
 
 vi.mock("next/link", () => ({
-  default: ({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) =>
-    createElement("a", { href, className }, children),
+  default: ({ href, children, className, target, rel, "data-plan-recovery": recovery }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { "data-plan-recovery"?: string }) =>
+    createElement("a", { href, className, target, rel, "data-plan-recovery": recovery }, children),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -69,6 +69,7 @@ vi.mock("@/lib/analytics", () => ({
 
 import PlanComposer, { planComposerVenueIndexPath } from "@/components/plan/PlanComposer";
 import { registerPlanComposerSwapTest } from "./helpers/planComposerSwapTest";
+import { registerPlanComposerPriceEstimateTests } from "./helpers/planComposerPriceEstimateTest";
 import { openPlanSuggestions, settlePlanComposer as settle } from "./helpers/planComposerHarness";
 import { nightAreaSelectorGroups } from "@/lib/nightAreaPicker";
 import NearMeSavedDrink from "@/components/nearme/NearMeSavedDrink";
@@ -156,47 +157,6 @@ async function mountComposer(): Promise<void> {
     await vi.waitFor(() => expect(document.querySelector(".planStops__placeholder")).toBeNull(), { timeout: 4000 });
   }
 }
-
-describe("restored Plan price estimates", () => {
-  it.each([
-    ["unknown", "unknown"],
-    ["present", "present"],
-    ["absent", "unknown"],
-    ["unknown", "absent"],
-    ["absent", "present"],
-    ["present", "absent"],
-    ["absent", "absent"],
-  ])("checks both venues before showing a total for %s and %s", async (first, second) => {
-    const restoredStops = GENERATED.stops.map((stop) => ({
-      ...stop, priceKind: "estimated", estimatedPintPricePence: 600,
-    }));
-    localStorage.setItem(PLAN_ROUTE_DRAFT_KEY, JSON.stringify({ stops: restoredStops, nightContext: null }));
-    let resolvePresence!: (presence: Record<string, string>) => void;
-    const presenceResponse = new Promise<Record<string, string>>((resolve) => { resolvePresence = resolve; });
-    fetchMock.mockImplementation(async (input) => {
-      if (String(input).includes("scope=public-price-presence")) return Response.json({ presence: await presenceResponse });
-      return Response.json([]);
-    });
-
-    await mountComposer();
-    const summary = () => document.querySelector('[data-testid="plan-route-summary"]')?.textContent;
-    expect(summary()).toContain("2 stops");
-    expect(summary()).not.toContain("Estimated");
-    expect(summary()).not.toContain("£12");
-    expect(document.querySelector(".planStops")?.textContent).not.toContain("£6.00");
-
-    await act(async () => {
-      resolvePresence({ "venue-a": first, "venue-b": second });
-    });
-    expect(summary()).not.toContain("Estimated");
-    if (first === "absent" && second === "absent") {
-      expect(summary()).toContain("£12 each for drinks");
-      expect(document.querySelector(".planStops")?.textContent).toContain("£6.00");
-    } else {
-      expect(summary()).not.toContain("£12");
-    }
-  });
-});
 
 describe("onboarding after a kept pub", () => {
   beforeEach(() => {
@@ -451,7 +411,8 @@ describe("onboarding after a kept pub", () => {
 });
 
 describe("route failure recovery", () => {
-  it("offers the map without losing the request after a refused route", async () => {
+  it.each([["web", "_blank"], ["ios", null], ["android", null]] as const)("offers the map without losing the request on %s", async (platform, target) => {
+    vi.stubGlobal("Capacitor", { isNativePlatform: () => platform !== "web", getPlatform: () => platform });
     fetchMock.mockImplementation(async (input) => String(input).includes("/api/plans/generate")
       ? Response.json({ error: { message: "We could not verify a 3-stop route in Soho with the information available." } }, { status: 422 })
       : Response.json([]));
@@ -464,8 +425,7 @@ describe("route failure recovery", () => {
     });
     await settle();
     const map = document.querySelector<HTMLAnchorElement>('a[data-plan-recovery="map"]');
-    expect(map?.getAttribute("href")).toBe("/map");
-    expect(map?.getAttribute("target")).toBe("_blank");
+    expect([map?.getAttribute("href"), map?.getAttribute("target")]).toEqual(["/map", target]);
     expect(document.body.textContent).toContain("could not verify");
     expect(JSON.stringify(sessionStorage)).toContain("step-free");
   });
@@ -738,7 +698,7 @@ describe("the Plan result", () => {
     expect(readPlanDraftEnvelope(session)?.draft.requestedStopCount).toBe(5);
     expect(readPlanDraftEnvelope(session)?.savedAt).toBe(pickerTime);
     expect(document.body.textContent).toContain("Opening and travel checks are unavailable for this restored draft.");
-    expect(document.body.textContent).toContain("This route needs a refresh");
+    await vi.waitFor(() => expect(document.body.textContent).toContain("This route needs a refresh"), { timeout: 4000 });
     now += 1000;
     writeAskPlanDraft({ query: "Clapham tonight", stopIds: [], stopNames: [], createdAt: new Date(now).toISOString() });
     await remountComposer();
@@ -1351,7 +1311,7 @@ describe("the Plan result", () => {
     });
     await mountComposer();
     expectDisplayedRoute(["Pub A", "Pub B"], ["venue-a", "venue-b"]);
-    expect(document.querySelector("#plan-route-stale-title")?.textContent).toBe("This route needs a refresh");
+    await vi.waitFor(() => expect(document.querySelector("#plan-route-stale-title")?.textContent).toBe("This route needs a refresh"), { timeout: 4000 });
     expect(document.querySelector('[aria-label="Accepted plan context"]')).toBeNull();
     expect(document.body.textContent).toContain("Opening and travel checks are unavailable for this restored draft.");
     expect(localStorage.getItem(PLAN_ROUTE_DRAFT_KEY)).toBe(originalV1);
@@ -1911,7 +1871,7 @@ describe("the Plan result", () => {
     for (let visit = 0; visit < 2; visit += 1) {
       expectDisplayedRoute(["Pub A", "Pub B"], ["venue-a", "venue-b"]);
       expect(document.querySelector<HTMLInputElement>("#plan-title")?.value).toBe(plan.title);
-      expect(document.querySelector("#plan-route-stale-title")?.textContent).toBe("This route needs a refresh");
+      await vi.waitFor(() => expect(document.querySelector("#plan-route-stale-title")?.textContent).toBe("This route needs a refresh"), { timeout: 4000 });
       expect(document.querySelector(".planComposer__submit")?.getAttribute("aria-disabled")).toBe("true");
       expect(document.body.textContent).toContain("Opening and travel checks are unavailable for this restored draft.");
       await act(async () => document.querySelector<HTMLFormElement>("#plan-composer")!.requestSubmit());
@@ -2214,8 +2174,8 @@ describe("the Plan result", () => {
       } else {
         const close = document.querySelector<HTMLButtonElement>('button[aria-label="Close Tune details"]')!;
         await act(async () => { close.click(); });
-        const regenerate = [...document.querySelectorAll<HTMLButtonElement>("button")]
-          .find((button) => button.textContent?.trim() === "Regenerate route")!;
+        await vi.waitFor(() => expect(document.querySelector(".planComposer__regenerate")?.textContent).toBe("Regenerate route"), { timeout: 4000 });
+        const regenerate = document.querySelector<HTMLButtonElement>(".planComposer__regenerate")!;
         await act(async () => { regenerate.click(); });
         await settle();
       }
@@ -2986,8 +2946,8 @@ describe("the Plan result", () => {
     });
     await settle();
 
+    await vi.waitFor(() => expect(document.querySelector(".planComposer__routeStale")?.textContent).toContain("You’ve changed the night since we sorted it"), { timeout: 4000 });
     const notice = document.querySelector(".planComposer__routeStale");
-    expect(notice?.textContent).toContain("You’ve changed the night since we sorted it");
     expect(notice?.textContent).not.toContain("Context changed");
     expect(notice?.querySelector("button")?.textContent).toBe("Regenerate route");
     expect(area.value).toBe("victoria");
@@ -3011,7 +2971,7 @@ describe("the Plan result", () => {
 
     vi.setSystemTime(new Date("2026-10-07T19:30:00Z"));
     await remountComposer();
-    expect(notice()?.querySelector("button")?.textContent).toBe("Regenerate route");
+    await vi.waitFor(() => expect(notice()?.querySelector("button")?.textContent).toBe("Regenerate route"), { timeout: 4000 });
     expect(notice()?.textContent).not.toContain(changedLine);
 
     await act(async () => { notice()!.querySelector("button")!.click(); });
@@ -3028,7 +2988,7 @@ describe("the Plan result", () => {
       area.dispatchEvent(new Event("change", { bubbles: true }));
     });
     await settle();
-    expect(notice()?.textContent).toContain(changedLine);
+    await vi.waitFor(() => expect(notice()?.textContent).toContain(changedLine), { timeout: 4000 });
   });
 
   it.each([
@@ -3151,7 +3111,7 @@ describe("automatic First pint generation", () => {
         time.dispatchEvent(new Event("input", { bubbles: true }));
       });
       expect(readPlanDraftEnvelope(sessionStorage)?.draft.startTime).toBe(manualStart);
-      expect(document.querySelector(".planComposer__routeStale")).not.toBeNull();
+      await vi.waitFor(() => expect(document.querySelector(".planComposer__routeStale")).not.toBeNull(), { timeout: 4000 });
     }
     vi.setSystemTime(new Date(submittedAt));
     await openTune();
@@ -3612,7 +3572,8 @@ describe("an accepted place the venue index has no name for", () => {
     if (reload) { const mounted = root!; await act(async () => { mounted.unmount(); }); host?.remove(); await mountHeld(); }
     if (emptyCard) await click([...document.querySelectorAll("button")].find((node) => node.textContent?.trim() === "Add another stop")!);
 
-    await click([...document.querySelectorAll("button")].find((node) => node.textContent === "Regenerate route")!);
+    await vi.waitFor(() => expect(document.querySelector(".planComposer__regenerate")?.textContent).toBe("Regenerate route"), { timeout: 4000 });
+    await click(document.querySelector<HTMLButtonElement>(".planComposer__regenerate")!);
     const sent = vi.mocked(fetch).mock.calls.find(([input]) => String(input).includes("/api/plans/generate"));
     expect(JSON.parse(String(sent?.[1]?.body))).toMatchObject({
       anchor: { venueId: order[0]!.id, source: heldFirst ? "near" : "tonight", venueIds: order.map((venue) => venue.id) },
@@ -3977,3 +3938,4 @@ describe("an accepted place the venue index has no name for", () => {
 });
 
 registerPlanComposerSwapTest({ getFetchMock: () => fetchMock, generated: GENERATED, mountComposer, sortIt, settle });
+registerPlanComposerPriceEstimateTests({ getFetchMock: () => fetchMock, generated: GENERATED, mountComposer });

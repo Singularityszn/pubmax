@@ -17,7 +17,7 @@ const CLOSED = {
 
 describe("reading provider availability off the wire", () => {
   it("gives every known provider a closed row when the answer names only some, in an older shape", () => {
-    // The shape e2e/ui-consistency-layout.spec.ts answers: three providers with
+    // The older shape names three providers with
     // `oauth`/`manual` flags. The editor indexed the record by every provider
     // and threw on `youtube`, which took the profile page to the error boundary.
     const read = readProviderCapabilities({

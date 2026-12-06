@@ -182,7 +182,6 @@ describe("GET /api/freshness", () => {
     // Vercel filesystem is read-only, so dating the feed by it reported a
     // healthy 6-hourly cron as stale.
     const STORE_STAMPED_FEEDS = new Set([
-      "night_signal_candidates",
       "whats_on",
       "weather",
     ]);

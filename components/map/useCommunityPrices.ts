@@ -111,8 +111,7 @@ export function rejectedCommunitySubmission(
   gateStatus?: string,
 ): CommunitySubmissionFailure {
   // The server's own word wins. A bare 401 or 409 from somewhere that named no
-  // status keeps the older reading, and 409 stays the handle answer there
-  // because only the gate itself can tell the age question apart from it.
+  // status keeps the older reading, and 409 stays the handle answer there.
   const contributionStatus =
     readContributionGateStatus(gateStatus) ??
     (status === 401
