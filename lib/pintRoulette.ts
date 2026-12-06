@@ -243,7 +243,7 @@ export function pintRoulettePointFromVenue(venue: Venue): PintRoulettePoint {
 }
 
 /** Spins the map's wheel gives per visit: the first and two more. */
-export const PINT_ROULETTE_SPINS = 3;
+const PINT_ROULETTE_SPINS = 3;
 
 /** The map's roulette sheet, one spin at a time. */
 export type PintRouletteSession =
