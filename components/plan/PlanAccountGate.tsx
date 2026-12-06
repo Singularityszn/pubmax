@@ -35,8 +35,10 @@ function serverPlannerPath(): string {
 }
 
 /** The planner opens for an account with a handle. Everyone else gets the one step before it. */
-export default function PlanAccountGate({ children, quiet = false }: {
+export default function PlanAccountGate({ children, quiet = false, closed = null }: {
   children: ReactNode;
+  /** Shown under the step before the planner, for a door that needs no account. */
+  closed?: ReactNode;
   /** A second gated part of the same page: it shows nothing until the planner opens. */
   quiet?: boolean;
 }) {
@@ -68,6 +70,7 @@ export default function PlanAccountGate({ children, quiet = false }: {
   if (quiet) return null;
   if (state === "pending") return <div className="planAccountGate" aria-busy="true" />;
   return (
+    <>
     <div className="planAccountGate" role="status">
       {state === "sign-in" ? (
         <EmptyState
@@ -104,5 +107,7 @@ export default function PlanAccountGate({ children, quiet = false }: {
         />
       )}
     </div>
+    {closed}
+    </>
   );
 }

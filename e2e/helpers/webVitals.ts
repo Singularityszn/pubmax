@@ -315,9 +315,9 @@ export const PRIMARY_INTERACTIONS: Record<string, PrimaryInteraction> = {
     label: "Ask Pub Pal a question",
   },
   "/plan": {
-    selector: ".planOwnCrawl__entry [data-primary-action] button",
+    selector: ".planOwnCrawl__entry .planOwnCrawl__searchField input",
     kind: "click",
-    label: "Build a crawl",
+    label: "Find a pub",
   },
   "/map": {
     selector: ".mapLayersFab",
@@ -507,12 +507,9 @@ export async function timeVenueSheet(page: Page, path: string): Promise<number> 
   return msFromNavigationStart(page);
 }
 
-/** /plan: navigation and the first tap until pub search is editable. */
+/** /plan: navigation until pub search is editable. */
 export async function timePlanEditable(page: Page): Promise<number> {
   await page.goto("/plan", { waitUntil: "commit" });
-  const start = page.getByRole("button", { name: "Build a crawl", exact: true });
-  await expect(start).toBeEnabled({ timeout: PRODUCT_TIMING_CEILING_MS });
-  await start.click();
   await expect(page.getByRole("searchbox", { name: "Find a pub" })).toBeEditable({
     timeout: PRODUCT_TIMING_CEILING_MS,
   });

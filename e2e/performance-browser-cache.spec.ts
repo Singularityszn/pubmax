@@ -103,12 +103,12 @@ test("the home measurement uses the map control after a redirect", async ({ page
   }
 });
 
-test("the Plan measurement uses the first Build a crawl action", async ({ page }) => {
+test("the Plan measurement uses the first tap on the pub search", async ({ page }) => {
   const { exercisePrimaryAction } = await import("./helpers/webVitals");
   const server = createServer((_request, response) => {
     response.writeHead(200, { "content-type": "text/html" });
-    response.end(`<main><section class="planOwnCrawl__entry"><div data-primary-action>
-      <button onclick="document.getElementById('result').textContent='opened'">Build a crawl</button>
+    response.end(`<main><section class="planOwnCrawl__entry"><div class="planOwnCrawl__searchField">
+      <input type="search" onclick="document.getElementById('result').textContent='opened'">
       </div></section><output id="result"></output></main>`);
   });
   server.listen(0, "127.0.0.1");
@@ -125,12 +125,12 @@ test("the Plan measurement uses the first Build a crawl action", async ({ page }
   }
 });
 
-test("the Plan editable timing waits for the pub search after the first tap", async ({ browser }) => {
+test("the Plan editable timing waits for the pub search to take input", async ({ browser }) => {
   const { timePlanEditable } = await import("./helpers/webVitals");
   const server = createServer((_request, response) => {
     response.writeHead(200, { "content-type": "text/html" });
-    response.end(`<main><button onclick="document.getElementById('pub').hidden=false">Build a crawl</button>
-      <label id="pub" hidden>Find a pub<input type="search"></label></main>`);
+    response.end(`<main><label>Find a pub<input id="pub" type="search" disabled></label>
+      <script>setTimeout(() => { document.getElementById("pub").disabled = false; }, 50)</script></main>`);
   });
   server.listen(0, "127.0.0.1");
   await once(server, "listening");

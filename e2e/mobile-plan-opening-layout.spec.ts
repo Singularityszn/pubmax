@@ -10,16 +10,13 @@ async function prepareBlankPlan(page: Page): Promise<void> {
   await signInForPlanner(page);
 }
 
-test("a new phone plan offers a blank crawl before pub-list import", async ({ page }) => {
+test("a new phone plan opens on the crawl builder, with pub-list import behind More", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await prepareBlankPlan(page);
   await page.goto("/plan");
 
-  const start = page.getByRole("button", { name: "Build a crawl", exact: true });
   const importDoor = page.getByRole("button", { name: "Import pub list", exact: true });
-  await expect(start).toBeInViewport();
   await expect(page.getByRole("textbox", { name: "Where, how many, what budget" })).toHaveCount(0);
-  await start.click();
   await expect(page.getByRole("searchbox", { name: "Find a pub" })).toBeInViewport();
   await expect(page.getByRole("list", { name: "Stops, in walking order" })).toHaveCount(0);
 

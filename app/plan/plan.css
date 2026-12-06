@@ -671,22 +671,19 @@
   padding-block-start: var(--space-6);
 }
 
-.planOwnCrawl__entry {
-  grid-column: 1 / -1;
-  padding-block: var(--space-6) 0;
-  padding-inline: 0;
-}
-
-.planComposer[data-plan-entry]:not(:has(> .planComposer__earlyChoice:popover-open)) {
-  padding-block-end: var(--space-2);
-}
-
 /* Before hydration, Suggest pubs opens this popover natively and the painted
-   form under the entry takes its place (components/plan/planEarlyChoice.ts). */
+   form under the sheet takes its place (components/plan/planEarlyChoice.ts). */
 .planComposer__earlyChoice,
 .planComposer[data-plan-entry] > .planDescribeFirst { display: none; }
 .planComposer[data-plan-entry]:has(> .planComposer__earlyChoice:popover-open) > .planOwnCrawl__entry { display: none; }
 .planComposer[data-plan-entry]:has(> .planComposer__earlyChoice:popover-open) > .planDescribeFirst { display: grid; }
+
+.planOwnCrawl__entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  min-inline-size: 0;
+}
 
 .planComposer.planOwnCrawl {
   grid-template-columns: minmax(0, 1fr);
@@ -710,18 +707,38 @@
   gap: var(--space-4);
 }
 
+/* The sheet's bar: the way out, the name of the screen, the save. It stays
+   at the top of the screen on the sheet material, as the dock does. */
 .planOwnCrawl__heading {
-  justify-items: start;
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 3;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  margin-inline: calc(-1 * var(--space-2));
+  padding: var(--space-2);
+  border: 1px solid var(--sheet-material-border);
+  border-radius: var(--radius-pill);
+  background: var(--sheet-material);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+  box-shadow: var(--sheet-material-shadow);
 }
 
 .planOwnCrawl__heading h1 {
   margin: 0;
+  font-size: var(--text-lg);
   line-height: 1.2;
-  text-wrap: pretty;
+  text-align: center;
+  text-wrap: balance;
 }
 
-.planOwnCrawl__heading h1 {
-  font-size: clamp(2rem, 5vw, 3.5rem);
+@media (prefers-reduced-transparency: reduce) {
+  .planOwnCrawl__heading {
+    background: var(--sheet-material-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 .planOwnCrawl__details select {
@@ -2456,6 +2473,12 @@ html[data-text-scale="large"] .planComposer__lock[data-name-seat="true"] .planCo
 }
 .planMore > summary::-webkit-details-marker { display: none; }
 .planMore[open] > summary { margin-bottom: var(--space-2); }
+.planMore > .uiButton { display: flex; inline-size: fit-content; margin-block: var(--space-3); }
+/* The action bar above owns the paper down to the foot of the screen. The
+   door after it draws over that paper, so it is never hidden at the form's end. */
+@media (max-width: 640px) {
+  .planMore { position: relative; z-index: var(--z-nav); }
+}
 .planMore :is(.pubImportDoor, .pubToolsPage) { max-width: none; margin-inline: 0; }
 
 /* The More door sits outside the form, so on a result it takes the

@@ -14,7 +14,8 @@ export function describeFirstQuery(page: Page): Locator {
 }
 
 /**
- * "Plan it" submits the suggestion form after "Suggest pubs" opens it.
+ * "Plan it" submits the suggestion form after "Suggest pubs" opens it. The
+ * create sheet keeps "Suggest pubs" behind its More door.
  * "Make a plan" belongs to the full composer's concierge field.
  */
 export function describeFirstSubmit(page: Page): Locator {
@@ -23,13 +24,17 @@ export function describeFirstSubmit(page: Page): Locator {
 
 export async function openPlanSuggestions(page: Page): Promise<void> {
   const entry = page.getByRole("button", { name: "Suggest pubs", exact: true });
+  const more = page.locator("details.planMore > summary");
   const query = describeFirstQuery(page);
-  await expect(entry.or(query).first()).toBeVisible();
-  if (await entry.isVisible()) await entry.click();
+  await expect(more.or(query).first()).toBeVisible();
+  if (await query.isVisible()) return;
+  // A native disclosure, so it opens before hydration too.
+  if (!(await entry.isVisible())) await more.click();
+  await entry.click();
 }
 
 /**
- * Open suggestions from the blank-start entry screen before opening Options.
+ * Open suggestions from the create sheet's More door before opening Options.
  * The native details element needs no React state to open.
  */
 export async function openDescribeFirstOptions(page: Page): Promise<void> {

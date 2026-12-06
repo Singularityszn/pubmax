@@ -13,6 +13,7 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type ReactNode,
 } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -27,10 +28,10 @@ import { AcceptedContextPanel, acceptedPlanAreaLabel } from "@/components/plan/P
 import { planStopPrice } from "@/components/plan/planStopPrice";
 import PlanDescribeFirst, { type PlanEntryStarter } from "@/components/plan/PlanDescribeFirst";
 import PlanDraftBack from "@/components/plan/PlanDraftBack";
-import { PLAN_EARLY_SUGGEST_ID, PLAN_EARLY_RECOVERY_PROBE, takePlanEarlyChoice } from "@/components/plan/planEarlyChoice";
+import { PLAN_EARLY_SUGGEST_ID, takePlanEarlyChoice } from "@/components/plan/planEarlyChoice";
 import { Button } from "@/components/ui/button";
 import PlanEventChoice, { eventStopBlock } from "@/components/plan/PlanEventChoice";
-import Screen from "@/components/ui/screen";
+import PlanCreateSheet, { PlanMoreDoor } from "@/components/plan/PlanCreateSheet";
 import PourLine from "@/components/plan/PourLine";
 import { composerEntryMode, composerRouteStaleForSave, recoveredComposerRequest } from "@/components/plan/composerDraftSaveFields";
 import { stopZoneEstimate, usePlanPriceAbsence } from "@/components/plan/usePlanPriceAbsence";
@@ -40,7 +41,7 @@ import { buildCrawlMapHref } from "@/lib/crawlUrl";
 import { readProviderAccountSignal, readProviderAnsweredAccountSignal } from "@/lib/authProviderRevision";
 import { authedActionFetch, compositeActionSignal } from "@/lib/authedFetch";
 import { haptic } from "@/lib/nativeHaptics";
-import { PLAN_FIELD_LABEL, PLAN_HEADING, PLAN_RESUBMIT_LABEL } from "@/lib/planCopy";
+import { PLAN_FIELD_LABEL, PLAN_RESUBMIT_LABEL } from "@/lib/planCopy";
 import { planTimeWindowsOff, type PlanAreaTimeFits } from "@/lib/planAreaHours";
 import { moveItem } from "@/lib/planStopReorder";
 import { nearestNeighbourOrder } from "@/lib/planAddMorePubs";
@@ -2110,6 +2111,7 @@ function PlanComposerForm({
   starter,
   areaTimeFits,
   earlyChoice,
+  more,
 }: {
   recoveredDraft: ReturnType<typeof parsePlanDraft>;
   recoveredRouteDraft: StoredRouteDraft | null;
@@ -2129,6 +2131,7 @@ function PlanComposerForm({
   starter: PlanEntryStarter | null;
   areaTimeFits: PlanAreaTimeFits | null;
   earlyChoice: boolean;
+  more: ReactNode;
 }) {
   const router = useRouter();
   const formLifetime = useRef<AbortController | null>(null);
@@ -2255,6 +2258,14 @@ function PlanComposerForm({
   const showPlanEntry = !readOnly && !ownCrawl && !suggestionsOpened && !earlyChoice && !askDraftQuery && !conciergeQuery && !stops.length
     && !recoveredDraft && !recoveredRouteDraft && !hasDurableIntakeDraft && !handoff
     && !(canPersist && dryRoundFromSearch(window.location.search));
+  // One door, one sheet: a blank start is the builder itself (issue #3913).
+  // It becomes the reader's own crawl, and reads the pub list, on first use.
+  const building = ownCrawl || showPlanEntry;
+  function startOwnCrawl() {
+    if (!showPlanEntry || !canPersist) return;
+    setTitle("");
+    setOwnCrawl(true);
+  }
   const askDraftConsumedRef = useRef(false);
   // The crawl an ask drafted, read from the same session draft. takePalDraft
   // owns when a generation spends it and when a failed one gives it back
@@ -3138,6 +3149,7 @@ function PlanComposerForm({
   function updateOwnStops(next: DraftStop[], message: string) {
     if (activityRef.current !== "idle") return;
     pendingDraftSave.current = true;
+    startOwnCrawl();
     setStops(next);
     setPlanAnchor((anchor) => anchor?.outcome === "anchor-only" && next.length > 1
       ? { ...anchor, outcome: "route" }
@@ -3862,13 +3874,13 @@ function PlanComposerForm({
   const fieldsBlock = (
     <>
       <div className="planComposer__field planComposer__field--wide">
-        <label htmlFor="plan-title">{ownCrawl ? "Name the crawl" : "Name the night"}</label>
-        <input id="plan-title" type="text" maxLength={80} disabled={submitting} value={title} onChange={(event) => { if (activityRef.current === "locking") return; pendingDraftSave.current = true; setTitle(event.target.value); }} />
+        <label htmlFor="plan-title">{building ? "Name the crawl" : "Name the night"}</label>
+        <input id="plan-title" type="text" maxLength={80} disabled={submitting} readOnly={showPlanEntry && !canPersist} value={showPlanEntry ? "" : title} onChange={(event) => { if (activityRef.current === "locking") return; pendingDraftSave.current = true; if (showPlanEntry) setOwnCrawl(true); setTitle(event.target.value); }} />
       </div>
       {creatorName ? <p>Shown on the invite as {creatorName}</p> : null}
       <div className="planComposer__field">
-        <label htmlFor="plan-time">{ownCrawl ? "Date and time (London)" : nightContext && !planUsesPintPrices(nightContext) ? "First stop" : "First pint"}</label>
-        <input id="plan-time" type="datetime-local" required disabled={submitting} aria-invalid={lockHint === PLAN_START_TIME_HINT ? true : undefined} aria-describedby={lockHint === PLAN_START_TIME_HINT ? "plan-lock-hint" : undefined} value={startTime} onChange={(event) => updatePlanStartTime(event.target.value)} />
+        <label htmlFor="plan-time">{building ? "Date and time (London)" : nightContext && !planUsesPintPrices(nightContext) ? "First stop" : "First pint"}</label>
+        <input id="plan-time" type="datetime-local" required disabled={submitting} aria-invalid={lockHint === PLAN_START_TIME_HINT ? true : undefined} aria-describedby={lockHint === PLAN_START_TIME_HINT ? "plan-lock-hint" : undefined} value={startTime} onChange={(event) => { startOwnCrawl(); updatePlanStartTime(event.target.value); }} />
         {/* Late in the evening the default is tomorrow at 19:00, so the night
             the reader is standing in needs a door of its own. It carries the
             date because an early-hours slot reads as tomorrow on a calendar
@@ -3881,7 +3893,7 @@ function PlanComposerForm({
             disabled={submitting}
             onClick={() => {
               const slot = tonightLondonStartInput();
-              if (slot) updatePlanStartTime(slot);
+              if (slot) { startOwnCrawl(); updatePlanStartTime(slot); }
             }}
           >
             Tonight, {tonightLabel}
@@ -4028,19 +4040,20 @@ function PlanComposerForm({
     setSuggestionsOpened(true);
   }
 
-  if (ownCrawl) return (
-    <form id="plan-composer" className="planComposer planOwnCrawl" onSubmit={submit} noValidate>
-      {saveSignIn}
-      <header className="planOwnCrawl__heading">
-        <h1>Build a crawl</h1>
-        {stops.length === 0 ? <Button type="button" variant="secondary" shape="pill" onClick={openSuggestions}>Suggest pubs</Button> : null}
-      </header>
-      {draftSaveNotice}
-      {/* The prototype's order: what it is called and when, then the pubs. */}
-      <section className="planOwnCrawl__details" aria-label="Crawl details">
-        {fieldsBlock}
-      </section>
-      <fieldset className="planOwnCrawl__controls" disabled={submitting}>
+  const moreDoor = <PlanMoreDoor live={canPersist} ask={building && stops.length === 0 ? openSuggestions : undefined}>{more}</PlanMoreDoor>;
+  const sheet = (
+    <PlanCreateSheet
+      saveDisabled={!canPersist || lockBusy || stops.length === 0}
+      saveLabel={submitting ? "Saving crawl…" : stops.length === 0 ? "Add a pub to start" : "Save crawl"}
+      notice={draftSaveNotice}
+      details={fieldsBlock}
+      foot={<>
+        <p className="planComposer__srOnly" role="status">{routeStatus}</p>
+        {resultStrip}
+        {error ? <PlanComposerErrorNotice message={error} /> : null}
+      </>}
+    >
+      <fieldset className="planOwnCrawl__controls" disabled={submitting || !canPersist} onFocus={startOwnCrawl} onChange={startOwnCrawl}>
         <PlanManualStops
           stops={stops}
           lockedFirstVenueId={heldVenueId ?? planAnchor?.venueId}
@@ -4056,37 +4069,22 @@ function PlanComposerForm({
           prices={{ zoneIndex: displayZoneIndex, publicPriceAbsent, allowPintPrices }}
         />
       </fieldset>
-      <p className="planComposer__srOnly" role="status">{routeStatus}</p>
-      {resultStrip}
-      {error ? <PlanComposerErrorNotice message={error} /> : null}
-      <Button type="submit" shape="pill" disabled={lockBusy || stops.length === 0}>
-        {submitting ? "Saving crawl…" : stops.length === 0 ? "Add a pub to start" : "Save crawl"}
-      </Button>
-    </form>
+    </PlanCreateSheet>
   );
 
   return (
-    <form id={showPlanEntry ? undefined : "plan-composer"} className="planComposer" data-plan-entry={showPlanEntry ? "" : undefined} data-result={resultMode ? "true" : undefined} onSubmit={submit} noValidate>
+    <>
+    <form id={showPlanEntry ? undefined : "plan-composer"} className={building ? "planComposer planOwnCrawl" : "planComposer"} data-plan-entry={showPlanEntry ? "" : undefined} data-result={resultMode ? "true" : undefined} onSubmit={submit} noValidate>
       {saveSignIn}
-      {/* The painted describe-first form stays below the entry, hidden, so
+      {/* The painted describe-first form stays under the sheet, hidden, so
           Suggest pubs can open it before hydration (planEarlyChoice.ts). */}
-      {showPlanEntry ? <>
-        <Screen
-          className="planOwnCrawl__entry"
-          title={PLAN_HEADING}
-          titleId="plan-entry-title"
-          primaryShape="pill"
-          primary={<button type="button" disabled={!canPersist} onClick={openOwnCrawl}>Build a crawl</button>}
-          secondary={<>
-            <button type="button" suppressHydrationWarning popoverTarget={canPersist ? undefined : PLAN_EARLY_SUGGEST_ID} popoverTargetAction="show" onClick={openSuggestions}>Suggest pubs</button>
-            {canPersist ? null : <script dangerouslySetInnerHTML={{ __html: PLAN_EARLY_RECOVERY_PROBE }} />}
-          </>}
-        />
-        {canPersist ? null : <div id={PLAN_EARLY_SUGGEST_ID} className="planComposer__earlyChoice" popover="manual" />}
+      {building ? <>
+        {sheet}
+        {showPlanEntry && !canPersist ? <div id={PLAN_EARLY_SUGGEST_ID} className="planComposer__earlyChoice" popover="manual" /> : null}
       </> : null}
-      {tuneOpen ? null : draftSaveNotice}
+      {tuneOpen || building ? null : draftSaveNotice}
       {generationFailed ? <p>Your request stays here. <PlanMapRecoveryLink /></p> : null}
-      {handoff && (
+      {handoff && !ownCrawl && (
         <AcceptedContextPanel
           handoff={eventResolved ? { ...handoff, conflicts: handoff.conflicts.filter(
             (conflict) => conflict.code !== "intent-preserved-existing",
@@ -4100,7 +4098,7 @@ function PlanComposerForm({
           releaseDisabled={submitting}
         />
       )}
-      {planComposerShowsDescribeFirst({
+      {ownCrawl ? null : planComposerShowsDescribeFirst({
         heldVenueId,
         completed: planIntake.completed,
         entryMode,
@@ -4135,7 +4133,7 @@ function PlanComposerForm({
           }}
         />
       ) : null}
-      {composerVisible ? (
+      {composerVisible && !ownCrawl ? (
         <>
           {resultMode ? (
             <>
@@ -4191,6 +4189,8 @@ function PlanComposerForm({
         </>
       ) : null}
     </form>
+    {moreDoor}
+    </>
   );
 }
 
@@ -4238,7 +4238,9 @@ function trackPlanLockEvents(
 
 // The recovery boundary arbitrates saved drafts before the composer mounts.
 // eslint-disable-next-line complexity
-export default function PlanComposer({ starter = null, areaTimeFits = null }: {
+export default function PlanComposer({ starter = null, areaTimeFits = null, more = null }: {
+  /** The rarely used doors, shown behind the sheet's one More disclosure. */
+  more?: ReactNode;
   /** The prerendered starter shown in suggestions (lib/planStarter.ts). */
   starter?: PlanEntryStarter | null;
   /** Which times each area's listed opening hours can meet, read with the page. */
@@ -4426,6 +4428,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null }: {
       handoff={handoff}
       starter={starter}
       areaTimeFits={areaTimeFits}
+      more={more}
       earlyChoice={accountGeneration === 0 && !remount && earlyChoice}
       canPersist={hydrated && alternative?.phase !== "deferred"}
       readOnly={alternative?.phase === "deferred"}

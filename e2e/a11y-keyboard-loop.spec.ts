@@ -229,7 +229,10 @@ test.describe("keyboard: the core loop is operable with no pointer", () => {
     await page.goto("/plan");
     await page.waitForTimeout(2_000);
 
-    // The planner opens on its two entries. Suggest pubs reveals the field.
+    // The planner opens on the crawl builder. More holds Suggest pubs, which
+    // reveals the field.
+    await tabTo(page, /^More$/);
+    await page.keyboard.press("Enter");
     await tabTo(page, /^Suggest pubs$/);
     await page.keyboard.press("Enter");
     const field = describeFirstQuery(page);
