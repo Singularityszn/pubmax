@@ -171,6 +171,11 @@
     border-radius: 0;
   }
 
+  /* At night the sign hangs on the sheet's own surface, not on a second grey. */
+  html[data-theme="dark"] .mobileSharedSheet .venueHero {
+    background: transparent;
+  }
+
   /* Like, Want to try and Share sit in the head's row, across from the way
      out. They stack above the floating head, or it takes their taps. */
   .mobileSharedSheet .venueHeroActions {
