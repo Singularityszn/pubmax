@@ -33,8 +33,6 @@ function makePrice(pint_name: string, price_gbp: number): VenuePrice {
     pub_url: "https://example.com/menu",
     constructed_pub_url: "",
     borough_urls: "",
-    phone_number: "",
-    email: "",
     website: "",
     booking_link: "",
     image_url: "",

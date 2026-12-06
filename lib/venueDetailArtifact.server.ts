@@ -12,6 +12,7 @@ import { createHash } from "node:crypto";
 import path from "path";
 
 import { cityIdFromVenueId } from "@/lib/cityVenueIds";
+import { firstHttp } from "@/lib/httpUrl";
 import type { FoodCategory } from "@/lib/food";
 import { slimVenueToPin } from "@/lib/slimPins";
 import { lookupCanonicalVenueId } from "@/lib/venueAliases";
@@ -129,7 +130,7 @@ export function venueFromDetailArtifact(
         cocktails:
           seed.kind === "bar" && seed.anchor.kind === "house_cocktail",
       },
-      website: seed.sourceUrl,
+      website: firstHttp(seed.sourceUrl),
       description: seed.story.text,
       sourceDatasets: ["famous_venues"],
       anchorLabel: seed.anchor.label,

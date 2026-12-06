@@ -11,7 +11,6 @@ import {
   TABLE_REQUEST_NOT_SENT_LINE,
   TABLE_REQUEST_OPERATOR_FOOTER,
   tableRequestDateBounds,
-  tableRequestMailtoHref,
   tableRequestOperatorEmail,
   toOperatorTableRequest,
   validateTableRequest,
@@ -144,6 +143,19 @@ describe("validateTableRequest", () => {
   });
 
   it.each([
+    ["a plain London number", "020 7123 4567", "02071234567"],
+    ["a dialable value", "tel:02071234567", "02071234567"],
+    ["a website", "\u{1F310} https://www.lsesu.com/social/three-tuns/", null],
+    ["an email", "hello@example.com", null],
+    ["a note rather than a number", "call the bar", null],
+    ["too few digits", "12345", null],
+    ["too many digits", "1234567890123456", null],
+  ])("reads a phone contact written as %s", (_label, value, expected) => {
+    const result = validateTableRequest(body({ contact: { kind: "phone", value } }), USER, NOW);
+    expect(result.ok ? result.fields.contactValue : null).toBe(expected);
+  });
+
+  it.each([
     [5, false],
     [6, true],
     [20, true],
@@ -197,15 +209,6 @@ describe("the words a request is sent in", () => {
     expect(email.html).toContain("The Crown &amp; Anchor");
     expect(email.html).not.toContain("<script>");
     expect(email.html).toContain("&lt;script&gt;");
-  });
-
-  it("builds the person's own prefilled email to the pub's published address", () => {
-    const href = tableRequestMailtoHref("mailto:bar@thecrown.example", "The Crown", request);
-    expect(href.startsWith("mailto:bar@thecrown.example?subject=")).toBe(true);
-    const url = new URL(href);
-    expect(url.searchParams.get("subject")).toBe("Table for 8 at The Crown, Saturday 14 November");
-    expect(url.searchParams.get("body")).toContain("Reply by email to sam@example.com.");
-    expect(url.searchParams.get("body")).not.toContain("PUBMAXX");
   });
 
   it("says plainly what is free and what PUBMAXX did not do", () => {
