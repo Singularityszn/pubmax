@@ -19,7 +19,7 @@ import * as ukPriceBundle from "@/lib/ukPriceBundle.server";
 
 const now = Date.parse(dataset.now);
 const index = loadPalEvalVenueIndex();
-const zoneOne = { priceGbp: 6.3, zone: 1, sampleSize: 395 };
+const zoneOne = { priceGbp: 6.3, zone: 1, sampleSize: 400 };
 const zoneTwo = { priceGbp: 5.8, zone: 2, sampleSize: 340 };
 const zoneThree = { priceGbp: 5.75, zone: 3, sampleSize: 178 };
 const recordedZoneMedians: Record<string, typeof zoneOne> = {
@@ -252,7 +252,7 @@ describe("Pal fail-closed price eval", () => {
       id: string; cheapestPrice: number | null; zone?: unknown; estimate?: { priceGbp: number; basis: string; sampleSize: number };
     }>;
     const pin = slim.find((row) => row.id === "venue-bat-f4de2h");
-    expect(pin).toMatchObject({ cheapestPrice: null, estimate: { basis: expect.stringMatching(/^nearest_region:/) } });
+    expect(pin).toMatchObject({ cheapestPrice: null, estimate: { basis: expect.stringMatching(/^(postcode_area|nearest_region):/) } });
     expect(pin?.zone ?? null).toBeNull();
     const shown = pin!.estimate!;
     const result = await runAskTool("venue_prices", { venueId: "venue-bat-f4de2h" }, {

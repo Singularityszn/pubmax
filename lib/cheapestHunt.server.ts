@@ -58,7 +58,7 @@ async function readHunt(): Promise<HuntRead> {
   });
   return {
     pints: [...londonHuntPints(venues, now), ...bundleHuntPints(bundle.byVenue, placeOf, now)],
-    unnamedPriceCities: citiesWithUnnamedPints(bundle.byVenue, placeOf, now),
+    unnamedPriceCities: citiesWithUnnamedPints(bundle.byVenue, placeOf),
   };
 }
 
