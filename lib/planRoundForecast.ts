@@ -1,18 +1,18 @@
 // The round at one stop, from the prices the pub's own record lists.
 //
 // Review item B6. For each crew member who picked a usual drink
-// (lib/planUsualDrink.ts), the figure this pub lists for that drink, with the
-// day it was read, or nothing. The total adds the listed figures and says how
+// (lib/planUsualDrink.ts), the figure this pub lists for that drink, or
+// nothing. The total adds the listed figures and says how
 // many of the round's drinks it covers, because a total over three of four
 // drinks is not the price of four.
 //
 // FOUR RULES.
 // 1. LISTED ONLY. The beer figure is the pub's pint price lane, taken only
-//    where that lane is a listed or sourced price with a read day
-//    (lib/venuePriceLane.ts decides the lane; this module only accepts or
-//    declines it). A modelled estimate, a drinker report waiting for a second
-//    drinker, a disputed split and an aged report are not listed prices, so
-//    they print "not listed" here.
+//    where that lane is a listed or sourced price with a publisher, whatever
+//    its date (lib/venuePriceLane.ts decides the lane; this module only
+//    accepts or declines it). A modelled estimate, a drinker report waiting
+//    for a second drinker, a disputed split and an aged report are not listed
+//    prices, so they print "not listed" here.
 // 2. THE SERVING IS STATED, NEVER INFERRED. A wine figure is a menu row whose
 //    own serving field says 175 ml (`measureFromServingSize`). A row with no
 //    stated size, or another size, is not a 175 ml glass and is never scaled
@@ -36,7 +36,7 @@ import { venueBundlePrices, venuePriceLane, venueSourcedPrice } from "@/lib/venu
 import { venuePriceUpdatesOf } from "@/lib/venuePriceUpdates";
 import type { Venue } from "@/lib/venues";
 
-/** One listed figure, with what it is and the day it was read. */
+/** One listed figure and what it is. */
 export type RoundListedPrice = {
   priceGbp: number;
   /** ISO instant or day the source was read, or null when none is recorded. */

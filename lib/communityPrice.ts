@@ -68,8 +68,8 @@ export const NO_ALCOHOL_DRINK_CATEGORIES: readonly DrinkCategory[] = [
 export const DEFAULT_SUBMIT_CATEGORY: DrinkCategory = "beer";
 
 /**
- * The MAP's candidate figure for a drink category: the best-corroborated
- * in-window report, which is not necessarily the freshest one. The sheet shows
+ * The MAP's candidate figure for a drink category: the newest corroborated
+ * report, which is not necessarily the freshest one. The sheet shows
  * the freshest row; the map paints this one, so a lone fresh disagreement can
  * neither repaint the map nor un-paint an already-corroborated figure - only a
  * contradiction that itself reaches the threshold takes the map over. Derived
@@ -116,10 +116,9 @@ export type CommunityPrice = {
    */
   corroborations?: number;
   /**
-   * The category's best-corroborated in-window figure, riding alongside the
-   * freshest (sheet) row this object is. Absent when the category has no
-   * in-window report at all - the cautious reading falls back to the row
-   * itself, which the age gate then refuses anyway.
+   * The category's newest corroborated figure, riding alongside the freshest
+   * (sheet) row this object is. Absent when the category has no priced row -
+   * the cautious reading falls back to the row itself.
    */
   mapCandidate?: CommunityPriceMapCandidate;
 };
@@ -211,13 +210,13 @@ export function validateCommunityPrice(input: unknown): CommunityPriceValidation
 
 // ── Trust policy: what a community figure has to earn before it moves the map ─
 //
-// Captain decision 2026-07-26 (community-price-trust-model / -max-age), closing
-// review findings F1 (product half) and F4. TWO gates, both pure read-side
-// policy over rows the store already keeps - nothing new is written, and the
-// pub's own sheet is never gated: a submission ALWAYS shows there, dated, from
-// the first tap. What the gates protect is the MAP - pin colour, list rows and
-// the cheapest buckets - where one account could otherwise repaint
-// every pub in London permanently (F1) with a figure that never ages out (F4).
+// Captain decision 2026-07-26 (community-price-trust-model), closing review
+// finding F1 (product half). ONE gate, pure read-side policy over rows the
+// store already keeps - nothing new is written, and the pub's own sheet is
+// never gated: a submission ALWAYS shows there from the first tap. What the
+// gate protects is the MAP - pin colour, list rows and the cheapest buckets -
+// where one account could otherwise repaint every pub in London (F1). A date
+// only orders reports; it never retires one.
 //
 // The whole policy lives here, browser-safe, so the store that counts it, the
 // merge that enforces it and the copy that explains it read the same constants.
@@ -321,17 +320,17 @@ export function countCorroborations(
 }
 
 /**
- * The agreement cluster with the most independent submitters, restricted to
- * ties broken by freshness. Every row anchors
- * its own cluster (the set of rows agreeing with it within the shared
- * tolerance), which mirrors exactly how `corroborations` is counted for the
- * sheet row - one definition of agreement, every question asked of it here.
- * This is what stops a lone fresh disagreement un-painting an already-
- * corroborated figure. Null when the set has no priced row at all.
+ * The newest row whose agreement cluster reaches the corroboration threshold,
+ * else the newest row. A date only orders rows. Every row anchors its own
+ * cluster (the set of rows agreeing with it within the shared tolerance),
+ * which mirrors exactly how `corroborations` is counted for the sheet row -
+ * one definition of agreement, every question asked of it here. This is what
+ * stops a lone fresh disagreement un-painting an already-corroborated figure.
+ * Null when the set has no priced row at all.
  *
  * ONE owner on purpose: the map candidate, the corroboration roll-up and the
- * credited trust cluster all read this, so a change to the tie rule or the age
- * handling can never credit a cluster the map refuses to paint.
+ * credited trust cluster all read this, so a change to the selection rule can
+ * never credit a cluster the map refuses to paint.
  */
 export function bestCorroboratedRow<T extends CommunityPriceAgreementRow>(
   rows: readonly T[],
@@ -394,10 +393,9 @@ export function drivesMap(
 }
 
 /**
- * What the map would actually paint for this category: the best-corroborated
- * in-window figure when the store attached one, else the row itself (the
- * cautious fallback - a row with no candidate has no in-window backing, so the
- * age gate refuses it downstream). Resolving here, in the one vocabulary, is
+ * What the map would actually paint for this category: the newest
+ * corroborated figure when the store attached one, else the row itself (the
+ * cautious fallback). Resolving here, in the one vocabulary, is
  * what stops a lone fresh disagreement un-painting a corroborated price: the
  * sheet row and the map figure are allowed to differ, and every map-side
  * consumer must ask for the candidate rather than trusting the sheet row.
@@ -457,7 +455,7 @@ export function mapPintOf(
 
 /**
  * The gate applied to the figure the MAP would paint for this category - the
- * best-corroborated in-window candidate when the store attached one, else the
+ * newest corroborated candidate when the store attached one, else the
  * row itself (the same cautious fallback `mapCandidateOf` takes). Takes only the
  * three fields the gate reads, so a sheet row and a full record can both ask it.
  */
@@ -608,7 +606,7 @@ export function paintsMap(
  * provisional mark is not necessarily a pin that can ever print a price.
  *
  *   paint - a curated pin. It carries the mark now and, once the figure is
- *           corroborated and in window, the price itself;
+ *           corroborated, the price itself;
  *   mark  - a UK base pin. It carries the mark and NOTHING else, ever: base
  *           features hold no band, no cheapest price and no pin label, and
  *           `mergeCommunityPriceSignals` never reaches a `venue-uk-*` id. A

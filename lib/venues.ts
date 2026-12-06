@@ -842,17 +842,16 @@ export function formatSourceReadAge(iso: string | null | undefined, now: Date = 
 // AGENTS.md pin law: "an uncorroborated report cannot reach either lane" (the
 // pin's colour band and its printed figure). A lone Pint Drop used to reach
 // both through mergeVenueDrops / usePintDrops.venueSignals; this gate closes
-// that. What earns the map is the drop lane's best-corroborated in-window
-// candidate:
+// that. What earns the map is the drop lane's newest corroborated candidate:
 // - only organic (non-demo) drops carrying a real price count;
-// - only drops inside the community max-age window count — an aged report is a
-//   record of a night, not evidence about tonight;
+// - a drop's date only orders drops and never retires one;
 // - independence is counted on server-derived authority keys (a drinker
 //   agreeing with themselves is still one report), with agreement inside the
 //   shared tolerance of the candidate figure;
-// - the best-backed candidate wins, so a lone fresh disagreement can neither
-//   repaint the map nor un-paint an already-corroborated figure — the same
-//   rule mapCandidateOf keeps for community submissions.
+// - the newest candidate with two or more backers wins, so a lone fresh
+//   disagreement can neither repaint the map nor un-paint an already-
+//   corroborated figure — the same rule mapCandidateOf keeps for community
+//   submissions.
 // Returns null when nothing on offer has earned the map. Ties keep the earlier
 // (newest-first) drop, matching the store's ordering.
 // THE ONE QUESTION every lane below asks first, and the whole of what
@@ -959,7 +958,7 @@ export function authoritativePriceDrop<D extends SummaryDrop>(
   return observationOrderOf(corroborated.createdAt, now) > observationOrderOf(confirmed.createdAt, now) ? corroborated : confirmed;
 }
 
-// The in-window pint report a venue holds that has NOT earned the map, or null.
+// The pint report a venue holds that has NOT earned the map, or null.
 //
 // The corroboration gate above is unchanged and stays the ONLY door onto pin
 // colour, cheapest buckets and the Pint Index. This is the second, weaker read
@@ -1051,11 +1050,11 @@ export function disputedPintPrices<D extends SummaryDrop>(
   return { split, drops: group, observedAtMs: leadAt };
 }
 
-// The in-window price with unchecked evidence, or null. lib/pintDropReceipt.ts
+// The price with unchecked evidence, or null. lib/pintDropReceipt.ts
 // owns that evidence state. The sheet shows it as "Logged by @handle, not checked"
 // with its date, and this lane paints nothing on the pin.
 //
-// The weakest in-window read, below `provisionalPriceDrop`, and it answers null
+// A weaker read, below `provisionalPriceDrop`, and it answers null
 // whenever a stronger lane speaks, so one pub never offers two figures. What it
 // is for is the sheet: a pub holding only an unchecked price must not read as
 // "No price yet" over the drop its own list prints (captain's cut, 5 Sept
@@ -1086,12 +1085,11 @@ export function uncheckedPriceDrop<D extends SummaryDrop>(
   return best;
 }
 
-// The freshest public priced organic drop that is PAST the window, or null.
+// The freshest public priced organic drop when no stronger lane speaks, or null.
 //
-// The third and weakest read of the drop lane, beside the two above. A report
-// older than the authority window is a record of a night rather than evidence
-// about tonight, so it reaches no band, no bucket, no pin figure and no pin
-// mark. What it still is, is a VISIBLE PUBLIC DROP: the sheet's own drop list
+// The weakest read of the drop lane, beside the ones above. It reaches no
+// band, no bucket, no pin figure and no pin mark. What it still is, is a
+// VISIBLE PUBLIC DROP: the sheet's own drop list
 // prints it, and a price area that says "No price yet" above that list
 // is telling the reader two things about one pub (captain's cut, 5 Sept 2026:
 // that regression may never return). The sheet keeps the figure
@@ -1102,12 +1100,7 @@ export function uncheckedPriceDrop<D extends SummaryDrop>(
 // its pair are older than it, so the pub reads as aged-out at read time and
 // nothing is written.
 //
-// AN UNCHECKED DROP AGES OUT LIKE ANY OTHER. Past the window it is a record of
-// a night like every aged report, and it paints nothing either way; the
-// surfaces that print it read `isUncheckedPrice` off the drop to keep its
-// band off and its "not checked" on.
-//
-// Answers null while any in-window read is speaking, so one pub never offers
+// Answers null while any stronger read is speaking, so one pub never offers
 // two figures. Ties keep the earlier (newest-first) drop, matching the store's
 // ordering.
 export function agedPriceDrop<D extends SummaryDrop>(
@@ -1133,7 +1126,7 @@ export function agedPriceDrop<D extends SummaryDrop>(
   return best;
 }
 
-// The venues whose drop lane holds an in-window pint report that has NOT
+// The venues whose drop lane holds a pint report that has NOT
 // earned the map — the drop-side feeder for the provisional mark
 // (provisionalCommunityPriceVenueIds seam). VISIBILITY without AUTHORITY: a
 // first drop marks the pin as "someone reported here" while the colour band

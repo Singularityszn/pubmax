@@ -80,18 +80,16 @@ it("builds full-revision cells within the fixed budgets and reads every venue lo
     expect(Date.parse(observedOn)).toBeGreaterThan(Date.parse(canonical.generatedAt));
     expect(nearbyRows).toContainEqual(fresh);
     const freshOrigin = { lat: 51.51, lng: -0.13 };
-    expect(nearbyPints(nearbyRows, freshOrigin, { query: "Nearby Clock Test Pub", now: priceNow }))
+    expect(nearbyPints(nearbyRows, freshOrigin, { query: "Nearby Clock Test Pub" }))
       .toEqual([expect.objectContaining({ id: fresh.id, price: 2.5, observedOn, source: "Pint Prices" })]);
     for (const origin of [freshOrigin, { lat: 51.54, lng: -0.14 }]) {
       for (const query of ["", "camden", "Nearby Clock Test Pub"]) {
         for (const maxPrice of [3, 6, Infinity]) {
-          const options = { query, maxPrice, now: priceNow };
+          const options = { query, maxPrice };
           expect(nearbyPints(nearbyRows, origin, options)).toEqual(nearbyPints(expected, origin, options));
         }
       }
     }
-    const laterOptions = { query: "Nearby Clock Test Pub", now: priceNow + 400 * 86_400_000 };
-    expect(nearbyPints(nearbyRows, freshOrigin, laterOptions)).toEqual([expect.objectContaining({ id: fresh.id, price: 2.5 })]);
     const expectedById = new Map(expected.map((row) => [row.id, row]));
     let bytes = Buffer.byteLength(manifestText);
     const decoded: SlimVenue[] = [];

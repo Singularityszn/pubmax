@@ -17,7 +17,6 @@ const base: SlimVenue = {
   priceSource: "Pub menu",
   priceObservedAt: "2026-11-30",
 };
-const now = Date.parse("2026-12-01T12:00:00Z");
 
 describe("Nearby price results", () => {
   const venues = [
@@ -31,9 +30,9 @@ describe("Nearby price results", () => {
   ];
 
   it("shows only local comparable pints, with the cheapest first and its own evidence", () => {
-    const rows = nearbyPints(venues, origin, { now });
-    expect(rows.map(({ id }) => id)).toEqual(["seven", "two", "one"]);
-    expect(rows[1]).toMatchObject({
+    const rows = nearbyPints(venues, origin);
+    expect(rows.map(({ id }) => id)).toEqual(["five", "seven", "two", "one"]);
+    expect(rows[2]).toMatchObject({
       price: 4.5,
       drink: "Cask Ale",
       source: "Pub menu",
@@ -43,9 +42,9 @@ describe("Nearby price results", () => {
   });
 
   it("applies the same search and price cap to the rows passed to the map", () => {
-    const rows = nearbyPints(venues.slice(0, 5), origin, { maxPrice: 5, query: "soho", now });
-    expect(rows.map(({ id }) => id)).toEqual(["two"]);
-    expect(nearbyPints(venues, origin, { query: "Old Street", now })).toEqual([]);
+    const rows = nearbyPints(venues.slice(0, 5), origin, { maxPrice: 5, query: "soho" });
+    expect(rows.map(({ id }) => id)).toEqual(["five", "two"]);
+    expect(nearbyPints(venues, origin, { query: "Old Street" })).toEqual([]);
   });
 
   it("keeps the same nearby answers when the pack omits unpriced, retired and non-pub venues", () => {
@@ -56,14 +55,14 @@ describe("Nearby price results", () => {
       { ...base, id: "bar", kind: "bar", cheapestPrice: 2 },
       priced,
     ];
-    const pack = londonNearbyPriceRows(full, now);
+    const pack = londonNearbyPriceRows(full);
 
     expect(pack).toEqual([priced]);
-    expect(nearbyPints(full, origin, { query: "free house", maxPrice: 6, now })).toEqual([
+    expect(nearbyPints(full, origin, { query: "free house", maxPrice: 6 })).toEqual([
       expect.objectContaining({ id: "priced", source: "Pub menu", observedOn: "2026-11-30" }),
     ]);
-    expect(nearbyPints(pack, origin, { query: "free house", maxPrice: 6, now })).toEqual(
-      nearbyPints(full, origin, { query: "free house", maxPrice: 6, now }),
+    expect(nearbyPints(pack, origin, { query: "free house", maxPrice: 6 })).toEqual(
+      nearbyPints(full, origin, { query: "free house", maxPrice: 6 }),
     );
   });
 
@@ -83,14 +82,14 @@ describe("Nearby price results", () => {
       { ...base, id: "outside", lat: origin.lat + 0.03, cheapestPrice: 1 },
     ];
 
-    expect(nearbyPints(pool, origin, { now }).map(({ id }) => id))
+    expect(nearbyPints(pool, origin).map(({ id }) => id))
       .toEqual(["cheapest", "near-0", "near-1", "near-2", "near-3", "near-4"]);
-    expect(nearbyPints(pool.toReversed(), origin, { now }).map(({ id }) => id))
+    expect(nearbyPints(pool.toReversed(), origin).map(({ id }) => id))
       .toEqual(["cheapest", "near-0", "near-1", "near-2", "near-3", "near-4"]);
   });
 
   it("keeps the walkable radius when a qualifying pint is already within it", () => {
     const farther = { ...base, id: "farther", lat: origin.lat + 0.02, cheapestPrice: 2.43 };
-    expect(nearbyPints([base, farther], origin, { now }).map(({ id }) => id)).toEqual(["one"]);
+    expect(nearbyPints([base, farther], origin).map(({ id }) => id)).toEqual(["one"]);
   });
 });

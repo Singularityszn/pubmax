@@ -1564,7 +1564,7 @@ export function validateCityPackRow(cityId, row, ids, bounds) {
     comparablePint(row) === null
   )) {
     errors.push(
-      `${cityId}: venue "${label}" needs a positive pint price with a source and a valid observation date, or null`,
+      `${cityId}: venue "${label}" needs a positive pint price with a source, or null`,
     );
   }
   const lat = row?.lat;

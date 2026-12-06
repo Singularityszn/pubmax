@@ -238,17 +238,16 @@ export type NearMeAnswer = {
 };
 
 export type RankNearMeOptions = {
-  now?: number;
   minAnswers?: number;
   maxAnswers?: number;
   walkableRadiusKm?: number;
   widenedRadiusKm?: number;
 };
 
-function qualifies(point: PricedPoint, now?: number): boolean {
+function qualifies(point: PricedPoint): boolean {
   return (
     isPublicRankablePub(point) &&
-    comparablePint(point, now) !== null &&
+    comparablePint(point) !== null &&
     Number.isFinite(point.lat) &&
     Number.isFinite(point.lng)
   );
@@ -320,7 +319,7 @@ export function rankNearMe(
   const wideRadius = Math.max(walkRadius, options.widenedRadiusKm ?? WIDENED_RADIUS_KM);
 
   const measured: Measured[] = venues
-    .filter((point) => qualifies(point, options.now))
+    .filter((point) => qualifies(point))
     .map((point) => ({ point, km: haversineKm([lng, lat], [point.lng, point.lat]) }))
     .sort((a, b) => a.km - b.km);
 
@@ -414,13 +413,12 @@ export function rankBoroughCheapest(
   venues: PricedPoint[],
   borough: string,
   max: number = MAX_ANSWERS,
-  now?: number,
 ): NearMeCard[] {
   const target = borough.trim().toLowerCase();
   if (!target) return [];
   const take = Math.max(1, Math.floor(max));
   const cards = venues
-    .filter((point) => qualifies(point, now) && point.borough.trim().toLowerCase() === target)
+    .filter((point) => qualifies(point) && point.borough.trim().toLowerCase() === target)
     .map(toCheapestCard)
     .sort((a, b) => a.cheapestPrice - b.cheapestPrice)
     .slice(0, take);
@@ -430,11 +428,10 @@ export function rankBoroughCheapest(
 export function rankCityCheapest(
   venues: PricedPoint[],
   max: number = MAX_ANSWERS,
-  now?: number,
 ): NearMeCard[] {
   const take = Math.max(1, Math.floor(max));
   const cards = venues
-    .filter((point) => qualifies(point, now))
+    .filter((point) => qualifies(point))
     .map(toCheapestCard)
     .sort((a, b) => a.cheapestPrice - b.cheapestPrice)
     .slice(0, take);
@@ -514,7 +511,7 @@ export function cheapestGuinnessNearby(
   const byVenue = new Map<string, NearGuinnessPrice>();
   for (const entry of prices) {
     const [id, priceGbp] = entry;
-    if (typeof id !== "string" || comparablePint({ cheapestPrice: priceGbp, priceSource: entry[3], priceObservedAt: entry[2], measure: "pint" }) === null) continue;
+    if (typeof id !== "string" || comparablePint({ cheapestPrice: priceGbp, priceSource: entry[3], measure: "pint" }) === null) continue;
     const held = byVenue.get(id);
     if (!held || priceGbp < held[1]) byVenue.set(id, entry);
   }

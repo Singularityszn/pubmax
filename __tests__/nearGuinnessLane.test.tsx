@@ -82,10 +82,10 @@ describe("cheapestGuinnessNearby", () => {
   });
 
   it("qualifies the Guinness row without borrowing the anchor evidence", () => {
-    expect(cheapestGuinnessNearby(here.lat, here.lng, [near], [["near", 5, "2026-10-02", "Pub menu"]])?.priceGbp).toBe(5);
-    for (const row of [["near", 5, "2026-10-02", null], ["near", 5, null, "Pub menu"], ["near", 5, "2999-01-01", "Pub menu"]] as NearGuinnessPrice[]) {
-      expect(cheapestGuinnessNearby(here.lat, here.lng, [near], [row])).toBeNull();
+    for (const row of [["near", 5, "2026-10-02", "Pub menu"], ["near", 5, null, "Pub menu"], ["near", 5, "2999-01-01", "Pub menu"]] as NearGuinnessPrice[]) {
+      expect(cheapestGuinnessNearby(here.lat, here.lng, [near], [row])?.priceGbp).toBe(5);
     }
+    expect(cheapestGuinnessNearby(here.lat, here.lng, [near], [["near", 5, "2026-10-02", null]])).toBeNull();
   });
 
   it("returns nothing when no Guinness is listed within 15 minutes", () => {
@@ -148,8 +148,12 @@ describe("nearGuinnessPrices (the server half)", () => {
       listed("future", { scraped_at_values: "2999-01-01" }),
     ];
     const rows = nearGuinnessPrices([...controls, ...candidates]);
-    expect(rows).toHaveLength(21);
-    expect(rows.filter(([id]) => !id.startsWith("control-"))).toEqual([["own-row", 5, "2026-01-01", "example.com"]]);
+    expect(rows).toHaveLength(23);
+    expect(rows.filter(([id]) => !id.startsWith("control-"))).toEqual([
+      ["own-row", 5, "2026-01-01", "example.com"],
+      ["missing-day", 5, null, "example.com"],
+      ["future", 5, null, "example.com"],
+    ]);
   });
 
   it("hands over nothing when the drink page does not publish", () => {

@@ -247,7 +247,6 @@ export async function toolCheapestPintNear(
   if (anchorVenue && (anchor.kind === "venue" || anchorVenue.id.startsWith("night-area:"))) {
     const answer = rankNearMe(anchorVenue.lat, anchorVenue.lng, points, {
       maxAnswers: limit + 1,
-      now: ctx.now,
     });
     // The anchor itself is not an answer to "cheapest pint NEAR it".
     rows = answer.cards.filter((card) => card.id !== anchorVenue.id).slice(0, limit);
@@ -255,8 +254,8 @@ export async function toolCheapestPintNear(
   } else {
     rows =
       anchor.area.toLowerCase() === "london"
-        ? rankCityCheapest(points, limit, ctx.now)
-        : rankBoroughCheapest(points, anchor.area, limit, ctx.now);
+        ? rankCityCheapest(points, limit)
+        : rankBoroughCheapest(points, anchor.area, limit);
     scope = rows.length > 0 ? "walkable" : "none";
   }
 

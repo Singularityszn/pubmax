@@ -21,7 +21,7 @@ vi.mock("@/lib/pintDrops", async (importOriginal) => ({
 vi.mock("@/lib/concierge/venues.server", () => ({
   loadConciergeVenues: async () => source.available ? [{
     id: "venue-a", name: "Pub A", area: "Soho", lat: 51.511, lng: -0.134,
-    cheapestPrice: 5, cheapestPint: "Lager", priceSource: "Pub menu", priceObservedAt: "2026-01-01",
+    cheapestPrice: 5, cheapestPint: "Lager", priceSource: "Pub menu", ...(source.undated ? {} : { priceObservedAt: "2026-01-01" }),
     amenities: { beerGarden: false, cocktails: false, food: false, liveSports: false, liveMusic: false },
     nearWater: false, hasStory: false, canonical: true,
   }] : [],
@@ -280,7 +280,7 @@ describe("shortlist creation recovers a lost response from submitted intent", ()
     }
   });
 
-  it("offers a listed pint whose detail row records no read day", async () => {
+  it("offers a listed pint when neither the pin nor the detail row records a read day", async () => {
     source.undated = true;
     const filters = shortlistFilters(new URLSearchParams(input.shortlist.filters));
     if (!filters) throw new Error("Invalid fixture filters");

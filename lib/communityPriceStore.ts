@@ -257,8 +257,8 @@ export type CommunityPriceStore = {
   ): Promise<ProvisionalVenueIdReadResult>;
   /**
    * How many (venue, drink category) pairs currently have a figure the map is
-   * allowed to paint - corroborated by a second independent submitter AND
-   * inside the age window. The flywheel number, read-only: it asks the SAME
+   * allowed to paint - corroborated by a second independent submitter. The
+   * flywheel number, read-only: it asks the SAME
    * `bestCorroboratedCandidate` + `isCorroborated` pair the per-venue read
    * uses, so it can never report a category the map would refuse. NEVER
    * throws; `degraded` marks an unavailable durable read rather than a real 0.
@@ -601,8 +601,8 @@ function contributorCountsFromRows(
 /**
  * The category's MAP candidate, over the one cluster owner in
  * lib/communityPrice.ts: the sheet row stays freshest-wins while the map
- * follows the best-backed in-window figure until a contradiction itself reaches
- * the threshold. Null when the category has no in-window row at all.
+ * follows the newest corroborated figure until a contradiction itself reaches
+ * the threshold. Null when the category has no priced row at all.
  */
 function bestCorroboratedCandidate(
   categoryRows: StoredPrice[],
@@ -620,7 +620,7 @@ function bestCorroboratedCandidate(
 /**
  * Reduce raw observations to ONE per drink category - the freshest wins -
  * ordered newest-first, each carrying how many independent submitters agree
- * with it plus the category's best-corroborated in-window `mapCandidate`.
+ * with it plus the category's newest corroborated `mapCandidate`.
  * Shared by both backends so the memory store and the durable store can never
  * disagree about what "the community price" is, or about how much the map
  * should trust it. Actor tokens are counted here and dropped here; they never
@@ -662,8 +662,8 @@ function freshestPerCategory(allRows: StoredPrice[], now: number): CommunityPric
 
 /**
  * Count the (venue, category) pairs whose MAP candidate is corroborated. Asks
- * the same two questions the per-venue read already asks - the best in-window
- * agreement cluster, then the threshold - so this roll-up and the map can never
+ * the same two questions the per-venue read already asks - the newest
+ * corroborated row, then the threshold - so this roll-up and the map can never
  * disagree about what counts. Grouping is by venue AND category because a pub
  * with a trusted pint and a trusted cocktail is two facts the map can paint.
  */

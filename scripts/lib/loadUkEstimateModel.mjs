@@ -83,7 +83,7 @@ export async function loadUkEstimateModel(root, { bundleRows, computedAt }) {
   }
   for (const row of london.rows ?? []) {
     if (sampledIds.has(row.id)) continue;
-    const price = comparablePint(row, now);
+    const price = comparablePint(row);
     if (price !== null) {
       const venue = venues.get(row.id);
       samples.push({ ...venue, id: sampleId(venue, row.id), priceGbp: price, observedAt: row.priceObservedAt });

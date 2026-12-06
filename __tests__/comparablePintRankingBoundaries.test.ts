@@ -36,10 +36,6 @@ const evidence = { priceSource: "Pub menu", priceObservedAt: "2026-10-01" };
 const rejected = [
   { anchorLabel: "Half pint house lager" },
   { priceSource: undefined },
-  { priceObservedAt: undefined },
-  { priceObservedAt: "2026-01" },
-  { priceObservedAt: "2026-02-30" },
-  { priceObservedAt: "2027-01-01" },
   { cheapestPrice: 0 },
   { cheapestPrice: Number.NaN },
   { cheapestPint: "BOTTLED BEER" },
@@ -48,6 +44,12 @@ const rejected = [
   { cheapestPint: "half_pint lager" },
   { cheapestPint: "2 halves of stout" },
   { measure: "bottle" },
+];
+const anyDate = [
+  { priceObservedAt: undefined },
+  { priceObservedAt: "2026-01" },
+  { priceObservedAt: "2026-02-30" },
+  { priceObservedAt: "2027-01-01" },
 ];
 
 beforeEach(() => {
@@ -90,6 +92,17 @@ describe("the captain's comparable-pint contract at ranking boundaries", () => {
     }
   });
 
+  it.each(anyDate)("Tonight and Near me keep a sourced pint dated %j", (change) => {
+    const near = { lat: 51.5136, lng: -0.1365 };
+    const nearby: TonightCheapestCandidate[] = [
+      { id: "dated", name: "Dated", ...near, cheapestPrice: 2.49, ...evidence, ...change },
+      { id: "pint", name: "Pint", ...near, cheapestPrice: 5, ...evidence },
+    ];
+    expect(tonightCheapestAnswer({ origin: near, patch: null, nearby, cityRows: [] })).toMatchObject({ venueId: "dated", priceGbp: 2.49 });
+    const points = [venue("dated", 2.49, { ...change, prices: [] }), venue("pint", 5)].map(venueToPricedPoint);
+    expect(rankCityCheapest(points).map((card) => card.id)).toEqual(["dated", "pint"]);
+  });
+
   it.each(rejected)("concierge gives no pint-price advantage to %j and keeps the pub discoverable", (change) => {
     const invalid = concierge("rejected", { cheapestPrice: 2.49, ...change });
     for (const { budget, pintScore, refusedScore } of [
@@ -114,7 +127,7 @@ describe("the captain's comparable-pint contract at ranking boundaries", () => {
     expect(venues[0]?.cheapestPrice).toBe(change.cheapestPrice ?? 2.49);
   });
 
-  it.each(["2026-01", "2026-02-30", "2026-02-30T12:00:00Z", "2027-01-01"])("retains a venue with original date %s but gives it no comparable pint", (scraped_at_values) => {
+  it.each(["2026-01", "2026-02-30", "2026-02-30T12:00:00Z", "2027-01-01"])("retains a venue with original date %s and keeps its comparable pint", (scraped_at_values) => {
     const [pub] = groupVenuePrices([{
       pub_name: "The Test Arms", address: "1 Test Street", latitude: 51.5, longitude: -0.1,
       primary_borough: "Camden", pint_name: "Lager", price_gbp: 3,
@@ -122,7 +135,7 @@ describe("the captain's comparable-pint contract at ranking boundaries", () => {
     } as VenuePrice]);
     expect(pub).toMatchObject({ name: "The Test Arms", cheapestPrice: 3 });
     expect(defined(pub).prices[0]?.scraped_at_values).toBe(scraped_at_values);
-    expect(comparableVenuePint(defined(pub))).toBeNull();
+    expect(comparableVenuePint(defined(pub))).toBe(3);
   });
 
   it.each(rejected)("Near me projections refuse %j across all answer modes", (change) => {
@@ -211,8 +224,7 @@ describe("the captain's comparable-pint contract at ranking boundaries", () => {
   });
 
   it.each([
-    { pub_url: undefined }, { scraped_at_values: undefined },
-    { scraped_at_values: "2026-02-30" }, { pint_name: "Half-pint lager" }, { measure: "bottle" },
+    { pub_url: undefined }, { pint_name: "Half-pint lager" }, { measure: "bottle" },
     { price_gbp: 6 },
   ])("never repairs incomplete selected full-row evidence %j with flat evidence", (change) => {
     const pub = venue("rejected", 3, { prices: [{ price_gbp: 3, pub_url: "https://pub.example/menu", scraped_at_values: "2026-10-01", pint_name: "Lager", ...change } as VenuePrice] });
@@ -286,8 +298,6 @@ describe("the captain's comparable-pint contract at ranking boundaries", () => {
   it.each([
     { cheapestPint: "BOTTLED BEER" },
     { measure: "bottle" },
-    { scraped_at_values: "2026-01" },
-    { scraped_at_values: "2026-02-30" },
   ])("ping selection refuses %j from the selected legacy record", async (change) => {
     const invalid = venue("rejected", 2.49, {
       priceSource: undefined, priceObservedAt: undefined,

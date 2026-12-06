@@ -129,7 +129,6 @@ function mapSplitListFavoritePintPrice(venue: Venue, beer: Beer): MapSplitListPr
     rankGbp: comparablePint({
       cheapestPrice: price.priceGbp,
       priceSource: price.publisher?.label,
-      priceObservedAt: price.observedAt,
     }),
   };
 }
@@ -201,7 +200,6 @@ export function mapSplitListPrice(
       ? comparablePint({
           cheapestPrice: lane.listed.priceGbp,
           priceSource: lane.listed.sourceUrl,
-          priceObservedAt: lane.listed.observedAt,
           cheapestPint: lane.listed.drinkLabel,
           measure: lane.listed.servingSize === undefined ? undefined
             : measureFromServingSize(lane.listed.servingSize) ?? (/^568 ?ml$/i.test(lane.listed.servingSize) ? "pint" : "other"),

@@ -184,7 +184,7 @@ async function toolSearchVenues(
     const scopedVenues = place ? venues.filter((venue) => !venue.promoted
       && haversineKm([place.lng, place.lat], [venue.lng, venue.lat]) <= 1.5) : venues;
     const priceEligible = ceiling === undefined && !requiresPintPrice ? scopedVenues : scopedVenues.filter((venue) => {
-      const price = comparablePint(venue, ctx.now);
+      const price = comparablePint(venue);
       return price !== null && (ceiling === undefined || price <= ceiling);
     });
     const proven = priceEligible.flatMap((venue) => {

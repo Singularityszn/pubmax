@@ -51,7 +51,7 @@ export async function shortlistCandidates({ area, mood, pintLimit, anchor, fixtu
     const detail = await lookupVenueDetail(venue.id);
     const price = detail.status === "found" ? venueListedPint(detail.venue) : null;
     const listedPint = price?.publisher
-      && price.priceGbp === comparablePint(venue, now)
+      && price.priceGbp === comparablePint(venue)
       && isComparablePintServing({ cheapestPint: price.pintName ?? undefined }) ? price : null;
     return {
       venueId: venue.id,

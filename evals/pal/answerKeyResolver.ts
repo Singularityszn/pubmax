@@ -135,10 +135,9 @@ async function firstSearchVenue(
 async function cheapestInBorough(
   borough: string,
   cityId: string,
-  now: number,
 ): Promise<{ venueId: string; price: number } | null> {
   const venues = await loadConciergeVenues(cityId as "london");
-  const row = rankBoroughCheapest(toPricedPoints(venues), borough, 1, now)[0];
+  const row = rankBoroughCheapest(toPricedPoints(venues), borough, 1)[0];
   if (!row) return null;
   return { venueId: row.id, price: row.cheapestPrice };
 }
@@ -146,13 +145,12 @@ async function cheapestInBorough(
 async function cheapestNearVenueName(
   venueName: string,
   cityId: string,
-  now: number,
 ): Promise<{ venueId: string; price: number } | null> {
   const venues = await loadConciergeVenues(cityId as "london");
   const anchor = matchVenueByNameKeyless(venues, venueName);
   if (!anchor) return null;
   const points = toPricedPoints(venues);
-  const answer = rankNearMe(anchor.lat, anchor.lng, points, { maxAnswers: 5, now });
+  const answer = rankNearMe(anchor.lat, anchor.lng, points, { maxAnswers: 5 });
   const row = answer.cards.find((card) => card.id !== anchor.id);
   if (!row) return null;
   return { venueId: row.id, price: row.cheapestPrice };
@@ -250,11 +248,11 @@ async function resolveGeneratedAnswerKeyFields(
   switch (caseDef.id) {
     case "cheapest-camden":
     case "desk-then-cheapest": {
-      const hit = await cheapestInBorough("Camden", cityId, ctx.now);
+      const hit = await cheapestInBorough("Camden", cityId);
       return hit ? cardFields(hit.venueId, hit.price) : { expectEmpty: true };
     }
     case "cheapest-near-lamb": {
-      const hit = await cheapestNearVenueName("The Lamb", cityId, ctx.now);
+      const hit = await cheapestNearVenueName("The Lamb", cityId);
       return hit ? cardFields(hit.venueId, hit.price) : { expectEmpty: true };
     }
     case "venue-drinks-lamb": {

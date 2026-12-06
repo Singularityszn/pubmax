@@ -326,14 +326,14 @@ describe("place-based pub search", () => {
   });
 });
 
-describe("search price clock", () => {
-  it("applies the supplied instant to budget filtering and price preference", async () => {
+describe("search price date", () => {
+  it("keeps a future-dated sourced pint in budget filtering and price preference", async () => {
     state.venues = [
       venue({ id: "valid", name: "Pub Valid", cheapestPrice: 5, priceObservedAt: "2026-08-15T19:00:00Z" }),
       venue({ id: "future", name: "Pub Future", cheapestPrice: 3, priceObservedAt: "2026-08-15T21:00:00Z" }),
     ];
     const result = await runAskTool("search_venues", { query: "Pints under £6 in Camden" }, ctx({ query: "Pints under £6 in Camden" }));
-    expect(result.cards.map((card) => card.venueId)).toEqual(["valid"]);
+    expect(result.cards.map((card) => card.venueId)).toEqual(["future", "valid"]);
   });
 });
 
@@ -1090,14 +1090,14 @@ describe("cheapest_pint_near", () => {
     ]);
   });
 
-  it.each([{ area: "Camden" }, { area: "London" }, { venueName: "The Lamb" }])("uses the supplied price clock for %j", async (args) => {
+  it.each([{ area: "Camden" }, { area: "London" }, { venueName: "The Lamb" }])("keeps a future-dated sourced pint for %j", async (args) => {
     state.venues = [
       venue({ id: "anchor", name: "The Lamb", cheapestPrice: null }),
       venue({ id: "valid", name: "Pub Valid", cheapestPrice: 5, priceObservedAt: "2026-08-15T19:00:00Z" }),
       venue({ id: "future", name: "Pub Future", cheapestPrice: 3, priceObservedAt: "2026-08-15T21:00:00Z" }),
     ];
     const result = await runAskTool("cheapest_pint_near", args, ctx());
-    expect(result.cards.map((card) => card.venueId)).toEqual(["valid"]);
+    expect(result.cards.map((card) => card.venueId)).toEqual(["future", "valid"]);
   });
 
   it("ranks the listed pints round a named pub and leaves the anchor out", async () => {

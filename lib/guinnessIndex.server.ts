@@ -13,7 +13,8 @@ export async function loadGuinnessIndex() {
   const rows = venues.flatMap((venue): GuinnessIndexRow[] => {
     const prices = venue.prices.filter((price) =>
       !isNonAlcoholicDrink(price.pint_name) &&
-      comparablePint({ cheapestPrice: price.price_gbp, priceSource: namedLegacyPintPriceSource(price)?.label, priceObservedAt: legacyPintPriceObservedAt(price), cheapestPint: price.pint_name, measure: price.measure }) !== null,
+      legacyPintPriceObservedAt(price) !== null &&
+      comparablePint({ cheapestPrice: price.price_gbp, priceSource: namedLegacyPintPriceSource(price)?.label, cheapestPint: price.pint_name, measure: price.measure }) !== null,
     );
     const candidate = drinkBrandCandidateForVenue({ ...venue, prices }, brand);
     if (!candidate?.publisher || !candidate.observedAt) return [];
