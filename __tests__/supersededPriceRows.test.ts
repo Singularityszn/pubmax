@@ -169,8 +169,11 @@ describe("no reader treats a superseded row as a price", () => {
         name: venue.name,
         primaryBorough: venue.primaryBorough,
         cheapestPrice: venue.cheapestPrice,
+        observedAt: "2026-12-06",
         chain: tonightCheapPintChain(venue, new Set()),
       })),
+      undefined,
+      "2026-12-06",
     );
     expect(list.map((entry) => entry.name)).toEqual(["The Free House"]);
   });
@@ -216,6 +219,7 @@ describe("the two retired pubs, read through every live surface", () => {
         name: venue.name,
         primaryBorough: venue.primaryBorough,
         cheapestPrice: venue.cheapestPrice,
+        observedAt: venue.priceObservedAt,
         chain: tonightCheapPintChain(venue, wetherspoonIds),
       })),
       venues.length,

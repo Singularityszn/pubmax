@@ -27,9 +27,11 @@
 // docs/rules/lib-prices-trust-and-drinks.md owns the ranking contract.
 
 import type { Route } from "next";
+import { CHEAPEST_PINT_WINDOW_MONTHS, recentCheapestPintPrice } from "@/lib/cheapestPintFreshness";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { isVerifiedClosedCuratedVenue, isVerifiedClosedPub } from "@/lib/verifiedClosedPubs";
 import type { HuntStanding } from "@/lib/cheapestHunt";
+import { londonDayKey } from "@/lib/londonHour";
 
 import type { TonightChainLaneKey } from "@/lib/tonightChainLanes";
 import { venueAreaLabel } from "@/lib/venueDisplay";
@@ -92,7 +94,7 @@ export function tonightCheapPintHref(row: Pick<TonightCheapPint, "venueId" | "ma
 /** How many rows the quiet page carries. Enough to choose from, short enough to read. */
 export const TONIGHT_CHEAP_PINTS_LIMIT = 4;
 
-export const TONIGHT_CHEAP_PINTS_TITLE = "Cheapest pints lately";
+export const TONIGHT_CHEAP_PINTS_TITLE = `Cheapest pints in the last ${CHEAPEST_PINT_WINDOW_MONTHS} months`;
 
 const CHAIN_LABELS: Record<TonightChainLaneKey, string> = {
   wetherspoon: "Wetherspoon",
@@ -216,21 +218,22 @@ export function tonightCheapPintCandidates(
 /**
  * The hunt's order (lib/cheapestHunt.ts `compareHuntPints`): cheapest first,
  * then the freshest read, then the name, then the id, so two pubs at one price
- * keep one order on every machine and the first row is the pub the landing's
- * London row names. A pub with no listed figure is not a row: "no price logged
- * here yet" is the honest line elsewhere, and this list is only about the ones
- * we hold. A bar the public cannot walk into is not a row either
- * (`isPublicRankablePub`). The map's cheapest pint card reads these rows too
- * (lib/cheapestPintPack.server.ts), so it and Tonight name the same city winner.
+ * keep one order on every machine. Only recent prices at public pubs can
+ * rank. The map card reads the same rows through lib/cheapestPintPack.server.ts.
  */
-export function tonightCheapPintRows(venues: readonly TonightCheapPintCandidate[]): TonightCheapPint[] {
+export function tonightCheapPintRows(
+  venues: readonly TonightCheapPintCandidate[],
+  today = londonDayKey(Date.now()),
+): TonightCheapPint[] {
   const rows: TonightCheapPint[] = [];
+  const isRecent = recentCheapestPintPrice(today);
   for (const venue of venues) {
     if (typeof venue.cheapestPrice !== "number" || !Number.isFinite(venue.cheapestPrice)) {
       continue;
     }
     if (venue.cheapestPrice <= 0) continue;
     if (!venue.id || !venue.name) continue;
+    if (!isRecent(venue.observedAt)) continue;
     if (isVerifiedClosedCuratedVenue(venue.id) || isVerifiedClosedPub(venue.id)) continue;
     // A students' union or members' bar holds a real price nobody off the
     // street can pay (lib/venueKindFilters.ts).
@@ -263,8 +266,9 @@ export function tonightCheapPintRows(venues: readonly TonightCheapPintCandidate[
 export function tonightCheapPints(
   venues: readonly TonightCheapPintCandidate[],
   limit: number = TONIGHT_CHEAP_PINTS_LIMIT,
+  today?: string,
 ): TonightCheapPint[] {
-  const rows = tonightCheapPintRows(venues);
+  const rows = tonightCheapPintRows(venues, today);
   const max = Math.max(0, Math.floor(limit));
   const chainsShown = new Set<TonightChainLaneKey>();
   const shown: TonightCheapPint[] = [];

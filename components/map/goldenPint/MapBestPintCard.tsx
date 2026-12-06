@@ -91,7 +91,8 @@ export default function MapBestPintCard({
   if (!pack || !day || drink !== "beer") return null;
   const answer = cheapestPintAnswer(pack, near, day);
   if (!answer) {
-    return pack.noPrices ? <p className="explorePinCard mapBestPintEmpty">{cheapestPintEmptyLine(pack.cityName)}</p> : null;
+    const emptyLine = cheapestPintEmptyLine(pack);
+    return emptyLine ? <p className="explorePinCard mapBestPintEmpty">{emptyLine}</p> : null;
   }
   const { row, golden } = answer;
   const price = formatPrice(row.priceGbp);

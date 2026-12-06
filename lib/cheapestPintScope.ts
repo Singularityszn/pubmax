@@ -2,11 +2,12 @@
 //
 // The card names the cheapest pint near the reader when the reader has shared
 // a location, and the cheapest pint in the whole city when the reader has not.
-// Both answers come from the city's pack: every pint the cheapest hunt lets
-// stand in that city (lib/cheapestHunt.ts), in the hunt's own order. The map's
+// Both answers come from the city's pack: recent prices from the cheapest hunt
+// in the hunt's own order. The map's
 // loaded cells are never the answer, because they are only the part of the
 // city the phone has fetched.
 
+import { recentCheapestPintPrice } from "@/lib/cheapestPintFreshness";
 import type { CityId } from "@/lib/cities";
 import { haversineKm } from "@/lib/haversine";
 import { WALKABLE_RADIUS_KM } from "@/lib/nearMeAnswer";
@@ -42,6 +43,8 @@ export type CheapestPintPack = {
   rows: CheapestPintRow[];
   /** True only when the city holds no published pint price at all. */
   noPrices: boolean;
+  /** The hunt found prices, but none could rank in the recent list. */
+  noRecentPrices?: boolean;
 };
 
 export type CheapestPintAnswer = {
@@ -51,13 +54,14 @@ export type CheapestPintAnswer = {
   golden: boolean;
 };
 
-/** The rows a city answer reads: the cheapest, and the cheapest on the newest day held. */
+/** Keep the cheapest row and each successor that can win after older rows expire. */
 export function topCheapestPintRows(rows: readonly CheapestPintRow[]): CheapestPintRow[] {
-  const cheapest = rows[0];
-  if (!cheapest) return [];
-  const newestDay = rows.reduce((day, row) => (row.on > day ? row.on : day), cheapest.on);
-  const newest = rows.find((row) => row.on === newestDay);
-  return newest && newest !== cheapest ? [cheapest, newest] : [cheapest];
+  let newestDay = "";
+  return rows.filter((row) => {
+    if (row.on <= newestDay) return false;
+    newestDay = row.on;
+    return true;
+  });
 }
 
 /**
@@ -70,12 +74,15 @@ export function cheapestPintAnswer(
   near: { lat: number; lng: number } | null,
   today: string | null,
 ): CheapestPintAnswer | null {
+  if (!today) return null;
+  const isRecent = recentCheapestPintPrice(today);
+  const recent = pack.rows.filter((row) => isRecent(row.on));
   const nearRows = near
-    ? pack.rows.filter((row) => row.at && haversineKm([near.lng, near.lat], [row.at[1], row.at[0]]) <= CHEAPEST_NEAR_KM)
+    ? recent.filter((row) => row.at && haversineKm([near.lng, near.lat], [row.at[1], row.at[0]]) <= CHEAPEST_NEAR_KM)
     : [];
   const scope = nearRows.length > 0 ? "near" : "city";
-  const rows = scope === "near" ? nearRows : pack.rows;
-  const golden = today ? rows.find((row) => row.on === today) : undefined;
+  const rows = scope === "near" ? nearRows : recent;
+  const golden = rows.find((row) => row.on === today);
   const row = golden ?? rows[0];
   return row ? { row, scope, golden: golden !== undefined } : null;
 }
@@ -86,7 +93,8 @@ export function cheapestPintLead(answer: Pick<CheapestPintAnswer, "scope" | "gol
   return answer.golden ? `Golden Pint · cheapest pint priced today ${where}` : `Cheapest pint ${where}`;
 }
 
-/** What a city with no published pint price says in the card's place. */
-export function cheapestPintEmptyLine(cityName: string): string {
-  return `No pint prices in ${cityName} yet`;
+export function cheapestPintEmptyLine(pack: CheapestPintPack): string | null {
+  if (pack.noPrices) return `No pint prices in ${pack.cityName} yet`;
+  if (pack.noRecentPrices || pack.rows.length > 0) return `No recent pint prices in ${pack.cityName}`;
+  return null;
 }

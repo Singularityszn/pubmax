@@ -13,18 +13,21 @@ async function main() {
     { DISCOVER_BOARD_LIMIT, DISCOVER_BOARD_PATH, discoverBoardFromVenues },
     { PINT_DATASET_OBSERVED_AT },
     { loadLondonPintRanking },
+    { londonDayKey },
     { getPricedVenues },
   ] = await Promise.all([
     import("../lib/discoverBoard.ts"),
     import("../lib/dataFreshness.ts"),
     import("../lib/londonPintRanking.server.ts"),
+    import("../lib/londonHour.ts"),
     import("../lib/venuePriceIndex.ts"),
   ]);
   const output = path.join("public", DISCOVER_BOARD_PATH);
-  const ranking = await loadLondonPintRanking(DISCOVER_BOARD_LIMIT);
+  const rankedOn = londonDayKey(Date.now());
+  const ranking = await loadLondonPintRanking(DISCOVER_BOARD_LIMIT, rankedOn);
   const venues = await getPricedVenues();
-  const board = discoverBoardFromVenues(venues, PINT_DATASET_OBSERVED_AT.toISOString(), ranking);
-  if (board.cheapest.length === 0 || board.baselines.length === 0) {
+  const board = { ...discoverBoardFromVenues(venues, PINT_DATASET_OBSERVED_AT.toISOString(), ranking), rankedOn };
+  if (board.baselines.length === 0) {
     throw new Error(
       "discover board: the dataset yielded no priced venues, refusing to write an empty board",
     );

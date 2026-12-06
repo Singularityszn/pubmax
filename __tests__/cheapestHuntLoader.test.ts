@@ -91,7 +91,7 @@ describe("Tonight's public London hunt loader", () => {
       drinkLabel: "Selected lager", servingSize: "568ml", priceGbp: 3,
       publisher: { label: "Winner", url: "https://winner.example/menu" }, observedOn: "2026-10-02",
     });
-    const shown = tonightCheapPints(tonightCheapPintCandidates(pints, new Map(), new Set()));
+    const shown = tonightCheapPints(tonightCheapPintCandidates(pints, new Map(), new Set()), undefined, "2026-12-06");
     expect(shown.map((pint) => pint.venueId)).toEqual(["venue-uk-london", "venue-london"]);
     expect(shown[0]).toMatchObject({
       drinkLabel: "Selected lager", servingSize: "568ml", priceGbp: 3,
