@@ -300,15 +300,7 @@ export function AnswerCard({
 export default function PalChat() {
   const { user } = useAuth();
   const viewer = useViewerSession();
-  const clientReady = useClientReady();
-  if (clientReady && viewer.signedOut && !user) {
-    return (
-      <>
-        <SiteNav />
-        <PalSignInGate />
-      </>
-    );
-  }
+  if (useClientReady() && viewer.signedOut && !user) return <><SiteNav /><PalSignInGate /></>;
   return <PalChatBody key={user?.id ?? "anonymous"} owner={user?.id ?? null} />;
 }
 
