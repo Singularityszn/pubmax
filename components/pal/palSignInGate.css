@@ -1,0 +1,9 @@
+.palSignInGatePortrait {
+  display: grid;
+  justify-items: center;
+  margin-block: var(--space-6, 32px);
+}
+
+.palSignInGatePortrait .palPortrait {
+  width: min(200px, 56vw);
+}

@@ -50,7 +50,7 @@ type Held = {
 };
 
 /** The age stamp a held answer can stand behind, or null when it has none. */
-export function getHomeObservedAt(
+function getHomeObservedAt(
   result: Pick<LastTrainResult, "generatedAt"> | null,
   source: "snapshot" | "network",
   receivedAt: number,

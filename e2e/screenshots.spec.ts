@@ -289,7 +289,7 @@ test.describe("screenshot baseline", () => {
 
       test("landing", async ({ page }) => {
         await setTheme(page, theme);
-        const response = await page.goto("/");
+        const response = await page.goto("/?home=1");
         expect(response?.status()).toBe(200);
         await page.waitForLoadState("networkidle").catch(() => {});
         await shot(page, `landing-${theme}-${viewportName}`);

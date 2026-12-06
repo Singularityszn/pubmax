@@ -58,7 +58,7 @@
       window.navigator?.standalone === true || window.matchMedia?.("(display-mode: standalone)")?.matches
     );
     if (!native && !standalone) {
-      if (window.matchMedia?.("(max-width: 640px)")?.matches) destination = "/map#explore";
+      destination = "/map#explore";
       return;
     }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { Beer, Footprints, Navigation, TrainFront } from "lucide-react";
+import { Footprints, Navigation, TrainFront } from "lucide-react";
 
 import { formatPrice, type Venue } from "@/lib/venues";
 import { formatLeg, type OnTheWayPoi, type RouteLegsSummary } from "@/lib/routeLegs";
@@ -58,7 +58,6 @@ export default function RouteList({
     <ol className="routeList">
       {route.map((venue, index) => {
         const signal = venueSignals.get(venue.id);
-        const dropCount = signal?.dropCount ?? 0;
         const leg = legSummary.legs[index];
         const onTheWay = onTheWayByLeg.get(index) ?? [];
         // The card prints the leg FROM this stop, so its journey is keyed by the
@@ -80,19 +79,7 @@ export default function RouteList({
           >
             <span className="stopNumber">{index + 1}</span>
             <div>
-              <strong>
-                {venue.name}
-                {dropCount > 0 ? (
-                  <span
-                    className="provChip contributor"
-                    style={{ marginLeft: "6px", verticalAlign: "middle" }}
-                    title={`${dropCount} Pint Drop${dropCount === 1 ? "" : "s"} logged here`}
-                  >
-                    <Beer size={14} aria-hidden="true" />
-                    {dropCount}
-                  </span>
-                ) : null}
-              </strong>
+              <strong>{venue.name}</strong>
               <p>
                 {drinkPresentation
                   ? mapPlanDrinkPriceDescription(drinkPresentation, venue.id, drinkPrices, drinkPriceStatus)

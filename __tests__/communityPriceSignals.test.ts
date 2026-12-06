@@ -94,6 +94,7 @@ describe("mergeCommunityPriceSignals", () => {
       hasPintDrops: false,
       latestContributorPrice: 6.4,
       latestContributorAt: NOW - MINUTE,
+      communityCorroborated: true,
     });
   });
 
