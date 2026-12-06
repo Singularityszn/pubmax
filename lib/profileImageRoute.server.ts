@@ -29,10 +29,6 @@ import {
   type ProfileImageSlot,
 } from "@/lib/profileImageSlots";
 import {
-  createProfileAvatarModerationAdapter,
-  type ProfileAvatarModerationAdapter,
-} from "@/lib/profileAvatarModeration";
-import {
   isProfileTombstoned,
   profileImageState,
   profileStore,
@@ -52,12 +48,10 @@ import { UPLOAD_PHOTO_MAX_LABEL } from "@/lib/uploadBodyLimit";
 
 export type ProfileImageRouteDeps = {
   storage: ProfileImageStorage;
-  moderation: () => ProfileAvatarModerationAdapter;
 };
 
 export const defaultProfileImageRouteDeps: ProfileImageRouteDeps = {
   storage: supabaseProfileImageStorage,
-  moderation: () => createProfileAvatarModerationAdapter(),
 };
 
 function photoError(error: unknown, slot: ProfileImageSlot): Response {

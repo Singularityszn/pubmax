@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import type { Page } from "@playwright/test";
+import { test as base, type Page } from "@playwright/test";
 
 /**
  * Real answers for the two late Overview rows a pin's own pub does not have.
@@ -15,7 +15,7 @@ import type { Page } from "@playwright/test";
  * a change to either shape reaches the pin as a missing row rather than a
  * fixture that has drifted from the product.
  */
-export async function routeLateVenueRows(page: Page, venueId: string, venueName: string): Promise<void> {
+async function routeLateVenueRows(page: Page, venueId: string, venueName: string): Promise<void> {
   const pack = JSON.parse(
     readFileSync(join(process.cwd(), "public", "data", "spoonme", "rows.json"), "utf8"),
   ) as { rows: Array<{ venueId?: string }> };
@@ -40,3 +40,15 @@ export async function routeLateVenueRows(page: Page, venueId: string, venueName:
     await route.fulfill({ response, json: file });
   });
 }
+
+/**
+ * Both handlers answer with route.fetch, which fails if the test ends while a
+ * fetch is out. The fixture drops those in-flight answers when the test ends.
+ */
+export const test = base.extend<{ lateVenueRows: (venueId: string, venueName: string) => Promise<void> }>({
+  lateVenueRows: async ({ page }, provide) => {
+    await provide((venueId, venueName) => routeLateVenueRows(page, venueId, venueName));
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+    await page.context().unrouteAll({ behavior: "ignoreErrors" });
+  },
+});

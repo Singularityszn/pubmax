@@ -13,6 +13,7 @@ import { opsPolicy } from "./workflow-ops-policy.mjs";
 
 const OWN_RUN_GROUP = "${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('run-{0}', github.run_id) }}";
 const PULL_REQUEST_WORKFLOWS = Object.keys(AGGREGATE_CHECKS);
+const LABEL_ONLY_PULL_REQUEST = ["pr-labels.yml"];
 const BROWSER_JOBS = [
   "ci.yml / law-pins", "e2e.yml / full-suite", "e2e.yml / full-suite-gl",
   "e2e.yml / layout-pins-1", "e2e.yml / layout-pins-2", "e2e.yml / layout-pins-3",
@@ -44,12 +45,23 @@ export function lintWorkflows(workflows, actions = []) {
       assert(!String(parsed.concurrency?.group ?? "").includes("pubmax-mac"));
       assert.equal(parsed.concurrency?.queue, undefined);
     });
-    if (triggers.includes("pull_request") && file !== "e2e.yml") {
+    if (triggers.includes("pull_request") && file !== "e2e.yml" && !LABEL_ONLY_PULL_REQUEST.includes(file)) {
       check(file, "pull requests only replace their own older heads", () => {
         assert.deepEqual(parsed.concurrency, {
           group: OWN_RUN_GROUP,
           "cancel-in-progress": "${{ github.event_name == 'pull_request' }}",
         });
+      });
+    }
+    if (LABEL_ONLY_PULL_REQUEST.includes(file)) {
+      check(file, "a skipped edited run never cancels a labelling run", () => {
+        assert.equal(parsed.concurrency, undefined);
+        for (const job of Object.values(parsed.jobs)) {
+          assert.deepEqual(job.concurrency, {
+            group: "${{ github.workflow }}-pr-${{ github.event.pull_request.number }}",
+            "cancel-in-progress": true,
+          });
+        }
       });
     }
     if (file === "ci.yml") {
@@ -100,7 +112,7 @@ export function lintWorkflows(workflows, actions = []) {
   check(".github/workflows", "pull request workflow inventory", () => {
     const actual = workflows.filter(({ parsed }) =>
       (typeof parsed?.on === "string" ? [parsed.on] : Object.keys(parsed?.on ?? {})).includes("pull_request"));
-    assert.deepEqual(actual.map(({ file }) => file).sort(), [...PULL_REQUEST_WORKFLOWS].sort());
+    assert.deepEqual(actual.map(({ file }) => file).sort(), [...PULL_REQUEST_WORKFLOWS, ...LABEL_ONLY_PULL_REQUEST].sort());
   });
   releasePolicy(workflows, check);
   runnerPolicy(workflows, actions, check);

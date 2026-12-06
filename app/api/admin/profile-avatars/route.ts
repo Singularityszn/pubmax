@@ -34,7 +34,7 @@ import {
   profileStore,
 } from "@/lib/profileStore";
 import { assertServerEnv } from "@/lib/serverEnv";
-import { clientIp, hashIp } from "@/lib/supabase";
+import { clientIp, hashIp, isSupabaseConfigured } from "@/lib/supabase";
 import { readString } from "@/lib/textClean";
 
 assertServerEnv();
@@ -127,6 +127,10 @@ export async function POST(request: Request): Promise<Response> {
   try {
     const slot = requestedSlot(body.slot);
     const coverId = readString(body.coverId);
+    const staffRoleId = moderatorStaffRoleId(request);
+    if (action === "hide" && slot === "cover" && isSupabaseConfigured() && !staffRoleId) {
+      return publicApiError("Image moderation is unavailable right now.", "UNAVAILABLE", 503, { retryable: true });
+    }
     if (action === "hide") {
       const profile = await profileStore().getByHandle(handle);
       if (!profile) return publicApiError("Profile image not found.", "NOT_FOUND", 404);
@@ -145,9 +149,9 @@ export async function POST(request: Request): Promise<Response> {
             coverId,
             action,
             action === "hide" ? category : readString(body.note),
-            moderatorStaffRoleId(request),
+            staffRoleId,
           )
-        : await moderateProfileImageAcrossStores(handle, slot, action, action === "hide" ? category : readString(body.note), moderatorStaffRoleId(request));
+        : await moderateProfileImageAcrossStores(handle, slot, action, action === "hide" ? category : readString(body.note), staffRoleId);
     if (!ok) return publicApiError("Profile image not found.", "NOT_FOUND", 404);
     return jsonNoStore({ ok: true }, { status: 200 });
   } catch {

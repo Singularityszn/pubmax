@@ -3581,26 +3581,44 @@ describe("an accepted place the venue index has no name for", () => {
     }, { timeout: 4000 });
   }
 
-  it("resolves each conflict pub by its own venue ID without replacing the saved first stop", async () => {
+  // Without a held Stop 1 only the event pub has a source, so the drinker sees it start the route before choosing.
+  it.each([[true, false, false], [true, true, false], [false, false, false], [true, false, true]])("adds an event pub to a Plan (held Stop 1: %s, reload between: %s, empty card: %s) and keeps the drinker's order through the refresh", async (heldFirst, reload, emptyCard) => {
     const existing = { id: "venue-existing", name: "The Existing Arms" };
+    const b = { id: "venue-b", name: "Pub B" };
     const accepted = { id: HELD, name: "The Accepted Arms" };
+    const held = heldFirst ? writePlanningIntent({
+      source: "near", cityId: "london", acceptedVenueId: existing.id, acceptedArea: null, startsAt: null,
+      displayEvidence: { kind: "directory", observedAt: null },
+    }) : null;
     sessionStorage.setItem(PLAN_DRAFT_KEY, JSON.stringify({
-      title: "Saved night",
-      creatorName: "K",
-      startTime: "",
-      conciergeQuery: "",
-      stops: [{ key: 1, venueId: existing.id, venueName: existing.name }],
+      title: "Saved night", creatorName: "K", startTime: "", conciergeQuery: "Soho",
+      ...(held ? { acceptedAnchor: { venueId: existing.id, source: held.source, cityId: held.cityId, acceptedArea: null, startsAt: null, expiresAt: held.expiresAt } } : {}),
+      stops: [existing, b].map((venue, index) => ({ key: index + 1, venueId: venue.id, venueName: venue.name })),
     }));
-    holdAcceptedPlace();
-    serveIndex([accepted, existing]);
+    writePlanningIntent({
+      source: "tonight", cityId: "london", acceptedVenueId: accepted.id,
+      acceptedArea: null, startsAt: new Date(Date.now() + 7_200_000).toISOString(),
+      displayEvidence: { kind: "whats-on", observedAt: null },
+    });
+    serveIndex([accepted, existing, b]);
+    const order = heldFirst ? [existing, b, accepted] : [accepted, existing, b];
 
     await mountHeld();
+    await click([...document.querySelectorAll("button")].find((node) => node.textContent === (heldFirst ? "Add The Accepted Arms as a stop" : "Start at The Accepted Arms"))!);
+    expect(stopNames()).toEqual(order.map((venue) => venue.name));
+    expect(readPlanDraftEnvelope(sessionStorage)?.draft).toMatchObject({
+      startTime: "", ...(held ? { acceptedAnchor: { venueId: existing.id } } : {}), stops: order.map((venue) => ({ venueId: venue.id })),
+    });
+    if (reload) { const mounted = root!; await act(async () => { mounted.unmount(); }); host?.remove(); await mountHeld(); }
+    if (emptyCard) await click([...document.querySelectorAll("button")].find((node) => node.textContent?.trim() === "Add another stop")!);
 
-    const sides = document.querySelector(".planComposer__conflictSides");
-    const names = [...sides!.querySelectorAll("dd")].map((side) => side.textContent?.split(" · ")[0]);
-    expect(names).toEqual([existing.name, accepted.name]);
-    expect(stopNames()).toEqual([existing.name]);
-    expect(readPlanningIntent()?.acceptedVenueId).toBe(accepted.id);
+    await click([...document.querySelectorAll("button")].find((node) => node.textContent === "Regenerate route")!);
+    const sent = vi.mocked(fetch).mock.calls.find(([input]) => String(input).includes("/api/plans/generate"));
+    expect(JSON.parse(String(sent?.[1]?.body))).toMatchObject({
+      anchor: { venueId: order[0]!.id, source: heldFirst ? "near" : "tonight", venueIds: order.map((venue) => venue.id) },
+      context: { stopCount: 3 },
+    });
+    expect(String(sent?.[1]?.body)).not.toContain('"stopCount":4');
   });
 
   it("shows a held place that is not a pub as a card, and Swap releases it for a pub of the reader's choosing", async () => {
