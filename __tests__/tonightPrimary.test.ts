@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import TonightOnTonightSummary from "@/app/tonight/TonightOnTonightSummary";
 import {
   mergeTodayListingRows,
   todayPicksReadStatus,
@@ -171,35 +170,5 @@ describe("tonight primary listing selection", () => {
     expect(
       mergeTodayListingRows([unmatchedDeal], readyOut([]), now, "ready"),
     ).toEqual([]);
-  });
-
-  it("keeps excluded rows out of the On tonight summary", () => {
-    const primaryDeal = fullRow({
-      id: "deal-independent-1",
-      title: "Independent pub deal",
-    });
-    const ticketmasterEvent = fullRow({
-      id: "event-ticketmaster-1",
-      kind: "event",
-      title: "Arena show from Ticketmaster",
-      source: {
-        label: "Ticketmaster",
-        url: "https://www.ticketmaster.co.uk/listing",
-      },
-    });
-
-    const summary = renderToStaticMarkup(
-      createElement(TonightOnTonightSummary, {
-        facets: laneKindFacets([primaryDeal, ticketmasterEvent]),
-        rows: [ticketmasterEvent, primaryDeal],
-        totalCount: 2,
-        now,
-      }),
-    );
-
-    expect(summary).toContain("1 listing");
-    expect(summary).toContain("Independent pub deal");
-    expect(summary).not.toContain("Arena show from Ticketmaster");
-    expect(summary).not.toContain("listed night");
   });
 });

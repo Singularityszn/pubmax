@@ -39,6 +39,7 @@ export default function ExploreMapDock({
   pin,
   onDismissPin,
   notice,
+  rest,
   action,
   children,
 }: {
@@ -51,9 +52,12 @@ export default function ExploreMapDock({
   pin?: ExplorePin;
   onDismissPin: () => void;
   notice?: ReactNode;
+  /** The resting bottom card, in the pin card's berth while no pin is chosen. */
+  rest?: ReactNode;
   action?: ReactNode;
   children: ReactNode;
 }) {
+  const hasRest = Boolean(rest);
   const dock = useRef<HTMLElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const edge = useRef<HTMLDivElement>(null);
@@ -77,7 +81,7 @@ export default function ExploreMapDock({
       stage.style.removeProperty("--explore-pin-height");
       stage.style.removeProperty("--explore-edge-height");
     };
-  }, [pin?.name, searchOpen]);
+  }, [pin?.name, searchOpen, hasRest]);
 
   return (
     <>
@@ -97,7 +101,7 @@ export default function ExploreMapDock({
                 <X size={16} aria-hidden="true" />
               </button>
             </div>
-          ) : null}
+          ) : rest ? <div className="exploreRestCard" ref={card}>{rest}</div> : null}
           <button type="button" className="mobileMapLocateFab" aria-label={locate.label}
             aria-pressed={locate.pressed} disabled={locate.disabled} onClick={onLocate}>
             <LocateFixed size={20} aria-hidden="true" />

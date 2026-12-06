@@ -163,7 +163,7 @@ function visibleListedPint(
 ): ListedPriceInput | null {
   if (!listed?.price || listed.id !== pubId || hasCommunityPrice || experienceLens !== "all" || drinkLensCategory) return null;
   const decision = priceStandingFor({ listed: listed.price });
-  return decision.standing === "listed" || decision.oldListed ? listed.price : null;
+  return decision.standing === "listed" ? listed.price : null;
 }
 
 /** The community reports the lens can show: none for food, the soft and alcohol-free drinks without alcohol, else the selected drink's. */
@@ -247,7 +247,7 @@ function BaseListedPint({ listed, placeNoun, area }: { listed: ListedPriceInput;
         We know this {placeNoun} from OpenStreetMap.
       </p>
       <div className="contributorPrice">
-        {decision.oldListed ? <PriceBadge variant="current" band={priceBand(listed.priceGbp, area)}>{formatPrice(listed.priceGbp)}</PriceBadge> : <TrustPill decision={decision} area={area} />}
+        <TrustPill decision={decision} area={area} />
         <ListedPriceLine listed={listed} />
       </div>
     </>
@@ -480,7 +480,7 @@ export default function UnverifiedPubSheet({
 
       <PublishedBaseMenu pub={pub} drinks={menuDrinks} open={menuOpen} onToggle={() => setOpenMenuId(menuOpen ? null : pub.id)} />
       <VenueDealPrices venueId={pub.id} experienceLens={experienceLens} drinkLensCategory={drinkLensCategory} />
-      <VenuePlacesDetails venue={detailVenue} links websiteLink />
+      <VenuePlacesDetails venue={detailVenue} websiteLink />
       <VenueOsmDetails facts={detailVenue.osmFacts} />
       {overlay ? <HarvestOverlayFields overlay={detailVenue.website ? { ...overlay, website: null } : overlay} /> : null}
 

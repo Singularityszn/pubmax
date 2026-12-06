@@ -22,7 +22,8 @@ test.beforeEach(async ({ context }) => {
 
 test("landing page loads with its hero and a way onto the map", async ({ page }) => {
   const assertNoPageErrors = watchPageErrors(page);
-  const response = await page.goto("/");
+  // A bare root opens the map before first paint; a query keeps the landing.
+  const response = await page.goto("/?home=1");
   expect(response?.status()).toBe(200);
   await expect(
     page.locator(".lpHero").getByRole("heading", { level: 1 }),

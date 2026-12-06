@@ -27,6 +27,7 @@ vi.mock("@/components/pal/PubPalMascot", async (importOriginal) => ({
 vi.mock("@/components/map/useWhatsOnTonight", () => ({
   useWhatsOnTonight: whatsOnGlance,
 }));
+vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => ({ user: { id: "account-a" }, session: null, getCurrentUserId: () => "account-a" }) }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/lib/venuesSlim", () => ({
   loadSlimVenuesForCity: slimLoad,

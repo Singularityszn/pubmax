@@ -48,6 +48,11 @@ it("projects a reviewed pint onto the city pin for the exact venue identity", ()
   }, [row]);
   expect(slim[0]).toMatchObject({ id: "venue-lds-1qq0i8s", cheapestPint: "Chai Stout", cheapestPrice: 6.5 });
   expect(slim[1]?.cheapestPrice).toBeNull();
+  for (const observedAt of ["", "invalid", "2999-01-01"]) {
+    const undated = buildCitySlim(defined(CITIES.leeds), { pubs: [pub] }, [{ ...row, observedAt }]).slim[0];
+    expect(undated).toMatchObject({ cheapestPint: "Chai Stout", cheapestPrice: 6.5 });
+    expect(undated).not.toHaveProperty("priceObservedAt");
+  }
 });
 
 type SlimRow = {
@@ -121,8 +126,9 @@ describe("manchester city slim index", () => {
   };
   const bounds = { latMin: 53.38, lonMin: -2.35, latMax: 53.55, lonMax: -2.1 };
 
-  it("accepts a sourced pint and an unpriced pub", () => {
+  it("accepts a sourced pint, an undated sourced pint and an unpriced pub", () => {
     expect(validateCityPackRow("manchester", pricedPub, new Set(), bounds)).toEqual([]);
+    expect(validateCityPackRow("manchester", { ...pricedPub, priceObservedAt: undefined }, new Set(), bounds)).toEqual([]);
     expect(validateCityPackRow("manchester", { ...pricedPub, cheapestPrice: null }, new Set(), bounds)).toEqual([]);
   });
 
@@ -132,8 +138,6 @@ describe("manchester city slim index", () => {
     { cheapestPrice: "3.50" },
     { cheapestPrice: undefined },
     { priceSource: "" },
-    { priceObservedAt: "2026-02-30" },
-    { priceObservedAt: "2999-01-01" },
     { measure: "half-pint" },
     { cheapestPint: "Guinness 330ml bottle" },
     { kind: "restaurant" },

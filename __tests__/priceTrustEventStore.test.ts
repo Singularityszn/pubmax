@@ -114,7 +114,7 @@ describe("priceTrustEventStore", () => {
   });
 
   it("credits every independent contributor in the first cluster once", async () => {
-    const cluster = firstQualifyingCluster(rows(), NOW);
+    const cluster = firstQualifyingCluster(rows());
     expect(cluster).not.toBeNull();
     const fingerprint = trustEventFingerprint(
       "venue-one",
@@ -152,7 +152,7 @@ describe("priceTrustEventStore", () => {
   });
 
   it("treats a double-submit race as one event", async () => {
-    const cluster = firstQualifyingCluster(rows(), NOW)!;
+    const cluster = firstQualifyingCluster(rows())!;
     const fingerprint = trustEventFingerprint(
       "venue-one",
       "beer",
@@ -180,7 +180,7 @@ describe("priceTrustEventStore", () => {
   });
 
   it("reverses visible credit and can replace with the remaining cluster", async () => {
-    const firstCluster = firstQualifyingCluster(rows(), NOW)!;
+    const firstCluster = firstQualifyingCluster(rows())!;
     const firstFingerprint = trustEventFingerprint(
       "venue-one",
       "beer",
@@ -234,7 +234,7 @@ describe("priceTrustEventStore", () => {
         actor: "profile:ccc",
       },
     ];
-    const replacement = firstQualifyingCluster(replacementRows, NOW)!;
+    const replacement = firstQualifyingCluster(replacementRows)!;
     const replacementFingerprint = trustEventFingerprint(
       "venue-one",
       "beer",

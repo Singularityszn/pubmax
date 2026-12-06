@@ -212,3 +212,17 @@ describe("what the Index refuses, and counts", () => {
     expect(validatePintIndexSnapshot(built.snapshot)).toMatchObject({ ok: true });
   });
 });
+
+it("publishes both members of a confirmation across a large history", () => {
+  const drops = Array.from({ length: 20_000 }, (_, index) => confirmedDrop({
+    id: `drop-${index}`,
+    confirmation: {
+      confirmationId: `confirmation-${Math.floor(index / 2)}`,
+      confirmedAt: CONFIRMED_ON,
+      basis: "second_reporter",
+    },
+  }));
+  const built = build(drops);
+  expect(built.published).toBe(2);
+  expect(built.snapshot.sources.map((source) => source.id)).toEqual(["drop-drop-0", "drop-drop-1"]);
+});

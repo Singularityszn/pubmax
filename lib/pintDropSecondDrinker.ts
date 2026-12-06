@@ -22,8 +22,8 @@ import type { PintTrustState } from "@/lib/pintTrust";
 
 /**
  * The trust states (lib/pintTrust.ts) a pub is in when it is owed a second
- * drinker: one in-window report, two or more in-window reports that DISAGREE,
- * or every report past the window. CLOSED, and read off the ONE trust reading
+ * drinker: one report, two or more reports that DISAGREE, or an aged report.
+ * CLOSED, and read off the ONE trust reading
  * rather than off a lane branch, so the door mounts against the same state the
  * chip's `data-pint-trust` carries and the two cannot disagree. `confirmed` and
  * `corroborated` already have their second drinker; `none` has nothing to
@@ -78,7 +78,7 @@ export function confirmPintActionName(priceGbp: number, venueName: string): stri
  *    write changed nothing about its standing (a retry lands here).
  *  - `same_reporter`: the figure agrees with an earlier report, but every
  *    agreeing report carries one authority key, so nothing was confirmed.
- *  - `price_disagrees`: this pub's in-window drinkers report DIFFERENT figures
+ *  - `price_disagrees`: this pub's drinkers report DIFFERENT figures
  *    for the same drink, so the write landed as a third price rather than as an
  *    answer to an existing one (captain 7 Sept 2026). It carries the figures AND
  *    the number of drinkers behind them, because the two counts come apart:

@@ -128,8 +128,8 @@ export default function FairPintResult({
                 drink: isDrinkCategory(stop.priceCategory) ? categoryLabel(stop.priceCategory) : "Pint",
                 band: null,
                 source: price.source!.label,
-                readDay: readDay(price.source!.observedAt),
-                readDayLabel: readDay(price.source!.observedAt),
+                readDay: price.source!.observedAt ? readDay(price.source!.observedAt) : null,
+                readDayLabel: price.source!.observedAt ? readDay(price.source!.observedAt) : null,
               }
             : null,
         };

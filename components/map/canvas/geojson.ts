@@ -120,7 +120,7 @@ function pinPriceStack(
 ): { price: number | null; sourcedPrice: number | null } {
   if (favoritePint) return { price: beerPrice, sourcedPrice: beerPrice };
   const lane = venuePriceLane(venue, signals?.latestContributorPrice, venueSourcedPrice(venue), venueBundlePrices(venue));
-  const selected = lane && (lane.lane === "listed" || lane.lane === "sourced" || lane.lane === "contributor" || lane.lane === "old")
+  const selected = lane && (lane.lane === "listed" || lane.lane === "sourced" || lane.lane === "contributor")
     ? venuePriceLaneObservedGbp(lane) : null;
   const bandPrice = selected ?? signals?.latestContributorPrice ?? venue.cheapestPrice ?? null;
   return {
@@ -180,6 +180,19 @@ function pinDrinkKind(
             : hintCategories && hintCategories.length > 0
               ? drinkPinKindFromCategories(hintCategories, cocktailsAmenity)
               : "pint";
+}
+
+/** The observed figure the tag prints, or null for a model, a round or no tag. */
+function pinFigureGbp(
+  tag: { label: string | null; estimated: boolean },
+  sourcedPrice: number | null,
+  lensPrice: MapLensPrice | null,
+  lensActive: boolean,
+  spoonsValue: SpoonsValuePinLane | null,
+): number | null {
+  if (spoonsValue || !tag.label || tag.estimated) return null;
+  if (lensActive) return lensPrice?.category ? lensPrice.priceGbp : null;
+  return sourcedPrice;
 }
 
 /**
@@ -264,7 +277,7 @@ export function pubsToGeoJSON(
   // tonight). Feeds pin BADGES through the existing pin pipeline — a hero-kind
   // glyph property the badge layer paints. Absent map = no badges (default).
   whatsOnByVenue: Map<string, VenueWhatsOnSummary> | null = null,
-  // Venues with an in-window pint report that has NOT earned the map yet
+  // Venues with a pint report that has NOT earned the map yet
   // (components/map/communityPriceSignals.ts). Deliberately its own argument
   // rather than a VenueSignal field: it must be impossible for this to reach
   // the price stack above, which is what `bucket` and every downstream price
@@ -326,6 +339,7 @@ export function pubsToGeoJSON(
       });
       const drinkKind = pinDrinkKind(venue, drinkCategory, lensPrice);
       const clusterPrice = clusterPriceFor(sourcedPrice, lensActive, spoonsValue);
+      const figureGbp = pinFigureGbp(tag, sourcedPrice, lensActive ? lensPrice : null, lensActive, spoonsValue);
       const scraped = Boolean(
         venue.filterHints?.scraped ||
         venue.sourceDatasets?.some((source) =>
@@ -390,6 +404,9 @@ export function pubsToGeoJSON(
           // seed. ABSENT, never 0 or null, so the reduce reads it as "this pub
           // says nothing" and a cluster of silent pubs shows its count instead.
           ...(clusterPrice === null ? {} : { clusterPrice }),
+          // The number behind the tag, for a view that restates it (the £20
+          // lens). ABSENT where the tag is a model, a Spoons round or silence.
+          ...(figureGbp === null ? {} : { figureGbp }),
           // The standing this pub's price holds. ABSENT rather than "none" when
           // nothing was passed, so ["has","standing"] separates "we were not
           // asked" from "we looked and there is nothing", the way `whatsOn`

@@ -235,7 +235,7 @@ export async function readCanonicalSaved(): Promise<SavedPub[]> {
  * answers the same words for an id the dataset no longer carries
  * (lib/savedPubsStore.ts). A list never shows a raw id.
  */
-export const SAVED_VENUE_FALLBACK_NAME = "A London venue";
+const SAVED_VENUE_FALLBACK_NAME = "A London venue";
 
 // The public DTO shape the API returns (mirrors lib/savedPubsStore.ts SavedPubDTO).
 // Kept here (not imported) so this client module never pulls in the server-only

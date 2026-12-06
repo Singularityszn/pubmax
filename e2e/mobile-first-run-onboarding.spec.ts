@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { ANALYTICS_CONSENT_STORAGE_KEY } from "@/lib/analyticsIdentity";
 
 import { answerFirstRunQuestions } from "./helpers/firstRunJourney";
-import { installNativeShell } from "./helpers/nativeShell";
+import { installNativeOnboardingResume, installNativeShell } from "./helpers/nativeShell";
 import { pinLondonEvening } from "./helpers/planFirstPint";
 import { signInForPlanner } from "./helpers/authDoubles";
 
@@ -32,7 +32,7 @@ test("native first run with analytics decided hands one useful Plan to the plann
   await pinLondonEvening(page, 20);
   await page.setViewportSize(VIEWPORT);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await installNativeShell(page);
+  await installNativeOnboardingResume(page);
   await page.addInitScript((key) => localStorage.setItem(key, "denied"), ANALYTICS_CONSENT_STORAGE_KEY);
   // "Plan my night" lands on the planner, which opens for an account with a handle.
   await signInForPlanner(page);
@@ -112,7 +112,7 @@ test("a same-origin returning native onboarding visit redirects to Tonight witho
 
 test("Skip releases the onboarding prompt budget and opens Explore on relaunch", async ({ page }) => {
   await page.setViewportSize(VIEWPORT);
-  await installNativeShell(page);
+  await installNativeOnboardingResume(page);
   await page.addInitScript((key) => localStorage.setItem(key, "denied"), ANALYTICS_CONSENT_STORAGE_KEY);
 
   await page.goto("/");

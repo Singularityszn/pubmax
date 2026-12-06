@@ -44,7 +44,7 @@ Moved from [`components/AGENTS.md`](../../components/AGENTS.md). Authoritative p
 
 <a id="a-price-shows-no-staleness-mark"></a>
 
-- **A PRICE SHOWS NO STALENESS MARK.** Captain decision: drinkers assume every price is correct. A pin, a pill, a cluster figure, the early preview buttons, the map key and the venue sheet print an old figure exactly as they print a fresh one. No broken rim, no aging plaque and no age wording. A pub with no recorded price shows its borough or zone estimate as its price. Pins: `__tests__/pinPriceAging.test.ts`, `__tests__/priceAge.test.ts`.
+- **A PRICE SHOWS NO STALENESS MARK.** Captain decision: drinkers assume every price is correct. A pin, a pill, a cluster figure, the early preview buttons, the map key and the venue sheet print an old figure exactly as they print a fresh one. No broken rim, no aging plaque and no age wording. A pub with no recorded price shows its borough or zone estimate as its price. Pins: `__tests__/pinPriceAging.test.ts`.
 
 <a id="the-map-draws-its-icons-at-build-time-and-a-phone-draws-only-what-the-sprite-can"></a>
 

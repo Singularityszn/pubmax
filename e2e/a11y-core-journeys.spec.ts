@@ -88,7 +88,7 @@ test.describe("axe: the core journeys carry no serious or critical violation", (
   test.describe.configure({ timeout: 180_000 });
 
   test("discover: the landing answers a stranger", async ({ page }, testInfo) => {
-    await gateRoute({ page, testInfo, path: "/" });
+    await gateRoute({ page, testInfo, path: "/?home=1" });
   });
 
   test("discover: the map with a venue selected", async ({ page }, testInfo) => {

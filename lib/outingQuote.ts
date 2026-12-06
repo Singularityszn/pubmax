@@ -1,5 +1,8 @@
 import { z } from "zod";
-import { PRICE_AUTHORITY_MAX_AGE_MS } from "@/lib/priceAuthorityWindow";
+import { DAY_MS } from "@/lib/dayMs";
+
+// A payable total needs a recent price. Map prices do not age out, but a quote does.
+const QUOTE_EVIDENCE_MAX_AGE_MS = 30 * DAY_MS;
 
 const pence = z.number().int().nonnegative().max(100_000_000);
 const instant = z.iso.datetime({ offset: true });
@@ -97,7 +100,7 @@ function evidenceReasons(e: OutingItem["evidence"], now: number, arrival: number
   if (e.state === "stale") return ["stale"];
   if (!e.observedAt || !e.url || Date.parse(e.observedAt) > now) return ["evidence_unknown"];
   // Retrieval never renews an observation. The quote must still be current at arrival.
-  if (Math.max(now, arrival) - Date.parse(e.observedAt) > PRICE_AUTHORITY_MAX_AGE_MS) return ["stale"];
+  if (Math.max(now, arrival) - Date.parse(e.observedAt) > QUOTE_EVIDENCE_MAX_AGE_MS) return ["stale"];
   return [];
 }
 

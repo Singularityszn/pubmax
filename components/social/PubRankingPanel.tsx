@@ -22,6 +22,8 @@ import {
 } from "@/lib/rankingCheckpoint";
 import type { SocialLotRankingEntry, SocialPubRankingEntry as StarEntry } from "@/lib/socialPostReviews";
 import {
+  RANK_A_PUB_EVENT,
+  rankAPubAskWaiting,
   SOCIAL_PUB_BAND_LABEL,
   socialPubRankingPayload,
   socialPubRankingReadFailure,
@@ -218,6 +220,24 @@ function RankingPanel({ refreshKey = "" }: { refreshKey?: string }) {
     // A closing comparison hands the page back in a microtask.
     queueMicrotask(() => headingRef.current?.focus());
   }, [retired]);
+
+  // The Feed's Rank a pub card opens the comparison here once your ranking is ready.
+  const canRank = state.phase === "ready" && !sampled && scope === "mine" && heldRanking(state)?.scope === "mine";
+  const settled = sampled || state.phase === "unavailable" || state.phase === "refused";
+  useEffect(() => {
+    const answer = () => {
+      if (!rankAPubAskWaiting()) return;
+      sectionRef.current?.scrollIntoView({ block: "start" });
+      if (scope !== "mine") setScope("mine");
+      else if (canRank) {
+        rankAPubAskWaiting(true);
+        send({ type: "session_opened" });
+      } else if (settled) rankAPubAskWaiting(true);
+    };
+    answer();
+    window.addEventListener(RANK_A_PUB_EVENT, answer);
+    return () => window.removeEventListener(RANK_A_PUB_EVENT, answer);
+  }, [canRank, scope, settled, send]);
 
   if (state.phase === "refused") {
     return state.retired ? (

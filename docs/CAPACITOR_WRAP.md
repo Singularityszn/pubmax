@@ -8,14 +8,12 @@ shells run in **remote-URL mode**: `capacitor.config.ts` points
 `server.url` at `https://pubmaxxing.com/` and `server.appStartPath` at
 `app-entry`. The origin must stay at the root because Capacitor iOS checks
 sibling navigation against `server.url` as a URL prefix. This static document runs
-the entry decision before React loads. A new or unfinished native first run
-opens onboarding. A returning native launch opens the public homepage at `/`.
-The root React gate validates a stored city when no first-run completion mark
-exists. Explicit links and auth callbacks retain their destinations. Installed
-PWAs retain their Tonight launch route. The native Home rule applies to iOS
-and Android. It does not clear account data, onboarding state or city choices.
-Installed binaries receive this homepage rule only after an authorised production
-release. A pull request does not change the installed phone's launch destination.
+the entry decision before React loads. The iOS and Android shells and installed
+PWAs open Explore in the saved city. A fresh launch opens London. Native launches
+resume onboarding only when an earlier launch left it unfinished. Explicit links
+and auth callbacks keep their destinations. A Home tap in the app still opens
+the public homepage. Installed binaries receive the entry change after an
+authorised production release.
 The static document carries the entry script inline, so a launch makes no
 script request before it decides. The [document contract](../__tests__/appEntryDocument.test.ts)
 checks that.

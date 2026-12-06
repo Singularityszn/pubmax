@@ -93,7 +93,6 @@ describe("buildQuietPint", () => {
     { cheapestPint: "Half-pint lager" },
     { measure: "bottle" },
     { priceSource: undefined },
-    { priceObservedAt: "2026-02-30" },
   ] as const)("retains refused display prices without preferring them: %j", (change) => {
     const venues = [
       { id: "a-refused", cheapestPrice: 3.4, priceSource: "Pub menu", priceObservedAt: "2026-01-01", ...change },

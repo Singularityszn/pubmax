@@ -130,7 +130,7 @@ async function recordFirstCluster(
   now: number,
   restorationKey?: string,
 ): Promise<PriceTrustReconciliation> {
-  const cluster = firstQualifyingCluster(observations, now);
+  const cluster = firstQualifyingCluster(observations);
   if (!cluster) return TRUST_SYNCED;
   const userIds = await userIdsForActors(cluster.actors);
   if (!userIds) return TRUST_UNAVAILABLE;
@@ -213,7 +213,7 @@ export async function reconcilePendingPriceTrust(
       return repairEventCredits(only, listed.observations);
     }
     const observations = asTrustObservations(listed.observations);
-    if (!categoryIsTrusted(observations, now)) return TRUST_SYNCED;
+    if (!categoryIsTrusted(observations)) return TRUST_SYNCED;
     return recordFirstCluster(task.venueId, task.category, observations, now);
   } catch (error) {
     console.warn(`${STORE_TAG} pending pair reconciliation failed`, error);
@@ -343,7 +343,6 @@ async function proveCurrentPriceTrustInvariant(
   observationId: string,
   venueId: string,
   category: DrinkCategory,
-  now: number,
 ): Promise<PriceTrustObservationReconciliation> {
   const before = await findCommunityPriceObservation(observationId);
   if (before.degraded) return TRUST_UNAVAILABLE;
@@ -358,7 +357,7 @@ async function proveCurrentPriceTrustInvariant(
   const listed = await listCommunityPriceObservations(venueId, category);
   if (listed.degraded) return TRUST_UNAVAILABLE;
   const observations = asTrustObservations(listed.observations);
-  const currentCluster = firstQualifyingCluster(observations, now);
+  const currentCluster = firstQualifyingCluster(observations);
   const live = await priceTrustEventStore().liveEventsFor(venueId, category);
   if (live.degraded || live.events.length > 1) return TRUST_UNAVAILABLE;
   if (currentCluster && live.events.length !== 1) return TRUST_UNAVAILABLE;
@@ -371,7 +370,7 @@ async function proveCurrentPriceTrustInvariant(
       .filter((row): row is CommunityPriceObservation => row !== undefined);
     const eventAt = Date.parse(event.createdAt);
     const evidenceCluster = Number.isFinite(eventAt)
-      ? firstQualifyingCluster(asTrustObservations(evidence), eventAt)
+      ? firstQualifyingCluster(asTrustObservations(evidence))
       : null;
     if (
       !evidenceCluster
@@ -441,7 +440,7 @@ async function syncTrustAfterPriceHiddenWithBudget(
       return syncTrustAfterPriceRestoredWithBudget(observationId, now, budget);
     }
     const observations = asTrustObservations(listed.observations);
-    if (!categoryIsTrusted(observations, now)) return TRUST_SYNCED;
+    if (!categoryIsTrusted(observations)) return TRUST_SYNCED;
     const live = await priceTrustEventStore().liveEventsFor(venueId, drinkCategory);
     if (live.degraded) return TRUST_UNAVAILABLE;
     if (live.events.length > 0) return TRUST_SYNCED;
@@ -465,7 +464,7 @@ async function syncTrustAfterPriceRestoredWithBudget(
     const listed = await listCommunityPriceObservations(venueId, drinkCategory);
     if (listed.degraded) return TRUST_UNAVAILABLE;
     const observations = asTrustObservations(listed.observations);
-    if (!categoryIsTrusted(observations, now)) return TRUST_SYNCED;
+    if (!categoryIsTrusted(observations)) return TRUST_SYNCED;
     const live = await priceTrustEventStore().liveEventsFor(venueId, drinkCategory);
     if (live.degraded) return TRUST_UNAVAILABLE;
     if (live.events.length > 0) return TRUST_SYNCED;
@@ -546,7 +545,6 @@ export async function reconcilePriceTrustForObservation(
       observationId,
       before.observation.venueId,
       before.observation.drinkCategory,
-      now,
     );
     if (proof.status === "not-found") return proof;
     if (proof.status === "unavailable" || unavailable) continue;
@@ -560,7 +558,6 @@ export async function reconcilePriceTrustForObservation(
 
 export async function readPriceTrustImpact(
   userId: string,
-  now: number = Date.now(),
 ): Promise<PriceTrustImpact> {
   try {
     const key = userId.trim();
@@ -598,7 +595,7 @@ export async function readPriceTrustImpact(
     }
     let pricesTrustedNow = 0;
     for (const pair of pairs.keys()) {
-      if (categoryIsTrusted(byPair.get(pair) ?? [], now)) pricesTrustedNow += 1;
+      if (categoryIsTrusted(byPair.get(pair) ?? [])) pricesTrustedNow += 1;
     }
 
     return {

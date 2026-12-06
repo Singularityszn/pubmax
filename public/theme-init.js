@@ -28,7 +28,7 @@
     return enabledCities.split(" ").includes(storedCity) ? storedCity : null;
   }
 
-  function startNativeFirstRun(local, session, city) {
+  function resumeNativeFirstRun(local, session) {
     // Older releases used the routed mark when a journey began and the tour
     // mark when it finished. The routed mark alone still means resume.
     var legacyRouted = local.getItem("pubmax:nativeFirstRun:routed:v1") === "1";
@@ -37,7 +37,7 @@
       local.getItem("pubmax-tour-v1-done") === "1";
     if (local.getItem("pubmax:nativeFirstRun:done:v2") === "1" || (legacyRouted && tourSeen)) return false;
     var unfinishedStep = local.getItem("pubmax:nativeFirstRun:step:v1");
-    if (unfinishedStep === null && !legacyRouted && city !== null) return false;
+    if (unfinishedStep === null && !legacyRouted) return false;
     session.setItem("pubmax:nativeFirstRun:handoff:v1", String(Date.now()));
     if (unfinishedStep === null) local.setItem("pubmax:nativeFirstRun:step:v1", "london");
     return true;
@@ -58,7 +58,7 @@
       window.navigator?.standalone === true || window.matchMedia?.("(display-mode: standalone)")?.matches
     );
     if (!native && !standalone) {
-      if (window.matchMedia?.("(max-width: 640px)")?.matches) destination = "/map#explore";
+      destination = "/map#explore";
       return;
     }
 
@@ -68,7 +68,7 @@
     if (!appEntry && session.getItem("pubmax:entryDecision:consumed:v1") === "1") return;
 
     var city = readEntryCity(local);
-    if (native && startNativeFirstRun(local, session, city)) {
+    if (native && resumeNativeFirstRun(local, session)) {
       session.setItem("pubmax:entryDecision:consumed:v1", "1");
       destination = "/onboarding";
       return;

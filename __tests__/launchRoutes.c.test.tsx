@@ -81,7 +81,6 @@ vi.mock("@/components/auth/useViewerSession", () => ({
 vi.mock("@/components/desktop/AreaNewsRail", () => ({ default: () => null }));
 vi.mock("@/components/discovery/DealsTonightLane", () => ({ default: () => null }));
 vi.mock("@/components/discovery/MusicTonightLane", () => ({ default: () => null }));
-vi.mock("@/components/out/EditorialRail", () => ({ default: () => null }));
 vi.mock("@/components/founding/FoundersWallLink", () => ({ default: () => null }));
 vi.mock("@/components/profile/HandleAvatar", () => ({ default: () => null }));
 vi.mock("@/components/pal/PalPortrait", () => ({ default: () => null }));

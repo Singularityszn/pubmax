@@ -32,7 +32,7 @@ test("landing / serves, shows the hero and a direct map link without uncaught er
 }) => {
   const errors = watchPageErrors(page);
   await holdLondonAfternoon(page);
-  const response = await page.goto("/");
+  const response = await page.goto("/?home=1");
   expect(response?.status()).toBe(200);
 
   // Hero headline (stable id in components/landing/LandingPage.tsx). Assert the
@@ -61,7 +61,7 @@ test("landing hero headline renders the display face at a deliberate (>=600) wei
   // fails loudly. Also assert the display face is actually wired: the computed
   // family must name Space Grotesk (guards against --font-display losing its
   // next/font wiring or --serif being repointed at a fallback stack).
-  await page.goto("/");
+  await page.goto("/?home=1");
   const hero = page.locator("#hero-title");
   await expect(hero).toBeVisible();
   await page.evaluate(() => (document as unknown as { fonts: FontFaceSet }).fonts.ready);
@@ -110,7 +110,7 @@ test("/feed redirects to Social and renders its reachable boundary state (issue 
   const response = await page.goto("/feed");
   expect(response?.status()).toBe(200);
   await expect(page).toHaveURL(/\/social$/);
-  await expect(page.getByRole("heading", { name: "Sign in to use Social", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your mates, their pints", exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -150,7 +150,7 @@ test("/pubs lists scraped pubs with drink card art", async ({ page }) => {
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(
-    page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Vibes", exact: true }),
+    page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Tonight", exact: true }),
   ).toBeVisible();
   expect(errors).toEqual([]);
 });

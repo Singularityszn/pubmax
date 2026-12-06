@@ -95,7 +95,7 @@ describe("live location consent at the account boundary", () => {
     } else {
       rememberLiveLocationNight({ planId: seat.planId, via: seat.via, endsAt: view().endsAt });
       const map = { on: vi.fn(), off: vi.fn(), getCanvasContainer: () => container } as unknown as LiveMap;
-      await act(async () => root.render(createElement(MapLiveOverlays, { map, sunChaserOn: false, venues: [] })));
+      await act(async () => root.render(createElement(MapLiveOverlays, { map, sunChaserOn: false, venues: [], drink: "beer" })));
     }
     expect(liveShareCrewStopSeat()).toMatchObject({ planId: seat.planId, via: "crew" });
     await act(async () => stopLiveLocationBeforeAccountDeparture());
@@ -177,7 +177,7 @@ describe("live location consent at the account boundary", () => {
     await act(async () => fail?.({ code: 2 } as GeolocationPositionError));
     if (surface === "map") {
       const map = { on: vi.fn(), off: vi.fn(), getCanvasContainer: () => container } as unknown as LiveMap;
-      await act(async () => root.render(createElement(MapLiveOverlays, { map, sunChaserOn: false, venues: [] })));
+      await act(async () => root.render(createElement(MapLiveOverlays, { map, sunChaserOn: false, venues: [], drink: "beer" })));
     }
     fetcher.mockImplementation(async () => Response.json({ ...view(), live: false, sharing: false }));
     await act(async () => vi.advanceTimersByTimeAsync(15_000));
@@ -352,7 +352,7 @@ describe("live location consent at the account boundary", () => {
     const person = { memberId: "mate", name: "Private mate", latitude: 51.5, longitude: -0.13, accuracyM: 10, updatedAt: new Date().toISOString() };
     fetcher.mockResolvedValue(Response.json({ ...view(), people: [person] }));
     rememberLiveLocationNight({ ...SEAT, endsAt: view().endsAt });
-    await act(async () => root.render(createElement(MapLiveOverlays, { map, sunChaserOn: false, venues: [] })));
+    await act(async () => root.render(createElement(MapLiveOverlays, { map, sunChaserOn: false, venues: [], drink: "beer" })));
     expect(canvas.textContent).toContain("Private mate");
     let finish!: (value: Response) => void;
     fetcher.mockImplementation(() => new Promise<Response>((resolve) => { finish = resolve; }));
@@ -377,7 +377,7 @@ describe("live location consent at the account boundary", () => {
     }));
     if (surface === "map") {
       rememberLiveLocationNight({ ...SEAT, endsAt: view().endsAt });
-      await act(async () => root.render(createElement(MapLiveOverlays, { map, sunChaserOn: false, venues: [] })));
+      await act(async () => root.render(createElement(MapLiveOverlays, { map, sunChaserOn: false, venues: [], drink: "beer" })));
     } else await mountPlan();
     await act(async () => document.dispatchEvent(new Event("visibilitychange")));
     expect(pending).toHaveLength(2);
@@ -401,7 +401,7 @@ describe("live location consent at the account boundary", () => {
       getCanvasContainer: () => canvas,
     } as unknown as LiveMap;
     rememberLiveLocationNight({ ...SEAT, endsAt: view().endsAt });
-    const render = () => root.render(createElement(MapLiveOverlays, { map, sunChaserOn: false, venues: [] }));
+    const render = () => root.render(createElement(MapLiveOverlays, { map, sunChaserOn: false, venues: [], drink: "beer" }));
     await act(async () => { render(); await vi.advanceTimersByTimeAsync(0); });
     expect(fetcher).toHaveBeenCalledTimes(1);
     await act(async () => render());

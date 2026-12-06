@@ -108,7 +108,6 @@ import {
   venueBundlePrices,
   venuePriceLane,
   venuePriceLaneObservedGbp,
-  venueOldListedPrice,
   venueSourcedPrice,
   type VenueBundlePrices,
 } from "@/lib/venuePriceLane";
@@ -360,21 +359,20 @@ function londonFigureRows(venue: Venue, priceGbp: number): Venue["prices"] {
  * not seen at the pub, is not a candidate: it does not compete with a dearer
  * row, so the hero never quotes a figure the pub's own sheet does not show.
  */
-export function londonHuntPints(venues: readonly Venue[], now: number = Date.now()): HuntPint[] {
+export function londonHuntPints(venues: readonly Venue[]): HuntPint[] {
   const pints: HuntPint[] = [];
   for (const venue of listedPriceCohort(venues)) {
     if (!isPublicRankablePub(venue)) continue;
     const priceGbp = venue.cheapestPrice as number;
     const bundle = venueBundlePrices(venue);
-    const displayed = huntPinGbp(venue, venueSourcedPrice(venue), bundle, now)
-      ?? venueOldListedPrice(venue, bundle, now)?.priceGbp;
+    const displayed = huntPinGbp(venue, venueSourcedPrice(venue), bundle);
     if (displayed !== priceGbp) continue;
     const rows = londonFigureRows(venue, priceGbp);
     if (rows.length === 0) continue;
     // The publisher and the day come from the corroborated row itself.
-    const evidence = answerEvidenceFor({ priceGbp, prices: rows }, now);
+    const evidence = answerEvidenceFor({ priceGbp, prices: rows });
     const observedOn = isoDay(evidence.observedOn);
-    if (!evidence.publisher || !observedOn || (evidence.standing !== "listed" && !venueOldListedPrice(venue, bundle, now))) continue;
+    if (!evidence.publisher || !observedOn || evidence.standing !== "listed") continue;
     const selected = rows.find((row) => namedLegacyPintPriceSource(row)?.url === evidence.publisher?.url);
     pints.push({
       venueId: venue.id,
@@ -403,9 +401,8 @@ function huntPinGbp(
   venue: Parameters<typeof venuePriceLane>[0],
   sourcedPrice: Parameters<typeof venuePriceLane>[2],
   bundle: VenueBundlePrices,
-  now: number,
 ): number | null {
-  const lane = venuePriceLane(venue, null, sourcedPrice, bundle, null, null, null, now);
+  const lane = venuePriceLane(venue, null, sourcedPrice, bundle);
   return lane ? venuePriceLaneObservedGbp(lane) : null;
 }
 

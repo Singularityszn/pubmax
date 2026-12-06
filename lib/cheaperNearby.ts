@@ -3,7 +3,7 @@ import { haversineKm } from "@/lib/haversine";
 import type { MapLensPrice } from "@/lib/mapExperienceLens";
 import { isPubVenue } from "@/lib/venueKindFilters";
 import { venueBundlePrices, venuePriceLane, venuePriceLaneObservedGbp, venueSourcedPrice, type VenuePriceLane } from "@/lib/venuePriceLane";
-import { formatFreshness, formatSourceReadAge, type Venue } from "@/lib/venues";
+import type { Venue } from "@/lib/venues";
 import type { ZonePintIndex } from "@/lib/zones";
 
 /** Past this walk, the nearest cheaper pub is named for what it is: the closest one. */
@@ -13,13 +13,11 @@ export const CHEAPER_NEARBY_KM = 1.5;
 // so the search never reads a price lane for the rest of the city.
 const SEARCH_DEGREES = 0.05;
 
-/** A pub's figure for the map's drink, with who said it and when. */
+/** A pub's figure for the map's drink, with who said it. */
 export type CheaperNearbyEvidence = {
   priceGbp: number;
   /** "drinker report", or the publisher's own name. */
   source: string;
-  /** "logged 2 days ago", "source read 9 Nov". */
-  dated: string;
 };
 
 export type CheaperNearby = {
@@ -30,69 +28,53 @@ export type CheaperNearby = {
   label: "Cheaper nearby" | "Cheapest closest";
 };
 
-type Signals = ReadonlyMap<string, { latestContributorPrice: number | null; latestContributorAt?: number | null }>;
+type Signals = ReadonlyMap<string, { latestContributorPrice: number | null }>;
 
-function evidence(priceGbp: number | null, source: string | null | undefined, dated: string): CheaperNearbyEvidence | null {
+function evidence(priceGbp: number | null, source: string | null | undefined): CheaperNearbyEvidence | null {
   const named = source?.trim();
-  if (priceGbp === null || !Number.isFinite(priceGbp) || !named || !dated) return null;
-  return { priceGbp, source: named, dated };
+  if (priceGbp === null || !Number.isFinite(priceGbp) || !named) return null;
+  return { priceGbp, source: named };
 }
 
 /**
- * A pint lane's figure with its source and date. Null for a figure that has
- * not earned the map (one unchecked report, a split, an aged report, an old
- * listing, a model) and for one with no date, so the comparison only ever
- * names a current price a pin would print.
+ * A pint lane's figure with its source. Null for a figure that has not earned
+ * the map (one unchecked report, a split, a model), so the comparison only
+ * ever names a price a pin would print.
  */
-export function pintLaneEvidence(
-  lane: VenuePriceLane | null,
-  contributorAt: string | number | null | undefined,
-  now: Date = new Date(),
-): CheaperNearbyEvidence | null {
+export function pintLaneEvidence(lane: VenuePriceLane | null): CheaperNearbyEvidence | null {
   if (!lane) return null;
   const figure = venuePriceLaneObservedGbp(lane);
   switch (lane.lane) {
     case "contributor":
-      return evidence(figure, "drinker report", formatFreshness(contributorAt ?? null, now));
+      return evidence(figure, "drinker report");
     case "listed":
-      return evidence(figure, lane.listed.publisher, formatSourceReadAge(lane.listed.observedAt, now));
+      return evidence(figure, lane.listed.publisher);
     case "sourced":
-      return evidence(figure, lane.sourcedPrice.sourceLabel, formatSourceReadAge(lane.sourcedPrice.observedAt, now));
-    case "baseline": {
-      const readOn = lane.observedOn ?? lane.listedIndex?.observedOn ?? null;
-      const dated = readOn ? formatSourceReadAge(`${readOn}T12:00:00.000Z`, now) : "";
-      return evidence(figure, lane.publisher?.label ?? lane.listedIndex?.label, dated);
-    }
+      return evidence(figure, lane.sourcedPrice.sourceLabel);
+    case "baseline":
+      return evidence(figure, lane.publisher?.label ?? lane.listedIndex?.label);
     default:
       return null;
   }
 }
 
 /** The pint figure the map paints for one pub, through the sheet's one precedence. */
-function pintCheaperEvidence(
-  venue: Venue,
-  signals: Signals,
-  zoneIndex: ZonePintIndex | null,
-  now: Date = new Date(),
-): CheaperNearbyEvidence | null {
+function pintCheaperEvidence(venue: Venue, signals: Signals, zoneIndex: ZonePintIndex | null): CheaperNearbyEvidence | null {
   const signal = signals.get(venue.id);
-  const lane = venuePriceLane(venue, signal?.latestContributorPrice, venueSourcedPrice(venue), venueBundlePrices(venue, zoneIndex));
-  return pintLaneEvidence(lane, signal?.latestContributorAt ?? venue.latestContributorAt, now);
+  return pintLaneEvidence(venuePriceLane(venue, signal?.latestContributorPrice, venueSourcedPrice(venue), venueBundlePrices(venue, zoneIndex)));
 }
 
-/** A drink lens figure with its source and date, or null when it carries no date. */
-export function lensCheaperEvidence(price: MapLensPrice | null | undefined, now: Date = new Date()): CheaperNearbyEvidence | null {
+/** A drink lens figure with its source. */
+export function lensCheaperEvidence(price: MapLensPrice | null | undefined): CheaperNearbyEvidence | null {
   if (!price) return null;
-  return price.source === "community"
-    ? evidence(price.priceGbp, "drinker report", formatFreshness(price.submittedAt ?? null, now))
-    : evidence(price.priceGbp, "listed price", formatSourceReadAge(price.observedAt ?? null, now));
+  return evidence(price.priceGbp, price.source === "community" ? "drinker report" : "listed price");
 }
 
 /** The selected favourite pint's figure, the one its pin prints. Null where the pub does not pour it. */
-function favoritePintCheaperEvidence(venue: Venue, beerId: string, now: Date): CheaperNearbyEvidence | null {
+function favoritePintCheaperEvidence(venue: Venue, beerId: string): CheaperNearbyEvidence | null {
   const found = favoritePintPriceEvidence(venue, beerId);
   if (!found) return null;
-  return evidence(found.priceGbp, found.publisher?.label, formatSourceReadAge(found.observedAt ?? null, now));
+  return evidence(found.priceGbp, found.publisher?.label);
 }
 
 /**
@@ -105,17 +87,16 @@ export function laneEvidenceFor(
   zoneIndex: ZonePintIndex | null,
   favoriteBeerId: string | null = null,
 ): (venue: Venue) => CheaperNearbyEvidence | null {
-  const now = new Date();
   return (venue) => {
-    if (lensPrices) return lensCheaperEvidence(lensPrices.get(venue.id), now);
-    if (favoriteBeerId) return favoritePintCheaperEvidence(venue, favoriteBeerId, now);
-    return pintCheaperEvidence(venue, signals, zoneIndex, now);
+    if (lensPrices) return lensCheaperEvidence(lensPrices.get(venue.id));
+    if (favoriteBeerId) return favoritePintCheaperEvidence(venue, favoriteBeerId);
+    return pintCheaperEvidence(venue, signals, zoneIndex);
   };
 }
 
 /**
  * The closest pub whose figure for the map's drink is strictly lower than
- * this pub's. Null when this pub has no dated figure or no pub nearby beats it.
+ * this pub's. Null when this pub has no figure or no pub nearby beats it.
  */
 export function cheaperNearbyFor(
   selected: Venue,
