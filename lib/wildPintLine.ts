@@ -72,7 +72,7 @@ export type MeasureText = (text: string, font: PintLineFont) => number;
  * first frame before the faces load). It errs wide, so a label laid out with
  * it never overflows the room it was given once the real face arrives.
  */
-export function estimateTextWidth(text: string, font: PintLineFont): number {
+function estimateTextWidth(text: string, font: PintLineFont): number {
   const type = PINT_LINE_TYPE[font];
   if (type.face === "data") return text.length * type.size * 0.62;
   let em = 0;
@@ -89,7 +89,7 @@ export function estimateTextWidth(text: string, font: PintLineFont): number {
 }
 
 /** Greedy word wrap. A single word wider than the room keeps a line of its own. */
-export function wrapText(text: string, maxWidth: number, font: PintLineFont, measure: MeasureText): string[] {
+function wrapText(text: string, maxWidth: number, font: PintLineFont, measure: MeasureText): string[] {
   const words = text.trim().split(/\s+/).filter(Boolean);
   const lines: string[] = [];
   let line = "";
@@ -119,7 +119,7 @@ export type PintLineStopInput = {
   leg: string | null;
 };
 
-export type Rect = { x: number; y: number; w: number; h: number };
+type Rect = { x: number; y: number; w: number; h: number };
 
 type PintLineTextLine =
   | { kind: "name"; text: string; y: number }
@@ -180,7 +180,7 @@ type Point = readonly [number, number];
  * cannot be placed keeps the lane before it. A jump between neighbours is
  * held to `maxJump`, so every bend fits between two stations.
  */
-export function routeLanes(points: ReadonlyArray<Point | null>, maxLanes: number, maxJump: number): number[] {
+function routeLanes(points: ReadonlyArray<Point | null>, maxLanes: number, maxJump: number): number[] {
   const lanes = points.map(() => 0);
   const placed = points.flatMap((point, index) => (point ? [{ index, point }] : []));
   if (placed.length < 3 || maxLanes <= 0) return lanes;
@@ -256,7 +256,7 @@ function roundedPath(vertices: ReadonlyArray<Point>, radius: number): string {
  * travel axis. `along` is 0 when the line runs left to right, 1 when it runs
  * down. The travel axis only ever increases along the line.
  */
-export function crossExtent(
+function crossExtent(
   vertices: ReadonlyArray<Point>,
   along: 0 | 1,
   from: number,
@@ -364,7 +364,7 @@ function legTag(stop: PintLineStopInput, index: number, room: number, horizontal
   return { text: stop.leg, w, h: g.legHeight };
 }
 
-export function chooseOrientation(
+function chooseOrientation(
   count: number,
   width: number,
   wanted: PintLineOptions["orientation"] = "auto",

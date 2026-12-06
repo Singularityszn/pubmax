@@ -38,7 +38,7 @@ function clampUnit(value: number): number {
  * The Pal's speaking level from its output spectrum. Speech sits in the low
  * third of the bins, so the mean of that band is what moves the head.
  */
-export function palOutputLevel(spectrum: Uint8Array): number {
+function palOutputLevel(spectrum: Uint8Array): number {
   const band = Math.floor(spectrum.length / 3);
   if (band <= 0) return 0;
   let total = 0;

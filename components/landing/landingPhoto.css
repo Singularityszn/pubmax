@@ -3,9 +3,7 @@
    A photo CARD is its own dark surface in both themes, because the contrast
    promise is made against the photograph rather than against the page: a
    theme-following scrim would be two promises and only one of them could be
-   proved. lib/landingImagery.ts owns the numbers and
-   __tests__/landingImagery.test.ts spends the arithmetic on the worst pixel a
-   photograph could carry. */
+   proved. lib/landingImagery.ts owns the numbers. */
 
 .landingPhoto {
   position: absolute;

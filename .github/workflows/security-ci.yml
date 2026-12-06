@@ -249,9 +249,9 @@ jobs:
     name: Semgrep CE (SAST)
     needs: [queue-proof]
     if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
-    runs-on: >-
-      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
-      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
+    # GitHub-hosted for every event: semgrep-core fails under x64 emulation on
+    # the pubmax-linux Mac runner. See docs/CI_RUNBOOK.md, "Runners".
+    runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - name: Checkout

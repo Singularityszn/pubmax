@@ -7,14 +7,14 @@ const SOFT_TITLE_PATTERN =
   /\bquiet\b|\bcoffee\b|\bchill\b|alcohol[ -]?free|zero[ -]?proof|soft drinks?|not drinking/i;
 
 /** Honest invite-page line when a plan reads as soft / alcohol-optional. */
-export const PLAN_ALCOHOL_OPTIONAL_INVITE_LINE =
+const PLAN_ALCOHOL_OPTIONAL_INVITE_LINE =
   "Drinks are alcohol-optional on this plan.";
 
 /**
  * Whether a plan's stored context or title names a soft social occasion.
  * Silence when nothing in the record supports the claim.
  */
-export function planReadsAsAlcoholOptional(input: {
+function planReadsAsAlcoholOptional(input: {
   title?: string;
   context?: NightContext | null;
 }): boolean {

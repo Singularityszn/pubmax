@@ -4049,6 +4049,62 @@ export type Database = {
         };
         Relationships: [];
       };
+      price_snapshot_rows: {
+        Row: {
+          source_file: string;
+          row_index: number;
+          row_data: Json;
+        };
+        Insert: {
+          source_file: string;
+          row_index: number;
+          row_data: Json;
+        };
+        Update: {
+          source_file?: string;
+          row_index?: number;
+          row_data?: Json;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "price_snapshot_rows_source_file_fkey";
+            columns: ["source_file"];
+            isOneToOne: false;
+            referencedRelation: "price_snapshots";
+            referencedColumns: ["source_file"];
+          },
+        ];
+      };
+      price_snapshots: {
+        Row: {
+          source_file: string;
+          kind: string;
+          snapshot_date: string;
+          generated_at: string | null;
+          envelope: Json;
+          row_count: number;
+          imported_at: string;
+        };
+        Insert: {
+          source_file: string;
+          kind: string;
+          snapshot_date: string;
+          generated_at?: string | null;
+          envelope: Json;
+          row_count: number;
+          imported_at?: string;
+        };
+        Update: {
+          source_file?: string;
+          kind?: string;
+          snapshot_date?: string;
+          generated_at?: string | null;
+          envelope?: Json;
+          row_count?: number;
+          imported_at?: string;
+        };
+        Relationships: [];
+      };
       price_trust_credits: {
         Row: {
           user_id: string;
@@ -9933,7 +9989,35 @@ export type Database = {
           isSetofReturn: true;
         };
       };
-      create_social_short_video_post: {
+      create_social_short_video_post:
+        | {
+        Args: {
+          p_author_profile_id: string | null;
+          p_author_handle: string | null;
+          p_kind: string | null;
+          p_visibility: string | null;
+          p_body: string | null;
+          p_area_slug: string | null;
+          p_venue_id: string | null;
+          p_hashtags: string[] | null;
+          p_comment_policy: string | null;
+          p_name_hidden: boolean | null;
+          p_idempotency_key: string | null;
+          p_request_digest: string | null;
+          p_upload_id: string | null;
+          p_source_bytes: number | null;
+          p_clip_bytes: number | null;
+          p_duration_seconds: number | null;
+        };
+        Returns: Database["public"]["Tables"]["social_posts"]["Row"][];
+        SetofOptions: {
+          from: "*";
+          to: "social_posts";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      }
+        | {
         Args: {
           p_author_profile_id: string | null;
           p_author_handle: string | null;

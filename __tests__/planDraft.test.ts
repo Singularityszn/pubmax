@@ -29,6 +29,21 @@ describe("parsePlanDraft", () => {
     expect(readPlanDraftEnvelope(storage)?.draft.requestedStopCount).toBe(requestedStopCount);
   });
 
+  it.each([
+    ["kept while the pub is a stop", "v2", "v2"],
+    ["dropped once the pub is not a stop", "v9", undefined],
+    ["absent from an older draft", undefined, undefined],
+  ])("reads the hand-picked What's on pub: %s", (_case, handPickedVenueId, expected) => {
+    const stops = [{ key: 1, venueId: "v1", venueName: "Pub" }, { key: 2, venueId: "v2", venueName: "Event Pub" }];
+    const draft = { title: "Night", creatorName: "", startTime: "", conciergeQuery: "", stops, ...(handPickedVenueId ? { handPickedVenueId } : {}) };
+    const values = new Map<string, string>();
+    const storage = { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value); } };
+    writePlanDraftEnvelope(draft, "manual", storage);
+    expect(parsePlanDraft(JSON.stringify(draft))?.handPickedVenueId).toBe(expected);
+    expect(readPlanDraftEnvelope(storage)?.draft).toMatchObject({ stops: [{ venueId: "v1" }, { venueId: "v2" }] });
+    expect(readPlanDraftEnvelope(storage)?.draft.handPickedVenueId).toBe(expected);
+  });
+
   it.each([0, 7, 1.5, "1", null])("keeps a valid route when an optional count is invalid: %s", (requestedStopCount) => {
     const raw = JSON.stringify({ title: "Night", creatorName: "", startTime: "", conciergeQuery: "", stops: [{ key: 1, venueId: "v1", venueName: "Pub" }], requestedStopCount });
     expect(parsePlanDraft(raw)).toMatchObject({ stops: [{ venueId: "v1" }] });

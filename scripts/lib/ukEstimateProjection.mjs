@@ -10,7 +10,7 @@ export function indexUkBeerEstimates(rows) {
     const text = row.basis.slice(separator + 1);
     if (!text || !["nearby", "locality", "postcode_area", "nearest_region", "uk_median", "regional_baseline", "chain_menu"].includes(basis)) continue;
     const detail = basis === "nearby" ? Number(text) : text;
-    if (basis === "nearby" && detail !== 2) continue;
+    if (basis === "nearby" && detail !== 0.8 && detail !== 2) continue;
     result.set(row.venueId, { priceGbp: row.priceGbp, basis, sampleSize: row.sampleSize, detail, computedAt: row.observedAt });
   }
   return result;

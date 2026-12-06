@@ -4,8 +4,7 @@ vi.mock("server-only", () => ({}));
 
 // A STRANGER IS NEVER SENT TO A MEMBERS-ONLY DOOR (launch plan P0 #1). Every
 // door that builds a night other people may walk (plan generation and its swap
-// options, and "Host this on a date"; Pal's draft crawl is in
-// palProposePlanNonPublicVenue.test.ts) leaves out a bar whose
+// options, and "Host this on a date") leaves out a bar whose
 // name says the public cannot use it. The launch scout saw "The Three Tuns -
 // LSE Student Union" (venue-p7p18j, Aldwych) as a Soho stop. The generator
 // runs for real, keyless, on the shipped venue record.

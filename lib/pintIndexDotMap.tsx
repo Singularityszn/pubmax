@@ -60,7 +60,7 @@ const latticeCache = new Map<string, DotLattice>();
  * dot every `spacing` units. The height follows the frame's own aspect,
  * because a latitude degree is longer than a longitude degree this far north.
  */
-export function londonDotLattice(width: number, spacing: number): DotLattice {
+function londonDotLattice(width: number, spacing: number): DotLattice {
   const key = `${width}:${spacing}`;
   const cached = latticeCache.get(key);
   if (cached) return cached;
@@ -91,7 +91,7 @@ function round1(value: number): number {
 }
 
 /** Each borough's band, by name, for the boroughs the snapshot holds a cited price for. */
-export function boroughBands(snapshot: PintIndexSnapshot | null): Map<string, PriceBand> {
+function boroughBands(snapshot: PintIndexSnapshot | null): Map<string, PriceBand> {
   const bands = new Map<string, PriceBand>();
   if (!snapshot) return bands;
   for (const row of buildLeagueTable(snapshot)) {
@@ -102,7 +102,7 @@ export function boroughBands(snapshot: PintIndexSnapshot | null): Map<string, Pr
 }
 
 /** The card's hue for each band: the dark theme's --pint, --amber and --brick. */
-export const DOT_BAND_FILL: Record<PriceBand, string> = {
+const DOT_BAND_FILL: Record<PriceBand, string> = {
   cheap: OG.pint,
   average: OG.amber,
   expensive: OG.brick,
