@@ -174,6 +174,35 @@ describe("UK What's-On refresh", () => {
     expect((await store.readAll({ city: "all" })).rows.map((row) => row.id)).toEqual(["unseen"]);
   });
 
+  it.each(["event", "music"] as const)("attempts every kind when the %s write fails", async (failedKind) => {
+    const store = memoryStore();
+    const privateRow = { ...eventRow("private"), source: { label: "Luma", url: "https://luma.com/private" } };
+    await store.replaceKind("event", [privateRow], GENERATED);
+    const replace = store.replaceKind.bind(store);
+    const attempts: string[] = [];
+    store.replaceKind = async (kind, rows, generatedAt) => {
+      attempts.push(kind);
+      if (kind === failedKind) {
+        if (kind === "event") throw new Error("write failed");
+        return { written: 0, failed: true };
+      }
+      return replace(kind, rows, generatedAt);
+    };
+    const result = await refreshOfficialWhatsOnListings({
+      now: NOW, store,
+      providers: [
+        { name: "ticketmaster", isConfigured: () => true, fetchRefresh: async () => [{ ...eventRow("gig"), kind: "music", lat: 51.5392, lng: -0.1426 }] },
+        { name: "luma", isConfigured: () => true, fetchRefresh: async () => ({ rows: [], privateIds: ["private"] }) },
+      ],
+      loadVenueMatchIndex: async () => buildOutVenueMatchIndex([LEXINGTON]),
+    });
+    expect(attempts).toEqual(["event", "music"]);
+    expect(result.ok).toBe(false);
+    expect((await store.readAll({ city: "all" })).rows.map((row) => row.id)).toEqual(
+      failedKind === "music" ? [] : ["private", "gig"],
+    );
+  });
+
   it("keeps provider music and sport beside the kind refreshers' own rows", async () => {
     const store = memoryStore();
     const gig = { ...eventRow("tm-gig"), kind: "music" as const };

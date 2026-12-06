@@ -389,9 +389,15 @@ export async function refreshOfficialWhatsOnListings(
   for (const kind of [...grouped.keys()]) if (!replacedKinds.has(kind) && kind !== "event") grouped.delete(kind);
 
   const generatedAt = new Date(now).toISOString();
-  const ok = providerMatch.unavailable.size === 0 && reports.every((report) => report.error === undefined);
+  let ok = providerMatch.unavailable.size === 0 && reports.every((report) => report.error === undefined);
   let written = 0;
-  for (const [kind, kindRows] of grouped) {
+  const kinds = [...grouped.keys()];
+  if (grouped.has("event")) {
+    kinds.splice(kinds.indexOf("event"), 1);
+    kinds.unshift("event");
+  }
+  for (const kind of kinds) {
+    const kindRows = grouped.get(kind)!;
     let outcome: Awaited<ReturnType<WhatsOnListingStore["replaceKind"]>>;
     try {
       outcome = await store.replaceKind(kind, dedupeRows(filterNotPast(kindRows, now)), generatedAt);
@@ -399,13 +405,8 @@ export async function refreshOfficialWhatsOnListings(
       outcome = { written: 0, failed: true };
     }
     if (outcome.failed) {
-      return {
-        ok: false,
-        mode: "providers",
-        written,
-        observedAt: written > 0 ? generatedAt : null,
-        providers: reports,
-      };
+      ok = false;
+      continue;
     }
     written += outcome.written;
   }
