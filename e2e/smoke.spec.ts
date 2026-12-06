@@ -319,29 +319,23 @@ test("mobile venue sheet (GH #17): opens at the peek snap with the grab handle v
   const tabs = page.getByRole("tab");
   await expect(tabs.first()).toBeVisible();
 
-  const mobileNav = page.locator(".mobileTabBar").filter({ visible: true });
+  // The open sheet covers the tab bar.
   const tablist = page.getByRole("tablist", { name: "Venue detail sections" });
-  await expect(mobileNav).toBeVisible();
+  await expect(page.locator(".mobileTabBar")).toBeHidden();
   await expect(tablist).toBeVisible();
   await expect(
     sheet.locator("[data-venue-hero-price]").getByText("£5.50", { exact: true }),
   ).toBeVisible();
 
   await closeButton.click({ trial: true });
-  const [navBox, closeBox, tabsBox, horizontalOverflow] = await Promise.all([
-    mobileNav.boundingBox(),
+  const [closeBox, tabsBox, horizontalOverflow] = await Promise.all([
     closeButton.boundingBox(),
     tablist.boundingBox(),
     page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
   ]);
-  expect(navBox).not.toBeNull();
   expect(closeBox).not.toBeNull();
   expect(tabsBox).not.toBeNull();
   expect(horizontalOverflow).toBeLessThanOrEqual(1);
-  expect(navBox!.x).toBeGreaterThanOrEqual(0);
-  expect(navBox!.x + navBox!.width).toBeLessThanOrEqual(390);
-  expect(closeBox!.y + closeBox!.height).toBeLessThan(navBox!.y);
-  expect(tabsBox!.y + tabsBox!.height).toBeLessThan(navBox!.y);
 
   const pricesTab = tablist.getByRole("tab", { name: "Prices", exact: true });
   await pricesTab.click();
