@@ -50,7 +50,7 @@ for (const width of [390, 1440]) {
       await page.route("**/api/pub-pal", (route) => route.fulfill({ json: {
         pal: {
           id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", ownerId: ACCOUNTS.A.id,
-          name: "Portrait audit", adultAttestedAt: timestamp,
+          name: "Portrait audit",
           appearance: { ...DEFAULT_PAL_DRAFT.appearance, species },
           personality: DEFAULT_PAL_DRAFT.personality, voice: DEFAULT_PAL_DRAFT.voice,
           muted: false, hidden: false, proposalPreferences: { memories: true, routes: true },

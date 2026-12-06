@@ -113,4 +113,3 @@ public nav. No live Reddit/X scrapers. No full food menus. No Legacy T remount.
 
 - `docs/PRD_PLACE_DRINK_FOOD_NEXT_WAVE_2026-07-08.md` — Wave F (prior).
 - `docs/IDEAS_2026-07-07.md` — A5 finish, B2-lite quests, social gravity.
-- `docs/PRD_CURRENT_STATE_AND_COMPLETION_2026-07-08.md` — overall completion.

@@ -189,14 +189,14 @@ async function openVenueSheet(page: Page): Promise<Locator> {
   return sheet;
 }
 
-/** Type tonight's price and send it, retrying the door's first tap. */
+/** Type tonight's price and send it through the price correction door. */
 async function typeAndLog(sheet: Locator, price: string): Promise<void> {
-  const door = sheet.locator('[data-price-door="log"]');
+  await sheet.getByText("Price details", { exact: true }).click();
+  await sheet.getByRole("button", { name: /^That's wrong: tell us about/ }).click();
+  await sheet.getByLabel("Price has changed").check();
+  await sheet.getByRole("button", { name: "Log the new price" }).click();
   const submit = sheet.locator(".venuePriceSubmit");
-  await expect(async () => {
-    await door.click();
-    await expect(submit).toBeVisible({ timeout: 1_500 });
-  }).toPass({ timeout: 20_000 });
+  await expect(submit).toBeVisible();
   await submit.getByRole("textbox").fill(price);
   await attachBill(submit);
   await submit.getByRole("button", { name: "Log it" }).click();
@@ -214,22 +214,15 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("the claim card calls a date of birth optional and claims without one", async ({
+test("the claim card asks no date of birth and claims without one", async ({
   page,
 }) => {
   const boundary = await installUndatedBoundary(page);
   await page.goto("/today");
   const card = await claimWithNoBirthDate(page);
 
-  // Two optional fields, said in the same words, and no browser-side demand
-  // for the date either.
-  await expect(card.getByText("Name Optional", { exact: true })).toBeVisible();
-  await expect(
-    card.getByText("Date of birth Optional", { exact: true }),
-  ).toBeVisible();
-  const dateField = card.getByLabel("Date of birth");
-  await expect(dateField).toHaveValue("");
-  await expect(dateField).not.toHaveAttribute("required", /.*/);
+  // The handle is the one field. There is no age question.
+  await expect(card.getByLabel("Date of birth")).toHaveCount(0);
 
   const claim = card.getByRole("button", { name: "Claim handle" });
   await expect(claim).toBeEnabled();

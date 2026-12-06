@@ -67,8 +67,7 @@ export default function TonightArcChips({
          docs/VOICE.md rule 2 bans. The chips name the venue types themselves,
          so the group needs no title above them, only this accessible name.
          Two lanes named this group at once. This one wins because it is the
-         shorter of the two and the group is already known to be on the map;
-         __tests__/voiceComplianceAudit.test.ts was amended to expect it. */
+         shorter of the two and the group is already known to be on the map. */
       aria-label="Venue types"
     >
       <div className="tonightArcRow">

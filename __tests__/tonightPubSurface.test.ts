@@ -155,8 +155,8 @@ describe("/tonight pub surface", () => {
       pending: false,
     };
 
-    expect(tonightListingsStatus("empty", outAnswer, NOW, [], null)).toBe("empty");
-    expect(mergeTonightListingRows([], [matchedOut], NOW, "empty", null)).toEqual([]);
+    expect(tonightListingsStatus("empty", outAnswer, NOW, [], null)).toBe("ready");
+    expect(mergeTonightListingRows([], [matchedOut], NOW, "empty", null)).toEqual([matchedOut]);
     expect(mergeTonightListingRows([], [matchedOut], NOW, "error", null)).toEqual([
       matchedOut,
     ]);
@@ -189,6 +189,31 @@ describe("/tonight pub surface", () => {
     expect(
       tonightListingsStatus("empty", outWithOnlyUnmatched, NOW, [], SELECTABLE),
     ).toBe("empty");
+  });
+
+  it("keeps a Ticketmaster event paired with a priced pub when What's-On answered empty", () => {
+    const paired = row({
+      id: "tm-lyric",
+      title: "Cinderella",
+      placeName: "Lyric Theatre Hammersmith",
+      pintBefore: {
+        venueId: "venue-the-dove",
+        name: "The Dove",
+        priceGbp: 5.9,
+        priceSource: "Pint Prices",
+        priceObservedAt: "2026-08-30",
+        walkMinutes: 6,
+      },
+    });
+    const outAnswer: TonightOutAnswer = {
+      body: { status: "ready", events: [unmatchedTheatre, paired], venueMatch: "ready" },
+      failed: false,
+      pending: false,
+    };
+    expect(
+      mergeTonightListingRows([], outAnswer.body?.events ?? [], NOW, "empty", SELECTABLE).map((item) => item.id),
+    ).toEqual(["tm-lyric"]);
+    expect(tonightListingsStatus("empty", outAnswer, NOW, [], SELECTABLE)).toBe("ready");
   });
 
   it("names an unresolved Out venue check instead of showing a quiet night", () => {

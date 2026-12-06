@@ -4,6 +4,7 @@ export type SocialDesiredInteraction = "cheer" | "save" | "repost";
 export type SocialFeatureStatus = "submitted" | "planned" | "shipped" | "declined";
 export const SOCIAL_REPORT_REASONS = ["harassment", "hate", "threat", "doxxing", "spam", "other", "child_abuse_imagery", "terrorism"] as const;
 export type SocialReportReason = (typeof SOCIAL_REPORT_REASONS)[number];
+export const URGENT_SOCIAL_REPORT_REASONS: readonly SocialReportReason[] = ["threat", "doxxing", "child_abuse_imagery", "terrorism"];
 
 export const SOCIAL_REPORT_REASON_LABELS: Record<SocialReportReason, string> = {
   harassment: "Harassment",

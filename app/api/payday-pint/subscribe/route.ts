@@ -20,7 +20,7 @@ export async function POST(request: Request): Promise<Response> {
   if (!body || typeof body !== "object" || Array.isArray(body)) return publicApiError("Invalid request.", "INVALID_REQUEST", 400);
   const email = parseEmail(body.email);
   const station = typeof body.station === "string" ? paydayStationsWithPints(await paydayStations(), await paydayVenues()).find((item) => item.name === body.station) : undefined;
-  if (!email || !station || body.consent !== true || body.adult !== true) return publicApiError("Enter an email, select a station and confirm both choices.", "INVALID_REQUEST", 400);
+  if (!email || !station || body.consent !== true) return publicApiError("Enter an email, select a station and confirm the email choice.", "INVALID_REQUEST", 400);
   const recipient = `payday-pint:recipient:${hashActor(email)}`;
   if (await isLimited(recipient, recipient, 3, 60 * 60_000, { failClosed: true }) || await isLimited("payday-pint:global", "payday-pint:global", 100, 60_000, { failClosed: true })) return publicApiError("Too many requests. Try again later.", "RATE_LIMITED", 429);
   try {

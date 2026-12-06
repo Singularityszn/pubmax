@@ -92,8 +92,8 @@ export function zonePriceEstimate(
 /**
  * One London pub, one estimate. The zone estimate replaces the older borough
  * baseline the UK price bundle carries, so the pin, the list, the sheet and the
- * Ledger print one figure. A chain-menu estimate is the narrower claim and
- * stays. Recorded prices never pass through here: they outrank every estimate
+ * Ledger print one figure. A chain-menu estimate and a median of recorded
+ * prices nearby are narrower claims and stay. Recorded prices never pass through here: they outrank every estimate
  * in `venuePriceLane`.
  */
 export function withZoneEstimate<Bundle extends { estimate?: EstimatedPriceInput | null }>(
@@ -101,7 +101,7 @@ export function withZoneEstimate<Bundle extends { estimate?: EstimatedPriceInput
   zone: unknown,
   index: ZonePintIndex | null | undefined,
 ): Bundle {
-  if (bundle.estimate?.basis.startsWith("chain_menu")) return bundle;
+  if (bundle.estimate?.basis.startsWith("chain_menu") || bundle.estimate?.basis.startsWith("nearby:")) return bundle;
   const estimate = zonePriceEstimate(zone, index);
   return estimate ? { ...bundle, estimate } : bundle;
 }

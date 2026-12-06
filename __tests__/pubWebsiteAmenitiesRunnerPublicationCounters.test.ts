@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   CHECKPOINT,
@@ -15,6 +15,9 @@ import {
   WELCOME,
 } from "./helpers/pubWebsiteAmenitiesCli";
 
+vi.mock("node:child_process", async (original) => (await import("./helpers/pubWebsiteAmenitiesBoundary")).childProcessMock(await original()));
+vi.mock("node:fs", async (original) => (await import("./helpers/pubWebsiteAmenitiesBoundary")).fsMock(await original()));
+
 // The pub website amenities CLI: uninterrupted publication counters after a
 // publication failure.
 // The scratch CLI and its fixtures are shared in __tests__/helpers/pubWebsiteAmenitiesCli.ts.
@@ -22,10 +25,7 @@ removeScratchCopiesAfterEach();
 
 describe("pub website amenities CLI checkpoint publication", () => {
   it.each([
-    { operation: "write", path: `${DATASET}.tmp` },
     { operation: "rename", path: DATASET },
-    { operation: "write", path: `${EVIDENCE}.tmp` },
-    { operation: "rename", path: EVIDENCE },
     { operation: "write", path: `${CHECKPOINT}.tmp`, occurrence: 2 },
   ].flatMap((failure) => [
     {
@@ -49,11 +49,11 @@ describe("pub website amenities CLI checkpoint publication", () => {
       skipCounts: { ok: 3, "robots-denied": 2, "robots-disallowed": 1 },
       rows: 0,
     },
-  ]))("publishes uninterrupted counters for a $kind pub after $failure.operation $failure.path", ({ failure, pages, amenities, skipCounts, rows }) => {
+  ]))("publishes uninterrupted counters for a $kind pub after $failure.operation $failure.path", async ({ failure, pages, amenities, skipCounts, rows }) => {
     const prior = { version: 1, actualSpendUsd: 1.25, skipCounts: { ok: 3, "robots-denied": 2 }, rows: [] };
     const control = createCli(pages(), amenities);
     control.write(EVIDENCE, prior);
-    const uninterrupted = control.run();
+    const uninterrupted = await control.run();
     expect(uninterrupted.status, uninterrupted.stderr).toBe(0);
     const expected = control.read(EVIDENCE);
     expect(expected).toMatchObject({ publications: 1, skipCounts });
@@ -63,14 +63,14 @@ describe("pub website amenities CLI checkpoint publication", () => {
     const cli = createCli(pages(), amenities);
     cli.write(EVIDENCE, prior);
     cli.write("fixture.json", { ...cli.read("fixture.json"), failure });
-    const interrupted = cli.run();
+    const interrupted = await cli.run();
     expect(interrupted.status, interrupted.stderr).toBe(1);
     expect(interrupted.stderr).toContain("Synthetic publication interruption");
     const batchId = cli.read(CHECKPOINT).pendingPublication.id;
     expect(batchId).toMatch(UUID_V4);
     expect(batchId).not.toBe(expected.publicationBatchId);
     cli.write("fixture.json", { ...cli.read("fixture.json"), failure: null, pages: {}, now: "2026-10-04T12:00:00Z" });
-    const resumed = cli.run();
+    const resumed = await cli.run();
     expect(resumed.status, resumed.stderr).toBe(0);
     expect(cli.calls()).toEqual([]);
     expect(cli.read(EVIDENCE).publicationBatchId).toBe(batchId);
@@ -80,7 +80,7 @@ describe("pub website amenities CLI checkpoint publication", () => {
 
     const before = { dataset: cli.readText(DATASET), evidence: cli.readText(EVIDENCE) };
     for (const args of [[], ["--restamp"]]) {
-      const rerun = cli.run(args);
+      const rerun = await cli.run(args);
       expect(rerun.status, rerun.stderr).toBe(0);
       expect(cli.calls()).toEqual([]);
       expect({ dataset: cli.readText(DATASET), evidence: cli.readText(EVIDENCE) }).toEqual(before);

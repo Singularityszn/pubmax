@@ -25,14 +25,12 @@ const voiceState = vi.hoisted(() => ({
   palLookupFails: false,
   palPresent: true,
   dateOfBirth: null as string | null,
-  identityThrows: false,
   rpc: vi.fn(),
   userId: "11111111-1111-4111-8111-111111111111",
   pal: {
     id: "pal-1",
     ownerId: "11111111-1111-4111-8111-111111111111",
     name: "Ripley",
-    adultAttestedAt: "2026-08-08T00:00:00.000Z",
     appearance: {
       species: "fox",
       signalAffinity: "gin",
@@ -82,7 +80,6 @@ vi.mock("@/lib/pubPalStore", () => ({
 vi.mock("@/lib/privateIdentityStore", () => ({
   privateIdentityStore: () => ({
     read: async () => {
-      if (voiceState.identityThrows) throw new Error("identity store down");
       return voiceState.dateOfBirth ? { dateOfBirth: voiceState.dateOfBirth } : null;
     },
   }),
@@ -189,7 +186,6 @@ describe("Pub Pal voice token route", () => {
     voiceState.palLookupFails = false;
     voiceState.palPresent = true;
     voiceState.dateOfBirth = null;
-    voiceState.identityThrows = false;
     voiceState.pal.muted = false;
     voiceState.pal.hidden = false;
     voiceState.rpc.mockReset();
@@ -230,12 +226,9 @@ describe("Pub Pal voice token route", () => {
     expect(await response.json()).toEqual({ remainingMinutes: null });
   });
 
-  it("does not read usage for signed-out or under-18 callers", async () => {
+  it("does not read usage for signed-out callers", async () => {
     voiceState.userId = "";
     expect((await GET(new Request("http://localhost/api/pub-pal/voice-token?allowance=1"))).status).toBe(401);
-    voiceState.userId = "11111111-1111-4111-8111-111111111111";
-    voiceState.dateOfBirth = new Date().toISOString().slice(0, 10);
-    expect((await GET(new Request("http://localhost/api/pub-pal/voice-token?allowance=1"))).ok).toBe(false);
     expect(voiceState.usageReads).toEqual([]);
   });
 
@@ -342,31 +335,22 @@ describe("Pub Pal voice token route", () => {
     expect(providerFetch).not.toHaveBeenCalled();
   });
 
-  it("refuses a stored under-18 date of birth before quota or provider allocation", async () => {
+  // Voice asks no age question. A date of birth an older save stored is
+  // never read, so it cannot close the door.
+  it("issues voice to an account whose stored date of birth is under 18", async () => {
     const fourteen = new Date();
     fourteen.setUTCFullYear(fourteen.getUTCFullYear() - 14);
     voiceState.dateOfBirth = fourteen.toISOString().slice(0, 10);
-    const fetchSpy = vi.fn();
-    vi.stubGlobal("fetch", fetchSpy);
+    voiceState.rpc.mockResolvedValue({ data: true, error: null });
+    const providerFetch = vi.fn(async () => Response.json({ signed_url: SIGNED_URL }));
+    vi.stubGlobal("fetch", providerFetch);
 
     const response = await POST(issueRequest());
 
-    expect(response.status).toBe(403);
-    expect(await response.json()).toMatchObject({ code: "PUB_PAL_UNDER_18" });
-    expect(voiceState.rpc).not.toHaveBeenCalled();
-    expect(fetchSpy).not.toHaveBeenCalled();
-  });
-
-  it("fails closed when the date of birth cannot be read", async () => {
-    voiceState.identityThrows = true;
-    const fetchSpy = vi.fn();
-    vi.stubGlobal("fetch", fetchSpy);
-
-    const response = await POST(issueRequest());
-
-    expect(response.status).toBe(503);
-    expect(voiceState.rpc).not.toHaveBeenCalled();
-    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(response.status).toBe(200);
+    expect(providerFetch).toHaveBeenCalledOnce();
+    const allowance = await GET(new Request("http://localhost/api/pub-pal/voice-token?allowance=1"));
+    expect(allowance.status).toBe(200);
   });
 
   it("refuses a muted Pal before quota or provider allocation", async () => {

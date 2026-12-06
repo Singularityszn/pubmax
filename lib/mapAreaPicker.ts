@@ -51,7 +51,7 @@ const KM_PER_DEGREE_LNG_AT_EQUATOR = 111.32;
  * around that radius is therefore a safe over-estimate: every shard that could
  * hold one of this area's pubs intersects it.
  */
-export function nightAreaCoverageBounds(area: NightArea): MapBounds {
+function nightAreaCoverageBounds(area: NightArea): MapBounds {
   const latSpan = area.radiusKm / KM_PER_DEGREE_LAT;
   const cosLat = Math.cos((area.centre.lat * Math.PI) / 180);
   const lngSpan =

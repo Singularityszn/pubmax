@@ -34,8 +34,7 @@
   justify-items: start;
 }
 
-/* A segmented control (docs/DESIGN_SYSTEM.md "Edges", pinned for the shared
-   Tabs row by __tests__/deBoxSegmentedControl.test.ts): ONE hairline around
+/* A segmented control (docs/DESIGN_SYSTEM.md "Edges"): ONE hairline around
    the group, no edge on any segment, and the selection is the fill. */
 .drinkWallSegments {
   display: inline-grid;
