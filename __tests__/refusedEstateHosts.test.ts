@@ -22,6 +22,7 @@ describe("the hosts a refused estate publishes on", () => {
       "oneills.co.uk",
       "sizzlingpubs.co.uk",
       "vintageinn.co.uk",
+      "stonehouserestaurants.co.uk",
     ]) {
       expect(isRefusedEstimateHost(host), host).toBe(false);
     }
