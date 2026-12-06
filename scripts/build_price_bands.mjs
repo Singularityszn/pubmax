@@ -22,6 +22,7 @@ import { readFile, writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 
 import { CITY_VENUE_PACKS } from "../lib/cityVenuePacks.mjs";
+import { buildClock } from "./lib/buildClock.mjs";
 import { MIN_PRICE_BAND_SAMPLE, priceBandThresholdsFrom } from "../lib/priceBand.ts";
 import { listedPriceExpired } from "../lib/priceTier.ts";
 import { isPubVenueKind } from "../lib/venueKindFilters.ts";
@@ -80,7 +81,7 @@ export function buildPriceBandTable(byCity, asOf, minSample = MIN_PRICE_BAND_SAM
 }
 
 async function main() {
-  const asOf = new Date().toISOString().slice(0, 10);
+  const asOf = buildClock().toISOString().slice(0, 10);
   const table = buildPriceBandTable(await readCityPintPrices(asOf), asOf);
   const target = path.join(process.cwd(), PRICE_BANDS_PATH);
   await mkdir(path.dirname(target), { recursive: true });
