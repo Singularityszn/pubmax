@@ -2214,12 +2214,8 @@ describe("the Plan result", () => {
       } else {
         const close = document.querySelector<HTMLButtonElement>('button[aria-label="Close Tune details"]')!;
         await act(async () => { close.click(); });
-        const regenerate = await vi.waitFor(() => {
-          const button = [...document.querySelectorAll<HTMLButtonElement>("button")]
-            .find((node) => node.textContent?.trim() === "Regenerate route");
-          if (!button) throw new Error("the stale-route notice has not mounted");
-          return button;
-        }, { timeout: 4000 });
+        await vi.waitFor(() => expect(document.querySelector(".planComposer__regenerate")?.textContent).toBe("Regenerate route"), { timeout: 4000 });
+        const regenerate = document.querySelector<HTMLButtonElement>(".planComposer__regenerate")!;
         await act(async () => { regenerate.click(); });
         await settle();
       }
@@ -3616,11 +3612,8 @@ describe("an accepted place the venue index has no name for", () => {
     if (reload) { const mounted = root!; await act(async () => { mounted.unmount(); }); host?.remove(); await mountHeld(); }
     if (emptyCard) await click([...document.querySelectorAll("button")].find((node) => node.textContent?.trim() === "Add another stop")!);
 
-    await click(await vi.waitFor(() => {
-      const button = [...document.querySelectorAll<HTMLButtonElement>("button")].find((node) => node.textContent === "Regenerate route");
-      if (!button) throw new Error("the stale-route notice has not mounted");
-      return button;
-    }, { timeout: 4000 }));
+    await vi.waitFor(() => expect(document.querySelector(".planComposer__regenerate")?.textContent).toBe("Regenerate route"), { timeout: 4000 });
+    await click(document.querySelector<HTMLButtonElement>(".planComposer__regenerate")!);
     const sent = vi.mocked(fetch).mock.calls.find(([input]) => String(input).includes("/api/plans/generate"));
     expect(JSON.parse(String(sent?.[1]?.body))).toMatchObject({
       anchor: { venueId: order[0]!.id, source: heldFirst ? "near" : "tonight", venueIds: order.map((venue) => venue.id) },
