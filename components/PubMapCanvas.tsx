@@ -1613,6 +1613,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     };
     paintContainerBase(themeRef.current);
     hoverCapableRef.current = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    const phoneFirstImpression = window.matchMedia("(max-width: 640px)").matches;
     const preferLocalPins = () => curatedWalkRef.current && !nationalBrowseRef.current;
     const reducedQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     reducedRef.current = reducedQuery.matches;
@@ -2345,18 +2346,20 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     };
     map.on("sourcedata", onPubsSourceLoaded);
 
+    const confirmLocalFrame = phoneFirstImpression || !nationalBrowseRef.current;
     const pinRevealCoordinator = createPinRevealCoordinator({
       pinRevealTimeoutMs: PIN_REVEAL_TIMEOUT_MS,
       readyCeilingMs: MAP_PIN_READY_CEILING_MS,
       hasBasemapPainted: () => basemapTileReadyForPaint,
-      hasPinsPaintable: () => pubsDeferredUntilZoom() || hasPinsPaintable(),
+      hasPinsPaintable: () =>
+        pubsDeferredUntilZoom() || (nationalBrowseRef.current && !phoneFirstImpression) || hasPinsPaintable(),
       // Every city map reveals its local source while remote tiles load.
       // Basemap failures keep their independent retry lane. National
       // overviews wait for tiles because they have no local pubs to paint.
       requiresBasemapPaint: nationalBrowseRef.current,
       preferLocalPins,
-      confirmVisibleFrameBeforeReveal: true,
-      compositeConfirmFrames: PIN_VISIBLE_COMPOSITE_CONFIRM_FRAMES,
+      confirmVisibleFrameBeforeReveal: confirmLocalFrame,
+      compositeConfirmFrames: confirmLocalFrame ? PIN_VISIBLE_COMPOSITE_CONFIRM_FRAMES : 0,
       scheduleFrame: (callback) => window.requestAnimationFrame(callback),
       cancelFrame: (handle) => window.cancelAnimationFrame(handle),
       pinsCovered: () => canvasUnderOpeningPicture(map),
@@ -2856,7 +2859,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       // Local readiness waits for a frame with visible map content. Starting
       // the opacity entrance after that frame would immediately blank those
       // pins again while the parent loading chrome retires.
-      if (reducedRef.current || !nationalBrowseRef.current) {
+      if (reducedRef.current || phoneFirstImpression || !nationalBrowseRef.current) {
         markPinEntranceSettled();
         return;
       }
