@@ -358,6 +358,7 @@ import type { VenueRevealRequest } from "@/lib/venueReveal";
 import { useSelParamSync } from "@/components/map/pubmap/useSelParamSync";
 import { usePublicPriceVenues } from "@/components/map/pubmap/usePublicPriceVenues";
 import { usePinPriceStandings } from "@/components/map/pubmap/usePinPriceStandings";
+import { useMapPriceBandVenues } from "@/components/map/pubmap/useMapPriceBandVenues";
 import { useMapQueryResults } from "@/components/map/pubmap/useMapQueryResults";
 import { useMapKeyboardShortcuts } from "@/components/map/pubmap/useMapKeyboardShortcuts";
 import { useLandmarkJourney } from "@/components/map/pubmap/useLandmarkJourney";
@@ -2877,9 +2878,10 @@ export default function PubMap({
     () => filterVenuesByKind(experienceVisibleMapVenues, venueKindVisibility),
     [experienceVisibleMapVenues, venueKindVisibility],
   );
+  const priceBanded = useMapPriceBandVenues(kindVisibleMapVenues, mobileViewport && experienceLens === "all" && mapDrinkLensCategory === null && !favoritePint, venueSignals);
   const canvasVenues = useMemo(
-    () => withForcedVenue(kindVisibleMapVenues, venueById, selectedVenueId || (filters.query.trim() ? searchPickedVenueId : "")),
-    [kindVisibleMapVenues, venueById, selectedVenueId, filters.query, searchPickedVenueId],
+    () => withForcedVenue(priceBanded.venues, venueById, selectedVenueId || (filters.query.trim() ? searchPickedVenueId : "")),
+    [priceBanded.venues, venueById, selectedVenueId, filters.query, searchPickedVenueId],
   );
   const pinPriceStandings = usePinPriceStandings(canvasVenues, venueSignals, zoneIndex, favoritePint, effectiveMapFilters.maxPrice);
   const mapResultsSettled = useMemo(() => loaded && loadedCityId === cityId && !lastOrdersReading, [loaded, loadedCityId, cityId, lastOrdersReading]);
@@ -5829,7 +5831,6 @@ export default function PubMap({
         nearMeError={nearbyError}
         onDismissNearMeError={() => setNearbyError(null)}
         nearbyCount={nearbyMapResultForView?.venueIds.length ?? 0}
-        priceLabel={hasPintPriceCap(filters.maxPrice) ? `≤${formatGbp(filters.maxPrice)}` : "Price"}
         drinkFiltersActive={drinkFiltersActive}
         drinkLaneLabel={drinkLaneLabel(activeMapDrinkLane)}
         planDoor={mobilePlanDoor()}
@@ -5852,11 +5853,9 @@ export default function PubMap({
         beerGardenActive={filters.requireBeerGarden}
         outdoorSeatingActive={filters.requireOutdoorSeating}
         savedOnlyActive={savedOnly}
-        priceCapActive={
-          experienceLens === "all" &&
-          mapDrinkLensCategory === null &&
-          hasPintPriceCap(filters.maxPrice)
-        }
+        priceCap={experienceLens === "all" && mapDrinkLensCategory === null && hasPintPriceCap(filters.maxPrice) ? filters.maxPrice : null}
+        priceBand={priceBanded.choice}
+        lensDrink={experienceLens === "all" ? activeMapDrinkLane : null}
         pin={explorePin && {
           ...explorePin,
           open: () => {
@@ -5868,7 +5867,6 @@ export default function PubMap({
         mapNotice={renderMapSurfaceToast()}
         restCard={pinsRevealed && experienceLens === "all" && !spoonsValueLane && !favoriteBeer ? <MapBestPintCard map={liveMap}
           venues={canvasVenues} lensPrices={activeLensPrices} signals={venueSignals} zoneIndex={zoneIndex} drink={activeMapDrinkLane} onOpen={selectVenue} /> : null}
-        pricesTabOpen={mobileLayersTab === "prices"}
         onOpenControls={(tab) => {
           setMobileLayersTab(tab);
           if (mobileShellState.overlay !== "layers") changeMapOverlay("layers");
@@ -6310,7 +6308,7 @@ export default function PubMap({
         provisionalVenueIds={provisionalVenueIds}
         lensPrices={activeLensPrices}
         priceStandings={pinPriceStandings}
-        ukBaseSuspended={mapFiltersSuspendUkBasePubs(effectiveMapFilters)}
+        ukBaseSuspended={priceBanded.narrowed || mapFiltersSuspendUkBasePubs(effectiveMapFilters)}
         maxUkBasePrice={hasPintPriceCap(effectiveMapFilters.maxPrice) ? effectiveMapFilters.maxPrice : null}
         spoonsValue={spoonsValueLane}
         lensNoun={activeLensNoun?.toLowerCase() ?? null}

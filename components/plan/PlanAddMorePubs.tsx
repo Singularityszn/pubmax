@@ -79,7 +79,7 @@ function AddMorePubsPanel({
   const listRef = useRef<HTMLDivElement | null>(null);
   if (!open) {
     return (
-      <Button type="button" variant="secondary" className="planAddMore__open" onClick={() => setOpen(true)}>
+      <Button type="button" variant="secondary" shape="pill" className="planAddMore__open" onClick={() => setOpen(true)}>
         <Plus size={18} aria-hidden="true" />
         Add more pubs
       </Button>
@@ -125,7 +125,7 @@ function AddMorePubsPanel({
           <strong id="plan-add-more-title">Add more pubs</strong>
           <small role="status">{canAdd ? summary : `${summary}. A plan holds ${stopCount} stops at most.`}</small>
         </span>
-        <Button type="button" variant="secondary" onClick={() => { setOpen(false); setQuery(""); }}>Done</Button>
+        <Button type="button" variant="secondary" shape="pill" onClick={() => { setOpen(false); setQuery(""); }}>Done</Button>
       </div>
       <SearchField value={query} onChange={setQuery} label="Search a pub or area" placeholder="Search a pub or area" autoComplete="off" enterKeyHint="search" onKeyDown={(event) => { if (event.key === "Enter") event.preventDefault(); }} />
       <div ref={listRef} className="planAddMore__list">
