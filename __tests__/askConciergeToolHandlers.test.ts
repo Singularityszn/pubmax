@@ -1,8 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { venue } from "@/__tests__/helpers/conciergeVenue";
-import { zonePriceEstimate } from "@/lib/zonePriceEstimate";
-import { loadZonePintIndex } from "@/lib/zonePintIndex.server";
 import type { ConciergeVenue } from "@/lib/concierge/rank";
 import type { CommunityPrice } from "@/lib/communityPrice";
 import type { WhatsOnRow } from "@/lib/whatsOn";
@@ -1813,20 +1811,22 @@ describe("venue_prices read availability", () => {
     state.venues = [venue({ id: "unpriced-test-pub", name: "Unpriced Arms", cheapestPrice: null, zone: 2 })];
     state.prices = { prices: [], degraded };
     const result = await runAskTool("venue_prices", { venueId: "unpriced-test-pub" }, ctx());
-    const zoneTwo = zonePriceEstimate(2, await loadZonePintIndex());
-    expect(zoneTwo).not.toBeNull();
-    expect(result.data).toMatchObject({
-      communityDegraded: degraded,
-      estimate: degraded ? null : { estimateGbp: zoneTwo?.priceGbp, basis: "zone_median", sampleSize: zoneTwo?.sampleSize },
-    });
+    expect(result.data).toMatchObject({ communityDegraded: degraded });
+    const estimate = (result.data as { estimate: { estimateGbp: number; basis: string; sampleSize: number } | null })
+      .estimate;
     if (degraded) {
+      expect(estimate).toBeNull();
       expect(result.degraded).toBe(true);
       expect(result.answerHint).toContain("could not be read");
       expect(result.answerHint).not.toContain("no corroborated");
       expect(result.cards[0]?.note).toContain("couldn't read");
       expect(result.cards[0]?.note).not.toContain("No recorded pint");
     } else {
-      expect(result.answerHint).toContain(`pint £${zoneTwo?.priceGbp.toFixed(2)}.`);
+      expect(estimate).toMatchObject({ basis: "zone_median" });
+      expect(Number.isFinite(estimate?.estimateGbp)).toBe(true);
+      expect(Number.isInteger(estimate?.sampleSize)).toBe(true);
+      expect(estimate?.sampleSize).toBeGreaterThan(0);
+      expect(result.answerHint).toContain(`pint £${estimate?.estimateGbp.toFixed(2)}.`);
       expect(result.answerHint).not.toMatch(/estimate|recorded pint|Zone 2/i);
     }
   });

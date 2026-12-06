@@ -32,7 +32,7 @@ type GuinndexSkipReason = (typeof GUINNDEX_SKIP_REASONS)[number];
 type GuinndexObservation = {
   slug: string;
   priceGbp: number;
-  /** ISO timestamp of the newest dated record that states this price. */
+  /** ISO timestamp of the newest dated record that states this price, or our cache read_at for a page with no dated record. */
   observedAt: string;
   /** Guinndex's own word for how it got the price, kept for the run report. */
   priceSource: string | null;
