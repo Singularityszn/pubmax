@@ -4,6 +4,7 @@ import {
   CHEAPEST_NEAR_KM,
   cheapestPintAnswer,
   cheapestPintLead,
+  cheapestPintPoints,
   topCheapestPintRows,
   type CheapestPintPack,
   type CheapestPintRow,
@@ -39,12 +40,14 @@ describe("cheapestPintAnswer", () => {
   });
 
   it("falls back to the city, and says so, when no pint is inside the radius", () => {
-    const answer = cheapestPintAnswer(pack([
+    const city = pack([
       row("old", 1, north(0.2), "2025-12-05"),
       row("far", 2, north(CHEAPEST_NEAR_KM + 0.1)),
-    ]), HERE, TODAY);
+    ]);
+    const answer = cheapestPintAnswer(city, HERE, TODAY);
     expect(answer).toMatchObject({ scope: "city", row: { id: "far" } });
     expect(cheapestPintLead(answer!, "London")).toBe("Cheapest pint in London");
+    expect(cheapestPintPoints(city, TODAY).map((point) => point.id)).toEqual(["far"]);
   });
 
   it("crowns a price dated today only inside its own scope", () => {

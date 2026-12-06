@@ -14,6 +14,7 @@ import {
 import type { CityId } from "@/lib/cities";
 import type { DrinkCategory } from "@/lib/drinks";
 import { priceBand, priceBandAreaForVenue, priceBandClass } from "@/lib/priceBand";
+import { readCheapestPintPack } from "@/lib/readCheapestPintPack";
 import { useLondonDay } from "@/lib/useLondonDay";
 import { formatPrice, type Venue } from "@/lib/venues";
 
@@ -22,24 +23,6 @@ import PintRoulette from "@/components/map/pintRoulette/PintRoulette";
 import GoldenPintRing from "./GoldenPintRing";
 
 import "./mapBestPintCard.css";
-
-const packs = new Map<string, Promise<CheapestPintPack | null>>();
-
-/** One read per city and scope. A failed read is dropped, so the next mount tries again. */
-function readPack(cityId: CityId, scope: CheapestPintPackScope): Promise<CheapestPintPack | null> {
-  const key = `${cityId}/${scope}`;
-  let pending = packs.get(key);
-  if (!pending) {
-    pending = fetch(`/api/cheapest-pints/${key}`)
-      .then((response) => (response.ok ? (response.json() as Promise<CheapestPintPack | null>) : null))
-      .catch(() => null);
-    void pending.then((pack) => {
-      if (!pack) packs.delete(key);
-    });
-    packs.set(key, pending);
-  }
-  return pending;
-}
 
 /**
  * The city's pack. A reader who shared a location needs every row, and the
@@ -51,7 +34,7 @@ function useCheapestPintPack(cityId: CityId, scope: CheapestPintPackScope | null
   useEffect(() => {
     if (!scope) return;
     let cancelled = false;
-    void readPack(cityId, scope).then((next) => {
+    void readCheapestPintPack(cityId, scope).then((next) => {
       if (!cancelled && next) setPack(next);
     });
     return () => {

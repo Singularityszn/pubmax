@@ -10,7 +10,8 @@
 import { recentCheapestPintPrice } from "@/lib/cheapestPintFreshness";
 import type { CityId } from "@/lib/cities";
 import { haversineKm } from "@/lib/haversine";
-import { WALKABLE_RADIUS_KM } from "@/lib/nearMeAnswer";
+import { londonDayKey } from "@/lib/londonHour";
+import { WALKABLE_RADIUS_KM, type PricedPoint } from "@/lib/nearMeAnswer";
 
 /**
  * How far "near you" reaches: the Near me sheet's own ring, 1 km in a straight
@@ -74,8 +75,7 @@ export function cheapestPintAnswer(
   near: { lat: number; lng: number } | null,
   today: string | null,
 ): CheapestPintAnswer | null {
-  if (!today) return null;
-  const isRecent = recentCheapestPintPrice(today);
+  const isRecent = recentCheapestPintPrice(today ?? londonDayKey(Date.now()));
   const recent = pack.rows.filter((row) => isRecent(row.on));
   const nearRows = near
     ? recent.filter((row) => row.at && haversineKm([near.lng, near.lat], [row.at[1], row.at[0]]) <= CHEAPEST_NEAR_KM)
@@ -85,6 +85,22 @@ export function cheapestPintAnswer(
   const golden = rows.find((row) => row.on === today);
   const row = golden ?? rows[0];
   return row ? { row, scope, golden: golden !== undefined } : null;
+}
+
+export function cheapestPintPoints(pack: CheapestPintPack, today: string): PricedPoint[] {
+  const isRecent = recentCheapestPintPrice(today);
+  return pack.rows.flatMap((row) => row.at && isRecent(row.on)
+    ? [{
+        id: row.id,
+        name: row.name,
+        lat: row.at[0],
+        lng: row.at[1],
+        cheapestPrice: row.priceGbp,
+        borough: row.area,
+        priceSource: "Cheapest pint list",
+        priceObservedAt: row.on,
+      }]
+    : []);
 }
 
 /** The card's lead line. It always says which scope the claim covers. */

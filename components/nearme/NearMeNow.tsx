@@ -12,9 +12,14 @@ import { ChevronDown, ChevronRight, Footprints, LocateFixed, MapPin, RotateCw } 
 
 import { trackEvent } from "@/lib/analytics";
 import type { NearAnswerSource } from "@/lib/analyticsEvents";
-import { CITIES, DEFAULT_CITY_ID, type CityId } from "@/lib/cities";
+import { cheapestPintPoints } from "@/lib/cheapestPintScope";
+import { CITIES, DEFAULT_CITY_ID, parseCityId, type CityId } from "@/lib/cities";
+import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { mapHrefForCity } from "@/lib/cityPreference";
+import { londonDayKey } from "@/lib/londonHour";
 import { nearPriceTrustObservedAt } from "@/lib/nearPriceTrust";
+import { readCheapestPintPack } from "@/lib/readCheapestPintPack";
+import { useLondonDay } from "@/lib/useLondonDay";
 import { formatPrice } from "@/lib/venues";
 import { acceptNearVenue, VENUE_ACCEPTANCE_STORAGE_ERROR, type RawAcceptedArea } from "@/lib/venueAcceptance";
 import { venueMapUrl } from "@/lib/venueMapUrl";
@@ -327,6 +332,8 @@ export default function NearMeNow({
 }: NearMeNowProps) {
   const router = useRouter();
   const pathname = usePathname();
+  const packCity = venues ? parseCityId(cityId) : null;
+  const day = useLondonDay();
   const bootPatch = resolveNightPatch(initialPatchId);
   // Map mode (initialLocation) resolves an answer on mount — start on the
   // spinner, not the idle CTA, so there is no "Find my pint" flash.
@@ -456,6 +463,12 @@ export default function NearMeNow({
     return loadingSlimRef.current;
   }, [cityId]);
 
+  const loadRanked = useCallback(async () => {
+    const [slim, pack] = await Promise.all([loadSlim(), packCity ? readCheapestPintPack(packCity, "all") : null]);
+    if (!packCity) return { slim, ranked: slim };
+    return { slim, ranked: pack ? cheapestPintPoints(pack, day ?? londonDayKey(Date.now())) : [] };
+  }, [day, loadSlim, packCity]);
+
   // Answer from a patch centre with the same ranker the located path uses, so
   // walk minutes stay real (they read from the patch's walking heart).
   const pickPatch = useCallback(
@@ -471,11 +484,11 @@ export default function NearMeNow({
       setBorough(null);
       setOutsideCoverage(null);
       if (reason !== null) setPatchReason(reason);
-      void loadSlim()
-        .then((slim) => {
+      void loadRanked()
+        .then(({ slim, ranked }) => {
           if (!ownsAnswer(generation)) return;
           try {
-            const answer = rankNearMe(next.lat, next.lng, slim);
+            const answer = rankNearMe(next.lat, next.lng, ranked);
             // A centre the reader fell back to (location off or unavailable)
             // is not where they are standing; its rows carry no walk time.
             const fallbackCentre = reason === "denied" || reason === "unavailable";
@@ -519,16 +532,16 @@ export default function NearMeNow({
           setState("ready");
         });
     },
-    [beginAnswer, loadSlim, ownsAnswer, pathname, router, setNearDrinks, syncPatchToUrl],
+    [beginAnswer, loadRanked, ownsAnswer, pathname, router, setNearDrinks, syncPatchToUrl],
   );
 
   const pickBorough = useCallback(
     (name: string, answerSource: NearAnswerSource = "picked-area") => {
       const generation = beginAnswer();
       retryTargetRef.current = { kind: "borough", name, source: answerSource };
-      void loadSlim().then((slim) => {
+      void loadRanked().then(({ ranked }) => {
         if (!ownsAnswer(generation)) return;
-        setCards(rankBoroughCheapest(slim, name));
+        setCards(rankBoroughCheapest(ranked, name));
         setNearDrinks(null, []);
         setBorough(name);
         setPatch(null);
@@ -540,7 +553,7 @@ export default function NearMeNow({
         writeRememberedArea({ kind: "borough", name });
       });
     },
-    [beginAnswer, loadSlim, ownsAnswer, setNearDrinks],
+    [beginAnswer, loadRanked, ownsAnswer, setNearDrinks],
   );
 
   // No fix (denied / unavailable / nothing priced in range): answer anyway.
@@ -568,12 +581,12 @@ export default function NearMeNow({
   const answerLocation = useCallback((lat: number, lng: number, locatedAt?: number) => {
     const generation = ++answerGenerationRef.current;
     retryTargetRef.current = { kind: "location", lat, lng };
-    void loadSlim().then((slim) => {
+    void loadRanked().then(({ slim, ranked }) => {
       if (!ownsAnswer(generation)) return;
       setActiveAnswerGeneration(generation);
       setNearest(null);
       setNearestPub(null);
-      const answer = rankNearMe(lat, lng, slim);
+      const answer = rankNearMe(lat, lng, ranked);
       setNearestPub(nearestListedPub(lat, lng, slim, answerPubIds(answer)));
       if (answer.scope === "none") {
         // Located fine, but nothing priced in range — be honest that we do
@@ -611,7 +624,7 @@ export default function NearMeNow({
       setOutsideCoverage(null);
       setAnswerContext({ source: "location", generation });
     });
-  }, [answerWithoutFix, cityId, loadSlim, ownsAnswer, pathname, setNearDrinks]);
+  }, [answerWithoutFix, cityId, loadRanked, ownsAnswer, pathname, setNearDrinks]);
 
   const refreshAnswer = useCallback(() => {
     const target = retryTargetRef.current;
@@ -620,6 +633,13 @@ export default function NearMeNow({
     else if (target.kind === "patch") pickPatch(target.patch, target.reason, target.source);
     else pickBorough(target.name, target.source);
   }, [answerLocation, pickBorough, pickPatch]);
+
+  const answeredDay = useRef(day);
+  useEffect(() => {
+    if (answeredDay.current === day) return;
+    answeredDay.current = day;
+    if (packCity) refreshAnswer();
+  }, [day, packCity, refreshAnswer]);
 
   const retrySlim = useCallback(() => {
     slimRef.current = null;
@@ -721,10 +741,16 @@ export default function NearMeNow({
           );
         }
       }
-      if (onSelectVenue) onSelectVenue(id);
+      if (packCity && isNationalBaseVenueId(id)) {
+        void readCheapestPintPack(packCity, "all").then((pack) => {
+          const href = pack?.rows.find((row) => row.id === id)?.href;
+          if (href) router.push<string>(href);
+          else onSelectVenue?.(id);
+        });
+      } else if (onSelectVenue) onSelectVenue(id);
       else router.push<string>(venueMapUrl(id));
     },
-    [answerContext, cards, onSelectVenue, router, showPriceTrust],
+    [answerContext, cards, onSelectVenue, packCity, router, showPriceTrust],
   );
 
   // Explicit acceptance (§4.8): only "Keep for tonight" reaches here. Opening a card
