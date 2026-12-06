@@ -226,13 +226,13 @@ async function collect(log) {
 
 // --- building the committed file ---------------------------------------------
 
-/** The price pack the cached pages support. */
 // A page that names Wetherspoon prices the pub as a Wetherspoon. Where the
 // chain's own directory lists no open pub, that price is from before the chain
 // left, so it is not today's price.
 const WETHERSPOON_NAME = /wetherspoon/i;
 const WETHERSPOON_RADIUS_M = 120;
 
+/** The price pack the cached pages support. */
 export function buildCheapestPintPack(cached, grid, origin, openWetherspoons = []) {
   const rows = [];
   const unmatched = { "no-identity": 0, "no-venue": 0, ambiguous: 0 };

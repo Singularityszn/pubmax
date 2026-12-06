@@ -23,6 +23,9 @@ sets a Unix timestamp in seconds. For `validate-data` rebuilds, an unset
 available. Validation also uses the committed slim manifest's revision when no
 data revision is set in the environment.
 
+The price bundle reads `data/generated/venue_details.jsonl`, which is not
+committed. On a fresh checkout, run `npm run build:venue-details` first.
+
 `npm run tavily:nightly` is a separate pass. It queues Listed evidence for a curator and does not write this bundle. The command and the two ways to schedule it are in [`docs/TAVILY_NIGHTLY_PASS.md`](./TAVILY_NIGHTLY_PASS.md).
 
 The OSM menu-tag pass reads each pub's `website:menu` tag from the committed OSM chunks.
