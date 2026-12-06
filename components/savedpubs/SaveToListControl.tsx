@@ -194,6 +194,7 @@ export default function SaveToListControl({
       setServerVenueId(venueId);
       setReadFailed(false);
     } else {
+      setServerVenueId(null);
       setReadFailed(true);
     }
   }, [handle, venueId]);

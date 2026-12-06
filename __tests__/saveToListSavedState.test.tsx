@@ -391,6 +391,36 @@ describe("SaveToListControl as the inspector moves between pubs", () => {
     expect(container.textContent).toContain("We couldn't check your lists.");
   });
 
+  it("shuts the chips again when a read fails after the picker reopens", async () => {
+    window.localStorage.setItem("pubmax_handle", "mia");
+    let serverUp = true;
+    authedFetch.mockImplementation(async (input: string) => {
+      if (!serverUp) return new Response("no", { status: 503 });
+      if (input.includes("lists=1")) return new Response(JSON.stringify({ lists: [] }), { status: 200 });
+      return new Response(JSON.stringify({ saved: [] }), { status: 200 });
+    });
+    await open();
+    await act(async () => {
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    });
+    expect(chip("Date Night").disabled).toBe(false);
+
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>("button.saveToListClose")!.click();
+    });
+    serverUp = false;
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>("button.saveToListToggle")!.click();
+    });
+    await act(async () => {
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    });
+
+    expect(container.textContent).toContain("We couldn't check your lists.");
+    expect(chip("Date Night").disabled).toBe(true);
+    expect(container.querySelector<HTMLButtonElement>("button.saveToListCreate")!.disabled).toBe(true);
+  });
+
   it("says it could not check the custom lists, and a retry brings them back", async () => {
     window.localStorage.setItem("pubmax_handle", "mia");
     let registryUp = false;
