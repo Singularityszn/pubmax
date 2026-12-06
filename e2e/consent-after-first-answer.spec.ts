@@ -22,7 +22,7 @@ const WIDTHS = [
 const ARRIVALS = [
   // A phone visit to a bare / opens the map. Any query string keeps the landing.
   { path: "/?home=1", anchors: ["main .screenPrimary > a"], what: "the landing action" },
-  { path: "/tonight", anchors: [".tonightHypedRow"], what: "the first hyped pub" },
+  { path: "/tonight", anchors: [".tonightPlanEntry"], what: "the plan door" },
   { path: "/places", anchors: [".placesCityItem", "main a"], what: "the city list" },
   { path: "/social", anchors: [".accountHubFounding", "main a"], what: "the Founding hundred" },
 ] as const;
