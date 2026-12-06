@@ -120,7 +120,7 @@
   }
 
   .mapTopSearch,
-  .palPillDoor,
+  .mapTopRow .palPillDoor,
   .mapChip,
   .mapChipRow .exploreFilter {
     border: 1px solid var(--glass-edge);
@@ -169,22 +169,8 @@
     justify-content: center;
   }
 
-  .palPillDoor {
-    position: relative;
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    gap: 6px;
+  .mapTopRow .palPillDoor {
     height: 48px;
-    padding: 0 14px 0 7px;
-    border-radius: var(--radius-pill);
-    font-weight: 650;
-    text-decoration: none;
-  }
-
-  .palPillDoor.isActive {
-    background: var(--state-selected-surface);
-    color: var(--state-selected-ink);
   }
 
   .mapTopSignIn {
