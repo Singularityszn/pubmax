@@ -175,3 +175,16 @@
 .venueDrinkPrices--card .venueDrinkPriceTag {
   font-weight: 500;
 }
+
+/* A menu row has no report control, so it keeps the row height itself. */
+.venueDrinkPrices--card .venueDrinkPriceRow--listed {
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-height: 44px;
+  padding-right: var(--space-4);
+}
+
+.venueDrinkPriceRow--listed small {
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+  font-weight: 400;
+}
