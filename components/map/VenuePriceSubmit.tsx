@@ -560,7 +560,7 @@ export default function VenuePriceSubmit({
   // Four honest standings, in descending reach:
   //   painting  - this figure IS the pin's price ("On the map");
   //   marked    - the pin now wears the provisional dot, price unchanged;
-  //   page only - an aged-out figure or a non-pint drink: no map at all.
+  //   page only - a non-pint drink: no map at all.
   // A mission receipt is the write-back standing, never the client reason.
   //
   // Nested rather than extracted, on the AGENTS.md rule for decomposing a

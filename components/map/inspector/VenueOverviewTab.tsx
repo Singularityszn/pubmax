@@ -566,10 +566,10 @@ function VenuePriceSummary({
     );
   }
 
-  // A DRINKER'S OWN LOG, in its three honest endings: one report, two reports
-  // that disagree, or an aged report. One branch and one block,
-  // because it is one claim about one pub said three ways, and three sibling
-  // branches here is what let the split arrive worded as a lone report.
+  // A DRINKER'S OWN LOG, in its two honest endings: one report, or two reports
+  // that disagree. One branch and one block, because it is one claim about one
+  // pub, and sibling branches here are what let the split arrive worded as a
+  // lone report.
   if (lane && venuePriceLaneIsDrinkerLog(lane)) {
     return (
       <DrinkerLogBlock
@@ -799,7 +799,6 @@ export default function VenueOverviewTab({
   latestPintDropAt,
   confirmedPrice,
   provisionalPrice,
-  agedPrice,
   disputedPrice,
   dropReadStatus,
   communityPrices,
@@ -847,9 +846,6 @@ export default function VenueOverviewTab({
   /** A pint report that has NOT earned the map, for the price area
    *  alone. It reaches no band, no bucket and no pin figure. */
   provisionalPrice?: ProvisionalPriceInput | null;
-  /** A public pint report PAST the window, for the price area alone, so the
-   *  area never words an absence over a drop the list below still prints. */
-  agedPrice?: ProvisionalPriceInput | null;
   /** The figures this pub's drinkers DISAGREE about, for the price
    *  area alone. Two prices have no one band, so it reaches no pin figure. */
   disputedPrice?: DisputedPriceInput | null;
@@ -999,7 +995,6 @@ export default function VenueOverviewTab({
     sourcedPrice,
     venueBundlePrices(venue, zoneIndex),
     provisionalPrice,
-    agedPrice,
     disputedPrice,
   );
   const { showsPriceSummary, laneLoggedPriceShown, priceShownFromAnotherLane } = overviewPriceAreaReach(

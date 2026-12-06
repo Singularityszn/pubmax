@@ -136,13 +136,4 @@ describe("the phone peek's price chip", () => {
     expect(render(baseline(new Date(Date.now() - 400 * DAY).toISOString().slice(0, 10)), compact)).toBe(recent);
     expect(render(baseline(null), compact)).toBe(recent);
   });
-
-  it.each([false, true])("prints an aged Pint Drop with no date, name or hedge in compact=%s", (compact) => {
-    const date = new Date(Date.now() - 40 * DAY).toISOString();
-    const aged = render({ lane: "aged", agedPrice: 4.5, observedAt: date }, compact);
-    expect(aged).toContain("£4.50");
-    expect(aged).not.toContain("may have changed");
-    expect(aged).not.toContain(date);
-    expect(aged).not.toContain("Logged by");
-  });
 });

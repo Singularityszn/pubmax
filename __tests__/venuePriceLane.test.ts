@@ -312,7 +312,6 @@ describe("what a decided lane answers about itself", () => {
     const logged: ReadonlyArray<VenuePriceLane> = [
       venuePriceLane(makeVenue(), 5.4, null)!,
       venuePriceLane(makeVenue(), null, null, {}, PROVISIONAL_ROW)!,
-      { lane: "aged", agedPrice: 4.5, observedAt: null },
       { lane: "disputed", split: { prices: [4.5, 4.7], reporters: 2 }, observedAt: null },
     ];
     const notLogged: ReadonlyArray<VenuePriceLane> = [
@@ -543,7 +542,7 @@ describe("the fare-zone estimate", () => {
     for (const kept of [chain, { ...borough, basis: "nearby:0.8" }]) expect(venueBundlePrices(withBundle(kept), PUBLISHED).estimate).toEqual(kept);
   });
 
-  it.each(["confirmed", "corroborated", "disputed", "logged-once", "unchecked", "aged-out"])(
+  it.each(["confirmed", "corroborated", "disputed", "logged-once", "unchecked"])(
     "keeps a %s report ahead of the zone estimate",
     (pintTrust) => {
       const pub = makeVenue({ zone: 2 });

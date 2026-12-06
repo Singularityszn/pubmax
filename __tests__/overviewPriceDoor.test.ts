@@ -177,7 +177,6 @@ const FIXTURES: Record<PintTrustState, () => SummaryDrop[]> = {
   "logged-once": () => [drop()],
   // A typed price with no bill (captain decision 9, 1 Nov 2026).
   unchecked: () => [drop({ priceEvidence: "unchecked", authorityKey: "key-a" })],
-  "aged-out": () => [drop({ createdAt: daysAgo(90) })],
   none: () => [],
 };
 
@@ -222,7 +221,6 @@ function renderOverview(
         signal.provisionalContributorAt,
         signal.uncheckedBy,
       ),
-      agedPrice: dropLaneInput(signal.agedContributorPrice, signal.agedContributorAt, signal.uncheckedBy),
       disputedPrice: splitLaneInput(signal.disputedPrices, signal.disputedAt),
       communityPrices: options.communityState ?? communityPrices(VENUE_ID, options.priceReadStatus),
       dropReadStatus: options.dropReadStatus,
@@ -330,7 +328,6 @@ describe("renewed venue price reads", () => {
     const lane = venuePriceLane(
       base, signal?.latestContributorPrice, venueSourcedPrice(base), venueBundlePrices(base),
       dropLaneInput(signal?.provisionalContributorPrice, signal?.provisionalContributorAt),
-      dropLaneInput(signal?.agedContributorPrice, signal?.agedContributorAt),
       splitLaneInput(signal?.disputedPrices, signal?.disputedAt),
     );
     return {
@@ -488,7 +485,6 @@ describe("overviewPriceDoor: one door per trust state", () => {
       disputed: "choose",
       "logged-once": "confirm",
       unchecked: "confirm",
-      "aged-out": "confirm",
       none: "log",
     });
     // The states that ASK a second drinker something - one figure to confirm or
@@ -527,16 +523,10 @@ describe("overviewPriceDoor: one door per trust state", () => {
 
   it("words the confirm door over the lane's own figure (the #1492 door, kept as the primary)", () => {
     const provisional: VenuePriceLane = { lane: "provisional", provisionalPrice: 4.5, observedAt: null };
-    const aged: VenuePriceLane = { lane: "aged", agedPrice: 3.8, observedAt: null };
     expect(overviewPriceDoor("logged-once", provisional)).toEqual({
       kind: "confirm",
       label: confirmPintActionLabel(4.5),
       priceGbp: 4.5,
-    });
-    expect(overviewPriceDoor("aged-out", aged)).toEqual({
-      kind: "confirm",
-      label: "Still £3.80?",
-      priceGbp: 3.8,
     });
   });
 
