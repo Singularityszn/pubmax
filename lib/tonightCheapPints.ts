@@ -220,13 +220,10 @@ export function tonightCheapPintCandidates(
  * London row names. A pub with no listed figure is not a row: "no price logged
  * here yet" is the honest line elsewhere, and this list is only about the ones
  * we hold. A bar the public cannot walk into is not a row either
- * (`isPublicRankablePub`). A chain answers with its first branch in that order
- * and no other.
+ * (`isPublicRankablePub`). The map's cheapest pint card reads these rows too
+ * (lib/cheapestPintPack.server.ts), so it and Tonight name the same city winner.
  */
-export function tonightCheapPints(
-  venues: readonly TonightCheapPintCandidate[],
-  limit: number = TONIGHT_CHEAP_PINTS_LIMIT,
-): TonightCheapPint[] {
+export function tonightCheapPintRows(venues: readonly TonightCheapPintCandidate[]): TonightCheapPint[] {
   const rows: TonightCheapPint[] = [];
   for (const venue of venues) {
     if (typeof venue.cheapestPrice !== "number" || !Number.isFinite(venue.cheapestPrice)) {
@@ -259,6 +256,15 @@ export function tonightCheapPints(
       left.name.localeCompare(right.name, "en-GB") ||
       left.venueId.localeCompare(right.venueId),
   );
+  return rows;
+}
+
+/** The first `limit` rows of `tonightCheapPintRows`, holding one row per chain. */
+export function tonightCheapPints(
+  venues: readonly TonightCheapPintCandidate[],
+  limit: number = TONIGHT_CHEAP_PINTS_LIMIT,
+): TonightCheapPint[] {
+  const rows = tonightCheapPintRows(venues);
   const max = Math.max(0, Math.floor(limit));
   const chainsShown = new Set<TonightChainLaneKey>();
   const shown: TonightCheapPint[] = [];

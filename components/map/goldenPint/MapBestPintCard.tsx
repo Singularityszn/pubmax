@@ -1,17 +1,21 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useState } from "react";
 import { Star } from "lucide-react";
 import type * as maplibregl from "maplibre-gl";
 
-import { drinkLaneNoun } from "@/lib/drinkLanes";
+import {
+  cheapestPintAnswer,
+  cheapestPintEmptyLine,
+  cheapestPintLead,
+  type CheapestPintPack,
+  type CheapestPintPackScope,
+} from "@/lib/cheapestPintScope";
+import type { CityId } from "@/lib/cities";
 import type { DrinkCategory } from "@/lib/drinks";
-import { mapBestPint, type GoldenPintSignals } from "@/lib/goldenPint";
-import type { MapLensPrice } from "@/lib/mapExperienceLens";
 import { priceBand, priceBandAreaForVenue, priceBandClass } from "@/lib/priceBand";
 import { useLondonDay } from "@/lib/useLondonDay";
 import { formatPrice, type Venue } from "@/lib/venues";
-import type { ZonePintIndex } from "@/lib/zones";
 
 import PintRoulette from "@/components/map/pintRoulette/PintRoulette";
 
@@ -19,58 +23,102 @@ import GoldenPintRing from "./GoldenPintRing";
 
 import "./mapBestPintCard.css";
 
+const packs = new Map<string, Promise<CheapestPintPack | null>>();
+
+/** One read per city and scope. A failed read is dropped, so the next mount tries again. */
+function readPack(cityId: CityId, scope: CheapestPintPackScope): Promise<CheapestPintPack | null> {
+  const key = `${cityId}/${scope}`;
+  let pending = packs.get(key);
+  if (!pending) {
+    pending = fetch(`/api/cheapest-pints/${key}`)
+      .then((response) => (response.ok ? (response.json() as Promise<CheapestPintPack | null>) : null))
+      .catch(() => null);
+    void pending.then((pack) => {
+      if (!pack) packs.delete(key);
+    });
+    packs.set(key, pending);
+  }
+  return pending;
+}
+
 /**
- * The resting phone map's bottom card: today's Golden Pint, or the cheapest
- * figure on the map when nothing is priced today. It shows the figure the pin
- * prints and never a source. A tap flies to the pub and opens its sheet.
+ * The city's pack. A reader who shared a location needs every row, and the
+ * rest need only the city's own answer. The pack held stays up while a wider
+ * one loads, so the card does not blink when a location arrives.
+ */
+function useCheapestPintPack(cityId: CityId, scope: CheapestPintPackScope | null): CheapestPintPack | null {
+  const [pack, setPack] = useState<CheapestPintPack | null>(null);
+  useEffect(() => {
+    if (!scope) return;
+    let cancelled = false;
+    void readPack(cityId, scope).then((next) => {
+      if (!cancelled && next) setPack(next);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [cityId, scope]);
+  return pack?.cityId === cityId ? pack : null;
+}
+
+/**
+ * The resting phone map's bottom card: the cheapest pint near the reader once
+ * they have shared a location, or else the cheapest pint in the city
+ * (lib/cheapestPintScope.ts). It never asks for a location. Today's Golden
+ * Pint takes the card when a price in that scope is dated today. It shows no
+ * source. A tap opens the pub, in a part of the map that is loaded or not.
  */
 export default function MapBestPintCard({
   map,
   venues,
-  lensPrices,
-  signals,
-  zoneIndex,
+  cityId,
+  near,
   drink,
   onOpen,
 }: {
   map: maplibregl.Map | null;
   venues: readonly Venue[];
-  lensPrices: ReadonlyMap<string, MapLensPrice> | null;
-  signals: GoldenPintSignals;
-  zoneIndex: ZonePintIndex | null;
+  cityId: CityId;
+  /** The reader's location, only when they have already shared it. */
+  near: { lat: number; lng: number } | null;
   drink: DrinkCategory;
   onOpen: (venueId: string) => void;
 }) {
   // The crown is today's, so a new London day picks again with no other change.
   const day = useLondonDay();
-  const best = useMemo(
-    () => (day ? mapBestPint(venues, { lensPrices, signals, zoneIndex, favoriteBeerId: null }) : null),
-    [day, venues, lensPrices, signals, zoneIndex],
-  );
-  const goldenVenueId = best?.golden ? best.venueId : null;
-  if (!best) return null;
-  const noun = drink === "beer" ? "pint" : drinkLaneNoun(drink);
-  const price = formatPrice(best.priceGbp);
-  // The figure wears its pint band (lib/priceBand.ts). Another drink has none.
-  const band = drink === "beer" ? priceBandClass(priceBand(best.priceGbp, priceBandAreaForVenue(best.venueId))) : "";
-  const lead = best.golden ? `Golden Pint · cheapest ${noun} priced today` : `Cheapest ${noun} on the map`;
+  // The pack holds pints. Another drink has no whole-city list, so it has no card.
+  const pack = useCheapestPintPack(cityId, drink !== "beer" ? null : near ? "all" : "top");
+  if (!pack || !day || drink !== "beer") return null;
+  const answer = cheapestPintAnswer(pack, near, day);
+  if (!answer) {
+    return pack.noPrices ? <p className="explorePinCard mapBestPintEmpty">{cheapestPintEmptyLine(pack.cityName)}</p> : null;
+  }
+  const { row, golden } = answer;
+  const price = formatPrice(row.priceGbp);
+  const band = priceBandClass(priceBand(row.priceGbp, priceBandAreaForVenue(row.id)));
+  const lead = cheapestPintLead(answer, pack.cityName);
+  const open = () => {
+    // A pub the map opens from its own point is opened by the hunt's link.
+    if (row.href) window.location.assign(row.href);
+    else onOpen(row.id);
+  };
   return (
     <>
-      {map ? <GoldenPintRing map={map} venueId={goldenVenueId} /> : null}
-      {map && drink === "beer" ? <PintRoulette map={map} venues={venues} onOpen={onOpen} /> : null}
-      <div className="explorePinCard mapBestPintCard" data-golden={best.golden ? "" : undefined}>
+      {map ? <GoldenPintRing map={map} venueId={golden ? row.id : null} /> : null}
+      {map ? <PintRoulette map={map} venues={venues} onOpen={onOpen} /> : null}
+      <div className="explorePinCard mapBestPintCard" data-golden={golden ? "" : undefined}>
         <button
           type="button"
           className="explorePinOpen mapBestPintOpen"
-          aria-label={`${best.golden ? "Today's " : ""}${lead}: ${best.name}, ${price}. Show it on the map`}
-          onClick={() => onOpen(best.venueId)}
+          aria-label={`${golden ? "Today's " : ""}${lead}: ${row.name}, ${price}. Show it on the map`}
+          onClick={open}
         >
           <small className="mapBestPintLead">
-            {best.golden ? <Star size={13} aria-hidden="true" /> : null}
+            {golden ? <Star size={13} aria-hidden="true" /> : null}
             {lead}
           </small>
           <span className="mapBestPintWhere">
-            {best.name}{best.area ? ` · ${best.area}` : ""}
+            {row.name}{row.area ? ` · ${row.area}` : ""}
           </span>
           <span className={`explorePinPrice ${band}`}>{price}</span>
         </button>

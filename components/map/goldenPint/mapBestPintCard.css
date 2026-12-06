@@ -39,6 +39,13 @@
     font-weight: 800;
   }
 
+  .explorePinCard.mapBestPintEmpty {
+    margin: 0;
+    padding: 14px 16px;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+
   .mapBestPintCard[data-golden] {
     border-color: var(--price-plaque-border);
     background: linear-gradient(115deg, color-mix(in srgb, var(--amber) 34%, var(--glass-fill-dense)), var(--glass-fill-dense) 70%);

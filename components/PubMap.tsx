@@ -17,7 +17,6 @@ import { mapDrinkCoverage } from "@/lib/drinkCoverage";
 import { venueToPricedPoint, WALKABLE_RADIUS_KM } from "@/lib/nearMeAnswer";
 
 import { CalendarClock, ChevronRight, Compass, List, MapPinned, Navigation2, ShieldCheck, X } from "lucide-react";
-import { formatGbp } from "@/lib/formatGbp";
 import { favoriteBeerForMapPrice } from "@/lib/beers";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -5866,7 +5865,7 @@ export default function PubMap({
         onDismissPin={() => setExplorePin(undefined)}
         mapNotice={renderMapSurfaceToast()}
         restCard={pinsRevealed && experienceLens === "all" && !spoonsValueLane && !favoriteBeer ? <MapBestPintCard map={liveMap}
-          venues={canvasVenues} lensPrices={activeLensPrices} signals={venueSignals} zoneIndex={zoneIndex} drink={activeMapDrinkLane} onOpen={selectVenue} /> : null}
+          venues={canvasVenues} cityId={cityId} near={userLocation} drink={activeMapDrinkLane} onOpen={selectVenue} /> : null}
         onOpenControls={(tab) => {
           setMobileLayersTab(tab);
           if (mobileShellState.overlay !== "layers") changeMapOverlay("layers");

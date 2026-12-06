@@ -76,14 +76,18 @@ export async function loadCheapestHunt(): Promise<CheapestHunt> {
 }
 
 /**
- * London's pints that may stand in a "cheapest" line, cheapest first in the
- * hunt's own order (`huntCityPints`). A failed read returns null, while a
+ * One map city's pints that may stand in a "cheapest" line, cheapest first in
+ * the hunt's own order (`huntCityPints`). A failed read returns null, while a
  * successful read with no eligible pints returns an empty list. This lets
  * callers retry failures without discarding valid empty results.
  */
-export async function loadLondonHuntPintsOrNull(): Promise<HuntPint[] | null> {
+export async function loadCityHuntPintsOrNull(cityId: CityId): Promise<HuntPint[] | null> {
   const read = await loadHuntRead();
-  return read ? huntCityPints(read.pints, "london") : null;
+  return read ? huntCityPints(read.pints, cityId) : null;
+}
+
+export async function loadLondonHuntPintsOrNull(): Promise<HuntPint[] | null> {
+  return loadCityHuntPintsOrNull("london");
 }
 
 export async function loadLondonHuntPints(): Promise<HuntPint[]> {
