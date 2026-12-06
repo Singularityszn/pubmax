@@ -214,13 +214,13 @@ describe("the native shell's pre-render entry decision", () => {
     expect(session.getItem(NATIVE_FIRST_RUN_HANDOFF_KEY)).toMatch(/^\d+$/);
   });
 
-  it("does nothing at all in a browser", () => {
+  it("opens the map in a browser without a native session mark", () => {
     const { replaced, session } = runEntryInit({
       native: false,
       local: { [NATIVE_FIRST_RUN_DONE_KEY]: "1" },
     });
 
-    expect(replaced).toEqual([]);
+    expect(replaced).toEqual(["/map#explore"]);
     expect(session.getItem(SESSION_ENTRY_CONSUMED_KEY)).toBeNull();
   });
 
