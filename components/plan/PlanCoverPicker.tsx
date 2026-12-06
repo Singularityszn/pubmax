@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useReducer, useRef } from "react";
 
 import Image from "next/image";
 
 import { Button } from "@/components/ui/button";
-import { planCoverUrl, type PlanCoverState } from "@/lib/planCover";
-import { readPlanCover, removePlanCover, uploadPlanCover } from "@/lib/planCoverClient";
+import { planCoverUrl } from "@/lib/planCover";
+import { readPlanCover, removePlanCover, uploadPlanCover, type PlanCoverChange } from "@/lib/planCoverClient";
+import { planCoverPickerCoverId, transitionPlanCoverPicker } from "@/lib/planCoverPicker";
 import { PROFILE_IMAGE_PICKER_ACCEPT } from "@/lib/profileImagePicker";
 
 import "./planCoverPicker.css";
@@ -31,11 +32,9 @@ type Props = {
 };
 
 export default function PlanCoverPicker({ planId, alt, sizes, onCoverChange }: Props) {
-  const [cover, setCover] = useState<PlanCoverState | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [broken, setBroken] = useState<string | null>(null);
+  const [state, dispatch] = useReducer(transitionPlanCoverPicker, { phase: "loading", planId });
   const input = useRef<HTMLInputElement>(null);
+  const attempt = useRef(0);
   const notify = useRef(onCoverChange);
 
   useEffect(() => {
@@ -44,26 +43,29 @@ export default function PlanCoverPicker({ planId, alt, sizes, onCoverChange }: P
 
   useEffect(() => {
     const controller = new AbortController();
-    void readPlanCover(planId, controller.signal).then((state) => {
-      if (!controller.signal.aborted) setCover(state);
+    dispatch({ type: "opened", planId });
+    void readPlanCover(planId, controller.signal).then((cover) => {
+      if (!controller.signal.aborted) dispatch({ type: "read", planId, cover });
     });
     return () => controller.abort();
   }, [planId]);
 
-  const coverId = cover?.available && cover.coverId !== broken ? cover.coverId : null;
+  const current = state.planId === planId ? state : null;
+  const coverId = current ? planCoverPickerCoverId(current) : null;
   useEffect(() => {
     notify.current?.(Boolean(coverId));
   }, [coverId]);
 
-  if (!cover?.available) return null;
+  if (!current || current.phase === "loading" || current.phase === "hidden") return null;
+  const saving = current.phase === "saving";
 
-  async function run(action: () => ReturnType<typeof removePlanCover>) {
-    setBusy(true);
-    setError("");
+  async function run(action: () => Promise<PlanCoverChange>) {
+    const requestId = (attempt.current += 1);
+    dispatch({ type: "save", requestId });
     const result = await action();
-    setBusy(false);
-    if (result.ok) setCover(result.cover);
-    else setError(result.message);
+    dispatch(result.ok
+      ? { type: "saved", planId, requestId, cover: result.cover }
+      : { type: "failed", planId, requestId, message: result.message });
   }
 
   return (
@@ -77,10 +79,10 @@ export default function PlanCoverPicker({ planId, alt, sizes, onCoverChange }: P
           sizes={sizes}
           unoptimized
           priority
-          onError={() => setBroken(coverId)}
+          onError={() => dispatch({ type: "photo_broken", coverId })}
         />
       ) : null}
-      {cover.canEdit ? (
+      {current.cover.canEdit ? (
         <div className="planCoverPicker__tools">
           <input
             ref={input}
@@ -94,15 +96,17 @@ export default function PlanCoverPicker({ planId, alt, sizes, onCoverChange }: P
               if (file) void run(() => uploadPlanCover(planId, file));
             }}
           />
-          <Button type="button" variant="secondary" shape="pill" disabled={busy} onClick={() => input.current?.click()}>
-            {busy ? "Saving…" : coverId ? "Change cover" : "Add a cover photo"}
+          <Button type="button" variant="secondary" shape="pill" disabled={saving} onClick={() => input.current?.click()}>
+            {saving ? "Saving…" : coverId ? "Change cover" : "Add a cover photo"}
           </Button>
-          {coverId && !busy ? (
+          {coverId && !saving ? (
             <Button type="button" variant="secondary" shape="pill" onClick={() => void run(() => removePlanCover(planId))}>
               Remove
             </Button>
           ) : null}
-          {error ? <p className="planCoverPicker__error" role="alert">{error}</p> : null}
+          {current.phase === "ready" && current.message ? (
+            <p className="planCoverPicker__error" role="alert">{current.message}</p>
+          ) : null}
         </div>
       ) : null}
     </>
