@@ -83,7 +83,7 @@ async function prepareWineMap(page: Page, width: number): Promise<void> {
   await expectMapLoadingFrameReleased(page);
   if (width === 390) {
     await expectMobileMapShellReady(page);
-    const drink = page.getByRole("button", { name: /^Drink shown on the map:/ });
+    const drink = page.getByRole("button", { name: /Drink shown on the map:/ });
     const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="drink"]');
     await expect(async () => {
       await drink.click();
@@ -95,7 +95,7 @@ async function prepareWineMap(page: Page, width: number): Promise<void> {
     // Browser Back closes the drink picker through its existing history owner.
     await page.goBack();
     await expect(sheet).toHaveCount(0);
-    await expect(drink).toContainText("Wine");
+    await expect(drink).toHaveAccessibleName(/Drink shown on the map: Wine$/);
   } else {
     await expect(async () => {
       await page.getByRole("button", { name: "Drink: Pints", exact: true }).click();
@@ -130,7 +130,7 @@ async function returnFromMoment(page: Page, width: number, returnTo: string): Pr
   }).toPass();
   if (width === 390) {
     await expectMobileMapShellReady(page);
-    await expect(page.getByRole("button", { name: /^Drink shown on the map:/ })).toContainText("Wine");
+    await expect(page.getByRole("button", { name: /Drink shown on the map: Wine$/ })).toBeVisible();
   } else {
     await expect(page.getByRole("button", { name: "Drink: Wine", exact: true })).toBeVisible();
   }

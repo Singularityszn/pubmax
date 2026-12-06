@@ -130,6 +130,15 @@ function pinPriceStack(
 }
 
 /**
+ * The colour bucket a pub's pin wears on the resting pint map: 0 cheap,
+ * 1 average, 2 expensive, 3 no price. The price band chips filter by it, so a
+ * chip keeps exactly the pins of its colour.
+ */
+export function pintPinBucket(venue: Venue, signals: VenueSignal | undefined): number {
+  return venue.priceBand ?? priceBucket(pinPriceStack(venue, signals, null, null).price, priceBandAreaForVenue(venue.id));
+}
+
+/**
  * What ONE pin paints and what it says: its colour bucket and its tag.
  *
  * Both answers come from here rather than from two expression chains inside
