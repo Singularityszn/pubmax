@@ -179,11 +179,19 @@ export type HuntPlaceResolver = (
 
 /** What the resolver reads, loaded by the server wiring. */
 export type HuntPlaceSources = {
-  /** Our London pub list, by venue id: the name a row may not state, and the address. */
-  londonPubs: ReadonlyMap<string, { name: string; address: string }>;
+  /** Our London pub list, by venue id: the name a row may not state, the address and the point. */
+  londonPubs: ReadonlyMap<string, { name: string; address: string; lat?: number; lng?: number }>;
   /** Every open national base pub, by venue id, with its own point and address. */
   basePubs: ReadonlyMap<string, { name: string; address: string; lat: number; lng: number }>;
+  /**
+   * Whether a point is inside one of London's 33 boroughs. London's map box
+   * also holds Borehamwood, Watford and Dartford, and a pub there is not "in
+   * London". Absent, the box alone answers.
+   */
+  inLondon?: HuntInLondon;
 };
+
+export type HuntInLondon = (lat: number, lng: number) => boolean;
 
 /** One row of the city-by-city list: the cheapest pint, or the honest empty line. */
 type HuntCityRow = {
@@ -359,10 +367,10 @@ function londonFigureRows(venue: Venue, priceGbp: number): Venue["prices"] {
  * not seen at the pub, is not a candidate: it does not compete with a dearer
  * row, so the hero never quotes a figure the pub's own sheet does not show.
  */
-export function londonHuntPints(venues: readonly Venue[]): HuntPint[] {
+export function londonHuntPints(venues: readonly Venue[], inLondon: HuntInLondon = () => true): HuntPint[] {
   const pints: HuntPint[] = [];
   for (const venue of listedPriceCohort(venues)) {
-    if (!isPublicRankablePub(venue)) continue;
+    if (!isPublicRankablePub(venue) || !inLondon(venue.latitude, venue.longitude)) continue;
     const priceGbp = venue.cheapestPrice as number;
     const bundle = venueBundlePrices(venue);
     const displayed = huntPinGbp(venue, venueSourcedPrice(venue), bundle);
@@ -520,28 +528,34 @@ function bundlePubPints(
 /**
  * Where a bundle pub stands: always a city on the map, or nowhere. A curated
  * id names its own city; a national base pub is placed by its own point, and
- * only inside a map city. A base id on its own says nothing about where the
+ * only inside a map city, and for London only inside a London borough
+ * (`inLondon`). A London list pub outside every borough is not placed
+ * either. A base id on its own says nothing about where the
  * pub is (lib/cityVenueIds.ts), so a base pub with no point, or one outside
  * every map city, is not placed and makes no claim.
  */
 export function huntPlaceResolver(sources: HuntPlaceSources): HuntPlaceResolver {
+  const outsideLondon = (point: { lat: number; lng: number } | null) =>
+    point !== null && sources.inLondon?.(point.lat, point.lng) === false;
   return (venueId, rows) => {
+    const own = rows.find((row) => typeof row.lat === "number" && typeof row.lng === "number");
+    const rowPoint = own ? { lat: own.lat as number, lng: own.lng as number } : null;
     if (isNationalBaseVenueId(venueId)) {
-      const own = rows.find((row) => typeof row.lat === "number" && typeof row.lng === "number");
       const base = sources.basePubs.get(venueId);
       // The catalogue only holds open pubs, so a pub it does not know is not named.
       if (!base) return null;
-      const point = own ? { lat: own.lat as number, lng: own.lng as number } : { lat: base.lat, lng: base.lng };
+      const point = rowPoint ?? { lat: base.lat, lng: base.lng };
       const city = enabledCityContainingPoint(point.lat, point.lng);
-      return city
-        ? { cityId: city.id, placeName: city.displayName, pubName: base.name, address: base.address, point }
-        : null;
+      if (!city || (city.id === "london" && outsideLondon(point))) return null;
+      return { cityId: city.id, placeName: city.displayName, pubName: base.name, address: base.address, point };
     }
     const cityId = cityIdFromVenueId(venueId);
     if (cityId) {
       return { cityId, placeName: CITIES[cityId].displayName, pubName: null, address: null, point: null };
     }
     const london = sources.londonPubs.get(venueId);
+    const listed = typeof london?.lat === "number" && typeof london.lng === "number" ? { lat: london.lat, lng: london.lng } : null;
+    if (outsideLondon(listed ?? rowPoint)) return null;
     return {
       cityId: "london",
       placeName: CITIES.london.displayName,

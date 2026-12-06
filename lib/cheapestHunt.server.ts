@@ -23,6 +23,9 @@ import {
   type CheapestHunt,
   type HuntPint,
 } from "@/lib/cheapestHunt";
+import boroughBoundaries from "@/data/london_boroughs_simplified.json";
+import type { BoroughBoundaryCollection } from "@/lib/londonBoroughClassifier";
+import { boroughNameForPoint } from "@/lib/londonBoroughPoint.mjs";
 import { ukPriceBundleRowsByVenue } from "@/lib/ukPriceBundle.server";
 import { getUkNationalPubCatalog } from "@/lib/ukNationalPubSearch.server";
 import { getPricedVenues } from "@/lib/venuePriceIndex";
@@ -35,6 +38,10 @@ const UNREAD: CheapestHunt = { britain: null, cities: [], londonDearest: null };
 
 /** Every pint both lanes let stand, and the cities whose prices name no pint. */
 type HuntRead = { pints: HuntPint[]; unnamedPriceCities: Set<CityId> };
+
+/** London is its 33 boroughs, read off the same boundaries the borough pages use. */
+const inLondon = (lat: number, lng: number) =>
+  boroughNameForPoint(lat, lng, boroughBoundaries as BoroughBoundaryCollection) !== null;
 
 let cached: Promise<HuntRead | null> | null = null;
 
@@ -51,12 +58,13 @@ async function readHunt(): Promise<HuntRead> {
   );
   const placeOf = huntPlaceResolver({
     londonPubs: new Map(
-      venues.map((venue) => [venue.id, { name: venue.name, address: venue.address }] as const),
+      venues.map((venue) => [venue.id, { name: venue.name, address: venue.address, lat: venue.latitude, lng: venue.longitude }] as const),
     ),
     basePubs,
+    inLondon,
   });
   return {
-    pints: [...londonHuntPints(venues), ...bundleHuntPints(bundle.byVenue, placeOf)],
+    pints: [...londonHuntPints(venues, inLondon), ...bundleHuntPints(bundle.byVenue, placeOf)],
     unnamedPriceCities: citiesWithUnnamedPints(bundle.byVenue, placeOf),
   };
 }

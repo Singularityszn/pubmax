@@ -9,6 +9,7 @@ import Link from "next/link";
 import VenueImage from "@/components/media/VenueImage";
 import OpenItUp from "@/components/plan/OpenItUp";
 import { usePlanChatSent } from "@/components/plan/PlanChatSend";
+import PlanCoverPicker from "@/components/plan/PlanCoverPicker";
 import { canonicalStateFromBody } from "@/components/plan/PlanSummary";
 import PlanRoundForecast from "@/components/plan/PlanRoundForecast";
 import { readPlanMemberProjection, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
@@ -159,6 +160,7 @@ export default function PlanCard({ planId, completed = false }: { planId: string
   const openStop = orderedStops.find((stop) => !visited.includes(stop.position)) ?? null;
   const firstStop = openStop ?? orderedStops.at(-1) ?? null;
   const cover = usePlanCover(firstStop?.venueId ?? null);
+  const [hostCover, setHostCover] = useState(false);
 
   if (!state || completed || state.plan.status === "completed" || state.ending) return null;
 
@@ -175,7 +177,7 @@ export default function PlanCard({ planId, completed = false }: { planId: string
   return (
     <section className="planCard" aria-labelledby="plan-card-title" data-testid="plan-card">
       <figure className="planCard__cover" data-kind={cover?.kind ?? "pub"}>
-        {cover?.imageUrl && firstStop ? (
+        {hostCover ? null : cover?.imageUrl && firstStop ? (
           <VenueImage
             className="planCard__photo"
             sources={[{ url: cover.imageUrl, provenance: "chain" }]}
@@ -188,6 +190,12 @@ export default function PlanCard({ planId, completed = false }: { planId: string
         ) : (
           <div className="planCard__placeholder" aria-hidden="true" data-testid="plan-card-placeholder" />
         )}
+        <PlanCoverPicker
+          planId={planId}
+          alt={`Cover photo for ${state.plan.title}`}
+          sizes="(max-width: 640px) 100vw, 560px"
+          onCoverChange={setHostCover}
+        />
         {openStop ? (
           <figcaption className="planCard__firstStop">
             {visited.length ? "Next up" : "First up"}: {openStop.venueName}

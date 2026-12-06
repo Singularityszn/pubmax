@@ -29,3 +29,15 @@ export function planCoverIdFromKey(planId: string, key: unknown): string | null 
   const match = typeof key === "string" ? KEY.exec(key) : null;
   return match && match[1] === planId ? match[2] ?? null : null;
 }
+
+export function isPlanCoverState(value: unknown): value is PlanCoverState {
+  if (!value || typeof value !== "object") return false;
+  const row = value as Record<string, unknown>;
+  return typeof row.available === "boolean" && typeof row.canEdit === "boolean"
+    && (row.coverId === null || (typeof row.coverId === "string" && new RegExp(`^${UUID}$`).test(row.coverId)));
+}
+
+/** The bytes' address. The cover id only names the version: the route decides who reads it. */
+export function planCoverUrl(planId: string, coverId: string): string {
+  return `/api/plans/${planId}/cover?v=${coverId}`;
+}
