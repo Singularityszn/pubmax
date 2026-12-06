@@ -1,5 +1,6 @@
 "use client";
 
+import { PlanMapRecoveryLink } from "@/components/plan/PlanMapRecoveryLink";
 import { isProoflessReleasedRoute, recoverPlanDrafts, resolveRequestedPlanIntent } from "@/lib/planDraftArbitration";
 import { deferOnboardingSwitch, hasOnboardingAlternative, readOnboardingAlternative, recoverOnboardingSwitch, switchOnboardingPlan } from "@/lib/planOnboardingRecoveryStorage";
 
@@ -4069,7 +4070,7 @@ function PlanComposerForm({
         {canPersist ? null : <div id={PLAN_EARLY_SUGGEST_ID} className="planComposer__earlyChoice" popover="manual" />}
       </> : null}
       {tuneOpen ? null : draftSaveNotice}
-      {generationFailed ? <p>Your request stays here. <a data-plan-recovery="map" href="/map" target="_blank" rel="noopener noreferrer">Browse pubs on the map</a></p> : null}
+      {generationFailed ? <p>Your request stays here. <PlanMapRecoveryLink /></p> : null}
       {handoff && (
         <AcceptedContextPanel
           handoff={eventResolved ? { ...handoff, conflicts: handoff.conflicts.filter(
