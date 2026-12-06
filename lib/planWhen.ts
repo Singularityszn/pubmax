@@ -21,14 +21,21 @@ function dayWords(year: number, month: number, day: number): string {
   return `${WEEKDAYS[date.getUTCDay()]} ${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}`;
 }
 
-/** "Tonight, 7:00 pm", "Tomorrow, 7:00 pm" or "Sat 12 Dec, 7:00 pm". Null when the value is not a London time. */
+function londonToday(now: Date) {
+  return parseLondonInput(londonDateTimeInputFromIso(now.toISOString()) ?? "");
+}
+
+/**
+ * "Tonight, 7:00 pm", "Tomorrow, 7:00 pm" or "Sat 12 Dec, 7:00 pm". The day is
+ * the London calendar day of the start, the same day its chip names. Null
+ * when the value is not a London time.
+ */
 export function planStartLabel(startInput: string, now = new Date()): string | null {
   const parts = parseLondonInput(startInput);
-  const ahead = londonNightsAhead(startInput, now);
-  if (!parts || !ahead) return null;
-  const night = ahead.night;
-  const day = ahead.nights === 0 ? "Tonight" : ahead.nights === 1 ? "Tomorrow"
-    : dayWords(night.getUTCFullYear(), night.getUTCMonth() + 1, night.getUTCDate());
+  const today = londonToday(now);
+  if (!parts || !today) return null;
+  const days = Math.round((Date.UTC(parts.year, parts.month - 1, parts.day) - Date.UTC(today.year, today.month - 1, today.day)) / 86_400_000);
+  const day = days === 0 ? "Tonight" : days === 1 ? "Tomorrow" : dayWords(parts.year, parts.month, parts.day);
   return `${day}, ${clock(parts.hour, parts.minute)}`;
 }
 
@@ -43,7 +50,7 @@ export function planEndLabel(startInput: string, stopCount: number, walkMinutes:
 
 /** Tonight and the three days after it, each keeping the chosen clock time. */
 export function planDayChoices(startInput: string, now = new Date()): PlanWhenChoice[] {
-  const today = parseLondonInput(londonDateTimeInputFromIso(now.toISOString()) ?? "");
+  const today = londonToday(now);
   if (!today) return [];
   const time = startInput.slice(11) || "19:00";
   return Array.from({ length: DAY_CHOICES }, (_, offset) => {
