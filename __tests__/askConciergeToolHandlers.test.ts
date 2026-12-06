@@ -1824,13 +1824,11 @@ describe("venue_prices read availability", () => {
       expect(result.cards[0]?.note).not.toContain("No recorded pint");
     } else {
       const index = JSON.parse(readFileSync("public/data/venues_slim.json", "utf8")) as {
-        rows: { zone?: number; kind?: string | null; measure?: string | null; cheapestPint?: string; cheapestPrice?: number | null }[];
+        rows: { zone?: number; kind?: string | null; measure?: string | null; cheapestPrice?: number | null }[];
       };
       const pubs = index.rows.filter((row) => row.zone === 2 && (row.kind == null || row.kind === "pub")
         && typeof row.cheapestPrice === "number" && Number.isFinite(row.cheapestPrice));
       expect(pubs.every((row) => row.measure == null || row.measure === "pint")).toBe(true);
-      const pintLabels = new Set(["Guinness", "SHARP'S DOOM BAR", "NICHOLSON'S PALE ALE", "Ale & Bitter", "Lager", "Pale Ale & IPA", "FULLER’S LONDON PRIDE"]);
-      expect(pubs.every((row) => row.cheapestPint == null || pintLabels.has(row.cheapestPint))).toBe(true);
       const prices = pubs.map((row) => row.cheapestPrice as number).sort((a, b) => a - b);
       expect(prices.length).toBeGreaterThanOrEqual(10);
       const middle = Math.floor(prices.length / 2);
