@@ -12,7 +12,7 @@ import {
   priceStandingLabel,
 } from "@/lib/priceTier";
 import { priceBand, priceBandClass } from "@/lib/priceBand";
-import { formatTrustDate, formatTrustDay, trustPillLabel } from "@/lib/trustPill";
+import { formatTrustDate, trustPillLabel } from "@/lib/trustPill";
 
 // The four launch primitives (issue #1354): Kicker, TrustPill, EmptyState,
 // Screen. These render each one and pin the structural promises the rest of
@@ -50,16 +50,14 @@ describe("TrustPill", () => {
   const render = (decision: Parameters<typeof TrustPill>[0]["decision"]) =>
     renderToStaticMarkup(createElement(TrustPill, { decision }));
 
-  const confirmed = priceStandingFor({ confirmed: { priceGbp: 5.4, observedAt: at(day) } }, day);
+  const confirmed = priceStandingFor({ confirmed: { priceGbp: 5.4, observedAt: at(day) } });
   const listed = priceStandingFor(
     { listed: { priceGbp: 5.9, sourceUrl: "https://pub.example/menu", observedAt: at(day) } },
-    day,
   );
   const estimate = priceStandingFor(
     { estimate: { priceGbp: 6.6, basis: "regional_baseline", sampleSize: 120, computedAt: at(day) } },
-    day,
   );
-  const nothing = priceStandingFor({}, day);
+  const nothing = priceStandingFor({});
 
   it("prints the confirmed price without attribution", () => {
     const html = render(confirmed);
@@ -114,19 +112,8 @@ describe("TrustPill", () => {
     expect(render(listed)).toContain(`trustPill ${priceBandClass(priceBand(listed.priceGbp))}`);
   });
 
-  it("formats the day in London time as the pill prints it", () => {
-    expect(formatTrustDay(day)).toBe("3 Sept");
-    expect(trustPillLabel("confirmed", day)).toBe("Confirmed 3 Sept");
+  it("prints the standing word and no day", () => {
     expect(trustPillLabel("confirmed")).toBe(priceStandingLabel("confirmed"));
-  });
-
-  it("prints the year once the day is not in this London year", () => {
-    const newYear = Date.UTC(2027, 0, 1, 0, 30);
-    expect(formatTrustDay(day, Date.UTC(2026, 11, 31, 23, 59))).toBe("3 Sept");
-    expect(formatTrustDay(day, newYear)).toBe("3 Sept 2026");
-    expect(formatTrustDay(Date.UTC(2026, 11, 31, 23, 30), newYear)).toBe("31 Dec 2026");
-    vi.setSystemTime(newYear);
-    expect(trustPillLabel("confirmed", day)).toBe("Confirmed 3 Sept 2026");
   });
 
   it("always prints the year on a frozen date", () => {

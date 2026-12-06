@@ -98,7 +98,7 @@ describe("configured Pub Pal local record answers", () => {
       const answer = body as unknown as AskResponseBody;
       expect(answer.cards).toHaveLength(count);
       expect(answer.cards.every((card) => typeof card.price === "number" && card.price > 0 && (!query.startsWith("Cheap") || card.price <= 6))).toBe(true);
-      expect(answer.cards.every((card) => /Recorded|Source|Publisher/i.test(card.provenance?.label ?? ""))).toBe(true);
+      expect(answer.cards.every((card) => Boolean(card.provenance?.label?.trim()))).toBe(true);
       expect(answer.proposals.every((proposal) => proposal.kind === "open_venue")).toBe(true);
       expect(answer.proposals.length).toBeGreaterThan(0);
       expect(fetch).not.toHaveBeenCalled();

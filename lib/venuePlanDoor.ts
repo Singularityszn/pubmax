@@ -1,4 +1,5 @@
-import { freshestCommunityPrice, isWithinMaxAge, type CommunityPrice } from "@/lib/communityPrice";
+import { freshestCommunityPrice, type CommunityPrice } from "@/lib/communityPrice";
+import { isRecentReport } from "@/lib/priceAskWindow";
 import { LANDING_RECEIPT_LABEL } from "@/lib/landingHero";
 import type { CrawlMode, SummaryDrop } from "@/lib/venues";
 
@@ -49,9 +50,9 @@ export function hasFreshDrinkerPrice(
     const submittedAt = Date.parse(drop.createdAt);
     return drop.provenance !== "demo"
       && typeof drop.priceGbp === "number" && Number.isFinite(drop.priceGbp) && drop.priceGbp > 0
-      && submittedAt <= now && isWithinMaxAge({ submittedAt }, now);
+      && submittedAt <= now && isRecentReport({ submittedAt }, now);
   });
   if (freshDrop) return true;
   const price = freshestCommunityPrice(input.communityPrices);
-  return price !== null && price.submittedAt <= now && isWithinMaxAge(price, now);
+  return price !== null && price.submittedAt <= now && isRecentReport(price, now);
 }

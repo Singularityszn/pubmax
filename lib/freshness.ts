@@ -128,11 +128,8 @@ type FreshnessStatus =
  * 30 days a hand-collected bundle is a record of its collection day, not a
  * reading of tonight.
  *
- * It is deliberately its OWN number, neither the price-authority window
- * (lib/priceAuthorityWindow.ts) nor a registry budget:
- *   • The price-authority window decides what a DRINKER is told about one
- *     figure. This decides what the AUDIT calls a whole dataset, and the spine
- *     dates feeds that carry no prices at all.
+ * It is deliberately its OWN number, not a registry budget. It never hides a
+ * price: it only names what the AUDIT calls a whole dataset.
  *   • `stalenessBudgetHours` is the outer NEGLECT ceiling that alarms the
  *     release gate. Naming a snapshot must never move that gate, so this rule
  *     only ever renames what would otherwise have been reported "fresh".

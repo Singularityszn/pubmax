@@ -39,7 +39,6 @@ type HuntRead = { pints: HuntPint[]; unnamedPriceCities: Set<CityId> };
 let cached: Promise<HuntRead | null> | null = null;
 
 async function readHunt(): Promise<HuntRead> {
-  const now = Date.now();
   const [venues, bundle] = await Promise.all([getPricedVenues(), ukPriceBundleRowsByVenue()]);
   const catalog = getUkNationalPubCatalog();
   if (venues.length === 0 || bundle.status === "unavailable" || catalog.status !== "ready") {
@@ -57,7 +56,7 @@ async function readHunt(): Promise<HuntRead> {
     basePubs,
   });
   return {
-    pints: [...londonHuntPints(venues, now), ...bundleHuntPints(bundle.byVenue, placeOf)],
+    pints: [...londonHuntPints(venues), ...bundleHuntPints(bundle.byVenue, placeOf)],
     unnamedPriceCities: citiesWithUnnamedPints(bundle.byVenue, placeOf),
   };
 }

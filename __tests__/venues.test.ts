@@ -1064,7 +1064,7 @@ describe("mergeVenueDrops", () => {
         makeSummaryDrop({ priceGbp: 4.5, handle: "invented_two" }),
       ];
 
-      expect(corroboratedPriceDrop(drops, NOW)).toBeNull();
+      expect(corroboratedPriceDrop(drops)).toBeNull();
     });
 
     it("does not let one verified account corroborate through a handle rename", () => {
@@ -1081,7 +1081,7 @@ describe("mergeVenueDrops", () => {
         }),
       ];
 
-      expect(corroboratedPriceDrop(drops, NOW)).toBeNull();
+      expect(corroboratedPriceDrop(drops)).toBeNull();
     });
 
     it("never selects a provisional row as the corroborated candidate", () => {
@@ -1101,14 +1101,14 @@ describe("mergeVenueDrops", () => {
         }),
       ];
 
-      expect(corroboratedPriceDrop(drops, NOW)?.authorityKey).toBe(
+      expect(corroboratedPriceDrop(drops)?.authorityKey).toBe(
         "venue-authority-a",
       );
     });
 
     it("a corroborated pair yields the newest agreeing drop as the candidate", () => {
       const drops = corroboratedPair(4.5);
-      const candidate = corroboratedPriceDrop(drops, NOW);
+      const candidate = corroboratedPriceDrop(drops);
       expect(candidate).toBe(drops[0]);
     });
 
@@ -1136,12 +1136,12 @@ describe("mergeVenueDrops", () => {
           createdAt: "2026-05-29T10:00:00.000Z",
         }),
       ];
-      const candidate = corroboratedPriceDrop(drops, NOW);
+      const candidate = corroboratedPriceDrop(drops);
       expect(candidate?.priceGbp).toBe(4.5);
     });
 
     it("returns null for a single drop, however fresh", () => {
-      expect(corroboratedPriceDrop([makeSummaryDrop({ priceGbp: 4.5 })], NOW)).toBeNull();
+      expect(corroboratedPriceDrop([makeSummaryDrop({ priceGbp: 4.5 })])).toBeNull();
     });
   });
 
@@ -1156,7 +1156,7 @@ describe("mergeVenueDrops", () => {
 
     it("does not need an authority key, which is what the production row lacked", () => {
       const keyless = makeSummaryDrop({ priceGbp: 4.5, authorityKey: undefined });
-      expect(corroboratedPriceDrop([keyless], NOW)).toBeNull();
+      expect(corroboratedPriceDrop([keyless])).toBeNull();
       expect(provisionalPriceDrop([keyless], NOW)).toBe(keyless);
     });
 
@@ -1170,7 +1170,7 @@ describe("mergeVenueDrops", () => {
       expect(provisionalPriceDrop([older, newer], NOW)?.priceGbp).toBe(5.2);
     });
 
-    it("refuses demo seeds, note-only drops and aged-out reports", () => {
+    it("refuses demo seeds and note-only drops, and keeps an old report", () => {
       expect(
         provisionalPriceDrop([makeSummaryDrop({ provenance: "demo", priceGbp: 4.5 })], NOW),
       ).toBeNull();
@@ -1182,7 +1182,7 @@ describe("mergeVenueDrops", () => {
           [makeSummaryDrop({ priceGbp: 4.5, createdAt: "2026-01-01T00:00:00.000Z" })],
           NOW,
         ),
-      ).toBeNull();
+      ).not.toBeNull();
     });
 
     it("moves nothing in the venue projection, whatever it answers", () => {
@@ -1215,19 +1215,19 @@ describe("mergeVenueDrops", () => {
       expect(ids.size).toBe(0);
     });
 
-    it("demo-only, note-only, and aged-out lanes never mark", () => {
+    it("demo-only and note-only lanes never mark, and an old report marks", () => {
       const ids = provisionalPintDropVenueIds(
         new Map([
           ["venue-demo", [makeSummaryDrop({ provenance: "demo", priceGbp: 4.5 })]],
           ["venue-note", [makeSummaryDrop({ passedDownNote: "Grandad's local." })]],
           [
-            "venue-aged",
+            "venue-old",
             [makeSummaryDrop({ priceGbp: 4.5, createdAt: "2026-01-01T00:00:00.000Z" })],
           ],
         ]),
         NOW,
       );
-      expect(ids.size).toBe(0);
+      expect([...ids]).toEqual(["venue-old"]);
     });
   });
 });

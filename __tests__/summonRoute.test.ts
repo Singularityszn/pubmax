@@ -521,10 +521,17 @@ describe("POST /api/summon", () => {
     );
   });
 
+  it("keeps an old price on the invite", async () => {
+    routeState.detail = async () => lambDetail({ scraped_at_values: "2025-10-01T12:00:00Z" });
+    await mate("summon_ann_12");
+
+    expect((await summon({ venueId: PUB, time: "20:00", mates: ["summon_ann_12"] })).status).toBe(201);
+    expect((await inbox("summon_ann_12"))[0]?.body).toMatch(/^Come to The Lamb at 8pm\? .+: £/);
+  });
+
   it.each([
     ["the detail read throws", async () => { throw new Error("detail down"); }],
     ["the detail is unavailable", async () => ({ status: "unavailable" })],
-    ["the evidence is older than 30 London days", async () => lambDetail({ scraped_at_values: "2026-10-01T12:00:00Z" })],
     ["the row states no measure", async () => lambDetail({ measure: undefined })],
     ["the detail describes another pub", async () => lambDetail({}, "another-pub")],
   ])("still sends the price-free invite when %s", async (_label, detail) => {

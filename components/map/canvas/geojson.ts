@@ -120,7 +120,7 @@ function pinPriceStack(
 ): { price: number | null; sourcedPrice: number | null } {
   if (favoritePint) return { price: beerPrice, sourcedPrice: beerPrice };
   const lane = venuePriceLane(venue, signals?.latestContributorPrice, venueSourcedPrice(venue), venueBundlePrices(venue));
-  const selected = lane && (lane.lane === "listed" || lane.lane === "sourced" || lane.lane === "contributor" || lane.lane === "old")
+  const selected = lane && (lane.lane === "listed" || lane.lane === "sourced" || lane.lane === "contributor")
     ? venuePriceLaneObservedGbp(lane) : null;
   const bandPrice = selected ?? signals?.latestContributorPrice ?? venue.cheapestPrice ?? null;
   return {
@@ -264,7 +264,7 @@ export function pubsToGeoJSON(
   // tonight). Feeds pin BADGES through the existing pin pipeline — a hero-kind
   // glyph property the badge layer paints. Absent map = no badges (default).
   whatsOnByVenue: Map<string, VenueWhatsOnSummary> | null = null,
-  // Venues with an in-window pint report that has NOT earned the map yet
+  // Venues with a pint report that has NOT earned the map yet
   // (components/map/communityPriceSignals.ts). Deliberately its own argument
   // rather than a VenueSignal field: it must be impossible for this to reach
   // the price stack above, which is what `bucket` and every downstream price

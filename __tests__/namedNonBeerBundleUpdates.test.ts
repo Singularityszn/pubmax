@@ -3,6 +3,11 @@ import { namedBundleMenuUpdates } from "@/lib/venuePriceUpdates";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { venueMenuForInspector } from "@/lib/venueMenu";
 const coffee: UkPriceBundleRow = { venueId: "pub-1", name: "Pub", category: "coffee", priceGbp: 2.5, lane: "site-harvest", standing: "listed", sourceUrl: "https://example.com/menu", publisher: "example.com", observedAt: "2026-10-25T10:00:00Z", basis: null, sampleSize: null, drinkLabel: "Single Espresso" };
+it("keeps named prices with future, invalid, and missing dates", () => {
+  const dates = ["2099-01-01", "invalid", ""];
+  const rows = dates.map((observedAt) => ({ ...coffee, category: "wine", drinkLabel: "House Malbec", servingSize: "175ml", priceGbp: 8, observedAt }));
+  expect(namedBundleMenuUpdates(rows, Date.parse("2026-10-25T12:00:00Z"))).toEqual(dates.map((observedAt) => expect.objectContaining({ drinkName: "House Malbec", priceGbp: 8, observedAt })));
+});
 it("shows harvested beer, wine and soft drinks in the venue sheet menu with their stated servings", () => {
   const observations = [
     { ...coffee, category: "beer", drinkLabel: "Neck Oil", priceGbp: 3.5, servingSize: "Half pint" },
@@ -18,8 +23,9 @@ it("shows harvested beer, wine and soft drinks in the venue sheet menu with thei
 it("carries a named coffee observation and its source date to the published menu lane", () => {
   expect(namedBundleMenuUpdates([coffee], Date.parse("2026-10-25T12:00:00Z"))).toEqual([{ venueKey: "pub-1", drinkName: "Single Espresso", category: "coffee", priceGbp: 2.5, source: { label: "example.com", url: "https://example.com/menu", licence: "Published menu price facts" }, observedAt: coffee.observedAt, lane: "publisher" }]);
 });
-it("keeps liqueurs, neighbouring spirits, unlabelled and expired rows out of the menu adapter", () => {
-  expect(namedBundleMenuUpdates([{ ...coffee, drinkLabel: "Cazcabel Coffee" }, { ...coffee, drinkLabel: "Patrón Silver" }, { ...coffee, drinkLabel: undefined }, { ...coffee, observedAt: "2024-01-01" }, { ...coffee, category: "alcohol-free", drinkLabel: "Espolon Reposado 40%" }], Date.parse("2026-10-25T12:00:00Z"))).toEqual([]);
+it("keeps liqueurs, neighbouring spirits and unlabelled rows out of the menu adapter, and keeps old rows", () => {
+  expect(namedBundleMenuUpdates([{ ...coffee, drinkLabel: "Cazcabel Coffee" }, { ...coffee, drinkLabel: "Patrón Silver" }, { ...coffee, drinkLabel: undefined }, { ...coffee, category: "alcohol-free", drinkLabel: "Espolon Reposado 40%" }], Date.parse("2026-10-25T12:00:00Z"))).toEqual([]);
+  expect(namedBundleMenuUpdates([{ ...coffee, observedAt: "2024-01-01" }], Date.parse("2026-10-25T12:00:00Z"))).toHaveLength(1);
 });
 it("preserves the listed alcohol-free glass price and never creates a community observation", () => {
   const rows = namedBundleMenuUpdates([{ ...coffee, category: "alcohol-free", priceGbp: 8.6, drinkLabel: "Nooh La Coste Rosé, Provence 22kcal per 125ml serve Glass" }], Date.parse("2026-10-25T12:00:00Z"));

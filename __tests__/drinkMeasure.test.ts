@@ -284,7 +284,7 @@ describe.each(["half", "175ml"] as const)("every pint lane holds a non-pint out 
   const halfPeer = drop({ priceGbp: 2.6, measure, authorityKey: "b" });
 
   it("refuses to corroborate two agreeing halves", () => {
-    expect(corroboratedPriceDrop([half, halfPeer], NOW)).toBe(null);
+    expect(corroboratedPriceDrop([half, halfPeer])).toBe(null);
   });
 
   it("refuses to read a confirmation minted over a half", () => {
@@ -334,7 +334,7 @@ describe.each(["half", "175ml"] as const)("every pint lane holds a non-pint out 
   it("still lets two agreeing PINTS corroborate, so the gate narrows nothing else", () => {
     const a = drop({ priceGbp: 5.5, authorityKey: "a" });
     const b = drop({ priceGbp: 5.5, authorityKey: "b" });
-    expect(corroboratedPriceDrop([a, b], NOW)?.priceGbp).toBe(5.5);
+    expect(corroboratedPriceDrop([a, b])?.priceGbp).toBe(5.5);
     expect(pintTrustFor([a, b], NOW).state).toBe("corroborated");
   });
 });

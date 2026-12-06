@@ -25,7 +25,7 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
     {"owner": "toolProposePlan", "count": 1, "reason": "Transports stops after the shared concierge ranker."},
   ],
   "lib/beers.ts": [
-    {"owner": "favoritePintPriceEvidence", "count": 1, "reason": "Reads matching corroborated evidence before priced detail rows. Uses the slim listing only before details load. Checks the serving and age in each case."},
+    {"owner": "favoritePintPriceEvidence", "count": 1, "reason": "Reads matching corroborated evidence before priced detail rows. Uses the slim listing only before details load. Checks the serving in each case."},
   ],
   "lib/boroughNeighbourhoodLinks.ts": [
     {"owner": "nightAreaBoroughSlugs", "count": 1, "reason": "Counts listed coverage to offer area links without choosing a cheapest pub."},
@@ -80,7 +80,7 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
     {"owner": "nearestPubsToStation", "count": 2, "reason": "Chooses pubs by distance and carries their ordinary display prices."},
   ],
   "lib/lazyVenueDetail.ts": [
-    {"owner": "mergeLazyDetailPins", "count": 4, "reason": "Carries a priced slim pin's complete evidence onto an unpriced detail, and keeps an expired figure from returning as current, without ranking."},
+    {"owner": "mergeLazyDetailPins", "count": 3, "reason": "Carries a priced slim pin's complete evidence onto an unpriced detail without ranking."},
   ],
   "lib/lastTrain.server.ts": [
     {"owner": "nearestPubsToStation", "count": 1, "reason": "Chooses pubs by distance and carries their ordinary display prices."},
@@ -230,7 +230,6 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
   "lib/venuePriceLane.ts": [
     {"owner": "venuePriceLane", "count": 3, "reason": "Preserves ordinary price lane precedence and display."},
     {"owner": "venuePriceLaneObservedGbp", "count": 3, "reason": "Reads an ordinary selected display lane without ranking."},
-    {"owner": "venueOldListedPrice", "count": 1, "reason": "Hands an expired listed figure to the venue sheet and peek when no lane holds a price."},
   ],
   "lib/venues.ts": [
     {"owner": "mergeVenueDrops", "count": 3, "reason": "Preserves contributor overlay and ordinary visibility; the held figure's evidence decides supersession (#3550)."},
@@ -250,7 +249,7 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
   ],
   "lib/slimPayload.ts": [
     {"owner": "rowsFromSlimPayload", "count": 1, "reason": "Restores recorded-price availability from the slim transport without ranking prices."},
-    {"owner": "withCurrentListing", "count": 2, "reason": "Moves an expired listed figure out of cheapestPrice into oldListedPrice (lib/priceTier.ts listedPriceExpired)."},
+    {"owner": "withoutPricedEstimate", "count": 1, "reason": "Drops the estimate from a pub that holds a recorded figure."},
   ],
   "lib/zones.ts": [
     {"owner": "computeZonePintIndex", "count": 1, "reason": "Computes zone medians outside cheapest-answer scope."},

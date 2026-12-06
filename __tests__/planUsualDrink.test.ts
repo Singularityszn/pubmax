@@ -53,7 +53,6 @@ const ROLLBACK = join(
   "supabase/migrations/rollback/20261031020000_0211_plan_crew_usual_drink_rollback.sql",
 );
 
-const NOW = Date.parse("2026-10-30T18:00:00.000Z");
 const RECENT = "2026-10-03T12:00:00.000Z";
 const LONG_AGO = "2024-01-03T12:00:00.000Z";
 
@@ -170,7 +169,7 @@ describe("the round forecast", () => {
       bundlePrices: { listed: { priceGbp: 5.4, sourceUrl: "https://example.com", observedAt: RECENT } },
       priceUpdates: { drink: [menuRow({ priceGbp: 7.5, servingSize: "175ml" })], food: [] },
     });
-    const round = stopRound(pub, crew, NOW);
+    const round = stopRound(pub, crew);
     // Viv has not picked, so Viv is not in the round.
     expect(round.drinkCount).toBe(3);
     expect(round.listedCount).toBe(2);
@@ -185,33 +184,68 @@ describe("the round forecast", () => {
       menuRow({ priceGbp: 6 }),
       menuRow({ priceGbp: 6.2, servingSize: "Large glass" }),
     ];
-    expect(listedMenuDrinkFor(rows, "wine", NOW)).toBe(null);
+    expect(listedMenuDrinkFor(rows, "wine")).toBe(null);
   });
 
-  it("takes the cheapest stated 175 ml row, and drops demo and year-old rows", () => {
+  it("takes the cheapest stated 175 ml row, drops demo rows and keeps old ones", () => {
     const rows = [
       menuRow({ priceGbp: 4, servingSize: "175 ml", lane: "demo" }),
       menuRow({ priceGbp: 5, servingSize: "175ml", observedAt: LONG_AGO }),
       menuRow({ priceGbp: 8.2, servingSize: "175ml" }),
-      menuRow({ priceGbp: 7.9, servingSize: "175 ml" }),
+      menuRow({ drinkName: "House red", priceGbp: 7.9, servingSize: "175 ml" }),
     ];
-    expect(listedMenuDrinkFor(rows, "wine", NOW)?.priceGbp).toBe(7.9);
+    expect(listedMenuDrinkFor(rows, "wine")?.priceGbp).toBe(7.9);
+  });
+
+  it("uses the newest observation of each drink and serving before comparing prices", () => {
+    const older = menuRow({ priceGbp: 5, servingSize: "175ml", observedAt: LONG_AGO });
+    const newer = menuRow({ priceGbp: 8, servingSize: "175 ml" });
+    for (const rows of [[older, newer], [newer, older]]) {
+      const pub = venue({ priceUpdates: { drink: rows, food: [] } });
+      expect(stopRound(pub, [{ id: "m", name: "Ali", usualDrink: "wine" }]).listedTotalPence).toBe(800);
+    }
+  });
+
+  it("uses the cheaper price when observations have equal dates", () => {
+    const expensive = menuRow({ priceGbp: 8, servingSize: "175ml", observedAt: LONG_AGO });
+    const cheap = { ...expensive, priceGbp: 5 };
+    for (const rows of [[expensive, cheap], [cheap, expensive]]) {
+      const pub = venue({ priceUpdates: { drink: rows, food: [] } });
+      expect(stopRound(pub, [{ id: "m", name: "Ali", usualDrink: "wine" }]).listedTotalPence).toBe(500);
+    }
+  });
+
+  it("retains lone undated or future prices and ranks them behind dated observations", () => {
+    for (const observedAt of ["", "invalid", "2999-01-01"]) {
+      const row = menuRow({ priceGbp: 5, category: "soft-drink", observedAt });
+      expect(listedMenuDrinkFor([row], "soft")?.priceGbp).toBe(5);
+      expect(listedMenuDrinkFor([row, { ...row, priceGbp: 8, observedAt: LONG_AGO }], "soft")?.priceGbp).toBe(8);
+    }
+  });
+
+  it("reads a published pint whose source records no read day", () => {
+    const pub = venue({
+      cheapestPrice: 4.8,
+      cheapestPint: "FOSTERS",
+      prices: [{ price_gbp: 4.8, pint_name: "FOSTERS", pub_url: "https://www.pint-prices.com/pub/example/The%20Boot" }],
+    });
+    expect(defined(stopRound(pub, crew).lines[0]).price).toEqual({ priceGbp: 4.8, observedAt: null, drinkName: null });
   });
 
   it("prints the row's own name for a kind-only choice", () => {
     const rows = [menuRow({ priceGbp: 5.2, category: "alcohol-free", drinkName: "Lucky Saint" })];
-    expect(listedMenuDrinkFor(rows, "alcohol_free", NOW)?.drinkName).toBe("Lucky Saint");
+    expect(listedMenuDrinkFor(rows, "alcohol_free")?.drinkName).toBe("Lucky Saint");
   });
 
   it("does not print a modelled pint as a listed one", () => {
     const pub = venue({
       bundlePrices: { estimate: { priceGbp: 5.9, basis: "borough median", sampleSize: 12, computedAt: RECENT } },
     });
-    expect(defined(stopRound(pub, crew, NOW).lines[0]).price).toBe(null);
+    expect(defined(stopRound(pub, crew).lines[0]).price).toBe(null);
   });
 
   it("says nothing it did not read while a stop's detail has not answered", () => {
-    const round = stopRound(null, crew, NOW);
+    const round = stopRound(null, crew);
     expect(round.listedCount).toBe(0);
     expect(stopRoundTotalLine(round)).toBe(null);
   });

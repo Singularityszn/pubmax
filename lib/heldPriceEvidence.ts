@@ -26,11 +26,9 @@ export type HeldPrice = {
 export function heldPriceEvidence(
   venue: Partial<Pick<Venue, "prices" | "priceSource" | "priceObservedAt">>,
   cheapestPrice: number,
-  now: number = Date.now(),
 ): HeldPrice {
   const { publisher, standing, observedOn } = answerEvidenceFor(
     { priceGbp: cheapestPrice, prices: venue.prices ?? [] },
-    now,
   );
   // The stamp may only speak for the figure the index itself holds: once
   // price rows exist, a `cheapestPrice` no row carries is somebody else's
@@ -60,10 +58,9 @@ export function heldPriceEvidence(
 export function heldFigureEvidenced(
   venue: Partial<Pick<Venue, "prices" | "priceSource" | "priceObservedAt">>,
   cheapestPrice: number | null | undefined,
-  now: number = Date.now(),
 ): boolean {
   if (typeof cheapestPrice !== "number" || !Number.isFinite(cheapestPrice)) return false;
-  const held = heldPriceEvidence(venue, cheapestPrice, now);
+  const held = heldPriceEvidence(venue, cheapestPrice);
   return held.publisher !== null || held.observedOn !== null
     || ((venue.prices?.length ?? 0) === 0 && Boolean(venue.priceSource?.trim()));
 }

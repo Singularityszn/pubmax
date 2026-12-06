@@ -43,11 +43,9 @@ function makeVenue(overrides: Partial<Venue> = {}): Venue {
   } as Venue;
 }
 
-const NOW = Date.parse("2026-09-03T12:00:00.000Z");
 const estimateDecision = (priceGbp: number): PriceStandingDecision =>
   priceStandingFor(
     { estimate: { priceGbp, basis: "regional_baseline", sampleSize: 40, computedAt: "2026-09-01T00:00:00.000Z" } },
-    NOW,
   );
 
 const signals = new Map<string, VenueSignal>();
@@ -65,8 +63,8 @@ function placementOrder(feature: GeoJSON.Feature): number {
 }
 
 describe("a pin's price standing", () => {
-  it("uses the selected old price for the pin and cluster", () => {
-    const venue = makeVenue({ cheapestPrice: null, oldListedPrice: { priceGbp: 4, observedAt: "2020-01-01", publisher: null }, priceObservedAt: "2020-01-01" });
+  it("prices the pin and cluster from an old recorded price", () => {
+    const venue = makeVenue({ cheapestPrice: 4, priceSource: "Pub menu", priceObservedAt: "2020-01-01" });
     const feature = defined(build([venue], null)[0]);
     expect(feature.properties?.priceLabel).toBe("£4");
     expect(feature.properties?.clusterPrice).toBe(4);
@@ -117,7 +115,6 @@ describe("a pin's price standing", () => {
   it("carries the standing on a listed pub without touching its figure", () => {
     const listed = priceStandingFor(
       { listed: { priceGbp: 5.4, sourceUrl: "https://pub.example/menu", observedAt: "2026-08-20T00:00:00.000Z" } },
-      NOW,
     );
     const [feature] = build([makeVenue({ cheapestPrice: 5.4 })], new Map([["venue-1", listed]]));
     expect(defined(feature).properties?.standing).toBe("listed");
@@ -125,7 +122,7 @@ describe("a pin's price standing", () => {
   });
 
   it("puts no label on a pub whose standing is none", () => {
-    const [feature] = build([makeVenue({ cheapestPrice: null })], new Map([["venue-1", priceStandingFor({}, NOW)]]));
+    const [feature] = build([makeVenue({ cheapestPrice: null })], new Map([["venue-1", priceStandingFor({})]]));
     expect(defined(feature).properties?.priceLabel).toBeUndefined();
     expect(defined(feature).properties?.standing).toBe("none");
   });
