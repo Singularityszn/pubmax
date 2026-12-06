@@ -71,7 +71,7 @@
 [chromium] › board-reader.spec.ts › "Scan a menu" on the venue sheet opens the keyless board page at 1280px
 
 # https://github.com/Singularityszn/pubmax/issues/3864 claim-no-birth-date.spec.ts
-[chromium] › claim-no-birth-date.spec.ts › the claim card calls a date of birth optional and claims without one
+[chromium] › claim-no-birth-date.spec.ts › the claim card asks no date of birth and claims without one
 
 # https://github.com/Singularityszn/pubmax/issues/3864 desktop-detail-list.spec.ts
 [chromium] › desktop-detail-list.spec.ts › 1440: a pub replaces the list and Back restores it, following=true
