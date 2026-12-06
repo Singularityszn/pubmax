@@ -37,7 +37,7 @@ export default function RoundGroupTab({ state, viewer, signedIn }: { state: Roun
             })}
           </ul>
           {state.round.closedAt && (
-            <RoundSettlement key={state.round.id + viewer} transfers={roundTransfers(tab.people)}
+            <RoundSettlement key={state.round.id + viewer} {...roundTransfers(tab.people)}
               viewer={viewer} signedIn={signedIn} code={state.round.code} />
           )}
         </>

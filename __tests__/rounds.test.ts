@@ -389,12 +389,28 @@ describe("settling a closed group tab", () => {
       { handle: "fake_yak", paidPence: 0, sharePence: 1000 },
       { handle: "fake_cat", paidPence: 1000, sharePence: 1000 },
     ];
-    expect(roundTransfers(people)).toEqual([
-      { from: "fake_owl", to: "fake_fox", amountPence: 499 },
-      { from: "fake_owl", to: "fake_wren", amountPence: 1 },
-      { from: "fake_yak", to: "fake_wren", amountPence: 1000 },
-    ]);
-    expect(roundTransfers(people.map(p => ({ ...p, paidPence: p.sharePence })))).toEqual([]);
+    expect(roundTransfers(people)).toEqual({
+      transfers: [
+        { from: "fake_owl", to: "fake_fox", amountPence: 499 },
+        { from: "fake_owl", to: "fake_wren", amountPence: 1 },
+        { from: "fake_yak", to: "fake_wren", amountPence: 1000 },
+      ],
+      leftOut: false,
+    });
+    expect(roundTransfers(people.map(p => ({ ...p, paidPence: p.sharePence })))).toEqual({ transfers: [], leftOut: false });
+  });
+
+  it("settles only between live members and says when a deleted account's balance is left out", () => {
+    const gone = "x0123456789abcdef0123";
+    expect(roundTransfers([
+      { handle: "ale", paidPence: 0, sharePence: 1900 },
+      { handle: "ken", paidPence: 3000, sharePence: 1900 },
+      { handle: gone, paidPence: 1200, sharePence: 400 },
+    ])).toEqual({ transfers: [{ from: "ale", to: "ken", amountPence: 1100 }], leftOut: true });
+    expect(roundTransfers([
+      { handle: gone, paidPence: 0, sharePence: 800 },
+      { handle: "ken", paidPence: 800, sharePence: 0 },
+    ])).toEqual({ transfers: [], leftOut: true });
   });
 
   it("accepts personal payment profiles and refuses preset amounts or other destinations", () => {

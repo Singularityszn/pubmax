@@ -192,6 +192,17 @@ function stopFromRow(row: Record<string, unknown>): RoundStopDTO {
   };
 }
 
+function isMissingDepartedAtColumn(error: { code?: string; message?: string } | null): boolean {
+  return (error?.code === "42703" || error?.code === "PGRST204") && (error.message ?? "").includes("departed_at");
+}
+
+async function selectMembers(roundId: string) {
+  const select = (columns: string) =>
+    admin().from(MEMBERS).select(columns, { count: "exact" }).eq("round_id", roundId).order("joined_at", { ascending: true });
+  const members = await select("handle, joined_at, departed_at");
+  return isMissingDepartedAtColumn(members.error) ? await select("handle, joined_at") : members;
+}
+
 const supabaseRoundsStore: RoundsStore = {
   async create(input) {
     const clean = cleanNewRound(input);
@@ -270,7 +281,7 @@ const supabaseRoundsStore: RoundsStore = {
       const round = roundFromRow(roundRow as Record<string, unknown>);
 
       const [members, { data: stopRows }, spends] = await Promise.all([
-        admin().from(MEMBERS).select("handle, joined_at, departed_at", { count: "exact" }).eq("round_id", round.id).order("joined_at", { ascending: true }),
+        selectMembers(round.id),
         admin().from(STOPS).select("id, venue_id, venue_name, added_by_handle, drop_ref, created_at").eq("round_id", round.id).order("created_at", { ascending: true }),
         admin()
           .from(SPENDS)

@@ -10,10 +10,11 @@ import { shareNightObject } from "@/lib/shareSheet";
 import { isDeletedUserHandle } from "@/lib/deletedUser";
 import { personLabel } from "@/lib/handleDisplay";
 
-type Transfers = ReturnType<typeof roundTransfers>;
+type Transfers = ReturnType<typeof roundTransfers>["transfers"];
 
-export default function RoundSettlement({ transfers, viewer, signedIn, code }: {
+export default function RoundSettlement({ transfers, leftOut, viewer, signedIn, code }: {
   transfers: Transfers;
+  leftOut: boolean;
   viewer: string;
   signedIn: boolean;
   code: string;
@@ -23,7 +24,7 @@ export default function RoundSettlement({ transfers, viewer, signedIn, code }: {
   return (
     <section className="roundSettlement" aria-labelledby="settle-up-heading">
       <h3 id="settle-up-heading">Settle up</h3>
-      {transfers.length === 0 ? <p>Everyone paid their share.</p> : (
+      {transfers.length === 0 ? !leftOut && <p>Everyone paid their share.</p> : (
         <ul>
           {transfers.map(({ from, to, amountPence }) => (
             <li key={`${from}/${to}`}>
@@ -33,6 +34,7 @@ export default function RoundSettlement({ transfers, viewer, signedIn, code }: {
           ))}
         </ul>
       )}
+      {leftOut && <p>Payments with a deleted account are left out.</p>}
       {transfers.length > 0 && <p>Check any transfers you’ve already made.</p>}
       {incoming.length > 0 && (signedIn ? (
         <PaymentRequest incoming={incoming} />
