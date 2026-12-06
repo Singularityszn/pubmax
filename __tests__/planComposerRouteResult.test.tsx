@@ -69,6 +69,7 @@ vi.mock("@/lib/analytics", () => ({
 
 import PlanComposer, { planComposerVenueIndexPath } from "@/components/plan/PlanComposer";
 import { registerPlanComposerSwapTest } from "./helpers/planComposerSwapTest";
+import { registerPlanComposerPriceEstimateTests } from "./helpers/planComposerPriceEstimateTest";
 import { openPlanSuggestions, settlePlanComposer as settle } from "./helpers/planComposerHarness";
 import { nightAreaSelectorGroups } from "@/lib/nightAreaPicker";
 import NearMeSavedDrink from "@/components/nearme/NearMeSavedDrink";
@@ -156,47 +157,6 @@ async function mountComposer(): Promise<void> {
     await vi.waitFor(() => expect(document.querySelector(".planStops__placeholder")).toBeNull(), { timeout: 4000 });
   }
 }
-
-describe("restored Plan price estimates", () => {
-  it.each([
-    ["unknown", "unknown"],
-    ["present", "present"],
-    ["absent", "unknown"],
-    ["unknown", "absent"],
-    ["absent", "present"],
-    ["present", "absent"],
-    ["absent", "absent"],
-  ])("checks both venues before showing a total for %s and %s", async (first, second) => {
-    const restoredStops = GENERATED.stops.map((stop) => ({
-      ...stop, priceKind: "estimated", estimatedPintPricePence: 600,
-    }));
-    localStorage.setItem(PLAN_ROUTE_DRAFT_KEY, JSON.stringify({ stops: restoredStops, nightContext: null }));
-    let resolvePresence!: (presence: Record<string, string>) => void;
-    const presenceResponse = new Promise<Record<string, string>>((resolve) => { resolvePresence = resolve; });
-    fetchMock.mockImplementation(async (input) => {
-      if (String(input).includes("scope=public-price-presence")) return Response.json({ presence: await presenceResponse });
-      return Response.json([]);
-    });
-
-    await mountComposer();
-    const summary = () => document.querySelector('[data-testid="plan-route-summary"]')?.textContent;
-    expect(summary()).toContain("2 stops");
-    expect(summary()).not.toContain("Estimated");
-    expect(summary()).not.toContain("£12");
-    expect(document.querySelector(".planStops")?.textContent).not.toContain("£6.00");
-
-    await act(async () => {
-      resolvePresence({ "venue-a": first, "venue-b": second });
-    });
-    expect(summary()).not.toContain("Estimated");
-    if (first === "absent" && second === "absent") {
-      expect(summary()).toContain("£12 each for drinks");
-      expect(document.querySelector(".planStops")?.textContent).toContain("£6.00");
-    } else {
-      expect(summary()).not.toContain("£12");
-    }
-  });
-});
 
 describe("onboarding after a kept pub", () => {
   beforeEach(() => {
@@ -3978,3 +3938,4 @@ describe("an accepted place the venue index has no name for", () => {
 });
 
 registerPlanComposerSwapTest({ getFetchMock: () => fetchMock, generated: GENERATED, mountComposer, sortIt, settle });
+registerPlanComposerPriceEstimateTests({ getFetchMock: () => fetchMock, generated: GENERATED, mountComposer });

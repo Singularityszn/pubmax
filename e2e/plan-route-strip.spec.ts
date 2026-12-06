@@ -83,6 +83,14 @@ test("a Clapham swap keeps the route map, known prices and the alternative after
     ["venue-e7wfn7", "The Coach & Horses", 600],
   ] as const;
   const alternative = { venueId: "venue-l5qye7", venueName: "The Bread & Roses" };
+  await page.route(/\/data\/venues_slim\.json(?:\?|$)/, async (route) => {
+    const response = await route.fetch();
+    const index = await response.json();
+    const rows = index.rows.map((row: Record<string, unknown>) => row.id === alternative.venueId
+      ? { ...row, cheapestPrice: null, fairPint: null, zone: null, hasRecordedPrice: false }
+      : row);
+    await route.fulfill({ response, json: { ...index, rows } });
+  });
   const stops = venues.map(([venueId, venueName, pence], position) => ({
     venueId, venueName, position, estimatedPintPricePence: pence,
     priceEvidence: { pence, confidenceState: "fresh", source: { label: "Menu", url: "https://example.com/menu", observedAt: "2026-10-02" } },
@@ -105,12 +113,12 @@ test("a Clapham swap keeps the route map, known prices and the alternative after
   await expect(strip.locator(".maplibregl-canvas")).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("priced-route.png") });
   await page.getByRole("button", { name: "Swap stop 3, currently The Coach & Horses" }).click();
-  await expect(summary).toContainText("£11.25 known + 1 unpriced stop");
+  await expect(summary).toContainText("£11.25, 2 of 3 priced");
   await expect(strip.getByRole("link")).toHaveAccessibleName(/The Alexandra, The Belle Vue, The Bread & Roses/);
   await expect(strip.locator(".maplibregl-canvas")).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("unpriced-swap.png") });
   await page.reload();
-  await expect(summary).toContainText("£11.25 known + 1 unpriced stop");
+  await expect(summary).toContainText("£11.25, 2 of 3 priced");
   await page.getByRole("button", { name: "Swap stop 3, currently The Bread & Roses" }).click();
   await expect(summary).toContainText("£17.25");
 });

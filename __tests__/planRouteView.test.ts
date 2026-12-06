@@ -40,8 +40,21 @@ describe("the Plan result summary line", () => {
   it("shows the known subtotal and keeps the full total unavailable after an unpriced swap", () => {
     const unpriced = { ...C, estimatedPintPricePence: null };
     expect(routeSummaryLine([{ ...A, estimatedPintPricePence: 575 }, { ...B, estimatedPintPricePence: 550 }, unpriced]))
-      .toBe("3 stops · £11.25 known + 1 unpriced stop · 9 min walk");
+      .toBe("3 stops · £11.25, 2 of 3 priced · 9 min walk");
     expect(routeTotals([A, B, unpriced]).pricePence).toBeNull();
+  });
+
+  it("counts the prices shown on the stops and omits a cost when none are priced", () => {
+    const unpriced = { ...B, estimatedPintPricePence: null };
+    expect(routeSummaryLine([A, unpriced, C])).toBe("3 stops · £12.20, 2 of 3 priced · 9 min walk");
+    expect(routeSummaryLine([unpriced])).toBe("1 stop");
+  });
+
+  it("counts the selected drink on a priced stop when other stops have no price", () => {
+    const wine = { ...A, estimatedPintPricePence: null, selectedDrinkPriceEvidence: { pence: 685 } };
+    const unpriced = { ...B, estimatedPintPricePence: null };
+    expect(routeSummaryLine([wine, unpriced])).toBe("2 stops · £6.85, 1 of 2 priced · 4 min walk");
+    expect(routeSummaryLine([wine])).toBe("1 stop · £6.85 each for drinks");
   });
 
   it("says one stop in the singular and prints no walk for it", () => {
