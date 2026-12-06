@@ -1,49 +1,4 @@
 #!/usr/bin/env node
-// Bundle every UK drink price we hold into ONE dataset, each row carrying the
-// pub it is about, the drink, the figure, where it came from, the day it was
-// observed, and the standing lib/priceTier.ts gives it.
-//
-//   npm run build:uk-price-bundle
-//   npm run build:uk-price-bundle -- --dry-run
-//
-// WHY A BUNDLE. Prices reach this tree down several lanes and each lane already
-// owns its own rules. What did not exist was one place to ask "what do we hold
-// about this pub, and how good is it", so a coverage question could only be
-// answered by counting four files by hand. The bundle answers it, and answers
-// it honestly: an estimate is in the file, labelled an estimate, because a
-// coverage report that omits the modelled figures is not a coverage report.
-//
-// THIS BUILDER INVENTS NOTHING. Every row is a row a lane already produced. It
-// carries that lane's own source URL and its own observation day through
-// unchanged, and asks lib/priceTier.ts what the row is worth rather than
-// deciding for itself.
-//
-// FOUR RULES.
-//
-// 1. THE NARROWER GOVERNANCE TABLE BINDS. A row whose source host is refused on
-//    permission by lib/harvest/sourcePolicy.ts is dropped and counted, whatever
-//    the allowlist says about it. REFUSED_ESTATE_HOSTS in
-//    lib/harvest/sourceRegistry.ts names the brand hosts that stay refused.
-//
-// 2. A DEMO FIXTURE IS NOT A PRICE. lib/drinks.ts already knows how to spot a
-//    seeded demo row, and one is never carried into a dataset that claims to say
-//    what a pint costs.
-//
-// 3. A HARVESTED LISTING BEATS AN ESTIMATE FOR THE SAME PUB AND DRINK, and the
-//    thing that says so is priceStandingFor, not this file. Both rows are
-//    written; the reader asks the decider which one speaks.
-//
-// 4. EVERY ROW OWES A DAY, AND EVERY PUBLISHED ROW OWES A URL.
-//    isValidUkPriceBundleRow refuses the rest and validate-data refuses the file
-//    over it.
-//
-// 5. A PAGE THAT NAMES ANOTHER BRANCH IS NOT THIS PUB'S PRICE. The crawl gave a
-//    pub every page on a host it counted one pub on (`pubsOnHost: 1`), so a
-//    chain's Barnsley page priced its Birmingham branch. A site-harvest row
-//    whose source URL names a branch the pub never states about itself
-//    (pageNamesAnotherBranch in lib/harvest/ukPriceCrawl.ts) is dropped and
-//    counted. The ledger keeps the row as the crawl wrote it.
-//
 // The estimate engine is imported here deliberately, and this script is named in
 // lib/priceAuthorityLint.mjs for it: the bundle PRESENTS an
 // estimate as an estimate, which is exactly the exception that list exists for.
