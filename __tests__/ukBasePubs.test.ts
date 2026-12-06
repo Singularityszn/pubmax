@@ -218,6 +218,12 @@ describe("parseUkBaseManifest", () => {
     ]);
   });
 
+  it("reads a compact UK shard without a redundant core flag", () => {
+    const { core: _core, ...shard } = defined(MANIFEST.shards[0]);
+    expect(parseUkBaseManifest({ ...MANIFEST, shards: [shard] })?.shards[0]?.core).toBe(false);
+    expect(parseUkBaseManifest({ ...MANIFEST, shards: [{ ...shard, core: null }] })).toBeNull();
+  });
+
   it.each([
     { ...MANIFEST, urlPrefix: undefined },
     { ...MANIFEST, urlPrefix: "/data/venues_slim/" },

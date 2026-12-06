@@ -39,8 +39,9 @@ export declare function addListingSiteRows(
     venueAliases?: Record<string, string>;
     baselineDays?: ReadonlyMap<string, string>;
     pubIdentities?: ReadonlyMap<string, BranchIdentity>;
+    leftDays?: ReadonlyMap<string, string>;
     push: (row: UkPriceBundleRow) => void;
-    report: { droppedRefusedHost: number; droppedUnresolvedVenue: number; droppedOlderThanOnRecord: number; droppedOtherBranch?: number; droppedUnnamed?: number };
+    report: { droppedRefusedHost: number; droppedUnresolvedVenue: number; droppedOlderThanOnRecord: number; droppedOtherBranch?: number; droppedUnnamed?: number; droppedBeforeOperatorChange?: number };
   },
 ): void;
 

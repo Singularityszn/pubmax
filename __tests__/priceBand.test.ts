@@ -88,10 +88,10 @@ describe("the band a figure wears", () => {
     expect(priceBandBasisFor({ city: null }).basis).toBe("all");
     expect(priceBandBasisFor({ city: "atlantis" }).basis).toBe("all");
     // A city pack below the sample floor has no terciles of its own.
-    expect(priceBandBasisFor({ city: "manchester" }).basis).toBe("all");
+    expect(priceBandBasisFor({ city: "bath" }).basis).toBe("all");
     expect(priceBandBasisFor(LONDON).basis).toBe("city");
     expect(priceBandBasisFor({ city: " London " }).basis).toBe("city");
-    expect(priceBand(6.5)).toBe(priceBand(6.5, { city: "manchester" }));
+    expect(priceBand(6.5)).toBe(priceBand(6.5, { city: "bath" }));
   });
 
   it("resolves a venue id to its city, and a London id to London", () => {
@@ -125,10 +125,10 @@ describe("the band a figure wears", () => {
 
 describe("whose terciles a figure was cut against (F-21)", () => {
   // `basis` was returned and read by nothing, so a Manchester or Bristol figure
-  // was coloured against London's £5.15/£6.15 and the note called them the
-  // reader's own. Every city outside London remains below the sample floor,
-  // so this path covers all of them, plus the national base layer.
+  // was coloured against London's thresholds and the note called them the
+  // reader's own. Thin city packs and the national base use the dataset basis.
   const MANCHESTER_ID = "venue-mcr-abc12";
+  const THIN_CITY_ID = "venue-bat-abc12";
   const BASE_ID = "venue-uk-n251829660";
   const LONDON_ID = "venue-xjf3n0";
 
@@ -141,13 +141,13 @@ describe("whose terciles a figure was cut against (F-21)", () => {
   });
 
   it("reads the whole dataset for a city with no terciles of its own", () => {
-    expect(priceBandBasisFor(priceBandAreaForVenue(MANCHESTER_ID)).basis).toBe("all");
+    expect(priceBandBasisFor(priceBandAreaForVenue(THIN_CITY_ID)).basis).toBe("all");
     expect(priceBandBasisFor(priceBandAreaForVenue(BASE_ID)).basis).toBe("all");
     expect(priceBandBasisFor(priceBandAreaForVenue(LONDON_ID)).basis).toBe("city");
   });
 
   it("says so in the note rather than implying the pub's own city", () => {
-    for (const id of [MANCHESTER_ID, BASE_ID]) {
+    for (const id of [THIN_CITY_ID, BASE_ID]) {
       const area = priceBandAreaForVenue(id);
       expect(priceBandBasisNoun(area)).toBe("priced pubs across every city we hold");
       expect(priceBandNote("cheap", area)).toContain(
@@ -175,10 +175,8 @@ describe("the shipped thresholds table", () => {
     expect(thresholdsTable).toEqual(rebuilt);
   });
 
-  it("holds London's and Glasgow's own bases and no other city's, ALARMING when another city qualifies", () => {
-    // A city earning its own terciles is good news, and the copy that names the
-    // comparison has to be revisited in the same commit.
-    expect(Object.keys(thresholdsTable.cities).sort()).toEqual(["glasgow", "london"]);
+  it("holds each city with enough priced pubs", () => {
+    expect(Object.keys(thresholdsTable.cities).sort()).toEqual(["glasgow", "liverpool", "london", "manchester"]);
     expect(thresholdsTable.all.sampleSize).toBeGreaterThan(thresholdsTable.cities.london.sampleSize);
     expect(thresholdsTable.minSample).toBe(MIN_PRICE_BAND_SAMPLE);
     expect(thresholdsTable.all.sampleSize).toBeGreaterThanOrEqual(MIN_PRICE_BAND_SAMPLE);

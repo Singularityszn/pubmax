@@ -61,6 +61,8 @@ import {
 import { isDemoDrinkProvenance } from "@/lib/drinks";
 import { GUINNDEX_PUBLISHER, GUINNDEX_SOURCE_ID } from "@/lib/harvest/guinndex";
 import { PUBWATCH_PACKS, PUBWATCH_PUBLISHER, PUBWATCH_SOURCE_ID, pubWatchPageNamesPub, pubWatchVenueRef } from "@/lib/harvest/pubwatch";
+import { CHEAPEST_PINT_PUBLISHER } from "../lib/areaEstimateSamples.mjs";
+import { CHEAPEST_PINT_SOURCE_ID } from "@/lib/harvest/cheapestPint";
 import {
   harvestSource,
   isHarvestableDrinkUpdateUrl,
@@ -99,6 +101,7 @@ const DRINK_UPDATES = path.join(
 const BOUNDARIES = path.join(ROOT, "data/london_boroughs_simplified.json");
 const LONDON_SLIM = path.join(ROOT, "public/data/venues_slim.json");
 const VENUE_ALIASES = path.join(ROOT, "public/data/venue_id_aliases.json");
+const VENUE_DETAILS = path.join(ROOT, "data/generated/venue_details.jsonl");
 const HARVEST_LEDGER_ROWS = path.join(
   ROOT,
   "data-harvest/uk_prices/rows.jsonl",
@@ -123,6 +126,10 @@ const LISTING_PACKS = [
     listing: { sourceId: PUBWATCH_SOURCE_ID, publisher: PUBWATCH_PUBLISHER },
   })),
   { file: path.join(ROOT, "data/uk_prices/pubexchange.json"), listing: { sourceId: "pubexchange-uk", publisher: "The Pub Exchange" } },
+  {
+    file: path.join(ROOT, "data/uk_prices/cheapestpint.json"),
+    listing: { sourceId: CHEAPEST_PINT_SOURCE_ID, publisher: CHEAPEST_PINT_PUBLISHER },
+  },
 ];
 const OUT_DIR = path.join(ROOT, "public/data/uk_prices");
 
@@ -331,6 +338,7 @@ export async function collectRows(report, computedAt) {
   // --- lane 3: third parties' price listings, each under its own exception --
   const baselineDays = ownReadingDays(held.values(), curatedBaselineDays());
   const drinkIdentities = osmPubIdentities(read(OSM_DRINK_VENUES).venues ?? []);
+  const leftDays = operatorLeftDays();
   for (const { file, listing } of LISTING_PACKS) {
     if (!existsSync(file)) continue;
     const pack = read(file);
@@ -342,6 +350,7 @@ export async function collectRows(report, computedAt) {
       venueAliases: existsSync(VENUE_ALIASES) ? read(VENUE_ALIASES).aliases ?? {} : {},
       baselineDays,
       pubIdentities: drinkIdentities,
+      leftDays,
       push,
       report,
     });
@@ -510,6 +519,26 @@ export function ownReadingDays(heldRows, curatedDays) {
   return days;
 }
 
+/**
+ * The last day each curated venue traded under an operator that has since left
+ * it, read off the dataset's `price_superseded` markers (lib/priceRowEligibility).
+ */
+function operatorLeftDays() {
+  if (!existsSync(VENUE_DETAILS)) {
+    throw new Error(`${path.relative(ROOT, VENUE_DETAILS)} is missing: run npm run build:venue-details first`);
+  }
+  const days = new Map();
+  for (const line of readFileSync(VENUE_DETAILS, "utf8").split("\n")) {
+    if (!line.trim()) continue;
+    const detail = JSON.parse(line);
+    for (const row of Array.isArray(detail?.rows) ? detail.rows : []) {
+      const day = row?.price_superseded?.left_on;
+      if (typeof detail.id === "string" && typeof day === "string" && !(days.get(detail.id) >= day)) days.set(detail.id, day);
+    }
+  }
+  return days;
+}
+
 /** The day each curated venue's own pint price on record was read. */
 function curatedBaselineDays() {
   const slim = existsSync(LONDON_SLIM) ? read(LONDON_SLIM) : null;
@@ -545,10 +574,12 @@ function pubWatchRowRefusal(pathname, baseRef, pubIdentities) {
  * prices of the same drink category were last read (`ownReadingDays`) is
  * dropped, so a listing snapshot never stands beside a fresher menu from the
  * pub itself. A newer wine read never drops an older pint.
+ * A PRICE FROM A PAST OPERATOR IS HISTORY. A row read on or before the day the
+ * pub's operator left it (`operatorLeftDays`) is dropped.
  */
 export function addListingSiteRows(
   listingRows,
-  { listing = GUINNDEX_LISTING, owners, servedRefs, venueAliases = {}, baselineDays = new Map(), pubIdentities = new Map(), push, report },
+  { listing = GUINNDEX_LISTING, owners, servedRefs, venueAliases = {}, baselineDays = new Map(), pubIdentities = new Map(), leftDays = new Map(), push, report },
 ) {
   const source = harvestSource(listing.sourceId);
   const host = source ? new URL(source.url).host : null;
@@ -563,6 +594,10 @@ export function addListingSiteRows(
       report.droppedRefusedHost += 1;
       continue;
     }
+    // Wetherspoon left the Savoy on 8 November 2026. Its older listing is a past operator's price.
+    // https://www.swindonadvertiser.co.uk/news/26688113.swindon-wetherspoons-pub-confirms-exact-date-closure/
+    if (url.href === "https://guinndex.co.uk/pub/the-savoy-jd-wetherspoon-swindon" &&
+        typeof row.observedAt === "string" && row.observedAt.slice(0, 10) <= "2026-11-08") continue;
     const baseRef =
       typeof row.venueId === "string" && row.venueId.startsWith("venue-uk-") ? row.venueId.slice("venue-uk-".length) : null;
     if (baseRef && servedRefs.size > 0 && !servedRefs.has(baseRef) && !owners.has(baseRef)) {
@@ -580,6 +615,11 @@ export function addListingSiteRows(
     const venueId = venueAliases[ownedId] ?? ownedId;
     if (typeof venueId !== "string" || venueId.length === 0) {
       report.droppedUnresolvedVenue += 1;
+      continue;
+    }
+    const leftOn = leftDays.get(venueId);
+    if (leftOn && typeof row.observedAt === "string" && row.observedAt.slice(0, 10) <= leftOn) {
+      report.droppedBeforeOperatorChange += 1;
       continue;
     }
     const category = normalizeSiteHarvestLedgerRow({ category: typeof row.category === "string" ? row.category : "beer", drinkLabel: row.drinkLabel }).category;
@@ -713,6 +753,7 @@ async function main() {
     droppedInvalidRow: 0,
     droppedCategoryContradiction: 0,
     droppedOlderThanOnRecord: 0,
+    droppedBeforeOperatorChange: 0,
     pubsWithNoBasis: 0,
   };
   const generatedAt = buildClock().toISOString();
@@ -738,7 +779,7 @@ async function main() {
     },
     notes: [
       ...notes,
-      `dropped: ${report.droppedRefusedHost} on a host refused on permission, ${report.droppedOtherBranch} read off another branch's page, ${report.droppedUnnamed} PubWatch row(s) held without an OSM name, ${report.droppedDemoFixture} demo fixture(s), ${report.droppedUnresolvedVenue} with no resolvable venue, ${report.droppedInvalidRow} failing the row shape, ${report.droppedCategoryContradiction} evidenced category contradiction(s), ${report.droppedOlderThanOnRecord} listing(s) older than the price on record`,
+      `dropped: ${report.droppedRefusedHost} on a host refused on permission, ${report.droppedOtherBranch} read off another branch's page, ${report.droppedUnnamed} PubWatch row(s) held without an OSM name, ${report.droppedDemoFixture} demo fixture(s), ${report.droppedUnresolvedVenue} with no resolvable venue, ${report.droppedInvalidRow} failing the row shape, ${report.droppedCategoryContradiction} evidenced category contradiction(s), ${report.droppedOlderThanOnRecord} listing(s) older than the price on record, ${report.droppedBeforeOperatorChange} listing(s) from before an operator change`,
     ],
   };
 
