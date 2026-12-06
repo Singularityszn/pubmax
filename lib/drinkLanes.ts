@@ -10,6 +10,7 @@ import {
   type CategoryPriceIndexStatus,
   type MapExperienceLens,
 } from "@/lib/mapExperienceLens";
+import { readMapSearchView, withoutSearchDrinkWords } from "@/lib/mapSearchView";
 import type { Filters } from "@/lib/venues";
 
 // A drink LANE is one drink the map can be put under, and this module owns the
@@ -141,6 +142,34 @@ export function applyDrinkLane(
     topShelfOnly: false,
     requireCocktails: next === "cocktail",
   };
+}
+
+/**
+ * The filters a search shows. A drink word in the query borrows its lane for
+ * as long as it is there. The stored filters never change, so clearing the
+ * query gives the reader's own lane back.
+ */
+export function filtersForSearchView(filters: Filters): Filters {
+  const { drink } = readMapSearchView(filters.query);
+  return drink ? applyDrinkLane(filters, drink) : filters;
+}
+
+const LANE_FIELDS = ["drinkCategory", "drinkBrand", "drinkSubtype", "topShelfOnly", "requireCocktails"] as const;
+
+/**
+ * A control shows the search view and writes a whole view back. The lane a
+ * drink word borrowed goes back to the reader's own, so the borrowed lane is
+ * never stored. A lane the control picked itself stays, and the drink word
+ * that would hide it leaves the query.
+ */
+export function storedFiltersFromView(stored: Filters, next: Filters): Filters {
+  const view = filtersForSearchView(stored);
+  if (view === stored) return next;
+  if (LANE_FIELDS.some((field) => next[field] !== view[field])) {
+    return { ...next, query: withoutSearchDrinkWords(next.query) };
+  }
+  const { drinkCategory, drinkBrand, drinkSubtype, topShelfOnly, requireCocktails } = stored;
+  return { ...next, drinkCategory, drinkBrand, drinkSubtype, topShelfOnly, requireCocktails };
 }
 
 /** One pub's freshest community price for one drink, with its own tag. */
