@@ -69,8 +69,8 @@ A city below that minimum reads the whole dataset's thresholds.
 The fallback note names "priced pubs across every city we hold".
 The [generated threshold table](../public/data/price_bands/thresholds.json)
 owns the sample sizes and the cities with their own thresholds.
-London and Glasgow hold their own terciles. A city cut against its own pints
-reads "priced pubs" in its note, the same words London uses.
+A city cut against its own pints reads "priced pubs" in its note, the same
+words London uses.
 `__tests__/priceBand.test.ts` names the qualifying cities and requires a copy
 review when another city qualifies.
 
