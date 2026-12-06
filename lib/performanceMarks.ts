@@ -37,6 +37,26 @@ declare global {
   }
 }
 
+function readFirstPinsSeen(): boolean {
+  try {
+    return window.localStorage.getItem(FIRST_PINS_SEEN_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+let seenBeforeThisPage: boolean | undefined;
+
+/**
+ * Whether the reader saw pins on an earlier page, so the map's own files are
+ * likely cached. This page's first pins write the same key; the answer keeps
+ * what the key held before they did.
+ */
+export function firstPinsSeenBeforeThisPage(): boolean {
+  if (typeof window === "undefined") return false;
+  return seenBeforeThisPage ?? readFirstPinsSeen();
+}
+
 export function markPubmaxTiming(name: PubmaxPerformanceMark): void {
   if (typeof performance !== "undefined" && typeof performance.mark === "function") {
     try {
@@ -58,6 +78,7 @@ export function markPubmaxTiming(name: PubmaxPerformanceMark): void {
   if (name !== FIRST_PINS_EVENT) return;
   try {
     window.__pubmaxFirstPinsReady = true;
+    seenBeforeThisPage ??= readFirstPinsSeen();
     try {
       window.localStorage.setItem(FIRST_PINS_SEEN_KEY, "1");
     } catch {
