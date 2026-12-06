@@ -243,13 +243,6 @@ html[data-theme="dark"] .bandOnboardingChip {
   box-shadow: var(--map-overlay-shadow);
 }
 
-/* At night the well is a darker recess, not a lighter slab: pressed ink reads
-   as shadow on a near-black rail. */
-html[data-theme="dark"] .mobileTabHighlight {
-  background: color-mix(in srgb, var(--ink-deep) 55%, var(--panel-raised));
-  box-shadow: var(--shadow-inset-press);
-}
-
 /* Desktop nav pill: neutral structural edge in dark (globals gives it a 30%
    coral-mixed border for the warm light look; on near-black that reads as a
    muddy coral leak). The active link keeps its brass fill — that is the one

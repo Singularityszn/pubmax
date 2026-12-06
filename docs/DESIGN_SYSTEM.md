@@ -591,13 +591,12 @@ than a tablist.
   on selected controls. Use `outline-offset: -2px` inside a bordered group.
   A pill restates its own radius under `:focus-visible`.
 
-**The phone tab bar is the pressed rail.** The dock is a raised mat with one
-hairline and one soft drop, and the page you are on is a WELL pressed into it,
-which glides between tabs in the single-row layout: `--state-selected-surface` with a shadow under its
-top lip and a lit lower lip, the glyph sitting one pixel down. At night the
-well is a darker recess (`app/theme.css`), because pressed ink reads as shadow
-on a near-black rail. It is the bar-mat tactility spent on structure, never a
-second stamp: no tilt, no coral at rest. The well's radius is the rail's minus
+**The phone tab bar is a glass rail.** The dock is liquid glass with one
+hairline and one soft drop, and the page you are on is a lit PILL raised off
+it, which glides between tabs in the single-row layout: `--glass-selected`
+(`app/glass.css`), white by day and a pale wash at night, with a top highlight
+and a short drop. No tilt, no coral at rest. An open map sheet covers the foot
+of the screen and the dock leaves under it. The pill's radius is the rail's minus
 `--tab-inset`, so the two curves stay concentric at every width; glyphs are
 20px in a 22px box over the 11px label floor, idle words at 600 and the
 current page at 750. The [primary row rule](rules/components-sheets-chrome-and-navigation.md#the-primary-row-is-five-doors-and-the-header-carries-only-what-has-something-beh) owns dock composition and foot clearance. The [Pal door rule](rules/components-sheets-chrome-and-navigation.md#the-pub-pal-is-a-door-in-the-top-bar-and-in-more-map-controls-never-a-tab) owns the Pal's location.

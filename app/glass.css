@@ -14,6 +14,8 @@
   --glass-highlight: rgb(255 255 255 / 0.95);
   --glass-lowlight: rgb(255 255 255 / 0.25);
   --glass-drop: rgb(60 40 20 / 0.22);
+  /* The chosen item on a glass rail: a lit pill raised off it. */
+  --glass-selected: rgb(255 255 255 / 0.7);
   --glass-filter: blur(26px) saturate(2);
   --glass-shadow:
     inset 0 1.5px 0 var(--glass-highlight),
@@ -28,6 +30,7 @@ html[data-theme="dark"] {
   --glass-highlight: rgb(255 255 255 / 0.22);
   --glass-lowlight: rgb(255 255 255 / 0.04);
   --glass-drop: rgb(0 0 0 / 0.55);
+  --glass-selected: rgb(255 255 255 / 0.14);
 }
 
 @supports not ((backdrop-filter: none) or (-webkit-backdrop-filter: none)) {
@@ -35,6 +38,7 @@ html[data-theme="dark"] {
   html[data-theme="dark"] {
     --glass-fill: var(--panel-raised);
     --glass-fill-dense: var(--panel-raised);
+    --glass-selected: var(--state-selected-surface);
   }
 }
 
@@ -44,6 +48,7 @@ html[data-theme="dark"] {
     --glass-fill: var(--panel-raised);
     --glass-fill-dense: var(--panel-raised);
     --glass-filter: none;
+    --glass-selected: var(--state-selected-surface);
     --glass-edge: var(--hairline);
     --glass-shadow: var(--map-overlay-shadow-tight, var(--shadow-sm));
   }

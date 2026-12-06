@@ -206,7 +206,7 @@ for (const width of PHONE_WIDTHS) {
     await expectStoryBodyHonest(page, '.mobileSheetPortal[data-sheet-kind="landmark"]');
 
     // The last nearby row is reachable by scrolling the sheet body alone, and
-    // nothing (planning pill, tab bar) covers it.
+    // nothing (planning pill) covers it.
     // Distances arrive after the first paint and the list replaces its
     // buttons, so a scroll grabbed in that gap hits a detached node.
     const lastRow = portal.locator(".landmarkStoryPubs button").last();
@@ -218,9 +218,8 @@ for (const width of PHONE_WIDTHS) {
     const lastBox = await boxOf(page, '.mobileSheetPortal[data-sheet-kind="landmark"] .landmarkStoryPubs li:last-child button');
     expect(lastBox.bottom).toBeLessThanOrEqual(portalBox.bottom + 0.5);
     expect(await ownsItsCentre(page, '.mobileSheetPortal[data-sheet-kind="landmark"] .landmarkStoryPubs li:last-child button')).toBe(true);
-    // The tab bar keeps its own lane under the sheet.
-    const tabBar = await boxOf(page, ".mobileTabBar");
-    expect(lastBox.bottom).toBeLessThanOrEqual(tabBar.top + 0.5);
+    // The sheet covers the tab bar.
+    await expect(page.locator(".mobileTabBar")).toBeHidden();
 
     // Home leaves the story for the map, and the URL drops the landmark.
     await page.getByRole("button", { name: "Close the story" }).click();

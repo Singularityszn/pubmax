@@ -155,15 +155,10 @@ test.describe("keyboard: the core loop is operable with no pointer", () => {
     await page.waitForTimeout(3_000);
 
     // The phone sheet holds focus: a reader must not fall out onto a map the
-    // sheet is covering. Its one way out is the primary navigation. A half or
-    // full shared sheet is not a strict modal, so it drops aria-modal, and
-    // the tab bar carries the focus-trap exemption. Tab from the sheet's last
-    // control reaches the five doors and comes back to the sheet
-    // (docs/rules/components-sheets-chrome-and-navigation.md, "A MAP CONTROL
-    // BESIDE THE VENUE DRAWER IS AN EXEMPT SURFACE"). Anything else is a hole.
-    // 40 presses leave room for at least one full cycle, plus the tab bar.
+    // sheet is covering. The sheet covers the tab bar, so the hidden tabs are
+    // not stops in the ring. Anything outside the sheet is a hole.
+    // 40 presses leave room for at least one full cycle.
     const names: string[] = [];
-    const navNames: string[] = [];
     for (let step = 0; step < 40; step += 1) {
       await page.keyboard.press("Tab");
       const focus = await readFocus(page);
@@ -172,19 +167,10 @@ test.describe("keyboard: the core loop is operable with no pointer", () => {
       const owner = await page.evaluate(() => {
         const el = document.activeElement;
         const sheet = document.querySelector(".mobileSharedSheet");
-        if (el && sheet && sheet.contains(el)) return "sheet";
-        const nav = el?.closest("nav[aria-label='Primary'][data-focus-trap-exempt]");
-        if (nav && sheet && !sheet.hasAttribute("aria-modal")) return "primary-nav";
-        return null;
+        return el && sheet && sheet.contains(el) ? "sheet" : null;
       });
       expect(owner, `focus escaped the sheet at "${focus.name}"`).not.toBeNull();
-      if (owner === "primary-nav") navNames.push(focus.name);
     }
-    // The exemption is a way out, so the loop must actually take it: a trap
-    // that cycles only inside the sheet would pass every check above.
-    expect(navNames, "Tab reaches the three tabs of the exempt primary navigation").toEqual(
-      expect.arrayContaining(["Explore", "Vibes", "Social"]),
-    );
     // A ring that never repeats is not a ring: the cycle proves it wraps.
     expect(new Set(names).size, "the sheet's focus ring cycles").toBeLessThan(
       names.length,

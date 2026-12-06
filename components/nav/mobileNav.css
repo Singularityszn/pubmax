@@ -262,7 +262,7 @@ body:has(.mapStage):has(.analyticsConsentPrompt):has(.palSummon, .palVoiceBar) {
     left: 0;
     right: 0;
     bottom: 0;
-    /* Above map sheets; below modal/dialog layers. */
+    /* Below modal and dialog layers. */
     z-index: var(--z-tabbar);
     /* THE STRIP UNDER THE PILL IS THE DOCK'S OWN. Site audit 13 Sep 2026
        (D19): in the iOS shell the dock sat 34px up on the home-indicator inset
@@ -295,25 +295,14 @@ body:has(.mapStage):has(.analyticsConsentPrompt):has(.palSummon, .palVoiceBar) {
     transform: translateY(110%);
   }
 
-  /* The sheet stops at the dock's reserved height. Cover the remaining band
-     with a solid surface, including the gap above the floating tab pill. */
-  body:has(.mobileSheetPortal) .mobileTabBar::before {
-    content: "";
-    position: absolute;
-    inset-inline: 0;
-    bottom: 0;
-    height: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px));
-    background: var(--sheet-material-solid);
-    z-index: -1;
-    pointer-events: auto;
-  }
-
-  /* Over that strip the pill has nothing to blur. Chromium also drops the
-     strip's height from the top of the WebGL map when a backdrop filter sits
-     above an opaque cover of the canvas. */
-  body:has(.mobileSheetPortal) .mobileTabList {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+  /* An open map sheet covers the foot of the screen, as the prototype draws
+     it (#3913). The bar leaves as the sheet arrives and returns as it goes.
+     Hidden, so it is no tab stop under the sheet. */
+  body:has(.mobileSheetPortal:not([data-sheet-exiting="true"])) .mobileTabBar {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(110%);
+    visibility: hidden;
   }
 
   /* The on-screen keyboard. Android's native shell shrinks the layout
@@ -350,10 +339,8 @@ body:has(.mapStage):has(.analyticsConsentPrompt):has(.palSummon, .palVoiceBar) {
        these two, so adding or removing a tab can never desync the CSS. */
     --tab-count: 5;
     --tab-inset: 6px;
-    /* THE PRESSED RAIL. The dock is a raised mat and the page you are on is a
-       well pressed into it (the bar-mat tactility in docs/DESIGN_SYSTEM.md),
-       so the rail wears one hairline and one soft drop, and the radius steps
-       down by the inset to the well inside it. */
+    /* The rail wears one hairline and one soft drop, and the radius steps
+       down by the inset to the pill inside it (docs/DESIGN_SYSTEM.md). */
     --tab-rail-radius: 34px;
     /* A floating pill sized to its tabs, never the full width (#3913). */
     max-width: calc(var(--tab-count) * 100px + 2 * var(--tab-inset));
@@ -376,13 +363,11 @@ body:has(.mapStage):has(.analyticsConsentPrompt):has(.palSummon, .palVoiceBar) {
     pointer-events: auto;
   }
 
-  /* The gliding well (solid in the glass rail: a neutral ink recess,
-     never glass or coral). Pressed, not painted: a shadow under its
-     top lip and a lit lower lip read as a dent in the rail. Sized to one of
-     the --tab-count equal flex columns and translated by --active-index * 100%
-     of its OWN width, so it only ever animates `transform` (+ opacity to hide
-     when no tab matches the route). A decorative first child, painted behind
-     the tab items by DOM order. */
+  /* The gliding pill: lit glass raised off the rail, white by day (#3913),
+     never coral. Sized to one of the --tab-count equal flex columns and
+     translated by --active-index * 100% of its OWN width, so it only ever
+     animates `transform` (+ opacity to hide when no tab matches the route).
+     A decorative first child, painted behind the tab items by DOM order. */
   .mobileTabHighlight {
     position: absolute;
     top: var(--tab-inset);
@@ -390,8 +375,10 @@ body:has(.mapStage):has(.analyticsConsentPrompt):has(.palSummon, .palVoiceBar) {
     left: var(--tab-inset);
     width: calc((100% - 2 * var(--tab-inset)) / var(--tab-count));
     border-radius: calc(var(--tab-rail-radius) - var(--tab-inset));
-    background: var(--state-selected-surface);
-    box-shadow: var(--shadow-inset-press);
+    background: var(--glass-selected);
+    box-shadow:
+      inset 0 1px 0 var(--glass-highlight),
+      0 4px 12px -6px var(--glass-drop);
     transform: translateX(calc(var(--active-index, -1) * 100%));
     z-index: 0;
     pointer-events: none;
@@ -517,11 +504,8 @@ body:has(.mapStage):has(.analyticsConsentPrompt):has(.palSummon, .palVoiceBar) {
     box-shadow: none;
   }
 
-  /* The glyph sits a pixel down in the well: a static shape, like the press
-     itself, so it stays under reduced motion. */
   .mobileTab.isActive .mobileTabIcon {
     color: var(--state-selected-ink);
-    transform: translateY(1px);
   }
 }
 
