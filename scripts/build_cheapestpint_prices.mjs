@@ -29,8 +29,8 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
+import { CHEAPEST_PINT_PUBLISHER } from "../lib/areaEstimateSamples.mjs";
 import {
-  CHEAPEST_PINT_PUBLISHER,
   CHEAPEST_PINT_SOURCE_ID,
   cheapestPintPubPath,
   readCheapestPintPub,

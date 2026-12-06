@@ -60,7 +60,8 @@ import {
 } from "@/lib/bundleDrinkFields";
 import { isDemoDrinkProvenance } from "@/lib/drinks";
 import { GUINNDEX_PUBLISHER, GUINNDEX_SOURCE_ID } from "@/lib/harvest/guinndex";
-import { CHEAPEST_PINT_PUBLISHER, CHEAPEST_PINT_SOURCE_ID } from "@/lib/harvest/cheapestPint";
+import { CHEAPEST_PINT_PUBLISHER } from "../lib/areaEstimateSamples.mjs";
+import { CHEAPEST_PINT_SOURCE_ID } from "@/lib/harvest/cheapestPint";
 import { PUBWATCH_PUBLISHER, PUBWATCH_SOURCE_ID } from "@/lib/harvest/pubwatch";
 import {
   harvestSource,

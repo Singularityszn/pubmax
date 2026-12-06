@@ -13,7 +13,6 @@ import { CATEGORY_PRICE_BANDS } from "@/lib/harvest/ukPriceCrawl";
 import { normalizeSiteHarvestLedgerRow } from "@/lib/siteHarvestLedgerCore";
 
 export const CHEAPEST_PINT_SOURCE_ID = "cheapestpint-uk";
-export const CHEAPEST_PINT_PUBLISHER = "Cheapest Pint";
 
 /** One printed price row of a pub page. */
 export type CheapestPintPriceRow = {
