@@ -149,7 +149,7 @@ describe("phone list price evidence", () => {
   });
   it.each([
     { lane: "listed", pub: venue({ id: "listed", cheapestPrice: 6.45, prices: [] }), figure: "£6.45" },
-    { lane: "aged", pub: venue({ id: "aged", cheapestPrice: 5.2, prices: [], priceObservedAt: "2023-01-10" }), figure: "£5.20" },
+    { lane: "recorded years ago", pub: venue({ id: "old-record", cheapestPrice: 5.2, prices: [], priceObservedAt: "2023-01-10" }), figure: "£5.20" },
     { lane: "bundle listed", pub: { ...venue({ id: "bundle-listed", prices: [] }), bundlePrices: { listed: {
       priceGbp: 6.45, sourceUrl: "https://example.com/menu", publisher: "Pub menu", observedAt: RECENT_READ,
     } } }, figure: "£6.45" },

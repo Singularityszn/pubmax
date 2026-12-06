@@ -1,7 +1,7 @@
 // The ONE price precedence for a venue's price area, and the ONE place a
 // surface asks whether a pub has a price at all.
 //
-// The overview tab renders at most one price claim, choosing between nine
+// The overview tab renders at most one price claim, choosing between eight
 // honest sources in a fixed order, and renders the first-drop nudge in the
 // branch where none of them exist and the reads permit an absence claim.
 // `lib/firstDropNudge.ts` used to restate
@@ -33,7 +33,6 @@ export type VenuePriceLaneName =
   | "provisional"
   | "disputed"
   | "baseline"
-  | "aged"
   | "estimate";
 
 /**
@@ -137,13 +136,6 @@ export type VenuePriceLane =
        */
       listedIndex?: { label: string; observedOn: string } | null;
     }
-  | {
-      lane: "aged";
-      agedPrice: number;
-      observedAt: string | number | null;
-      /** Present when this report is unchecked (see `ProvisionalPriceInput`). */
-      uncheckedBy?: string;
-    }
   | { lane: "estimate"; estimate: EstimatedPriceInput };
 
 /** Hold an estimate or an absence until the pub's price reads settle. */
@@ -174,7 +166,6 @@ export function venuePriceLane(
   sourcedPrice: PricedVenue["sourcedPrice"],
   bundle: VenueBundlePrices = {},
   provisional?: ProvisionalPriceInput | null,
-  aged?: ProvisionalPriceInput | null,
   disputed?: DisputedPriceInput | null,
 ): VenuePriceLane | null {
   const cheapestPrice =
@@ -224,19 +215,6 @@ export function venuePriceLane(
   }
   if (cheapestPrice !== null) {
     return { lane: "baseline", cheapestPrice, ...heldPriceEvidence(venue, cheapestPrice) };
-  }
-  // AN AGED REPORT SITS BELOW THE BASELINE AND ABOVE THE MODEL. Below, because
-  // the baseline claims to be a price on record. Above, because a drinker did pay it
-  // one night and a modelled figure was paid by nobody. It is a lane rather
-  // than nothing because the drop is still a visible public drop, so
-  // "No price yet" here would be untrue.
-  if (aged && typeof aged.priceGbp === "number" && Number.isFinite(aged.priceGbp)) {
-    return {
-      lane: "aged",
-      agedPrice: aged.priceGbp,
-      observedAt: aged.observedAt,
-      ...uncheckedField(aged),
-    };
   }
   // AND A MODELLED FIGURE IS LAST, below every price somebody observed. It is
   // still a lane rather than nothing, because a pub we can say something honest
@@ -314,8 +292,6 @@ export function venuePriceLaneObservedGbp(lane: VenuePriceLane): number | null {
       return null;
     case "baseline":
       return lane.cheapestPrice;
-    case "aged":
-      return lane.agedPrice;
     case "estimate":
       return null;
   }
@@ -333,8 +309,7 @@ export function venuePriceLaneIsDrinkerLog(lane: VenuePriceLane): boolean {
   return (
     lane.lane === "contributor" ||
     lane.lane === "provisional" ||
-    lane.lane === "disputed" ||
-    lane.lane === "aged"
+    lane.lane === "disputed"
   );
 }
 
@@ -345,6 +320,6 @@ export function venuePriceLaneIsDrinkerLog(lane: VenuePriceLane): boolean {
  * prints the figure keeps the band off it the same way.
  */
 export function venuePriceLaneUncheckedBy(lane: VenuePriceLane | null): string | null {
-  if (lane?.lane !== "provisional" && lane?.lane !== "aged") return null;
+  if (lane?.lane !== "provisional") return null;
   return typeof lane.uncheckedBy === "string" ? lane.uncheckedBy : null;
 }

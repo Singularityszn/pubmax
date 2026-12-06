@@ -183,7 +183,6 @@ export function mapSplitListPrice(
     venueSourcedPrice(venue),
     bundle,
     dropLanes.provisional,
-    dropLanes.aged,
     dropLanes.disputed,
   );
   const chip = peekPriceChip(lane, bundle, signal?.pintTrust ?? null);

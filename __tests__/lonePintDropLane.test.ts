@@ -36,7 +36,6 @@ import {
   venueSourcedPrice,
 } from "@/lib/venuePriceLane";
 import {
-  agedPriceDrop,
   corroboratedPriceDrop,
   mergeVenueDrops,
   provisionalPriceDrop,
@@ -153,7 +152,6 @@ function renderSelectedVenue(
   const [merged] = mergeVenueDrops([base], new Map([[VENUE_ID, drops]]), NOW);
   const corroborated = corroboratedPriceDrop(drops);
   const provisional = provisionalPriceDrop(drops, NOW);
-  const aged = agedPriceDrop(drops, NOW);
   return renderToStaticMarkup(
     createElement(VenueOverviewTab, {
       venue: defined(merged),
@@ -165,9 +163,6 @@ function renderSelectedVenue(
             priceGbp: provisional.priceGbp as number,
             observedAt: Date.parse(provisional.createdAt),
           }
-        : null,
-      agedPrice: aged
-        ? { priceGbp: aged.priceGbp as number, observedAt: Date.parse(aged.createdAt) }
         : null,
       communityPrices: communityPrices(VENUE_ID),
       experienceLens: "all",
@@ -349,7 +344,7 @@ describe("the prices-by-drink block over a lone Pint Drop", () => {
     expect(html).toContain("No regular pint price logged here yet.");
   });
 
-  it("holds the wording over an aged report too, which is still a log", () => {
+  it("holds the wording over an old report too, which is still a log", () => {
     const html = renderSelectedVenue([
       drop({ createdAt: new Date(NOW - 90 * DAY_MS).toISOString() }),
     ]);
@@ -369,7 +364,6 @@ describe("the prices-by-drink block over a lone Pint Drop", () => {
 function peekChipFor(drops: SummaryDrop[], base: Venue = venue()) {
   const [merged] = mergeVenueDrops([base], new Map([[VENUE_ID, drops]]), NOW);
   const provisional = provisionalPriceDrop(drops, NOW);
-  const aged = agedPriceDrop(drops, NOW);
   const bundle = venueBundlePrices(defined(merged));
   return peekPriceChip(
     venuePriceLane(
@@ -382,9 +376,6 @@ function peekChipFor(drops: SummaryDrop[], base: Venue = venue()) {
             priceGbp: provisional.priceGbp as number,
             observedAt: Date.parse(provisional.createdAt),
           }
-        : null,
-      aged
-        ? { priceGbp: aged.priceGbp as number, observedAt: Date.parse(aged.createdAt) }
         : null,
     ),
     bundle,
