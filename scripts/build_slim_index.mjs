@@ -1177,19 +1177,11 @@ async function main() {
   const kb = (bytes) => (bytes / 1024).toFixed(1);
   const mb = (bytes) => (bytes / (1024 * 1024)).toFixed(2);
 
-  console.log(
-    `raw:   ${rows.length} price rows   ${mb(rawBytes)} MB (${rawBytes} bytes)`,
-  );
-  console.log(
-    `slim:  ${slim.length} venues       ${kb(slimBytes)} KB (${slimBytes} bytes)`,
-  );
-  console.log(
-    `saved: ${mb(rawBytes - slimBytes)} MB   (slim is ${(100 - (slimBytes / rawBytes) * 100).toFixed(1)}% smaller)`,
-  );
+  console.log(`raw:   ${rows.length} price rows   ${mb(rawBytes)} MB (${rawBytes} bytes)`);
+  console.log(`slim:  ${slim.length} venues       ${kb(slimBytes)} KB (${slimBytes} bytes)`);
+  console.log(`saved: ${mb(rawBytes - slimBytes)} MB   (slim is ${(100 - (slimBytes / rawBytes) * 100).toFixed(1)}% smaller)`);
   console.log(`wrote: ${path.relative(ROOT, SLIM_PATH)}`);
-  console.log(
-    `detail rows: ${slim.length} venues ${mb(detailBytes)} MB (${detailBytes} bytes)`,
-  );
+  console.log(`detail rows: ${slim.length} venues ${mb(detailBytes)} MB (${detailBytes} bytes)`);
   console.log(`wrote: ${path.relative(ROOT, DETAIL_ROWS_PATH)}`);
   console.log(`wrote: ${path.relative(ROOT, DETAIL_INDEX_PATH)}`);
 
@@ -1201,9 +1193,7 @@ async function main() {
     .sort((a, b) => a - b)
     .map((z) => `z${z}:${zoneCounts[z]}`)
     .join(" ");
-  console.log(
-    `zones: ${zoneSummary}${zoneUnknown ? ` unknown:${zoneUnknown}` : ""} (nearest-station)`,
-  );
+  console.log(`zones: ${zoneSummary}${zoneUnknown ? ` unknown:${zoneUnknown}` : ""} (nearest-station)`);
 
   console.log("");
   console.log(`shards: ${cells.size} spatial cell(s), one central compatibility core`);
@@ -1215,12 +1205,8 @@ async function main() {
       `  ${slug.padEnd(24)} ${String(count).padStart(4)} venues   ${kb(bytes)} KB`,
     );
   }
-  console.log(
-    `  core compatibility cell: ${coreId}`,
-  );
-  console.log(
-    `  TOTAL all shards:  ${kb(totalShardBytes)} KB / ${kb(TOTAL_BUDGET_BYTES)} KB budget`,
-  );
+  console.log(`  core compatibility cell: ${coreId}`);
+  console.log(`  TOTAL all shards:  ${kb(totalShardBytes)} KB / ${kb(TOTAL_BUDGET_BYTES)} KB budget`);
 
   if (coreBytes >= SHARD_BUDGET_BYTES) {
     throw new Error(
