@@ -969,7 +969,7 @@ function SocialPageAccountState({
           <div className="socialFeedColumn">
             {identityRecovery}
             {showPostsControls && viewerHandle ? <SocialStoriesRow key={accountRevision} viewerHandle={viewerHandle} /> : null}
-            {isPosts && publicAlternatives ? <SocialLondonEmpty alternatives={publicAlternatives} openTable={featuredOpenTable} /> : null}
+            {isPosts && publicAlternatives && !showPostsControls && !checkingPosts ? <SocialLondonEmpty alternatives={publicAlternatives} openTable={featuredOpenTable} /> : null}
             {showPostsControls ? <PostsControls state={initialState} /> : null}
             {checkingPosts && initialState.tab === "posts" ? (
               <SampleSkeleton label="Loading post lanes"><PostsControls state={initialState} /></SampleSkeleton>

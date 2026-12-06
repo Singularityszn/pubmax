@@ -148,17 +148,18 @@ export default function SocialPostActions({
       <div className="socialPostActions__row">
         <button
           type="button"
-          className="socialPostAction"
+          className="socialPostAction socialPostAction--cheer"
           aria-pressed={summary?.cheered ?? false}
           disabled={!summary || reactionPending}
           onClick={() => void setReaction("cheer", !summary?.cheered)}
         >
           <Heart size={20} aria-hidden="true" />
-          <span>{cheerCount > 0 ? `Cheers ${cheerCount}` : "Cheers"}</span>
+          <span className="socialPostAction__name">Cheers</span>
+          {cheerCount > 0 ? <span>{` ${cheerCount}`}</span> : null}
         </button>
         <button
           type="button"
-          className="socialPostAction socialPostAction--comment"
+          className="socialPostAction socialPostAction--comment socialPostAction--end"
           aria-label="Comment"
           aria-expanded={commentsOpen}
           aria-controls={commentsId}
@@ -178,7 +179,7 @@ export default function SocialPostActions({
         ) : null}
         <button
           type="button"
-          className="socialPostAction socialPostAction--end"
+          className="socialPostAction"
           aria-pressed={summary?.saved ?? false}
           aria-label={summary?.saved ? "Saved" : "Save"}
           disabled={!summary || reactionPending}

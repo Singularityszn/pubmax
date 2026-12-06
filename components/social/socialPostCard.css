@@ -1,0 +1,90 @@
+/* The parts of a post card that the prototype adds (components/social/SocialPostCard.tsx):
+   the score disc, the Cheers chip, and the open feed layout. */
+
+.socialPostScore {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--panel-raised);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cheers is a chip: the heart and the count. The button keeps a 44px target. */
+.socialPostActions__row .socialPostAction--cheer {
+  position: relative;
+  min-height: 34px;
+  margin-block: 5px;
+  margin-inline-start: 8px;
+  padding: 0 12px 0 10px;
+  border-radius: 17px;
+  background: var(--panel);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The name is for a screen reader. The heart says it to the eye. */
+.socialPostAction__name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.socialPostAction--cheer::after {
+  position: absolute;
+  inset: -5px 0;
+  content: "";
+}
+
+/* On the Social feed a post has no box. A hairline parts it from the next
+   post, and on a phone one photo runs to both screen edges. */
+.socialFeed .socialPostList {
+  gap: 0;
+}
+
+.socialFeed .socialPostCard {
+  padding: 18px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  overflow: visible;
+}
+
+.socialFeed .socialPostCard > :not(.socialPostPhoto, .socialPostVideo, .socialPostCarousel) {
+  margin-inline: 0;
+}
+
+.socialFeed .socialPostCard > :is(.socialPostPhoto, .socialPostCarousel) {
+  margin-block: 14px 0;
+}
+
+.socialFeed .socialPostPhoto img,
+.socialFeed .socialPostCarousel__track {
+  border-radius: 14px;
+}
+
+@media (max-width: 640px) {
+  .socialFeed .socialPostCard > .socialPostPhoto {
+    margin-inline: calc(-1 * var(--page-gutter));
+  }
+
+  .socialFeed .socialPostPhoto img {
+    border-radius: 0;
+  }
+
+  .socialFeed .socialPostPhoto figcaption {
+    margin-inline: var(--page-gutter);
+  }
+}

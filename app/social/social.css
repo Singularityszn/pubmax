@@ -413,7 +413,8 @@ html[data-text-scale="large"] .socialPage .screenHead {
 
 .socialPostMeta {
   flex-wrap: nowrap;
-  align-items: end;
+  align-items: center;
+  gap: 12px;
   min-height: 60px;
   color: var(--ink-soft);
   font-size: var(--text-sm);
@@ -421,8 +422,16 @@ html[data-text-scale="large"] .socialPage .screenHead {
 
 .socialPostMeta__who {
   display: grid;
+  flex: 1;
+  gap: 2px;
   min-width: 0;
-  line-height: 1.25;
+  line-height: 1.35;
+}
+
+.socialPostMeta__line {
+  margin: 0;
+  color: var(--ink);
+  font-size: 16px;
 }
 
 .socialPostMeta__place {
@@ -433,30 +442,23 @@ html[data-text-scale="large"] .socialPage .screenHead {
   white-space: nowrap;
 }
 
-.socialPostMeta__place a {
+.socialPostMeta__line > a {
   color: var(--ink);
-  font-weight: 650;
+  font-weight: 600;
   text-decoration: none;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .socialPostMeta__place a:hover {
+  .socialPostMeta__line > a:hover {
     text-decoration: underline;
   }
-}
-
-/* Face and handle sit together on the left and the time on the right. With
-   three flex children and space-between the handle used to float to the middle
-   of the card. */
-.socialPostMeta time {
-  margin-left: auto;
 }
 
 /* The author's face: a circle, photo or initial, the size the header gives it. */
 .socialPostAvatar {
   flex: none;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   object-fit: cover;
 }
@@ -476,13 +478,12 @@ span.socialPostAvatar {
   color: var(--ink);
 }
 
-.socialPostMeta strong a {
-  display: inline-flex;
-  align-items: end;
-  min-height: 44px;
-  max-width: calc(100% + 2 * var(--space-1));
-  margin-inline: calc(-1 * var(--space-1));
-  padding-inline: var(--space-1);
+/* The handle and the pub sit in one sentence. Block padding keeps each link a
+   44px target without making the line taller. */
+.socialPostMeta__line a {
+  display: inline-block;
+  margin-block: -12px;
+  padding-block: 12px;
   color: inherit;
   text-decoration: none;
   overflow-wrap: anywhere;
@@ -497,11 +498,6 @@ span.socialPostAvatar {
   outline-offset: -2px;
 }
 
-.socialPostMeta__who > strong:only-child a {
-  align-items: center;
-  padding-top: var(--space-2);
-}
-
 @media (hover: hover) and (pointer: fine) {
   .socialPostMeta strong a:hover {
     text-decoration: underline;
@@ -509,8 +505,9 @@ span.socialPostAvatar {
 }
 
 .socialPostBody {
-  margin-block: 8px 0;
-  line-height: 1.55;
+  margin-block: 12px 0;
+  font-size: 15px;
+  line-height: 1.45;
   white-space: pre-wrap;
 }
 
@@ -520,17 +517,18 @@ span.socialPostAvatar {
   line-height: var(--leading-normal);
 }
 
+/* The last line of a post: when, and who can see it. */
 .socialPostMeta__context {
-  display: grid;
-  flex-shrink: 0;
-  gap: var(--space-1);
-  margin-left: auto;
-  text-align: right;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  margin-block: 6px 0;
+  color: var(--ink-soft);
+  font-size: 13px;
 }
 
-.socialPostAudience {
-  color: var(--ink-soft);
-  font-size: var(--text-xs);
+.socialPostMeta__context > * + *::before {
+  content: "· ";
 }
 
 .socialPostPhoto {
@@ -555,8 +553,7 @@ span.socialPostAvatar {
   margin-inline: 14px;
 }
 
-.socialPostPhoto figcaption,
-.socialPostEdited {
+.socialPostPhoto figcaption {
   margin: 8px 0 0;
   color: var(--ink-soft);
   font-size: var(--text-sm);
@@ -1744,16 +1741,6 @@ span.socialPostAvatar {
   color: var(--ink);
   font: inherit;
   font-size: var(--text-base);
-}
-
-.socialPostReview {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
-  margin-block: 2px 0;
-  font-size: var(--text-sm);
-  font-weight: 700;
 }
 
 .socialReviewEditor {
