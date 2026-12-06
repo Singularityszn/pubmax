@@ -69,7 +69,7 @@ describe("priceBucket", () => {
   it.each([
     { label: "default", area: undefined, thresholds: thresholdsTable.all },
     { label: "London", area: { city: "london" }, thresholds: thresholdsTable.cities.london },
-    { label: "thin city", area: { city: "manchester" }, thresholds: thresholdsTable.all },
+    { label: "thin city", area: { city: "bath" }, thresholds: thresholdsTable.all },
     { label: "unknown city", area: { city: "atlantis" }, thresholds: thresholdsTable.all },
     { label: "missing city", area: { city: null }, thresholds: thresholdsTable.all },
     { label: "missing area", area: null, thresholds: thresholdsTable.all },
@@ -87,7 +87,7 @@ describe("priceBucket", () => {
 describe("pin city price bands", () => {
   it.each([
     { id: "venue-1ibgcpd", bucket: 0 },
-    { id: "venue-mcr-boundary", bucket: 0 },
+    { id: "venue-mcr-boundary", bucket: 1 },
     { id: "venue-uk-n123", bucket: 0 },
   ])("uses the published city boundary for $id across pin lanes", ({ id, bucket }) => {
     const venue = makeVenue({ id, kind: "pub", cheapestPrice: 5.50 });

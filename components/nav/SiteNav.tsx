@@ -17,7 +17,7 @@ import WildNightPreviewGate, { MobileWildNightPreviewGate } from "@/components/w
 import IntentLink from "@/components/nav/IntentLink";
 import { navIcon } from "@/components/nav/navIcons";
 import MessagesLink from "@/components/nav/MessagesLink";
-import { PalSiteNavButton, PalTopBarButton } from "@/components/nav/PalNavButton";
+import { PalPillButton, PalSiteNavButton } from "@/components/nav/PalNavButton";
 import NotificationBell from "@/components/nav/NotificationBell";
 import SignInButton from "@/components/auth/SignInButton";
 import YouAvatarLink from "@/components/nav/YouAvatarLink";
@@ -124,15 +124,15 @@ function SiteNavActions({ className = "siteNavActions", showSignIn }: {
 
   return (
     <div className={className}>
+      <WildNightPreviewGate />
+      {/* The 1:1 messaging inbox (E4) and the notification bell (story 34).
+          Both are signed-in only: a stranger has no inbox and no activity, so
+          the components render nothing until a session exists. */}
+      <MessagesLink />
+      <NotificationBell />
       {/* palNav.css selects the desktop or phone form at each width. */}
       <PalSiteNavButton pathname={pathname} />
-      <PalTopBarButton pathname={pathname} />
-      <WildNightPreviewGate />
-      {/* Notification bell (story 34) and the 1:1 messaging inbox (E4). Both
-          are signed-in only: a stranger has no activity and no inbox, so the
-          components render nothing until a session exists. */}
-      <NotificationBell />
-      <MessagesLink />
+      <PalPillButton pathname={pathname} />
       {/* Compact host: a single "Sign in" disclosure below the width where
           the two full provider buttons genuinely fit (auth.css ≥1680px), so
           they can never crowd the link row into clipped fragments. */}

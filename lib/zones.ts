@@ -7,6 +7,7 @@
 // per-zone median "pint index", and the low-observation honesty gate. It never
 // invents a number — a zone with too few priced venues is reported as such.
 
+import { setsAreaEstimates } from "@/lib/areaEstimateSamples.mjs";
 import { chainWeightedMedian } from "@/lib/chainPubWeight.mjs";
 import { formatGbp } from "@/lib/formatGbp";
 import type { VenueKind } from "@/lib/venues";
@@ -76,6 +77,7 @@ export type ZonePricedVenue = {
   zone?: number | null;
   cheapestPrice?: number | null;
   kind?: VenueKind;
+  priceSource?: string;
   /** A managed chain pub, which counts at a lower weight (lib/chainPubWeight.mjs). */
   chain?: boolean;
 };
@@ -123,6 +125,7 @@ export function computeZonePintIndex(venues: readonly ZonePricedVenue[]): ZonePi
 
   for (const venue of venues) {
     if (venue.kind !== undefined && venue.kind !== "pub") continue;
+    if (!setsAreaEstimates(venue.priceSource)) continue;
     const zone = toZoneId(venue.zone);
     if (zone === null) continue;
     const price = venue.cheapestPrice;
