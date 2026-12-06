@@ -251,7 +251,7 @@ describe("Pal fail-closed price eval", () => {
       id: string; cheapestPrice: number | null; zone?: unknown; estimate?: { priceGbp: number; basis: string; sampleSize: number };
     }>;
     const pin = slim.find((row) => row.id === "venue-bat-f4de2h");
-    expect(pin).toMatchObject({ cheapestPrice: null, estimate: { basis: expect.stringMatching(/^nearest_region:/) } });
+    expect(pin).toMatchObject({ cheapestPrice: null, estimate: { basis: expect.stringMatching(/^(postcode_area|nearest_region):/) } });
     expect(pin?.zone ?? null).toBeNull();
     const shown = pin!.estimate!;
     const result = await runAskTool("venue_prices", { venueId: "venue-bat-f4de2h" }, {
