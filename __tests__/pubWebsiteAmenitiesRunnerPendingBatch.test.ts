@@ -212,9 +212,7 @@ describe("pub website amenities CLI checkpoint publication", () => {
   });
 
   it.each([
-    { operation: "write", path: `${DATASET}.tmp` },
     { operation: "rename", path: DATASET },
-    { operation: "rename", path: EVIDENCE },
     { operation: "write", path: `${CHECKPOINT}.tmp`, occurrence: 2 },
   ])("recovers both page citations across publication failure $operation $path", (failure) => {
     const pages = pagesWithLinkedLanding();

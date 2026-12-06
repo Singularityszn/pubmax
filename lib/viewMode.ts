@@ -27,7 +27,7 @@ export const MODE_STORAGE_KEY = "pubmax-mode";
 export const LEGACY_STORAGE_KEY = "pubmax-legacy";
 
 /** The default when nothing is stored: Lock-In (energetic, chaos-forward). */
-export const DEFAULT_MODE: ViewMode = "lock-in";
+const DEFAULT_MODE: ViewMode = "lock-in";
 
 /** The feed lane each mode opens on. Both start with the complete chronological
  *  read so a signed-out first visit cannot land in a misleading personalised
@@ -78,18 +78,4 @@ export function currentMode(): ViewMode {
     );
   }
   return DEFAULT_MODE;
-}
-
-/**
- * Steer a venue link by mode. Ledger prefers the venue's logbook section
- * where that's a peer of the map deep-link; Lock-In keeps the
- * map link. A callsite that has both link targets passes them; this just picks.
- * Pure, so a component can use it without any DOM/storage read of its own.
- */
-export function venueHrefForMode(
-  mode: ViewMode,
-  links: { map: string; ledger?: string },
-): string {
-  if (mode === "ledger" && links.ledger) return links.ledger;
-  return links.map;
 }

@@ -22,8 +22,7 @@
 ## 1. App Store Optimisation (ASO)
 
 The copy lives in `lib/storeListing.ts` with each store's character limit beside
-it, and `__tests__/storeAssets.test.ts` holds every field to its limit and to
-the rules below. Edit it there; this section is the paste sheet and the
+it. Edit it there; this section is the paste sheet and the
 reasoning.
 
 **What each store actually indexes.** The two are not the same shape, and copy
@@ -85,8 +84,7 @@ month.
 matters the day this is localised: a Japanese or Arabic keyword spends two or
 three bytes on a character this English field spends one on.
 
-Three rules produced that string, and `__tests__/storeAssets.test.ts` now holds
-all three.
+Three rules produced that string.
 
 1. **Single words, not phrases.** Apple builds the combinations itself across
    the name, the subtitle and this field. The old string carried "pub crawl"
@@ -133,7 +131,6 @@ submission pack.
 Both stores use `STORE_LISTING_FIELDS.description` from
 [`lib/storeListing.ts`](../lib/storeListing.ts). Use that value for submission.
 `STORE_LISTING_LIMITS.description` owns the length limit.
-`__tests__/storeAssets.test.ts` checks that the description fits.
 
 ### What this pass changed, and why
 
@@ -142,8 +139,8 @@ run against the product on `main` rather than against the previous draft.
 
 - **"Last orders" is gone.** It sat in both old versions for a month and the
   app has never held a last-orders time for any pub. The only "last orders"
-  string in the tree is the 404 joke. `__tests__/storeAssets.test.ts` now fails
-  if it comes back. What the app does hold is the last train
+  string in the tree is the 404 joke.
+  What the app does hold is the last train
   (`lib/lastTrainBadge.ts`), and that is what the copy says.
 - **The price loop is in it.** The landing page's one primary action is "Log
   what you paid" (`docs/design/LAUNCH_SCREENS.md`), and the old copy never
@@ -300,7 +297,7 @@ Declare the following. Everything else: Not Collected.
 
 **Account deletion URL:** required by Play's Data safety form, which asks for a page anybody can open WITHOUT signing in. Use `https://pubmaxxing.com/account/delete` (`app/account/delete/page.tsx`). It describes the in-app path and does not offer a second delete door: a deletion control a stranger can reach is an account-takeover surface however it is worded.
 
-**What a deletion keeps, and both stores are told plainly:** we keep the prices, and we remember these accounts and what they logged, so a departed account's contributions stay up with the handle taken off them while a private ledger only we can read (`public.account_retention_ledger`, migration `0150`) records which deleted account logged which of them. Answer Play's "Can users request data deletion?" and Apple's account-deletion review question with that sentence, because a reviewer who reads `/privacy` and then finds a public price still on a pub's sheet is owed the reason in advance.
+**What a deletion keeps, and both stores are told plainly:** we keep the prices, and we remember these accounts and what they logged, so a departed account's contributions stay up with the handle taken off them while a private archive only we can read (`public.deleted_account_records`, migration `0306`) records which deleted account logged which of them, and keeps a copy of the rest of the deleted account. Answer Play's "Can users request data deletion?" and Apple's account-deletion review question with that sentence, because a reviewer who reads `/privacy` and then finds a public price still on a pub's sheet is owed the reason in advance.
 
 **Where the in-app door is:** The [You and sign-in guide](../README.md#features) owns account access. In **Account settings**, choose **Delete account**, then **Delete my account**. `components/profile/DeleteAccountCard.tsx` calls `DELETE /api/account`. See [`lib/accountDeletion.server.ts`](../lib/accountDeletion.server.ts) for deletion order and failure handling. The confirmation and public page share the retention statements in `lib/accountDeletion.ts`.
 
@@ -344,8 +341,7 @@ BASE=http://localhost:3100 npm run gen:store-screenshots
 
 Output is `public/store-assets/screenshots/<size>/`, one folder per store size,
 each with its shots and a `manifest.json` carrying the caption to paste beside
-each one. `__tests__/storeAssets.test.ts` reads the PNG headers, so a shot at
-the wrong pixel size fails rather than being discovered in the upload form.
+each one.
 
 Two things the generator refuses on purpose. It will not shoot a `next dev`
 server, because the dev overlay badge paints straight onto the phone tab bar.
@@ -404,8 +400,7 @@ scroll past the third shot, so the first three carry the listing.
   higher: the price argument has to land first.
 
 Any caption change must also be made in the description or the promotional text
-if it contradicts them, and `__tests__/storeAssets.test.ts` holds every size to
-the same shot list, so the three manifests cannot disagree.
+if it contradicts them.
 
 ### Required device sizes
 
@@ -425,8 +420,7 @@ required iPhone class, and App Store Connect scales it down for the rest:
 
 *Worth doing, not blocking:* rendering the 6.9" set natively at 1320x2868 would
 be sharper than letting Apple scale 1290x2796 up on a 17 Pro Max. That is a
-generator change (`REQUIRED_SIZES` in `__tests__/storeAssets.test.ts` pins the
-current pair) and belongs to the iOS worker, not to this pass.
+generator change and belongs to the iOS worker, not to this pass.
 
 **Google Play.** Minimum two, maximum **eight** phone screenshots, 16:9 or 9:16,
 minimum 320px and maximum 3840px on any side, PNG or JPEG with no alpha. The
@@ -452,8 +446,7 @@ librsvg resolves `font-family` through the machine's own font stack, so an SVG
 master asking for Space Grotesk renders in whatever face happens to be
 installed and says nothing about having done so. The banner is rendered by the
 same satori path the OG cards use (`scripts/gen-store-assets.mjs`), which is
-handed the repo's own font file. Do not reintroduce an SVG master for it;
-`__tests__/storeAssets.test.ts` fails if one appears.
+handed the repo's own font file. Do not reintroduce an SVG master for it.
 
 ---
 
@@ -471,7 +464,7 @@ handed the repo's own font file. Do not reintroduce an SVG master for it;
 | `play-adaptive-background.svg` | 1024 | Play adaptive background: solid white, deliberately flat (parallax layer). |
 | `splash.svg` | 2732 | Splash: ink-deep field (kept per #523), centred coral X at scale 0.28, faint glow. One splash serves light and dark. |
 
-Colour and geometry are pinned to `lib/ogBrand.tsx` / `docs/BRAND_MARK.md` by `__tests__/storeAssets.test.ts` (hexes, canonical double-struck X endpoints, white icon tile, no ember, no `<text>`, flat background layer).
+Colour and geometry follow `lib/ogBrand.tsx` / `docs/BRAND_MARK.md` (hexes, canonical double-struck X endpoints, white icon tile, no ember, no `<text>`, flat background layer).
 
 ### PNG export set (committed, `public/store-assets/png/`)
 

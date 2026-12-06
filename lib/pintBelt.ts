@@ -93,7 +93,7 @@ const FASTEST = 1.4;
  * afternoon, picking up through the evening and running hottest from 23:00,
  * when last orders is close, until the small hours. Times 0.6 to 1.4.
  */
-export function beltPace(now: Date): number {
+function beltPace(now: Date): number {
   const minutes = londonMsSinceMidnight(now) / 60_000;
   if (minutes < 4 * 60) return FASTEST;
   if (minutes <= EARLY) return SLOWEST;

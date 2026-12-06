@@ -422,16 +422,40 @@ function makePage(
   };
 }
 
+type MemorySocialPostTag = { id: string; profileId: string; createdAt: string };
+type MemorySocialPostStore = SocialPostStore & {
+  approvedTags(viewer: SocialPostActor | null, postIds: readonly string[]): Promise<Map<string, Array<{ handle: string }>>>;
+  /** Tags on visible posts that name `viewer`, newest first. */
+  tagsOf(viewer: SocialPostActor): Array<{ tag: MemorySocialPostTag; post: SocialPost }>;
+  /** The tagged person withdraws a tag, or the post's author cancels it. False when the actor may not. */
+  removeTag(viewer: SocialPostActor, tagId: string, action: "withdraw" | "cancel"): boolean;
+};
+
 export function createMemorySocialPostStore(options: {
   now?: () => Date;
   relationships?: RelationshipResolver;
-} = {}): SocialPostStore {
+} = {}): MemorySocialPostStore {
   const rows = new Map<string, SocialPost>();
+  const tags = new Map<string, MemorySocialPostTag[]>();
+  const keepTags = (postId: string, profileIds: readonly string[], createdAt: string) => {
+    const previous = tags.get(postId) ?? [];
+    tags.set(postId, profileIds.map((profileId) =>
+      previous.find((tag) => tag.profileId === profileId) ?? { id: randomUUID(), profileId, createdAt }));
+  };
   const removeRequests = new Map<string, string>();
   const videoRequests = new Map<string, { postId: string; digest: string }>();
   const featureUpdates = new Map<string, SocialPostFeatureRequest>();
   const now = options.now ?? (() => new Date());
   const relationships = options.relationships ?? defaultRelationships;
+  const taggedProfiles = async (actor: SocialPostActor, handles: readonly string[]): Promise<string[]> => {
+    const blocked = socialMemoryBlockedProfiles(actor.profileId);
+    const targets = await Promise.all(handles.map((handle) => profileStore().getByHandle(handle)));
+    const ids = [...new Set(targets.map((target) => target?.id))];
+    if (ids.length !== handles.length || ids.some((id) => !id || id === actor.profileId || blocked.has(id))) {
+      throw new Error("invalid Social tags");
+    }
+    return ids as string[];
+  };
 
   return {
     async approvedMemoryDates(profileId, scope = "self") {
@@ -448,6 +472,7 @@ export function createMemorySocialPostStore(options: {
         if (prior && prior.digest !== requestDigest) throw new SocialPostStoreError("IDEMPOTENCY_CONFLICT", "That post request key was already used for different content.");
         if (post) return socialPostDTO(post, { exactVenue: true, viewerProfileId: actor.profileId });
       }
+      const tagged = createOptions.tagHandles?.length ? await taggedProfiles(actor, createOptions.tagHandles) : [];
       const timestamp = now().toISOString();
       const post: SocialPost = {
         id: randomUUID(),
@@ -474,6 +499,7 @@ export function createMemorySocialPostStore(options: {
         videoRequests.set(requestKey, { postId: post.id, digest: requestDigest });
       }
       rows.set(post.id, post);
+      if (tagged.length) keepTags(post.id, tagged, timestamp);
       return socialPostDTO(post, { exactVenue: true, viewerProfileId: actor.profileId });
     },
     async edit(id, actor, expectedMutationVersion, changes, moderationSensitive, editOptions) {
@@ -488,7 +514,11 @@ export function createMemorySocialPostStore(options: {
         current.visibility !== mergedFields.visibility ||
         current.area !== mergedFields.area || current.venueId !== mergedFields.venueId ||
         current.commentPolicy !== mergedFields.commentPolicy;
-      if (!anyChange) return socialPostDTO(current, { exactVenue: true, viewerProfileId: actor.profileId });
+      const nextTags = editOptions?.tagHandles === undefined ? undefined : await taggedProfiles(actor, editOptions.tagHandles);
+      const previousTags = (tags.get(id) ?? []).map((tag) => tag.profileId);
+      const tagsChanged = nextTags !== undefined &&
+        (nextTags.length !== previousTags.length || nextTags.some((tag) => !previousTags.includes(tag)));
+      if (!anyChange && !tagsChanged) return socialPostDTO(current, { exactVenue: true, viewerProfileId: actor.profileId });
       const actualContentChange = moderationSensitive && contentActuallyChanged(current, mergedFields);
       const timestamp = now().toISOString();
       const post: SocialPost = {
@@ -501,6 +531,11 @@ export function createMemorySocialPostStore(options: {
         updatedAt: timestamp,
       };
       rows.set(id, post);
+      if (nextTags !== undefined) keepTags(id, nextTags, timestamp);
+      else if (current.photo?.mediaId !== mergedFields.photo?.mediaId) {
+        const blocked = socialMemoryBlockedProfiles(actor.profileId);
+        keepTags(id, previousTags.filter((profileId) => !blocked.has(profileId)), timestamp);
+      }
       return socialPostDTO(post, { exactVenue: true, viewerProfileId: actor.profileId });
     },
     async remove(id, actor, expectedMutationVersion, idempotencyKey) {
@@ -590,6 +625,43 @@ export function createMemorySocialPostStore(options: {
           : null,
       };
     },
+    async approvedTags(viewer, postIds) {
+      const graph = viewer ? await relationships(viewer) : null;
+      const result = new Map<string, Array<{ handle: string }>>();
+      for (const id of postIds) {
+        const post = rows.get(id);
+        const targets = (tags.get(id) ?? []).map((tag) => tag.profileId);
+        if (!post || targets.length === 0) continue;
+        const readable = viewer && graph ? canRead(post, viewer, graph)
+          : post.status === "visible" && post.moderationState === "approved" && post.visibility === "public";
+        if (!readable) continue;
+        const authorBlocks = socialMemoryBlockedProfiles(post.authorProfileId);
+        const profiles = await Promise.all(targets
+          .filter((target) => !graph?.blockedProfileIds?.has(target) && !authorBlocks.has(target))
+          .map((target) => profileStore().getById(target)));
+        const handles = profiles.flatMap((profile) => profile ? [{ handle: profile.handle }] : []);
+        if (handles.length) result.set(id, handles);
+      }
+      return result;
+    },
+    tagsOf(viewer) {
+      return [...tags.entries()].flatMap(([postId, postTags]) => {
+        const post = rows.get(postId);
+        const tag = postTags.find((candidate) => candidate.profileId === viewer.profileId);
+        return post?.status === "visible" && tag ? [{ tag, post }] : [];
+      }).sort((a, b) => b.tag.createdAt.localeCompare(a.tag.createdAt) || b.tag.id.localeCompare(a.tag.id));
+    },
+    removeTag(viewer, tagId, action) {
+      for (const [postId, postTags] of tags) {
+        const tag = postTags.find((candidate) => candidate.id === tagId);
+        if (!tag) continue;
+        const allowed = action === "withdraw" ? tag.profileId === viewer.profileId : rows.get(postId)?.authorProfileId === viewer.profileId;
+        if (!allowed) return false;
+        tags.set(postId, postTags.filter((candidate) => candidate.id !== tagId));
+        return true;
+      }
+      return false;
+    },
     async applyFeatureRequestUpdate(id, status, staffResponse) {
       const post = rows.get(id);
       if (!post || post.status !== "visible" || post.kind !== "feature_request") {
@@ -606,6 +678,13 @@ export function createMemorySocialPostStore(options: {
 }
 
 const memorySocialPostStore = createMemorySocialPostStore();
+
+/** The keyless backend's person tags, read and withdrawn through the consent store. */
+export const memorySocialPostTags = {
+  approved: (viewer: SocialPostActor | null, postIds: readonly string[]) => memorySocialPostStore.approvedTags(viewer, postIds),
+  of: (viewer: SocialPostActor) => memorySocialPostStore.tagsOf(viewer),
+  remove: (viewer: SocialPostActor, tagId: string, action: "withdraw" | "cancel") => memorySocialPostStore.removeTag(viewer, tagId, action),
+};
 
 async function durableOrMemory<T>(operation: () => Promise<T>, fallback: () => Promise<T>, write: boolean): Promise<T> {
   try {

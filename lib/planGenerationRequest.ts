@@ -140,7 +140,7 @@ function parseAnchor(value: unknown): PlanGenerationAnchor | null | undefined {
   const startsAt = canonicalIsoOrNull(value.startsAt);
   if (startsAt === undefined) return undefined;
   if (value.venueIds !== undefined && (!Array.isArray(value.venueIds)
-    || value.venueIds.length < 3 || value.venueIds.length > 6
+    || value.venueIds.length < 2 || value.venueIds.length > 6
     || value.venueIds.some((id) => typeof id !== "string" || !ANCHOR_VENUE_ID_PATTERN.test(id))
     || new Set(value.venueIds).size !== value.venueIds.length
     || !value.venueIds.includes(value.venueId))) return undefined;

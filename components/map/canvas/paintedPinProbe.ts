@@ -151,7 +151,7 @@ function hasFreshPrice(kind: PaintedMapTapPoint["kind"], target: NonNullable<Ret
     /^£\d+(?:\.\d{2})?(?: |$)/.test(properties.priceLabel);
 }
 
-export function paintedMapTapPoints(
+function paintedMapTapPoints(
   map: maplibregl.Map,
   pinLayerIds: readonly string[] = PIN_LAYERS,
   clusterLayerIds: readonly string[] = [CLUSTER_LAYER],
@@ -243,7 +243,7 @@ export function paintedMapTapPoints(
 }
 
 /** The painted London venue-layer places, on the deal the pub pins take. */
-export function paintedLondonPlaceTapPoints(map: maplibregl.Map): PaintedMapTapPoint[] {
+function paintedLondonPlaceTapPoints(map: maplibregl.Map): PaintedMapTapPoint[] {
   return paintedMapTapPoints(map, LONDON_PLACE_LAYERS, []);
 }
 

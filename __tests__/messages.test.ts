@@ -21,6 +21,7 @@ import {
   threadIdentityFromWire,
   unreadForViewer,
 } from "@/lib/messages";
+import { DELETED_USER_LABEL, isDeletedUserHandle, personLabel, profileHref } from "@/lib/handleDisplay";
 
 describe("league invitations in messages", () => {
   it("opens a canonical invitation inside the app and keeps mentions", () => {
@@ -127,6 +128,30 @@ describe("unreadForViewer — per-viewer unread count", () => {
   });
   it("is zero for a blank viewer", () => {
     expect(unreadForViewer([{ senderHandle: "sam", read: false }], "")).toBe(0);
+  });
+});
+
+// Account deletion (0306) swaps a deleted person's handle in shared rows for a
+// marker: "x" and 20 hex characters. No live account can claim that shape.
+describe("a deleted person in a shared row", () => {
+  const marker = "x0123456789abcdef0123";
+
+  it("reads as a deleted user, with no @ and no profile link", () => {
+    expect(isDeletedUserHandle(marker)).toBe(true);
+    expect(personLabel(marker)).toBe(DELETED_USER_LABEL);
+    expect(profileHref(marker)).toBeNull();
+  });
+
+  it("keeps a live handle as its @handle and its profile link", () => {
+    for (const live of ["x0123456789abcdef012", "x0123456789abcdef01234", "x0123456789abcdef012g", "sam"]) {
+      expect(isDeletedUserHandle(live)).toBe(false);
+      expect(personLabel(live)).toBe(`@${live}`);
+      expect(profileHref(live)).toBe(`/u/${live}`);
+    }
+  });
+
+  it("links nowhere for an empty handle", () => {
+    expect(profileHref("")).toBeNull();
   });
 });
 

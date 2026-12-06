@@ -1,7 +1,13 @@
 import { haversineKm } from "./geo.mjs";
 
 const MIN_SAMPLE = 3;
+// The station catchment first, then a wider walk. A walk's median needs more
+// pubs, because one chain's cheapest ale beside two Guinness prices is noise.
+const LOCAL_RADIUS_KM = 0.8;
 const RADIUS_KM = 2;
+const NEARBY_MIN_SAMPLE = 5;
+// A price recorded within this distance is the pub itself under another id.
+const OWN_SPOT_KM = 0.03;
 
 function distanceKm(a, b) {
   return haversineKm(a.lat, a.lng, b.lat, b.lng);
@@ -63,11 +69,14 @@ export function buildUkEstimateModel(samples) {
     for (let lat = latCell - 1; lat <= latCell + 1; lat++) {
       for (let lng = lngCell - 1; lng <= lngCell + 1; lng++) {
         for (const sample of grid.get(`${lat}:${lng}`) ?? []) {
-          if (sample.id !== pub.id && distanceKm(pub, sample) <= RADIUS_KM) nearby.push(sample);
+          const distance = distanceKm(pub, sample);
+          if (sample.id !== pub.id && distance > OWN_SPOT_KM && distance <= RADIUS_KM) nearby.push(sample);
         }
       }
     }
-    if (nearby.length >= MIN_SAMPLE) return { priceGbp: median(nearby), basis: "nearby", sampleSize: nearby.length, detail: RADIUS_KM };
+    const local = nearby.filter((sample) => distanceKm(pub, sample) <= LOCAL_RADIUS_KM);
+    if (local.length >= NEARBY_MIN_SAMPLE) return { priceGbp: median(local), basis: "nearby", sampleSize: local.length, detail: LOCAL_RADIUS_KM };
+    if (nearby.length >= NEARBY_MIN_SAMPLE) return { priceGbp: median(nearby), basis: "nearby", sampleSize: nearby.length, detail: RADIUS_KM };
     const town = (localities.get(locality(pub.locality)) ?? []).filter((sample) => sample.id !== pub.id && distanceKm(pub, sample) <= 30);
     if (town.length >= MIN_SAMPLE) return { priceGbp: median(town), basis: "locality", sampleSize: town.length, detail: pub.locality.trim() };
     const postcodeArea = area(pub.postcode);

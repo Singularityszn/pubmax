@@ -29,7 +29,7 @@ export function palWalkLine(legLabel: string | null, key: string): string | null
 }
 
 /** Beside a pin painted in the cheapest band, where the Pal already lands with a hop. */
-export function palCheapPerchLine(key: string): string {
+function palCheapPerchLine(key: string): string {
   return pick(["In the cheapest band. Nice find.", "Green pin. My favourite colour.", "This one's in the cheap band. Noted."], key);
 }
 
@@ -40,7 +40,7 @@ export function palCheapPerchLine(key: string): string {
  * pin leaving the cheapest band, takes the line back (null), so a claim never
  * stays beside a pin it is not true of. Anything else says nothing new.
  */
-export function palPerchSpeech(
+function palPerchSpeech(
   spoken: string,
   venueId: string | null,
   cheap: boolean,

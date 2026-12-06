@@ -205,16 +205,17 @@ describe.skipIf(skipReason !== null)("account deletion and published Story redac
     if (untouched.status !== "found") throw new Error("Unrelated recap disappeared");
     expect(untouched.source.story.title).toBe("Host-only night");
 
-    expect(sql(`select (night_story_ids @> array['${accepted.storyId}'::uuid, '${declined.storyId}'::uuid]
-        and not night_story_ids @> array['${unrelated.storyId}'::uuid])::text
-      from public.account_retention_ledger where account_user_id='${GUEST}'`)).toBe("true");
-    expect(sql(`select retired_display_name from public.account_retention_ledger
-      where account_user_id='${GUEST}'`)).toBe(DISPLAY_NAME);
+    const departures = (storyId: string) => sql(`set role service_role;
+      select string_agg(retired_display_name, ',') from public.read_story_departures('${storyId}')
+       where account_user_id = '${GUEST}'`).split("\n").filter((line) => !/^(RE)?SET$/.test(line)).join("\n");
+    expect(departures(accepted.storyId)).toBe(DISPLAY_NAME);
+    expect(departures(declined.storyId)).toBe(DISPLAY_NAME);
+    expect(departures(unrelated.storyId)).toBe("");
 
-    // New retained identity columns stay behind the existing service-only door.
+    // Retained identity stays behind the service-only door.
     for (const role of ["anon", "authenticated"]) {
-      expect(session!.sql(`set role ${role}; select retired_display_name, retired_handles,
-        night_story_ids from public.account_retention_ledger`).ok).toBe(false);
+      expect(session!.sql(`set role ${role}; select * from public.read_story_departures('${accepted.storyId}')`).ok).toBe(false);
+      expect(session!.sql(`set role ${role}; select row_data from public.deleted_account_records`).ok).toBe(false);
     }
     session!.sqlFile(join(root, `supabase/migrations/rollback/${sourcePolicy}_rollback.sql`));
     expect(sql(policyQuery)).toBe(priorPolicy);
@@ -226,6 +227,8 @@ describe.skipIf(skipReason !== null)("account deletion and published Story redac
     session!.sqlFile(join(root, `supabase/migrations/${sourcePolicy}.sql`));
     await expectHostOnlySource(accepted.storyId);
     await expectHostOnlySource(declined.storyId);
+    // 0198's rollback reads the ledger, which only exists again once 0306 is rolled back.
+    session!.sqlFile(join(root, "supabase/migrations/rollback/20261205170000_0306_account_full_deletion_rollback.sql"));
     session!.sqlFile(join(root, "supabase/migrations/rollback/20261026123000_0198_story_departure_retention_rollback.sql"));
     await session!.reloadPostgrestSchema();
     for (const { storyId, momentId } of [accepted, declined]) {

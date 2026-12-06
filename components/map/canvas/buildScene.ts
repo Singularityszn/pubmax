@@ -520,17 +520,17 @@ function applySceneTaste(ctx: SceneCtx) {
  * (Shaftesbury Memorial → grey hexagon "Lego"). Cap opacity hard so streets
  * and labels stay the hero — matches the flat overview look, not a toy city.
  */
-export const BUILDING_EXTRUSION_OPACITY = 0.15;
+const BUILDING_EXTRUSION_OPACITY = 0.15;
 
 /**
  * Zoom at and above which extrusion height is forced to 0. Landmark-inspector
  * camera flies to zoom 15; by 14.5 the massing is fully flattened so POI icons
  * (and streets) are never buried under grey prisms.
  */
-export const BUILDING_EXTRUSION_FLAT_ZOOM = 14.5;
+const BUILDING_EXTRUSION_FLAT_ZOOM = 14.5;
 
 /** Height expression: subtle skyline mid-zoom, fully flat by inspector zoom. */
-export function buildingExtrusionHeightExpr(
+function buildingExtrusionHeightExpr(
   fullHeight: maplibregl.ExpressionSpecification | number,
 ): maplibregl.ExpressionSpecification {
   return [
@@ -552,7 +552,7 @@ export function buildingExtrusionHeightExpr(
  * locked paint props are skipped. Called on every style.load so a fallback
  * style swap re-applies the same policy.
  */
-export function tameFillExtrusionLayers(map: maplibregl.Map): void {
+function tameFillExtrusionLayers(map: maplibregl.Map): void {
   const layers = map.getStyle()?.layers ?? [];
   for (const layer of layers) {
     if (layer.type !== "fill-extrusion") continue;
@@ -585,7 +585,7 @@ export function tameFillExtrusionLayers(map: maplibregl.Map): void {
   }
 }
 
-export function buildSkyAndBuildings(ctx: SceneCtx) {
+function buildSkyAndBuildings(ctx: SceneCtx) {
   const { map, tokens, dark, addLayerOnce } = ctx;
   // --- Sky + fog: M4 signature dusk/night gradient — deep indigo zenith
   // fading to a warm brass horizon band in dark mode (setSky); light mode

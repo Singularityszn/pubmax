@@ -58,6 +58,10 @@ function commentDigest(postId: string, body: string, parentId?: string): string 
   return payloadDigest({ postId, body, parentId });
 }
 
+function hideOutsideSafetyQueue(): SocialInteractionStoreError {
+  return new SocialInteractionStoreError("FORBIDDEN", "Remove reported content through the safety queue.");
+}
+
 function commentScope(postId: string, parentId?: string): string {
   return parentId ? `comments:${postId}:${parentId}` : `comments:${postId}`;
 }
@@ -639,9 +643,7 @@ export function createMemorySocialInteractionStore(options: {
       if (![...reports.values()].some((report) => report.kind === input.kind && report.contentId === input.id)) {
         throw new SocialInteractionStoreError("FORBIDDEN", "A queued report is required for moderation.");
       }
-      if (input.action === "hide") {
-        throw new SocialInteractionStoreError("FORBIDDEN", "Remove reported content through the safety queue.");
-      }
+      if (input.action === "hide") throw hideOutsideSafetyQueue();
       target.status = "visible";
     },
 
@@ -1168,6 +1170,7 @@ export const supabaseSocialInteractionStore: SocialInteractionStore = {
   },
 
   async moderate(actor, input) {
+    if (input.action === "hide") throw hideOutsideSafetyQueue();
     return durableOrMemory(async () => {
       const { error } = await requireSupabaseAdmin().rpc("moderate_social_interaction", {
         p_actor: actor.profileId,

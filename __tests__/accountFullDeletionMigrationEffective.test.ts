@@ -93,7 +93,6 @@ const KEPT: ReadonlyArray<readonly [table: string, id: string]> = [
 /** Tables whose live rows may still carry the account's handle or social account id, and why. */
 const ALLOWED_MENTIONS: Readonly<Record<string, string>> = {
   "public.retired_handles": "the reserved handles",
-  "public.account_retention_ledger": "the Story reader moves off it in the app change",
   "public.conversations": "a thread with others keeps its participants; the app shows a deleted user",
   "public.conversation_members": "the seat ends; the row keeps who sat there",
   "public.messages": "removed messages keep their sender handle; a reported one keeps its words",
@@ -304,11 +303,12 @@ describe.skipIf(skipReason)("0306: deleting an account deletes the profile and e
       expect(count(`select count(*) from public.plan_constraints where id = 'd0000000-0000-4000-8000-0000000000c3' and value = 'stayer constraint' and resolution_evidence is null`)).toBe(1);
       expect(JSON.parse(scalar(`select row_data from public.deleted_account_records where source_table = 'plan_constraints' and source_id = 'd0000000-0000-4000-8000-0000000000c3'`))).toEqual({ id: 'd0000000-0000-4000-8000-0000000000c3', resolution_evidence: { note: 'private evidence' } });
       expect(JSON.parse(scalar(`select row_data - 'id' from public.deleted_account_records where source_table = 'kitchen_reports' and row_data->>'confirmed_by' = '${LEAVER_USER}'`))).toEqual({ confirmed_by: LEAVER_USER });
-      expect(count(`select count(*) from public.plan_route_proposals where id = 'd0000000-0000-4000-8000-0000000000c1' and reason = ''`)).toBe(1);
-      expect(count(`select count(*) from public.plan_votes where id = 'd0000000-0000-4000-8000-0000000000c2'`)).toBe(1);
+      expect(count(`select count(*) from public.plan_route_proposals where id = 'd0000000-0000-4000-8000-0000000000c1'`)).toBe(0);
+      expect(count(`select count(*) from public.plan_votes where id = 'd0000000-0000-4000-8000-0000000000c2'`)).toBe(0);
       expect(count(`select count(*) from public.deleted_account_records where source_table = 'plan_votes' and source_id = 'd0000000-0000-4000-8000-0000000000c2'`)).toBe(0);
       expect(scalar(`select row_data->>'value' from public.deleted_account_records where source_table = 'plan_constraints' and source_id = 'd0000000-0000-4000-8000-0000000000c0'`)).toBe('private constraint');
       expect(scalar(`select row_data->>'reason' from public.deleted_account_records where source_table = 'plan_route_proposals' and source_id = 'd0000000-0000-4000-8000-0000000000c1'`)).toBe('private reason');
+      expect(scalar(`select row_data->'stops'->0->>'venueName' from public.deleted_account_records where source_table = 'plan_route_proposals' and source_id = 'd0000000-0000-4000-8000-0000000000c1'`)).toBe('private stop');
       expect(scalar(`select row_data->>'title' from public.deleted_account_records where source_table = 'conversations' and source_id = 'd0000000-0000-4000-8000-0000000000a1'`)).toBe('Crew');
     });
 
@@ -389,6 +389,50 @@ describe.skipIf(skipReason)("0306: deleting an account deletes the profile and e
       }
     });
 
+    it("moves the ledger into the archive in its own shape, then drops it", () => {
+      expect(scalar(`select to_regclass('public.account_retention_ledger') is null`)).toBe("t");
+      const shape = (account: string, key: string) =>
+        scalar(`select row_data ->> '${key}' from public.deleted_account_records
+          where source_table = 'account_retention_ledger' and account_user_id = '${account}'`);
+      expect(shape("f0000000-0000-4000-8000-000000000001", "retired_handle")).toBe("gone_before_0306");
+      expect(shape(LEAVER_USER, "retired_display_name")).toBe("Lee Leaver");
+    });
+
+    it("tells the service role, and nobody else, who left a Story", async () => {
+      const read = `select string_agg(account_user_id::text || '/' || coalesce(retired_display_name, '') || '/'
+          || array_to_string(retired_handles, '+'), ',' order by account_user_id)
+        from public.read_story_departures('d0000000-0000-4000-8000-000000000012')`;
+      const departed = scalar(asServiceRole(read));
+      expect(departed).toContain("f0000000-0000-4000-8000-000000000001/Gone Before/gone_before_0306");
+      expect(departed).toMatch(new RegExp(`${LEAVER_USER}/Lee Leaver/.*leaver305`));
+      expect(scalar(asServiceRole(`select count(*) from public.read_story_departures('d0000000-0000-4000-8000-0000000000ee')`))).toBe("0");
+      for (const role of ["anon", "authenticated"] as const) {
+        const said = await pg.attempt(asBrowserRole(role, role === "anon" ? null : STAYER_USER, read));
+        expect(said.ok).toBe(false);
+      }
+    });
+
+    it("never gives a deleted holder's founding member number to somebody else", () => {
+      const [granted] = inRolledBackTransaction([
+        `update public.profiles set founding_member_number = null where id in ('${STAYER_PROFILE}', 'c0000000-0000-4000-8000-000000000002')`,
+        `select pubmax_private.grant_founding_member_number('${STAYER_PROFILE}')`,
+      ]);
+      expect(granted).toBe("8");
+    });
+
+    it("refuses a handle shaped like the deleted-user marker", () => {
+      expect(pg.expectRefusal(
+        `insert into public.profiles (id, handle) values ('d0000000-0000-4000-8000-0000000000fe', 'x0123456789abcdef0123')`,
+      )).toMatch(/23505/);
+      expect(pg.expectRefusal(
+        `update public.profiles set handle = 'x0123456789abcdef0123' where id = '${STAYER_PROFILE}'`,
+      )).toMatch(/23505/);
+      expect(inRolledBackTransaction([
+        `update public.profiles set handle = 'x0123456789abcdef012' where id = '${STAYER_PROFILE}'`,
+        `select handle from public.profiles where id = '${STAYER_PROFILE}'`,
+      ])).toEqual(["x0123456789abcdef012"]);
+    });
+
     it("a retired handle cannot be claimed again", () => {
       const said = pg.expectRefusal(
         `insert into public.profiles (id, handle) values ('d0000000-0000-4000-8000-0000000000ff', 'oldleaver305')`,
@@ -434,9 +478,22 @@ describe.skipIf(skipReason)("0306: deleting an account deletes the profile and e
         expect(archived("profiles")).toBe(1);
       });
 
+      it("brings the ledger back from the archive and removes the Story reader", () => {
+        expect(count(`select count(*) from public.account_retention_ledger
+          where night_story_ids @> array['d0000000-0000-4000-8000-000000000012'::uuid]`)).toBe(2);
+        expect(scalar(`select retired_display_name from public.account_retention_ledger
+          where account_user_id = '${LEAVER_USER}'`)).toBe("Lee Leaver");
+        expect(scalar(`select to_regprocedure('public.read_story_departures(uuid)') is null`)).toBe("t");
+      });
+
       it("retired handles remain protected", () => {
         expect(pg.expectRefusal(`insert into public.profiles (id, handle) values ('d0000000-0000-4000-8000-0000000000ff', 'oldleaver305')`)).toMatch(/23505/);
         expect(pg.expectRefusal(`insert into public.pint_drops (venue_id, handle, price_gbp) values ('venue-1', 'leaver305', 5)`)).toMatch(/author_account_deleted/);
+      });
+
+      it("refuses marker-shaped handles after rollback", () => {
+        expect(pg.expectRefusal(`insert into public.profiles (id, handle) values ('d0000000-0000-4000-8000-0000000000fe', 'x0123456789abcdef0123')`)).toMatch(/23505/);
+        expect(pg.expectRefusal(`update public.profiles set handle = 'x0123456789abcdef0123' where id = '${STAYER_PROFILE}'`)).toMatch(/23505/);
       });
 
       it("refuses a late Wanted for a deleted profile after rollback", () => {
