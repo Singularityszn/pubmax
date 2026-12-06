@@ -154,7 +154,7 @@ export default function NewAccountSteps({
             {errorLine}
             <div className="newAccountActions">
               <Button type="submit" size="large" disabled={busy || !name.trim()}>Continue</Button>
-              <Button type="button" variant="ghost" onClick={() => go("birthday")}>Skip</Button>
+              <Button type="button" variant="ghost" disabled={busy} onClick={() => go("birthday")}>Skip</Button>
             </div>
           </form>
         ) : null}
@@ -182,7 +182,7 @@ export default function NewAccountSteps({
             {errorLine}
             <div className="newAccountActions">
               <Button type="submit" size="large" disabled={busy}>Continue</Button>
-              <Button type="button" variant="ghost" onClick={() => go("done")}>Skip</Button>
+              <Button type="button" variant="ghost" disabled={busy} onClick={() => go("done")}>Skip</Button>
             </div>
           </form>
         ) : null}

@@ -258,6 +258,7 @@ function AccountOnboardingForUser({
   const [error, setError] = useState<string | null>(null);
   const active = useRef(true);
   const dialogRef = useRef<HTMLElement>(null);
+  const welcomeRef = useRef<HTMLElement>(null);
 
   const leaveAccount = useCallback(async (scope: SignOutScope) => {
     if (busy) return;
@@ -364,11 +365,12 @@ function AccountOnboardingForUser({
   useReconnectRecovery(status === "unavailable", retryStatus);
 
   const onboardingVisible = (status === "needed" || status === "welcome") && !claimDeferred;
-  useFocusTrap(onboardingVisible, dialogRef, "strict-modal");
-  // The claim and the steps after it are two dialogs, so focus moves to each.
+  // The claim and the steps after it are two dialogs, each with its own trap.
+  useFocusTrap(onboardingVisible && status === "needed", dialogRef, "strict-modal");
+  useFocusTrap(onboardingVisible && status === "welcome", welcomeRef, "strict-modal");
   useEffect(() => {
     if (!onboardingVisible) return;
-    dialogRef.current?.focus({ preventScroll: true });
+    (status === "welcome" ? welcomeRef : dialogRef).current?.focus({ preventScroll: true });
   }, [onboardingVisible, status]);
 
   useEffect(() => {
@@ -525,7 +527,7 @@ function AccountOnboardingForUser({
   ) : null;
   if (claimDeferred || status === "loading" || status === "complete") return bannedNotice;
   if (status === "welcome") {
-    return <NewAccountSteps dialogRef={dialogRef} auth={auth} handle={claimedHandle} onDone={finish} />;
+    return <NewAccountSteps dialogRef={welcomeRef} auth={auth} handle={claimedHandle} onDone={finish} />;
   }
   if (status === "unavailable") {
     return (
