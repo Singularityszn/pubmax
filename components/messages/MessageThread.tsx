@@ -1228,11 +1228,7 @@ export default function MessageThread({
               </p>
               {acceptsMessages ? (
                 <>
-                  <p className="threadEmptyLine">
-                    {isGroup
-                      ? GROUP_EMPTY_THREAD_LINE
-                      : "Say hello. This one stays between the two of you."}
-                  </p>
+                  <p className="threadEmptyLine">{isGroup ? GROUP_EMPTY_THREAD_LINE : "Say hello. This one stays between the two of you."}</p>
                   <div className="threadStarters" role="group" aria-label="Start the conversation">
                     <button type="button" disabled={sending || preparing} onClick={() => openPicker("venue")}>
                       <MapPin size={16} aria-hidden="true" /> Share a pub

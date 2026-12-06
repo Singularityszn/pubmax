@@ -192,15 +192,12 @@ function stopFromRow(row: Record<string, unknown>): RoundStopDTO {
   };
 }
 
-function isMissingDepartedAtColumn(error: { code?: string; message?: string } | null): boolean {
-  return (error?.code === "42703" || error?.code === "PGRST204") && (error.message ?? "").includes("departed_at");
-}
-
 async function selectMembers(roundId: string) {
-  const select = (columns: string) =>
-    admin().from(MEMBERS).select(columns, { count: "exact" }).eq("round_id", roundId).order("joined_at", { ascending: true });
+  const select = (columns: string) => admin().from(MEMBERS)
+    .select<string, Record<string, unknown>>(columns, { count: "exact" }).eq("round_id", roundId).order("joined_at", { ascending: true });
   const members = await select("handle, joined_at, departed_at");
-  return isMissingDepartedAtColumn(members.error) ? await select("handle, joined_at") : members;
+  const { code, message } = members.error ?? {};
+  return (code === "42703" || code === "PGRST204") && message?.includes("departed_at") ? await select("handle, joined_at") : members;
 }
 
 const supabaseRoundsStore: RoundsStore = {
