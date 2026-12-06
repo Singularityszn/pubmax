@@ -24,6 +24,7 @@ import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { HANDLE_CLAIM_NEXT, safeAuthNext } from "@/lib/authRedirect";
 import type { MagicLinkResult } from "@/lib/passwordlessAuth";
 import { signInReason } from "@/lib/signInReason";
+import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 import "./signInSheet.css";
 
@@ -78,16 +79,13 @@ function SignInSheetDialog() {
   }, [from, fullPage, router, signedIn]);
 
   useFocusTrap(!fullPage, sheetRef);
+  // Capture, so the map's own Escape under the sheet does not also step back.
+  useDismissOnEscape(!fullPage, close, sheetRef, true);
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
       const sheet = sheetRef.current;
       if (sheet && !sheet.contains(document.activeElement)) sheet.focus({ preventScroll: true });
     });
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      close();
-    };
     // A back-forward restore after leaving for a provider frees the buttons.
     const onPageShow = (event: PageTransitionEvent) => {
       if (!event.persisted) return;
@@ -95,14 +93,12 @@ function SignInSheetDialog() {
       cancelAuthAttempt({ keepEmailLink: true });
       setBusy(null);
     };
-    window.addEventListener("keydown", onKey);
     window.addEventListener("pageshow", onPageShow);
     return () => {
       cancelAnimationFrame(frame);
-      window.removeEventListener("keydown", onKey);
       window.removeEventListener("pageshow", onPageShow);
     };
-  }, [cancelAuthAttempt, close]);
+  }, [cancelAuthAttempt]);
 
   // As on the full page: a sign-up finishes on the handle claim, and a bare
   // sign-in keeps the provider's own default.
