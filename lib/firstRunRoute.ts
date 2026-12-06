@@ -1,8 +1,8 @@
-// Where the native shell's first-run surface lives.
+// Where the native shell resumes onboarding.
 //
 // A LEAF, importing nothing, because two very different readers need this one
 // string. `lib/entryDecision.ts` re-exports it and owns the decision to send a
-// first launch there; `proxy.ts` reads it to keep a plain web document request
+// launch with unfinished onboarding there; `proxy.ts` reads it to keep a plain web document request
 // off the route entirely, and a middleware bundle may not drag the city tables,
 // the Capacitor probe and the storage seams in behind one path.
 //
