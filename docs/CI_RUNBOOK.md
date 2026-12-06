@@ -58,8 +58,9 @@ and on a main push that no green merge queue run proved.
 `Browser tests check` in `e2e.yml` covers the layout pins. It runs only on a
 dispatch or on a pull request with the `layout-pins` label, so other pull
 requests hold no runner for it. It excludes the two full-suite jobs and
-`nightly-failure-issue`. These jobs never run for pull requests. The summary needs `Build the browser servers`, because the layout
-pins wait for it. That job runs only on a dispatch, and a skipped job passes.
+`nightly-failure-issue`. These jobs never run for pull requests. The summary
+needs `Build the browser servers`, because the layout pins wait for it. That
+job runs only on a dispatch, and a skipped job passes.
 The browser workflow excludes unrelated label events, as described below.
 
 `ci.yml` also listens for `merge_group`. The queue tests each pull request on
