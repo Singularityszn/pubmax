@@ -78,6 +78,10 @@
   transition: background-color var(--duration-fast) var(--ease-out);
 }
 
+.screenPrimary--pill > :is(a, button) {
+  border-radius: var(--radius-pill);
+}
+
 @media (hover: hover) and (pointer: fine) {
   .screenPrimary > :is(a, button):hover {
     background: var(--accent-action-strong);

@@ -17,11 +17,11 @@ export interface ButtonProps
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, ...props }, ref) => {
+  ({ className, variant, shape, size, asChild = false, ...props }, ref) => {
     const Component = asChild ? Slot : ReadyButton;
     return (
       <Component
-        className={buttonVariants({ variant, size, className })}
+        className={buttonVariants({ variant, shape, size, className })}
         ref={ref}
         {...props}
       />

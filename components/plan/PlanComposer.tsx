@@ -3980,7 +3980,7 @@ function PlanComposerForm({
         </button>
       </div>
       <p className="planResult__summary" data-testid="plan-route-summary">{summaryLine}</p>
-      <Button type="button" variant="secondary" disabled={lockBusy} onClick={editGeneratedStops}>Edit stops</Button>
+      <Button type="button" variant="secondary" shape="pill" disabled={lockBusy} onClick={editGeneratedStops}>Edit stops</Button>
       {routeStatusLine}
       {routeStaleNotice}
     </section>
@@ -4033,7 +4033,7 @@ function PlanComposerForm({
       {saveSignIn}
       <header className="planOwnCrawl__heading">
         <h1>Build a crawl</h1>
-        {stops.length === 0 ? <Button type="button" variant="secondary" onClick={openSuggestions}>Suggest pubs</Button> : null}
+        {stops.length === 0 ? <Button type="button" variant="secondary" shape="pill" onClick={openSuggestions}>Suggest pubs</Button> : null}
       </header>
       {draftSaveNotice}
       <fieldset className="planOwnCrawl__controls" disabled={submitting}>
@@ -4061,7 +4061,7 @@ function PlanComposerForm({
             {fieldsBlock}
           </section>
           {error ? <PlanComposerErrorNotice message={error} /> : null}
-          <Button type="submit" disabled={lockBusy}>
+          <Button type="submit" shape="pill" disabled={lockBusy}>
             {submitting ? "Saving crawl…" : "Save crawl"}
           </Button>
         </>
@@ -4079,6 +4079,7 @@ function PlanComposerForm({
           className="planOwnCrawl__entry"
           title={PLAN_HEADING}
           titleId="plan-entry-title"
+          primaryShape="pill"
           primary={<button type="button" disabled={!canPersist} onClick={openOwnCrawl}>Build a crawl</button>}
           secondary={<>
             <button type="button" suppressHydrationWarning popoverTarget={canPersist ? undefined : PLAN_EARLY_SUGGEST_ID} popoverTargetAction="show" onClick={openSuggestions}>Suggest pubs</button>

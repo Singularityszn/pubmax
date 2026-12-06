@@ -132,7 +132,8 @@
   justify-content: flex-start;
 }
 
-/* A circular icon control keeps the pill (owner ruling 2026-07-23). */
+/* shape="pill": a circular icon control (owner ruling 2026-07-23) and an
+   action drawn as the prototype's full pill. */
 .uiButton--pill {
   border-radius: var(--radius-pill);
 }
