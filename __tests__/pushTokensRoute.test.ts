@@ -84,9 +84,9 @@ describe("POST /api/push-tokens", () => {
     expect(await res.json()).toEqual({ error: "Malformed request body.", code: "MALFORMED_REQUEST", retryable: false });
   });
 
-  it.each(["POST", "DELETE"] as const)("rejects an oversized %s body", async (method) => {
+  it.each(["POST", "DELETE", "PATCH"] as const)("rejects an oversized %s body", async (method) => {
     const request = new Request(URL_BASE, { method, body: JSON.stringify({ token: "x".repeat(65536) }) });
-    expect((await (method === "POST" ? POST : DELETE)(request)).status).toBe(413);
+    expect((await { POST, DELETE, PATCH }[method](request)).status).toBe(413);
   });
 
   it("registers a valid { token, platform } payload", async () => {
