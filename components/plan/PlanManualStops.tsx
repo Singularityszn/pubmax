@@ -1,10 +1,13 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
+import PlanAreaStep from "@/components/plan/PlanAreaStep";
 import type { DraftStop } from "@/components/plan/PlanComposer";
 import PlanOwnCrawlSearch from "@/components/plan/PlanOwnCrawlSearch";
 import PlanStopList, { type PlanStopListProps } from "@/components/plan/PlanStopList";
+import type { CityId } from "@/lib/cities";
+import { getNightAreasForCity } from "@/lib/nightAreas";
 import { MAX_PLAN_STOP_COUNT } from "@/lib/planStopCount";
 import { moveItem } from "@/lib/planStopReorder";
 import type { PlanVenueOption } from "@/lib/planVenueOptions";
@@ -12,8 +15,10 @@ import type { PlanVenueOption } from "@/lib/planVenueOptions";
 type Prices = Pick<PlanStopListProps, "publicPriceAbsent" | "zoneIndex" | "allowPintPrices">;
 
 export default function PlanManualStops({
-  stops, displayStops = stops, venues, measured, onChange, indexStatus, onRetry, prices, lockedFirstVenueId,
+  stops, displayStops = stops, venues, measured, onChange, indexStatus, onRetry, prices, lockedFirstVenueId, areaCityId,
 }: {
+  /** The create sheet passes its city, and that city's area step shows above the pub finder. */
+  areaCityId?: CityId;
   stops: DraftStop[];
   lockedFirstVenueId?: string | null;
   displayStops?: readonly DraftStop[];
@@ -25,6 +30,8 @@ export default function PlanManualStops({
   prices: Prices;
 }) {
   const [replacementKey, setReplacementKey] = useState<number | null>(null);
+  const [areaSlug, setAreaSlug] = useState<string | null>(null);
+  const areas = useMemo(() => areaCityId ? getNightAreasForCity(areaCityId) : null, [areaCityId]);
   const finder = useRef<HTMLDivElement>(null);
   const replacement = stops.find((stop) => stop.key === replacementKey);
   const selected = new Set(stops.map((stop) => stop.venueId));
@@ -40,8 +47,33 @@ export default function PlanManualStops({
     setReplacementKey(null);
   }
 
+  const nextKey = () => Math.max(0, ...stops.map((stop) => stop.key)) + 1;
+
+  function toggle(pub: PlanVenueOption) {
+    const index = stops.findIndex((stop) => stop.venueId === pub.id);
+    if (index === -1) return choose(pub);
+    if (lockedFirstVenueId && index === 0) return;
+    onChange(stops.filter((stop) => stop.venueId !== pub.id), `${pub.name} removed.`);
+  }
+
+  function suggest(route: PlanVenueOption[]) {
+    // An accepted first pub stays first: the plan is saved against it.
+    const held = lockedFirstVenueId && stops[0]?.venueId === lockedFirstVenueId ? stops[0] : null;
+    const first = nextKey();
+    const picks = route.filter((pub) => pub.id !== held?.venueId)
+      .map((pub, index): DraftStop => ({ key: first + index, venueId: pub.id, venueName: pub.name, alternatives: [] }));
+    const next = held ? [held, ...picks] : picks;
+    onChange(next, `Route suggested: ${next.map((stop) => stop.venueName).join(", ")}.`);
+    setReplacementKey(null);
+  }
+
   return (
     <>
+      {areas ? (
+        <PlanAreaStep areas={areas} pubs={venues} indexStatus={indexStatus} chosen={stops.map((stop) => stop.venueId)}
+          selected={areaSlug} canAdd={stops.length < MAX_PLAN_STOP_COUNT || Boolean(replacement)} allowPintPrices={prices.allowPintPrices !== false}
+          onSelect={setAreaSlug} onToggle={toggle} onSuggest={suggest} />
+      ) : null}
       {stops.length < MAX_PLAN_STOP_COUNT || replacement ? (
         <div ref={finder}>
           <PlanOwnCrawlSearch key={replacement?.key ?? "add"} pubs={venues} selected={selected}
