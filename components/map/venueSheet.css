@@ -549,7 +549,7 @@
   gap: 5px;
   min-height: var(--control-height);
   padding: 8px 10px;
-  border-radius: var(--control-radius);
+  border-radius: var(--radius-pill);
   font: inherit;
   font-size: var(--control-font-size);
   font-weight: var(--control-font-weight);
