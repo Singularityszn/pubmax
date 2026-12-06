@@ -4266,13 +4266,13 @@ const DATASET_RUNS = [
   { id: "coffee_pilot", run: validateCoffeePilot },
 ];
 
+export function validateDatasets(ids = DATASET_RUNS.map(({ id }) => id)) {
+  return DATASET_RUNS.filter(({ id }) => ids.includes(id)).map(({ id, run }) => ({ id, ...classificationFor(id), ...run() }));
+}
+
 async function main() {
   console.log("Validating bundled datasets in public/data …\n");
-  const results = DATASET_RUNS.map(({ id, run }) => ({
-    id,
-    ...classificationFor(id),
-    ...run(),
-  }));
+  const results = validateDatasets();
   const hardFailures = results.filter((r) => !r.ok && r.required);
   const softDegradations = results.filter((r) => !r.ok && !r.required);
   if (softDegradations.length > 0) {
