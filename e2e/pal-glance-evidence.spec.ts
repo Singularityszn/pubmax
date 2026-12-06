@@ -73,7 +73,7 @@ for (const width of [390, 1440]) {
         const venueId = venueUrl.searchParams.get("sel")!;
         const expected = slimListedPrice(venueId);
         const qualifying = slimLondonRows()
-          .filter((row) => isPublicRankablePub(row) && comparablePint(row, glanceNow) !== null)
+          .filter((row) => isPublicRankablePub(row) && comparablePint(row) !== null)
           .map((row) => ({ row, km: haversineKm([CENTRAL_PATCH.lng, CENTRAL_PATCH.lat], [row.lng, row.lat]) }));
         const line = price.locator(".palGlanceLine");
         await expect(line).toContainText(/Cheapest pint (within 1 km|among nearby pubs)/);
