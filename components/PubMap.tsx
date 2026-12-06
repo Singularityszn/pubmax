@@ -202,7 +202,7 @@ const DrinkShapeChips = dynamic(() => import("@/components/map/DrinkShapeChips")
 // sheet sits at its resting height from its first frame. It is the venue
 // sheet's skeleton reservation (`.venueSheetSkeleton`), without the shimmer.
 // Outside the phone sheet (the desktop Layers popover) it is not drawn.
-// The area sheets use it too. Pins: e2e/quality-floor.spec.ts, e2e/map-search-area-filter.spec.ts.
+// The area sheets use it too.
 function MoreSheetPanelReserve() {
   return <div className="mobileSheetPanelReserve" aria-hidden="true" />;
 }

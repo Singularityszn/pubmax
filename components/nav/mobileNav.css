@@ -57,7 +57,7 @@
 
   /* Member: the Pub Pal summon pill (/, /map, /map/*, /plan, /plan/*). One
      gap above the phone map planning pill so the full-width Describe control
-     never paints over it (e2e/mobile-map-tile-paint.spec.ts). */
+     never paints over it. */
   --pal-summon-h: 52px;
   --pal-summon-bottom: calc(78px + env(safe-area-inset-bottom, 0px));
 

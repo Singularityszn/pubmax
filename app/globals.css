@@ -1598,7 +1598,7 @@ input[type="range"] {
      toolbar's 14px controls at 700 (site audit 13 Sep 2026, D7). The shadow
      stays, because this control floats over the map. Its ink is the locked
      coral pair's strong ink in both themes: dark retunes --color-on-accent to
-     --ink-deep, which e2e/map-accessibility.spec.ts refuses on this CTA. */
+     --ink-deep, which this CTA must not use. */
   border-radius: var(--control-radius);
   background: var(--color-accent);
   color: var(--color-on-accent-strong);

@@ -7,21 +7,18 @@ import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 // Captain's standing ask over PlanAstra section 3: the analytics consent card
 // was the first thing a new reader met on every route at every width, before
 // the answer, and on the smallest phones it sat over the fold until it was
-// answered. This spec is the rendered proof of the two halves of the fix:
-// the card does not mount on first paint, and once it does mount it is DOCKED
-// to the chrome rather than floating over the answer.
+// answered. This spec is the rendered proof that the card does not mount on
+// first paint and that no analytics request leaves before Allow.
 //
-// The two widths are the ones PlanAstra measured the defect at. 320x568 is the
-// shortest viewport this repo sweeps, so it is where a bottom-docked card has
-// the least room to stay clear of the first thing on the page.
+// The two widths are the ones PlanAstra measured the defect at.
 const WIDTHS = [
   { width: 320, height: 568 },
   { width: 360, height: 640 },
 ] as const;
 
 // A first paint the card may not appear on, each with the thing PlanAstra
-// found it standing over. The anchor is what the overlap check is taken
-// against: a card that covers this element is the defect this spec exists for.
+// found it standing over. The spec waits for the anchor to render before it
+// checks that no card shows.
 const ARRIVALS = [
   // A phone visit to a bare / opens the map. Any query string keeps the landing.
   { path: "/?home=1", anchors: ["main .screenPrimary > a"], what: "the landing action" },

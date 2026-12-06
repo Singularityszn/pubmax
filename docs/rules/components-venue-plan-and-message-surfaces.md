@@ -129,8 +129,7 @@ Changing **First pint** reconciles any selected intake time window and marks an 
 Coverage: `__tests__/planComposerRouteResult.test.tsx` and `__tests__/planRequestSaveFreshness*.test.tsx`.
 
 The Tune body and its context fieldset stay within the padded content width, with vertical scrolling available.
-`e2e/plan-route-result.spec.ts` checks desktop and phone bounds in both themes, plus phone geometry with real Chromium font settings.
-Its enlarged-text checks wait for a computed root font size of at least 32px before measuring text and fixture prices.
+No browser test checks these bounds.
 
 [`lib/planPintPrice.ts`](../../lib/planPintPrice.ts) owns price quote fields and validation for generated stops, alternatives and restored local drafts.
 A stored quote must match its stop's venue and amount before the price can use its source or serving.

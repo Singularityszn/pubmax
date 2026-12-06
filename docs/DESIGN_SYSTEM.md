@@ -387,7 +387,7 @@ At rest, it pairs `--accent-action` with `--color-on-accent`.
 On hover, it pairs `--accent-action-strong` with `--color-on-accent-strong`.
 The navigation popover leaves this marker unset, so its submit stays quiet.
 `app/auth/auth.css` owns the form styles.
-`e2e/login-page.spec.ts` measures rendered label contrast at rest and on hover in both themes, with a 4.5:1 minimum.
+Both pairs must give label contrast of at least 4.5:1 at rest and on hover in both themes. No browser test measures it.
 
 ## Type
 

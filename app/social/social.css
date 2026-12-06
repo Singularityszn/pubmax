@@ -40,8 +40,7 @@
 }
 
 /* At the large text scale the head is five lines of display type, and on a
-   320x568 phone Sign in finishes a few px above the tab bar
-   (e2e/consent-after-first-answer.spec.ts). The bar pays its own top gap now
+   320x568 phone Sign in finishes a few px above the tab bar. The bar pays its own top gap now
    (components/nav/siteNav.css), 10px this page used to go without, so at that
    scale the head gives the same 10px back from its own top padding. */
 html[data-text-scale="large"] .socialPage .screenHead {
