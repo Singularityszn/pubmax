@@ -31,15 +31,22 @@ export declare function addSiteHarvestRows(
 ): void;
 
 export declare function addListingSiteRows(
-  listingRows: ReadonlyArray<Record<string, unknown>>,
+  packs: ReadonlyArray<{
+    listing: { sourceId: string; publisher: string };
+    rows: ReadonlyArray<Record<string, unknown>>;
+  }>,
   options: {
-    listing?: { sourceId: string; publisher: string };
     owners: ReadonlyMap<string, string>;
     servedRefs: ReadonlySet<string>;
     venueAliases?: Record<string, string>;
     baselineDays?: ReadonlyMap<string, string>;
     push: (row: UkPriceBundleRow) => void;
-    report: { droppedRefusedHost: number; droppedUnresolvedVenue: number; droppedOlderThanOnRecord: number };
+    report: {
+      droppedRefusedHost: number;
+      droppedUnresolvedVenue: number;
+      droppedOlderThanOnRecord: number;
+      droppedReadDatedOnPriced: number;
+    };
   },
 ): void;
 

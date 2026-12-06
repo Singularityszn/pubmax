@@ -34,6 +34,8 @@ type GuinndexObservation = {
   priceGbp: number;
   /** ISO timestamp of the newest dated record that states this price, or our cache read_at for a page with no dated record. */
   observedAt: string;
+  /** True when no record on the page dates the price, so `observedAt` is our cache read_at. */
+  readDated?: true;
   /** Guinndex's own word for how it got the price, kept for the run report. */
   priceSource: string | null;
 };
@@ -109,7 +111,13 @@ export function readGuinndexObservation(
     if (!readAt) return { ok: false, reason: "undated" };
     return {
       ok: true,
-      observation: { slug: pub.slug, priceGbp, observedAt: readAt, priceSource: typeof pub.price_source === "string" ? pub.price_source : null },
+      observation: {
+        slug: pub.slug,
+        priceGbp,
+        observedAt: readAt,
+        priceSource: typeof pub.price_source === "string" ? pub.price_source : null,
+        readDated: true,
+      },
     };
   }
   if (newest.cents !== cents) return { ok: false, reason: "newer-record-disagrees" };

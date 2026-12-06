@@ -339,6 +339,7 @@ function buildRows({ countyLists, pubDetails, grid, now = Date.now() }) {
         drinkLabel: GUINNDEX_DRINK_LABEL,
         servingSize: GUINNDEX_SERVING,
         priceSource: read.observation.priceSource,
+        ...(read.observation.readDated ? { dateBasis: "read" } : {}),
       });
     }
   }

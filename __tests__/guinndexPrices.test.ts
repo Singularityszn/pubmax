@@ -210,13 +210,14 @@ describe("readGuinndexObservation", () => {
     for (const source of ["wetherspoon_api", "ai_call", "worldcup_call"]) {
       expect(readGuinndexObservation(detail({ price_source: source, updated_at: "2026-07-05T18:49:54Z" }, { read_at: readAt }), NOW)).toEqual({
         ok: true,
-        observation: { slug: "the-pub-london", priceGbp: 6.5, observedAt: readAt, priceSource: source },
+        observation: { slug: "the-pub-london", priceGbp: 6.5, observedAt: readAt, priceSource: source, readDated: true },
       });
     }
     expect(readGuinndexObservation(detail({}, { read_at: "2027-01-01T00:00:00Z" }), NOW)).toEqual({ ok: false, reason: "undated" });
     expect(readGuinndexObservation(detail({ price_source: "placeholder" }, { read_at: readAt }), NOW)).toEqual({ ok: false, reason: "placeholder" });
     const dated = readGuinndexObservation(detail({}, { read_at: readAt, drink_prices: [guinness(650, "2026-06-01T09:00:00Z")] }), NOW);
     expect(dated.ok && dated.observation.observedAt).toBe("2026-06-01T09:00:00.000Z");
+    expect(dated.ok && dated.observation.readDated).toBeUndefined();
   });
 
   it("dates a phoned price by the finished call", () => {
@@ -354,11 +355,17 @@ describe("addListingSiteRows", () => {
     drinkLabel: "Guinness",
     servingSize: "Pint",
   });
+  const guinndex = { sourceId: "guinndex-uk", publisher: "Guinndex" };
+  const pubwatch = { sourceId: "pubwatch-uk", publisher: "PubWatch UK" };
 
-  function run(rows: Record<string, unknown>[], baselineDays = new Map<string, string>()) {
+  function run(
+    rows: Record<string, unknown>[],
+    baselineDays = new Map<string, string>(),
+    otherPacks: { listing: { sourceId: string; publisher: string }; rows: Record<string, unknown>[] }[] = [],
+  ) {
     const pushed: UkPriceBundleRow[] = [];
-    const report = { droppedRefusedHost: 0, droppedUnresolvedVenue: 0, droppedOlderThanOnRecord: 0 };
-    addListingSiteRows(rows, {
+    const report = { droppedRefusedHost: 0, droppedUnresolvedVenue: 0, droppedOlderThanOnRecord: 0, droppedReadDatedOnPriced: 0 };
+    addListingSiteRows([{ listing: guinndex, rows }, ...otherPacks], {
       owners: new Map([["n9", "venue-curated-nine"]]),
       servedRefs: new Set(["n1", "n9"]),
       venueAliases: { "venue-old": "venue-new" },
@@ -390,6 +397,57 @@ describe("addListingSiteRows", () => {
       new Map([[ownReadingKey("venue-curated", "beer"), "2026-10-02"]]),
     );
     expect(pushed).toEqual([]);
-    expect(report).toEqual({ droppedRefusedHost: 1, droppedUnresolvedVenue: 1, droppedOlderThanOnRecord: 1 });
+    expect(report).toEqual({ droppedRefusedHost: 1, droppedUnresolvedVenue: 1, droppedOlderThanOnRecord: 1, droppedReadDatedOnPriced: 0 });
+  });
+
+  describe("a price dated only by our read of the page", () => {
+    const crownTavern = {
+      venueId: "venue-13sug69",
+      venueName: "The Crown Tavern",
+      sourceUrl: "https://guinndex.co.uk/pub/the-crown-tavern-london",
+      priceGbp: 3,
+      observedAt: "2026-12-01T02:20:51.694Z",
+      drinkLabel: "Guinness",
+      servingSize: "Pint",
+      dateBasis: "read",
+    };
+
+    it("never replaces the curated pint the pub already has, though the read day is newer", () => {
+      const { pushed, report } = run([crownTavern], new Map([[ownReadingKey("venue-13sug69", "beer"), "2026-11-09"]]));
+      expect(pushed).toEqual([]);
+      expect(report.droppedReadDatedOnPriced).toBe(1);
+    });
+
+    it("prices a pub that has no other listed price, without carrying the date basis into the bundle", () => {
+      const { pushed, report } = run([crownTavern]);
+      expect(pushed).toHaveLength(1);
+      expect(pushed[0]).toMatchObject({ venueId: "venue-13sug69", priceGbp: 3, publisher: "Guinndex", observedAt: "2026-12-01T02:20:51.694Z" });
+      expect(pushed[0]).not.toHaveProperty("dateBasis");
+      expect(report.droppedReadDatedOnPriced).toBe(0);
+    });
+
+    it("never replaces a price another listing dated, whichever pack is read first", () => {
+      const pubwatchAle = {
+        venueId: "venue-13sug69",
+        sourceUrl: "https://pubwatchuk.co.uk/london/venue/london--the-crown-tavern--n1",
+        category: "beer",
+        drinkLabel: "Ale & Bitter",
+        servingSize: "Pint",
+        priceGbp: 3.5,
+        observedAt: "2026-11-02",
+      };
+      const { pushed, report } = run([crownTavern], new Map(), [{ listing: pubwatch, rows: [pubwatchAle] }]);
+      expect(pushed.map((pushedRow) => pushedRow.publisher)).toEqual(["PubWatch UK"]);
+      expect(report.droppedReadDatedOnPriced).toBe(1);
+    });
+
+    it("leaves a dated Guinndex price newer than the price on record as it was", () => {
+      const { pushed } = run(
+        [{ ...crownTavern, dateBasis: undefined, priceGbp: 7.5 }],
+        new Map([[ownReadingKey("venue-13sug69", "beer"), "2026-11-09"]]),
+      );
+      expect(pushed).toHaveLength(1);
+      expect(pushed[0]).toMatchObject({ venueId: "venue-13sug69", priceGbp: 7.5, publisher: "Guinndex" });
+    });
   });
 });
