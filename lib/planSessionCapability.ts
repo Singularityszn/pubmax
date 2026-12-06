@@ -53,9 +53,14 @@ async function settlePlanAccountCookie(): Promise<void> {
   if (!(await browserResumePersistence.clearCookie())) throw new PlanSessionUnavailableError();
 }
 
-/** The account wait shares the Plan session limit, so a stalled save cannot hold a Plan request. */
-async function settlePlanAccountCookieWithin(timeout: Promise<never>): Promise<void> {
-  await Promise.race([settlePlanAccountCookie(), timeout]);
+/** The account wait has its own cap, so a stalled save cannot hold a Plan request. */
+async function settlePlanAccountCookieCapped(): Promise<void> {
+  const deadline = planSessionDeadline();
+  try {
+    await Promise.race([settlePlanAccountCookie(), deadline.timeout]);
+  } finally {
+    deadline.stop();
+  }
 }
 
 function planSessionDeadline(onTimeout?: () => void): { timeout: Promise<never>; stop: () => void } {
@@ -79,15 +84,18 @@ async function fetchPlanSession(
   const cancel = () => controller.abort();
   if (cancellation?.aborted) cancel();
   else cancellation?.addEventListener("abort", cancel, { once: true });
-  const deadline = planSessionDeadline(() => controller.abort());
   try {
-    await settlePlanAccountCookieWithin(deadline.timeout);
-    return await Promise.race([
-      fetch(input, { ...init, signal: controller.signal }),
-      deadline.timeout,
-    ]);
+    await settlePlanAccountCookieCapped();
+    const deadline = planSessionDeadline(() => controller.abort());
+    try {
+      return await Promise.race([
+        fetch(input, { ...init, signal: controller.signal }),
+        deadline.timeout,
+      ]);
+    } finally {
+      deadline.stop();
+    }
   } finally {
-    deadline.stop();
     cancellation?.removeEventListener("abort", cancel);
   }
 }
@@ -302,12 +310,7 @@ async function renewPlanSeatAccount(planId: string): Promise<boolean> {
  * lapsed renews the signed-in account once and is sent once more.
  */
 export async function fetchPlanSeat(input: string, init?: RequestInit, beforeSend?: () => void): Promise<Response> {
-  const deadline = planSessionDeadline();
-  try {
-    await settlePlanAccountCookieWithin(deadline.timeout);
-  } finally {
-    deadline.stop();
-  }
+  await settlePlanAccountCookieCapped();
   beforeSend?.();
   const response = await fetch(input, init);
   if (response.status !== 401) return response;
