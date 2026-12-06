@@ -1,4 +1,5 @@
 "use client";
+import { activeMapDrinkChip, pickMapDrinkChip } from "@/lib/mapDrinkChips";
 import { boundsForOpeningView } from "@/lib/mapOpeningBounds";
 
 import { nextCameraRequestToken } from "@/lib/cameraIntent";
@@ -624,7 +625,7 @@ import { currentSurface, homeActionLabel, type SurfaceEntry } from "@/lib/surfac
 import { readMapSurfaceHistory } from "@/lib/mapSurfaceHistory";
 import { mapListOpenFromSearch } from "@/lib/mapListRoute";
 import { buildTonightChip } from "@/lib/mapChromeTiers";
-import { planActivationPill } from "@/lib/planActivationPill";
+import { planDoorWords, type PlanDoor } from "@/lib/planActivationPill";
 import { tonightPubListingCount } from "@/lib/tonightOutListings";
 import type { ExplorePin } from "@/components/mobile/ExploreMapDock";
 import {
@@ -5586,15 +5587,14 @@ export default function PubMap({
       </Button>
     );
   }
+  function mobilePlanDoor(): PlanDoor {
+    const builtStopCount = builtStopCountFor({ mode, routeMappedActive, builtCount: builtIds.length });
+    const planActive = routeMappedActive || activePlanRoute.length >= 2;
+    const door = planDoorWords({ planActive, planStopCount: routeForMap.length, builtStopCount, fixedWalk: Boolean(walkForMap), activePlanHref });
+    return { ...door, open: () => (door.href ? window.location.assign(door.href) : openPlanning()) };
+  }
   function renderMobileLayersPanel() {
-    const pickedStops = builtStopCountFor({ mode, routeMappedActive, builtCount: builtIds.length });
-    const planAction = planActivationPill({
-      planActive: routeMappedActive || activePlanRoute.length >= 2,
-      planStopCount: routeForMap.length,
-      builtStopCount: pickedStops,
-      fixedWalk: Boolean(walkForMap),
-    });
-    const planLabel = activePlanHref && !planAction.active ? "Open active Plan" : planAction.label;
+    const door = mobilePlanDoor();
     return (
       <Tabs className="mobileLayersPanel" value={!isLondon && mobileLayersTab === "transit" ? "key" : mobileLayersTab} onValueChange={(value) => setMobileLayersTab(value as typeof mobileLayersTab)}>
         <TabsList
@@ -5617,11 +5617,8 @@ export default function PubMap({
         </TabsContent>
         <TabsContent value="layers" className="mobileLayersPanel">
           <div className="mobileLayerShortcuts">
-            <Button className="mobilePlannerLaunch w-full uiButton--start" aria-label={planLabel} onClick={() => {
-              if (activePlanHref && pickedStops === 0) window.location.assign(activePlanHref);
-              else openPlanning();
-            }}>
-              <MapPinned size={16} aria-hidden="true" />{planAction.active ? planAction.strong : planLabel}
+            <Button className="mobilePlannerLaunch w-full uiButton--start" aria-label={door.label} onClick={door.open}>
+              <MapPinned size={16} aria-hidden="true" />{door.text}
             </Button>
             <Button asChild variant="secondary"><Link prefetch={false} href="/nearby">Nearby list</Link></Button>
             {isLondon ? (
@@ -5837,6 +5834,9 @@ export default function PubMap({
         priceLabel={hasPintPriceCap(filters.maxPrice) ? `≤${formatGbp(filters.maxPrice)}` : "Price"}
         drinkFiltersActive={drinkFiltersActive}
         drinkLaneLabel={drinkLaneLabel(activeMapDrinkLane)}
+        planDoor={mobilePlanDoor()}
+        drinkChip={activeMapDrinkChip(filters)}
+        onDrinkChip={(chip) => pickMapDrinkChip(chip, { experienceLens, changeExperienceLens, changeFavoritePint, setFilters })}
         experienceFilterLabel={
           experienceLens === "no-alcohol"
             ? "no-alcohol view"
