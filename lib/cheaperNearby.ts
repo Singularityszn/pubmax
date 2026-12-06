@@ -1,3 +1,4 @@
+import { favoritePintPriceEvidence } from "@/lib/beers";
 import { haversineKm } from "@/lib/haversine";
 import type { MapLensPrice } from "@/lib/mapExperienceLens";
 import { isPubVenue } from "@/lib/venueKindFilters";
@@ -87,14 +88,29 @@ export function lensCheaperEvidence(price: MapLensPrice | null | undefined, now:
     : evidence(price.priceGbp, "listed price", formatSourceReadAge(price.observedAt ?? null, now));
 }
 
-/** One reader for the figure a pin prints: the drink lens's when it is on, else the pint lane's. */
+/** The selected favourite pint's figure, the one its pin prints. Null where the pub does not pour it. */
+function favoritePintCheaperEvidence(venue: Venue, beerId: string, now: Date): CheaperNearbyEvidence | null {
+  const found = favoritePintPriceEvidence(venue, beerId);
+  if (!found) return null;
+  return evidence(found.priceGbp, found.publisher?.label, formatSourceReadAge(found.observedAt ?? null, now));
+}
+
+/**
+ * One reader for the figure a pin prints: the drink lens's when it is on, else
+ * the selected favourite pint's, else the pint lane's.
+ */
 export function laneEvidenceFor(
   lensPrices: ReadonlyMap<string, MapLensPrice> | null,
   signals: Signals,
   zoneIndex: ZonePintIndex | null,
+  favoriteBeerId: string | null = null,
 ): (venue: Venue) => CheaperNearbyEvidence | null {
   const now = new Date();
-  return (venue) => (lensPrices ? lensCheaperEvidence(lensPrices.get(venue.id), now) : pintCheaperEvidence(venue, signals, zoneIndex, now));
+  return (venue) => {
+    if (lensPrices) return lensCheaperEvidence(lensPrices.get(venue.id), now);
+    if (favoriteBeerId) return favoritePintCheaperEvidence(venue, favoriteBeerId, now);
+    return pintCheaperEvidence(venue, signals, zoneIndex, now);
+  };
 }
 
 /**

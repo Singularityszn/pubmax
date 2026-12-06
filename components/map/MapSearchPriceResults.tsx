@@ -9,7 +9,8 @@ import { formatPrice } from "@/lib/venues";
 
 /**
  * The answer to "guinness" or "under £5": the cheapest pubs for the drink the
- * search shows, each with its price, source and date. A cap is strict.
+ * search shows, each with its price. The evidence that qualifies a row stays
+ * internal: the row never names a source or a date. A cap is strict.
  */
 export default function MapSearchPriceResults({ rows, laneLabel, underGbp, banded, onSelectVenue }: {
   rows: readonly SearchPriceResult[];
@@ -43,7 +44,7 @@ export default function MapSearchPriceResults({ rows, laneLabel, underGbp, bande
             <span className="mapSearchSuggestRowMain">
               <span className="mapSearchSuggestRowName">{venue.name}</span>
               <span className="mapSearchSuggestDescription">
-                {[venueAreaLabel(venue), evidence.source, evidence.dated].filter(Boolean).join(" · ")}
+                {venueAreaLabel(venue)}
               </span>
             </span>
             <span className="mapSearchSuggestMeta">

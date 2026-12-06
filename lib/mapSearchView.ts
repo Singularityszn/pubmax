@@ -97,6 +97,15 @@ export function searchPriceResults(
   return rows.sort((left, right) => left.evidence.priceGbp - right.evidence.priceGbp).slice(0, limit);
 }
 
+/**
+ * The pubs a search answers with: the matches, less any the cap rejects. A
+ * name search keeps its matches as they are.
+ */
+export function searchViewMatches(venues: Venue[], view: MapSearchView, evidenceFor: EvidenceFor): Venue[] {
+  if (view.underGbp === null) return venues;
+  return venues.filter((venue) => underCap(evidenceFor(venue), view.underGbp));
+}
+
 /** The pins a search answers with. Null with no query, so nothing is dimmed. */
 export function searchViewMatchIds(
   venues: readonly Venue[],
