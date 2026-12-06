@@ -19,9 +19,9 @@ import * as ukPriceBundle from "@/lib/ukPriceBundle.server";
 
 const now = Date.parse(dataset.now);
 const index = loadPalEvalVenueIndex();
-const zoneOne = { priceGbp: 6.3, zone: 1, sampleSize: 413 };
-const zoneTwo = { priceGbp: 5.8, zone: 2, sampleSize: 348 };
-const zoneThree = { priceGbp: 5.7, zone: 3, sampleSize: 193 };
+const zoneOne = { priceGbp: (6.3 + 6.35) / 2, zone: 1, sampleSize: 416 };
+const zoneTwo = { priceGbp: 5.8, zone: 2, sampleSize: 355 };
+const zoneThree = { priceGbp: 5.8, zone: 3, sampleSize: 187 };
 const recordedZoneMedians: Record<string, typeof zoneOne> = {
   "venue-60y3sa": zoneTwo,
   "venue-10paqy": zoneThree,
@@ -60,6 +60,7 @@ function reference(caseDef: typeof dataset.cases[number]): PalEvalAnswerExpectat
 }
 
 beforeEach(() => {
+  // Zone medians count only current listed prices (lib/priceTier.ts), so the eval reads at its own clock.
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(now);
   __resetPintDrops();
@@ -232,7 +233,7 @@ describe("Pal fail-closed price eval", () => {
     expect(body.priceEvidence).toMatchObject([{ kind: "listed-pint", priceGbp: expected, serving: "pint" }]);
   });
 
-  it("prints an old bundle listing on the card it speaks, without its date", async () => {
+  it("prints an expired bundle listing on the card it speaks", async () => {
     vi.spyOn(ukPriceBundle, "ukPriceBundleRowsFor").mockResolvedValue({ status: "ready", rows: [{
       venueId: "venue-60y3sa", name: "The Coronet", category: "beer", priceGbp: 4.8, lane: "site-harvest", standing: "listed",
       sourceUrl: "https://example.com/menu", publisher: "Coronet menu", observedAt: "2026-01-10", basis: null, sampleSize: null,
@@ -242,16 +243,16 @@ describe("Pal fail-closed price eval", () => {
     });
     expect(body.answerHint).toContain("pint £4.80");
     expect(body.cards.find((card) => card.venueId === "venue-60y3sa")).toMatchObject({
-      price: 4.8, note: "", provenance: { kind: "directory", label: "Coronet menu." },
+      price: 4.8, note: "", provenance: { kind: "directory", label: "Coronet menu. Source read 10 January 2026." },
     });
   });
 
   it("quotes the map's regional figure for a pub outside London with no fare zone", async () => {
-    const slim = rowsFromSlimPayload(JSON.parse(readFileSync(join(process.cwd(), "public/data/cities/bath/venues_slim.json"), "utf8"))) as Array<{
+    const slim = rowsFromSlimPayload(JSON.parse(readFileSync(join(process.cwd(), "public/data/cities/bath/venues_slim.json"), "utf8")), null) as Array<{
       id: string; cheapestPrice: number | null; zone?: unknown; estimate?: { priceGbp: number; basis: string; sampleSize: number };
     }>;
     const pin = slim.find((row) => row.id === "venue-bat-f4de2h");
-    expect(pin).toMatchObject({ cheapestPrice: null, estimate: { basis: expect.stringMatching(/^nearest_region:/) } });
+    expect(pin).toMatchObject({ cheapestPrice: null, estimate: { basis: expect.stringMatching(/^postcode_area:/) } });
     expect(pin?.zone ?? null).toBeNull();
     const shown = pin!.estimate!;
     const result = await runAskTool("venue_prices", { venueId: "venue-bat-f4de2h" }, {

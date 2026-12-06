@@ -1,5 +1,0 @@
-<<<<<<<< HEAD:public/data/uk_base/packs/1a73ca0b0cde0bc6/55.50_-5.50.json
-{"version":1,"cell":"55.50_-5.50","estimateComputedAt":"2026-12-06T05:58:07.000Z","estimateBases":["nearest_region"],"estimates":[null,[455,0,7,"G"]],"pubs":[["n8839287029","Kinloch Public Bar","",55.50165,-5.33249,"","bar"],["w318678525","Lochranza Country Inn","Isle of Arran, KA27 8HL",55.70538,-5.2976,""]]}
-========
-{"version":1,"cell":"55.50_-5.50","estimateComputedAt":"2026-12-05T23:50:07.000Z","estimateBases":["postcode_area"],"estimates":[null,[399,0,3,"KA"]],"pubs":[["n8839287029","Kinloch Public Bar","",55.50165,-5.33249,"","bar"],["w318678525","Lochranza Country Inn","Isle of Arran, KA27 8HL",55.70538,-5.2976,""]]}
->>>>>>>> fd7f93bce0 (data(prices): rebuild the map with every matched Guinndex price):public/data/uk_base/packs/7b736eab7da44db2/55.50_-5.50.json

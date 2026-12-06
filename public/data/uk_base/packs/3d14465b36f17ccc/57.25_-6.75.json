@@ -1,5 +1,0 @@
-<<<<<<<< HEAD:public/data/uk_base/packs/1a73ca0b0cde0bc6/57.25_-6.75.json
-{"version":1,"cell":"57.25_-6.75","estimateComputedAt":"2026-12-06T05:58:07.000Z","pubs":[["w1489437023","Cellar Bar","Dunvegan, IV55 8WA",57.43668,-6.58195,"","bar"]]}
-========
-{"version":1,"cell":"57.25_-6.75","estimateComputedAt":"2026-12-05T23:50:07.000Z","pubs":[["w1489437023","Cellar Bar","Dunvegan, IV55 8WA",57.43668,-6.58195,"","bar"]]}
->>>>>>>> fd7f93bce0 (data(prices): rebuild the map with every matched Guinndex price):public/data/uk_base/packs/7b736eab7da44db2/57.25_-6.75.json
