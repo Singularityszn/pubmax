@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { ChevronDown, ChevronRight, LocateFixed, Route, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import type { PlanDoor } from "@/lib/planActivationPill";
 
 export type ExplorePin = {
   name: string;
@@ -54,7 +55,7 @@ export default function ExploreMapDock({
   /** The resting bottom card, in the pin card's berth while no pin is chosen. */
   rest?: ReactNode;
   /** The coral "Plan a pub crawl" door, the foot's one primary action. */
-  plan?: { label: string; text: string; open: () => void };
+  plan?: PlanDoor;
 }) {
   const hasRest = Boolean(rest);
   const dock = useRef<HTMLElement>(null);

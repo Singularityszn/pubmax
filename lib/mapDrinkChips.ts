@@ -1,4 +1,5 @@
 import { applyDrinkLane, DEFAULT_DRINK_LANE } from "@/lib/drinkLanes";
+import { withoutSearchDrinkWords } from "@/lib/mapSearchView";
 import type { Filters } from "@/lib/venues";
 
 // The phone map's drink chips (#3913): one tap puts the map under a drink.
@@ -59,4 +60,19 @@ export function filtersForMapDrinkChip(filters: Filters, id: MapDrinkChipId): Fi
     drinkSubtype: PINT_SUBTYPES[id] ?? "",
     drinkBrand: PINT_BRANDS[id] ?? "",
   };
+}
+
+/**
+ * A chip tap on the map. The drink view leaves any food or no-alcohol lens, and
+ * Wine drops the favourite pint, as a lane switch does.
+ */
+export function pickMapDrinkChip(id: MapDrinkChipId, map: {
+  experienceLens: string;
+  changeExperienceLens: (lens: "all") => void;
+  changeFavoritePint: (pint: null) => void;
+  setFilters: (update: (current: Filters) => Filters) => void;
+}): void {
+  if (map.experienceLens !== "all") map.changeExperienceLens("all");
+  if (id === "wine") map.changeFavoritePint(null);
+  map.setFilters((current) => filtersForMapDrinkChip({ ...current, query: withoutSearchDrinkWords(current.query) }, id));
 }

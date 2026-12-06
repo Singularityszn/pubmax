@@ -14,6 +14,7 @@ import ExploreMapDock, { ExploreFilter, type ExplorePin } from "./ExploreMapDock
 import { MapChip, MapChipRow } from "./MapChipRow";
 import MapTopBar from "./MapTopBar";
 import { MAP_DRINK_CHIPS, type MapDrinkChipId } from "@/lib/mapDrinkChips";
+import type { PlanDoor } from "@/lib/planActivationPill";
 import { MobileWildNightPreviewGate } from "@/components/wild/WildNightPreviewGate";
 import { useWildMode } from "@/lib/useWildMode";
 
@@ -134,7 +135,7 @@ export default function MobileMapShell({
   drinkChip?: MapDrinkChipId | null;
   onDrinkChip?: (id: MapDrinkChipId) => void;
   /** The coral door into planning at the map's foot (lib/planActivationPill.ts). */
-  planDoor?: { label: string; text: string; open: () => void };
+  planDoor?: PlanDoor;
   /** The chip that leads the second row, such as "£20 buys". */
   leadChip?: React.ReactNode;
   experienceFilterLabel?: "no-alcohol view" | "food view";
