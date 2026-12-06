@@ -85,6 +85,7 @@ export function drawPlanReceipt(receipt: PlanReceipt, displayFont: string): HTML
   y += 76;
   context.textAlign = "center";
   context.font = `500 16px ${MONO}`;
-  context.fillText(fit(context, receipt.link.replace(/^https?:\/\//, ""), WIDTH - SIDE * 2), WIDTH / 2, y);
+  // The share carries the full link. The paper prints only the host, so no id is cut short.
+  context.fillText(new URL(receipt.link).host.toUpperCase(), WIDTH / 2, y);
   return canvas;
 }

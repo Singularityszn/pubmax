@@ -40,7 +40,7 @@ export function planReceipt(input: {
   }
   const total = totals.subtotalPence === null
     ? { label: NO_PRICES_YET, price: null }
-    : { label: totals.pricePence === null ? `${totals.pricedStops} priced` : "A head", price: formatPence(totals.subtotalPence) };
+    : { label: totals.pricePence === null ? `${totals.pricedStops} priced ${totals.pricedStops === 1 ? "stop" : "stops"}` : "A head", price: formatPence(totals.subtotalPence) };
   const stopCount = `${input.stops.length} ${input.stops.length === 1 ? "stop" : "stops"}`;
   return {
     title: input.title,

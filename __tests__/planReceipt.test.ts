@@ -23,7 +23,7 @@ describe("the Round Receipt", () => {
   it("says No price yet for an unpriced stop and counts only the priced stops", () => {
     const receipt = planReceipt({ title: "Wine night", drinkName: "Wine", stops, prices: [550, null, 600], link });
     expect(receipt.rows[1]).toEqual({ label: "2 The Harp", price: "No price yet" });
-    expect(receipt.total).toEqual({ label: "2 priced", price: "£11.50" });
+    expect(receipt.total).toEqual({ label: "2 priced stops", price: "£11.50" });
     expect(receipt.cheapest).toBe("The Lamb");
     expect(receipt.summary).toBe("Wine night: 3 stops, £11.50 for 2 priced stops.");
   });
