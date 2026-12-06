@@ -27,7 +27,17 @@
   font-weight: 700;
 }
 
-/* The face opens You at every width. The account menu returns on the person's own page. */
-.siteNavActions:has(.siteNavYouAvatar) .authUserNav {
+/* The site bar keeps its account menu on wider screens; a phone opens You. */
+.siteNavYouAvatar {
   display: none;
+}
+
+@media (max-width: 640px) {
+  .siteNavYouAvatar {
+    display: grid;
+  }
+
+  .siteNavActions:has(.siteNavYouAvatar) .authUserNav {
+    display: none;
+  }
 }

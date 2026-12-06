@@ -137,8 +137,9 @@ function SiteNavActions({ className = "siteNavActions", showSignIn }: {
           the two full provider buttons genuinely fit (auth.css ≥1680px), so
           they can never crowd the link row into clipped fragments. */}
       {showSignIn ? <SignInButton compact /> : null}
-      {/* Every width opens You from the face, as no bar carries a You tab.
-          On the person's own page the account menu takes the slot back. */}
+      {/* A phone opens You from the face, as no bar carries a You tab. A
+          wider screen keeps the account menu, whose trigger is the face. On
+          the person's own page the account menu takes the slot back. */}
       <YouAvatarLink className="siteNavYouAvatar" signedInOnly yieldOnOwnProfile />
     </div>
   );
