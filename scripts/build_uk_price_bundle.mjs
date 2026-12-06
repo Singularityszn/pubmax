@@ -68,7 +68,6 @@ import {
 } from "@/lib/harvest/sourcePolicy";
 import { pageNamesAnotherBranch } from "@/lib/harvest/ukPriceCrawl";
 import { ESTIMATE_DRINK_CATEGORIES, estimateForPub } from "@/lib/priceEstimate";
-import { listedPriceExpired } from "@/lib/priceTier";
 import { normalizeSiteHarvestLedgerRow } from "@/lib/siteHarvestLedgerCore";
 import { estimateBaselines } from "@/lib/priceEstimateBaselines";
 import { loadUkEstimateModel } from "./lib/loadUkEstimateModel.mjs";
@@ -341,8 +340,7 @@ export async function collectRows(report, computedAt) {
     servedRefs: new Set(pubs.map((pub) => pub.ref)),
     venueAliases: existsSync(VENUE_ALIASES) ? read(VENUE_ALIASES).aliases ?? {} : {},
     baselineDays: ownReadingDays(held.values(), curated.days),
-    pinnedKeys: pinnedReadingKeys(held.values(), curated.pinned, now),
-    now,
+    pinnedKeys: pinnedReadingKeys(held.values(), curated.pinned),
     push,
     report,
   });
@@ -505,7 +503,7 @@ function curatedBaseline(now) {
     if (typeof row?.id === "string" && typeof row.priceObservedAt === "string" && !listingPublishers.has(row.priceSource)) {
       const key = ownReadingKey(row.id, "beer");
       days.set(key, row.priceObservedAt.slice(0, 10));
-      if (comparablePint(row, now) !== null && !listedPriceExpired(row.priceObservedAt, now)) pinned.add(key);
+      if (comparablePint(row, now) !== null) pinned.add(key);
     }
   }
   return { days, pinned };
@@ -527,14 +525,14 @@ const UNSOURCED_READ_DATED = new Set(["crowdsourced", null]);
  * A READ DAY ONLY FILLS A GAP. A row dated by our read of the page
  * (`dateBasis: "read"`) waits until every pack is in, and prices the pub only
  * when no price on record (`pinnedKeys`) or dated pack row could already price
- * its map pin: a live pint inside the listed window at `now`. A bottle, an
- * unserved line or an expired pint never blocks it. A read-dated row whose
+ * its map pin: a live pint. A bottle or an unserved line never blocks it.
+ * A read-dated row whose
  * `priceSource` is crowdsourced or names none has no dated evidence on the
  * page at all, so it is dropped (`droppedReadDatedUnsourced`).
  */
 export function addListingSiteRows(
   packs,
-  { owners, servedRefs, venueAliases = {}, baselineDays = new Map(), pinnedKeys = new Set(), now = Date.now(), push, report },
+  { owners, servedRefs, venueAliases = {}, baselineDays = new Map(), pinnedKeys = new Set(), push, report },
 ) {
   const priced = new Set(pinnedKeys);
   const readDated = [];
@@ -591,7 +589,7 @@ export function addListingSiteRows(
         continue;
       }
       push(bundleRow);
-      if (pricesAPin(bundleRow, now)) priced.add(key);
+      if (pricesAPin(bundleRow)) priced.add(key);
     }
   }
   fillUnpricedGaps(readDated, priced, push, report);

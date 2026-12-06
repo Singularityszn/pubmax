@@ -436,7 +436,7 @@ describe("addListingSiteRows", () => {
       }) as UkPriceBundleRow;
     const onRecord = (heldRows: UkPriceBundleRow[]) => ({
       baselineDays: ownReadingDays(heldRows, new Map()),
-      pinnedKeys: pinnedReadingKeys(heldRows, [], READ_NOW),
+      pinnedKeys: pinnedReadingKeys(heldRows, []),
       now: READ_NOW,
     });
     const pubwatchBeer = (observedAt: string, servingSize: string) => ({
@@ -469,13 +469,13 @@ describe("addListingSiteRows", () => {
       expect(fromListing.report.droppedReadDatedOnPriced).toBe(0);
     });
 
-    it("fills a pub whose only other pint is past the listed window", () => {
+    it("keeps an older recorded pint ahead of a read-dated price", () => {
       const fromMenu = run([crownTavern], onRecord([ownMenuBeer("2026-03-01T19:00:00.000Z", "Pint")]));
-      expect(fromMenu.pushed.map((pushedRow) => pushedRow.publisher)).toEqual(["Guinndex"]);
-      expect(fromMenu.report.droppedReadDatedOnPriced).toBe(0);
+      expect(fromMenu.pushed).toEqual([]);
+      expect(fromMenu.report.droppedReadDatedOnPriced).toBe(1);
       const fromListing = run([crownTavern], { before: [pubwatchBeer("2026-03-01", "Pint")], now: READ_NOW });
-      expect(fromListing.pushed.map((pushedRow) => pushedRow.publisher)).toEqual(["PubWatch UK", "Guinndex"]);
-      expect(fromListing.report.droppedReadDatedOnPriced).toBe(0);
+      expect(fromListing.pushed.map((pushedRow) => pushedRow.publisher)).toEqual(["PubWatch UK"]);
+      expect(fromListing.report.droppedReadDatedOnPriced).toBe(1);
     });
 
     it("prices a pub that has no other listed price, without carrying the date basis into the bundle", () => {

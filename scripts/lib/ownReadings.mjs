@@ -1,6 +1,5 @@
 import { isPintServingField } from "../../lib/comparablePint.mjs";
 import { isLivePintBundleRow } from "../../lib/priceRowEligibility.mjs";
-import { listedPriceExpired } from "../../lib/priceTier.ts";
 
 /** The key a venue's own reading of one drink category is filed under. */
 export function ownReadingKey(venueId, category) {
@@ -23,19 +22,19 @@ export function ownReadingDays(heldRows, curatedDays) {
   return days;
 }
 
-/** True when a bundle row could price a map pin at `now`: a live pint inside the listed window. */
-export function pricesAPin(row, now) {
-  return isPintServingField(row.servingSize) && isLivePintBundleRow(row) && !listedPriceExpired(row.observedAt, now);
+/** True when a bundle row could price a map pin. */
+export function pricesAPin(row) {
+  return isPintServingField(row.servingSize) && isLivePintBundleRow(row);
 }
 
 /**
- * The keys whose price on record could already price a map pin at `now`: a
+ * The keys whose price on record could already price a map pin: a
  * held listed row that `pricesAPin`, or a curated pint in `curatedPinned`.
  */
-export function pinnedReadingKeys(heldRows, curatedPinned, now) {
+export function pinnedReadingKeys(heldRows, curatedPinned) {
   const keys = new Set(curatedPinned);
   for (const row of heldRows) {
-    if (row.standing === "listed" && pricesAPin(row, now)) keys.add(ownReadingKey(row.venueId, row.category));
+    if (row.standing === "listed" && pricesAPin(row)) keys.add(ownReadingKey(row.venueId, row.category));
   }
   return keys;
 }

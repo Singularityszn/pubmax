@@ -7,10 +7,9 @@ export declare function ownReadingDays(
   curatedDays: ReadonlyMap<string, string>,
 ): Map<string, string>;
 
-export declare function pricesAPin(row: UkPriceBundleRow, now: number): boolean;
+export declare function pricesAPin(row: UkPriceBundleRow): boolean;
 
 export declare function pinnedReadingKeys(
   heldRows: Iterable<UkPriceBundleRow>,
   curatedPinned: Iterable<string>,
-  now: number,
 ): Set<string>;
