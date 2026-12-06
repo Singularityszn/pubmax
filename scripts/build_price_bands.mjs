@@ -8,7 +8,9 @@
 // cannot disagree about what a tercile is. The input is every enabled city
 // pack in lib/cityVenuePacks.mjs: a pub-kind row with a numeric cheapestPrice
 // is one priced pub, and a famous venue's anchor price (a cocktail, a course)
-// is not a pint and is left out. A city under MIN_PRICE_BAND_SAMPLE priced
+// is not a pint and is left out. A listing past its window on the table's
+// `asOf` day is left out too, because the map never bands it
+// (lib/priceTier.ts `listedPriceExpired`). A city under MIN_PRICE_BAND_SAMPLE priced
 // pubs gets no row of its own and reads the `all` row at runtime; its sample
 // size is still written down, so the day a second city earns a basis the
 // table says so in the diff.
@@ -21,32 +23,46 @@ import path from "node:path";
 
 import { CITY_VENUE_PACKS } from "../lib/cityVenuePacks.mjs";
 import { MIN_PRICE_BAND_SAMPLE, priceBandThresholdsFrom } from "../lib/priceBand.ts";
+import { listedPriceExpired } from "../lib/priceTier.ts";
 import { isPubVenueKind } from "../lib/venueKindFilters.ts";
 
 export const PRICE_BANDS_PATH = path.join("public", "data", "price_bands", "thresholds.json");
 
+/** The instant a table's `asOf` day stands for. */
+function priceBandAsOfInstant(asOf) {
+  const instant = Date.parse(`${asOf}T00:00:00.000Z`);
+  if (!Number.isFinite(instant)) throw new Error(`price bands: unreadable asOf day ${JSON.stringify(asOf)}`);
+  return instant;
+}
+
+/** The pint prices the map can band among one pack's rows on the `asOf` day. */
+export function cityPintPrices(rows, asOf) {
+  const now = priceBandAsOfInstant(asOf);
+  const prices = [];
+  for (const row of rows) {
+    if (!isPubVenueKind(row.kind)) continue;
+    if (typeof row.cheapestPrice !== "number" || !Number.isFinite(row.cheapestPrice)) continue;
+    if (row.cheapestPrice <= 0) continue;
+    if (listedPriceExpired(row.priceObservedAt, now)) continue;
+    prices.push(row.cheapestPrice);
+  }
+  return prices;
+}
+
 /** Pint prices per enabled city, read from the packs on disk. */
-export async function readCityPintPrices(root = process.cwd()) {
+export async function readCityPintPrices(asOf, root = process.cwd()) {
   const byCity = new Map();
   for (const [cityId, pack] of Object.entries(CITY_VENUE_PACKS)) {
     if (!pack.enabled) continue;
     const file = path.join(root, "public", pack.slimVenuesPath);
     const payload = JSON.parse(await readFile(file, "utf8"));
-    const rows = Array.isArray(payload) ? payload : payload.rows ?? [];
-    const prices = [];
-    for (const row of rows) {
-      if (!isPubVenueKind(row.kind)) continue;
-      if (typeof row.cheapestPrice !== "number" || !Number.isFinite(row.cheapestPrice)) continue;
-      if (row.cheapestPrice <= 0) continue;
-      prices.push(row.cheapestPrice);
-    }
-    byCity.set(cityId, prices);
+    byCity.set(cityId, cityPintPrices(Array.isArray(payload) ? payload : payload.rows ?? [], asOf));
   }
   return byCity;
 }
 
 /** The table lib/priceBand.ts reads. Pure over the per-city price lists. */
-export function buildPriceBandTable(byCity, minSample = MIN_PRICE_BAND_SAMPLE) {
+export function buildPriceBandTable(byCity, asOf, minSample = MIN_PRICE_BAND_SAMPLE) {
   const all = priceBandThresholdsFrom([...byCity.values()].flat(), minSample);
   if (!all) {
     throw new Error(
@@ -60,11 +76,12 @@ export function buildPriceBandTable(byCity, minSample = MIN_PRICE_BAND_SAMPLE) {
     const own = priceBandThresholdsFrom(prices, minSample);
     if (own) cities[cityId] = own;
   }
-  return { rule: "terciles", minSample, all, cities, sampleSizes };
+  return { rule: "terciles", asOf, minSample, all, cities, sampleSizes };
 }
 
 async function main() {
-  const table = buildPriceBandTable(await readCityPintPrices());
+  const asOf = new Date().toISOString().slice(0, 10);
+  const table = buildPriceBandTable(await readCityPintPrices(asOf), asOf);
   const target = path.join(process.cwd(), PRICE_BANDS_PATH);
   await mkdir(path.dirname(target), { recursive: true });
   await writeFile(target, `${JSON.stringify(table, null, 2)}\n`);
