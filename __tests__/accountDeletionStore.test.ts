@@ -53,6 +53,8 @@ type Fake = AccountDeletionDeps & {
   socialKeys: string[];
   evidenceKeys: string[];
   evidenceThrows: boolean;
+  planCoverKeysHeld: string[];
+  planCoversCleared: string[];
   releases: number;
   releaseThrows: boolean;
   releaseAnswer: unknown;
@@ -81,6 +83,14 @@ function fakeDeps(): Fake {
     socialKeys: [],
     evidenceKeys: [],
     evidenceThrows: false,
+    planCoverKeysHeld: [],
+    planCoversCleared: [],
+    async planCoverKeys() {
+      return fake.planCoverKeysHeld;
+    },
+    async clearPlanCovers(userId) {
+      fake.planCoversCleared.push(userId);
+    },
     releases: 0,
     releaseThrows: false,
     releaseAnswer: { ok: true, crews: 0, released: 0 },
@@ -252,7 +262,10 @@ describe("deleteOwnAccount", () => {
 
   it("removes non-evidence objects before deleting the auth row", async () => {
     const fake = fakeDeps();
-    const owned = seedPhotos(fake);
+    const planCover = "plan-covers/10000000-0000-4000-8000-000000000001/20000000-0000-4000-8000-000000000002.jpg";
+    fake.bucket.add(planCover);
+    fake.planCoverKeysHeld = [planCover];
+    const owned = [...seedPhotos(fake), planCover];
     const removeObjects = fake.removeObjects;
     fake.removeObjects = async (keys) => {
       expect(fake.authDeleted).toEqual([]);
@@ -261,8 +274,9 @@ describe("deleteOwnAccount", () => {
 
     expect(await deleteOwnAccount(USER, fake)).toBe("deleted");
     expect(fake.removed.flat().sort()).toEqual(
-      [...owned, "messages/conv-1/msg-1.staging.jpg"].sort(),
+      [...owned, "messages/conv-1/msg-1.staging.jpg", planCover.replace(".jpg", ".staging.jpg")].sort(),
     );
+    expect(fake.planCoversCleared).toEqual([USER]);
     expect(fake.authDeleted).toEqual([USER]);
     expect(fake.bucket.has(`night-moments/other-user/${MEMORY}/photo.jpg`)).toBe(true);
     expect(logged.events).toEqual([]);

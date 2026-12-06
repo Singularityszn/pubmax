@@ -1,0 +1,137 @@
+import sharp from "sharp";
+import { beforeEach, expect, it, vi } from "vitest";
+
+const state = vi.hoisted(() => ({
+  admin: null as unknown,
+  identity: null as null | { memberId: string; role: "host" | "guest"; collaborationAuthorized: boolean },
+}));
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/supabase", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/supabase")>();
+  return { ...actual, isSupabaseConfigured: () => state.admin !== null, requireSupabaseAdmin: () => state.admin };
+});
+vi.mock("@/lib/planStore", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/planStore")>();
+  return {
+    ...actual,
+    planMemberIdentityResult: (id: string, token: unknown) =>
+      state.admin ? Promise.resolve({ ok: true, identity: state.identity }) : actual.planMemberIdentityResult(id, token),
+  };
+});
+
+import { DELETE, GET, POST } from "@/app/api/plans/[id]/cover/route";
+import { __resetMemoryPlanCovers } from "@/lib/planCoverStore";
+import { __resetMemoryPlans, memoryPlanStore, planInviteToken } from "@/lib/planStore";
+
+beforeEach(() => {
+  state.admin = null;
+  state.identity = null;
+  __resetMemoryPlans();
+  __resetMemoryPlanCovers();
+});
+
+async function photo(): Promise<File> {
+  const bytes = await sharp({ create: { width: 64, height: 48, channels: 3, background: "#b8323c" } })
+    .withExif({ IFD0: { Copyright: "secret-owner-name" } }).jpeg().toBuffer();
+  expect(bytes.includes("secret-owner-name")).toBe(true);
+  return new File([new Uint8Array(bytes)], "crawl.jpg", { type: "image/jpeg" });
+}
+
+async function night() {
+  const created = await memoryPlanStore.create({
+    title: "Cover night", creatorName: "Host",
+    startTime: new Date(Date.now() + 3_600_000).toISOString(),
+    stops: [{ venueId: "one", venueName: "First pub", position: 0 }],
+  });
+  if (!created.ok) throw new Error("Could not create test Plan");
+  const id = created.plan.plan.id;
+  const guest = await memoryPlanStore.join(id, "Guest", { collaborationAuthorized: true, userId: "cover-guest-account" });
+  if (!guest.ok) throw new Error("Could not join test Plan");
+  const invite = await planInviteToken(id);
+  const url = (planId: string, query = "") => `http://localhost/api/plans/${planId}/cover${query}`;
+  const auth = (token?: string): HeadersInit => (token ? { authorization: `Bearer ${token}` } : {});
+  const context = (planId: string) => ({ params: Promise.resolve({ id: planId }) });
+  return {
+    id,
+    host: created.memberToken,
+    guest: guest.memberToken,
+    invite: invite.ok ? invite.inviteToken : null,
+    meta: (token?: string, planId = id) => GET(new Request(url(planId, "?meta=1"), { headers: auth(token) }), context(planId)),
+    bytes: (token?: string, query = "") => GET(new Request(url(id, query), { headers: auth(token) }), context(id)),
+    async upload(token: string | undefined, file: File | string) {
+      const form = new FormData();
+      form.set("photo", file);
+      return POST(new Request(url(id), { method: "POST", headers: auth(token), body: form }), context(id));
+    },
+    remove: (token?: string) => DELETE(new Request(url(id), { method: "DELETE", headers: auth(token) }), context(id)),
+  };
+}
+
+it("lets only the host set and remove the cover, and stores a metadata-free JPEG", async () => {
+  const n = await night();
+  expect(await (await n.meta(n.host)).json()).toEqual({ available: true, coverId: null, canEdit: true });
+  expect((await n.upload(n.guest, await photo())).status).toBe(403);
+  expect((await n.upload(undefined, await photo())).status).toBe(403);
+  expect((await n.upload(n.host, "not a file")).status).toBe(400);
+  expect((await n.upload(n.host, new File(["GIF89a"], "x.gif", { type: "image/gif" }))).status).toBe(400);
+  expect((await n.bytes(n.host)).status).toBe(404);
+
+  const saved = await n.upload(n.host, await photo());
+  expect(saved.status).toBe(200);
+  const { coverId } = await saved.json();
+  expect(await (await n.meta(n.guest)).json()).toEqual({ available: true, coverId, canEdit: false });
+
+  const served = await n.bytes(n.guest);
+  expect(served.headers.get("content-type")).toBe("image/jpeg");
+  expect(served.headers.get("cache-control")).toBe("private, no-cache");
+  const stored = Buffer.from(await served.arrayBuffer());
+  expect((await sharp(stored).metadata()).format).toBe("jpeg");
+  expect(stored.includes("secret-owner-name")).toBe(false);
+
+  expect((await n.remove(n.guest)).status).toBe(403);
+  expect((await n.bytes(n.host)).status).toBe(200);
+  expect(await (await n.remove(n.host)).json()).toEqual({ available: true, coverId: null, canEdit: true });
+  expect((await n.bytes(n.host)).status).toBe(404);
+});
+
+it("answers a stranger and an unknown Plan alike, and reads for the current invite link", async () => {
+  const n = await night();
+  await n.upload(n.host, await photo());
+  const unknown = "10000000-0000-4000-8000-0000000000ff";
+
+  const refusals = [await n.meta(), await n.meta("outsider"), await n.meta(undefined, unknown), await n.bytes(), await n.bytes("outsider")];
+  const bodies = await Promise.all(refusals.map(async (response) => [response.status, await response.json()]));
+  expect(new Set(bodies.map((body) => JSON.stringify(body))).size).toBe(1);
+  expect(bodies[0]?.[0]).toBe(403);
+  expect(JSON.stringify(bodies)).not.toContain("coverId");
+
+  expect((await n.bytes(undefined, `?invite=${n.invite}`)).status).toBe(200);
+  expect((await n.bytes(undefined, "?invite=aaaaaaaaaaaaaaaaaaaaaa")).status).toBe(403);
+});
+
+it("hides the cover and refuses a write while migration 0310 is not applied", async () => {
+  const id = "10000000-0000-4000-8000-000000000001";
+  const calls: string[] = [];
+  const missing = { data: null, error: { code: "42703", message: "column plans.cover_object_key does not exist" } };
+  const query = { select: () => query, eq: () => query, maybeSingle: async () => missing };
+  state.admin = {
+    from: (table: string) => { calls.push(`from:${table}`); return query; },
+    rpc: () => { calls.push("rpc"); throw new Error("no write may run"); },
+    storage: { from: () => { calls.push("storage"); throw new Error("no object may be written"); } },
+  };
+  state.identity = { memberId: "host", role: "host", collaborationAuthorized: true };
+  const context = { params: Promise.resolve({ id }) };
+  const headers = { authorization: "Bearer host-token" };
+
+  const meta = await GET(new Request(`http://localhost/api/plans/${id}/cover?meta=1`, { headers }), context);
+  expect(await meta.json()).toEqual({ available: false, coverId: null, canEdit: false });
+  expect((await GET(new Request(`http://localhost/api/plans/${id}/cover`, { headers }), context)).status).toBe(404);
+
+  const form = new FormData();
+  form.set("photo", await photo());
+  const refused = await POST(new Request(`http://localhost/api/plans/${id}/cover`, { method: "POST", headers, body: form }), context);
+  expect(refused.status).toBe(503);
+  expect((await refused.json()).code).toBe("PLAN_COVER_UNAVAILABLE");
+  expect((await DELETE(new Request(`http://localhost/api/plans/${id}/cover`, { method: "DELETE", headers }), context)).status).toBe(503);
+  expect(calls.every((call) => call === "from:plans")).toBe(true);
+});

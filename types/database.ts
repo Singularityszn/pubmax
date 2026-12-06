@@ -3767,6 +3767,7 @@ export type Database = {
           route_ready_at: string | null;
           social_owner_account_id: string | null;
           invite_token: string;
+          cover_object_key: string | null;
         };
         Insert: {
           id?: string;
@@ -3786,6 +3787,7 @@ export type Database = {
           route_ready_at?: string | null;
           social_owner_account_id?: string | null;
           invite_token?: string;
+          cover_object_key?: string | null;
         };
         Update: {
           id?: string;
@@ -3805,6 +3807,7 @@ export type Database = {
           route_ready_at?: string | null;
           social_owner_account_id?: string | null;
           invite_token?: string;
+          cover_object_key?: string | null;
         };
         Relationships: [
           {
@@ -12123,6 +12126,14 @@ export type Database = {
           p_account_id?: string | null;
         };
         Returns: string;
+      };
+      set_plan_cover: {
+        Args: {
+          p_plan_id: string | null;
+          p_token_hash: string | null;
+          p_cover_object_key: string | null;
+        };
+        Returns: Json;
       };
       set_social_account_suspension_admin: {
         Args: {

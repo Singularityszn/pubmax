@@ -38,6 +38,7 @@ describe("account deletion object pagination", () => {
         let cursor = "";
         const query = {
           select: () => query,
+          update: () => query,
           eq: () => query,
           not: () => query,
           or: () => { primary = true; return query; },
@@ -64,5 +65,45 @@ describe("account deletion object pagination", () => {
     expect(await deleteOwnAccount("user")).toBe("deleted");
     expect(deleted).toBe(true);
     expect(remaining.size).toBe(0);
+  });
+
+  it("removes every Plan cover photo across pages", async () => {
+    const covers = Array.from({ length: 1001 }, (_, i) => ({ id: String(i).padStart(5, "0"), cover_object_key: `plan-covers/p/${i}.jpg` }));
+    const remaining = new Set(covers.map((row) => row.cover_object_key));
+    let cleared = false;
+    state.admin = {
+      storage: { from: () => ({
+        list: async () => ({ data: [], error: null }),
+        remove: async (keys: string[]) => { for (const key of keys) remaining.delete(key); return { error: null }; },
+      }) },
+      auth: { admin: {
+        getUserById: async () => ({ data: { user: { identities: [] } }, error: null }),
+        deleteUser: async () => ({ error: null }),
+      } },
+      rpc: async () => ({ data: { ok: true, crews: 0, released: 0 }, error: null }),
+      from: (table: string) => {
+        let cursor = "";
+        let updating = false;
+        const query = {
+          select: () => query,
+          update: () => { updating = true; return query; },
+          eq: () => query,
+          not: () => query,
+          or: () => query,
+          order: () => query,
+          gt: (_column: string, value: string) => { cursor = value; return query; },
+          limit: () => query,
+          then: (resolve: (value: unknown) => void) => {
+            if (updating) cleared = true;
+            const rows = table === "plans" && !updating ? covers.filter((row) => row.id > cursor).slice(0, 1000) : [];
+            return resolve({ data: rows, error: null });
+          },
+        };
+        return query;
+      },
+    };
+    expect(await deleteOwnAccount("user")).toBe("deleted");
+    expect(remaining.size).toBe(0);
+    expect(cleared).toBe(true);
   });
 });
