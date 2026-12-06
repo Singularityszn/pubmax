@@ -178,5 +178,23 @@ alter table public.regular_night_reports add constraint regular_night_reports_re
   foreign key (reporter_user_id) references auth.users(id) on delete cascade;
 
 alter table public.round_members drop column if exists departed_at;
+-- private_social_staff_roles.profile_id stays nullable: a revoked role with no
+-- profile still holds kept moderation evidence.
+
+create or replace function public._lock_social_auth_user_accounts()
+returns trigger language plpgsql security definer set search_path=''
+as $$
+begin
+  perform public._lock_social_participant_accounts(array(
+    select account.id from public.private_social_accounts account
+    where account.supabase_user_id=old.id
+  ));
+  -- Before the tombstone writes the account row: a Crew write locks a seat row before
+  -- it locks the account row for its receipt.
+  perform 1 from public.plans where owner_user_id=old.id order by id for update;
+  perform 1 from public.plan_crew_members where user_id=old.id for update;
+  return old;
+end;
+$$;
 
 commit;

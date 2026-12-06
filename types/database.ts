@@ -4422,7 +4422,7 @@ export type Database = {
       private_social_staff_roles: {
         Row: {
           id: string;
-          profile_id: string;
+          profile_id: string | null;
           display_name: string;
           role: string;
           active: boolean;
@@ -4431,7 +4431,7 @@ export type Database = {
         };
         Insert: {
           id?: string;
-          profile_id: string;
+          profile_id?: string | null;
           display_name: string;
           role: string;
           active?: boolean;
@@ -4440,7 +4440,7 @@ export type Database = {
         };
         Update: {
           id?: string;
-          profile_id?: string;
+          profile_id?: string | null;
           display_name?: string;
           role?: string;
           active?: boolean;
