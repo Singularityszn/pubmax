@@ -74,11 +74,11 @@ function hear(socket: WebSocketRoute, text: string, tentative = false): void {
 const clientEvents = new WeakMap<WebSocketRoute, { type?: string; text?: string }[]>();
 
 /** Sign in as A with a Pal and stub the provider socket. mapOnly never opens /pal. */
-async function preparePalAccount(page: Page, memoryProposals = false, firstMessage?: string, hidden = false, under18 = false, mapOnly = false, context?: string): Promise<{ opened: Promise<WebSocketRoute> }> {
+async function preparePalAccount(page: Page, memoryProposals = false, firstMessage?: string, hidden = false, mapOnly = false, context?: string): Promise<{ opened: Promise<WebSocketRoute> }> {
   const timestamp = "2026-10-04T12:00:00.000Z";
   let pal = {
     id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", ownerId: ACCOUNTS.A.id,
-    name: "Ripley", adultAttestedAt: timestamp,
+    name: "Ripley",
     appearance: DEFAULT_PAL_DRAFT.appearance, personality: DEFAULT_PAL_DRAFT.personality,
     voice: DEFAULT_PAL_DRAFT.voice, muted: false, hidden,
     proposalPreferences: { memories: memoryProposals, routes: true }, masteryPoints: 0,
@@ -87,7 +87,7 @@ async function preparePalAccount(page: Page, memoryProposals = false, firstMessa
   await page.route("**/api/pub-pal", (route) => {
     if (route.request().method() === "DELETE") return route.fulfill({ json: { ok: true } });
     if (route.request().method() === "PATCH") pal = { ...pal, ...route.request().postDataJSON() };
-    return route.fulfill({ json: { pal, adultOnFile: !under18, under18 } });
+    return route.fulfill({ json: { pal } });
   });
   await page.route("**/api/pub-pal/memories", (route) => route.fulfill({ json: { memories: [] } }));
   await page.route("**/api/pub-pal/tool-turn", (route) => route.fulfill({ status: 204 }));
@@ -162,7 +162,7 @@ async function preparePalAccount(page: Page, memoryProposals = false, firstMessa
 }
 
 async function openLiveVoice(page: Page, memoryProposals = false, firstMessage?: string, hidden = false, context?: string): Promise<WebSocketRoute> {
-  const { opened } = await preparePalAccount(page, memoryProposals, firstMessage, hidden, false, false, context);
+  const { opened } = await preparePalAccount(page, memoryProposals, firstMessage, hidden, false, context);
   const start = page.getByRole("button", { name: "Start voice chat", exact: true });
   await expect(start).toBeVisible({ timeout: 30_000 });
   await expect(page.locator(".palVoiceEmpty")).toContainText("the conversation shows up here");
@@ -577,7 +577,7 @@ test("a cold /map defers the voice transport chunk until the chip tap", async ({
   // The runtime WebSocket access identifies the transport chunk independently
   // of its filename or source. A cold download of that chunk fails this check.
   await releaseDeferredShell(page);
-  const { opened } = await preparePalAccount(page, false, undefined, false, false, true);
+  const { opened } = await preparePalAccount(page, false, undefined, false, true);
   const scripts = new Set<string>();
   page.on("request", (request) => {
     if (request.resourceType() === "script") scripts.add(request.url());
@@ -1290,7 +1290,7 @@ for (const surface of ["planner", "story"] as const) {
     await page.setViewportSize({ width: 768, height: 900 });
     await storeThemeChoice(page, "light");
     await releaseDeferredShell(page);
-    const { opened } = await preparePalAccount(page, false, undefined, false, false, true);
+    const { opened } = await preparePalAccount(page, false, undefined, false, true);
     const path = surface === "planner"
       ? "/map?mode=build&plan=1&q=Soho&pubs=venue-1ufn31x,venue-1t8siin,venue-xiesdn"
       : "/map?landmark=big-ben";
@@ -1358,9 +1358,9 @@ test("an unavailable voice deployment offers writing without downloading the SDK
   const timestamp = new Date().toISOString();
   await page.route("**/api/pub-pal", route => route.fulfill({ json: { pal: {
     ...DEFAULT_PAL_DRAFT, id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", ownerId: ACCOUNTS.A.id,
-    name: "Ripley", adultAttestedAt: timestamp, muted: false, hidden: false, masteryPoints: 0,
+    name: "Ripley", muted: false, hidden: false, masteryPoints: 0,
     createdAt: timestamp, updatedAt: timestamp,
-  }, adultOnFile: true } }));
+  } } }));
   await page.route("**/api/pub-pal/memories", route => route.fulfill({ json: { memories: [] } }));
   await page.route("**/api/pub-pal/voice-token", async route => {
     await held;
@@ -1685,7 +1685,7 @@ for (const [width, theme] of [[390, "light"], [768, "dark"], [1440, "light"], [3
     await page.setViewportSize({ width, height: 844 });
     await storeThemeChoice(page, theme);
     await releaseDeferredShell(page);
-    const { opened } = await preparePalAccount(page, false, undefined, false, false, true);
+    const { opened } = await preparePalAccount(page, false, undefined, false, true);
     await page.goto("/map");
     await expectMapLoadingFrameReleased(page);
     const chip = page.getByRole("button", { name: "Talk to Ripley, your Pub Pal", exact: true });
@@ -1786,20 +1786,6 @@ test("signed out, the map's Pal chip offers sign-in and closes for this page vie
   await expect(page).toHaveURL(/\/login\?mode=signin&from=%2Fmap/);
 });
 
-test("an under-18 account sees no Pal chip on the map", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await releaseDeferredShell(page);
-  await preparePalAccount(page, false, undefined, false, true);
-  // The map's own eligibility read, after the Pal page's read.
-  const ruled = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/pub-pal" && response.request().method() === "GET");
-  await page.goto("/map");
-  await expectMapLoadingFrameReleased(page);
-  await ruled;
-  await expect(page.locator(".palSummon")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Talk to Ripley, your Pub Pal", exact: true })).toHaveCount(0);
-  await page.screenshot({ path: `${SHOTS}/step9-390-under18.png` });
-});
-
 test("on another city's map the Pal chip says voice talks about London for now", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await releaseDeferredShell(page);
@@ -1817,7 +1803,7 @@ test.describe("a cold map voice tap held on the network", () => {
   for (const interruption of ["background", "leave map"] as const) {
     test(`a cold map voice tap cancelled by ${interruption} needs a new tap`, async ({ page }) => {
       await releaseDeferredShell(page);
-      const { opened } = await preparePalAccount(page, false, undefined, false, false, true);
+      const { opened } = await preparePalAccount(page, false, undefined, false, true);
       await page.goto("/map");
       await expectMapLoadingFrameReleased(page);
       const chip = page.getByRole("button", { name: "Talk to Ripley, your Pub Pal", exact: true });
@@ -1881,31 +1867,12 @@ test.describe("a cold map voice tap held on the network", () => {
   }
 });
 
-test("a failed map age check hides a cached Pal chip and requests no microphone", async ({ page }) => {
-  await releaseDeferredShell(page);
-  await preparePalAccount(page, false, undefined, false, false, true);
-  await page.route("**/api/pub-pal", (route) => route.fulfill({ status: 503, json: { error: "Unavailable" } }));
-  let starts = 0;
-  page.on("request", (request) => {
-    if (new URL(request.url()).pathname === "/api/pub-pal/voice-token" && request.method() === "POST") starts += 1;
-  });
-  const checked = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/pub-pal" && response.status() === 503);
-  await page.goto("/map");
-  await checked;
-  await expectMapLoadingFrameReleased(page);
-  await expect(page.getByRole("button", { name: "Account options for Karan", exact: true })).toBeVisible();
-  await expect(page.locator(".palSummon")).toHaveCount(0);
-  await expect(page.locator(".palVoiceBar")).toHaveCount(0);
-  expect(starts).toBe(0);
-  await page.screenshot({ path: `${SHOTS}/step9-age-check-unavailable.png` });
-});
-
 test.describe("a map voice tap on a failing network", () => {
   // The offline worker answers script requests itself, past page.route.
   test.use({ serviceWorkers: "block" });
   test("a map voice tap says it is warming up, survives a failed voice download and takes a new tap", async ({ page }) => {
     await releaseDeferredShell(page);
-    const { opened } = await preparePalAccount(page, false, undefined, false, false, true);
+    const { opened } = await preparePalAccount(page, false, undefined, false, true);
     await page.goto("/map");
     await expectMapLoadingFrameReleased(page);
     const chip = page.getByRole("button", { name: "Talk to Ripley, your Pub Pal", exact: true });
@@ -1940,7 +1907,7 @@ test.describe("a map voice tap on a failing network", () => {
   });
 
   test("the Pal page says when voice did not load and loads it again on Try again", async ({ page }) => {
-    await preparePalAccount(page, false, undefined, false, false, true);
+    await preparePalAccount(page, false, undefined, false, true);
     let failing = true;
     await page.route("**/_next/static/chunks/*.js*", async (route) => {
       if (!failing) return route.continue();
@@ -1998,7 +1965,7 @@ test.describe("cold map tap chime ownership", () => {
         return { events, paused: audios.map(audio => audio.paused) };
       });
       await releaseDeferredShell(page);
-      const { opened } = await preparePalAccount(page, false, undefined, false, false, true);
+      const { opened } = await preparePalAccount(page, false, undefined, false, true);
       await page.goto("/map");
       await expectMapLoadingFrameReleased(page);
       const chip = page.getByRole("button", { name: "Talk to Ripley, your Pub Pal", exact: true });

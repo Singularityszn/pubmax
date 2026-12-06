@@ -113,7 +113,6 @@ beforeEach(async () => {
   const onboarding = await memoryPrivateIdentityStore.completeOnboarding({
     userId: "user-lucia",
     handle: "lucia_goat",
-    dateOfBirth: "1990-01-01",
   });
   expect(onboarding).toMatchObject({ ok: true });
 });
