@@ -5,6 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { installAuthDoubles } from "./helpers/authDoubles";
 import { attachBill } from "./helpers/priceBill";
+import { openVenueSecondaryActions } from "./helpers/venueActions";
 
 /**
  * The contribution gate asks two questions: a sign-in and a handle. It asks no
@@ -75,10 +76,14 @@ async function openVenueSurface(page: Page) {
 
 async function typeAndLog(page: Page): Promise<void> {
   const sheet = await openVenueSurface(page);
-  const door = sheet.locator('[data-price-door="log"]');
-  await expect(door).toBeVisible({ timeout: 30_000 });
+  const phone = (page.viewportSize()?.width ?? 0) <= 640;
   const submit = sheet.locator(".venuePriceSubmit");
+  // A phone keeps the pub's log door under More in the action card.
+  if (!phone) await expect(sheet.locator('[data-price-door="log"]')).toBeVisible({ timeout: 30_000 });
   await expect(async () => {
+    const door = phone
+      ? (await openVenueSecondaryActions(page.locator('.mobileSheetPortal[data-sheet-kind="venue"]'))).getByRole("button", { name: /^Log a price at / })
+      : sheet.locator('[data-price-door="log"]');
     await door.click();
     await expect(submit).toBeVisible({ timeout: 1_500 });
   }).toPass({ timeout: 20_000 });

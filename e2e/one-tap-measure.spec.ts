@@ -1,9 +1,10 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { BEER_MEASURES, WINE_AND_SPIRIT_MEASURES } from "../lib/drinkMeasure";
 
 import { installAuthDoubles } from "./helpers/authDoubles";
 import { attachBill, readPriceSubmission } from "./helpers/priceBill";
+import { openVenueSecondaryActions } from "./helpers/venueActions";
 
 /**
  * THE ONE-TAP PRICE DOOR ASKS THE MEASURE (review finding F-2, battle test D04).
@@ -80,6 +81,17 @@ async function openVenueSheet(page: Page) {
   return venueSheet;
 }
 
+/** On a phone the pub's log door sits under More in the action card. */
+async function openLogDoor(sheet: Locator): Promise<Locator> {
+  const submit = sheet.locator(".venuePriceSubmit");
+  await expect(async () => {
+    const more = await openVenueSecondaryActions(sheet);
+    await more.getByRole("button", { name: /^Log a price at / }).click();
+    await expect(submit).toBeVisible({ timeout: 1_500 });
+  }).toPass({ timeout: 20_000 });
+  return submit;
+}
+
 test.setTimeout(120_000);
 
 test.beforeEach(async ({ page }) => {
@@ -105,13 +117,7 @@ test("a half logged through the one-tap door travels as a half and moves no pin 
   await page.goto(`/map?sel=${UNPRICED}`);
   const sheet = await openVenueSheet(page);
 
-  const door = sheet.locator('[data-price-door="log"]');
-  await expect(door).toBeVisible({ timeout: 30_000 });
-  const submit = sheet.locator(".venuePriceSubmit");
-  await expect(async () => {
-    await door.click();
-    await expect(submit).toBeVisible({ timeout: 1_500 });
-  }).toPass({ timeout: 20_000 });
+  const submit = await openLogDoor(sheet);
   // The door scrolls the price field into view and focuses it in one frame;
   // focus is the sign the composer has settled where it will be measured.
   await expect(submit.getByRole("textbox", { name: /Price of a beer at/ })).toBeFocused();
@@ -155,12 +161,7 @@ test("a pint logged through the same door still says pint", async ({ page }) => 
 
   await page.goto(`/map?sel=${UNPRICED}`);
   const sheet = await openVenueSheet(page);
-  const door = sheet.locator('[data-price-door="log"]');
-  const submit = sheet.locator(".venuePriceSubmit");
-  await expect(async () => {
-    await door.click();
-    await expect(submit).toBeVisible({ timeout: 1_500 });
-  }).toPass({ timeout: 20_000 });
+  const submit = await openLogDoor(sheet);
   await expect(submit.getByRole("textbox", { name: /Price of a beer at/ })).toBeFocused();
 
   // Pint is the default and it is a REAL answer on screen, not an assumption.
