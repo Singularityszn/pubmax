@@ -6,7 +6,7 @@ import { useAuth } from "@/components/auth/authContext";
 import { useViewerHandle } from "@/components/auth/useViewerHandle";
 import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
 import { afterPress, listsHolding } from "@/components/savedpubs/venueListMembership";
-import { fetchSavedForHandle, readCanonicalSaved, toggleSaveDurable } from "@/lib/savedPubs";
+import { fetchSavedForHandle, readCanonicalSaved, subscribeSavedPubs, toggleSaveDurable } from "@/lib/savedPubs";
 import type { VenueKind } from "@/lib/venues";
 
 type Membership = { key: string; savedIn: string[] | null };
@@ -39,6 +39,9 @@ export function useVenueQuickLists(venueId: string, venueKind: VenueKind | undef
     };
   }, [identityResolved, handle, key, venueId, read]);
 
+  // Save to list on the same sheet writes the same lists, so read again.
+  useEffect(() => subscribeSavedPubs(() => setRead((count) => count + 1)), []);
+
   const toggle = useCallback(async (listType: string) => {
     if (!requireAccount() || busy || savedIn === null) return;
     setBusy(true);
@@ -47,7 +50,8 @@ export function useVenueQuickLists(venueId: string, venueKind: VenueKind | undef
       const durable = await toggleSaveDurable(handle, venueId, listType, undefined, venueKind, wanted);
       const local = handle ? [] : await readCanonicalSaved();
       const held = afterPress(Boolean(handle), savedIn, venueId, listType, wanted, durable, local);
-      if (held) setMembership({ key, savedIn: held });
+      // The reader may have moved to another pub while the press was in flight.
+      if (held) setMembership((current) => (current.key === key ? { key, savedIn: held } : current));
       else setRead((count) => count + 1);
     } finally {
       setBusy(false);
