@@ -147,7 +147,9 @@ export function useInboxThreadsLoader({
             forgetSurfaceSnapshot(cacheKey);
             setNeedsSignIn(read.status === 401);
             setRows({ readerKey, conversations: [] });
-            setFailed(false);
+            // A 401 for a signed-in reader is a read that did not answer. It may
+            // never read as an empty inbox, and asking again can mend it.
+            setFailed(read.status === 401);
             setPartial(false);
             return;
           }
