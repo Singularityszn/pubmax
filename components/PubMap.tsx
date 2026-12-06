@@ -5586,10 +5586,10 @@ export default function PubMap({
       </Button>
     );
   }
-  function mobilePlanDoor(): PlanDoor {
+  function mobilePlanDoor(createHref?: string): PlanDoor {
     const builtStopCount = builtStopCountFor({ mode, routeMappedActive, builtCount: builtIds.length });
     const planActive = routeMappedActive || activePlanRoute.length >= 2;
-    const door = planDoorWords({ planActive, planStopCount: routeForMap.length, builtStopCount, fixedWalk: Boolean(walkForMap), activePlanHref });
+    const door = planDoorWords({ planActive, planStopCount: routeForMap.length, builtStopCount, fixedWalk: Boolean(walkForMap), activePlanHref, createHref });
     return { ...door, open: () => (door.href ? window.location.assign(door.href) : openPlanning()) };
   }
   function renderMobileLayersPanel() {
@@ -5832,7 +5832,7 @@ export default function PubMap({
         nearbyCount={nearbyMapResultForView?.venueIds.length ?? 0}
         drinkFiltersActive={drinkFiltersActive}
         drinkLaneLabel={drinkLaneLabel(activeMapDrinkLane)}
-        planDoor={mobilePlanDoor()}
+        planDoor={mobilePlanDoor("/plan")}
         drinkChip={activeMapDrinkChip(filters)}
         onDrinkChip={(chip) => pickMapDrinkChip(chip, { experienceLens, changeExperienceLens, changeFavoritePint, setFilters })}
         experienceFilterLabel={
