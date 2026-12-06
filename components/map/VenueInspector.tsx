@@ -83,11 +83,11 @@ type VenueInspectorProps = {
   latestPintDropAt?: number | null;
   /** The venue's live Pint Drop confirmation, as priceStandingFor takes it. */
   confirmedPrice?: ConfirmedPriceInput | null;
-  /** An in-window pint report that has NOT earned the map, for the price area. */
+  /** A pint report that has NOT earned the map, for the price area. */
   provisionalPrice?: ProvisionalPriceInput | null;
   /** A public pint report PAST the window, for the price area alone. */
   agedPrice?: ProvisionalPriceInput | null;
-  /** The figures this pub's in-window drinkers DISAGREE about, for the price
+  /** The figures this pub's drinkers DISAGREE about, for the price
    *  area alone. Two prices reach no band and no pin figure. */
   disputedPrice?: DisputedPriceInput | null;
   /**

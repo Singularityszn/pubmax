@@ -29,9 +29,8 @@
 // 0117). Two drops from the same account therefore share one key and confirm
 // nothing, which is exactly the rule this module has to keep.
 //
-// The WINDOW is not decided here either. `lib/priceTier.ts` is the one module
-// that says how long a confirmation stands. What this module produces is the
-// `ConfirmedPriceInput` that decider takes.
+// A confirmation does not age out (`confirmationIsLive`). What this module
+// produces is the `ConfirmedPriceInput` that `lib/priceTier.ts` takes.
 //
 // The RECORD itself - what a confirmation is, and `confirmationIsLive` - lives
 // in the leaf `lib/pintDropConfirmationRecord.ts`, so `lib/venues.ts` can read
@@ -94,7 +93,7 @@ function isPricedObservation(drop: ConfirmableDrop): boolean {
  * THE READ SEAM. What a venue's drop lane hands `priceStandingFor` for its
  * `confirmed` input: the price the live confirmation is about, and the day it
  * was confirmed. Null when nobody has confirmed a price here, and null again
- * once the confirmation ages out, so the pub falls through to whatever weaker
+ * when the confirmation's date is missing, invalid or in the future, so the pub falls through to whatever weaker
  * standing its own evidence supports rather than reading as an empty pub.
  *
  * It is a PROJECTION of `confirmedPriceDrop` (`lib/venues.ts`) and finds
@@ -119,10 +118,10 @@ export function confirmedPriceInputFor(
 /**
  * The pair a second independent reporter has just completed, or null.
  *
- * `corroboratedPriceDrop` answers the first half: which in-window priced drop
+ * `corroboratedPriceDrop` answers the first half: which priced drop
  * at this pub is backed by the most distinct authority keys, and whether that
  * count reached the threshold. This adds the second half the Index needs - WHO
- * agreed - by picking the freshest in-window drop that carries a DIFFERENT
+ * agreed - by picking the newest drop that carries a DIFFERENT
  * authority key and reports the SAME price for the SAME drink
  * (`pintDropsAgree`, lib/pintDropAgreement.ts).
  *
@@ -181,13 +180,13 @@ function agreeingPair(
  * is `findSecondReporterConfirmation` plus the honest name for each null.
  *
  * `split` is what the "Which did you pay?" door produces when the answer is a
- * THIRD price: the pub's in-window drinkers report different figures for one
+ * THIRD price: the pub's drinkers report different figures for one
  * drink, so nothing is confirmed and the reading carries what the pub actually
  * holds. It is asked after `same_reporter`, because that is a sentence about
  * the caller and outranks a fact about the pub.
  *
  * `same_reporter` is the case the door on the venue sheet exists to explain: a
- * figure that agrees with an earlier in-window report where every agreeing
+ * figure that agrees with an earlier report where every agreeing
  * report carries ONE authority key. Nothing is confirmed, because one account
  * saying the same thing twice is one report however many nights it spans, and
  * the drinker is told exactly that instead of reading "needs a second drinker"

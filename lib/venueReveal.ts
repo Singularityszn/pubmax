@@ -27,8 +27,8 @@ export type VenueRevealRequest = {
 };
 
 /**
- * Beat 3 motion grammar: the Beermat Drop is earned only by a corroborated,
- * in-window community figure. Provisional rows slide flat; unknown stays still.
+ * Beat 3 motion grammar: the Beermat Drop is earned only by a corroborated
+ * community figure. Provisional rows slide flat; unknown stays still.
  */
 export type VenuePriceRevealMotion = "drop" | "slide" | "static";
 

@@ -2745,7 +2745,7 @@ export default function PubMap({
         combined.add(venueId);
       }
     }
-    // The Pint Drop lane feeds the same mark: a lone in-window drop no longer
+    // The Pint Drop lane feeds the same mark: a lone drop no longer
     // paints a band or prints a figure (corroboratedPriceDrop gate), so its
     // first submitter sees the map change HERE instead — visibility without
     // authority, the same deal community submissions get.

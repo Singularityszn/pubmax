@@ -1012,8 +1012,8 @@ export function provisionalPriceDrop<D extends SummaryDrop>(
 // had already arrived and disagreed.
 //
 // The reading is over the drink group the provisional lane would otherwise
-// print: the freshest in-window pint drop names the drink, and every other
-// in-window drop about that same drink and measure joins it
+// print: the newest pint drop names the drink, and every other drop from
+// about the same time about that same drink and measure joins it
 // (`drinksMayBeOne`). Two distinct figures in that group is a SPLIT, and a
 // split is a fact to print rather than a tie to break — nothing here picks a
 // winner, averages, or takes the newer figure.
@@ -1094,11 +1094,6 @@ export function uncheckedPriceDrop<D extends SummaryDrop>(
 // is telling the reader two things about one pub (captain's cut, 5 Sept 2026:
 // that regression may never return). The sheet keeps the figure
 // (lib/venuePriceLane.ts, the `aged` lane).
-//
-// An AGED-OUT CONFIRMATION lands here too. A confirmation is never deleted for
-// being old; it simply stops answering (confirmationIsLive), and both drops of
-// its pair are older than it, so the pub reads as aged-out at read time and
-// nothing is written.
 //
 // Answers null while any stronger read is speaking, so one pub never offers
 // two figures. Ties keep the earlier (newest-first) drop, matching the store's

@@ -21,7 +21,7 @@
 // This is the Pint Drop lane's own bar, and it is the stricter one because a
 // Pint Drop names a drink, a measure and a receipt.
 //
-// Nothing here reads a clock or a window. The caller filters to the in-window
+// Nothing here reads a clock or a window. The caller filters to the
 // public pint rows it trusts and hands them over; `lib/venues.ts` is the one
 // caller that does that filtering.
 

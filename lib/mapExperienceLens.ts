@@ -64,8 +64,7 @@ export function filtersForDrinkPriceLens(
 
 /**
  * Trusted map price for one selected drink category per venue. The map
- * candidate, corroboration floor and max-age window are the same gates beer
- * already uses. Keeping this outside VenueSignal prevents a whisky figure from
+ * candidate and corroboration floor are the same gates beer already uses. Keeping this outside VenueSignal prevents a whisky figure from
  * ever becoming pint authority.
  */
 export function trustedDrinkLensPrices(
@@ -130,7 +129,7 @@ function noAlcoholLabel(category: NoAlcoholDrinkCategory): string {
 
 /**
  * Best trusted no-alcohol price per venue. Every category has to earn the same
- * corroboration and age gates as beer, but the result stays outside pint
+ * corroboration gate as beer, but the result stays outside pint
  * VenueSignal state.
  */
 export function trustedNoAlcoholLensPrices(

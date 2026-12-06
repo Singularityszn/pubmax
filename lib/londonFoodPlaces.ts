@@ -160,11 +160,11 @@ export function foodPlacePriceRefusal(input: {
 /**
  * What a counter's community Coke Zero or Diet Coke price says right now.
  *
- * `agreed` is the corroborated in-window figure, the same test that lets a
+ * `agreed` is the corroborated figure, the same test that lets a
  * pub's price colour a pin (`drivesMap`), so a counter's figure is never
  * stronger here than it would be anywhere else. `logged-once` is one drinker's
- * in-window report: it is shown, dated and named as one voice, and it is never
- * ranked beside an agreed figure. Anything older, or nothing at all, is `none`.
+ * report: it is shown, dated and named as one voice, and it is never
+ * ranked beside an agreed figure. Nothing at all is `none`.
  */
 export type FoodPlacePriceStanding =
   | { kind: "agreed"; priceGbp: number; submittedAt: number; corroborations: number }

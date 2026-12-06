@@ -37,7 +37,7 @@ export type VenuePriceLaneName =
   | "estimate";
 
 /**
- * A pint report that is in window but has NOT earned the map, as
+ * A pint report that has NOT earned the map, as
  * `provisionalPriceDrop` (lib/venues.ts) found it. `observedAt` takes an epoch
  * or an ISO string because the drop signal carries epoch milliseconds and the
  * venue record carries ISO; `formatFreshness` reads both.
@@ -49,7 +49,7 @@ export type ProvisionalPriceInput = {
    * The public handle an unchecked report was logged under, or absent when
    * `isUncheckedPrice` (lib/pintDropReceipt.ts) is false. Its presence is the signal:
    * the lane that carries it prints no band, and the trust chip reads
-   * `unchecked` on the in-window lane (lib/pintTrust.ts `trustChipStateFor`).
+   * `unchecked` (lib/pintTrust.ts `trustChipStateFor`).
    */
   uncheckedBy?: string | null;
 };
@@ -60,7 +60,7 @@ function uncheckedField(input: ProvisionalPriceInput): { uncheckedBy?: string } 
 }
 
 /**
- * The figures a pub's in-window drinkers DISAGREE about, as
+ * The figures a pub's drinkers DISAGREE about, as
  * `disputedPintPrices` (lib/venues.ts) found them, with the day the freshest of
  * them was logged. It carries no single figure on purpose: a split has none,
  * and the whole point of the lane is that we stop choosing one.
@@ -226,8 +226,7 @@ export function venuePriceLane(
     return { lane: "baseline", cheapestPrice, ...heldPriceEvidence(venue, cheapestPrice) };
   }
   // AN AGED REPORT SITS BELOW THE BASELINE AND ABOVE THE MODEL. Below, because
-  // a report past the window is no longer about tonight and the baseline at
-  // least claims to be a price on record. Above, because a drinker did pay it
+  // the baseline claims to be a price on record. Above, because a drinker did pay it
   // one night and a modelled figure was paid by nobody. It is a lane rather
   // than nothing because the drop is still a visible public drop, so
   // "No price yet" here would be untrue.

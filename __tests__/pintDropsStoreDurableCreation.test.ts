@@ -75,7 +75,7 @@ vi.mock("@/lib/supabase", () => ({
   requiresSupabaseStore: () => false,
 }));
 
-import { toDTO, deletePhotos, memoryPintDropStore, supabasePintDropStore, UncheckedPriceNotStorableError } from "@/lib/pintDropsStore";
+import { memoryPintDropStore, supabasePintDropStore, UncheckedPriceNotStorableError } from "@/lib/pintDropsStore";
 
 import type { PersistableDrop } from "@/lib/pintDropsStore";
 

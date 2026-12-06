@@ -1265,7 +1265,7 @@ commit.
 - **Route / method:** `POST app/api/price-submit/route.ts` (`fm/price-submission`).
   A drinker standing in the pub logs tonight's price for one drink category; it
   shows on the venue sheet at once, and the pin/card restamp only after the
-  trust gate (second independent submitter, 30-day window - policy in
+  trust gate (second independent submitter - policy in
   `lib/communityPrice.ts`). It is where a figure first enters the map from the
   community. The anonymous `POST /api/price-confirm` that used to sit beside it,
   counting vouches for an already-displayed figure, was RETIRED by contribution

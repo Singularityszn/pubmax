@@ -384,7 +384,7 @@ type PubMapCanvasProps = {
    */
   whatsOnByVenue?: Map<string, VenueWhatsOnSummary> | null;
   /**
-   * Venues carrying an in-window pint report that has not earned the map yet.
+   * Venues carrying a pint report that has not earned the map yet.
    * Paints the provisional badge and nothing else — the price a pin claims
    * still arrives only through `venueSignals`
    * (components/map/communityPriceSignals.ts).
