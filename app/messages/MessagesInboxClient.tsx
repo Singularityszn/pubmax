@@ -244,7 +244,7 @@ export default function MessagesInboxClient({
         <div className="messagesInboxEmpty" role="status">
           <RobinMark />
           <EmptyState
-            title="No messages yet"
+            title="No messages yet."
             action={<Link href="/plan" prefetch={false}>Plan a pub crawl</Link>}
           >
             Message a mate, or send a plan to a group chat.
