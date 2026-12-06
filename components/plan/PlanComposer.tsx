@@ -3880,7 +3880,7 @@ function PlanComposerForm({
       {creatorName ? <p>Shown on the invite as {creatorName}</p> : null}
       <div className="planComposer__field">
         <label htmlFor="plan-time">{building ? "Date and time (London)" : nightContext && !planUsesPintPrices(nightContext) ? "First stop" : "First pint"}</label>
-        <input id="plan-time" type="datetime-local" required disabled={submitting} aria-invalid={lockHint === PLAN_START_TIME_HINT ? true : undefined} aria-describedby={lockHint === PLAN_START_TIME_HINT ? "plan-lock-hint" : undefined} value={startTime} onChange={(event) => updatePlanStartTime(event.target.value)} />
+        <input id="plan-time" type="datetime-local" required disabled={submitting} aria-invalid={lockHint === PLAN_START_TIME_HINT ? true : undefined} aria-describedby={lockHint === PLAN_START_TIME_HINT ? "plan-lock-hint" : undefined} value={startTime} onChange={(event) => { startOwnCrawl(); updatePlanStartTime(event.target.value); }} />
         {/* Late in the evening the default is tomorrow at 19:00, so the night
             the reader is standing in needs a door of its own. It carries the
             date because an early-hours slot reads as tomorrow on a calendar
@@ -3893,7 +3893,7 @@ function PlanComposerForm({
             disabled={submitting}
             onClick={() => {
               const slot = tonightLondonStartInput();
-              if (slot) updatePlanStartTime(slot);
+              if (slot) { startOwnCrawl(); updatePlanStartTime(slot); }
             }}
           >
             Tonight, {tonightLabel}
