@@ -8,8 +8,8 @@ vi.mock("@/components/auth/authContext", () => ({ useAuth: () => ({ ...auth, get
 vi.mock("@/components/auth/useViewerSession", () => ({
   useViewerSession: () => ({ signedOut: !auth.loading && auth.user === null }),
 }));
-// Account switching is checked on /plan, where the chip is the link to the Pal.
-const route = vi.hoisted(() => ({ pathname: "/plan", push: vi.fn() }));
+// Account switching is checked on the map, the one page that carries the chip.
+const route = vi.hoisted(() => ({ pathname: "/map", push: vi.fn() }));
 vi.mock("next/navigation", () => ({
   usePathname: () => route.pathname,
   useRouter: () => ({ push: route.push }),
@@ -67,7 +67,7 @@ beforeEach(() => {
   sessionStorage.clear();
   auth.user = { id: "account-a" };
   auth.loading = false;
-  route.pathname = "/plan";
+  route.pathname = "/map";
   eligibility.under18 = false;
   vi.mocked(authedActionFetch).mockImplementation(async () => Response.json({ pal: null, under18: eligibility.under18 }));
   voice.startSession.mockReset();
@@ -148,20 +148,6 @@ describe("mounted Pal shortcut ownership", () => {
     expect(cues).toHaveLength(1);
   });
 
-  it("stops the map tap chime when the session download fails", async () => {
-    route.pathname = "/map";
-    const download = deferred<Awaited<ReturnType<typeof loadPalVoiceSession>>>();
-    vi.mocked(loadPalVoiceSession).mockReturnValueOnce(download.promise);
-    await act(async () => {
-      root.render(createElement(Fragment, null, createElement(PubPalSummon), createElement(PalVoiceHost)));
-    });
-    await act(async () => { host.querySelector<HTMLButtonElement>("button")!.click(); });
-    expect(cues[0]?.paused).toBe(false);
-    await act(async () => { download.reject(new Error("Download failed")); });
-    expect(cues[0]?.paused).toBe(true);
-    expect(voice.startSession).not.toHaveBeenCalled();
-  });
-
   it("retires the previous account's cheer and night offer when a new Pal arrives", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
     vi.setSystemTime(new Date(2026, 9, 18, 9, 0));
@@ -177,10 +163,10 @@ describe("mounted Pal shortcut ownership", () => {
     localStorage.setItem(DEVICE_ACCOUNT_OWNER_KEY, "account-b");
     savePal("account-b", "Pip");
     await render();
-    expect(host.querySelector("a")?.getAttribute("aria-label")).toContain("Pip");
+    expect(host.querySelector(".palSummon")?.getAttribute("aria-label")).toContain("Pip");
     expect(readPendingCompletedNight()?.planId).toBe(planId);
     expect(readActivePlan()?.palContext?.id).toBe("pal-account-a");
-    expect(host.querySelector("a")?.classList.contains("isCheering")).toBe(false);
+    expect(host.querySelector(".palSummon")?.classList.contains("isCheering")).toBe(false);
     expect(host.querySelector("small")?.textContent).toBe("Morning. Tap to plan tonight");
     await act(async () => { vi.advanceTimersByTime(6_001); });
     expect(host.querySelector("small")?.textContent).toBe("Morning. Tap to plan tonight");
@@ -211,10 +197,10 @@ describe("mounted Pal shortcut ownership", () => {
 
   it("removes the previous account's shortcut during an account switch on the same route", async () => {
     await render();
-    expect(host.querySelector("a")?.getAttribute("aria-label")).toContain("Robin");
+    expect(host.querySelector(".palSummon")?.getAttribute("aria-label")).toContain("Robin");
     auth.user = { id: "account-b" };
     await render();
-    expect(host.querySelector("a")).toBeNull();
+    expect(host.querySelector(".palSummon")).toBeNull();
   });
 
   it("does not paint the previous account before effects process an account switch", async () => {
@@ -237,7 +223,7 @@ describe("mounted Pal shortcut ownership", () => {
     savePal("account-b", "Pip");
     const saved = localStorage.getItem(LOCAL_PAL_KEY);
     await render();
-    expect(host.querySelector("a")?.getAttribute("aria-label")).toContain("Pip");
+    expect(host.querySelector(".palSummon")?.getAttribute("aria-label")).toContain("Pip");
     expect(localStorage.getItem(LOCAL_PAL_KEY)).toBe(saved);
   });
 
@@ -265,13 +251,13 @@ describe("mounted Pal shortcut ownership", () => {
     await render();
     auth.loading = true;
     await render();
-    expect(host.querySelector("a")).toBeNull();
+    expect(host.querySelector(".palSummon")).toBeNull();
   });
 
   it("refreshes a renamed Pal after a same-tab cache write", async () => {
     await render();
     await act(async () => { savePal("account-a", "Pip"); announceLocalPalChange(); });
-    expect(host.querySelector("a")?.getAttribute("aria-label")).toContain("Pip");
+    expect(host.querySelector(".palSummon")?.getAttribute("aria-label")).toContain("Pip");
   });
 
   it("removes a stale Pal when another tab changes the owner stamp", async () => {
@@ -289,7 +275,7 @@ describe("mounted Pal shortcut ownership", () => {
       savePal("account-a", "Pip");
       window.dispatchEvent(new StorageEvent("storage", { key: LOCAL_PAL_KEY }));
     });
-    expect(host.querySelector("a")?.getAttribute("aria-label")).toContain("Pip");
+    expect(host.querySelector(".palSummon")?.getAttribute("aria-label")).toContain("Pip");
   });
 
   it("does not show an unstamped cached Pal", async () => {
@@ -326,5 +312,21 @@ describe("mounted Pal shortcut ownership", () => {
     eligibility.under18 = undefined;
     await render();
     expect(host.querySelector(".palSummon")).toBeNull();
+  });
+
+  // Last on purpose: a failed voice download lasts for the page, as it does in a
+  // real tab, so every chip after it would say so.
+  it("stops the map tap chime when the session download fails", async () => {
+    route.pathname = "/map";
+    const download = deferred<Awaited<ReturnType<typeof loadPalVoiceSession>>>();
+    vi.mocked(loadPalVoiceSession).mockReturnValueOnce(download.promise);
+    await act(async () => {
+      root.render(createElement(Fragment, null, createElement(PubPalSummon), createElement(PalVoiceHost)));
+    });
+    await act(async () => { host.querySelector<HTMLButtonElement>("button")!.click(); });
+    expect(cues[0]?.paused).toBe(false);
+    await act(async () => { download.reject(new Error("Download failed")); });
+    expect(cues[0]?.paused).toBe(true);
+    expect(voice.startSession).not.toHaveBeenCalled();
   });
 });

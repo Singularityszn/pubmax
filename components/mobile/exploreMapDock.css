@@ -158,6 +158,22 @@
 
   .exploreMapEdge > * { pointer-events: auto; }
 
+  /* The header action pill (MapActionPill.tsx): the Pal, notifications and
+     Messages in the top corner, on the chrome's glass. */
+  .mapActionPill {
+    justify-self: end;
+    gap: 2px;
+    margin: 0;
+    padding: 3px;
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-pill);
+    background: var(--glass-fill);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
+    pointer-events: auto;
+  }
+
   .explorePinCard {
     grid-row: 2;
     display: flex;
@@ -194,8 +210,8 @@
     display: none;
   }
 
-  body:has(.appShell:is(.detail-open, .plan-open, .story-open)) :is(.exploreMapDock, .exploreMapEdge),
-  body:has(.mobileSheetPortal:not([data-sheet-exiting="true"])) :is(.exploreMapDock, .exploreMapEdge) {
+  body:has(.appShell:is(.detail-open, .plan-open, .story-open)) :is(.exploreMapDock, .exploreMapEdge, .mapActionPill),
+  body:has(.mobileSheetPortal:not([data-sheet-exiting="true"])) :is(.exploreMapDock, .exploreMapEdge, .mapActionPill) {
     visibility: hidden;
   }
 }

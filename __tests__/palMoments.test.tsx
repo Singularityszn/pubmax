@@ -4,8 +4,11 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/components/auth/authContext", () => ({ useAuth: () => ({ user: { id: "owner" }, loading: false, getCurrentUserId: () => "owner" }) }));
-// The chip's cheer is the same on every surface; home keeps it the Pal link.
-vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
+// The chip lives on the map. With voice unavailable it is the link to the Pal,
+// which keeps its name and line readable here.
+vi.mock("next/navigation", () => ({ usePathname: () => "/map" }));
+vi.mock("@/components/pubpal/usePalVoiceEligibility", () => ({ usePalVoiceEligibility: () => "eligible" }));
+vi.mock("@/components/pubpal/usePalVoiceAvailability", () => ({ usePalVoiceAvailability: () => "unavailable" }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 
 import PalCheer, { palCheerLine } from "@/components/pal/PalCheer";
