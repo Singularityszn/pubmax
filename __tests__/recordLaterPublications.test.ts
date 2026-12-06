@@ -8,7 +8,7 @@
 
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { constants, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -347,7 +347,7 @@ describe("saved publication replay ledger preservation", () => {
     const root = mkdtempSync(join(process.cwd(), ".reproducible-packs-"));
     try {
       for (const directory of ["scripts", "lib", "data", "public"]) {
-        cpSync(join(process.cwd(), directory), join(root, directory), { recursive: true });
+        cpSync(join(process.cwd(), directory), join(root, directory), { recursive: true, mode: constants.COPYFILE_FICLONE });
       }
       for (const file of ["package.json", "tsconfig.json"]) cpSync(join(process.cwd(), file), join(root, file));
       symlinkSync(join(process.cwd(), "node_modules"), join(root, "node_modules"), "dir");
