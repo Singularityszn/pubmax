@@ -110,11 +110,14 @@ describe("Pub Pal first meeting and onboarding", () => {
     expect(readPalOnboardingDraft(owner)?.draft.personality).toEqual(personality);
   });
 
-  it("lets a fresh visitor meet Pub Pal before making a Crawl Route", () => {
+  it("asks a signed-out visitor to sign in before any input", () => {
     const image = container.querySelector<HTMLImageElement>('img[alt="Pub Pal"]');
     expect(image?.src).toContain("/pal/circuit-robin-");
-    expect(buttonContaining("Meet your Pub Pal")).toBeTruthy();
-    expect(container.textContent).not.toContain("First, describe your night.");
+    expect(container.querySelector("h1")?.textContent).toBe("Sign in to ask Pal");
+    expect(container.querySelector("input, textarea, form")).toBeNull();
+    expect(container.textContent).not.toContain("Meet your Pub Pal");
+    const signIn = [...container.querySelectorAll<HTMLAnchorElement>("a")].find((link) => link.textContent === "Sign in");
+    expect(new URL(signIn!.href).searchParams.get("from")).toBe("/pal/chat");
   });
 
   it("resumes a returning guest at the saved setup step", async () => {
@@ -176,38 +179,17 @@ describe("Pub Pal first meeting and onboarding", () => {
     expect(container.textContent).toContain("1 of 4");
   });
 
-  // A guest who sets up a Pal hears it needs an account on the first step, and
-  // the choices they make before signing in carry over.
-  it("keeps a guest's setup choices through sign-in", async () => {
+  it("switches from the default robin to another rendered form", async () => {
     await act(async () => root?.unmount());
-    authState.current = { user: null, loading: false, configured: true, providerAuthState: "signed-out" };
+    authState.current = { user: { id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc" }, loading: false, configured: true };
+    transport.request.mockImplementation(async (input) => {
+      if (input === "/api/pub-pal") return Response.json({ pal: null });
+      if (input === "/api/pub-pal/memories") return Response.json({ memories: [] });
+      throw new Error(`Unexpected Pal request: ${String(input)}`);
+    });
     root = createRoot(container);
     await act(async () => root?.render(createElement(PalExperience)));
     await settle();
-
-    await act(async () => buttonContaining("Meet your Pub Pal").click());
-    await settle();
-    expect(container.textContent).toContain("1 of 4");
-    expect(container.querySelector(".palAccountGate")?.textContent).toContain("Pub Pal needs an account");
-
-    await act(async () => buttonContaining("Greyhound").click());
-    await act(async () => window.dispatchEvent(new Event("pagehide")));
-
-    const ownerId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
-    transport.request.mockImplementation(async (input) => {
-      if (input === "/api/pub-pal") return Response.json({ pal: null });
-      throw new Error(`Unexpected Pal request: ${String(input)}`);
-    });
-    authState.current = { user: { id: ownerId }, loading: false, configured: true };
-    await act(async () => root?.render(createElement(PalExperience)));
-    await settle();
-
-    expect(container.textContent).toContain("1 of 4");
-    expect(buttonContaining("Greyhound").getAttribute("aria-pressed")).toBe("true");
-    expect(readPalOnboardingDraft(ownerId)?.draft.appearance.species).toBe("greyhound");
-  });
-
-  it("switches from the default robin to another rendered form", async () => {
     await act(async () => {
       buttonContaining("Meet your Pub Pal").click();
     });
@@ -215,7 +197,7 @@ describe("Pub Pal first meeting and onboarding", () => {
     const greyhound = buttonContaining("Greyhound");
     expect(robin.getAttribute("aria-pressed")).toBe("true");
     expect(container.querySelector('img[alt="Pub Pal"]')).not.toBeNull();
-    // Chat first: a guest in setup keeps the written ask. Sending asks for sign-in.
+    // Chat first: setup keeps the written ask.
     expect(container.querySelector('a[href="/pal/chat"]')?.textContent).toBe("Ask in writing");
 
     await act(async () => {
@@ -314,11 +296,6 @@ describe("Pub Pal setup for a signed-in account", () => {
 
   // The meeting screen is a form screen: the chat box's own send is its one primary (#3363).
   const chatBox = () => container.querySelector<HTMLButtonElement>('form[action="/pal/chat"] button[data-primary-action]');
-
-  it("puts the chat first for a signed-out visitor, with setup optional", () => {
-    expect(chatBox()).not.toBeNull();
-    expect(buttonContaining("Meet your Pub Pal").closest("[data-primary-action]")).toBeNull();
-  });
 
   it("puts the chat first for a signed-in account, before setup", async () => {
     await renderSignedIn();

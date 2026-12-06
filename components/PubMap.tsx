@@ -175,9 +175,8 @@ class MapCanvasBoundary extends Component<
     );
   }
 }
-const MobileMapShell = dynamic(() => import("@/components/mobile/MobileMapShell"), {
-  ssr: false,
-});
+const MobileMapShell = dynamic(() => import("@/components/mobile/MobileMapShell"), { ssr: false });
+const MapBestPintCard = dynamic(() => import("@/components/map/goldenPint/MapBestPintCard"), { ssr: false });
 import { Sheet } from "@/components/ui/sheet";
 import { useMobileTflStatus } from "@/components/mobile/useMobileTflStatus";
 import { Button } from "@/components/ui/button";
@@ -186,9 +185,7 @@ const SpoonsValueLensControl = dynamic(
   () => import("@/components/map/SpoonsValueLensControl"),
   { ssr: false },
 );
-const DrinkLanePicker = dynamic(() => import("@/components/map/DrinkLanePicker"), {
-  ssr: false,
-});
+const DrinkLanePicker = dynamic(() => import("@/components/map/DrinkLanePicker"), { ssr: false });
 const DrinkShapeChips = dynamic(() => import("@/components/map/DrinkShapeChips"), {
   ssr: false,
 });
@@ -5871,6 +5868,8 @@ export default function PubMap({
         }}
         onDismissPin={() => setExplorePin(undefined)}
         mapNotice={renderMapSurfaceToast()}
+        restCard={pinsRevealed && experienceLens === "all" && !spoonsValueLane && !favoriteBeer ? <MapBestPintCard map={liveMap}
+          venues={canvasVenues} lensPrices={activeLensPrices} signals={venueSignals} zoneIndex={zoneIndex} drink={activeMapDrinkLane} onOpen={selectVenue} /> : null}
         pricesTabOpen={mobileLayersTab === "prices"}
         onOpenControls={(tab) => {
           setMobileLayersTab(tab);
@@ -6384,7 +6383,7 @@ export default function PubMap({
         onBoundsChange={handleMapBoundsChange}
         onMapInstance={setLiveMap}
       />
-      <MapLiveOverlays map={liveMap} sunChaserOn={sunChaserOn} venues={filteredPubVenues} />
+      <MapLiveOverlays map={liveMap} sunChaserOn={sunChaserOn} venues={filteredPubVenues} drink={experienceLens === "all" ? activeMapDrinkLane : null} />
       </MapCanvasBoundary>
     );
   }

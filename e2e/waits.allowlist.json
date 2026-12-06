@@ -182,11 +182,6 @@
       "count": 1
     },
     {
-      "file": "e2e/listing-count-clarity.spec.ts",
-      "kind": "testTimeout",
-      "count": 1
-    },
-    {
       "file": "e2e/map-accessibility.spec.ts",
       "kind": "testTimeout",
       "count": 7

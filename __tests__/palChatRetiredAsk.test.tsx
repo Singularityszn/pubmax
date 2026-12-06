@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-// A guest question still waiting on a pub lookup when the chat body leaves
-// (sign-in remounts the chat for the new account) must never reach the Pal,
-// so it can never be sent as the account that arrived meanwhile.
+// A question still waiting on a pub lookup when the chat body leaves (an
+// account change remounts the chat) must never reach the Pal, so it can never
+// be sent as the account that arrived meanwhile.
 
 import { act, createElement, StrictMode, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { AuthContext, useAuth, type AuthContextValue } from "@/components/auth/authContext";
 
 type Venue = { id: string; name: string } | null;
 const lookup = vi.hoisted(() => ({ resolve: (() => {}) as (venue: Venue) => void }));
@@ -45,6 +46,12 @@ vi.mock("@elevenlabs/react", () => ({
   useConversationStatus: () => ({ status: "disconnected" }),
 }));
 
+function SignedIn({ children }: { children: ReactNode }) {
+  const value = useAuth();
+  const user = { id: "account-a" } as AuthContextValue["user"];
+  return createElement(AuthContext.Provider, { value: { ...value, user, providerAuthState: "authenticated", identityResolved: true } }, children);
+}
+
 let host: HTMLDivElement;
 let root: Root;
 
@@ -67,7 +74,7 @@ afterEach(() => {
 
 async function render(strict = false) {
   const { default: PalChat } = await import("@/components/pal/PalChat");
-  const chat = createElement(PalChat);
+  const chat = createElement(SignedIn, null, createElement(PalChat));
   await act(async () => root.render(strict ? createElement(StrictMode, null, chat) : chat));
   await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
 }
@@ -107,9 +114,9 @@ it("opens no map for a pub found after the account changed", async () => {
   await act(async () => root.unmount());
 });
 
-it("drops a guest question whose pub lookup ends after the chat body has gone", async () => {
+it("drops a question whose pub lookup ends after the chat body has gone", async () => {
   const { default: PalChat } = await import("@/components/pal/PalChat");
-  await act(async () => root.render(createElement(PalChat)));
+  await act(async () => root.render(createElement(SignedIn, null, createElement(PalChat))));
   await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
   const input = host.querySelector("input");
   expect(input).not.toBeNull();

@@ -77,7 +77,7 @@ describe.each(["initial", "browser"] as const)("Tonight exclusions in the %s rea
       for (const observedAt of [cask.observedAt, ""]) {
         const doc = documentFor(path, [{ ...cask, observedAt }], out);
         expect(doc.body.textContent).not.toMatch(TONIGHT_SOURCE_EXPLANATION);
-        expect(doc.querySelector(".tonightPrimary")?.getAttribute("data-status"))
+        expect(doc.querySelector('[data-testid="tonight-screen"]')?.getAttribute("data-listings-status"))
           .toBe(out.pending ? "idle" : "error");
         expect(doc.body.textContent).not.toContain("Bluegrass");
       }

@@ -34,12 +34,6 @@ import {
   type RegularNightReportKind,
 } from "@/lib/regularNightReports";
 
-export const REGULAR_NIGHT_SOURCE_PATHS = {
-  quiz: "/data/whats_on/quiz_london.json",
-  music: "/data/whats_on/music_london.json",
-  sport: "/data/whats_on/sport_attributes.json",
-} as const;
-
 type RegularNightKind = "quiz" | "music" | "sport";
 
 const REGULAR_NIGHT_WEEKDAYS = [
@@ -409,9 +403,6 @@ export function regularNightsForWeekday(
   };
 }
 
-/** The heading of the drinker list, inside the regular nights block. */
-export const DRINKER_REGULAR_NIGHTS_HEADING = "From drinkers";
-
 /** "7:30pm", the way a pub board says it. */
 export function regularNightTimeLabel(time: string | null): string | null {
   const match = time ? /^(\d{2}):(\d{2})$/.exec(time) : null;
@@ -422,9 +413,6 @@ export function regularNightTimeLabel(time: string | null): string | null {
   const twelve = hour % 12 === 0 ? 12 : hour % 12;
   return minute === "00" ? `${twelve}${suffix}` : `${twelve}:${minute}${suffix}`;
 }
-
-/** The heading of the block, which says what it is before anything else. */
-export const REGULAR_NIGHTS_HEADING = "Regular nights";
 
 export function regularNightsLead(answer: Pick<RegularNightsAnswer, "weekdayLabel">): string {
   return `What runs on ${answer.weekdayLabel}s. Not tonight’s listing, so check before you go.`;

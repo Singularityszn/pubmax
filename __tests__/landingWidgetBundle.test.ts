@@ -39,7 +39,7 @@ it("emits optional landing widgets outside the initial JavaScript chunks", async
   expect(modules).toContain(join(process.cwd(), "components/landing/LandingPage.tsx"));
   for (const widget of [
     "DotFooter", "WildNightPreviewPicker", "RoundRota", "BoroughBingo",
-    "NightFall", "PalHop", "LastOrdersBell", "PourLoader", "PintLine", "CrawlReceipt", "BeerMats", "PubSign",
+    "NightFall", "PalHop", "LastOrdersBell", "PourLoader", "PintLine", "CrawlReceipt", "PubSign",
   ]) {
     expect(modules).not.toContain(join(process.cwd(), `components/wild/${widget}.tsx`));
   }

@@ -1,10 +1,5 @@
-"use client";
-
-import { Component, useEffect, useState, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
-
 import { PintPriceBadge } from "@/components/PriceBadge";
 import { RowList, RowListItem } from "@/components/ui/row-list";
-
 import {
   TONIGHT_CHEAP_PINTS_TITLE,
   tonightCheapPintChainLabel,
@@ -12,69 +7,25 @@ import {
   type TonightCheapPint,
 } from "@/lib/tonightCheapPints";
 
-const WIDTH_QUERY = "(min-width: 600px)";
-
-function subscribeWidth(onChange: () => void): () => void {
-  if (typeof window.matchMedia !== "function") {
-    window.addEventListener("resize", onChange);
-    return () => window.removeEventListener("resize", onChange);
-  }
-  const media = window.matchMedia(WIDTH_QUERY);
-  media.addEventListener("change", onChange);
-  return () => media.removeEventListener("change", onChange);
-}
-
-function wideScreen(): boolean {
-  return typeof window.matchMedia === "function" ? window.matchMedia(WIDTH_QUERY).matches : window.innerWidth >= 600;
-}
-
-type Presentation = ComponentType<{ rows: readonly TonightCheapPint[] }>;
-
-class PresentationBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() { return { failed: true }; }
-  render() { return this.state.failed ? null : this.props.children; }
-}
-
-/** The list remains visible until the matching presentation is ready. */
-function PintPresentation({ rows }: { rows: readonly TonightCheapPint[] }) {
-  const wide = useSyncExternalStore<boolean | null>(subscribeWidth, wideScreen, () => null);
-  const [loaded, setLoaded] = useState<{ wide: boolean; component: Presentation } | null>(null);
-  useEffect(() => {
-    if (wide === null) return;
-    let active = true;
-    const request = wide ? import("./TonightPintBelt") : import("@/components/wild/BeerMats");
-    void request.then((module) => {
-      if (active) setLoaded({ wide, component: module.default });
-    }).catch(() => {
-      if (active) setLoaded(null);
-    });
-    return () => { active = false; };
-  }, [wide]);
-  if (!loaded || loaded.wide !== wide) return null;
-  const View = loaded.component;
-  return <PresentationBoundary key={wide ? "belt" : "mats"}><View rows={rows} /></PresentationBoundary>;
-}
-
-export default function TonightCheapPints({ rows = [], show = true }: {
-  rows?: readonly TonightCheapPint[];
-  show?: boolean;
-}) {
-  if (!show || rows.length === 0) return null;
+/** The cheapest listed pints in London, numbered, each a door to its pub. */
+export default function TonightCheapPints({ rows = [] }: { rows?: readonly TonightCheapPint[] }) {
+  if (rows.length === 0) return null;
   return (
-    <section className="tonightCheapPints tonightSection" aria-labelledby="tonight-cheap-pints-title">
-      <h2 className="tonightCheapPintsTitle tonightSectionTitle" id="tonight-cheap-pints-title">{TONIGHT_CHEAP_PINTS_TITLE}</h2>
-
-      <div className="tonightCheapPintsAnswer" data-testid="tonight-cheap-pints">
-        <PintPresentation rows={rows} />
-        <RowList className="tonightCheapPintsList tonightCheapPintsBeltList">
-          {rows.map((row) => (
-            <RowListItem key={row.venueId} className="tonightCheapPintsRow" href={tonightCheapPintHref(row)} title={row.name}
-              meta={<>{row.borough}{row.chain ? <> · <span data-chain={row.chain}>{tonightCheapPintChainLabel(row.chain)}</span></> : null}</>}
-              trailing={<PintPriceBadge priceGbp={row.priceGbp} venueId={row.venueId} />} />
-          ))}
-        </RowList>
-      </div>
+    <section className="tonightCheapPints tonightSection" aria-labelledby="tonight-cheap-pints-title" data-testid="tonight-cheap-pints">
+      <h2 className="tonightSectionTitle" id="tonight-cheap-pints-title">{TONIGHT_CHEAP_PINTS_TITLE}</h2>
+      <RowList className="tonightNumberedList" label={TONIGHT_CHEAP_PINTS_TITLE}>
+        {rows.map((row, index) => (
+          <RowListItem
+            key={row.venueId}
+            className="tonightCheapPintsRow"
+            href={tonightCheapPintHref(row)}
+            lead={<span className="tonightRank">{index + 1}</span>}
+            title={row.name}
+            meta={<>{row.borough}{row.chain ? <> · <span data-chain={row.chain}>{tonightCheapPintChainLabel(row.chain)}</span></> : null}</>}
+            trailing={<PintPriceBadge priceGbp={row.priceGbp} venueId={row.venueId} />}
+          />
+        ))}
+      </RowList>
     </section>
   );
 }

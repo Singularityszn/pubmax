@@ -182,6 +182,19 @@ function pinDrinkKind(
               : "pint";
 }
 
+/** The observed figure the tag prints, or null for a model, a round or no tag. */
+function pinFigureGbp(
+  tag: { label: string | null; estimated: boolean },
+  sourcedPrice: number | null,
+  lensPrice: MapLensPrice | null,
+  lensActive: boolean,
+  spoonsValue: SpoonsValuePinLane | null,
+): number | null {
+  if (spoonsValue || !tag.label || tag.estimated) return null;
+  if (lensActive) return lensPrice?.category ? lensPrice.priceGbp : null;
+  return sourcedPrice;
+}
+
 /**
  * The price a cluster may count this pub's toward "cheapest here", or null.
  *
@@ -326,6 +339,7 @@ export function pubsToGeoJSON(
       });
       const drinkKind = pinDrinkKind(venue, drinkCategory, lensPrice);
       const clusterPrice = clusterPriceFor(sourcedPrice, lensActive, spoonsValue);
+      const figureGbp = pinFigureGbp(tag, sourcedPrice, lensActive ? lensPrice : null, lensActive, spoonsValue);
       const scraped = Boolean(
         venue.filterHints?.scraped ||
         venue.sourceDatasets?.some((source) =>
@@ -390,6 +404,9 @@ export function pubsToGeoJSON(
           // seed. ABSENT, never 0 or null, so the reduce reads it as "this pub
           // says nothing" and a cluster of silent pubs shows its count instead.
           ...(clusterPrice === null ? {} : { clusterPrice }),
+          // The number behind the tag, for a view that restates it (the £20
+          // lens). ABSENT where the tag is a model, a Spoons round or silence.
+          ...(figureGbp === null ? {} : { figureGbp }),
           // The standing this pub's price holds. ABSENT rather than "none" when
           // nothing was passed, so ["has","standing"] separates "we were not
           // asked" from "we looked and there is nothing", the way `whatsOn`

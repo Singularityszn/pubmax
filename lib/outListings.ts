@@ -30,9 +30,6 @@ const OUT_LISTING_KINDS: readonly WhatsOnKind[] = WHATS_ON_KINDS.filter(
   (kind) => kind !== OUT_EXCLUDED_LISTING_KIND,
 );
 
-/** The way onward that the Open plans section on Tonight offers. */
-export const OUT_OPEN_PLANS_WAY_LABEL = "Start a plan";
-
 const WINDOW_NOUN: Record<OutDayWindow, string> = {
   tonight: "tonight",
   tomorrow: "tomorrow",

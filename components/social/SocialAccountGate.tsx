@@ -7,14 +7,15 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import SiteNav from "@/components/nav/SiteNav";
 import Screen from "@/components/ui/screen";
+import SocialSignInGate from "@/components/social/SocialSignInGate";
 import { safeSocialReturnTo, socialHandleClaimHref } from "@/lib/accountClaimReturnTo";
 import { browserResumePersistence } from "@/lib/authResumePersistence";
 import { sendsSocialPage, type SocialAccountState } from "@/lib/socialAccountState";
 
 const SURFACES = {
   social: { name: "Social", nav: "social" },
-  tonight: { name: "Vibes", nav: "tonight" },
-  today: { name: "Vibes", nav: "today" },
+  tonight: { name: "Tonight", nav: "tonight" },
+  today: { name: "Tonight", nav: "today" },
 } as const;
 
 const RELOADED_AT_KEY = "pubmax:account-gate-reloaded-at";
@@ -126,6 +127,14 @@ export default function SocialAccountGate({
   if (screen === "ready") return children;
 
   const destination = encodeURIComponent(safeSocialReturnTo(returnTo) ?? "/social");
+  if (screen === "signed_out" && surface === "social") {
+    return (
+      <>
+        <SiteNav active={nav} showSignIn={false} />
+        <SocialSignInGate signInHref={`/login?mode=signin&from=${destination}`} />
+      </>
+    );
+  }
   const explore = <Link prefetch={false} href="/map">Explore</Link>;
   let title = "Checking your account…";
   let lede: string | undefined;

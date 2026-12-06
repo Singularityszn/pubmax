@@ -235,7 +235,7 @@ body:has(.mapStage):has(.analyticsConsentPrompt):has(.palSummon, .palVoiceBar) {
 
 @media (max-width: 640px) {
   :root:not([data-text-scale="large"]) {
-    --tabbar-h: max(64px, calc(2.1 * var(--text-2xs) + 48px));
+    --tabbar-h: max(84px, calc(2.1 * var(--text-2xs) + 68px));
   }
 
   /* The bar alone: its lane, the home indicator and one gap, so the last line
@@ -269,16 +269,17 @@ body:has(.mapStage):has(.analyticsConsentPrompt):has(.palSummon, .palVoiceBar) {
        over an 88 percent gradient, and page content showed through the strip
        beneath it. The paper is solid from the bottom edge to the pill's middle
        (6px + the inset + half the 54px rail) and fades above that, so the
-       rail's top half still floats and nothing of the page reads under it. */
+       rail's top half still floats and nothing of the page reads under it.
+       The map keeps no strip: there the pill floats on the pins (#3913). */
     background: linear-gradient(
       to top,
       var(--paper) 0,
-      var(--paper) calc(33px + env(safe-area-inset-bottom, 0px)),
+      var(--paper) calc(48px + env(safe-area-inset-bottom, 0px)),
       transparent
     );
-    /* 6px base clearance + the home-indicator inset, so the pill never reads
-       as flush with the indicator on notched/home-indicator phones. */
-    padding: 0 12px calc(6px + env(safe-area-inset-bottom, 0px));
+    /* 14px base clearance + the home-indicator inset: the pill floats clear
+       of the screen's foot, as the prototype draws it (#3913). */
+    padding: 0 12px calc(14px + env(safe-area-inset-bottom, 0px));
     pointer-events: none;
     transition:
       opacity var(--duration-base) var(--ease-out),
@@ -340,13 +341,14 @@ body:has(.mapStage):has(.analyticsConsentPrompt):has(.palSummon, .palVoiceBar) {
        equal-rhythm rule below (column width, highlight geometry) derives from
        these two, so adding or removing a tab can never desync the CSS. */
     --tab-count: 5;
-    --tab-inset: 4px;
+    --tab-inset: 6px;
     /* THE PRESSED RAIL. The dock is a raised mat and the page you are on is a
        well pressed into it (the bar-mat tactility in docs/DESIGN_SYSTEM.md),
        so the rail wears one hairline and one soft drop, and the radius steps
        down by the inset to the well inside it. */
-    --tab-rail-radius: 20px;
-    max-width: 420px;
+    --tab-rail-radius: 34px;
+    /* A floating pill sized to its tabs, never the full width (#3913). */
+    max-width: calc(var(--tab-count) * 100px + 2 * var(--tab-inset));
     margin: 0 auto;
     padding: var(--tab-inset);
     list-style: none;
@@ -412,7 +414,7 @@ body:has(.mapStage):has(.analyticsConsentPrompt):has(.palSummon, .palVoiceBar) {
     justify-content: center;
     gap: 2px;
     /* Keep ≥44px hit area for thumbs (WCAG 2.5.5 minimum). */
-    min-height: 44px;
+    min-height: 56px;
     padding: 4px 2px;
     border-radius: calc(var(--tab-rail-radius) - var(--tab-inset));
     color: var(--muted);
@@ -519,14 +521,17 @@ body:has(.mapStage):has(.analyticsConsentPrompt):has(.palSummon, .palVoiceBar) {
   .mobileTabBar {
     padding-inline: 10px;
   }
+
+  body:has(.mapStage) .mobileTabBar {
+    background: none;
+  }
 }
 
 @media (max-width: 360px) {
   .mobileTabList {
     /* One knob: the highlight geometry above derives from --tab-inset, so the
        smallest step only needs to shrink the inset and everything stays flush. */
-    --tab-inset: 2px;
-    max-width: 340px;
+    --tab-inset: 4px;
   }
 
   .mobileTab {

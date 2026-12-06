@@ -92,7 +92,7 @@ export function tonightCheapPintHref(row: Pick<TonightCheapPint, "venueId" | "ma
 /** How many rows the quiet page carries. Enough to choose from, short enough to read. */
 export const TONIGHT_CHEAP_PINTS_LIMIT = 4;
 
-export const TONIGHT_CHEAP_PINTS_TITLE = "Cheapest listed pints";
+export const TONIGHT_CHEAP_PINTS_TITLE = "Cheapest pints lately";
 
 const CHAIN_LABELS: Record<TonightChainLaneKey, string> = {
   wetherspoon: "Wetherspoon",

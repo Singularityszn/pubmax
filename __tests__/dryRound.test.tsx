@@ -23,9 +23,7 @@ vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 vi.mock("@/components/nav/NowSegment", () => ({ default: () => null }));
 vi.mock("@/app/tonight/TonightConditionsStrip", () => ({ default: () => null }));
 vi.mock("@/app/tonight/TonightGetHomeStrip", () => ({ default: () => null }));
-vi.mock("@/app/tonight/TonightShareButton", () => ({ default: () => null }));
 vi.mock("@/components/desktop/AreaNewsRail", () => ({ default: () => null }));
-vi.mock("@/components/out/EditorialRail", () => ({ default: () => null }));
 vi.mock("@/components/discovery/DealsTonightLane", () => ({ default: () => null }));
 vi.mock("@/components/discovery/MusicTonightLane", () => ({ default: () => null }));
 vi.mock("@/components/map/useWhatsOnTonight", () => ({
@@ -278,21 +276,6 @@ describe("the Dry round option on the planner", () => {
     // The reader's own tap still turns it off.
     await act(async () => button(DRY_ROUND_LABEL).click());
     expect(button(DRY_ROUND_LABEL).getAttribute("aria-pressed")).toBe("false");
-  });
-});
-
-describe("the Dry round door on Tonight", () => {
-  it.each([
-    ["a quiet hour", true],
-    ["a busy hour", false],
-  ])("opens the planner with the Dry round on in %s", (_label, softPlansWindow) => {
-    const container = document.createElement("div");
-    container.innerHTML = renderToStaticMarkup(createElement(TonightClient, { softPlansWindow }));
-    const vibes = container.querySelector('[role="group"][aria-label="What’s the vibe tonight"]');
-    expect(vibes).not.toBeNull();
-    const doors = [...vibes!.querySelectorAll("a")].filter((link) => link.textContent === DRY_ROUND_LABEL);
-    expect(doors).toHaveLength(1);
-    expect(doors[0]?.getAttribute("href")).toBe("/plan?dry=1&src=tonight-vibes");
   });
 });
 

@@ -14,6 +14,12 @@ export type VenueSignal = {
   latestContributorPrice: number | null;
   /** Epoch ms of the observation supplying latestContributorPrice. */
   latestContributorAt?: number | null;
+  /**
+   * Set only when a community submission supplies latestContributorPrice: true
+   * when that figure is corroborated, false for a lone report. `pintTrust`
+   * then describes the Pint Drop lane, not this figure.
+   */
+  communityCorroborated?: boolean;
   /** Display-only demo price for pin colour when cheapestPrice is null. */
   latestDemoPrice?: number | null;
   /**

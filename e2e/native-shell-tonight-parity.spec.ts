@@ -14,34 +14,34 @@ import { expectStreamedPageSettled } from "./helpers/streamedPage";
 // and this spec is the fence that keeps it that way. It drives the ways the
 // shell opens Explore, then explicitly visits /tonight. The worker case checks
 // an explicit Tonight visit with a stale shell copy in its cache. Both visits
-// must match phone web drawing the same URL. Vibes needs a claimed account, and
+// must match phone web drawing the same URL. Tonight needs a claimed account, and
 // the raw document holds the account check until the browser answers, so the
 // web order is read from the painted page, not from server HTML.
 
 const VIEWPORT = { width: 390, height: 844 };
 const PARITY_VERSION = "parity";
 
-type Order = { actionsAfterLede: boolean; actionRows: number };
+type Order = { actionsAfterTitle: boolean; actionRows: number };
 
 /**
  * The one /tonight on screen. Until the stream settles the document can hold a
  * second, hidden copy of the page, which doubles every row a read counts.
  */
 async function expectOneTonight(page: Page): Promise<void> {
-  await expect(page.getByTestId("tonight-lede").first()).toBeAttached({ timeout: 30_000 });
+  await expect(page.locator("#tonight-title").first()).toBeAttached({ timeout: 30_000 });
   await expectStreamedPageSettled(page);
 }
 
-/** Where the way-onward row sits against the lede, read out of the painted DOM. */
+/** Where the way-onward row sits against the title, read out of the painted DOM. */
 async function orderInDom(page: Page): Promise<Order> {
   await expectOneTonight(page);
   return page.evaluate(() => {
-    const lede = document.querySelector('[data-testid="tonight-lede"]');
+    const title = document.querySelector("#tonight-title");
     const rows = document.querySelectorAll(".screenActions");
     const first = rows[0];
     return {
-      actionsAfterLede: Boolean(
-        lede && first && lede.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING,
+      actionsAfterTitle: Boolean(
+        title && first && title.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING,
       ),
       actionRows: rows.length,
     };
@@ -81,7 +81,7 @@ async function plantStaleTonight(page: Page) {
       "/tonight",
       new Response(
         '<!doctype html><main data-testid="tonight-screen"><div class="screenActions">stale</div>' +
-          '<div data-testid="tonight-lede"></div></main>',
+          '<h1 id="tonight-title"></h1></main>',
         { headers: { "Content-Type": "text/html; charset=utf-8" } },
       ),
     );
@@ -100,10 +100,10 @@ test("a shell cold start opens Explore and an explicit Tonight visit matches the
 }) => {
   test.setTimeout(90_000);
   const plain = await webOrder(page);
-  // The way-onward row is in the head since the taste pass (18 Oct 2026):
-  // the head is short enough that the first pub still clears the tab bar.
-  // What this spec holds is that the shell and the web draw ONE order.
-  expect(plain).toEqual({ actionsAfterLede: false, actionRows: 1 });
+  // The head's action row follows its title. The stale copy planted below
+  // draws it first. What this spec holds is that the shell and the web draw
+  // ONE order.
+  expect(plain).toEqual({ actionsAfterTitle: true, actionRows: 1 });
 
   await bootAsShell(page);
   await page.goto("/app-entry");
