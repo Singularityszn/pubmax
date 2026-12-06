@@ -1,0 +1,178 @@
+/* Pal over the current screen (PalSheet.tsx): a bottom sheet on a phone, a
+   card in the middle of the screen from 641px. */
+
+.palSheetLayer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: grid;
+  align-items: end;
+}
+
+.palSheetScrim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  padding: 0;
+  background: color-mix(in srgb, var(--ink-deep) 32%, transparent);
+}
+
+.palSheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-height: min(92dvh, 720px);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  animation: palSheetRise var(--duration-base) var(--ease-out) both;
+}
+
+.palSheet:focus {
+  outline: none;
+}
+
+@keyframes palSheetRise {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .palSheet {
+    animation: none;
+  }
+}
+
+.palSheetHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-3) var(--space-2) var(--space-5);
+}
+
+.palSheetHeader h2 {
+  margin: 0;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 720;
+  letter-spacing: -0.02em;
+}
+
+.palSheetBody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-2) var(--space-5) var(--space-4);
+}
+
+.palSheetHero {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.palSheetMascot {
+  flex: none;
+  display: block;
+  width: 84px;
+  height: 84px;
+}
+
+.palSheetMascot img,
+.palSheet .palSignInGatePortrait img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+.palSheetBubble {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: 20px 20px 20px 6px;
+  background: var(--color-surface-panel);
+  color: var(--color-text);
+  font-size: var(--text-base);
+  line-height: var(--leading-snug);
+}
+
+.palSheetAsks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+}
+
+.palSheetMore {
+  display: inline-block;
+  margin-top: var(--space-5);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.palSheetComposer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5) var(--space-4);
+  border-top: 1px solid var(--hairline);
+}
+
+.palSheetComposer input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--control-height);
+  padding: 0 var(--space-4);
+  border: 1.5px solid var(--hairline-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-panel);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 16px;
+}
+
+.palSheetComposer input::placeholder {
+  color: var(--color-text-muted);
+}
+
+/* In the sheet the robin leads, then the reason and the one door. */
+.palSheet .palSignInGate {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  text-align: center;
+}
+
+.palSheet .palSignInGatePortrait {
+  order: -1;
+  margin-block: var(--space-2) var(--space-4);
+}
+
+.palSheet .palSignInGate :is(.screenActions, .screenSecondary) {
+  justify-content: center;
+}
+
+.palSheet .palSignInGatePortrait picture {
+  display: block;
+  width: 128px;
+  height: 128px;
+}
+
+@media (min-width: 641px) {
+  .palSheetLayer {
+    place-items: center;
+    padding: var(--space-4);
+  }
+
+  .palSheet {
+    width: min(480px, 100%);
+    border-radius: var(--radius-lg);
+  }
+}
