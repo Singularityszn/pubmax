@@ -5386,7 +5386,6 @@ export default function PubMap({
       venueSourcedPrice(selectedVenue),
       peekBundle,
       peekDropLanes.provisional,
-      peekDropLanes.aged,
       peekDropLanes.disputed,
     );
     const actionSummary = (
@@ -5490,7 +5489,6 @@ export default function PubMap({
           // beside it: the standing reports what a drinker confirmed HERE.
           confirmedPrice={dropSignals.get(selectedVenue.id)?.confirmedPrice}
           provisionalPrice={sheetDropLanes.provisional}
-          agedPrice={sheetDropLanes.aged}
           disputedPrice={sheetDropLanes.disputed}
           // Share copy prefers the MERGED map-authority figure (same seam as
           // pins), including an account price at a pub with only an estimate.

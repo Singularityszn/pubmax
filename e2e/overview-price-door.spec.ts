@@ -85,10 +85,6 @@ const STATES: Record<string, { venueId: string; drops: DropRow[] }> = {
       }),
     ],
   },
-  "aged-out": {
-    venueId: HATTON,
-    drops: [row({ createdAt: new Date(Date.now() - 90 * DAY_MS).toISOString() })],
-  },
 } as const;
 
 type StateName = keyof typeof STATES;

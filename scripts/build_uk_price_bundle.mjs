@@ -61,7 +61,7 @@ import { isDemoDrinkProvenance } from "@/lib/drinks";
 import { GUINNDEX_PUBLISHER, GUINNDEX_SOURCE_ID } from "@/lib/harvest/guinndex";
 import { CHEAPEST_PINT_PUBLISHER } from "../lib/areaEstimateSamples.mjs";
 import { CHEAPEST_PINT_SOURCE_ID } from "@/lib/harvest/cheapestPint";
-import { PUBWATCH_PUBLISHER, PUBWATCH_SOURCE_ID } from "@/lib/harvest/pubwatch";
+import { PUBWATCH_PACKS, PUBWATCH_PUBLISHER, PUBWATCH_SOURCE_ID } from "@/lib/harvest/pubwatch";
 import {
   harvestSource,
   isHarvestableDrinkUpdateUrl,
@@ -119,10 +119,10 @@ const GUINNDEX_ROWS = path.join(ROOT, "data/uk_prices/guinndex.json");
 /** Each third party's price pack and the registry row that permits it. */
 const LISTING_PACKS = [
   { file: GUINNDEX_ROWS, listing: { sourceId: GUINNDEX_SOURCE_ID, publisher: GUINNDEX_PUBLISHER } },
-  {
-    file: path.join(ROOT, "data/uk_prices/pubwatch.json"),
+  ...Object.values(PUBWATCH_PACKS).map(({ file }) => ({
+    file: path.join(ROOT, file),
     listing: { sourceId: PUBWATCH_SOURCE_ID, publisher: PUBWATCH_PUBLISHER },
-  },
+  })),
   { file: path.join(ROOT, "data/uk_prices/pubexchange.json"), listing: { sourceId: "pubexchange-uk", publisher: "The Pub Exchange" } },
   {
     file: path.join(ROOT, "data/uk_prices/cheapestpint.json"),

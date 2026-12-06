@@ -499,7 +499,6 @@ async function main() {
       const body = JSON.stringify({
         version: UK_BASE_SHARD_VERSION,
         cell: key,
-        estimateComputedAt: computedAt,
         ...(cellEstimates.some(Boolean) ? { estimateBases, estimates: cellEstimates } : {}),
         ...(Object.keys(listedPints).length ? { listedPints } : {}),
         pubs: cell.rows,
@@ -542,6 +541,7 @@ async function main() {
       version: UK_BASE_SHARD_VERSION,
       urlPrefix: `/data/${SHARD_DIR_NAME}/`,
       grid: UK_BASE_GRID,
+      estimateComputedAt: computedAt,
       generatedFrom: {
         fetchedAt: pack.fetchedAt ?? null,
         barsFetchedAt: drinkPack.fetchedAt ?? null,

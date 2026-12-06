@@ -14,7 +14,7 @@ import {
 // shape /api/pint-drops answers, so the test needs no durable store and no
 // clock the server holds.
 //
-// Three states are driven through the SAME page and the SAME sheet, and for
+// Two states are driven through the SAME page and the SAME sheet, and for
 // each the fence is the regression that may never return: "No price yet" and
 // "No beer price logged here yet" while a visible public drop exists, or a
 // hedge beside the figure. The chip is what is asserted, never the confirm
@@ -97,7 +97,6 @@ const FIXTURES = {
       }),
     ];
   },
-  "aged-out": () => [row({ createdAt: new Date(Date.now() - 90 * DAY_MS).toISOString() })],
 } as const;
 
 type TrustState = keyof typeof FIXTURES;

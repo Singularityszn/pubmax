@@ -28,8 +28,8 @@ import type { DrinkCategory } from "@/lib/drinks";
 //   • "a logged price is not a Pint Drop"
 //   • "only beer restamps a pin" - pin colours are pint buckets, so a cocktail
 //     price must stay on the sheet and never recolour the map
-//   • THE TRUST GATE: a lone uncorroborated report, and an aged-out one, must not
-//     reach a pin at all - while still rendering on the pub's own sheet.
+//   • THE TRUST GATE: a lone uncorroborated report must not reach a pin at all
+//     while still rendering on the pub's own sheet.
 
 const NOW = Date.UTC(2026, 6, 26, 20, 0, 0);
 const MINUTE = 60_000;

@@ -227,8 +227,7 @@ function beerReceiptFromTrust(trust: PintTrustState): MissionReceipt {
     case "disputed":
       return { outcome: "needs_check", line: "Price saved." };
     default:
-      // `aged-out` and `none` are both "nothing here speaks for tonight yet",
-      // and neither may be worded as a check that is nearly done.
+      // `unchecked` and `none` may not be worded as a check that is nearly done.
       return { outcome: "logged", line: "Logged." };
   }
 }

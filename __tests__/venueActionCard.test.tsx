@@ -380,7 +380,6 @@ const DROPS: Partial<Record<PintTrustState, () => SummaryDrop[]>> = {
     drop({ handle: "second", authorityKey: "key-b", createdAt: daysAgo(3) }),
   ],
   unchecked: () => [drop({ priceEvidence: "unchecked", authorityKey: "key-a" })],
-  "aged-out": () => [drop({ createdAt: daysAgo(90) })],
 };
 
 function communityPrices(): CommunityPricesState {
@@ -419,7 +418,6 @@ function renderSheet(
     venueSourcedPrice(pub),
     venueBundlePrices(pub),
     lanes.provisional,
-    lanes.aged,
     lanes.disputed,
   );
   const summary = createElement(VenueActionSummary, {
@@ -463,7 +461,6 @@ function renderSheet(
     latestPintDropAt: signal.latestContributorAt,
     confirmedPrice: signal.confirmedPrice,
     provisionalPrice: lanes.provisional,
-    agedPrice: lanes.aged,
     disputedPrice: lanes.disputed,
     communityPrices: communityPrices(),
     dropReadStatus: "ready",
@@ -599,7 +596,6 @@ describe("one coral action", () => {
 
   it.each([
     ["no drinker price", () => []],
-    ["a drinker price past the window", () => defined(DROPS["aged-out"])()],
   ] as const)("with %s, the crawl remains the primary action", (_label, drops) => {
     for (const [mode, builtIds] of [["suggest", []], ["build", ["venue-other"]]] as const) {
       const view = renderSheet(drops(), { mode, builtIds: [...builtIds] });
@@ -618,8 +614,6 @@ describe("no action appears twice on the sheet", () => {
   it.each([
     ["no crawl", "logged-once", "suggest", []],
     ["a crawl in progress", "logged-once", "build", ["venue-other"]],
-    ["no fresh drinker price", "aged-out", "suggest", []],
-    ["no fresh drinker price and a crawl in progress", "aged-out", "build", ["venue-other"]],
   ] as const)("with %s", (_label, state, mode, builtIds) => {
     const view = renderSheet(defined(DROPS[state])(), { mode, builtIds: [...builtIds] });
     // "That's wrong" sits beside the price AND under the listed facts by its

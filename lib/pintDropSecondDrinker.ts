@@ -42,7 +42,6 @@ export const SECOND_DRINKER_STATES = [
   // An unchecked price can gain authority through a second drinker's agreeing
   // report, so it gets the same "Still £4.50?" door.
   "unchecked",
-  "aged-out",
 ] as const satisfies readonly PintTrustState[];
 
 export function secondDrinkerDoorOffered(state: PintTrustState | null | undefined): boolean {
