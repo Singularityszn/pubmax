@@ -2,7 +2,6 @@ import "server-only";
 
 import { lookupCanonicalVenue } from "@/lib/venueIndex";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
-import { readVenuePintDisplays } from "@/lib/venuePintDisplay.server";
 import type { SocialPostDTO } from "@/lib/socialPosts";
 import type { SlimVenue } from "@/lib/venuesSlim";
 
@@ -40,11 +39,13 @@ export async function projectSocialVenueNames(posts: SocialPostDTO[]): Promise<S
       uniquePubs.set(lookup.canonicalId, lookup.slimVenue);
     }
   }
-  const prices = await readVenuePintDisplays([...uniquePubs.values()]);
+  const prices = uniquePubs.size > 0
+    ? await (await import("@/lib/venuePintDisplay.server")).readVenuePintDisplays([...uniquePubs.values()])
+    : null;
   return posts.map((post) => {
     const venue = post.venueProjected && post.venueId ? venues.get(post.venueId) : null;
     if (venue?.status !== "found" || !isPubVenueKind(venue.venue.kind)) return { ...post, venueName: null };
-    const pintPrice = prices.get(venue.canonicalId);
+    const pintPrice = prices?.get(venue.canonicalId);
     return { ...post, venueName: venue.venue.name, ...(pintPrice ? { pintPrice } : {}) };
   });
 }
