@@ -133,9 +133,9 @@ semantic names are `--color-surface-panel`, `--color-surface`,
 (dark ink on coral), `--color-on-accent-strong`, `--color-on-inverse` (cream
 on ink-deep), `--color-on-photo` (white on a scrim).
 
-**Edges.** `--line`, `--line-soft`, `--hairline`, `--hairline-strong`;
-semantic `--color-border`, `--color-border-soft`. Borders are for inputs,
-hairlines for structure (see "Edges: the de-box rule").
+**Edges.** Use `--color-border-input` for field edges. Use `--color-border`,
+`--color-border-soft`, `--hairline`, and `--hairline-strong` for structure.
+See "Edges: the de-box rule".
 
 **Accent.** One coral: `--brass` as `--color-accent` and `--accent-action`,
 `--brass-bright` as `--color-accent-strong` and `--accent-action-strong`.
@@ -363,6 +363,8 @@ should prefer the semantic name so a future palette change (e.g. retuning
 --input-placeholder       → var(--muted)
 --color-border            → var(--line)
 --color-border-soft       → var(--line-soft)
+--color-border-input      → var(--muted)
+--color-focus             → var(--brass-ink)
 ```
 
 ### Text on painted fills
@@ -586,7 +588,7 @@ than a tablist.
   every choice is a route push or a fetch passes `{ activate: false }`, so the
   arrows move focus and Enter or Space chooses. With nothing selected, the
   first tab holds the stop.
-- **Focus.** The shared outline uses `--brass-ink` for contrast. Keep it visible
+- **Focus.** The shared outline uses `--color-focus` for contrast. Keep it visible
   on selected controls. Use `outline-offset: -2px` inside a bordered group.
   A pill restates its own radius under `:focus-visible`.
 

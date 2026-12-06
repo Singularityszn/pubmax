@@ -19,7 +19,7 @@ export function SearchField({ className, value, onChange, label = "Search pubs",
     // house focus colour. The input inside must not add a second — the global
     // :focus-visible rule drew a ring inside this one, so a focused field read
     // as two stacked outlines.
-    <label className={cn("houseSearchField flex min-h-11 items-center gap-2 rounded-[var(--radius)] border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 focus-within:ring-2 focus-within:ring-[var(--brass)]", className)}>
+    <label className={cn("houseSearchField flex min-h-11 items-center gap-2 rounded-[var(--radius)] border border-[var(--color-border-input)] bg-[var(--color-surface-raised)] px-3 focus-within:ring-2 focus-within:ring-[var(--color-focus)]", className)}>
       <Search size={16} aria-hidden="true" />
       <span className="sr-only">{label}</span>
       {/* The inner ring and Chrome's own cancel glyph are both suppressed in
