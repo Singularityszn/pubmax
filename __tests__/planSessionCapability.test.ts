@@ -342,6 +342,39 @@ describe("plan session capabilities", () => {
     await cleared;
   });
 
+  it("gives the first Plan read its own limit after a slow account save", async () => {
+    const { setProviderAuthState, setProviderIdentity } = await import("@/lib/authProviderRevision");
+    const { browserResumePersistence } = await import("@/lib/authResumePersistence");
+    const { markResumePersisted } = await import("@/lib/authSessionResumeClient");
+    const values = new Map<string, string>();
+    const localStorage = {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => void values.set(key, value),
+      removeItem: (key: string) => void values.delete(key),
+    };
+    (globalThis as { window?: unknown }).window = { dispatchEvent: vi.fn(), localStorage, sessionStorage: { getItem: () => null, removeItem: vi.fn() } };
+    vi.stubGlobal("sessionStorage", { getItem: () => null, removeItem: vi.fn() });
+    setProviderAuthState("supabase", "authenticated");
+    setProviderIdentity("supabase", "slow-account-b");
+    markResumePersisted(localStorage, { user: { id: "slow-account-a" }, refresh_token: "refresh-a" });
+    vi.useFakeTimers();
+    let finishSave!: (response: Response) => void;
+    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      if (`${init?.method ?? "GET"} ${String(input)}` === "POST /api/auth/session") return new Promise<Response>((resolve) => { finishSave = resolve; });
+      return new Promise<Response>((resolve) => setTimeout(() => resolve(Response.json({ active: true, role: "guest", collaborationAuthorized: false })), 1_000));
+    }));
+    void browserResumePersistence.persist({ access_token: "access-b", refresh_token: "refresh-b", user: { id: "slow-account-b" } }, localStorage as unknown as Storage);
+
+    const restored = restorePlanCapability("slow-save-plan");
+    restored.catch(() => undefined);
+    await vi.advanceTimersByTimeAsync(4_800);
+    finishSave(new Response(null, { status: 200 }));
+    await vi.advanceTimersByTimeAsync(1_000);
+
+    await expect(restored).resolves.toMatchObject({ role: "guest" });
+    vi.useRealTimers();
+  });
+
   it("renews the account once and retries a Plan write the server refused for a lapsed sign-in", async () => {
     const { fetchPlanSeat } = await import("@/lib/planSessionCapability") as unknown as { fetchPlanSeat: (input: string, init?: RequestInit) => Promise<Response> };
     (globalThis as { window?: unknown }).window = { dispatchEvent: vi.fn(), sessionStorage: { getItem: () => null, removeItem: vi.fn() } };
