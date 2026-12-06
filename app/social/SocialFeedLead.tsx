@@ -98,7 +98,7 @@ export default function SocialFeedLead({ compose }: { compose: ReactElement }) {
         {tonight.status === "loading" ? (
           <div className="socialTonightNote" />
         ) : tonight.status === "error" ? (
-          <div className="socialTonightNote" role="alert">
+          <div className="socialTonightNote" role="status">
             <b>Couldn&rsquo;t load tonight&rsquo;s plans</b>
             <button type="button" onClick={retry}>Try again</button>
           </div>
