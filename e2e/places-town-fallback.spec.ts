@@ -56,13 +56,13 @@ test("a town typed at the picker still opens its own arrival", async ({ page }) 
   );
 
   // Sheffield is nobody's city pack, so it lands on the base map at its own
-  // coordinates with the honest line about prices.
+  // coordinates. The place index holds no prices, so the row makes no price claim.
   await field.fill("Sheffield");
   const sheffield = townList.locator("a").first();
   await expect(sheffield).toHaveAttribute(
     "href", await indexedArrivalHref(page.request, "Sheffield"),
   );
-  await expect(sheffield).toContainText("No prices logged here yet");
+  await expect(sheffield).not.toContainText(/no prices/i);
 });
 
 // DEFECT (UI test, 2026-09-12, 390x844): the ODbL credit the town answer owes
