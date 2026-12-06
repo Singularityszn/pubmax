@@ -435,15 +435,13 @@ registration scopes, account binding, recipient targeting and broadcast activati
    `supabase/migrations/20260717120000_0039_push_tokens.sql` to production
    (`supabase db push` per the usual ledger flow); until then the API route
    falls back to the process-memory store.
-7. **Contextual prompt** - done in repo. `components/native/NativePushPrompt.tsx`
-   calls `registerNativePush()` only after the user taps Turn on in an explainer
-   armed by a qualifying plan action. It never requests permission at boot.
-   The explainer promises only the active public night-signal broadcast. The
-   [push runbook](WEB_PUSH.md) owns public and account-bound registration scopes.
+7. **Account opt-in only** - the native shell has no public push prompt. It
+   requests permission only when a signed-in person turns on an account alert.
+   It never requests permission at boot. The [push runbook](WEB_PUSH.md) owns
+   the account-bound registration scopes.
    `activateNativePushNavigation()` attaches at shell boot. It accepts `/tonight`,
    `/plan`, `/plan/*` and `/messages/<conversation-id>` notification targets.
    Message targets require a UUID or keyless `c` plus digits, without a query or fragment.
-   iOS and Android show this prompt. Capacitor reports each platform token to
-   the same API, and server fan-out keeps APNs, FCM, and VAPID separate. After
-   opt-in, native boot refreshes the current token without requesting permission
-   again, so APNs or FCM token rotation can recover on the next app launch.
+   Server fan-out keeps APNs, FCM, and VAPID separate. After opt-in, a signed-in
+   boot refreshes the current token without requesting permission again, so APNs
+   or FCM token rotation can recover on the next app launch.

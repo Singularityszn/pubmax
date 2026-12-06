@@ -111,7 +111,6 @@ The following 25 changed candidates were inspected during this pass but were pre
 - `lib/planComposerHandoff.ts`
 - `lib/pushSender.ts`
 - `lib/pushTokenStore.ts`
-- `lib/weeklyDigest.ts`
 
 Their claim-shaped changes are tied to the guarantees above. Their other changed copy is in scope even when it makes no claim requiring a guarantee row.
 
@@ -160,12 +159,10 @@ This deliberately treats every API route as a candidate because client code can 
 - `app/api/me/night-profile/route.ts`
 - `app/api/messages/[id]/route.ts`
 - `app/api/messages/route.ts`
-- `app/api/night-areas/[slug]/route.ts`
 - `app/api/night-calm/route.ts`
 - `app/api/night-memories/[id]/moments/route.ts`
 - `app/api/night-memories/route.ts`
 - `app/api/night-moments/[id]/alt-text/route.ts`
-- `app/api/night-signals/route.ts`
 - `app/api/night-stories/[id]/consents/route.ts`
 - `app/api/night-stories/[id]/contributors/route.ts`
 - `app/api/night-stories/[id]/moments/route.ts`
@@ -355,7 +352,6 @@ This deliberately treats every TypeScript helper as a candidate because rendered
 - `lib/factClaims.ts`
 - `lib/favoritePint.ts`
 - `lib/feed.ts`
-- `lib/feedFreshnessStore.ts`
 - `lib/feedSightings.ts`
 - `lib/filterMapVenues.ts`
 - `lib/firstDropNudge.ts`
@@ -445,7 +441,6 @@ This deliberately treats every TypeScript helper as a candidate because rendered
 - `lib/nativeFirstRun.ts`
 - `lib/nativePlatform.ts`
 - `lib/nativePush.ts`
-- `lib/nativePushPrompt.ts`
 - `lib/nativeSystemBars.ts`
 - `lib/nearMeAnswer.ts`
 - `lib/nearby.ts`
@@ -857,7 +852,6 @@ Not inspected:
 
 - `app/api/email-subscribers/route.ts`
 - `app/api/notifications/route.ts`
-- `components/native/NativePushPrompt.tsx`
 - `components/nav/NotificationBell.tsx`
 - `components/pwa/WebPushPrompt.tsx`
 - `lib/dailyBriefPush.ts`
@@ -865,7 +859,6 @@ Not inspected:
 - `lib/emailSubscribers.ts`
 - `lib/emailSubscribersStore.ts`
 - `lib/nativePush.ts`
-- `lib/nativePushPrompt.ts`
 - `lib/notifications.ts`
 - `lib/notificationsStore.ts`
 - `lib/pushProvider.ts`

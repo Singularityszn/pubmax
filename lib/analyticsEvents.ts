@@ -174,9 +174,6 @@ export const ANALYTICS_EVENTS = {
   pwa_install_prompt_available: ["platform"],
   pwa_install_completed: ["platform"],
   pwa_standalone_launch: ["platform"],
-  // Native shell (Capacitor) — contextual push pre-permission explainer.
-  native_push_prompt_enable: [],
-  native_push_prompt_later: [],
   // Wave 0.5 loop metrics. These names describe confirmed product outcomes,
   // not page views. Props stay deliberately coarse: no Plan/Memory/Story ids,
   // user content, locations, coordinates, or elapsed-time fingerprints.

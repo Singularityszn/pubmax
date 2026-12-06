@@ -584,7 +584,7 @@
     {
       "file": "e2e/mobile-first-run-onboarding.spec.ts",
       "kind": "testTimeout",
-      "count": 2
+      "count": 1
     },
     {
       "file": "e2e/mobile-heritage-ask.spec.ts",
@@ -698,11 +698,6 @@
     },
     {
       "file": "e2e/mobile-you-email-reload.spec.ts",
-      "kind": "testTimeout",
-      "count": 1
-    },
-    {
-      "file": "e2e/native-push-ask-lifecycle.spec.ts",
       "kind": "testTimeout",
       "count": 1
     },

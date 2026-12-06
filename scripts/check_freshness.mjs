@@ -73,12 +73,11 @@ function looksLikeMissingTableSchema(text, table) {
 
 // WHERE EACH DURABLE FEED'S STAMP ACTUALLY LIVES.
 //
-// A store-kind feed not listed here reads `feed_freshness` (migration 0047).
 // These feeds keep their stamp in the table they serve, and reading the wrong
 // one is how a healthy feed reported stale: the weather cron writes
 // weather_snapshots, while public/data/weather/latest.json is a read-only
-// fallback on Vercel that can only ever age. Mirror of
-// lib/freshnessStoreOverlay.ts.
+// fallback on Vercel that can only ever age. A store-kind feed not listed here
+// is unmeasurable, as in lib/freshnessStoreOverlay.ts and app/api/freshness.
 const DURABLE_FEED_SOURCES = {
   whats_on: {
     table: "whats_on_listing_generations",
@@ -100,16 +99,12 @@ const DURABLE_FEED_SOURCES = {
 // fetch, gated on the same two env vars lib/supabase.ts requires. Never
 // throws - every outcome is one of the four StoreRead kinds mirrored below.
 async function readDurableFeedStamp(feedKey) {
+  const source = DURABLE_FEED_SOURCES[feedKey];
+  if (!source) return { kind: "unconfigured" };
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) return { kind: "unconfigured" };
 
-  const source = DURABLE_FEED_SOURCES[feedKey] ?? {
-    table: "feed_freshness",
-    column: "observed_at",
-    query: `feed=eq.${encodeURIComponent(feedKey)}&select=observed_at&limit=1`,
-    migration: "0047",
-  };
   const { table, column, query, migration } = source;
   const endpoint = `${url.replace(/\/+$/, "")}/rest/v1/${table}?${query}`;
   try {
