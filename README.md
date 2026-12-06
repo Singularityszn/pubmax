@@ -20,13 +20,6 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
   You can receive at most one alert per area per London calendar day. Each alert shows the price and opens the pub on the map. **Turn off** stops future price alerts. See the [privacy notice](https://pubmaxxing.com/privacy) for stored data and the [push runbook](docs/WEB_PUSH.md#price-alerts) for delivery limits.
 
   Price alerts require a supported web browser. On iPhone or iPad, add PUBMAXX to the Home Screen and open it there first. The native shells do not support price alerts yet.
-- <a id="payday-pint-email"></a>**Payday pint email** - when signup is available, open `/payday-pint`.
-
-  1. Enter your email and choose your home station.
-  2. Confirm that you want the email. Select **Email me**.
-  3. Open the confirmation email's link and select **Confirm email**.
-
-  Each weekly email lets you unsubscribe. See the [payday pint guide](docs/EMAIL_CAPTURE.md) for station eligibility, availability and delivery controls.
 - **Guides** - open `/guides` from the desktop **More** menu. The page shows a cited historic pub of the week, with links to its map pin and story. The pick changes at midnight each Monday in London time. **Challenges** shows the challenge sets, marks the challenge of the month, and links to your profile progress. **Short guides** opens curated crawl routes on the map with their stops in order. **London's famous pubs** lists cited historic pubs by their recorded age, oldest first, with links to their stories and sources.
 - <a id="historic-meetup"></a>**Historic meetup pilot** - open `/historic/the-sir-george-robey` for the cited story of the former pub. When there is a dated listing, **Meet at a separate pub** links to The Black Stock and shows the listed pint price. The story belongs to the Robey. To plan a visit, open The Black Stock's own pub page.
 - **Pub comparison** - open `/tools` to compare an order before choosing a pub. The [pub comparison guide](docs/PUB_COMPARISON.md) explains search, prices, walking routes and sharing.
@@ -148,7 +141,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
 - **Day and Tonight navigation** - the phone dock opens **Tonight** (`/tonight`). The desktop and homepage navigation uses the selected city's clock. All currently selectable cities use Europe/London. After the page loads, the link opens **Day** (`/today`) from 04:00 until 16:00. It opens **Tonight** (`/tonight`) from 16:00 across midnight until 04:00. Both pages mark the **Tonight** tab as current. The link updates at minute boundaries and when you return to the app. The open page stays at its current URL. Explicit links, bookmarks and the **Day | Tonight** page links keep their destinations. The app saves no Day or Tonight preference. Before JavaScript starts, or when it is disabled, the main link opens **Tonight**. The listings and planner keep their existing 04:00 rollover. The greeting keeps its separate 05:00 morning boundary. These content choices do not change the visual theme.
 
-- **Tonight** - Today and Tonight require sign-in and a claimed handle. After setup, the app returns you to the page you opened. If a live listing read fails, **On tonight** shows that listings are unavailable. Tonight labels cached dated listings that still qualify. After successful reads, **On tonight** says **See dated listings below** when music or chain listings appear without a primary listing. Expand **Regular nights** for recurring nights when the card has no dated listing to show. The rows stay separate from confirmed listings. Open plans come next, then the pubs Londoners keep recommending. Its first listing result or availability notice appears without JavaScript. Every pub shows its reason, which links to the recommendation, plus its cheapest listed pint when we hold one. Pubs the map can open come first, with **Open on map** beside the area; a recommendation older than 120 days is left off. Expand the additional-pubs list to read the remaining pubs. The **Live music tonight** section shows up to eight cards on desktop and mobile. Ticketmaster and Skiddle cards credit their publisher. Further down, **Tomorrow and the weekend** reads those listings when you pick a day, and open plans and the Drink Wall sit beside them (an old `/out` link redirects here, query included). When pub-matched live music appears below an empty primary list, Tonight names its listing count. Without that music, eligible chain listings below an empty primary list produce **Chain listings are available below.** Ended listings do not qualify. With neither music nor chain listings, successful empty event reads beside pub suggestions say **No confirmed events listed tonight.** When event listings lack a pub match, Tonight says **Some event listings are not matched to a pub.** Failed reads keep their own notices. **Today** (`/today`) shows daytime answers and links to Tonight for evening listings. See the [daytime page contract](docs/rules/lib-venues-areas-listings-and-nights.md#a-picks-section-is-four-words-and-tonight-is-the-one-surface-that-says-them). Today shows **Page prepared** in London time. This time dates the server-prepared page. After the page loads, Today shows an out-of-date notice when the prepared page is more than one hour old. After the page loads, Today's London date and greeting follow the browser clock. The first Tube notice uses central London. After the page loads, Tube status uses your remembered area. It refreshes every five minutes while the tab is visible and when you return to it. See the [listing states](docs/rules/lib-venues-areas-listings-and-nights.md#a-picks-section-is-four-words-and-tonight-is-the-one-surface-that-says-them) for the Tonight empty-picks contract.
+- **Tonight** - Today and Tonight require sign-in and a claimed handle. After setup, the app returns you to the page you opened. If a live listing read fails, **On tonight** shows that listings are unavailable. Tonight labels cached dated listings that still qualify. After successful reads, **On tonight** says **See dated listings below** when music or chain listings appear without a primary listing. Expand **Regular nights** for recurring nights when the card has no dated listing to show. The rows stay separate from confirmed listings. Open plans come next, then the pubs Londoners keep recommending. Its first listing result or availability notice appears without JavaScript. Every pub shows its reason, which links to the recommendation, plus its cheapest listed pint when we hold one. Pubs the map can open come first, with **Open on map** beside the area; a recommendation older than 120 days is left off. Expand the additional-pubs list to read the remaining pubs. The **Live music tonight** section shows up to eight cards on desktop and mobile. Ticketmaster cards credit their publisher. Further down, **Tomorrow and the weekend** reads those listings when you pick a day, and open plans and the Drink Wall sit beside them (an old `/out` link redirects here, query included). When pub-matched live music appears below an empty primary list, Tonight names its listing count. Without that music, eligible chain listings below an empty primary list produce **Chain listings are available below.** Ended listings do not qualify. With neither music nor chain listings, successful empty event reads beside pub suggestions say **No confirmed events listed tonight.** When event listings lack a pub match, Tonight says **Some event listings are not matched to a pub.** Failed reads keep their own notices. **Today** (`/today`) shows daytime answers and links to Tonight for evening listings. See the [daytime page contract](docs/rules/lib-venues-areas-listings-and-nights.md#a-picks-section-is-four-words-and-tonight-is-the-one-surface-that-says-them). Today shows **Page prepared** in London time. This time dates the server-prepared page. After the page loads, Today shows an out-of-date notice when the prepared page is more than one hour old. After the page loads, Today's London date and greeting follow the browser clock. The first Tube notice uses central London. After the page loads, Tube status uses your remembered area. It refreshes every five minutes while the tab is visible and when you return to it. See the [listing states](docs/rules/lib-venues-areas-listings-and-nights.md#a-picks-section-is-four-words-and-tonight-is-the-one-surface-that-says-them) for the Tonight empty-picks contract.
 
   The open-plan day runs from 05:00 until 05:00 the next morning in London time. Weekend open plans run from Friday 17:00 until Sunday 05:00. These boundaries follow the summer and winter clock changes.
 
@@ -881,41 +874,6 @@ The `journey-ready-v3 (ms)` metric measures elapsed time from navigation start u
 For the first priced pin, the browser records a visible early price button or a visible canvas frame with a priced pin or cluster.
 This timestamp can precede `DOMContentLoaded` and does not require all map tiles to finish loading.
 Comparisons use the latest numeric median for the same journey, profile and metric. Earlier `legacy-unverified (ms)` rows are excluded.
-
-### WebMCP Agent Night Board
-
-Open [`/webmcp`](http://localhost:3000/webmcp) to build one visible Crawl Route with a person and a browser agent. It works without secrets or sign-in. ChatGPT's in-app browser supports WebMCP. Google Chrome 149 or later needs `chrome://flags/#enable-webmcp-testing` enabled.
-
-Challenge source: [karanmrn/pubmaxx-webmcp](https://github.com/karanmrn/pubmaxx-webmcp).
-
-The page registers five top-level tools only while the Night Board is open:
-
-- `search_pubmaxx_venues`
-- `read_london_night_context`
-- `draft_pub_crawl`
-- `swap_crawl_stop`
-- `open_crawl_in_pubmaxx`
-
-Registration uses the native imperative API:
-
-```ts
-document.modelContext.registerTool(
-  {
-    name: "search_pubmaxx_venues",
-    description: "Search the curated PUBMAXX Venue Dataset by venue name or area.",
-    inputSchema: {
-      type: "object",
-      properties: { query: { type: "string", minLength: 2, maxLength: 80 } },
-      required: ["query"],
-      additionalProperties: false,
-    },
-    execute: async (input, context) => searchPubmaxxVenues(input, context.signal),
-  },
-  { signal: registrationController.signal },
-);
-```
-
-Implementation, trust boundaries, browser test steps, and tool contracts are in [`docs/WEBMCP.md`](docs/WEBMCP.md). Challenge answers and the demo script are in [`docs/WEBMCP_SUBMISSION.md`](docs/WEBMCP_SUBMISSION.md).
 
 For PUBMAXX Night Architect in ChatGPT, see the [integration and pilot guide](docs/integrations/chatgpt-night-architect.md).
 The separate loopback prototype retains its [public map setup guide](scripts/chatgpt-map/README.md).

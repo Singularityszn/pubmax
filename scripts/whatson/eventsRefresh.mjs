@@ -19,21 +19,16 @@
 //     drop expired rows — the checked-in file is only ever a short-lived
 //     working cache. Every row links back to its
 //     own ticketmaster.co.uk event page.
-//   * SKIDDLE (Events API) — best pub/bar-scale coverage, free key, BUT the
-//     API is "for non-commercial use only. Any commercial use must be first
-//     approved in writing by emailing dev@skiddle.com." PUBMAXX is commercial,
-//     so this provider stays noop-skipped until SKIDDLE_API_KEY is present
-//     (owner must secure written approval AND a key first).
 //
 // KEYS / NOOP-SKIP: each provider reads its own env key
-// (TICKETMASTER_API_KEY / SKIDDLE_API_KEY). A provider whose key is absent is
+// (TICKETMASTER_API_KEY / CONTEXT_DEV_API_KEY). A provider whose key is absent is
 // SKIPPED entirely (no fetch, contributes no rows) — the owner signs up later
 // and it lights up with no code change. With no keys at all, main() is a pure
 // no-op that leaves the honest empty file untouched.
 //
-// KIND MAPPING: music and sport stay themselves. Comedy, theatre, club and
-// BARPUB map onto kind "event" so a real night is not dropped. A classification
-// we still cannot name (Film, DATE, …) is DROPPED and counted.
+// KIND MAPPING: music and sport stay themselves. Comedy and theatre map onto
+// kind "event" so a real night is not dropped. A classification we still
+// cannot name (Film, …) is DROPPED and counted.
 //
 // VENUE MATCHING (W6): each normalised row is passed through the shared,
 // conservative resolveVenueId (exact grouping-key OR normalized-name +
@@ -47,17 +42,13 @@ import { fileURLToPath } from "node:url";
 
 import {
   EVENT_REFRESH_CITIES,
-  SKIDDLE_EVENTCODE_KIND,
-  SKIDDLE_SOURCE,
   TICKETMASTER_SOURCE,
   cityGeo,
   currentOwnSiteRows,
   dedupeEventRowsBySourceId,
   emptyEventDrops,
   mergeEventDrops,
-  normaliseSkiddleEvents,
   normaliseTicketmasterEvents,
-  skiddleLaneFenced,
   summariseEventDrops,
 } from "../../lib/whatson/eventNormalise.mjs";
 import { isPullRequestPermissionError } from "../lib/pullRequestPermission.mjs";
@@ -83,19 +74,13 @@ import {
 export {
   EMPTY_EVENT_DROPS,
   EVENT_REFRESH_CITIES,
-  SKIDDLE_BRAND_ASSET_PRESENT,
-  SKIDDLE_EVENTCODE_KIND,
-  SKIDDLE_SOURCE,
   TICKETMASTER_SEGMENT_KIND,
   TICKETMASTER_SOURCE,
   cityGeo,
   dedupeEventRowsBySourceId,
   emptyEventDrops,
-  mapSkiddleEvent,
   mapTicketmasterEvent,
-  normaliseSkiddleEvents,
   normaliseTicketmasterEvents,
-  skiddleLaneFenced,
   summariseEventDrops,
   toIsoInstant,
 } from "../../lib/whatson/eventNormalise.mjs";
@@ -220,7 +205,7 @@ export function publishEventsReview({
         "--title",
         `What's-On events ${stamp}`,
         "--body",
-        "Scheduled official-API (Ticketmaster/Skiddle) events refresh for the Tonight page. Provenance links back to each source per its terms.",
+        "Scheduled official-API (Ticketmaster) events refresh for the Tonight page. Provenance links back to each source per its terms.",
       ]),
     );
     const pullRequestUrl = created.split(/\s+/).find((token) => /^https?:\/\//.test(token));
@@ -254,7 +239,6 @@ export function providerLaneStatus(env = process.env) {
   };
   return {
     ticketmaster: present("TICKETMASTER_API_KEY") ? "configured" : "not-configured",
-    skiddle: present("SKIDDLE_API_KEY") ? "configured" : "not-configured",
     contextdev: contextDevLaneStatus(env ?? {}),
   };
 }
@@ -283,32 +267,6 @@ async function fetchTicketmaster(apiKey, { nowMs, city = "london", fetchImpl = f
   if (!res.ok) {
     await res.arrayBuffer();
     throw new Error(`Ticketmaster Discovery API returned ${res.status}`);
-  }
-  return res.json();
-}
-
-const SKIDDLE_FETCH_CODES = Object.keys(SKIDDLE_EVENTCODE_KIND).join(",");
-
-async function fetchSkiddle(apiKey, { nowMs, city = "london", fetchImpl = fetch }) {
-  const geo = cityGeo(city);
-  const url = new URL("https://www.skiddle.com/api/v1/events/search/");
-  const fmt = (ms) => new Date(ms).toISOString().slice(0, 10);
-  url.search = new URLSearchParams({
-    api_key: apiKey,
-    latitude: String(geo.lat),
-    longitude: String(geo.lng),
-    radius: String(geo.radiusMiles),
-    eventcode: SKIDDLE_FETCH_CODES,
-    minDate: fmt(nowMs),
-    maxDate: fmt(nowMs + FORWARD_HORIZON_MS),
-    order: "date",
-    limit: "100",
-    description: "1",
-  }).toString();
-  const res = await fetchImpl(url, { headers: { accept: "application/json", "user-agent": "PUBMAXX-events/1" } });
-  if (!res.ok) {
-    await res.arrayBuffer();
-    throw new Error(`Skiddle Events API returned ${res.status}`);
   }
   return res.json();
 }
@@ -388,19 +346,17 @@ async function runProviderLane({
   logError,
 }) {
   const tmKey = env.TICKETMASTER_API_KEY;
-  const skKey = env.SKIDDLE_API_KEY;
   const lanes = providerLaneStatus(env);
   log(
-    `eventsRefresh: city=${city} ticketmaster=${lanes.ticketmaster} skiddle=${lanes.skiddle} contextdev=${lanes.contextdev}`,
+    `eventsRefresh: city=${city} ticketmaster=${lanes.ticketmaster} contextdev=${lanes.contextdev}`,
   );
 
   if (
     !nonEmptyString(tmKey) &&
-    !nonEmptyString(skKey) &&
     lanes.contextdev !== "configured"
   ) {
     log(
-      "eventsRefresh: no provider keys present (TICKETMASTER_API_KEY / SKIDDLE_API_KEY / CONTEXT_DEV_API_KEY). " +
+      "eventsRefresh: no provider keys present (TICKETMASTER_API_KEY / CONTEXT_DEV_API_KEY). " +
         "Lanes stay not-configured. Leaving the events file untouched.",
     );
     return { status: "not-configured", wrote: false };
@@ -440,37 +396,6 @@ async function runProviderLane({
         message: err.message,
       });
     }
-  }
-
-  if (nonEmptyString(skKey) && skiddleLaneFenced()) {
-    log(
-      "eventsRefresh: Skiddle lane FENCED OFF - the official logo asset is absent and " +
-        "the credit obligation cannot be discharged, so no Skiddle row is fetched or written. " +
-        "This is not an empty market.",
-    );
-  } else if (nonEmptyString(skKey)) {
-    try {
-      const payload = await fetchSkiddle(skKey, { nowMs, city, fetchImpl });
-      const result = normaliseSkiddleEvents(payload, opts);
-      allRows.push(...result.rows);
-      addDrops(result.dropped);
-      providersRun.push({ provider: "skiddle", rows: result.rows.length });
-      log(
-        `eventsRefresh: Skiddle -> ${result.rows.length} rows, ${summariseEventDrops(result.dropped)}`,
-      );
-    } catch (err) {
-      logError(
-        `eventsRefresh: Skiddle fetch failed (${err.message}) - its held rows carry across instead.`,
-      );
-      providerFailures.push({
-        provider: "skiddle",
-        contact: "dev@skiddle.com",
-        label: SKIDDLE_SOURCE.label,
-        message: err.message,
-      });
-    }
-  } else {
-    log("eventsRefresh: Skiddle lane not-configured (no SKIDDLE_API_KEY).");
   }
 
   if (lanes.contextdev === "configured") {
@@ -595,18 +520,6 @@ async function runProviderLane({
           "Sports->sport, Arts & Theatre/Comedy->event; other segments dropped and counted. " +
           "Each row deep-links back to its own ticketmaster.co.uk event page per the API terms; " +
           "file is fully overwritten each run (transient cache only).",
-      },
-      {
-        ...SKIDDLE_SOURCE,
-        firstParty: false,
-        provider: "skiddle",
-        contact: "dev@skiddle.com",
-        rowsEmitted: countBy("skiddle"),
-        notes:
-          "Official Skiddle Events API (city lat/lng radius). LIVE/FEST->music, SPORT->sport, " +
-          "CLUB/COMEDY/THEATRE/BARPUB->event; other codes dropped and counted. Commercial use " +
-          "requires written approval from the provider; provider stays not-configured " +
-          "without SKIDDLE_API_KEY. Name + logo + event link are licence obligations.",
       },
       {
         label: "Context.dev registered sources",

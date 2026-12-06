@@ -51,10 +51,6 @@
 # https://github.com/Singularityszn/pubmax/issues/2701 mobile-large-text.spec.ts
 [chromium] › mobile-large-text.spec.ts › Android font growth clears map controls before the next height measurement
 
-# https://github.com/Singularityszn/pubmax/issues/2701 native-push-ask-lifecycle.spec.ts
-[chromium] › native-push-ask-lifecycle.spec.ts › native push ask survives planning navigation after Skip in light
-[chromium] › native-push-ask-lifecycle.spec.ts › native push ask survives planning navigation after Skip in dark
-
 # https://github.com/Singularityszn/pubmax/issues/2701 night-memory-removal.spec.ts
 [chromium] › night-memory-removal.spec.ts › a Memory is removed with the Moments inside it
 

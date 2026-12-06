@@ -64,8 +64,6 @@ export function runnerPolicy(workflows, actions, check) {
     check(file, "refresh credentials live for one step only", () => {
       for (const match of source.matchAll(/run: (.*--open-pr.*)$/gm)) assert.match(match[1], /^scripts\/ci\/with-git-token\.sh /);
     });
-    if (file === "weekly-digest.yml") check(file, "digest has no service-role key before delivery is wired", () =>
-      assert.doesNotMatch(source, /SUPABASE_SERVICE_ROLE_KEY:\s*\$\{\{/));
     for (const [id, job] of Object.entries(parsed.jobs)) {
       const where = `${file} / ${id}`;
       check(where, "runner is on the approved host list", () => {

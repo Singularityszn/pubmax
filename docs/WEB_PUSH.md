@@ -222,29 +222,6 @@ The initial community dispatch uses `fireAndForgetPush()`, so its failure does
 not fail the Pint Drop write. Regression coverage is in `__tests__/priceAlert*.test.ts`
 and `__tests__/priceAlertPref.test.tsx`.
 
-## Night Signal broadcasts
-
-`GET /api/night-signals` reads the feed without notification writes.
-An operator starts delivery through the authenticated moderator route:
-
-```sh
-curl -sS -X POST -H "x-admin-token: $ADMIN_TOKEN" -H 'content-type: application/json' \
-  -d '{"action":"publish-snapshot"}' \
-  https://pubmaxxing.com/api/admin/night-signals
-```
-
-The action uses active highlights from the deployed snapshot. It does not
-publish candidate reviews or change the snapshot file. Empty highlights spend
-no claim. Migration 0271 adds the service-only version claim and outcome store,
-`night_signal_broadcasts`. Migration application requires the captain's separate instruction.
-
-`lib/nightSignalPublishJob.server.ts` owns delivery outcomes. A known refusal
-with no successful sends permits another operator attempt. Partial or uncertain
-delivery remains `unknown` and cannot be reclaimed automatically. Delivered
-versions cannot be reclaimed. Counts and outcomes remain attached to the version.
-The forward migration preserves legacy claims. Its rollback preserves versions
-that cannot safely retry in the legacy limiter before removing the outcome store.
-
 ## Plan alerts
 
 Plan device bindings are off until a signed-in person enables them for the device.

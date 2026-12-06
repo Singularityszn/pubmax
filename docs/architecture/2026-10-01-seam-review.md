@@ -21,18 +21,11 @@ Outcomes for the seven architecture seams on `fm/pubmax-arch-gnhf`. One section 
 
 ## 1691 Email provider configured check
 
-**Still true:** yes, for the delivery seam. `docs/EMAIL_DIGEST.md` says delivery is `lib/emailProvider.ts`, the no-op stays active until keys, and nothing is sent today. `resendEmailProvider.send` still throws (`lib/emailProvider.ts`). `.github/workflows/weekly-digest.yml` still comments out the Monday cron (`schedule:` is commented). What is no longer true: `scripts/send_weekly_digest.mjs` no longer defines its own `isEmailProviderConfigured`. That local function duplicated `isResendConfigured` because the script cannot import TypeScript. A search for `process.env.RESEND_API_KEY && process.env.EMAIL_FROM` finds the boolean only in `lib/emailProviderConfigured.mjs`.
+**Still true:** no. The weekly email digest was removed with its script, its workflow and `lib/emailProviderConfigured.mjs`. `lib/emailProvider.ts` `isResendConfigured` is now the only copy of the configured check. Both `RESEND_API_KEY` and `EMAIL_FROM` must be non-empty.
 
-**Seam decision:** partial deepen. The module is `lib/emailProviderConfigured.mjs`, plain ESM, with the `lib/emailProviderConfigured.d.mts` sidecar (the `lib/brandMark.mjs` pattern). Depth is one boolean: both `RESEND_API_KEY` and `EMAIL_FROM` are non-empty. Two adapters sit on it:
+**Seam decision:** none. A second copy of the boolean no longer has a caller.
 
-- `scripts/send_weekly_digest.mjs` imports `isEmailProviderConfigured` and gates the batch on it.
-- `lib/emailProvider.ts` `isResendConfigured` is the typed view. `selectEmailProvider` and `resendEmailProvider.send` call that view.
-
-The interface is that check. `__tests__/emailProvider.test.ts` calls `isEmailProviderConfigured` the way the script does: both keys absent, and both keys set. The same cases through `isResendConfigured` are the deletion test for a second copy of the boolean. HTTP stays unimplemented. The send method still throws. No mail is sent. The cron stays off.
-
-**Files changed:** `lib/emailProviderConfigured.mjs`, `lib/emailProviderConfigured.d.mts`, `lib/emailProvider.ts`, `scripts/send_weekly_digest.mjs`, `__tests__/emailProvider.test.ts`.
-
-**Fully resolved:** no. The HTTP transport stays a stub on purpose.
+**Fully resolved:** yes.
 
 ## 1646 Bar Tab and Ledger venue reads
 
@@ -56,19 +49,11 @@ The folded menu enrichment, famous-venue seeds, and harvest overlays can change 
 
 ## 1743 GET /api/night-signals
 
-**Still true:** yes. No web component fetches this route. A search for `/api/night-signals` in `components/`, `app/` (outside the route file), `e2e/`, `ios/` and `android/` finds no caller. The same string in TypeScript is the route plus three tests. `docs/CAPACITOR_WRAP.md` names `GET /api/night-signals` as the night-signal "went live" broadcast for registered iOS, Android, and web devices: the handler calls `maybeBroadcastNightSignalLive` in `lib/pushSender.ts`. That is a server fan-out, not a screen. `docs/CRON_PLANE_RUNBOOK.md` names the same GET as the feed an approved, in-window candidate joins beside the committed snapshot. The `night-signals/` token in the proxy matcher is the public directory `public/night-signals/` (six SVGs, listed in `lib/staticAssetPrefixes.mjs`). `/api/night-signals` stays on the `/api/:path*` matcher and is not that prefix.
+**Still true:** no. The public route was removed as an off-path feature, with its push broadcast and the approved-candidate join. Plan generation still reads the committed snapshot `public/data/night_signals/latest.json` through `lib/nightSignalClaims.ts`.
 
-**Seam decision:** keep. Do not delete the route. Do not add a web screen. The module is `GET` in `app/api/night-signals/route.ts`. Depth is one reviewed feed: the committed snapshot and the durable approved rows, merged in that handler. There is no second copy of the read, so there is no second adapter to introduce. The route is the public JSON adapter. Device push and the approved-claim join are callers of that handler.
+**Seam decision:** delete. No client called the route.
 
-The interface is the handler. The existing tests already call it the way those contracts describe, so this slice did not add another:
-
-- `__tests__/nightSignalRoute.test.ts` calls `GET` with `entityId` and no durable store. That is the keyless public read: status 200, `version`, `asOf`, `durable: "ready"`, and the short cache window.
-- `__tests__/nightSignalFeedApproved.test.ts` calls `GET` after a candidate is saved. An approved, in-window claim is in `claims`; a pending claim, a rejected claim, and an approved claim past its window are not. That is the deletion test for a feed that published an unreviewed row. The committed snapshot (`public/data/night_signals/latest.json`) holds `claims: []`, so the approved row joins an empty snapshot.
-- `__tests__/pushEventHooks.test.ts` calls `GET` and asserts `maybeBroadcastNightSignalLive` runs without the response waiting on it. That is the device contract in `docs/CAPACITOR_WRAP.md`.
-
-**Files changed:** none in the route or its tests. This section is the record.
-
-**Fully resolved:** no. The filed question asked whether a client is meant to call this route. No component, cron, or script sends the GET. The route stays, and the issue stays open until a caller is named.
+**Fully resolved:** yes.
 
 ## 1809 GET /api/plans/anchor
 

@@ -146,7 +146,7 @@ export const DATA_CREDITS: readonly DataCredit[] = [
   },
   {
     id: "event-listings",
-    name: "Ticketmaster, Skiddle, Eventbrite and football-data.org",
+    name: "Ticketmaster, Eventbrite and football-data.org",
     sourceUrl: "https://pubmaxxing.com/tonight",
     licence: null,
     attribution: "Each listing names and links the service it came from.",
