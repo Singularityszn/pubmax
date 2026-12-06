@@ -10,11 +10,10 @@ import { placesEnrichmentRecord } from "@/lib/placesEnrichment";
 import { slimVenueToPin } from "@/lib/slimPins";
 import { applyPlacesEnrichment } from "@/lib/venuePlacesEnrichment";
 import { applyVenueSiteFacts } from "@/lib/venueSiteFacts";
-import { venueContactContract } from "@/lib/venueTruth";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-it("credits copied address, phone, website and old hours to Google Places without a checked date", () => {
+it("credits copied address, website and old hours to Google Places without a checked date", () => {
   const record = placesEnrichmentRecord("venue-osm-n1", "ChIJVerified123", {
     formattedAddress: "1 High Street, London",
     nationalPhoneNumber: "020 7946 0123",
@@ -27,24 +26,24 @@ it("credits copied address, phone, website and old hours to Google Places withou
   );
   const container = document.createElement("div");
   const root = createRoot(container);
-  act(() => root.render(createElement(VenuePlacesDetails, { venue, links: true, websiteLink: true })));
+  act(() => root.render(createElement(VenuePlacesDetails, { venue, websiteLink: true })));
   expect(venue.openingHours).toBeUndefined();
-  expect(container.querySelector(".venuePlacesDetailsCredit")?.textContent).toBe("Address, phone and website: Google Places");
-  expect([...container.querySelectorAll("a")].map((link) => link.getAttribute("href"))).toEqual(["tel:02079460123", "https://pub.example/"]);
+  expect(container.querySelector(".venuePlacesDetailsCredit")?.textContent).toBe("Address and website: Google Places");
+  expect([...container.querySelectorAll("a")].map((link) => link.getAttribute("href"))).toEqual(["https://pub.example/"]);
   expect(container.querySelector("details small")?.textContent).toBe("Google Places");
   expect(container.textContent).not.toContain("Checked");
   expect(container.querySelector("dd")?.textContent).toBe("Closed");
   act(() => root.unmount());
 });
 
-it("renders no panel or call link for a venue without Google Places content", () => {
+it("renders no panel for a venue without Google Places content", () => {
   const venue = {
     ...slimVenueToPin({ id: "venue-osm-n2", name: "Dataset Arms", lat: 51.5, lng: -0.1, borough: "Camden", cheapestPrice: null }),
-    contacts: venueContactContract({ phone: "020 7946 0456", website: "https://dataset.example/" }),
+    website: "https://dataset.example/",
   };
   const container = document.createElement("div");
   const root = createRoot(container);
-  act(() => root.render(createElement(VenuePlacesDetails, { venue, links: true, websiteLink: true })));
+  act(() => root.render(createElement(VenuePlacesDetails, { venue, websiteLink: true })));
   expect(container.innerHTML).toBe("");
   act(() => root.unmount());
 });
@@ -92,7 +91,7 @@ it("leaves the hours to the pub's own site when its Google Places hours are too 
   const container = document.createElement("div");
   const root = createRoot(container);
   act(() => root.render(createElement(Fragment, null,
-    createElement(VenuePlacesDetails, { venue, links: true }),
+    createElement(VenuePlacesDetails, { venue }),
     createElement(VenueSiteDetails, { venue }))));
   expect([...container.querySelectorAll("summary")].map((summary) => summary.textContent)).toEqual(["Opening hours"]);
   expect(container.querySelector("details dl div:nth-child(2) dd")?.textContent).toBe("Not stated");

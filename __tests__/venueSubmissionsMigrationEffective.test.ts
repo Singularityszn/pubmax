@@ -186,7 +186,7 @@ describe.skipIf(skipReason !== null)("0189 venue submissions", () => {
     const deleted = await db().attempt(`delete from auth.users where id = '${BOB_USER}'`);
     expect(deleted.ok, deleted.said).toBe(true);
 
-    expect(db().sql(`select tombstoned_at is not null from public.profiles where id = '${BOB_PROFILE}'`)).toBe("t");
+    expect(db().sql(`select count(*) from public.profiles where id = '${BOB_PROFILE}'`)).toBe("0");
     expect(db().sql(`select count(*) from public.venue_submissions where owner_user_id = '${BOB_USER}'`)).toBe("0");
     expect(db().sql(`select count(*) from public.venue_submission_files where owner_user_id = '${BOB_USER}'`)).toBe("0");
     expect(db().sql(`select count(*) from public.venue_submissions where owner_user_id = '${ALICE_USER}'`)).toBe(aliceBefore);

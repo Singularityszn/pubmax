@@ -68,7 +68,6 @@
     "name": "The Didsbury",
     "opening_hours": "Mo-Sa 09:30-23:00; Su 09:30-22:30",
     "outdoor_seating": "yes",
-    "phone": "+44 1614 455389",
     "real_ale": "yes",
     "toilets": "yes",
     "toilets:wheelchair": "yes",
@@ -148,13 +147,11 @@
     "addr:postcode": "M20 6WF",
     "addr:street": "Wilmslow Road",
     "amenity": "pub",
-    "email": "RoyalOak.Didsbury@phoenixpub.co.uk",
     "fhrs:id": "1819999",
     "indoor_seating": "yes",
     "name": "The Royal Oak",
     "opening_hours": "Mo-Su 12:00-23:00",
     "outdoor_seating": "yes",
-    "phone": "+44 161 4344788",
     "real_ale": "yes",
     "website": "https://www.royaloakpubmanchester.co.uk/"
   }
@@ -204,7 +201,6 @@
     "diet:vegan": "yes",
     "diet:vegetarian": "yes",
     "name": "Kro Bar",
-    "phone": "+44 161 274 3100",
     "postal_code": "M13 9PG",
     "real_ale": "yes",
     "wheelchair": "no"
@@ -234,7 +230,6 @@
     "amenity": "pub",
     "name": "Gardeners Arms",
     "opening_hours": "Mo-Th 11:30-23:00; Fr 11:30-00:00; Sa 10:00-00:00; Su 10:00-23:00",
-    "phone": "+44 333 234 8130",
     "website": "https://www.gardeners-arms.co.uk/"
   }
 },
@@ -987,7 +982,6 @@
     "name": "The Lost Dene",
     "operator": "Stonegate",
     "operator:wikidata": "Q7619176",
-    "phone": "+44 161 839 9035",
     "toilets": "yes",
     "toilets:wheelchair": "yes",
     "website": "https://www.greatukpubs.co.uk/lost-dene-manchester",
@@ -1307,7 +1301,6 @@
     "lgbtq": "primary",
     "name": "The New Union",
     "opening_hours:signed": "no",
-    "phone": "+44 161 870 0031",
     "postal_code": "M1 6JB"
   }
 },
@@ -1934,8 +1927,7 @@
     "contact:facebook": "https://www.facebook.com/nynymcr/",
     "fhrs:id": "1819384",
     "lgbtq": "primary",
-    "name": "New York New York",
-    "phone": "+44 161 236 6556"
+    "name": "New York New York"
   }
 },
 {
@@ -1950,7 +1942,6 @@
     "addr:postcode": "M1 3HZ",
     "addr:street": "Bloom Street",
     "amenity": "pub",
-    "email": "info@eaglemanchester.com",
     "fhrs:id": "1821313",
     "lgbtq": "primary",
     "lgbtq:men": "primary",
@@ -2062,12 +2053,10 @@
     "amenity": "pub",
     "check_date": "2026-03-03",
     "cocktails": "yes",
-    "email": "thegaslamp@gmail.com",
     "fhrs:id": "1821389",
     "level": "-1",
     "name": "Gas Lamp",
     "opening_hours": "Mo-Tu 16:00-00:00; We 12:00-00:00; Th 12:00-01:00; Fr-Sa 12:00-02:00; Su 12:00-22:00",
-    "phone": "+44 161 478 1224",
     "real_ale": "yes",
     "toilets": "yes",
     "toilets:access": "customers",
@@ -2128,7 +2117,6 @@
     "brewery": "various",
     "building": "yes",
     "check_date": "2025-12-20",
-    "contact:phone": "+44 161 248 1740",
     "diet:vegan": "yes",
     "diet:vegetarian": "yes",
     "fhrs:id": "1820417",
@@ -2184,7 +2172,6 @@
     "fhrs:id": "1819856",
     "name": "Dulcimer",
     "opening_hours:covid19": "closed",
-    "phone": "+44 161 860 6444",
     "real_ale": "yes",
     "wheelchair": "yes"
   }
@@ -2246,7 +2233,6 @@
     "brand:wikidata": "Q6109362",
     "brand:wikipedia": "en:Wetherspoons",
     "changing_table": "yes",
-    "contact:phone": "+44 161 962 9889",
     "contact:website": "https://www.jdwetherspoon.com/pubs/all-pubs/england/manchester/the-j-p-joule-sale",
     "diet:vegan": "yes",
     "diet:vegetarian": "yes",
@@ -2347,7 +2333,6 @@
     "opening_hours": "Mo-Su 12:00-22:00",
     "operator": "Robinsons",
     "operator:wikidata": "Q7353116",
-    "phone": "+44 161 480 9448",
     "real_ale": "yes",
     "website": "https://www.robinsonsbrewery.com/pubs/bakers-vaults-stockport/"
   }
@@ -2661,7 +2646,6 @@
     "fhrs:id": "142904",
     "food": "yes",
     "name": "The Old Pint Pot",
-    "phone": "+44 161 839 7958",
     "website": "https://www.oldpintpotsheffield.co.uk/"
   }
 },
@@ -2824,7 +2808,6 @@
     "name": "The Roebuck",
     "opening_hours": "Mo-Su 12:00-23:00",
     "opening_hours:kitchen": "Mo-Sa 12:00-21:00; Su 12:00-20:00",
-    "phone": "+44 161 302 5350",
     "website": "https://www.joseph-holt.com/pubs/the-roebuck-alkrington-garden-village"
   }
 },
@@ -2847,7 +2830,6 @@
     "internet_access:fee": "no",
     "name": "Electrik Bar",
     "opening_hours": "Mo 13:00-01:00; Tu-Th 12:00-01:00; Fr 12:00-02:00; Sa 10:00-02:00; Su 11:00-01:00",
-    "phone": "+44 161 881 3315",
     "website": "https://www.electrikbar.co.uk/",
     "wheelchair": "yes"
   }
@@ -2876,7 +2858,6 @@
     "brand:wikidata": "Q78192049",
     "name": "The Mickerbrook",
     "operator": "Crown Carveries",
-    "phone": "+44 161 482 8139",
     "website": "https://www.stonehouserestaurants.co.uk/nationalsearch/northwest/themickerbrookcheadle#/"
   }
 },
@@ -3169,7 +3150,6 @@
     "lgbtq": "primary",
     "lgbtq:men": "primary",
     "name": "The Thompsons Arms",
-    "phone": "+44 161 228 3012",
     "website": "https://the-thompsons-arms.business.site/",
     "wheelchair": "no"
   }
@@ -3213,7 +3193,6 @@
     "addr:postcode": "M4 1LG",
     "addr:street": "Tib Street",
     "amenity": "pub",
-    "contact:phone": "+441618341600",
     "contact:website": "http://www.tibstreettavern.co.uk/",
     "fhrs:id": "1816818",
     "name": "Tib Street Tavern",
@@ -3472,7 +3451,6 @@
     "contact:website": "http://fredsalehouse.com",
     "name": "Fred's Ale House, Coffee Shop and Art Gallery",
     "opening_hours": "Mo-Su 16:00-23:00",
-    "phone": "+44 161 257 2484",
     "smoking": "no",
     "website": "http://fredsalehouse.com"
   }
@@ -3897,11 +3875,9 @@
     "check_date": "2026-07-08",
     "closed": "yes",
     "cuisine": "japanese;fusion;cocktails",
-    "email": "manchesternq@theheadofsteam.co.uk",
     "name": "The Head of Steam",
     "opening_hours": "Su-Th 12:00-23:00; Fr-Sa 12:00-24:00",
     "outdoor_seating": "no",
-    "phone": "+44 161 672 9300",
     "website": "https://www.theheadofsteam.co.uk/bars/manchesternq"
   }
 },
@@ -4377,11 +4353,9 @@
     "air_conditioning": "no",
     "amenity": "pub",
     "brewery": "yes",
-    "email": "heather@cfwretail.co.uk",
     "fhrs:id": "1820633",
     "internet_access": "wlan",
     "name": "Hetherington's Cafe Bar",
-    "phone": "+44 161 850 8554",
     "website": "https://www.hetheringtonscb.co.uk/"
   }
 },
@@ -4410,7 +4384,6 @@
     "payment:cash": "no",
     "payment:credit_cards": "yes",
     "payment:debit_cards": "yes",
-    "phone": "+44 161 392 0809",
     "real_ale": "6 handpumps, 4 on",
     "smoking": "outside",
     "website": "https://cask.business.site/",
@@ -4434,8 +4407,7 @@
     "check_date:opening_hours": "2026-01-02",
     "fhrs:id": "1818910",
     "name": "Saints & Scholars",
-    "opening_hours": "Su-Th 09:00-22:00, Fr,Sa 09:00-24:00",
-    "phone": "+44 161 448 2457"
+    "opening_hours": "Su-Th 09:00-22:00, Fr,Sa 09:00-24:00"
   }
 },
 {
@@ -4468,7 +4440,6 @@
     "addr:street": "Wilmslow Road",
     "amenity": "pub",
     "building": "retail",
-    "contact:phone": "+44 161 249 0271",
     "fhrs:id": "96733",
     "name": "The Beer Studio",
     "opening_hours": "Mo-Sa 12:00-01:00, Su 12:00-24:00",
@@ -4615,10 +4586,8 @@
   "tags": {
     "amenity": "pub",
     "contact:facebook": "https://www.facebook.com/HydesVictoria/",
-    "email": "victoria@hydesbrewery.com",
     "name": "The Victoria",
-    "opening_hours": "Su-Th 12:00-23:00; Fr-Sa 12:00-24:00",
-    "phone": "+44 161 434 2600"
+    "opening_hours": "Su-Th 12:00-23:00; Fr-Sa 12:00-24:00"
   }
 },
 {
@@ -4766,7 +4735,6 @@
     "amenity": "pub",
     "name": "Old Hall",
     "opening_hours": "Mo-Su 11:00-23:00",
-    "phone": "+44 161 929 6332",
     "website": "https://www.oldhallaltrincham.co.uk/"
   }
 },
@@ -4827,7 +4795,6 @@
     "amenity": "pub",
     "fhrs:id": "136210",
     "name": "The Friendship Inn",
-    "phone": "+44 161 624 2272",
     "source": "FHRS Open Data"
   }
 },
@@ -4929,7 +4896,6 @@
     "brand:wikidata": "Q6109362",
     "brand:wikipedia": "en:Wetherspoons",
     "changing_table": "yes",
-    "contact:phone": "+44 161 629 2130",
     "contact:website": "https://www.jdwetherspoon.com/pubs/all-pubs/england/manchester/mardi-gras-manchester",
     "diet:vegan": "yes",
     "diet:vegetarian": "yes",
@@ -4964,7 +4930,6 @@
     "brand:wikidata": "Q6109362",
     "brand:wikipedia": "en:Wetherspoons",
     "changing_table": "yes",
-    "contact:phone": "+44 161 817 2980",
     "contact:website": "https://www.jdwetherspoon.com/pubs/all-pubs/england/manchester/the-seven-stars-manchester",
     "diet:vegan": "yes",
     "diet:vegetarian": "yes",
@@ -5031,7 +4996,6 @@
     "food": "yes",
     "name": "Trof",
     "opening_hours": "Mo-Th 16:00-00:00; Fr 16:00-01:00, Sa 10:00-01:00, Su 10:00-00:00",
-    "phone": "+44 16 1833 3197",
     "reservation": "yes",
     "website": "https://trofnq.co.uk/",
     "wheelchair": "no"
@@ -5064,9 +5028,7 @@
     "addr:street": "Guildhall Close",
     "addr:suburb": "Hulme",
     "amenity": "pub",
-    "email": "info@theoldabbeytaphouse.co.uk",
     "name": "The Old Abbey Taphouse",
-    "phone": "+44 161 226 2052",
     "website": "https://www.theoldabbeytaphouse.org/"
   }
 },
@@ -5131,7 +5093,6 @@
     "name": "The Angel",
     "payment:cards": "yes",
     "payment:cash": "yes",
-    "phone": "+44 161 833 4786",
     "real_ale": "yes",
     "website": "http://theangelmanchester.com/"
   }
@@ -5183,11 +5144,9 @@
     "addr:postcode": "M2 1HN",
     "addr:street": "Chapel Walks",
     "amenity": "pub",
-    "email": "info@northwestwardho.co.uk",
     "fhrs:id": "1821593",
     "name": "North Westward Ho",
     "opening_hours": "Mo-Th 12:00-24:00; Fr-Sa 12:00-02:00; Su 12:00-23:00",
-    "phone": "+44 7300820592",
     "website": "https://www.northwestwardho.co.uk/",
     "wheelchair": "no"
   }
@@ -5402,11 +5361,9 @@
     "addr:postcode": "M20 2DN",
     "addr:street": "Wilmslow Road",
     "amenity": "pub",
-    "email": "info@kennedysirishbar.co.uk",
     "fhrs:id": "1894501",
     "name": "Kennedy's",
     "opening_hours": "Su-Th 11:00-23:00, Fr,Sa 11:00-00:30",
-    "phone": "+44 161 399 6061",
     "website": "https://www.kennedysirishbar.co.uk/home-didsbury"
   }
 },
@@ -5611,7 +5568,6 @@
     "indoor_seating": "yes",
     "name": "Peveril of the Peak",
     "outdoor_seating": "yes",
-    "phone": "+44 161 236 6364",
     "real_ale": "yes",
     "ref:GB:uprn": "10090239102;77099699",
     "wheelchair": "yes"
@@ -5672,7 +5628,6 @@
     "building": "yes",
     "fhrs:id": "1818710",
     "name": "City Road Inn",
-    "phone": "+44 161 236 3820",
     "ref:GB:uprn": "10090239105;77099695",
     "wheelchair": "limited"
   }
@@ -5700,7 +5655,6 @@
     "payment:cash": "yes",
     "payment:credit_cards": "yes",
     "payment:debit_cards": "yes",
-    "phone": "+44 161 431 7629",
     "ref:GB:uprn": "100012849212;10090543003",
     "smoking": "outside",
     "website": "https://www.greeneking.co.uk/pubs/cheshire/george-and-dragon-hotel"
@@ -5809,7 +5763,6 @@
     "name": "The Matchstick Man",
     "opening_hours": "Mo-Su 08:00-23:00",
     "outdoor_seating": "yes",
-    "phone": "+44 161 876 7463",
     "ref:GB:uprn": "10004675202",
     "roof:levels": "1",
     "roof:material": "roof_tiles",
@@ -6191,7 +6144,6 @@
     "name": "The Wharf",
     "opening_hours": "Mo-Th 11:00-23:00;Fr-Sa 11:00-24:00;Su 11:00-22:30",
     "operator": "Brunning & Price",
-    "phone": "+44 161 220 2960",
     "ref:GB:uprn": "10090668561;77253042",
     "website": "https://www.brunningandprice.co.uk/thewharf/",
     "wheelchair": "yes"
@@ -6380,12 +6332,10 @@
     "amenity": "pub",
     "brewery": "bollington_brewing_co",
     "building": "yes",
-    "email": "d.odea@mmu.ac.uk",
     "fhrs:id": "1818709",
     "name": "The Salutation",
     "opening_hours": "Mo-Sa 12:00-22:00; Su 17:00-22:00",
     "operator": "The Union MMU",
-    "phone": "+44 161 2476465",
     "ref:GB:uprn": "77119002",
     "smoking": "no",
     "website": "https://www.thesalutationpub.com"
@@ -7204,7 +7154,6 @@
     "building": "yes",
     "name": "The Waterloo",
     "opening_hours": "12:00-00:00",
-    "phone": "+44 161 480 8647",
     "smoking": "isolated",
     "website": "http://www.thewaterloo.robinsonsbrewery.com/",
     "wheelchair": "yes"
@@ -7276,7 +7225,6 @@
     "fhrs:id": "71106",
     "name": "The Winston",
     "opening_hours": "Mo-Su 11:00-22:00",
-    "phone": "+447827850296",
     "ref:GB:uprn": "10004669799;10070741822",
     "smoking": "outside",
     "source:addr": "FHRS Open Data",
@@ -7407,10 +7355,8 @@
     "addr:street": "Croft Bank",
     "amenity": "pub",
     "building": "yes",
-    "email": "info@thevalecottage.co.uk",
     "fhrs:id": "1818720",
     "name": "Vale Cottage Inn",
-    "phone": "+44 1612 234568",
     "website": "http://www.thevalecottage.co.uk/"
   }
 },
@@ -7532,10 +7478,8 @@
   "tags": {
     "amenity": "pub",
     "building": "yes",
-    "email": "bookings@beaglesabout.com",
     "name": "The Beagle",
     "opening_hours": "Mo-We 16:00-23:00; Th-Su 12:00-23:00",
-    "phone": "+44 161 881 8596",
     "website": "https://www.beaglesabout.com/",
     "wheelchair": "limited"
   }
@@ -7671,8 +7615,7 @@
     "amenity": "pub",
     "building": "yes",
     "fhrs:id": "104904",
-    "name": "The Millgate",
-    "phone": "+44 161 688 4910"
+    "name": "The Millgate"
   }
 },
 {
@@ -7819,7 +7762,6 @@
     "building": "yes",
     "name": "The Little B",
     "outdoor_seating": "yes",
-    "phone": "+44 161 973 1168",
     "ref:GB:uprn": "100012496978",
     "smoking": "outside",
     "website": "http://www.thelittleb.co.uk",
@@ -7891,7 +7833,6 @@
     "fhrs:id": "144880",
     "name": "Horse & Farrier",
     "opening_hours": "Su-Th 12:00-23:00; Fr-Sa 12:00-00:00",
-    "phone": "+44 161 428 2080",
     "ref:GB:uprn": "100012477642;10090542811",
     "smoking": "outside",
     "website": "https://www.horseandfarriergatley.co.uk/"
@@ -8350,7 +8291,6 @@
     "opening_hours": "Mo-Th 12:00-19:00; Fr,Sa 12:00-23:00; Su 12:00-18:00",
     "operator": "Robinsons",
     "operator:wikidata": "Q7353116",
-    "phone": "+44 161 480 2341",
     "real_ale": "yes",
     "roof:orientation": "across",
     "roof:shape": "gabled",
@@ -9776,10 +9716,8 @@
     "addr:street": "Belgrave Road",
     "amenity": "pub",
     "building": "yes",
-    "email": "NewMostonInn.NewMoston@phoenixpub.co.uk",
     "name": "New Moston Inn",
     "opening_hours": "Mo-Sa 14:00-00:00; Su 14:00-23:00",
-    "phone": "+44161 6812382",
     "source": "aerial imagery;code-point_open"
   }
 }

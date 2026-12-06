@@ -143,6 +143,9 @@ describe("build_app_dataset.py postcode-coordinate decisions", () => {
         ),
       );
       const shippedIds = new Set(rows.map((row) => row.app_price_id));
+      const columns = Object.keys(rows[0] ?? {});
+      expect(columns).not.toContain("email");
+      expect(columns).not.toContain("phone_number");
 
       for (const quarantine of QUARANTINED_ROWS) {
         expect(

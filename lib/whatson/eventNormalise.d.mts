@@ -9,6 +9,7 @@ export type EventSource = { label: string; url: string };
 export declare const EVENT_REFRESH_CITIES: readonly string[];
 
 export declare const TICKETMASTER_SOURCE: EventSource;
+export declare const LUMA_SOURCE: EventSource;
 
 export declare const TICKETMASTER_SEGMENT_KIND: Record<string, "music" | "sport" | "event">;
 
@@ -85,6 +86,8 @@ export declare const DATE_ONLY_TIME_EVIDENCE: string;
 export declare function toIsoInstant(value: unknown): string | null;
 export declare function statedCalendarDate(value: unknown): string | null;
 
+export declare function lumaHasPublicAddress(event: unknown): boolean;
+
 export declare function mapTicketmasterEvent(
   event: unknown,
   opts?: MapEventOpts,
@@ -93,4 +96,10 @@ export declare function mapTicketmasterEvent(
 export declare function normaliseTicketmasterEvents(
   payload: unknown,
   opts?: MapEventOpts,
+): NormalisedEvents;
+
+/** Entries of a Luma discover page (`initialData.data.events`) as rows. */
+export declare function normaliseLumaEntries(
+  entries: unknown,
+  opts?: { observedAt: string },
 ): NormalisedEvents;

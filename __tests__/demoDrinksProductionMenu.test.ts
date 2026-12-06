@@ -59,8 +59,6 @@ function pintDropPrice(): VenuePrice {
     pub_url: "",
     constructed_pub_url: "",
     borough_urls: "",
-    phone_number: "",
-    email: "",
     website: "",
     booking_link: "",
     image_url: "",

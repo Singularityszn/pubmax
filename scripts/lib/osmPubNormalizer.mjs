@@ -53,6 +53,26 @@ function collectSmokingTags(tags) {
   return Object.keys(smoking).length > 0 ? smoking : null;
 }
 
+const CONTACT_TAG = /^(source:)?(contact:)?(phone|email|mobile|fax|telephone|whatsapp)(:.*)?$/;
+
+/**
+ * An Overpass response without the phone, email and similar contact tags. The
+ * app carries no pub contact, so no committed OSM file holds one.
+ *
+ * @param {any} raw
+ */
+export function withoutContactTags(raw) {
+  if (!Array.isArray(raw?.elements)) return raw;
+  return {
+    ...raw,
+    elements: raw.elements.map((element) => {
+      if (!element?.tags) return element;
+      const tags = Object.fromEntries(Object.entries(element.tags).filter(([key]) => !CONTACT_TAG.test(key)));
+      return { ...element, tags };
+    }),
+  };
+}
+
 /**
  * @param {any} element raw Overpass node/way with tags and coordinates
  * @param {{ fallbackCity?: string | null }} [options]
@@ -77,7 +97,6 @@ export function normalizeOsmPubElement(element, { fallbackCity = null } = {}) {
     locality: readLocality(tags),
     postcode: tags["addr:postcode"] || null,
     website: tags.website || tags["contact:website"] || null,
-    phone: tags.phone || tags["contact:phone"] || null,
     openingHours: tags.opening_hours || null,
     brewery: tags.brewery || null,
     operator: tags.operator || null,

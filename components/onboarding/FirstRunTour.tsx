@@ -28,6 +28,7 @@ import {
   ORIENTATION_LEGEND_TITLE,
   orientationLegendRows,
 } from "@/lib/mapPriceLegend";
+import { isNativeApp } from "@/lib/nativePlatform";
 import { readMobileMapSession } from "@/lib/mobileShell";
 import { getCity } from "@/lib/cities";
 import { trackEvent } from "@/lib/analytics";
@@ -120,7 +121,7 @@ export default function FirstRunTour(): React.JSX.Element | null {
   // identity / push) already holds it. See docs/PROMPT_ORCHESTRATION.md.
   const fairSuppressed = useSyncExternalStore(subscribeMapFirstVisitArrival, mapFirstVisitPromptsSuppressed, () => false);
   const active = !fairSuppressed &&
-    shouldShowFirstRunTour({ mounted, seen, pathname, explicitIntent }) &&
+    shouldShowFirstRunTour({ mounted, seen, pathname, explicitIntent, isNativeShell: isNativeApp() }) &&
     hasPromptBudget;
 
   // Claim the shared budget at the moment the tour actually shows, so an
