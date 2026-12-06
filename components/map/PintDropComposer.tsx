@@ -24,6 +24,7 @@ import { markPubmaxTiming } from "@/lib/performanceMarks";
 import type { LastPintDecision } from "@/lib/tfl";
 import type { PintDropsState } from "@/components/map/usePintDrops";
 import PintDropMessage from "@/components/map/PintDropMessage";
+import VenuePriceFarAsk from "@/components/map/VenuePriceFarAsk";
 import { ComposerFields } from "@/components/map/composer/ComposerFields";
 import { ComposerPriceStep } from "@/components/map/composer/ComposerPriceStep";
 import { SpillCameraStep } from "@/components/map/composer/SpillCameraStep";
@@ -32,6 +33,7 @@ import { SpillPreviewCard } from "@/components/map/composer/SpillPreviewCard";
 import { SpillReceiptStep } from "@/components/map/composer/SpillReceiptStep";
 import { SpillStarField } from "@/components/map/composer/SpillStarField";
 import { useActiveRound } from "@/components/map/composer/useActiveRound";
+import { useFarPriceAsk } from "@/components/map/composer/useFarPriceAsk";
 import { useIsMobileComposer } from "@/components/map/composer/useIsMobileComposer";
 import { useSpeechDictation } from "@/components/map/composer/useSpeechDictation";
 import { useVenueDraft } from "@/components/map/composer/useVenueDraft";
@@ -54,6 +56,8 @@ type PintDropComposerProps = {
   /** Live Last Pint decision from the Getting-home tab (Wave G1). When a
    *  genuine live kind + leave-by exist, submit stamps them on the Spill. */
   lastTrainDecision?: LastPintDecision | null;
+  /** The pub's recorded pint, or null when it has only an estimate. */
+  recordedPintGbp?: number | null;
 };
 
 export default function PintDropComposer(props: PintDropComposerProps) {
@@ -70,6 +74,7 @@ function AccountPintDropComposer({
   state,
   venueName,
   lastTrainDecision = null,
+  recordedPintGbp = null,
 }: PintDropComposerProps) {
   const {
     handle,
@@ -152,6 +157,14 @@ function AccountPintDropComposer({
     () => mergePriceChips(QUICK_ADD_PRICES_GBP, lastKnownPrice),
     [lastKnownPrice],
   );
+
+  const { formRef, priceInputRef, ask: farAsk, holdsSubmit } = useFarPriceAsk({
+    venueId,
+    price: dropForm.price,
+    measure: dropForm.measure,
+    latestGbp: lastKnownPrice,
+    recordedPintGbp,
+  });
 
   // The currently-selected destination chip (derived from visibility so the
   // segmented visibility control and the chips can't disagree). When two chips
@@ -251,9 +264,11 @@ function AccountPintDropComposer({
 
   return (
     <form
+      ref={formRef}
       className="dropComposer spillComposer"
       aria-label="Pint Drop composer"
       onSubmit={(event) => {
+        if (holdsSubmit(event)) return;
         void submitDrop(event, venueId, { venueName, lastTrainDecision });
         setTransientVoiceNote(null);
       }}
@@ -275,6 +290,7 @@ function AccountPintDropComposer({
         setDropForm={setDropForm}
         priceQuickAdds={priceQuickAdds}
         lastKnownPrice={lastKnownPrice}
+        priceInputRef={priceInputRef}
       />
 
       <SpillStarField rating={rating} setRating={setRating} />
@@ -323,6 +339,8 @@ function AccountPintDropComposer({
           >
             Sign in to post
           </Link>
+        ) : farAsk ? (
+          <VenuePriceFarAsk {...farAsk} />
         ) : (
           <button type="submit" disabled={submitting || Boolean(dropMsg?.retry) || !author.canSubmit || !hasSubmissionEvidence}>
             <Send size={14} /> {submitting ? SPILL_LOG_ACTION_BUSY_LABEL : SPILL_LOG_ACTION_LABEL}

@@ -68,9 +68,10 @@ type StateOverrides = {
   authConfigured?: boolean;
   signedIn?: boolean;
   identityReady?: boolean;
-  dropForm?: Partial<{ price: string; drink: string; note: string; era: string; withWho: string }>;
+  dropForm?: Partial<{ price: string; drink: string; note: string; era: string; withWho: string; measure: string }>;
   vibeTags?: string[];
   dropMsg?: PintDropsState["dropMsg"];
+  submitDrop?: PintDropsState["submitDrop"];
 };
 
 function makeState(overrides: StateOverrides = {}): PintDropsState {
@@ -104,7 +105,7 @@ function makeState(overrides: StateOverrides = {}): PintDropsState {
     resetComposer: () => {},
     submitting: false,
     dropMsg: overrides.dropMsg ?? null,
-    submitDrop: async () => {},
+    submitDrop: overrides.submitDrop ?? (async () => {}),
     venueSignals: new Map(),
     venueDropStatus: new Map(),
   } as unknown as PintDropsState;
@@ -136,7 +137,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-async function render(state: PintDropsState): Promise<void> {
+async function render(state: PintDropsState, recordedPintGbp: number | null = null): Promise<void> {
   await act(async () => {
     root = createRoot(container);
     root.render(
@@ -144,6 +145,7 @@ async function render(state: PintDropsState): Promise<void> {
         venueId: VENUE_ID,
         state,
         venueName: "The Test Arms",
+        recordedPintGbp,
       }),
     );
   });
@@ -350,5 +352,27 @@ describe("price-first Pint Drop door", () => {
 
     expect(extrasToggle().getAttribute("aria-expanded")).toBe("true");
     expect(container.querySelector("textarea")).toBeTruthy();
+  });
+
+  it("asks before a pint far from the pub's recorded price posts, and posts once after Yes", async () => {
+    const submitDrop = vi.fn((event: Event) => event.preventDefault());
+    await render(makeState({
+      authConfigured: true,
+      signedIn: true,
+      accountHandle: "karan",
+      dropForm: { price: "8.00", measure: "pint" },
+      submitDrop: submitDrop as unknown as PintDropsState["submitDrop"],
+    }), 5);
+    const press = async (name: string) => act(async () => {
+      Array.from(container.querySelectorAll("button")).find((b) => b.textContent?.trim() === name)!.click();
+    });
+
+    await press(SPILL_LOG_ACTION_LABEL);
+    expect(submitDrop).not.toHaveBeenCalled();
+    expect(container.querySelector("[role=alert]")?.textContent).toBe("Last price here was £5.00. Is £8.00 right?Yes, log itFix it");
+    expect(document.activeElement?.textContent).toBe("Fix it");
+
+    await press("Yes, log it");
+    expect(submitDrop).toHaveBeenCalledOnce();
   });
 });
