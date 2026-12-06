@@ -303,7 +303,7 @@ export const HARVEST_SOURCES: readonly HarvestSource[] = [
       checkedOn: MB_MENU_RULED_ON,
     },
     notes:
-      "The one chain in the tree that publishes per-drink prices on the web. The London region scrape (data/uk_prices/london_scrape.jsonl) reads each pub page's public order-at-table menu on nicholsonspubs.co.uk, emberinns.co.uk, oneills.co.uk, sizzlingpubs.co.uk, vintageinn.co.uk and stonehouserestaurants.co.uk, one page a second, and keeps a pint, a cider pint and a wine glass with the pub page as the source. The pub is bound by the outlet's own name and postcode. The other brand hosts stay in REFUSED_ESTATE_HOSTS until a read of them is needed.",
+      "The one chain in the tree that publishes per-drink prices on the web. The London region scrape (data/uk_prices/london_scrape.jsonl) reads each pub page's public order-at-table menu on nicholsonspubs.co.uk, emberinns.co.uk, oneills.co.uk, sizzlingpubs.co.uk, vintageinn.co.uk and stonehouserestaurants.co.uk, one page a second, and keeps a pint, a cider pint and a wine glass with the pub page as the source. The pub is bound by location (within 150 m) and name. The other brand hosts stay in REFUSED_ESTATE_HOSTS until a read of them is needed.",
   },
   {
     id: "youngs-menu-prices",
