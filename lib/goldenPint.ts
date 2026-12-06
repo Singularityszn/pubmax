@@ -8,7 +8,7 @@
 import type { CheapestPintRow, LivePints } from "@/lib/cheapestPintScope";
 import { londonDayKey } from "@/lib/londonHour";
 import { PINT_TRUST_PIN_PAINT, type PintTrustState } from "@/lib/pintTrust";
-import { isPubVenue } from "@/lib/venueKindFilters";
+import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import type { Venue } from "@/lib/venues";
 
 type GoldenPintSignal = {
@@ -29,7 +29,8 @@ function trustedToday(signal: GoldenPintSignal, today: string): boolean {
 }
 
 /**
- * Every confirmed pint a drinker priced on `today`, the London calendar day.
+ * Every confirmed pint a drinker priced on `today`, the London calendar day,
+ * at a pub the public rankings admit (`isPublicRankablePub`, the pack's rule).
  * A pub the map holds becomes a row with the figure its pin prints, because a
  * confirmed figure outranks every other price a pub holds
  * (lib/venuePriceLane.ts). A pub the map does not hold is `unplaced`: the card
@@ -43,7 +44,7 @@ export function livePintsToday(venues: readonly Venue[], signals: GoldenPintSign
     if (!signal) continue;
     placed.add(venue.id);
     const priceGbp = signal.latestContributorPrice;
-    if (!isPubVenue(venue) || priceGbp === null || !(priceGbp > 0) || !trustedToday(signal, today)) continue;
+    if (!isPublicRankablePub(venue) || priceGbp === null || !(priceGbp > 0) || !trustedToday(signal, today)) continue;
     rows.push({
       id: venue.id,
       name: venue.name,

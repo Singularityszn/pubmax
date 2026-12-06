@@ -119,12 +119,13 @@ export function cheapestPintAnswer(
 }
 
 /**
- * The pack's pints as the Near me ranker reads them (lib/nearMeAnswer.ts), so
- * the Near me sheet and the card rank one list. A pub with no point is left
- * out, as it is from the card's near answer.
+ * The pints the card ranks, as the Near me ranker reads them
+ * (lib/nearMeAnswer.ts): the pack with today's live pints laid over it, so the
+ * Near me sheet and the card print one figure for a pub. A pub with no point
+ * is left out, as it is from the card's near answer.
  */
-export function cheapestPintPoints(pack: CheapestPintPack): PricedPoint[] {
-  return pack.rows.flatMap((row) =>
+export function cheapestPintPoints(pack: CheapestPintPack, today: string | null = null, live: LivePints | null = null): PricedPoint[] {
+  return withLivePints(pack.rows, live, today).rows.flatMap((row) =>
     row.at
       ? [{
           id: row.id,

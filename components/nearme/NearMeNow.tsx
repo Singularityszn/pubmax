@@ -111,7 +111,8 @@ export type NearMeNowProps = {
   /**
    * Map mode: the pints the map's bottom card ranks (lib/cheapestPintScope.ts).
    * The price list ranks these when the read holds any, so the sheet and the
-   * card agree. It must not reject.
+   * card agree. A new function is a new list, and the sheet answers again. It
+   * must not reject.
    */
   loadPints?: () => Promise<PricedPoint[] | null>;
   /**
@@ -650,6 +651,13 @@ export default function NearMeNow({
       refreshAnswer();
     });
   }, [loadSlim, ownsAnswer, refreshAnswer, venues]);
+
+  const answeredPintsRef = useRef(loadPints);
+  useEffect(() => {
+    if (answeredPintsRef.current === loadPints) return;
+    answeredPintsRef.current = loadPints;
+    refreshAnswer();
+  }, [loadPints, refreshAnswer]);
 
   const locate = useCallback(() => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {

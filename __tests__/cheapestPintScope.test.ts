@@ -90,7 +90,7 @@ describe("today's live pints", () => {
 describe("livePintsToday", () => {
   it("lets no single drinker's log, and no older day, reach the crown", () => {
     const now = Date.parse("2026-12-06T19:00:00Z");
-    const pub = (id: string) => ({ id, name: id, kind: "pub", latitude: 51.5, longitude: -0.1, primaryBorough: "Camden" }) as unknown as Venue;
+    const pub = (id: string, name = id) => ({ id, name, kind: "pub", latitude: 51.5, longitude: -0.1, primaryBorough: "Camden" }) as unknown as Venue;
     const signals = new Map([
       ["confirmed", { latestContributorPrice: 4, latestContributorAt: now, pintTrust: "confirmed" as const }],
       ["once", { latestContributorPrice: 3, latestContributorAt: now, pintTrust: "logged-once" as const }],
@@ -98,9 +98,11 @@ describe("livePintsToday", () => {
       ["agreed", { latestContributorPrice: 4.5, latestContributorAt: now, communityCorroborated: true }],
       ["yesterday", { latestContributorPrice: 1, latestContributorAt: now - 26 * 3_600_000, pintTrust: "confirmed" as const }],
       ["elsewhere", { latestContributorPrice: 3.5, latestContributorAt: now, pintTrust: "corroborated" as const }],
+      ["members", { latestContributorPrice: 1.2, latestContributorAt: now, pintTrust: "confirmed" as const }],
       ["elsewhere-once", { latestContributorPrice: 1.5, latestContributorAt: now, pintTrust: "logged-once" as const }],
     ]);
-    const live = livePintsToday(["confirmed", "once", "alone", "agreed", "yesterday"].map(pub), signals, londonDayKey(now));
+    const pubs = [...["confirmed", "once", "alone", "agreed", "yesterday"].map((id) => pub(id)), pub("members", "The Three Tuns (LSE Student Union)")];
+    const live = livePintsToday(pubs, signals, londonDayKey(now));
     expect(live.rows.map((row) => [row.id, row.priceGbp])).toEqual([["confirmed", 4], ["agreed", 4.5]]);
     expect(live.unplaced).toEqual([{ id: "elsewhere", priceGbp: 3.5 }]);
   });
@@ -113,6 +115,14 @@ describe("the Near me sheet and the card", () => {
     expect(sheet.scope).toBe("walkable");
     expect(sheet.cards.map((card) => card.id)).toEqual(["a", "b", "c", "d"]);
     expect(cheapestPintAnswer(pack(rows), HERE, TODAY)?.row.id).toBe(sheet.cards[0]?.id);
+  });
+
+  it("print one figure for a pub whose pint was confirmed today", () => {
+    const rows = [row("a", 3.4, north(0.3)), row("b", 4, north(0.5)), row("c", 5, north(0.6))];
+    const live = { rows: [row("a", 6, north(0.3), TODAY)], unplaced: [{ id: "c", priceGbp: 3.8 }] };
+    const sheet = rankNearMe(HERE.lat, HERE.lng, cheapestPintPoints(pack(rows), TODAY, live));
+    expect(sheet.cards.map((card) => [card.id, card.cheapestPrice])).toEqual([["c", 3.8], ["b", 4], ["a", 6]]);
+    expect(cheapestPintAnswer(pack(rows), HERE, TODAY, live)?.row).toMatchObject({ id: "c", priceGbp: 3.8 });
   });
 });
 

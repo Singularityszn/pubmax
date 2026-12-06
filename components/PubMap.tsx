@@ -5963,7 +5963,7 @@ export default function PubMap({
               />
               <MapNearMe
                 cityId={cityId}
-                venues={filteredPubVenues}
+                venues={filteredPubVenues} livePubs={canvasVenues} signals={venueSignals}
                 near={userLocation}
                 onSelectVenue={selectVenue}
                 onRestoreBasePub={setUkBaseRestore}
