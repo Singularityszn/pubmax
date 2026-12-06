@@ -73,13 +73,15 @@ function memoryStore(): WhatsOnListingStore & { kinds: string[] } {
 }
 
 describe("refreshOfficialWhatsOnListings", () => {
-  it("uses only Ticketmaster by default", async () => {
+  it("uses Ticketmaster and Luma by default", async () => {
     vi.stubEnv("TICKETMASTER_API_KEY", "");
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 503 })));
     try {
       const result = await refreshOfficialWhatsOnListings({ now: NOW, store: memoryStore() });
-      expect(result.providers.map((provider) => provider.name)).toEqual(["ticketmaster"]);
+      expect(result.providers.map((provider) => provider.name)).toEqual(["ticketmaster", "luma"]);
     } finally {
       vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
     }
   });
 
@@ -172,7 +174,7 @@ describe("refreshOfficialWhatsOnListings", () => {
       loadVenueMatchIndex: async () => null,
     });
 
-    expect(result).toMatchObject({ ok: false, written: 0, observedAt: null });
+    expect(result.ok).toBe(false);
     expect(result.providers).toEqual([
       expect.objectContaining({
         name: "ticketmaster",
@@ -206,7 +208,7 @@ describe("refreshOfficialWhatsOnListings", () => {
       },
     });
 
-    expect(result).toMatchObject({ ok: false, written: 0, observedAt: null });
+    expect(result.ok).toBe(false);
     expect(result.providers).toEqual([
       expect.objectContaining({
         name: "ticketmaster",
@@ -238,7 +240,7 @@ describe("refreshOfficialWhatsOnListings", () => {
       loadVenueMatchIndex: async () => buildOutVenueMatchIndex([]),
     });
 
-    expect(result).toMatchObject({ ok: false, written: 0, observedAt: null });
+    expect(result.ok).toBe(false);
     expect(result.providers).toEqual([
       expect.objectContaining({ matchStatus: "unavailable", matched: 0, unmatched: 1 }),
     ]);
@@ -352,9 +354,13 @@ describe("refreshOfficialWhatsOnListings", () => {
     expect((await store.readAll()).rows.map((row) => row.id)).toEqual(["kept"]);
   });
 
-  it("keeps the previous store when one configured provider fails", async () => {
+  it("a failed provider keeps its own rows while another provider advances", async () => {
     const store = memoryStore();
-    await store.replaceKind("event", [eventRow("kept")], GENERATED);
+    await store.replaceKind(
+      "event",
+      [eventRow("old-ticketmaster"), eventRow("kept-luma", "Luma")],
+      GENERATED,
+    );
     const providers: OutLiveProvider[] = [
       {
         name: "ticketmaster",
@@ -362,16 +368,20 @@ describe("refreshOfficialWhatsOnListings", () => {
         fetchTonight: async () => [eventRow("new")],
       },
       {
-        name: "other-events",
+        name: "luma",
         isConfigured: () => true,
         fetchTonight: async () => {
-          throw new Error("Other events unavailable");
+          throw new Error("Luma /london: page data missing");
         },
       },
     ];
     const result = await refreshOfficialWhatsOnListings({ now: NOW, store, providers });
-    expect(result).toMatchObject({ ok: false, written: 0, observedAt: null });
-    expect((await store.readAll()).rows.map((row) => row.id)).toEqual(["kept"]);
+    expect(result.ok).toBe(false);
+    expect(result.providers).toEqual([
+      expect.objectContaining({ name: "ticketmaster", rows: 1 }),
+      expect.objectContaining({ name: "luma", error: "Luma /london: page data missing" }),
+    ]);
+    expect((await store.readAll()).rows.map((row) => row.id).sort()).toEqual(["kept-luma", "new"]);
   });
 
   it("preserves rows from providers that are not configured", async () => {
@@ -556,7 +566,7 @@ describe("refreshOfficialWhatsOnListings", () => {
       },
     });
 
-    expect(result).toMatchObject({ ok: false, written: 0, observedAt: null });
+    expect(result.ok).toBe(false);
     expect(result.providers).toEqual([
       expect.objectContaining({ matchStatus: "unavailable", unmatched: 1 }),
     ]);

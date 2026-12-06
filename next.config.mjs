@@ -521,7 +521,6 @@ const nextConfig = {
       ),
       cacheRule("/manifest.webmanifest", UNHASHED_PUBLIC_ASSET_CACHE_CONTROL),
       cacheRule("/fonts/:path*", UNHASHED_PUBLIC_ASSET_CACHE_CONTROL),
-      cacheRule("/night-signals/:path*", UNHASHED_PUBLIC_ASSET_CACHE_CONTROL),
       cacheRule("/sounds/:path*", UNHASHED_PUBLIC_ASSET_CACHE_CONTROL),
       // The map's pre-drawn icon atlases. npm run build:map-icon-sprites writes
       // them at fixed URLs, and the canvas asks with a ?v= of the PNG's own

@@ -1120,7 +1120,7 @@ function validatePintPrices() {
     if (typeof row.pub_name !== "string" || row.pub_name.length === 0) {
       errs.add(`${where}: missing/empty pub_name`);
     }
-    for (const error of priceSupersededErrors(row)) {
+    for (const error of [...["email", "phone_number"].filter((key) => Object.hasOwn(row, key)).map((key) => `carries "${key}", and a public file holds no email or phone number`), ...priceSupersededErrors(row)]) {
       errs.add(`${where} (${row.pub_name}): ${error}`);
     }
     const price = row.price_gbp;

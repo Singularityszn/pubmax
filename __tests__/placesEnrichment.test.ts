@@ -7,31 +7,31 @@ import { defined } from "@/__tests__/helpers/defined";
 const now = new Date("2026-10-04T12:00:00Z");
 const base = () => slimVenueToPin({ id: "venue-osm-n1", name: "Test Arms", lat: 51.5, lng: -0.1, borough: "Camden", cheapestPrice: null });
 
-it("publishes copied contacts, address and regular hours with each field's own source and day", () => {
+it("publishes the copied address, website and regular hours with each field's own source and day", () => {
   const record = placesEnrichmentRecord("venue-osm-n1", "ChIJVerified123", {
     formattedAddress: "1 High Street, London",
     nationalPhoneNumber: "020 7946 0123",
+    internationalPhoneNumber: "+44 20 7946 0123",
     websiteUri: "https://pub.example/",
     regularOpeningHours: { periods: [{ open: { day: 0, hour: 12, minute: 0 }, close: { day: 0, hour: 23, minute: 0 } }], weekdayDescriptions: ["Sunday: 12:00–23:00"] },
   }, "2026-10-04T09:00:00Z");
   const venue = applyPlacesEnrichment(base(), record, now);
   expect(venue.address).toBe("1 High Street, London");
   expect(venue.website).toBe("https://pub.example/");
-  expect(venue.contacts?.phoneHref).toBe("tel:02079460123");
+  expect(JSON.stringify(venue)).not.toContain("7946");
   expect(venue.openingHours?.[0]).toEqual([{ opens: "12:00", closes: "23:00" }]);
   expect(venue.placesContent?.formattedAddress).toEqual({ value: "1 High Street, London", source: "google_places", observedAt: "2026-10-04T09:00:00Z" });
 });
 
-it("keeps each copied field under its own date past 30 days, lets only fresh hours set open state, and refuses unsafe contacts", () => {
+it("keeps each copied field under its own date past 30 days, lets only fresh hours set open state, and refuses an unsafe website", () => {
   const record = placesEnrichmentRecord("venue-osm-n1", "ChIJVerified123", {
-    formattedAddress: "New address", websiteUri: "javascript:alert(1)", nationalPhoneNumber: "visit example.com",
+    formattedAddress: "New address", websiteUri: "javascript:alert(1)",
     regularOpeningHours: { periods: [{ open: { day: 0, hour: 12, minute: 0 }, close: { day: 0, hour: 23, minute: 0 } }] },
   }, "2026-10-04T09:00:00Z");
   record.regularOpeningHours!.observedAt = "2026-08-01T09:00:00Z";
   const venue = applyPlacesEnrichment(base(), record, now);
   expect(venue.address).toBe("New address");
   expect(venue.website).toBe(base().website);
-  expect(venue.contacts?.phoneHref).toBeNull();
   expect(venue.openingHours).toBeUndefined();
   expect(placesOpeningHours(venue.placesContent, now)?.[0]).toEqual([{ opens: "12:00", closes: "23:00" }]);
   expect(venue.placesContent?.regularOpeningHours?.observedAt).toBe("2026-08-01T09:00:00Z");

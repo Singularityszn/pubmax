@@ -2,7 +2,6 @@ import type { WeeklyOpeningHours } from "@/lib/busyness";
 import { OPENING_EVIDENCE_FRESH_DAYS } from "@/lib/planRouteEvidence";
 import { weeklyHoursFromPlacesPeriods } from "@/lib/placesVerification";
 import { isHttpUrl } from "@/lib/httpUrl";
-import { parsePhoneNumber } from "@/lib/venueTruth";
 
 export type PlacesObservation<T> = { value: T; source: "google_places"; observedAt: string };
 type PlacesHours = { periods: unknown[]; weekdayDescriptions?: string[] };
@@ -25,7 +24,6 @@ export type PlacesEnrichmentRecord = Partial<Record<typeof BOOLEAN_FIELDS[number
   observedAt: string;
   regularOpeningHours?: PlacesObservation<PlacesHours>;
   formattedAddress?: PlacesObservation<string>;
-  nationalPhoneNumber?: PlacesObservation<string>;
   websiteUri?: PlacesObservation<string> & { httpsVerification?: "unverified"; httpsVerificationReason?: "source-policy-refused" };
   rating?: PlacesObservation<number>;
   userRatingCount?: PlacesObservation<number>;
@@ -63,11 +61,10 @@ export function placesEnrichmentRecord(
     || !Number.isFinite(Date.parse(observedAt))) throw new Error("Invalid Places observation identity or date");
   const record: PlacesEnrichmentRecord = { venueId, googlePlaceId, observedAt };
   const observe = <T,>(value: T): PlacesObservation<T> => ({ value, source: "google_places", observedAt });
-  for (const field of ["formattedAddress", "nationalPhoneNumber", "websiteUri"] as const) {
+  for (const field of ["formattedAddress", "websiteUri"] as const) {
     const value = details[field];
     if (typeof value !== "string" || !value.trim()) continue;
     if (field === "websiteUri" && !isHttpUrl(value)) continue;
-    if (field === "nationalPhoneNumber" && !parsePhoneNumber(value)) continue;
     record[field] = observe(value);
   }
   if (typeof details.rating === "number" && Number.isFinite(details.rating) && details.rating >= 1 && details.rating <= 5)

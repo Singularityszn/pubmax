@@ -86,11 +86,10 @@ const publicFiles = walk(PUBLIC_DIR);
 const filesOutsideData = publicFiles.filter((file) => !file.startsWith("/data/"));
 
 const LANDING_IMAGE_PATTERN = /\.(?:avif|webp|jpg)$/i;
-const FIXED_ASSET_PREFIXES = ["/fonts/", "/night-signals/", "/pal/", "/sounds/"];
+const FIXED_ASSET_PREFIXES = ["/fonts/", "/pal/", "/sounds/"];
 const FIXED_ASSET_PROBES = [
   "/fonts/example.woff2",
   "/landing/hero-thames-1600.avif",
-  "/night-signals/example.svg",
   "/pal/circuit-robin-512.webp",
   "/pal/circuit-robin-talk-512.webp",
   "/pal/circuit-robin-talk-avatar-64.webp",

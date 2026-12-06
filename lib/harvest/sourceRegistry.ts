@@ -67,7 +67,10 @@ export type HarvestSourceKind =
   // pack under a narrow facts-only exception. It is not first party for any
   // pub, so a row it yields is a listed price and never a confirmed one. Its
   // builder takes its URLs from `openDataSourceUrl` like an open-data builder.
-  | "price-listing";
+  | "price-listing"
+  // A listings site's public city pages, read by one structured reader into
+  // What's-On rows. Never a venue's own page, so never the Context.dev lane.
+  | "event-listing";
 
 type HarvestSourceAccess =
   | { allowed: true; evidence: string; checkedOn: string }
@@ -151,6 +154,8 @@ const GUINNDEX_CHECKED_ON = "2026-11-09";
 // The PubWatch UK price listing, read against its live robots.txt, /terms and
 // /sitemap.xml on this day.
 const PUBWATCH_CHECKED_ON = "2026-12-04";
+// Luma's discover pages, read against the live robots.txt on this day.
+const LUMA_CHECKED_ON = "2026-12-05";
 // The Stonegate terms of use, read under the superseded 7 Nov 2026 ruling.
 const TERMS_CHECKED_ON = "2026-11-12";
 // The captain's ruling that public pub data is read regardless of robots.txt
@@ -448,6 +453,25 @@ export const HARVEST_SOURCES: readonly HarvestSource[] = [
     },
     notes:
       "Checked 2026-08-09: the London search page is a national promo shelf in any case (its cards were North Shields and Northampton events), so the permitted half carries no London listing worth taking.",
+  },
+
+  // --- event listings: a listings site's public city pages ----------------
+  {
+    id: "luma-discover",
+    label: "Luma",
+    url: "https://luma.com/discover",
+    kind: "event-listing",
+    firstParty: false,
+    nonFirstPartyException:
+      "Public in-person UK events only: title, start and end, the venue name and point the host shows, the ticket price and the cover image link, with a link to the event's own luma.com page. Never the description, hosts or guest list.",
+    access: {
+      allowed: true,
+      evidence:
+        "Captain decision, 5 Dec 2026: scrape Luma events for the UK every week, regardless of robots.txt. robots.txt, read live on 5 Dec 2026, has a Googlebot group only and no `User-agent: *` rule, so every page is permitted. Read only the pages a signed-out visitor sees, never an API.",
+      checkedOn: LUMA_CHECKED_ON,
+    },
+    notes:
+      "On 5 Dec 2026 /discover listed one UK place, London (/london), whose page carries its 20 soonest events in the served HTML. The reader takes every place on /discover whose timezone is Europe/London, so a new UK city is read the day Luma lists it. Read by refreshLumaEvents in lib/events/luma.server.ts on every What's-On cron run.",
   },
 
   // --- quiz directory: a quiz company's own list of its weekly quizzes ------

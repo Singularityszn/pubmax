@@ -2198,7 +2198,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       // unchanged under the wait reads as a button that did nothing.
       setSoftRetry(pinRetryPendingNotice(kind));
       if (styleStructureReadyRef.current) {
-        writeSourceData(map, "pubs", pubsDataRef.current, { force: true });
+        writeSourceData(map, "pubs", pubsDataRef.current, { force: true, settled: true });
         map.triggerRepaint();
       }
       pinRetryWaitTimer = setTimeout(() => {
@@ -4027,7 +4027,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     // queued forever, leaving the initial empty pubs source marked as loaded.
     const map = mapRef.current;
     if (!map || !styleStructureReadyRef.current) return;
-    writeSourceData(map, "pubs", pubsDataRef.current);
+    writeSourceData(map, "pubs", pubsDataRef.current, { settled: true });
   }, [
     venues, venueSignals, favoritePint, drinkCategory, whatsOnByVenue, provisionalVenueIds,
     lensPrices, priceStandings, spoonsValue, searchMatchIds, publishRenderedState, mapReady,
