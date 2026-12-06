@@ -89,8 +89,7 @@ export async function loadUkEstimateModel(root, { bundleRows, computedAt }) {
       samples.push({ ...venue, id: sampleId(venue, row.id), priceGbp: price, observedAt: row.priceObservedAt });
     }
   }
-  samples.sort((a, b) => Date.parse(b.observedAt) - Date.parse(a.observedAt) || a.priceGbp - b.priceGbp);
-  const estimateFromPrices = buildUkEstimateModel(samples);
+  const estimateFromPrices = buildUkEstimateModel(samples, now);
   const estimateFor = (pub) => {
     const estimate = estimateFromPrices(pub);
     return estimate ? { ...estimate, computedAt } : null;
