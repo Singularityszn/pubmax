@@ -132,8 +132,8 @@ export type SavedPubsStore = {
    */
   readSaved(input: { handle?: string; actorHash?: string }): Promise<SavedPubsRead>;
   /** Toggle a save (insert-or-delete on (owner, venue, list)); returns the fresh
-   *  full list as DTOs. Never throws — a store error yields the current list. */
-  toggleSaved(input: SaveInput): Promise<SavedPubDTO[]>;
+   *  full list. Never throws. A failed write or read is unavailable, never the old list. */
+  toggleSaved(input: SaveInput): Promise<SavedPubsRead>;
   /** Atomically add a public save without toggle semantics. */
   ensureSaved(input: EnsureSavedInput): Promise<EnsureSavedResult>;
 };
@@ -320,7 +320,7 @@ export const supabaseSavedPubsStore: SavedPubsStore = {
     try {
       const profileId = await profileIdForHandle(supabaseProfileStore, input.handle);
       if (!profileId || !input.venueId || !listType) {
-        return this.listSaved({ handle: input.handle });
+        return this.readSaved({ handle: input.handle });
       }
       const venueIds = (await loadVenueAliasResolver()).storedIds(input.venueId);
       const venueId = venueIds[0];
@@ -355,11 +355,9 @@ export const supabaseSavedPubsStore: SavedPubsStore = {
         if (error) throw new Error(error.message);
       }
 
-      return this.listSaved({ handle: input.handle });
+      return this.readSaved({ handle: input.handle });
     } catch {
-      // A write failure is non-critical — return the current list unchanged so the
-      // client can keep its localStorage fallback in play.
-      return this.listSaved({ handle: input.handle });
+      return { status: "unavailable" };
     }
   },
 
@@ -458,7 +456,7 @@ export const memorySavedPubsStore: SavedPubsStore = {
     const owner = ownerKey(input.handle, input.actorHash);
     const listType = cleanListType(input.listType);
     if (!input.venueId || !listType) {
-      return this.listSaved({ handle: input.handle, actorHash: input.actorHash });
+      return this.readSaved({ handle: input.handle, actorHash: input.actorHash });
     }
     const venueIds = (await loadVenueAliasResolver()).storedIds(input.venueId);
     const partition = memoryRows.get(owner) ?? new Map<string, SavedRow>();
@@ -475,7 +473,7 @@ export const memorySavedPubsStore: SavedPubsStore = {
       });
     }
     memoryRows.set(owner, partition);
-    return this.listSaved({ handle: input.handle, actorHash: input.actorHash });
+    return this.readSaved({ handle: input.handle, actorHash: input.actorHash });
   },
 
   async ensureSaved(input) {
@@ -548,17 +546,18 @@ export function __resetMemorySavedPubs(): void {
 
 // ── Custom lists registry (story 33) ─────────────────────────────────────────
 // Custom names can exist before they have saves, so the picker can offer them.
-// Every method is fail-soft: an outage leaves the built-in picker usable.
+// A failed read is null, never an empty registry, so the picker can say it
+// could not check.
 
 const LISTS_TABLE = "saved_lists";
 
 export type SavedListsStore = {
-  /** A handle's custom list names (built-ins excluded), newest-first. Never throws. */
-  listCustom(handle: string): Promise<string[]>;
+  /** A handle's custom list names (built-ins excluded), newest-first, or null when the read failed. */
+  listCustom(handle: string): Promise<string[] | null>;
   /** Register a custom list name for a handle (idempotent). Returns the fresh
-   *  custom-list array. A name colliding with a built-in is a no-op (it already
-   *  exists as a default). Never throws. */
-  createList(handle: string, name: string): Promise<string[]>;
+   *  custom-list array, or null when it cannot be read. A name colliding with a
+   *  built-in is a no-op (it already exists as a default). Never throws. */
+  createList(handle: string, name: string): Promise<string[] | null>;
 };
 
 export const supabaseSavedListsStore: SavedListsStore = {
@@ -576,7 +575,7 @@ export const supabaseSavedListsStore: SavedListsStore = {
         .map((r) => String((r as { name?: unknown }).name ?? ""))
         .filter((name) => name && !isBuiltInListType(name));
     } catch {
-      return [];
+      return null;
     }
   },
 
@@ -632,8 +631,8 @@ export function savedListsStore(ownHandle?: string): SavedListsStore {
 function withoutWithdrawnLists(store: SavedListsStore, ownHandle?: string): SavedListsStore {
   return {
     async listCustom(handle) {
-      if (await isWithdrawnHandle(handle, ownHandle).catch(() => true)) return [];
-      return store.listCustom(handle);
+      const withdrawn = await isWithdrawnHandle(handle, ownHandle).catch(() => null);
+      return withdrawn === null ? null : withdrawn ? [] : store.listCustom(handle);
     },
     createList: (handle, name) => store.createList(handle, name),
   };
