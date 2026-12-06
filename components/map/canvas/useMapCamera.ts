@@ -308,15 +308,6 @@ function routeFitPadding(
   return limitRoutePadding(padded, container.clientWidth, container.clientHeight);
 }
 
-/**
- * What covers the top of the map on a phone: the floating chrome stack, and the
- * price coverage strip docked under it. A sheet hides the strip without taking
- * its box (components/map/mapBannerStaging.css), so a camera aimed while a
- * sheet is open still keeps clear of the strip the sheet's close brings back.
- * The Explore dock carries the strip at the foot of the map instead.
- */
-const TOP_LANE_SELECTORS = [".mobileMapChrome", ".cityPubsOnlyNote:not(.exploreMapNotice *)"] as const;
-
 /** Breathing room between the lowest chrome and the reader's own band. */
 const TOP_CHROME_GAP_PX = 12;
 
@@ -324,18 +315,14 @@ const TOP_CHROME_GAP_PX = 12;
  * Bottom edge of the map's top lane, in map-container pixels.
  *
  * Measured for the same reason the sheet is: it is a stack whose rows come and
- * go (a query chip, a rail, a search row, the coverage strip), so its height is
+ * go (a query chip, a rail, a search row), so its height is
  * a fact about the moment rather than a constant. Falls back to the inset above
  * when it cannot be read.
  */
 function measureTopChromeBottom(containerTop: number, fallback: number): number {
   if (typeof document === "undefined") return fallback;
-  let bottom = Number.NEGATIVE_INFINITY;
-  for (const selector of TOP_LANE_SELECTORS) {
-    const rect = document.querySelector(selector)?.getBoundingClientRect();
-    if (rect && rect.height > 0) bottom = Math.max(bottom, rect.bottom);
-  }
-  return Number.isFinite(bottom) ? bottom - containerTop + TOP_CHROME_GAP_PX : fallback;
+  const rect = document.querySelector(".mobileMapChrome")?.getBoundingClientRect();
+  return rect && rect.height > 0 ? rect.bottom - containerTop + TOP_CHROME_GAP_PX : fallback;
 }
 
 /** The phone venue select offset, aimed between the top lane and the sheet. */

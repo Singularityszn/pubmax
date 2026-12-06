@@ -94,7 +94,6 @@ test("Manchester landing, pub sheet, pin and pin card agree on the landing's lis
     body: JSON.stringify({ name, id, price }),
     contentType: "application/json",
   });
-  await expect(page.locator(".cityPubsOnlyNote")).toContainText("Few prices here yet.");
   await capture(page, "manchester-priced-pin-card");
 });
 
@@ -123,7 +122,6 @@ for (const city of ["bath", "birmingham", "bristol", "cambridge", "durham", "gla
     await expectMapLoadingFrameReleased(page);
     const id = new URL(example.href, "http://local").searchParams.get("sel")!;
     const listed = page.locator(`.mapSplitList [data-venue-id="${id}"]`);
-    await expect(page.locator(".cityPubsOnlyNote")).toContainText("Few prices here yet.");
     await expect(listed).toContainText(example.price);
     await listed.click();
     await expect(page.getByRole("heading", { name: example.name, exact: true })).toBeVisible();
