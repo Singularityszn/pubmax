@@ -17,12 +17,12 @@ const SunChaserLayer = dynamic(() => import("@/components/map/sunChaser/SunChase
 const CrewLiveLocationLayer = dynamic(() => import("@/components/map/liveOverlays/CrewLiveLocationLayer"), { ssr: false });
 // The Been here marks load only for a reader whose list holds a pub.
 const BeenHereLayer = dynamic(() => import("@/components/map/beenHere/BeenHereLayer"), { ssr: false });
-// The £20 lens loads only once its chip is on.
+// The £20 lens loads only once its chip is on, and only where the map counts one drink.
 const TwentyBuysLayer = dynamic(() => import("@/components/map/twentyBuys/TwentyBuysLayer"), { ssr: false });
 
 /** Map layers that follow live state. Each one draws nothing and loads nothing until it is needed. */
 export default function MapLiveOverlays({ map, sunChaserOn, venues, drink }: {
-  map: SunChaserMap | null; sunChaserOn: boolean; venues: readonly Venue[]; drink: DrinkCategory;
+  map: SunChaserMap | null; sunChaserOn: boolean; venues: readonly Venue[]; drink: DrinkCategory | null;
 }) {
   const snapshot = useSyncExternalStore(subscribeLiveLocationNight, liveLocationNightSnapshot, () => "");
   const owner = useSyncExternalStore(subscribeProviderIdentityRevision, readProviderAccountRevision, () => 0);
@@ -33,7 +33,7 @@ export default function MapLiveOverlays({ map, sunChaserOn, venues, drink }: {
     <>
       {sunChaserOn ? <SunChaserLayer map={map} venues={venues} /> : null}
       {hasBeenHere && map ? <BeenHereLayer map={map} /> : null}
-      {twentyBuys && map ? <TwentyBuysLayer map={map} drink={drink} /> : null}
+      {twentyBuys && map && drink ? <TwentyBuysLayer map={map} drink={drink} /> : null}
       {night && map ? <CrewLiveLocationLayer key={`${owner}:${night.planId}:${night.via}`} map={map} night={night} /> : null}
     </>
   );
