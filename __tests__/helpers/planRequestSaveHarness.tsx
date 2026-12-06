@@ -559,7 +559,8 @@ export async function saveCorrelatedRouteBeforeProofExpiry() {
   };
 }
 
-export function expectExpiredCorrelatedPreview() {
+export async function expectExpiredCorrelatedPreview() {
+  await vi.waitFor(() => expect(document.querySelector("#plan-route-stale-title")?.textContent).toBe("This route needs a refresh"));
   expect(document.querySelector("[data-result='true']")).not.toBeNull();
   expect([...document.querySelectorAll(".planStop__name")].map((node) => node.textContent)).toEqual(["Pub A", "Pub B", "Pub C"]);
   expect([...document.querySelectorAll<HTMLAnchorElement>(".planStop__open")]

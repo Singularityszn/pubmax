@@ -356,7 +356,7 @@ it.each(["cleared", "V2 read refused", "equal-time pair changed"] as const)(
     await mountComposer();
     expect(interrupted).toBe(true);
     expect(document.querySelector(".planStop__name")?.textContent).toBe("Pub B");
-    expect(document.querySelector("#plan-route-stale-title")?.textContent).toBe("This route needs a refresh");
+    await vi.waitFor(() => expect(document.querySelector("#plan-route-stale-title")?.textContent).toBe("This route needs a refresh"));
     expect(routeWrites).toEqual([]);
     expect(local.getItem(PLAN_ROUTE_DRAFT_KEY)).toBe(expected.v1);
     expect(local.getItem(PLAN_ROUTE_DRAFT_V2_KEY)).toBe(expected.v2);
@@ -464,7 +464,7 @@ it.each([
   advance(2000);
   await mountComposer();
   expect(document.querySelector(".planStop__name")?.textContent).toBe(selectedName);
-  expect(document.querySelector("#plan-route-stale-title")?.textContent).toBe("This route needs a refresh");
+  await vi.waitFor(() => expect(document.querySelector("#plan-route-stale-title")?.textContent).toBe("This route needs a refresh"));
   expect(localStorage.getItem(PLAN_ROUTE_DRAFT_V2_KEY)).toBe(originalV2);
   if (sessionWins) {
     expect(JSON.parse(localStorage.getItem(PLAN_ROUTE_DRAFT_KEY)!)).toMatchObject({
@@ -483,7 +483,7 @@ it.each([
     advance(4000);
     await remountComposer();
     expect(document.querySelector(".planStop__name")?.textContent).toBe(selectedName);
-    expect(document.querySelector("#plan-route-stale-title")?.textContent).toBe("This route needs a refresh");
+    await vi.waitFor(() => expect(document.querySelector("#plan-route-stale-title")?.textContent).toBe("This route needs a refresh"));
     await openTune();
     expect(document.querySelector<HTMLSelectElement>("#plan-context-area")?.value).toBe(selectedArea);
     expect(localStorage.getItem(PLAN_ROUTE_DRAFT_V2_KEY)).toBe(originalV2);
@@ -621,7 +621,7 @@ it.each(["empty", "anchor-conflict", "failure", "unsupported"] as const)(
     await remountComposer();
     expect(attemptedDuringRequest).toBe(outcome !== "unsupported");
     expect(document.querySelector(".planStop__name")?.textContent).toBe("Pub A");
-    expect(document.querySelector("#plan-route-stale-title")?.textContent).toContain("This route needs a refresh");
+    await vi.waitFor(() => expect(document.querySelector("#plan-route-stale-title")?.textContent).toContain("This route needs a refresh"));
     await attemptRouteSave();
   },
 );

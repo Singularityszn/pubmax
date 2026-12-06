@@ -176,7 +176,7 @@ it("leaves a genuine one-stop edit unmarked when only the legacy Session write s
   const route = localStorage.getItem(PLAN_ROUTE_DRAFT_KEY);
   advance(CLIENT_PROOF_LIFETIME + 1);
   await remountComposer();
-  expectExpiredCorrelatedPreview();
+  await expectExpiredCorrelatedPreview();
   vi.stubGlobal("sessionStorage", session);
   rejectSessionRecordWrites([PLAN_DRAFT_V2_KEY]);
   rejectRouteWrites([PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY]);
@@ -222,7 +222,7 @@ it("restores ordered stops as a preview after proof expires with Session writes 
   for (const afterExpiry of [1, 1000]) {
     fixture.advance(fixture.proofExpiresAt - T0 + afterExpiry);
     await remountComposer();
-    expectExpiredCorrelatedPreview();
+    await expectExpiredCorrelatedPreview();
     expect(document.body.textContent).toContain("Shown on the invite as @Captain");
     await attemptRouteSave();
     expect(document.body.textContent).toContain("Refresh the route before locking it in. Your previous preview is still safe.");
@@ -241,7 +241,7 @@ it.each([
   const fixture = await saveCorrelatedRouteBeforeProofExpiry();
   fixture.advance(fixture.proofExpiresAt - T0 + 1);
   await remountComposer();
-  expectExpiredCorrelatedPreview();
+  await expectExpiredCorrelatedPreview();
   const original = document.querySelector<HTMLInputElement>(selector)?.value;
   expect(original).toBeDefined();
   if (refused !== "both") vi.stubGlobal("sessionStorage", fixture.session);
@@ -254,7 +254,7 @@ it.each([
   await editInput(selector, value);
 
   expect(document.querySelector<HTMLInputElement>(selector)?.value).toBe(value);
-  expectExpiredCorrelatedPreview();
+  await expectExpiredCorrelatedPreview();
   expectOriginalExpiredRouteRecords(fixture);
   if (writable) {
     expect(readPlanDraftEnvelope(sessionStorage)).toMatchObject({
@@ -277,7 +277,7 @@ it.each([
 
   fixture.advance(fixture.proofExpiresAt - T0 + 3000);
   await remountComposer();
-  expectExpiredCorrelatedPreview();
+  await expectExpiredCorrelatedPreview();
   expectOriginalExpiredRouteRecords(fixture);
   expect(document.querySelector<HTMLInputElement>(selector)?.value).toBe(writable ? value : original);
   await attemptRouteSave();
@@ -289,7 +289,7 @@ it("keeps an expired route after the older Session V2 expires following a partia
   const intakeExpiresAt = Date.parse(readPlanIntakeDraftWithMetadata(localStorage)!.expiresAt);
   fixture.advance(fixture.proofExpiresAt - T0 + 1);
   await remountComposer();
-  expectExpiredCorrelatedPreview();
+  await expectExpiredCorrelatedPreview();
   vi.stubGlobal("sessionStorage", fixture.session);
   rejectSessionRecordWrites([PLAN_DRAFT_V2_KEY]);
   fixture.advance(fixture.proofExpiresAt - T0 + 2000);
@@ -312,7 +312,7 @@ it("keeps an expired route after the older Session V2 expires following a partia
   });
   expect(document.querySelector<HTMLInputElement>("#plan-title")?.value).toBe("Our later night");
   expect(document.querySelector('[aria-label="Accepted plan context"]')).toBeNull();
-  expectExpiredCorrelatedPreview();
+  await expectExpiredCorrelatedPreview();
   await attemptRouteSave();
   expect(document.body.textContent).toContain("Refresh the route before locking it in. Your previous preview is still safe.");
   expectOriginalExpiredRouteRecords(fixture);
@@ -337,7 +337,7 @@ it("keeps an expired route after the older Session V2 expires following a partia
   expect(JSON.parse(sessionStorage.getItem(PLAN_DRAFT_KEY)!)).toEqual(saved?.draft);
   expect(document.body.textContent).not.toContain("Your plan details could not be saved on this device");
   expectOriginalExpiredRouteRecords(fixture);
-  expectExpiredCorrelatedPreview();
+  await expectExpiredCorrelatedPreview();
 
   await editInput("#plan-time", "2026-11-04T19:00");
   expect(document.querySelector<HTMLInputElement>("#plan-time")?.value).toBe("2026-11-04T19:00");
@@ -372,7 +372,7 @@ it.each(["Map replacement", "missing intake reference"] as const)(
     const fixture = await saveCorrelatedRouteBeforeProofExpiry();
     fixture.advance(fixture.proofExpiresAt - T0 + 1);
     await remountComposer();
-    expectExpiredCorrelatedPreview();
+    await expectExpiredCorrelatedPreview();
     vi.stubGlobal("sessionStorage", fixture.session);
     const changedAt = fixture.proofExpiresAt + 2000;
     fixture.advance(changedAt - T0);

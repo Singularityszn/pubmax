@@ -312,10 +312,10 @@ it.each([
       expect(localStorage.getItem(PLAN_ROUTE_DRAFT_V2_KEY)).toBe(previewV2);
       expect(localStorage.getItem(PLAN_INTAKE_STORAGE_KEY)).toBe(previewIntake);
     };
-    const expectUnverifiedRoute = () => {
+    const expectUnverifiedRoute = async () => {
       expect([...document.querySelectorAll<HTMLAnchorElement>(".planStop__open")]
         .map((node) => new URL(node.href).searchParams.get("sel"))).toEqual(generated.stops.map(({ venueId }) => venueId));
-      expect(document.querySelector("#plan-route-stale-title")?.textContent).toBe("This route needs a refresh");
+      await vi.waitFor(() => expect(document.querySelector("#plan-route-stale-title")?.textContent).toBe("This route needs a refresh"));
       expect(document.querySelector('[aria-label="Accepted plan context"]')).toBeNull();
       expect(document.body.textContent).toContain("Opening and travel checks are unavailable");
       expect(lockButton().getAttribute("aria-disabled")).toBe("true");
@@ -323,7 +323,7 @@ it.each([
       expectStoredPreview();
     };
     await remountComposer();
-    expectUnverifiedRoute();
+    await expectUnverifiedRoute();
     await attemptRouteSave();
     advance(Date.now() - T0 + 1000);
     await editInput("#plan-title", "Unsaved preview title");
@@ -341,7 +341,7 @@ it.each([
     });
     expect(document.body.textContent).not.toContain("Your plan details could not be saved on this device");
     await remountComposer();
-    expectUnverifiedRoute();
+    await expectUnverifiedRoute();
     expect(document.querySelector<HTMLInputElement>("#plan-title")?.value).toBe("Saved preview title");
     expectNoRouteSave();
   },
@@ -504,7 +504,7 @@ it.each(
   const { advance } = await seedLaterMapAcceptance(format);
   sessionStorage.clear();
   await remountComposer();
-  expectExpiredCorrelatedPreview();
+  await expectExpiredCorrelatedPreview();
   expect(document.querySelector('[aria-label="Accepted plan context"]')).toBeNull();
   let newerRecords: ReturnType<typeof acceptanceRecords> | null = null;
   function replaceRecord() {

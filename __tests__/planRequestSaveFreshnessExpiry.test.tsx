@@ -117,7 +117,7 @@ it.each(["expired legacy proof", "expired V2 proof", "invalid legacy record"] as
       });
     }
     await remountComposer();
-    expectExpiredCorrelatedPreview();
+    await expectExpiredCorrelatedPreview();
     expect(document.querySelector('[aria-label="Accepted plan context"]')).toBeNull();
     expect(document.querySelector(".planBudgetLedger")).toBeNull();
     expect(action("Regenerate route").disabled).toBe(false);
@@ -140,7 +140,7 @@ it.each(["expired legacy proof", "expired V2 proof", "invalid legacy record"] as
     expect(readPlanDraftEnvelope(sessionStorage)).toBeNull();
 
     await remountComposer();
-    expectExpiredCorrelatedPreview();
+    await expectExpiredCorrelatedPreview();
     expect(document.querySelector<HTMLInputElement>("#plan-title")?.value).toBe(originalTitle);
     vi.stubGlobal("sessionStorage", session);
     const editedAt = T0 + CLIENT_PROOF_LIFETIME + 2000;
@@ -154,7 +154,7 @@ it.each(["expired legacy proof", "expired V2 proof", "invalid legacy record"] as
     });
     expect(document.body.textContent).not.toContain("Your plan details could not be saved on this device");
     await remountComposer();
-    expectExpiredCorrelatedPreview();
+    await expectExpiredCorrelatedPreview();
     expect(document.querySelector<HTMLInputElement>("#plan-title")?.value).toBe("Our saved title");
     expect(localStorage.getItem(PLAN_ROUTE_DRAFT_KEY)).toBe(rawRoute);
     expect(localStorage.getItem(PLAN_ROUTE_DRAFT_V2_KEY)).toBe(rawV2);
@@ -193,7 +193,7 @@ it.each(["v1", "v2"] as const)("strips expired checks from an already-stale %s r
   await remountComposer();
   expect([...document.querySelectorAll(".planStop__name")].map((node) => node.textContent))
     .toEqual(["Pub A", "Pub B", "Pub C"]);
-  expect(document.querySelector("#plan-route-stale-title")).not.toBeNull();
+  await vi.waitFor(() => expect(document.querySelector("#plan-route-stale-title")).not.toBeNull());
   expect(lockButton().getAttribute("aria-disabled")).toBe("true");
   expect(document.querySelector(".planStop__walkLabel")).toBeNull();
   expect(document.querySelector(".planBudgetLedger")).toBeNull();
@@ -225,7 +225,7 @@ it.each(["v1", "v2"] as const)("does not restore the accepted pub from an expire
 
   advance(CLIENT_PROOF_LIFETIME + 1);
   await remountComposer();
-  expectExpiredCorrelatedPreview();
+  await expectExpiredCorrelatedPreview();
   expect(document.querySelector('[aria-label="Accepted plan context"]')).toBeNull();
   expect(document.querySelector(".planBudgetLedger")).toBeNull();
   await attemptRouteSave();
@@ -258,7 +258,7 @@ it("keeps historical V1 drink inputs through an expired preview title save and r
 
   advance(CLIENT_PROOF_LIFETIME + 1);
   await remountComposer();
-  expectExpiredCorrelatedPreview();
+  await expectExpiredCorrelatedPreview();
   await openTune();
   expect(document.querySelector<HTMLSelectElement>("#plan-context-zero-proof")?.value).toBe("zero-proof");
   await act(async () => { document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
@@ -289,7 +289,7 @@ it("keeps historical V1 drink inputs through an expired preview title save and r
   });
   expect(document.body.textContent).not.toContain("Your plan details could not be saved on this device");
   await remountComposer();
-  expectExpiredCorrelatedPreview();
+  await expectExpiredCorrelatedPreview();
   expect(document.querySelector<HTMLInputElement>("#plan-title")?.value).toBe("Our saved alcohol-free night");
   expect(localStorage.getItem(PLAN_ROUTE_DRAFT_KEY)).toBe(routeBytes);
   expect(localStorage.getItem(PLAN_ROUTE_DRAFT_V2_KEY)).toBeNull();
@@ -345,7 +345,7 @@ it.each([
   await mountComposer();
   if (proofState !== "fresh") {
     expect(lockButton().getAttribute("aria-disabled")).toBe("true");
-    expect(document.querySelector("#plan-route-stale-title")?.textContent).toBe("This route needs a refresh");
+    await vi.waitFor(() => expect(document.querySelector("#plan-route-stale-title")?.textContent).toBe("This route needs a refresh"));
   }
   await act(async () => action("Release this pub").click());
   await settle();
