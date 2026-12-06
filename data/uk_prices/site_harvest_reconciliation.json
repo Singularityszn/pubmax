@@ -24865,10 +24865,10 @@
         "siteHarvestRows": 16004
       },
       "currentBundle": {
-        "rowCount": 62058,
+        "rowCount": 61006,
         "siteHarvestRows": 16004
       },
-      "bundleSha256": "ee3a9129ecf2d948119ebeae41342347be9417862b0dbc9056c05e84425c5b0d"
+      "bundleSha256": "d6d652648ac37ed17c22ed94d1db4e125c1bc4c69350d34d16943ce6f37b7539"
     }
   ]
 }

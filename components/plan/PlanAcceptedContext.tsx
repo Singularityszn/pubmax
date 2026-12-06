@@ -30,12 +30,14 @@ export function AcceptedContextPanel({
   venues = [],
   onRelease,
   releaseDisabled = false,
+  eventActions,
 }: {
   handoff: ComposerHydration;
   acceptedVenueName?: string | null;
   venues?: readonly Pick<PlanVenueOption, "id" | "name">[];
   onRelease?: () => void;
   releaseDisabled?: boolean;
+  eventActions?: React.ReactNode;
 }) {
   // Never the raw id: it is our name for a row, and a pin promoted out of the
   // UK base layer never reaches the slim index, so the id would have stood here
@@ -73,7 +75,7 @@ export function AcceptedContextPanel({
           ) : null}
         </section>
       )}
-      <PlanDraftConflicts conflicts={handoff.conflicts} areaLabel={acceptedPlanAreaLabel} venues={venues} />
+      <PlanDraftConflicts conflicts={handoff.conflicts} areaLabel={acceptedPlanAreaLabel} venues={venues} eventActions={eventActions} />
     </>
   );
 }

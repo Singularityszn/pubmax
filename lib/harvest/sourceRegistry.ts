@@ -586,6 +586,16 @@ export const HARVEST_SOURCES: readonly HarvestSource[] = [
     notes:
       "Read by scripts/build_pubwatch_prices.mjs into one file per pack in PUBWATCH_PACKS (lib/harvest/pubwatch.ts): the sitemap's venue pages in that pack's regions, one session, the registry delay between requests, a User-Agent naming PubMaxx and redirects refused. Each page's trailing OSM reference names the PubMaxx pub, and the page's pub name must agree with the OSM drink-venue name at that reference (pubWatchPageNamesPub). A reference with no OSM name is held back. The cache, data-harvest/pubwatch for the London pack and data-harvest/pubwatch-<pack> for the others, keeps only priced-row facts. A 403, a 429 or a challenge page stops the run before the price pack is written. scripts/build_uk_price_bundle.mjs carries the rows into the bundle as `listing-site` rows.",
   },
+  {
+    id: "pubexchange-uk",
+    label: "The Pub Exchange",
+    url: "https://thepubexchange.com/",
+    kind: "price-listing",
+    firstParty: false,
+    nonFirstPartyException: "Captain decision, 5 Dec 2026. Pint prices only.",
+    access: { allowed: true, evidence: "Captain decision, 5 Dec 2026. robots.txt allows all.", checkedOn: "2026-12-05" },
+    notes: "Read by scripts/build_pubexchange_prices.py into data/uk_prices/pubexchange.json, carried into the bundle as `listing-site` rows.",
+  },
 ];
 
 /**
