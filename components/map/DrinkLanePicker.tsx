@@ -69,6 +69,7 @@ export default function DrinkLanePicker({
   status = "ready",
   coverage,
   variant = "panel",
+  twentyBuys = true,
   onChange,
   onClose,
 }: {
@@ -77,6 +78,8 @@ export default function DrinkLanePicker({
   status?: CategoryPriceIndexStatus;
   coverage?: MapDrinkCoverage;
   variant?: "panel" | "sheet";
+  /** False in a view where a price is not a drink (food, no alcohol), so the £20 lens has nothing to count. */
+  twentyBuys?: boolean;
   onChange: (lane: DrinkCategory) => void;
   onClose?: () => void;
 }) {
@@ -171,7 +174,7 @@ export default function DrinkLanePicker({
           })}
         </div>
       )}
-      <TwentyBuysChip drink={lane} />
+      {twentyBuys ? <TwentyBuysChip drink={lane} /> : null}
       {/* What the chosen lane can and cannot do. The pint lane keeps the map it
           always had; every other lane colours pins only where drinkers have
           logged and confirmed that drink, so its silence is honest rather than
