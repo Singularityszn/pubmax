@@ -71,6 +71,9 @@ function readPage(payload: DiscoveryPage, page: number, expectedTotal?: number):
   if (events === undefined ? expectedCount !== 0 : !Array.isArray(events) || events.length !== expectedCount) {
     throw new Error("Ticketmaster event list incomplete");
   }
+  if (Array.isArray(events) && events.some((event) => !event || typeof event !== "object" || Array.isArray(event) || typeof event.id !== "string" || !event.id.trim() || typeof event.name !== "string" || !event.name.trim() || !event.dates || typeof event.dates !== "object" || !event.dates.start || typeof event.dates.start !== "object")) {
+    throw new Error("Ticketmaster event entry invalid");
+  }
   return { totalPages, totalElements };
 }
 

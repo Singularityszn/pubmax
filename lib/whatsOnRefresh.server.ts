@@ -16,6 +16,7 @@ import "server-only";
 // refused, its stored rows stand, and the run is not failed for it, because a
 // refusal is a decision rather than an outage.
 
+import { londonWallParts, londonWallTimeToUtcMs } from "@/lib/londonWallTime";
 import { cityForPoint } from "@/lib/cityBounds.mjs";
 import type { CityId } from "@/lib/cities";
 import { createLumaRefreshProvider } from "@/lib/events/luma.server";
@@ -92,7 +93,7 @@ export type WhatsOnRefreshProvider = {
   name: string;
   isConfigured(): boolean;
   fetchTonight?: OutLiveProvider["fetchTonight"];
-  fetchRefresh?: (ctx: { now: number; window: RefreshWindow }) => Promise<WhatsOnRow[]>;
+  fetchRefresh?: (ctx: { now: number; window: RefreshWindow }) => Promise<WhatsOnRow[] | { rows: WhatsOnRow[]; privateIds: string[] }>;
 };
 
 export type RefreshOfficialWhatsOnListingsOpts = {
@@ -138,6 +139,7 @@ type OfficialProviderRefreshEntry = {
   report: OfficialWhatsOnProviderReport;
   rows: WhatsOnRow[];
   cityOf: Map<WhatsOnRow, CityId | "uk">;
+  privateIds?: string[];
 };
 
 function refreshed(entry: OfficialProviderRefreshEntry): boolean {
@@ -207,7 +209,7 @@ async function matchProviderRowsForStore(
         cityOf.set(matched, city);
         return matched;
       });
-      return { rows, cityOf, report: reportVenueMatches(entry, entry.rows.some((row) => {
+      return { rows, cityOf, privateIds: entry.privateIds, report: reportVenueMatches(entry, entry.rows.some((row) => {
         const city = entry.cityOf.get(row);
         return city !== undefined && city !== "uk" && unavailable.has(city);
       }) ? "unavailable" : "ready", rows) };
@@ -260,7 +262,12 @@ async function refreshProvider(
   try {
     const londonOnlyLane = !provider.fetchRefresh;
     let raw: WhatsOnRow[];
-    if (provider.fetchRefresh) raw = await provider.fetchRefresh({ now, window });
+    let privateIds: string[] | undefined;
+    if (provider.fetchRefresh) {
+      const result = await provider.fetchRefresh({ now, window });
+      raw = Array.isArray(result) ? result : result.rows;
+      privateIds = Array.isArray(result) ? undefined : result.privateIds;
+    }
     else if (provider.fetchTonight) {
       raw = await provider.fetchTonight({ now, city: "london", window, cache: "bypass" });
     } else raw = [];
@@ -292,6 +299,7 @@ async function refreshProvider(
       },
       rows: kept,
       cityOf,
+      privateIds,
     };
   } catch (err) {
     return {
@@ -315,9 +323,15 @@ export async function refreshOfficialWhatsOnListings(
   const store = opts.store ?? whatsOnListingStore();
   const providers = opts.providers ?? defaultProviders();
   const window = officialRefreshWindow(now);
+  const today = londonWallParts(new Date(now));
+  const afterHorizon = new Date(Date.UTC(today.year, today.month - 1, today.day + 15));
+  const ticketmasterWindow = {
+    startMs: londonWallTimeToUtcMs(today.year, today.month, today.day, 0),
+    endMs: londonWallTimeToUtcMs(afterHorizon.getUTCFullYear(), afterHorizon.getUTCMonth() + 1, afterHorizon.getUTCDate(), 0) - 1000,
+  };
 
   const settled = await Promise.all(
-    providers.map((provider) => refreshProvider(provider, now, window)),
+    providers.map((provider) => refreshProvider(provider, now, providerKey(provider.name) === "ticketmaster" ? ticketmasterWindow : window)),
   );
   let reports = settled.map((entry) => entry.report);
   const failed = (): OfficialWhatsOnRefreshResult => ({
@@ -338,7 +352,6 @@ export async function refreshOfficialWhatsOnListings(
     opts.loadVenueMatchIndex ?? ((city) => loadOutVenueMatchIndex(city)),
   );
   reports = providerMatch.entries.map((entry) => entry.report);
-  if (providerMatch.unavailable.size > 0 && providerMatch.entries.every((entry) => entry.rows.length === 0)) return failed();
 
   const previous = await store.readAll({ city: "all" });
   if (previous.failed) return failed();
@@ -357,8 +370,13 @@ export async function refreshOfficialWhatsOnListings(
     if (refreshed(entry)) entry.rows.forEach(add);
   }
   const replacedKinds = new Set<WhatsOnKind>(grouped.keys());
+  const privateLumaIds = new Set(providerMatch.entries.filter(refreshed).filter((entry) => providerKey(entry.report.name) === "luma").flatMap((entry) => entry.privateIds ?? []));
   for (const row of previous.rows) {
-    if (refreshedKeys.has(providerKey(row.source.label)) && providerKey(row.source.label) !== "luma" && !providerMatch.unavailable.has(whatsOnRowCity(row) as CityId)) {
+    const source = providerKey(row.source.label);
+    const start = row.startsAt ? Date.parse(row.startsAt) : NaN;
+    const inTicketmasterWindow = source !== "ticketmaster" || (start >= ticketmasterWindow.startMs && start <= ticketmasterWindow.endMs);
+    const privateLuma = source === "luma" && row.sourceId !== undefined && privateLumaIds.has(row.sourceId);
+    if (privateLuma || (refreshedKeys.has(source) && source !== "luma" && inTicketmasterWindow && !providerMatch.unavailable.has(whatsOnRowCity(row) as CityId))) {
       if (isWhatsOnKind(row.kind)) replacedKinds.add(row.kind);
     } else add(row);
   }

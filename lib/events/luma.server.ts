@@ -116,6 +116,7 @@ async function readPage(
 export type LumaRefresh = {
   rows: WhatsOnRow[];
   places: string[];
+  privateIds: string[];
 };
 
 /**
@@ -144,17 +145,21 @@ export async function refreshLumaEvents(
 
   const observedAt = new Date(now).toISOString();
   const rows = new Map<string, WhatsOnRow>();
+  const privateIds = new Set<string>();
   for (const place of places) {
     for (const path of [`/${place.slug}`, `/${place.slug}/map`]) {
       await pause(PAGE_PAUSE_MS);
       const url = new URL(path, discoverUrl).href;
       const entries = lumaPlaceEntries(await readPage(permittedFetch, url), path.slice(1));
+      for (const entry of entries as { event: { api_id: string; geo_address_visibility?: unknown } }[]) {
+        if (entry.event.geo_address_visibility !== undefined && entry.event.geo_address_visibility !== "public") privateIds.add(entry.event.api_id);
+      }
       for (const row of normaliseLumaEntries(entries, { observedAt }).rows as WhatsOnRow[]) {
         rows.set(row.sourceId ?? row.id, row);
       }
     }
   }
-  return { rows: [...rows.values()], places: places.map((place) => place.slug) };
+  return { rows: [...rows.values()].filter((row) => !row.sourceId || !privateIds.has(row.sourceId)), places: places.map((place) => place.slug), privateIds: [...privateIds] };
 }
 
 /** The refresh-lane provider. Luma needs no key, so it is always configured. */
@@ -162,6 +167,6 @@ export function createLumaRefreshProvider(network: LumaNetwork = {}) {
   return {
     name: "luma",
     isConfigured: () => true,
-    fetchRefresh: async ({ now }: { now: number }) => (await refreshLumaEvents(now, network)).rows,
+    fetchRefresh: async ({ now }: { now: number }) => await refreshLumaEvents(now, network),
   };
 }

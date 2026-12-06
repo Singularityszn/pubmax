@@ -41,6 +41,7 @@ describe("refreshLumaEvents", () => {
 
     expect(site.asked).toEqual(["https://luma.com/discover", "https://luma.com/london", "https://luma.com/london/map"]);
     expect(result.places).toEqual(["london"]);
+    expect(result.privateIds).toContain("evt-7FtT5TAMxdvrMST");
     expect(result.rows).toEqual([
       expect.objectContaining({
         kind: "event",

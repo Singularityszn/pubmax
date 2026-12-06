@@ -83,6 +83,12 @@ describe("fetchTicketmasterUkRows", () => {
     await expect(fetchTicketmasterUkRows({ now: NOW, window: WINDOW }, { fetchImpl: changingTotal.fetchImpl, pause: async () => {} })).rejects.toThrow("page metadata incomplete");
   });
 
+  it("rejects malformed event entries", async () => {
+    vi.stubEnv("TICKETMASTER_API_KEY", "test-key");
+    const site = discovery(() => ({ events: [null], totalElements: 1 }));
+    await expect(fetchTicketmasterUkRows({ now: NOW, window: WINDOW }, { fetchImpl: site.fetchImpl, pause: async () => {} })).rejects.toThrow("event entry invalid");
+  });
+
   it("throws on a failed page so a part read never replaces the stored rows", async () => {
     vi.stubEnv("TICKETMASTER_API_KEY", "test-key");
     const fetchImpl = (async () => new Response("quota", { status: 429 })) as unknown as typeof fetch;

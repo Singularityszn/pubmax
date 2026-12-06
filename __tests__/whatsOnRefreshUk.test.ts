@@ -123,6 +123,25 @@ describe("UK What's-On refresh", () => {
     expect((await store.readAll({ city: "all" })).rows.map((row) => row.id).sort()).toEqual(["new-brighton", "new-london", "old-manchester"]);
   });
 
+  it("replaces Ticketmaster rows only inside the 14-day window", async () => {
+    const store = memoryStore();
+    const inside = { ...eventRow("inside"), startsAt: "2026-09-01T19:00:00Z" };
+    const outside = { ...eventRow("outside"), startsAt: "2026-09-10T19:00:00Z" };
+    await store.replaceKind("event", [inside, outside], GENERATED);
+    let requested: { startMs: number; endMs: number } | undefined;
+    await refreshOfficialWhatsOnListings({ now: NOW, store, providers: [{ name: "ticketmaster", isConfigured: () => true, fetchRefresh: async ({ window }) => { requested = window; return []; } }] });
+    expect(requested).toEqual({ startMs: Date.parse("2026-08-23T23:00:00Z"), endMs: Date.parse("2026-09-07T22:59:59Z") });
+    expect((await store.readAll({ city: "all" })).rows.map((row) => row.id)).toEqual(["outside"]);
+  });
+
+  it("removes explicitly private Luma events while preserving unseen events", async () => {
+    const store = memoryStore();
+    const luma = (id: string) => ({ ...eventRow(id), source: { label: "Luma", url: `https://luma.com/${id}` } });
+    await store.replaceKind("event", [luma("private"), luma("unseen")], GENERATED);
+    await refreshOfficialWhatsOnListings({ now: NOW, store, providers: [{ name: "luma", isConfigured: () => true, fetchRefresh: async () => ({ rows: [], privateIds: ["private"] }) }] });
+    expect((await store.readAll({ city: "all" })).rows.map((row) => row.id)).toEqual(["unseen"]);
+  });
+
   it("keeps provider music and sport beside the kind refreshers' own rows", async () => {
     const store = memoryStore();
     const gig = { ...eventRow("tm-gig"), kind: "music" as const };
