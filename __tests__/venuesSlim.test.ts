@@ -280,14 +280,21 @@ describe("slim legacy and curated price boundaries", () => {
     expect(pinsToSlimVenues([{ ...pin, legacyOsmBar: marker } as unknown as typeof pin])[0]?.legacyOsmBar).toBeUndefined();
   });
 
+  it.each([{ priceObservedAt: undefined }, { priceObservedAt: "invalid" }])("keeps a sourced legacy bar price whatever its date: %j", async (claim) => {
+    const legacy = { ...defined(slim.find((row) => row.id === "venue-1uvk466")), ...claim };
+    const payload = { revision: "legacy-undated", rows: [legacy] };
+    serveSlimPayload(payload);
+    expect(await loadSlimVenuesFromPathResult("/data/legacy-undated.json", {
+      expectedRevision: payload.revision,
+    })).toEqual({ rows: [legacy], status: "ready" });
+  });
+
   it.each([
     { legacyOsmBar: undefined },
     { legacyOsmBar: false },
     { legacyOsmBar: "true" },
     { priceSource: undefined },
     { priceSource: " " },
-    { priceObservedAt: undefined },
-    { priceObservedAt: "invalid" },
     { priceBand: 0 },
     { anchorLabel: "Pint" },
     { anchorObservedAt: "2026-07-18" },

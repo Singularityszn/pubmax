@@ -29,6 +29,12 @@ describe("Nearby price results", () => {
     { ...base, id: "seven", cheapestPrice: 1, priceObservedAt: "2026-01-01" },
   ];
 
+  it("keeps a sourced pint with no read day", () => {
+    const undated = { ...base, id: "undated", cheapestPrice: 4.2 };
+    delete undated.priceObservedAt;
+    expect(nearbyPints([undated], origin)).toMatchObject([{ id: "undated", price: 4.2, source: "Pub menu", observedOn: null }]);
+  });
+
   it("shows only local comparable pints, with the cheapest first and its own evidence", () => {
     const rows = nearbyPints(venues, origin);
     expect(rows.map(({ id }) => id)).toEqual(["five", "seven", "two", "one"]);

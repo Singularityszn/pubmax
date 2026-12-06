@@ -11,7 +11,7 @@ export type NearbyPint = NearbyOrigin & {
   drink: string | null;
   price: number;
   source: string;
-  observedOn: string;
+  observedOn: string | null;
   walkMinutes: number;
 };
 
@@ -40,7 +40,7 @@ export function nearbyPints(
 
   return cards.flatMap((card) => {
     const venue = byId.get(card.id);
-    if (!venue || !card.priceSource || !card.priceObservedAt) return [];
+    if (!venue || !card.priceSource) return [];
     const distance = card.distanceKm ?? haversineKm([origin.lng, origin.lat], [venue.lng, venue.lat]);
     if (!terms.length && distance > WIDENED_RADIUS_KM) return [];
     return [{
@@ -51,7 +51,7 @@ export function nearbyPints(
       drink: venue.cheapestPint || null,
       price: card.cheapestPrice,
       source: card.priceSource,
-      observedOn: card.priceObservedAt.slice(0, 10),
+      observedOn: card.priceObservedAt ? card.priceObservedAt.slice(0, 10) : null,
       walkMinutes: card.walkMinutes ?? walkMinutesFromKm(distance),
     }];
   });

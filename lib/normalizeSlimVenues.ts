@@ -73,9 +73,7 @@ function hasValidAnchor(row: Record<string, unknown>): boolean {
         (typeof row.cheapestPrice === "number" &&
           row.cheapestPrice > 0 &&
           typeof row.priceSource === "string" &&
-          row.priceSource.trim().length > 0 &&
-          typeof row.priceObservedAt === "string" &&
-          Number.isFinite(Date.parse(row.priceObservedAt))))
+          row.priceSource.trim().length > 0))
     );
   }
   // Presence records carry no price claim and therefore need no price anchor.
