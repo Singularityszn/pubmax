@@ -19,7 +19,7 @@ own the Vercel build contract and local pre-push gate. The
 
 The captain decides runner changes.
 
-Effective RLS runs in the `RLS session check` job of `.github/workflows/ci.yml` (Postgres 16 + PostgREST 14). Keep both workflows green on every pull request.
+Effective RLS runs in the `RLS session check` job of `.github/workflows/ci.yml` (Postgres 16 + PostgREST 14). Keep the `CI` workflow green on every pull request, including its `CI check` and `RLS session check`.
 
 ### 1.2 Release to production
 
