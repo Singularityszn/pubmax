@@ -12,10 +12,12 @@ import { fetchPlanSeat, PLAN_HTTP_ONLY_SESSION } from "@/lib/planSessionCapabili
 
 export type LiveLocationSeat = { planId: string; via: "plan" | "crew"; memberToken?: string };
 /** asking: waiting on the browser. no-signal: the last fix stays up for the crew. */
-export type LiveShareStatus = "off" | "paused" | "busy" | "stopping" | "asking" | "on" | "no-signal" | "denied" | "unsupported" | "ended" | "failed";
+/** left-live: the account left before its Stop went through, so the spot may still show. */
+export type LiveShareStatus = "off" | "paused" | "busy" | "stopping" | "asking" | "on" | "no-signal" | "denied" | "unsupported" | "ended" | "failed" | "left-live";
 export type LiveShareSnapshot = { planId: string | null; status: LiveShareStatus; stopUnconfirmed: boolean };
 
-type Request = (seat: LiveLocationSeat, method: "GET" | "PUT" | "DELETE", body?: PlanLiveLocationFix & { startAt?: number }, signal?: AbortSignal) => Promise<Response>;
+type RequestOptions = { departing?: boolean; onStep?: () => void };
+type Request = (seat: LiveLocationSeat, method: "GET" | "PUT" | "DELETE", body?: PlanLiveLocationFix & { startAt?: number }, signal?: AbortSignal, options?: RequestOptions) => Promise<Response>;
 type Deps = { geolocation?: Geolocation | null; request?: Request; now?: () => number; endsAt?: string | null };
 type Expiry = { endsAt: number | null; expiry: ReturnType<typeof setTimeout> | null };
 
@@ -26,20 +28,22 @@ const HIDDEN_UPLOAD = new Error("Location upload skipped while hidden");
 const STOP_DEADLINE_MS = 8_000;
 
 /** The private route. A Plan seat rides its HttpOnly cookie, renewed once if the sign-in lapsed; an Open Crew seat rides the account. */
-export const liveLocationRequest: Request = (seat, method, body, signal) => {
+export const liveLocationRequest: Request = (seat, method, body, signal, options = {}) => {
   const base = `/api/plans/${encodeURIComponent(seat.planId)}/live-location`;
   const init: RequestInit = {
     method, cache: "no-store", credentials: "same-origin", signal,
     headers: body ? { "content-type": "application/json" } : undefined,
     body: body ? JSON.stringify(body) : undefined,
   };
-  const beforeSend = method === "PUT" ? () => {
-    if (document.visibilityState !== "visible") throw HIDDEN_UPLOAD;
-  } : undefined;
-  if (seat.via === "crew") return authedFetch(`${base}?via=crew`, init, { requiresIdentity: true, beforeSend });
+  const beforeSend = () => {
+    if (method === "PUT" && document.visibilityState !== "visible") throw HIDDEN_UPLOAD;
+  };
+  if (seat.via === "crew") {
+    return authedFetch(`${base}?via=crew`, init, { requiresIdentity: true, beforeSend: () => { beforeSend(); options.onStep?.(); } });
+  }
   const headers = new Headers(init.headers);
   headers.set("authorization", `Bearer ${seat.memberToken || PLAN_HTTP_ONLY_SESSION}`);
-  return fetchPlanSeat(base, { ...init, headers }, beforeSend);
+  return fetchPlanSeat(base, { ...init, headers }, { beforeSend, onStep: options.onStep, skipAccountWait: options.departing });
 };
 
 type Session = Expiry & {
@@ -62,8 +66,46 @@ const stopping = new Map<string, Expiry & { promise: Promise<Response> | null; o
 const OFF_SNAPSHOT: LiveShareSnapshot = { planId: null, status: "off", stopUnconfirmed: false };
 const snapshots = new Map<string, { view: LiveShareSnapshot; seat: LiveLocationSeat | null; ownerSignal: AbortSignal }>();
 const listeners = new Set<() => void>();
+type LeftLive = { planId: string; endsAt: string | null };
+const leftLive = new Map<string, { endsAt: number | null; expiry: ReturnType<typeof setTimeout> | null }>();
+let leftLiveView: readonly LeftLive[] = [];
+
+function refreshLeftLive(): void {
+  leftLiveView = [...leftLive].map(([planId, entry]) => ({ planId, endsAt: entry.endsAt === null ? null : new Date(entry.endsAt).toISOString() }));
+}
+
+function forgetLeftLive(planId: string): boolean {
+  const entry = leftLive.get(planId);
+  if (!entry) return false;
+  if (entry.expiry !== null) clearTimeout(entry.expiry);
+  leftLive.delete(planId);
+  refreshLeftLive();
+  return true;
+}
+
+/** Shares whose account left before Stop went through. Each may still show until its night ends. */
+export function liveSharesLeftLive(): readonly LeftLive[] {
+  return leftLiveView;
+}
+
+/** The person has read the notice. The share still ends with its night. */
+export function dismissLeftLive(planId: string): void {
+  if (forgetLeftLive(planId)) for (const listener of listeners) listener();
+}
+
+function rememberLeftLive(planId: string, endsAt: number | null): void {
+  forgetLeftLive(planId);
+  const now = Date.now();
+  if (endsAt !== null && endsAt <= now) return;
+  const expiry = endsAt === null ? null : setTimeout(() => {
+    if (leftLive.get(planId)?.expiry === expiry) publish(planId, "ended");
+  }, endsAt - now);
+  leftLive.set(planId, { endsAt, expiry });
+  refreshLeftLive();
+}
 
 function publish(planId: string, status: LiveShareStatus, seat?: LiveLocationSeat): void {
+  if (status !== "left-live" && forgetLeftLive(planId)) for (const listener of listeners) listener();
   const previous = snapshots.get(planId);
   const stopUnconfirmed = stopping.has(planId);
   if (previous?.view.status === status && previous.view.stopUnconfirmed === stopUnconfirmed &&
@@ -151,7 +193,8 @@ export function reconcileLiveLocationShare(seat: LiveLocationSeat, view: PlanLiv
       ["paused", "failed"].includes(previous.view.status)) return;
     publish(planId, "paused", seat);
     ownerSignal.addEventListener("abort", () => {
-      if (snapshots.get(planId)?.ownerSignal === ownerSignal) publish(planId, "off");
+      const snapshot = snapshots.get(planId);
+      if (snapshot?.ownerSignal === ownerSignal && snapshot.view.status === "paused") publish(planId, "off");
     }, { once: true });
   } else if (liveShareSnapshot(planId).status === "paused") publish(planId, "off");
 }
@@ -267,9 +310,9 @@ export function startLiveLocationShare(seat: LiveLocationSeat, deps: Deps = {}):
       publish(seat.planId, "off");
     },
     geolocation,
-    request: (target, method, body, signal = ownerSignal) => {
+    request: (target, method, body, signal = ownerSignal, options) => {
       if (ownerSignal.aborted) return Promise.reject(ownerSignal.reason);
-      return request(target, method, body, signal);
+      return request(target, method, body, signal, options);
     },
     now,
     watchId: null, heartbeat: null, sent: null, pending: null, inFlight: null, startAt: now(), endsAt: null, expiry: null,
@@ -288,7 +331,7 @@ export function startLiveLocationShare(seat: LiveLocationSeat, deps: Deps = {}):
 }
 
 /** Stops the watch and deletes the position for everyone. */
-export async function stopLiveLocationShare(seat: LiveLocationSeat, deps: Pick<Deps, "request" | "endsAt"> = {}): Promise<Response> {
+export async function stopLiveLocationShare(seat: LiveLocationSeat, deps: Pick<Deps, "request" | "endsAt"> & { departing?: boolean } = {}): Promise<Response> {
   const pending = stopping.get(seat.planId);
   if (pending?.promise) return (await pending.promise).clone();
   const current = session?.seat.planId === seat.planId ? session : null;
@@ -309,7 +352,9 @@ export async function stopLiveLocationShare(seat: LiveLocationSeat, deps: Pick<D
       if (stopping.get(seat.planId) !== stop) return;
       if (stop.expiry !== null) clearTimeout(stop.expiry);
       stopping.delete(seat.planId);
-      publish(seat.planId, "off");
+      // The account left before Stop went through, so the spot may still show.
+      rememberLeftLive(seat.planId, stop.endsAt);
+      publish(seat.planId, "left-live");
     },
   };
   stopping.set(seat.planId, stop);
@@ -321,15 +366,21 @@ export async function stopLiveLocationShare(seat: LiveLocationSeat, deps: Pick<D
     let deadline: ReturnType<typeof setTimeout> | undefined;
     try {
       if (ownerSignal.aborted) throw ownerSignal.reason;
-      const timeout = new Promise<never>((_resolve, reject) => {
+      let expire!: (error: unknown) => void;
+      const timeout = new Promise<never>((_resolve, reject) => { expire = reject; });
+      // Each step (a send, a renewal) gets its own limit, so a slow but working Stop is not called failed.
+      const step = () => {
+        if (controller.signal.aborted) return;
+        clearTimeout(deadline);
         deadline = setTimeout(() => {
           const error = new DOMException("Location Stop timed out.", "TimeoutError");
           controller.abort(error);
-          reject(error);
+          expire(error);
         }, STOP_DEADLINE_MS);
-      });
+      };
+      step();
       const response = await Promise.race([
-        request(current?.seat ?? seat, "DELETE", undefined, signal),
+        request(current?.seat ?? seat, "DELETE", undefined, signal, { departing: deps.departing, onStep: step }),
         timeout,
       ]);
       if (stopping.get(seat.planId) === stop) {
@@ -362,5 +413,5 @@ export async function stopLiveLocationBeforeAccountDeparture(): Promise<void> {
     .filter((snapshot) => snapshot.ownerSignal === ownerSignal && snapshot.seat &&
       ["paused", "asking", "on", "no-signal", "failed", "stopping"].includes(snapshot.view.status))
     .map((snapshot) => snapshot.seat!);
-  await Promise.allSettled(seats.map((seat) => stopLiveLocationShare(seat)));
+  await Promise.allSettled(seats.map((seat) => stopLiveLocationShare(seat, { departing: true })));
 }

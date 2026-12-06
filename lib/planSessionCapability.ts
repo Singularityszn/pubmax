@@ -54,12 +54,21 @@ async function settlePlanAccountCookie(): Promise<void> {
 }
 
 /** The account wait has its own cap, so a stalled save cannot hold a Plan request. */
-async function settlePlanAccountCookieCapped(): Promise<void> {
+async function settlePlanAccountCookieCapped(signal?: AbortSignal): Promise<void> {
   const deadline = planSessionDeadline();
+  let onAbort: (() => void) | null = null;
+  const aborted = new Promise<never>((_, reject) => {
+    if (!signal) return;
+    onAbort = () => reject(signal.reason);
+    if (signal.aborted) onAbort();
+    else signal.addEventListener("abort", onAbort, { once: true });
+  });
+  aborted.catch(() => undefined);
   try {
-    await Promise.race([settlePlanAccountCookie(), deadline.timeout]);
+    await Promise.race([settlePlanAccountCookie(), deadline.timeout, aborted]);
   } finally {
     deadline.stop();
+    if (onAbort) signal?.removeEventListener("abort", onAbort);
   }
 }
 
@@ -283,13 +292,13 @@ export function restorePlanCapability(planId: string): Promise<VolatileCapabilit
 }
 
 /** Restore a claimed seat for the signed-in account, which also renews its read credential. */
-async function renewPlanSeatAccount(planId: string): Promise<boolean> {
+async function renewPlanSeatAccount(planId: string, signal?: AbortSignal): Promise<boolean> {
   try {
     const response = await fetchSignedInPlanSession(`/api/plans/${planId}/session`, {
       method: "PATCH",
       cache: "no-store",
       headers: { "idempotency-key": globalThis.crypto?.randomUUID?.() ?? `plan-renewal-${Date.now().toString(36)}` },
-    });
+    }, signal);
     if (!response) return false;
     if (!response.ok) {
       discardBody(response);
@@ -304,20 +313,35 @@ async function renewPlanSeatAccount(planId: string): Promise<boolean> {
   }
 }
 
+type PlanSeatSendOptions = {
+  /** Runs right before each send. Throwing stops the request. */
+  beforeSend?: () => void;
+  /** Runs before each send and before the renewal, so a caller can time each step. */
+  onStep?: () => void;
+  /** A departing account still owns its seat, so its Stop does not wait for a save. */
+  skipAccountWait?: boolean;
+};
+
 /**
  * Every browser request that a Plan seat authorizes. It goes only on this
  * account's read credential, and a write refused because that credential
  * lapsed renews the signed-in account once and is sent once more.
  */
-export async function fetchPlanSeat(input: string, init?: RequestInit, beforeSend?: () => void): Promise<Response> {
-  await settlePlanAccountCookieCapped();
-  beforeSend?.();
-  const response = await fetch(input, init);
+export async function fetchPlanSeat(input: string, init?: RequestInit, options: PlanSeatSendOptions = {}): Promise<Response> {
+  const signal = init?.signal ?? undefined;
+  if (!options.skipAccountWait) await settlePlanAccountCookieCapped(signal);
+  const send = () => {
+    options.beforeSend?.();
+    options.onStep?.();
+    return fetch(input, init);
+  };
+  const response = await send();
   if (response.status !== 401) return response;
   const planId = /^\/api\/plans\/([^/?#]+)/.exec(input)?.[1];
   const body = await response.clone().json().catch(() => null) as { code?: unknown } | null;
-  if (!planId || body?.code !== "PLAN_SIGN_IN_REQUIRED" || !(await renewPlanSeatAccount(planId))) return response;
+  if (!planId || body?.code !== "PLAN_SIGN_IN_REQUIRED") return response;
+  options.onStep?.();
+  if (!(await renewPlanSeatAccount(planId, signal))) return response;
   discardBody(response);
-  beforeSend?.();
-  return fetch(input, init);
+  return send();
 }
