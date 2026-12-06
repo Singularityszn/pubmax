@@ -12,6 +12,7 @@ import {
   type ZonePintIndex,
   type ZonePricedVenue,
 } from "@/lib/zones";
+import { zonePintIndexFromSlimPayload } from "@/lib/zonePriceEstimate";
 
 describe("median", () => {
   it("returns the middle value for odd counts", () => {
@@ -144,6 +145,22 @@ describe("computeZonePintIndex", () => {
     const zone1 = index.rows.find((row) => row.zone === 1)!;
     expect(zone1.pricedCount).toBe(10);
     expect(zone1.medianGbp).toBe(6);
+  });
+
+  it("never lets a Cheapest Pint listing set a published zone median", () => {
+    const menuPrices = [5, 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 5.9];
+    const row = (cheapestPrice: number, priceSource: string) => ({
+      zone: 3, cheapestPrice, priceSource, cheapestPint: "Carlsberg", measure: "pint",
+    });
+    const ownMenus = menuPrices.map((price) => row(price, "Pint Prices"));
+    const listings = [row(2.49, "Cheapest Pint"), row(2.49, "Cheapest Pint")];
+    const computedAt = "2026-12-01T00:00:00.000Z";
+    const withListings = zonePintIndexFromSlimPayload({ rows: [...ownMenus, ...listings] }, computedAt);
+    const withoutListings = zonePintIndexFromSlimPayload({ rows: ownMenus }, computedAt);
+    const zone3 = withListings.rows.find((entry) => entry.zone === 3)!;
+    // The oracle is the median of the ten pubs' own menu prices, £5.00 to £5.90.
+    expect(zone3).toEqual({ zone: 3, pricedCount: 10, enough: true, medianGbp: 5.45 });
+    expect(withListings.rows).toEqual(withoutListings.rows);
   });
 
   it("always returns exactly the six filterable zones in order", () => {
