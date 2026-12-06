@@ -29,7 +29,6 @@ export async function publicPubDetails(id: string, includeHistory: boolean): Pro
   if (detail.status === "unavailable") throw new NightArchitectError("Pub records could not be read. Try again shortly.", true);
   if (detail.status !== "found") return null;
   const pub = detail.venue;
-  const now = Date.now();
   const [bundle, updates] = await Promise.all([
     ukPriceBundleRowsFor(id),
     venuePriceUpdatesFor(venueMenuLookupKeys(pub)),
@@ -39,7 +38,7 @@ export async function publicPubDetails(id: string, includeHistory: boolean): Pro
       && !isDemoDrinkProvenance(drink.provenance) && Number.isFinite(drink.priceGbp) && drink.priceGbp > 0)
     .map((drink) => ({
       drink: drink.name.slice(0, 160), priceGbp: drink.priceGbp,
-      observedAt: drink.provenance.observedAt ?? null, status: "estimate",
+      observedAt: drink.provenance.observedAt ?? null, status: "recorded",
       publisher: drink.provenance.source === "app-dataset" ? null
         : { label: drink.provenance.source.slice(0, 160), url: httpsUrl(drink.provenance.sourceUrl) },
     }));
@@ -47,7 +46,7 @@ export async function publicPubDetails(id: string, includeHistory: boolean): Pro
   if (listed) {
     prices.push({
       drink: (listed.drinkLabel || "Pint").slice(0, 160), priceGbp: listed.priceGbp,
-      observedAt: listed.observedAt, status: "estimate",
+      observedAt: listed.observedAt, status: "recorded",
       publisher: { label: (listed.publisher || "Published menu").slice(0, 160), url: httpsUrl(listed.sourceUrl) },
     });
   }
@@ -56,11 +55,6 @@ export async function publicPubDetails(id: string, includeHistory: boolean): Pro
     status: "estimate", publisher: null,
     basis: estimate.basis.startsWith("regional_baseline:") ? "Typical prices in the region" : "Modelled from available price records",
   });
-  for (const price of prices) {
-    const time = price.observedAt ? Date.parse(price.observedAt) : NaN;
-    price.status = !price.basis && Number.isFinite(time) && time <= now
-      ? "recorded" : "estimate";
-  }
   prices.sort((left, right) => (Date.parse(right.observedAt ?? "") || 0) - (Date.parse(left.observedAt ?? "") || 0)
     || left.priceGbp - right.priceGbp);
   let history: PublicPub["history"] = [];

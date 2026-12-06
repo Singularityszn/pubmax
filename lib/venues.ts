@@ -266,7 +266,6 @@ export type Venue = {
    * Absent when unknown.
    */
   priceObservedAt?: string;
-  /** The listed figure that expired out of `cheapestPrice` (lib/slimPayload.ts). Never a current price. */
   /** Provenance for non-pub anchor prices and editorial stories. */
   anchorLabel?: string;
   anchorCourse?: FoodCategory;

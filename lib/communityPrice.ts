@@ -274,11 +274,6 @@ export function isCorroborated(price: Pick<CommunityPrice, "corroborations">): b
 }
 
 /**
- * Does this report carry a date? A price does not age out (captain, 5 Dec
- * 2026), so this is a row check and nothing more.
- */
-
-/**
  * The minimum a row needs before this module can ask whether two reports agree
  * and which cluster is best backed. Every price-shaped row the store, the map
  * and the trust ledger hold is one of these.

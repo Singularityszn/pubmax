@@ -10,8 +10,8 @@
 //
 // SEVEN STATES, weakest last, and each is a READING at `now`, never a write.
 //
-//   confirmed     the server minted a confirmation and it is inside the window
-//                 lib/priceTier.ts owns (CONFIRMED_MAX_AGE_DAYS). Paints the
+//   confirmed     the server minted a confirmation and it stands
+//                 (confirmationIsLive). Paints the
 //                 pin's band and figure, wears the confirmed badge (a hollow
 //                 ring, never a colour), prints the trust pill, may lead the
 //                 cheapest-pint story.
