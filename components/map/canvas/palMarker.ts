@@ -131,7 +131,7 @@ export type PalMarkerLook = Pick<PubPal, "id" | "personality" | "muted"> & {
 const CREW_STEP_PX = 24;
 
 /** The marker's markup, as plain DOM: the map's markers live outside React. */
-export function palMarkerElement(pal: PalMarkerLook): HTMLElement | null {
+function palMarkerElement(pal: PalMarkerLook): HTMLElement | null {
   const slug = pubPalMascotSlugFor(pal.appearance.species);
   if (!slug) return null;
   const element = document.createElement("div");

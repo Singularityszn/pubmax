@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 // Sponsorship separation fence (wayfinder 3.6). NO sponsorship exists yet; this
 // fence is law before the first deal arrives. It reads SOURCE so a regression
-// fails loudly, the same idiom as __tests__/frictionVoice.test.ts.
+// fails loudly.
 //
 // Three guards:
 //   (a) No ranking module (lib/forYou.ts, lib/nearMeAnswer.ts, and every

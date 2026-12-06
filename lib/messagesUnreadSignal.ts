@@ -13,7 +13,7 @@
 
 import { invalidateMessagesInbox } from "@/lib/messagesInboxClient";
 
-export const MESSAGES_READ_EVENT = "pubmax:messages-read";
+const MESSAGES_READ_EVENT = "pubmax:messages-read";
 
 /** Tell every listener that messages the viewer had waiting were just read. */
 export function announceMessagesRead(): void {

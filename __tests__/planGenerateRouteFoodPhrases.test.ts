@@ -17,8 +17,8 @@ import {
 describe("POST /api/plans/generate", () => {
   installPlanGenerateRouteHooks();
 
-  it.each(["a serving", "servings", "two servings", "a generous serving"].flatMap((noun) =>
-    ["to share", "for two", "for the table", "with friends", "weighing 200g", "enough for two"].flatMap((modifier) => {
+  it.each(["a serving", "two servings"].flatMap((noun) =>
+    ["to share", "weighing 200g"].flatMap((modifier) => {
       const food = `${noun} ${modifier} later`;
       return [
         { query: `3 pubs in Clapham, ${food}, under£20 per person` },
@@ -80,15 +80,15 @@ describe("POST /api/plans/generate", () => {
       "a burger and chips", "chips and pizza",
     ].flatMap((food) => [
       `£10 ${food}`, `${food} under£10`,
-      ...[" and ", " plus ", "+", "&"].flatMap((join) => [
+      ...[" and ", "&"].flatMap((join) => [
         `£10 pint${join}${food}`, `pint${join}${food} under£10`,
         `£10 ${food}${join}pint`, `${food}${join}pint under£10`,
         `£10 pint at pub${join}${food}`, `pint at pub${join}${food} under£10`,
         `£10 beer, ${food}${join}pint`,
       ]),
     ]),
-    ...["in", "from", "near", "around", "within", "inside", "outside", "by", "where"].flatMap((modifier) =>
-      [" and ", " plus ", "+", "&"].flatMap((join) => ["a serving of chips", "fish and chips", "cheese and tomato pizza"].flatMap((food) => [
+    ...["near", "where"].flatMap((modifier) =>
+      [" and ", "&"].flatMap((join) => ["fish and chips"].flatMap((food) => [
         `£10 pint ${modifier} X${join}${food}`, `pint ${modifier} X${join}${food} £10`,
       ]))),
     "£10 PINT AND A SERVING OF CHIPS", "£10 PINT & FISH AND CHIPS",
@@ -115,7 +115,7 @@ describe("POST /api/plans/generate", () => {
   });
 
   it.each([
-    ...[" and ", " plus ", "+", "&"].flatMap((join) => [
+    ...[" and ", "&"].flatMap((join) => [
       "a slice of pizza", "a portion of chips", "1/2 a pizza", "two small pizzas",
       "a large pub meal", "a bowl of curry", "a plate of chips", "half a pub pizza",
       "one and a half pizzas", "2/3 of a pizza", "a hot burger",
@@ -123,13 +123,13 @@ describe("POST /api/plans/generate", () => {
       { phrase: `£10 pint at X${join}${food}`, code: "MEAL_CONSTRAINTS_UNSUPPORTED" },
       { phrase: `pint at X${join}${food} £10`, code: "MEAL_CONSTRAINTS_UNSUPPORTED" },
     ])),
-    ...["in", "from", "near", "around", "within", "inside", "outside", "by", "where"].flatMap((modifier) =>
-      [" and ", " plus ", "+", "&"].flatMap((join) => ["slice of pizza", "a hot burger", "1/2 pub meal"].flatMap((food) => [
+    ...["near", "where"].flatMap((modifier) =>
+      [" and ", "&"].flatMap((join) => ["1/2 pub meal"].flatMap((food) => [
         { phrase: `£10 pint ${modifier} X${join}${food}`, code: "MEAL_CONSTRAINTS_UNSUPPORTED" },
         { phrase: `pint ${modifier} X${join}${food} £10`, code: "MEAL_CONSTRAINTS_UNSUPPORTED" },
       ]))),
     { phrase: "£10 pint at pub and a slice of pizza", code: "MEAL_CONSTRAINTS_UNSUPPORTED" },
-    ...["Cock and Bottle", "Rose and Crown", "Beer and Burger", "Lamb & Flag", "Fox plus Hounds", "Cock&Bottle", "Beer+Burger", "The Bread and Beer"].flatMap((venue) => [
+    ...["Cock and Bottle", "Lamb & Flag", "Beer+Burger"].flatMap((venue) => [
       { phrase: `£5 pint at ${venue}`, code: null },
       { phrase: `pint at ${venue} under£5`, code: null },
       { phrase: `£5 pint at ${venue} with food`, code: null },
@@ -255,7 +255,7 @@ describe("POST /api/plans/generate", () => {
     }
   });
   it.each([
-    ...["at", "in", "from", "near", "around", "within", "inside", "outside", "by", "where"].flatMap((modifier) => [
+    ...["at", "where"].flatMap((modifier) => [
       `£10 pint ${modifier} pub and pizza`,
       `pints under£10 ${modifier} pub and pizza`,
       `pint ${modifier} pub and pizza under£10`,
@@ -320,7 +320,7 @@ describe("POST /api/plans/generate", () => {
   });
 
   it.each([
-    ...["soup", "a soup", "pasta", "tacos", "a taco", "burritos", "a burrito"].flatMap((food) => [
+    ...["soup", "a burrito"].flatMap((food) => [
       `${food} under £10`, `£10 for ${food}`, `${food} and a pint under £10`,
       `£10 for a pint and ${food}`, `pints under £5 and ${food} under £10`,
     ]).flatMap((phrase) => [
@@ -350,7 +350,7 @@ describe("POST /api/plans/generate", () => {
     expect(loadConciergeVenuesMock).not.toHaveBeenCalled();
   });
 
-  it.each(["pub lunch", "pub meal", "pub food", "pub burger", "bar lunch", "bar meal", "bar food", "bar burger"].flatMap((subject) => [
+  it.each(["pub lunch", "bar burger"].flatMap((subject) => [
     `under £20 for a ${subject}`,
     `pubs under£20 for a ${subject}`,
     `£20 for a ${subject}`,

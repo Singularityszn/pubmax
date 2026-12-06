@@ -559,7 +559,7 @@ describe("the fare-zone estimate", () => {
     const withBundle = (estimate: typeof borough) =>
       ({ ...makeVenue({ zone: 2 }), bundlePrices: { estimate } }) as Venue;
     expect(venueBundlePrices(withBundle(borough), PUBLISHED).estimate).toMatchObject({ basis: "zone_median", priceGbp: 5.45 });
-    expect(venueBundlePrices(withBundle(chain), PUBLISHED).estimate).toEqual(chain);
+    for (const kept of [chain, { ...borough, basis: "nearby:0.8" }]) expect(venueBundlePrices(withBundle(kept), PUBLISHED).estimate).toEqual(kept);
   });
 
   it.each(["confirmed", "corroborated", "disputed", "logged-once", "unchecked", "aged-out"])(

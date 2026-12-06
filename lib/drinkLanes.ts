@@ -73,7 +73,7 @@ export function venueDrinkPriceView(
 }
 
 /** The map's word for the resting lane. The taxonomy still calls it "Beer". */
-export const DEFAULT_DRINK_LANE_LABEL = "Pints";
+const DEFAULT_DRINK_LANE_LABEL = "Pints";
 
 /**
  * Every lane a viewer may put the map under, in menu order. Derived from

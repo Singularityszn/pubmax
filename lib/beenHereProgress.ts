@@ -40,7 +40,7 @@ export type BeenHereProgress = {
  * The postcode district a pub's address names, or null. A sub-district folds
  * into its district (W1F to W1, SW1A to SW1, EC1V to EC1), the way people say it.
  */
-export function postcodeDistrict(text: string | undefined): string | null {
+function postcodeDistrict(text: string | undefined): string | null {
   const outward = fullPostcodeOutward(text ?? "");
   if (!outward) return null;
   const district = /^[a-z]{1,2}\d{1,2}[a-z]$/.test(outward) ? outward.slice(0, -1) : outward;

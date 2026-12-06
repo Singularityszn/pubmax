@@ -10,8 +10,7 @@ import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 // shrink-to-fit wrapper the bubble had just sized itself. Measured in Chrome
 // before the fix: 42px wide, three lines, for four characters.
 //
-// The unit fence (`__tests__/messageBubbleAndComposer.test.ts`) pins the shipped
-// CSS; only a browser can prove the arithmetic. The thread itself needs two
+// Only a browser can prove the arithmetic. The thread itself needs two
 // signed-in accounts, so this loads the real `/messages` document - which pulls
 // the real stylesheet - and measures the SAME markup the thread renders.
 

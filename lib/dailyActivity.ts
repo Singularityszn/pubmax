@@ -9,7 +9,7 @@
 import { DAY_MS } from "@/lib/dayMs";
 
 /** Milliseconds in one UTC day. Shared owner: lib/dayMs.ts. */
-export const MS_PER_DAY = DAY_MS;
+const MS_PER_DAY = DAY_MS;
 
 /** Whole UTC days since the epoch for the given instant. */
 export function dayBucketFromDate(date: Date): number {

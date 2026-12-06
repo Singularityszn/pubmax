@@ -363,7 +363,7 @@ describe("Social interactions route", () => {
     expect(moderation.status).toBe(200);
   });
 
-  it("does not let the ordinary write budget stop an immediate threat report", async () => {
+  it.each(["threat", "child_abuse_imagery", "terrorism"])("does not let the ordinary write budget stop an immediate %s report", async (reason) => {
     const { isLimited } = await import("@/lib/pintDrops");
     vi.mocked(isLimited).mockResolvedValueOnce(true);
     store.report.mockResolvedValue({ id: "22222222-2222-4222-8222-222222222222", createdAt: "2026-08-05T18:00:00.000Z" });
@@ -375,14 +375,14 @@ describe("Social interactions route", () => {
         action: "report",
         kind: "post",
         id: "11111111-1111-4111-8111-111111111111",
-        reason: "threat",
+        reason,
       }),
     }));
     expect(response.status).toBe(202);
     expect(store.report).toHaveBeenCalledWith(actor, {
       kind: "post",
       id: "11111111-1111-4111-8111-111111111111",
-      reason: "threat",
+      reason,
     });
   });
 

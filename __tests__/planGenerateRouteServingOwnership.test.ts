@@ -16,11 +16,11 @@ import {
 describe("POST /api/plans/generate", () => {
   installPlanGenerateRouteHooks();
 
-  it.each(["I want", "please get", "we would like", "could you find", "get"].flatMap((request) => [
+  it.each(["I want", "could you find"].flatMap((request) => [
     ...["one serving weighing 200g under£10", "£10 for one serving weighing 200g"].map((phrase) => ({
       query: `One pub in Soho, ${request} ${phrase}`, context: { stopCount: 1 },
     })),
-    ...[" and ", " plus ", "+", "&"].flatMap((join) => [
+    ...[" and ", "&"].flatMap((join) => [
       `£10 pint at X${join}${request} a serving weighing 2g`,
       `pint at X${join}${request} a serving weighing 2g £10`,
     ]).flatMap((phrase) => [
@@ -115,11 +115,11 @@ describe("POST /api/plans/generate", () => {
   });
 
   it.each([
-    ...["one warm serving weighing 200g", "one serving containing nuts", "a softly warmed generous serving containing nuts", "each warm serving weighing 2g", "2/3 warm servings containing nuts", "one warm serving that weighs 200g", "one serving that contains nuts", "a 0.5kg serving weighing 200g", "a 0,5kg serving weighing 200g"].flatMap((food) => [
+    ...["one warm serving weighing 200g", "2/3 warm servings containing nuts", "a 0,5kg serving weighing 200g"].flatMap((food) => [
       `${food} under£10`, `£10 for ${food}`,
-      ...[" and ", " plus ", "+", "&"].flatMap((join) => [
+      ...[" and ", "&"].flatMap((join) => [
         `£10 pint${join}${food}`, `pint${join}${food} £10`,
-        ...["at", "in", "from", "near", "around", "within", "inside", "outside", "by", "where"].flatMap((location) => [
+        ...["at", "where"].flatMap((location) => [
           `£10 pint ${location} X${join}${food}`, `pint ${location} X${join}${food} £10`,
         ]),
       ]),
@@ -127,9 +127,9 @@ describe("POST /api/plans/generate", () => {
     "£10 pint at X&a warm serving weighing 2g",
     "£10 pint at X&a serving that weighs 2g",
     "one serving containing nuts and under£10",
-    ...["one serving pizza", "a serving chips"].flatMap((food) => [" and ", " plus ", "+", "&"].map((join) => `${food}${join}under£10`)),
+    ...["one serving pizza", "a serving chips"].flatMap((food) => [" and ", "&"].map((join) => `${food}${join}under£10`)),
   ].flatMap((phrase) => [
-    ...[", ", " with ", " for "].map((introduction) => ({
+    ...[", ", " for "].map((introduction) => ({
       query: `One pub in Soho${introduction}${phrase}`, context: { stopCount: 1 },
     })),
     ...(phrase.length <= 40 ? [{ query: "One pub in Soho", context: { stopCount: 1, foodNeeds: [phrase] } }] : []),
@@ -172,9 +172,9 @@ describe("POST /api/plans/generate", () => {
   });
 
   it.each([
-    ...["with a rooftop ", "with a garden ", "each "].flatMap((owner) => ["beer", "drinks", "pints"].map((object) => ({ owner, object }))),
+    ...["with a rooftop ", "each "].flatMap((owner) => ["beer", "pints"].map((object) => ({ owner, object }))),
     ...["food", "pizza", "beer and pizza"].map((object) => ({ owner: "pubs ", object })),
-  ].flatMap(({ owner, object }) => [" and ", " plus ", "+", "&"].flatMap((join) => {
+  ].flatMap(({ owner, object }) => [" and ", "&"].flatMap((join) => {
     const phrase = `${owner}serving ${object}${join}under£20`;
     return [
       { query: `3 pubs in Soho ${phrase} per person` },

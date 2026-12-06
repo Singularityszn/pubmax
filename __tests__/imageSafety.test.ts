@@ -430,8 +430,8 @@ describe("stripImageMetadata", () => {
 });
 
 // ── Orientation read ─────────────────────────────────────────────────────────
-// photoOrientation.test.ts proves the turn on what sharp writes. These pin the
-// TIFF shapes sharp does not write, and the EXIF blocks that must not refuse a photo.
+// These pin the TIFF shapes sharp does not write, and the EXIF blocks that must
+// not refuse a photo.
 
 /** A big-endian EXIF APP1 whose IFD0 holds one Orientation entry. */
 function exifApp1WithOrientation(orientation: number, ifdOffset = 8): Uint8Array {
