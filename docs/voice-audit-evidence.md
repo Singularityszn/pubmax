@@ -71,10 +71,6 @@ Absolute copy is kept only when a named code or data invariant enforces it. Othe
 | Borough assignment and unclassified points | Pint Index | The index uses versioned Greater London polygons and leaves a point outside all shapes without a borough. |
 | Zone median uses listed cheapest pints | Pint Index | Zone aggregation reads each venue’s listed cheapest pint and computes the median for the nearest-station fare-zone approximation. |
 | Frozen monthly edition and empty-edition copy | Archived Pint Index | `lib/pintIndexArchive.ts` serves immutable published observations for the month; an empty `observations` array selects the no-eligible-price message. |
-| “Source links appear beside prices and events when available” | Weekly digest | `DigestPriceObservation.source` is optional and price renderers add its link only when present; event sources are rendered from their required source. |
-| “New prices logged” and weekly count | Weekly digest | `dropsLogged` is computed from the digest’s logged-price observations for its scope and week. |
-| “Didn’t ask for this? Ignore this email. You won’t be added.” | Confirmation email | Subscription remains pending until the confirmation token route succeeds. Ignoring the email performs no activation. |
-| “updates for tonight” push title | Push notification | `lib/pushSender.ts` derives the plural title from `highlights.length`; the body contains the corresponding published highlight items. |
 | Moment photos remain private before save; saved Moments attach to account | Moment and feed prompts | Media stays in local draft state until submission; signed-in save writes the Moment under the current account. |
 | Pal memories can be inspected, corrected, and deleted; fixed controls cannot be disabled | Pal setup | Memory management exposes those operations for approved memories; safety and factuality controls are fixed configuration rather than user toggles. |
 | Weather fallback says no fresh read | Today | The fallback branch runs only when the weather request returns no fresh reading. |
