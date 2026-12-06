@@ -78,7 +78,6 @@ describe("where the door is offered", () => {
       // A typed price with no bill (captain decision 9) reaches the map only
       // through a second drinker, so it is owed the door most plainly of all.
       "unchecked",
-      "aged-out",
     ]);
     expect(secondDrinkerDoorOffered(null)).toBe(false);
   });

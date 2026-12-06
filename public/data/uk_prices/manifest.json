@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-06T15:40:04.000Z",
-  "sourceDateEpoch": 1796571604,
+  "generatedAt": "2026-12-06T16:05:28.000Z",
+  "sourceDateEpoch": 1796573128,
   "rowsPath": "/data/uk_prices/rows.json",
   "counts": {
     "rows": 68787,

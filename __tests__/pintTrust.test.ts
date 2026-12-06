@@ -6,7 +6,7 @@
 // `now`: an expired confirmation drops back with nothing written. (2) The
 // projection into a `VenueSignal` gives each state exactly the reach the
 // paint table says: authority paints the band and the figure, a mark paints
-// the badge, aged-out and none paint nothing. (3) The regression that may
+// the badge, unchecked and none paint nothing. (3) The regression that may
 // never return: "No price yet" and "No beer price logged here yet" while a
 // visible public drop exists, on the Overview, the peek chip and the pin.
 
@@ -41,7 +41,6 @@ import {
   venueSourcedPrice,
 } from "@/lib/venuePriceLane";
 import {
-  agedPriceDrop,
   mergeVenueDrops,
   provisionalPintDropVenueIds,
   type SummaryDrop,
@@ -169,10 +168,7 @@ function uncheckedDrop(overrides: Partial<SummaryDrop> = {}): SummaryDrop {
   return drop({ priceEvidence: "unchecked", authorityKey: "account-tester", ...overrides });
 }
 
-// A price does not age out, so no drop reads as "aged-out".
-type ReachableState = Exclude<PintTrustState, "aged-out">;
-const REACHABLE_STATES = PINT_TRUST_STATES.filter((state): state is ReachableState => state !== "aged-out");
-const FIXTURES: Record<ReachableState, () => SummaryDrop[]> = {
+const FIXTURES: Record<PintTrustState, () => SummaryDrop[]> = {
   confirmed: () => confirmedPair(),
   corroborated: () => corroboratedPair(),
   disputed: splitPair,
@@ -219,7 +215,6 @@ function renderOverview(drops: SummaryDrop[], base: Venue = venue()): string {
         signal.provisionalContributorAt,
         signal.uncheckedBy,
       ),
-      agedPrice: dropLaneInput(signal.agedContributorPrice, signal.agedContributorAt, signal.uncheckedBy),
       disputedPrice: splitLaneInput(signal.disputedPrices, signal.disputedAt),
       communityPrices: communityPrices(VENUE_ID),
       experienceLens: "all",
@@ -253,7 +248,6 @@ function peekChip(drops: SummaryDrop[], base: Venue = venue()) {
       venueSourcedPrice(defined(merged)),
       bundle,
       dropLaneInput(signal.provisionalContributorPrice, signal.provisionalContributorAt, signal.uncheckedBy),
-      dropLaneInput(signal.agedContributorPrice, signal.agedContributorAt, signal.uncheckedBy),
       splitLaneInput(signal.disputedPrices, signal.disputedAt),
     ),
     bundle,
@@ -298,12 +292,11 @@ describe("pintTrustFor: seven states, one order", () => {
       "disputed",
       "logged-once",
       "unchecked",
-      "aged-out",
       "none",
     ]);
   });
 
-  it.each(REACHABLE_STATES)("reads %s from its fixture", (state) => {
+  it.each(PINT_TRUST_STATES)("reads %s from its fixture", (state) => {
     expect(pintTrustFor(FIXTURES[state](), NOW).state).toBe(state);
   });
 
@@ -333,13 +326,12 @@ describe("pintTrustFor: seven states, one order", () => {
     expect(pintTrustFor([drop({ createdAt: daysAgo(400) })], NOW).state).toBe("logged-once");
   });
 
-  it("a demo seed and an unpriced note read as none, and a future-dated row is never aged", () => {
+  it("a demo seed and an unpriced note read as none", () => {
     expect(pintTrustFor([drop({ provenance: "demo" })], NOW).state).toBe("none");
     expect(pintTrustFor([drop({ priceGbp: null, passedDownNote: "Grandad's local." })], NOW).state).toBe("none");
-    expect(agedPriceDrop([drop({ createdAt: daysAgo(-1) })], NOW)).toBeNull();
   });
 
-  it("one aged report and one fresh one read as logged-once: the fresh report speaks", () => {
+  it("one old report and one fresh one read as logged-once: the fresh report speaks", () => {
     const reading = pintTrustFor([drop({ createdAt: daysAgo(90) }), drop({ createdAt: daysAgo(1) })], NOW);
     expect(reading.state).toBe("logged-once");
     expect(reading.observedAtMs).toBe(Date.parse(daysAgo(1)));
@@ -418,7 +410,6 @@ describe("what each state paints on the pin", () => {
       "logged-once": "mark",
       // Captain decision 9: a price with no bill touches the pin not at all.
       unchecked: "none",
-      "aged-out": "none",
       none: "none",
     });
   });
@@ -451,7 +442,7 @@ describe("what each state paints on the pin", () => {
     expect(pin(corroboratedPair()).standing).toBeUndefined();
     expect(pin([drop()]).standing).toBeUndefined();
     expect(pintTrustPinStanding("confirmed")).toBe("confirmed");
-    for (const state of ["corroborated", "logged-once", "unchecked", "aged-out", "none"] as const) {
+    for (const state of ["corroborated", "logged-once", "unchecked", "none"] as const) {
       expect(pintTrustPinStanding(state), state).toBeNull();
     }
   });
@@ -477,7 +468,7 @@ describe("what each state paints on the pin", () => {
 });
 
 describe("the signal projection gives each state its reach and no more", () => {
-  it.each(REACHABLE_STATES)("%s", (state) => {
+  it.each(PINT_TRUST_STATES)("%s", (state) => {
     const fields = pintTrustSignalFields(pintTrustFor(FIXTURES[state](), NOW));
     const paint = PINT_TRUST_PIN_PAINT[state];
     expect(fields.pintTrust).toBe(state);
@@ -488,7 +479,6 @@ describe("the signal projection gives each state its reach and no more", () => {
       state === "logged-once" || state === "unchecked" ? 4.5 : null,
     );
     expect(fields.uncheckedBy).toBe(state === "unchecked" ? "tester" : null);
-    expect(fields.agedContributorPrice).toBeNull();
     expect(fields.confirmedPrice === null).toBe(state !== "confirmed");
   });
 });
@@ -537,9 +527,6 @@ describe("the Overview chip", () => {
     const lane = { lane: "provisional" as const, provisionalPrice: 4.5, observedAt: null };
     expect(trustChipStateFor(lane, "none")).toBe("logged-once");
     expect(trustChipStateFor({ ...lane, uncheckedBy: "tester" }, "none")).toBe("unchecked");
-    expect(trustChipStateFor({ lane: "aged", agedPrice: 4.5, observedAt: null, uncheckedBy: "tester" }, "none")).toBe(
-      "aged-out",
-    );
   });
 
   it("words the absence only when there is no public drop at all", () => {

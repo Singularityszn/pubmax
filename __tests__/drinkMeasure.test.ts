@@ -49,7 +49,6 @@ const SIZES_ROLLBACK = join(
 );
 import { pintTrustFor } from "@/lib/pintTrust";
 import {
-  agedPriceDrop,
   authoritativePriceDrop,
   confirmedPriceDrop,
   corroboratedPriceDrop,
@@ -68,7 +67,6 @@ import { defined } from "@/__tests__/helpers/defined";
 
 const NOW = Date.parse("2026-09-05T18:00:00.000Z");
 const RECENT = new Date(NOW - 60 * 60 * 1000).toISOString();
-const LONG_AGO = new Date(NOW - 400 * 24 * 60 * 60 * 1000).toISOString();
 
 function drop(over: Partial<SummaryDrop> & { priceGbp: number }): SummaryDrop {
   return {
@@ -307,11 +305,6 @@ describe.each(["half", "175ml"] as const)("every pint lane holds a non-pint out 
     expect(
       provisionalPintDropVenueIds(new Map([["venue-1", [half]]]), NOW).size,
     ).toBe(0);
-  });
-
-  it("refuses to print a half as the pub's aged pint figure", () => {
-    const agedHalf = drop({ priceGbp: 2.6, measure, createdAt: LONG_AGO });
-    expect(agedPriceDrop([agedHalf], NOW)).toBe(null);
   });
 
   it("keeps a half out of the cheapest price the map reads", () => {

@@ -25,7 +25,7 @@ let container: HTMLDivElement;
 let root: Root;
 const report: LedgerPintPrice = {
   dropId: "hatton-report", drink: "Lager", measure: "pint", priceGbp: 4.7,
-  createdAt: "2026-09-06T01:22:18.585Z", handle: "a PUBMAXXER", state: "aged-out", split: null,
+  createdAt: "2026-09-06T01:22:18.585Z", handle: "a PUBMAXXER", state: "logged-once", split: null,
 };
 function priceVenue(listedPint: VenueListedPint | null, venueId: string): LedgerPriceVenue {
   return {
@@ -158,14 +158,6 @@ describe("Ledger price record", () => {
     await render();
     expect(container.textContent).toContain("No pint price is on record yet");
   });
-  it("keeps the baseline priority over an aged report", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => answer(report)));
-    await act(async () => root.render(view({ priceGbp: 5.5, pintName: "Lager", publisher: { label: "example.com", url: "https://example.com/menu" }, observedOn: "2026-10-02" })));
-    expect(container.textContent).toContain("£5.50");
-    expect(container.textContent).toContain("£4.70");
-    expect(container.querySelector("time")).toBeNull();
-    expect(container.querySelector("[data-current-price]")?.getAttribute("data-current-price")).toBe("5.5");
-  });
   it.each(["logged-once", "corroborated", "confirmed"] as const)("uses the %s report before the baseline", async (state) => {
     const fresh = { ...report, priceGbp: 6, createdAt: "2026-10-23T16:00:00Z", state };
     vi.stubGlobal("fetch", vi.fn(async () => answer(fresh)));
@@ -176,15 +168,14 @@ describe("Ledger price record", () => {
     expect(container.querySelector("a")?.getAttribute("href")).toBe("/p/hatton-report");
     expect(container.querySelector("[data-current-price]")?.getAttribute("data-current-price")).toBe("6");
   });
-  it.each(["logged-once", "disputed", "aged-out"] as const)("keeps Small Beer's published listing above a %s report and labels both facts", async (state) => {
+  it.each(["logged-once", "disputed"] as const)("keeps Small Beer's published listing above a %s report and labels both facts", async (state) => {
     const fresh: LedgerPintPrice = { ...report, dropId: "small-beer-report", priceGbp: state === "disputed" ? null : 6,
-      createdAt: state === "aged-out" ? "2026-08-23T16:00:00Z" : "2026-10-23T16:00:00Z", state, split: state === "disputed" ? { prices: [6, 6.5], reporters: 2 } : null };
+      createdAt: "2026-10-23T16:00:00Z", state, split: state === "disputed" ? { prices: [6, 6.5], reporters: 2 } : null };
     const bundle = { listed: { priceGbp: 5, sourceUrl: "https://www.smallbeern8.co.uk/drinks", publisher: "smallbeern8.co.uk", observedAt: "2026-09-21T18:58:02.492Z" } };
     vi.stubGlobal("fetch", vi.fn(async () => answer(fresh)));
     await act(async () => root.render(view(null, "venue-19mn6ss", bundle)));
     const mapLane = venuePriceLane({ cheapestPrice: null }, null, null, bundle,
       state === "logged-once" ? { priceGbp: 6, observedAt: fresh.createdAt } : null,
-      state === "aged-out" ? { priceGbp: 6, observedAt: fresh.createdAt } : null,
       fresh.split ? { split: fresh.split, observedAt: fresh.createdAt } : null);
     if (!mapLane) throw new Error("Small Beer must have a listed lane");
     expect(mapLane.lane).toBe("listed");
