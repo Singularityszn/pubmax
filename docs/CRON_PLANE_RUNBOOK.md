@@ -29,7 +29,7 @@ maxDuration against its route file.
 | Route | Schedule (UTC) | London (BST / GMT) | Purpose | maxDuration |
 |---|---|---|---|---|
 | `GET /api/cron/refresh-weather` | `0 */6 * * *` | 01:00·07:00·13:00·19:00 / 00:00·06:00·12:00·18:00 | Fetch Open-Meteo for every night area → durable `weather_snapshots` store | 60s |
-| `GET /api/cron/refresh-whats-on` | `30 5 * * *` and `0 15 * * *` | **06:30** and **16:00** / 05:30 and 15:00 | Refresh `whats_on_listings` through the [bounded lanes and official events](#which-keys-enable-each-job). Readers prefer eligible durable rows and fall back to eligible bundled rows | 60s |
+| `GET /api/cron/refresh-whats-on` | `30 5 * * *` and `0 15 * * *` | **06:30** and **16:00** / 05:30 and 15:00 | Refresh `whats_on_listings` through the [bounded lanes and official events](#which-keys-enable-each-job). Readers prefer eligible durable rows and fall back to eligible bundled rows | 300s |
 | `GET /api/cron/freshness-audit` | `30 6 * * *` | 07:30 / 06:30 | Read the freshness spine and report stale feeds and unresolvable feeds separately. See [failure posture](#failure-posture-never-fake-success) for alert delivery. | 30s |
 | `GET /api/cron/enrich-city-pubs` | `15 3 * * *` | 04:15 / 03:15 | Rotating official-page discovery for the night's primary UK city (`lib/searchProvider.server.ts` selects Exa or Tavily; `lib/tavilyPubEnrichment.server.ts` owns rotation, caps, and Bristol spillover) - structured observations to logs only; a function cannot commit repository files | 120s |
 | `GET /api/cron/reconcile-price-trust` | `*/10 * * * *` | Every 10 minutes | Retry queued price-trust events and account credits, then await the [price-alert scan and retries](WEB_PUSH.md#price-alerts). Pending work and delivery failures affect the response | 30s |
@@ -101,7 +101,7 @@ own observation times and bundled files remain the fallback.
 |---|---|---|---|
 | **Weather** | Open-Meteo | **none** (keyless) | Always runs. No skip branch. |
 | What's-On — bounded lanes | Question One, OpenFootball, existing first-party definitions and bundled venue inputs | Keyless baseline. Optional sport keys are in [`.env.example`](../.env.example). | Cron refreshes quiz, music, and sport into `whats_on_listings`. It clears stored deal rows because it reads no deal source. A failed lane leaves its prior rows unchanged. Broader Exa / Firecrawl harvest remains a separate recovery path. |
-| What's-On — events vertical | Ticketmaster | `TICKETMASTER_API_KEY` | Cron persists live rows to `whats_on_listings`. Without an official provider key, that event lane is skipped while bounded lanes can still refresh. |
+| What's-On — events vertical | Ticketmaster (the whole UK), Luma (keyless, public UK place pages under the `luma-discover` source row) | `TICKETMASTER_API_KEY` | Cron persists live rows to `whats_on_listings`, each under the city whose box holds it. Without an official provider key, that event lane is skipped while bounded lanes can still refresh. |
 | **UK city pub enrichment** | Exa through Vercel AI Gateway, with Tavily fallback (discovery only - never provenance; see `data/price_sources.json`) | `SEARCH_PROVIDER`, `AI_GATEWAY_API_KEY` or automatic Vercel OIDC, `SEARCH_GATEWAY_MAX_CALLS`, `TAVILY_API_KEY` | Defaults to Exa. Missing Gateway credentials or a failed Gateway request fall back loudly when Tavily is configured. Explicit Tavily selection requires `TAVILY_API_KEY` and does not use Exa. When the selection has no configured provider or fallback, the cron is an honest no-op. Set server-only values as Vercel secrets. |
 
 Provider-key failures follow the table above. A missing key never produces fake
@@ -168,8 +168,9 @@ The **full** generic What's-On ingest still cannot run inside a serverless cron:
   in the tree so it can resume when Actions billing returns. It is not the
   live path; Vercel Cron is the reliable refresh path.
 
-The events vertical **does** run in this function: Ticketmaster already has an
-in-function provider (`lib/events/liveProvider.ts`). The cron
+The events vertical **does** run in this function. Ticketmaster
+(`lib/events/ticketmasterUk.server.ts`) and Luma
+(`lib/events/luma.server.ts`) each have an in-function reader. The cron
 writes those rows to `whats_on_listings` (migration `0119`). Readers prefer
 that store and fall back to bundled `public/data/whats_on` files. The cron does
 not stamp combined `feed_freshness`; each durable row carries its own observed

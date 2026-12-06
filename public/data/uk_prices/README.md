@@ -62,7 +62,7 @@ basis and sample behind it, a `drinkLabel` over 80 characters, or a
 
 | lane | standing | produced by |
 | --- | --- | --- |
-| `site-harvest` | `listed` | the [UK price harvest lanes](../../../docs/UK_PRICE_HARVEST.md), and the region scrape packs listed in `REGION_HARVEST_FILES` in `scripts/build_uk_price_bundle.mjs` (`data/uk_prices/london_scrape.jsonl`) |
+| `site-harvest` | `listed` | the [UK price harvest lanes](../../../docs/UK_PRICE_HARVEST.md), and the region scrape packs listed in `REGION_HARVEST_FILES` in `scripts/build_uk_price_bundle.mjs` |
 | `drink-price-update` | `listed` | the reviewed publish in `public/data/drink_price_updates` |
 | `listing-site` | `listed` | `npm run build:guinndex-prices` into `data/uk_prices/guinndex.json`, and `npm run build:pubwatch-prices` into `data/uk_prices/pubwatch.json` |
 | `estimate` | `estimate` | Existing baselines and the sampled UK model in `scripts/lib/ukEstimateModel.mjs` |

@@ -94,7 +94,12 @@ vi.mock("maplibre-gl", () => ({
     getLayer() { return undefined; }
     getSource(id: string) {
       if (id !== "pubs" || !boundary.pubsWrites) return undefined;
-      return { setData: (data: GeoJSON.FeatureCollection) => boundary.pubsWrites!.push(data) };
+      return {
+        setData: (data: GeoJSON.FeatureCollection) => {
+          boundary.pubsWrites!.push(data);
+          return Promise.resolve();
+        },
+      };
     }
     getBounds() { return { getWest: () => -0.2, getEast: () => 0, getSouth: () => 51.4, getNorth: () => 51.6 }; }
     project() { return { x: 200, y: 300 }; }
