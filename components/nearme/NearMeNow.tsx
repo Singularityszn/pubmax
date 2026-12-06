@@ -109,6 +109,13 @@ export type NearMeNowProps = {
    */
   venues?: PricedPoint[];
   /**
+   * Map mode: the pints the map's bottom card ranks (lib/cheapestPintScope.ts).
+   * The price list ranks these when the read holds any, so the sheet and the
+   * card agree. A new function is a new list, and the sheet answers again. It
+   * must not reject.
+   */
+  loadPints?: () => Promise<PricedPoint[] | null>;
+  /**
    * Map mode: a location the caller already resolved (the map's Near-me
    * geolocation), so the sheet answers immediately without a second prompt.
    */
@@ -316,6 +323,7 @@ export default function NearMeNow({
   mapHref,
   autoLocate = false,
   venues,
+  loadPints,
   initialLocation = null,
   initialPatchId = null,
   syncPatchToUrl = false,
@@ -455,6 +463,11 @@ export default function NearMeNow({
     }
     return loadingSlimRef.current;
   }, [cityId]);
+  // `ranked` is the list the price rows come from. `slim` answers the rest.
+  const loadRanked = useCallback(async () => {
+    const [slim, pints] = await Promise.all([loadSlim(), loadPints?.() ?? null]);
+    return { slim, ranked: pints?.length ? pints : slim };
+  }, [loadPints, loadSlim]);
 
   // Answer from a patch centre with the same ranker the located path uses, so
   // walk minutes stay real (they read from the patch's walking heart).
@@ -471,11 +484,11 @@ export default function NearMeNow({
       setBorough(null);
       setOutsideCoverage(null);
       if (reason !== null) setPatchReason(reason);
-      void loadSlim()
-        .then((slim) => {
+      void loadRanked()
+        .then(({ slim, ranked }) => {
           if (!ownsAnswer(generation)) return;
           try {
-            const answer = rankNearMe(next.lat, next.lng, slim);
+            const answer = rankNearMe(next.lat, next.lng, ranked);
             // A centre the reader fell back to (location off or unavailable)
             // is not where they are standing; its rows carry no walk time.
             const fallbackCentre = reason === "denied" || reason === "unavailable";
@@ -519,7 +532,7 @@ export default function NearMeNow({
           setState("ready");
         });
     },
-    [beginAnswer, loadSlim, ownsAnswer, pathname, router, setNearDrinks, syncPatchToUrl],
+    [beginAnswer, loadRanked, ownsAnswer, pathname, router, setNearDrinks, syncPatchToUrl],
   );
 
   const pickBorough = useCallback(
@@ -568,12 +581,12 @@ export default function NearMeNow({
   const answerLocation = useCallback((lat: number, lng: number, locatedAt?: number) => {
     const generation = ++answerGenerationRef.current;
     retryTargetRef.current = { kind: "location", lat, lng };
-    void loadSlim().then((slim) => {
+    void loadRanked().then(({ slim, ranked }) => {
       if (!ownsAnswer(generation)) return;
       setActiveAnswerGeneration(generation);
       setNearest(null);
       setNearestPub(null);
-      const answer = rankNearMe(lat, lng, slim);
+      const answer = rankNearMe(lat, lng, ranked);
       setNearestPub(nearestListedPub(lat, lng, slim, answerPubIds(answer)));
       if (answer.scope === "none") {
         // Located fine, but nothing priced in range — be honest that we do
@@ -611,7 +624,7 @@ export default function NearMeNow({
       setOutsideCoverage(null);
       setAnswerContext({ source: "location", generation });
     });
-  }, [answerWithoutFix, cityId, loadSlim, ownsAnswer, pathname, setNearDrinks]);
+  }, [answerWithoutFix, cityId, loadRanked, ownsAnswer, pathname, setNearDrinks]);
 
   const refreshAnswer = useCallback(() => {
     const target = retryTargetRef.current;
@@ -638,6 +651,13 @@ export default function NearMeNow({
       refreshAnswer();
     });
   }, [loadSlim, ownsAnswer, refreshAnswer, venues]);
+
+  const answeredPintsRef = useRef(loadPints);
+  useEffect(() => {
+    if (answeredPintsRef.current === loadPints) return;
+    answeredPintsRef.current = loadPints;
+    refreshAnswer();
+  }, [loadPints, refreshAnswer]);
 
   const locate = useCallback(() => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
