@@ -409,17 +409,17 @@ describe("POST /api/pint-drops (create)", () => {
     ]);
   });
 
-  it.each([true, false])("saves and lists a priced drop from an account whose stored birth date is under 18 (bill: %s)", async (withBill) => {
+  it.each([true, false])("saves and lists a priced drop from an account with no age answer (bill: %s)", async (withBill) => {
     const submit = withBill ? post : postWithoutBill;
-    reportAuth.userId = "account-age-under18";
+    reportAuth.userId = "account-no-age";
     await memoryPrivateIdentityStore.completeOnboarding({
-      userId: reportAuth.userId, handle: "age_under18", dateOfBirth: "2015-01-01",
+      userId: reportAuth.userId, handle: "no_age",
     });
-    const response = await submit({ venueId: VENUE, handle: "age_under18", priceGbp: 4.2 });
+    const response = await submit({ venueId: VENUE, handle: "no_age", priceGbp: 4.2 });
     expect(response.status).toBe(201);
     const { drop } = await response.json();
     expect((await (await get(VENUE)).json()).drops).toEqual([
-      expect.objectContaining({ id: drop.id, handle: "age_under18", priceGbp: 4.2, status: "visible" }),
+      expect.objectContaining({ id: drop.id, handle: "no_age", priceGbp: 4.2, status: "visible" }),
     ]);
   });
 

@@ -4,7 +4,7 @@ Moved from [`components/AGENTS.md`](../../components/AGENTS.md). Authoritative p
 
 <a id="arrival-is-the-moment-of-togetherness-never-an-admin-form"></a>
 
-- **Arrival is the moment of togetherness, never an admin form.** An account that already owns a handle is owed NOTHING on arrival: `components/identity/AccountOnboarding.tsx` awaits the server answer, syncs `pubmax_handle` and closes the claim form when a handle comes back. It may never answer with an owned-identity or rename surface. `GET /api/identity/onboarding` can report `complete:false` for an account that owns a handle but has no stored date of birth. Renaming lives in profile editing alone (`components/profile/PubmaxxAccountHub.tsx`), private details in `PrivateIdentityEditor`, and a failed status load never falls through to the claim form. The [user guide](../../README.md#handle-setup) owns the claim controls and the fields requested at signup. A genuine sign-in gets one warm line (`lib/arrivalWelcome.ts`, rendered by `components/auth/ArrivalWelcome.tsx` as a polite live region, never a dialog). Restoring a session on a page load gets none (`e2e/auth-callback-confirmation.spec.ts`). `/login` is TWO DOORS sharing one link machinery: `?mode=signin|signup` differ in copy, email intent and landing, and `?from=` returns a sign-in where the nav sent it from (`arrivalDestination` refuses off-site paths and refuses to land anyone back on a sign-in page). Pins: `__tests__/arrivalWelcome.test.ts`, `__tests__/accountOnboarding.test.ts`, `__tests__/loginPage.test.ts`, `e2e/arrival-journey.spec.ts`.
+- **Arrival is the moment of togetherness, never an admin form.** An account that already owns a handle is owed NOTHING on arrival: `components/identity/AccountOnboarding.tsx` awaits the server answer, syncs `pubmax_handle` and closes the claim form when a handle comes back. It may never answer with an owned-identity or rename surface. Renaming lives in profile editing alone (`components/profile/PubmaxxAccountHub.tsx`), private details in `PrivateIdentityEditor`, and a failed status load never falls through to the claim form. The [user guide](../../README.md#handle-setup) owns the claim controls and the fields requested at signup. A genuine sign-in gets one warm line (`lib/arrivalWelcome.ts`, rendered by `components/auth/ArrivalWelcome.tsx` as a polite live region, never a dialog). Restoring a session on a page load gets none (`e2e/auth-callback-confirmation.spec.ts`). `/login` is TWO DOORS sharing one link machinery: `?mode=signin|signup` differ in copy, email intent and landing, and `?from=` returns a sign-in where the nav sent it from (`arrivalDestination` refuses off-site paths and refuses to land anyone back on a sign-in page). Pins: `__tests__/arrivalWelcome.test.ts`, `__tests__/accountOnboarding.test.ts`, `__tests__/loginPage.test.ts`, `e2e/arrival-journey.spec.ts`.
 
   The onboarding status effect depends on the user id, `identityResolved`, the stable `finish` callback and an explicit retry attempt. It does not depend on the access token. `authRef` supplies the latest credentials when a status request starts. The child remains keyed by user id, so an account change discards the previous account's form state. Pins: `__tests__/accountOnboardingRace.test.ts`.
 
@@ -98,7 +98,7 @@ That draft never counts as stop work that beats a newer generated route.
 The newer route must have a matching intake reference. Conflicting dates or references cannot establish that it supersedes the request.
 The marker ends when the draft gets a second stop or a generated route. A one-stop edit of a generated route never gets the marker.
 Local-only recovery uses a matching intent's full identity only if its acceptance predates the winning generation.
-Coverage: `__tests__/planRequestSaveFreshness.test.tsx` and `__tests__/planDraftArbitration.test.ts`.
+Coverage: `__tests__/planRequestSaveFreshness*.test.tsx` and `__tests__/planDraftArbitration.test.ts`.
 The [requested-intent contract](lib-venues-areas-listings-and-nights.md#a-plan-may-be-one-pub-and-lib-planstopcount-ts-is-the-whole-vocabulary) owns description and count recovery, including handoff priority.
 
 The composer derives recovery and ownership from the same captured Plan, route, intake and intent records.
@@ -121,12 +121,12 @@ A changed payload with a previously submitted proof-bound key retires the proof 
 The route becomes stale because the proof cannot authorise a replacement key. An unsent proof-bound key remains available for its first submission.
 A create response of 409 or 422 also clears the displayed proof and key and marks the route stale.
 The [Crawl planner guide](../../README.md#features) owns the recovery instructions.
-Coverage: `__tests__/planMutationKey.test.ts` and `__tests__/planRequestSaveFreshness.test.tsx`.
+Coverage: `__tests__/planMutationKey.test.ts` and `__tests__/planRequestSaveFreshness*.test.tsx`.
 
 Generation uses the displayed **First pint** schedule for its [default daypart](../API_CONTRACTS_THE_LOCAL.md#accepted-pub-anchor).
 Changing **Time** in Tune reconciles the displayed start with the selected time window.
 Changing **First pint** reconciles any selected intake time window and marks an existing generated route stale.
-Coverage: `__tests__/planComposerRouteResult.test.tsx` and `__tests__/planRequestSaveFreshness.test.tsx`.
+Coverage: `__tests__/planComposerRouteResult.test.tsx` and `__tests__/planRequestSaveFreshness*.test.tsx`.
 
 The Tune body and its context fieldset stay within the padded content width, with vertical scrolling available.
 `e2e/plan-route-result.spec.ts` checks desktop and phone bounds in both themes, plus phone geometry with real Chromium font settings.

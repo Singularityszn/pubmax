@@ -391,7 +391,7 @@ test("a drinker logs tonight's price after completing private signup", async ({
   });
   await expect(onboarding).toBeVisible();
   await expect(onboarding.getByLabel("Your handle")).toBeVisible();
-  await expect(onboarding.getByLabel("Date of birth")).toBeVisible();
+  await expect(onboarding.getByLabel("Date of birth")).toHaveCount(0);
   const onboardingZ = await onboarding.evaluate((element) =>
     Number.parseInt(getComputedStyle(element.parentElement!).zIndex, 10),
   );
@@ -402,8 +402,6 @@ test("a drinker logs tonight's price after completing private signup", async ({
   const handleField = onboarding.getByLabel("Your handle");
   await handleField.fill("night_owl");
   await expect(handleField).toHaveValue("night_owl");
-  await onboarding.getByLabel("Date of birth").fill("2015-02-03");
-  await expect(onboarding.getByLabel("Date of birth")).toHaveValue("2015-02-03");
   await expect(onboarding.getByRole("status")).toHaveText("Handle available.");
   const claimHandle = onboarding.getByRole("button", {
     name: "Claim handle",

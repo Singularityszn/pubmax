@@ -220,12 +220,13 @@ const config: KnipConfig = {
   // System SysV IPC and process tools the postgres harness shells out to
   // (scripts/rls/postgresShm.mjs), the Google Cloud CLI, and pg_dump and
   // pg_restore, which the off-platform backup shells out to
-  // (scripts/backup-offplatform.mjs). The pub-website amenity harvest mints its
+  // (scripts/backup-offplatform.mjs), and age, which the weekly backup encrypts
+  // with (scripts/backup-to-recovery-repo.mjs). The pub-website amenity harvest mints its
   // Vertex token with gcloud, and the Places verify jobs read an access token
   // from it (scripts/lib/googlePlacesQuota.mjs). The Pal stage renderer reads a
   // voice line's loudness and lays it under the video with ffmpeg
   // (scripts/pubpal/render-pal-stage.mjs). None of them is an npm binary.
-  ignoreBinaries: ["ipcs", "ipcrm", "ps", "gcloud", "pg_dump", "pg_restore", "ffmpeg"],
+  ignoreBinaries: ["ipcs", "ipcrm", "ps", "gcloud", "pg_dump", "pg_restore", "psql", "age", "ffmpeg"],
 };
 
 // This optional local MCP CLI has its own pinned package manifest and named
