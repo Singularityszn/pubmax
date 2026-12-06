@@ -214,7 +214,8 @@ sits outside every cascade layer on purpose: `app/globals.css` resets
 `button { font: inherit }` unlayered, and an unlayered declaration outranks a
 layered utility whatever the order, which is how a Tailwind `text-sm font-bold`
 on the primitive rendered as 16px at weight 400. A bespoke text button reads
-the same tokens rather than restating a figure.
+the same tokens rather than restating a figure. `shape="pill"` is the full
+pill, for an action that floats on the map's glass.
 
 The native `Button` path uses `components/ui/ready-button.tsx` and
 `lib/useClientReady.ts`. The `asChild` path keeps Radix `Slot` and the

@@ -88,10 +88,10 @@ export default function PintRouletteSheet({
               </div>
             </div>
             <div className="pintRouletteActions">
-              <Button ref={showMe} type="button" disabled={!landed} onClick={() => onShow(session.pick.id)}>
+              <Button ref={showMe} type="button" shape="pill" disabled={!landed} onClick={() => onShow(session.pick.id)}>
                 Show me
               </Button>
-              <Button type="button" variant="secondary" disabled={!landed || session.spinsLeft <= 0} onClick={onSpin}>
+              <Button type="button" variant="secondary" shape="pill" disabled={!landed || session.spinsLeft <= 0} onClick={onSpin}>
                 {session.spinsLeft > 0 ? `Spin again · ${session.spinsLeft} left` : "No spins left"}
               </Button>
             </div>
