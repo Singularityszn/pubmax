@@ -12,7 +12,7 @@ import "server-only";
 // cities x MAX_PAGES_PER_CITY = 60 pages, one at a time, 250 ms apart, so two
 // runs a day spend at most 120 calls.
 
-import { normaliseTicketmasterEvents } from "@/lib/whatson/eventNormalise.mjs";
+import { normaliseTicketmasterEvents, validTicketmasterEntry } from "@/lib/whatson/eventNormalise.mjs";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 
 const ENV_VAR = "TICKETMASTER_API_KEY";
@@ -71,7 +71,7 @@ function readPage(payload: DiscoveryPage, page: number, expectedTotal?: number):
   if (events === undefined ? expectedCount !== 0 : !Array.isArray(events) || events.length !== expectedCount) {
     throw new Error("Ticketmaster event list incomplete");
   }
-  if (Array.isArray(events) && events.some((event) => !event || typeof event !== "object" || Array.isArray(event) || typeof event.id !== "string" || !event.id.trim() || typeof event.name !== "string" || !event.name.trim() || !event.dates || typeof event.dates !== "object" || !event.dates.start || typeof event.dates.start !== "object")) {
+  if (Array.isArray(events) && events.some((event) => !validTicketmasterEntry(event))) {
     throw new Error("Ticketmaster event entry invalid");
   }
   return { totalPages, totalElements };

@@ -93,6 +93,9 @@ export declare function skiddleLaneFenced(): boolean;
 export declare function toIsoInstant(value: unknown): string | null;
 export declare function statedCalendarDate(value: unknown): string | null;
 
+export declare function validTicketmasterEntry(event: unknown): boolean;
+export declare function lumaHasPublicAddress(event: unknown): boolean;
+
 export declare function mapTicketmasterEvent(
   event: unknown,
   opts?: MapEventOpts,

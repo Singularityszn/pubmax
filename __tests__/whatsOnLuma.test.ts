@@ -63,6 +63,21 @@ describe("refreshLumaEvents", () => {
     ]);
   });
 
+  it("invalidates a restricted event even when another page lists it publicly", async () => {
+    const publicPage = fixture("luma-london.html");
+    for (const [from, to] of [
+      ['"visibility":"public"', '"visibility":"private"'],
+      ['"geo_address_visibility":"public"', '"geo_address_visibility":"guests_only"'],
+      ['"mode":"shown"', '"mode":"obfuscated"'],
+    ]) {
+      const restrictedPage = publicPage.replace(from, to);
+      const site = lumaSite({ "/discover": fixture("luma-discover.html"), "/london": publicPage, "/london/map": restrictedPage });
+      const result = await refreshLumaEvents(NOW, { fetchImpl: site.fetchImpl, pause: noPause });
+      expect(result.privateIds).toContain("evt-xYi2h0H1Zlw4QmS");
+      expect(result.rows.some((row) => row.sourceId === "evt-xYi2h0H1Zlw4QmS")).toBe(false);
+    }
+  });
+
   it("throws rather than return a part read when a place page has no event data", async () => {
     const site = lumaSite({
       "/discover": fixture("luma-discover.html"),

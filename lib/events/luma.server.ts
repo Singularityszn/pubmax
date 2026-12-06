@@ -12,7 +12,7 @@ import "server-only";
 // window with what one run read, so a part read would remove the events on the
 // pages it did not reach. A throw keeps the stored rows instead.
 
-import { normaliseLumaEntries } from "@/lib/whatson/eventNormalise.mjs";
+import { lumaHasPublicAddress, normaliseLumaEntries } from "@/lib/whatson/eventNormalise.mjs";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 import {
   createPermittedFetch,
@@ -152,7 +152,7 @@ export async function refreshLumaEvents(
       const url = new URL(path, discoverUrl).href;
       const entries = lumaPlaceEntries(await readPage(permittedFetch, url), path.slice(1));
       for (const entry of entries as { event: { api_id: string; geo_address_visibility?: unknown } }[]) {
-        if (entry.event.geo_address_visibility !== undefined && entry.event.geo_address_visibility !== "public") privateIds.add(entry.event.api_id);
+        if (!lumaHasPublicAddress(entry.event)) privateIds.add(entry.event.api_id);
       }
       for (const row of normaliseLumaEntries(entries, { observedAt }).rows as WhatsOnRow[]) {
         rows.set(row.sourceId ?? row.id, row);

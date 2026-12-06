@@ -85,8 +85,11 @@ describe("fetchTicketmasterUkRows", () => {
 
   it("rejects malformed event entries", async () => {
     vi.stubEnv("TICKETMASTER_API_KEY", "test-key");
-    const site = discovery(() => ({ events: [null], totalElements: 1 }));
-    await expect(fetchTicketmasterUkRows({ now: NOW, window: WINDOW }, { fetchImpl: site.fetchImpl, pause: async () => {} })).rejects.toThrow("event entry invalid");
+    const event = tmEvent("bad", 55.95, -3.18);
+    for (const invalid of [null, { ...event, dates: { start: {} } }, { ...event, url: "invalid" }, { ...event, _embedded: { venues: [{ name: "" }] } }]) {
+      const site = discovery(() => ({ events: [invalid], totalElements: 1 }));
+      await expect(fetchTicketmasterUkRows({ now: NOW, window: WINDOW }, { fetchImpl: site.fetchImpl, pause: async () => {} })).rejects.toThrow("event entry invalid");
+    }
   });
 
   it("throws on a failed page so a part read never replaces the stored rows", async () => {
