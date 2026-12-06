@@ -126,7 +126,7 @@ describe("the band a figure wears", () => {
 describe("whose terciles a figure was cut against (F-21)", () => {
   // `basis` was returned and read by nothing, so a Manchester or Bristol figure
   // was coloured against London's £5.15/£6.15 and the note called them the
-  // reader's own. Every city but London and Manchester remains below the
+  // reader's own. Every city but Liverpool, London and Manchester remains below the
   // sample floor, so this path covers them, plus the national base layer.
   const BATH_ID = "venue-bat-abc12";
   const BASE_ID = "venue-uk-n251829660";
@@ -175,10 +175,10 @@ describe("the shipped thresholds table", () => {
     expect(thresholdsTable).toEqual(rebuilt);
   });
 
-  it("holds London's and Manchester's own bases and no other city's, ALARMING when another city qualifies", () => {
+  it("holds Liverpool's, London's and Manchester's own bases and no other city's, ALARMING when another city qualifies", () => {
     // A city earning its own terciles is good news, and the copy that says
     // "prices compared across London" has to be revisited in the same commit.
-    expect(Object.keys(thresholdsTable.cities)).toEqual(["london", "manchester"]);
+    expect(Object.keys(thresholdsTable.cities)).toEqual(["liverpool", "london", "manchester"]);
     expect(thresholdsTable.all.sampleSize).toBeGreaterThan(thresholdsTable.cities.london.sampleSize);
     expect(thresholdsTable.minSample).toBe(MIN_PRICE_BAND_SAMPLE);
     expect(thresholdsTable.all.sampleSize).toBeGreaterThanOrEqual(MIN_PRICE_BAND_SAMPLE);

@@ -18,7 +18,6 @@ export declare function buildCheapestPintPack(
   grid: Map<string, unknown[]>,
   origin: string,
   openWetherspoons?: ReadonlyArray<{ lat: number; lng: number }>,
-  ownMenuVenues?: ReadonlySet<string>,
 ): {
   source: string;
   sourceId: string;
@@ -30,7 +29,6 @@ export declare function buildCheapestPintPack(
     rows: number;
     undatedRows: number;
     leftWetherspoon: number;
-    ownMenu: number;
     unmatched: { "no-identity": number; "no-venue": number; ambiguous: number };
   };
   rows: CheapestPintPackRow[];

@@ -67,7 +67,7 @@ describe("pint receipts on venue pages", () => {
       const root = document.createElement("div");
       root.innerHTML = renderToStaticMarkup(await PubPage({ params: Promise.resolve({ id: "venue-19mn6ss" }) }));
       for (const summary of [root.querySelector(".pubPage__price"), root.querySelector("#ledger")]) {
-        expect(summary?.querySelector(".priceBadge")?.textContent).toBe("£5.00");
+        expect(summary?.querySelector(".priceBadge")?.textContent).toBe("£6.50");
         expect(summary?.querySelector('a[href="https://www.smallbeern8.co.uk/drinks"]')).toBeNull();
         expect(summary?.textContent).not.toContain("source read 23 October 2026");
       }
@@ -119,7 +119,7 @@ describe("pint receipts on venue pages", () => {
     const root = document.createElement("div");
     root.innerHTML = renderToStaticMarkup(await LedgerPage({ params: Promise.resolve({ id: "venue-19mn6ss" }) }));
     const priceRecord = root.querySelector('section[aria-labelledby="ledgerPriceHeading"]');
-    expect(priceRecord?.querySelector(".priceBadge")?.textContent).toBe("£5.00");
+    expect(priceRecord?.querySelector(".priceBadge")?.textContent).toBe("£6.50");
     expect(priceRecord?.querySelector('a[href="https://www.smallbeern8.co.uk/drinks"]')).toBeNull();
     expect(priceRecord?.querySelector("time")).toBeNull();
     expect(priceRecord?.textContent).not.toContain("source read 23 October 2026");

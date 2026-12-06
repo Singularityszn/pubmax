@@ -520,8 +520,10 @@ export function ownReadingDays(heldRows, curatedDays) {
  * it, read off the dataset's `price_superseded` markers (lib/priceRowEligibility).
  */
 function operatorLeftDays() {
+  if (!existsSync(VENUE_DETAILS)) {
+    throw new Error(`${path.relative(ROOT, VENUE_DETAILS)} is missing: run npm run build:venue-details first`);
+  }
   const days = new Map();
-  if (!existsSync(VENUE_DETAILS)) return days;
   for (const line of readFileSync(VENUE_DETAILS, "utf8").split("\n")) {
     if (!line.trim()) continue;
     const detail = JSON.parse(line);

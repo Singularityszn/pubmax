@@ -299,6 +299,7 @@ describe("saved publication replay ledger preservation", () => {
       "data/osm/uk/uk_osm_pubs.json": JSON.stringify({ pubs: [] }),
       "data/osm/uk/uk_osm_unnamed_pubs.json": JSON.stringify({ pubs: [] }),
       "public/data/venues_slim.json": JSON.stringify({ rows: [] }),
+      "data/generated/venue_details.jsonl": "",
       ...Object.fromEntries(Object.values(CITIES).filter((city) => city.enabled)
         .flatMap((city) => [
           [`public/data/cities/${city.id}/venues_slim.json`, JSON.stringify({ rows: [] })],
