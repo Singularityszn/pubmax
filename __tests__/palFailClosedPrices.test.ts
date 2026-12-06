@@ -210,7 +210,7 @@ describe("Pal fail-closed price eval", () => {
     expect(body.priceEvidence).toMatchObject([{ kind: "listed-pint", priceGbp: expected, serving: "pint" }]);
   });
 
-  it("prints an expired bundle listing on the card it speaks", async () => {
+  it("prints an old bundle listing on the card it speaks, without its date", async () => {
     vi.spyOn(ukPriceBundle, "ukPriceBundleRowsFor").mockResolvedValue({ status: "ready", rows: [{
       venueId: "venue-60y3sa", name: "The Coronet", category: "beer", priceGbp: 4.8, lane: "site-harvest", standing: "listed",
       sourceUrl: "https://example.com/menu", publisher: "Coronet menu", observedAt: "2026-01-10", basis: null, sampleSize: null,
@@ -220,7 +220,7 @@ describe("Pal fail-closed price eval", () => {
     });
     expect(body.answerHint).toContain("pint £4.80");
     expect(body.cards.find((card) => card.venueId === "venue-60y3sa")).toMatchObject({
-      price: 4.8, note: "", provenance: { kind: "directory", label: "Coronet menu. Source read 10 January 2026." },
+      price: 4.8, note: "", provenance: { kind: "directory", label: "Coronet menu." },
     });
   });
 
