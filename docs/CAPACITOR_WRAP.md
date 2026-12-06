@@ -16,8 +16,9 @@ PWAs retain their Tonight launch route. The native Home rule applies to iOS
 and Android. It does not clear account data, onboarding state or city choices.
 Installed binaries receive this homepage rule only after an authorised production
 release. A pull request does not change the installed phone's launch destination.
-The static document uses a versioned script URL to avoid reusing a cached launch
-policy. The [document contract](../__tests__/appEntryDocument.test.ts) checks that URL.
+The static document carries the entry script inline, so a launch makes no
+script request before it decides. The [document contract](../__tests__/appEntryDocument.test.ts)
+checks that.
 If the entry script never runs, the document's refresh hands the launch to the
 root after two seconds. Where a registered service worker controls the page,
 its offline handler redirects `/app-entry` to the root's cached document and
