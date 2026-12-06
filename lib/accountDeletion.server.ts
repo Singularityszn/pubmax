@@ -286,13 +286,27 @@ function supabaseDeps(): AccountDeletionDeps {
       return evidenceCoverKeys(profileId);
     },
     async planCoverKeys(userId) {
-      const { data, error } = await admin().from("plans").select("cover_object_key")
-        .eq("owner_user_id", userId).not("cover_object_key", "is", null).limit(MAX_OWNED_OBJECTS);
-      if (error) {
-        if (isMissingPlanCoverColumn(error)) return [];
-        throw new Error(error.message);
+      const keys: string[] = [];
+      let cursor: string | undefined;
+      for (;;) {
+        let query = admin().from("plans").select("id, cover_object_key")
+          .eq("owner_user_id", userId).not("cover_object_key", "is", null)
+          .order("id").limit(LIST_PAGE);
+        if (cursor) query = query.gt("id", cursor);
+        const { data, error } = await query;
+        if (error) {
+          if (isMissingPlanCoverColumn(error)) return [];
+          throw new Error(error.message);
+        }
+        const page = data ?? [];
+        for (const row of page) {
+          if (typeof row.cover_object_key === "string") keys.push(row.cover_object_key);
+        }
+        if (page.length < LIST_PAGE) return keys;
+        const last = page.at(-1);
+        if (!last) return keys;
+        cursor = last.id;
       }
-      return (data ?? []).flatMap((row) => (typeof row.cover_object_key === "string" ? [row.cover_object_key] : []));
     },
     async clearPlanCovers(userId) {
       const { error } = await admin().from("plans").update({ cover_object_key: null })

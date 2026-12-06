@@ -28,8 +28,9 @@ begin
   if public._social_plan_is_bound(p_plan_id) then return jsonb_build_object('error','forbidden'); end if;
   select cover_object_key into v_previous from public.plans where id = p_plan_id for update;
   if not found then return jsonb_build_object('error','forbidden'); end if;
+  -- The host is the earliest live seat, the rule lib/planStore.ts reads a role by.
   select id into v_host from public.plan_crew_members
-    where plan_id = p_plan_id order by joined_at, id limit 1;
+    where plan_id = p_plan_id and membership_revoked_at is null order by joined_at, id limit 1;
   select id into v_member from public.plan_crew_members
     where plan_id = p_plan_id and token_hash = p_token_hash and membership_revoked_at is null;
   if v_member is null or v_member is distinct from v_host then

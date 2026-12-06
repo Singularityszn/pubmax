@@ -72,7 +72,11 @@ describe.skipIf(postgresSkipReason() !== null)("a Plan cover photo (0310)", () =
 
     expect(setCover(hostHash, null)).toEqual({ coverObjectKey: null, previousObjectKey: key });
     expect(database.sql(stored)).toBe("none");
-    setCover(hostHash, key);
+
+    // A host whose seat ended hands the cover to the earliest live seat, as the app reads the role.
+    database.sql(`update public.plan_crew_members set membership_revoked_at=now() where token_hash=${hostHash}`);
+    expect(setCover(hostHash, key)).toEqual({ error: "forbidden" });
+    expect(setCover(guestHash, key)).toEqual({ coverObjectKey: key, previousObjectKey: null });
 
     database.applyFile(rollback);
     expect((await database.attempt("select cover_object_key from public.plans")).ok).toBe(false);
