@@ -86,10 +86,28 @@ describe("fetchTicketmasterUkRows", () => {
   it("rejects malformed event entries", async () => {
     vi.stubEnv("TICKETMASTER_API_KEY", "test-key");
     const event = tmEvent("bad", 55.95, -3.18);
-    for (const invalid of [null, { ...event, dates: { start: {} } }, { ...event, url: "invalid" }, { ...event, _embedded: { venues: [{ name: "" }] } }, { ...event, classifications: undefined }, { ...event, classifications: [] }, { ...event, classifications: [{}] }, { ...event, classifications: [{ segment: { name: "Music" } }, null] }]) {
+    for (const invalid of [null, [], { ...event, id: "" }, { ...event, id: undefined }]) {
       const site = discovery(() => ({ events: [invalid], totalElements: 1 }));
       await expect(fetchTicketmasterUkRows({ now: NOW, window: WINDOW }, { fetchImpl: site.fetchImpl, pause: async () => {} })).rejects.toThrow("event entry invalid");
     }
+  });
+
+  it("skips unrepresentable entries while retaining valid events", async () => {
+    vi.stubEnv("TICKETMASTER_API_KEY", "test-key");
+    const event = tmEvent("valid", 55.95, -3.18);
+    const entries = [
+      event,
+      { ...event, id: "no-time", dates: { start: { localDate: "2026-12-06" } } },
+      { ...event, id: "no-venue", _embedded: { venues: [{ name: "" }] } },
+      { ...event, id: "no-kind", classifications: undefined },
+      { ...event, id: "unsupported", classifications: [{ segment: { name: "Other" } }] },
+      { ...event, id: "no-url", url: "invalid" },
+      { ...event, id: "no-title", name: "" },
+      { ...event, id: "mixed-kind", classifications: [{ segment: { name: "Music" } }, null] },
+    ];
+    const site = discovery(() => ({ events: entries, totalElements: entries.length }));
+    const rows = await fetchTicketmasterUkRows({ now: NOW, window: WINDOW }, { fetchImpl: site.fetchImpl, pause: async () => {} });
+    expect(rows.map((row) => row.sourceId)).toEqual(["valid", "mixed-kind"]);
   });
 
   it("accepts well-formed unsupported segments without serving them", async () => {
