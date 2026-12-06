@@ -14,7 +14,7 @@ import { expectStreamedPageSettled } from "./helpers/streamedPage";
 // and this spec is the fence that keeps it that way. It drives the ways the
 // shell opens Explore, then explicitly visits /tonight. The worker case checks
 // an explicit Tonight visit with a stale shell copy in its cache. Both visits
-// must match phone web drawing the same URL. Tonight needs a claimed account, and
+// must match phone web drawing the same URL. Vibes needs a claimed account, and
 // the raw document holds the account check until the browser answers, so the
 // web order is read from the painted page, not from server HTML.
 

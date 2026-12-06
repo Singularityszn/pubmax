@@ -91,7 +91,7 @@ const DEVICES: VitalsDevice[] = (process.env.PUBMAX_CWV_DEVICES ?? "mobile,deskt
 /** How the route is proved to have arrived before its vitals are read. */
 const ROUTE_READY: Record<string, string> = {
   "/": "main",
-  // Tonight paints an account gate in a <main> of its own before the account resolves.
+  // Vibes paints an account gate in a <main> of its own before the account resolves.
   "/tonight": '[data-testid="tonight-screen"]',
   "/today": '[data-testid="today-screen"]',
   "/plan": "main.planPage",

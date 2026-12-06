@@ -104,7 +104,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe("Tonight picks states", () => {
-  // Tonight needs a claimed account.
+  // Vibes needs a claimed account.
   test.beforeEach(async ({ page }) => {
     await installAuthDoubles(page);
     await seedSignedIn(page, "A");
@@ -247,7 +247,7 @@ test.describe("Tonight picks states", () => {
 });
 
 test.describe("Today carries no picks", () => {
-  // Tonight needs a claimed account.
+  // Vibes needs a claimed account.
   test.beforeEach(async ({ page }) => {
     await installAuthDoubles(page);
     await seedSignedIn(page, "A");

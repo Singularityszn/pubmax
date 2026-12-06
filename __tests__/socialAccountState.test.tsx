@@ -77,7 +77,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("the server's account answer for Tonight and Social", () => {
+describe("the server's account answer for Vibes and Social", () => {
   it("calls a browser with no session cookie signed out", async () => {
     expect(await readSocialAccountState()).toBe("signed_out");
   });
@@ -216,7 +216,7 @@ describe("the account-only pages", () => {
     expect(loads.alternatives).not.toHaveBeenCalled();
   });
 
-  it("sends a signed-out visitor the Tonight gate without reading tonight's listings", async () => {
+  it("sends a signed-out visitor the Vibes gate without reading tonight's listings", async () => {
     const page = gate(await TonightPage());
 
     expect(page.props.server).toBe("signed_out");
@@ -226,7 +226,7 @@ describe("the account-only pages", () => {
     expect(loads.out).not.toHaveBeenCalled();
   });
 
-  it("sends a visitor without a handle the Tonight gate without reading tonight's listings", async () => {
+  it("sends a visitor without a handle the Vibes gate without reading tonight's listings", async () => {
     request.cookie = signedInCookie();
     const page = gate(await TonightPage());
 
@@ -238,7 +238,7 @@ describe("the account-only pages", () => {
   it.each([
     ["signed out", "", "signed_out"],
     ["without a handle", "claimed-cookie", "needs_handle"],
-  ])("sends a visitor %s the daytime Tonight gate without reading the day's prices", async (_, cookie, state) => {
+  ])("sends a visitor %s the daytime Vibes gate without reading the day's prices", async (_, cookie, state) => {
     if (cookie) request.cookie = signedInCookie();
     const page = gate(await TodayPage());
 
