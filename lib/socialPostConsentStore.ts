@@ -2,7 +2,7 @@ import "server-only";
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-import { socialPostFromRow, type SocialPostActor } from "@/lib/socialPostStore";
+import { memorySocialPostTags, socialPostFromRow, type SocialPostActor } from "@/lib/socialPostStore";
 import {
   socialPostDTO,
   type SocialPostDTO,
@@ -12,6 +12,7 @@ import type { Database } from "@/types/database";
 import { requireSupabaseAdmin } from "@/lib/supabase";
 import { trustedSigningKey } from "@/lib/trustedSigningKey.server";
 import { selectStore } from "@/lib/storeBackend";
+import { socialMemoryBlocked } from "@/lib/socialBlockMemory";
 
 type SocialPostTag = { handle: string };
 type SocialPostTagProposal = {
@@ -99,10 +100,7 @@ function row(value: unknown): Record<string, unknown> {
 
 type SocialPostConsentRpc =
   | "act_social_post_tag"
-  | "moderate_social_post_admin"
   | "read_social_post_media"
-  | "read_social_post_media_admin"
-  | "read_social_post_moderation_queue_admin"
   | "read_social_post_outbox"
   | "read_social_post_tags_many"
   | "read_social_tag_inbox";
@@ -146,7 +144,8 @@ export type SocialPostConsentStore = {
 export function createSocialPostConsentStore(): SocialPostConsentStore {
   return {
     async approvedTags(viewer, postIds) {
-      if (postIds.length === 0 || selectStore(true, false)) return new Map();
+      if (postIds.length === 0) return new Map();
+      if (selectStore(true, false)) return memorySocialPostTags.approved(viewer, postIds);
       const result = new Map<string, SocialPostTag[]>();
       for (const item of rows(await rpc("read_social_post_tags_many", {
         p_viewer: viewer?.profileId ?? null,
@@ -173,6 +172,28 @@ export function createSocialPostConsentStore(): SocialPostConsentStore {
       const limit = boundedLimit(input.limit);
       const scope = `tags:${input.lane}`;
       const cursor = decodeCursor(input.cursor, viewer.profileId, scope);
+      if (selectStore(true, false)) {
+        // Keyless tags publish directly, so the proposed lane is always empty.
+        const tagged = input.lane === "proposed" ? [] : memorySocialPostTags.of(viewer)
+          .filter(({ tag }) => !cursor || tag.createdAt < cursor.createdAt || (tag.createdAt === cursor.createdAt && tag.id < cursor.id));
+        const page = tagged.slice(0, limit).map(({ tag, post }): SocialPostTagProposal => ({
+          id: tag.id,
+          postId: post.id,
+          mediaId: socialMemoryBlocked(viewer.profileId, post.authorProfileId) ? null : post.photo?.mediaId ?? null,
+          authorHandle: post.nameHidden ? null : post.authorHandle,
+          state: "approved",
+          visibility: post.visibility,
+          photoAltText: socialMemoryBlocked(viewer.profileId, post.authorProfileId) ? null : post.photo?.altText ?? null,
+          reviewRevision: post.revision,
+          audienceAtApproval: { visibility: post.visibility, revision: post.revision, shownAt: tag.createdAt },
+          createdAt: tag.createdAt,
+        }));
+        const last = page.at(-1);
+        return {
+          proposals: page,
+          nextCursor: tagged.length > limit && last ? encodeCursor(last.createdAt, last.id, viewer.profileId, scope) : null,
+        };
+      }
       const parsed = rows(await rpc("read_social_tag_inbox", {
         p_viewer: viewer.profileId,
         p_lane: input.lane,
@@ -226,6 +247,10 @@ export function createSocialPostConsentStore(): SocialPostConsentStore {
       };
     },
     async actOnTag(viewer, proposalId, action, expectedAudienceRevision) {
+      if (selectStore(true, false)) {
+        if ((action === "withdraw" || action === "cancel") && memorySocialPostTags.remove(viewer, proposalId, action)) return;
+        throw new SocialPostConsentStoreError("Tag choice was not saved.");
+      }
       const result = await rpc("act_social_post_tag", {
         p_actor: viewer.profileId,
         p_proposal_id: proposalId,

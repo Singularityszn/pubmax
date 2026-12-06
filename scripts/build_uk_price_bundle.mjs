@@ -124,6 +124,7 @@ const LISTING_PACKS = [
     file: path.join(ROOT, "data/uk_prices/pubwatch.json"),
     listing: { sourceId: PUBWATCH_SOURCE_ID, publisher: PUBWATCH_PUBLISHER },
   },
+  { file: path.join(ROOT, "data/uk_prices/pubexchange.json"), listing: { sourceId: "pubexchange-uk", publisher: "The Pub Exchange" } },
 ];
 const OUT_DIR = path.join(ROOT, "public/data/uk_prices");
 

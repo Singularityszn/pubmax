@@ -92,13 +92,22 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then args+=(--ci-commits --target "refs/remotes/origin/$REVIEW_TARGET_REF"); fi
           node scripts/check_review_scope.mjs "${args[@]}"
 
+      # Reports test growth as a job summary and a warning. It never fails the job.
+      - name: Report test growth
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/ci/test-delta.mjs --base "$BASE_SHA" --head "$HEAD_SHA"
+
   lint-and-types:
     name: Lint and typecheck
     needs: [queue-proof]
     if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
-    runs-on: >-
-      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
-      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
+    # GitHub-hosted for every event: the pubmax-linux Mac runner kills it for
+    # memory (exit 137). See docs/CI_RUNBOOK.md, "Runners".
+    runs-on: ubuntu-latest
     timeout-minutes: 31
     steps:
       - name: Checkout
@@ -178,9 +187,9 @@ jobs:
     name: Typecheck (TypeScript 6)
     needs: [queue-proof]
     if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
-    runs-on: >-
-      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
-      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
+    # GitHub-hosted for every event: the pubmax-linux Mac runner kills it for
+    # memory (exit 137). See docs/CI_RUNBOOK.md, "Runners".
+    runs-on: ubuntu-latest
     timeout-minutes: 16
     steps:
       - name: Checkout
@@ -248,9 +257,9 @@ jobs:
   # slowest chain a pull request waits for. docs/plans/CI_SPEED_PLAN.md.
   production-build:
     name: Production build
-    runs-on: >-
-      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
-      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
+    # GitHub-hosted for every event: the pubmax-linux Mac runner kills it for
+    # memory (exit 137). See docs/CI_RUNBOOK.md, "Runners".
+    runs-on: ubuntu-latest
     timeout-minutes: 28
     steps:
       - name: Checkout
