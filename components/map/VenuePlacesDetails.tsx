@@ -1,5 +1,6 @@
 import { Amenity } from "@/components/map/venueInspectorBits";
 import { PLACES_PRICE_LABELS, placesOpeningHours, usablePlacesObservation } from "@/lib/placesEnrichment";
+import { siteHoursShown } from "@/lib/venueSiteFacts";
 import { venueContacts, type Venue } from "@/lib/venues";
 import "./venuePlacesDetails.css";
 
@@ -23,12 +24,12 @@ const OPTION_GROUPS = [
 ] as const;
 const CONTACT_FIELDS = [["formattedAddress", "address"], ["nationalPhoneNumber", "phone"], ["websiteUri", "website"]] as const;
 
-/** Copied hours and contacts at any age, each credited to Google Places. Venues without Google Places content render nothing. */
+/** Copied hours and contacts at any age, each credited to Google Places. Stale hours give way to the pub site's (siteHoursShown). Venues without Google Places content render nothing. */
 export default function VenuePlacesDetails({ venue, links = false, websiteLink = false }: { venue: Venue; links?: boolean; websiteLink?: boolean }) {
   const record = venue.placesContent;
   if (!record) return null;
   const now = new Date();
-  const hours = placesOpeningHours(record, now);
+  const hours = siteHoursShown(venue, now) ? undefined : placesOpeningHours(record, now);
   const contacts = venueContacts(venue);
   const phoneHref = links ? contacts.phoneHref : null;
   const websiteHref = links && websiteLink ? contacts.websiteHref : null;

@@ -378,7 +378,7 @@ test("nearest boundary: closer cafes and members-only pubs cannot beat a public 
   expect(errors).toEqual([]);
 });
 
-test("nearest boundary: namesake pubs and the browse control fit a narrow dark screen", async ({ page }, testInfo) => {
+test("nearest boundary: namesake pubs are told apart on a narrow dark screen", async ({ page }) => {
   const errors = await prepare(page, 320, { rows: [
     { ...ROWS[0]!, name: "The Example", filterHints: { ...ROWS[0]!.filterHints!, searchText: "the example 20 far street westminster" } },
     { ...ROWS[1]!, name: "The Example", filterHints: { ...ROWS[1]!.filterHints!, searchText: "the example 1 near street westminster" } },
@@ -391,18 +391,6 @@ test("nearest boundary: namesake pubs and the browse control fit a narrow dark s
   await expect(answer.locator(".nmnList > li").first()).toContainText("The Example");
   await expect(answer.locator(".nmnList > li").first()).toContainText("£3.20");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  const fit = await nearest(answer).evaluate((region) => {
-    const button = region.querySelector("button")!;
-    const cue = region.querySelector(".nmnCardView")!;
-    const name = region.querySelector<HTMLElement>(".nmnCardName")!;
-    return {
-      cueFits: cue.getBoundingClientRect().right <= button.getBoundingClientRect().right + 0.5,
-      nameFits: name.scrollWidth <= name.clientWidth,
-      pageFits: document.documentElement.scrollWidth <= document.documentElement.clientWidth,
-    };
-  });
-  expect(fit).toEqual({ cueFits: true, nameFits: true, pageFits: true });
-  await page.screenshot({ path: testInfo.outputPath("near-namesakes-320-dark.png"), fullPage: true });
   expect(errors).toEqual([]);
 });
 

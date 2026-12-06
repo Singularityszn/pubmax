@@ -283,6 +283,28 @@ describe("which rows a surface may treat as a fact", () => {
     expect(published.filter((row) => row.venueId === "venue-1embrnu" && row.priceGbp === 3)).toEqual([]);
   });
 
+  it("withholds a dish the harvest filed as a drink, but not a drink that prints its calories", () => {
+    const coachAndHorses = { ...listed, sourceUrl: "https://www.the-coach-and-horses.co.uk/food-and-drink/" };
+    const dishes: UkPriceBundleRow[] = [
+      { ...coachAndHorses, priceGbp: 11, drinkLabel: "Fish Finger haddock, tartare sauce, lettuce 726Kcal" },
+      { ...coachAndHorses, category: "cocktail", priceGbp: 6.5, drinkLabel: "Bubble and Squeak sour cream (vg) 592Kcl" },
+      { ...listed, category: "cocktail", priceGbp: 5, drinkLabel: "Crispy \"Bang Bang\" Cauliflower Bites (vg) 254kcal" },
+      { ...listed, category: "cocktail", priceGbp: 6, drinkLabel: "Crispy Crushed New Potatoes (vg, gf) chive creme fraiche 139 kcal" },
+      { ...listed, category: "coffee", priceGbp: 6, drinkLabel: "Croutons, Ceasar Dressing 391 kcal Desserts Affogato" },
+    ];
+    const drinks: UkPriceBundleRow[] = [
+      { ...listed, category: "soft-drink", priceGbp: 4.25, drinkLabel: "Fever-Tree Sicilian Lemonade 96kcal" },
+      { ...listed, category: "cocktail", priceGbp: 7.5, drinkLabel: "Berry Hugo 0.0% Three Spirit Livener 0.0%, Watermelon, Elderflower, Soda 93kcal" },
+      { ...listed, category: "shot", priceGbp: 4, drinkLabel: "Dead Man's Fingers Raspberry Rum Cream" },
+      { ...listed, priceGbp: 6.2, drinkLabel: "Slug & Lettuce House Lager" },
+    ];
+    expect(parseUkPriceBundleRows([...dishes, ...drinks])).toEqual(drinks);
+    expect(authoritativeBundleRows([...dishes, ...drinks])).toEqual(drinks);
+
+    const published = parseUkPriceBundleRows(JSON.parse(readFileSync("public/data/uk_prices/rows.json", "utf8")));
+    expect(published.filter((row) => row.sourceUrl === coachAndHorses.sourceUrl && row.category === "beer" && row.priceGbp === 11)).toEqual([]);
+  });
+
   it("lists Venue 5's draught pint, not the bottles its menu prints below it", () => {
     const published: UkPriceBundleRow[] = JSON.parse(readFileSync("public/data/uk_prices/rows.json", "utf8"));
     const venue = published.filter((row) => row.sourceUrl === "https://venue5.com/drinks-menu/");

@@ -76,6 +76,15 @@ describe("borough price evidence", () => {
     expect(badge.classList.contains("price-plaque")).toBe(true);
   });
 
+  it.each([
+    ["half pint", null],
+    ["pint", "cheap"],
+  ])("bands an expired listed %s only when it is a pint", (servingSize, band) => {
+    const pub = { ...dataset.venues[0]!, cheapestPrice: null, prices: [],
+      oldListedPrice: { priceGbp: 3, observedAt: "2025-01-12", publisher: null, drinkLabel: "Selected lager", servingSize } };
+    expect(boroughPubRowData(pub).price).toEqual({ label: "£3.00", variant: "current", band });
+  });
+
   it("renders a cocktail anchor without a pint band", async () => {
     dataset.venues = [{ ...dataset.venues[0]!, kind: "bar", anchorLabel: "Cocktail", cheapestPrice: 12, cheapestPint: "Cocktail" }];
     const document = new JSDOM(renderToStaticMarkup(await BoroughPage({ params: Promise.resolve({ slug: "westminster" }) }))).window.document;

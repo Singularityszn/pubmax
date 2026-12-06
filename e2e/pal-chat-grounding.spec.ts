@@ -33,7 +33,7 @@ for (const width of [390, 1440]) {
 
 test("the cheapest-pint glance names no walk when nobody shared a location", async ({ page }) => {
   await page.goto("/pal/chat");
-  const glance = page.getByRole("note", { name: "Listed price nearby", exact: true });
+  const glance = page.getByRole("note", { name: "Cheapest pint nearby", exact: true });
   await expect(glance).toBeVisible();
   await expect(glance).toContainText(/£\d+\.\d\d at /);
   await expect(glance).not.toContainText("on foot");

@@ -21,7 +21,7 @@ Git history keeps 12 representative baseline and after stills in [`docs/proof/ui
 
 ## Measurements not treated as defects
 
-- No audited local page had horizontal document overflow after fixes. The guard is [`e2e/ui-ux-battle-test.spec.ts`](../../e2e/ui-ux-battle-test.spec.ts), which passed against the dev server.
+- No audited local page had horizontal document overflow after fixes. The guard was `e2e/ui-ux-battle-test.spec.ts`, which passed against the dev server. That spec has since been removed.
 - The sweep reported text overflow on PUBMAXX wordmark glyph containers and a plan label. These are internal child measurements. Full page width stayed within the viewport, and screenshots show no clipped user text. No style change was made.
 - Safe-area checks read resolved `margin-top`, `top`, and `padding-bottom` values from visible navigation and tab-bar consumers. The emulated viewport exposed a zero inset; no safe-area defect was reproduced.
 - Buffered layout-shift observation starts before navigation, uses standard session windows, and records a high-severity finding at the 0.1 CLS budget.

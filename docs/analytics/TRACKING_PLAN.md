@@ -428,8 +428,6 @@ vocabularies. The column here is the question the event exists to answer.
 | `pwa_install_prompt_available` | The browser offered an install. |
 | `pwa_install_completed` | The install landed. |
 | `pwa_standalone_launch` | The app opened installed. |
-| `native_push_prompt_enable` | The push explainer was accepted. |
-| `native_push_prompt_later` | It was deferred. |
 | `activity_pulse` | One coarse day bucket per identity per day. The return-rate rail. |
 | `error_shown` | An error notice was put in front of a reader, on which surface, and of which kind. |
 

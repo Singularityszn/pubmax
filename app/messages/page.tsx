@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import SiteNav from "@/components/nav/SiteNav";
 import MessagePhotoRecoveryNotice from "@/components/messages/MessagePhotoRecoveryNotice";
 import MessageAuthWarmup from "@/components/messages/MessageAuthWarmup";
-import SocialAccountGate from "@/components/social/SocialAccountGate";
+import { gatedSocialPage } from "@/components/social/gatedSocialPage";
 
 import MessagesInboxClient, { MessagesThreadEmptyCopy } from "./MessagesInboxClient";
 
@@ -19,26 +19,25 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function MessagesInboxPage(): React.JSX.Element {
-  return (
-    <SocialAccountGate returnTo="/messages">
-      <div className="lp messagesPage">
-        <MessageAuthWarmup />
-        <SiteNav />
-        <main id="main" className="container messagesMain messagesMainInbox">
-          <div className="messagesSplit">
-            <aside className="messagesInboxPane" aria-label="Inbox">
-              <MessagePhotoRecoveryNotice />
-              <MessagesInboxClient />
-            </aside>
-            {/* The pane is neutral here on purpose: what it says depends on the
-                viewer, and this page may not server-render per-account content. */}
-            <section className="messagesThreadPane messagesThreadEmpty" aria-label="Conversation">
-              <MessagesThreadEmptyCopy />
-            </section>
-          </div>
-        </main>
-      </div>
-    </SocialAccountGate>
+export default function MessagesInboxPage(): Promise<React.JSX.Element> {
+  return gatedSocialPage(
+    "/messages",
+    <div className="lp messagesPage">
+      <MessageAuthWarmup />
+      <SiteNav />
+      <main id="main" className="container messagesMain messagesMainInbox">
+        <div className="messagesSplit">
+          <aside className="messagesInboxPane" aria-label="Inbox">
+            <MessagePhotoRecoveryNotice />
+            <MessagesInboxClient />
+          </aside>
+          {/* The pane is neutral here on purpose: what it says depends on the
+              viewer, and this page may not server-render per-account content. */}
+          <section className="messagesThreadPane messagesThreadEmpty" aria-label="Conversation">
+            <MessagesThreadEmptyCopy />
+          </section>
+        </div>
+      </main>
+    </div>,
   );
 }

@@ -868,14 +868,14 @@ describe("invite loop events", () => {
     expect(ANALYTICS_EVENTS.creator_list_followed).toEqual([]);
     expect(
       sanitizeEvent("out_card_opened", {
-        source: "skiddle",
+        source: "common",
         venueId: "venue-1",
         eventId: "tm-9",
         latitude: 51.5,
       }),
     ).toEqual({
       name: "out_card_opened",
-      props: { source: "skiddle" },
+      props: { source: "common" },
     });
     expect(sanitizeEvent("out_card_opened", { source: "free-text-pub" })).toEqual({
       name: "out_card_opened",

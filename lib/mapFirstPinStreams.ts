@@ -42,13 +42,15 @@ export const MAP_SECONDARY_STREAM_HOLD_CEILING_MS = MAP_CANVAS_READINESS_CEILING
  * The closed set of lanes this rule holds, named so a reader of one call site
  * can see the whole of it. Everything absent from this list is on the first
  * pin's own path and is never held: the opening shard read, the map chunk, the
- * style, the sprite, the worker module and the glyph range.
+ * style, the worker module and the glyph range. The basemap sprite draws no pin
+ * (components/map/canvas/useBasemapSpriteHold.ts).
  */
 export const HELD_MAP_SECONDARY_STREAMS = [
   "slim-shard-rings",
   "uk-base-layer",
   "ambient-poi-overlay",
   "london-restaurant-pack",
+  "basemap-sprite",
 ] as const;
 
 export type MapSecondaryStreamSignals = {

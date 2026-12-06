@@ -1,11 +1,9 @@
 // The ONE request-time listing-provider lane.
 //
-// Ticketmaster and Skiddle differ only in their env var, the URL they build and
-// the normaliser that reads the answer. Everything else - reading the key at
-// call time (never at import, never logged), the 8s timeout, the per
-// (city x window) memo, draining a non-2xx body before throwing - is identical,
-// and two copies of it drift. Anything a caller may vary is a field on the
-// descriptor; anything that is policy lives here.
+// A provider supplies its env var, the URL it builds and the normaliser that
+// reads the answer. Everything else - reading the key at call time (never at
+// import, never logged), the 8s timeout, the per (city x window) memo, draining
+// a non-2xx body before throwing - is policy and lives here.
 
 import {
   EVENT_DROP_REASONS,
@@ -28,11 +26,6 @@ export type LiveProviderDescriptor = {
   name: string;
   /** Env var holding this provider's key. Read at CALL time, never logged. */
   envVar: string;
-  /**
-   * A lane can be off for a reason that has nothing to do with its key - an
-   * undischarged licence obligation, say. Absent means "the key decides".
-   */
-  available?: () => boolean;
   /** Human label for the thrown error on a non-2xx answer. */
   upstreamLabel: string;
   buildUrl(input: { key: string; geo: LiveProviderGeo; window: LiveProviderWindow }): URL;
@@ -125,9 +118,7 @@ export function createLiveEventsProvider(
 
   return {
     name: descriptor.name,
-    isConfigured: () =>
-      (descriptor.available ? descriptor.available() : true) &&
-      readKey(descriptor.envVar) !== undefined,
+    isConfigured: () => readKey(descriptor.envVar) !== undefined,
     fetchTonight,
     reset: () => {
       cache = null;

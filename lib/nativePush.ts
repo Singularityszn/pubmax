@@ -20,7 +20,7 @@ type NativePushNotification = {
 
 /** Both native shells use the same registration seam. Capacitor returns APNs
  * tokens on iOS and FCM registration tokens on Android. */
-export function nativePushRegistrationSupported(): boolean {
+function nativePushRegistrationSupported(): boolean {
   const platform = nativePlatform();
   return platform === "ios" || platform === "android";
 }
@@ -57,28 +57,10 @@ export function nativePushNavigationPath(
   }
 }
 
-async function postToken(token: string): Promise<boolean> {
-  const platform = nativePlatform();
-  if (!platform) return false;
-  try {
-    const response = await fetch("/api/push-tokens", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ token, platform }),
-    });
-    return response.ok;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * The persistence callback selects the registry so private registrations do
- * not enter public broadcasts. Without a callback, registration is public.
- */
+/** The persistence callback selects the account-bound registry for the token. */
 export async function registerNativePushWithPermissionRequest(
   requestPermission: boolean,
-  saveToken?: (token: string) => Promise<boolean>,
+  saveToken: (token: string) => Promise<boolean>,
 ): Promise<boolean> {
   if (!isNativeApp() || !nativePushRegistrationSupported()) return false;
   const listenerRemovers: Array<() => Promise<void>> = [];
@@ -110,7 +92,7 @@ export async function registerNativePushWithPermissionRequest(
         settleRegistration(false);
         return;
       }
-      void (saveToken ? saveToken(token.value) : postToken(token.value)).then(settleRegistration).catch(() => settleRegistration(false));
+      void saveToken(token.value).then(settleRegistration).catch(() => settleRegistration(false));
     });
     listenerRemovers.push(() => registrationListener.remove());
 
@@ -131,6 +113,9 @@ export async function registerNativePushWithPermissionRequest(
 }
 
 const ACCOUNT_PUSH_KINDS: ReadonlySet<unknown> = new Set(["message", "follow", "host_rsvp", "plan_update", "crew_join_request", "crew_invitation"]);
+// Android's tray reports a delivered alert's tag (its thread id) and not its
+// data, so each account alert is also known by the thread id it is sent with.
+const ACCOUNT_PUSH_TAG = /^(?:follows|plans|(?:message|host-rsvp|crew|crew-invite):.*)$/;
 
 /** Without a conversation, clears every account alert, as on sign-out. */
 export async function clearDeliveredNativeMessagePush(signal: AbortSignal, conversationId?: string): Promise<void> {
@@ -140,24 +125,8 @@ export async function clearDeliveredNativeMessagePush(signal: AbortSignal, conve
   const { notifications } = await PushNotifications.getDeliveredNotifications();
   const messages = notifications.filter(item => conversationId
     ? item.tag === `message:${conversationId}` || item.data?.url === `/messages/${encodeURIComponent(conversationId)}`
-    : ACCOUNT_PUSH_KINDS.has(item.data?.kind) || item.tag?.startsWith("message:"));
+    : ACCOUNT_PUSH_KINDS.has(item.data?.kind) || (typeof item.tag === "string" && ACCOUNT_PUSH_TAG.test(item.tag)));
   if (!signal.aborted && messages.length) await PushNotifications.removeDeliveredNotifications({ notifications: messages });
-}
-
-/** Public-alert opt-in. Call only after an explicit user action. */
-export function registerNativePush(): Promise<boolean> {
-  return registerNativePushWithPermissionRequest(true);
-}
-
-/** Refresh an already-enabled device registration at native shell boot. This
- * recovers rotated APNs and FCM tokens without showing a permission dialog. */
-export function refreshNativePushRegistration(): Promise<boolean> {
-  return registerNativePushWithPermissionRequest(false, async token => {
-    const saved = await postToken(token);
-    const platform = nativePlatform();
-    if (platform) await (await import("@/lib/planPushRegistration")).refreshPlanPush(token, platform);
-    return saved;
-  });
 }
 
 export function refreshNativePlanPushRegistration(): Promise<boolean> {

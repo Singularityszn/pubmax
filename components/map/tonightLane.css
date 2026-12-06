@@ -559,15 +559,6 @@
   color: var(--color-text-muted);
 }
 
-.tonightLaneCardSource {
-  margin: 0;
-  font-size: var(--text-2xs);
-  color: var(--muted);
-  overflow-wrap: break-word;
-  white-space: normal;
-}
-
-
 .tonightLanePlan {
   display: inline-flex;
   align-items: center;

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import SiteNav from "@/components/nav/SiteNav";
-import SocialAccountGate from "@/components/social/SocialAccountGate";
+import { gatedSocialPage } from "@/components/social/gatedSocialPage";
 import { normalizeHandle } from "@/lib/profiles";
 
 import PeopleListClient, { type PeopleRelation } from "./PeopleListClient";
@@ -40,17 +40,16 @@ export default async function ProfilePeoplePage({
   if (clean === "you") redirect("/u/you");
   if (!clean || !isRelation(relation)) notFound();
 
-  return (
-    <SocialAccountGate returnTo={`/u/${encodeURIComponent(clean)}/people/${relation}`}>
-      <div className="lp profilePage">
-        <SiteNav active="profile" />
-        <main className="container profileMain profilePeopleMain" id="main-content">
-          <Link className="profileBackLink" href={`/u/${encodeURIComponent(clean)}`}>
-            Back to the profile
-          </Link>
-          <PeopleListClient handle={clean} relation={relation} />
-        </main>
-      </div>
-    </SocialAccountGate>
+  return gatedSocialPage(
+    `/u/${encodeURIComponent(clean)}/people/${relation}`,
+    <div className="lp profilePage">
+      <SiteNav active="profile" />
+      <main className="container profileMain profilePeopleMain" id="main-content">
+        <Link className="profileBackLink" href={`/u/${encodeURIComponent(clean)}`}>
+          Back to the profile
+        </Link>
+        <PeopleListClient handle={clean} relation={relation} />
+      </main>
+    </div>,
   );
 }

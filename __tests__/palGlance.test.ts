@@ -106,7 +106,7 @@ describe("cheapestGlanceLine", () => {
         { name: "The Three Tuns", cheapestPrice: 2.95, walkMinutes: 11 },
         formatPrice,
       ),
-    ).toBe("Listed price around Soho: £2.95 at The Three Tuns, about 11 min on foot.");
+    ).toBe("Pint price around Soho: £2.95 at The Three Tuns, about 11 min on foot.");
   });
 
   it("drops the walk clause when minutes are unknown", () => {
@@ -116,7 +116,7 @@ describe("cheapestGlanceLine", () => {
         { name: "The Coach & Horses", cheapestPrice: 5.1, walkMinutes: null },
         formatPrice,
       ),
-    ).toBe("Listed price around central London: £5.10 at The Coach & Horses.");
+    ).toBe("Pint price around central London: £5.10 at The Coach & Horses.");
   });
 
   it("returns null with no card or a priceless card (renders nothing)", () => {

@@ -77,7 +77,7 @@ for (const { width, city, drink } of [
     const nearby = page.locator(".logIntentNearbyBtn").first();
     await expect(nearby).toBeVisible();
     // A picker re-sort between press and release drops the tap, so only a
-    // dropped tap is retried (e2e/design-review-followups.spec.ts).
+    // dropped tap is retried.
     await expect(async () => {
       if (await nearby.isVisible()) await nearby.click({ timeout: 2_000 });
       await expect(page.getByRole("textbox", { name: new RegExp(`Price of a ${drink} at`) })).toBeVisible({ timeout: 2_000 });
@@ -116,7 +116,7 @@ for (const [drink, noun] of [["wine", "wine"], ["cocktail", "cocktail"]] as cons
     const nearby = page.locator(".logIntentNearbyBtn").first();
     await expect(nearby).toBeVisible();
     // A picker re-sort between press and release drops the tap, so only a
-    // dropped tap is retried (e2e/design-review-followups.spec.ts).
+    // dropped tap is retried.
     await expect(async () => {
       if (await nearby.isVisible()) await nearby.click({ timeout: 2_000 });
       await expect(page.getByRole("textbox", { name: new RegExp(`Price of a ${noun} at`) })).toBeVisible({ timeout: 2_000 });

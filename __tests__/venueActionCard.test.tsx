@@ -74,7 +74,6 @@ import {
   venueBundlePrices,
   venuePriceLane,
   venueSourcedPrice,
-  venueOldListedPrice,
 } from "@/lib/venuePriceLane";
 import { mergeVenueDrops, type SummaryDrop, type Venue } from "@/lib/venues";
 import { defined } from "@/__tests__/helpers/defined";
@@ -435,7 +434,6 @@ function renderSheet(
       detailLoading: false,
       priceReadStatus: "ready",
       dropReadStatus: "ready",
-      oldPriceGbp: venueOldListedPrice(pub, venueBundlePrices(pub))?.priceGbp ?? null,
     }),
     planDoor: createElement(VenuePeekPlanDoor, {
       door: phoneVenuePlanDoor({

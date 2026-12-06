@@ -524,35 +524,6 @@ for (const width of [641, 1440]) {
 test.describe("story and credit placement", () => {
   test.use({ storageState: { cookies: [], origins: [] }, serviceWorkers: "block" });
 
-  test("320px story defers the price-coverage notice until dismissed", async ({ page }, testInfo) => {
-    await seedAnsweredConsentAndPal(page, true);
-    await installDeterministicMapBasemap(page);
-    await preparePhoneMap(page, VIEWPORTS[2], "reduce", "/map/glasgow?band=subcrawl");
-    const story = page.locator(".bandOnboardingChip");
-    const coverage = page.locator(".cityPubsOnlyNote");
-    await expect(story).toBeVisible();
-    await expect(coverage).toBeHidden();
-    await page.evaluate(() => document.fonts.ready);
-    const credit = page.locator(".appShell .mapStage .maplibregl-ctrl-attrib");
-    await credit.locator(".maplibregl-ctrl-attrib-button").click();
-    await expect(credit).toHaveClass(/maplibregl-compact-show/);
-    await expect.poll(() => credit.evaluate(element => element.getAnimations().length)).toBe(0);
-    await expect(coverage).toBeHidden();
-    await story.getByRole("button", { name: "Dismiss Place story intro" }).click();
-    await expect(story).toHaveCount(0);
-    await expect(coverage).toBeVisible();
-    await expect(coverage).toContainText("Few prices here yet.");
-    await expect(coverage.getByRole("link")).toBeVisible();
-    await expect(credit).toHaveClass(/maplibregl-compact-show/);
-    const geometry = await page.evaluate(() => ({
-      credit: document.querySelector(".maplibregl-ctrl-attrib")!.getBoundingClientRect().toJSON(),
-      coverage: document.querySelector(".cityPubsOnlyNote")!.getBoundingClientRect().toJSON(),
-    }));
-    await testInfo.attach("story-coverage-geometry", { body: JSON.stringify(geometry), contentType: "application/json" });
-    await testInfo.attach("story-coverage", { body: await page.screenshot(), contentType: "image/png" });
-    expect(overlaps(geometry.credit, geometry.coverage), "the credit covers the city's price-coverage notice").toBe(false);
-  });
-
   for (const viewport of VIEWPORTS) {
     for (const consentVisible of [false, true]) {
       test(`${viewport.width}px story and credit stay clear with consent ${consentVisible ? "visible" : "answered"}`, async ({

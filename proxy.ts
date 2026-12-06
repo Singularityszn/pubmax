@@ -78,6 +78,10 @@ const CANONICAL_HOST = "pubmaxxing.com";
 // param, and both fetch everything personal (drafts, the Pal, memories) in the
 // browser after load. `/plan/[id]` and `/pal/chat` are other paths and keep
 // the nonce.
+//
+// `/app-entry` joined on the same terms: the native shell's launch document is
+// a constant per deploy. Its entry script is inline, so the launch decides
+// with no second request and no function in front of the CDN copy.
 export const CDN_CACHED_DOCUMENT_PATHS: ReadonlySet<string> = new Set([
   "/",
   "/map",
@@ -85,6 +89,7 @@ export const CDN_CACHED_DOCUMENT_PATHS: ReadonlySet<string> = new Set([
   "/nearby",
   "/plan",
   "/pal",
+  "/app-entry",
 ]);
 
 // THE SAME TRADE FOR THE PUBLIC SEO DETAIL PAGES (task vercel-f2-seo-cdn,
@@ -699,7 +704,7 @@ export const config = {
     // fence refuses a prefix that collides with an app route.
     {
       source:
-        "/((?!api|ingest|_next/static|_next/image|_next/hmr|favicon.ico|data/|brand/|fonts/|landing/|store-assets/|vendor/|(?:pal/)?[^/?]*\\.(?:js|json|geojson|webmanifest|png|jpg|jpeg|webp|avif|svg|ico|ttf|woff|woff2|txt)$|$|map$|near$|nearby$|plan$|pal$).*)",
+        "/((?!api|ingest|_next/static|_next/image|_next/hmr|favicon.ico|data/|brand/|fonts/|landing/|store-assets/|vendor/|(?:pal/)?[^/?]*\\.(?:js|json|geojson|webmanifest|png|jpg|jpeg|webp|avif|svg|ico|ttf|woff|woff2|txt)$|$|map$|near$|nearby$|plan$|pal$|app-entry$).*)",
       // Other Next router prefetches (RSC fetches) are kept out. The browser's own
       // `Purpose: prefetch` is NOT: it marks a document prefetch or a
       // speculation-rules prerender, which the reader is then shown, so it

@@ -55,10 +55,12 @@ skip a change that only touches docs (`docs/**`, `*.md`), data (`data/**`,
 diff and a diff that cannot be read run them. They run in every merge group
 and on a main push that no green merge queue run proved.
 
-`Browser tests check` in `e2e.yml` covers the layout pins. It excludes the two
-full-suite jobs and `nightly-failure-issue`. These jobs never run for pull
-requests. The summary needs `Build the browser servers`, because the layout
-pins wait for it. That job runs only on a dispatch, and a skipped job passes.
+`Browser tests check` in `e2e.yml` covers the layout pins. It runs only on a
+dispatch or on a pull request with the `layout-pins` label, so other pull
+requests hold no runner for it. It excludes the two full-suite jobs and
+`nightly-failure-issue`. These jobs never run for pull requests. The summary
+needs `Build the browser servers`, because the layout pins wait for it. That
+job runs only on a dispatch, and a skipped job passes.
 The browser workflow excludes unrelated label events, as described below.
 
 `ci.yml` also listens for `merge_group`. The queue tests each pull request on
@@ -423,7 +425,7 @@ counts, and the slow map specs sat together in the third shard: it ran 11 to
 whole spec list to `scripts/ci/layout-pin-shard.mjs`, which picks its share
 from `scripts/ci/layout-pin-durations.json` with the unit shards' rule (longest
 spec first, each to the lightest shard). The recorded weights assign about
-9 minutes of tests to each shard. A spec the durations list does not know
+6 minutes of tests to each shard. A spec the durations list does not know
 weighs the median.
 
 Refresh the weights from one-worker macOS Playwright JSON reports:
@@ -432,6 +434,13 @@ The updater sums each spec's result durations within each report, then takes
 the median of those report totals. A partial rerun therefore does not add
 another run's cost to a spec's weight. Only existing entries are updated.
 Specs absent from every supplied report keep their previous weights.
+
+The eight nightly Chromium shards also split by measured time. Each shard
+lists the chromium project with `playwright test --list`, and
+`scripts/ci/full-suite-shard.mjs` picks its specs from
+`scripts/ci/full-suite-durations.json` with the same rule. Refresh those
+weights with `npm run ci:layout-pin-durations -- --durations
+scripts/ci/full-suite-durations.json <report.json> [more reports...]`.
 
 The nightly full suite separates plain Chromium shards from the WebGL and
 keyless projects. The [browser workflow](../.github/workflows/e2e.yml) owns
@@ -677,7 +686,7 @@ An empty diff and every event other than a pull request read `ui`. The [browser 
 | Browser tests / layout pins (1-3/3) | skipped, no Mac place | skipped, no Mac place | follows the [layout-job schedule](#the-required-checks-and-the-merge-queue) and layout scope above |
 | Browser tests / full suite | not run on pull requests (nightly and dispatch only) | same | same |
 | Browser tests / nightly failure report | not run on pull requests (nightly dispatch on `main` only) | same | same |
-| Browser tests / Browser tests check | runs | runs | runs |
+| Browser tests / Browser tests check | runs only with the `layout-pins` label | same | same |
 | CI / RLS session check | reports, test steps skipped | reports, test steps skipped | runs the tests |
 | CI / Security CI check (zizmor, osv-scanner, gitleaks, Semgrep) | runs | runs | runs |
 | CI / Freshness check: change detection | runs | runs | runs |

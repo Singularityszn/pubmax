@@ -64,8 +64,6 @@ const FIREFOX_DESKTOP_MAP_CHROME_FIT =
 // a fresh clone installs Chromium alone and an absent browser would fail every
 // default `npm run test:e2e`.
 const WEBKIT_PROFILE_PHOTO_CROP = process.env.PW_WEBKIT_PROFILE_PHOTO_CROP === "1";
-const WEBKIT_MESSAGE_PHOTOS = process.env.PW_WEBKIT_MESSAGE_PHOTOS === "1";
-const WEBKIT_MESSAGES = process.env.PW_WEBKIT_MESSAGES === "1";
 const E2E_LOGIN = isE2ELoginEnabled();
 if (E2E_LOGIN) {
   loadEnvConfig(process.cwd());
@@ -330,7 +328,6 @@ export default defineConfig({
         // Keyless-shape composer submit: runs only against the keyless build,
         // where the typed demo handle exists (chromium-keyless below).
         "**/spill-composer-keyless.spec.ts",
-        "**/ui-ux-battle-test-keyless.spec.ts",
         "**/map-gl.spec.ts",
         "**/map-price-zoom.spec.ts",
         "**/christmas-walk.spec.ts",
@@ -341,14 +338,9 @@ export default defineConfig({
         // plain Chromium project avoids running the same spec without SwiftShader
         // (and without its blocked service worker) before the GL project runs it.
         "**/map-console-health.spec.ts",
-        "**/map-credits.spec.ts",
         "**/map-opening-preview.spec.ts",
         "**/map-arrival.spec.ts",
-        "**/map-arrival-turn.spec.ts",
-        "**/tablet-map-control-clearance.spec.ts",
-        "**/map-you-are-here.spec.ts",
         "**/map-arrival-card-pins.spec.ts",
-        "**/map-desktop-arrival-chrome.spec.ts",
         "**/mobile-map-first-visit.spec.ts",
         "**/mobile-map-shell-matrix.spec.ts",
         "**/map-tile-retry.spec.ts",
@@ -360,9 +352,7 @@ export default defineConfig({
         "**/map-live-qa-0924.spec.ts",
         "**/plan-route-strip.spec.ts",
         "**/map-crawl-spa-handoff.spec.ts",
-        "**/ui-ux-battle-test.spec.ts",
         "**/signed-in-review.spec.ts",
-        "**/map-sun-chaser.spec.ts",
         // The Core Web Vitals sweep owns its own project: it needs a real GL
         // context for the map routes, and it re-emulates device, CPU and
         // network per run, which this project's fixed device would fight.
@@ -402,22 +392,6 @@ export default defineConfig({
           use: { ...devices["Desktop Firefox"] },
         }]
       : []),
-    ...(WEBKIT_MESSAGE_PHOTOS
-      ? [{
-          name: "webkit-message-photos",
-          testMatch: ["**/messages-thread.spec.ts"],
-          grep: /photo |acknowledged photos/,
-          use: { ...devices["iPhone 14"], serviceWorkers: "block" as const },
-        }]
-      : []),
-    ...(WEBKIT_MESSAGES
-      ? [{
-          name: "webkit-messages",
-          testMatch: ["**/messages-thread.spec.ts", "**/messages-group-details.spec.ts"],
-          grep: /thread keyboard geometry|keyboard up|edits group details/,
-          use: { ...devices["iPhone 14"], serviceWorkers: "block" as const },
-        }]
-      : []),
     ...(WEBKIT_PROFILE_PHOTO_CROP
       ? [{
           name: "webkit-profile-photo-crop",
@@ -437,7 +411,6 @@ export default defineConfig({
       testMatch: [
         "**/price-contribution-entry.spec.ts",
         "**/spill-composer-keyless.spec.ts",
-        "**/ui-ux-battle-test-keyless.spec.ts",
       ],
       use: {
         ...devices["Desktop Chrome"],
@@ -500,14 +473,7 @@ export default defineConfig({
         // The arrival journeys, opening turn and first-visit card's grip on the pins
         // read a real camera and a real painted-pin probe.
         "**/map-arrival.spec.ts",
-        "**/map-arrival-turn.spec.ts",
-        "**/tablet-map-control-clearance.spec.ts",
         "**/map-arrival-card-pins.spec.ts",
-        // The reader's own dot: a real GeoJSON source on a real scene, and a
-        // real camera to hold still while the dot moves.
-        "**/map-you-are-here.spec.ts",
-        // The arrival chrome count at 1440: a rendered map, so a real canvas.
-        "**/map-desktop-arrival-chrome.spec.ts",
         // First visit needs revealed pins. The shell matrix reads a real camera
         // and rendered basemap at each zoom, so both require software WebGL.
         "**/mobile-map-first-visit.spec.ts",
@@ -516,7 +482,6 @@ export default defineConfig({
         // rendered edge: both need a real MapLibre camera to project from.
         "**/map-deep-link-pin.spec.ts",
         "**/map-console-health.spec.ts",
-        "**/map-credits.spec.ts",
         // Silent basemap-source retry: needs a real error path off a real scene.
         "**/map-tile-retry.spec.ts",
         // Synthetic webglcontextlost recovery — needs a real GL canvas.
@@ -530,9 +495,6 @@ export default defineConfig({
         "**/map-live-qa-0924.spec.ts",
         // The Plan result's route strip: a real MapLibre canvas above the cards.
         "**/plan-route-strip.spec.ts",
-        "**/ui-ux-battle-test.spec.ts",
-        // Sun Chaser reads building heights from real vector tiles on a real scene.
-        "**/map-sun-chaser.spec.ts",
       ],
       use: {
         ...devices["Desktop Chrome"],

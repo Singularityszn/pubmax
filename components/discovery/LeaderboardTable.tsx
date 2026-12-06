@@ -15,11 +15,9 @@ type LeaderboardTableProps = {
   caption?: string;
 };
 
-const LEADERBOARD_HONESTY = "Not necessarily tonight's price.";
-
 export default function LeaderboardTable({
   entries,
-  caption = "Pint prices in London, cheapest first. Not a live feed.",
+  caption = "Pint prices in London, cheapest first.",
 }: LeaderboardTableProps) {
   if (entries.length === 0) {
     return (
@@ -30,60 +28,55 @@ export default function LeaderboardTable({
   }
 
   return (
-    <>
-      <table className="leaderboard">
-        <caption className="srOnly">{caption}</caption>
-        <thead>
-          <tr>
-            <th scope="col" className="leaderboardRank">
-              #
+    <table className="leaderboard">
+      <caption className="srOnly">{caption}</caption>
+      <thead>
+        <tr>
+          <th scope="col" className="leaderboardRank">
+            #
+          </th>
+          <th scope="col">Pub</th>
+          <th scope="col" className="leaderboardPriceHead">
+            Cheapest pint
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {entries.map((entry) => (
+          <tr key={entry.venue.id} data-reveal>
+            <td className="leaderboardRank">
+              <span className="leaderboardRankNum" aria-hidden="true">
+                {entry.rank}
+              </span>
+              <span className="srOnly">Rank {entry.rank}</span>
+            </td>
+            <th scope="row" className="leaderboardName">
+              <Link<string> prefetch={false}
+                href={entry.mapHref as Route}
+                className="leaderboardPub"
+                onPointerEnter={() => prefetchVenue(entry.venue.id)}
+                onTouchStart={() => prefetchVenue(entry.venue.id)}
+              >
+                {entry.venue.name}
+              </Link>
+              <span className="leaderboardPint">{entry.area}</span>
+              {entry.venue.cheapestPint ? (
+                <span className="leaderboardPint">{entry.venue.cheapestPint}</span>
+              ) : null}
+
             </th>
-            <th scope="col">Pub</th>
-            <th scope="col" className="leaderboardPriceHead">
-              Cheapest pint
-            </th>
+            <td className="leaderboardPriceHead">
+              <PriceBadge
+                variant="cheap"
+                band={priceBand(entry.venue.cheapestPrice, priceBandAreaForVenue(entry.venue.id))}
+              >
+                {formatPrice(entry.venue.cheapestPrice)}
+              </PriceBadge>
+
+            </td>
           </tr>
-        </thead>
-        <tbody>
-          {entries.map((entry) => (
-            <tr key={entry.venue.id} data-reveal>
-              <td className="leaderboardRank">
-                <span className="leaderboardRankNum" aria-hidden="true">
-                  {entry.rank}
-                </span>
-                <span className="srOnly">Rank {entry.rank}</span>
-              </td>
-              <th scope="row" className="leaderboardName">
-                <Link<string> prefetch={false}
-                  href={entry.mapHref as Route}
-                  className="leaderboardPub"
-                  onPointerEnter={() => prefetchVenue(entry.venue.id)}
-                  onTouchStart={() => prefetchVenue(entry.venue.id)}
-                >
-                  {entry.venue.name}
-                </Link>
-                <span className="leaderboardPint">{entry.area}</span>
-                {entry.venue.cheapestPint ? (
-                  <span className="leaderboardPint">{entry.venue.cheapestPint}</span>
-                ) : null}
-
-              </th>
-              <td className="leaderboardPriceHead">
-                <PriceBadge
-                  variant="cheap"
-                  band={priceBand(entry.venue.cheapestPrice, priceBandAreaForVenue(entry.venue.id))}
-                >
-                  {formatPrice(entry.venue.cheapestPrice)}
-                </PriceBadge>
-
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="leaderboardHonesty" role="note">
-        {LEADERBOARD_HONESTY}
-      </p>
-    </>
+        ))}
+      </tbody>
+    </table>
   );
 }

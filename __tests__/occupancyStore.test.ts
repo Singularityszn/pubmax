@@ -2,10 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { OCCUPANCY_RETAKE_WINDOW_MS } from "@/lib/occupancy";
 import {
-  __resetFeedFreshnessStore,
-  memoryFeedFreshnessStore,
-} from "@/lib/feedFreshnessStore";
-import {
   __resetMemoryOccupancyReports,
   memoryOccupancyStore,
   occupancyStore,
@@ -34,7 +30,6 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(NOW);
   supabaseState.configured = false;
-  __resetFeedFreshnessStore();
   __resetMemoryOccupancyReports();
 });
 
@@ -233,47 +228,6 @@ describe("occupancy read before the durable table exists", () => {
 
     await expect(memoryOccupancyStore.readNow("venue-1")).resolves.toMatchObject({
       now: "full",
-      state: "fresh",
-    });
-  });
-
-  it("keeps another store's memory rows when occupancy resets", async () => {
-    await memoryOccupancyStore.report({
-      venueId: "venue-1",
-      level: "full",
-      reporterUserId: "user-a",
-    });
-    await memoryFeedFreshnessStore.stamp({
-      feed: "reset-isolation",
-      observedAt: "2026-08-16T18:00:00.000Z",
-    });
-
-    __resetMemoryOccupancyReports();
-
-    await expect(memoryOccupancyStore.readNow("venue-1")).resolves.toMatchObject({
-      state: "none",
-    });
-    await expect(memoryFeedFreshnessStore.read("reset-isolation")).resolves.toMatchObject({
-      feed: "reset-isolation",
-    });
-  });
-
-  it("keeps occupancy rows when feed freshness resets", async () => {
-    await memoryOccupancyStore.report({
-      venueId: "venue-inverse-reset",
-      level: "some-seats",
-      reporterUserId: "user-a",
-    });
-    await memoryFeedFreshnessStore.stamp({
-      feed: "inverse-reset",
-      observedAt: "2026-08-16T18:00:00.000Z",
-    });
-
-    __resetFeedFreshnessStore();
-
-    await expect(memoryFeedFreshnessStore.read("inverse-reset")).resolves.toBeNull();
-    await expect(memoryOccupancyStore.readNow("venue-inverse-reset")).resolves.toMatchObject({
-      now: "some-seats",
       state: "fresh",
     });
   });
