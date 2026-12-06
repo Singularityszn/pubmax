@@ -21,6 +21,7 @@ import {
   selectStore,
 } from "@/lib/storeBackend";
 import type { Json } from "@/types/database";
+import { cityForPoint } from "@/lib/cityBounds.mjs";
 import {
   isSupabaseConfigured,
   requireSupabaseAdmin,
@@ -56,6 +57,12 @@ type WhatsOnListingSnapshot = WhatsOnListingGeneration & {
  */
 type WhatsOnListingQuery = {
   kind?: WhatsOnKind;
+  /**
+   * The city a reader serves. Absent means London, because every reader that
+   * predates the UK refresh treats a durable row as a London row. "all" is for
+   * the refresh itself, which replaces a kind across every city.
+   */
+  city?: string;
   sportStartsFrom?: number;
   sportStartsBefore?: number;
 };
@@ -79,6 +86,19 @@ function oldestStamp(stamps: string[]): string | null {
   return stamps.reduce((a, b) => (Date.parse(a) <= Date.parse(b) ? a : b));
 }
 
+/**
+ * The city a listing is stored under: the city whose box holds its point.
+ * A row with no point, or a point in no city's box, came from a London lane.
+ */
+export function whatsOnRowCity(row: WhatsOnRow): string {
+  if (typeof row.lat !== "number" || typeof row.lng !== "number") return "london";
+  return cityForPoint(row.lat, row.lng) ?? "london";
+}
+
+function queryCity(query: WhatsOnListingQuery): string | null {
+  return query.city === "all" ? null : (query.city ?? "london");
+}
+
 function matchesQuery(row: WhatsOnRow, query: WhatsOnListingQuery): boolean {
   if (query.kind && row.kind !== query.kind) return false;
   if (row.kind !== "sport" || !row.startsAt) return true;
@@ -100,7 +120,12 @@ export const memoryWhatsOnListingStore: WhatsOnListingStore = {
   async readAll(query = {}) {
     const snaps = [...memoryKinds.values()];
     return {
-      rows: snaps.flatMap((snap) => snap.rows).filter((row) => matchesQuery(row, query)),
+      rows: snaps
+        .flatMap((snap) => snap.rows)
+        .filter((row) => {
+          const city = queryCity(query);
+          return matchesQuery(row, query) && (city === null || whatsOnRowCity(row) === city);
+        }),
       generatedAt: oldestStamp(snaps.map((snap) => snap.generatedAt)),
     };
   },
@@ -147,7 +172,7 @@ function toReplaceInput(row: WhatsOnRow): Json {
     kind: row.kind,
     payload: row,
     observed_at: row.observedAt,
-    city: "london",
+    city: whatsOnRowCity(row),
   };
 }
 
@@ -248,13 +273,14 @@ async function readDurableGeneratedAt(): Promise<string | null> {
 
 async function readListingRows(query: WhatsOnListingQuery): Promise<ListingRow[]> {
   const reads: Promise<ListingRow[]>[] = [];
+  const city = queryCity(query);
   if (query.kind !== "sport") {
-    reads.push(readListingPages((select) =>
+    reads.push(readListingPages(city, (select) =>
       query.kind ? select.eq("kind", query.kind) : select.neq("kind", "sport"),
     ));
   }
   if (!query.kind || query.kind === "sport") {
-    reads.push(readListingPages((select) => {
+    reads.push(readListingPages(city, (select) => {
       let sport = select.eq("kind", "sport");
       if (query.sportStartsFrom !== undefined) {
         sport = sport.gte(
@@ -274,21 +300,22 @@ async function readListingRows(query: WhatsOnListingQuery): Promise<ListingRow[]
   return (await Promise.all(reads)).flat();
 }
 
-function londonListingPage() {
-  return requireSupabaseAdmin().from(TABLE).select("*").eq("city", "london");
+function listingPage() {
+  return requireSupabaseAdmin().from(TABLE).select("*");
 }
 
-type ListingSelect = ReturnType<typeof londonListingPage>;
+type ListingSelect = ReturnType<typeof listingPage>;
 
 async function readListingPages(
+  city: string | null,
   narrow: (select: ListingSelect) => ListingSelect,
 ): Promise<ListingRow[]> {
   const listings: ListingRow[] = [];
   for (let offset = 0; ; offset += READ_PAGE_ROWS) {
-    // The refresh pipeline writes only London rows today, but the filter is
-    // the contract: a durable answer is a London answer, so a future second
-    // city cannot leak into every city's read.
-    const { data, error } = await narrow(londonListingPage())
+    // The city filter is the contract: a durable answer is one city's answer,
+    // so another city's rows cannot leak into a London read.
+    const select = city === null ? listingPage() : listingPage().eq("city", city);
+    const { data, error } = await narrow(select)
       .order("id", { ascending: true })
       .range(offset, offset + READ_PAGE_ROWS - 1);
     if (error) throw new Error(error.message);

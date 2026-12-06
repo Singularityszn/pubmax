@@ -1,5 +1,4 @@
 import rawEventsLondon from "../../public/data/whats_on/events_london.json";
-import { EVENT_REFRESH_CITIES } from "@/lib/whatson/eventNormalise.mjs";
 import { eventIdentityKey } from "@/lib/whatsOnRowShape.mjs";
 import { CITIES, parseCityId, type CityId } from "@/lib/cities";
 import type { EventsProvider } from "@/lib/events/provider";
@@ -38,18 +37,7 @@ import {
   type WhatsOnRow,
 } from "@/lib/whatsOn";
 
-/** The cities the events refresh lane knows how to ask an upstream about. */
-export const OUT_CITIES = EVENT_REFRESH_CITIES;
-/**
- * A city /api/out will ANSWER for, which is every city the app itself knows.
- *
- * Deliberately wider than OUT_CITIES. Coverage is `isOutCityCovered` below and
- * it is one predicate over one table, so a city with no bundled file gets the
- * honest "does not cover" body rather than a 400 the caller has to guess at.
- * Narrowing this to the refresh lane meant the three cities outside it (Bath,
- * Durham, Llandudno) could be a reader's chosen city on Places and still make
- * their own Out tab answer INVALID_REQUEST.
- */
+/** A city /api/out answers for: every city the app itself knows. */
 export type OutCity = CityId;
 export type { OutDay, OutQuery, OutResponse } from "@/lib/out/types";
 export { MAX_OUT_EVENTS, OUT_DAYS } from "@/lib/out/types";
@@ -68,11 +56,8 @@ export type BuildOutResponseOpts = {
   loadVenueMatchIndex?: (city: OutCity) => Promise<OutVenueMatchIndex | null>;
 };
 
-// A city is COVERED when a bundled events file for it ships. The param is open
-// to every refresh city so turning one on is data (run the refresh, commit the
-// file, add it here), but until that file exists the answer is an honest
-// "not covered yet" with zero rows. It may never be another city's listings:
-// serving London under a Bristol query is worse than saying nothing.
+// The cron refreshes every map city into the durable store, and each city
+// reads only its own rows. London also ships a bundled file as the fallback.
 const BUNDLED_EVENT_FILES: Partial<Record<OutCity, unknown>> = {
   london: rawEventsLondon,
 };
@@ -85,16 +70,8 @@ function isOutDay(value: string): value is OutDay {
   return (OUT_DAYS as readonly string[]).includes(value);
 }
 
-export function isOutCityCovered(city: OutCity): boolean {
-  return BUNDLED_EVENT_FILES[city] !== undefined;
-}
-
 function cityDisplayName(city: OutCity): string {
   return CITIES[city]?.displayName ?? city;
-}
-
-export function outCityNotCoveredReason(city: OutCity): string {
-  return `Out does not cover ${cityDisplayName(city)} yet.`;
 }
 
 export function parseOutQuery(params: URLSearchParams): OutQuery | null {
@@ -115,17 +92,15 @@ export type ServedOutEvents = {
   readStatus: "ready" | "degraded";
 };
 
-// The durable store holds only the bounded London refresh's rows, so only a
-// London answer may read it: London listings under a Bristol query is worse
-// than saying nothing. Another city's bundled events stand alone, and a
-// durable read that failed is reported rather than served as a quiet fallback
-// that reads "ready".
+// The durable store keeps each listing under the city whose box holds it, and
+// a read names its city, so a Bristol answer never carries London listings.
+// London also has its bundled file as the fallback. A durable read that failed
+// is reported rather than served as a quiet fallback that reads "ready".
 export async function loadServedOutEvents(
   city: OutCity,
   now: number,
 ): Promise<ServedOutEvents> {
   const bundled = loadBundledOutEvents(city);
-  if (city !== "london") return { rows: bundled, readStatus: "ready" };
   try {
     const { loadServedWhatsOnListingsWithFreshness } = await import(
       "@/lib/whatsOnListings.server"
@@ -134,6 +109,7 @@ export async function loadServedOutEvents(
       bundled,
       now,
       kind: "event",
+      city,
     });
     return { rows: served.rows, readStatus: served.readStatus };
   } catch (error) {
@@ -295,28 +271,12 @@ function unmatchedNoticeMetadata(rows: readonly WhatsOnRow[]): {
   return { places, placeCount: placeKeys.size, sources };
 }
 
-function notCoveredResponse(city: OutCity): OutResponse {
-  return {
-    status: "degraded",
-    listingsStatus: "degraded",
-    listingsReason: outCityNotCoveredReason(city),
-    events: [],
-    openPlans: [],
-    attribution: [],
-    observedAt: {},
-    providers: [],
-    reason: outCityNotCoveredReason(city),
-    venueMatch: "unavailable",
-  };
-}
-
 export async function buildOutResponse(
   query: OutQuery,
   opts: BuildOutResponseOpts = {},
 ): Promise<OutResponse> {
   const now = opts.now ?? Date.now();
   const city = query.city as OutCity;
-  if (!isOutCityCovered(city)) return notCoveredResponse(city);
 
   const liveProviders = opts.liveProviders ?? [
     createTicketmasterProvider(),

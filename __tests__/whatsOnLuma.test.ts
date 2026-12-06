@@ -1,0 +1,86 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+
+import { refreshLumaEvents } from "@/lib/events/luma.server";
+
+const NOW = Date.parse("2026-12-05T12:00:00.000Z");
+const fixture = (name: string) =>
+  readFileSync(path.join(__dirname, "fixtures/whats_on", name), "utf8");
+
+function lumaSite(pages: Record<string, string>) {
+  const asked: string[] = [];
+  const fetchImpl = (async (input: string | URL | Request) => {
+    const url = String(input instanceof Request ? input.url : input);
+    asked.push(url);
+    const body = pages[new URL(url).pathname];
+    return body === undefined ? new Response("missing", { status: 404 }) : new Response(body);
+  }) as typeof fetch;
+  return { asked, fetchImpl };
+}
+
+const allowRobots = async () => ({ allowed: true, evidence: "test" });
+const noPause = async () => {};
+
+describe("refreshLumaEvents", () => {
+  it("reads every UK place /discover lists and keeps public in-person events with a shown address", async () => {
+    const site = lumaSite({
+      "/discover": fixture("luma-discover.html"),
+      "/london": fixture("luma-london.html"),
+    });
+
+    const result = await refreshLumaEvents(NOW, {
+      fetchImpl: site.fetchImpl,
+      robots: allowRobots,
+      pause: noPause,
+    });
+
+    expect(site.asked).toEqual(["https://luma.com/discover", "https://luma.com/london"]);
+    expect(result.places).toEqual(["london"]);
+    expect(result.rows).toEqual([
+      expect.objectContaining({
+        kind: "event",
+        title: "The Aperitivo Club - London Launch",
+        startsAt: "2026-12-09T18:00:00.000Z",
+        priceGbp: 15,
+        source: { label: "Luma", url: "https://luma.com/67hwf1tv" },
+        sourceId: expect.stringMatching(/^evt-/),
+        lat: expect.any(Number),
+        lng: expect.any(Number),
+        observedAt: "2026-12-05T12:00:00.000Z",
+      }),
+      expect.objectContaining({
+        title: "Fireside Chat with Hermann Hauser: From ARM to Scaleup Europe",
+        priceGbp: 0,
+        source: { label: "Luma", url: "https://luma.com/q4lchudj" },
+      }),
+    ]);
+  });
+
+  it("throws rather than return a part read when a place page has no event data", async () => {
+    const site = lumaSite({
+      "/discover": fixture("luma-discover.html"),
+      "/london": "<html><body>Luma is down</body></html>",
+    });
+
+    await expect(
+      refreshLumaEvents(NOW, { fetchImpl: site.fetchImpl, robots: allowRobots, pause: noPause }),
+    ).rejects.toThrow("Luma /london: page data missing");
+  });
+
+  it("fetches nothing when robots.txt refuses the page", async () => {
+    const site = lumaSite({ "/discover": fixture("luma-discover.html") });
+
+    await expect(
+      refreshLumaEvents(NOW, {
+        fetchImpl: site.fetchImpl,
+        robots: async () => ({ allowed: false, evidence: "robots.txt disallows /discover" }),
+        pause: noPause,
+      }),
+    ).rejects.toThrow("REFUSED");
+    expect(site.asked).toEqual([]);
+  });
+});

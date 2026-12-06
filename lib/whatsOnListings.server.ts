@@ -24,6 +24,8 @@ export type LoadServedWhatsOnListingsOpts = {
   now: number;
   kind?: WhatsOnKind;
   window?: "tonight";
+  /** The city served. Absent means London. */
+  city?: string;
 };
 
 export type ServedWhatsOnListings = {
@@ -47,6 +49,7 @@ export async function loadServedWhatsOnListingsWithFreshness(
   const store = opts.store ?? whatsOnListingStore();
   const snap = await store.readAll({
     kind: opts.kind,
+    city: opts.city,
     sportStartsFrom: opts.now - POINT_ROW_GRACE_MS.sport,
     sportStartsBefore:
       opts.window === "tonight" ? tonightServiceWindow(opts.now).endMs : undefined,

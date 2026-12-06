@@ -1,7 +1,7 @@
-// The durable What's-On store holds only the bounded London refresh's rows.
-// Out's baseline may read it for London alone - London listings under another
-// city's query is worse than saying nothing - and a durable read that failed
-// must report degraded instead of serving the bundled fallback as "ready".
+// The durable What's-On store keeps each row under its own city. Out's baseline
+// reads one city at a time - London listings under another city's query is
+// worse than saying nothing - and a durable read that failed must report
+// degraded instead of serving the bundled fallback as "ready".
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
@@ -118,11 +118,15 @@ describe("Out durable listings", () => {
     expect(body.events).toEqual([]);
   });
 
-  it("never reads London durable rows for another city", async () => {
+  it("asks the durable store for the city it serves and no other", async () => {
+    durable.load.mockResolvedValueOnce({ rows: [], providerObservedAt: null, readStatus: "ready" });
+
     const served = await loadServedOutEvents("bristol", NOW);
 
     expect(served.readStatus).toBe("ready");
-    expect(durable.load).not.toHaveBeenCalled();
+    expect(durable.load).toHaveBeenCalledWith(
+      expect.objectContaining({ city: "bristol", kind: "event", bundled: [] }),
+    );
   });
 });
 

@@ -10,6 +10,7 @@ export declare const EVENT_REFRESH_CITIES: readonly string[];
 
 export declare const TICKETMASTER_SOURCE: EventSource;
 export declare const SKIDDLE_SOURCE: EventSource;
+export declare const LUMA_SOURCE: EventSource;
 
 export declare const TICKETMASTER_SEGMENT_KIND: Record<string, "music" | "sport" | "event">;
 export declare const SKIDDLE_EVENTCODE_KIND: Record<string, "music" | "sport" | "event">;
@@ -110,4 +111,10 @@ export declare function mapSkiddleEvent(
 export declare function normaliseSkiddleEvents(
   payload: unknown,
   opts?: MapEventOpts,
+): NormalisedEvents;
+
+/** Entries of a Luma discover page (`initialData.data.events`) as rows. */
+export declare function normaliseLumaEntries(
+  entries: unknown,
+  opts?: { observedAt: string },
 ): NormalisedEvents;

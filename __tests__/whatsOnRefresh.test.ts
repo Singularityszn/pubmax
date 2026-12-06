@@ -342,9 +342,13 @@ describe("refreshOfficialWhatsOnListings", () => {
     expect((await store.readAll()).rows.map((row) => row.id)).toEqual(["kept"]);
   });
 
-  it("keeps the previous store when one configured provider fails", async () => {
+  it("a failed provider keeps its own rows while another provider advances", async () => {
     const store = memoryStore();
-    await store.replaceKind("event", [eventRow("kept")], GENERATED);
+    await store.replaceKind(
+      "event",
+      [eventRow("old-ticketmaster"), eventRow("kept-luma", "Luma")],
+      GENERATED,
+    );
     const providers: OutLiveProvider[] = [
       {
         name: "ticketmaster",
@@ -352,16 +356,20 @@ describe("refreshOfficialWhatsOnListings", () => {
         fetchTonight: async () => [eventRow("new")],
       },
       {
-        name: "skiddle",
+        name: "luma",
         isConfigured: () => true,
         fetchTonight: async () => {
-          throw new Error("Skiddle unavailable");
+          throw new Error("Luma /london: page data missing");
         },
       },
     ];
     const result = await refreshOfficialWhatsOnListings({ now: NOW, store, providers });
-    expect(result).toMatchObject({ ok: false, written: 0, observedAt: null });
-    expect((await store.readAll()).rows.map((row) => row.id)).toEqual(["kept"]);
+    expect(result.ok).toBe(false);
+    expect(result.providers).toEqual([
+      expect.objectContaining({ name: "ticketmaster", rows: 1 }),
+      expect.objectContaining({ name: "luma", error: "Luma /london: page data missing" }),
+    ]);
+    expect((await store.readAll()).rows.map((row) => row.id).sort()).toEqual(["kept-luma", "new"]);
   });
 
   it("preserves rows from providers that are not configured", async () => {

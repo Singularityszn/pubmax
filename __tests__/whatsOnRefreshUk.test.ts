@@ -1,0 +1,132 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  refreshOfficialWhatsOnListings,
+  refreshWhatsOnListings,
+} from "@/lib/whatsOnRefresh.server";
+import type { WhatsOnListingStore } from "@/lib/whatsOnListingStore";
+import type { WhatsOnRow } from "@/lib/whatsOn";
+import { buildOutVenueMatchIndex } from "@/lib/out/venueMatch";
+import type { VenueRef } from "@/lib/venueIndex";
+
+const NOW = Date.parse("2026-08-24T20:00:00.000Z");
+const GENERATED = "2026-08-24T20:00:00.000Z";
+const LEXINGTON: VenueRef = {
+  id: "venue-1137z1c",
+  name: "The Lexington",
+  borough: "Islington",
+  lat: 51.5326,
+  lng: -0.1119,
+};
+
+function eventRow(id: string): WhatsOnRow {
+  return {
+    id,
+    placeName: "Jazz Cafe",
+    kind: "event",
+    startsAt: "2026-08-24T19:00:00.000Z",
+    endsAt: "2026-08-24T22:00:00.000Z",
+    title: "Live jazz",
+    source: { label: "Ticketmaster", url: `https://www.ticketmaster.co.uk/event/${id}` },
+    observedAt: "2026-08-24T10:00:00.000Z",
+    confidence: "listed",
+    sourceId: id,
+  };
+}
+
+function kindRow(kind: "music"): WhatsOnRow {
+  return {
+    id: `${kind}-1`,
+    placeName: "The Quiz Pub",
+    kind,
+    startsAt: "2026-08-25T19:30:00.000Z",
+    title: `${kind} listing`,
+    source: { label: "The Quiz Pub", url: "https://example.com/the-quiz-pub" },
+    observedAt: "2026-08-24T10:00:00.000Z",
+    confidence: "listed",
+  };
+}
+
+function memoryStore(): WhatsOnListingStore {
+  const rows = new Map<string, WhatsOnRow[]>();
+  return {
+    async replaceKind(kind, next) {
+      rows.set(kind, next);
+      return { written: next.length };
+    },
+    async readAll() {
+      return { rows: [...rows.values()].flat(), generatedAt: GENERATED };
+    },
+    async readGeneratedAt() {
+      return { generatedAt: GENERATED };
+    },
+  };
+}
+
+describe("UK What's-On refresh", () => {
+  it("keeps a UK-wide provider's rows in the city whose box holds them", async () => {
+    const store = memoryStore();
+    const manchester = { ...eventRow("tm-manchester"), placeName: "Albert Hall", lat: 53.4766, lng: -2.2475 };
+    const london = { ...eventRow("tm-london"), lat: 51.5392, lng: -0.1426 };
+    const brighton = { ...eventRow("tm-brighton"), placeName: "Brighton Dome", lat: 50.823, lng: -0.138 };
+    const pastGreaterLondon = { ...eventRow("tm-hatfield"), placeName: "Hatfield House", lat: 51.71, lng: -0.2 };
+    const noPoint = eventRow("tm-no-point");
+    const askedCities: string[] = [];
+    const result = await refreshOfficialWhatsOnListings({
+      now: NOW,
+      store,
+      providers: [
+        {
+          name: "ticketmaster",
+          isConfigured: () => true,
+          fetchRefresh: async () => [manchester, london, brighton, pastGreaterLondon, noPoint],
+        },
+      ],
+      loadVenueMatchIndex: async (city) => {
+        askedCities.push(city);
+        return buildOutVenueMatchIndex([LEXINGTON]);
+      },
+    });
+
+    expect(result.ok).toBe(true);
+    expect(result.providers).toEqual([
+      expect.objectContaining({
+        fetched: 5,
+        cityValid: 2,
+        rows: 2,
+        cities: { manchester: 1, london: 1 },
+      }),
+    ]);
+    expect(askedCities.sort()).toEqual(["london", "manchester"]);
+    expect((await store.readAll()).rows.map((row) => row.id).sort()).toEqual([
+      "tm-london",
+      "tm-manchester",
+    ]);
+  });
+
+  it("keeps provider music and sport beside the kind refreshers' own rows", async () => {
+    const store = memoryStore();
+    const gig = { ...eventRow("tm-gig"), kind: "music" as const };
+    const result = await refreshWhatsOnListings({
+      now: NOW,
+      store,
+      providers: [
+        {
+          name: "ticketmaster",
+          isConfigured: () => true,
+          fetchTonight: async () => [gig],
+        },
+      ],
+      refreshers: {
+        quiz: async () => [],
+        deal: async () => [],
+        music: async () => [kindRow("music")],
+        sport: async () => [],
+      },
+    });
+
+    expect(result.ok).toBe(true);
+    const music = (await store.readAll()).rows.filter((row) => row.kind === "music");
+    expect(music.map((row) => row.id).sort()).toEqual(["music-1", "tm-gig"]);
+  });
+});

@@ -330,6 +330,29 @@ describe("supabaseWhatsOnListingStore", () => {
     ]);
   });
 
+  it("stores each listing under the city whose box holds it, and reads one city at a time", async () => {
+    await supabaseWhatsOnListingStore.replaceKind(
+      "event",
+      [
+        eventRow("camden", { lat: 51.5392, lng: -0.1426 }),
+        eventRow("albert-hall", { placeName: "Albert Hall", lat: 53.4766, lng: -2.2475 }),
+        eventRow("no-point"),
+      ],
+      GENERATED,
+    );
+
+    expect(db.rows.map((row) => [row.id, row.city])).toEqual([
+      ["camden", "london"],
+      ["albert-hall", "manchester"],
+      ["no-point", "london"],
+    ]);
+    const ids = async (city?: string) =>
+      (await supabaseWhatsOnListingStore.readAll(city ? { city } : {})).rows.map((row) => row.id).sort();
+    expect(await ids()).toEqual(["camden", "no-point"]);
+    expect(await ids("manchester")).toEqual(["albert-hall"]);
+    expect(await ids("all")).toEqual(["albert-hall", "camden", "no-point"]);
+  });
+
   it("flags a hard write failure", async () => {
     await supabaseWhatsOnListingStore.replaceKind("event", [eventRow("kept")], GENERATED);
     db.failWrite = true;
