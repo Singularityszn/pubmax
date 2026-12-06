@@ -205,8 +205,8 @@ export const DATA_CREDITS: readonly DataCredit[] = [
     name: "Greene King pub menus",
     sourceUrl: "https://www.greeneking.co.uk/",
     licence: null,
-    attribution: "Each price names the Greene King menu it was read from and the day it was read.",
-    usedFor: "Listed drink prices at Greene King pubs, read from the chain's own menus. They are the publisher's prices, never a drinker's log.",
+    attribution: "Read from Greene King's own pub menus.",
+    usedFor: "Drink prices at Greene King pubs, read from the chain's own menus. They are the publisher's prices, never a drinker's log.",
     packMarks: [],
   },
   {
@@ -214,8 +214,8 @@ export const DATA_CREDITS: readonly DataCredit[] = [
     name: "Pubs' own websites",
     sourceUrl: null,
     licence: null,
-    attribution: "Each price names the pub's own page it was read from and the day it was read.",
-    usedFor: "Listed drink prices a pub publishes on its own website, read and credited to that page. They are the pub's prices, never a drinker's log.",
+    attribution: "Read from each pub's own website.",
+    usedFor: "Drink prices a pub publishes on its own website. They are the pub's prices, never a drinker's log.",
     packMarks: [],
   },
 ];
