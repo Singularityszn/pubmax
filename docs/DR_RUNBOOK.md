@@ -59,6 +59,18 @@ and the run log names no credential.
 
 #### One-time setup (the owner)
 
+Before adding GitHub secrets, check the backup plan locally from the application
+checkout. Set `PUBMAX_BACKUP_DB_URL`, `SUPABASE_URL`, `SUPABASE_ACCESS_TOKEN` and
+`RECOVERY_REPO_REMOTE` in the environment, then run:
+
+```sh
+node scripts/backup-to-recovery-repo.mjs --dry-run
+```
+
+The dry run checks the configuration and prints the plan. It does not connect to
+the database or repository, create a dump, or prove a restore. A restore drill
+requires a real backup and the steps below.
+
 Names only. The values never go in any repository.
 
 | Where | Name | Value |
