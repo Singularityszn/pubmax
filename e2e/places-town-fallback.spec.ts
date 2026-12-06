@@ -73,7 +73,6 @@ test("a town typed at the picker still opens its own arrival", async ({ page }) 
 // grows its line box into the tab bar's band. Rendered geometry is what
 // proves it, never the stylesheet's text.
 test("the town answer's licence credit is clear of the floating chrome", async ({ page }) => {
-  test.setTimeout(90_000);
   await page.setViewportSize({ width: 390, height: 844 });
 
   await page.goto("/places");
