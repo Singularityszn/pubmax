@@ -3,7 +3,7 @@ import { lastOf } from "@/lib/tuple";
 import { isWithinMaxAge } from "@/lib/communityPrice";
 import type { Provenance } from "@/lib/curation";
 import type { OptimisticSpillState } from "@/lib/feed";
-import { heldPriceWord, venueSourcedPrice } from "@/lib/venuePriceLane";
+import { heldPriceWord, venueBundlePrices, venueOldListedPrice, venueSourcedPrice } from "@/lib/venuePriceLane";
 import { heldPriceEvidence } from "@/lib/heldPriceEvidence";
 import { formatFreshness, hasPintPriceSemantics, type Venue } from "@/lib/venues";
 import { selectedVenuePintEvidence } from "@/lib/comparableVenuePint";
@@ -332,7 +332,26 @@ type SelectedPriceRecord = { stamp: VenuePriceStamp; report: VenuePriceStoryDrop
 
 function selectedPriceRecord(venue: Venue, drops: VenuePriceStoryDrop[], now: number): SelectedPriceRecord | null {
   const gbp = venue.cheapestPrice;
-  if (!isFiniteNumber(gbp)) return null;
+  if (!isFiniteNumber(gbp)) {
+    // An expired listing moves out of cheapestPrice. The pin and Overview still show it.
+    const old = venueOldListedPrice(venue, venueBundlePrices(venue), now);
+    return old ? {
+      report: null,
+      stamp: {
+        gbp: old.priceGbp,
+        provenance: "sourced",
+        label: "Price on record",
+        evidence: {
+          drink: old.drinkLabel?.trim() || null,
+          serving: old.servingSize?.trim() || old.measure?.trim() || null,
+          publisher: old.publisher?.trim() || null,
+          sourceUrl: firstHttp(old.sourceUrl) || null,
+          recordedAt: priceRecordDate(old.observedAt, now),
+          dateKind: "read",
+        },
+      },
+    } : null;
+  }
 
   // A refresh owns the amount even when a dataset row has the same number.
   // The refresh contract records no drink or serving.
