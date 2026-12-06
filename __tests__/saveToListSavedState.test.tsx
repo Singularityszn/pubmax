@@ -388,15 +388,18 @@ describe("SaveToListControl as the inspector moves between pubs", () => {
     });
 
     expect(chip("Date Night").disabled).toBe(true);
-    expect(container.querySelector(".saveToList > .saveToListToast")?.textContent).toBe(
-      "Could not load your lists. Close and open again.",
-    );
+    expect(container.textContent).toContain("We couldn't check your lists.");
   });
 
-  it("still asks the server for membership when the list registry answers an error", async () => {
+  it("says it could not check the custom lists, and a retry brings them back", async () => {
     window.localStorage.setItem("pubmax_handle", "mia");
+    let registryUp = false;
     authedFetch.mockImplementation(async (input: string) => {
-      if (input.includes("lists=1")) return new Response("no", { status: 500 });
+      if (input.includes("lists=1")) {
+        return registryUp
+          ? new Response(JSON.stringify({ lists: ["Friday pubs"] }), { status: 200 })
+          : new Response("no", { status: 503 });
+      }
       return new Response(
         JSON.stringify({
           saved: [
@@ -418,11 +421,25 @@ describe("SaveToListControl as the inspector moves between pubs", () => {
       await new Promise<void>((resolve) => setTimeout(resolve, 0));
     });
 
+    expect(chip("Date Night").disabled).toBe(true);
+    expect(() => chip("Friday pubs")).toThrow();
+    expect(container.textContent).toContain("We couldn't check your lists.");
+
+    registryUp = true;
+    await act(async () => {
+      [...container.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent === "Retry")!.click();
+    });
+    await act(async () => {
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    });
+
+    expect(container.textContent).not.toContain("We couldn't check");
+    expect(chip("Friday pubs").disabled).toBe(false);
     expect(chip("Date Night").getAttribute("aria-pressed")).toBe("true");
   });
 
   it("does not call a failed save a removal, and keeps this device's save, when the server answers the list unchanged", async () => {
-    // The saves route answers a failed write with 200 and the list as it was.
+    // An answer that leaves the list as it was does not confirm the press.
     window.localStorage.setItem("pubmax_handle", "mia");
     authedFetch.mockImplementation(async (input: string) => {
       if (input.includes("lists=1")) return new Response(JSON.stringify({ lists: [] }), { status: 200 });

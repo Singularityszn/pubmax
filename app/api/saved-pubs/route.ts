@@ -59,10 +59,11 @@ export async function GET(request: Request): Promise<Response> {
   const actor = readString(params.get("actor"));
 
   // ?lists=1 → the handle's custom list menu (story 33). Built-ins are known to
-  // the client; this returns only the handle's OWN custom lists. Fail-soft → [].
+  // the client; this returns only the handle's OWN custom lists.
   const ownHandle = await callerOwnedWithdrawnHandle(request, handle);
   if (params.get("lists")) {
     const lists = handle ? await savedListsStore(ownHandle).listCustom(handle) : [];
+    if (!lists) return savedListsUnavailable();
     return jsonNoStore({ lists }, { status: 200 });
   }
 
@@ -73,10 +74,12 @@ export async function GET(request: Request): Promise<Response> {
     handle: handle || undefined,
     actorHash: actor ? hashActor(actor) : undefined,
   });
-  if (read.status === "unavailable") {
-    return publicApiError("Saved lists are unavailable right now.", "STORE_UNAVAILABLE", 503, { retryable: true });
-  }
+  if (read.status === "unavailable") return savedListsUnavailable();
   return jsonNoStore({ saved: read.rows }, { status: 200 });
+}
+
+function savedListsUnavailable(): Response {
+  return publicApiError("Saved lists are unavailable right now.", "STORE_UNAVAILABLE", 503, { retryable: true });
 }
 
 export async function POST(request: Request): Promise<Response> {
@@ -138,6 +141,7 @@ export async function POST(request: Request): Promise<Response> {
       return publicApiError("Too many lists, slow down.", "RATE_LIMITED", 429, { retryable: true });
     }
     const lists = await savedListsStore().createList(ownership.handle, name);
+    if (!lists) return savedListsUnavailable();
     return jsonNoStore({ lists }, { status: 200 });
   }
 
@@ -173,15 +177,14 @@ export async function POST(request: Request): Promise<Response> {
 
   if (await savesLimited(request, ownership.handle)) return tooManySaves();
 
-  // toggleSaved is fail-soft: a store error returns the current list unchanged, so
-  // the client keeps its localStorage fallback in play rather than seeing a 503.
-  const saved = await savedPubsStore().toggleSaved({
+  const toggled = await savedPubsStore().toggleSaved({
     handle: ownership.handle,
     venueId,
     listType,
     ...(note ? { note } : {}),
   });
-  return jsonNoStore({ saved }, { status: 200 });
+  if (toggled.status === "unavailable") return savedListsUnavailable();
+  return jsonNoStore({ saved: toggled.rows }, { status: 200 });
 }
 
 function tooManySaves(): Response {
@@ -246,18 +249,12 @@ async function carryBeenHere(
       venueId,
       listType: BEEN_HERE_LIST,
     });
-    if (outcome === "unavailable") {
-      // Nothing is lost: every add is idempotent, so the device keeps its set
-      // and asks again on the next visit.
-      return publicApiError("Saved lists are unavailable right now.", "STORE_UNAVAILABLE", 503, {
-        retryable: true,
-      });
-    }
+    // Nothing is lost: every add is idempotent, so the device keeps its set
+    // and asks again on the next visit.
+    if (outcome === "unavailable") return savedListsUnavailable();
     carried.push(venueId);
   }
   const read = await savedPubsStore(ownership.handle).readSaved({ handle: ownership.handle });
-  if (read.status === "unavailable") {
-    return publicApiError("Saved lists are unavailable right now.", "STORE_UNAVAILABLE", 503, { retryable: true });
-  }
+  if (read.status === "unavailable") return savedListsUnavailable();
   return jsonNoStore({ saved: read.rows, carried, refused }, { status: 200 });
 }

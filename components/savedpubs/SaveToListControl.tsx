@@ -25,6 +25,7 @@ import { isPubVenueKind } from "@/lib/venueKindFilters";
 import "./saveToList.css";
 import { authedActionFetch, authedFetch } from "@/lib/authedFetch";
 import NearbyVisitCheckIn from "@/components/savedpubs/NearbyVisitCheckIn";
+import ReadUnavailable from "@/components/ui/read-unavailable";
 import { BEEN_HERE_LIST } from "@/lib/beenHere";
 
 // Save-a-venue-to-a-list control with CUSTOM LIST support (story 33). A small,
@@ -112,6 +113,9 @@ export default function SaveToListControl({
   const [busy, setBusy] = useState(false);
   const activeMutation = useRef<{ read: number } | null>(null);
   const [membershipRefresh, setMembershipRefresh] = useState(0);
+  // The lists or this pub's saves could not be read, so the picker holds its
+  // chips and offers the read again.
+  const [readFailed, setReadFailed] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const showToast = useCallback((message: string, duration?: number) => {
@@ -138,6 +142,7 @@ export default function SaveToListControl({
     setMembershipVenueId(venueId);
     setSavedIn(listsHolding(venueId, null));
     setServerVenueId(null);
+    setReadFailed(false);
     setToast(null);
   }
   // An in-place account switch leaves this control mounted (and its picker
@@ -152,6 +157,7 @@ export default function SaveToListControl({
     setSavedIn(listsHolding(venueId, null));
     setCustomLists([]);
     setServerVenueId(null);
+    setReadFailed(false);
     setToast(null);
   }
   // Which membership read may still land. A press (or a venue change) bumps it,
@@ -166,8 +172,7 @@ export default function SaveToListControl({
     membershipRead.current += 1;
   }, [accountKey]);
 
-  // Load the handle's custom lists lazily when the picker opens (cheap GET,
-  // fail-soft to just the built-ins).
+  // Load the handle's custom lists and this pub's saves when the picker opens.
   const loadLists = useCallback(async () => {
     if (activeMutation.current) return;
     const h = handle.trim();
@@ -179,34 +184,24 @@ export default function SaveToListControl({
       setServerVenueId(venueId);
       return;
     }
-    try {
-      const res = await authedFetch(
-        `/api/saved-pubs?handle=${encodeURIComponent(h)}&lists=1`,
-        {},
-        { requiresIdentity: true },
-      );
-      if (res.ok) {
-        const body = (await res.json()) as { lists?: string[] };
-        if (membershipRead.current !== read) return;
-        setCustomLists(Array.isArray(body.lists) ? body.lists : []);
-      } else {
-        discardBody(res);
-      }
-    } catch {
-      // Offline / error — the built-ins are always available regardless.
-    }
-    // What the server holds for this pub wins over this device's copy. It is
-    // asked whether or not the list registry answered, and its answer is
-    // dropped if a press or another venue came first.
-    const durable = await fetchSavedForHandle(h);
+    // What the server holds for this pub wins over this device's copy. Both
+    // answers are dropped if a press or another venue came first.
+    const [lists, durable] = await Promise.all([fetchCustomLists(h), fetchSavedForHandle(h)]);
     if (membershipRead.current !== read) return;
-    if (durable) {
+    if (lists && durable) {
+      setCustomLists(lists);
       setSavedIn(listsHolding(venueId, durable));
       setServerVenueId(venueId);
+      setReadFailed(false);
     } else {
-      showToast("Could not load your lists. Close and open again.");
+      setReadFailed(true);
     }
-  }, [handle, venueId, showToast]);
+  }, [handle, venueId]);
+
+  const retryRead = useCallback(() => {
+    setReadFailed(false);
+    setMembershipRefresh((version) => version + 1);
+  }, []);
 
   useEffect(() => {
     // Defer through a promise callback so setState never runs synchronously in
@@ -396,6 +391,8 @@ export default function SaveToListControl({
 
       {!identityResolved ? (
         <IdentityPendingLine onRetry={user ? retryIdentity : null} />
+      ) : readFailed ? (
+        <ReadUnavailable subject="your lists" onRetry={retryRead} />
       ) : toast ? (
         <p className="saveToListToast" role="status">
           {toast}
@@ -407,6 +404,25 @@ export default function SaveToListControl({
       </button>
     </section>
   );
+}
+
+/** The handle's own custom list names, or null when they could not be read. */
+async function fetchCustomLists(handle: string): Promise<string[] | null> {
+  try {
+    const res = await authedFetch(
+      `/api/saved-pubs?handle=${encodeURIComponent(handle)}&lists=1`,
+      {},
+      { requiresIdentity: true },
+    );
+    if (!res.ok) {
+      discardBody(res);
+      return null;
+    }
+    const body = (await res.json()) as { lists?: unknown };
+    return Array.isArray(body.lists) ? body.lists.filter((name): name is string => typeof name === "string") : null;
+  } catch {
+    return null;
+  }
 }
 
 // A failed identity read leaves the account unknown until something reads it

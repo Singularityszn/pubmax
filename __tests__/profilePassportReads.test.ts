@@ -84,6 +84,7 @@ function deps(reader: Reader, visibility: AccountVisibility, overrides: Partial<
 }
 
 const request = () => new Request("https://example.test/api/profiles/owner/been");
+const UNAVAILABLE = { ok: false, status: 503, code: "STORE_UNAVAILABLE" };
 
 describe("GET been", () => {
   it("gives the owner every source, the counts and their own cover", async () => {
@@ -189,23 +190,30 @@ describe("GET been", () => {
     ).toMatchObject({ status: 404 });
   });
 
-  it("treats a failed bearer check as a stranger", async () => {
-    const result = await readPassportBeen(
-      request(),
-      "owner",
-      deps("owner", "private", { verifyCaller: async () => { throw new Error("jwks down"); } }),
-    );
-    expect(result).toMatchObject({ status: 403 });
+  it.each<[string, Partial<PassportDeps>]>([
+    ["bearer", { verifyCaller: async () => { throw new Error("jwks down"); } }],
+    ["viewer profile", { profiles: { getByHandle: async () => row(OWNER, "private"), getByUserId: async () => { throw new Error("profiles down"); } } }],
+    ["follow", { follows: { isFollowing: async () => { throw new Error("follows down"); } } }],
+  ])("answers unavailable, never a refusal, when the %s check fails", async (_check, override) => {
+    const reader = override.verifyCaller ? "owner" : "mate";
+    for (const read of [readPassportBeen, readPassportOverlap, readPassportTaste, readPassportRanked]) {
+      expect(await read(request(), "owner", deps(reader, "private", override))).toMatchObject(UNAVAILABLE);
+    }
+  });
+
+  it.each<[string, Partial<PassportDeps>]>([
+    ["Want-to-try", { wanted: async () => { throw new Error("wanted down"); } }],
+    ["Night Profile", { nightProfile: async () => { throw new Error("night profile down"); } }],
+  ])("reads degraded, never a missing cover line, when the %s read fails", async (_source, override) => {
+    const result = await readPassportBeen(request(), "owner", deps("owner", "public", override));
+    expect(result.ok && result.body.status).toBe("degraded");
   });
 });
 
 describe("GET overlap", () => {
-  it.each(["blocked", "unavailable"])("refuses overlap when the live mate check is %s", async (state) => {
+  it("refuses overlap when the live mate check is blocked", async () => {
     const result = await readPassportOverlap(request(), "owner", deps("mate", "public", {
-      liveMutual: async () => {
-        if (state === "unavailable") throw new Error("relationship unavailable");
-        return false;
-      },
+      liveMutual: async () => false,
     }));
     expect(result).toEqual({
       ok: false,
@@ -213,6 +221,13 @@ describe("GET overlap", () => {
       code: "MATES_ONLY",
       error: "Only mates see this.",
     });
+  });
+
+  it("answers unavailable when the live mate check fails", async () => {
+    const result = await readPassportOverlap(request(), "owner", deps("mate", "public", {
+      liveMutual: async () => { throw new Error("relationship unavailable"); },
+    }));
+    expect(result).toMatchObject(UNAVAILABLE);
   });
 
   it("gives a mate the two name lists and nothing else", async () => {
@@ -291,7 +306,7 @@ describe("GET overlap", () => {
     }
   });
 
-  it.each(["owner", "mate"])("compares nothing when %s's Cambridge drop read fails", async (failedAuthor) => {
+  it.each(["owner", "mate"])("answers unavailable when %s's Cambridge drop read fails", async (failedAuthor) => {
     const read = vi.spyOn(pintDropsStore(), "listVisibleAuthorVenueIds").mockImplementation(
       async (author, _viewer, cityId) => {
         if (author === failedAuthor && cityId === "cambridge") throw new Error("city read unavailable");
@@ -302,8 +317,7 @@ describe("GET overlap", () => {
       const result = await readPassportOverlap(request(), "owner", deps("mate", "public", {
         dropVenueIds: defaultPassportDeps().dropVenueIds,
       }));
-      expect(result.ok).toBe(true);
-      expect(result.ok && result.body.been).toBeNull();
+      expect(result).toMatchObject(UNAVAILABLE);
     } finally {
       read.mockRestore();
     }
@@ -355,7 +369,7 @@ describe("GET overlap", () => {
     expect(overlap.ok && overlap.body.been).toBeNull();
   });
 
-  it("compares nothing when the mate's drop context lost its friends graph", async () => {
+  it("answers unavailable when the mate's drop context lost its friends graph", async () => {
     // A graph outage leaves the context with a handle and no mutuals, so
     // friends-only drops would vanish from the mate's side without an error.
     const result = await readPassportOverlap(
@@ -363,18 +377,17 @@ describe("GET overlap", () => {
       "owner",
       deps("mate", "public", { dropViewer: async () => ({ handle: "mate" }) }),
     );
-    expect(result.ok).toBe(true);
-    expect(result.ok && result.body.been).toBeNull();
+    expect(result).toMatchObject(UNAVAILABLE);
   });
 
-  it("keeps the Been read but compares nothing when venue aliases cannot be read", async () => {
+  it("keeps the Been read but answers the comparison unavailable when venue aliases cannot be read", async () => {
     const venueAliases = async (): Promise<(venueId: string) => string> => {
       throw new Error("alias files unavailable");
     };
     const been = await readPassportBeen(request(), "owner", deps("owner", "public", { venueAliases }));
     expect(been.ok && been.body.count).toBe(3);
     const overlap = await readPassportOverlap(request(), "owner", deps("mate", "public", { venueAliases }));
-    expect(overlap.ok && overlap.body.been).toBeNull();
+    expect(overlap).toMatchObject(UNAVAILABLE);
   });
 
   it("counts the viewer's own anonymous drops on their side", async () => {
@@ -395,7 +408,7 @@ describe("GET overlap", () => {
     expect(result.ok && result.body.been?.onlyThem).toEqual([]);
   });
 
-  it("drops the Been comparison when the complete drop read fails", async () => {
+  it("answers unavailable when the complete drop read fails", async () => {
     const result = await readPassportOverlap(
       request(),
       "owner",
@@ -405,10 +418,10 @@ describe("GET overlap", () => {
         },
       }),
     );
-    expect(result.ok && result.body.been).toBeNull();
+    expect(result).toMatchObject(UNAVAILABLE);
   });
 
-  it("drops the Been comparison when either list could not be read whole", async () => {
+  it("answers unavailable when either Been list could not be read", async () => {
     const result = await readPassportOverlap(
       request(),
       "owner",
@@ -418,10 +431,7 @@ describe("GET overlap", () => {
         },
       }),
     );
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    expect(result.body.been).toBeNull();
-    expect(result.body.topFive.length).toBeGreaterThan(0);
+    expect(result).toMatchObject(UNAVAILABLE);
   });
 
   it.each<Reader>(["anon", "stranger", "owner"])("refuses %s, even on a public account", async (reader) => {
@@ -449,6 +459,13 @@ describe("GET taste", () => {
       deps("owner", "public", { drops: async () => [], rankings: async () => [] }),
     );
     expect(result).toEqual({ ok: true, body: { facts: [] } });
+  });
+
+  it.each<[string, Partial<PassportDeps>]>([
+    ["rankings", { rankings: async () => { throw new Error("rankings down"); } }],
+    ["drops", { drops: async () => { throw new Error("drops down"); } }],
+  ])("answers unavailable, never an empty card, when the %s read fails", async (_source, override) => {
+    expect(await readPassportTaste(request(), "owner", deps("owner", "public", override))).toMatchObject(UNAVAILABLE);
   });
 
   it.each<Reader>(["anon", "stranger", "mate"])("refuses %s", async (reader) => {

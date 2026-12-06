@@ -114,7 +114,7 @@ export type BeenBody = {
   status: "ready" | "degraded";
   count: number;
   venues: BeenVenue[];
-  /** Open Want-to-try rows, or null when that read failed. */
+  /** Open Want-to-try rows, or null when that read failed and the body is degraded. */
   wantToTryCount: number | null;
   /** The owner's own Night Profile line. Never sent to anybody else. */
   cover: { patch: string | null } | null;
@@ -123,7 +123,7 @@ export type BeenBody = {
 export type OverlapBody = {
   topFive: PassportVenue[];
   wantToTry: PassportVenue[];
-  /** Null when either Been list could not be read whole: a short list would say "only you" wrongly. */
+  /** Null when either Been list reached its limit: a short list would say "only you" wrongly. */
   been: BeenCompare<ComparedVenue> | null;
 };
 export type TasteBody = { facts: TasteFact[] };
@@ -137,35 +137,30 @@ const UNAVAILABLE: PassportFailure = { ok: false, status: 503, code: "STORE_UNAV
 
 type Viewer = { relation: PassportRelation; viewerProfile: ProfileRecord | null };
 
-async function resolveViewer(request: Request, profile: ProfileRecord, deps: PassportDeps): Promise<Viewer> {
-  const stranger: Viewer = { relation: "stranger", viewerProfile: null };
-  let viewerUserId: string | null;
+/** Who is asking. A failed check is unavailable, never a stranger: it would refuse a reader it could not check. */
+async function resolveViewer(
+  request: Request,
+  profile: ProfileRecord,
+  deps: PassportDeps,
+): Promise<({ ok: true } & Viewer) | PassportFailure> {
   try {
-    viewerUserId = (await deps.verifyCaller(request))?.trim() || null;
-  } catch {
-    return stranger;
-  }
-  if (!viewerUserId) return stranger;
-  const owner = profile.userId?.trim() || null;
-  if (owner && owner === viewerUserId) return { relation: "owner", viewerProfile: profile };
-  let viewerProfile: ProfileRecord | null;
-  try {
-    viewerProfile = await deps.profiles.getByUserId(viewerUserId);
-  } catch {
-    return stranger;
-  }
-  const viewerHandle = normalizeHandle(viewerProfile?.handle ?? "");
-  if (!viewerProfile || !viewerHandle || viewerProfile.tombstonedAt) return stranger;
-  try {
+    const viewerUserId = (await deps.verifyCaller(request))?.trim() || null;
+    if (!viewerUserId) return { ok: true, relation: "stranger", viewerProfile: null };
+    const owner = profile.userId?.trim() || null;
+    if (owner && owner === viewerUserId) return { ok: true, relation: "owner", viewerProfile: profile };
+    const viewerProfile = await deps.profiles.getByUserId(viewerUserId);
+    const viewerHandle = normalizeHandle(viewerProfile?.handle ?? "");
+    if (!viewerProfile || !viewerHandle || viewerProfile.tombstonedAt) {
+      return { ok: true, relation: "stranger", viewerProfile: null };
+    }
     const [viewerFollowing, followsViewer] = await Promise.all([
       deps.follows.isFollowing(viewerHandle, profile.handle),
       deps.follows.isFollowing(profile.handle, viewerHandle),
     ]);
-    return isMutual(resolveFollowRelation({ viewerFollowing, followsViewer }))
-      ? { relation: "mate", viewerProfile }
-      : { relation: "stranger", viewerProfile };
+    const relation = isMutual(resolveFollowRelation({ viewerFollowing, followsViewer })) ? "mate" : "stranger";
+    return { ok: true, relation, viewerProfile };
   } catch {
-    return stranger;
+    return UNAVAILABLE;
   }
 }
 
@@ -354,7 +349,9 @@ export async function readPassportBeen(
   const loaded = await loadProfile(request, rawHandle, deps);
   if (!loaded.ok) return loaded;
   const { profile } = loaded;
-  const { relation } = await resolveViewer(request, profile, deps);
+  const viewer = await resolveViewer(request, profile, deps);
+  if (!viewer.ok) return viewer;
+  const { relation } = viewer;
   const access = passportAccess("been", relation, accountIsPrivate(profile.visibility));
   if (access === "none") return PRIVATE;
   const userId = profile.userId?.trim() || "";
@@ -368,7 +365,7 @@ export async function readPassportBeen(
     ok: true,
     body: {
       access,
-      status: been.degraded ? "degraded" : "ready",
+      status: been.degraded || wanted.failed || night.failed ? "degraded" : "ready",
       count: been.venues.length,
       venues: been.venues,
       wantToTryCount: wanted.failed ? null : wanted.value.length,
@@ -386,7 +383,8 @@ async function rankedWithNames(profileId: string, deps: PassportDeps): Promise<P
 
 /**
  * One side of the comparison: the folded Been list plus every venue the
- * complete drop read names, on current ids. Null when any source failed.
+ * complete drop read names, on current ids. Null when a source reached its
+ * limit. Throws when a source failed.
  */
 async function comparedSide(
   request: Request,
@@ -398,7 +396,7 @@ async function comparedSide(
   const viewer = relation === "owner" ? { handle: profile.handle } : await deps.dropViewer(request);
   // A mate's context with no mutuals lost its friends graph, so friends-only
   // drops would be missing from this side without an error.
-  if (relation !== "owner" && !viewer?.mutualHandles) return null;
+  if (relation !== "owner" && !viewer?.mutualHandles) throw new Error("The friends graph could not be read.");
   const [fold, dropIds, aliases] = await Promise.all([
     foldBeen(request, profile, relation, access, deps),
     settle(
@@ -408,8 +406,11 @@ async function comparedSide(
     settle(() => deps.venueAliases(), identity),
   ]);
   // The dated drop timeline is capped, but the complete drop read below
-  // covers its venues, so only the other sources decide completeness.
-  if (fold.degraded || !fold.complete || dropIds.failed || aliases.failed) return null;
+  // covers its venues, so only the other sources decide completeness. A failed
+  // source throws, so the comparison says it could not check. A capped one
+  // compares nothing.
+  if (fold.degraded || dropIds.failed || aliases.failed) throw new Error("A Been source could not be read.");
+  if (!fold.complete) return null;
   const canonical = aliases.value;
   const known = new Set(fold.venues.map((venue) => venue.venueId));
   const missing = [...new Set(dropIds.value.map(canonical))].filter((venueId) => venueId && !known.has(venueId));
@@ -457,14 +458,16 @@ export async function readPassportOverlap(
   const loaded = await loadProfile(request, rawHandle, deps);
   if (!loaded.ok) return loaded;
   const { profile } = loaded;
-  const { relation, viewerProfile } = await resolveViewer(request, profile, deps);
+  const viewer = await resolveViewer(request, profile, deps);
+  if (!viewer.ok) return viewer;
+  const { relation, viewerProfile } = viewer;
   if (passportAccess("overlap", relation, accountIsPrivate(profile.visibility)) === "none" || !viewerProfile) {
     return MATES_ONLY;
   }
   try {
     if (!(await deps.liveMutual(viewerProfile, profile.handle))) return MATES_ONLY;
   } catch {
-    return MATES_ONLY;
+    return UNAVAILABLE;
   }
   try {
     const [mineRanked, theirsRanked, mineWanted, theirsWanted, canonical, been] = await Promise.all([
@@ -497,7 +500,9 @@ export async function readPassportTaste(
   const loaded = await loadProfile(request, rawHandle, deps);
   if (!loaded.ok) return loaded;
   const { profile } = loaded;
-  const { relation } = await resolveViewer(request, profile, deps);
+  const viewer = await resolveViewer(request, profile, deps);
+  if (!viewer.ok) return viewer;
+  const { relation } = viewer;
   if (passportAccess("taste", relation, accountIsPrivate(profile.visibility)) === "none") return OWNER_ONLY;
 
   const [drops, ranked, canonical] = await Promise.all([
@@ -505,6 +510,8 @@ export async function readPassportTaste(
     settle(() => rankedWithNames(profile.id, deps), [] as PassportRankedRow[]),
     canonicalizer(deps),
   ]);
+  // A missing source would hide a fact that is stored, so the card says it could not check.
+  if (drops.failed || ranked.failed) return UNAVAILABLE;
   const topFive = rankedOnCurrentIds(ranked.value, canonical).slice(0, 5);
   const enriched = await Promise.all(
     topFive.map(async (row) => {
@@ -530,8 +537,9 @@ export async function readPassportRanked(
 ): Promise<PassportResult<RankedBody>> {
   const loaded = await loadProfile(request, rawHandle, deps);
   if (!loaded.ok) return loaded;
-  const { relation } = await resolveViewer(request, loaded.profile, deps);
-  if (relation !== "owner") return OWNER_ONLY;
+  const viewer = await resolveViewer(request, loaded.profile, deps);
+  if (!viewer.ok) return viewer;
+  if (viewer.relation !== "owner") return OWNER_ONLY;
   try {
     const rows = await rankedWithNames(loaded.profile.id, deps);
     return {
