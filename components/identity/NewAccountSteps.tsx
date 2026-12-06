@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { accountBoundFetch, type AccountAuthSnapshot } from "@/lib/accountBoundFetch";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import { isValidBirthDate } from "@/lib/privateIdentity";
+import { discardBody } from "@/lib/responseBody";
 import "./newAccountSteps.css";
 
 type Step = "name" | "birthday" | "done" | "tips";
@@ -77,7 +78,10 @@ export default function NewAccountSteps({
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body),
       });
-      if (response.ok) return true;
+      if (response.ok) {
+        discardBody(response);
+        return true;
+      }
       const reply = await response.json().catch(() => ({}));
       setError(offlineOrMessage(errorMessageFrom(reply, fallback)));
       return false;
