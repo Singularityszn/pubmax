@@ -88,9 +88,7 @@ export async function generateMetadata({
   }
   if (placeArrival) {
     const title = `${placeArrival.name} pub map`;
-    const description =
-      `Browse pubs mapped in ${placeArrival.name}. ` +
-      "No prices have been logged here yet.";
+    const description = `Browse pubs mapped in ${placeArrival.name}.`;
     const url = ukPlaceMapUrl(placeArrival);
     return {
       title,
