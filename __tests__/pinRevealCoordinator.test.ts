@@ -46,6 +46,7 @@ function harness({
   const visibility: boolean[] = [];
   const reveals: Array<{ reason: string; generation: number }> = [];
   const timeoutRecoveries: number[] = [];
+  const basemapStalls: number[] = [];
   let noticeOwner: BasemapNoticeOwner = "none";
 
   const coordinator = createPinRevealCoordinator({
@@ -90,6 +91,10 @@ function harness({
       noticeOwner = "none";
       timeoutRecoveries.push(generation);
     },
+    onBasemapStalled: (generation: number) => {
+      noticeOwner = "timeout";
+      basemapStalls.push(generation);
+    },
     onReveal: (reason, generation) => {
       const notice = revealTimeoutNotice(reason, noticeOwner, {
         basemapPainted,
@@ -108,6 +113,7 @@ function harness({
     visibility,
     reveals,
     timeoutRecoveries,
+    basemapStalls,
     renderListeners,
     idleListeners,
     timers,
@@ -436,6 +442,52 @@ describe("pin reveal coordinator", () => {
     h.fireRender();
     expect(h.visibility).toEqual([true]);
     expect(h.reveals).toEqual([{ reason: "pins", generation: 1 }]);
+  });
+
+  // Showing a hidden layer makes MapLibre lay its source out again. A render
+  // in that gap has no pin on it, so it cannot confirm the visible frame.
+  it("keeps the chrome until the shown layers have laid their source out", () => {
+    const h = harness({ requiresBasemapPaint: false, confirmVisibleFrameBeforeReveal: true, compositeConfirmFrames: 2 });
+    h.coordinator.arm();
+    h.fireRender();
+    expect(h.visibility).toEqual([false, true]);
+
+    h.setPinsPaintable(false);
+    h.fireRender();
+    h.fireFrame();
+    h.fireFrame();
+    expect(h.reveals).toEqual([]);
+
+    h.setPinsPaintable(true);
+    h.fireRender();
+    h.fireFrame();
+    h.fireFrame();
+    expect(h.reveals).toEqual([{ reason: "pins", generation: 1 }]);
+  });
+
+  it("names a basemap that never paints after a local reveal, and retires the notice when it does", () => {
+    const h = harness({ requiresBasemapPaint: false });
+    h.coordinator.arm();
+    h.fireRender();
+    expect(h.reveals).toEqual([{ reason: "pins", generation: 1 }]);
+    expect(h.basemapStalls).toEqual([]);
+
+    h.fireCeiling();
+    expect(h.basemapStalls).toEqual([1]);
+    expect(h.getNoticeOwner()).toBe("timeout");
+
+    h.setBasemapPainted(true);
+    h.fireRender();
+    expect(h.timeoutRecoveries).toEqual([1]);
+  });
+
+  it("owes no basemap notice when the tiles painted before the ceiling", () => {
+    const h = harness({ requiresBasemapPaint: false });
+    h.coordinator.arm();
+    h.fireRender();
+    h.setBasemapPainted(true);
+    h.fireCeiling();
+    expect(h.basemapStalls).toEqual([]);
   });
 
   it("reveals a fixed walk only after its local pins and composite paint, without waiting for tiles", () => {
