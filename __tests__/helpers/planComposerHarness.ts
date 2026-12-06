@@ -12,7 +12,7 @@ export function prerequisite<T>(value: T | null | undefined, what: string): T {
 }
 
 export async function openPlanSuggestions(root: ParentNode = document): Promise<void> {
-  const button = root.querySelector<HTMLButtonElement>(".planOwnCrawl__entry .screenSecondary button");
+  const button = root.querySelector<HTMLButtonElement>("details.planMore > button");
   if (button) await act(async () => button.click());
 }
 

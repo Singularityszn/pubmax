@@ -42,12 +42,14 @@ test.beforeEach(async ({ page }) => {
   await signInForPlanner(page);
 });
 
-test("the suggestions button opens the Plan guide", async ({
+test("a blank Plan opens on the crawl builder, with suggestions behind More", async ({
   page,
 }) => {
   await page.goto("/plan");
 
   await expect(page.getByRole("heading", { name: DESCRIBE_FIRST_HEADING })).toBeVisible();
+  await expect(page.getByRole("searchbox", { name: "Find a pub" })).toBeVisible();
+  await page.locator("details.planMore > summary").click();
   await expect(page.getByRole("button", { name: "Suggest pubs", exact: true })).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Where should the night happen?" }),

@@ -308,7 +308,6 @@ test.describe("the stop cards under a thumb", () => {
     });
     const { touch, surface } = await touchPage(page, async () => {
       await page.goto("/plan");
-      await page.getByRole("button", { name: "Build a crawl", exact: true }).tap();
       const search = page.getByRole("searchbox", { name: "Find a pub" });
       await expect(page.getByRole("list", { name: "Stops, in walking order" })).toHaveCount(0);
       for (const name of ["The Elephants Head", "The Oxford Arms", "The Black Heart"]) {
