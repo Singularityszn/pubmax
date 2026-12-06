@@ -63,7 +63,7 @@ const SPECULATION_RULES = {
     {
       source: "list",
       /* Social owns the chronological and public discovery surfaces. */
-      urls: ["/crawls", "/social", "/social?tab=discover"],
+      urls: ["/crawls", "/social?tab=discover"],
       eagerness: "moderate",
     },
     {
