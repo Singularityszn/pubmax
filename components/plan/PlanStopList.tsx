@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowLeftRight, Ellipsis, X } from "lucide-react";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 
+import PlanAddMorePubs from "@/components/plan/PlanAddMorePubs";
 import { planStopPrice } from "@/components/plan/planStopPrice";
 import type { DraftStop } from "@/components/plan/PlanComposer";
 import { useStopGestures } from "@/components/plan/useStopGestures";
@@ -172,6 +173,10 @@ export type PlanStopListProps = {
   onPick?: (key: number, venue: PlanVenueOption) => void;
   onReorder: (from: number, to: number) => void;
   onAdd?: () => void;
+  /** Add more pubs: adds a chosen pub to the route. Replaces the blank stop button. */
+  onAddVenue?: (venue: PlanVenueOption) => void;
+  /** The night's London start, for the long route note. */
+  startInput?: string;
 };
 
 /**
@@ -203,6 +208,8 @@ export default function PlanStopList({
   onPick,
   onReorder,
   onAdd,
+  onAddVenue,
+  startInput,
 }: PlanStopListProps) {
   const [revealedKey, setRevealedKey] = useState<number | null>(null);
   const [revealedOn, setRevealedOn] = useState(refreshKey);
@@ -467,9 +474,23 @@ export default function PlanStopList({
           <option key={venue.id} value={value}>{value === venue.name ? placeOf(venue) : null}</option>
         ))}
       </datalist>
-      <button className="planComposer__add planStops__add" type="button" disabled={!canAdd} onClick={onAdd}>
-        Add another stop
-      </button></>}
+      {onAddVenue ? (
+        <PlanAddMorePubs
+          stops={stops.filter((stop, index) => isCard(stop, index))}
+          venueById={venueById}
+          pubs={venues}
+          measured={measured}
+          canAdd={canAdd}
+          allowPintPrices={allowPintPrices}
+          startInput={startInput}
+          onAdd={onAddVenue}
+          onAddByHand={onAdd}
+        />
+      ) : (
+        <button className="planComposer__add planStops__add" type="button" disabled={!canAdd} onClick={onAdd}>
+          Add another stop
+        </button>
+      )}</>}
     </div>
   );
 }

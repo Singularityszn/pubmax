@@ -42,6 +42,7 @@ import { haptic } from "@/lib/nativeHaptics";
 import { PLAN_FIELD_LABEL, PLAN_HEADING, PLAN_RESUBMIT_LABEL } from "@/lib/planCopy";
 import { planTimeWindowsOff, type PlanAreaTimeFits } from "@/lib/planAreaHours";
 import { moveItem } from "@/lib/planStopReorder";
+import { nearestNeighbourOrder } from "@/lib/planAddMorePubs";
 import { heldSwapLine, isPriceLedAsk, swapDraftStop, swapPriceNote } from "@/lib/planStopSwap";
 import {
   measuredLegMinutes, routeHasKnownPintServings, routeHeading, routeStartLabel, routeSummaryLine, type MeasuredLegMinutes,
@@ -3110,6 +3111,16 @@ function PlanComposerForm({
     );
   }
 
+  /** Add more pubs: the chosen pub joins, and the route walks nearest-first from Stop 1. */
+  function addVenue(venue: PlanVenueOption) {
+    if (stops.length >= MAX_PLAN_STOP_COUNT) return;
+    const added = pickedPlanStop({ key: Math.max(0, ...stops.map((stop) => stop.key)) + 1, venueId: "", venueName: "", alternatives: [] }, venue);
+    applyStopIdentityMutation(
+      nearestNeighbourOrder([...stops, added], (stop) => venueById.get(stop.venueId)),
+      `${venue.name} added. Refresh the route before locking.`,
+    );
+  }
+
   /** One card moved to a new place. The haptic is the gesture's: a kept drop. */
   function reorderStops(from: number, to: number) {
     applyStopIdentityMutation(
@@ -3940,6 +3951,8 @@ function PlanComposerForm({
         onPick={pickVenue}
         onReorder={reorderStops}
         onAdd={addStop}
+        onAddVenue={addVenue}
+        startInput={startTime}
       />
       {routeCheckNoticeText ? <p className="planResult__provenance">{routeCheckNoticeText}</p> : null}
     </fieldset>
