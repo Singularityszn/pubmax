@@ -22,7 +22,7 @@ export function MapOnboardingOverlay({
   // The scrim and the close glyph both leave. Escape now does too, so the
   // keyboard has the same way out the pointer has.
   const panelRef = useRef<HTMLDivElement>(null);
-  useDismissOnEscape(true, onDismiss, panelRef);
+  useDismissOnEscape(true, onDismiss, panelRef, false, false, true);
   return (
     <div
       ref={panelRef}

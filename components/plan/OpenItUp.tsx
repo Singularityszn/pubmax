@@ -106,7 +106,7 @@ export default function OpenItUp({ planId, state }: { planId: string; state: Pla
         return;
       }
       trackHostLoopStep("open", outcome);
-      // The crew now holds the plan, and every seat token was rotated with it.
+      // The crew now holds the plan.
       clearPlanCapability(planId);
       window.location.assign(crewPath(outcome.crewId));
     } catch {

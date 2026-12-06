@@ -29,7 +29,7 @@ Set these in the Vercel project (Settings → Environment Variables).
 | `SUPABASE_STORAGE_BUCKET` | Storage bucket name for Pint Drop photos. Defaults to `pint-drops` if unset. |
 | `NEXT_PUBLIC_SUPABASE_URL` | Public Supabase URL used by browser auth/realtime. Usually the same value as `SUPABASE_URL`. |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public browser key for Supabase Auth/Realtime. Safe to expose; do **not** use the service-role key. |
-| `OPENAI_API_KEY` | **Server-only** key for Social post, comment, and quote moderation. See the [cron failure posture](CRON_PLANE_RUNBOOK.md#failure-posture-never-fake-success) for missing-key responses and production diagnostics. Keyless local app behavior remains available. |
+| `OPENAI_API_KEY` | **Server-only** key for Social photo checks and owned-image scans. See the [image rules](rules/lib-images-uploads-and-photo-walls.md#social-image-checks) for Social publication and missing-key behaviour. |
 | `ADMIN_TOKEN` | Moderator auth for `/admin` and moderation APIs. Prefer the httpOnly session cookie from `POST /api/admin/session` (the admin console never needs to keep sending the raw token). The `x-admin-token` header remains accepted for scripts/back-compat. If unset, moderation is open **only** in dev/test (`NODE_ENV`) — always set it anywhere reachable, including preview deployments. **Required in production:** `assertServerEnv()` refuses to start if this is unset (FATAL at route import). |
 | `SOCIAL_MODERATOR_STAFF_ROLE_ID` | Server-only UUID of the active `private_social_staff_roles` moderator bound to the existing admin token/session. Social moderation SQL validates that the role is active and not revoked before reads or writes. |
 | `RATE_LIMIT_SALT` | At least 32 random bytes for `sha256(salt:ip)` IP hashing (raw IPs never reach the DB or logs) and the fallback trusted Plan-signing key. Defaults are allowed only for non-trusted local helpers. **Required in production:** `assertServerEnv()` refuses to start if this is unset, short, or still the dev default. |
@@ -140,6 +140,20 @@ Quick post-migration smoke:
 - With a signed-in account-linked `@alice` and a live `@bob` profile, `POST /api/messages` with `{ "action": "send", "handle": "alice", "other": "bob", "body": "hello" }` returns `201`.
 - `POST /api/ratings` with `{ "kind": "venue", "venueId": "venue-16pnwmm", "handle": "alice", "rating": 5 }` returns `200`.
 - Anonymous REST reads of raw `conversations`, `messages`, `drink_ratings`, and `venue_ratings` should not expose rows.
+
+#### Rate-limit cleanup
+
+Migration [`0291`](../supabase/migrations/20261202100000_0291_rate_limit_independent_cleanup.sql)
+moves expired-row cleanup out of `check_rate_limit` and
+`charge_round_price_line`. The independent cleanup function,
+`public.prune_expired_rate_limits()`, deletes a bounded batch and skips locked
+rows. The migration owns the batch limit and the `pg_cron` schedule.
+
+If `pg_cron` is unavailable or `cron.database_name` is unset, the migration
+emits a notice and installs no job. Configure an independent scheduler to call
+`public.prune_expired_rate_limits()` with service-role credentials at the
+interval specified in the migration. Limiter requests do not replace that
+scheduler.
 
 ### 2. Create the storage bucket
 
@@ -351,20 +365,13 @@ detail pack:
 
 | Output | Role |
 |---|---|
-| `public/data/venues_slim.manifest.json` | London map shard manifest for viewport loading. |
-| `public/data/venues_slim.core.json` and `public/data/venues_slim.cell.*.json` | London map rows loaded for the opening viewport and later camera bounds. |
-| `public/data/venues_slim.json` | Complete compatibility index for server and whole-index readers. |
+| London venue artifacts | See the [venue index guide](../README.md#venue-detail-index) for generated files, consumers and local fallbacks. |
 | `public/data/cities/*/venues_slim*.json` | City slim indexes, compatibility cores, and manifests. |
 | `public/data/uk_base/` | Deferred, viewport-streamed unverified UK pub layer. See its README for the delivery contract. |
-| `data/generated/venue_detail_index.json` | Byte-offset manifest for lazy detail reads. |
-| `data/generated/venue_details.jsonl` | Per-venue detail payloads: pub price rows or curated venue facts (not committed). |
 
 Do not commit the `data/generated/` detail binaries. Vercel/CI regenerates all
 build-time packs in `npm run build`; the UK base pack remains committed so first
-paint never needs server-side generation. If venue detail artifacts are absent
-locally, `lib/venueDetailArtifact.server.ts` falls back to the raw pint dataset plus
-`data/famous_venues/` outside production so `/api/venue/[id]` still works in
-dev/test.
+paint never needs server-side generation.
 
 ## Continuous integration and deployment checks
 
@@ -496,7 +503,7 @@ so this command works from a clean worktree:
 
 | Failure | Fix |
 |---|---|
-| `A deploy revision is required for production builds` from a pulled environment (`VERCEL_GIT_COMMIT_SHA=""`, no deployment id) | `lib/dataRevision.mjs`: the working tree names the revision; only a build with no environment AND no git refuses. |
+| `A deploy revision is required for production builds` from a pulled environment (`VERCEL_GIT_COMMIT_SHA=""`, no deployment id) | See [Build data revision](#build-data-revision). |
 | `--prebuilt` refusing a `--prod` output for a preview target | The build runs in the cloud, so there is one target and no `builds.json` to edit. |
 | Upload ENOENT on `docs/**` from a whole-project trace | `lib/venueIndexOsm.ts`: the dynamic path is marked, and the two functions that traced 10,044 and 10,034 files now trace 295 and 285. |
 | `Could not load the "sharp" module using the linux-arm64 runtime` | A cloud build installs the linux binaries; `--prebuilt` is refused. |
@@ -645,6 +652,17 @@ from the runtime of every CLI deploy. `lib/buildInfo.mjs` now owns the rule,
 `PUBMAX_BUILD_TIME`. Next replaces a static `process.env.NAME` member expression
 with the build-time literal, so the route must read each name directly and never
 through a variable key. Pin: `__tests__/deploymentVersionRoute.test.ts`.
+
+### Build data revision
+
+`lib/dataRevision.mjs` resolves the revision from release metadata first, then
+Git HEAD, then the `PUBMAX_BUILD_COMMIT_SHA` stamp sent by `npm run deploy:preview`.
+The Git and CLI fallbacks use up to 12 characters of the commit SHA. A production
+build fails if none of these sources gives a revision.
+
+Next, the data shards and the Discover board generator use the same resolver.
+The generator sets `NEXT_PUBLIC_SW_VERSION` before it loads its data modules,
+because it runs before Next sets that value.
 
 ### Known GitHub check sources
 

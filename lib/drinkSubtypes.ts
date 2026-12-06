@@ -1,15 +1,8 @@
 // Second-level drink taxonomy — the "any drink, not just the family" layer.
 // ---------------------------------------------------------------------------
-// lib/drinks.ts owns the CLOSED twelve-category union (beer/wine/whisky/gin/
-// vodka/rum/cocktail/shot/alcohol-free/soft-drink/coffee/other). That union is
-// load-bearing: the DB CHECK
-// constraint, persona validation (lib/personaDrinks.ts) and the pin-glyph lens
-// must change with it. Subtypes live HERE, in a second level that REFINES a
-// category instead of widening it:
-//
-//     rum        → white / dark / spiced / aged / overproof
-//     whisky     → scotch / single malt / bourbon / irish / japanese / rye
-//     beer       → lager / pilsner / pale ale / IPA / bitter / stout / …
+// lib/drinks.ts owns the closed category union shared by persistence and lenses.
+// Subtypes refine those categories without widening the union.
+// Category changes must preserve database, persona and glyph constraints.
 //
 // Two invariants keep the old paths untouched:
 //   1. A subtype NEVER replaces its category. Picking "dark rum" sets
@@ -50,11 +43,10 @@ export type DrinkSubtype = {
   readonly tokens: readonly string[];
 };
 
-// The curated table. Deliberately shallow and finite: a starter vocabulary a
-// London bar menu actually uses, not an exhaustive spirits encyclopedia. Order
-// within a category drives chip order; order ACROSS the table drives the
-// first-hit-wins classifier, so the more specific subtype is listed first
-// (e.g. beer "pale ale" before "ale", whisky "single malt" before "scotch").
+// The curated table is a finite vocabulary for London bar menus.
+// Table order sets chip order and breaks equal-score ties.
+// When the best match is wine, sparkling and rosé tokens take precedence over
+// grape-variety matches, in that order.
 const SUBTYPE_TABLE: DrinkSubtype[] = [
   // ── beer ──────────────────────────────────────────────────────────────────
   {
@@ -134,7 +126,7 @@ const SUBTYPE_TABLE: DrinkSubtype[] = [
     category: "wine",
     label: "Rosé",
     longLabel: "Rosé wine",
-    tokens: ["rose", "rosé", "blush"],
+    tokens: ["rose", "rosé", "blush", "white zinfandel"],
   },
   {
     id: "wine-white",
@@ -144,7 +136,7 @@ const SUBTYPE_TABLE: DrinkSubtype[] = [
     tokens: [
       "white",
       "white wine",
-      "sauvignon",
+      "sauvignon blanc",
       "chardonnay",
       "pinot grigio",
       "riesling",
@@ -637,10 +629,8 @@ const SHORT_TOKENS = new Map<DrinkSubtypeId, string[]>(
   }),
 );
 
-// Longest matching needle wins, ties broken by table order. Length is the
-// honest proxy for specificity: "white rum" (9) beats wine's "white" (5), so
-// "White rum" lands on rum even though wine is checked first. Returns 0 for no
-// match.
+// The score is the longest matching needle length, or zero without a match.
+// See SUBTYPE_TABLE for tie-breaking and wine-style precedence.
 function subtypeScore(
   drink: string,
   hay: string,
@@ -726,6 +716,7 @@ const NAME_SUBTYPE_HINTS: ReadonlyArray<[string, DrinkSubtypeId]> = [
   ["strongbow", "beer-cider"],
   ["stowford press", "beer-cider"],
   ["rekorderlig", "beer-cider"],
+  ["kopparberg", "beer-cider"],
   ["old mout", "beer-cider"],
   ["henry weston", "beer-cider"],
   ["inch s", "beer-cider"],
@@ -828,6 +819,13 @@ export function drinkSubtypeFromText(
     }
   }
   if (best) {
+    if (best.category === "wine") {
+      return subtypesForCategory("wine").find(
+        (subtype) =>
+          (subtype.id === "wine-sparkling" || subtype.id === "wine-rose") &&
+          haystackMatchesSubtype(drink, subtype),
+      ) ?? best;
+    }
     if (best.id === "soft-drink-still-water" && isUnpricedTapWater(hay)) return null;
     return best;
   }

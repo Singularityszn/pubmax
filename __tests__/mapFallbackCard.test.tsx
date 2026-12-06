@@ -6,6 +6,31 @@ import { expect, it, vi } from "vitest";
 import MapFallbackCard from "@/components/map/MapFallbackCard";
 import type { Venue } from "@/lib/venues";
 
+it("does not show a fallback price without evidence for that price", () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  try {
+    act(() => root.render(createElement(MapFallbackCard, {
+      heading: "Map unavailable",
+      message: "Try again.",
+      venues: [
+        { id: "fake-pub", name: "Fake Pub", primaryBorough: "Camden", cheapestPrice: 4.6 } as Venue,
+        { id: "other-pub", name: "Other Pub", primaryBorough: "Camden", cheapestPrice: 5,
+          cheapestPint: "Lager", priceSource: "Pub menu", priceObservedAt: new Date().toISOString().slice(0, 10) } as Venue,
+      ],
+      onSelectVenue: vi.fn(),
+    })));
+    expect(host.querySelector(".mapFallbackVenueMeta")?.textContent).not.toContain("£4.60");
+    expect(host.querySelectorAll(".mapFallbackVenueMeta")[1]?.textContent).toContain("£5.00");
+    expect(host.textContent).not.toContain("Pub menu");
+  } finally {
+    act(() => root.unmount());
+    host.remove();
+  }
+});
+
 it("offers the directory and retry before venue rows and preserves all fallback actions", () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const host = document.createElement("div");

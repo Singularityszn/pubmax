@@ -132,24 +132,19 @@ body:has(.lp) {
   display: grid;
   gap: var(--space-2);
   width: min(100%, 30rem);
-  padding: var(--space-5) var(--space-6);
-  border-radius: var(--radius-lg);
-  background: var(--panel-raised);
-  box-shadow: var(--shadow);
+  padding-block: var(--space-5);
+  border-block-start: 1px solid var(--color-border-soft);
 }
-
-.lpPubCard .kicker { margin-bottom: 0; }
 
 /* ── The card on a photograph (captain 6 Sep 2026) ───────────────────────── */
 /* The picture is the card's BACKDROP, not a band above it: the landing's own
    law is that the primary action sits above the fold at 390x844, so a band
-   would push it under. The card's box is therefore unchanged and only its
-   surface and its ink move.
+   would push it under.
 
    A photo card is dark in BOTH themes on purpose. The contrast promise is made
    against the PHOTOGRAPH rather than against the page, so there is one scrim,
-   one ink pair, and one arithmetic that proves them (lib/landingImagery.ts,
-   __tests__/landingImagery.test.ts). A theme-following scrim would be two
+   one ink pair, and one arithmetic that proves them (lib/landingImagery.ts).
+   A theme-following scrim would be two
    promises and only one of them could ever be proved.
 
    The price stamp is deliberately untouched: a figure wears its BAND and no
@@ -158,6 +153,9 @@ body:has(.lp) {
 .lpPubCard--photo {
   position: relative;
   isolation: isolate;
+  padding-inline: var(--space-6);
+  border: 0;
+  border-radius: var(--radius-lg);
   background: var(--ink-deep);
 }
 
@@ -174,16 +172,12 @@ body:has(.lp) {
   z-index: 1;
 }
 
-.lpPubCard--photo,
-.lpPubCard--photo .lpPubThen {
+.lpPubCard--photo {
   color: var(--landing-photo-ink);
 }
 
-.lpPubCard--photo .kicker,
 .lpPubCard--photo .lpAnswerWalk,
 .lpPubCard--photo .lpPubPint,
-.lpPubCard--photo .lpPubSource,
-.lpPubCard--photo .lpPubThenSource,
 .lpPubCard--photo .lpNearLine {
   color: var(--landing-photo-ink-soft);
 }
@@ -194,14 +188,10 @@ body:has(.lp) {
   .lpPubCard--photo .lpPubName a:hover {
     color: var(--landing-photo-ink);
   }
-  .lpPubCard--photo a.lpPubPint:hover,
-  .lpPubCard--photo .lpPubSource a:hover,
-  .lpPubCard--photo .lpPubThenSource a:hover {
+  .lpPubCard--photo a.lpPubPint:hover {
     color: var(--landing-photo-ink);
   }
 }
-
-.lpPubCard--photo .lpPubThen { border-top-color: rgb(251 249 246 / 0.22); }
 
 /* The standing chip carries its own surface so it reads against the
    photograph rather than against the page it came from. */
@@ -242,7 +232,7 @@ body:has(.lp) {
 .lpPubPint { color: var(--ink-soft); font-size: var(--text-base); }
 /* The near-you answer's saving against the doorstep pub (nearSavingLine,
    lib/nearMeAnswer.ts), the same line /near prints. Full ink at body size, a
-   step above the source line under it. Ink, never a band hue or coral: colour
+   step above the rest of the card. Ink, never a band hue or coral: colour
    on a price says its band, and coral is the primary's. */
 .lpSaving {
   margin: var(--space-2) 0 0;
@@ -252,9 +242,6 @@ body:has(.lp) {
   line-height: var(--leading-normal);
   text-wrap: pretty;
 }
-/* The doorstep pub's publisher and read day under the saving line. It wears
-   .lpPubSource, the card's own source line, and only keeps off its price. */
-.lpSavingSource { margin-bottom: var(--space-2); }
 a.lpPubPint { text-decoration: underline; text-underline-offset: 3px; }
 @media (hover: hover) and (pointer: fine) {
   a.lpPubPint:hover {
@@ -262,35 +249,23 @@ a.lpPubPint { text-decoration: underline; text-underline-offset: 3px; }
   }
 }
 
-.lpPubSource {
-  margin: 0;
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
-  line-height: var(--leading-normal);
-}
-.lpPubSource a, .lpPubThenSource a, a.lpPubPint, .lpPhotoCredit a, .landingPhotoCredit a {
+a.lpPubPint, .lpPhotoCredit a, .landingPhotoCredit a {
   display: inline-flex;
   align-items: center;
   min-width: 44px;
   min-height: 44px;
 }
-/* A link inside a source or credit sentence keeps its 44px box but reaches
+/* A link inside a credit sentence keeps its 44px box but reaches
    past its line rather than growing it, as the hunt card's links do below: a
    44px box on the baseline made the line 44px tall and dropped a wrapped
    "2026." a full line under the rest. The pint link is a flex item beside
    the price, not in a sentence, so it keeps its own row height. */
-.lpPubSource a, .lpPubThenSource a, .lpPhotoCredit a, .landingPhotoCredit a {
+.lpPhotoCredit a, .landingPhotoCredit a {
   margin-block: calc(-1 * var(--space-3));
   vertical-align: middle;
   color: inherit;
   text-decoration: underline;
   text-underline-offset: 3px;
-}
-@media (hover: hover) and (pointer: fine) {
-  .lpPubSource a:hover,
-  .lpPubThenSource a:hover {
-    color: var(--ink);
-  }
 }
 
 /* The standing chip: the word lib/priceTier.ts gives the row, and the word
@@ -313,23 +288,6 @@ a.lpPubPint { text-decoration: underline; text-underline-offset: 3px; }
   white-space: nowrap;
 }
 .lpStandingDot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--color-text-muted); }
-
-.lpPubThen {
-  margin: var(--space-2) 0 0;
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--line-soft);
-  color: var(--ink);
-  font-size: var(--text-base);
-  line-height: var(--leading-normal);
-}
-.lpPubThen strong { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
-
-.lpPubThenSource {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-xs);
-  line-height: var(--leading-normal);
-}
 
 /* ── Text links (the quiet door below the hero) ─────────────────────────── */
 
@@ -545,7 +503,7 @@ a.lpPubPint { text-decoration: underline; text-underline-offset: 3px; }
   .lpNavActions .siteNavMoment { display: none; }
 }
 
-/* Under 641px the five-tab dock owns primary navigation, so the link row goes. */
+/* Under 641px the phone dock owns primary navigation, so the link row goes. */
 @media (max-width: 640px) {
   .lpNav { grid-template-columns: auto 1fr; }.lpPrimaryNav { display: none; }.lpNavActions { justify-self: end; }
 }
@@ -585,7 +543,6 @@ a.lpPubPint { text-decoration: underline; text-underline-offset: 3px; }
   }
   .lpWordmark { font-size: var(--topbar-brand-font); }
   .lpNavActions { gap: var(--topbar-actions-gap); }
-  .lpPubCard { width: 100%; padding: var(--space-4) var(--space-5); }
   .lpWorth,
   .lpFaq { padding: 48px 0 12px; }
   .lpWorth h2,
@@ -602,7 +559,8 @@ a.lpPubPint { text-decoration: underline; text-underline-offset: 3px; }
 }
 
 @media (prefers-contrast: more) {
-  .lpNav, .lpPubCard, .lpHuntCard, .lpHuntDearest { border: 1px solid currentColor; }
+  .lpNav, .lpHuntCard, .lpHuntDearest { border: 1px solid currentColor; }
+  .lpPubCard { border-color: currentColor; }
 }
 
 /* CAP Code section 18 responsible floor (docs/CAP_COPY_AUDIT_2026-07-21.md,
@@ -616,14 +574,14 @@ a.lpPubPint { text-decoration: underline; text-underline-offset: 3px; }
    up with the card's and the rail's on a desktop. */
 @media (min-width: 960px) { .lpAnswerCard, .lpRail, .lpHero .lpHuntCard { width: min(100%, 32rem); } }
 
-.lpAnswerHead {
+.lpAnswerContext {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2) var(--space-3);
   min-width: 0;
 }
-.lpAnswerHead .kicker { min-width: 0; overflow-wrap: anywhere; }
+.lpAnswerContext .lpNearLine { min-width: 0; overflow-wrap: anywhere; }
 .lpAnswerWalk { color: var(--muted); font-weight: 600; }
 
 .lpNearLine { margin: 0; color: var(--ink-soft); font-size: var(--text-sm); line-height: var(--leading-normal); }
@@ -678,10 +636,10 @@ a.lpPubPint { text-decoration: underline; text-underline-offset: 3px; }
   .lpHero .screenTitle { font-size: clamp(2.125rem, 10vw, 2.75rem); line-height: .94; }
   .lpHero .lpHuntCard { width: 100%; gap: var(--space-1); padding: var(--space-3) var(--space-4); }
   .lpHero .lpHuntFigure .priceBadge { font-size: var(--text-base); min-block-size: 2.1rem; }
-  .lpHero .lpAnswerCard { gap: var(--space-1); padding: var(--space-4); }
+  .lpHero .lpAnswerCard { gap: var(--space-1); padding-block: var(--space-4); }
+  .lpHero .lpPubCard--photo { padding-inline: var(--space-4); }
   .lpHero .lpPubName { font-size: var(--text-lg); }
   .lpHero .lpPubPrice .priceBadge { font-size: var(--text-base); min-block-size: 2.1rem; }
-  .lpHero .lpPubThen { margin-top: var(--space-1); padding-top: var(--space-2); font-size: var(--text-sm); }
   .lpHero .lpRailLink { min-height: 52px; }
   .lpHero .screenActions { margin-top: 0; }
 }
@@ -696,8 +654,7 @@ a.lpPubPint { text-decoration: underline; text-underline-offset: 3px; }
   .lpHero .lpHuntCard { padding-block: var(--space-2); }
   /* Compact card padding and a shared price/pub row keep the primary clear
      of the docked consent card at 320x568. The pub line wraps beside the badge
-     instead of under it, leaving room for the dated source line and
-     "Current price may differ." (e2e/consent-after-first-answer.spec.ts). */
+     instead of under it (e2e/consent-after-first-answer.spec.ts). */
   .lpHero .lpHuntFigure { flex-wrap: nowrap; }
   .lpHero .lpHuntFigure .priceBadge { flex: none; }
   .lpHero .lpHuntWhere { flex: 1 1 auto; }
@@ -751,8 +708,6 @@ a.lpPubPint { text-decoration: underline; text-underline-offset: 3px; }
    as app/today/today.css `.todayProvenanceLink`). */
 .lpHuntWhere a,
 .lpHuntCityPub a,
-.lpHuntSource a,
-.lpHuntCitySource a,
 .lpHuntCityEmpty a {
   display: inline-flex;
   align-items: center;
@@ -765,14 +720,6 @@ a.lpPubPint { text-decoration: underline; text-underline-offset: 3px; }
   text-underline-offset: 3px;
 }
 
-.lpHuntSource,
-.lpHuntCitySource {
-  margin: 0;
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
-  line-height: var(--leading-normal);
-}
-
 /* Britain's cheapest pint, city by city: rows, not cards, with a hairline
    between each, the same rhythm as the rail under the pub card. */
 .lpHunt {
@@ -781,14 +728,6 @@ a.lpPubPint { text-decoration: underline; text-underline-offset: 3px; }
   padding: clamp(32px, 5vw, 64px) 0 0;
   display: grid;
   gap: var(--space-3);
-}
-
-.lpHuntDek {
-  margin: 0;
-  max-width: 60ch;
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
-  line-height: var(--leading-normal);
 }
 
 .lpHuntCityList { margin: 0; padding: 0; list-style: none; display: grid; }
@@ -811,7 +750,6 @@ a.lpPubPint { text-decoration: underline; text-underline-offset: 3px; }
 }
 .lpHuntCityPrice .priceBadge { font-size: var(--text-sm); }
 .lpHuntCityPub { min-width: 0; overflow-wrap: anywhere; }
-.lpHuntCitySource { grid-column: 2 / -1; font-size: var(--text-xs); }
 .lpHuntCityEmpty {
   grid-column: 2 / -1;
   color: var(--ink-soft);
@@ -825,21 +763,11 @@ a.lpPubPint { text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 640px) {
   .lpHuntCityRow { grid-template-columns: auto minmax(0, 1fr); }
   .lpHuntCityName { grid-column: 1 / -1; }
-  .lpHuntCitySource,
   .lpHuntCityEmpty { grid-column: 1 / -1; }
   .lpHuntDearest { width: 100%; padding: var(--space-3) var(--space-4); }
 }
 
 /* ── Today and tonight: two answers, one sentence each ──────────────────── */
-
-/* When the prices behind the hero's average were read, in the body face: the
-   line is a sentence, and the data face is for figures alone
-   (docs/DESIGN_SYSTEM.md "Monospace is for figures"). */
-.lpWorth > .lpPriceReads {
-  margin: 0;
-  color: var(--muted);
-  font: 550 var(--text-xs)/1.4 var(--font-body);
-}
 
 .lpAnswers {
   width: min(var(--lp-max), calc(100% - 2 * var(--page-gutter)));
@@ -951,20 +879,6 @@ a.lpPubPint { text-decoration: underline; text-underline-offset: 3px; }
   .lpNav { width: min(1100px, 100vw - 24px); }
 }
 
-/* Optional history stays with its pub, without competing with today's price. */
-.lpEarlierPrices { margin-top: var(--space-1); }
-.lpEarlierPrices summary {
-  width: fit-content;
-  min-height: 44px;
-  padding-block: var(--space-3);
-  color: var(--color-text-soft);
-  cursor: pointer;
-  font-size: var(--text-sm);
-}
-.lpEarlierPrices summary:focus-visible {
-  outline: 2px solid var(--brass-ink);
-  outline-offset: 3px;
-}
 .lpSavingSummary {
   max-width: 54ch;
   margin: 0;

@@ -143,6 +143,6 @@ export default function PubComparisonShare({ venues }: { venues: PubComparisonRe
     {message ? <p role="status">{message}</p> : null}
     {session.signedIn && user && handle ? <PrivatePoll key={`${accountRevision}:${user.id}:${handle}`} venues={venues} handle={handle} /> : null}
     {/* Only an answered session that named nobody may invite a sign-in. */}
-    {session.signedOut ? <p><Link href="/login?from=%2Ftools">Sign in</Link> to send a private poll. You can compare and share pub links without an account.</p> : null}
+    {session.signedOut ? <p><Link href="/login?from=%2Fplan%23compare-pubs">Sign in</Link> to send a private poll. You can compare and share pub links without an account.</p> : null}
   </section>;
 }

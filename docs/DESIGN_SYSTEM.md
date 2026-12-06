@@ -62,30 +62,29 @@ first, then document its non-obvious role here.
 
 ### Where each law is fenced
 
-A design law here is not advice: each one has a test that fails when a surface
-breaks it. This is the door - go to the fence to find out what a law actually
-refuses, and add your assertion there rather than minting a second gate.
+A design law here is not advice. This is the door - go to the fence, where one
+exists, to find out what a law actually refuses, and add your assertion there
+rather than minting a second gate.
 
 | Law | Where it is written | The fence |
 |---|---|---|
-| The token set a launch surface may paint with | Launch tokens, below; `app/globals.css` owns the values | `__tests__/designTokens.test.tsx` |
-| A text button is one row of `--control-*` tokens, and `button.css` sits outside every cascade layer | Launch tokens > Text buttons | `__tests__/buttonPrimitive.test.tsx`, `e2e/mobile-button-system.spec.ts` |
-| A chip reads that same row, and a number square is ONE family across the planner and /pubs | Launch tokens > Text buttons; `components/ui/chip.css` | `__tests__/chipPrimitive.test.tsx`, `e2e/design-review-followups.spec.ts` |
+| The token set a launch surface may paint with | Launch tokens, below; `app/globals.css` owns the values | None |
+| A text button is one row of `--control-*` tokens, and `button.css` sits outside every cascade layer | Launch tokens > Text buttons | `e2e/mobile-button-system.spec.ts` |
+| A chip reads that same row, and a number square is ONE family across the planner and /pubs | Launch tokens > Text buttons; `components/ui/chip.css` | `e2e/design-review-followups.spec.ts` |
 | One painted primary per screen, a quiet row of at most two ways onward, and a form screen paints no head primary | `docs/design/LAUNCH_SCREENS.md` | `__tests__/coreUiAudit.test.ts`, `__tests__/launchPrimitives.test.tsx` |
-| The accent as a WORD takes `--brass-ink`; opacity is never a muted token | Colour, below | `__tests__/accentInkContrast.test.ts` |
-| Coral is spent twice, and since 1 Nov 2026 once (the one primary; the create disc is retired); a selection reads in `--state-selected-*`, a kicker in muted ink, a link in ink with an underline | Launch tokens > Coral is spent twice | `__tests__/visualDiscipline.test.ts`, `__tests__/coralEconomy.test.ts` (a count of resting coral that only goes down) |
-| A pint price on a row or a card goes through `PriceBadge` / `PintPriceBadge` with its band; never a bare coloured number | Launch tokens > Status and price | `__tests__/onePriceLook.test.ts`, `__tests__/priceBandSurfaces.test.ts` |
-| Monospace is for figures alone, never a label, nav or prose | Launch tokens > Monospace is for figures | `__tests__/visualDiscipline.test.ts` |
-| A tab row is one tab stop: a roving `tabIndex`, the arrows, Home and End, and the selected tab in `--state-selected-*` ink | Spacing, radius, shadow > Tabs | `__tests__/tablistKeyboard.test.tsx`, `__tests__/visualDiscipline.test.ts` |
-| A hue is never text on a tint of itself: the tint inks | Colour > A hue on a tint of itself | `__tests__/accentInkContrast.test.ts` |
-| An icon draws at one of four sizes and at Lucide's own stroke | Spacing, radius, shadow > Icons; `lib/iconScale.ts` | `__tests__/iconScale.test.ts` |
-| A media query cuts the screen at a named breakpoint, or at a measured figure in the allowlist | Spacing, radius, shadow > Breakpoints; `lib/breakpoints.ts` | `__tests__/breakpoints.test.ts` |
-| The browser bar matches the page under it, in each theme | Day/night coherence; `lib/browserBarColor.ts` | `__tests__/browserBarColor.test.ts` |
-| The map retry notice uses semantic ink for readable text in both themes | `.mapSoftRetry` in `app/globals.css` | `__tests__/mapSoftRetryContrast.test.ts` |
-| A price wears its band and no other colour | `docs/PRICE_BANDS.md` | `__tests__/priceBand.test.ts`, `__tests__/priceBandSurfaces.test.ts` |
-| The template-pattern ban list | `docs/VOICE.md` > Template patterns | `__tests__/templatePatterns.test.ts` |
-| A loading card is the real card drawn from sample values: inert, hidden, a 600 ms grace and still under reduced motion | Motion > Loading: the sample skeleton | `__tests__/sampleSkeleton.test.tsx`, `__tests__/sampleSkeletonSurfaces.test.tsx` |
-| Copy voice: no em dash, British spelling, no hedge line | `docs/VOICE.md` | `__tests__/emDashLaw.test.ts`, `__tests__/frictionVoice.test.ts` |
+| The accent as a WORD takes `--brass-ink`; opacity is never a muted token | Colour, below | None |
+| A pint price on a row or a card goes through `PriceBadge` / `PintPriceBadge` with its band; never a bare coloured number | Launch tokens > Status and price | None |
+| Monospace is for figures alone, never a label, nav or prose | Launch tokens > Monospace is for figures | No automated visual check |
+| A tab row is one tab stop: a roving `tabIndex`, the arrows, Home and End, and the selected tab in `--state-selected-*` ink | Spacing, radius, shadow > Tabs | None |
+| A hue is never text on a tint of itself: the tint inks | Colour > A hue on a tint of itself | None |
+| An icon draws at one of four sizes and at Lucide's own stroke | Spacing, radius, shadow > Icons; `lib/iconScale.ts` | None |
+| A media query cuts the screen at a named breakpoint, or at a measured figure in the allowlist | Spacing, radius, shadow > Breakpoints; `lib/breakpoints.ts` | None |
+| The browser bar matches the page under it, in each theme | Day/night coherence; `lib/browserBarColor.ts` | None |
+| The map retry notice uses semantic ink for readable text in both themes | `.mapSoftRetry` in `app/globals.css` | None |
+| A price wears its band and no other colour | `docs/PRICE_BANDS.md` | `__tests__/priceBand.test.ts` |
+| The template-pattern ban list | `docs/VOICE.md` > Template patterns | None |
+| A loading card is the real card drawn from sample values: inert, hidden, a 600 ms grace and still under reduced motion | Motion > Loading: the sample skeleton | None |
+| Copy voice: no em dash, British spelling, no hedge line | `docs/VOICE.md` | `__tests__/emDashLaw.test.ts` |
 
 Open design debt and raised design decisions live in
 [`docs/design/BACKLOG.md`](./design/BACKLOG.md). Finished measurements follow
@@ -121,10 +120,8 @@ and browser checks. Do not export this subset over the application stylesheets.
 
 The September 2026 relaunch (issue #1354) builds every launch surface from
 this subset of `app/globals.css`. It is the whole vocabulary a new screen
-needs, and it is closed. `__tests__/designTokens.test.tsx` checks parsed CSS
-declarations for this vocabulary and rejects hex, `rgb()`, `hsl()` and foreign
-tokens in the four launch primitives (Kicker, TrustPill, EmptyState, Screen).
-It also checks their computed sentence case and primary action hierarchy.
+needs, and it is closed. The four launch primitives (Kicker, TrustPill,
+EmptyState, Screen) take no hex, `rgb()`, `hsl()` or foreign tokens.
 
 **Surfaces.** The elevation ladder, recessed to overlay: `--panel`, `--paper`,
 `--panel-raised`, `--panel-overlay`, and `--ink-deep` for inverse chrome. Their
@@ -151,8 +148,7 @@ owns the venue sheet's primary at every width and its secondary actions.
 words take `--brass-ink` (`--color-accent-ink`) instead: a light-only deepening
 that clears 4.78:1 on the recessed panel and 5.27:1 on the page. Dark keeps one
 coral, because `--brass` already reads 5.3:1 to 6.5:1 there. A coral FILL is
-unchanged and still carries `--color-on-accent`. `__tests__/accentInkContrast.test.ts`
-holds the ratios and sweeps for a coral put back on a light word.
+unchanged and still carries `--color-on-accent`.
 
 **Coral is spent twice.** A coral FILL (`--accent-action`, `--brass`) is the
 ONE primary action per screen (the filled button), and nothing else. Its
@@ -168,9 +164,6 @@ pressed chip, a chosen segment and the page you are on read in ink through
 underline (`--color-text`), never coral; `--brass-ink` stays only for the
 rare coral word a primary's own label needs. `--state-active-*` stays the
 "you are here" place marker, which is not a selection.
-`__tests__/coralEconomy.test.ts` counts every resting coral declaration in
-`app/` and `components/` outside a commented allowlist of primaries, focus
-rings and the map key, and the count may only go down.
 
 **Monospace is for figures.** `--font-data` sets prices, dates and times,
 counts and codes, and nothing else. A label, a kicker, a footer heading or
@@ -244,9 +237,8 @@ press. Every animation sits behind the reduced-motion contract.
 `--z-overlay-top`. Never a literal.
 
 The four primitives: `Kicker` is the sentence-case line above a heading;
-`TrustPill` is a pure renderer over the one standing `lib/priceTier.ts`
-decided, and it says that standing in WORDS: confirmed (with its day), listed,
-estimated (which prints `est. £X` and offers its method) and no price yet. Its
+`TrustPill` is a pure renderer over the standing `lib/priceTier.ts` decides.
+Its price copy follows the [price copy rule](VOICE.md#the-mission-said-plainly). Its
 only colour is the price band of the figure it prints (`lib/priceBand.ts`,
 captain's law 2026-09-05), so a pill with no figure is neutral;
 `EmptyState` is a title, one line and at most one quiet way onward. See
@@ -330,7 +322,7 @@ is warmed to hue 12 against `--brick`'s 356 on purpose, because a price wears
 its band and no other colour and a coral word must not read as "expensive"; a
 straight mix of `--brass` and `--ink` lands on hue 357, which *is* brick's hue,
 so the chain badges and the Pint Index pill would have printed in the crimson
-the expensive band owns. `__tests__/accentInkContrast.test.ts` holds the two at
+the expensive band owns. The two stay at
 least 10 degrees apart in light. Dark separates the same pair by chroma and
 lightness instead, so the rule is a light-theme one.
 
@@ -339,13 +331,10 @@ same hue deepened the same way - and that is fine: what stops a chain badge
 reading as a price is the tint under it, not the ink over it. They are still a
 **separate row**, and a badge may not reach for a `--price-band-*-ink`.
 
-`__tests__/accentInkContrast.test.ts` holds the shipped ratios and sweeps every
-stylesheet under `app/**` and `components/**` except the two token owners
-themselves (`app/globals.css` and `app/theme.css`, which the token assertions
-in that same file cover), resolving each rule's own `color`-over-`background`
-pair through `var()` and `color-mix()` in both themes against the surfaces the
-DOM really paints - the `body` remap, not the `:root` values the map reads.
-Two shapes it cannot see stay with `e2e/a11y-core-journeys.spec.ts`: a rule that
+Each rule's own `color`-over-`background` pair is judged in both themes
+against the surfaces the DOM really paints - the `body` remap, not the `:root`
+values the map reads.
+Two shapes a source check cannot see stay with `e2e/a11y-core-journeys.spec.ts`: a rule that
 declares no background of its own, and a translucent fill whose composite
 depends on an ancestor.
 
@@ -415,8 +404,7 @@ via `next/font/local` from its vendored file in `app/_fonts/`.
 The display and body variables also receive their generated `style.fontFamily`
 chains inline on `<html>`, preserving their metric-matched fallbacks against theme overrides.
 Components read the shared variables without per-component font imports.
-Cascade coverage is in `__tests__/rootFontCascade.test.tsx` and
-`e2e/root-font-cascade.spec.ts`.
+Cascade coverage is in `e2e/root-font-cascade.spec.ts`.
 
 `--serif` is kept as a permanent alias for `--font-display`: every existing
 `h1`/`h2`/`h3`/`.eyebrow`/card-title that already reads `var(--serif)` now
@@ -451,7 +439,7 @@ as a stamp, it may keep caps.
 ### Type scale
 
 ```
---text-2xs   0.68rem     eyebrows, micro-labels (0.75rem in the native shells)
+--text-2xs   0.75rem     eyebrows, micro-labels
 --text-xs    0.76rem     chip/tag text
 --text-sm    0.85rem     secondary body copy
 --text-base  1rem        default body
@@ -462,10 +450,8 @@ as a stamp, it may keep caps.
 --text-3xl   2.6rem      landing hero only
 ```
 
-Inside the iOS and Android shells, `html[data-native-shell]` raises `--text-2xs`
-to 0.75rem, which is 12px at the default text size. There it sits close to
-`--text-xs` on purpose: on a phone a micro-label must stay legible, and that
-wins over the step between the two sizes. The web keeps the stepped scale.
+Web, iOS and Android share the 0.75rem minimum token, which is 12px at the
+default text size. It sits close to `--text-xs` to keep small labels legible.
 
 ```
 --leading-tight   1.12   display headlines
@@ -513,9 +499,8 @@ adding the class is optional, additive polish.
 
 The screen is cut at five named widths and nowhere else. `lib/breakpoints.ts`
 (`BREAKPOINTS`) owns the figures. This build has no `@custom-media`, so a
-stylesheet writes the figure by hand, and `__tests__/breakpoints.test.ts`
-fails a `@media` width in `app/` or `components/` that is not in this table
-or in the test's commented allowlist. Each boundary is one line: the narrow
+stylesheet writes the figure by hand. A `@media` width in `app/` or
+`components/` comes from this table or is a measured figure. Each boundary is one line: the narrow
 side reads `max-width`, the wide side `min-width` one pixel up.
 
 | Name | Narrow side | Wide side | What changes there |
@@ -579,8 +564,7 @@ Two traps this repo has hit:
   inside a bordered group, so focus marks the control rather than building a
   second shape around it.
 
-`__tests__/deBoxSegmentedControl.test.ts` pins the segmented-control half of
-this. Origin: design judgement 2026-08-01, findings 2.4, 2.5, 2.13 and 2.16.
+Origin: design judgement 2026-08-01, findings 2.4, 2.5, 2.13 and 2.16.
 
 ### Tabs
 
@@ -602,9 +586,9 @@ than a tablist.
   every choice is a route push or a fetch passes `{ activate: false }`, so the
   arrows move focus and Enter or Space chooses. With nothing selected, the
   first tab holds the stop.
-- **Focus.** The accent outline stays (a focus ring is an affordance, not a
-  resting mark), drawn at `outline-offset: -2px` inside a bordered group, and
-  a pill restates its own radius under `:focus-visible`.
+- **Focus.** The shared outline uses `--brass-ink` for contrast. Keep it visible
+  on selected controls. Use `outline-offset: -2px` inside a bordered group.
+  A pill restates its own radius under `:focus-visible`.
 
 **The phone tab bar is the pressed rail.** The dock is a raised mat with one
 hairline and one soft drop, and the page you are on is a WELL pressed into it,
@@ -615,12 +599,8 @@ on a near-black rail. It is the bar-mat tactility spent on structure, never a
 second stamp: no tilt, no coral at rest. The well's radius is the rail's minus
 `--tab-inset`, so the two curves stay concentric at every width; glyphs are
 20px in a 22px box over the 11px label floor, idle words at 600 and the
-current page at 750. The [primary row rule](rules/components-sheets-chrome-and-navigation.md#the-primary-row-is-five-doors-and-the-header-carries-only-what-has-something-beh) owns the five tabs and the foot clearance, and the [Pal door rule](rules/components-sheets-chrome-and-navigation.md#the-pub-pal-is-a-door-in-the-top-bar-and-on-the-map-edge-never-a-tab) owns where the Pal sits now that it has left the dock.
+current page at 750. The [primary row rule](rules/components-sheets-chrome-and-navigation.md#the-primary-row-is-five-doors-and-the-header-carries-only-what-has-something-beh) owns dock composition and foot clearance. The [Pal door rule](rules/components-sheets-chrome-and-navigation.md#the-pub-pal-is-a-door-in-the-top-bar-and-in-more-map-controls-never-a-tab) owns the Pal's location.
 [Historical before and after captures](https://github.com/Singularityszn/pubmax/tree/9ca837207f9bca5e8bba45dc967656d9d1bc7384/docs/proof/tab-bar-pressed-rail/).
-
-`__tests__/tablistKeyboard.test.tsx` sweeps every `role="tab"` under `app/`
-and `components/` for the roving index and the key handler, and
-`__tests__/visualDiscipline.test.ts` names each row's selected rule.
 
 ### Sheet material
 
@@ -675,14 +655,14 @@ names where it is used and where it is not.
 
 ## Stacking (z-index)
 
-Never write a literal `z-index` in app/component CSS — use the semantic ladder
-defined in `:root` in `app/globals.css` (`--z-float` 50 → `--z-overlay-top`
-1300, with the map's internal ladder `--z-map-base` 450 … `--z-map-toolbar`
-560 in between; see the token block for the full list with per-token comments).
-Contextual push cards use `--z-context-prompt` (1320), above map sheets (1300)
-and below the primary dock (1350). They stand down while a strict modal owns focus.
-Each token's value equals the literal it replaced, so adopting one is never a
-stacking-order change. If two overlays must NOT tie, they get separate tokens
+Use the semantic ladder in `:root` in `app/globals.css` for app and component
+overlays. That token block owns the values. Map sheets normally use `--z-overlay-top`.
+At widths from 641px to 768px, an expanded venue drawer sits above navigation
+so its close button stays reachable. Native and web push permission cards sit
+above navigation and expanded venue drawers, below full-screen modals.
+They stand down while a strict modal owns focus.
+Navigation uses `--z-tabbar`, below full-screen overlays at `--z-modal`.
+If two overlays must not tie, use separate tokens or token-relative offsets
 (e.g. `--z-map-route-chip` sits under `--z-map-chip`). Map status news uses
 `--z-map-hover`, below route stop panels and modal scrims. Component-internal
 stacking (0–20, local stacking contexts) stays as literals.
@@ -699,7 +679,7 @@ The price stamp, provenance chips, and vibe tags should feel like something
 badge. `app/globals.css` owns the utility and plaque roles.
 
 `components/PriceBadge.tsx` owns the DOM price signature. Feed, borough,
-venue, mobile peek, and recap surfaces compose that component instead of
+venue and recap surfaces compose that component instead of
 restating its border, surface, type, or tilt. MapLibre cannot render the DOM
 component, so `components/map/canvas/tokens.ts` resolves the same plaque roles
 and `buildScene.ts` applies them inside the existing collision-indexed symbol
@@ -727,8 +707,7 @@ the dark theme from 21:30 to 03:59 London time, and the OS decides the rest
 of the day. A stored choice from the theme control always wins. The rule is
 `resolveThemePreference` in `lib/themePreference.ts`, and
 `public/theme-init.js` applies the same rule before first paint (it keeps its
-own copy of the two times, held to the module by
-`__tests__/themeNight.test.tsx`). `components/ThemeAttribute.tsx` asks again
+own copy of the two times). `components/ThemeAttribute.tsx` asks again
 every minute and when a tab comes back, so an open page turns dark at 21:30
 and returns to the OS appearance at 04:00. The [Appearance guide](../README.md#features)
 owns manual choices, persistence and tab synchronisation.
@@ -844,10 +823,9 @@ viewBox, so they stay crisp from 16px to 128px and take the category colour from
 whatever sets `color`.
 
 **Licence rule for any future raster imagery:** do NOT scrape or embed
-copyrighted photos. Any bitmap must be **CC0 / public-domain**, credited in the
-provenance the same way drink prices are (source + licence + observedAt). Until
-then, the SVG glyphs are the drink imagery — they're ours, so there's no licence
-risk.
+copyrighted photos. Any bitmap must be **CC0 / public-domain**, credited with
+its source, licence and observation date. Until then, the SVG glyphs are the
+drink imagery. They are ours, so there is no licence risk.
 
 ### The Regulars: the pixel family
 

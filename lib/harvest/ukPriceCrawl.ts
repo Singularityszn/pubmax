@@ -38,7 +38,10 @@ import {
   coffeePriceLabelExcluded,
 } from "@/lib/coffeePricePilot";
 import type { DrinkCategory } from "@/lib/drinks";
+import { hasFoodWords } from "@/lib/nonDrinkMenuItem.mjs";
 import { parse, parseFragment, serializeOuter, type DefaultTreeAdapterTypes } from "parse5";
+
+export { hasFoodWords };
 
 /** Why a candidate figure on a permitted page did not become a row. */
 export const UK_PRICE_DROP_REASONS = [
@@ -170,7 +173,7 @@ const CATEGORY_WORDS: ReadonlyArray<{ category: DrinkCategory; pattern: RegExp }
   {
     category: "beer",
     pattern:
-      /\b(beer|pilsner|pils|draught|draft|on tap|cask|keg|lager|real ale|ale|cider|stout|guinness|ipa|neipa|pale ale|bitter|porter|session|neck oil|madri|camden|amstel|carling|fosters|foster's|peroni|heineken|cruzcampo|kronenbourg|beavertown|estrella|moretti|birra|san miguel|stella|carlsberg|thatchers|aspall|inches|doom bar|landlord|hophead)\b/i,
+      /\b(beer|pilsner|pils|draught|draft|on tap|cask|keg|lager|real ale|ale|cider|stout|guinness|ipa|neipa|pale ale|bitter|porter|session|neck oil|madri|camden|amstel|becks|beck's|carling|fosters|foster's|peroni|heineken|cruzcampo|kronenbourg|beavertown|estrella|moretti|birra|san miguel|stella|carlsberg|thatchers|aspall|inches|doom bar|landlord|hophead)\b/i,
   },
   {
     category: "wine",
@@ -191,22 +194,6 @@ const CATEGORY_WORDS: ReadonlyArray<{ category: DrinkCategory; pattern: RegExp }
 ];
 
 /**
- * Words that mean the figure belongs to a plate rather than a glass. Checked
- * AFTER the category word, because "steak and a pint for £16.99" is a meal deal
- * and not the price of the pint. This is the chain lane's own list, which is
- * why it reads the same: one rule, two callers.
- */
-const FOOD_WORDS =
-  /\b(burger|steak|pizza|meal|roast|breakfast|brunch|lunch|dinner|supper|sandwich|wrap|curry|fish and chips|dessert|sundae|platter|sharer|combo|bundle|two courses|three courses|with a|per person|deposit|room rate|per night|bed and breakfast|starter|main course|mains|side|sides|salad|bread|butter|batter|fishcake|soup|mayonnaise|squid|calamari|scampi|prawn|crab|lobster|oyster|chicken|beef|pork|lamb|duck|sausage|chips|fries|parfait|p[aâ]t[eé]|terrine|risotto|pasta|gnocchi|pie\b|cheese|ploughman|sunday|nachos|wings|halloumi|garnish|served with|vegan|vegetarian|gluten)\b/i;
-
-/**
- * A food dish that borrows a drink's word. "Crab cocktail" and "prawn cocktail"
- * are the two that turn a starter into a cocktail price on a pub's card, and
- * they appear on more food menus than any actual cocktail list.
- */
-const FOOD_WEARING_A_DRINK_WORD = /\b(crab|prawn|shrimp|seafood|fruit)\s+cocktail\b/i;
-
-/**
  * Words that mean the figure is an OFFER rather than the price of one drink.
  * Checked before anything else a figure could be, because an offer that names a
  * drink passes every other test this module applies.
@@ -216,7 +203,7 @@ const FOOD_WEARING_A_DRINK_WORD = /\b(crab|prawn|shrimp|seafood|fruit)\s+cocktai
  * promotion. Both would read on a pub's card as a price a drinker could pay.
  */
 const OFFER_WORDS =
-  /(\b\d+\s+for\b|\btwo for\b|\bhappy hour\b|\boffer|\bsave\b|\bwas\b|\bonly\b|\bfrom\b|\bdeal\b|\bpromo|\bdiscount|(?<!\balcohol[- ])\bfree\b|\bbottomless\b|\bunlimited\b|\bper person\b|\bvoucher|\bgift\b|\bwhen you\b|\bterms\b)/i;
+  /(\b\d+\s+for\b|\btwo for\b|\bhappy hour\b|\boffer|\bsave\b|\bwas\b|\bonly\b|\bfrom\b|\bdeal\b|\bpromo|\bdiscount|(?<!\balcohol[- ])(?<!\bgluten[- ])\bfree\b|\bbottomless\b|\bunlimited\b|\bper person\b|\bvoucher|\bgift\b|\bwhen you\b|\bterms\b)/i;
 
 function* groupOfferMatches(text: string): Iterable<RegExpMatchArray> {
   for (const match of text.matchAll(new RegExp(OFFER_WORDS.source, "gi"))) {
@@ -1136,6 +1123,7 @@ function categoryPriceDropReason(category: DrinkCategory, priceGbp: number): UkP
 }
 
 const DRINK_SECTION_HEADING = /^(?:on tap|(?:on )?(?:draught|draft)(?: beers?)?|keg|cask(?: ales?)?|beers?|wines?|cocktails?|soft drinks?|bottled beers?(?: & ciders?)?|cans?)$/i;
+const BEER_SECTION_HEADING = /^(?:on tap|(?:on )?(?:draught|draft)(?: beers?)?|keg|cask(?: ales?)?|beers?)$/i;
 
 /** A section's bottle or can measure lasts until the next printed heading. */
 function inBottledSection(text: string, at: number): boolean {
@@ -1171,7 +1159,7 @@ function namesFullPint(label: string, tail: string): boolean {
 }
 
 const DRINKS_LABEL = /\b(drinks?|bars?|beers?|wines?|cocktails?|ale|lager|stout|porter|cider|spirit|whisky|whiskey|gin|rum|vodka)\b/i;
-const FOOD_LABEL = /\b(food|kitchen|lunch|dinner|brunch|\beat\b)/i;
+const FOOD_LABEL = /\b(food|kitchen|lunch|dinner|brunch|eat|starters?|mains?|desserts?|puddings?|snacks?|merchandise)\b/i;
 const HEADING_FILLER = new Set(["and", "menu", "list"]);
 
 export type MenuKind = "drinks" | "food" | "both";
@@ -1210,7 +1198,7 @@ function isRegularDrinksHeading(line: string): boolean {
 
 const OFFER_SERVING_QUALIFIER = /^\s*(?:(?:on|all|selected)\s+)*(?:draught|draft|cask|keg|tap|beers?|lagers?|ales?|pints?)(?:\s+(?:beers?|lagers?|ales?|pints?))?\s*$/i;
 
-function explicitHeadingOffer(text: string): RegExpMatchArray | undefined {
+export function explicitHeadingOffer(text: string): RegExpMatchArray | undefined {
   const [offer] = groupOfferMatches(text);
   if (!offer) return undefined;
   const price = NEXT_UK_PRICE.exec(text);
@@ -1302,6 +1290,7 @@ type PriceAdmission =
 
 export type PrintedPriceEvidence = {
   raw: UkPriceRawCandidate;
+  inBeerSection?: boolean;
   line: PrintedSpan;
   name: PrintedSpan;
   description: PrintedSpan;
@@ -1326,10 +1315,6 @@ function isPrintedSectionHeading(line: string): boolean {
   const title = line.replace(/[\s.,;:!?()-]+$/g, "");
   return DRINK_SECTION_HEADING.test(title) || WINE_SECTION_HEADING.test(title)
     || printedMenuHeading(title)?.generic === true;
-}
-
-export function hasFoodWords(text: string): boolean {
-  return FOOD_WORDS.test(text) || FOOD_WEARING_A_DRINK_WORD.test(text);
 }
 
 const DESCRIPTION_PREFIX = /^(?:served(?:\s+(?:with|as)\b|\s*$)|with(?:\s+a\b|\s*$)|when\s+you\b)/i;
@@ -1920,7 +1905,7 @@ export function printedPriceLayout(
   readLines();
 
   function projectParts(): void {
-    const menuHeadings: Array<ScopedHeading & { value: "drinks" | "food" | undefined }> = [];
+    const menuHeadings: Array<ScopedHeading & { value: "beer" | "drinks" | "food" | undefined }> = [];
     let menuDepth = 0;
     for (const line of lines) {
       const container = containerBreaks.get(line.start - 1);
@@ -1931,16 +1916,23 @@ export function printedPriceLayout(
       if (nameLines.has(line.start) || descriptionLines.has(line.start) || blockOfferCues.has(line.start)) continue;
       const level = headings.get(line.start);
       const heading = printedMenuHeading(line.text);
-      if (level !== undefined || heading) {
+      const beerHeading = BEER_SECTION_HEADING.test(line.text.trim());
+      if (level !== undefined || heading || beerHeading) {
         const headingLevel = level ?? 7;
         trimHeadings(menuHeadings, menuDepth, headingLevel);
-        menuHeadings.push({ value: heading?.kind, depth: menuDepth, level: headingLevel });
+        menuHeadings.push({ value: beerHeading ? "beer" : heading?.kind, depth: menuDepth, level: headingLevel });
       }
-      const menuSection = scopedHeadingValue(menuHeadings) ?? null;
+      const section = scopedHeadingValue(menuHeadings);
+      const menuSection = section === "beer" ? "drinks" : section ?? null;
       const selected = selectedByLine.get(line.start) ?? [];
       let partStart = nameStarts.get(line.start) ?? line.start;
       let priceOffsets: number[] = [];
       for (const price of selected) {
+        const evidence = prices.get(price.raw.at);
+        if (section === "beer" && evidence) evidence.inBeerSection = true;
+        if (menuSection === "food" && evidence) {
+          evidence.admission = { kind: "refused", drop: "food-word-nearby", allowUkContext: true };
+        }
         if (priceOffsets.length > 0 && price.startsItem) {
           parts.push({ start: partStart, text: text.slice(partStart, price.nameStart).replaceAll("\n", " "), priceOffsets, menuSection });
           partStart = price.nameStart;
@@ -2021,6 +2013,10 @@ function decideKeylessPrice(text: string, evidence: PrintedPriceEvidence, offerT
   if (category === "beer") {
     const measureDrop = pintServingDrop(text, evidence);
     if (measureDrop) return { drop: measureDrop };
+    if (!ownCategory && !evidence.inBeerSection && categoryFor(printedPriceItem(text, evidence).text) !== "beer") {
+      const before = text.slice(evidence.line.start, raw.at);
+      if (!/£\s*\d+(?:\.\d{1,2})?\s*[/|]\s*$/.test(before)) return { drop: "no-category-word-nearby" };
+    }
   }
   return {
     kept: {
@@ -2415,21 +2411,21 @@ export function isLikelyMenuUrl(candidate: string, siteOrigin: string): boolean 
  * order the page states them, capped so one navigation-heavy site cannot spend
  * a whole host budget on itself.
  */
-export function menuLinkCandidates(html: string, siteOrigin: string, max = 8): string[] {
+export function menuLinkCandidates(html: string, siteOrigin: string, max = 8, cleanUrl?: (url: string) => string): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
-  for (const match of html.matchAll(/<a\b[^>]*\shref\s*=\s*["']([^"']+)["']/gi)) {
-    const raw = (match[1] ?? "").trim();
+  for (const match of html.matchAll(/<a\b[^>]*\shref\s*=\s*["'][^"']+["']/gi)) {
+    const anchor = parseFragment(`${match[0]}>`).childNodes.find(isHtmlElement);
+    const raw = (anchor?.attrs.find((attr) => attr.name === "href")?.value ?? "").trim();
     if (raw.startsWith("#") || raw.startsWith("mailto:") || raw.startsWith("tel:")) continue;
-    if (!isLikelyMenuUrl(raw, siteOrigin)) continue;
     let resolved: string;
     try {
       resolved = new URL(raw, siteOrigin).toString();
     } catch {
       continue;
     }
-    const key = resolved.replace(/#.*$/, "");
-    if (seen.has(key)) continue;
+    const key = (cleanUrl?.(resolved) ?? resolved).replace(/#.*$/, "");
+    if (!isLikelyMenuUrl(key, siteOrigin) || seen.has(key)) continue;
     seen.add(key);
     out.push(key);
     if (out.length >= max) break;

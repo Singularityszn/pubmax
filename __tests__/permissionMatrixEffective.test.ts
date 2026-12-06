@@ -30,9 +30,11 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { billFixtureFile } from "./helpers/billFixture";
+import { assertCrewChatEdits, CREW_CHAT_LINK } from "./helpers/crewChatPermissionCases";
+import { assertPlanAlertSettingsPrivate, assertPriceAlertPreferencesPrivate } from "./helpers/pushAlertPermissionCases";
 import { defined } from "@/__tests__/helpers/defined";
 
 vi.mock("server-only", () => ({}));
@@ -55,15 +57,18 @@ const ACTORS = vi.hoisted(() => ({
   BEARER_BOB: "pm-bearer-bob",
   BEARER_CAROL: "pm-bearer-carol",
   BEARER_DAVE: "pm-bearer-dave",
+  // JWT-shaped, for doors that also bind the bearer's session id.
+  SESSION_BEARER_ALICE: `pm.${Buffer.from(JSON.stringify({ sub: "a0000000-0000-4000-8000-000000000001", session_id: "a7000000-0000-4000-8000-000000000001" })).toString("base64url")}.alice`,
+  SESSION_BEARER_DAVE: `pm.${Buffer.from(JSON.stringify({ sub: "d5000000-0000-4000-8000-00000000000a", session_id: "d7000000-0000-4000-8000-00000000000a" })).toString("base64url")}.dave`,
 }));
 vi.mock("@/lib/authServer", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/authServer")>();
   const identityFor = (request: Request) => {
     const token = actual.bearerToken(request);
-    if (token === ACTORS.BEARER_ALICE) return { id: ACTORS.ALICE, email: null, createdAt: null };
+    if (token === ACTORS.BEARER_ALICE || token === ACTORS.SESSION_BEARER_ALICE) return { id: ACTORS.ALICE, email: null, createdAt: null };
     if (token === ACTORS.BEARER_BOB) return { id: ACTORS.BOB, email: null, createdAt: null };
     if (token === ACTORS.BEARER_CAROL) return { id: ACTORS.CAROL, email: null, createdAt: null };
-    if (token === ACTORS.BEARER_DAVE) return { id: ACTORS.DAVE, email: null, createdAt: null };
+    if (token === ACTORS.BEARER_DAVE || token === ACTORS.SESSION_BEARER_DAVE) return { id: ACTORS.DAVE, email: null, createdAt: null };
     return null;
   };
   return {
@@ -505,8 +510,7 @@ beforeAll(async () => {
       ('${CAROL_PROFILE}', '${CAROL}', 'carolpm'),
       ('${DAVE_PROFILE}', '${DAVE}', 'davepm');
 
-    -- Every account is an adult on file, so a price lane's onboarding gate and
-    -- the Social 18+ gate are never what refuses a cell below.
+    -- Price and contribution checks use the accounts' adult dates of birth.
     insert into public.private_account_identities (user_id, date_of_birth) values
       ('${ALICE}', '1990-01-01'),
       ('${BOB}', '1991-02-02'),
@@ -975,7 +979,7 @@ describe("invite capability", () => {
     expect(await readJson(await readPals(HOST_TOKEN))).toEqual({ visibility: "member", pals: [] });
   });
 
-  it("the invite is spent: a second redemption is refused, and one account holds one seat", async () => {
+  it("refuses a spent invite and reuses the account's seat for a fresh invite", async () => {
     const replay = await defined(handlers.join)(
       request(`/api/plans/${PLAN_ID}/join`, {
         key: "matrix-join-replay",
@@ -1002,7 +1006,7 @@ describe("invite capability", () => {
       }),
       context({ id: PLAN_ID }),
     );
-    expect(secondSeat.status).toBe(409);
+    expect(secondSeat.status).toBe(200);
     expect(truth(
       `select count(*) from public.plan_crew_members where plan_id = '${PLAN_ID}' and user_id = '${BOB}'`,
     )).toBe("1");
@@ -2067,8 +2071,6 @@ function crewRequest(
   path: string,
   options: { bearer?: string; body?: Record<string, unknown>; method?: string; key?: string; headers?: Record<string, string> } = {},
 ): Request {
-  // Every Crew write demands its own idempotency key, so one is minted per call
-  // unless a cell is deliberately replaying.
   const key = options.key ?? `pm-crew-${Math.random().toString(16).slice(2)}-${Date.now()}`;
   return request(path, { ...options, key });
 }
@@ -2080,6 +2082,10 @@ const crew: { id: string; bobMemberId: string; bobInvitationId: string; carolInv
   bobInvitationId: "",
   carolInvitationId: "",
 };
+const crewChatWrite = (bearer: string, chatLink: string | null, expectedChatRevision: number) => defined(handlers.updateCrew)(
+  crewRequest(`/api/social/crews/${crew.id}`, { bearer, method: "PATCH", body: { chatLink, expectedChatRevision } }),
+  context({ crewId: crew.id }),
+);
 
 describe("Social Crew: the owner builds it through the real doors", () => {
   it("only the account holding the Plan's host seat may raise a Crew over it", async () => {
@@ -2158,8 +2164,6 @@ describe("Social Crew: invitation, acceptance and the block", () => {
     expect(byStranger.status).toBeGreaterThanOrEqual(400);
     expect(truth(`select count(*) from public.social_crew_invitations where crew_id = '${crew.id}'`)).toBe("0");
 
-    // Carol is a mutual follower, so the block is the only thing left to
-    // refuse her.
     const blocked = await defined(handlers.inviteToCrew)(
       crewRequest(`/api/social/crews/${crew.id}/invitations`, {
         bearer: BEARER_ALICE,
@@ -2184,8 +2188,7 @@ describe("Social Crew: invitation, acceptance and the block", () => {
   });
 
   it("an invitation is the target's alone: nobody else may spend it, and holding one is not yet a read", async () => {
-    // Dave is not the target. The invitation stays pending, so the refusal
-    // cost the invitation nothing.
+    expect((await crewChatWrite(BEARER_ALICE, CREW_CHAT_LINK, 0)).status).toBe(200);
     const stolen = await defined(handlers.decideInvitation)(
       crewRequest(`/api/social/crews/${crew.id}/invitations/${crew.bobInvitationId}`, {
         bearer: BEARER_DAVE,
@@ -2196,18 +2199,14 @@ describe("Social Crew: invitation, acceptance and the block", () => {
     );
     expect(stolen.status).toBeGreaterThanOrEqual(400);
     expectNoDisclosure(await readJson(stolen));
-    expect(
-      truth(`select state from public.social_crew_invitations where id = '${crew.bobInvitationId}'`),
-    ).toBe("pending");
+    expect(truth(`select state from public.social_crew_invitations where id = '${crew.bobInvitationId}'`)).toBe("pending");
 
-    // Bob holds the invitation and STILL reads nothing: an invitation is a way
-    // in, never a view.
     const beforeAccepting = await defined(handlers.readCrew)(
       crewRequest(`/api/social/crews/${crew.id}`, { bearer: BEARER_BOB }),
       context({ crewId: crew.id }),
     );
     expect(beforeAccepting.status).toBeGreaterThanOrEqual(400);
-    expectNoDisclosure(await readJson(beforeAccepting));
+    expectNoDisclosure(await readJson(beforeAccepting), [...CREW_SECRETS, CREW_CHAT_LINK]);
   });
 
   it("the target accepts, and acceptance is what opens the read", async () => {
@@ -2226,10 +2225,11 @@ describe("Social Crew: invitation, acceptance and the block", () => {
       context({ crewId: crew.id }),
     );
     expect(read.status, await read.clone().text()).toBe(200);
+    expect(await readJson(read)).toMatchObject({ chat: { url: CREW_CHAT_LINK, revision: 1 } });
+    await assertCrewChatEdits(crewChatWrite, BEARER_ALICE, [BEARER_BOB, BEARER_CAROL, BEARER_DAVE]);
 
-    crew.bobMemberId = truth(
-      `select id from public.social_crew_members where crew_id = '${crew.id}' and social_account_id = '${BOB_ACCOUNT}'`,
-    );
+    crew.bobMemberId = truth(`select id from public.social_crew_members
+      where crew_id = '${crew.id}' and social_account_id = '${BOB_ACCOUNT}'`);
   });
 
   it("a member is not an owner: he may not invite, remove or re-set the Crew", async () => {
@@ -2334,9 +2334,11 @@ describe("Social Crew: the removed member", () => {
       context({ crewId: crew.id }),
     );
     expect(read.status).toBeGreaterThanOrEqual(400);
-    expectNoDisclosure(await readJson(read));
+    expectNoDisclosure(await readJson(read), [...CREW_SECRETS, CREW_CHAT_LINK]);
 
-    // The spent invitation is not a second door back in.
+    expect((await crewChatWrite(BEARER_ALICE, null, 1)).status).toBe(200);
+    expect(truth(`select chat_link is null from public.social_crews where id = '${crew.id}'`)).toBe("true");
+
     const replayed = await defined(handlers.decideInvitation)(
       crewRequest(`/api/social/crews/${crew.id}/invitations/${crew.bobInvitationId}`, {
         bearer: BEARER_BOB,
@@ -2397,20 +2399,21 @@ describe("Social Crew: at the table", () => {
       }
     }
 
-    // The Crew RPCs are `security definer` and take the actor as an ARGUMENT,
-    // so an EXECUTE grant to a browser role would be impersonation by
-    // parameter. They are service-only, and this is the cell that says so.
     for (const call of [
       `select public.read_social_crew_snapshot('${BOB_ACCOUNT}'::uuid, '${BOB_PROFILE}'::uuid, '${crew.id}'::uuid)`,
+      `select public.read_social_crew_chat_link('${BOB_ACCOUNT}', '${BOB_PROFILE}', '${crew.id}')`,
+      `select public.set_social_crew_chat_link('${ALICE_ACCOUNT}', '${ALICE_PROFILE}', '${crew.id}', null, 0)`,
       `select public.remove_social_crew_member_atomic('${BOB_ACCOUNT}'::uuid, '${crew.id}'::uuid, '${crew.bobMemberId}'::uuid, 'pm-matrix-key-000000', repeat('a', 64))`,
       `select public.social_relationship_between_profiles('${ALICE_PROFILE}'::uuid, '${BOB_PROFILE}'::uuid)`,
       `select public.read_social_crew_block_cases_admin('${UNKNOWN_ID}'::uuid, 1)`,
       `select public.decide_social_crew_block_case_admin('${UNKNOWN_ID}'::uuid, '${UNKNOWN_ID}'::uuid, array[]::uuid[], 'kept', null, 'pm-matrix reason')`,
       `select public.purge_expired_social_crew_block_cases(1)`,
     ]) {
-      const attempted = attemptAsRole("authenticated", BOB, call);
-      expect(attempted.ok, call).toBe(false);
-      expect(attempted.err).toMatch(/permission denied/i);
+      for (const [role, sub] of [["anon", null], ["authenticated", BOB]] as const) {
+        const attempted = attemptAsRole(role, sub, call);
+        expect(attempted.ok, call).toBe(false);
+        expect(attempted.err).toMatch(/permission denied/i);
+      }
     }
   });
 });
@@ -3153,29 +3156,12 @@ describe("saves: two lanes, two promises", () => {
   });
 });
 
-describe("price alerts", () => {
-  it("keeps preferences private at the route and table", async () => {
-    const route = await import("@/app/api/price-alert/route");
-    const { encodeWebPushSubscription } = await import("@/lib/webPushSubscription");
-    const token = encodeWebPushSubscription({ endpoint: "https://updates.push.services.mozilla.com/wpush/v2/matrix", expirationTime: null, keys: { p256dh: "A".repeat(87), auth: "B".repeat(22) } });
-    expect(token).not.toBeNull();
-    const created = await route.POST(request("/api/price-alert", { bearer: BEARER_ALICE, body: { area: "camden", thresholdPence: 500, token } }));
-    expect(created.status).toBe(200);
-    const other = await route.GET(request("/api/price-alert", { bearer: BEARER_DAVE }));
-    expect(await other.json()).toEqual({ enabled: false });
-    const mine = await route.GET(request("/api/price-alert", { bearer: BEARER_ALICE }));
-    expect(await mine.json()).toEqual({ enabled: true, area: "camden", thresholdPence: 500, status: "pending" });
-    for (const [role, sub] of [["anon", null], ["authenticated", ALICE], ["authenticated", DAVE]] as const) {
-      for (const table of ["price_alert_preferences", "price_alert_claims"]) {
-        const read = attemptAsRole(role, sub, `select count(*) from public.${table}`);
-        expect(read.ok).toBe(false);
-        expect(read.err).toMatch(/permission denied/i);
-      }
-    }
-    expect((await route.POST(request("/api/price-alert", { bearer: BEARER_DAVE, body: { enabled: false, userId: ALICE } }))).status).toBe(200);
-    expect(truth(`select count(*) from public.price_alert_preferences where user_id = '${ALICE}'`)).toBe("1");
-    await route.POST(request("/api/price-alert", { bearer: BEARER_ALICE, body: { enabled: false } }));
-  });
+describe("push alert preferences", () => {
+  const doors = { request, truth, attemptAsRole };
+  const alice = { id: ALICE, bearer: BEARER_ALICE, sessionBearer: ACTORS.SESSION_BEARER_ALICE };
+  const dave = { id: DAVE, bearer: BEARER_DAVE, sessionBearer: ACTORS.SESSION_BEARER_DAVE };
+  it("keeps price alert preferences private at the route and table", () => assertPriceAlertPreferencesPrivate(doors, alice, dave));
+  it("keeps the Plan alert opt-out to its own account at the route", () => assertPlanAlertSettingsPrivate(doors, alice, dave));
 });
 
 describe("nearby Been proof", () => {
@@ -3697,20 +3683,21 @@ describe("Open crawl: Open it up (0208)", () => {
     expect(unopened()).toBe("true");
   });
 
-  it("the host with her account opens it, and the crew carries the plan and its three facts", async () => {
-    const response = await defined(handlers.openCrew)(
-      crewRequest(`/api/plans/${OPEN_PLAN_ID}/open-crew`, { bearer: BEARER_ALICE, body: goodBody }),
-      context({ id: OPEN_PLAN_ID }),
-    );
-    expect(response.status, await response.clone().text()).toBe(201);
-    expect(
-      truth(
-        `select visibility || ':' || capacity || ':' || meeting_venue_id from public.social_crews where plan_id = '${OPEN_PLAN_ID}'`,
-      ),
-    ).toBe("open:6:venue-xjf3n0");
-    expect(
-      truth(`select social_owner_account_id = '${ALICE_ACCOUNT}' from public.plans where id = '${OPEN_PLAN_ID}'`),
-    ).toBe("true");
+  describe("without an age answer", () => {
+    const identity = (statement: string) => void (skipReason || truth(statement));
+    beforeEach(() => identity(`delete from public.private_account_identities where user_id = '${ALICE}'`));
+    afterEach(() => identity(`insert into public.private_account_identities (user_id, date_of_birth) values ('${ALICE}', '1990-01-01')`));
+    it("lets the signed-in host open the Plan with its capacity and meeting pub", async () => {
+      const response = await defined(handlers.openCrew)(crewRequest(`/api/plans/${OPEN_PLAN_ID}/open-crew`, { bearer: BEARER_ALICE, body: goodBody }), context({ id: OPEN_PLAN_ID }));
+      expect(response.status, await response.clone().text()).toBe(201);
+      expect(truth(`select c.visibility || ':' || c.capacity || ':' || c.meeting_venue_id || ':' || (p.social_owner_account_id = '${ALICE_ACCOUNT}') from public.social_crews c join public.plans p on p.id = c.plan_id where c.plan_id = '${OPEN_PLAN_ID}'`)).toBe("open:6:venue-xjf3n0:true");
+    });
+    it("lets a signed-in account with a handle publish a text post", async () => {
+      const body = { kind: "standard", visibility: "public", body: "See you at the first pub.", commentPolicy: "open", hashtags: [] };
+      const response = await (await import("@/app/api/social/posts/route")).POST(request("/api/social/posts", { bearer: BEARER_ALICE, key: "permission-matrix-post-without-age", body }));
+      expect(response.status, await response.clone().text()).toBe(201);
+      await expect(response.json()).resolves.toMatchObject({ post: { body: body.body, author: { handle: "alicepm" }, moderationState: "approved" } });
+    });
   });
 
   it("at the table: no browser role reads or writes the open crawl facts", () => {
@@ -3892,10 +3879,10 @@ describe("the whole public schema: row level security is never off", () => {
   });
 });
 
-describe("payday pint consent records", () => {
-  it("denies browser roles access to records and confirmation", () => {
+describe("payday pint consent records and the price snapshot archive (0307)", () => {
+  it("denies browser roles access to records, the archive and confirmation", () => {
     for (const [role, sub] of [["anon", null], ["authenticated", ALICE], ["authenticated", BOB]] as const) {
-      for (const table of ["payday_pint_pending", "payday_pint_subscribers"]) {
+      for (const table of ["payday_pint_pending", "payday_pint_subscribers", "price_snapshots", "price_snapshot_rows"]) {
         expect(attemptAsRole(role, sub, `select * from public.${table}`).ok).toBe(false);
         expect(attemptAsRole(role, sub, `delete from public.${table}`).ok).toBe(false);
       }

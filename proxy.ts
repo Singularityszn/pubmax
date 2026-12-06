@@ -23,6 +23,7 @@ import {
   mapRequestNeedsDocumentTwin,
 } from "@/lib/mapDocumentTwin";
 import { isStaticAssetPath } from "@/lib/staticAssetPrefixes.mjs";
+import { servesForgedShareCard } from "@/lib/shareCardPresence.server";
 
 assertE2ELoginSafe();
 
@@ -41,13 +42,12 @@ const CANONICAL_HOST = "pubmaxxing.com";
 // one would be handed to the next stranger).
 //
 // The list opened with `/` and `/map`. Captain 2026-09-05 ("Widen") extended
-// the same trade to the other logged-out pages, `/tonight`, `/today` and
-// `/near`, on the same terms: each page declares `force-static`, reads no
-// cookie, no header and no search param in its document, and takes an ISR
-// window sized to the clock it reads (a page that composes off the London hour
-// is regenerated every few minutes; a page that reads only bundled data takes
-// an hour). Scout #1356 found no way to keep a nonce on a cached document, so
-// the inline slot is the price, and it is the ONLY thing that differs.
+// the same trade to the other logged-out pages on the same terms: each page
+// declares `force-static`, reads no cookie, no header and no search param in
+// its document, and takes an ISR window sized to the clock it reads. Vibes
+// (`/tonight` and `/today`) left the list when it began to need an account.
+// Scout #1356 found no way to keep a nonce on a cached document, so the inline
+// slot is the price, and it is the ONLY thing that differs.
 //
 // Every other route - identity, social, profile, admin and every API - keeps
 // the strict per-request nonce exactly as before. A route that resolves a
@@ -81,9 +81,8 @@ const CANONICAL_HOST = "pubmaxxing.com";
 export const CDN_CACHED_DOCUMENT_PATHS: ReadonlySet<string> = new Set([
   "/",
   "/map",
-  "/tonight",
-  "/today",
   "/near",
+  "/nearby",
   "/plan",
   "/pal",
 ]);
@@ -171,6 +170,10 @@ function servesUnknownMapCity(pathname: string): boolean {
   }
   const cityId = parseCityId(decoded);
   return !cityId || !getCity(cityId).enabled;
+}
+
+function servesNotFound(pathname: string, forgedShareCard: boolean): boolean {
+  return forgedShareCard || servesUnknownMapCity(pathname) || endsWithEncodedSeparator(pathname);
 }
 
 // Preview and development deploys must never be indexed. VERCEL_ENV is the
@@ -362,7 +365,7 @@ function isDeploymentCallback(pathname: string): boolean {
   return pathname.startsWith("/api/cron/") || pathname.startsWith("/api/pub-pal/tools/");
 }
 
-export function securityProxy(request: NextRequest) {
+export function securityProxy(request: NextRequest, forgedShareCard = false) {
   const { pathname } = request.nextUrl;
   if (servesImageOptimiser(pathname)) {
     // An API image's own cache lifetime is its takedown or privacy window. The
@@ -445,8 +448,7 @@ export function securityProxy(request: NextRequest) {
     target.pathname = PLACES_PATH;
     return applyNonProductionRobotsTag(NextResponse.redirect(target, 308));
   }
-  // Out is Tonight now (product owner, Oct 2026 UX audit): the primary row is
-  // Map, Tonight, Plan, Social, You, and Tonight carries what Out listed. /out keeps
+  // Tonight carries what Out listed. /out keeps
   // its address for every old link and bookmark by answering a permanent 308
   // here, with the reader's own query riding along as on the 308s above.
   if (pathname === OUT_PATH) {
@@ -524,12 +526,13 @@ export function securityProxy(request: NextRequest) {
   // arrival, national browse, a curated share card) is rewritten to the twin
   // that renders it per request. The address bar keeps /map, and the twin is
   // the same page: only which requests pay for a render changes.
-  // An unknown city's map is rewritten to the not-found route the same way.
+  // An unknown city's map, and a share card link this server did not sign,
+  // are rewritten to the not-found route the same way.
   const rewritePath =
     pathname === MAP_DOCUMENT_PATH &&
     mapRequestNeedsDocumentTwin(request.nextUrl.searchParams)
       ? MAP_DOCUMENT_TWIN_PATH
-      : servesUnknownMapCity(pathname) || endsWithEncodedSeparator(pathname)
+      : servesNotFound(pathname, forgedShareCard)
         ? NOT_FOUND_REWRITE_PATH
         : null;
   const rewriteUrl = rewritePath
@@ -596,6 +599,12 @@ export function securityProxy(request: NextRequest) {
   return applyNonProductionRobotsTag(response);
 }
 
+// A share card page streams before it can call notFound(), so the proxy checks
+// the link's signature first (lib/shareCardPresence.server.ts).
+export async function documentProxy(request: NextRequest) {
+  return securityProxy(request, await servesForgedShareCard(request.nextUrl.pathname));
+}
+
 // THE SHIPPED ENTRY POINT. Clerk's quickstart says to create proxy.ts with
 // `export default clerkMiddleware()`; this file already existed, so Clerk is
 // COMPOSED with it via clerkMiddleware's handler form. Clerk establishes auth
@@ -628,7 +637,7 @@ export function securityProxy(request: NextRequest) {
 // Requiring both keys means the worst half-configured case is browser-side
 // Clerk with no server session, and the site itself stays up.
 const clerkSecurityProxy = isClerkMiddlewareConfigured()
-  ? clerkMiddleware(async (_auth, request) => securityProxy(request))
+  ? clerkMiddleware(async (_auth, request) => documentProxy(request))
   : null;
 
 export const proxy = clerkSecurityProxy
@@ -638,7 +647,7 @@ export const proxy = clerkSecurityProxy
       servesImageOptimiser(request.nextUrl.pathname)
         ? securityProxy(request)
         : clerkSecurityProxy(request, event)
-  : securityProxy;
+  : documentProxy;
 
 export const config = {
   matcher: [
@@ -661,8 +670,7 @@ export const config = {
     { source: "/__clerk/:path*" },
     // City rejection must run before rendering, including router prefetches.
     { source: "/map/:city" },
-    // The CDN documents (`/`, `/map`, `/tonight`, `/today`, `/near`, `/plan`,
-    // `/pal`) are left out of the general rule below, and their policy ships
+    // The CDN documents are left out of the general rule below. Their policy ships
     // from next.config.mjs `headers()`. These entries keep the proxy on the only requests for them it
     // still acts on: the poster QR landing (`/?src=`) and a /map query that
     // needs the per-request document twin. lib/cdnDocumentEdge.mjs owns the
@@ -691,7 +699,7 @@ export const config = {
     // fence refuses a prefix that collides with an app route.
     {
       source:
-        "/((?!api|ingest|_next/static|_next/image|_next/hmr|favicon.ico|data/|brand/|fonts/|landing/|night-signals/|store-assets/|vendor/|(?:pal/)?[^/?]*\\.(?:js|json|geojson|webmanifest|png|jpg|jpeg|webp|avif|svg|ico|ttf|woff|woff2|txt)$|$|map$|tonight$|today$|near$|plan$|pal$).*)",
+        "/((?!api|ingest|_next/static|_next/image|_next/hmr|favicon.ico|data/|brand/|fonts/|landing/|night-signals/|store-assets/|vendor/|(?:pal/)?[^/?]*\\.(?:js|json|geojson|webmanifest|png|jpg|jpeg|webp|avif|svg|ico|ttf|woff|woff2|txt)$|$|map$|near$|nearby$|plan$|pal$).*)",
       // Other Next router prefetches (RSC fetches) are kept out. The browser's own
       // `Purpose: prefetch` is NOT: it marks a document prefetch or a
       // speculation-rules prerender, which the reader is then shown, so it

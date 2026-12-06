@@ -7,6 +7,7 @@ import { FUNCTION_REQUEST_BODY_LIMIT_BYTES } from "@/lib/uploadBodyLimit";
 export type PriceSubmitPostBody = Readonly<{
   fields: Record<string, unknown>;
   photos: PintDropPhotos;
+  menuPhoto?: File;
 }>;
 
 /**
@@ -23,8 +24,12 @@ export async function parsePriceSubmitPostBody(
       const form = await boundedFormData(request, FUNCTION_REQUEST_BODY_LIMIT_BYTES);
       const fields: Record<string, unknown> = {};
       const photos: PintDropPhotos = { pint: null, venue: null, receipt: null };
+      let menuPhoto: File | undefined;
       for (const [key, value] of form.entries()) {
-        if (key === "pint_photo" && value instanceof File && value.size > 0) {
+        if (key === "menu_photo" && value instanceof File && value.size > 0) {
+          if (menuPhoto) return null;
+          menuPhoto = value;
+        } else if (key === "pint_photo" && value instanceof File && value.size > 0) {
           photos.pint = value;
         } else if (key === "receipt_photo" && value instanceof File && value.size > 0) {
           // The bill behind the price (captain 7 Sept 2026). Read here so the
@@ -34,7 +39,7 @@ export async function parsePriceSubmitPostBody(
           fields[key] = value;
         }
       }
-      return { fields, photos };
+      return { fields, photos, ...(menuPhoto ? { menuPhoto } : {}) };
     } catch {
       return null;
     }

@@ -22,7 +22,7 @@
 
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
-import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
+import { boundedJson, RequestBodyTooLargeError, requireJsonObject } from "@/lib/boundedRequest.server";
 import { AUTH_ACCOUNT_BANNED_MESSAGE } from "@/lib/authAccountBan";
 import { authReadSetCookie } from "@/lib/authReadCredential.server";
 import { verifyCallerAuth } from "@/lib/authServer";
@@ -109,7 +109,7 @@ export async function POST(request: Request): Promise<Response> {
 
   let body: Record<string, unknown>;
   try {
-    body = (await boundedJson(request)) as Record<string, unknown>;
+    body = requireJsonObject(await boundedJson(request));
   } catch (error) {
     if (error instanceof RequestBodyTooLargeError) return publicApiError("Request body is too large.", "PAYLOAD_TOO_LARGE", 413);
     return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);

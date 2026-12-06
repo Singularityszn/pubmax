@@ -56,25 +56,21 @@
   text-wrap: pretty;
 }
 
-/* A pub name, a listing title and a source credit are each a thumb's tap, so
-   each link takes the 44 px floor both ways (docs/DESIGN_SYSTEM.md) while its
-   words stay one line of type. The box grows around the text, never the type,
-   and it sits on the middle of the line so the meta line still reads in order. */
-.tonightAnswerLink,
-.tonightAnswerSource {
+/* A pub name and a listing title are each a thumb's tap, so each link takes
+   the 44 px floor both ways (docs/DESIGN_SYSTEM.md) while its words stay one
+   line of type. The box grows around the text, never the type, and it sits on
+   the middle of the line so the meta line still reads in order. */
+.tonightAnswerLink {
   display: inline-flex;
   align-items: center;
+  gap: var(--space-1);
   min-height: var(--control-height);
   min-width: var(--control-height);
   padding-block: var(--space-1);
+  color: var(--ink);
   vertical-align: middle;
   text-decoration: underline;
   text-underline-offset: 0.18em;
-}
-
-.tonightAnswerLink {
-  gap: var(--space-1);
-  color: var(--ink);
 }
 
 .tonightAnswerMetaWithSource {
@@ -83,19 +79,6 @@
   align-items: center;
   column-gap: var(--space-1);
   min-height: var(--control-height);
-}
-
-.tonightAnswerSource {
-  color: var(--color-text-muted);
-}
-
-/* Keep the separator and read date together when large text moves them below
-   the source. */
-.tonightAnswerSourceDate {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  column-gap: var(--space-1);
 }
 
 .tonightAnswerReadDate {
@@ -215,15 +198,10 @@
     flex: 1 1 0;
   }
 
-  /* In a narrow column the evidence wraps, so it flows as one sentence. The
-     source keeps its 44 px target without making each line 44 px tall. */
+  /* In a narrow column the evidence wraps, so it flows as one sentence. */
   .tonightAnswerEvidence {
     display: block;
     min-height: 0;
-  }
-
-  .tonightAnswerEvidence .tonightAnswerSource {
-    margin-block: calc((1lh - var(--control-height)) / 2);
   }
 }
 

@@ -1,11 +1,11 @@
-# Installed-web push runbook
+# Push registration and delivery runbook
 
 VAPID Web Push uses the existing `PushProvider` seam. The public registry in
 `lib/pushTokenStore.ts` remains identity-free. Native tokens and web subscriptions
 can share it, but the manual daily brief targets only web registrations.
-Private messages use a separate account-bound registry described under
+Private messages and [follower alerts](#follower-alerts) share the account-bound registry described under
 [Message alerts](#message-alerts). [Price alerts](#price-alerts) also keep their
-own account-bound subscriptions. Plan-scoped delivery remains unavailable.
+own account-bound subscriptions. [Plan alerts](#plan-alerts) have account and device controls.
 
 ## Owner activation
 
@@ -46,7 +46,8 @@ Cancellation does not stop the browser's own subscription work. Regression cover
 ## Message alerts
 
 The [Messages guide](../README.md#features) owns setup and preview controls.
-Message alerts require the VAPID configuration above and migration
+Browser message alerts require VAPID. The iOS and Android apps use the existing
+APNs and FCM providers. All platforms use migration
 `supabase/migrations/20261116220000_0242_message_notifications.sql`.
 Firstmate029 reports that migration 0242 from commit
 `43d3a036208a51c0c0ae0526e8cb0690b4769003` is applied to production and verified.
@@ -64,7 +65,7 @@ Every subscribe, restore and release carries the order in which this device
 issued it. A binding write changes the stored binding only when it is newer than
 the write that made that binding. A delayed release therefore cannot remove a
 later restore, and a delayed restore cannot replace a later account's binding.
-Browser cancellation does not stop a database write that is already running, so
+Client cancellation does not stop a database write that is already running, so
 the database enforces this order. The database stores the order exactly as the
 device issued it, so binds and releases stay comparable on a fast clock. The
 order comes from the device clock and never falls. Each device keeps its highest
@@ -77,6 +78,11 @@ still be shared with existing public alerts. The
 [permission matrix](security/PERMISSION_MATRIX.md) owns account, session,
 subscription-secret and preview access rules.
 Private registration and settings writes use a three-second request limit.
+The native apps bind their tokens through the same authenticated route and
+private registry. Tokens use `ios:<APNs token>` or `android:<FCM token>`.
+Native devices keep the opt-in token and current binding in local storage across launches.
+They refresh a device that opted in without asking for permission again.
+A new native token replaces the previous binding.
 
 Stored sends schedule `lib/messageNotifications.server.ts` alongside Realtime
 signalling. Delivery failure does not fail the message send.
@@ -96,8 +102,8 @@ changing current presence. Heartbeats and clears carry `presenceVersion: 2`.
 Older installed clients without this protocol receive 400 for presence writes.
 They retain message delivery, consent and preview settings, but need a client
 update for foreground suppression. Until migration 0243 is applied and an
-activity reservation succeeds, foreground suppression is unavailable. Generic
-message alerts still deliver. These failures do not drop private messages.
+activity reservation succeeds, foreground suppression is unavailable.
+Message alerts still deliver. These failures do not drop private messages.
 
 Each complete foreground attempt has a three-second limit, including credential
 lookup, response bodies and notification tray reads. At most one native tray
@@ -118,18 +124,46 @@ cancel pending badge reads and refresh when shown again. A completed message
 read replaces a pending badge read. Aborted reads and replies from a previous
 account cannot update the badge.
 
-Transport payloads contain generic text and routing IDs. A preview-enabled
-worker asks an open client for its current authorisation, then resolves the
-preview through the permission checks above. Missing authorisation or a lookup
-that exceeds 1.5 seconds leaves the generic alert. Notifications share a tag
-per conversation so later alerts replace earlier ones without renotifying.
+Native payloads contain the sender's name or handle and chat routing IDs, but
+no message text or group title. Browser transport payloads contain generic text
+and routing IDs. A preview-enabled worker asks an open client for its current
+authorisation, then resolves the preview through the permission checks above.
+Missing authorisation or a lookup that exceeds 1.5 seconds leaves the generic
+alert. Browser notifications share a tag per conversation so later alerts
+replace earlier ones without renotifying.
 
 Sign-out and account switching attempt to detach the current message binding
 and close its notifications. Failed detach requests remain queued for later
 contact. Departure preserves the browser subscription used by public alerts.
+Native departure stops waiting for tray cleanup after three seconds, so stalled
+plugin work cannot block later binding writes or account restoration.
 A signed-in account with alerts enabled can restore its device binding without
 another permission prompt. Revoked sessions are excluded when delivery targets
-are read. Generic pushes already in flight can still appear after departure.
+are read. Alerts already in flight can still appear after departure.
+
+## Follower alerts
+
+The [feature guide](../README.md#features) owns Follow back and alert controls.
+Follower delivery uses the message registry's existing consent and session binding.
+It additionally requires migration
+`supabase/migrations/20261202203000_0293_new_follower_push.sql`.
+Application and deployment require the captain's separate instructions.
+Its rollback removes the targeting function without changing preferences or bindings.
+The [permission matrix](security/PERMISSION_MATRIX.md) owns access to that function.
+
+`lib/followWrite.server.ts` schedules `lib/followPush.server.ts` only after a new
+follow creates an Activity notification. A failed push does not fail the follow.
+Both accounts must pass the public-availability check.
+The follow must still exist, with no block or recipient mute of the follower.
+Delivery excludes revoked sessions and selects at most 20 recipient bindings.
+Valid browser subscriptions reach the web provider. Tagged iOS and Android tokens reach the native providers.
+
+Delivery attempts are limited to one per actor-recipient pair per 24 hours and
+ten per actor per hour. A failed limit check prevents delivery.
+These limits apply before subscription lookup, so an attempt can consume its
+allowance without a deliverable subscription. Invalid subscriptions are removed.
+The browser payload uses generic text and routes to `/activity` without a private preview.
+The native payload shows only the follower's name or handle and routes to their profile.
 
 ## Price alerts
 
@@ -211,8 +245,52 @@ versions cannot be reclaimed. Counts and outcomes remain attached to the version
 The forward migration preserves legacy claims. Its rollback preserves versions
 that cannot safely retry in the legacy limiter before removing the outcome store.
 
-Plan notifications remain disconnected from proposal decisions until member-scoped
-token targeting exists. Never send one Plan's updates to another Plan's devices.
+## Plan alerts
+
+Plan device bindings are off until a signed-in person enables them for the device.
+A proposal decision targets only active account-linked members with an enabled
+Plan device, an active sign-in session and no Plan alert opt-out. A first-stop edit, an accepted route
+proposal that changes the first stop, or confirmation of a changed start pub
+or time can alert the other members.
+Crew invitations and join requests use the same opt-in for pushes to the
+invitee's or host's browsers and phones. A phone alert shows only the person who acted. These host-edit and Crew pushes
+use the message block and mute rule when both profiles are available. A host
+edit push names the host when their profile is available, or else the Plan.
+It leaves out the start pub and time, which show after the app opens. A Plan skips a push whose start pub ID and start time repeat
+the last claimed delivery attempt, so two pubs with the same name still alert.
+If no delivery is attempted, the claim is released. A Plan sends at most five in an hour. A Crew push names the
+person who acted. It goes only to a recipient who passes the Social check
+that Activity uses. Each Crew sends at most one push to a person in five minutes.
+A start-change push opens that Plan, another Plan push opens Plans, and a Crew
+push opens the Crew. Public push registrations do not receive these alerts.
+Host-edit, host RSVP and Crew pushes also reach a device bound for message
+alerts, unless the person turned Plan alerts off. Turning Plan alerts off
+stores the opt-out on the server, and turning them on clears it. Sign-out and
+account switches do not. A device in both registries gets one push. Migration
+0302 adds the opt-out. Without it, message-bound devices get none of these pushes,
+while Plan alert bindings remain available, and turning Plan alerts off returns
+an error instead of claiming success. The account switch and device registration
+are separate controls. Removing a Plan device binding does not remove its message binding.
+A device sends an ordered detach before sign-out or account switch.
+The database keeps an ordering floor and advances the device generation on detach.
+A session keeps the generation from its start, so a stale tab cannot restore its
+owner even if it issues a later request. Failed detach blocks the account transition until retry.
+A decision is claimed once before delivery.
+A guest reply that becomes Going also alerts the host on their Plan alert
+browsers and phones. A phone alert shows only the Plan name and opens the Plan.
+The [permission matrix](security/PERMISSION_MATRIX.md) owns that rule.
+
+Each alert needs the migrations below. Each migration has a rollback. Applying a
+migration and deploying require separate captain instructions.
+
+| Alert | Migrations |
+| --- | --- |
+| Proposal decision | 0278 claims the decision. 0282 stores the device binding and reads its targets. 0298 adds the read that skips a member who turned Plan alerts off. Before 0298 the alert uses the 0282 read. If a member turned Plan alerts off, it sends nothing. |
+| Host edit and start change | 0282 stores the device binding. 0298 reads the permitted targets and stores the last host-edit push of each Plan. |
+| Host RSVP | 0294 adds the reply status check. 0298 reads the host's targets. Without both, the reply saves and the host gets no alert. |
+| Crew join request and invitation | 0298 reads the account's targets. |
+| Any of these on a message-bound device | 0293 reads the message-bound devices. 0302 adds the Plan alert opt-out. |
+
 
 ## Step Out weekly nudge
 

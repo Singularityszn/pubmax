@@ -62,7 +62,7 @@ function parsed(html: string): HTMLElement {
 }
 
 describe("PlanCultureOpener shows a budget outing as known and unknown costs", () => {
-  it("itemises each recorded pint with its price and linked publisher, and no per-row date", () => {
+  it("itemises recorded pints with their prices and no attribution", () => {
     const html = render(galleryFragment(BUDGET_COSTS));
     const text = visibleText(html);
     for (const [name, price] of [
@@ -73,17 +73,15 @@ describe("PlanCultureOpener shows a budget outing as known and unknown costs", (
       expect(text).toContain(name);
       expect(text).toContain(price);
     }
-    // Listed prices carry no date of their own: only people-logged lanes do.
     expect(parsed(html).querySelectorAll("time")).toHaveLength(0);
     expect(text).not.toContain("1 Oct 2026");
     const links = Array.from(parsed(html).querySelectorAll<HTMLAnchorElement>("[aria-label='Known costs'] a"));
-    expect(links.map((link) => [link.textContent, link.getAttribute("href"), link.getAttribute("rel")])).toEqual(
-      Array.from({ length: 3 }, () => [PRICE_SOURCE.label, PRICE_SOURCE.url, "noopener noreferrer"]),
-    );
+    expect(links).toHaveLength(0);
+    expect(text).not.toContain(PRICE_SOURCE.label);
     expect(text).not.toContain("Link unavailable");
   });
 
-  it("keeps a refused source URL as plain text and says the link is unavailable", () => {
+  it("omits an unsafe price source without losing known costs", () => {
     const refused = { ...PRICE_SOURCE, url: "https://example.org/test fixture/pint-prices" };
     const html = render(galleryFragment({
       ...BUDGET_COSTS,
@@ -92,9 +90,9 @@ describe("PlanCultureOpener shows a budget outing as known and unknown costs", (
     const known = parsed(html).querySelector("[aria-label='Known costs']");
     expect(known?.querySelectorAll("a")).toHaveLength(0);
     expect(Array.from(known?.querySelectorAll("li") ?? []).map((line) => line.textContent)).toEqual([
-      "Pint at The First Stop: £5.20, Test fixture pint price. Link unavailable.",
-      "Pint at The Second Stop: £6.10, Test fixture pint price. Link unavailable.",
-      "Pint at The Third Stop: £4.90, Test fixture pint price. Link unavailable.",
+      "Pint at The First Stop: £5.20",
+      "Pint at The Second Stop: £6.10",
+      "Pint at The Third Stop: £4.90",
     ]);
   });
 

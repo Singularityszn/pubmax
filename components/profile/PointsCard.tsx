@@ -9,15 +9,18 @@ import Link from "next/link";
 
 import Kicker from "@/components/ui/kicker";
 import { MATES_BOARD_COPY } from "@/lib/matesBoard";
-import { POINTS_COPY, type PointsBreakdown } from "@/lib/points";
+import { POINTS_COPY, PROFILE_LINE_KEYS, type PointsBreakdown } from "@/lib/points";
 
 import ReadUnavailable from "@/components/ui/read-unavailable";
 
-import { usePassportRead } from "./PassportData";
+import type { OwnerPointsRead } from "./PassportData";
 
 import "./pointsCard.css";
 
 const DISTRICTS_SHOWN = 8;
+const PROFILE_KEYS: ReadonlySet<string> = new Set(PROFILE_LINE_KEYS);
+
+type PointsLine = PointsBreakdown["lines"][number];
 
 function nf(value: number): string {
   return value.toLocaleString("en-GB");
@@ -30,8 +33,20 @@ function progressShare(points: PointsBreakdown): number {
   return span > 0 ? Math.min(1, Math.max(0, (points.total - points.levelFloor) / span)) : 0;
 }
 
-export default function PointsCard({ handle }: { handle: string }) {
-  const read = usePassportRead<PointsBreakdown>("points", handle);
+function LineRow({ line }: { line: PointsLine }) {
+  return (
+    <li className="pointsLine">
+      <span className="pointsLineLabel">{POINTS_COPY.lines[line.key]}</span>
+      <span className="pointsLineCount">
+        <span className="pointsFigure">{nf(line.count)}</span>
+        {line.each === null ? null : ` × ${line.each}`}
+      </span>
+      <span className="pointsLinePoints pointsFigure">{nf(line.points)}</span>
+    </li>
+  );
+}
+
+export default function PointsCard({ read }: { read: OwnerPointsRead }) {
   if (read.status === "unavailable") return <ReadUnavailable subject="your points" onRetry={read.retry} />;
   const points = read.body;
   if (!points) return null;
@@ -39,6 +54,10 @@ export default function PointsCard({ handle }: { handle: string }) {
   const share = progressShare(points);
   const districts = points.districts.slice(0, DISTRICTS_SHOWN);
   const moreDistricts = points.districts.length - districts.length;
+  const activity = points.lines.filter((line) => !PROFILE_KEYS.has(line.key) && line.count > 0);
+  const profile = points.lines.filter((line) => PROFILE_KEYS.has(line.key));
+  const profileDone = profile.filter((line) => line.count > 0).length;
+  const profilePoints = profile.reduce((sum, line) => sum + line.points, 0);
 
   return (
     <section className="pointsCard" aria-labelledby="points-level">
@@ -67,16 +86,26 @@ export default function PointsCard({ handle }: { handle: string }) {
       </Link>
 
       <ul className="pointsLines">
-        {points.lines.map((line) => (
-          <li key={line.key} className="pointsLine">
-            <span className="pointsLineLabel">{POINTS_COPY.lines[line.key]}</span>
-            <span className="pointsLineCount">
-              <span className="pointsFigure">{nf(line.count)}</span>
-              {` × ${line.each}`}
-            </span>
-            <span className="pointsLinePoints pointsFigure">{nf(line.points)}</span>
-          </li>
+        {activity.map((line) => (
+          <LineRow key={line.key} line={line} />
         ))}
+        <li className="pointsProfile">
+          <details>
+            <summary className="pointsLine">
+              <span className="pointsLineLabel">{POINTS_COPY.profile}</span>
+              <span className="pointsLineCount">
+                <span className="pointsFigure">{nf(profileDone)}</span>
+                {` of ${nf(profile.length)}`}
+              </span>
+              <span className="pointsLinePoints pointsFigure">{nf(profilePoints)}</span>
+            </summary>
+            <ul className="pointsLines pointsProfileLines">
+              {profile.map((line) => (
+                <LineRow key={line.key} line={line} />
+              ))}
+            </ul>
+          </details>
+        </li>
       </ul>
 
       {districts.length ? (

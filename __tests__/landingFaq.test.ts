@@ -3,13 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import LandingFaq, { LANDING_FAQ } from "@/components/landing/LandingFaq";
-import { RECEIPT_REQUIRED_LINE } from "@/lib/pintDropReceipt";
+import { OPTIONAL_BILL_LINE } from "@/lib/pintDropReceipt";
 import { LOG_PRICE_DOOR_LABEL } from "@/lib/pintTrust";
-
-// The captain asked for an FAQ "where people understand how the app works and
-// everything" (7 Sep 2026). The UX audit (16 Oct 2026) cut it to three
-// questions, two short sentences each at most, in the house voice, and nothing
-// a drinker is asked to buy.
 
 /** docs/VOICE.md's own list, the ones a marketing template reaches for. */
 const BANNED = [
@@ -36,8 +31,8 @@ const BANNED = [
 ];
 
 describe("the landing FAQ", () => {
-  it("asks three questions and answers each in two short sentences at most", () => {
-    expect(LANDING_FAQ).toHaveLength(3);
+  it("asks two questions and answers each in two short sentences at most", () => {
+    expect(LANDING_FAQ).toHaveLength(2);
     for (const entry of LANDING_FAQ) {
       expect(entry.question.endsWith("?")).toBe(true);
       expect(entry.answer.split("\n")).toHaveLength(1);
@@ -45,13 +40,12 @@ describe("the landing FAQ", () => {
       const sentences = entry.answer.split(/(?<=[.?])\s+/);
       expect(sentences.length, entry.id).toBeLessThanOrEqual(2);
     }
-    expect(new Set(LANDING_FAQ.map((entry) => entry.id)).size).toBe(3);
+    expect(new Set(LANDING_FAQ.map((entry) => entry.id)).size).toBe(2);
   });
 
-  it("covers the three things a stranger needs before a first tap", () => {
+  it("covers using the app and logging a price", () => {
     expect(LANDING_FAQ.map((entry) => entry.id)).toEqual([
       "how-it-works",
-      "prices",
       "log-a-price",
     ]);
   });
@@ -60,11 +54,11 @@ describe("the landing FAQ", () => {
     expect(LANDING_FAQ[0]?.question).toBe("How does PUBMAXX work?");
   });
 
-  it("names directories and conditional source-read days without promising a date for every price", () => {
+  it("names no price source or read date", () => {
     const html = renderToStaticMarkup(createElement(LandingFaq));
-    expect(html).toContain("pub menus, public directories and drinkers logging what they paid");
-    expect(html).toContain("source read days where known");
-    expect(html).toContain("Each price names its publisher when recorded, or says one is missing");
+    expect(html).not.toMatch(/where do the prices come from|public directories/i);
+    expect(html).not.toContain("source read days where known");
+    expect(html).not.toContain("Each price names its publisher when recorded, or says one is missing");
     expect(html).not.toMatch(/every price has a date|each figure shows the day/i);
     expect(html).toContain("share a plan with friends");
     expect(html).toContain("sign in if asked");
@@ -74,7 +68,7 @@ describe("the landing FAQ", () => {
     const answer = LANDING_FAQ.find((entry) => entry.id === "log-a-price")?.answer ?? "";
     expect(answer).toContain(`tap ${LOG_PRICE_DOOR_LABEL}`);
     expect(answer).toContain("Log it");
-    expect(answer).toContain(RECEIPT_REQUIRED_LINE);
+    expect(answer).toContain(OPTIONAL_BILL_LINE);
     expect(answer).not.toMatch(/price door/i);
   });
 

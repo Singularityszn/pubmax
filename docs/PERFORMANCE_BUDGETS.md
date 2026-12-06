@@ -636,9 +636,9 @@ then waits for the network to go quiet so every counted entry carries its final
 size.
 
 That distinction is the difference between a gate and a coin toss. `networkidle`
-catches or misses the post-paint background warmup (`lib/mapWarmup.ts` warms the
-OTHER tab destinations on purpose, on an idle callback with a 2000 ms timeout)
-depending on how fast the box is: the first CI run of this spec measured
+catches or misses post-paint background route prefetch depending on how fast
+the box is. The [idle tab warming policy](rules/perf-budgets-and-measured-findings.md#a-static-tab-is-warmed-on-idle-because-a-warm-that-starts-on-the-tap-cannot-finish-on-a-slow-wire)
+owns its conditions and timing. The first CI run of this spec measured
 `/today` at 2726 KB and the retry at 1186 KB, on one build.
 
 The rule above fixed the byte swing and left a smaller one behind, and #1314 is
@@ -969,9 +969,10 @@ the next isolated production sweep.
 
 The rule they close is that **a route the sitemap advertises carries a budget**,
 and `__tests__/sitemap.test.ts` enforces it per family. The gap it found was
-`/spoons-value`: crawlable, sitemap-listed and unmeasured while serving 683 KB
-of HTML over 806 server-rendered table rows, the heaviest document this site
-publishes. `scripts/check-budget-ratchet.mjs` already refuses the REMOVAL of a
+`/spoons-value`: crawlable and sitemap-listed. At the time, it was unmeasured
+and served 683 KB of HTML over 806 server-rendered table rows. The table now
+renders up to 24 matching rows on the server. Its current document size has not
+been measured here. `scripts/check-budget-ratchet.mjs` already refuses the REMOVAL of a
 budgeted route, on the reasoning that an unmeasured route reads as a pass and
 never fails again; it had no rule for a crawlable route that was never added.
 
@@ -1223,30 +1224,11 @@ charge the heaviest route to every surface.
 These are the seams a regression usually comes through. Each carries the reason
 in its own file:
 
-- **Five documents are prerendered; every other route is dynamic.** The
-  per-request CSP nonce (`proxy.ts`) rules out static generation, ISR and PPR,
-  so a nonce'd page view is a function invocation with no CDN copy to serve
-  instead. That was the single largest cost in the production figures, and it
-  is a policy decision rather than an implementation detail: on 2026-08-09 the
-  captain took the exception named in `CDN_CACHED_DOCUMENT_PATHS`, so `/` and
-  `/map` drop the nonce, prerender, and are held by the CDN; on 2026-09-05
-  ("Widen") the same trade was extended to the other logged-out pages,
-  `/tonight`, `/today` and `/near`. All five are public and anonymous, and their
-  documents are asserted to name nobody. Every other route - identity, social,
-  profile, admin, every API - keeps the nonce and keeps paying the invocation.
-  The ISR window is sized per page to the clock it reads: `/tonight` and
-  `/today` compose off the London hour and regenerate every five minutes;
-  `/near`, `/map` and `/` read only bundled data and take an hour.
-- **A prerendered document reads nothing per request.** `force-static` on those
-  five pages turns a per-request read into a build error rather than a silent
-  fall back to dynamic rendering, and it is also what stops the root layout's
-  nonce read (`headers()`) from pulling them back;
-  `__tests__/cdnCachedDocuments.test.ts` holds the proxy list and the page files
-  to each other in both directions. A `/map` request whose
-  document really does differ - a town arrival, national browse, a curated
-  share card - is rewritten to `app/map/arrival` and rendered per request with
-  the nonce intact; `lib/mapDocumentTwin.ts` owns that split, and widening its
-  key list takes those requests off the CDN.
+- **The document CSP policy controls server render cost.** A nonce-bearing page
+  view requires a function invocation instead of a CDN document hit. The
+  [CSP and cached-document policy](rules/app-proxy-csp-caching-and-file-tracing.md#only-the-listed-documents-are-exempt-from-the-nonce-and-the-two-lists-are-the-fence)
+  owns the exemptions, static-render requirements, ISR windows, map arrival
+  routing, and regression coverage.
 - **Bundled data is read once per instance, never once per request.**
   [`lib/venuePriceIndex.ts`](../lib/venuePriceIndex.ts) owns the shared price
   dataset cache. Its comments define concurrent reads and read-failure behaviour.

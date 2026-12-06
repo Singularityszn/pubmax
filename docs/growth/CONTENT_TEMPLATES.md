@@ -12,7 +12,8 @@ House rules for every template:
   a "drink more" angle. We talk about price, place, and heritage, not volume.
 - Every number on screen must be sourced from the listed lib. If the data cannot
   support an honest figure, do not fake it: pick a different pub or area, or skip
-  the post. Show the provenance label the app already renders (lib/provenanceLabels.ts).
+  the post. Follow the [price copy rule](../VOICE.md#the-mission-said-plainly) for price attribution.
+  Keep independent credits for non-price claims.
 - No em dashes in captions or on-screen text. Use commas or periods.
 - Erin and Carol never appear. They are private individuals, not content.
 - Show, do not tell: film the real screen in the app, both themes fine, reduced
@@ -27,11 +28,11 @@ Each template lists the exact data source lib to pull the fact from.
 - Hook: "The cheapest pint in London right now is..."
 - Format: hold on the borough at the bottom of the league table, then reveal the
   price and the pub.
-- On screen: pub name, price, borough, provenance label.
+- On screen: pub name, price and borough.
 - Data source: `lib/pintIndex.ts` (`buildLeagueTable`, `indexSummary`) over
   `lib/zonePintIndex.server.ts`; per pub figure from `lib/pintFacts.ts`.
 - CTA: "The whole league table is in the app."
-- Provenance: show the sourced-and-dated label; never say "live".
+- Provenance: follow the house price copy rule. Never say "live".
 
 ## 2. Pub of the day fact
 
@@ -109,13 +110,14 @@ Each template lists the exact data source lib to pull the fact from.
 ## 9. Cheap round, sorted
 
 - Hook: "A three-stop crawl in London that keeps the round honest."
-- Format: walk the route, price of the round on the crawl card.
-- On screen: the stops, the round total, the map line.
+- Format: walk the route, then show its shareable crawl card.
+- On screen: the stops, the stop count, the map line.
 - Data source: `lib/heritageCrawls.ts` for the curated route;
   `lib/pintFacts.ts` for the per pub price; `lib/shareArtifacts.ts` for the
   shareable crawl card.
 - CTA: "Share the crawl card with your lot."
-- Provenance: round total is the sum of sourced prices, never rounded up to sell.
+- Provenance: the crawl card shows no price total. Follow the house price copy
+  rule for any prices shown separately.
 
 ## 10. Add your lot
 
@@ -132,21 +134,20 @@ Each template lists the exact data source lib to pull the fact from.
 
 Added for the Product Hunt launch on 17 November 2026
 (`docs/growth/LAUNCH_KIT_2026-11-17.md`). A person on the street guesses what a
-pint costs in the pub behind them, then the app shows what the pub lists, who
-listed it and the day we read it. The guess is theirs; the figure is the app's.
+pint costs in the pub behind them, then the app shows its recorded price.
+The guess is theirs. The figure is the app's.
 
 - Hook: "What does a pint cost here?"
 - Format: one question, one guess, one reveal on the phone screen. Under 30
   seconds.
-- On screen: the pub, the listed price, who listed it and the day the source
-  was read, held long enough to read. If the pub has no price, the app's own
-  empty line, never a guess of ours.
+- On screen: the pub and its price, held long enough to read.
+  If the pub has no price, show the app's own empty line, never a guess of ours.
 - Data source: the pub's sheet on the map (`lib/venuePriceLane.ts` for the
   wording), and for the hunt's figures `lib/cheapestHunt.ts`, printed by
   `npm run launch:figures`.
-- CTA: "Every price in the app says who listed it and when."
-- Provenance: say "listed" and "read on", never "live" or "today's price". A
-  source read does not confirm what the bar charges tonight.
+- CTA: "See the pint prices in the app."
+- Provenance: follow the house price copy rule. A source read does not confirm
+  what the bar charges tonight.
 
 Rules for filming people, on top of the house rules above:
 
@@ -168,9 +169,9 @@ Rules for filming people, on top of the house rules above:
   guest's. Text:
   "What does a pint cost here?"
 - 3 to 10 s. The guest guesses out loud. Text: their guess, as they said it.
-- 10 to 20 s. The phone opens the pub on the map. The sheet's price, its
-  source and its read day fill the frame.
-- 20 to 25 s. Text: "Every price in the app says who listed it and when."
+- 10 to 20 s. The phone opens the pub on the map. The sheet's price
+  fills the frame.
+- 20 to 25 s. Text: "See the pint prices in the app."
 - If the pub has no price in the app, keep the shot: the sheet says "No price
   yet." Then the guest logs one with the bill, if they have bought a pint.
 
@@ -184,13 +185,12 @@ F2 from the launch kit, section 0.
   does a pint cost here?"
 - 3 to 8 s. A guess.
 - 8 to 14 s. The app's hero card on the phone. Text: "£2.43, a Bud Light at
-  J.J. Moon's, Kingsbury. Listed by Pint Prices, source read 2 October 2026.
-  One of 19 London pubs at this price." [F1, recompute on 16 November]
+  J.J. Moon's, Kingsbury. One of 19 London pubs at this price."
+  [F1, recompute on 16 November]
 - 14 to 17 s. Outside Baccarat Bar, Brompton Road. Same question.
 - 17 to 21 s. A guess.
 - 21 to 27 s. The venue's sheet on the phone. Text: "£9.50, a pint of Aspall
-  Cyder. Listed by Pint Prices, source read 2 October 2026." [F2, recompute on
-  16 November]
+  Cyder." [F2, recompute on 16 November]
 - 27 to 30 s. Text: "The cheapest we can find, and the dearest we hold."
 - Check both prices at the bar before you film (launch kit, section 0, risks 1
   and 3). If either has moved, film the correction instead.
@@ -200,7 +200,7 @@ F2 from the launch kit, section 0.
 - 0 to 3 s. Anywhere in London. Text: "What does a pint cost at your local?"
 - 3 to 10 s. The guest names their local and guesses its price.
 - 10 to 22 s. Search the pub in the app. Show what the sheet says: the listed
-  price with its source and read day, or "No price yet."
+  price, or "No price yet."
 - 22 to 28 s. Text: "No price for your local yet? Log the first one." Only if
   the sheet really has no price.
 

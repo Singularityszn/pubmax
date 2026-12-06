@@ -22,7 +22,7 @@
      /u/<handle>. A page that needs the number for another reason (a sticky
      foot, a min-height that should end above the chrome) reads this token,
      never --tabbar-h. Zero above the phone breakpoint, where nothing floats
-     over the foot of the page. Fence: __tests__/chromeBottomClearance.test.ts. */
+     over the foot of the page. */
   --chrome-bottom-clearance: 0px;
 
   /* THE TOP EDGE OF WHAT IS FIXED OVER THE FOOT, WITH NO GAP. A sticky foot
@@ -72,18 +72,10 @@
   --night-pill-h: 46px;
   --night-pill-bottom: var(--float-stack-base);
 
-  /* Member: the phone map's planning pill. */
-  --plan-activation-h: 48px;
-  --plan-activation-bottom: calc(var(--float-stack-base) + 10px);
-  /* The bottom card keeps the pill's berth through every read state
-     (components/mobile/MapPeekSheet.tsx): an 8px frame, the answer row, a
-     4px gap, the pill, an 8px frame. The pill keeps its berth; the card only
-     adds what is above it. Android grows rem geometry with its root font.
-     iOS keeps that root unchanged, so its applied text scale grows only the
-     layout lengths. Wrapped status text can grow beyond this minimum. */
-  --map-peek-row-h: calc(2.75rem * var(--native-text-layout-scale, 1));
-  --map-peek-h: calc(var(--map-peek-row-h) + var(--plan-activation-h) + 20px);
-  --map-peek-clearance-h: max(var(--map-peek-rendered-h, 0px), var(--map-peek-h));
+  /* Member: the phone map's bottom controls. The map stage replaces this
+     berth with the Explore dock's measured top edge, Near me column included
+     (components/mobile/exploreMapDock.css). */
+  --float-stack-top-plan: calc(var(--float-stack-base) + 58px);
 
   /* Member: the map-edge corner column. Its box spans most of the viewport, but
      what sits in this band is the Near me FAB parked at the column's own
@@ -116,54 +108,14 @@
 
   /* Each member's top edge, which is the only thing a control above it needs. */
   --float-stack-top-pal: calc(var(--pal-summon-bottom) + var(--pal-summon-h));
-  --float-stack-top-plan: calc(
-    var(--plan-activation-bottom) + var(--plan-activation-h)
-  );
   --float-stack-top-map-corner: calc(
     var(--map-corner-bottom) + var(--map-corner-locate-size)
   );
 }
 
-:root:has(.mobileMapChrome[data-plan-active="true"]) {
-  /* Both active labels need their line boxes, the 3px label gap, 12px
-     padding and 2px border. The card and every stack berth read this height. */
-  --plan-activation-h: max(48px, calc(
-    (var(--text-sm) + var(--text-2xs)) * 1.05 * var(--native-text-layout-scale, 1) + 17px
-  ));
-}
-
-/* The Pub Pal's door rides the map-edge column above Near me
-   (components/mobile/MobileMapShell.tsx), so the column's top edge is the
-   door's. Declared on the body, where the door is found, and re-derived there,
-   because a custom property is resolved where it is declared. The door stands
-   down while the first-visit ask is up (mobileMapShell.css), so it adds
-   nothing then and the ask parks one gap above Near me. */
-body:has(.mobileMapPalDoor):not(:has(.mapArrivalCard)) {
-  --map-corner-pal-door-h: calc(var(--control-height) + 10px);
-}
 body {
   --float-stack-top-map-corner: calc(
     var(--map-corner-bottom) + var(--map-corner-locate-size) + var(--map-corner-pal-door-h)
-  );
-}
-
-/* With the bottom card on screen the stack's plan member is the CARD: its top
-   edge is the pill's berth less the card's 8px frame, plus the card's height.
-   The map-edge column clears it by the same 14px it cleared the bare pill. The
-   consent card takes the pill's slot and stands the bottom card down, so this
-   never applies beside it. */
-body:has(.mapStage):has(.mapPeek):not(:has(.analyticsConsentPrompt)) {
-  --float-stack-top-plan: calc(var(--plan-activation-bottom) - 8px + var(--map-peek-clearance-h));
-  --map-corner-bottom: calc(var(--float-stack-top-plan) + 14px);
-  --float-stack-top-map-corner: calc(
-    var(--map-corner-bottom) + var(--map-corner-locate-size) + var(--map-corner-pal-door-h)
-  );
-}
-/* The Pub Pal pill parks above the card, and the column follows it, as it did
-   above the bare pill. */
-body:has(.mapStage):has(.mapPeek):has(.palSummon, .palVoiceBar):not(:has(.analyticsConsentPrompt)) {
-  --float-stack-top-map-corner: calc(
-    var(--float-stack-top-pal) + var(--float-stack-gap) + var(--map-corner-locate-size)
   );
 }
 
@@ -577,8 +529,7 @@ body:has(.mapStage):has(.analyticsConsentPrompt):has(.palSummon, .palVoiceBar) {
   }
 
   .mobileTab {
-    /* Hold the 44px WCAG tap target even on the smallest phones; label stays at
-       the 11px floor (iOS-convention exception) to fit five tabs across ~340px. */
+    /* Hold the 44px tap target on the narrowest phones. */
     font-size: var(--text-2xs);
     padding: 2px 0;
     min-height: 44px;

@@ -21,7 +21,7 @@ import {
   type AddLinkDoorOutcome,
 } from "@/lib/addLink";
 import { ANALYTICS_EVENTS, sanitizeEvent } from "@/lib/analyticsEvents";
-import { HANDLE_CLAIM_NEXT } from "@/lib/authRedirect";
+import { defaultEmailAuthNext, HANDLE_CLAIM_NEXT } from "@/lib/authRedirect";
 import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
 import { inviteReturnToFromUrl } from "@/lib/inviteReturnTo";
 
@@ -59,6 +59,69 @@ describe("add-link doors", () => {
 
 describe("the add link survives account creation", () => {
   it.each([
+    "/plan?src=lane&resumePlanAction=daea85e1-3307-492c-9c64-294533f770bc",
+    "/plan/6a7d6f2e-0c1a-4c4b-9c3d-1f2a3b4c5d6e?resumePlanAction=daea85e1-3307-492c-9c64-294533f770bc#share",
+  ])("preserves a pending Plan action through signup and an optional handle claim: %s", (door) => {
+    expect(loginDestination("signin", door)).toBe(door);
+    expect(loginDestination("signup", door)).toBe(door);
+    const claimUrl = `https://pubmaxxing.com/u/you?returnTo=${encodeURIComponent(door)}`;
+    expect(accountClaimReturnToFromUrl(claimUrl)).toBe(door);
+    expect(defaultEmailAuthNext(claimUrl)).toBe(`/u/you?returnTo=${encodeURIComponent(door)}`);
+  });
+
+  it.each([
+    "//evil.test/plan?resumePlanAction=daea85e1-3307-492c-9c64-294533f770bc",
+    "/other/../plan?resumePlanAction=daea85e1-3307-492c-9c64-294533f770bc",
+    "/plan/not-a-plan?resumePlanAction=daea85e1-3307-492c-9c64-294533f770bc",
+    "/plan?resumePlanAction=wrong",
+    "/plan?resumePlanAction=daea85e1-3307-492c-9c64-294533f770bc&resumePlanAction=daea85e1-3307-492c-9c64-294533f770bc",
+    "/plan?resumePlanAction=daea85e1-3307-492c-9c64-294533f770bc#outside",
+  ])("rejects an invalid Plan continuation through signup: %s", (door) => {
+    expect(loginDestination("signup", door)).toBe("/u/you");
+    expect(accountClaimReturnToFromUrl(`https://pubmaxxing.com/u/you?returnTo=${encodeURIComponent(door)}`)).toBeNull();
+  });
+
+  it.each([
+    "/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "/social?post=AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA",
+    "/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&view=gallery",
+    "/social?post=AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA&view=gallery",
+  ])("keeps the exact shared post through both login doors and account claiming: %s", (door) => {
+    expect(loginDestination("signin", door)).toBe(door);
+    const destination = loginDestination("signup", door);
+    expect(destination).toBe(`/u/you?returnTo=${encodeURIComponent(door)}`);
+    const claimUrl = `https://pubmaxxing.com${destination}`;
+    expect(defaultEmailAuthNext(claimUrl)).toBe(destination);
+    expect(accountClaimReturnToFromUrl(claimUrl)).toBe(door);
+  });
+
+  it.each([
+    "https://evil.test/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "https://pubmaxxing.com/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "//evil.test/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "/social?post=not-a-post",
+    "/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&next=https://evil.test",
+    "/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&post=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    "/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa#outside",
+    "/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\\outside",
+    "/social?post=%61aaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "/ignored/../social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&view=gallery&next=https://evil.test",
+    "/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&view=gallery&view=gallery",
+    "/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&view=shared",
+    "/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&view=gallery#outside",
+    "/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&view=gallery\\outside",
+    "/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&view=%67allery",
+    "/social?post=%61aaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&view=gallery",
+    "/social?post=not-a-post&view=gallery",
+  ])("does not retain an unsupported shared post through signup: %s", (door) => {
+    expect(loginDestination("signup", door)).toBe("/u/you");
+    const claimUrl = `https://pubmaxxing.com/u/you?returnTo=${encodeURIComponent(door)}`;
+    expect(accountClaimReturnToFromUrl(claimUrl)).toBeNull();
+    expect(defaultEmailAuthNext(claimUrl)).toBe("/u/you");
+  });
+
+  it.each([
     "/pal/chat",
     `/pal/chat?draft=${encodeURIComponent("quiet pub with a fire near soho")}`,
     `/pal/chat?draft=${encodeURIComponent("A fire & food? £6 + a pint near Soho")}`,
@@ -68,6 +131,51 @@ describe("the add link survives account creation", () => {
     const destination = loginDestination("signup", door);
     expect(destination).toBe(`/u/you?returnTo=${encodeURIComponent(door)}`);
     expect(accountClaimReturnToFromUrl(`https://pubmaxxing.com${destination}`)).toBe(door);
+  });
+
+  it.each([
+    "/plan",
+    "/plan?occasion=birthday",
+    `/plan?query=${encodeURIComponent("quiet pubs near Soho")}`,
+  ])("keeps the planner through both login doors and the handle claim: %s", (door) => {
+    expect(loginDestination("signin", door)).toBe(door);
+    const destination = loginDestination("signup", door);
+    expect(destination).toBe(`/u/you?returnTo=${encodeURIComponent(door)}`);
+    expect(accountClaimReturnToFromUrl(`https://pubmaxxing.com${destination}`)).toBe(door);
+  });
+
+  it.each([
+    "/invite/0123456789abcdef0123456789abcdef",
+    "/invite/0123456789abcdef0123456789abcdef?rsvp=going",
+    "/invite/0123456789abcdef0123456789abcdef?rsvp=maybe",
+    "/invite/0123456789abcdef0123456789abcdef?rsvp=declined",
+  ])("keeps a crawl invite reply through both login doors and the handle claim: %s", (door) => {
+    expect(loginDestination("signin", door)).toBe(door);
+    const destination = loginDestination("signup", door);
+    expect(destination).toBe(`/u/you?returnTo=${encodeURIComponent(door)}`);
+    expect(accountClaimReturnToFromUrl(`https://pubmaxxing.com${destination}`)).toBe(door);
+  });
+
+  it.each([
+    "/invite/0123456789abcdef0123456789abcdef?rsvp=going&next=/login",
+    "/invite/0123456789abcdef0123456789abcdef#rsvp",
+    "/invite/not-a-token?rsvp=going",
+  ])("does not keep another invite address through sign-up: %s", (door) => {
+    expect(loginDestination("signup", door)).toBe("/u/you");
+    expect(accountClaimReturnToFromUrl(`https://pubmaxxing.com/u/you?returnTo=${encodeURIComponent(door)}`)).toBeNull();
+  });
+
+  it.each([
+    "//evil.test/plan",
+    "https://evil.test/plan",
+    "/plan#compare-pubs",
+    "/plans",
+    "/plan/extra",
+    "/plan/../login",
+    "/plan\\evil",
+  ])("does not treat another address as the planner: %s", (door) => {
+    expect(loginDestination("signup", door)).toBe("/u/you");
+    expect(accountClaimReturnToFromUrl(`https://pubmaxxing.com/u/you?returnTo=${encodeURIComponent(door)}`)).toBeNull();
   });
 
   it.each([

@@ -4,10 +4,7 @@ import { Play } from "lucide-react";
 import { useEffect, useRef } from "react";
 
 import { formatSocialVideoDuration, type SocialPostVideo } from "@/lib/socialPostVideos";
-
-function prefersReducedMotion(): boolean {
-  return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
-}
+import { prefersReducedMotion } from "@/lib/reducedMotion";
 
 /**
  * A reel in the feed: muted, looping, playing while most of it is on screen,
@@ -42,6 +39,7 @@ export default function SocialPostVideoPlayer({
       <video
         ref={ref}
         src={video.url}
+        poster={video.posterUrl}
         muted
         loop
         playsInline
@@ -58,7 +56,7 @@ export default function SocialPostVideoPlayer({
         <figcaption className="socialPostVideo__held">
           {video.reviewState === "rejected"
             ? "This video was not approved. Only you can see it."
-            : "Only you can see this video until we have watched it."}
+            : "Only you can see this unpublished video."}
         </figcaption>
       ) : null}
     </figure>

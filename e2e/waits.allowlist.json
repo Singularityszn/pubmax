@@ -97,11 +97,6 @@
       "count": 1
     },
     {
-      "file": "e2e/compliance-pint-drop-age.spec.ts",
-      "kind": "testTimeout",
-      "count": 1
-    },
-    {
       "file": "e2e/consent-after-first-answer.spec.ts",
       "kind": "testTimeout",
       "count": 5
@@ -112,7 +107,7 @@
       "count": 2
     },
     {
-      "file": "e2e/contribution-age-door.spec.ts",
+      "file": "e2e/contribution-handle-door.spec.ts",
       "kind": "testTimeout",
       "count": 1
     },
@@ -382,11 +377,6 @@
       "count": 2
     },
     {
-      "file": "e2e/map-drink-plan.spec.ts",
-      "kind": "waitForTimeout",
-      "count": 5
-    },
-    {
       "file": "e2e/map-experience-lens.spec.ts",
       "kind": "testTimeout",
       "count": 3
@@ -637,16 +627,6 @@
       "count": 2
     },
     {
-      "file": "e2e/mobile-map-peek.spec.ts",
-      "kind": "testTimeout",
-      "count": 1
-    },
-    {
-      "file": "e2e/mobile-map-peek.spec.ts",
-      "kind": "waitForTimeout",
-      "count": 1
-    },
-    {
       "file": "e2e/mobile-map-planner.spec.ts",
       "kind": "testTimeout",
       "count": 1
@@ -834,12 +814,12 @@
     {
       "file": "e2e/pal-nav-button.spec.ts",
       "kind": "testTimeout",
-      "count": 4
+      "count": 3
     },
     {
       "file": "e2e/pal-nav-button.spec.ts",
       "kind": "waitForTimeout",
-      "count": 2
+      "count": 1
     },
     {
       "file": "e2e/pal-night-question.spec.ts",
@@ -962,6 +942,11 @@
       "count": 4
     },
     {
+      "file": "e2e/pint-drop-no-age-prompt.spec.ts",
+      "kind": "testTimeout",
+      "count": 1
+    },
+    {
       "file": "e2e/pint-share.spec.ts",
       "kind": "testTimeout",
       "count": 1
@@ -1014,11 +999,6 @@
     {
       "file": "e2e/plan-public-preview-cache.spec.ts",
       "kind": "testTimeout",
-      "count": 2
-    },
-    {
-      "file": "e2e/plan-route-result.spec.ts",
-      "kind": "waitForTimeout",
       "count": 2
     },
     {
@@ -1234,7 +1214,7 @@
     {
       "file": "e2e/tonight-trusted-ui.spec.ts",
       "kind": "waitForTimeout",
-      "count": 2
+      "count": 1
     },
     {
       "file": "e2e/tonight-vibe-chips.spec.ts",

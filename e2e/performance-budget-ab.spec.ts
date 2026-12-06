@@ -1,3 +1,4 @@
+import { cleanupPerfAccounts, signInPerfAccount } from "./helpers/perfRealAuth";
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
@@ -165,6 +166,7 @@ async function warmArm(
   deadlinePassed: () => boolean,
 ): Promise<{ loads: number; stopped: boolean }> {
   await resetPerfState(arm.page);
+  if (route.account === "claimed") await signInPerfAccount(arm.page);
   // A redirect is measured with one request rather than a page load, so it
   // warms nothing and must not be charged for loads it never made: the pace
   // those phantom navigations imply would admit the next route however little
@@ -190,6 +192,8 @@ async function warmArm(
 // sweep makes for the same reason. A second pass would re-measure both arms
 // against the job's wall and overwrite the first pass's report with the second
 // draw, which is the coin flip the sweep already refuses.
+test.afterEach(async () => { await cleanupPerfAccounts(); });
+
 test.describe.configure({ retries: 0 });
 
 test("a breached route is measured against its merge base on this box", async ({ browser }) => {

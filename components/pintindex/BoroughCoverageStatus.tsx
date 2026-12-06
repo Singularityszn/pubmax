@@ -33,8 +33,7 @@ export default function BoroughCoverageStatus({
         Borough coverage
       </h2>
       <p className="boroughCoverageDek">
-        These lines count corroborated people-logged pints only. Grey pins
-        still mean nobody else has backed up that price yet.
+        See pint price coverage across London boroughs.
       </p>
       {summary.kind === "shared" ? (
         <>
@@ -45,7 +44,7 @@ export default function BoroughCoverageStatus({
           <ul className="boroughCoverageList boroughCoverageList--shared">
             {rows.map((row) => (
               <li key={row.slug}>
-                <Link prefetch={false}
+                <Link<string> prefetch={false}
                   className="boroughCoverageLink"
                   href={boroughCoverageMapHref(row.mapQuery)}
                 >
@@ -60,7 +59,7 @@ export default function BoroughCoverageStatus({
           {rows.map((row) => (
             <li key={row.slug} className="boroughCoverageRow">
               <p className="boroughCoverageCopy">{boroughCoverageStatusCopy(row)}</p>
-              <Link prefetch={false} className="boroughCoverageLink" href={boroughCoverageMapHref(row.mapQuery)}>
+              <Link<string> prefetch={false} className="boroughCoverageLink" href={boroughCoverageMapHref(row.mapQuery)}>
                 Open on the map
               </Link>
             </li>

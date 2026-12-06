@@ -154,3 +154,25 @@ describe.skipIf(skipReason !== null)("0192 foreign key covering indexes", () => 
     expect(uncoveredForeignKeys()).toEqual([...UNCOVERED_FOREIGN_KEY_ALLOWLIST]);
   });
 });
+
+describe.skipIf(skipReason !== null)("0297 rating handle indexes", () => {
+  it("creates the handle and id indexes and removes them on rollback", () => {
+    const migration = join(process.cwd(), "supabase/migrations/20261203090000_0297_rating_handle_indexes.sql");
+    const rollback = join(process.cwd(), "supabase/migrations/rollback/20261203090000_0297_rating_handle_indexes_rollback.sql");
+    const definitions = () => lines(db().sql(`
+      select indexdef from pg_indexes
+      where schemaname = 'public' and indexname in ('drink_ratings_handle_id_idx', 'venue_ratings_handle_id_idx')
+      order by indexname
+    `));
+    db().applyFile(rollback);
+    expect(definitions()).toEqual([]);
+    db().applyFile(migration);
+    expect(definitions()).toEqual([
+      "CREATE INDEX drink_ratings_handle_id_idx ON public.drink_ratings USING btree (handle, id)",
+      "CREATE INDEX venue_ratings_handle_id_idx ON public.venue_ratings USING btree (handle, id)",
+    ]);
+    db().applyFile(rollback);
+    expect(definitions()).toEqual([]);
+    db().applyFile(migration);
+  });
+});

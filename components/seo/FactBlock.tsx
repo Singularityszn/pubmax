@@ -1,11 +1,10 @@
 import type { ReactElement } from "react";
-import ListedPriceSource from "@/components/venue/ListedPriceSource";
+
 import type { VenuePriceEvidence } from "@/lib/venuePriceEvidence";
 
 import { formatPrice } from "@/lib/venues";
 import {
   factBlockSentences,
-  factCoverageSentence,
   hasFactData,
   type PintFactStats,
 } from "@/lib/pintFacts";
@@ -14,7 +13,7 @@ function PintReceipt({ evidence }: { evidence: VenuePriceEvidence | null }) {
   if (!evidence) return null;
   return <div className="factStatEvidence">
     <p>{evidence.drinkLabel ?? "Pint name unavailable"} · {evidence.servingSize ?? "Serving size not recorded"}</p>
-    <ListedPriceSource evidence={evidence} />
+
   </div>;
 }
 
@@ -25,22 +24,16 @@ function PintReceipt({ evidence }: { evidence: VenuePriceEvidence | null }) {
 
 export default function FactBlock({
   stats,
-  monthYear,
-  observedDate,
   headingId,
   title,
 }: {
   stats: PintFactStats;
-  monthYear: string;
-  observedDate: string;
   headingId: string;
   title: string;
 }): ReactElement | null {
   if (!hasFactData(stats)) return null;
 
-  const sentences = factBlockSentences(stats, { monthYear, observedDate });
-  // The final sentence is the provenance/observation-window stamp.
-  const stampIndex = sentences.length - 1;
+  const sentences = factBlockSentences(stats);
 
   return (
     <section className="factBlock" aria-labelledby={headingId}>
@@ -48,10 +41,9 @@ export default function FactBlock({
         {title}
       </h2>
       <div className="factBlockProse">
-        {sentences.map((sentence, index) => (
+        {sentences.map((sentence) => (
           <p
             key={sentence}
-            className={index === stampIndex ? "factBlockStamp" : undefined}
           >
             {sentence}
           </p>
@@ -65,7 +57,6 @@ export default function FactBlock({
             <td>{formatPrice(stats.averageGbp)}
               <div className="factStatEvidence">
                 <p>Across {stats.pubCount} tracked {stats.pubCount === 1 ? "pub" : "pubs"}.</p>
-                <p>{factCoverageSentence(stats)}</p>
               </div>
             </td>
           </tr>

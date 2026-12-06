@@ -13,7 +13,7 @@ import {
 import {
   inviteRsvpDeviceKey,
   markDeviceRsvpCommitted,
-  readDeviceRsvpCommitted,
+  readDeviceRsvpCommitment,
 } from "@/lib/planInvite";
 import {
   parsePlanCapabilitySnapshot,
@@ -153,29 +153,53 @@ describe("device RSVP memory", () => {
   it("remembers a confirmed RSVP per Plan on this device", () => {
     const storage = memoryStorage();
 
-    expect(readDeviceRsvpCommitted("plan-1", storage)).toBe(false);
+    expect(readDeviceRsvpCommitment("plan-1", storage)).toBeNull();
     markDeviceRsvpCommitted("plan-1", storage);
 
-    expect(readDeviceRsvpCommitted("plan-1", storage)).toBe(true);
+    expect(readDeviceRsvpCommitment("plan-1", storage)).toBe("saved");
     // Another Plan's invite on the same device is a separate question.
-    expect(readDeviceRsvpCommitted("plan-2", storage)).toBe(false);
+    expect(readDeviceRsvpCommitment("plan-2", storage)).toBeNull();
     expect(storage.values.get(inviteRsvpDeviceKey("plan-1"))).toBe("1");
   });
 
-  it("answers false rather than throwing when storage is denied", () => {
+  it("remembers a decline until a later reply replaces it", () => {
+    const storage = memoryStorage();
+    markDeviceRsvpCommitted("plan-1", storage, "declined");
+    expect(readDeviceRsvpCommitment("plan-1", storage)).toBe("declined");
+    markDeviceRsvpCommitted("plan-1", storage, "going");
+    expect(readDeviceRsvpCommitment("plan-1", storage)).toBe("saved");
+  });
+
+  it("returns no saved choice when storage is denied", () => {
     const denied = {
       getItem: () => { throw new Error("denied"); },
       setItem: () => { throw new Error("denied"); },
     };
 
-    expect(readDeviceRsvpCommitted("plan-1", denied)).toBe(false);
+    expect(readDeviceRsvpCommitment("plan-1", denied)).toBeNull();
     expect(() => markDeviceRsvpCommitted("plan-1", denied)).not.toThrow();
-    expect(readDeviceRsvpCommitted("plan-1", null)).toBe(false);
-    expect(readDeviceRsvpCommitted("   ", memoryStorage())).toBe(false);
+    expect(readDeviceRsvpCommitment("plan-1", null)).toBeNull();
+    expect(readDeviceRsvpCommitment("   ", memoryStorage())).toBeNull();
   });
 });
 
 describe("invite RSVP member capability", () => {
+  it("does not send a reply after the account changes during session restoration", async () => {
+    const { setProviderIdentity } = await import("@/lib/authProviderRevision");
+    setProviderIdentity("supabase", "account-a");
+    let finishRestore!: (value: null) => void;
+    const restore = () => new Promise<null>((resolve) => { finishRestore = resolve; });
+    const request = vi.fn(async () => new Response(null, { status: 200 }));
+    const pending = submitInviteRsvpAtMembershipBoundary({
+      planId: "plan-race", inviteToken: "classic-token", status: "going", currentToken: "", currentRole: null,
+    }, restore, request);
+    setProviderIdentity("supabase", "account-b");
+    finishRestore(null);
+    expect(await pending).toBeNull();
+    expect(request).not.toHaveBeenCalled();
+    setProviderIdentity("supabase", null);
+  });
+
   it("waits for HttpOnly session restoration before choosing the RSVP route", async () => {
     let finishRestore: ((value: { token: string; role: "host"; collaborationAuthorized: true }) => void) | undefined;
     const restore = () => new Promise<{ token: string; role: "host"; collaborationAuthorized: true }>((resolve) => {
@@ -206,9 +230,7 @@ describe("invite RSVP member capability", () => {
       await submitInviteRsvpAtMembershipBoundary({
         planId: "plan-session-down",
         inviteToken: "classic-token",
-        displayName: "Priya",
         status: "going",
-        submitterId: "device-priya",
         currentToken: "",
         currentRole: null,
       }, restore, request);
@@ -234,9 +256,7 @@ describe("invite RSVP member capability", () => {
     const result = await postInviteRsvp({
       planId: "plan-stale-guest",
       inviteToken: "classic-token",
-      displayName: "Priya",
       status: "going",
-      submitterId: "device-priya",
       capability: { token: "stale-guest-token", role: "guest" },
     }, request);
 
@@ -244,9 +264,30 @@ describe("invite RSVP member capability", () => {
       "/api/plans/plan-stale-guest/invite-rsvp",
       "/api/invite/classic-token/rsvp",
     ]);
-    expect(result.capability).toBeNull();
+    // The account answers for the reply: no typed name and no device id go with it.
+    expect(request.mock.calls.map(([, init]) => JSON.parse(String((init as RequestInit).body)))).toEqual([
+      { status: "going", inviteToken: "classic-token", memberToken: "stale-guest-token" },
+      { status: "going" },
+    ]);
+    expect(result?.capability).toBeNull();
     expect(readPlanCapabilitySnapshot("plan-stale-guest")).toBe("|0|");
     delete (globalThis as { window?: unknown }).window;
+  });
+
+  it("does not retry a revoked RSVP after the account changes while reading the error", async () => {
+    const { setProviderIdentity } = await import("@/lib/authProviderRevision");
+    setProviderIdentity("supabase", "account-a");
+    let finish!: (value: unknown) => void;
+    const response = new Response(null, { status: 403 });
+    vi.spyOn(response, "clone").mockReturnValue({ json: () => new Promise((resolve) => { finish = resolve; }) } as Response);
+    const request = vi.fn(async () => response);
+    const pending = postInviteRsvp({ planId: "plan-race", inviteToken: "classic-token", status: "going", capability: { token: "guest", role: "guest" } }, request);
+    await Promise.resolve();
+    setProviderIdentity("supabase", "account-b");
+    finish({ code: "PLAN_MEMBER_SESSION_REVOKED" });
+    expect(await pending).toBeNull();
+    expect(request).toHaveBeenCalledTimes(1);
+    setProviderIdentity("supabase", null);
   });
 
   it("stores a Going guest capability without replacing an existing host", () => {

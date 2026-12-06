@@ -8,10 +8,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { mergeOsmTwins } from "./lib/ukBaseOsmTwins.mjs";
+import { birminghamMemberClubOsmIds } from "./lib/birminghamMemberClubs.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 const SOURCE = path.join(ROOT, "data", "osm", "uk", "uk_osm_pubs.json");
+const BIRMINGHAM_SOURCE = path.join(ROOT, "data", "cities", "birmingham", "osm_pubs.json");
 const OUTPUT = path.join(ROOT, "data", "generated", "uk_pub_search.json");
 /** ~2.5 MB ceiling: named tuples for ~38k pubs. Fail loud if the pack balloons. */
 const OUTPUT_BUDGET_BYTES = 3.25 * 1024 * 1024;
@@ -26,10 +28,15 @@ function osmRefToShort(osmId) {
 }
 
 async function main() {
-  const raw = JSON.parse(await readFile(SOURCE, "utf8"));
+  const [raw, birmingham] = await Promise.all([
+    readFile(SOURCE, "utf8").then(JSON.parse),
+    readFile(BIRMINGHAM_SOURCE, "utf8").then(JSON.parse),
+  ]);
+  const excludedOsmIds = birminghamMemberClubOsmIds(birmingham.pubs);
   const pubs = Array.isArray(raw?.pubs) ? raw.pubs : [];
   const rows = [];
   for (const pub of pubs) {
+    if (excludedOsmIds.has(pub.osmId)) continue;
     const name = typeof pub?.name === "string" ? pub.name.trim() : "";
     if (!name) continue;
     const lat = pub.lat;

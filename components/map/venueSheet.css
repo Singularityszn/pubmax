@@ -231,7 +231,7 @@
    ring drew a second coral box around the selected pill, which is the shape
    finding 2.16 was about. */
 .venueTab:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: -2px;
 }
 
@@ -527,6 +527,16 @@ html[data-text-scale="large"] .mobileSharedSheet .venueInspector > .inspectorTit
    the sign's lazy chunk lands, so nothing moves when it does. The stage's 3:2
    is the sign's viewBox (PubSign.tsx). */
 @media (max-width: 640px) {
+  .mobileSharedSheet:not(.sheet-full) [data-compact-prices] > .venueBaselinePhoto:not(.venueImage--empty) {
+    aspect-ratio: auto;
+    height: 8rem;
+    margin-block-end: var(--space-4);
+  }
+
+  .mobileSharedSheet [data-compact-prices] > .venueTabs {
+    margin-block-end: var(--space-4);
+  }
+
   .mobileSharedSheet:not(.sheet-full) .venueInspector > .venueBaselinePhoto.venueImage--named {
     height: 48px;
     padding-block: 2px;
@@ -674,7 +684,7 @@ html[data-text-scale="large"] .mobileSharedSheet .venueInspector > .inspectorTit
 }
 
 .venueSheetStickyGhost:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
 }
 
@@ -711,6 +721,12 @@ html[data-text-scale="large"] .mobileSharedSheet .venueInspector > .inspectorTit
    pinned — the snap-fraction offsets below (which keep the bar visible in the
    translated legacy sheet) never fired either. Aligning the band fixes both. */
 @media (max-width: 768px) {
+  @media (min-width: 641px) {
+    .appShell .mapDrawer.springDrawer.right.open.sheet-full[data-spring-axis="vertical"] {
+      z-index: calc(var(--z-tabbar) + 1);
+    }
+  }
+
   /* The sheet as wide as the stage steps in by both side insets (above). */
   .mapDrawer {
     padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
@@ -719,13 +735,6 @@ html[data-text-scale="large"] .mobileSharedSheet .venueInspector > .inspectorTit
   .mapDrawer .mapDrawerHead {
     margin-inline: calc(-1 * env(safe-area-inset-left, 0px)) calc(-1 * env(safe-area-inset-right, 0px));
     padding-inline: calc(12px + env(safe-area-inset-left, 0px)) calc(12px + env(safe-area-inset-right, 0px));
-  }
-
-  @media (min-width: 641px) {
-    .siteNavMoreMenu.siteNavMoreMenuPortaled,
-    .siteNavBarFloating:has(.authMenu) {
-      z-index: calc(var(--z-modal) + 2);
-    }
   }
 
   /* On detail-open the sheet covers the foot while the tab bar stays up, so
@@ -1207,7 +1216,7 @@ html[data-theme="dark"] .trainBadge[data-tone="risk"] {
 }
 
 .venueTabPanel .kitchenReportTap:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
 }
 
@@ -1583,13 +1592,6 @@ html[data-theme="dark"] .trainBadge[data-tone="risk"] {
   color: var(--color-text-muted);
 }
 
-.venueTonightChecked {
-  font-size: var(--text-xs);
-  font-weight: 600;
-  color: var(--muted);
-  letter-spacing: 0.02em;
-}
-
 /* ── Desktop docked-panel treatment (N3) ─────────────────────────────────────
    ≥1024px matches the app's established "real desktop" cut (see globals.css
    .logDropBar / .mapLegend @media (max-width: 1023px), its exact inverse) rather than the 641px mobile-gesture cut above, which only
@@ -1810,7 +1812,7 @@ html[data-theme="dark"] .trainBadge[data-tone="risk"] {
 }
 
 .venueTabPanel .heritageFactCite:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
 }

@@ -25,7 +25,7 @@ export function comparisonPubLabel(venue: Pick<PubComparisonResultVenue, "name" 
 export function comparisonShareText(venues: readonly PubComparisonResultVenue[]): string {
   return ["Which pub works for us?", ...venues.map((venue, index) =>
     `${index + 1}. ${comparisonPubLabel(venue)}${venue.totalPence === null ? " (Order incomplete)" : ""}\n${PRODUCTION_SITE_ORIGIN}/pubs/${encodeURIComponent(venue.id)}#ledger`),
-  "Compare your own order. Listed prices can change.", `${PRODUCTION_SITE_ORIGIN}/tools`].join("\n\n");
+  "Compare your own order.", `${PRODUCTION_SITE_ORIGIN}/plan#compare-pubs`].join("\n\n");
 }
 
 export function comparisonPoll(venues: readonly PubComparisonResultVenue[]): MessagePollWrite | null {

@@ -19,7 +19,7 @@ import {
 } from "@/lib/planUsualDrink";
 import { discardBody } from "@/lib/responseBody";
 import { loadSurfaceJson } from "@/lib/surfaceDataCache";
-import { formatTrustDay } from "@/lib/trustPill";
+
 import type { Venue } from "@/lib/venues";
 
 // WHAT'S OUR ROUND HERE? (review item B6), and the planner's report line.
@@ -86,19 +86,12 @@ function useStopVenues(venueIds: readonly string[], enabled: boolean): ReadonlyM
   return venues;
 }
 
-function readDay(observedAt: string): string | null {
-  const iso = /^\d{4}-\d{2}-\d{2}$/.test(observedAt) ? `${observedAt}T12:00:00.000Z` : observedAt;
-  const at = Date.parse(iso);
-  return Number.isFinite(at) ? formatTrustDay(at) : null;
-}
-
 /** "Sam: Wine (175 ml) £7.50, listed 3 Oct" or "Sam: Soft drink, not listed". */
 function roundLineText(line: RoundLine): string {
   const label = PLAN_USUAL_DRINK_LABEL[line.drink];
   if (!line.price) return `${line.memberName}: ${label}, ${PLAN_ROUND_NOT_LISTED}`;
-  const day = readDay(line.price.observedAt);
   const named = line.price.drinkName ? `, ${line.price.drinkName}` : "";
-  return `${line.memberName}: ${label}${named} £${line.price.priceGbp.toFixed(2)}${day ? `, listed ${day}` : ", listed"}`;
+  return `${line.memberName}: ${label}${named} £${line.price.priceGbp.toFixed(2)}`;
 }
 
 export default function PlanRoundForecast({

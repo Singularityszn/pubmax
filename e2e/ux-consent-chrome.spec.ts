@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import { LANDING_PRIMARY_NAME } from "./helpers/landingHero";
 import { describeFirstQuery } from "./helpers/planDescribeFirst";
 import { installNativeShell } from "./helpers/nativeShell";
+import { installAuthDoubles, seedSignedIn, signInForPlanner } from "./helpers/authDoubles";
 
 const CONSENT_KEY = "pubmaxx:analytics-consent:v1";
 const VIEWPORT = { width: 390, height: 844 };
@@ -202,6 +203,9 @@ test("mobile consent never covers the landing CTA, before or after dismiss", asy
 
 test("mobile consent never covers Today last-train while visible", async ({ page }) => {
   test.setTimeout(60_000);
+  // Vibes needs a claimed account. The analytics choice stays undecided.
+  await installAuthDoubles(page, { analyticsConsent: "pending" });
+  await seedSignedIn(page, "A");
   await prepareUndecidedConsent(page);
   await page.goto("/today", { waitUntil: "domcontentloaded" });
 
@@ -220,6 +224,7 @@ test("mobile consent never covers Today last-train while visible", async ({ page
 test("mobile consent never covers Plan primary action while visible", async ({ page }) => {
   test.setTimeout(60_000);
   await prepareUndecidedConsent(page);
+  await signInForPlanner(page, { analyticsConsent: "pending" });
   await page.goto("/plan", { waitUntil: "domcontentloaded" });
 
   const prompt = page.getByLabel("Anonymous analytics choice");
@@ -274,10 +279,6 @@ test("mobile consent never covers /pubs Book a table while visible", async ({ pa
   expect(await pointOwner(page, coveredBox!, ".pubsBookLink")).toBe("control");
 });
 
-// A KEYBOARD READER REACHES /social's FORM WITHOUT SCROLLING BY HAND. The
-// browser only scrolls a focused control into view past the root's
-// scroll-padding, so a page rule that sets its own padding must still keep
-// the card's lane in it, or Tab parks the Handle field under the card.
 test("mobile consent never covers a control keyboard focus lands on in /social", async ({ page }) => {
   test.setTimeout(90_000);
   await prepareUndecidedConsent(page);
@@ -288,46 +289,21 @@ test("mobile consent never covers a control keyboard focus lands on in /social",
     await identityPending;
     await route.fulfill({ json: { hint: null } });
   });
-  let settleLane!: () => void;
-  const lanePending = new Promise<void>((resolve) => { settleLane = resolve; });
-  await page.route("**/api/social/posts?lane=london**", async (route) => {
-    await lanePending;
-    await route.fulfill({ json: { posts: [], nextCursor: null } });
-  });
   await page.goto("/social", { waitUntil: "domcontentloaded" });
 
   const prompt = page.getByLabel("Anonymous analytics choice");
   await expect(prompt).toBeVisible({ timeout: 30_000 });
-  // A document load streams the page into a hidden segment before React swaps
-  // it in, so for that window the document holds two `.socialPage` mains. The
-  // painted one is the page a reader can Tab through.
-  const socialPage = page.locator(".socialPage:visible");
-  await expect(socialPage).toBeVisible({ timeout: 30_000 });
-  await expect(socialPage.locator('.socialDoorSlot[aria-busy="true"]')).toBeVisible();
-  const handle = socialPage.getByRole("searchbox", { name: "Search handles", exact: true });
-  await expect(handle).toBeEnabled();
-  for (let press = 0; press < 60 && !(await handle.evaluate((el) => el === document.activeElement)); press += 1) {
+  const main = page.getByRole("main");
+  await expect(main.getByRole("heading", { name: "Sign in to use Social" })).toBeVisible();
+  await expect(main.getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
+  const explore = main.getByRole("link", { name: "Explore", exact: true });
+  for (let press = 0; press < 60 && !(await explore.evaluate((el) => el === document.activeElement)); press += 1) {
     await page.keyboard.press("Tab");
   }
-  await expect(handle).toBeFocused();
-  await expect(socialPage.locator('.socialDoorSlot[aria-busy="true"]')).toBeVisible();
-  await page.screenshot({ path: test.info().outputPath("social-focused-pending.png") });
+  await expect(explore).toBeFocused();
   settleIdentity();
-  await expect(socialPage.locator('.socialLondonLane[aria-busy="true"]')).toBeVisible();
-  await expect(handle).toBeFocused();
-  settleLane();
-  await expect(socialPage.locator(".socialLondonLane")).toHaveCount(0);
-  await expect(socialPage.locator('[aria-busy="true"]')).toHaveCount(0, { timeout: 30_000 });
-  await expect(handle).toBeFocused();
-  await expect.poll(async () => {
-    const box = await handle.boundingBox();
-    const lane = await prompt.boundingBox();
-    return Boolean(box && lane && box.y >= 0 && box.y + box.height <= lane.y);
-  }).toBe(true);
-  const focusedBox = await handle.boundingBox();
-  expect(focusedBox).not.toBeNull();
-  expect(await pointOwner(page, focusedBox!, "input")).toBe("control");
-  await page.screenshot({ path: test.info().outputPath("social-focused-settled.png") });
+  await expect(main.getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
+  await expect(explore).toBeFocused();
 
   const covered: string[] = [];
   for (let press = 0; press < 60; press += 1) {
@@ -409,6 +385,9 @@ for (const height of PHONE_HEIGHTS) {
 
   test(`the consent card leaves the tab bar tappable @390x${height}`, async ({ page }) => {
     test.setTimeout(60_000);
+    // Vibes needs a claimed account. The analytics choice stays undecided.
+    await installAuthDoubles(page, { analyticsConsent: "pending" });
+    await seedSignedIn(page, "A");
     await prepareUndecidedConsent(page, { width: 390, height });
     await page.goto("/tonight", { waitUntil: "domcontentloaded" });
 
@@ -441,7 +420,6 @@ for (const width of PHONE_WIDTHS) {
     // one owns is that the sentence itself is still all there.
     // Painted product chrome names the BRAND, never the app (lib/brandNaming.ts),
     // so this banner reads PUBMAXX beside a wordmark that reads the same.
-    // __tests__/analyticsConsentPrompt.test.ts owns that wording.
     const copy = prompt.locator("p");
     await expect(copy).toContainText(
       "PUBMAXX analytics show us what people use. Never sold, no ads.",

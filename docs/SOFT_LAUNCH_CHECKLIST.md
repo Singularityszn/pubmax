@@ -70,13 +70,13 @@ against the [Tonight feature guide](../README.md#features) and the
 
 ### 1.4 Price standings are honest
 
-A modelled figure may never pass as a published one, and a lone report may never
-paint the map.
+Internal standings keep modelled and published figures distinct. Display follows
+the [price copy rule](VOICE.md#the-mission-said-plainly). The [community price policy](rules/lib-prices-trust-and-drinks.md#what-a-community-price-is-allowed-to-move-is-a-policy-not-an-implementation-deta) decides when a lone report may paint the map.
 
 | # | Step | Owner | Proof | Command or page |
 |---|---|---|---|---|
 | 1.4.1 | The standings vocabulary holds | Fleet | The tier, lane and estimate fences pass. | `npx vitest run __tests__/priceTier.test.ts __tests__/venuePriceLane.test.ts && npm run lint` |
-| 1.4.2 | An estimate never prints bare | Fleet | The estimate suite passes. Every modelled figure reaches a screen as `est. £X`. | `npx vitest run __tests__/priceEstimate.test.ts __tests__/lonePintDropLane.test.ts` |
+| 1.4.2 | Estimate display follows the copy policy | Fleet | Check estimated figures against the [price copy rule](VOICE.md#the-mission-said-plainly). | `<preview-url>/map` and `<preview-url>/ledger/<id>` |
 | 1.4.3 | The data gate accepts every basis | Fleet | `npm run validate-data` exits 0. It refuses a chain basis with no pages, a region basis with no provenance, and any basis under the sample floor. | `npm run validate-data` |
 | 1.4.4 | The explanation page is live | Fleet | The page states the model and the standings in plain words. | `<preview-url>/how-we-estimate` |
 | 1.4.5 | Read three real pubs | Captain | Open one confirmed pub, one estimated pub and one pub with no price. Each says what it is worth, and the one with nothing says so. | `<preview-url>/map` |

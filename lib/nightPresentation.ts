@@ -24,27 +24,60 @@ export function nextStopWalkDescription(minutes: number): string {
   return `about ${minutes} min on foot, straight-line estimate`;
 }
 
-function formatCoverageDate(value: string | null): string | null {
-  if (!value) return null;
-  const timestamp = Date.parse(value);
-  if (!Number.isFinite(timestamp)) return null;
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(timestamp));
+type NightAreaCoverageTone = "ready" | "review" | "capture" | "discovery" | "paused";
+
+export type NightAreaCoverageSummary = {
+  label: string;
+  detail: string;
+  tone: NightAreaCoverageTone;
+};
+
+const GATE_LABELS: Partial<Record<NightArea["missingEvidence"][number], string>> = {
+  venue_density: "venue density",
+  identity_conflict: "venue identity checks",
+  opening_hours: "opening hours",
+  price_coverage: "price coverage",
+  amenity_coverage: "amenity coverage",
+  transport_anchor: "a transport anchor",
+  route_feasibility: "route feasibility",
+  terminal_get_home: "the route home",
+  terminal_food: "a food ending",
+  stale_review: "a fresh review",
+  unreviewed_source: "reviewed sources",
+};
+
+function formatGateCode(code: NightArea["missingEvidence"][number]): string {
+  return GATE_LABELS[code] ?? code.replaceAll("_", " ");
 }
 
-/** Keep the review window visible anywhere coverage is presented. */
-export function nightAreaCoverageMeta(area: NightArea, now = new Date()): string {
-  const reviewed = formatCoverageDate(area.lastReviewedAt);
-  const expires = formatCoverageDate(area.reviewExpiresAt);
-  if (!reviewed) return "Not checked yet.";
-  if (!expires) return `Last checked ${reviewed}.`;
-  const expiry = Date.parse(area.reviewExpiresAt ?? "");
-  if (Number.isFinite(expiry) && expiry <= now.getTime()) {
-    return `Last checked ${reviewed} · review expired ${expires}.`;
+export function nightAreaCoverageSummary(
+  area: NightArea,
+  now = new Date(),
+): NightAreaCoverageSummary {
+  if (isNightAreaRouteReady(area, now)) {
+    return {
+      label: "Route-ready",
+      detail: "You can plan a crawl here now.",
+      tone: "ready",
+    };
   }
-  return `Last checked ${reviewed} · review through ${expires}.`;
+
+  const missing = area.missingEvidence.slice(0, 2).map(formatGateCode);
+  const remaining = area.missingEvidence.length - missing.length;
+  const missingEvidenceDetail = missing.length > 0
+    ? `missing ${missing.join(" and ")}${remaining > 0 ? ` + ${remaining} more` : ""}.`
+    : "Area review is unavailable. Check each stop before you go.";
+
+  switch (area.coverageStatus) {
+    case "captured":
+      return { label: "Not all checked", detail: `Some checks complete. ${missingEvidenceDetail[0]?.toUpperCase()}${missingEvidenceDetail.slice(1)}`, tone: "capture" };
+    case "discovered":
+      return { label: "Rough guess", detail: "We haven't checked this area yet. The route stays yours to change.", tone: "discovery" };
+    case "reviewed":
+      return { label: "Not all checked", detail: `Checked with gaps. ${missingEvidenceDetail[0]?.toUpperCase()}${missingEvidenceDetail.slice(1)}`, tone: "review" };
+    case "paused":
+      return { label: "Not all checked", detail: "Area review is paused. You can still plan, but check each stop.", tone: "paused" };
+    default:
+      return { label: "Not all checked", detail: `Checks in progress. ${missingEvidenceDetail[0]?.toUpperCase()}${missingEvidenceDetail.slice(1)}`, tone: "review" };
+  }
 }

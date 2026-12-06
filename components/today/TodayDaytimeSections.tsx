@@ -1,5 +1,4 @@
 import { ExternalLink } from "lucide-react";
-import { LINK_UNAVAILABLE, safePriceSourceHref } from "@/lib/priceSourceLink";
 
 import DeskDataCredit from "@/components/nearme/DeskDataCredit";
 import PriceBadge from "@/components/PriceBadge";
@@ -11,25 +10,20 @@ import type {
   TodayWorkSpotsModule,
 } from "@/app/today/todayDaytime";
 
-// The daytime sections of /today: somewhere to work, a coffee, lunch at a pub.
-// Each is a heading, one line naming its source and date, and its rows. A
-// module with no rows is no section: the heading never stands over an empty
-// list, and nothing prints a zero.
-
-export function TodayWorkSpots({ module }: { module: TodayWorkSpotsModule | null }) {
+export function TodayWorkSpots({ module, hoursFresh }: { module: TodayWorkSpotsModule | null; hoursFresh: boolean }) {
   if (!module || module.rows.length === 0) return null;
   return (
     <section className="todayCard" aria-labelledby="today-work-title" data-testid="today-work-spots">
       <h2 className="todayCardTitle" id="today-work-title">
         {`Work spots around ${module.areaLabel}.`}
       </h2>
-      <p className="todayCardLine">{`Wifi and hours as OpenStreetMap lists them. ${module.checkedCaption}.`}</p>
+      <p className="todayCardLine">Wifi and hours as OpenStreetMap lists them.</p>
       <RowList className="todayDaytimeList">
         {module.rows.map((row) => (
           <RowListItem
             key={row.id}
             title={row.name}
-            meta={[row.kindLabel, row.amenityLine, row.hoursCaption].filter(Boolean).join(" · ")}
+            meta={[row.kindLabel, row.amenityLine, hoursFresh ? row.hoursCaption : "Hours unknown"].filter(Boolean).join(" · ")}
           />
         ))}
       </RowList>
@@ -45,22 +39,12 @@ export function TodayCoffee({ module }: { module: TodayCoffeeModule | null }) {
       <h2 className="todayCardTitle" id="today-coffee-title">
         {`Coffee in ${module.areaLabel}.`}
       </h2>
-      <p className="todayCardLine">Listed prices from each cafe’s own page. Only Shoreditch so far.</p>
       <RowList className="todayDaytimeList">
         {module.rows.map((row) => (
           <RowListItem
             key={row.venueId}
             title={row.name}
-            meta={safePriceSourceHref(row.sourceUrl) ? (
-              <a
-                className="todayProvenanceLink"
-                href={safePriceSourceHref(row.sourceUrl)!}
-                target="_blank"
-                rel="noreferrer noopener"
-              >
-                {`${row.drinkLabel}. ${row.sourceLine}`}
-              </a>
-            ) : `${row.drinkLabel}. ${row.sourceLine}. ${LINK_UNAVAILABLE}`}
+            meta={row.drinkLabel}
             // A coffee figure, not a pint's, so the badge stays neutral: a
             // price band is a claim about a pint alone.
             trailing={<PriceBadge>{formatGbp(row.priceGbp)}</PriceBadge>}

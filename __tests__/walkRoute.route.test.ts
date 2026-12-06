@@ -21,14 +21,16 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
   return { ...actual, isSupabaseConfigured: () => false, requiresSupabaseStore: () => false };
 });
 
-const fetchWalkLeg = vi.hoisted(() => vi.fn());
+const requestWalkLeg = vi.hoisted(() => vi.fn());
 const orsApiKey = vi.hoisted(() => vi.fn<() => string | null>(() => null));
 
 vi.mock("@/lib/walkRouteProvider", () => ({
-  fetchWalkLeg,
+  requestWalkLeg,
   orsApiKey,
-  ORS_FOOT_WALKING_URL: "https://api.openrouteservice.org/v2/directions/foot-walking/geojson",
 }));
+
+const routed = (coordinates: LngLat[]) => ({ route: { coordinates, durationSeconds: null }, retryable: false });
+const failed = (retryable = true) => ({ route: null, retryable });
 
 // Stub the global daily ORS budget so the route's budget contract (consume only
 // on a real provider call; over budget ⇒ straight) is proven deterministically
@@ -65,7 +67,7 @@ beforeEach(() => {
   // unconfigured-supabase test baseline); reset its window so each test starts
   // from a clean budget.
   __resetPintDrops();
-  fetchWalkLeg.mockReset();
+  requestWalkLeg.mockReset();
   orsApiKey.mockReset();
   orsApiKey.mockReturnValue(null);
   reserveOrsBudget.mockReset();
@@ -75,6 +77,8 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 describe("GET /api/walk-route", () => {
@@ -93,20 +97,20 @@ describe("GET /api/walk-route", () => {
     expect(source).toBe("straight");
     expect(defined(line.features[0]).properties).toEqual({ source: "straight" });
     expect((defined(line.features[0]).geometry as GeoJSON.LineString).coordinates).toEqual([A, B, C]);
-    expect(fetchWalkLeg).not.toHaveBeenCalled();
+    expect(requestWalkLeg).not.toHaveBeenCalled();
   });
 
   it("key present: routes each leg through ORS and returns a solid ors line", async () => {
     orsApiKey.mockReturnValue("ork_secret");
-    fetchWalkLeg.mockImplementation(async (from: LngLat, to: LngLat) => [
+    requestWalkLeg.mockImplementation(async (from: LngLat, to: LngLat) => routed([
       from,
       [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2] as LngLat,
       to,
-    ]);
+    ]));
     const res = await get([A, B, C]);
     const { line, source } = await body(res);
     expect(source).toBe("ors");
-    expect(fetchWalkLeg).toHaveBeenCalledTimes(2);
+    expect(requestWalkLeg).toHaveBeenCalledTimes(2);
     // Two 3-point legs stitched (shared vertices B dropped once) => 5 points.
     expect((defined(line.features[0]).geometry as GeoJSON.LineString).coordinates).toHaveLength(5);
   });
@@ -117,7 +121,7 @@ describe("GET /api/walk-route", () => {
     const response = await get([A, B]);
     expect(response.status).toBe(200);
     expect(await body(response)).toMatchObject({ source: "straight" });
-    expect(fetchWalkLeg).not.toHaveBeenCalled();
+    expect(requestWalkLeg).not.toHaveBeenCalled();
   });
 
   it("does not spend provider quota for an already cancelled request", async () => {
@@ -127,44 +131,124 @@ describe("GET /api/walk-route", () => {
     const response = await GET(new Request(`https://pubmaxxing.com/api/walk-route?stops=${encodeURIComponent(encodeStops([A, B]))}`, { signal: controller.signal }));
     expect(await body(response)).toMatchObject({ source: "straight" });
     expect(reserveOrsBudget).not.toHaveBeenCalled();
-    expect(fetchWalkLeg).not.toHaveBeenCalled();
+    expect(requestWalkLeg).not.toHaveBeenCalled();
   });
 
   it("passes cancellation to a pending provider request", async () => {
     orsApiKey.mockReturnValue("ork_secret");
     const controller = new AbortController();
-    fetchWalkLeg.mockImplementation(async (_from: LngLat, _to: LngLat, options: { signal: AbortSignal }) => {
+    requestWalkLeg.mockImplementation(async (_from: LngLat, _to: LngLat, options: { signal: AbortSignal }) => {
       controller.abort();
       expect(options.signal.aborted).toBe(true);
-      return null;
+      return failed(false);
     });
     const response = await GET(new Request(`https://pubmaxxing.com/api/walk-route?stops=${encodeURIComponent(encodeStops([A, B]))}`, { signal: controller.signal }));
     expect(await body(response)).toMatchObject({ source: "straight" });
-    expect(fetchWalkLeg).toHaveBeenCalledTimes(1);
+    expect(requestWalkLeg).toHaveBeenCalledTimes(1);
   });
 
   it("serves a cached leg without re-calling ORS", async () => {
     orsApiKey.mockReturnValue("ork_secret");
-    fetchWalkLeg.mockResolvedValue([A, B]);
+    requestWalkLeg.mockResolvedValue(routed([A, B]));
     await get([A, B]);
-    expect(fetchWalkLeg).toHaveBeenCalledTimes(1);
-    fetchWalkLeg.mockClear();
+    expect(requestWalkLeg).toHaveBeenCalledTimes(1);
+    requestWalkLeg.mockClear();
     const res = await get([A, B]);
     const { source } = await body(res);
     expect(source).toBe("ors");
-    expect(fetchWalkLeg).not.toHaveBeenCalled();
+    expect(requestWalkLeg).not.toHaveBeenCalled();
   });
 
-  it("keeps a mixed route approximate when ORS cannot route one leg", async () => {
+  it("retries a failed leg before replacing it with a straight line", async () => {
     orsApiKey.mockReturnValue("ork_secret");
-    fetchWalkLeg
-      .mockResolvedValueOnce([A, [-0.099, 51.5139], B]) // leg 1 routed
-      .mockResolvedValueOnce(null); // leg 2 unroutable -> straight
-    const res = await get([A, B, C]);
-    const { line, source } = await body(res);
+    const bend: LngLat = [-0.098, 51.516];
+    requestWalkLeg.mockResolvedValueOnce(failed()).mockResolvedValueOnce(routed([A, bend, B]));
+
+    const { line, source } = await body(await get([A, B]));
+
+    expect(source).toBe("ors");
+    expect(defined(line.features[0]).geometry).toEqual({
+      type: "LineString", coordinates: [A, bend, B],
+    });
+    expect(reserveOrsBudget).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not retry or spend more budget on a leg the provider refuses", async () => {
+    orsApiKey.mockReturnValue("ork_secret");
+    requestWalkLeg.mockResolvedValue(failed(false));
+
+    expect(await body(await get([A, B]))).toMatchObject({ source: "straight" });
+    expect(requestWalkLeg).toHaveBeenCalledTimes(1);
+    expect(reserveOrsBudget).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a valid first provider response after three seconds", async () => {
+    vi.useFakeTimers();
+    orsApiKey.mockReturnValue("ork_secret");
+    const provider = await vi.importActual<typeof import("@/lib/walkRouteProvider")>("@/lib/walkRouteProvider");
+    requestWalkLeg.mockImplementation(provider.requestWalkLeg);
+    const bend: LngLat = [-0.098, 51.516];
+    vi.stubGlobal("fetch", vi.fn((_url, init: RequestInit) => new Promise((resolve, reject) => {
+      const timer = setTimeout(() => resolve(Response.json({
+        features: [{ geometry: { type: "LineString", coordinates: [A, bend, B] } }],
+      })), 3_100);
+      init.signal?.addEventListener("abort", () => {
+        clearTimeout(timer);
+        reject(new DOMException("Aborted", "AbortError"));
+      }, { once: true });
+    })));
+
+    const pending = get([A, B]);
+    await vi.advanceTimersByTimeAsync(3_100);
+    const result = await body(await pending);
+
+    expect(result.source).toBe("ors");
+    expect(defined(result.line.features[0]).geometry).toEqual({ type: "LineString", coordinates: [A, bend, B] });
+    expect(requestWalkLeg).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([false, true])("ends a hung retry six seconds after the request starts (caller cancels: %s)", async (cancel) => {
+    vi.useFakeTimers();
+    orsApiKey.mockReturnValue("ork_secret");
+    const provider = await vi.importActual<typeof import("@/lib/walkRouteProvider")>("@/lib/walkRouteProvider");
+    requestWalkLeg.mockImplementation(provider.requestWalkLeg);
+    const signals: AbortSignal[] = [];
+    vi.stubGlobal("fetch", vi.fn((_url, init: RequestInit) => new Promise((_resolve, reject) => {
+      signals.push(init.signal!);
+      init.signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), { once: true });
+    })));
+    const controller = new AbortController();
+    const pending = GET(new Request(`https://pubmaxxing.com/api/walk-route?stops=${encodeURIComponent(encodeStops([A, B]))}`, { signal: controller.signal }));
+
+    await vi.advanceTimersByTimeAsync(4_000);
+    expect(signals).toHaveLength(2);
+    expect(signals[0]?.aborted).toBe(true);
+    expect(signals[1]?.aborted).toBe(false);
+    if (cancel) controller.abort();
+    else await vi.advanceTimersByTimeAsync(2_000);
+
+    expect(await body(await pending)).toMatchObject({ source: "straight" });
+    expect(signals[1]?.aborted).toBe(true);
+    expect(requestWalkLeg).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps routed geometry and metrics when another leg fails twice", async () => {
+    orsApiKey.mockReturnValue("ork_secret");
+    const bend: LngLat = [-0.098, 51.516];
+    requestWalkLeg.mockImplementation(async (from: LngLat) => from[0] === A[0] ? routed([A, bend, B]) : failed());
+
+    const { line, source, legs } = await body(await get([A, B, C]));
+
     expect(source).toBe("straight");
-    const coords = (defined(line.features[0]).geometry as GeoJSON.LineString).coordinates;
-    expect(coords[coords.length - 1]).toEqual(C);
+    expect(line.features.map(({ properties, geometry }) => [properties?.source, geometry])).toEqual([
+      ["ors", { type: "LineString", coordinates: [A, bend, B] }],
+      ["straight", { type: "LineString", coordinates: [B, C] }],
+    ]);
+    expect(legs).toMatchObject([
+      { fromIndex: 0, toIndex: 1, source: "ors" },
+      { fromIndex: 1, toIndex: 2, source: "straight" },
+    ]);
+    expect(requestWalkLeg).toHaveBeenCalledTimes(3);
   });
 
   it("ignores malformed stops and never 500s", async () => {
@@ -177,14 +261,29 @@ describe("GET /api/walk-route", () => {
   it("returns per-leg distances (routed length) so a client can label source-aware", async () => {
     orsApiKey.mockReturnValue("ork_secret");
     // Leg 1 routed via a dog-leg (longer than straight A->B); leg 2 straight.
-    fetchWalkLeg
-      .mockResolvedValueOnce([A, [-0.098, 51.516], B])
-      .mockResolvedValueOnce(null);
+    requestWalkLeg
+      .mockResolvedValueOnce(routed([A, [-0.098, 51.516], B]))
+      .mockResolvedValueOnce(failed(false));
     const { legs } = await body(await get([A, B, C]));
     expect(legs).toHaveLength(2);
     expect(legs[0]).toMatchObject({ fromIndex: 0, toIndex: 1, source: "ors" });
     expect(legs[1]).toMatchObject({ fromIndex: 1, toIndex: 2, source: "straight" });
     expect(defined(legs[0]).distanceKm).toBeGreaterThan(0);
+  });
+
+  it("covers every stop past the routing cap with straight legs and no provider call", async () => {
+    orsApiKey.mockReturnValue("ork_secret");
+    requestWalkLeg.mockImplementation(async (from: LngLat, to: LngLat) => routed([from, to]));
+    const stops = Array.from({ length: 14 }, (_, i): LngLat => [-0.1 + i * 0.001, 51.51]);
+    const { line, legs, source } = await body(await get(stops));
+    expect(legs.map((leg) => [leg.toIndex, leg.source])).toEqual([
+      ...Array.from({ length: 11 }, (_, i) => [i + 1, "ors"]),
+      [12, "straight"],
+      [13, "straight"],
+    ]);
+    expect(requestWalkLeg).toHaveBeenCalledTimes(11);
+    expect(source).toBe("straight");
+    expect(line.features.at(-1)?.geometry).toEqual({ type: "LineString", coordinates: [stops[12], stops[13]] });
   });
 
   it("rate-limits a client past its per-window budget with a flat 429", async () => {
@@ -205,40 +304,40 @@ describe("GET /api/walk-route — global daily ORS budget", () => {
     // No key ⇒ no provider call, so the budget must be untouched.
     const { source } = await body(await get([A, B, C]));
     expect(source).toBe("straight");
-    expect(fetchWalkLeg).not.toHaveBeenCalled();
+    expect(requestWalkLeg).not.toHaveBeenCalled();
     expect(reserveOrsBudget).not.toHaveBeenCalled();
   });
 
   it("a cached leg is served without drawing down the daily budget", async () => {
     orsApiKey.mockReturnValue("ork_secret");
-    fetchWalkLeg.mockResolvedValue([A, B]);
+    requestWalkLeg.mockResolvedValue(routed([A, B]));
     await get([A, B]); // warms the cache: one provider call, one budget draw
     expect(reserveOrsBudget).toHaveBeenCalledTimes(1);
     reserveOrsBudget.mockClear();
-    fetchWalkLeg.mockClear();
+    requestWalkLeg.mockClear();
 
     const { source } = await body(await get([A, B])); // now served from cache
     expect(source).toBe("ors");
-    expect(fetchWalkLeg).not.toHaveBeenCalled();
+    expect(requestWalkLeg).not.toHaveBeenCalled();
     expect(reserveOrsBudget).not.toHaveBeenCalled();
   });
 
   it("draws exactly one budget unit per ACTUAL provider call", async () => {
     orsApiKey.mockReturnValue("ork_secret");
-    fetchWalkLeg.mockImplementation(async (from: LngLat, to: LngLat) => [from, to]);
+    requestWalkLeg.mockImplementation(async (from: LngLat, to: LngLat) => routed([from, to]));
     const { source } = await body(await get([A, B, C])); // two uncached legs
     expect(source).toBe("ors");
-    expect(fetchWalkLeg).toHaveBeenCalledTimes(2);
+    expect(requestWalkLeg).toHaveBeenCalledTimes(2);
     expect(reserveOrsBudget).toHaveBeenCalledTimes(2);
   });
 
   it("over the daily budget: skips the provider and serves the straight line", async () => {
     orsApiKey.mockReturnValue("ork_secret");
     reserveOrsBudget.mockResolvedValue(null); // day exhausted
-    fetchWalkLeg.mockResolvedValue([A, B]); // would route if ever called
+    requestWalkLeg.mockResolvedValue(routed([A, B])); // would route if ever called
     const { line, source } = await body(await get([A, B, C]));
     expect(source).toBe("straight");
-    expect(fetchWalkLeg).not.toHaveBeenCalled();
+    expect(requestWalkLeg).not.toHaveBeenCalled();
     // The drawable line is the straight fallback through every stop.
     expect((defined(line.features[0]).geometry as GeoJSON.LineString).coordinates).toEqual([A, B, C]);
   });
@@ -248,11 +347,11 @@ describe("GET /api/walk-route — global daily ORS budget", () => {
     // Exactly one leg still has budget; the other is denied (order-independent
     // under Promise.all — whichever leg reserves first gets the single unit).
     reserveOrsBudget.mockResolvedValueOnce({ commit: () => true, release: async () => true }).mockResolvedValue(null);
-    fetchWalkLeg.mockImplementation(async (from: LngLat, to: LngLat) => [from, to]);
+    requestWalkLeg.mockImplementation(async (from: LngLat, to: LngLat) => routed([from, to]));
     const { legs } = await body(await get([A, B, C]));
     // Both legs asked the budget; only the funded one reached the provider.
     expect(reserveOrsBudget).toHaveBeenCalledTimes(2);
-    expect(fetchWalkLeg).toHaveBeenCalledTimes(1);
+    expect(requestWalkLeg).toHaveBeenCalledTimes(1);
     // One leg routed, one fell back to straight (order-independent).
     const sources = legs.map((leg) => leg.source).sort();
     expect(sources).toEqual(["ors", "straight"]);

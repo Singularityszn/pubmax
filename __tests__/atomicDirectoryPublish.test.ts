@@ -57,6 +57,22 @@ afterEach(async () => {
 });
 
 describe("publishStagedDirectory", () => {
+  it("requires and publishes the reviewed lookup before replacing the manifest", async () => {
+    const { target, staged } = await fixture();
+    const oldManifest = await fs.readFile(path.join(target, "manifest.json"), "utf8");
+    await fs.writeFile(path.join(staged, "manifest.json"), JSON.stringify({
+      version: 1, urlPrefix: "/data/uk_base/", shards: [],
+    }));
+    const options = { stagedDir: staged, targetDir: target, requiredFiles: ["manifest.json", "curated-reviewed-keys.json"] };
+    await expect(publishStagedDirectory(options)).rejects.toThrow();
+    expect(await fs.readFile(path.join(target, "manifest.json"), "utf8")).toBe(oldManifest);
+    await fs.writeFile(path.join(staged, "curated-reviewed-keys.json"), '{"venue-a":["venue-uk-1"]}');
+    await publishStagedDirectory(options);
+    const manifest = JSON.parse(await fs.readFile(path.join(target, "manifest.json"), "utf8"));
+    expect(manifest.curatedReviewedLookupDigest).toBe("799bcd9830ad452835bf186adcac818034ba30d21467f71adb883e9858dab782");
+    expect(JSON.parse(await fs.readFile(path.join(target, "curated-reviewed-keys.json"), "utf8")))
+      .toEqual({ "venue-a": ["venue-uk-1"] });
+  });
   it("ships one committed generation inside the whole-layer budget", async () => {
     const packRoot = path.join(process.cwd(), "public", "data", "uk_base");
     const manifest = JSON.parse(
@@ -79,6 +95,7 @@ describe("publishStagedDirectory", () => {
     );
     expect(manifest.shards.every((shard) => !("url" in shard))).toBe(true);
     expect(files.filter((file) => path.dirname(file) === packRoot)).toEqual([
+      path.join(packRoot, "curated-reviewed-keys.json"),
       path.join(packRoot, "manifest.json"),
       path.join(packRoot, "overview.json"),
       path.join(packRoot, "places.json"),

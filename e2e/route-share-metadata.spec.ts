@@ -15,13 +15,13 @@ test("the sitemap advertises Pub Pal's public introduction once", async ({ reque
   expect(xml).not.toContain("/pal/chat");
 });
 
-test("Tonight's shared poster still serves a full-sized PNG at its existing URL", async ({ request }) => {
+test("Tonight's generic share card serves a full-sized PNG", async ({ request }) => {
   const response = await request.get("/tonight/opengraph-image");
   expect(response.status()).toBe(200);
   expect(response.headers()["content-type"]).toContain("image/png");
   expect(response.headers()["cache-control"]).toBe("public, max-age=0, s-maxage=300");
   const png = await response.body();
-  expect(png.subarray(1, 4).toString()).toBe("PNG");
+  expect(png.subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
   expect(png.readUInt32BE(16)).toBe(1200);
   expect(png.readUInt32BE(20)).toBe(630);
   const head = await request.head("/tonight/opengraph-image");
@@ -70,3 +70,15 @@ for (const width of [390, 1440]) {
     await expect(page.locator("h1")).toHaveCSS("position", "absolute");
   });
 }
+
+test("missing shared profile cards render a useful 404 without JavaScript", async ({ request }) => {
+  for (const kind of ["been", "boroughs", "top-ten"]) {
+    const response = await request.get(`/u/fake/${kind}/fake`);
+    expect(response.status(), kind).toBe(404);
+    const { JSDOM } = await import("jsdom");
+    const document = new JSDOM(await response.text()).window.document;
+    const main = document.querySelector("main");
+    expect(main?.querySelector("h1")?.textContent?.trim(), kind).toBeTruthy();
+    expect(main?.querySelector('a[href="/map"]')?.textContent?.trim(), kind).toBeTruthy();
+  }
+});

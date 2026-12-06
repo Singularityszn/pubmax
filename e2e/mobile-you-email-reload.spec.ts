@@ -133,7 +133,8 @@ for (const theme of ["light", "dark"] as const) {
     await expect(page.locator(".profileHandle")).toContainText(`@${handle}`);
     await expect(page.getByRole("button", { name: "Edit profile", exact: true })).toBeVisible();
     expect((await stored())?.user.id).toBe(owner.id);
-    const you = page.getByRole("navigation", { name: "Primary", exact: true }).getByRole("link", { name: "You", exact: true });
+    await page.getByRole("link", { name: "Explore", exact: true }).click();
+    const you = page.getByRole("link", { name: "You", exact: true });
     await expect(you).toHaveAttribute("href", `/u/${handle}`);
     expect(await you.evaluate((anchor: HTMLAnchorElement) => anchor.href)).toBe(`https://pubmaxxing.com/u/${handle}`);
     await page.screenshot({ path: testInfo.outputPath(`restored-you-${theme}.png`) });

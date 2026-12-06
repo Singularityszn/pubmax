@@ -9,13 +9,16 @@ import { Chip } from "@/components/ui/chip";
 import Screen from "@/components/ui/screen";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
-import SignInButton from "@/components/auth/SignInButton";
+import ProfileMessageButton from "@/components/messages/ProfileMessageButton";
 import SiteNav from "@/components/nav/SiteNav";
+import { Button } from "@/components/ui/button";
 import SampleSkeleton from "@/components/ui/sample-skeleton";
 import { useIsSample } from "@/components/ui/sample-skeleton-context";
 import NextBadgeChips from "@/components/profile/NextBadgeChips";
 import { profilePath } from "@/lib/appLink";
+import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import { authedActionFetch } from "@/lib/authedFetch";
+import { followActionLabel } from "@/lib/followRelation";
 import {
   markMapFixesSeen,
   mapFixOutcomeHref,
@@ -24,10 +27,12 @@ import {
   readMapFixSeenAt,
   type MapFixOutcomeRead,
 } from "@/lib/mapFixOutcomes";
-import type { NotificationDTO, NotificationKind } from "@/lib/notifications";
+import { ACTIVITY_REFRESH_EVENT, type NotificationDTO, type NotificationKind } from "@/lib/notifications";
 import { discardBody } from "@/lib/responseBody";
 import { normalizeHandle } from "@/lib/profiles";
 import { relativeTime } from "@/lib/relativeTime";
+import type { CrewInvitationInboxItem } from "@/lib/socialCrew";
+import { crewInvitePath } from "@/lib/socialCrewsUi";
 import { socialBoundaryCopy } from "@/lib/socialLaunch";
 import { useSocialFriendsLaunch } from "@/lib/useSocialFriendsLaunch";
 
@@ -130,19 +135,19 @@ function MapFixList({ outcomes, complete, seenBefore, userId }: MapFixRead & { u
   }, [userId, outcomes, complete, visibleCount]);
   return (
     <section className="activityFixes" aria-labelledby="activity-fixes-title">
-      <h2 id="activity-fixes-title" className="activityFixesTitle">Your map fixes</h2>
+      <h2 id="activity-fixes-title" className="activitySectionTitle">Your map fixes</h2>
       <ul className="activityList">
         {outcomes.slice(0, visibleCount).map((outcome) => {
           const href = mapFixOutcomeHref(outcome);
           const unread = Date.parse(outcome.decidedAt) > (seenBefore ?? 0);
           return (
-            <li key={outcome.id} className={unread ? "activityItem activityFixItem isUnread" : "activityItem activityFixItem"}>
+            <li key={outcome.id} className={unread ? "activityItem activityActionItem isUnread" : "activityItem activityActionItem"}>
               <span>
                 <span className="activityVerb">{mapFixOutcomeLine(outcome)}</span>
                 <span className="activityTime"> · {relativeTime(outcome.decidedAt)}</span>
               </span>
               {href ? (
-                <Link href={href} className="activityLink">
+                <Link<string> href={href} className="activityLink">
                   View
                 </Link>
               ) : null}
@@ -154,6 +159,60 @@ function MapFixList({ outcomes, complete, seenBefore, userId }: MapFixRead & { u
         <Chip onClick={() => setVisibleCount((count) => count + 10)}>Show more</Chip>
       ) : null}
     </section>
+  );
+}
+
+function CrewInvitationList({ invitations }: { invitations: CrewInvitationInboxItem[] }) {
+  return (
+    <section className="activityInvitations" aria-labelledby="activity-invitations-title">
+      <h2 id="activity-invitations-title" className="activitySectionTitle">Crawl invitations</h2>
+      <ul className="activityList">
+        {invitations.map(({ crewId, invitationId, title, hostHandle }) => (
+          <li key={invitationId} className="activityItem activityActionItem">
+            <span><strong className="activityVerb">{title}</strong> · Hosted by @{hostHandle}</span>
+            <Link<string> className="activityLink" href={crewInvitePath(crewId, invitationId)} prefetch={false} aria-label={`Reply to ${title}`}>
+              Reply
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function FollowBackAction({ actor, refresh }: { actor: string; refresh: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function followBack() {
+    setBusy(true);
+    setError("");
+    try {
+      const response = await authedActionFetch(`/api/profiles/${encodeURIComponent(actor)}/follow`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "follow_back" }),
+      }, { requiresIdentity: true });
+      if (response.ok || response.status === 404 || response.status === 409) {
+        discardBody(response);
+        await refresh();
+      } else {
+        setError(errorMessageFrom(await response.json().catch(() => null), "Could not follow back. Try again."));
+      }
+    } catch {
+      setError(offlineOrMessage("Could not follow back. Try again."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="activityFollowAction">
+      <Button type="button" disabled={busy} onClick={() => void followBack()}>
+        {busy ? "Following…" : followActionLabel("follows_you")}
+      </Button>
+      {error ? <p className="profileMessageError" role="status">{error}</p> : null}
+    </div>
   );
 }
 
@@ -170,6 +229,7 @@ function ActivityGridBody({
   kindFilter,
   onKindFilter,
   lead,
+  followActions,
 }: {
   lead?: React.ReactNode;
   total: number;
@@ -178,6 +238,7 @@ function ActivityGridBody({
   visibleItems: readonly NotificationDTO[];
   kindFilter: NotificationKind | "all";
   onKindFilter: (kind: NotificationKind | "all") => void;
+  followActions?: { viewer: string; refresh: () => Promise<void> };
 }): React.JSX.Element {
   // Sample rows never ask the server for their sample pages.
   const prefetch = useIsSample() ? false : undefined;
@@ -217,22 +278,27 @@ function ActivityGridBody({
       <ul className="activityList">
         {visibleItems.map((n) => {
           const href = subjectHref(n);
+          const relation = followActions ? n.followRelation : undefined;
+          const followBack = relation === "follows_you" && followActions;
+          const mates = relation === "mates" && followActions;
           return (
-            <li key={n.id} className={n.read ? "activityItem" : "activityItem isUnread"}>
-              <Link
-                href={`/u/${encodeURIComponent(n.actorHandle)}`}
-                prefetch={prefetch}
-                className="activityActor"
-              >
-                @{n.actorHandle}
-              </Link>{" "}
-              <span className="activityVerb">{verb(n.kind)}</span>
-              {n.subjectLabel ? (
-                <span className="activitySubject">: {n.subjectLabel}</span>
+            <li key={n.id} className={`activityItem${n.read ? "" : " isUnread"}${followBack || mates ? " activityFollowItem" : ""}`}>
+              <span className="activityItemText">
+                <Link<string> href={profilePath(n.actorHandle)} prefetch={prefetch} className="activityActor">
+                  @{n.actorHandle}
+                </Link>{" "}
+                <span className="activityVerb">{mates ? "and you are mates" : verb(n.kind)}</span>
+                {n.subjectLabel ? <span className="activitySubject">: {n.subjectLabel}</span> : null}
+                <span className="activityTime">{followBack || mates ? null : " · "}{relativeTime(n.createdAt)}</span>
+              </span>
+              {followBack ? <FollowBackAction actor={n.actorHandle} refresh={followBack.refresh} /> : null}
+              {mates ? (
+                <div className="activityFollowAction">
+                  <ProfileMessageButton targetHandle={n.actorHandle} viewerHandle={mates.viewer} />
+                </div>
               ) : null}
-              <span className="activityTime"> · {relativeTime(n.createdAt)}</span>
-              {href ? (
-                <Link href={href} prefetch={prefetch} className="activityLink">
+              {href && !followBack && !mates ? (
+                <Link<string> href={href} prefetch={prefetch} className="activityLink">
                   View
                 </Link>
               ) : null}
@@ -253,6 +319,7 @@ export default function ActivityClient(): React.JSX.Element {
   const [handle, setHandle] = useState("");
   const [handleReady, setHandleReady] = useState(false);
   const [items, setItems] = useState<NotificationDTO[]>([]);
+  const [crewInvitations, setCrewInvitations] = useState<CrewInvitationInboxItem[]>([]);
   const [mapFixes, setMapFixes] = useState<MapFixRead>(NO_MAP_FIXES);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -276,6 +343,7 @@ export default function ActivityClient(): React.JSX.Element {
         setHandleReady(true);
         setItemsRevision(accountRevision);
         setItems([]);
+        setCrewInvitations([]);
         setMapFixes(NO_MAP_FIXES);
         setFailed(false);
         setLoading(false);
@@ -293,6 +361,7 @@ export default function ActivityClient(): React.JSX.Element {
       setHandleReady(identityReadyForSurface);
       setItemsRevision(accountRevision);
       setItems([]);
+      setCrewInvitations([]);
       setMapFixes(NO_MAP_FIXES);
       setFailed(false);
     });
@@ -307,7 +376,7 @@ export default function ActivityClient(): React.JSX.Element {
     viewerSession.signedIn,
   ]);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (background = false) => {
     if (!socialFriendsLaunchEnabled) {
       setLoading(false);
       return;
@@ -321,7 +390,7 @@ export default function ActivityClient(): React.JSX.Element {
       setLoading(false);
       return;
     }
-    setLoading(true);
+    if (!background) setLoading(true);
     setFailed(false);
     const requestRevision = accountRevision;
     const controller = new AbortController();
@@ -331,15 +400,21 @@ export default function ActivityClient(): React.JSX.Element {
       const res = await authedActionFetch(`/api/notifications?handle=${encodeURIComponent(h)}`, {
         signal: controller.signal,
       }, { requiresIdentity: true });
-      if (accountRevisionRef.current !== requestRevision) return;
+      if (controller.signal.aborted || accountRevisionRef.current !== requestRevision) return;
       if (!res.ok) {
         discardBody(res);
         setFailed(true);
         return;
       }
-      const body = (await res.json()) as { notifications?: NotificationDTO[]; mapFixes?: unknown; mapFixesComplete?: unknown };
-      if (accountRevisionRef.current !== requestRevision) return;
+      const body = (await res.json()) as {
+        notifications?: NotificationDTO[];
+        crewInvitations?: CrewInvitationInboxItem[];
+        mapFixes?: unknown;
+        mapFixesComplete?: unknown;
+      };
+      if (controller.signal.aborted || accountRevisionRef.current !== requestRevision) return;
       setItems(Array.isArray(body.notifications) ? body.notifications : []);
+      setCrewInvitations(Array.isArray(body.crewInvitations) ? body.crewInvitations : []);
       const read = readMapFixOutcomes(body.mapFixes, body.mapFixesComplete);
       setMapFixes({ ...read, seenBefore: userId ? readMapFixSeenAt(userId) : null });
       void authedActionFetch("/api/notifications", {
@@ -352,7 +427,7 @@ export default function ActivityClient(): React.JSX.Element {
       if (controller.signal.aborted || accountRevisionRef.current !== requestRevision) return;
       setFailed(true);
     } finally {
-      if (accountRevisionRef.current === requestRevision) setLoading(false);
+      if (!controller.signal.aborted && accountRevisionRef.current === requestRevision) setLoading(false);
     }
   }, [
     accountRevision,
@@ -367,13 +442,22 @@ export default function ActivityClient(): React.JSX.Element {
   useEffect(() => {
     // Defer through a promise callback so setState (inside load) never runs
     // synchronously in the effect body (react-hooks/set-state-in-effect).
-    void Promise.resolve().then(() => load());
+    let active = true;
+    const refresh = () => void load(true);
+    window.addEventListener(ACTIVITY_REFRESH_EVENT, refresh);
+    void Promise.resolve().then(() => { if (active) void load(); });
+    return () => {
+      active = false;
+      window.removeEventListener(ACTIVITY_REFRESH_EVENT, refresh);
+      requestControllerRef.current?.abort();
+    };
   }, [load]);
 
   // Per-kind tallies drive which filters render and the rail summary; both are
   // derived from the already-loaded feed (no extra fetch). The visible list is
   // the full feed unless a desktop filter narrows it.
   const accountItems = itemsRevision === accountRevision ? items : [];
+  const accountInvitations = itemsRevision === accountRevision ? crewInvitations : [];
   const accountMapFixes = itemsRevision === accountRevision ? mapFixes : NO_MAP_FIXES;
   const mapFixList =
     accountMapFixes.outcomes.length > 0 ? <MapFixList key={accountRevision} {...accountMapFixes} userId={userId} /> : null;
@@ -393,10 +477,8 @@ export default function ActivityClient(): React.JSX.Element {
         as="main"
         id="main"
         className="activity"
-        kicker="Your people"
         title="Activity"
         titleId="activity-title"
-        lede="Who followed you, cheered a pint, left a comment, or saved your crawl."
         primary={visibleHandle.trim() ? <Link href="/map">Open the map</Link> : undefined}
         secondary={<Link href="/social">Find your lot</Link>}
       >
@@ -404,6 +486,10 @@ export default function ActivityClient(): React.JSX.Element {
             handle. Renders nothing without a handle, so the signed-out empty
             state below stays exactly as it is. */}
         {handleReady && visibleHandle.trim() ? <NextBadgeChips handle={visibleHandle} /> : null}
+
+        {socialFriendsLaunchEnabled && visibleHandle && !loading && !failed && accountInvitations.length ? (
+          <CrewInvitationList invitations={accountInvitations} />
+        ) : null}
 
         {!socialFriendsLaunchEnabled ? (
           <EmptyState title="Social preview">{socialBoundaryCopy("preview", false)}</EmptyState>
@@ -427,9 +513,10 @@ export default function ActivityClient(): React.JSX.Element {
             </div>
           </SampleSkeleton>
         ) : !visibleHandle.trim() ? (
-          <EmptyState title="This corner is yours. Claim it." action={<SignInButton primaryAction />}>
-            Sign in and choose a handle to see follows, cheers, comments and
-            crawl saves here.
+          <EmptyState title="Your notifications" action={viewerSession.signedIn
+            ? undefined
+            : <Link href="/login?mode=signin&from=%2Factivity">Sign in</Link>}>
+            {viewerSession.signedIn ? "Choose a handle in the setup dialog." : "Sign in and choose a handle."}
           </EmptyState>
         ) : failed ? (
           <div role="alert">
@@ -442,26 +529,29 @@ export default function ActivityClient(): React.JSX.Element {
               }
             />
           </div>
-        ) : items.length === 0 && mapFixList ? (
+        ) : accountItems.length === 0 && (mapFixList || accountInvitations.length > 0) ? (
           mapFixList
-        ) : items.length === 0 ? (
+        ) : accountItems.length === 0 ? (
           // No way onward of its own: the head's quiet "Find your lot" already
           // goes to /social, and a second door to the same place is noise.
-          <EmptyState title="Nothing's landed yet." mascot="empty">
-            When someone follows you, cheers a Pint Drop, leaves a comment or
-            saves one of your crawls, it turns up here. Go give them a reason
-            to.
-          </EmptyState>
+          <EmptyState title="No notifications yet." mascot="empty" />
         ) : (
           <div className="activityGrid">
             <ActivityGridBody
+              key={accountRevision}
               lead={mapFixList}
-              total={items.length}
+              total={accountItems.length}
               kindCounts={kindCounts}
               unreadCount={unreadCount}
               visibleItems={visibleItems}
               kindFilter={kindFilter}
               onKindFilter={setKindFilter}
+              followActions={{
+                viewer: visibleHandle,
+                refresh: async () => {
+                  if (accountRevisionRef.current === accountRevision) await load(true);
+                },
+              }}
             />
           </div>
         )}

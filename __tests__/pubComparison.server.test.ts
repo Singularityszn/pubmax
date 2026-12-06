@@ -44,6 +44,17 @@ describe("comparison service", () => {
     expect(catalogue.drinks).toEqual([]);
   });
 
+  it("keeps an explicitly listed half out of the pint price for the same drink", async () => {
+    const drinkLabel = "Fixture Moon Ale";
+    data.prices.mockResolvedValue([{ ...priced[0], prices: [
+      { ...price, pint_name: drinkLabel, measure: "half", price_gbp: 3.21 },
+      { ...price, pint_name: drinkLabel, measure: "pint", price_gbp: 6.54 },
+    ] }]);
+    const order = ["half pint", "pint"].map((serving) => ({ category: "beer" as const, drinkLabel, serving, quantity: 1 }));
+    const result = await loadPubComparison({ ...request, order }, undefined, now);
+    expect(result.venues[0]?.items.map((item) => item.lineTotalPence)).toEqual([321, 654]);
+  });
+
   it("retains unavailable menu reads as a separate fact", async () => {
     data.bundle.mockResolvedValue({ status: "unavailable", byVenue: new Map() });
     const catalogue = await loadPubComparisonCatalogue(request.venueIds, now);

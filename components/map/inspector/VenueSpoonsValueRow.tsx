@@ -7,7 +7,6 @@ import { useStaggeredRead } from "@/lib/useStaggeredRead";
 import { discardBody } from "@/lib/responseBody";
 import {
   BEST_VALUE_ROUND_LABEL,
-  SPOONS_VALUE_NOT_OUR_FIGURE_LINE,
   SPOONS_VALUE_ROUTE,
   bestValueRoundLine,
   formatUnitsLabel,
@@ -15,7 +14,6 @@ import {
   spoonsValueBand,
   spoonsValueBandClass,
   spoonsValueBandLabel,
-  spoonsValueCreditLine,
   type SpoonsValueHeld,
 } from "@/lib/spoonsValue";
 
@@ -31,8 +29,7 @@ import "./venueSpoonsValueRow.css";
  *
  * TWO things it will not do. It never prints a bare figure: the round and what
  * it costs ride with the units, so nothing here can be misread as the price of
- * a pint. And it never claims the number: the figure is SpoonMe's reading of a
- * Wetherspoon menu, credited and linked on the row that prints it.
+ * a pint.
  */
 export default function VenueSpoonsValueRow({
   venueId,
@@ -101,13 +98,9 @@ export default function VenueSpoonsValueRow({
         {band ? <span className="venueSpoonsValueBand">{spoonsValueBandLabel(band)}</span> : null}
         <span>{`Ranked ${held.row.rankNumber} of ${held.rankedCount}`}</span>
       </p>
+
       <p className="venueSpoonsValueCredit">
-        {`${SPOONS_VALUE_NOT_OUR_FIGURE_LINE} `}
-        <a href={held.credit.sourceUrl} rel="noopener noreferrer" target="_blank">
-          {spoonsValueCreditLine(held.credit)}
-        </a>
-        {". "}
-        <Link href={SPOONS_VALUE_ROUTE}>See the whole ranking</Link>
+        <Link<string> href={SPOONS_VALUE_ROUTE}>See the whole ranking</Link>
       </p>
     </section>
   );

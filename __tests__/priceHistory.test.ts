@@ -35,7 +35,7 @@ import registry from "@/data/freshness_registry.json";
 import { validateCommunityPrice } from "@/lib/communityPrice";
 import { parseDrinkPriceUpdates } from "@/lib/drinkPriceUpdates";
 import { parseFoodPriceUpdates } from "@/lib/foodPriceUpdates";
-import { buildLandingAnchorRail, buildLandingArchiveIndex, buildLandingPubCard } from "@/lib/landingPubCard";
+import { buildLandingAnchorRail, buildLandingPubCard } from "@/lib/landingPubCard";
 import { LONDON_BOROUGH_CLASSIFIER_VERSION } from "@/lib/londonBoroughPoint.mjs";
 import { buildLeagueTable, validatePintIndexSnapshot, type PintIndexSnapshot } from "@/lib/pintIndex";
 import {
@@ -76,22 +76,6 @@ function slimVenueIds(): Set<string> {
     const rows = rowsFromSlimPayload(parsed) ?? [];
     for (const venue of rows as Array<{ id?: unknown }>) {
       if (typeof venue.id === "string") ids.add(venue.id);
-    }
-  }
-  return ids;
-}
-
-function slimVenuesWithCurrentPrice(): Set<string> {
-  const dir = join(ROOT, "public/data");
-  const ids = new Set<string>();
-  for (const file of readdirSync(dir)) {
-    if (!/^venues_slim\.(?!manifest)/.test(file) && file !== "venues_slim.json") continue;
-    const parsed = JSON.parse(readFileSync(join(dir, file), "utf8")) as unknown;
-    const rows = rowsFromSlimPayload(parsed) ?? [];
-    // The README counts what the index ships. A listed price past its window
-    // reads as `oldListedPrice` (lib/slimPayload.ts), and it is still shipped.
-    for (const venue of rows as Array<{ id?: unknown; cheapestPrice?: unknown; oldListedPrice?: unknown }>) {
-      if (typeof venue.id === "string" && (typeof venue.cheapestPrice === "number" || venue.oldListedPrice)) ids.add(venue.id);
     }
   }
   return ids;
@@ -304,24 +288,6 @@ describe("price archaeology: identity", () => {
     expect(new Set(shipped.map((o) => o.venueId)).size).toBeGreaterThanOrEqual(60);
   });
 
-  it("is described by a README that counts the shipped file", () => {
-    // The yield figures are the argument for continuing this stream, so a
-    // reader has to be able to trust them. They drifted once already, when two
-    // rows were dropped in review after the numbers had been written down, so
-    // the prose is checked against the data rather than against memory.
-    const readme = readFileSync(join(ROOT, "public/data/price_history/README.md"), "utf8");
-    const venueIds = new Set(shipped.map((o) => o.venueId));
-    const priced = slimVenuesWithCurrentPrice();
-    const withCurrentPrice = [...venueIds].filter((id) => priced.has(id)).length;
-    const years = shipped.map((o) => o.observedOn.slice(0, 4)).sort();
-
-    expect(readme).toContain(
-      `**${shipped.length} observations across ${venueIds.size} venues, ${years[0]} to ${years[years.length - 1]}**`,
-    );
-    expect(readme).toContain(`**${withCurrentPrice} of those\n  venues also carry a current price**`);
-    expect(readme).toContain(`${venueIds.size} produced usable evidence`);
-  });
-
   it("names venues the app actually ships", () => {
     const ids = slimVenueIds();
     const strangers = [...new Set(shipped.map((o) => o.venueId))].filter((id) => !ids.has(id));
@@ -407,10 +373,8 @@ describe("price archaeology: the venue sheet", () => {
     expect(block?.querySelector(".vptThen")?.textContent).toBe("£2.89");
     expect(block?.querySelector(".vptNow")?.textContent).toBe("£5.40");
     expect(block?.textContent).toContain("April 2013.");
-    expect(block?.querySelector(".vptSource a")?.getAttribute("href")).toBe(
-      "https://www.beerintheevening.com/pubs/venue-moon",
-    );
-    expect(block?.querySelector(".vptSource")?.textContent).toBe("beerintheevening.com, 24 April 2013");
+    expect(block?.querySelector(".vptSource a")).toBeNull();
+    expect(block?.querySelector(".vptSource")).toBeNull();
     expect(block?.querySelector(".vptMovement")).toBeNull();
     expect(block?.textContent).toContain(PRICE_NOT_COMPARED_LINE);
     const summary = view.querySelector(".contributorPrice")?.textContent ?? "";
@@ -466,7 +430,7 @@ describe("price archaeology: the venue sheet", () => {
       currentVenue(PUB_ID, "The Moon on the Hill", { kind: "bar", anchorLabel: "Negroni", cheapestPrice: 11 } as Partial<Venue>),
       history,
     );
-    expect(view.textContent).toContain("Negroni");
+    expect(view.textContent).not.toContain("Negroni");
     expect(view.textContent).toContain("£11.00");
     expect(view.querySelector(".venuePriceThen .vptThen")?.textContent).toBe("£2.89");
   });
@@ -495,22 +459,19 @@ describe("price archaeology: the venue sheet", () => {
 
 describe("price archaeology: the landing pick", () => {
   it("ranks by today's listed price, never by an archived one", () => {
-    expect(buildLandingPubCard(todayVenues(), todayHistory, { now: NOW, stations: STATIONS })).toMatchObject({
+    expect(buildLandingPubCard(todayVenues(), { now: NOW, stations: STATIONS })).toMatchObject({
       id: "venue-cheap",
       priceGbp: 3.2,
-      then: { priceGbp: 4.5, observedOn: "2016-01-01" },
     });
   });
 
   it("never stands an archived figure in for a missing price today", () => {
     const venues = todayVenues();
-    expect(buildLandingPubCard(venues.slice(2), todayHistory, { now: NOW, stations: STATIONS })).toBeNull();
-    const archive = buildLandingArchiveIndex(venues, todayHistory, NOW);
-    expect(Object.keys(archive).sort()).toEqual(["venue-cheap", "venue-dear"]);
-    const rail = buildLandingAnchorRail(venues, archive, STATIONS);
-    expect(rail.map((row) => [row.id, row.priceGbp, row.hasThen])).toEqual([
-      ["venue-cheap", 3.2, true],
-      ["venue-dear", 6.5, true],
+    expect(buildLandingPubCard(venues.slice(2), { now: NOW, stations: STATIONS })).toBeNull();
+    const rail = buildLandingAnchorRail(venues, STATIONS);
+    expect(rail.map((row) => [row.id, row.priceGbp])).toEqual([
+      ["venue-cheap", 3.2],
+      ["venue-dear", 6.5],
     ]);
   });
 });

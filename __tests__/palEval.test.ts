@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { resolveFullAnswerKeyEntry } from "@/evals/pal/answerKeyResolver";
-import { loadPalEvalSuite } from "@/evals/pal/loadSuite";
+import { caseAskedAt, loadPalEvalSuite } from "@/evals/pal/loadSuite";
 import { runPalEvalSuite } from "@/evals/pal/runSuite";
 import { defined } from "@/__tests__/helpers/defined";
 import { runAsk } from "@/lib/ask/runAsk";
@@ -35,11 +35,12 @@ describe("Pal eval suite (deterministic)", () => {
     }
   });
 
-  it("grades the people-logged wine absence through the committed answer key", async () => {
+  it("asks for the area before claiming wine price absence at an ambiguous pub", async () => {
     const { cases, answerKey, now } = loadPalEvalSuite();
     const caseDef = defined(cases.find((entry) => entry.id === "wine-lamb-honest"));
     const body = await runAsk({ query: caseDef.query, cityId: "london", now, skipModel: true, fetchImpl: offlineFetch });
-    expect(body.answer).toContain("No people-logged wine prices recorded");
+    expect(body.answer).toContain("Name the pub's area");
+    expect(body.cards).toEqual([]);
     const grade = gradePalCase(body, defined(answerKey[caseDef.id]), loadPalEvalVenueIndex(process.cwd()));
     expect(grade.checks.filter((check) => !check.pass)).toEqual([]);
   });
@@ -87,12 +88,12 @@ describe("Pal eval suite (deterministic)", () => {
 
   it("regenerates the committed answer key unchanged from committed data", async () => {
     const { cases, answerKey, now } = loadPalEvalSuite();
-    const handAuthored = ["answerIncludes", "anyTools", "priceTolerance"] as const;
+    const handAuthored = ["askedAt", "answerIncludes", "anyTools", "priceTolerance"] as const;
 
     for (const caseDef of cases) {
       const committed = defined(answerKey[caseDef.id]);
       const resolved = await resolveFullAnswerKeyEntry(caseDef, {
-        now,
+        now: caseAskedAt(committed, now),
         cityId: caseDef.cityId ?? "london",
       });
       const kept = Object.fromEntries(

@@ -3,11 +3,12 @@
   "cases": {
     "cheapest-camden": {
       "minCards": 1,
-      "topVenueId": "venue-1472h4h",
-      "topPrice": 7.2,
+      "topVenueId": "venue-18uogns",
+      "topPrice": 3.4,
       "expectedTools": [
         "cheapest_pint_near"
-      ]
+      ],
+      "askedAt": "2026-12-04T18:00:00.000Z"
     },
     "quiz-camden": {
       "minCards": 1,
@@ -59,16 +60,16 @@
     },
     "quiet-bank": {
       "minCards": 1,
+      "topVenueId": "venue-92l5if",
+      "topPrice": 8,
+      "expectedTools": [
+        "search_venues"
+      ],
       "venueIds": [
         "venue-92l5if",
         "venue-1jurm3j",
         "venue-ovr5wk",
         "venue-18tu8ho"
-      ],
-      "topVenueId": "venue-92l5if",
-      "topPrice": 8,
-      "expectedTools": [
-        "search_venues"
       ]
     },
     "plan-soho": {
@@ -135,16 +136,16 @@
     },
     "hampstead-quiet": {
       "minCards": 1,
+      "topVenueId": "venue-1mawqri",
+      "topPrice": 5.8,
+      "expectedTools": [
+        "search_venues"
+      ],
       "venueIds": [
         "venue-1mawqri",
         "venue-agudyf",
         "venue-1jfqq2o",
         "venue-1grqjsu"
-      ],
-      "topVenueId": "venue-1mawqri",
-      "topPrice": 5.8,
-      "expectedTools": [
-        "search_venues"
       ]
     },
     "food-midnight-covent": {
@@ -162,7 +163,7 @@
         "venue_drinks"
       ],
       "answerIncludes": [
-        "No people-logged wine prices recorded",
+        "Name the pub's area",
         "The Lamb"
       ]
     },
@@ -209,11 +210,12 @@
     },
     "desk-then-cheapest": {
       "minCards": 1,
-      "topVenueId": "venue-1472h4h",
-      "topPrice": 7.2,
+      "topVenueId": "venue-18uogns",
+      "topPrice": 3.4,
       "expectedTools": [
         "cheapest_pint_near"
-      ]
+      ],
+      "askedAt": "2026-12-04T18:00:00.000Z"
     },
     "non-alcoholic-soho": {
       "expectEmpty": true,

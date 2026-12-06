@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useAuth } from "@/components/auth/AuthProvider";
 
 import {
   OPEN_CRAWL_EMPTY_LINE,
@@ -14,6 +15,7 @@ import {
 } from "@/lib/openCrawl";
 import SampleSkeleton from "@/components/ui/sample-skeleton";
 import { crewPath } from "@/lib/socialCrewsUi";
+import { authedActionFetch } from "@/lib/authedFetch";
 import { loadSurfaceJson } from "@/lib/surfaceDataCache";
 import { useSocialFriendsLaunch } from "@/lib/useSocialFriendsLaunch";
 
@@ -37,7 +39,7 @@ type LoadState =
   | { status: "degraded" }
   | { status: "ready"; crawls: OpenCrawlListing[] };
 
-const ASK_TO_JOIN_LABEL = "Ask to join";
+const OPEN_CRAWL_URL = "/api/open-crawls";
 
 const WHEN = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Europe/London",
@@ -64,12 +66,27 @@ function readListings(body: unknown): LoadState {
 
 export default function CrawlsYouCanJoin() {
   const friendsLaunchEnabled = useSocialFriendsLaunch();
-  const [state, setState] = useState<LoadState>({ status: "loading" });
+  const { accountRevision, providerAuthState } = useAuth();
+  const scope = `${providerAuthState}:${accountRevision}`;
+  const [answer, setAnswer] = useState<{ scope: string; state: LoadState } | null>(null);
+  const state: LoadState = providerAuthState === "unavailable"
+    ? { status: friendsLaunchEnabled ? "degraded" : "preview" }
+    : answer?.scope === scope ? answer.state : { status: "loading" };
 
   useEffect(() => {
+    if (providerAuthState === "unresolved" || providerAuthState === "unavailable") return;
     const controller = new AbortController();
+    const setState = (state: LoadState) => {
+      if (!controller.signal.aborted) setAnswer({ scope, state });
+    };
+    if (providerAuthState === "authenticated") {
+      void authedActionFetch(OPEN_CRAWL_URL, { cache: "no-store", signal: controller.signal }, { requiresIdentity: true })
+        .then(async (response) => setState(response.ok ? readListings(await response.json()) : { status: "degraded" }))
+        .catch(() => setState({ status: "degraded" }));
+      return () => controller.abort();
+    }
     void loadSurfaceJson<unknown>(
-      "/api/open-crawls",
+      OPEN_CRAWL_URL,
       {
         signal: controller.signal,
         validate: (body) => readListings(body).status !== "degraded",
@@ -83,7 +100,7 @@ export default function CrawlsYouCanJoin() {
         if (!controller.signal.aborted) setState({ status: "degraded" });
       });
     return () => controller.abort();
-  }, []);
+  }, [providerAuthState, scope]);
 
   if (state.status === "preview" || (state.status === "loading" && !friendsLaunchEnabled)) return null;
 
@@ -114,13 +131,13 @@ export default function CrawlsYouCanJoin() {
                 <p className="openCrawlsMeta">
                   {`Meet at ${crawl.meetingVenueName}. ${openCrawlPlacesLine(left)}.`}
                 </p>
-                <Link
+                <Link<string>
                   prefetch={false}
                   className="openCrawlsJoin"
                   href={crewPath(crawl.crewId)}
-                  aria-label={`${ASK_TO_JOIN_LABEL}: ${crawl.title}`}
+                  aria-label={`View crawl: ${crawl.title}`}
                 >
-                  {ASK_TO_JOIN_LABEL}
+                  View crawl
                 </Link>
               </li>
             );

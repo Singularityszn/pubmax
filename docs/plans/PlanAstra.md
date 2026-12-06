@@ -189,7 +189,7 @@ The original 0-5, 5-15, 15-30, 30-45 and 45-60 second bands are design targets, 
 | Return | Resume the permitted held action after login and any required identity step. | An existing handle does not receive another claim form. Failed identity reads remain unresolved. |
 
 Use the existing `/login` return path and `AccountOnboarding` contract.
-Do not replace the current identity fields with the old draft's handle-only, optional-birth-date proposal.
+The [user guide](../../README.md#handle-setup) owns the current handle setup flow.
 Anonymous contribution availability and independent confirmation are separate policies.
 A new priced submission still requires a bill, including a held submission after sign-in.
 

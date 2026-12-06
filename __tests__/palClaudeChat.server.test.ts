@@ -314,7 +314,7 @@ describe("runPalClaudeChatTurn", () => {
   });
 
   it("answers a question about memories from the confirmed memories, with their provenance", async () => {
-    expect((await createPubPalResult(OWNER, { ...DEFAULT_PAL_DRAFT, adultConfirmed: true, name: "Morrow" })).ok).toBe(true);
+    expect((await createPubPalResult(OWNER, { ...DEFAULT_PAL_DRAFT, name: "Morrow" })).ok).toBe(true);
     expect((await confirmPalMemoryResult(OWNER, { kind: "drink_preference", value: "Cask ale" })).ok).toBe(true);
     const query = "what do you remember about me?";
     storeMocks.readPubPalToolTurn.mockResolvedValue({ ...storedTurn, query, cards: [], proposals: [], hints: [], toolsUsed: [] });
@@ -328,7 +328,7 @@ describe("runPalClaudeChatTurn", () => {
   });
 
   it("answers a past-spend question from the owner's confirmed report", async () => {
-    expect((await createPubPalResult(OWNER, { ...DEFAULT_PAL_DRAFT, adultConfirmed: true, name: "Morrow" })).ok).toBe(true);
+    expect((await createPubPalResult(OWNER, { ...DEFAULT_PAL_DRAFT, name: "Morrow" })).ok).toBe(true);
     const report = "On 19 October 2026 I spent £26.80 at Golden Lion.";
     expect((await confirmPalMemoryResult(OWNER, { kind: "night_outcome", value: report })).ok).toBe(true);
     const query = "What did I spend last time?";

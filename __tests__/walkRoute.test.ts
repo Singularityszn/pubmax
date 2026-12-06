@@ -120,18 +120,15 @@ describe("legsToLineString", () => {
     expect((feature.geometry as GeoJSON.LineString).coordinates).toEqual([A, B, C]);
   });
 
-  it("keeps a mixed line approximate when one leg lacks routed geometry", () => {
+  it("preserves each leg's geometry and style in a mixed route", () => {
     const legs: WalkLeg[] = [
       { fromIndex: 0, toIndex: 1, coordinates: [A, [-0.099, 51.5139], B], source: "ors" },
       { fromIndex: 1, toIndex: 2, coordinates: [B, C], source: "straight" },
     ];
     const fc = legsToLineString(legs);
-    expect(defined(fc.features[0]).properties).toEqual({ source: "straight" });
-    expect((defined(fc.features[0]).geometry as GeoJSON.LineString).coordinates).toEqual([
-      A,
-      [-0.099, 51.5139],
-      B,
-      C,
+    expect(fc.features).toMatchObject([
+      { properties: { source: "ors" }, geometry: { coordinates: [A, [-0.099, 51.5139], B] } },
+      { properties: { source: "straight" }, geometry: { coordinates: [B, C] } },
     ]);
   });
 

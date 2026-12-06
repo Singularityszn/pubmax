@@ -1,10 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   countOgCityPriceBands,
   type OgCityPriceBandVenue,
 } from "@/lib/ogCityPriceBands.server";
 import type { CommunityPrice } from "@/lib/communityPrice";
+
+vi.mock("@/public/data/price_bands/thresholds.json", async () => ({
+  default: (await import("./fixtures/priceBandThresholds.json")).default,
+}));
 
 const now = Date.parse("2026-08-07T20:00:00.000Z");
 
@@ -87,6 +91,25 @@ describe("countOgCityPriceBands", () => {
     expect(
       countOgCityPriceBands(venues, [staleCorroboratedReport], now),
     ).toEqual([1, 1, 1]);
+  });
+
+  it("counts a lone account pint only where the pub has nothing but an estimate", () => {
+    const accountPint = (venueId: string): CommunityPrice => ({
+      venueId,
+      drinkCategory: "beer",
+      priceGbp: 4.5,
+      submittedAt: now - 60_000,
+      source: "community",
+      corroborations: 1,
+      accountVerified: true,
+    });
+    const estimateOnly: OgCityPriceBandVenue = { id: "estimate-pub", kind: "pub", cheapestPrice: null, hasRecordedPrice: false };
+    const bundleUnknown: OgCityPriceBandVenue = { id: "unknown-pub", kind: "pub", cheapestPrice: null };
+    expect(countOgCityPriceBands(
+      [...venues, estimateOnly, bundleUnknown],
+      [accountPint("estimate-pub"), accountPint("unknown-pub"), accountPint("dear-pub")],
+      now,
+    )).toEqual([2, 1, 1]);
   });
 
   it("ignores a non-beer report entirely", () => {

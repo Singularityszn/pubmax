@@ -328,7 +328,8 @@ describe("POST /api/ask", () => {
       observedAt: "2026-09-21T18:41:07.759Z",
       source: expect.objectContaining({ url: "https://www.greeneking.co.uk/pubs/greater-london/sherlock-holmes/menu" }),
     }));
-    expect(body.answer).toContain("No people-logged wine prices recorded at Sherlock Holmes yet.");
+    expect(body.answer).not.toMatch(/people-logged|Source read|Price observed/);
+    expect(body.answer).not.toContain("No wine prices recorded");
     expect(body.answer).toContain("Organic Pinot Grigio, Riff, Italy at Sherlock Holmes: £7.20.");
     expect(body.sources).toContainEqual(expect.objectContaining({ kind: "published-menu", url: "https://www.greeneking.co.uk/pubs/greater-london/sherlock-holmes/menu" }));
   });

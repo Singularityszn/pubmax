@@ -525,8 +525,7 @@ function projectSocialCrewAuthorityRead(
   }
   if (
     !ownerIsViewer &&
-    viewer.ownerRelationship !== "mutual" &&
-    !(raw.visibility === "open" && viewer.ownerRelationship !== "blocked")
+    viewer.ownerRelationship === "blocked"
   ) {
     return null;
   }
@@ -610,7 +609,20 @@ export function projectSocialCrewRead(
       ownerRelationship: rawInput.ownerRelationship,
       plan: rawInput.plan as PlanState,
     });
-    return projected?.kind === "member" ? projected : unavailable("snapshot");
+    if (projected?.kind !== "member") return unavailable("snapshot");
+    const { occupiedPlaces, inviteGuests } = rawInput;
+    if (typeof occupiedPlaces === "number" && Number.isSafeInteger(occupiedPlaces)
+      && occupiedPlaces >= projected.members.length) {
+      projected.occupiedPlaces = occupiedPlaces;
+    }
+    if (Array.isArray(inviteGuests)) {
+      projected.inviteGuests = inviteGuests.flatMap((guest) =>
+        isRecord(guest) && validUuid(guest.id) && typeof guest.name === "string" && guest.name.trim()
+          ? [{ id: guest.id, name: guest.name }]
+          : [],
+      );
+    }
+    return projected;
   }
   if (!isRecord(viewer) || !("actor" in viewer)) {
     return unavailable("snapshot");

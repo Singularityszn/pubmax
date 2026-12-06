@@ -11,7 +11,12 @@ import {
   type HistoricPub,
 } from "@/lib/historic";
 import { BRAND_NAME } from "@/lib/brandNaming";
-import { getPricedVenues } from "@/lib/venuePriceIndex";
+import { lookupCanonicalVenueId } from "@/lib/venueAliases";
+import { getPricedVenues, getVenuePriceDataset } from "@/lib/venuePriceIndex";
+import { legacyPintPriceObservedAt, namedLegacyPintPriceSource } from "@/lib/legacyPriceEvidence.mjs";
+import { londonDayKey } from "@/lib/londonHour";
+import { isCurrentVenueRow } from "@/lib/priceRowEligibility.mjs";
+import { stableVenueIdFromKey, venueGroupingKey } from "@/lib/venues";
 import { venueListedPint, type VenueListedPint } from "@/lib/venueListedPint";
 import { signFoundingYear } from "@/lib/wildPubSign";
 import HistoricPubDetail from "./HistoricPubDetail";
@@ -151,11 +156,43 @@ async function historicListedPint(pub: HistoricPub): Promise<VenueListedPint | n
   return venue ? venueListedPint(venue) : null;
 }
 
+async function historicMeetupPub() {
+  const canonical = await lookupCanonicalVenueId("venue-1v7nb7p");
+  if (canonical.status !== "resolved") return null;
+  const dataset = await getVenuePriceDataset().catch(() => null);
+  const venue = dataset?.venues.find((row) => row.id === canonical.venueId);
+  if (!dataset || !venue) return null;
+
+  let evidence: { source: string; observedAt: string } | null = null;
+  for (const row of dataset.rows) {
+    if (!isCurrentVenueRow(row) || stableVenueIdFromKey(venueGroupingKey(row)) !== venue.id) continue;
+    const publisher = namedLegacyPintPriceSource(row);
+    const observedAt = legacyPintPriceObservedAt(row);
+    if (publisher && observedAt && (!evidence || observedAt > evidence.observedAt)) {
+      evidence = { source: publisher.label, observedAt };
+    }
+  }
+  if (!evidence) return null;
+
+  return {
+    name: venue.name,
+    href: `/pubs/${encodeURIComponent(venue.id)}` as const,
+    source: evidence.source,
+    observedOn: londonDayKey(new Date(evidence.observedAt)),
+  };
+}
+
 export default async function HistoricDetailPage({ params }: PageProps) {
   const { slug } = await params;
   const pub = getHistoricPubBySlug(slug, await loadHistoricPubs());
   if (!pub) notFound();
-  const listedPint = await historicListedPint(pub);
+  const isMeetupPilot =
+    pub.slug === "the-sir-george-robey" &&
+    pub.venueStatus === "demolished";
+  const [listedPint, meetupPub] = await Promise.all([
+    historicListedPint(pub),
+    isMeetupPilot ? historicMeetupPub() : null,
+  ]);
 
   return (
     <main id="main" className="hdPage listingShell">
@@ -174,7 +211,12 @@ export default async function HistoricDetailPage({ params }: PageProps) {
         />
       )}
 
-      <HistoricPubDetail pub={pub} listedPint={listedPint} />
+      <HistoricPubDetail
+        pub={pub}
+        listedPint={listedPint}
+        isMeetupPilot={isMeetupPilot}
+        meetupPub={meetupPub}
+      />
     </main>
   );
 }

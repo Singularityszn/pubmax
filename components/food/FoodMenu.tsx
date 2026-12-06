@@ -44,20 +44,12 @@ function ProvChip({ prov, source }: { prov: FoodProvenance; source?: string }) {
 }
 
 function FoodRow({ item }: { item: FoodItem }) {
-  const observed = new Date(item.provenance.observedAt);
-  const hasDate = !isDemoProvenance(item.provenance) && Number.isFinite(observed.getTime());
   const calorieProv = item.caloriesProvenance;
   const calorieDate = calorieProv ? new Date(calorieProv.observedAt) : null;
   const hasCalories = typeof item.caloriesKcal === "number" &&
     Number.isFinite(item.caloriesKcal) && item.caloriesKcal >= 0 &&
     calorieProv && !isDemoProvenance(calorieProv) &&
     calorieDate && Number.isFinite(calorieDate.getTime());
-  const calorieSource = firstHttp(calorieProv?.sourceUrl);
-  const sharedObservation = hasCalories && calorieProv && calorieSource &&
-    calorieSource === firstHttp(item.source) &&
-    calorieProv.source === item.provenance.source &&
-    calorieProv.licence === item.provenance.licence &&
-    calorieProv.observedAt === item.provenance.observedAt;
   const dietaryProv = item.dietaryProvenance;
   const dietaryDate = dietaryProv ? new Date(dietaryProv.observedAt) : null;
   const hasDietaryEvidence = isUsableDietaryEvidence(dietaryProv, dietaryDate);
@@ -83,13 +75,13 @@ function FoodRow({ item }: { item: FoodItem }) {
         {hasCalories && calorieProv && calorieDate ? (
           <div className="foodCalories drinkMeta">
             <span>{item.caloriesKcal} kcal on the menu</span>{" "}
-            {!sharedObservation ? <>
+            <>
               <ProvChip prov={calorieProv} source={calorieProv.sourceUrl} />
               <span className="drinkObservationAge">
                 {SNAPSHOT_CAPTION_PREFIX}{" "}
                 <time dateTime={calorieProv.observedAt}>{formatObservedDate(calorieDate)}</time>
               </span>
-            </> : null}
+            </>
           </div>
         ) : null}
       </div>
@@ -97,14 +89,8 @@ function FoodRow({ item }: { item: FoodItem }) {
         <PriceBadge variant="neutral" className="drinkPrice">
           {formatPrice(item.priceGbp)}
         </PriceBadge>
-        {sharedObservation ? <span className="drinkMeta">Price and calories</span> : null}
-        <ProvChip prov={item.provenance} source={item.source} />
-        {hasDate ? (
-          <span className="drinkObservationAge">
-            {SNAPSHOT_CAPTION_PREFIX}{" "}
-            <time dateTime={item.provenance.observedAt}>{formatObservedDate(observed)}</time>
-          </span>
-        ) : null}
+        {isDemoProvenance(item.provenance) ? <span className="drinkProvChip demo">Demo</span> : null}
+
       </div>
     </li>
   );
@@ -171,7 +157,7 @@ export default function FoodMenu({ items, venueName, onBack }: FoodMenuProps) {
         />
       ))}
       <p className="drinkMenuFootnote">
-        Menu prices show their source and collection date when recorded. Published menus can change.
+        Explore the menu.
       </p>
     </div>
   );

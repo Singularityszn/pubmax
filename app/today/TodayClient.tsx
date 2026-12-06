@@ -29,6 +29,7 @@ import { ArrowRight, ExternalLink, MapPin } from "lucide-react";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { formatConditionDate } from "@/lib/tonightConditions";
+import { openingHoursAreFresh } from "@/lib/planRouteEvidence";
 
 import NowSegment from "@/components/nav/NowSegment";
 import SiteNav from "@/components/nav/SiteNav";
@@ -51,6 +52,7 @@ import {
 } from "@/lib/nightPatches";
 import { PLAN_INTAKE_STORAGE_KEY, parsePlanIntakeDraft } from "@/lib/planIntake";
 import { weatherBriefAt, type WeatherBrief } from "@/lib/todayBrief";
+import { STALE_WEATHER_LINE } from "@/lib/conditionsFormat";
 import type { PubOfTheDayCard } from "@/lib/pubOfTheDay";
 import {
   applyTodayPersonalization,
@@ -110,14 +112,11 @@ function WeatherCard({ weather }: { weather: WeatherBrief | null }) {
       </h2>
       {weather.stale ? (
         <p className="todayStale" role="status">
-          {weather.checkedLabel}. Conditions may have changed.
+          {STALE_WEATHER_LINE}
         </p>
       ) : null}
-      {/* The facts and their source in one line. The day is printed ONCE: a
-          stale card already says it above, so its line keeps the credit. */}
       <p className="todayCardLine">
         {weather.factsLine ? `${weather.factsLine} ` : null}
-        {weather.stale ? null : `${weather.checkedLabel}, `}
         via{" "}
         <a
           className="todayProvenanceLink"
@@ -157,7 +156,7 @@ function FactCard({ fact }: { fact: PubOfTheDayCard | null }) {
         Pub of the day: {fact.pubName}
       </h2>
       <p className="todayCardBody">{fact.reason}</p>
-      <Link className="todayButton" href={fact.mapHref} prefetch={false}>
+      <Link<string> className="todayButton" href={fact.mapHref} prefetch={false}>
         <MapPin size={16} aria-hidden="true" />
         Open it on the map
       </Link>
@@ -171,13 +170,12 @@ function FactCard({ fact }: { fact: PubOfTheDayCard | null }) {
             href={fact.sourceRef}
             target="_blank"
             rel="noreferrer noopener"
+            aria-label={`Read history of ${fact.pubName}`}
           >
-            via {fact.sourceLabel}
+            Read history
             <ExternalLink size={14} aria-hidden="true" />
           </a>
-        ) : (
-          <span className="todayProvenance">via {fact.sourceLabel}</span>
-        )}
+        ) : null}
       </div>
     </section>
   );
@@ -309,6 +307,7 @@ export default function TodayClient({
   }, [weather, weatherByArea]);
 
   const workSpotsModule = todayPatchModule(brief.patchId, workSpots);
+  const workSpotHoursFresh = openingHoursAreFresh(workSpotsModule?.hoursObservedAt, shownNow.getTime());
   const lunchModule = todayPatchModule(brief.patchId, lunch);
 
   return (
@@ -346,7 +345,6 @@ export default function TodayClient({
           </Link>
         }
       >
-      <PreparedBriefStamp preparedAt={nowIso} />
       {oldSnapshot ? (
         <p className="todayStale" role="status" data-testid="today-freshness-notice">
           This page was prepared over an hour ago. Some details may be out of date.
@@ -359,7 +357,7 @@ export default function TodayClient({
             <p className="todayStale" role="status">No current weather reading. The prepared weather is too old to use.</p>
           ) : null}
           <TodayTubeCard slot={shownGreeting.slot} initialDisruption={initialDisruption} />
-          <TodayWorkSpots module={workSpotsModule} />
+          <TodayWorkSpots module={workSpotsModule} hoursFresh={workSpotHoursFresh} />
           <TodayCoffee module={coffee} />
           <TodayLunch module={lunchModule} />
         </div>
@@ -369,6 +367,8 @@ export default function TodayClient({
           <TodayGetThereStrip />
         </div>
       </div>
+
+      <PreparedBriefStamp preparedAt={nowIso} />
 
       {/* The pub of the day closes the page: something to read once the
           day's answers are in, never the first thing a reader meets. */}

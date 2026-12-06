@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { cache } from "react";
 
 import PintReceiptPaper from "@/components/pintdrop/PintReceiptPaper";
 import Kicker from "@/components/ui/kicker";
+import ShareCardUnavailable from "@/components/profile/ShareCardUnavailable";
 import SiteNav from "@/components/nav/SiteNav";
 import { BEEN_CARD_COPY, beenCardCountedLine, beenCardTitle } from "@/lib/beenCard";
 import { readBeenCard } from "@/lib/beenCardShare.server";
@@ -29,9 +30,11 @@ function decode(value: string): string {
   }
 }
 
+const readCard = cache((handle: string, token: string) => readBeenCard(handle, decode(token)));
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { handle, token } = await params;
-  const card = await readBeenCard(handle, decode(token));
+  const card = await readCard(handle, token);
   const title = card ? beenCardTitle(card.handle, card.pubs) : BEEN_CARD_COPY.kicker;
   return {
     title,
@@ -43,8 +46,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function BeenCardSharePage({ params }: PageProps) {
   const { handle, token } = await params;
-  const card = await readBeenCard(handle, decode(token));
-  if (!card) notFound();
+  const card = await readCard(handle, token);
+  if (!card) return <ShareCardUnavailable />;
 
   return (
     <div className="lp profilePage">
@@ -60,7 +63,7 @@ export default async function BeenCardSharePage({ params }: PageProps) {
             <div className="beenCard__pint">
               <h2 className="beenCard__label">{BEEN_CARD_COPY.cheapestLabel}</h2>
               <div className="beenCard__counter">
-                <PintReceiptPaper receipt={card.receipt} variant="stub" />
+                <PintReceiptPaper receipt={card.receipt} variant="stub" verifiedContributor={card.verifiedContributor} />
               </div>
               <p className="beenCard__line">
                 <Link prefetch={false} href={`/p/${encodeURIComponent(card.dropId)}`}>

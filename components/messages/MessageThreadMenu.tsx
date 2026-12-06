@@ -1,7 +1,8 @@
 "use client";
 
-import { LogOut, MoreHorizontal, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { LogOut, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import dynamic from "next/dynamic";
+import { useEffect, useRef, useState, type ComponentProps, type KeyboardEvent } from "react";
 
 import { GROUP_LEAVE_LABEL } from "@/lib/messageGroupThread";
 import { CHAT_DELETE_LABEL } from "@/lib/messageRemovals";
@@ -9,20 +10,23 @@ import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 
 import "./messageThreadActions.css";
 
+const GroupChatDetailsDialog = dynamic(() => import("@/components/messages/GroupChatDetailsDialog"), { ssr: false });
+
 /**
  * The thread head's one menu: delete the chat, and leave a group. Each item
  * only asks; the confirm is the thread's, so this holds no request of its own.
  */
 export default function MessageThreadMenu({
-  isGroup,
+  groupDetails,
   onDeleteChat,
   onLeaveGroup,
 }: {
-  isGroup: boolean;
+  groupDetails?: Omit<ComponentProps<typeof GroupChatDetailsDialog>, "onClose">;
   onDeleteChat: () => void;
   onLeaveGroup: () => void;
 }): React.JSX.Element {
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const toggleRef = useRef<HTMLButtonElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -82,6 +86,12 @@ export default function MessageThreadMenu({
           aria-label="Chat options"
           onKeyDown={moveFocus}
         >
+          {groupDetails ? (
+            <button type="button" role="menuitem" className="threadMenuItem" onClick={() => choose(() => setEditing(true))}>
+              <Pencil size={16} aria-hidden="true" />
+              Edit group details
+            </button>
+          ) : null}
           <button
             type="button"
             role="menuitem"
@@ -91,7 +101,7 @@ export default function MessageThreadMenu({
             <Trash2 size={16} aria-hidden="true" />
             {CHAT_DELETE_LABEL}
           </button>
-          {isGroup ? (
+          {groupDetails ? (
             <button
               type="button"
               role="menuitem"
@@ -104,6 +114,7 @@ export default function MessageThreadMenu({
           ) : null}
         </div>
       ) : null}
+      {editing && groupDetails ? <GroupChatDetailsDialog {...groupDetails} onClose={() => setEditing(false)} /> : null}
     </div>
   );
 }

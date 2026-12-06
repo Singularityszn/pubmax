@@ -12,10 +12,9 @@
 // anon policy). Certified as a mutating surface via the durable rate limit
 // boundary (isLimited).
 
-import { accountAdultWriteRefusal } from "@/lib/adultOnFile.server";
 import { publicApiError, publicApiErrorFromStatus } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
-import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
+import { boundedJson, RequestBodyTooLargeError, requireJsonObject } from "@/lib/boundedRequest.server";
 import { projectPublicAuthors } from "@/lib/avatarResolve";
 import { validateCheckInInput, type CheckInInputRaw } from "@/lib/checkIn";
 import { isCheckInLimited } from "@/lib/checkInRateLimit";
@@ -104,7 +103,7 @@ export async function POST(request: Request): Promise<Response> {
 
   let body: Record<string, unknown>;
   try {
-    body = (await boundedJson(request)) as Record<string, unknown>;
+    body = requireJsonObject(await boundedJson(request));
   } catch (error) {
     if (error instanceof RequestBodyTooLargeError) return publicApiError("Request body is too large.", "PAYLOAD_TOO_LARGE", 413);
     return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
@@ -132,12 +131,6 @@ export async function POST(request: Request): Promise<Response> {
       { retryable },
     );
   }
-  // A check-in tells mates where a person is, so a signed-in account must pass the adult gate.
-  if (ownership.callerUserId) {
-    const adultRefusal = await accountAdultWriteRefusal(ownership.callerUserId);
-    if (adultRefusal) return adultRefusal;
-  }
-
   // Rate-limit per handle + hashed IP so check-ins can't be spammed (raw IP is
   // never keyed). The shared factory keys the in-memory and durable axes on the
   // SAME `check-in:<handle>:<ipHash>` key. This is also the route's
@@ -210,7 +203,7 @@ export async function DELETE(request: Request): Promise<Response> {
   if (await isCheckInAddressLimited(request)) return publicApiError("Too many check-ins, slow down.", "RATE_LIMITED", 429, { retryable: true });
   let body: Record<string, unknown>;
   try {
-    body = (await boundedJson(request)) as Record<string, unknown>;
+    body = requireJsonObject(await boundedJson(request));
   } catch (error) {
     if (error instanceof RequestBodyTooLargeError) return publicApiError("Request body is too large.", "PAYLOAD_TOO_LARGE", 413);
     return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);

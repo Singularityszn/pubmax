@@ -42,8 +42,8 @@ for (const width of [390, 768, 1440]) {
         await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
         await expect(menu).toHaveCount(0);
         if (width === 390) {
-          const plan = page.locator('.mobileTabBar a[href="/plan"]');
-          await plan.click({ trial: true });
+          const tonight = page.locator('.mobileTabBar a[href="/tonight"]');
+          await tonight.click({ trial: true });
         }
       });
     });

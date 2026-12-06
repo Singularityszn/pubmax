@@ -17,8 +17,7 @@ export type OutQuery = {
  * What a public caller is told about one lane.
  *
  * `status` is the reader-visible fact and the whole of it. The upstream error
- * text stays in the server log: this body is public and CDN-cacheable, and an
- * upstream diagnostic string is not something a stranger is owed.
+ * text stays in the server log because this response is visible without an account.
  */
 type OutProviderStatus = "ready" | "degraded" | "not-configured";
 
@@ -40,8 +39,8 @@ type OutOpenPlansStatus = "ready" | "degraded" | "preview";
 export type OutResponse = {
   /**
    * The WHOLE answer's health: the listings lane and the open-plans read
-   * together. It is what decides how long the edge may keep this body, and a
-   * failed open-plans read belongs in it.
+   * together. For credential-free requests, it helps decide how long the edge
+   * may keep this body. A failed open-plans read belongs in it.
    */
   status: OutStatus;
   /**

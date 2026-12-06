@@ -40,6 +40,25 @@ type SocialAlternativeVenue = Pick<Venue,
   "id" | "name" | "address" | "latitude" | "longitude" | "kind" | "sourceName" | "prices"
 >;
 
+function indexSocialAlternativeVenues(venues: readonly SocialAlternativeVenue[]) {
+  const byKey = new Map<string, SocialAlternativeVenue | null>();
+  for (const venue of venues) {
+    for (const key of venueMenuLookupKeys(venue)) {
+      byKey.set(key, byKey.has(key) ? null : venue);
+    }
+  }
+  return byKey;
+}
+
+export function prepareSocialAlternatives(
+  venues: readonly SocialAlternativeVenue[],
+  bundleRows: readonly UkPriceBundleRow[],
+) {
+  const byKey = indexSocialAlternativeVenues(venues);
+  return (updates: readonly DrinkPriceUpdate[] | null, now: number): SocialAlternatives =>
+    projectSocialAlternatives(venues, updates, now, bundleRows, byKey);
+}
+
 /** Project attributed public London pint observations. Recency is not a cheapest-price claim. */
 export function buildSocialAlternatives(
   venues: readonly SocialAlternativeVenue[],
@@ -47,17 +66,22 @@ export function buildSocialAlternatives(
   now = Date.now(),
   bundleRows: readonly UkPriceBundleRow[] | null = [],
 ): SocialAlternatives {
+  return projectSocialAlternatives(venues, updates, now, bundleRows);
+}
+
+function projectSocialAlternatives(
+  venues: readonly SocialAlternativeVenue[],
+  updates: readonly DrinkPriceUpdate[] | null,
+  now: number,
+  bundleRows: readonly UkPriceBundleRow[] | null,
+  indexedVenues?: ReadonlyMap<string, SocialAlternativeVenue | null>,
+): SocialAlternatives {
   const crawls = NAMED_ROUTES.slice(0, 1).flatMap(({ slug }) => {
     const crawl = namedRouteCrawl(slug);
     return crawl ? [{ name: crawl.name, href: namedRoutePath(slug), stops: crawl.venueIds.length }] : [];
   });
   if (!updates || !bundleRows || venues.length === 0) return { crawls, prices: [], priceRead: "unavailable" };
-  const byKey = new Map<string, SocialAlternativeVenue | null>();
-  for (const venue of venues) {
-    for (const key of venueMenuLookupKeys(venue)) {
-      byKey.set(key, byKey.has(key) ? null : venue);
-    }
-  }
+  const byKey = indexedVenues ?? indexSocialAlternativeVenues(venues);
   const prices: SocialAlternatives["prices"][number][] = [];
   const seen = new Set<string>();
   const candidates = [
@@ -80,7 +104,8 @@ export function buildSocialAlternatives(
       priceGbp: row.priceGbp, observedAt: row.observedAt, publisher: row.publisher ?? "", sourceUrl: row.sourceUrl,
     })),
   ];
-  const newest = candidates.sort((a, b) => Date.parse(b.observedAt) - Date.parse(a.observedAt)
+  const observedTimes = new Map(candidates.map(({ observedAt }) => [observedAt, Date.parse(observedAt)]));
+  const newest = candidates.sort((a, b) => observedTimes.get(b.observedAt)! - observedTimes.get(a.observedAt)!
     || a.venueKey.localeCompare(b.venueKey) || a.drinkName.localeCompare(b.drinkName)
     || (a.servingSize ?? "").localeCompare(b.servingSize ?? ""));
   for (const update of newest) {
@@ -90,10 +115,10 @@ export function buildSocialAlternatives(
     const sourceUrl = firstHttp(update.sourceUrl);
     if (!venue || seen.has(venue.id) || !isPublicRankablePub(venue)
       || isVerifiedClosedCuratedVenue(venue.id) || isVerifiedClosedPub(venue.id)
-      || !boroughNameForPoint(venue.latitude, venue.longitude, boundaries as BoroughBoundaryCollection)
       || !serving || measureFromServingSize(serving) !== "pint" || !isComparablePintServing({ cheapestPint: update.drinkName })
       || !publisher || !sourceUrl || !update.drinkName.trim()
-      || !Number.isFinite(update.priceGbp) || update.priceGbp <= 0 || !isValidObservedAt(update.observedAt, now)) continue;
+      || !Number.isFinite(update.priceGbp) || update.priceGbp <= 0 || !isValidObservedAt(update.observedAt, now)
+      || !boroughNameForPoint(venue.latitude, venue.longitude, boundaries as BoroughBoundaryCollection)) continue;
     const day = /^(\d{4}-\d{2}-\d{2})(?:T|$)/.exec(update.observedAt)?.[1];
     if (!day || new Date(`${day}T12:00:00Z`).toISOString().slice(0, 10) !== day) continue;
     seen.add(venue.id);

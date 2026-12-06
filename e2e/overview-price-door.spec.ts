@@ -1,3 +1,4 @@
+import { openVenueSecondaryActions } from "./helpers/venueActions";
 import { expect, test, type Page } from "@playwright/test";
 
 import {
@@ -6,26 +7,11 @@ import {
 } from "./helpers/communitySheetFixture";
 import { installAuthDoubles } from "./helpers/authDoubles";
 import { expectLayoutSettled } from "./helpers/layoutSettled";
-import { CATEGORY_META, MAP_LENS_DRINK_CATEGORIES, type DrinkCategory } from "@/lib/drinks";
+import { MAP_LENS_DRINK_CATEGORIES, type DrinkCategory } from "@/lib/drinks";
+import { PRICE_PENDING_LINE } from "@/lib/venuePriceLane";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { mobileMapShellControl } from "./helpers/mobileMapShell";
 
-/**
- * ONE PRICE DOOR PER TRUST STATE, on the venue Overview at 390 (captain's rule
- * from the core-loop battle test L03, 5 Sept 2026: one button system, one
- * clear primary per screen).
- *
- * Five states are driven through the same sheet, signed in through the auth
- * doubles so the account rules admit the composer: no price on record, a
- * listed bundle price alone, and the three Pint Drop states (logged once,
- * confirmed, aged out) over the community-sheet fixture pub, whose drops are served
- * by a route mock in the shape /api/pint-drops answers. For each, exactly one
- * `[data-price-door]` is visible, the composer is folded behind it, the sticky
- * bar carries no price action, and the retired invitations never return.
- * Taking the log door unfolds the form and folds the door away; the confirm
- * door (#1492) still lands on the Pint Drop composer's price step with the
- * figure seeded.
- */
 test.use({
   launchOptions: { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] },
   viewport: { width: 390, height: 844 },
@@ -66,10 +52,10 @@ const confirmation = {
   confirmingDropId: "drop-2",
 };
 
-const STATES: Record<string, { venueId: string; drops: DropRow[]; door: string }> = {
-  none: { venueId: UNPRICED, drops: [] as DropRow[], door: "log" },
-  listed: { venueId: LISTED_ONLY, drops: [] as DropRow[], door: "log" },
-  "logged-once": { venueId: HATTON, drops: [row()], door: "confirm" },
+const STATES: Record<string, { venueId: string; drops: DropRow[] }> = {
+  none: { venueId: UNPRICED, drops: [] as DropRow[] },
+  listed: { venueId: LISTED_ONLY, drops: [] as DropRow[] },
+  "logged-once": { venueId: HATTON, drops: [row()] },
   // TWO DRINKERS, TWO PRICES (captain 7 Sept 2026). The pub Grok read on the
   // 08:37 deploy: it said "Logged once" over £4.50 and £4.70 and offered
   // "Still £4.70?". Its door now asks which of the two the reader paid.
@@ -85,7 +71,6 @@ const STATES: Record<string, { venueId: string; drops: DropRow[]; door: string }
         createdAt: new Date(Date.now() - 5 * DAY_MS).toISOString(),
       }),
     ],
-    door: "choose",
   },
   confirmed: {
     venueId: HATTON,
@@ -99,12 +84,10 @@ const STATES: Record<string, { venueId: string; drops: DropRow[]; door: string }
         createdAt: new Date(Date.now() - 3 * DAY_MS).toISOString(),
       }),
     ],
-    door: "log",
   },
   "aged-out": {
     venueId: HATTON,
     drops: [row({ createdAt: new Date(Date.now() - 90 * DAY_MS).toISOString() })],
-    door: "confirm",
   },
 } as const;
 
@@ -173,12 +156,12 @@ test("keeps the price neutral until the selected pub's drops answer", async ({ p
     const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
     await expect(sheet).toBeVisible({ timeout: 30_000 });
     const peek = sheet.locator(".mobileVenuePeekSummary");
-    await expect(peek).toContainText("Checking prices", { timeout: 10_000 });
+    await expect(peek).toContainText(PRICE_PENDING_LINE, { timeout: 10_000 });
     await expect(peek).not.toContainText(/est\.|No price yet/);
     await expect(sheet.locator(".venueInspector")).not.toContainText(/est\. £/);
     releaseRead();
     await expect(peek).toContainText("£4.70", { timeout: 20_000 });
-    await expect(peek).not.toContainText("Checking prices");
+    await expect(peek).not.toContainText(PRICE_PENDING_LINE);
     await page.screenshot({ path: test.info().outputPath("price-settled.png") });
   } finally {
     releaseRead();
@@ -198,7 +181,8 @@ test("a pending pub read never claims an empty drinker price record in Overview"
     await page.goto(`/map?sel=${HATTON}`);
     const sheet = await openVenueSheet(page);
     const inspector = sheet.locator(".venueInspector");
-    const pending = inspector.getByRole("status").filter({ hasText: "Checking prices" });
+    await sheet.getByText("Price details", { exact: true }).click();
+    const pending = inspector.getByRole("status").filter({ hasText: PRICE_PENDING_LINE });
     await expect(pending).toBeVisible();
     await pending.scrollIntoViewIfNeeded();
     const prematureAbsence = await inspector.getByText("No beer price logged by a drinker here yet.", { exact: true }).isVisible();
@@ -218,8 +202,8 @@ test("a failed pub price read ends checking and names the unavailable read", asy
   await page.goto(`/map?sel=${UNPRICED}`);
   const sheet = await openVenueSheet(page);
   await expect(sheet.locator(".venueInspector")).toContainText("could not read", { timeout: 20_000 });
-  await expect(sheet.locator(".venueInspector")).not.toContainText("Checking prices");
-  await expect(sheet.locator(".mobileVenuePeekSummary")).not.toContainText("Checking prices");
+  await expect(sheet.locator(".venueInspector")).not.toContainText(PRICE_PENDING_LINE);
+  await expect(sheet.locator(".mobileVenuePeekSummary")).not.toContainText(PRICE_PENDING_LINE);
   await expect(sheet.locator(".mobileVenuePeekSummary")).toContainText("could not read");
   await expect(sheet.locator(".mobileVenuePeekDrop")).toHaveCount(0);
   await page.screenshot({ path: test.info().outputPath("price-read-unavailable.png") });
@@ -290,14 +274,14 @@ for (const view of refreshViews) {
       await selectPub(COMMUNITY_SHEET_FIXTURE_VENUE_NAME, HATTON);
       await startedRead;
       await expect(peek).toContainText("£2.50");
-      await expect(peek).not.toContainText("Checking prices");
+      await expect(peek).not.toContainText(PRICE_PENDING_LINE);
       const settledRead = page.waitForResponse((response) =>
         new URL(response.url()).searchParams.get("venueId") === HATTON &&
         new URL(response.url()).pathname === "/api/pint-drops");
       releaseRead();
       await settledRead;
       await expect(peek).toContainText("£2.50");
-      await expect(peek).not.toContainText("Checking prices");
+      await expect(peek).not.toContainText(PRICE_PENDING_LINE);
     } finally {
       releaseRead();
     }
@@ -317,10 +301,10 @@ test("an absent drink lane stays neutral during a read despite a known pint pric
     const peek = page.locator('.mobileSheetPortal[data-sheet-kind="venue"] .mobileVenuePeekSummary');
     await expect(peek).toContainText("Unknown", { timeout: 30_000 });
     await expect(peek).toContainText("no wine price logged");
-    await expect(peek).not.toContainText(/Checking prices|£/);
+    await expect(peek).not.toContainText(/Loading prices|£/);
     releaseRead();
     await expect(peek).toContainText("Unknown");
-    await expect(peek).not.toContainText(/Checking prices|£/);
+    await expect(peek).not.toContainText(/Loading prices|£/);
   } finally {
     releaseRead();
   }
@@ -375,15 +359,15 @@ test("city-wide confirmed pint stays visible while selected venue details load",
     const peek = page.locator('.mobileSheetPortal[data-sheet-kind="venue"] .mobileVenuePeekSummary');
     await expect(peek).toBeVisible({ timeout: 30_000 });
     await expect(peek).toContainText("£4.70");
-    await expect(peek).toContainText("current recorded price");
+    await expect(peek.locator(".venueCompactPrice")).toHaveText("£4.70");
     await expect(peek.locator('[data-pint-trust="confirmed"]')).toBeVisible();
-    await expect(peek).not.toContainText(/Checking prices|No price yet|est\./);
+    await expect(peek).not.toContainText(/Loading prices|No price yet|est\./);
     expect(detailSettled).toBe(false);
     releaseRead();
     await expect.poll(() => detailSettled).toBe(true);
     await expect(peek).toContainText("£4.70");
     await expect(peek.locator('[data-pint-trust="confirmed"]')).toBeVisible();
-    await expect(peek).not.toContainText("Checking prices");
+    await expect(peek).not.toContainText(PRICE_PENDING_LINE);
   } finally {
     releaseRead();
   }
@@ -451,10 +435,10 @@ for (const fixture of RESELECTED_PRICE_CASES) {
     const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
     const peek = sheet.locator(".mobileVenuePeekSummary");
     const expectLensEvidence = async () => {
-      await expect(peek).not.toContainText("Checking prices");
+      await expect(peek).not.toContainText(PRICE_PENDING_LINE);
       if (fixture.shown === "category") {
         await expect(peek).toContainText("£6.00");
-        await expect(peek).toContainText(CATEGORY_META[fixture.category].label);
+        await expect(peek.locator(".venueCompactPrice")).toHaveText("£6.00");
         await expect(peek).not.toContainText(/£6\.50|£4\.70/);
       } else {
         await expect(peek).toContainText("Unknown");
@@ -484,13 +468,8 @@ for (const fixture of RESELECTED_PRICE_CASES) {
       await page.goto(`/map?sel=${HATTON}&${fixture.query}`);
       await initialRead;
       await expect(peek).toBeVisible({ timeout: 30_000 });
-      let initialEstimate = "";
       if (fixture.shown === "pint") {
-        await expect(async () => {
-          const estimate = (await peek.innerText()).match(/est\. £\d+\.\d{2}/);
-          expect(estimate).not.toBeNull();
-          initialEstimate = estimate![0];
-        }).toPass();
+        await expect(peek).toContainText("£6.50");
       } else await expectLensEvidence();
       const otherRead = page.waitForResponse((response) => {
         const url = new URL(response.url());
@@ -501,9 +480,8 @@ for (const fixture of RESELECTED_PRICE_CASES) {
       await selectThroughSearch(COMMUNITY_SHEET_FIXTURE_VENUE_NAME, HATTON);
       await expect.poll(() => targetReads).toBe(2);
       if (fixture.shown === "pint") {
-        await expect(peek).toContainText("Checking prices");
-        await expect(peek).not.toContainText(initialEstimate);
-        await expect(peek).not.toContainText(/£6\.00|£4\.70/);
+        await expect(peek).toContainText(PRICE_PENDING_LINE);
+        await expect(peek).not.toContainText(/£6\.00|£6\.50|£4\.70/);
       } else await expectLensEvidence();
       const renewedRead = page.waitForResponse((response) => {
         const url = new URL(response.url());
@@ -513,8 +491,8 @@ for (const fixture of RESELECTED_PRICE_CASES) {
       await renewedRead;
       if (fixture.shown === "pint") {
         await expect(peek).toContainText("£4.70");
-        await expect(peek).not.toContainText("Checking prices");
-        await expect(peek).not.toContainText(initialEstimate);
+        await expect(peek).not.toContainText(PRICE_PENDING_LINE);
+        await expect(peek).not.toContainText("£6.50");
       } else await expectLensEvidence();
     } finally {
       releaseRead();
@@ -536,13 +514,15 @@ for (const state of Object.keys(STATES) as StateName[]) {
 
     await page.goto(`/map?sel=${fixture.venueId}`);
     const sheet = await openVenueSheet(page);
-    const doors = sheet.locator("[data-price-door]");
-    await expect(doors).toHaveCount(1, { timeout: 30_000 });
-    await expect(doors.first()).toHaveAttribute("data-price-door", fixture.door);
+    await openVenueSecondaryActions(sheet);
+    const door = sheet.getByRole("button", { name: /^Log a price at / });
+    await expect(door).toHaveCount(1);
+    await expect(door).toBeEnabled();
+    await expect(sheet.locator("#venueFold-price")).not.toHaveAttribute("open", "");
     await expect(async () => {
-      await doors.first().scrollIntoViewIfNeeded();
-      await expectLayoutSettled(doors.first());
-      const box = await doors.first().boundingBox();
+      await door.scrollIntoViewIfNeeded();
+      await expectLayoutSettled(door);
+      const box = await door.boundingBox();
       expect(box?.height ?? 0, "the door is a thumb target").toBeGreaterThanOrEqual(44);
     }).toPass();
 
@@ -551,9 +531,8 @@ for (const state of Object.keys(STATES) as StateName[]) {
     for (const retired of RETIRED) {
       await expect(page.getByRole("button", { name: retired }), String(retired)).toHaveCount(0);
     }
-    // The action card's toolbar carries no price action and no painted primary.
     const toolbar = page.locator(".venueSheetStickyBar");
-    await expect(toolbar.locator("button", { hasText: /price/i })).toHaveCount(0);
+    await expect(toolbar.locator("button", { hasText: /price/i })).toHaveCount(1);
     await expect(toolbar.locator(".venueSheetStickyPrimary")).toHaveCount(0);
   });
 }
@@ -566,9 +545,9 @@ test("the log door unfolds the composer in place and folds itself away", async (
 
   await page.goto(`/map?sel=${UNPRICED}`);
   const sheet = await openVenueSheet(page);
-  const door = sheet.locator('[data-price-door="log"]');
+  await openVenueSecondaryActions(sheet);
+  const door = sheet.getByRole("button", { name: /^Log a price at / });
   await expect(door).toBeVisible({ timeout: 30_000 });
-  await expect(door).toHaveText(/Log tonight.s price/);
 
   const submit = sheet.locator(".venuePriceSubmit");
   await expect(async () => {
@@ -580,7 +559,7 @@ test("the log door unfolds the composer in place and folds itself away", async (
   await expect(sheet.getByRole("textbox", { name: /Price of a beer at/ })).toBeFocused({
     timeout: 15_000,
   });
-  await expect(sheet.locator("[data-price-door]")).toHaveCount(0);
+  await expect(door).toHaveCount(0);
   // The form is now the one price action; the drink-prices invite stays folded.
   await expect(sheet.getByRole("button", { name: /^Log a regular beer price$/ })).toHaveCount(0);
   await expect(sheet.getByRole("button", { name: "Log it" })).toHaveCount(1);
@@ -596,6 +575,7 @@ test("the confirm door still lands on the Pint Drop composer with the figure see
 
   await page.goto(`/map?sel=${HATTON}`);
   const sheet = await openVenueSheet(page);
+  await sheet.getByText("Price details", { exact: true }).click();
   const door = sheet.locator('[data-price-door="confirm"]');
   await expect(door).toBeVisible({ timeout: 30_000 });
   await expect(door).toHaveText("Still £4.50?");

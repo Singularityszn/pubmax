@@ -120,7 +120,7 @@ test.describe("aperture splash - eligible session (navigator.webdriver overridde
       window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
     });
 
-    const response = await page.goto("/");
+    const response = await page.goto("/?home=1");
     expect(response?.status()).toBe(200);
 
     // Set pre-paint by public/theme-init.js - must already be present by
@@ -150,7 +150,7 @@ test.describe("aperture splash - eligible session (navigator.webdriver overridde
     await expect(overlay).toHaveCSS("pointer-events", "none");
     await expect(
       page.getByRole("heading", {
-        name: "Plan the night. See the pint prices.",
+        name: "Find your next pub",
         exact: true,
       }),
     ).toBeVisible();
@@ -176,7 +176,7 @@ test.describe("aperture splash - eligible session (navigator.webdriver overridde
       window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
     });
 
-    await page.goto("/");
+    await page.goto("/?home=1");
     await expect
       .poll(() => page.evaluate(() => document.documentElement.dataset.splash))
       .toBe("on");
@@ -206,7 +206,7 @@ test.describe("aperture splash - eligible session (navigator.webdriver overridde
       window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
     });
 
-    await page.goto("/");
+    await page.goto("/?home=1");
     const splashUnderReducedMotion = await page.evaluate(
       () => document.documentElement.dataset.splash,
     );
@@ -221,7 +221,7 @@ test.describe("aperture splash - default automated session", () => {
       window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
     });
 
-    await page.goto("/");
+    await page.goto("/?home=1");
     const splashDefault = await page.evaluate(() => document.documentElement.dataset.splash);
     expect(splashDefault).toBeUndefined();
   });
@@ -233,7 +233,7 @@ test.describe("landing header without JavaScript", () => {
       const context = await browser.newContext({ baseURL, viewport, javaScriptEnabled: false });
       try {
         const page = await context.newPage();
-        const response = await page.goto("/");
+        const response = await page.goto("/?home=1");
         expect(response?.status()).toBe(200);
         const header = page.locator(".siteNavBar");
         await expect(header).toBeVisible();

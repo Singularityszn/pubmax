@@ -1,17 +1,18 @@
-// Native push-notification seam. Inside the Capacitor shell this asks for
-// permission, registers with APNs, and POSTs the device token to
-// /api/push-tokens (lib/pushTokenStore.ts). On the web / server every entry
-// point is a no-op — callers can invoke registerNativePush() unconditionally.
-// Like the other native seams, the plugin is imported dynamically so nothing
-// Capacitor-shaped ever lands in the web bundle.
+// Registration scopes are defined in docs/WEB_PUSH.md. Keep the plugin import
+// dynamic and behind the native-platform check.
 
-import { isNativeApp, nativePlatform } from "@/lib/nativePlatform";
+import { normalizeHandle } from "@/lib/handleNormalize";
 import { navigateNativeBrowser } from "@/lib/nativeNavigation";
+import { isNativeApp, nativePlatform } from "@/lib/nativePlatform";
+import { isCrewId } from "@/lib/socialCrewId";
 
 const APP_ORIGIN = "https://pubmaxxing.com";
 const REGISTRATION_TIMEOUT_MS = 15_000;
-const PUSH_PATHS = ["/tonight"] as const;
+const PUSH_PATHS = ["/tonight", "/plan"] as const;
 const PUSH_PATH_PREFIXES = ["/plan/"] as const;
+const MESSAGE_PUSH_PATH = /^\/messages\/(?:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}|c\d+)$/i;
+const PROFILE_PUSH_PREFIX = "/u/";
+const CREW_PUSH_PREFIX = "/social/crews/";
 
 type NativePushNotification = {
   data?: Record<string, unknown>;
@@ -35,6 +36,17 @@ export function nativePushNavigationPath(
   try {
     const url = new URL(rawPath, APP_ORIGIN);
     if (url.origin !== APP_ORIGIN) return null;
+    if (rawPath === url.pathname && MESSAGE_PUSH_PATH.test(rawPath)) return rawPath;
+    if (url.pathname.startsWith(PROFILE_PUSH_PREFIX)) {
+      const handle = url.pathname.slice(PROFILE_PUSH_PREFIX.length);
+      return handle && handle === normalizeHandle(handle) && rawPath === url.pathname ? rawPath : null;
+    }
+    if (url.pathname.startsWith(CREW_PUSH_PREFIX)) {
+      if (!isCrewId(url.pathname.slice(CREW_PUSH_PREFIX.length))) return null;
+      if (rawPath === url.pathname) return rawPath;
+      const invitation = url.searchParams.get("invitation");
+      return isCrewId(invitation) && rawPath === `${url.pathname}?invitation=${invitation}` ? rawPath : null;
+    }
     const allowed =
       PUSH_PATHS.some((path) => url.pathname === path) ||
       PUSH_PATH_PREFIXES.some((prefix) => url.pathname.startsWith(prefix));
@@ -61,12 +73,12 @@ async function postToken(token: string): Promise<boolean> {
 }
 
 /**
- * Request permission and register for push inside the native shell.
- * Resolves true when Capacitor supplies a device token and the API accepts it,
- * false when skipped or registration cannot be persisted.
+ * The persistence callback selects the registry so private registrations do
+ * not enter public broadcasts. Without a callback, registration is public.
  */
-async function registerNativePushWithPermissionRequest(
+export async function registerNativePushWithPermissionRequest(
   requestPermission: boolean,
+  saveToken?: (token: string) => Promise<boolean>,
 ): Promise<boolean> {
   if (!isNativeApp() || !nativePushRegistrationSupported()) return false;
   const listenerRemovers: Array<() => Promise<void>> = [];
@@ -93,11 +105,12 @@ async function registerNativePushWithPermissionRequest(
     });
 
     const registrationListener = await PushNotifications.addListener("registration", (token) => {
+      if (settled) return;
       if (!token.value) {
         settleRegistration(false);
         return;
       }
-      void postToken(token.value).then(settleRegistration);
+      void (saveToken ? saveToken(token.value) : postToken(token.value)).then(settleRegistration).catch(() => settleRegistration(false));
     });
     listenerRemovers.push(() => registrationListener.remove());
 
@@ -117,8 +130,21 @@ async function registerNativePushWithPermissionRequest(
   }
 }
 
-/** Contextual first-time opt-in. This is the only path allowed to request the
- * operating-system notification permission. */
+const ACCOUNT_PUSH_KINDS: ReadonlySet<unknown> = new Set(["message", "follow", "host_rsvp", "plan_update", "crew_join_request", "crew_invitation"]);
+
+/** Without a conversation, clears every account alert, as on sign-out. */
+export async function clearDeliveredNativeMessagePush(signal: AbortSignal, conversationId?: string): Promise<void> {
+  if (!nativePushRegistrationSupported()) return;
+  const { PushNotifications } = await import("@capacitor/push-notifications");
+  if (signal.aborted) return;
+  const { notifications } = await PushNotifications.getDeliveredNotifications();
+  const messages = notifications.filter(item => conversationId
+    ? item.tag === `message:${conversationId}` || item.data?.url === `/messages/${encodeURIComponent(conversationId)}`
+    : ACCOUNT_PUSH_KINDS.has(item.data?.kind) || item.tag?.startsWith("message:"));
+  if (!signal.aborted && messages.length) await PushNotifications.removeDeliveredNotifications({ notifications: messages });
+}
+
+/** Public-alert opt-in. Call only after an explicit user action. */
 export function registerNativePush(): Promise<boolean> {
   return registerNativePushWithPermissionRequest(true);
 }
@@ -126,7 +152,19 @@ export function registerNativePush(): Promise<boolean> {
 /** Refresh an already-enabled device registration at native shell boot. This
  * recovers rotated APNs and FCM tokens without showing a permission dialog. */
 export function refreshNativePushRegistration(): Promise<boolean> {
-  return registerNativePushWithPermissionRequest(false);
+  return registerNativePushWithPermissionRequest(false, async token => {
+    const saved = await postToken(token);
+    const platform = nativePlatform();
+    if (platform) await (await import("@/lib/planPushRegistration")).refreshPlanPush(token, platform);
+    return saved;
+  });
+}
+
+export function refreshNativePlanPushRegistration(): Promise<boolean> {
+  return registerNativePushWithPermissionRequest(false, async token => {
+    const platform = nativePlatform();
+    return platform ? (await import("@/lib/planPushRegistration")).refreshPlanPush(token, platform) : false;
+  });
 }
 
 /**
@@ -157,4 +195,8 @@ export async function activateNativePushNavigation(
     void removeListener?.();
     return () => {};
   }
+}
+
+export function registerNativePlanPush(saveToken: (token: string) => Promise<boolean>): Promise<boolean> {
+  return registerNativePushWithPermissionRequest(true, saveToken);
 }

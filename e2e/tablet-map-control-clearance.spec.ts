@@ -3,7 +3,7 @@ import { writeFile } from "node:fs/promises";
 import { ACCOUNTS, installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { expectLayoutSettled } from "./helpers/layoutSettled";
 import { expectMapToolbarReady } from "./helpers/mapToolbar";
-import { expectMapLoadingFrameReleased, expectMobileMapShellReady } from "./helpers/mobileMapShell";
+import { expectMapLoadingFrameReleased } from "./helpers/mobileMapShell";
 
 // London opens on the Fair Pint card. The docked First visit strip and its berth run in every other city.
 const DOCKED_ARRIVAL_MAP = "/map/manchester";
@@ -168,11 +168,11 @@ test("map controls restore their berth after toolbar hiding and public arrival d
   }
 });
 
-// London's arrival surface is the Fair Pint card, docked at the foot of the map on every width.
+// London's arrival surface above phone width is the Fair Pint card, docked at the foot of the map.
 const FAIR_PINT_CARD = ".fairPintCard:not([data-fair-prelude])";
-const MAP_CONTROLS = ".maplibregl-ctrl-zoom-in, .maplibregl-ctrl-zoom-out, .maplibregl-ctrl-compass, .mapLayersFab, .mapCompassBtn, button[aria-label='Recenter route'], .mobileMapUtilityCorner :is(button, a[href])";
+const MAP_CONTROLS = ".maplibregl-ctrl-zoom-in, .maplibregl-ctrl-zoom-out, .maplibregl-ctrl-compass, .mapLayersFab, .mapCompassBtn, button[aria-label='Recenter route']";
 
-for (const [width, height] of [[390, 844], [641, 900], [768, 1024], [1024, 768], [1440, 900]] as const) {
+for (const [width, height] of [[641, 900], [768, 1024], [1024, 768], [1440, 900]] as const) {
   test(`London's Fair Pint card leaves every map control its target at ${width}x${height}, root16 and root32`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height });
     await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
@@ -189,16 +189,13 @@ for (const [width, height] of [[390, 844], [641, 900], [768, 1024], [1024, 768],
     await seedSignedIn(page, "A");
     await page.goto("/map");
     await expectMapLoadingFrameReleased(page);
-    if (width <= 640) await expectMobileMapShellReady(page);
-    else await expectMapToolbarReady(page);
+    await expectMapToolbarReady(page);
     const card = page.locator(FAIR_PINT_CARD);
     await expect(card).toBeVisible();
     await expect(card.getByRole("slider", { name: "Fair pint price" })).toBeEnabled();
     // The map's own controls mount after the card, and Layers rises into place.
-    if (width > 640) {
-      await expect(page.locator(".maplibregl-ctrl-zoom-in")).toBeVisible();
-      await expectLayoutSettled(page.locator(".mapLayersFab"));
-    }
+    await expect(page.locator(".maplibregl-ctrl-zoom-in")).toBeVisible();
+    await expectLayoutSettled(page.locator(".mapLayersFab"));
     const measure = (name: string) => page.evaluate(({ cardSelector, controlSelector }) => {
       const rect = (element: Element) => {
         const box = element.getBoundingClientRect();
@@ -240,7 +237,7 @@ for (const [width, height] of [[390, 844], [641, 900], [768, 1024], [1024, 768],
     await expect(card.getByText(/^Fewer than 3 pubs in /)).toBeVisible();
     await expectLayoutSettled(card);
     snapshots.push(await measure("fair-pint-root32-lowest-price"));
-    const openLayers = width > 640 ? await (async () => {
+    const openLayers = await (async () => {
       const panel = page.locator(".mapLayersPanel");
       await expect(async () => {
         await page.locator(".mapLayersFab").click();
@@ -265,7 +262,7 @@ for (const [width, height] of [[390, 844], [641, 900], [768, 1024], [1024, 768],
       await page.locator(".mapLayersFab").click();
       await expect(panel).toHaveCount(0);
       return geometry;
-    })() : null;
+    })();
     await card.getByRole("button", { name: "Close", exact: true }).click();
     await expect(card).toHaveCount(0);
     const closed = await measure("fair-pint-closed-root32");
@@ -278,13 +275,11 @@ for (const [width, height] of [[390, 844], [641, 900], [768, 1024], [1024, 768],
       for (const control of [...snapshot.controls, ...snapshot.cardControls]) expect(control.centreOwned, `${control.name} centre`).toBe(true);
     }
     // Beside the card, the open Layers panel stays on screen and the card covers none of it.
-    if (openLayers) {
-      expect(openLayers.left, "Layers panel left edge").toBeGreaterThanOrEqual(0);
-      expect(openLayers.right, "Layers panel right edge").toBeLessThanOrEqual(openLayers.viewport);
-      expect(openLayers.underCard, "Layers panel targets under the card").toEqual([]);
-      expect(openLayers.top, "Layers panel clears the search card").toBeGreaterThanOrEqual(openLayers.searchBottom);
-      expect(openLayers.closeOwnsCentre, "Close layers owns its centre").toBe(true);
-    }
+    expect(openLayers.left, "Layers panel left edge").toBeGreaterThanOrEqual(0);
+    expect(openLayers.right, "Layers panel right edge").toBeLessThanOrEqual(openLayers.viewport);
+    expect(openLayers.underCard, "Layers panel targets under the card").toEqual([]);
+    expect(openLayers.top, "Layers panel clears the search card").toBeGreaterThanOrEqual(openLayers.searchBottom);
+    expect(openLayers.closeOwnsCentre, "Close layers owns its centre").toBe(true);
     expect(closed.card).toBeNull();
     expect(closed.berth).toBe("");
     for (const control of closed.controls) expect(control.centreOwned, `${control.name} centre after close`).toBe(true);

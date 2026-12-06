@@ -47,7 +47,7 @@ test("the map arrives with Last orders on and narrows to pubs still open (390x84
   await expect(sheet).toBeVisible();
   const choice = sheet.getByRole("button", { name: "Last orders", exact: true });
   await expect(choice).toHaveAttribute("aria-pressed", "true");
-  await expect(sheet).toContainText("Pubs with no listed hours are hidden.");
+  await expect(sheet).toContainText("recent OpenStreetMap hours");
 
   const status = sheet.getByRole("status").filter({ hasText: /matching/ });
   await expect(status).toContainText(/\d+ matching (place|places) loaded on the map/, { timeout: 30_000 });
@@ -81,7 +81,7 @@ test("the desktop filters offer Last orders with its caption (1280x800)", async 
     "aria-pressed",
     "true",
   );
-  await expect(features).toContainText("Pubs with no listed hours are hidden.");
+  await expect(features).toContainText("recent OpenStreetMap hours");
   await page.screenshot({ path: "artifacts/last-orders/map-last-orders-1280x800.png" });
 });
 

@@ -11,11 +11,11 @@ const store = {
   listSaved: vi.fn(),
   listCheers: vi.fn(),
   createComment: vi.fn(),
+  removeComment: vi.fn(),
   listComments: vi.fn(),
   setCommentPolicy: vi.fn(),
   createQuote: vi.fn(),
   listDerivatives: vi.fn(),
-  processModerationQueue: vi.fn(),
   setBlock: vi.fn(),
   setMute: vi.fn(),
   relationship: vi.fn(),
@@ -285,6 +285,33 @@ describe("Social interactions route", () => {
     expect(response.status).toBe(503);
   });
 
+  it("allows comment removal during a freeze while preserving access, limits and ownership", async () => {
+    const actual = await vi.importActual<typeof import("@/lib/opsFreeze")>("@/lib/opsFreeze");
+    const { SocialInteractionStoreError } = await import("@/lib/socialInteractionStore");
+    vi.mocked(socialFreezeResponse).mockImplementation(actual.socialFreezeResponse);
+    vi.stubEnv("PUBMAX_SOCIAL_FREEZE", "social");
+    const { POST } = await import("@/app/api/social/interactions/route");
+    const remove = () => POST(new Request(URL, {
+      method: "POST",
+      body: JSON.stringify({ action: "remove_comment", id: "11111111-1111-4111-8111-111111111111" }),
+    }));
+    try {
+      vi.mocked(requireVerifiedSocialActor).mockResolvedValueOnce({ ok: false, status: 401, code: "SOCIAL_SIGN_IN_REQUIRED", error: "Sign in first." });
+      expect((await remove()).status).toBe(401);
+      expect(store.removeComment).not.toHaveBeenCalled();
+      vi.mocked(isLimited).mockResolvedValueOnce(true);
+      expect((await remove()).status).toBe(429);
+      expect(store.removeComment).not.toHaveBeenCalled();
+      store.removeComment.mockRejectedValueOnce(new SocialInteractionStoreError("NOT_FOUND", "Comment not found."));
+      expect((await remove()).status).toBe(404);
+      const response = await remove();
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ ok: true });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("still validates the target of a frozen block change", async () => {
     vi.mocked(socialFreezeResponse).mockReturnValue(new Response(null, { status: 503 }));
     const { PUT } = await import("@/app/api/social/interactions/route");
@@ -336,7 +363,7 @@ describe("Social interactions route", () => {
     expect(moderation.status).toBe(200);
   });
 
-  it("does not let the ordinary write budget stop an immediate threat report", async () => {
+  it.each(["threat", "child_abuse_imagery", "terrorism"])("does not let the ordinary write budget stop an immediate %s report", async (reason) => {
     const { isLimited } = await import("@/lib/pintDrops");
     vi.mocked(isLimited).mockResolvedValueOnce(true);
     store.report.mockResolvedValue({ id: "22222222-2222-4222-8222-222222222222", createdAt: "2026-08-05T18:00:00.000Z" });
@@ -348,14 +375,14 @@ describe("Social interactions route", () => {
         action: "report",
         kind: "post",
         id: "11111111-1111-4111-8111-111111111111",
-        reason: "threat",
+        reason,
       }),
     }));
     expect(response.status).toBe(202);
     expect(store.report).toHaveBeenCalledWith(actor, {
       kind: "post",
       id: "11111111-1111-4111-8111-111111111111",
-      reason: "threat",
+      reason,
     });
   });
 

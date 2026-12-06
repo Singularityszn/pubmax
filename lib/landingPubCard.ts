@@ -2,27 +2,19 @@ import { landingPriceEvidence } from "@/lib/landingPriceEvidence";
 // The one real pub card on the landing page. Pure: no fs, no React.
 //
 // Captain decision 2026-09-03 (issue #1354): above the fold sits one real pub
-// with a listed price on record, who listed it and when, and the archaeology
-// line with its source. Nothing here is invented. The price is the venue's
-// listed cheapest pint from the bundled dataset, the publisher is the row's
-// own page, the date belongs to that row's source read, and the
-// "then" figure is a dated, sourced row from public/data/price_history.
+// with a listed price on record. Nothing here is invented. The price is the
+// venue's listed cheapest pint from the bundled dataset, and the card keeps
+// that row's publisher and read day internally.
 //
-// The history lane is second class by law (lib/priceHistory.ts): it reaches
-// this card as a sentence about the past and stops. It never touches the
-// card's current price, which is passed in from the priced venue index.
-//
-// Which pub: a Zone 1 pint that needs a witness. Among pubs that already
-// qualify (a public rankable pub, a comparable pint, a history row, and a
-// listed price with a publisher page), a lager comes first. Lager means
-// drinkSubtypeFromText of the cheapest pint has id "beer-lager". If any lager
-// qualifies, the other drinks drop out. If none do, the listed non-lagers
-// stay, so the hero does not go blank. The remaining rows sort by the oldest
-// observedOn, then the lower price, then the name. The pick is not the
-// cheapest pint, so the card's heading never says cheapest (#3362). A listed
-// price still beats one that is not listed. A row with no publisher page still yields no
-// card. Deterministic, so the prerendered document and its share card agree,
-// and derived, so a re-collected dataset moves the pick.
+// Which pub: a Zone 1 pint. Among pubs that qualify (a public rankable pub
+// with a comparable pint), a listed price beats one that is not listed, and a
+// lager comes first. Lager means drinkSubtypeFromText of the cheapest pint
+// has id "beer-lager". If any lager qualifies, the other drinks drop out. If
+// none do, the other pints stay, so the hero does not go blank. The remaining
+// rows sort by the lower price, then the name. `answerKicker` in
+// lib/landingHero.ts owns the card's scope label. A row with no publisher page
+// still yields no card. Deterministic, so the prerendered document and its
+// share card agree, and derived, so a re-collected dataset moves the pick.
 //
 // Where: Zone 1 only (captain
 // decision D1 (a), 11 Nov 2026).
@@ -40,18 +32,9 @@ import {
   answerEvidenceFor,
   HERO_RAIL_SIZE,
   LANDING_HERO_ZONE,
-  type LandingArchiveIndex,
   type LandingRailRow,
 } from "@/lib/landingHero";
-import {
-  formatObservedDay,
-  formatObservedMonth,
-  groupPriceHistoryByVenue,
-  parsePriceHistory,
-  venuePriceArc,
-} from "@/lib/priceHistory";
 import { nearestStationZone, type StationZone } from "@/lib/nearestStationZone.mjs";
-import { priceMovementLine } from "@/lib/priceMovementLine";
 import type { PriceStanding } from "@/lib/priceTier";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import { venueMapUrl } from "@/lib/venueMapUrl";
@@ -103,18 +86,6 @@ export type LandingPubCardData = {
    * `confirmed` never appears on this card.
    */
   standing: PriceStanding;
-  then: {
-    priceGbp: number;
-    /** `YYYY-MM-DD` as the archive states it. */
-    observedOn: string;
-    source: { label: string; url: string };
-  };
-  /**
-   * "Up £2.90 in 13 years.", or null when lib/priceHistory.ts cannot show the
-   * two figures are the same pint at an ordinary price. Both figures print
-   * either way; only the movement is withheld.
-   */
-  movementLine: string | null;
   mapHref: string;
 };
 
@@ -134,53 +105,32 @@ function drinkHrefFor(venue: Venue, venues: readonly Venue[]): Route | null {
 }
 
 /**
- * Build the card from the priced venue index and the raw history file. Null
- * when no venue carries both a listed price and a dated archive row, and the
- * landing then renders no card rather than a made-up one.
+ * Build the card from the priced venue index. Null when no Zone 1 venue
+ * carries a comparable listed price, and the landing then renders no card
+ * rather than a made-up one.
  */
 export function buildLandingPubCard(
   venues: readonly Venue[],
-  rawHistory: unknown,
   opts: LandingPickOpts,
 ): LandingPubCardData | null {
   const now = opts.now ?? Date.now();
-  const history = groupPriceHistoryByVenue(parsePriceHistory(rawHistory, now));
-  const candidates = venues.flatMap((venue) => {
-    if (
-      !isPublicRankablePub(venue) ||
-      comparableVenuePint(venue, null, false, now) === null ||
-      !history.has(venue.id)
-    ) return [];
+  const ranked = venues.flatMap((venue) => {
+    if (!isPublicRankablePub(venue) || comparableVenuePint(venue, null, false, now) === null) return [];
     const station = heroStation(venue, opts.stations);
-    return station ? [{ venue, station }] : [];
-  });
-
-  const ranked = candidates.map(({ venue, station }) => {
+    if (!station) return [];
     const evidence = answerEvidenceFor({ priceGbp: venue.cheapestPrice as number, prices: venue.prices }, now);
-    return { venue, station, listed: evidence.standing === "listed", observedOn: evidence.observedOn };
+    return [{ venue, station, evidence }];
   });
-  const listed = ranked.filter((row) => row.listed);
+  const listed = ranked.filter((row) => row.evidence.standing === "listed");
   const pool = preferLager(listed.length > 0 ? listed : ranked);
   pool.sort(
     (a, b) =>
-      observedUtcDay(a.observedOn) - observedUtcDay(b.observedOn) ||
       (a.venue.cheapestPrice as number) - (b.venue.cheapestPrice as number) ||
       a.venue.name.localeCompare(b.venue.name),
   );
   const selected = pool[0];
   if (!selected) return null;
-  const { venue: chosen, station } = selected;
-
-  // The bundled index names the cheapest pint but states neither its serving
-  // nor its terms, so today's figure carries no comparison item and no movement
-  // is said against the archive. The card still stands on both figures.
-  const arc = venuePriceArc(history.get(chosen.id) ?? [], chosen.cheapestPrice, now);
-  if (!arc || arc.nowGbp === null) return null;
-
-  const { publisher, standing, observedOn } = answerEvidenceFor(
-    { priceGbp: arc.nowGbp, prices: chosen.prices },
-    now,
-  );
+  const { venue: chosen, station, evidence } = selected;
 
   return {
     id: chosen.id,
@@ -188,18 +138,12 @@ export function buildLandingPubCard(
     area: venueAreaLabel(chosen),
     primaryBorough: chosen.primaryBorough,
     station,
-    priceGbp: arc.nowGbp,
+    priceGbp: chosen.cheapestPrice as number,
     pintName: pintLabel(chosen),
     drinkHref: drinkHrefFor(chosen, venues),
-    publisher,
-    observedOn,
-    standing,
-    then: {
-      priceGbp: arc.then.priceGbp,
-      observedOn: arc.then.observedOn,
-      source: { label: arc.then.source.label, url: arc.then.source.url },
-    },
-    movementLine: arc.deltaGbp === null ? null : priceMovementLine(arc.deltaGbp, arc.years),
+    publisher: evidence.publisher,
+    observedOn: evidence.observedOn,
+    standing: evidence.standing,
     mapHref: venueMapUrl(chosen.id),
   };
 }
@@ -209,53 +153,12 @@ function preferLager<T extends { venue: Venue }>(rows: T[]): T[] {
   return lagers.length > 0 ? lagers : rows;
 }
 
-/** An ISO day as a sortable number. A missing day sorts last. */
-function observedUtcDay(observedOn: string | null): number {
-  const at = observedOn ? Date.parse(`${observedOn}T00:00:00Z`) : Number.NaN;
-  return Number.isFinite(at) ? at : Number.POSITIVE_INFINITY;
-}
-
-// ── The hero (issue #1357): the archive index and the anchor rail ────────────
-// Built at prerender beside the card, from the same two reads. The archive
-// index is the whole "then" lane the browser may ever print: one dated row per
-// priced pub, keyed by venue id, so a near-you answer can carry its then line
-// without the browser importing the history lane.
-
-export function buildLandingArchiveIndex(
-  venues: readonly Venue[],
-  rawHistory: unknown,
-  now: number = Date.now(),
-): LandingArchiveIndex {
-  const history = groupPriceHistoryByVenue(parsePriceHistory(rawHistory, now));
-  const index: LandingArchiveIndex = {};
-  for (const venue of venues) {
-    if (typeof venue.cheapestPrice !== "number" || venue.cheapestPrice <= 0) continue;
-    const arc = venuePriceArc(history.get(venue.id) ?? [], venue.cheapestPrice, now);
-    if (!arc) continue;
-    index[venue.id] = {
-      priceGbp: arc.then.priceGbp,
-      observedOn: arc.then.observedOn,
-      observedMonth: formatObservedMonth(arc.then.observedOn),
-      observedDay: formatObservedDay(arc.then.observedOn),
-      years: arc.years,
-      source: { label: arc.then.source.label, url: arc.then.source.url },
-      // Decided here, with the policy, against this venue's own listed figure.
-      movement:
-        arc.nowGbp !== null && arc.deltaGbp !== null
-          ? { nowGbp: arc.nowGbp, line: priceMovementLine(arc.deltaGbp, arc.years) }
-          : null,
-    };
-  }
-  return index;
-}
-
 /**
- * Zone 1 candidates remain independent of the anchor's history requirement.
- * The anchor stays eligible when it is among the cheapest qualifying pubs.
+ * The cheapest Zone 1 pubs with a comparable pint. The anchor stays eligible
+ * when it is among them.
  */
 export function buildLandingAnchorRail(
   venues: readonly Venue[],
-  archive: LandingArchiveIndex,
   stations: readonly StationZone[],
 ): LandingRailRow[] {
   return venues
@@ -276,7 +179,6 @@ export function buildLandingAnchorRail(
         primaryBorough: venue.primaryBorough,
         priceGbp,
         evidence: landingPriceEvidence(priceGbp, venue.prices, venue),
-        hasThen: venue.id in archive,
       };
     });
 }

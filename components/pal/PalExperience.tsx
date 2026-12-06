@@ -142,7 +142,6 @@ const palStateSpeech: Record<PalAnimationState, string> = {
 
 function previewSpeech(step: number, draft: PubPalDraft): string {
   switch (step) {
-    case 0: return "Quick check first. Then you pick what I look like.";
     case 1: return draft.name.trim() ? `${draft.name.trim()}. I like it.` : `A ${draft.appearance.species}. Give me a name.`;
     case 2: return `${materialCopy[draft.appearance.material]} tuned to ${signalCopy[draft.appearance.signalAffinity].toLowerCase()}.`;
     case 3: return "I'll speak only after you start voice chat.";
@@ -239,23 +238,21 @@ function PalTasteToggle({
  * the server rather than holding it behind the ready flag. Home and onboarding
  * still wait for that flag, because they name the Pal or the viewer. The
  * portrait rides beside the head on a desktop and under it on a phone, the
- * way the landing sets its pub card. A visitor who came by /year-in-pints
- * reads where their year lives once the browser has the address.
+ * way the landing sets its pub card. The written ask sits with the head
+ * so the portrait cannot push it behind the fixed consent banner.
  */
 export function PalMeetingScreen({
   appearance,
   onMeet,
   pending = false,
-  chatFirst = true,
 }: {
   appearance: PubPalAppearance;
   onMeet: () => void;
   pending?: boolean;
-  /** The written ask is the primary. Only an account known to be under 18 loses it. */
-  chatFirst?: boolean;
 }) {
   const clientReady = useClientReady();
   const yearDoor = useYearDoor();
+  const speech = palMeetingSpeech(yearDoor);
   const meet = (
     <button type="button" onClick={onMeet} disabled={!clientReady || pending} aria-busy={pending || undefined}>
       Meet your Pub Pal
@@ -272,17 +269,17 @@ export function PalMeetingScreen({
         lede={yearDoor
           ? "Your Year in Pints lives here. Your Pal reads back the nights you kept, the stops you walked and the prices you mapped. Free, always."
           : "Find a pub or plan a route. You choose its look, voice and what it can remember."}
-        // Chat first, this is a form screen: its one painted control is the
-        // chat box's own send, under the question it answers (#3363).
-        primary={chatFirst ? undefined : (
+        answer={
           <>
-          {meet}
-          {pending ? <p role="status">Opening your Pub Pal…</p> : null}
+            <PalMeetingAsk question={speech} />
+            {pending ? <p role="status">Opening your Pub Pal…</p> : null}
           </>
-        )}
+        }
+        // This is a form screen: its one painted control is the chat box's
+        // own send, under the question it answers (#3363).
         secondary={
           <>
-            {chatFirst ? meet : null}
+            {meet}
             <Link href="/map">Back to the map</Link>
           </>
         }
@@ -291,22 +288,20 @@ export function PalMeetingScreen({
           {/* The meeting screen's LCP element on a desktop: measured at 403 CSS
               px square against a 288 px heading block. */}
           <PalPortrait appearance={appearance} name="Unclaimed Pub Pal" state="noticing" priority />
-          <p className="palSpeech" aria-live="polite">{palMeetingSpeech(chatFirst, yearDoor)}</p>
         </div>
-        {chatFirst ? <PalMeetingAsk /> : null}
-        {chatFirst && pending ? <p role="status">Opening your Pub Pal…</p> : null}
       </Screen>
     </main>
   );
 }
 
 /** The Pal asks only what the screen gives a way to answer. */
-function palMeetingSpeech(chatFirst: boolean, yearDoor: boolean): string {
-  if (!chatFirst) return "There you are. Meet me and set me up your way.";
+function palMeetingSpeech(yearDoor: boolean): string {
   return yearDoor ? "There you are. Shall we read your year back?" : "There you are. What kind of night are we making?";
 }
 
-const PAL_SETUP_STEPS = [0, 1, 2, 3, 4] as const;
+const PAL_SETUP_STEPS = [1, 2, 3, 4] as const;
+const PAL_FIRST_STEP = PAL_SETUP_STEPS[0];
+const PAL_STEP_COUNT = PAL_SETUP_STEPS.length;
 
 function PalHomeScreen({
   pal,
@@ -461,8 +456,6 @@ function PalAccountGate({ configured, title, body }: { configured: boolean; titl
 
 function PalOnboardingScreen({
   step,
-  firstStep,
-  stepCount,
   setMode,
   setStep,
   draft,
@@ -476,12 +469,8 @@ function PalOnboardingScreen({
   signedIn,
   saving,
   createPal,
-  askInWriting,
 }: {
-  askInWriting: boolean;
   step: number;
-  firstStep: number;
-  stepCount: number;
   setMode: Dispatch<SetStateAction<"meeting" | "onboarding" | "home">>;
   setStep: Dispatch<SetStateAction<number>>;
   draft: PubPalDraft;
@@ -497,17 +486,14 @@ function PalOnboardingScreen({
   createPal: () => Promise<void>;
 }) {
   const previewName = draft.name.trim() || `Your ${speciesCopy[draft.appearance.species].title}`;
-  const canContinue = step !== 0 || draft.adultConfirmed;
   return (
     <main id="main" className="palExperience palOnboarding">
       <div className="palTopbar">
-        <button type="button" onClick={() => step <= firstStep ? setMode("meeting") : setStep((current) => current - 1)}><ArrowLeft size={16} /> Back</button>
-        <span>{step + 1 - firstStep} of {stepCount}</span>
-        {askInWriting
-          ? <Link href={PAL_WRITTEN_ASK_HREF} prefetch={false}>Ask in writing</Link>
-          : <Link href="/map">Skip Pal</Link>}
+        <button type="button" onClick={() => step <= PAL_FIRST_STEP ? setMode("meeting") : setStep((current) => current - 1)}><ArrowLeft size={16} /> Back</button>
+        <span>{step + 1 - PAL_FIRST_STEP} of {PAL_STEP_COUNT}</span>
+        <Link<string> href={PAL_WRITTEN_ASK_HREF} prefetch={false}>Ask in writing</Link>
       </div>
-      <div className="palProgress" aria-hidden="true"><span style={{ width: `${((step + 1 - firstStep) / stepCount) * 100}%` }} /></div>
+      <div className="palProgress" aria-hidden="true"><span style={{ width: `${((step + 1 - PAL_FIRST_STEP) / PAL_STEP_COUNT) * 100}%` }} /></div>
       <div className="palOnboardingLayout">
         <div className="palOnboardingPreview">
           <PalPortrait
@@ -518,23 +504,12 @@ function PalOnboardingScreen({
           <p className="palSpeech" aria-live="polite">{previewSpeech(step, draft)}</p>
         </div>
         <section className="palOnboardingPanel" aria-live="polite">
-          {step === 0 && (
-            <div className="palStep">
-              <p className="palEyebrow">Age check</p>
-              <h1>Before you start</h1>
-              <p>Pub Pal is for adults planning a night out.</p>
-              <label className="palToggleRow">
-                <input type="checkbox" checked={draft.adultConfirmed} onChange={(event) => setDraft((current) => ({ ...current, adultConfirmed: event.target.checked }))} />
-                <span><strong>I confirm I&apos;m 18 or over</strong><small>We save the confirmation time, never your date of birth.</small></span>
-              </label>
-              {showPalAccountGate && <PalAccountGate configured={configured} title="Pub Pal needs an account" body="Sign in now or set it up first. Your choices stay on this device until you sign in." />}
-            </div>
-          )}
           {step === 1 && (
             <div className="palStep">
               <p className="palEyebrow">Form and name</p>
               <h1>Choose your Pub Pal</h1>
               <p>Every Pal plans the same way. Pick the one you want with you.</p>
+              {showPalAccountGate && <PalAccountGate configured={configured} title="Pub Pal needs an account" body="Sign in now or set it up first. Your choices stay on this device until you sign in." />}
               <div className="palChoiceList palSpeciesGrid">{PAL_ONBOARDING_SPECIES.map((species) => <ChoiceButton key={species} selected={draft.appearance.species === species} title={speciesCopy[species].title} note={speciesCopy[species].note} onClick={() => updateAppearance({ species })} />)}</div>
               <label className="palField"><span>Name</span><input value={draft.name} maxLength={32} autoComplete="off" placeholder="Any name you like" onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value }))} /><small>This is yours. Change it whenever you want.</small></label>
               <div className="palNameIdeas" aria-label="Name ideas">
@@ -594,13 +569,13 @@ function PalOnboardingScreen({
             </div>
           )}
           <div className="palOnboardingActions">
-            <button type="button" onClick={() => step <= firstStep ? setMode("meeting") : setStep((current) => current - 1)}>Back</button>
+            <button type="button" onClick={() => step <= PAL_FIRST_STEP ? setMode("meeting") : setStep((current) => current - 1)}>Back</button>
             {step < 4 ? (
-              <Button className="palPrimary" size="large" type="button" disabled={!canContinue || (step === 1 && !draft.name.trim())} onClick={() => setStep((current) => current + 1)}>Continue<ArrowRight size={16} /></Button>
+              <Button className="palPrimary" size="large" type="button" disabled={step === 1 && !draft.name.trim()} onClick={() => setStep((current) => current + 1)}>Continue<ArrowRight size={16} /></Button>
             ) : signedIn ? (
               <Button className="palPrimary" size="large" type="button" disabled={saving || !draft.name.trim()} onClick={() => void createPal()}>{saving ? "Creating your Pal" : "Create my Pal"}<Mic size={16} /></Button>
             ) : (
-              <button type="button" onClick={() => setStep(0)}>Start over</button>
+              <button type="button" onClick={() => setStep(PAL_FIRST_STEP)}>Start over</button>
             )}
           </div>
         </section>
@@ -618,17 +593,11 @@ export default function PalExperience() {
   const [anonymousOwner] = useState(anonymousPalDraftOwner);
   const [draftOwner, setDraftOwner] = useState("");
   const [mode, setMode] = useState<"meeting" | "onboarding" | "home">("meeting");
-  const [step, setStep] = useState<number>(0);
+  const [step, setStep] = useState<number>(PAL_FIRST_STEP);
   const [draft, setDraft] = useState<PubPalDraft>(DEFAULT_PAL_DRAFT);
   const [privacy, setPrivacy] = useState<PrivacyState>(DEFAULT_PRIVACY);
   const [pal, setPal] = useState<PubPal | null>(null);
   const [ready, setReady] = useState(false);
-  // The account already answered the age question as an adult (a stored date of
-  // birth or the recorded tap), so setup does not ask it a second time.
-  const [adultOnFile, setAdultOnFile] = useState(false);
-  // Only a stored date of birth under 18 closes the chat door. The chat route
-  // refuses that account too, so an unknown answer may still open the chat.
-  const [under18, setUnder18] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [memories, setMemories] = useState<PubPalMemory[]>([]);
@@ -687,28 +656,24 @@ export default function PalExperience() {
       setMode((current) =>
         restored || (firstSettle && current === "onboarding") ? "onboarding" : "meeting",
       );
-      setStep(restored?.step ?? 0);
+      setStep(restored?.step ?? PAL_FIRST_STEP);
       setDraft(restored?.draft ?? firstRunDraft);
       setPrivacy(restored?.privacy ?? DEFAULT_PRIVACY);
     });
     return () => { cancelled = true; };
   }, [anonymousOwner, draftOwner, loading, user]);
 
-  // Browser Back walks the five setup steps instead of leaving /pal. The draft
-  // above keeps the choices either way.
-  // An account that already answered 18+ never sees step 0, so the history
-  // walks only the steps it can see: Back never restores the hidden one.
-  const visibleSteps = adultOnFile ? PAL_SETUP_STEPS.filter((candidate) => candidate >= 1) : PAL_SETUP_STEPS;
-  useStepHistory(Math.max(step, adultOnFile ? 1 : 0) as (typeof PAL_SETUP_STEPS)[number], setStep, {
-    steps: visibleSteps,
-    first: adultOnFile ? 1 : 0,
+  // Back walks the setup steps without leaving /pal. The draft keeps the choices.
+  useStepHistory(Math.max(step, PAL_FIRST_STEP) as (typeof PAL_SETUP_STEPS)[number], setStep, {
+    steps: PAL_SETUP_STEPS,
+    first: PAL_FIRST_STEP,
     enabled: mode === "onboarding",
   });
 
   useEffect(() => {
     if (mode !== "onboarding" || !draftOwner) return;
     const save = () => writePalOnboardingDraft(draftOwner, {
-      step: Math.max(0, Math.min(4, step)) as 0 | 1 | 2 | 3 | 4,
+      step: Math.max(PAL_FIRST_STEP, Math.min(4, step)) as (typeof PAL_SETUP_STEPS)[number],
       draft,
       privacy,
     });
@@ -741,8 +706,6 @@ export default function PalExperience() {
     queueMicrotask(() => {
       if (activeOwnerRef.current !== ownerId) return;
       setActiveOwnerId(ownerId);
-      setAdultOnFile(false);
-      setUnder18(false);
       setPal(null);
       setMemories([]);
       setEditingMemoryId("");
@@ -759,17 +722,14 @@ export default function PalExperience() {
 
     void authedActionFetch("/api/pub-pal", { signal: controller.signal }, { requiresIdentity: true })
       .then(async (response) => {
-        const body = await response.json().catch(() => ({})) as { pal?: PubPal | null; adultOnFile?: boolean; under18?: boolean };
+        const body = await response.json().catch(() => ({})) as { pal?: PubPal | null };
         if (controller.signal.aborted || activeOwnerRef.current !== ownerId) return;
-        setAdultOnFile(response.ok && body.adultOnFile === true);
-        setUnder18(response.ok && body.under18 === true);
         const next = response.ok ? body.pal ?? null : readStoredPal(getCurrentUserId());
         if (next?.ownerId === ownerId) {
           setActivePlanPalContext({ id: next.id, name: next.name }, getCurrentUserId());
           writeStored(LOCAL_PAL_KEY, next);
           setPal(next);
           setDraft({
-            adultConfirmed: true,
             name: next.name,
             appearance: next.appearance,
             personality: next.personality,
@@ -813,11 +773,8 @@ export default function PalExperience() {
     return () => controller.abort();
   }, [user?.id, getCurrentUserId]);
 
-  // Creating the Pal swaps the whole screen. The page kept the scroll position
-  // the person had reached at the foot of setup, so it landed on "You stay in
-  // control" in the middle of the new screen. Start at the top, on the Pal's
-  // name, which is also where keyboard focus belongs once the button that was
-  // pressed has gone.
+  // The new screen inherits the setup scroll position. Return to the top and
+  // focus the Pal's name because the setup button is gone.
   const previousMode = useRef(mode);
   useEffect(() => {
     const created = previousMode.current === "onboarding" && mode === "home";
@@ -826,16 +783,6 @@ export default function PalExperience() {
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });
     document.getElementById("pal-home-title")?.focus({ preventScroll: true });
   }, [mode]);
-
-  // "We ask once": an account that already answered as an adult starts at the
-  // Pal itself. The confirmation the server stores with the Pal is carried by
-  // that answer, so the first step is skipped rather than shown a second time.
-  const firstStep = adultOnFile ? 1 : 0;
-  const stepCount = 5 - firstStep;
-  if (adultOnFile && mode === "onboarding" && !pal && (step < firstStep || !draft.adultConfirmed)) {
-    setStep((current) => Math.max(current, firstStep));
-    setDraft((current) => (current.adultConfirmed ? current : { ...current, adultConfirmed: true }));
-  }
 
   const updateAppearance = (patch: Partial<PubPalAppearance>) => {
     setDraft((current) => ({
@@ -1101,11 +1048,6 @@ export default function PalExperience() {
     }
   };
 
-  // Chat first (ADR 0006): the age step and setup never stand between a person
-  // and the chat. A send asks a guest to sign in, and the 18+ check waits for a
-  // table request or a summon.
-  const askInWriting = !under18;
-
   const ownerTransitioning = !loading && (
     activeOwnerId !== (user?.id ?? "") ||
     draftOwner !== (user?.id ?? anonymousOwner)
@@ -1158,17 +1100,13 @@ export default function PalExperience() {
       <PalMeetingScreen
         appearance={draft.appearance}
         onMeet={() => setMode("onboarding")}
-        chatFirst={askInWriting}
       />
     );
   }
 
   return (
     <PalOnboardingScreen
-      askInWriting={askInWriting}
       step={step}
-      firstStep={firstStep}
-      stepCount={stepCount}
       setMode={setMode}
       setStep={setStep}
       draft={draft}

@@ -220,11 +220,11 @@ test("/map keeps Browse and Retry above the phone bottom card when both styles f
   await page.goto("/map");
   const fallback = page.locator(".mapFallback");
   await expect(fallback).toContainText("The map couldn't load its tiles right now", { timeout: 45_000 });
-  await expect(page.locator(".mapPeek")).toBeVisible();
+  await expect(page.locator(".exploreMapDock")).toBeVisible();
   await expect(fallback.locator(".mapFallbackVenue").first()).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   expect(await fallback.evaluate((element) => element.scrollTop)).toBe(0);
-  const bottomCard = (await page.locator(".mapPeek").boundingBox())!;
+  const bottomCard = (await page.locator(".exploreMapDock").boundingBox())!;
   for (const control of [fallback.getByRole("link", { name: "Browse all pubs" }), fallback.getByRole("button", { name: "Retry", exact: true })]) {
     await expect(control).toBeInViewport({ ratio: 1 });
     const box = (await control.boundingBox())!;

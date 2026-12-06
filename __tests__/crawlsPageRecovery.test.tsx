@@ -18,12 +18,10 @@ vi.mock("@/lib/cityCrawlDirectory.server", () => ({
     }],
   }],
 }));
-vi.mock("@/lib/venueDataset", () => ({
-  loadGroupedVenues: async () => curatedCrawls[0]!.venueIds.map((id) => ({
-    id,
-    latitude: 51.5101,
-    longitude: -0.1342,
-  })),
+vi.mock("@/lib/venueIndex", () => ({
+  readCityVenueIndex: async () => new Map(curatedCrawls[0]!.venueIds.map((id) => [
+    id, { venue: { id, lat: 51.5101, lng: -0.1342 } },
+  ])),
 }));
 
 import CrawlsPage from "@/app/crawls/page";

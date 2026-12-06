@@ -18,17 +18,14 @@
 // from its ALPHA CHANNEL alone, so without this FCM falls back to the launcher
 // icon and every push wears a white blob. A VectorDrawable covers every density
 // by construction. Its manifest declaration and its accent colour are the other
-// two thirds of that promise, and __tests__/androidNotificationIcon.test.ts
-// holds all three to each other.
+// two thirds of that promise.
 //
 // It ALSO writes the legacy Android launcher PNGs straight into
 // android/app/src/main/res/mipmap-*/, because @capacitor/assets stamped those
 // from the adaptive FOREGROUND and shipped a coral mark on a transparent
 // field: on API 24 and 25, which draw these rather than the adaptive icon and
 // which this app still supports, that left the mark floating on the wallpaper
-// with no tile behind it. The table is lib/brandIconAssets.mjs, the same module
-// __tests__/brandIconAssets.test.ts regenerates from, so a committed launcher
-// icon cannot drift off the master.
+// with no tile behind it. The table is lib/brandIconAssets.mjs.
 //
 // Then run:  npx @capacitor/assets@3 generate
 // to stamp every platform-specific size into ios/ and android/.

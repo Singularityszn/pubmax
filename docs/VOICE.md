@@ -2,7 +2,7 @@
 
 _The one doc that decides how every string in the app reads. If copy fights this, the copy is wrong._
 
-PUBMAX sounds like a Londoner who knows the pub, not a brand that owns one. Dry, warm, direct, a bit funny, never salesy. We're for the commoners: the people getting mugged £7.20 for a lager who just want a good pint without thinking about it. The whole point of the app is in the voice: **a pint shouldn't cost a day's lunch, so we show listed prices with honest publisher status, and nobody ever pays to rank.**
+PUBMAX sounds like a Londoner who knows the pub, not a brand that owns one. Dry, warm, direct, a bit funny, never salesy. We're for the commoners: the people getting mugged £7.20 for a lager who just want a good pint without thinking about it. The whole point of the app is in the voice: **a pint shouldn't cost a day's lunch, so we show listed prices, and nobody ever pays to rank.**
 
 ---
 
@@ -11,7 +11,7 @@ PUBMAX sounds like a Londoner who knows the pub, not a brand that owns one. Dry,
 Say it the way you'd say it to a mate, not the way a startup says it in a deck.
 
 - London pints cost a fortune. We show you what every pub actually charges, so you stop guessing and stop overpaying.
-- Every price says exactly what its own record supports. When the record names a publisher, show its valid label and link it only if the URL is safe. If the URL is refused, keep the label as plain text and say "Link unavailable." Reserve "Publisher not recorded" for a price with no valid recorded publisher label. Never infer one from venue notes, image credits, or unrelated metadata. Drinker reports distinguish log dates from dates when the drinker saw the price. Listed prices can show when their source was read. A source read does not confirm the pub's current price. No made-up numbers.
+- Every price says exactly what its own record supports. Price figures do not show publisher labels, source links, read and report dates or estimate labels. Keep that evidence internally for validation, freshness and selection. Keep independent credits for history, events, photos, calories and dietary claims. Historical comparison periods remain. Estimated amounts show as plain prices without **est.** or other qualifiers, and unavailable prices stay explicit. A source read does not confirm the pub's current price. Never describe it as "accurate until" a date. No made-up numbers.
 - Nobody buys their way to the top. There's a hard wall in the code (`lib/sponsorship.ts`) between paid placements and the prices you see. A sponsored thing says "Sponsored" and sits in its own slot. Prices are never for sale.
 
 Never write the mission as a mission. No "we're on a journey to democratise fair pricing." State the problem, hand the reader a choice, move on.
@@ -50,7 +50,7 @@ Empty states, errors, the morning after, the return visit: each earns a human li
 
 ## House law (non-negotiable)
 
-- **No em dashes. Anywhere in product copy.** Use a full stop, a comma, or a colon. (Enforced tree-wide by `__tests__/emDashLaw.test.ts`, the em-dash law below. Never reintroduce one.)
+- **No em dashes. Anywhere in product copy.** Use a full stop, a comma, or a colon. (See the em-dash law below. Never reintroduce one.)
 - **No exclamation marks.** A Londoner doesn't oversell. One confident line beats a shouted one.
 - **No fake counts, no invented data.** If a number isn't real, don't show it. "No price logged here yet" beats "0 observations". (Taste doctrine.)
 - **Name alcohol-free choices in words.** Controls and prose say "alcohol-free", never bare "0.0" category shorthand that reads like broken number formatting. A real drink name may keep its branded wording.
@@ -59,7 +59,7 @@ Empty states, errors, the morning after, the return visit: each earns a human li
 
 ## The em-dash law
 
-An em dash in product copy is the single loudest tell that a machine wrote it. So the ban is not a style note, it is a fence: `__tests__/emDashLaw.test.ts` reads the source of every user-facing surface and fails the build if a reader could ever see one.
+An em dash in product copy is the single loudest tell that a machine wrote it. So the ban is not a style note. It covers every user-facing surface a reader could ever see.
 
 **What it scans.** Every `.tsx` under `app/` and `components/`, plus the `lib` files that export copy a person reads (API errors, the freeze wall, TfL disruption phrasing, weather nudges, the OG card). It parses each file to an AST and inspects only JSX text, string literals, and template literals, so the words on a screen are judged and nothing else.
 
@@ -98,7 +98,7 @@ is. When you add a surface for one of these, print the right-hand column.
 
 ## Template patterns
 
-Captain, 3 September 2026: "I don't want AI slop; remove anything that looks AI generated." The tells are not a matter of taste. They are shapes a template generator reaches for and a person at the bar never asked for. `__tests__/templatePatterns.test.ts` reads the source of every file under `components/` and `app/` and fails on nine of them. The fence keeps a backlog (`PENDING_REMOVAL`) that names the file, the pattern and the PR that removes it, and the backlog may only shrink.
+Captain, 3 September 2026: "I don't want AI slop; remove anything that looks AI generated." The tells are not a matter of taste. They are shapes a template generator reaches for and a person at the bar never asked for. Nine of them are banned in every file under `components/` and `app/`.
 
 | Pattern | What it looks like | What to do instead |
 |---|---|---|
@@ -159,8 +159,7 @@ map.` The visible line is free to carry an aside and the announced one never is,
 because a joke in an accessible name is a joke at someone's expense. This frame's
 visible line stays plain on purpose - it is the first thing a cold arrival reads
 and it says which city is loading - so the split here is one of shape rather than
-of wit. `__tests__/mapLoadingFrame.test.ts` pins the accessible name and
-`__tests__/mapLoadingCopy.test.ts` pins the visible line.
+of wit.
 
 The lines under **The north star** are settled. Each already carries its aside on
 a surface that allows one, so a later sweep copies their rhythm and leaves the
@@ -180,9 +179,9 @@ Copy the rhythm of these. They are the voice at its best.
 ## Page-level editing
 
 Lead with the answer and one clear next action. Explain each policy once, then
-link to it where useful. Keep prices, source labels, relevant dates and uncertainty
-beside the facts they qualify. Optional history and background can use a labelled
-disclosure. Permission and data-loss explanations stay visible before the action.
+link to it where useful. Follow the [price copy rule](#the-mission-said-plainly).
+Keep other source labels, relevant dates and uncertainty beside the facts they
+qualify. Optional history and background can use a labelled disclosure. Permission and data-loss explanations stay visible before the action.
 
 A short sentence must still say something useful. Replace internal progress
 counts with the action available to the reader. Keep quoted sources and

@@ -5,6 +5,7 @@ import { pubPalMascotSlugFor, pubPalMascotSrc, pubPalMascotTalkSrc } from "@/lib
 import type { PubPal } from "@/lib/pubPal";
 import { palMomentIsFinish, subscribePalMoments } from "@/lib/palMoments";
 import { palVisitMs, palWalkAt, palWalkPlan, palWalkPointAt, type LngLat, type PalWalkPlan } from "./palWalk";
+import { prefersReducedMotion } from "@/lib/reducedMotion";
 import "./palMarker.css";
 
 // The Pal on the map: the reader's own Pub Pal perched beside the pub they
@@ -121,14 +122,6 @@ const NO_PAL: PalMapMarker = {
 /** How long a said line stays up. */
 const SAY_MS = 5_000;
 
-function prefersReducedMotion(): boolean {
-  try {
-    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  } catch {
-    return false;
-  }
-}
-
 /** What the marker draws of a Pal: its look, never its owner. */
 export type PalMarkerLook = Pick<PubPal, "id" | "personality" | "muted"> & {
   appearance: Pick<PubPal["appearance"], "species">;
@@ -138,7 +131,7 @@ export type PalMarkerLook = Pick<PubPal, "id" | "personality" | "muted"> & {
 const CREW_STEP_PX = 24;
 
 /** The marker's markup, as plain DOM: the map's markers live outside React. */
-export function palMarkerElement(pal: PalMarkerLook): HTMLElement | null {
+function palMarkerElement(pal: PalMarkerLook): HTMLElement | null {
   const slug = pubPalMascotSlugFor(pal.appearance.species);
   if (!slug) return null;
   const element = document.createElement("div");
@@ -510,7 +503,9 @@ export function createPalMapMarker(map: maplibregl.Map, options: { pal: (PalMark
     },
     walk: (route) => {
       const road = route.road === true;
-      if (walk && walk.key === route.key && (walk.road || !road)) return;
+      if (walk && walk.key === route.key && (!road || (walk.road
+        && walk.plan.path.length === route.path.length
+        && walk.plan.path.every((point, index) => point[0] === route.path[index]![0] && point[1] === route.path[index]![1])))) return;
       const plan = palWalkPlan(route.path, route.stops);
       if (!plan) return;
       perchedAt = null;

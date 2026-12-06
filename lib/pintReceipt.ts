@@ -97,7 +97,7 @@ export function formatReceiptItem(receipt: PintReceipt): string {
 
 function receiptShareDetails(receipt: PintReceipt): string {
   const what = formatReceiptItem(receipt);
-  const bits = [`${what} at ${receipt.venueName}`, receipt.price, receipt.loggedOn].filter(Boolean);
+  const bits = [`${what} at ${receipt.venueName}`, receipt.price].filter(Boolean);
   return bits.join(", ");
 }
 
@@ -109,7 +109,7 @@ export function buildPersonalReceiptShareText(receipt: PintReceipt): string {
   return `${receiptShareDetails(receipt)}. My receipt on PUBMAXX.`;
 }
 
-export type ReceiptShare = { dropId: string; path: Route; receipt: PintReceipt };
+export type ReceiptShare = { dropId: string; path: Route; receipt: PintReceipt; verifiedContributor?: true };
 
 /** What the server answered for a saved drop: loose, because it crossed the wire. */
 export type SavedDropForReceipt = {
@@ -124,6 +124,7 @@ export type SavedDropForReceipt = {
   createdAt?: unknown;
   handle?: unknown;
   priceEvidence?: unknown;
+  verifiedContributor?: unknown;
 };
 
 const text = (value: unknown): string => (typeof value === "string" ? value : "");
@@ -156,5 +157,8 @@ export function receiptShareFromSavedDrop(
     visibility,
     priceEvidence: evidence === "receipt" || evidence === "unchecked" ? evidence : undefined,
   });
-  return { dropId, path: `/p/${encodeURIComponent(dropId)}` as Route, receipt };
+  return {
+    dropId, path: `/p/${encodeURIComponent(dropId)}` as Route, receipt,
+    ...(visibility === "public" && saved.verifiedContributor === true ? { verifiedContributor: true } : {}),
+  };
 }

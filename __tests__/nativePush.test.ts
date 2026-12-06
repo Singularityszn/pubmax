@@ -3,37 +3,51 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const {
   addListener,
   checkPermissions,
+  getDeliveredNotifications,
   isNativeApp,
   nativePlatform,
   register,
+  removeDeliveredNotifications,
   removeListener,
   requestPermissions,
+  refreshPlanPush,
 } = vi.hoisted(() => ({
   addListener: vi.fn(),
   checkPermissions: vi.fn(),
+  getDeliveredNotifications: vi.fn(),
   isNativeApp: vi.fn(),
   nativePlatform: vi.fn(),
   register: vi.fn(),
+  removeDeliveredNotifications: vi.fn(),
   removeListener: vi.fn(),
   requestPermissions: vi.fn(),
+  refreshPlanPush: vi.fn().mockResolvedValue(false),
 }));
 
 vi.mock("@/lib/nativePlatform", () => ({ isNativeApp, nativePlatform }));
+vi.mock("@/lib/planPushRegistration", () => ({ refreshPlanPush }));
 vi.mock("@capacitor/push-notifications", () => ({
   PushNotifications: {
     addListener,
     checkPermissions,
+    getDeliveredNotifications,
     register,
+    removeDeliveredNotifications,
     requestPermissions,
   },
 }));
 
 import {
   activateNativePushNavigation,
+  clearDeliveredNativeMessagePush,
   nativePushNavigationPath,
   refreshNativePushRegistration,
+  refreshNativePlanPushRegistration,
   registerNativePush,
 } from "@/lib/nativePush";
+
+const crewPath = "/social/crews/8791e573-c548-4176-813e-641c4bafd783";
+const invitationPath = `${crewPath}?invitation=b791e573-c548-4176-813e-641c4bafd784`;
 
 let onRegistration: ((token: { value: string }) => void) | undefined;
 let onRegistrationError: (() => void) | undefined;
@@ -175,6 +189,16 @@ describe("registerNativePush", () => {
     expect(requestPermissions).not.toHaveBeenCalled();
     expect(register).toHaveBeenCalledOnce();
     expect(removeListener).toHaveBeenCalledTimes(2);
+    expect(refreshPlanPush).toHaveBeenCalledWith("device-token", "ios");
+  });
+
+  it.each(["ios", "android"])("refreshes Plan-only ownership on %s without enabling public pushes", async platform => {
+    nativePlatform.mockReturnValue(platform);
+    refreshPlanPush.mockResolvedValueOnce(true);
+    await expect(refreshNativePlanPushRegistration()).resolves.toBe(true);
+    expect(requestPermissions).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(refreshPlanPush).toHaveBeenCalledWith("device-token", platform);
   });
 
   it("does not open the permission dialog during a boot refresh", async () => {
@@ -218,10 +242,30 @@ describe("registerNativePush", () => {
   });
 });
 
+describe("clearDeliveredNativeMessagePush", () => {
+  const account = ["message", "follow", "host_rsvp", "plan_update", "crew_join_request", "crew_invitation"]
+    .map(kind => ({ id: kind, data: { kind, url: "/plan" } }));
+  const publicAlert = { id: "night", data: { kind: "night_signal_live", url: "/tonight" } };
+
+  it("clears every account alert from the tray on departure and keeps public alerts", async () => {
+    getDeliveredNotifications.mockResolvedValue({ notifications: [...account, publicAlert] });
+    await clearDeliveredNativeMessagePush(new AbortController().signal);
+    expect(removeDeliveredNotifications).toHaveBeenCalledExactlyOnceWith({ notifications: account });
+  });
+
+  it("clears only the open conversation when one is named", async () => {
+    const thread = { id: "thread", tag: "message:c1", data: { kind: "message", url: "/messages/c1" } };
+    getDeliveredNotifications.mockResolvedValue({ notifications: [...account, thread] });
+    await clearDeliveredNativeMessagePush(new AbortController().signal, "c1");
+    expect(removeDeliveredNotifications).toHaveBeenCalledExactlyOnceWith({ notifications: [thread] });
+  });
+});
+
 describe("nativePushNavigationPath", () => {
   it.each([
     [{ data: { url: "/tonight" } }, "/tonight"],
     [{ data: { url: "/plan/abc?from=push#crew" } }, "/plan/abc?from=push#crew"],
+    [{ data: { url: "/messages/8791e573-c548-4176-813e-641c4bafd783" } }, "/messages/8791e573-c548-4176-813e-641c4bafd783"],
   ])("accepts a safe internal notification target", (notification, expected) => {
     expect(nativePushNavigationPath(notification)).toBe(expected);
   });
@@ -233,6 +277,18 @@ describe("nativePushNavigationPath", () => {
     { data: { url: "//evil.example/tonight" } },
     { data: { url: "/admin" } },
     { data: { url: "/auth/callback#access_token=secret" } },
+    { data: { url: "/messages/c1/extra" } },
+    { data: { url: "/messages/c1%2fextra" } },
+    { data: { url: "/messages/c1?next=/admin" } },
+    { data: { url: "/u/new_follower/people/followers" } },
+    { data: { url: "/u/new%2ffollower" } },
+    { data: { url: "/u/new_follower?next=/admin" } },
+    { data: { url: "/plan/../u/new_follower" } },
+    { data: { url: `${crewPath}/edit` } },
+    { data: { url: `${crewPath}?invitation=invalid` } },
+    { data: { url: `${invitationPath}&next=//evil.example` } },
+    { data: { url: `${invitationPath}&invitation=b791e573-c548-4176-813e-641c4bafd784` } },
+    { data: { url: `${invitationPath}#access_token=secret` } },
   ])("rejects a missing, external, or unsupported notification target", (notification) => {
     expect(nativePushNavigationPath(notification)).toBeNull();
   });
@@ -265,6 +321,45 @@ describe("activateNativePushNavigation", () => {
     expect(navigate).toHaveBeenCalledWith("/tonight");
     cleanup();
     expect(remove).toHaveBeenCalledOnce();
+  });
+
+  it("opens the thread from a retained cold tap and a later warm tap", async () => {
+    const direct = "/messages/c1";
+    const group = "/messages/c2";
+    let tap: ((event: { notification: { data: { url: string } } }) => void) | undefined;
+    addListener.mockImplementation(async (_event, callback) => {
+      tap = callback;
+      callback({ notification: { data: { url: direct } } });
+      return { remove: removeListener };
+    });
+    const navigate = vi.fn();
+
+    const cleanup = await activateNativePushNavigation(navigate);
+    tap?.({ notification: { data: { url: group } } });
+
+    expect(navigate.mock.calls).toEqual([[direct], [group]]);
+    cleanup();
+  });
+
+  it.each([
+    ["follow", "/u/new_follower"],
+    ["host_rsvp", "/plan/8791e573-c548-4176-813e-641c4bafd783"],
+    ["host_rsvp", crewPath],
+    ["plan_update", "/plan/8791e573-c548-4176-813e-641c4bafd783"],
+    ["crew_invitation", invitationPath],
+    ["crew_join_request", crewPath],
+    ["crew_join_accepted", crewPath],
+  ])("opens the destination for a %s notification", async (kind, url) => {
+    addListener.mockImplementation(async (_event, callback) => {
+      callback({ notification: { data: { kind, url } } });
+      return { remove: removeListener };
+    });
+    const navigate = vi.fn();
+
+    const cleanup = await activateNativePushNavigation(navigate);
+
+    expect(navigate.mock.calls).toEqual([[url]]);
+    cleanup();
   });
 
   it("fails soft when the push plugin cannot attach", async () => {

@@ -25,7 +25,6 @@ import TonightMapPointer from "@/components/discovery/TonightMapPointer";
 import MusicTonightLane from "@/components/discovery/MusicTonightLane";
 import DealsTonightLane from "@/components/discovery/DealsTonightLane";
 import GardenTonightCard from "@/components/discovery/GardenTonightCard";
-import DogOfTheWeekCard from "@/components/discovery/DogOfTheWeekCard";
 import ThenVsNowCard from "@/components/discovery/ThenVsNowCard";
 import SiteNav from "@/components/nav/SiteNav";
 import Screen from "@/components/ui/screen";
@@ -84,7 +83,7 @@ const JUMP_BY_BRAND_CATEGORIES = ["beer", "wine"] as const satisfies ReadonlyArr
  * the browse sentence. `alcohol-free` keeps the noun "drinks" so the bare
  * adjective does not hang in the list.
  */
-export function discoverDrinkBrowseLede(
+function discoverDrinkBrowseLede(
   categories: readonly DrinkCategory[] = MAP_LENS_DRINK_CATEGORIES,
 ): string {
   const labels = categories.map((category) => {
@@ -182,11 +181,8 @@ function buildEditorial(): EditorialCardData[] {
   ];
 }
 
-/** Exported for unit tests. */
-export const DISCOVER_EDITORIAL = buildEditorial();
-
-// The one door from this lane to /guides, the phone's way in: the dock holds
-// five tabs, so the guides page lives off this lane and the desktop More menu.
+// Guides stays outside the phone dock. This card and the desktop More menu
+// provide its navigation entries.
 const GUIDES_CARD: EditorialCardData = {
   id: "guides",
   eyebrow: "Pub of the week",
@@ -217,6 +213,7 @@ function pickDrops(raw: unknown): TonightDrop[] {
         typeof d.priceGbp === "number" && Number.isFinite(d.priceGbp) ? d.priceGbp : null,
       createdAt: typeof d.createdAt === "string" ? d.createdAt : "",
       handle: typeof d.handle === "string" && d.handle.trim() ? d.handle : undefined,
+      ...(d.verifiedContributor === true ? { verifiedContributor: true } : {}),
       venueName:
         typeof d.venueName === "string" && d.venueName.trim() ? d.venueName : undefined,
     });
@@ -470,7 +467,7 @@ export function DiscoverBody({
           title="Pint prices, pub stories and routes worth walking."
           titleId="discover-title"
           lede={discoverDrinkBrowseLede()}
-          primary={<Link prefetch={false} href={openMapHref}>Open the map</Link>}
+          primary={<Link<string> prefetch={false} href={openMapHref}>Open the map</Link>}
           secondary={<Link prefetch={false} href="/near">Find my pint</Link>}
         >
           {/* Hub rule (docs/MOBILE_FLOW_SPEC.md, section 1): Tonight, Feed and
@@ -512,7 +509,7 @@ export function DiscoverBody({
               className="catShowcase__item discoverLowNoItem"
               style={{ ["--cat" as string]: "var(--pint)" } as React.CSSProperties}
             >
-              <Link
+              <Link<string>
                 prefetch={false}
                 className="catShowcase__link discoverLowNoLink"
                 href={lowNoMapHref}
@@ -550,7 +547,7 @@ export function DiscoverBody({
             {JUMP_BY_BRAND_CATEGORIES.flatMap((category) =>
               brandsForCategory(category).map((brand) => (
                 <li key={`${category}-${brand.id}`}>
-                  <Link
+                  <Link<string>
                     prefetch={false}
                     className="discoverBrandChip"
                     href={exploreHref(category, preferredCity, brand.id)}
@@ -573,13 +570,13 @@ export function DiscoverBody({
           the map already filtered, or jump to a plate style.
         </p>
         <div className="discoverHungryRow">
-          <Link prefetch={false} className="discoverHungryCta" href={hungryMapHref}>
+          <Link<string> prefetch={false} className="discoverHungryCta" href={hungryMapHref}>
             Show pubs that serve food
           </Link>
           <ul className="discoverCuisineChips" aria-label="Cuisine filters">
             {DISCOVER_CUISINE_CHIPS.map((tag) => (
               <li key={tag}>
-                <Link
+                <Link<string>
                   prefetch={false}
                   className="discoverCuisineChip"
                   href={hungryCuisineHref(tag, preferredCity)}
@@ -628,10 +625,10 @@ export function DiscoverBody({
           aria-labelledby="tonight-title"
         >
           <h2 id="tonight-title" className="discoverSectionTitle">
-            Recently logged cheap pints
+            Cheap pints
           </h2>
           <p className="discoverSectionDek">
-            Community prices logged in the last 24 hours, cheapest first.
+            Pint prices, cheapest first.
           </p>
           {status === "idle" ? (
             <p className="discoverEmpty" role="status">
@@ -655,7 +652,7 @@ export function DiscoverBody({
           ) : status === "error" ? (
             <p className="discoverEmpty" role="status">
               Couldn&rsquo;t load tonight&rsquo;s prices just now.{" "}
-              <Link prefetch={false} href={openMapHref}>Open the map</Link>{" "}
+              <Link<string> prefetch={false} href={openMapHref}>Open the map</Link>{" "}
               instead.
             </p>
           ) : (
@@ -671,8 +668,6 @@ export function DiscoverBody({
       <MusicTonightLane />
 
       <GardenTonightCard />
-
-      <DogOfTheWeekCard />
 
       {/* Fail-soft (journey audit P1): after load, empty data → omit the whole
           section (no permanent "Counting…" / empty shell). Loading still shows
@@ -696,7 +691,7 @@ export function DiscoverBody({
           ) : status === "error" ? (
             <p className="discoverEmpty" role="status">
               Couldn&rsquo;t load the leaderboard just now.{" "}
-              <Link prefetch={false} href={openMapHref}>Open the map</Link>{" "}
+              <Link<string> prefetch={false} href={openMapHref}>Open the map</Link>{" "}
               instead.
             </p>
           ) : (
@@ -711,11 +706,10 @@ export function DiscoverBody({
             Then vs now
           </h2>
           <p className="discoverSectionDek">
-            Latest community-reported pint against the earlier price on
-            record. The biggest movers first.
+            Compare pint prices then and now. The biggest movers first.
           </p>
           <p className="discoverSectionNote">
-            Then is the price on record. Now is the latest one someone logged.
+            See how each pub’s pint price has changed.
           </p>
           {status === "idle" ? (
             <p className="discoverEmpty" role="status">
@@ -728,7 +722,7 @@ export function DiscoverBody({
           ) : status === "error" ? (
             <p className="discoverEmpty" role="status">
               Couldn&rsquo;t load price comparisons just now.{" "}
-              <Link prefetch={false} href={openMapHref}>Open the map</Link>{" "}
+              <Link<string> prefetch={false} href={openMapHref}>Open the map</Link>{" "}
               instead.
             </p>
           ) : (

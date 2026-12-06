@@ -20,15 +20,12 @@
 // config and the reader import.
 
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import * as fs from "node:fs";
 import { join } from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  UK_PLACE_INDEX_FILE,
-  UK_PLACE_INDEX_TRACING_INCLUDE,
-} from "@/lib/ukPlaceIndexFile.mjs";
+import { UK_PLACE_INDEX_TRACING_INCLUDE } from "@/lib/ukPlaceIndexFile.mjs";
 import { enabledVenuePackIncludes, venuePackIncludesFor } from "@/lib/cityVenuePacks.mjs";
 import { MAP_DOCUMENT_TWIN_PATH } from "@/lib/mapDocumentTwin";
 import { VENUE_ALIASES_TRACING_INCLUDES } from "@/lib/venueAliasesFile.mjs";
@@ -40,10 +37,12 @@ const PRERENDERED_MAP_ROUTE = "/map";
 // in a function too.
 const ZONE_PINT_INDEX_INCLUDES = venuePackIncludesFor(["london"]);
 const root = join(__dirname, "..");
-const readerSource = readFileSync(
-  join(root, "lib/ukPlaceIndex.server.ts"),
-  "utf8",
-);
+
+vi.mock("server-only", () => ({}));
+vi.mock("node:fs", async (importOriginal) => {
+  const actual = await importOriginal<typeof fs>();
+  return { ...actual, readFileSync: vi.fn(actual.readFileSync) };
+});
 
 function tracingIncludes(): Record<string, string[]> {
   const out = execFileSync(
@@ -52,7 +51,7 @@ function tracingIncludes(): Record<string, string[]> {
       "--input-type=module",
       "-e",
       "const m = await import(process.argv[1]);" +
-        "console.log(JSON.stringify(m.default.outputFileTracingIncludes ?? null));",
+        "console.log(JSON.stringify(m.default('phase-production-build').outputFileTracingIncludes ?? null));",
       join(root, "next.config.mjs"),
     ],
     { cwd: root, encoding: "utf8" },
@@ -81,20 +80,58 @@ describe("map place-index tracing", () => {
     ]));
   });
 
-  it("traces the file the reader actually reads", () => {
-    expect(readerSource).toContain("UK_PLACE_INDEX_FILE");
-    expect(readerSource).not.toMatch(/join\(\s*process\.cwd\(\),\s*"public"/);
-    expect(existsSync(join(root, UK_PLACE_INDEX_FILE))).toBe(true);
-  });
-
   it("traces nothing else into the arrival function", () => {
     expect([...(includes[MAP_ROUTE] ?? [])].sort()).toEqual(
       [UK_PLACE_INDEX_TRACING_INCLUDE, ...ZONE_PINT_INDEX_INCLUDES].sort(),
     );
   });
+});
 
-  it("keeps a failed read observable and retryable rather than cached empty", () => {
-    expect(readerSource).toContain("console.error");
-    expect(readerSource).toMatch(/catch \(error\) \{[\s\S]*?return null;/);
+describe("map arrival place-index reads", () => {
+  const indexedPlace = { name: "Sheffield", lat: 53.39, lng: -1.49 };
+  const query = "?place=Sheffield&lat=53.38&lng=-1.47";
+  const index = JSON.stringify({ places: [["Sheffield", 53.39, -1.49, "city"]] });
+
+  beforeEach(() => vi.resetModules());
+  afterEach(() => {
+    vi.mocked(fs.readFileSync).mockReset();
+    vi.restoreAllMocks();
+  });
+
+  function serveIndex(read: () => string) {
+    vi.mocked(fs.readFileSync).mockImplementation((file) => {
+      if (file !== join(root, "public/data/uk_base/places.json")) {
+        throw new Error(`Unexpected place index: ${String(file)}`);
+      }
+      return read();
+    });
+  }
+
+  it("resolves indexed coordinates from the declared runtime file", async () => {
+    serveIndex(() => index);
+    const { resolveUkPlaceMapArrival } = await import("@/lib/ukPlaceIndex.server");
+
+    expect(resolveUkPlaceMapArrival(query)).toEqual(indexedPlace);
+    expect(resolveUkPlaceMapArrival("?place=Unknown&lat=53.38&lng=-1.47")).toBeNull();
+  });
+
+  it.each(["missing", "malformed", "empty"])("recovers after a %s index becomes readable", async (failure) => {
+    let readable = false;
+    serveIndex(() => {
+      if (readable) return index;
+      if (failure === "missing") throw new Error("Index unavailable");
+      return failure === "malformed" ? "{" : '{"places":[]}';
+    });
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { resolveUkPlaceMapArrival } = await import("@/lib/ukPlaceIndex.server");
+
+    expect(resolveUkPlaceMapArrival(query)).toBeNull();
+    expect(resolveUkPlaceMapArrival(query)).toBeNull();
+    expect(errors.mock.calls).toEqual([[
+      expect.stringContaining("public/data/uk_base/places.json is unreadable"),
+      expect.any(Error),
+    ]]);
+    readable = true;
+    expect(resolveUkPlaceMapArrival(query)).toEqual(indexedPlace);
   });
 });

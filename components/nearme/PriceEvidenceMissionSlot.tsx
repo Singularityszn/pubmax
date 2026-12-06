@@ -16,6 +16,7 @@ export type PriceEvidenceMissionSlotProps = {
   venueName: string;
   surface: MissionSurface;
   communityPrices: CommunityPricesState;
+  replaceEstimate: boolean;
   onDismiss: (mission: PriceEvidenceMission) => void;
   /** The logged price answers the ask, so the slot leaves rather than repeating it. */
   onFulfilled?: (mission: PriceEvidenceMission) => void;
@@ -28,6 +29,7 @@ export default function PriceEvidenceMissionSlot({
   venueName,
   surface,
   communityPrices,
+  replaceEstimate,
   onDismiss,
   onFulfilled,
   embedComposer = false,
@@ -77,6 +79,7 @@ export default function PriceEvidenceMissionSlot({
           venueId={mission.venueId}
           venueName={venueName}
           communityPrices={communityPrices}
+          replaceEstimate={replaceEstimate}
           mission={{
             reason: mission.reason,
             drinkCategory: mission.drinkCategory,

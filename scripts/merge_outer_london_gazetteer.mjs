@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
- * Wave H4 — merge curated Outer London gazetteer seed into the app dataset JSON,
- * then callers rebuild the slim index. Never promotes anomaly scrape dumps.
+ * Merge curated Outer London gazetteer venues without importing seed prices.
+ * Callers then rebuild the slim index. Never promotes anomaly scrape dumps.
  *
  * Usage: node scripts/merge_outer_london_gazetteer.mjs
+ * --existing-only clears unsupported existing seed prices without adding venues.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -49,9 +50,29 @@ function main() {
   const app = JSON.parse(readFileSync(APP_PATH, "utf8"));
   if (!Array.isArray(app)) throw new Error("app dataset must be an array");
 
+  for (const row of app) {
+    if (String(row.source_datasets ?? "").split("|").includes("outer_london_gazetteer_seed") && (!row.pub_url || !row.scraped_at_values)) {
+      row.price_gbp = null;
+      row.price_text = "";
+    }
+  }
+  if (process.argv.includes("--existing-only")) {
+    writeFileSync(APP_PATH, `${JSON.stringify(app)}\n`, "utf8");
+    return;
+  }
+
   const existingKeys = new Set(
     app.map((row) => venueKey(row.pub_name, row.latitude, row.longitude)),
   );
+  const existingPubKeys = new Set(app.map((row) => row.pub_key));
+  for (const row of app) {
+    if (row.source_datasets?.split("|").includes("outer_london_gazetteer_seed")
+      && !row.pub_url && !row.scraped_at_values) {
+      row.pint_name = "";
+      row.price_gbp = null;
+      row.price_text = "";
+    }
+  }
 
   let seq = nextAppPriceId(app);
   let added = 0;
@@ -65,7 +86,9 @@ function main() {
     if (!name || !borough || !Number.isFinite(lat) || !Number.isFinite(lng)) continue;
     if (!inLondon(lat, lng)) continue;
     const key = venueKey(name, lat, lng);
-    if (existingKeys.has(key)) continue;
+    // Canonicalisation can change the name or coordinates after a seed was imported.
+    const pubKey = createHash("sha1").update(key).digest("hex").slice(0, 12);
+    if (existingKeys.has(key) || existingPubKeys.has(pubKey)) continue;
     existingKeys.add(key);
     seq += 1;
     added += 1;
@@ -73,9 +96,9 @@ function main() {
     app.push({
       app_price_id: `app_price_${String(seq).padStart(6, "0")}`,
       pub_name: name,
-      pint_name: pub.pint_name || "Lager",
-      price_gbp: Number(pub.price_gbp) || null,
-      price_text: pub.price_gbp != null ? `£${Number(pub.price_gbp).toFixed(2)}` : "",
+      pint_name: pub.pint_name || "",
+      price_gbp: null,
+      price_text: "",
       address: pub.address || `${borough}, Greater London`,
       latitude: lat,
       longitude: lng,
@@ -88,7 +111,7 @@ function main() {
       pub_url: "",
       constructed_pub_url: "",
       borough_urls: "",
-      pub_key: createHash("sha1").update(key).digest("hex").slice(0, 12),
+      pub_key: pubKey,
       pint_position_for_pub: "1",
       website: "",
       booking_link: "",

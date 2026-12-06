@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import Pagination from "@/components/listing/Pagination";
 import { RowList, RowListItem } from "@/components/ui/row-list";
 import PriceBadge from "@/components/PriceBadge";
-import ListedPriceSource from "@/components/venue/ListedPriceSource";
+
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import type { BoroughPubListRow } from "./boroughPubRows.server";
 
@@ -19,7 +19,7 @@ function BoroughPubRow({ pub, index }: { pub: BoroughPubListRow; index: number }
       meta={pub.pintLabel ?? undefined}
       detail={evidence ? <>
         <p>{evidence.drinkLabel ?? "Drink not recorded"} · {evidence.servingSize || "Serving not recorded"}</p>
-        <ListedPriceSource evidence={evidence} kind={evidence.sourceKind} />
+
       </> : undefined}
       trailing={
         <Link prefetch={false} href={`/pubs/${encodeURIComponent(pub.id)}#ledger`} className="boroughLedgerLink" aria-label={`${pub.name}: price history`}>

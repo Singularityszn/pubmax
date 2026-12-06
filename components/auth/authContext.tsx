@@ -15,7 +15,7 @@ import type { ResumeHint } from "@/lib/authSessionResumeClient";
 import type { MagicLinkResult } from "@/lib/passwordlessAuth";
 
 /** How far a sign-out reaches: this account, or every account on this device. */
-export type SignOutScope = "account" | "device";
+export type SignOutScope = "account" | "device" | "deleted-account";
 
 /** Closing a prompt is not cancelling the email link it already sent. */
 export type CancelAuthAttemptOptions = { keepEmailLink?: boolean };

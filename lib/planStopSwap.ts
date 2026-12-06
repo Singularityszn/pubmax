@@ -20,7 +20,7 @@ export type SwappableStop = SwapAlternative & {
 export type SwapAsk = { priceLed: boolean; confirmedVenueId?: string | null };
 
 type PricedRow = {
-  selectedDrinkPriceEvidence?: { pence: number } | null;
+  selectedDrinkPriceEvidence?: { category: string; pence: number } | null;
   estimatedPintPricePence?: number | null;
 };
 
@@ -35,6 +35,23 @@ export function isPriceLedAsk(context: Partial<Pick<NightContext, "budget" | "bu
 /** The price a stop's card shows: the chosen drink's, or else the pint's. */
 function swapPricePence(row: PricedRow): number | null {
   return row.selectedDrinkPriceEvidence?.pence ?? row.estimatedPintPricePence ?? null;
+}
+
+function pintPence(row: PricedRow): number | null {
+  return row.estimatedPintPricePence ?? null;
+}
+
+/**
+ * The two prices a swap may compare: the chosen drink at both pubs when both
+ * price the same drink, or else the pint at both. Null when no pair is like for like.
+ */
+function comparablePence(before: PricedRow, after: PricedRow): { was: number; now: number; drink: boolean } | null {
+  const was = before.selectedDrinkPriceEvidence;
+  const now = after.selectedDrinkPriceEvidence;
+  if (was && now && was.category === now.category) return { was: was.pence, now: now.pence, drink: true };
+  const wasPint = pintPence(before);
+  const nowPint = pintPence(after);
+  return wasPint === null || nowPint === null ? null : { was: wasPint, now: nowPint, drink: false };
 }
 
 /** Priced pubs first, cheapest first. The sort is stable, so ties keep their order. */
@@ -55,10 +72,14 @@ function chooseSwap(stop: SwappableStop, excluded: ReadonlySet<string>, ask: Swa
   const current = swapPricePence(stop);
   if (!ask.priceLed) return { index: open[0]!.index, held: false };
   const ranked = byPriceThen(open.map(({ alternative, index }) => ({ ...alternative, index })));
-  const fits = ranked.find((row) => {
-    const price = swapPricePence(row);
-    return price !== null && (current === null || price <= current);
-  });
+  const fits = current === null
+    ? ranked.find((row) => swapPricePence(row) !== null)
+    : ranked
+      .flatMap((row) => {
+        const pair = comparablePence(stop, row);
+        return pair && pair.now <= pair.was ? [{ row, now: pair.now }] : [];
+      })
+      .sort((left, right) => left.now - right.now)[0]?.row;
   if (fits) return { index: fits.index, held: false };
   const next = ranked[0]!;
   return { index: next.index, held: current !== null && ask.confirmedVenueId !== next.venueId };
@@ -109,22 +130,21 @@ export function heldSwapLine(
   const choice = chooseSwap(stop, excludedVenueIds, ask);
   const next = choice?.held ? stop.alternatives[choice.index] : undefined;
   if (!next) return null;
-  const price = swapPricePence(next);
-  const current = swapPricePence(stop);
-  const cost = price === null || current === null
-    ? `${next.venueName} has no price yet.`
-    : `${next.venueName} is ${formatPence(price)}, ${formatPence(price - current)} more.`;
+  const pair = comparablePence(stop, next);
+  const cost = pair === null
+    ? `${next.venueName} has no ${swapPricePence(next) === null ? "price" : "price to compare"} yet.`
+    : `${next.venueName} is ${formatPence(pair.now)}, ${formatPence(pair.now - pair.was)} more.`;
   return { venueId: next.venueId, line: `No cheaper pub fits nearby. ${cost} Swap again to take it.` };
 }
 
 /** What a done swap did to the price, said after the pub's name. Empty when nothing to say. */
 export function swapPriceNote(before: SwappableStop, after: SwappableStop): string {
-  const was = swapPricePence(before);
-  const now = swapPricePence(after);
-  if (was === null) return "";
-  if (now === null) return ", which has no price yet";
+  if (swapPricePence(before) === null) return "";
+  const pair = comparablePence(before, after);
+  if (pair === null) return swapPricePence(after) === null ? ", which has no price yet" : "";
+  const { was, now } = pair;
   if (now === was) return "";
-  return `, ${formatPence(Math.abs(now - was))} ${now > was ? "more" : "less"}${swapPriceUnit(before, after)}`;
+  return `, ${formatPence(Math.abs(now - was))} ${now > was ? "more" : "less"}${swapPriceUnit(before, after, pair.drink)}`;
 }
 
 function knownPint(stop: SwappableStop): boolean {
@@ -134,7 +154,7 @@ function knownPint(stop: SwappableStop): boolean {
 }
 
 /** A unit is named only when both prices are for it. */
-function swapPriceUnit(before: SwappableStop, after: SwappableStop): string {
-  if (before.selectedDrinkPriceEvidence && after.selectedDrinkPriceEvidence) return " a drink";
+function swapPriceUnit(before: SwappableStop, after: SwappableStop, drink: boolean): string {
+  if (drink) return " a drink";
   return knownPint(before) && knownPint(after) ? " a pint" : "";
 }

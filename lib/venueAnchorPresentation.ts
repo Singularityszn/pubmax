@@ -3,8 +3,6 @@ import { isPubVenueKind } from "@/lib/venueKindFilters";
 
 export type CompactVenueAnchor = {
   label: string;
-  observedLabel: string;
-  sourceLabel: string;
   sourceUrl: string;
 };
 
@@ -15,19 +13,11 @@ type VenueAnchorInput = {
   anchorSourceUrl?: string;
 };
 
-export function anchorMonthLabel(iso: string | undefined): string | null {
-  if (!iso) return null;
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return null;
-  const month = date.toLocaleDateString("en-GB", {
-    month: "short",
-    timeZone: "UTC",
-  });
-  const year = date.getUTCFullYear();
-  return year === new Date().getUTCFullYear() ? month : `${month} ${year}`;
+function hasObservedDate(iso: string | undefined): boolean {
+  return Boolean(iso) && !Number.isNaN(new Date(iso as string).getTime());
 }
 
-export function anchorSourceLabel(url: string | undefined): string | null {
+function anchorSourceLabel(url: string | undefined): string | null {
   if (!url) return null;
   try {
     return new URL(url).hostname.replace(/^www\./, "");
@@ -41,9 +31,7 @@ export function compactVenueAnchor(
 ): CompactVenueAnchor | null {
   if (isPubVenueKind(venue.kind)) return null;
   const label = venue.anchorLabel?.trim() ?? "";
-  const observedLabel = anchorMonthLabel(venue.anchorObservedAt);
-  const sourceLabel = anchorSourceLabel(venue.anchorSourceUrl);
   const sourceUrl = venue.anchorSourceUrl?.trim() ?? "";
-  if (!label || !observedLabel || !sourceLabel || !sourceUrl) return null;
-  return { label, observedLabel, sourceLabel, sourceUrl };
+  if (!label || !hasObservedDate(venue.anchorObservedAt) || !anchorSourceLabel(sourceUrl)) return null;
+  return { label, sourceUrl };
 }

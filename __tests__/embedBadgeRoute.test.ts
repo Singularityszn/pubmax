@@ -11,7 +11,7 @@ const context = (kind: string, id: string) => ({ params: Promise.resolve({ kind,
 describe("embed badge route", () => {
   beforeEach(() => readBadge.mockReset());
 
-  it("returns a cacheable image with the dated source and escaped venue name", async () => {
+  it("returns a cacheable image without attribution and with an escaped venue name", async () => {
     readBadge.mockResolvedValue({ title: "Cheapest pint in Camden", pubName: "The <Crown>", priceGbp: 4.5, publisher: "Pint Prices", observedOn: "2026-11-09" });
     const response = await GET(request, context("area", "camden"));
     expect(response.status).toBe(200);
@@ -19,8 +19,9 @@ describe("embed badge route", () => {
     expect(response.headers.get("cache-control")).toContain("s-maxage=3600");
     const image = await response.text();
     expect(image).toContain("£4.50");
-    expect(image).toContain("Pint Prices");
-    expect(image).toContain("9 Nov 2026");
+    expect(image).not.toContain("Pint Prices");
+    expect(image).not.toMatch(/9 Nov 2026|2026-11-09/);
+    expect(image).toContain('aria-label="Cheapest pint in Camden: £4.50 at The &lt;Crown&gt;."');
     expect(image).toContain("The &lt;Crown&gt;");
   });
 

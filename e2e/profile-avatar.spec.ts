@@ -86,7 +86,6 @@ async function installOwnedProfileBoundary(page: Page): Promise<void> {
       body: JSON.stringify({
         complete: true,
         handle: LOOP_HANDLE,
-        dateOfBirth: "1995-06-15",
       }),
     });
   });

@@ -113,7 +113,7 @@ export default function TonightYourPubs() {
       <ul className="tonightYourPubsList" data-testid="tonight-your-pubs">
         {shelf.rows.map((row) => (
           <li key={row.venueId} className="tonightYourPubsRow">
-            <Link prefetch={false} className="tonightYourPubsLink pressable" href={row.href}>
+            <Link<string> prefetch={false} className="tonightYourPubsLink pressable" href={row.href}>
               <span className="tonightYourPubsBody">
                 <span className="tonightYourPubsName">{row.name}</span>
                 <span className="tonightYourPubsMeta">{row.listType}</span>
@@ -125,7 +125,7 @@ export default function TonightYourPubs() {
       </ul>
       <p className="tonightYourPubsFoot">
         {shelf.deviceOnly ? <span>{TONIGHT_YOUR_PUBS_DEVICE_NOTE} </span> : null}
-        <Link prefetch={false} className="tonightYourPubsMore" href={foot.href}>
+        <Link<string> prefetch={false} className="tonightYourPubsMore" href={foot.href}>
           {foot.label}
         </Link>
       </p>

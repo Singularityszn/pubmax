@@ -1,3 +1,4 @@
+import { requireJsonObject } from "@/lib/boundedRequest.server";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { clientIp, hashIp } from "@/lib/supabase";
 import { isLimited } from "@/lib/pintDrops";
@@ -10,10 +11,11 @@ import {
   planGroundingRejectionError,
 } from "@/lib/planGrounding.server";
 import { planMemberCapability } from "@/lib/planMemberCapability";
+import { deferPlanEditNotice } from "@/lib/planCrewAlerts.server";
 import { readOwnedNightReceipt, type OwnedNightReceiptRead } from "@/lib/nightReceipt.server";
 import { planSigningUnavailableResponse } from "@/lib/planSigningHttp.server";
 import { resolvePlanProjection } from "@/lib/planPrivacyBoundary.server";
-import { canonicalPlanRoute } from "@/lib/planRoute";
+import { canonicalPlanRoute, startStopChanged } from "@/lib/planRoute";
 import { planCollaborationStore } from "@/lib/planCollaborationStore";
 import { planInviteToken, planMemberIdentityResult, planStateResult, planStore, type PlanWriteError } from "@/lib/planStore";
 import { assertServerEnv } from "@/lib/serverEnv";
@@ -169,7 +171,7 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
   const { id } = await context.params;
   if (!isPlanId(id)) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   let body: Record<string, unknown>;
-  try { body = await request.json() as Record<string, unknown>; } catch { return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400); }
+  try { body = requireJsonObject(await request.json()); } catch { return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400); }
   const status = typeof body.status === "string" && (PLANNED_NIGHT_STATUSES as readonly string[]).includes(body.status) ? body.status as typeof PLANNED_NIGHT_STATUSES[number] : undefined;
   const nightContext = body.context === undefined ? undefined : cleanNightContext(body.context);
   const hasStops = body.stops !== undefined;
@@ -179,10 +181,14 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
   if (hasStops && (!canonicalStops || !isPlanStopCount(canonicalStops.length) || expectedRouteRevision === undefined || status)) return publicApiError(`Choose ${PLAN_STOP_COUNT_RANGE_SENTENCE} different listed stops and use the latest route version.`, "PLAN_ROUTE_INVALID", 400);
   if (!hasStops && !status && !nightContext) return publicApiError("Choose what to update.", "PLAN_UPDATE_INVALID", 400);
   let stops = canonicalStops;
+  let startChanged = false;
+  let savedAnchor: string | null = null;
   if (canonicalStops) {
     const current = await planStateResult(id);
     if (!current.ok) return publicApiError("Plan data is temporarily unavailable.", "PLAN_STORE_UNAVAILABLE", 503, { retryable: true });
     if (!current.plan) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+    startChanged = startStopChanged(current.plan.stops, canonicalStops);
+    savedAnchor = current.plan.plan.anchorVenueId ?? null;
     stops = (await resolvePlanSelectedDrinkPriceEvidence(canonicalStops, body.stops as unknown[], nightContext ?? current.plan.context))
       .map((stop, position) => ({ ...stop, position }));
   }
@@ -193,9 +199,10 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
   const result = await planStore().update(id, planMemberCapability(request, body.memberToken), {
     ...(status ? { status } : {}),
     ...(nightContext ? { context: nightContext } : {}),
-    ...(stops ? { stops, expectedRouteRevision, groundedUpgrade: upgrade.groundedUpgrade } : {}),
+    ...(stops ? { stops, expectedRouteRevision, groundedUpgrade: upgrade.groundedUpgrade || Boolean(savedAnchor && stops[0]?.venueId === savedAnchor) } : {}),
   });
   if (!result.ok) return planUpdateError(result.error);
+  if (startChanged) deferPlanEditNotice(id);
   // The first grounded route transition emits plan_accepted once - the
   // token key is planId-scoped, so replays and later route edits never re-count.
   if (upgrade.groundedUpgrade && result.plan.plan.outcome === "route" && result.plan.plan.routeReadyAt) {

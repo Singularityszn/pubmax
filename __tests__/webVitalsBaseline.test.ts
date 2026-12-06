@@ -29,6 +29,7 @@ import {
   type VitalsRecord,
 } from "@/lib/webVitalsBaseline";
 import { defined } from "@/__tests__/helpers/defined";
+import { findComparableProductTimingRegressions, findComparableVitalsRegressions } from "@/e2e/helpers/cwvComparison";
 
 // The always-on half of the speed rating.
 //
@@ -53,6 +54,46 @@ const invalidNumbers = [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_IN
 const validSample = { lcpMs: 1000, inpMs: 40, cls: 0, interacted: true };
 
 describe("the regression rule", () => {
+  it("fences only route metrics measured by the baseline method", () => {
+    const paths = ["/", "/map", "/near", "/pal", "/plan", "/today", "/tonight"];
+    const baseline: VitalsRecord[] = (["mobile", "desktop"] as const).flatMap((device) =>
+      (["cold", "warm"] as const).flatMap((temperature) =>
+        paths.map((path) => record({ path, device, temperature })),
+      ),
+    );
+    const measured = new Map(baseline.map((row) => [
+      vitalsRecordKey(row.path, row.device, row.temperature),
+      { lcpMs: 10000, inpMs: 10000, cls: 10 },
+    ]));
+    const actual = findComparableVitalsRegressions(baseline, measured, "2026-09-06")
+      .map(({ key, metric }) => `${key}:${metric}`).sort();
+    const expected = (["mobile", "desktop"] as const).flatMap((device) =>
+      (["cold", "warm"] as const).flatMap((temperature) =>
+        ["/", "/map", "/near", "/plan"].flatMap((path) =>
+          (path === "/plan" || path === "/" ? ["lcpMs", "cls"] : ["lcpMs", "inpMs", "cls"])
+            .map((metric) => `${device}:${temperature}:${path}:${metric}`),
+        ),
+      ),
+    ).sort();
+    expect(actual).toEqual(expected);
+    expect(findComparableVitalsRegressions(baseline, measured, "2026-12-05")).toHaveLength(baseline.length * 3);
+  });
+  it("fences every comparable product timing on both devices", () => {
+    const baseline: ProductTimingRecord[] = ["mobile", "desktop"].flatMap((device) =>
+      ["map-usable-venues", "map-venue-sheet", "plan-editable", "plan-acknowledged-save"].map((key) => ({
+        key, label: key, device: device as "mobile" | "desktop", startedAt: "navigation", ms: 1000,
+      })),
+    );
+    const measured = new Map(baseline.map((row) => [
+      productTimingKey(row.key, row.device), row.ms * 10 + 10000,
+    ]));
+    const regressions = findComparableProductTimingRegressions(baseline, measured, "2026-09-06");
+    expect(regressions.map((row) => row.key).sort()).toEqual([
+      "desktop:map-usable-venues", "mobile:map-usable-venues",
+      "desktop:map-venue-sheet", "mobile:map-venue-sheet",
+    ].sort());
+    expect(findComparableProductTimingRegressions(baseline, measured, "2026-12-05")).toHaveLength(baseline.length);
+  });
   it("takes the larger of the percentage and the floor, so a small figure is not fenced to the pixel", () => {
     // 40 ms + 50% is 60; the 80 ms floor is larger, so the floor wins.
     expect(regressionCeiling("inpMs", 40)).toBe(120);

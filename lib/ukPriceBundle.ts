@@ -38,6 +38,7 @@ import {
   standingCarriesAuthority,
 } from "@/lib/priceTier";
 import { isLivePintBundleRow } from "@/lib/priceRowEligibility.mjs";
+import { isNonDrinkMenuItem } from "@/lib/nonDrinkMenuItem.mjs";
 
 export const UK_PRICE_BUNDLE_VERSION = 1;
 
@@ -109,7 +110,7 @@ export type UkPriceBundleRow = {
  * as category and price so other drinks on these menus still publish.
  */
 const CATEGORY_QUARANTINE: ReadonlyArray<
-  Pick<UkPriceBundleRow, "sourceUrl" | "category" | "priceGbp" | "drinkLabel">
+  Pick<UkPriceBundleRow, "sourceUrl" | "category" | "priceGbp" | "drinkLabel"> & Partial<Pick<UkPriceBundleRow, "observedAt" | "servingSize">>
 > = [
   { sourceUrl: "https://www.theploughstjohnshill.co.uk/the-bar/", category: "gin", priceGbp: 9, drinkLabel: "0% Tropical Negroni Three Spirit Livener, Lyres Italian Spritz, Tanqueray 0.0%" },
   { sourceUrl: "https://www.theploughstjohnshill.co.uk/the-bar/", category: "shot", priceGbp: 12, drinkLabel: "1.50 Picante Spritz Altos Plata tequila, Beesou honey, green chilli, lime, soda" },
@@ -316,7 +317,87 @@ const CATEGORY_QUARANTINE: ReadonlyArray<
   // A cocktail and a shot the 2026-09 reads filed as beer.
   { sourceUrl: "https://www.thebullsheadhotel.co.uk/food-drink/", category: "beer", priceGbp: 12, drinkLabel: "0 Negroni Beefeater gin, Campari, Martini Rosso, Angostura bitters, brown sugar" },
   { sourceUrl: "http://the-bellinn.com/drinkmenu.html", category: "beer", priceGbp: 2.2, drinkLabel: "(red bull + J\u00e4germeister) Baby Guinness" },
+  { sourceUrl: "https://www.thetalbotbrockley.co.uk/s/Drinks-Menu.pdf", observedAt: "2026-09-21T18:28:49.904Z", category: "beer", priceGbp: 2.9 },
+  { sourceUrl: "https://www.the-chequers-ettington.co.uk/s/Drinks-Menu.pdf", observedAt: "2026-09-04T17:32:27.524Z", category: "beer", priceGbp: 2.35 },
+  { sourceUrl: "http://www.theoldinnskye.co.uk/assets/drink-and-food-menu-2020.pdf", observedAt: "2026-09-04T17:48:11.446Z", category: "beer", priceGbp: 2.1 },
+  { sourceUrl: "https://redlionpub.co.uk/images/menu/WEB_ORL-Drinks-Menu_Final.pdf", observedAt: "2026-09-04T17:31:11.607Z", category: "beer", priceGbp: 3.15 },
+  { sourceUrl: "https://thestonehengeinn.co.uk/wp-content/uploads/2025/01/Drink_Menu_Update_REV-01.pdf", observedAt: "2026-09-04T17:18:54.431Z", category: "beer", priceGbp: 2.5 },
+  { sourceUrl: "https://thetallyhopub.co.uk/wp-content/uploads/2025/01/TALLY-HO-Drinks-compressed.pdf", observedAt: "2026-09-21T18:59:58.124Z", category: "beer", priceGbp: 3.5 },
+  { sourceUrl: "https://townoframsgate.pub/wp-content/uploads/2026/06/Drinks-and-wine-TOR-0526.pdf", observedAt: "2026-09-21T18:38:08.195Z", category: "beer", priceGbp: 3.05 },
+  { sourceUrl: "https://stonemasonsarms.co.uk/wp-content/uploads/2026/05/Stonemasons-Drinks-Menu-April-2026.pdf", observedAt: "2026-09-21T18:35:05.223Z", category: "beer", priceGbp: 3.5 },
+  { sourceUrl: "https://www.thehandinhandwimbledon.co.uk/food-drink/", observedAt: "2026-09-21T18:22:05.247Z", category: "beer", priceGbp: 2.95 },
+  { sourceUrl: "https://www.thescolthead.co.uk/scolt-head/wp-content/uploads/2022/10/TheScoltHead_WineDrinks_0525_mb_02.pdf", observedAt: "2026-09-21T18:52:44.067Z", category: "beer", priceGbp: 2 },
+  { sourceUrl: "https://queenofcups.co.uk/wordpress2/wp-content/uploads/2026/04/Drinks-march-2026-2.pdf", observedAt: "2026-09-04T17:18:35.826Z", category: "beer", priceGbp: 2 },
+  { sourceUrl: "https://enidstreettavern.com/taplist", observedAt: "2026-10-18T20:49:30.822Z", category: "beer", priceGbp: 2 },
+  { sourceUrl: "https://thedukeofnorthumberland.co.uk/wp-content/uploads/2025/03/The-Duke-Price-List-April-2025.pdf", observedAt: "2026-09-04T17:44:54.586Z", category: "beer", priceGbp: 2.4 },
+  { sourceUrl: "https://bullhousebrewco.com/collections/beer", observedAt: "2026-09-04T14:12:54.961Z", category: "beer", priceGbp: 3 },
+  { sourceUrl: "https://www.talkingtides.com/beer-shop/", observedAt: "2026-09-04T14:12:45.792Z", category: "beer", priceGbp: 3 },
+  { sourceUrl: "https://georgeanddragonacton.co.uk/drinks-menu", observedAt: "2026-09-21T18:39:30.829Z", category: "beer", priceGbp: 3.5 },
+  { sourceUrl: "https://thebrownswood.co.uk/drinks-menu/", observedAt: "2026-09-21T18:56:51.214Z", category: "beer", priceGbp: 2.6, drinkLabel: "~ 1/2 pint Tonic, Slim Tonic, Ginger Ale / Beer" },
+  { sourceUrl: "https://thebrownswood.co.uk/drinks-menu/", observedAt: "2026-09-21T18:56:51.214Z", category: "coffee", priceGbp: 4.3, drinkLabel: "Liquors Amaretto Lazzaroni" },
+  { sourceUrl: "https://thebrownswood.co.uk/drinks-menu/", observedAt: "2026-09-21T18:56:51.214Z", category: "rum", priceGbp: 8, drinkLabel: "Paloma" },
+  { sourceUrl: "https://thebrownswood.co.uk/drinks-menu/", observedAt: "2026-09-21T18:56:51.214Z", category: "vodka", priceGbp: 4, drinkLabel: "Virgin Bloody Mary AF" },
+  { sourceUrl: "https://www.maltandhopslondon.co.uk/menu/drinks/", observedAt: "2026-09-21T19:00:26.050Z", category: "coffee", priceGbp: 1.5, drinkLabel: "Highland Spring Water Sparkling" },
+  { sourceUrl: "https://thegallimaufry.co.uk/food-drink/", observedAt: "2026-09-04T13:40:39.833Z", category: "wine", priceGbp: 3, servingSize: "330ml", drinkLabel: "Ting Grapefruit Soda" },
+  { sourceUrl: "http://roseandcrownn16.co.uk/sunday-menu/", observedAt: "2026-09-21T18:56:24.089Z", category: "wine", priceGbp: 5, drinkLabel: "Virgin Mary" },
+  { sourceUrl: "https://www.almawandsworth.com/food-drink/", observedAt: "2026-09-21T18:27:10.841Z", category: "coffee", priceGbp: 6, drinkLabel: "Affogato (vg) Vanilla ice cream, shot of hot espresso" },
+  { sourceUrl: "https://www.almawandsworth.com/food-drink/", observedAt: "2026-09-21T18:27:10.841Z", category: "shot", priceGbp: 9, drinkLabel: "olate & salted caramel ice cream, toasted hazelnuts, chocolate sauce / 441 Kcal" },
+  { sourceUrl: "https://jollycoopers.co.uk/menu", observedAt: "2026-11-22T18:03:53.079Z", category: "other", drinkLabel: "Baileys", servingSize: "25ml", priceGbp: 4.5 },
+  { sourceUrl: "https://jollycoopers.co.uk/menu", observedAt: "2026-11-22T18:03:53.079Z", category: "other", drinkLabel: "Baileys", servingSize: "50ml", priceGbp: 9 },
+  { sourceUrl: "https://www.thealbionpub.com/uploads/drink.pdf?v=1772220206", observedAt: "2026-12-02T20:05:37.035Z", category: "soft-drink", priceGbp: 1.9, drinkLabel: "DRAFT COKE MIXER" },
+  { sourceUrl: "https://www.thealbionpub.com/uploads/drink.pdf?v=1772220206", observedAt: "2026-12-02T20:05:37.035Z", category: "soft-drink", priceGbp: 1.9, drinkLabel: "COKE ZERO MIXER" },
+  { sourceUrl: "https://www.thealbionpub.com/uploads/drink.pdf?v=1772220206", observedAt: "2026-12-02T20:05:37.035Z", category: "soft-drink", priceGbp: 1.9, drinkLabel: "LEMONADE MIXER" },
+  { sourceUrl: "https://www.thealbionpub.com/uploads/drink.pdf?v=1772220206", observedAt: "2026-12-02T20:05:37.035Z", category: "soft-drink", priceGbp: 1.9, drinkLabel: "SODA WATER MIXER" },
+  { sourceUrl: "https://www.thealbionpub.com/uploads/drink.pdf?v=1772220206", observedAt: "2026-09-21T18:35:11.734Z", category: "soft-drink", priceGbp: 1.9 },
+  { sourceUrl: "https://www.thealbionpub.com/uploads/drink.pdf?v=1772220206", observedAt: "2026-09-21T18:35:11.734Z", category: "beer", priceGbp: 6 },
+  { sourceUrl: "https://www.thealbionpub.com/uploads/drink.pdf?v=1772220206", observedAt: "2026-09-21T18:35:11.734Z", category: "gin", priceGbp: 3.5 },
+  { sourceUrl: "https://www.thealbionpub.com/uploads/drink.pdf?v=1772220206", observedAt: "2026-09-21T18:35:11.734Z", category: "wine", priceGbp: 6 },
+  { sourceUrl: "https://www.therebelinn.com/drinks", observedAt: "2026-09-21T18:23:05.326Z", category: "beer", priceGbp: 3.75 },
+  { sourceUrl: "https://www.therebelinn.com/drinks", observedAt: "2026-09-21T18:23:05.326Z", category: "wine", priceGbp: 3.75, drinkLabel: "Buckfast Buckfast Tonic Wine" },
+  // Later reads list each of these drinks by name alone.
+  { sourceUrl: "https://www.smallbeern8.co.uk/drinks", observedAt: "2026-09-04T13:47:21.747Z", category: "gin", priceGbp: 10, drinkLabel: "Mai Tai White Rum, Dark Rum, Cointreau, Almond, Lime" },
+  { sourceUrl: "https://www.smallbeern8.co.uk/drinks", observedAt: "2026-09-04T13:47:21.747Z", category: "vodka", priceGbp: 10, drinkLabel: "Clover Club Sacred Gin, Lemon, Dry Vermouth Raspberry Syrup, Egg White \u200b" },
+  { sourceUrl: "https://www.theguardhousewoolwich.co.uk/food-and-drink/", observedAt: "2026-10-17T12:29:05.127Z", category: "soft-drink", priceGbp: 4.2, drinkLabel: "Raspberry & Rose Fever-Tree Raspberry & Rose Lemonade" },
+  { sourceUrl: "https://www.theguardhousewoolwich.co.uk/food-and-drink/", observedAt: "2026-10-17T12:29:05.127Z", category: "soft-drink", priceGbp: 4.2, drinkLabel: "Sicilian lemon Fever-Tree Sicilian Lemonade" },
+  { sourceUrl: "https://www.theguardhousewoolwich.co.uk/food-and-drink/", observedAt: "2026-10-17T12:29:05.127Z", category: "soft-drink", priceGbp: 4.7, drinkLabel: "TRIP Elderflower Mint Magnesium, Lion's Mane, Lemon Balm 22kcal" },
+  // The 2026-12-02 read of the same menu no longer lists these drinks.
+  { sourceUrl: "https://www.greeneking.co.uk/pubs/greater-london/rutland-arms/menu", observedAt: "2026-11-30T23:54:21.272Z", category: "wine", priceGbp: 47.5, servingSize: "bottle", drinkLabel: "La Ruchette Doree Cotes du Rhone" },
+  { sourceUrl: "https://www.greeneking.co.uk/pubs/greater-london/lamb-and-flag/menu", observedAt: "2026-12-01T00:00:24.369Z", category: "wine", priceGbp: 31, servingSize: "bottle", drinkLabel: "Picpoul de Pinet, Mirou, France" },
 ];
+
+/**
+ * The 2026-12-02 read of each of these menus states none of the lines the
+ * 2026-09-21 read wrote, so that older reading no longer publishes.
+ */
+const GREENE_KING_SUPERSEDED_READ_DAY = "2026-09-21";
+const GREENE_KING_REREAD_MENUS = new Set([
+  "https://www.greeneking.co.uk/pubs/greater-london/anchor-bankside/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/bag-o-nails/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/blue-posts/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/crown/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/goat-tavern/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/golden-lion-st-james-s/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/kings-head/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/lamb-and-flag/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/leicester-arms/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/museum-tavern/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/plumbers-arms/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/prospect-of-whitby/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/punch-and-judy/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/rising-sun/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/rutland-arms/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/salisbury/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/sawyers-arms/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/ship/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/swan/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/tabard/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/three-tuns/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/two-chairmen/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/yacht/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/ye-olde-cock-tavern/menu",
+  "https://www.greeneking.co.uk/pubs/surrey/druids-head/menu",
+]);
 
 /**
  * A leading decimal fragment can come from a legacy price split that also
@@ -327,9 +408,13 @@ const TRUNCATED_PRICE_LABEL = /^\.\d/;
 
 export function isCategoryQuarantined(row: UkPriceBundleRow): boolean {
   return row.lane === "site-harvest" && row.standing === "listed" &&
-    (TRUNCATED_PRICE_LABEL.test(row.drinkLabel ?? "") || CATEGORY_QUARANTINE.some((item) =>
+    (isNonDrinkMenuItem(row.drinkLabel) || (row.category === "cocktail" && /^0(?:\.0+)?\s*%\s/.test(row.drinkLabel ?? "")) ||
+    TRUNCATED_PRICE_LABEL.test(row.drinkLabel ?? "") ||
+    (GREENE_KING_REREAD_MENUS.has(row.sourceUrl ?? "") && row.observedAt.startsWith(GREENE_KING_SUPERSEDED_READ_DAY)) ||
+    CATEGORY_QUARANTINE.some((item) =>
       item.sourceUrl === row.sourceUrl && item.category === row.category &&
-      item.priceGbp === row.priceGbp && item.drinkLabel === row.drinkLabel,
+      item.priceGbp === row.priceGbp && item.drinkLabel === row.drinkLabel &&
+      (item.observedAt === undefined || (item.observedAt === row.observedAt && row.servingSize === item.servingSize)),
     ));
 }
 
@@ -487,6 +572,8 @@ function bundlePriceInputs(rows: readonly UkPriceBundleRow[]): {
           sourceUrl: listed.sourceUrl as string,
           observedAt: listed.observedAt,
           publisher: typeof listed.publisher === "string" ? listed.publisher.trim() || null : null,
+          ...(listed.lane === "site-harvest" ? { provenance: "first-party", checkedAt: listed.observedAt } : {}),
+          ...(listed.lane === "listing-site" ? { provenance: "third-party-reported" } : {}),
           ...(listed.drinkLabel !== undefined ? { drinkLabel: listed.drinkLabel } : {}),
           ...(listed.servingSize !== undefined ? { servingSize: listed.servingSize } : {}),
         }

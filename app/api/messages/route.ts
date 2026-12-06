@@ -20,13 +20,13 @@
 // means a read could not run, rather than that there are no conversations.
 // EVERY write action is rate-limited per handle (~20/min)
 // by one limiter above the action switch, and a recipient handle must resolve to
-// a live profile before any conversation row is written. Opening and sending
-// also ask the one adult gate, and a block in either direction (or between any
-// two members of a new group) refuses with one sentence that names nobody.
+// a live profile before any conversation row is written. A block in either
+// direction (or between any two members of a new group) refuses with one
+// sentence that names nobody.
 
 import { publicApiError, publicApiErrorFromStatus } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
-import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
+import { boundedJson, RequestBodyTooLargeError, requireJsonObject } from "@/lib/boundedRequest.server";
 import { requireLinkedActor } from "@/lib/messageAuth";
 import {
   cleanGroupTitle,
@@ -40,7 +40,6 @@ import { broadcastMessageSent, deferMessagesSignal } from "@/lib/messagesBroadca
 import { notifyMessageRecipients } from "@/lib/messageNotifications.server";
 import { attachParticipantCards } from "@/lib/messageParticipantCards.server";
 import {
-  messageAdultRefusal,
   messageSuspendedRefusal,
   messageBlockRefusal,
   messageMatesRefusal,
@@ -57,6 +56,9 @@ import {
   type ProfileRecord,
 } from "@/lib/profileStore";
 import { assertServerEnv } from "@/lib/serverEnv";
+import { requireVerifiedSocialActor } from "@/lib/socialAccessServer";
+import { isSocialPostId } from "@/lib/socialPostPermalink";
+import { readSocialStory } from "@/lib/socialStoryStore.server";
 import { clientIp, hashIp } from "@/lib/supabase";
 import { readString } from "@/lib/textClean";
 
@@ -109,7 +111,7 @@ export async function POST(request: Request): Promise<Response> {
 
   let body: Record<string, unknown>;
   try {
-    body = (await boundedJson(request)) as Record<string, unknown>;
+    body = requireJsonObject(await boundedJson(request));
   } catch (error) {
     if (error instanceof RequestBodyTooLargeError) return publicApiError("Request body is too large.", "PAYLOAD_TOO_LARGE", 413);
     return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
@@ -151,12 +153,6 @@ export async function POST(request: Request): Promise<Response> {
     return publicApiErrorFromStatus(ownership.error, ownership.status);
   }
 
-  // MESSAGING IS FOR OVER-18s, asked through the one adult gate before any
-  // conversation row is written. The refusal carries the contribution gate's
-  // `status`, so the surface can offer the one tap.
-  const adultRefusal = await messageAdultRefusal(actor.userId);
-  if (adultRefusal) return adultRefusal;
-
   // A suspended account opens and sends nothing (0224).
   const suspended = await messageSuspendedRefusal(handle);
   if (suspended) return suspended;
@@ -179,8 +175,6 @@ export async function POST(request: Request): Promise<Response> {
     // nobody: the sender is never told which side set it.
     const blockRefusal = await messageBlockRefusal([handle, other]);
     if (blockRefusal) return blockRefusal;
-    // Mates only for a NEW conversation until the age check is live
-    // (lib/messageSafety.ts); a pair that already has one keeps reaching it.
     const matesRefusal = await messageNewPairMatesRefusal(handle, other);
     if (matesRefusal) return matesRefusal;
   }
@@ -198,28 +192,44 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   if (action === "send") {
-    const messageBody = readString(body.body);
-    if (!messageBody) return publicApiError("Write a message.", "INVALID_REQUEST", 400);
-    const conversationId = await store.openConversation(handle, other);
-    if (!conversationId) {
-      return publicApiError("Couldn't open that conversation.", "UNAVAILABLE", 503, { retryable: true });
-    }
-    const sent = await store.send(conversationId, handle, messageBody, undefined, {
-      clientMessageId: readString(body.clientMessageId) ?? undefined,
-    });
-    if (!sent) {
-      // Store miss / write failure after validation — degraded dependency, not 400.
-      return publicApiError("Couldn't send that message.", "UNAVAILABLE", 503, { retryable: true });
-    }
-    // The nudge is a courtesy and the row is already stored, so the 201 does not
-    // wait on it: a degraded Realtime used to add its whole timeout to a send.
-    deferMessagesSignal(async () => {
-      await Promise.allSettled([broadcastMessageSent(conversationId, [handle, other]), notifyMessageRecipients(sent.message)]);
-    });
-    return jsonNoStore({ message: sent.message, conversationId }, { status: 201 });
+    return sendDirectMessage(request, body, store, handle, other);
   }
 
   return publicApiError("Unknown action.", "INVALID_REQUEST", 400);
+}
+
+async function storyReplyRefusal(request: Request, storyId: unknown, handle: string, recipient: string) {
+  const missing = () => publicApiError("Story not found.", "NOT_FOUND", 404);
+  if (!isSocialPostId(storyId)) return missing();
+  try {
+    const access = await requireVerifiedSocialActor(request);
+    if (!access.ok || access.actor.handle !== handle) return missing();
+    const story = await readSocialStory(access.actor, storyId);
+    return story && !story.owned && story.authorHandle === recipient && story.state === "approved" ? null : missing();
+  } catch {
+    return publicApiError("Story reply is unavailable.", "UNAVAILABLE", 503, { retryable: true });
+  }
+}
+
+async function sendDirectMessage(request: Request, body: Record<string, unknown>, store: ReturnType<typeof messagesStore>, handle: string, other: string) {
+  const text = readString(body.body);
+  if (!text) return publicApiError("Write a message.", "INVALID_REQUEST", 400);
+  let messageBody = text;
+  if (body.storyId !== undefined) {
+    const refusal = await storyReplyRefusal(request, body.storyId, handle, other);
+    if (refusal) return refusal;
+    messageBody = `Reply to your story: ${text}`;
+  }
+  const conversationId = await store.openConversation(handle, other);
+  if (!conversationId) return publicApiError("Couldn't open that conversation.", "UNAVAILABLE", 503, { retryable: true });
+  const sent = await store.send(conversationId, handle, messageBody, undefined, {
+    clientMessageId: readString(body.clientMessageId) ?? undefined,
+  });
+  if (!sent) return publicApiError("Couldn't send that message.", "UNAVAILABLE", 503, { retryable: true });
+  deferMessagesSignal(async () => {
+    await Promise.allSettled([broadcastMessageSent(conversationId, [handle, other]), notifyMessageRecipients(sent.message)]);
+  });
+  return jsonNoStore({ message: sent.message, conversationId }, { status: 201 });
 }
 
 /**
@@ -262,7 +272,6 @@ async function openGroup(
   // them, with the same sentence a pair gets, so it names nobody.
   const blockRefusal = await messageBlockRefusal([handle, ...members]);
   if (blockRefusal) return blockRefusal;
-  // The opener must be mates with every member until the age check is live.
   const matesRefusal = await messageMatesRefusal(handle, members);
   if (matesRefusal) return matesRefusal;
   const opened = await store.openGroupConversation(

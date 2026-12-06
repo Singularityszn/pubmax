@@ -14,10 +14,10 @@ const PAST_NIGHT_ASK_RE = /\b(?:what|where|when|how much)\b[^?]*\b(?:i|my)\b[^?]
 
 const TOOL_PROGRESS: Readonly<Record<string, string>> = {
   search_venues: "Checking the listed pubs.",
-  cheapest_pint_near: "Checking the listed pints.",
+  cheapest_pint_near: "Loading prices…",
   propose_plan: "Checking which listed pubs walk as a crawl.",
   whats_on: "Checking the listings.",
-  venue_prices: "Checking the price record.",
+  venue_prices: "Loading prices…",
   venue_drinks: "Checking the drinks record.",
   venue_heritage: "Checking the pub's record.",
   tonight_now: "Checking what is listed tonight.",

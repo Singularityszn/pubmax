@@ -51,9 +51,10 @@ export default function CityRivalryTable({
               <span className="srOnly">Rank {index + 1}</span>
             </td>
             <th scope="row" className="leaderboardName">
-              <Link
+              <Link<string>
                 className="cityRivalryLink"
                 href={cityMapShareUrl(entry.cityId)}
+                prefetch={false}
                 onClick={() => writePreferredCity(entry.cityId)}
               >
                 <span className="leaderboardPub">{entry.displayName}</span>

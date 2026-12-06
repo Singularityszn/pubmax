@@ -13,7 +13,7 @@ export function CityPubsOnlyNoteLine({ note }: { note: Note }) {
   return (
     <p className="cityPubsOnlyNote" role="note">
       <span>{note.text}</span>{" "}
-      <Link prefetch={false} href={note.href} className="cityPubsOnlyNoteLink">
+      <Link<string> prefetch={false} href={note.href} className="cityPubsOnlyNoteLink">
         {note.linkLabel}
       </Link>
     </p>
@@ -27,7 +27,7 @@ function subscribeStage(onChange: () => void): () => void {
 }
 
 function stageSnapshot(): Element | null {
-  return document.querySelector(".mapStage");
+  return document.querySelector(".exploreMapNotice") ?? document.querySelector(".mapStage");
 }
 
 function serverStageSnapshot(): Element | null {

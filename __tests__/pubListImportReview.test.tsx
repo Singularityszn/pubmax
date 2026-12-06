@@ -7,7 +7,7 @@ const api = vi.hoisted(() => ({ json: vi.fn(), track: vi.fn() }));
 vi.mock("@/lib/authedFetch", () => ({ authedActionJson: api.json }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: api.track }));
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
-import { ImportSession } from "@/components/plan/PubListImport";
+import { ImportSession } from "@/components/plan/PubListImportSession";
 
 let host: HTMLDivElement;
 let root: Root;

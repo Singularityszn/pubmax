@@ -37,9 +37,8 @@ import PlanStopCountPicker from "@/components/plan/PlanStopCountPicker";
 export { DESCRIBE_FIRST_CHIPS };
 
 /**
- * The priced route the page leads with (lib/planStarter.ts). The server
- * renders `route`, so the price bands and the source caption it prints stay
- * out of the script a first visit downloads.
+ * The priced starter in suggestions (lib/planStarter.ts). The server renders
+ * `route` so its display logic stays out of the client script.
  */
 export type PlanEntryStarter = {
   /** The words the route answers. Plan it on an empty field plans them. */
@@ -52,7 +51,7 @@ export type PlanEntryStarter = {
  * to type. Two pub nights and one Culture Crawl, in one row, all from the closed
  * sets (the full lists still serve `?occasion=` links and Tonight).
  */
-export const DESCRIBE_FIRST_SHOWN_EXAMPLES: readonly { key: string; label: string; query: string; culture: boolean }[] = [
+const DESCRIBE_FIRST_SHOWN_EXAMPLES: readonly { key: string; label: string; query: string; culture: boolean }[] = [
   ...DESCRIBE_FIRST_CHIPS.slice(0, 2).map((query) => ({ key: query, label: query, query, culture: false })),
   ...CULTURE_CRAWL_CHIPS.slice(0, 1).map((chip) => ({ key: chip.id, label: chip.label, query: chip.query, culture: true })),
 ];
@@ -70,6 +69,7 @@ const serverRememberedOneTapSlug = () => "";
 export default function PlanDescribeFirst({
   onSubmit,
   onGuideMeInstead,
+  onMakeOwnCrawl,
   onQueryChange,
   onPrefillQueryChange,
   initialQuery = "",
@@ -82,6 +82,7 @@ export default function PlanDescribeFirst({
   onSubmit: (query: string, stopCount?: PlanStopCount) => void;
   /** The guide takes the count this form holds when the reader chose it or their words named it. */
   onGuideMeInstead: (stopCount?: PlanStopCount) => void;
+  onMakeOwnCrawl?: () => void;
   onQueryChange?: (query: string) => void;
   /** External handoffs only: URL or Ask prefills while the field stays untouched. */
   onPrefillQueryChange?: (query: string) => void;
@@ -92,9 +93,9 @@ export default function PlanDescribeFirst({
   onStopCountChange?: (count: PlanStopCount) => void;
   starter?: PlanEntryStarter | null;
   /**
-   * False on the server-painted form PlanComposer replaces once it hydrates.
-   * That form is thrown away with whatever was typed into it, so until the
-   * real one mounts the field reads only and no action is available.
+   * False until PlanComposer hydrates. Early words survive only when the same
+   * field stays mounted, so recovery must keep this field hidden until then.
+   * No action is available while false.
    */
   ready?: boolean;
 }) {
@@ -154,6 +155,16 @@ export default function PlanDescribeFirst({
   useEffect(() => {
     onPrefillQueryChangeRef.current = onPrefillQueryChange;
   }, [onPrefillQueryChange]);
+  // Words typed into the painted field before hydration differ from the value
+  // React painted. Adopt them before the live render writes its own value.
+  useLayoutEffect(() => {
+    const field = queryInput.current;
+    if (!field || field.value === field.defaultValue) return;
+    const typed = field.value.slice(0, 500);
+    setTouched(true);
+    setQuery(typed);
+    onQueryChangeRef.current?.(typed);
+  }, []);
   useEffect(() => {
     const nextQuery = initialQuery.slice(0, 500);
     if (!nextQuery || reportedPrefill.current === nextQuery) return;
@@ -258,7 +269,6 @@ export default function PlanDescribeFirst({
     <Screen
       as="section"
       className="planDescribeFirst planPage__intro"
-      kicker="Plan"
       title={PLAN_HEADING}
       titleId="plan-describe-first-title"
       actionsAfterContent
@@ -273,13 +283,18 @@ export default function PlanDescribeFirst({
         </button>
       }
       secondary={
-        <button
-          type="button"
-          aria-disabled={ready ? undefined : true}
-          onClick={() => { if (ready) onGuideMeInstead(requestedCountForQuery(query)); }}
-        >
-          {PLAN_STEP_BY_STEP_LABEL}
-        </button>
+        <>
+          <button
+            type="button"
+            aria-disabled={ready ? undefined : true}
+            onClick={() => { if (ready) onGuideMeInstead(requestedCountForQuery(query)); }}
+          >
+            {PLAN_STEP_BY_STEP_LABEL}
+          </button>
+          {onMakeOwnCrawl ? (
+            <button type="button" disabled={!ready} onClick={onMakeOwnCrawl}>Build a crawl</button>
+          ) : null}
+        </>
       }
     >
       {/* Plain markup, not a form: this whole surface already sits inside
@@ -293,7 +308,8 @@ export default function PlanDescribeFirst({
           id="plan-describe-first-query"
           type="text"
           value={query}
-          readOnly={!ready}
+          // Until live the field belongs to no form, so Enter cannot submit the page natively.
+          form={ready ? undefined : "plan-describe-first-painted"}
           aria-invalid={emptyAsk && !query.trim() ? true : undefined}
           aria-describedby={emptyAsk && !query.trim() ? "plan-describe-first-empty" : undefined}
           onChange={(event) => {
@@ -309,15 +325,12 @@ export default function PlanDescribeFirst({
         />
         {emptyAsk && !query.trim() ? (
           <p id="plan-describe-first-empty" className="planDescribeFirst__empty" role="alert">
-            Say where, how many and what budget, for example quiet in Clapham for 4.
+            Add an area, group size and budget.
           </p>
         ) : null}
       </div>
-      {/* THE OPTIONS WAIT BEHIND ONE ROW (#3035). The page leads with a priced
-          route, so nothing here is asked before an answer is on screen. The
-          row says what is chosen, because a choice the reader cannot see
-          still changes what Plan it builds. Native details: it opens before
-          the form hydrates and needs no state. */}
+      {/* The row names active options because they change the next request
+          even while the native details element is closed. */}
       <details className="planDescribeFirst__options">
         <summary>
           <span>Options</span>

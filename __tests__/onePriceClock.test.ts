@@ -6,19 +6,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import TodayPintsCard from "@/app/today/TodayPintsCard";
-import PintIndexArrival from "@/components/pintindex/PintIndexArrival";
-import {
-  formatObservedDate,
-  formatPintDatasetAsOf,
-  formatPintDatasetSnapshot,
-  PINT_DATASET_OBSERVED_AT,
-} from "@/lib/dataFreshness";
+import { formatObservedDate, PINT_DATASET_OBSERVED_AT } from "@/lib/dataFreshness";
 import { CENTRAL_PATCH } from "@/lib/nightPatches";
 
 const ROOT = join(__dirname, "..");
 
 describe("public pint-price clock", () => {
-  it("separates Today's baseline collection date from the Pint Index as-of clock", () => {
+  it("keeps the collection date off Today's prices", () => {
     const drinkOverlay = JSON.parse(
       readFileSync(
         join(ROOT, "public", "data", "drink_price_updates", "latest.json"),
@@ -34,11 +28,6 @@ describe("public pint-price clock", () => {
       PINT_DATASET_OBSERVED_AT.getTime(),
     );
 
-    // Both surfaces name the same bundle as a SNAPSHOT, in the sentence each
-    // one needs: Today's caption stands alone, the Pint Index clause sits
-    // inside a sentence. Neither may borrow the other's wording.
-    const asOf = formatPintDatasetAsOf();
-    const snapshotCaption = formatPintDatasetSnapshot();
     const todayHtml = renderToStaticMarkup(
       createElement(TodayPintsCard, {
         index: {
@@ -58,37 +47,18 @@ describe("public pint-price clock", () => {
         },
       }),
     );
-    const pintIndexHtml = renderToStaticMarkup(
-      createElement(PintIndexArrival, {
-        areas: [{
-          slug: "camden",
-          name: "Camden",
-          pricedCount: 12,
-          cheapestGbp: 4.5,
-          cheapestVenueId: "venue-camden",
-        }],
-        surface: "index",
-      }),
-    );
 
-    expect(todayHtml).toContain(snapshotCaption);
-    expect(todayHtml).toContain(`Records from ${formatObservedDate(PINT_DATASET_OBSERVED_AT)}`);
+    expect(todayHtml).toContain("£4.80");
+    expect(todayHtml).not.toContain(formatObservedDate(PINT_DATASET_OBSERVED_AT));
     expect(todayHtml).not.toContain("today's price");
-    expect(todayHtml).not.toContain(asOf);
-    expect(pintIndexHtml).toContain(asOf);
-    expect(pintIndexHtml).not.toContain(snapshotCaption);
-
-    // Neither surface may call a months-old bundle a collection that just
-    // happened, which is what "Last collected" read as.
     expect(todayHtml).not.toContain("Last collected");
-    expect(pintIndexHtml).not.toContain("Last collected");
   });
 
   // The card carried the claim TWICE: the dated caption at the top, then a
   // near-identical undated sentence at the foot naming a different geography.
   // A reader met the same claim twice and only one copy said which day it came
   // from, so the dated one is the only one that stays.
-  it("says what these prices are exactly once, and dates it", () => {
+  it("says what these prices are once without a collection date", () => {
     const html = renderToStaticMarkup(
       createElement(TodayPintsCard, {
         index: {
@@ -109,11 +79,11 @@ describe("public pint-price clock", () => {
       }),
     );
 
-    expect(html.split("Lowest listed prices")).toHaveLength(2);
+    expect(html.split("Lowest prices")).toHaveLength(2);
     expect(html).toContain(
-      `Lowest listed prices in central London. ${formatPintDatasetSnapshot()}.`,
+      "Lowest prices in central London.",
     );
-    expect(html).not.toContain("Lowest listed prices in Piccadilly &amp; Soho.");
+    expect(html).not.toContain("Lowest prices in Piccadilly &amp; Soho.");
     // The way onward out of the card is untouched.
     expect(html).toContain("Change area");
   });

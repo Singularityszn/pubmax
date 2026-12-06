@@ -3,29 +3,25 @@ import { createHash, randomBytes } from "node:crypto";
 import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { isAbsolute, join } from "node:path";
+import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 
+import { performanceBrowserArgs } from "./performance-browser-command.mjs";
 import { removeSupabaseProjectLeftovers } from "./supabase-project-cleanup.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
-const shortlistOnly = process.argv[2] === "--shortlist";
-if (process.argv.length !== (shortlistOnly ? 3 : 2)) {
-  throw new Error("Usage: node scripts/e2e/run-disposable-plan-auth.mjs [--shortlist]");
+const mode = process.argv[2] ?? "plan";
+const modes = new Set(["plan", "--shortlist", "--perf-budget", "--perf-ux", "--perf-gate-z", "--perf-ab", "--perf-setup-check", "--cwv-record", "--cwv-sweep", "--social-open", "--reliability"]);
+if (process.argv.length > 3 || !modes.has(mode)) {
+  throw new Error("Unknown disposable browser run mode.");
 }
+const shortlistOnly = mode === "--shortlist";
 const dockerHost = process.env.DOCKER_HOST;
 if (!dockerHost?.startsWith("unix://") || !isAbsolute(dockerHost.slice(7)) || !existsSync(dockerHost.slice(7))
   || ["DOCKER_CONTEXT", "DOCKER_TLS", "DOCKER_TLS_VERIFY", "DOCKER_CERT_PATH"].some((key) => process.env[key]?.trim())) {
   throw new Error("Set DOCKER_HOST to the configured local Docker socket, without context or TLS overrides.");
 }
-const projectId = `pubmax-auth-${randomBytes(6).toString("hex")}`;
-const workdir = mkdtempSync(join(ROOT, ".plan-auth-"));
-const dist = `.next-${projectId}`;
-// A production build starts email sign-in on pubmaxxing.com and its CSP keeps
-// the browser off a local GoTrue, so the emailed-link journey runs on next dev.
-const devDist = `.next-${projectId}-dev`;
-const admittedMigrations = new Set();
 const processGroups = new Set();
-let started = false;
 let interrupted = false;
 async function port() {
   const server = createServer();
@@ -95,32 +91,27 @@ const interrupt = () => {
   process.exitCode = 130;
   for (const pid of processGroups) signalGroup(pid, "SIGTERM");
 };
-process.on("SIGINT", interrupt);
-process.on("SIGTERM", interrupt);
-try {
-  await command("docker", ["info"], { capture: true });
-  await command("supabase", ["init", "--workdir", workdir], { capture: true });
-  const configPath = join(workdir, "supabase/config.toml");
 
-  const devPort = await port();
-  const mailPort = await port();
-  const devOrigin = `http://localhost:${devPort}`;
-  const settings = [
-    ["api", "port", await port()],
-    ["db", "port", await port()],
-    ["db", "shadow_port", await port()],
-    ["db", "major_version", 17],
-    ["db.seed", "enabled", false],
-    ["studio", "enabled", false],
-    ["local_smtp", "enabled", true],
-    ["local_smtp", "port", mailPort],
-    ["auth", "site_url", JSON.stringify(devOrigin)],
-    ["auth", "additional_redirect_urls", JSON.stringify([`${devOrigin}/**`])],
-    ["realtime", "enabled", true],
-    ["storage", "enabled", false],
-    ["edge_runtime", "enabled", false],
-    ["analytics", "enabled", false],
-  ];
+function isolatedPlaywrightEnv() {
+  const env = {};
+  for (const key of ["PATH", "HOME", "TMPDIR", "TMP", "TEMP", "USER", "LOGNAME", "LANG", "LC_ALL", "SHELL", "PLAYWRIGHT_BROWSERS_PATH", "UI_UX_BROWSER_CHANNEL", "PW_SHORTLIST_EVIDENCE", "PW_RELIABILITY_EVIDENCE", "CI", "PUBMAX_CI_SKIP_BUILD_TYPECHECK", "BUDGET_BASE_BRANCH", "PUBMAX_PERF_AB_JOB_STARTED_MS", "PUBMAX_PERF_AB_JOB_WALL_MS", "PUBMAX_CWV_RUNS", "PUBMAX_CWV_DEVICES"]) {
+    if (process.env[key] !== undefined) env[key] = process.env[key];
+  }
+  for (const name of [".env", ".env.local", ".env.production", ".env.production.local"]) {
+    const path = join(ROOT, name);
+    if (!existsSync(path)) continue;
+    for (const line of readFileSync(path, "utf8").split(/\r?\n/)) {
+      const match = line.match(/^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=/);
+      if (match) env[match[1]] = "";
+    }
+  }
+  if (process.env.PUBMAX_CWV_LEGACY_MAP_INIT !== undefined) {
+    env.PUBMAX_CWV_LEGACY_MAP_INIT = process.env.PUBMAX_CWV_LEGACY_MAP_INIT;
+  }
+  return env;
+}
+
+function writeSupabaseConfig(configPath, workdir, projectId, settings) {
   if (existsSync(configPath)) {
     let config = readFileSync(configPath, "utf8").replace(/^project_id = .*$/m, `project_id = "${projectId}"`);
     for (const [section, key, value] of settings) config = configure(config, section, key, value);
@@ -134,6 +125,10 @@ try {
     }
     writeFileSync(join(workdir, "supabase/config.jsonc"), JSON.stringify(config, null, 2));
   }
+}
+
+async function copyCommittedMigrations(workdir) {
+  const admittedMigrations = new Set();
   const migrationTree = await command("git", ["ls-tree", "-rz", "HEAD", "--", "supabase/migrations"], { capture: true });
   for (const entry of migrationTree.split("\0").filter(Boolean)) {
     const match = /^100644 blob ([a-f0-9]{40})\tsupabase\/migrations\/([0-9]{14}_[a-z0-9_]+\.sql)$/.exec(entry);
@@ -149,85 +144,146 @@ try {
     throw new Error("Disposable migration inventory differs from its committed source.");
   }
   cpSync(join(ROOT, "supabase/migrations"), join(workdir, "supabase/migrations"), { recursive: true });
-  started = true;
-  await command("supabase", ["start", "--output-format", "stream-json", "--workdir", workdir, "--exclude", "realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor"], { capture: true });
-  await command("supabase", ["migration", "up", "--local", "--workdir", workdir], { capture: true });
-  const status = JSON.parse(await command("supabase", ["status", "--workdir", workdir, "--output-format", "json", "--output", "json"], { capture: true }));
-  const url = new URL(status.API_URL);
-  if (url.protocol !== "http:" || !["localhost", "127.0.0.1"].includes(url.hostname) ||
-      !status.ANON_KEY || !status.SERVICE_ROLE_KEY) throw new Error("Disposable Supabase status is incomplete.");
-  url.hostname = "127.0.0.1";
-  const env = {};
-  for (const key of ["PATH", "HOME", "TMPDIR", "TMP", "TEMP", "USER", "LOGNAME", "LANG", "LC_ALL", "SHELL", "PLAYWRIGHT_BROWSERS_PATH", "PW_SHORTLIST_EVIDENCE"]) {
-    if (process.env[key] !== undefined) env[key] = process.env[key];
-  }
-  for (const name of [".env", ".env.local", ".env.production", ".env.production.local"]) {
-    const path = join(ROOT, name);
-    if (!existsSync(path)) continue;
-    for (const line of readFileSync(path, "utf8").split(/\r?\n/)) {
-      const match = line.match(/^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=/);
-      if (match) env[match[1]] = "";
-    }
-  }
-  Object.assign(env, {
-    NODE_OPTIONS: "--max-old-space-size=4096",
-    ANTHROPIC_API_KEY: "", ELEVENLABS_API_KEY: "", AI_GATEWAY_API_KEY: "", VERCEL_OIDC_TOKEN: "",
-    PW_DISPOSABLE_PLAN_DB: "1", PW_DISPOSABLE_PLAN_AUTH: "1",
-    PW_DISPOSABLE_PLAN_SIGNING_SECRET: randomBytes(32).toString("base64url"),
-    PW_DISPOSABLE_SUPABASE_URL: url.origin,
-    PW_DISPOSABLE_PUBLISHABLE_KEY: status.ANON_KEY,
-    PW_DISPOSABLE_SERVICE_ROLE_KEY: status.SERVICE_ROLE_KEY,
-    NEXT_PUBLIC_SUPABASE_URL: url.origin,
-    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: status.ANON_KEY,
-    PW_PORT: String(await port()), PW_SKIP_WEBSERVER: "0",
-    PW_SKIP_KEYLESS_WEBSERVER: "1", PW_SCREENSHOTS: "", PUBMAX_E2E_LOGIN: "0",
-    PW_NEXT_DIST_DIR: dist, PUBMAX_TRACKED_OUTPUTS: "public/data",
-  });
-  const playwright = (specs, grep, overrides) => command(process.execPath, [
-    join(ROOT, "node_modules/@playwright/test/cli.js"),
-    "test", ...specs, "--grep", grep,
-    "--project=chromium", "--workers=1", "--trace=off",
-  ], { env: { ...env, ...overrides } });
-  if (shortlistOnly) {
-    await command(process.execPath, [
-      join(ROOT, "node_modules/@playwright/test/cli.js"), "test", "e2e/plan-shortlist.spec.ts", "e2e/plan-shortlist-disposable.spec.ts",
-      "--project=webkit-shortlist", "--project=chromium-shortlist", "--workers=1", "--trace=off",
-    ], { env: { ...env, PW_DISPOSABLE_PLAN_SHORTLIST: "1" } });
-  } else {
-    await playwright(["e2e/plan-capability-recovery.spec.ts"], "Plan capability recovery", {});
-    await playwright(["e2e/log-intent-composer.spec.ts"], "new phone account", {
-      PW_PORT: String(devPort), PW_NEXT_DIST_DIR: devDist, PW_DEV_SERVER: "1",
-      PW_DISPOSABLE_MAIL_URL: `http://127.0.0.1:${mailPort}`,
+}
+
+async function runDisposableProject(shortlistProject) {
+  const projectId = `pubmax-auth-${randomBytes(6).toString("hex")}`;
+  const outsideRepo = /^--(?:perf-|cwv-|reliability$)/.test(mode);
+  const workdir = mkdtempSync(join(outsideRepo ? tmpdir() : ROOT, ".plan-auth-"));
+  const dist = `.next-${projectId}`;
+  // A production build starts email sign-in on pubmaxxing.com and its CSP keeps
+  // the browser off a local GoTrue, so the emailed-link journey runs on next dev.
+  const devDist = `.next-${projectId}-dev`;
+  let started = false;
+  try {
+    await command("docker", ["info"], { capture: true });
+    await command("supabase", ["init", "--workdir", workdir], { capture: true });
+    const configPath = join(workdir, "supabase/config.toml");
+
+    const devPort = await port();
+    const mailPort = await port();
+    const devOrigin = `http://localhost:${devPort}`;
+    const settings = [
+      ["api", "port", await port()],
+      ["db", "port", await port()],
+      ["db", "shadow_port", await port()],
+      ["db", "major_version", 17],
+      ["db.seed", "enabled", false],
+      ["studio", "enabled", false],
+      ["local_smtp", "enabled", true],
+      ["local_smtp", "port", mailPort],
+      ["auth", "site_url", JSON.stringify(devOrigin)],
+      ["auth", "additional_redirect_urls", JSON.stringify([`${devOrigin}/**`])],
+      ["realtime", "enabled", true],
+      ["storage", "enabled", false],
+      ["edge_runtime", "enabled", false],
+      ["analytics", "enabled", false],
+    ];
+    writeSupabaseConfig(configPath, workdir, projectId, settings);
+    await copyCommittedMigrations(workdir);
+    started = true;
+    await command("supabase", ["start", "--output-format", "stream-json", "--workdir", workdir, "--exclude", "realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor"], { capture: true });
+    await command("supabase", ["migration", "up", "--local", "--workdir", workdir], { capture: true });
+    const status = JSON.parse(await command("supabase", ["status", "--workdir", workdir, "--output-format", "json", "--output", "json"], { capture: true }));
+    const url = new URL(status.API_URL);
+    if (url.protocol !== "http:" || !["localhost", "127.0.0.1"].includes(url.hostname) ||
+        !status.ANON_KEY || !status.SERVICE_ROLE_KEY) throw new Error("Disposable Supabase status is incomplete.");
+    url.hostname = "127.0.0.1";
+    const env = isolatedPlaywrightEnv();
+    Object.assign(env, {
+      NODE_OPTIONS: mode === "plan" || shortlistOnly ? "--max-old-space-size=4096" : (process.env.NODE_OPTIONS ?? "--max-old-space-size=6144"),
+      ANTHROPIC_API_KEY: "", ELEVENLABS_API_KEY: "", AI_GATEWAY_API_KEY: "", VERCEL_OIDC_TOKEN: "",
+      PW_DISPOSABLE_PLAN_DB: "1", PW_DISPOSABLE_PLAN_AUTH: "1",
+      PW_DISPOSABLE_PLAN_SIGNING_SECRET: randomBytes(32).toString("base64url"),
+      PW_DISPOSABLE_SUPABASE_URL: url.origin,
+      PW_DISPOSABLE_PUBLISHABLE_KEY: status.ANON_KEY,
+      PW_DISPOSABLE_SERVICE_ROLE_KEY: status.SERVICE_ROLE_KEY,
+      NEXT_PUBLIC_SUPABASE_URL: url.origin,
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: status.ANON_KEY,
+      PW_PORT: String(await port()), PW_SKIP_WEBSERVER: "0",
+      PW_SKIP_KEYLESS_WEBSERVER: "1", PW_SCREENSHOTS: "", PUBMAX_E2E_LOGIN: "0",
+      PW_NEXT_DIST_DIR: dist, PUBMAX_TRACKED_OUTPUTS: "public/data",
     });
-  }
-} catch (error) {
-  console.error(error instanceof Error ? error.message : "Disposable Plan auth failed.");
-  process.exitCode = interrupted ? 130 : 1;
-} finally {
-  let groupsStopped = false;
-  let backendStopped = !started;
-  try { await stopProcessGroups(); groupsStopped = true; }
-  catch (error) { console.error(error.message); process.exitCode = 1; }
-  if (started && groupsStopped) {
-    const cleanup = (program, args) => command(program, args, { capture: true, cleanup: true });
-    try { await cleanup("supabase", ["stop", "--no-backup", "--workdir", workdir]); }
-    catch { console.error(`supabase stop failed for ${projectId}. Removing its Docker resources by name.`); }
-    try {
-      const remaining = await removeSupabaseProjectLeftovers(projectId, cleanup);
-      backendStopped = remaining.length === 0;
-      if (!backendStopped) console.error(`Docker still holds ${remaining.join(", ")}.`);
-    } catch (error) { console.error(error.message); }
-    if (!backendStopped) {
-      console.error(`Could not remove owned project ${projectId}. Preserve ${workdir} for recovery.`);
-      process.exitCode = 1;
+    const playwright = (specs, grep, overrides) => command(process.execPath, [
+      join(ROOT, "node_modules/@playwright/test/cli.js"),
+      "test", ...specs, "--grep", grep,
+      "--project=chromium", "--workers=1", "--trace=off",
+    ], { env: { ...env, ...overrides } });
+    if (mode === "--reliability") {
+      await command(process.execPath, [
+        join(ROOT, "node_modules/@playwright/test/cli.js"), "test", "--config=playwright.reliability.config.ts",
+      ], { env });
+    } else if (shortlistProject !== null) {
+      await command(process.execPath, [
+        join(ROOT, "node_modules/@playwright/test/cli.js"), "test", "e2e/plan-shortlist.spec.ts", "e2e/plan-shortlist-disposable.spec.ts",
+        `--project=${shortlistProject}`, `--output=test-results/${shortlistProject}`, "--workers=1", "--trace=off",
+      ], { env: { ...env, PW_DISPOSABLE_PLAN_SHORTLIST: "1" } });
+    } else if (mode === "--perf-budget" || mode === "--perf-ux" || mode === "--perf-gate-z") {
+      await command(process.execPath, [join(ROOT, "node_modules/@playwright/test/cli.js"), ...performanceBrowserArgs(mode)], {
+        env: { ...env, PUBMAX_PERF_BUDGET: "1", PUBMAX_GATE_Z_PERF: mode === "--perf-gate-z" ? "1" : "" },
+      });
+    } else if (mode === "--social-open") {
+      await playwright(["e2e/social-open.spec.ts"], "social open dress rehearsal", {
+        PW_SOCIAL_OPEN: "1", PUBMAX_SOCIAL_FRIENDS_LAUNCH: "1",
+        PW_PORT: String(devPort), PW_NEXT_DIST_DIR: devDist, PW_DEV_SERVER: "1",
+      });
+    } else if (mode === "--perf-setup-check") {
+      const health = await fetch(new URL("/auth/v1/health", url.origin), { headers: { apikey: status.ANON_KEY } });
+      if (!health.ok) throw new Error(`Disposable Auth health check failed (${health.status}).`);
+      console.log("Disposable performance Auth and migrations are ready.");
+    } else if (mode === "--perf-ab") {
+      await command(process.execPath, [join(ROOT, "scripts/perf-ab.mjs")], { env });
+    } else if (mode === "--cwv-record" || mode === "--cwv-sweep") {
+      await command(process.execPath, [join(ROOT, "node_modules/@playwright/test/cli.js"), "test", "e2e/cwv-baseline.spec.ts", "--project=chromium-cwv", "--workers=1", "--trace=off"], {
+        env: { ...env, ...(mode === "--cwv-record" ? { PUBMAX_CWV_RECORD: "1" } : { PUBMAX_CWV_SWEEP: "1" }) },
+      });
+    } else {
+      await playwright(["e2e/plan-capability-recovery.spec.ts"], "Plan capability recovery", {});
+      await playwright(["e2e/log-intent-composer.spec.ts"], "new phone account", {
+        PW_PORT: String(devPort), PW_NEXT_DIST_DIR: devDist, PW_DEV_SERVER: "1",
+        PW_DISPOSABLE_MAIL_URL: `http://127.0.0.1:${mailPort}`,
+      });
+    }
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : "Disposable Plan auth failed.");
+    process.exitCode = interrupted ? 130 : 1;
+  } finally {
+    let groupsStopped = false;
+    let backendStopped = !started;
+    try { await stopProcessGroups(); groupsStopped = true; }
+    catch (error) { console.error(error.message); process.exitCode = 1; }
+    if (started && groupsStopped) {
+      const cleanup = (program, args) => command(program, args, { capture: true, cleanup: true });
+      try { await cleanup("supabase", ["stop", "--no-backup", "--workdir", workdir]); }
+      catch { console.error(`supabase stop failed for ${projectId}. Removing its Docker resources by name.`); }
+      try {
+        const remaining = await removeSupabaseProjectLeftovers(projectId, cleanup);
+        backendStopped = remaining.length === 0;
+        if (!backendStopped) console.error(`Docker still holds ${remaining.join(", ")}.`);
+      } catch (error) { console.error(error.message); }
+      if (!backendStopped) {
+        console.error(`Could not remove owned project ${projectId}. Preserve ${workdir} for recovery.`);
+        process.exitCode = 1;
+      }
+    }
+    if (groupsStopped) {
+      await stopProcessGroups();
+      rmSync(join(ROOT, dist), { recursive: true, force: true });
+      rmSync(join(ROOT, devDist), { recursive: true, force: true });
+      if (backendStopped) rmSync(workdir, { recursive: true, force: true });
     }
   }
-  if (groupsStopped) {
-    await stopProcessGroups();
-    rmSync(join(ROOT, dist), { recursive: true, force: true });
-    rmSync(join(ROOT, devDist), { recursive: true, force: true });
-    if (backendStopped) rmSync(workdir, { recursive: true, force: true });
+}
+
+process.on("SIGINT", interrupt);
+process.on("SIGTERM", interrupt);
+try {
+  // Each browser needs its own durable Plan creation rate limit.
+  for (const project of shortlistOnly ? ["webkit-shortlist", "chromium-shortlist"] : [null]) {
+    if (interrupted || process.exitCode) break;
+    await runDisposableProject(project);
   }
+} finally {
   process.off("SIGINT", interrupt);
   process.off("SIGTERM", interrupt);
 }

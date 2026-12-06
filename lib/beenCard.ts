@@ -28,7 +28,7 @@ export const BEEN_CARD_COPY = {
   share: "Share your Been card",
   ready: "Link copied.",
   failed: "That link did not make it. Try again shortly.",
-  cheapestLabel: "Cheapest pint logged",
+  cheapestLabel: "Cheapest pint",
   openReceipt: "Open the receipt",
 } as const;
 

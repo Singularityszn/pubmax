@@ -31,7 +31,8 @@ for (const width of [390, 1440]) {
       await route.fulfill({ json: output });
     });
     await page.goto("/tools");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Same order. Which pub?");
+    await expect(page.locator("#compare-pubs")).toHaveCount(1);
+    await expect(page.locator("#compare-pubs")).toHaveAttribute("open", "");
     for (const pub of choices) {
       // The field is painted on the server, so a fill before hydration is lost.
       // Retry the action, as e2e/AGENTS.md describes.
@@ -55,6 +56,6 @@ for (const width of [390, 1440]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.getByRole("button", { name: "Remove Guinness, pint", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Your order, pub by pub", exact: true })).toHaveCount(0);
-    await expect(page).toHaveURL(/\/tools$/);
+    await expect(page).toHaveURL(/\/plan#compare-pubs$/);
   });
 }

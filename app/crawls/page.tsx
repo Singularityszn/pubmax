@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 
+import { getCity } from "@/lib/cities";
 import { curatedCrawls, type CuratedCrawl } from "@/lib/curatedCrawls";
 import { loadCityCrawlGroups } from "@/lib/cityCrawlDirectory.server";
 import { decodeCrawlStory } from "@/lib/crawlStory";
 import { curatedWalkPubCount } from "@/lib/curatedWalkPubCount.server";
-import { loadGroupedVenues } from "@/lib/venueDataset";
+import { readCityVenueIndex } from "@/lib/venueIndex";
+import { isVerifiedClosedCuratedVenue } from "@/lib/verifiedClosedPubs";
 import { routePlacePhoto, type PlacePhoto } from "@/components/listing/placePhotoRules";
 import CrawlsPageClient from "./CrawlsPageClient";
 import { visibleCuratedCrawls } from "./routeSummary";
@@ -43,14 +45,13 @@ export const metadata: Metadata = {
 let crawlPhotosPending: Promise<Record<string, PlacePhoto>> | null = null;
 
 async function readCrawlPhotos(): Promise<Record<string, PlacePhoto>> {
-  const venues = await loadGroupedVenues();
-  if (venues.length === 0) throw new Error("venue dataset unavailable");
-  const byId = new Map(venues.map((venue) => [venue.id, venue]));
+  const venues = await readCityVenueIndex(getCity("london"));
+  if (!venues?.size) throw new Error("venue dataset unavailable");
   const photos: Record<string, PlacePhoto> = {};
   for (const crawl of curatedCrawls) {
     const points = crawl.venueIds.flatMap((id) => {
-      const venue = byId.get(id);
-      return venue ? [{ lat: venue.latitude, lng: venue.longitude }] : [];
+      const venue = venues.get(id)?.venue;
+      return venue && !isVerifiedClosedCuratedVenue(id) ? [{ lat: venue.lat, lng: venue.lng }] : [];
     });
     // A stop we cannot place could be anywhere, so the crawl gets no photograph.
     if (points.length !== crawl.venueIds.length) continue;

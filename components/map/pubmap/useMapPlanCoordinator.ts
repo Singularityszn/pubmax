@@ -10,6 +10,9 @@ import { readMapSurfaceHistory } from "@/lib/mapSurfaceHistory";
 import { buildMapSeed } from "@/lib/pubMap";
 import { mapSeedNeedsCuratedCrawlLookup } from "@/lib/mapSeedCrawlPolicy";
 import { buildRouteLegs } from "@/lib/routeLegs";
+import { upgradeRouteSummary } from "@/lib/planRouteTotalsClient";
+import { encodeStops } from "@/lib/walkRoute";
+import { useWalkRoute } from "./useWalkRoute";
 import type { NightAreaSlug } from "@/lib/nightAreas";
 import { isPubVenue } from "@/lib/venueKindFilters";
 import type { Venue } from "@/lib/venues";
@@ -199,12 +202,23 @@ export function useMapPlanPresentation({
     () => routeMappedActive ? walk?.stops ?? route : activePlanRoute,
     [activePlanRoute, route, routeMappedActive, walk],
   );
+  const crawlKey = encodeStops(route.map(({ longitude, latitude }) => [longitude, latitude]));
+  const planKey = encodeStops(activePlanRoute.map(({ longitude, latitude }) => [longitude, latitude]));
+  const crawlRouting = useWalkRoute(crawlKey, routeMappedActive && !walk && !routePending);
+  const planRouting = useWalkRoute(planKey, !routeMappedActive);
+  const mapRouting = routeMappedActive ? crawlRouting : planRouting;
   const routeForMapLegs = useMemo(() => {
     const summary = buildRouteLegs(routeMappedActive ? route : activePlanRoute, "walk");
-    if (!walk || !routeMappedActive) return summary;
+    if (!walk || !routeMappedActive) return mapRouting?.legs ? upgradeRouteSummary(summary, mapRouting.legs) : summary;
     const totalKm = curatedWalkKm(walk);
     return { ...summary, totalKm, totalMinutes: curatedWalkMinutes(walk) };
-  }, [activePlanRoute, route, routeMappedActive, walk]);
+  }, [activePlanRoute, route, routeMappedActive, walk, mapRouting]);
 
-  return { route, routePending, routeMappedActive, routeForMap, routeForMapLegs, walkForMap };
+  const walkRouteNote = walkForMap || routeForMap.length < 2 ? undefined
+    : mapRouting === undefined ? "Finding walking route"
+    : mapRouting?.source === "ors" ? undefined
+    : mapRouting?.legs?.some((leg) => leg.source === "ors") ? "Dashed legs are straight-line estimates"
+    : "Walking route unavailable";
+
+  return { route, routePending, routeMappedActive, routeForMap, routeForMapLegs, walkForMap, mapRouting, walkingLegs: crawlRouting?.legs, walkRouteNote };
 }

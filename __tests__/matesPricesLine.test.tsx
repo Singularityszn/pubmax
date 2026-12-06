@@ -87,7 +87,7 @@ describe("MatesPricesLine", () => {
     expect(state.calls).toEqual([]);
   });
 
-  it("renders three facts with handle, figure, drink and day", async () => {
+  it("renders three prices and drinks without reporter attribution", async () => {
     state.respond = async () =>
       json({
         prices: [
@@ -101,12 +101,14 @@ describe("MatesPricesLine", () => {
     expect(state.calls).toEqual(["/api/mates-prices?venueId=venue-harp"]);
     const facts = [...container.querySelectorAll("li")].map((li) => li.textContent);
     expect(facts).toEqual([
-      "@sam paid £5.20 for Guinness here today",
-      "@jo paid £3.10 for a half of Lager here yesterday",
-      `@kit paid £6.00 for Cider here ${matesPriceDay(daysAgo(40))}`,
+      "£5.20 for Guinness",
+      "£3.10 for a half of Lager",
+      "£6.00 for Cider",
     ]);
+    const rows = [...container.querySelectorAll("li")];
+    expect(rows[2]?.querySelector(".priceBadge")?.className).toBe(rows[0]?.querySelector(".priceBadge")?.className);
     expect(container.querySelector("h4")?.textContent).toBe("Your mates paid");
-    // Three dated facts, never a sum or an average.
+    // Separate prices, never a sum or an average.
     expect(container.textContent).not.toMatch(/average|your lot pays/i);
   });
 
@@ -169,7 +171,7 @@ describe("matesPriceDay and matesPriceDrink", () => {
 });
 
 
-const prices = (handle: string) => ({ prices: [{ handle, priceGbp: 5, drink: "Lager", measure: "pint", loggedAt: daysAgo(0) }] });
+const prices = (handle: string) => ({ prices: [{ handle, priceGbp: 5, drink: handle === "alice" ? "Ale" : "Lager", measure: "pint", loggedAt: daysAgo(0) }] });
 
 it("hides A's prices in B's first committed render before B's read finishes", async () => {
   const commits: { epoch: number; text: string }[] = [];
@@ -179,14 +181,14 @@ it("hides A's prices in B's first committed render before B's read finishes", as
   }
   state.respond = async () => json(prices("alice"));
   await act(async () => root.render(createElement(Probe)));
-  expect(container.textContent).toContain("@alice");
+  expect(container.textContent).toContain("£5.00 for Ale");
   let finishB!: (response: Response) => void;
   state.respond = () => new Promise((resolve) => { finishB = resolve; });
   await act(async () => { setProviderIdentity("supabase", "account-b"); root.render(createElement(Probe)); });
   expect(container.textContent).toBe("");
-  expect(commits.filter((row) => row.epoch === readProviderAccountRevision()).every((row) => !row.text.includes("@alice"))).toBe(true);
+  expect(commits.filter((row) => row.epoch === readProviderAccountRevision()).every((row) => !row.text.includes("£5.00 for Ale"))).toBe(true);
   await act(async () => finishB(json(prices("bob"))));
-  expect(container.textContent).toContain("@bob");
+  expect(container.textContent).toContain("£5.00 for Lager");
   expect(state.calls).toHaveLength(2);
 });
 
@@ -198,16 +200,16 @@ it("ignores A's delayed body after B's replacement read", async () => {
   await renderLine();
   state.respond = async () => json(prices("bob"));
   await act(async () => setProviderIdentity("supabase", "account-b"));
-  expect(container.textContent).toContain("@bob");
+  expect(container.textContent).toContain("£5.00 for Lager");
   await act(async () => finishA(prices("alice")));
-  expect(container.textContent).toContain("@bob");
-  expect(container.textContent).not.toContain("@alice");
+  expect(container.textContent).toContain("£5.00 for Lager");
+  expect(container.textContent).not.toContain("£5.00 for Ale");
 });
 
 it("retires prices when the same account signs out and back in", async () => {
   state.respond = async () => json(prices("alice"));
   await renderLine();
-  expect(container.textContent).toContain("@alice");
+  expect(container.textContent).toContain("£5.00 for Ale");
   let finishRead!: (response: Response) => void;
   state.respond = () => new Promise((resolve) => { finishRead = resolve; });
   await act(async () => { setProviderIdentity("supabase", null); setProviderIdentity("supabase", "account-a"); });
@@ -219,7 +221,7 @@ it("retires prices when the same account signs out and back in", async () => {
 it("reads A's prices again after B's failed read without remounting", async () => {
   state.respond = async () => json(prices("alice"));
   await renderLine();
-  expect(container.textContent).toContain("@alice");
+  expect(container.textContent).toContain("£5.00 for Ale");
 
   state.respond = async () => json({ error: "unavailable" }, 503);
   await act(async () => setProviderIdentity("supabase", "account-b"));
@@ -231,6 +233,6 @@ it("reads A's prices again after B's failed read without remounting", async () =
   expect(state.calls).toHaveLength(3);
   expect(container.textContent).toBe("");
   await act(async () => finishA(json(prices("alice"))));
-  expect(container.textContent).toContain("@alice");
-  expect(container.textContent).not.toContain("@bob");
+  expect(container.textContent).toContain("£5.00 for Ale");
+  expect(container.textContent).not.toContain("£5.00 for Lager");
 });

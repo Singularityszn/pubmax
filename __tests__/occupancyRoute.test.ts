@@ -10,6 +10,11 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
   };
 });
 
+const openCrews = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/socialCrewStore", () => ({
+  createSocialCrewStore: () => ({ listOpen: openCrews }),
+}));
+
 const authState = vi.hoisted(() => ({ userId: null as string | null }));
 vi.mock("@/lib/authServer", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/authServer")>();
@@ -73,6 +78,9 @@ vi.mock("@/lib/occupancyStore", async (importOriginal) => {
 });
 
 import { GET, POST } from "@/app/api/venues/[id]/occupancy/route";
+import { __resetMemoryProfileWithdrawals, __setMemoryProfileWithdrawn } from "@/lib/accountPublicAccess.server";
+import { __resetMemoryProfiles, __seedMemoryOwnedProfile } from "@/lib/profileStore";
+import { OPEN_PLAN_LIST_LIMIT } from "@/lib/openSocialCrew";
 import { __resetMemoryOccupancyReports } from "@/lib/occupancyStore";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import * as pintDrops from "@/lib/pintDrops";
@@ -108,6 +116,50 @@ beforeEach(() => {
 });
 
 describe("GET /api/venues/[id]/occupancy", () => {
+  it("returns only public price logs and upcoming open-crew membership counts", async () => {
+    const now = Date.parse("2026-12-01T18:00:00Z");
+    const date = (offset: number) => new Date(now + offset).toISOString();
+    const window = 2 * 60 * 60_000;
+    const base = {
+      venueId: VENUE, handle: "fake-pulse-author", drink: "Fake ale", priceGbp: 3,
+      passedDownNote: "", era: "", provenance: "contributor", status: "visible", createdAt: date(0),
+    } as const;
+    const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+    try {
+      pintDrops.addPintDrop({ ...base, id: "fake-public", visibility: "public" });
+      pintDrops.addPintDrop({ ...base, id: "fake-legacy-default", createdAt: date(-window + 1) });
+      pintDrops.addPintDrop({ ...base, id: "fake-anonymous", visibility: "anonymous" });
+      pintDrops.addPintDrop({ ...base, id: "fake-friends", visibility: "friends" });
+      pintDrops.addPintDrop({ ...base, id: "fake-hidden", status: "hidden" });
+      pintDrops.addPintDrop({ ...base, id: "fake-demo", provenance: "demo" });
+      pintDrops.addPintDrop({ ...base, id: "fake-expired", createdAt: date(-window) });
+      pintDrops.addPintDrop({ ...base, id: "fake-clock-skew", createdAt: date(1) });
+      pintDrops.addPintDrop({ ...base, id: "fake-memory", priceGbp: null });
+      pintDrops.addPintDrop({ ...base, id: "fake-other-pub", venueId: "venue-fake-other" });
+      const withdrawn = __seedMemoryOwnedProfile("fake-withdrawn", "fake-withdrawn-id");
+      __setMemoryProfileWithdrawn(withdrawn.id, true);
+      pintDrops.addPintDrop({ ...base, id: "fake-withdrawn-post", handle: "fake-withdrawn" });
+      const crew = { crewId: "fake-crew", hostHandle: "fake-private-name", stopVenueId: VENUE,
+        startTime: date(0), memberCount: 3 };
+      openCrews.mockResolvedValue([crew, { ...crew, crewId: "fake-second", memberCount: 2, startTime: date(window - 1) },
+        { ...crew, crewId: "fake-past", startTime: date(-1) }, { ...crew, crewId: "fake-later", startTime: date(window) },
+        { ...crew, crewId: "fake-other", stopVenueId: "venue-fake-other" }]);
+      const request = new Request("http://localhost/api/venues/fixture/occupancy?view=public-activity");
+      const read = async () => (await GET(request, params(VENUE))).json();
+      expect(await read()).toEqual({ checkedAt: now, publicPintDrops: 2, openCrewMemberships: 5 });
+      openCrews.mockResolvedValue(Array.from({ length: OPEN_PLAN_LIST_LIMIT }, (_, i) => ({
+        ...crew, crewId: `fake-capped-${i}`, stopVenueId: "venue-fake-other",
+      })));
+      expect(await read()).toEqual({ checkedAt: now, publicPintDrops: 2, openCrewMemberships: null });
+      openCrews.mockRejectedValue(new Error("Fake crew read unavailable"));
+      expect(await read()).toEqual({ checkedAt: now, publicPintDrops: 2, openCrewMemberships: null });
+    } finally {
+      clock.mockRestore();
+      __resetMemoryProfileWithdrawals();
+      __resetMemoryProfiles();
+    }
+  });
+
   it("answers an empty ready read, never a missing city", async () => {
     const response = await GET(getRequest(), params("venue-1"));
     expect(response.status).toBe(200);

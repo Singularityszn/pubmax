@@ -107,7 +107,7 @@ describe("buildVenueShareText", () => {
     );
   });
 
-  it("prefers a map-authority logged pint with its day over curated", () => {
+  it("prefers the map-authority price without printing its day", () => {
     expect(
       buildVenueShareText({
         name: "The Red Lion",
@@ -115,17 +115,17 @@ describe("buildVenueShareText", () => {
         loggedPintGbp: 4.2,
         loggedDay: "today",
       }),
-    ).toBe("The Red Lion. £4.20 a pint, logged today. On the PUBMAXX map.");
+    ).toBe("The Red Lion. £4.20 a pint. On the PUBMAXX map.");
   });
 
-  it("dates a logged pint on a calendar day when not today", () => {
+  it("omits calendar dates from logged pint shares", () => {
     expect(
       buildVenueShareText({
         name: "The Crown",
         loggedPintGbp: 5.1,
         loggedDay: "3 Jul",
       }),
-    ).toBe("The Crown. £5.10 a pint, logged 3 Jul. On the PUBMAXX map.");
+    ).toBe("The Crown. £5.10 a pint. On the PUBMAXX map.");
   });
 
   it("falls back to curated when a logged figure arrives without a day", () => {

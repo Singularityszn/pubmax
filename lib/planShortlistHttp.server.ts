@@ -23,6 +23,8 @@ export function shortlistMutationResponse(result: Awaited<ReturnType<typeof muta
       return jsonNoStore({ shortlist: result.view, changed: result.status === "saved" });
     case "invalid":
       return publicApiError("Choose a shortlisted pub and a future time.", "INVALID_REQUEST", 400);
+    case "screening-changed":
+      return publicApiError("This pub no longer has a confirmation for that kick-off.", "CONFLICT", 409);
     case "closed":
       return publicApiError("The organiser has already confirmed the pub and time.", "CONFLICT", 409);
     case "expired":

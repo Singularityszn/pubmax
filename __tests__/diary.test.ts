@@ -7,6 +7,7 @@ import {
   MAX_DIARY_REVIEW,
   compareDiaryEntries,
   diaryVisitedOnLabel,
+  longestDiaryVisitStreak,
   latestDiaryVisitedOn,
   resolveDiaryVisitedOn,
   validateDiaryEntryCreate,
@@ -31,6 +32,33 @@ function create(overrides: Record<string, unknown> = {}) {
     NOW,
   );
 }
+
+describe("longestDiaryVisitStreak", () => {
+  const streak = (...days: string[]) => longestDiaryVisitStreak(
+    days.map((visitedOn) => ({ visitedOn })), "2026-12-01",
+  );
+
+  it("counts consecutive London calendar weeks, including repeats at one pub", () => {
+    expect(streak("2025-12-31", "2026-01-12", "2026-01-05", "2026-01-10", "2026-01-05")).toEqual({
+      weeks: 3, firstVisit: "2025-12-31", lastVisit: "2026-01-12",
+    });
+  });
+
+  it("breaks at a missing week and chooses the more recent of two equal runs", () => {
+    expect(streak("2026-03-22", "2026-03-23", "2026-10-25", "2026-10-26", "2026-10-28")).toEqual({
+      weeks: 2, firstVisit: "2026-10-25", lastVisit: "2026-10-28",
+    });
+  });
+
+  it("keeps the longest run when a later run is shorter", () => {
+    expect(streak("2026-09-01", "2026-09-09", "2026-09-18", "2026-11-03", "2026-11-10")?.weeks).toBe(3);
+  });
+
+  it("omits a single week, impossible dates and visits in the future", () => {
+    expect(streak()).toBeNull();
+    expect(streak("2026-11-30", "2026-12-01", "2026-11-31", "", "2026-12-07")).toBeNull();
+  });
+});
 
 describe("resolveDiaryVisitedOn", () => {
   it("defaults to today in London", () => {

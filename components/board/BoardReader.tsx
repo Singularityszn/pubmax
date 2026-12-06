@@ -1,306 +1,155 @@
 "use client";
 
-// The board reader (review item A4): photograph a pub's price board, let the
-// Pal propose the lines, then confirm the ones that are right.
-//
-// PROPOSE THEN CONFIRM. The read writes nothing. Each card is a proposal the
-// drinker can correct (price and measure) or untick, and only the confirm tap
-// sends anything: one write per ticked row, through the same community price
-// write the venue sheet uses, with this photo as the bill. A food line is shown
-// and kept out, because that write takes drink prices only.
-//
-// Sign-in is read from the one viewer-session seam, never from a null user,
-// and the read and the writes both go through the shared contribution gate, so
-// a signed-out or unfinished account is asked to sort that first and the photo
-// waits for them.
-
 import type { Route } from "next";
 import Link from "next/link";
-import { useRef, useState } from "react";
-
+import Image from "next/image";
+import { useEffect, useReducer, useRef, useState } from "react";
+import { useAuth } from "@/components/auth/authContext";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { useContributionGate } from "@/components/identity/ContributionGateDialog";
-import MeasureChips from "@/components/map/composer/MeasureChips";
 import { Button } from "@/components/ui/button";
 import { ARRIVAL_FROM_PARAM } from "@/lib/arrivalWelcome";
-import {
-  BOARD_READ_CONFIDENCE_LABEL,
-  BOARD_READ_FOOD_LINE,
-  type BoardReadKeptOut,
-} from "@/lib/boardRead";
-import { categoryLabel } from "@/lib/drinks";
+import { BOARD_READ_FOOD_LINE, BOARD_READ_MAX_ROWS } from "@/lib/boardRead";
 import { formatGbp } from "@/lib/formatGbp";
+
 import { pickNativePhoto } from "@/lib/nativeCamera";
 import { isNativeApp } from "@/lib/nativePlatform";
 import { photoRefusal } from "@/lib/pintDropReceipt";
-
-import {
-  boardRowDraft,
-  confirmBoardRows,
-  readBoard,
-  type BoardRowDraft,
-  type BoardRowOutcome,
-} from "./boardReaderClient";
-
+import { boardRowDraft, confirmBoardRows, readBoard } from "./boardReaderClient";
+import { transitionMenuScan } from "@/lib/menuScan";
+import MenuReviewRows from "./MenuReviewRows";
 import "./boardReader.css";
 
-type Phase = "photo" | "reading" | "review" | "sending" | "done";
+type ReaderProps = { venueId: string; venueName: string; onLogged?: () => void };
 
-function loginHref(venueId: string): Route {
-  const params = new URLSearchParams({ [ARRIVAL_FROM_PARAM]: `/pubs/${encodeURIComponent(venueId)}#board` });
-  return `/login?${params.toString()}` as Route;
+export default function BoardReader(props: ReaderProps) {
+  const viewer = useViewerSession();
+  const { user } = useAuth();
+  if (viewer.unresolved) return <p className="boardReaderHint" aria-busy="true">Checking your account</p>;
+  if (viewer.signedOut) {
+    const params = new URLSearchParams({ [ARRIVAL_FROM_PARAM]: `/pubs/${encodeURIComponent(props.venueId)}#board` });
+    return <div className="boardReader">
+      <p className="boardReaderHint">Sign in to scan a menu and log its prices under your name.</p>
+      <Button asChild><Link<string> prefetch={false} href={`/login?${params}` as Route}>Sign in</Link></Button>
+    </div>;
+  }
+  return <SignedInReader key={`${user?.id}:${props.venueId}`} {...props} />;
 }
 
-export default function BoardReader({
-  venueId,
-  venueName,
-  onLogged,
-}: {
-  venueId: string;
-  venueName: string;
-  onLogged?: () => void;
-}) {
-  const viewer = useViewerSession();
+function SignedInReader({ venueId, venueName, onLogged }: ReaderProps) {
   const { requestContribution, contributionGateDialog } = useContributionGate();
   const inputRef = useRef<HTMLInputElement>(null);
-  const [photo, setPhoto] = useState<File | null>(null);
-  const [phase, setPhase] = useState<Phase>("photo");
-  const [error, setError] = useState<string | null>(null);
-  const [keyless, setKeyless] = useState<string | null>(null);
-  const [rows, setRows] = useState<BoardRowDraft[]>([]);
-  const [keptOut, setKeptOut] = useState<BoardReadKeptOut[]>([]);
-  const [outcomes, setOutcomes] = useState<ReadonlyMap<string, BoardRowOutcome>>(new Map());
+  const [scan, dispatch] = useReducer(transitionMenuScan, { phase: "photo" });
+  const [error, setError] = useState("");
+  const [preview, setPreview] = useState("");
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
+  const busy = scan.phase === "reading" || scan.phase === "sending";
 
-  if (keyless) {
-    return <p className="boardReaderLine" role="status">{keyless}</p>;
-  }
-
-  if (viewer.unresolved) {
-    return <p className="boardReaderHint" aria-busy="true">Checking your account</p>;
-  }
-
-  if (viewer.signedOut) {
-    return (
-      <div className="boardReader">
-        <p className="boardReaderHint">
-          Sign in to read a board. Every price you confirm goes under your name.
-        </p>
-        <Button asChild>
-          <Link prefetch={false} href={loginHref(venueId)}>Sign in</Link>
-        </Button>
-      </div>
-    );
-  }
-
-  function choosePhoto(file: File | undefined) {
+  function choosePhoto(file?: File) {
     if (!file) return;
     const refusal = photoRefusal(file);
-    if (refusal) {
-      setError(refusal);
-      return;
+    setError(refusal ?? "");
+    if (!refusal) {
+      setPreview(URL.createObjectURL(file));
+      dispatch({ type: "choose", photo: file });
     }
-    setError(null);
-    setPhoto(file);
-    setRows([]);
-    setKeptOut([]);
-    setOutcomes(new Map());
-    setPhase("photo");
   }
 
   async function openPicker() {
-    if (isNativeApp()) {
-      const pick = await pickNativePhoto("board");
-      if (pick.outcome === "chosen") choosePhoto(pick.file);
-      else if (pick.outcome !== "cancelled") setError(pick.message);
-      return;
-    }
-    inputRef.current?.click();
+    if (!isNativeApp()) return inputRef.current?.click();
+    const pick = await pickNativePhoto("board");
+    if (pick.outcome === "chosen") choosePhoto(pick.file);
+    else if (pick.outcome !== "cancelled") setError(pick.message);
   }
 
   async function read() {
-    if (!photo || phase === "reading") return;
-    const chosen = photo;
-    setError(null);
+    if (scan.phase !== "photo" || !scan.photo) return;
+    const photo = scan.photo;
+    setError("");
     await requestContribution(async (auth) => {
-      setPhase("reading");
-      const result = await readBoard(auth, venueId, chosen);
-      if (!result.ok) {
-        setPhase("photo");
-        if (result.kind === "keyless") {
-          setKeyless(result.error);
-          return;
-        }
+      dispatch({ type: "read" });
+      const result = await readBoard(auth, venueId, photo);
+      if (result.ok) {
+        dispatch({ type: "review", photo, rows: result.proposals.map(boardRowDraft), keptOut: result.keptOut, requestId: crypto.randomUUID() });
+      } else if (result.kind === "keyless") {
+        dispatch({ type: "unavailable", message: result.error });
+      } else {
+        dispatch({ type: "retryPhoto" });
         if (result.kind === "gate") return { status: result.status, error: result.error };
         setError(result.error);
-        return;
       }
-      setRows(result.proposals.map(boardRowDraft));
-      setKeptOut(result.keptOut);
-      setOutcomes(new Map());
-      setPhase("review");
     });
   }
-
-  function update(id: string, patch: Partial<BoardRowDraft>) {
-    setRows((current) => current.map((row) => (row.id === id ? { ...row, ...patch } : row)));
-  }
-
-  const pending = rows.filter((row) => row.ticked && outcomes.get(row.id)?.status !== "logged");
 
   async function confirm() {
-    if (!photo || pending.length === 0 || phase === "sending") return;
-    const bill = photo;
-    const toSend = pending;
-    setError(null);
+    if (scan.phase !== "review") return;
+    const selected = scan.rows.filter((row) => row.ticked);
+    if (!selected.length) return;
+    setError("");
     await requestContribution(async (auth) => {
-      setPhase("sending");
-      const result = await confirmBoardRows(auth, venueId, toSend, bill);
-      setOutcomes((current) => {
-        const next = new Map(current);
-        for (const outcome of result.outcomes) next.set(outcome.id, outcome);
-        return next;
-      });
-      if (result.outcomes.some((outcome) => outcome.status === "logged")) onLogged?.();
-      if (!result.ok) {
-        setPhase("review");
-        return { status: result.status, error: result.error };
+      dispatch({ type: "send" });
+      const result = await confirmBoardRows(auth, venueId, selected, scan.photo, scan.requestId);
+      if (result.ok) {
+        dispatch({ type: "saved", receipt: result.receipt });
+        onLogged?.();
+      } else {
+        dispatch({ type: "retryReview" });
+        if (result.status) return { status: result.status, error: result.error };
+        setError(result.error);
       }
-      const allLogged = result.outcomes.every((outcome) => outcome.status === "logged");
-      setPhase(allLogged ? "done" : "review");
     });
   }
 
-  const loggedCount = [...outcomes.values()].filter((outcome) => outcome.status === "logged").length;
-  const busy = phase === "reading" || phase === "sending";
-
-  return (
-    <div className="boardReader">
-      <input
-        ref={inputRef}
-        className="boardReaderInput"
-        type="file"
-        accept="image/jpeg,image/png,image/webp"
-        aria-label={`Photo of the board at ${venueName}`}
-        data-testid="board-photo-input"
-        onChange={(event) => {
-          choosePhoto(event.target.files?.[0]);
-          event.target.value = "";
-        }}
-      />
-
-      {phase === "photo" || phase === "reading" ? (
-        <section className="boardReaderStep" aria-labelledby="board-photo-heading">
-          <h2 id="board-photo-heading" className="boardReaderHeading">The board</h2>
-          <p className="boardReaderHint">
-            One clear photo of the drinks board. The Pal reads the prices and you check each one.
-            The photo goes with every price you confirm, as its bill.
-          </p>
-          <div className="boardReaderActions">
-            <Button type="button" variant="secondary" disabled={busy} onClick={() => void openPicker()}>
-              {photo ? "Change the photo" : "Choose a photo"}
-            </Button>
-            {photo ? (
-              <Button type="button" disabled={busy} onClick={() => void read()} data-testid="board-read">
-                {phase === "reading" ? "Reading the board" : "Read the board"}
-              </Button>
-            ) : null}
-          </div>
-          {photo ? <p className="boardReaderHint">{photo.name}</p> : null}
-        </section>
-      ) : null}
-
-      {phase === "review" || phase === "sending" || phase === "done" ? (
-        <section className="boardReaderStep" aria-labelledby="board-rows-heading">
-          <h2 id="board-rows-heading" className="boardReaderHeading">
-            {rows.length > 0 ? "Check each price" : "No drink prices on that one"}
-          </h2>
-          {rows.length > 0 ? (
-            <p className="boardReaderHint">
-              Fix a price or a measure, untick anything wrong, then log the rest.
-              Nothing is logged until you tap.
-            </p>
-          ) : (
-            <p className="boardReaderHint">Try a closer photo of the drinks side of the board.</p>
-          )}
-          <ul className="boardReaderRows">
-            {rows.map((row) => {
-              const outcome = outcomes.get(row.id);
-              const logged = outcome?.status === "logged";
-              return (
-                <li key={row.id} className="boardReaderRow" data-testid="board-row">
-                  <label className="boardReaderTick">
-                    <input
-                      type="checkbox"
-                      checked={row.ticked}
-                      disabled={busy || logged}
-                      onChange={(event) => update(row.id, { ticked: event.target.checked })}
-                    />
-                    <span className="boardReaderName">{row.name}</span>
-                  </label>
-                  <p className="boardReaderMeta">
-                    {categoryLabel(row.category)}. {BOARD_READ_CONFIDENCE_LABEL[row.confidence]}.
-                  </p>
-                  <label className="boardReaderPrice">
-                    <span>Price (£)</span>
-                    <input
-                      inputMode="decimal"
-                      value={row.priceGbp}
-                      disabled={busy || logged}
-                      aria-label={`Price for ${row.name}`}
-                      onChange={(event) => update(row.id, { priceGbp: event.target.value })}
-                    />
-                  </label>
-                  <MeasureChips
-                    measure={row.measure}
-                    measureLabel={row.measureLabel}
-                    fieldLabel={`Measure for ${row.name}`}
-                    disabled={busy || logged}
-                    onChange={(next) => update(row.id, next)}
-                  />
-                  {logged ? <p className="boardReaderDone" role="status">Logged</p> : null}
-                  {outcome?.status === "refused" ? (
-                    <p className="boardReaderError" role="alert">{outcome.error}</p>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
-          {keptOut.length > 0 ? (
-            <ul className="boardReaderRows" aria-label="Kept out">
-              {keptOut.map((row) => (
-                <li key={row.id} className="boardReaderRow boardReaderRow--out">
-                  <span className="boardReaderName">{row.name}</span>
-                  <span className="boardReaderMeta">
-                    {formatGbp(row.pricePence / 100)}. {BOARD_READ_FOOD_LINE}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          {phase === "done" ? (
-            <p className="boardReaderLine" role="status">
-              {loggedCount === 1 ? "One price logged" : `${loggedCount} prices logged`} at {venueName}, dated today.
-            </p>
-          ) : null}
-          <div className="boardReaderActions">
-            {pending.length > 0 ? (
-              <Button type="button" disabled={busy} onClick={() => void confirm()} data-testid="board-confirm">
-                {phase === "sending"
-                  ? "Logging"
-                  : pending.length === 1
-                    ? "Log 1 price"
-                    : `Log ${pending.length} prices`}
-              </Button>
-            ) : null}
-            <Button type="button" variant="secondary" disabled={busy} onClick={() => void openPicker()}>
-              Another photo
-            </Button>
-          </div>
-        </section>
-      ) : null}
-
-      {error ? <p className="boardReaderError" role="alert">{error}</p> : null}
-      {contributionGateDialog}
-    </div>
-  );
+  if (scan.phase === "unavailable") return <p className="boardReaderLine" role="status">{scan.message}</p>;
+  const review = scan.phase === "review" || scan.phase === "sending" ? scan : null;
+  const count = review?.rows.filter((row) => row.ticked).length ?? 0;
+  return <div className="boardReader">
+    <input ref={inputRef} className="boardReaderInput" type="file" accept="image/jpeg,image/png,image/webp"
+      aria-label={`Menu photo at ${venueName}`} data-testid="board-photo-input"
+      onChange={(e) => { choosePhoto(e.target.files?.[0]); e.target.value = ""; }} />
+    {scan.phase === "photo" || scan.phase === "reading" ? <>
+      <p className="boardReaderHint">Photograph the drinks list or board. Pal reads up to {BOARD_READ_MAX_ROWS} lines for you to check.</p>
+      {scan.photo ? <p className="boardReaderName">{scan.photo.name}</p> : null}
+      <div className="boardReaderActions">
+        <Button type="button" variant={scan.photo ? "secondary" : "primary"} disabled={busy} onClick={() => void openPicker()}>
+          {scan.photo ? "Change the photo" : "Choose a photo"}
+        </Button>
+        {scan.photo ? <Button type="button" disabled={busy} data-testid="board-read" onClick={() => void read()}>
+          {busy ? "Reading the menu…" : "Read the menu"}
+        </Button> : null}
+      </div>
+      <p className="boardReaderHint">Photos you send for a bill or price check are read by an AI model.</p>
+    </> : null}
+    {review ? <>
+      <h3 className="boardReaderHeading">{review.rows.length ? "Check the menu prices" : "No drink prices found"}</h3>
+      <p className="boardReaderHint">{review.rows.length
+        ? "Edit any drink, serving or price. Untick a line to leave it out."
+        : "Try a closer photo with the drink names and prices in view."}</p>
+      {preview ? <details className="boardReaderPhoto"><summary>View your menu photo</summary>
+        <Image src={preview} alt={`Menu photographed at ${venueName}`} width={960} height={720} unoptimized />
+      </details> : null}
+      <MenuReviewRows rows={review.rows} busy={busy} update={(id, patch) =>
+        dispatch({ type: "edit", id, patch })} />
+      {review.keptOut.length ? <details><summary>Food left out ({review.keptOut.length})</summary>
+        <ul>{review.keptOut.map((line) => <li key={line.id}>{line.name} · {formatGbp(line.pricePence / 100)}. {BOARD_READ_FOOD_LINE}</li>)}</ul>
+      </details> : null}
+      {count ? <p className="boardReaderHint">Your menu photo and selected prices will be public under your handle.</p> : null}
+      <div className="boardReaderActions">
+        {count ? <Button disabled={busy} data-testid="board-confirm" onClick={() => void confirm()}>
+          {busy ? "Saving…" : `Log ${count} ${count === 1 ? "price" : "prices"}`}
+        </Button> : null}
+        <Button variant="secondary" disabled={busy} onClick={() => void openPicker()}>Another photo</Button>
+      </div>
+    </> : null}
+    {scan.phase === "done" ? <>
+      <h3 className="boardReaderHeading">Menu checked</h3>
+      <p role="status">{scan.count} {scan.count === 1 ? "price" : "prices"} logged at {venueName}.</p>
+      <div className="boardReaderActions">
+        <Button asChild><Link href={`/p/${scan.receipt.id}`}>View menu prices</Link></Button>
+        <Button variant="secondary" onClick={() => void openPicker()}>Another photo</Button>
+      </div>
+    </> : null}
+    {error ? <p className="boardReaderError" role="alert">{error}</p> : null}
+    {contributionGateDialog}
+  </div>;
 }

@@ -12,7 +12,6 @@ import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import { normalizeHandle } from "@/lib/profiles";
 
 import "@/app/messages/messages.css";
-import { useMessageAdultGate } from "./useMessageAdultGate";
 
 // The "Message" control on a profile (PRD E4 / Wave I2). Opens (or finds) the
 // conversation via POST /api/messages {action:"open"} with Bearer JWT, then
@@ -36,7 +35,6 @@ export default function ProfileMessageButton({
   const viewerSession = useViewerSession();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const { fromRefusal, adultGateDialog } = useMessageAdultGate();
 
   const effectiveViewer = normalizeHandle(authHandle ?? "") || normalizeHandle(viewerHandle);
   if (!targetHandle || targetHandle === effectiveViewer) return null;
@@ -48,7 +46,7 @@ export default function ProfileMessageButton({
     const back = `/u/${encodeURIComponent(targetHandle)}`;
     const href = `/login?mode=signin&from=${encodeURIComponent(back)}` as Route;
     return (
-      <Link className="profileMessageSignIn" href={href}>
+      <Link<string> className="profileMessageSignIn" href={href}>
         Sign in to message
       </Link>
     );
@@ -71,7 +69,6 @@ export default function ProfileMessageButton({
       }, { requiresIdentity: true });
       if (!res.ok) {
         const body: unknown = await res.json().catch(() => null);
-        if (fromRefusal(body, () => void open())) return;
         setError(
           offlineOrMessage(errorMessageFrom(body, "Could not open messages. Try again."))
         );
@@ -107,7 +104,6 @@ export default function ProfileMessageButton({
           {error}
         </p>
       ) : null}
-      {adultGateDialog}
     </>
   );
 }

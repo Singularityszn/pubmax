@@ -258,7 +258,6 @@ describe("login page", () => {
     authState.current.loading = true;
     const html = renderToStaticMarkup(createElement(LoginPage));
     expect(html).toContain("Sign in or create your account");
-    expect(html).toContain("Use your email, or pick a handle after the link lands.");
     expect(html).not.toContain("Welcome back");
     expect(html).not.toContain("Checking your session");
   });

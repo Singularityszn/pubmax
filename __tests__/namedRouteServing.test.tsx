@@ -71,10 +71,10 @@ it("keeps bottle stops on the mounted route and omits both from every selected-p
     }
     for (const index of [2, 3, 4]) {
       expect(items[index]?.textContent).toContain(`£${index + 4}.00`);
-      expect(items[index]?.textContent).toContain(`source${index + 1}.example`);
-      expect(items[index]?.querySelector("time")?.dateTime).toBe(`2026-10-0${index + 1}`);
-      expect(stops[index]?.textContent).toContain(`source${index + 1}.example`);
-      expect(stops[index]?.textContent).toContain(`${index + 1} October 2026`);
+      expect(items[index]?.textContent).not.toContain(`source${index + 1}.example`);
+      expect(items[index]?.querySelector("time")).toBeNull();
+      expect(stops[index]?.textContent).not.toContain(`source${index + 1}.example`);
+      expect(stops[index]?.textContent).not.toContain(`${index + 1} October 2026`);
     }
     expect(receipt.textContent).toContain("2 stops have no listed price, so the total leaves them out.");
     expect(receipt.textContent).toContain("£21.00");

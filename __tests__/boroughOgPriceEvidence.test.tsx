@@ -44,40 +44,43 @@ async function imageText() {
 }
 
 describe("borough share image evidence", () => {
-  it("prints the selected minimum receipt and the worked average coverage", async () => {
+  it("keeps the selected drink and average without attribution", async () => {
     const output = await imageText();
     expect(output).toContain("£4.00");
     expect(output).toContain("4pubs tracked");
-    expect(output).toContain("Selected lager (Pint). Listed by Cheap pub menu, collected on 3 July 2026.");
+    expect(output).toContain("Selected lager (Pint).");
     expect(output).not.toContain("Dear pub menu");
+    expect(output).not.toMatch(/Publisher not recorded|Read date|collected on|3 July 2026/);
     expect(output).not.toContain("Other stout");
     expect(output).toContain("£6.00");
     expect(output).toContain("average across 3 listed pubs");
-    expect(output).toContain("2 of 3 prices name a publisher. 2 of 3 record a full read day.");
+    expect(output).not.toMatch(/publisher|read day|Cheap pub menu|3 July 2026|2026-07-03/);
   });
 
-  it("prints the fact block's missing evidence words without borrowing another receipt", async () => {
+  it("keeps missing drink and serving information without price evidence", async () => {
     fixture.stats!.minEvidence = null;
     const output = await imageText();
     expect(output).toContain("£4.00");
-    expect(output).toContain("Pint name unavailable (Serving size not recorded). Publisher not recorded, Read date unavailable.");
+    expect(output).toContain("Pint name unavailable (Serving size not recorded).");
     expect(output).not.toContain("Dear pub menu");
+    expect(output).not.toMatch(/Publisher not recorded|Read date|collected on|3 July 2026/);
   });
 
-  it("keeps the selected day when the drink, serving and publisher are missing", async () => {
+  it("omits the selected day when the drink, serving and publisher are missing", async () => {
     Object.assign(fixture.stats!.minEvidence!, { drinkLabel: null, servingSize: null, publisher: null });
     const output = await imageText();
-    expect(output).toContain("Pint name unavailable (Serving size not recorded). Publisher not recorded, collected on 3 July 2026.");
+    expect(output).toContain("Pint name unavailable (Serving size not recorded).");
     expect(output).not.toContain("Dear pub menu");
+    expect(output).not.toMatch(/Publisher not recorded|Read date|collected on|3 July 2026/);
   });
 
-  it("keeps the average and both coverage counts when no minimum qualifies", async () => {
+  it("keeps the average when no minimum qualifies", async () => {
     Object.assign(fixture.stats!, { minGbp: null, minEvidence: null, minPubName: null,
       publisherCount: 0, undatedCount: 3 });
     const output = await imageText();
     expect(output).not.toContain("the cheapest tracked pint");
     expect(output).toContain("£6.00");
     expect(output).toContain("average across 3 listed pubs");
-    expect(output).toContain("0 of 3 prices name a publisher. 0 of 3 record a full read day.");
+    expect(output).not.toMatch(/publisher|read day/);
   });
 });

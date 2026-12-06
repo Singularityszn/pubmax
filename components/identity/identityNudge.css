@@ -3,7 +3,7 @@
 
 .identityNudgeBackdrop {
   /* Blocking account prompt must cover and inert primary phone chrome. */
-  z-index: calc(var(--z-tabbar) + 1);
+  z-index: calc(var(--z-modal) + 1);
 }
 
 .identityNudgeProviders {

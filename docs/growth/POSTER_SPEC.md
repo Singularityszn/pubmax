@@ -93,7 +93,7 @@ Copy (exact):
 - Headline: `Sorted your pint yet?`
 - Subhead: `See what a pint costs near you, and what is on tonight.`
 - Benefit list:
-  - `Real pint prices, sourced and dated.`
+  - `See the pint prices near you.`
   - `Quiz, sport, music, and deals on tonight.`
   - `Plan the night, share one link, mates tap I am in.`
 - QR caption: `Point your camera here.`
@@ -132,7 +132,8 @@ Beer-mat notes:
 - One coral chip is enough; do not flood the mat with brand colour, it needs a
   light field for the QR to scan.
 - No prices are printed on the mat itself. Prices live in the app where they are
-  sourced and dated; a printed price would be stale the day it is printed.
+  kept with internal evidence. Follow the [price copy rule](../VOICE.md#the-mission-said-plainly).
+  A printed price can become stale.
 
 ---
 
@@ -159,9 +160,9 @@ command prints the `https://pubmaxxing.com/get/<code>` link for the QR.
 Same layout as the A5 poster above.
 
 - Headline: `How cheap can a pint get?`
-- Subhead: `We hunt for the cheapest pint in Britain, and show who listed it and when.`
+- Subhead: `We hunt for the cheapest pint in Britain.`
 - Benefit list:
-  - `Real pint prices, sourced and dated.`
+  - `See the pint prices near you.`
   - `The cheapest listed pint near you, first.`
   - `Plan the night, share one link, mates tap I am in.`
 - QR caption: `Point your camera here.`

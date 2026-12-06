@@ -47,12 +47,9 @@ test("homepage styles do not lower Create onto Tonight after client navigation",
     route.fulfill({ json: { active: true, role: "host", collaborationAuthorized: true } }),
   );
 
-  await page.goto("/");
+  await page.goto("/?home=1");
   await expect(page.locator(".lpHero")).toBeVisible();
   await expect(page.locator("body")).toHaveAttribute("data-social-friends-launch", "1");
-  const you = page.getByRole("navigation", { name: "Primary", exact: true })
-    .getByRole("link", { name: "You", exact: true });
-  await expect(you).toHaveAttribute("href", `/u/${account.handle}`);
 
   // Keep the actual loaded landing stylesheet by reference. A reload destroys
   // this handle, and a removed stylesheet fails the final membership check.
@@ -67,9 +64,13 @@ test("homepage styles do not lower Create onto Tonight after client navigation",
       && request.frame() === page.mainFrame()) documentRequests += 1;
   });
 
-  // Retry a dropped hydration tap, as required by e2e/AGENTS.md.
+  await page.getByRole("navigation", { name: "Primary", exact: true })
+    .getByRole("link", { name: "Explore", exact: true }).click();
+  const you = page.getByRole("link", { name: "You", exact: true });
+  await expect(you).toHaveAttribute("href", `/u/${account.handle}`);
+
   await expect(async () => {
-    if (new URL(page.url()).pathname === "/") await you.click();
+    if (new URL(page.url()).pathname === "/map") await you.click();
     await expect(page.locator(".profileIdentity")).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: 20_000 });
   await expect(page).toHaveURL(new RegExp(`/u/${account.handle}$`));
@@ -82,7 +83,7 @@ test("homepage styles do not lower Create onto Tonight after client navigation",
   await expectStreamedPageSettled(page);
   await expect(page.getByRole("heading", { name: "Followers", exact: true })).toBeVisible();
   await expect(page.locator(".lpHero")).toHaveCount(0);
-  expect(documentRequests, "Both route changes must use client navigation").toBe(0);
+  expect(documentRequests, "All route changes must use client navigation").toBe(0);
   expect(await landingSheet.evaluate((sheet) => sheet !== null && [...document.styleSheets].includes(sheet)),
     "The homepage stylesheet must remain attached after client navigation").toBe(true);
 

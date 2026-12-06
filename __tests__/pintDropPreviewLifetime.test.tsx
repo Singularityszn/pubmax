@@ -10,7 +10,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const io = vi.hoisted(() => ({ post: vi.fn() }));
-import { readProviderAccountRevision, setProviderIdentity } from "@/lib/authProviderRevision";
+import { setProviderIdentity } from "@/lib/authProviderRevision";
 
 vi.mock("@/components/auth/authContext", () => ({
   useAuth: () => ({
@@ -29,11 +29,9 @@ vi.mock("@/components/map/composer/useActiveRound", () => ({ useActiveRound: () 
 vi.mock("@/components/map/VenuePriceStory", () => ({ default: () => null }));
 
 import { usePintDrops, type PintDropsState } from "@/components/map/usePintDrops";
-import { PintDropAgeRecovery } from "@/components/map/PintDropAgeRecovery";
 import { useOptimisticSpillRetry } from "@/components/feed/useOptimisticSpillRetry";
 import VenuePintsTab from "@/components/map/inspector/VenuePintsTab";
 import PintDropsList from "@/components/map/inspector/PintDropsList";
-import { ADULT_ASSERTED_EVENT } from "@/lib/contributionGateStatus";
 import { computeVenuePriceStory } from "@/lib/thenVsNow";
 import { buildOptimisticSpillRetryFormData, readOptimisticSpills } from "@/lib/optimisticSpillPost";
 
@@ -45,9 +43,7 @@ let minted = 0;
 function DropProbe() {
   const state = usePintDrops();
   useEffect(() => { drops = state; }, [state]);
-  return state.dropMsg ? createElement(PintDropAgeRecovery, {
-    recovery: state.dropMsg.ageRecovery, onAsserted: state.ageAsserted,
-  }) : null;
+  return null;
 }
 
 function RetryProbe({ id }: { id: string }) {
@@ -145,76 +141,22 @@ describe("Pint Drop preview URL lifetime", () => {
     assertUnsaved();
   });
 
-  // Account ownership applies to the displayed refusal, not only its action.
-  it.each([
-    [true, "adult_check_required", "Confirm you are 18 or over before contributing."],
-    [false, "adult_check_required", "Confirm you are 18 or over before contributing."],
-    [true, "adult_check_failed", "Your recorded date of birth is under 18."],
-    [false, "adult_check_failed", "Your recorded date of birth is under 18."],
-  ] as const)("removes a displayed age refusal on account switch (open: %s, status: %s)", async (open, status, message) => {
+  // Account ownership applies to the displayed refusal.
+  it.each([true, false])("removes a displayed refusal on account switch (open: %s)", async (open) => {
+    const message = "You already logged a price here today.";
     await act(async () => { root.render(createElement(ComposerProbe, { open })); });
-    io.post.mockResolvedValueOnce(new Response(JSON.stringify({ status, error: message }), { status: 409 }));
+    io.post.mockResolvedValueOnce(new Response(JSON.stringify({ error: message }), { status: 409 }));
     await act(async () => { drops.setDropForm((form) => ({ ...form, price: "5.50", drink: "Pale ale" })); });
     await act(async () => { await drops.submitDrop({ preventDefault() {} } as never, "venue-1"); });
-    expect(container.querySelector('[role="alert"]')?.textContent).toContain(message);
+    await vi.waitFor(() => {
+      expect(container.querySelector('[role="alert"]')?.textContent).toContain(message);
+    });
     await act(async () => { setProviderIdentity("supabase", "preview-account-b"); });
     expect(container.textContent).not.toContain(message);
-    expect(container.textContent).not.toContain("I'm 18 or over");
     expect(drops.dropMsg).toBeNull();
     await act(async () => { setProviderIdentity("supabase", "preview-account-a"); });
     expect(container.textContent).not.toContain(message);
     expect(io.post).toHaveBeenCalledTimes(1);
-  });
-
-  it.each([true, false])("finishes the refused price as the same request after the adult tap (bill: %s)", async (withBill) => {
-    io.post.mockResolvedValue(new Response("{}", { status: 200 }));
-    io.post.mockResolvedValueOnce(new Response(JSON.stringify({
-      status: "adult_check_required", error: "Confirm you are 18 or over before contributing.",
-    }), { status: 409 }));
-    await act(async () => {
-      if (withBill) drops.pickPhoto("receipt", photo("bill.jpg"), null);
-      drops.setDropForm((form) => ({ ...form, price: "5.50", drink: "Pale ale", measure: "half" }));
-    });
-    await act(async () => { await drops.submitDrop({ preventDefault() {} } as never, "venue-1"); });
-    expect(drops.dropForm.price).toBe("");
-    io.post.mockResolvedValueOnce(new Response("{}", { status: 200 }));
-    io.post.mockResolvedValueOnce(new Response(JSON.stringify({ drop: {
-      id: "drop-finished", venueId: "venue-1", handle: "alice", priceGbp: 5.5,
-      drink: "Pale ale", measure: "half", passedDownNote: "", era: "", vibeTags: [],
-      visibility: "public", provenance: "contributor", status: "visible",
-      createdAt: new Date().toISOString(), pintPhotoUrl: null, venuePhotoUrl: null,
-      priceEvidence: "unchecked",
-    } }), { status: 201 }));
-    await act(async () => { container.querySelector("button")!.click(); });
-    expect(io.post.mock.calls.map(([url]) => url).slice(0, 3)).toEqual([
-      "/api/pint-drops", "/api/identity/adult-assertion", "/api/pint-drops",
-    ]);
-    const refused = io.post.mock.calls[0]![1].body as FormData;
-    const finished = io.post.mock.calls[2]![1].body as FormData;
-    expect(finished.get("clientRequestId")).toBe(refused.get("clientRequestId"));
-    expect(finished.get("priceGbp")).toBe("5.50");
-    expect(finished.get("measure")).toBe("half");
-    expect(finished.get("drink")).toBe("Pale ale");
-    expect(finished.has("receipt_photo")).toBe(withBill);
-    expect(drops.dropMsg?.ok).toBe(true);
-    expect(container.querySelector("button")).toBeNull();
-    expect(drops.dropsByVenueId.get("venue-1")?.map((drop) => drop.id)).toEqual(["drop-finished"]);
-    expect(readOptimisticSpills(localStorage).map(({ drop }) => drop.id)).toEqual(["drop-finished"]);
-  });
-
-  it("posts the held price only after an assertion the server accepted", async () => {
-    io.post.mockResolvedValueOnce(new Response(JSON.stringify({ status: "adult_check_required" }), { status: 409 }));
-    await act(async () => { drops.setDropForm((form) => ({ ...form, price: "5.50", drink: "Pale ale" })); });
-    await act(async () => { await drops.submitDrop({ preventDefault() {} } as never, "venue-1"); });
-    io.post.mockResolvedValueOnce(new Response("{}", { status: 503 }));
-    await act(async () => { container.querySelector("button")!.click(); });
-    expect(container.querySelector('[role="alert"]')?.textContent).toBe("We could not save that just now. Try again.");
-    expect(container.querySelector("button")?.disabled).toBe(false);
-    expect(io.post.mock.calls.filter(([url]) => url === "/api/pint-drops")).toHaveLength(1);
-    io.post.mockResolvedValueOnce(new Response("{}", { status: 200 }));
-    io.post.mockResolvedValueOnce(new Response(JSON.stringify({ status: "adult_check_required" }), { status: 409 }));
-    await act(async () => { container.querySelector("button")!.click(); });
-    expect(io.post.mock.calls.filter(([url]) => url === "/api/pint-drops")).toHaveLength(2);
   });
 
   it.each([[201, false], [201, true], [409, false], [409, true]] as const)(
@@ -241,7 +183,7 @@ describe("Pint Drop preview URL lifetime", () => {
     expect(drops.dropMsg).toBeNull();
     await act(async () => {
       answer(new Response(JSON.stringify({
-        status: "adult_check_required", error: "Old account refusal",
+        error: "Old account refusal",
         drop: { id: "old-account-price", venueId: "venue-1" },
       }), { status }));
       await pending;
@@ -285,7 +227,7 @@ describe("Pint Drop preview URL lifetime", () => {
     expect(newMessage?.text).toBe("Cheers. Saving your Pint Drop…");
     await act(async () => {
       answerOld(new Response(JSON.stringify({
-        status: "adult_check_required", error: "Old account refusal",
+        error: "Old account refusal",
         drop: { id: "old-account-price", venueId: "venue-1" },
       }), { status }));
       await oldPending;
@@ -310,54 +252,6 @@ describe("Pint Drop preview URL lifetime", () => {
     expect(drops.dropMsg?.ok).toBe(true);
     expect(io.post.mock.calls.filter(([url]) => url === "/api/pint-drops")).toHaveLength(2);
   });
-
-  it.each([200, 503])("ignores a delayed assertion response after an account change (status: %s)", async (status) => {
-    io.post.mockResolvedValueOnce(new Response(JSON.stringify({ status: "adult_check_required" }), { status: 409 }));
-    await act(async () => { drops.setDropForm((form) => ({ ...form, price: "5.50", drink: "Pale ale" })); });
-    await act(async () => { await drops.submitDrop({ preventDefault() {} } as never, "venue-1"); });
-    let answer!: (response: Response) => void;
-    io.post.mockReturnValueOnce(new Promise<Response>((resolve) => { answer = resolve; }));
-    const asserted = vi.fn();
-    window.addEventListener(ADULT_ASSERTED_EVENT, asserted);
-    try {
-      await act(async () => { container.querySelector("button")!.click(); });
-      expect(io.post).toHaveBeenCalledTimes(2);
-      await act(async () => { setProviderIdentity("supabase", "preview-account-b"); });
-      expect(container.querySelector("button")).toBeNull();
-      await act(async () => { answer(new Response("{}", { status })); });
-      expect(asserted).not.toHaveBeenCalled();
-      expect(container.querySelector('[role="alert"]')).toBeNull();
-      expect(drops.dropMsg).toBeNull();
-      expect(io.post).toHaveBeenCalledTimes(2);
-    } finally {
-      window.removeEventListener(ADULT_ASSERTED_EVENT, asserted);
-    }
-  });
-
-  it.each(["adult_check_required", "adult_check_failed"])(
-    "offers age confirmation only when the server answers %s", async (status) => {
-      io.post.mockResolvedValue({
-        ok: false,
-        json: async () => ({ status, error: "The account age check refused this price." }),
-      });
-      await act(async () => {
-        drops.pickPhoto("receipt", photo("bill.jpg"), null);
-        drops.setDropForm((form) => ({ ...form, price: "5.50", drink: "Pale ale" }));
-      });
-      await act(async () => {
-        await drops.submitDrop({ preventDefault() {} } as never, "venue-1");
-      });
-      expect(drops.dropMsg?.ok).toBe(false);
-      expect(drops.dropMsg?.text).toBe("The account age check refused this price.");
-      if (status === "adult_check_required") {
-        expect(container.querySelector("button")?.textContent).toBe("I'm 18 or over");
-        expect(drops.dropMsg?.ageRecovery).toEqual({ accountRevision: readProviderAccountRevision() });
-      } else {
-        expect(container.querySelector("button")).toBeNull();
-        expect(drops.dropMsg?.ageRecovery).toBeUndefined();
-      }
-    },
-  );
 
   it("retries a failed half with its original bill after leaving Map", async () => {
     // A live bill must survive retry, even when CSP blocks blob fetches.

@@ -194,7 +194,7 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
       expect(retryBox.width).toBeGreaterThanOrEqual(44);
       expect(retryBox.height).toBeGreaterThanOrEqual(44);
       if (viewport.width <= 640) {
-        const peekBox = (await page.locator(".mapPeek").boundingBox())!;
+        const peekBox = (await page.locator(".exploreMapDock").boundingBox())!;
         expect(retryBox.y + retryBox.height).toBeLessThanOrEqual(peekBox.y);
         await page.screenshot({ path: testInfo.outputPath("fallback-retry-clear.png") });
       }

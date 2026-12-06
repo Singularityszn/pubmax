@@ -2,18 +2,15 @@ import { readPublicPricePresence } from "@/lib/publicPricePresence.server";
 // Night OS Ask tool registry (ADR 0014). Server-only handlers with typed I/O
 // and provenance. No tool invents a price.
 
-import { londonDayKey } from "@/lib/pintContributions";
 import { DEFAULT_CITY_ID, parseCityId, type CityId } from "@/lib/cities";
+import { otherCityToolResult } from "@/lib/ask/otherCityAsk";
 import { isIndependentAskTool, isVenueDiscoveryAsk, isVenueHoursQuestion, resolveAskJourney, resolveAskPriceIntent, routeAskDeterministically } from "@/lib/ask/router";
 import { isGenericMapAsk, requestedVenueCount } from "@/lib/ask/routingPolicy";
 import { communityCategoryEvidence, listedPintEvidence } from "@/lib/ask/toolContract";
 import { formatGbp } from "@/lib/formatGbp";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { listedPriceReceipt } from "@/lib/listedPriceReceipt";
-import {
-  drivesMap,
-  type CommunityPrice,
-} from "@/lib/communityPrice";
+import { palCommunityPrices } from "@/lib/ask/palCommunityPrices.server";
 import { readCommunityPricesWithStatus } from "@/lib/communityPriceStore";
 import { palPlaceInQuery } from "@/lib/palPlaces";
 import stationWalkData from "@/data/station_walk_access.json";
@@ -42,9 +39,8 @@ import {
   type VenueRequirement,
 } from "@/lib/concierge/requirements";
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";
-import { zoneEstimateNote, zonePriceEstimate } from "@/lib/zonePriceEstimate";
+import { zonePriceEstimate } from "@/lib/zonePriceEstimate";
 import { loadZonePintIndex } from "@/lib/zonePintIndex.server";
-import { zoneLabel } from "@/lib/zones";
 import { BUNDLE_DEFAULT_CATEGORY, bundlePricesForCategory } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { venuePriceLane, venuePriceLaneObservedGbp } from "@/lib/venuePriceLane";
@@ -62,7 +58,7 @@ import {
   formatJourneyPoint,
 } from "@/lib/citymcp/client";
 import { fetchCityArea } from "@/lib/citymcp/area";
-import { retrieveHeritage } from "@/lib/heritage";
+import { HERITAGE_UNAVAILABLE_LINE, retrieveHeritageWithStatus } from "@/lib/heritage";
 import { loadWhatsOn } from "@/lib/whatsOnStore";
 import { requirementContext } from "@/lib/ask/requirementContext.server";
 import {
@@ -175,8 +171,11 @@ async function toolSearchVenues(
   const limit = Math.min(6, Math.max(1, Math.floor(limitRaw)));
   try {
     const parsed = await parseConciergeIntent(query, { skipModel: true });
+    const loadedVenues = await loadConciergeVenues(ctx.cityId, ctx.now);
+    const otherCity = otherCityToolResult("search_venues", parsed.intent, ctx.cityId, query, loadedVenues, ctx.query);
+    if (otherCity) return otherCity;
     const exclude = ctx.excludeVenueIds;
-    const venues = (await loadConciergeVenues(ctx.cityId, ctx.now)).filter((venue) => !exclude?.has(venue.id));
+    const venues = loadedVenues.filter((venue) => !exclude?.has(venue.id));
     const ceiling = parsed.intent.maxPintPrice;
     const requiresPintPrice = resolveAskPriceIntent(query).kind === "pint";
     const requirements = venueRequirementsInText(query);
@@ -407,7 +406,7 @@ async function toolVenueHeritage(
   const records = await Promise.all(candidates.map(async ({ name, id }) => ({
     venueId: id,
     venueName: name,
-    facts: await retrieveHeritage({ venueId: id, venueName: name }),
+    ...(await retrieveHeritageWithStatus({ venueId: id, venueName: name })),
   })));
   const provenance: AskProvenance[] = records.flatMap(({ facts }) => facts.map((f) => ({
     label: f.source.toUpperCase(),
@@ -415,17 +414,17 @@ async function toolVenueHeritage(
     kind: "heritage" as const,
   })));
   const missingStory = "I've got the basics but no fuller story on record yet. I won't make one up.";
-  const cards: AskCard[] = records.map(({ venueId, venueName, facts }) => ({
+  const cards: AskCard[] = records.map(({ venueId, venueName, facts, status }) => ({
     key: venueId,
     venueId,
     title: venueName,
     place: "",
-    note: facts.length
+    note: [facts.length
       ? facts
         .slice(0, 3)
         .map((f) => f.fact)
         .join(" ")
-      : missingStory,
+      : status === "ready" ? missingStory : "", status === "degraded" ? HERITAGE_UNAVAILABLE_LINE : ""].filter(Boolean).join(" "),
     price: null,
     provenance: facts[0]
       ? { label: facts[0].source.toUpperCase(), ...(facts[0].sourceRef ? { url: facts[0].sourceRef } : {}), kind: "heritage" }
@@ -440,24 +439,18 @@ async function toolVenueHeritage(
   return {
     ok: true,
     tool: "venue_heritage",
+    degraded: records.some(({ status }) => status === "degraded"),
     data: records.length === 1 ? records[0] : { venues: records },
     provenance,
     cards,
     proposals,
     answerHint: [
-      ...records.map(({ venueName, facts }) => facts.length
+      ...records.map(({ venueName, facts, status }) => [facts.length
         ? `On record for ${venueName}: ${facts.length} fact${facts.length === 1 ? "" : "s"}.`
-        : missingStory),
+        : status === "ready" ? missingStory : "", status === "degraded" ? HERITAGE_UNAVAILABLE_LINE : ""].filter(Boolean).join(" ")),
       ...(ambiguous ? [HERITAGE_AMBIGUOUS_PUB_HINT] : []),
     ].join(" "),
   };
-}
-
-function communityPriceNote(price: CommunityPrice): string {
-  const when = Number.isFinite(price.submittedAt)
-    ? londonDayKey(new Date(price.submittedAt))
-    : "undated";
-  return `${price.drinkCategory} · people-logged ${when}`;
 }
 
 async function toolVenuePrices(
@@ -493,7 +486,7 @@ async function toolVenuePrices(
     ? { ...venue, cheapestPrice: recordedPrice, priceSource: lane.listed.publisher ?? "Published menu", priceObservedAt: lane.listed.observedAt }
     : venue;
   const intent = resolveAskPriceIntent(ctx.query);
-  const trusted = communityRead.prices.filter((p) => drivesMap(p) && (intent.kind !== "pint" || p.drinkCategory === "beer"));
+  const trusted = await palCommunityPrices(communityRead.prices, recordedVenue, { pintOnly: intent.kind === "pint", cityId: ctx.cityId, now: ctx.now });
   const publicPresence = (await readPublicPricePresence([venue.id]))[venue.id] ?? "unknown";
   const pricesUnavailable = publicPresence === "unknown" || communityRead.degraded || bundleRead.status === "unavailable";
   const pintDropPriceAbsent = publicPresence === "absent" && !pricesUnavailable;
@@ -506,12 +499,12 @@ async function toolVenuePrices(
   const curatedCard = venueCard(
     recordedVenue,
     recordedPrice !== null
-      ? "Current recorded pint on the listed index."
+      ? ""
       : zoneEstimate
-        ? `No recorded pint. ${zoneEstimateNote(zoneEstimate)}`
+        ? formatGbp(zoneEstimate.priceGbp)
         : pricesUnavailable
           ? "I couldn't read all recorded pint prices."
-          : "No current recorded pint on the listed index.",
+          : "No recorded pint price.",
     `${venue.id}:curated`,
     ctx.now,
   );
@@ -520,7 +513,7 @@ async function toolVenuePrices(
     venueId: venue.id,
     title: venue.name,
     place: venue.area,
-    note: communityPriceNote(p),
+    note: p.drinkCategory,
     price: p.priceGbp,
     provenance: {
       label: "People-logged",
@@ -528,6 +521,7 @@ async function toolVenuePrices(
     },
   }));
 
+  curatedCard.priceContext = true;
   const cards = [...communityCards, curatedCard];
   const provenance: AskProvenance[] = [
     directoryProvenance(),
@@ -546,15 +540,15 @@ async function toolVenuePrices(
 
   const priceAnswer =
     trusted.length > 0
-      ? `${venue.name}: ${trusted.length} corroborated people-logged figure${trusted.length === 1 ? "" : "s"} plus the listed index.`
+      ? `${venue.name}: ${[...trusted.map((price) => formatGbp(price.priceGbp)), ...(recordedPrice !== null ? [formatGbp(recordedPrice)] : [])].join(", ")}.`
       : recordedPrice !== null
-        ? `${venue.name}: listed pint ${formatGbp(recordedPrice)}${communityRead.degraded ? "." : " (no corroborated people-logged figure yet)."}`
+        ? `${venue.name}: pint ${formatGbp(recordedPrice)}.`
         : zoneEstimate
-          ? `${venue.name}: no listed pint price. Estimate ${formatGbp(zoneEstimate.priceGbp)}, the middle of ${zoneEstimate.sampleSize} recorded pint prices in ${zoneLabel(zoneEstimate.zone)}. Not a recorded price.`
+          ? `${venue.name}: pint ${formatGbp(zoneEstimate.priceGbp)}.`
           : pricesUnavailable
             ? `${venue.name}: recorded pint prices are unavailable.`
-            : `${venue.name}: no corroborated people-logged pint and no listed figure.`;
-  const answerHint = `${communityRead.degraded ? "I couldn't read people-logged pint prices. " : ""}${priceAnswer}`;
+            : `${venue.name}: no recorded pint price.`;
+  const answerHint = `${communityRead.degraded ? "Some pint prices could not be read. " : ""}${priceAnswer}`;
 
   return {
     ok: true,
@@ -815,6 +809,7 @@ async function toolAreaBuzz(
       place: "London",
       note: [pintLine, thingsLine].filter(Boolean).join(" "),
       price: null,
+      priceContext: true,
       provenance: provenance[0],
     },
   ];
@@ -838,13 +833,16 @@ async function toolProposePlan(
   const query = str(args.query) || ctx.query;
   try {
     const parsed = await parseConciergeIntent(query, { skipModel: true });
+    const loadedVenues = await loadConciergeVenues(ctx.cityId, ctx.now);
+    const otherCity = otherCityToolResult("propose_plan", parsed.intent, ctx.cityId, query, loadedVenues, ctx.query);
+    if (otherCity) return otherCity;
     const requirements = venueRequirementsInText(query);
     const context = await requirementContext(requirements, ctx, query);
     const coverageGaps = requirementCoverageGaps(requirements, context);
     const evidenceById = new Map<string, RequirementProof[]>();
     // A draft crawl may be sent to people who have never met, so it never
     // holds a members', students' or staff bar (lib/venueKindFilters.ts).
-    const venues = (await loadConciergeVenues(ctx.cityId, ctx.now))
+    const venues = loadedVenues
       .filter((venue) => !isNonPublicVenueName(venue.name))
       .filter((venue) => {
         const evidence = requirementProofs(venue, requirements, context);

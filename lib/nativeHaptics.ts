@@ -30,6 +30,7 @@
 // and lib/nativeSystemBars.ts do it).
 
 import { isNativeApp } from "@/lib/nativePlatform";
+import { prefersReducedMotion } from "@/lib/reducedMotion";
 
 /**
  * What just happened, in the app's own words. The closed set is the whole
@@ -79,20 +80,6 @@ export const HAPTIC_OCCASIONS = Object.keys(OCCASION_ENGINE) as HapticOccasion[]
 /** The engine an occasion plays on. Pure; exported for the contract test. */
 export function hapticEngineFor(occasion: HapticOccasion): HapticEngine {
   return OCCASION_ENGINE[occasion];
-}
-
-/**
- * Whether this device has asked for less motion. iOS reports Reduce Motion
- * through this query inside the WebView, and a person who set it has asked the
- * phone to stop moving under them; a buzz is the same request.
- */
-export function prefersReducedMotion(): boolean {
-  if (typeof window === "undefined") return false;
-  try {
-    return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
-  } catch {
-    return false;
-  }
 }
 
 export type HapticGateState = {

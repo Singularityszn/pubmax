@@ -176,7 +176,7 @@ export function CategoryShowcase({
                 {inner}
               </button>
             ) : explore && hrefFor ? (
-              <Link
+              <Link<string>
                 prefetch={false}
                 className="catShowcase__link pressable"
                 href={hrefFor(category)}

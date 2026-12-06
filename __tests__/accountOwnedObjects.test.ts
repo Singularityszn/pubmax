@@ -34,9 +34,10 @@ describe("ownedObjectFolders", () => {
     expect(folders).toContain(`night-moments/${USER}`);
     expect(folders).toContain(`venue-submissions/${USER}`);
     expect(folders).toContain(`regular-night-boards/${USER}`);
+    expect(folders).toContain(`social-video/${PROFILE}/videos`);
     expect(folders.every((folder) => !folder.endsWith("/"))).toBe(true);
     // The slots plus the Moment, menu and board folders: a slot added to the table joins here.
-    expect(folders).toHaveLength(Object.keys(PROFILE_IMAGE_SLOT_SPECS).length + 3);
+    expect(folders).toHaveLength(Object.keys(PROFILE_IMAGE_SLOT_SPECS).length + 4);
   });
 
   it("keeps the Moment, menu and board folders for an account that never claimed a handle", () => {

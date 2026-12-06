@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/planInviteRsvpAccount.server", async (original) => (await import("./helpers/inviteRsvpAccount")).signedInPlanSaves(await original<typeof import("@/lib/planInviteRsvpAccount.server")>()));
 const { categoryIndexMock } = vi.hoisted(() => ({ categoryIndexMock: vi.fn() }));
 
 vi.mock("@/lib/supabase", async (importOriginal) => {
@@ -8,6 +9,11 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
   return { ...actual, isSupabaseConfigured: () => false };
 });
 vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
+vi.mock("@/lib/authServer", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/authServer")>();
+  const { testAccountVerification } = await import("./helpers/inviteRsvpAccount");
+  return { ...actual, verifyCallerAuth: testAccountVerification };
+});
 vi.mock("@/lib/pintDrops", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/pintDrops")>();
   return { ...actual, isLimited: async () => false };
@@ -37,13 +43,15 @@ import { POST as COMPLETE } from "@/app/api/plans/[id]/complete/route";
 import { __resetPlanCollaboration } from "@/lib/planCollaborationStore";
 import { __resetMemoryPlans, memoryPlanStore } from "@/lib/planStore";
 import { inferNightContext } from "@/lib/nightPlanning";
+import { __resetMemoryProfiles, memoryProfileStore } from "@/lib/profileStore";
+import { accountWithHandle, AUTH_UNAVAILABLE_HEADERS, signedInAs } from "./helpers/inviteRsvpAccount";
 
 const URL = "http://localhost/api/plans";
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
 const proposalCtx = (id: string, proposalId: string) => ({ params: Promise.resolve({ id, proposalId }) });
 const route = [{ venueId: "venue-1f5ygjb" }, { venueId: "venue-xjf3n0" }, { venueId: "venue-3h52h" }];
 
-beforeEach(() => { __resetMemoryPlans(); __resetPlanCollaboration(); categoryIndexMock.mockReset(); });
+beforeEach(() => { __resetMemoryPlans(); __resetPlanCollaboration(); __resetMemoryProfiles(); categoryIndexMock.mockReset(); vi.restoreAllMocks(); });
 
 async function createPlan() {
   const startTime = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
@@ -52,16 +60,36 @@ async function createPlan() {
 }
 
 let inviteSequence = 0;
-async function joinInvited(host: Awaited<ReturnType<typeof createPlan>>, name = "Guest") {
+async function joinInvited(host: Awaited<ReturnType<typeof createPlan>>, handle = "guest") {
   inviteSequence += 1;
   const inviteResponse = await CREATE_INVITE(new Request(`${URL}/${host.plan.plan.id}/invites`, {
     method: "POST", headers: { authorization: `Bearer ${host.memberToken}`, "idempotency-key": `invite-helper-${inviteSequence}` }, body: JSON.stringify({ expiresInMinutes: 30 }),
   }), ctx(host.plan.plan.id));
   const invite = await inviteResponse.json() as { token: string };
-  return JOIN(new Request(`${URL}/${host.plan.plan.id}/join`, { method: "POST", headers: { "idempotency-key": `invited-join-${inviteSequence}` }, body: JSON.stringify({ name, inviteToken: invite.token }) }), ctx(host.plan.plan.id));
+  return JOIN(new Request(`${URL}/${host.plan.plan.id}/join`, { method: "POST", headers: { "idempotency-key": `invited-join-${inviteSequence}`, ...(await accountWithHandle(handle)) }, body: JSON.stringify({ inviteToken: invite.token }) }), ctx(host.plan.plan.id));
 }
 
 describe("Plan collaboration HTTP contract", () => {
+  it.each([
+    ["join", JOIN],
+    ["actions", ACTION],
+    ["constraints", ADD_CONSTRAINT],
+    ["invites", CREATE_INVITE],
+    ["proposals", CREATE_PROPOSAL],
+  ])("rejects a request without a JSON object at %s", async (path, post) => {
+    const planId = "11111111-1111-4111-8111-111111111111";
+    for (const body of ["null", "[]", "false", "{"]) {
+      const response = await post(new Request(`${URL}/${planId}/${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body,
+      }), ctx(planId));
+
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({ code: "MALFORMED_REQUEST", retryable: false });
+    }
+  });
+
   it("accepts a guest proposal containing the historical Horniman reference", async () => {
     const host = await memoryPlanStore.create({
       creatorName: "Host", startTime: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
@@ -245,13 +273,10 @@ describe("Plan collaboration HTTP contract", () => {
     expect(inviteResponse.status).toBe(201);
     const invite = await inviteResponse.json() as { token: string };
 
-    const malformed = await JOIN(new Request(`${URL}/${host.plan.plan.id}/join`, { method: "POST", body: JSON.stringify({ name: "", inviteToken: invite.token }) }), ctx(host.plan.plan.id));
-    expect(malformed.status).toBe(400);
-    expect(await malformed.json()).toMatchObject({ code: "PLAN_JOIN_NAME_REQUIRED", retryable: false });
-    const first = await JOIN(new Request(`${URL}/${host.plan.plan.id}/join`, { method: "POST", headers: { "idempotency-key": "invite-first-consume" }, body: JSON.stringify({ name: "Guest", inviteToken: invite.token }) }), ctx(host.plan.plan.id));
+    const first = await JOIN(new Request(`${URL}/${host.plan.plan.id}/join`, { method: "POST", headers: { "idempotency-key": "invite-first-consume", ...(await accountWithHandle("guest")) }, body: JSON.stringify({ inviteToken: invite.token }) }), ctx(host.plan.plan.id));
     expect(first.status).toBe(200);
     expect(await first.json()).toMatchObject({ role: "guest" });
-    const replay = await JOIN(new Request(`${URL}/${host.plan.plan.id}/join`, { method: "POST", headers: { "idempotency-key": "invite-second-consume" }, body: JSON.stringify({ name: "Other", inviteToken: invite.token }) }), ctx(host.plan.plan.id));
+    const replay = await JOIN(new Request(`${URL}/${host.plan.plan.id}/join`, { method: "POST", headers: { "idempotency-key": "invite-second-consume", ...(await accountWithHandle("other")) }, body: JSON.stringify({ inviteToken: invite.token }) }), ctx(host.plan.plan.id));
     expect(replay.status).toBe(409);
     expect(await replay.json()).toMatchObject({ code: "PLAN_COLLAB_REPLAYED", retryable: false });
   });
@@ -262,16 +287,16 @@ describe("Plan collaboration HTTP contract", () => {
       method: "POST", headers: { authorization: `Bearer ${host.memberToken}`, "idempotency-key": "invite-recovery-create" }, body: JSON.stringify({ expiresInMinutes: 30 }),
     }), ctx(host.plan.plan.id));
     const invite = await inviteResponse.json() as { token: string };
-    const request = (name: string, key: string) => JOIN(new Request(`${URL}/${host.plan.plan.id}/join`, {
-      method: "POST", headers: { "idempotency-key": key }, body: JSON.stringify({ name, inviteToken: invite.token }),
+    const request = async (handle: string, key: string) => JOIN(new Request(`${URL}/${host.plan.plan.id}/join`, {
+      method: "POST", headers: { "idempotency-key": key, ...(await accountWithHandle(handle)) }, body: JSON.stringify({ inviteToken: invite.token }),
     }), ctx(host.plan.plan.id));
-    const first = await request("Guest", "invite-join-recovery");
+    const first = await request("guest", "invite-join-recovery");
     const firstBody = await first.json() as { memberToken: string };
-    const replay = await request("Guest", "invite-join-recovery");
+    const replay = await request("guest", "invite-join-recovery");
     expect(replay.status).toBe(200);
     expect(await replay.json()).toMatchObject({ memberToken: firstBody.memberToken, collaborationAuthorized: true });
-    expect((await request("Other", "invite-join-recovery")).status).toBe(409);
-    expect((await request("Guest", "different-invite-join")).status).toBe(409);
+    expect((await request("other", "invite-join-recovery")).status).toBe(409);
+    expect((await request("guest", "different-invite-join")).status).toBe(409);
   });
 
   it("keeps route acceptance host-only and blocks unresolved required constraints", async () => {
@@ -307,6 +332,47 @@ describe("Plan collaboration HTTP contract", () => {
       },
     }) }), ctx(host.plan.plan.id));
     expect(completed.status).toBe(403);
+  });
+
+  it("seats only a signed-in account with a handle, named by that handle", async () => {
+    const host = await createPlan();
+    const inviteResponse = await CREATE_INVITE(new Request(`${URL}/${host.plan.plan.id}/invites`, {
+      method: "POST", headers: { authorization: `Bearer ${host.memberToken}`, "idempotency-key": "invite-account-gate" }, body: JSON.stringify({ expiresInMinutes: 30 }),
+    }), ctx(host.plan.plan.id));
+    const invite = await inviteResponse.json() as { token: string };
+    let attempt = 0;
+    const join = (headers: Record<string, string>) => {
+      attempt += 1;
+      return JOIN(new Request(`${URL}/${host.plan.plan.id}/join`, {
+        method: "POST",
+        headers: { "idempotency-key": `account-gate-${attempt}`, ...headers },
+        body: JSON.stringify({ name: "Typed name", inviteToken: invite.token }),
+      }), ctx(host.plan.plan.id));
+    };
+
+    const anonymous = await join({});
+    expect(anonymous.status).toBe(401);
+    expect(await anonymous.json()).toMatchObject({ code: "UNAUTHENTICATED" });
+
+    const noHandle = await join(signedInAs("user-no-handle"));
+    expect(noHandle.status).toBe(403);
+    expect(await noHandle.json()).toMatchObject({ code: "HANDLE_REQUIRED" });
+
+    const authDown = await join(AUTH_UNAVAILABLE_HEADERS);
+    expect(authDown.status).toBe(503);
+    expect(await authDown.json()).toMatchObject({ retryable: true });
+
+    const priya = await accountWithHandle("priya");
+    vi.spyOn(memoryProfileStore, "getHandleByUserId").mockRejectedValueOnce(new Error("profile store unavailable"));
+    const lookupDown = await join(priya);
+    expect(lookupDown.status).toBe(503);
+    expect(await lookupDown.json()).toMatchObject({ retryable: true });
+
+    const joined = await join(priya);
+    expect(joined.status).toBe(200);
+    const body = await joined.json() as { role: string; plan: { crew: { name: string }[] } };
+    expect(body.role).toBe("guest");
+    expect(body.plan.crew.map((member) => member.name)).toEqual(["Host", "@priya"]);
   });
 
   it("refuses open joins without an invite token", async () => {

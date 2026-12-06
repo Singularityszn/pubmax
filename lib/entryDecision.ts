@@ -1,22 +1,6 @@
-// The native app opens the public homepage after first-run onboarding.
-// Owner amendment, 25 October 2026, replaces the native Tonight launch rule.
-// Installed PWAs retain their Tonight start route.
-//
-// Decision order:
-// 1. Explicit non-root links keep their destination.
-// 2. A new or unfinished native first run opens onboarding.
-// 3. A later root arrival keeps the homepage.
-// 4. A returning native launch keeps the homepage, even without session storage.
-// 5. A standalone PWA root launch opens Tonight.
-// 6. A browser root visit keeps the homepage.
-//
-// Older native binaries open the root. Newer binaries open /app-entry, whose
-// public/theme-init.js script opens onboarding or the root before React loads.
-// The session flag also lets a PWA reach Home after its initial entry.
-// The pure decision and pre-paint script have separate contract tests.
-
 import type { Route } from "next";
-import { readPreferredCity } from "@/lib/cityPreference";
+import type { CityId } from "@/lib/cities";
+import { mapHrefForCity, readPreferredCity } from "@/lib/cityPreference";
 import { ONBOARDING_PATH } from "@/lib/firstRunRoute";
 import {
   getNativeFirstRunSnapshot,
@@ -31,15 +15,14 @@ export {
   consumeDeepLinkBootEntry,
 } from "@/lib/sessionEntry";
 
-/** PWA launch and native onboarding completion destination. */
-export const SHELL_START_PATH = "/tonight";
 /** The native shell's first-run surface, resumed until Skip or Plan my night (owner-locked, issue #441).
  *  Held in a leaf so proxy.ts can read the path without this module's imports. */
 export { ONBOARDING_PATH };
 
 export type EntryContext = {
-  /** Pathname at boot (no query/hash) — "/" is the only decided route. */
+  /** Path, query and fragment at boot. Only a plain root launch is routed. */
   path: string;
+  preferredCity?: CityId | null;
   /** Inside the Capacitor native shell (lib/nativePlatform.ts seam). */
   isNativeShell: boolean;
   /** Installed-PWA standalone launch (display-mode / navigator.standalone). */
@@ -64,7 +47,7 @@ export type EntryContext = {
 };
 
 export type EntryDecision =
-  | { kind: "stay"; reason: "deep-link" | "web-default" | "session-revisit" | "native-home" }
+  | { kind: "stay"; reason: "deep-link" | "web-default" | "session-revisit" }
   | { kind: "route"; href: Route; reason: "native-first-run" | "shell-cold-start" };
 
 /** Whether this visit runs inside a native shell or an installed PWA. */
@@ -85,9 +68,9 @@ export function decideEntry(ctx: EntryContext, firstRunHref: Route = ONBOARDING_
   // session. Once it has run, a later arrival at "/" — the in-app home tap —
   // stays on the landing page, shell or not.
   if (ctx.sessionEntryConsumed) return { kind: "stay", reason: "session-revisit" };
-  if (ctx.isNativeShell) return { kind: "stay", reason: "native-home" };
   if (isAppShell(ctx)) {
-    return { kind: "route", href: SHELL_START_PATH, reason: "shell-cold-start" };
+    const href = `${mapHrefForCity(ctx.preferredCity)}#explore` as Route;
+    return { kind: "route", href, reason: "shell-cold-start" };
   }
   return { kind: "stay", reason: "web-default" };
 }
@@ -112,14 +95,16 @@ export function isStandaloneDisplay(): boolean {
   return (window.navigator as { standalone?: boolean }).standalone === true;
 }
 
-/** Snapshot the live entry context for the given boot pathname. */
+/** Snapshot the live entry context for the given boot URL path. */
 export function readEntryContext(path: string): EntryContext {
+  const preferredCity = readPreferredCity();
   return {
     path,
+    preferredCity,
     isNativeShell: isNativeApp(),
     isStandaloneDisplay: isStandaloneDisplay(),
     isNativeFirstRun: shouldRouteNativeFirstRun(
-      getNativeFirstRunSnapshot(readPreferredCity() !== null),
+      getNativeFirstRunSnapshot(preferredCity !== null),
     ),
     sessionEntryConsumed: hasConsumedSessionEntry(),
   };

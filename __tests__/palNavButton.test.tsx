@@ -15,7 +15,6 @@ vi.mock("@/components/auth/authContext", () => ({ useAuth: () => ({ user: auth.u
 
 import MobileTabBar from "@/components/nav/MobileTabBar";
 import {
-  PalMapEdgeButton,
   PalSiteNavButton,
   PalTopBarButton,
   palForNav,
@@ -31,7 +30,7 @@ import { DEFAULT_PAL_DRAFT, type PubPal } from "@/lib/pubPal";
 function pal(overrides: Partial<PubPal> = {}): PubPal {
   const now = "2026-10-04T12:00:00.000Z";
   return {
-    id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", ownerId: "owner", name: "Ripley", adultAttestedAt: now,
+    id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", ownerId: "owner", name: "Ripley",
     appearance: DEFAULT_PAL_DRAFT.appearance, personality: DEFAULT_PAL_DRAFT.personality, voice: DEFAULT_PAL_DRAFT.voice,
     muted: false, hidden: false, proposalPreferences: {}, masteryPoints: 0, createdAt: now, updatedAt: now,
     ...overrides,
@@ -205,16 +204,6 @@ describe("the Pal's own door", () => {
     expect(link.classList.contains("isCheering")).toBe(false);
   });
 
-  it("stands on the phone map's edge as the same door, on the edge's quiet surface", async () => {
-    await render(createElement(PalMapEdgeButton, { pathname: "/map" }));
-    const link = host.querySelector("a")!;
-    expect(link.getAttribute("href")).toBe("/pal");
-    expect(link.getAttribute("aria-label")).toBe("Pub Pal");
-    expect(link.classList.contains("mobileMapPalDoor")).toBe(true);
-    expect(link.classList.contains("uiButton--icon")).toBe(true);
-    expect(link.classList.contains("uiButton--secondary")).toBe(true);
-  });
-
   it("names the Pal in the desktop bar", async () => {
     store(pal());
     await render(createElement(PalSiteNavButton, { pathname: "/map" }));
@@ -225,14 +214,14 @@ describe("the Pal's own door", () => {
 });
 
 describe("the phone dock", () => {
-  it("is the five tabs and nothing else (captain, 1 Nov 2026)", async () => {
+  it("keeps the Pub Pal out of the three tabs", async () => {
     await render(createElement(MobileTabBar));
     const links = [...host.querySelectorAll<HTMLAnchorElement>("nav[aria-label='Primary'] a")];
-    expect(links.map((link) => link.textContent)).toEqual(["Explore", "Tonight", "Plan", "Social", "You"]);
-    expect(host.querySelectorAll(".mobileTab")).toHaveLength(5);
+    expect(links.map((link) => link.textContent)).toEqual(["Explore", "Vibes", "Social"]);
+    expect(host.querySelectorAll(".mobileTab")).toHaveLength(3);
     expect(host.querySelector("a[href='/pal']")).toBeNull();
     const list = host.querySelector<HTMLElement>(".mobileTabList")!;
-    expect(list.style.getPropertyValue("--tab-count")).toBe("5");
+    expect(list.style.getPropertyValue("--tab-count")).toBe("3");
   });
 
   it("slides the well to each tab's own column, and fades it on /pal", async () => {
@@ -245,7 +234,7 @@ describe("the phone dock", () => {
 
     nav.pathname = "/plan";
     await render(createElement(MobileTabBar));
-    expect(well().style.getPropertyValue("--active-index")).toBe("2");
+    expect(well().style.getPropertyValue("--active-index")).toBe("1");
     act(() => root?.unmount());
     host.remove();
 

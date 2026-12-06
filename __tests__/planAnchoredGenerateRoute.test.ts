@@ -166,21 +166,34 @@ describe("POST /api/plans/generate — anchored", () => {
     expect(resolvePlanningAnchorMock).not.toHaveBeenCalled();
   });
 
-  it("routes only the imported cluster and signs its exact ordered stops", async () => {
+  it.each([
+    [["anchor-venue", "listed-1", "listed-2"]],
+    [["anchor-venue", "listed-1"]],
+  ])("routes only the imported cluster %j and signs its exact ordered stops", async (venueIds) => {
     resolvePlanningAnchorMock.mockResolvedValue(resolved("anchor-venue"));
     loadConciergeVenuesMock.mockResolvedValueOnce([
       claphamVenue("anchor-venue", 0), claphamVenue("listed-1", 1), claphamVenue("listed-2", 2),
       claphamVenue("outside-list", 1, { cheapestPrice: 1 }),
     ]);
-    const response = await generate({ intake: intake(),
-      anchor: { ...ANCHOR, venueIds: ["anchor-venue", "listed-1", "listed-2"] } });
+    const response = await generate({ intake: intake(), context: { stopCount: venueIds.length },
+      anchor: { ...ANCHOR, venueIds } });
     const body = await response.json();
     expect(response.status).toBe(200);
     const ids = body.stops.map((stop: { venueId: string }) => stop.venueId);
-    expect(new Set(ids)).toEqual(new Set(["anchor-venue", "listed-1", "listed-2"]));
+    expect(new Set(ids)).toEqual(new Set(venueIds));
     expect(ids[0]).toBe("anchor-venue");
     expect(verifyAnchoredPlanGroundingProofV2(body.groundingProof, ids, body.operationKey).ok).toBe(true);
     expect(verifyAnchoredPlanGroundingProofV2(body.groundingProof, [...ids].reverse(), body.operationKey).ok).toBe(false);
+  });
+
+  it("refuses a kept list instead of answering with the first pub alone", async () => {
+    resolvePlanningAnchorMock.mockResolvedValue(resolved("anchor-venue"));
+    loadConciergeVenuesMock.mockResolvedValueOnce([claphamVenue("anchor-venue", 0), claphamVenue("listed-1", 18), claphamVenue("x", 1)]);
+    const response = await generate({ intake: intake(), context: { stopCount: 2 },
+      anchor: { ...ANCHOR, venueIds: ["anchor-venue", "listed-1"] } });
+    const body = await response.json();
+    expect(body).toMatchObject({ outcome: "anchor-conflict", reason: "ANCHOR_ROUTE_CONFLICT", stops: [] });
+    expect(body.groundingProof).toBeUndefined();
   });
 
   it("refuses a replacement when an imported pub is unavailable", async () => {
@@ -336,5 +349,26 @@ describe("POST /api/plans/generate — anchored", () => {
     expect(body).toMatchObject({
       grounded: false, outcome: "anchor-conflict", reason: "ANCHOR_ROUTE_CONFLICT",
     });
+  });
+
+  it("names the area conflict when the accepted pub sits outside the requested area", async () => {
+    const anchor = resolved("anchor-venue");
+    resolvePlanningAnchorMock.mockResolvedValue({
+      ...anchor,
+      canonical: { ...anchor.canonical, nightAreaSlug: "stoke-newington", coordinates: { lat: 51.561, lng: -0.074 } },
+    });
+    loadConciergeVenuesMock.mockResolvedValueOnce([
+      claphamVenue("companion-1", 1),
+      claphamVenue("companion-2", 2),
+      claphamVenue("companion-3", 3),
+    ]);
+    const response = await generate({ intake: intake(), anchor: ANCHOR });
+    const body = await response.json();
+    expect(response.status).toBe(200);
+    expect(body).toMatchObject({
+      grounded: false, outcome: "anchor-conflict", routeReady: false, stops: [],
+      reason: "ANCHOR_AREA_CONFLICT",
+    });
+    expect(body.message).toMatch(/Clapham/);
   });
 });

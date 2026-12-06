@@ -1,8 +1,12 @@
 import { expect, test } from "@playwright/test";
 
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+
 for (const width of [390, 1280]) {
   test(`Tonight acknowledges its pub-matched music at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 800 });
+    await installAuthDoubles(page);
+    await seedSignedIn(page, "A");
     const now = Date.now();
     const observedAt = new Date(now - 60_000).toISOString();
     const gig = {
@@ -56,12 +60,15 @@ for (const width of [390, 1280]) {
     expect(cardBox).not.toBeNull();
     expect(cardBox!.width).toBeGreaterThanOrEqual(listBox!.width - 1);
     expect(await musicList.evaluate((list) => getComputedStyle(list).gridTemplateColumns.split(" ").length)).toBe(1);
-    await expect(page.getByText("1 sourced live music listing below.", { exact: false })).toBeVisible();
+    await expect(page.getByText("1 live music listing below.", { exact: false })).toBeVisible();
     await expect(page.getByText("A pub gig", { exact: true })).toBeVisible();
     await expect(musicList.locator(".dealsTonightCard")).toHaveCount(1);
     await expect(page.getByText("Unmatched concert", { exact: true })).toHaveCount(0);
-    await expect(page.getByText("1 listing · Checked", { exact: false })).toBeVisible();
-    await expect(page.getByRole("link", { name: /A pub gig The Fixture Arms Ticketmaster/ })).toBeVisible();
+    const music = page.locator('[aria-labelledby="music-tonight-title"]');
+    await expect(music.getByText("1 listing.", { exact: false })).toBeVisible();
+    await expect(music).not.toContainText("Checked");
+    await expect(music.getByRole("link", { name: "A pub gig The Fixture Arms", exact: true })).toBeVisible();
+    await expect(music.getByRole("link", { name: "via Ticketmaster", exact: true })).toBeVisible();
     await expect(page.getByText("No confirmed events listed tonight.", { exact: false })).toHaveCount(0);
     await expect(page.getByText("No events listed", { exact: false })).toHaveCount(0);
 

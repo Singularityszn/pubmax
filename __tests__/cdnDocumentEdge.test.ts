@@ -10,7 +10,6 @@
 // to every other.
 
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { NextRequest } from "next/server";
@@ -21,7 +20,6 @@ import {
   CDN_EDGE_DOCUMENT_PATHS,
   CDN_EDGE_PROXY_QUERY_KEYS,
   cdnEdgeHeaderRules,
-  cdnEdgeMatcherAlternatives,
   cdnEdgeProxyMatchers,
 } from "@/lib/cdnDocumentEdge.mjs";
 import { cdnDocumentContentSecurityPolicy } from "@/lib/contentSecurityPolicy.mjs";
@@ -59,7 +57,7 @@ function configHeaders(env: Record<string, string>): HeaderRule[] {
       "--input-type=module",
       "-e",
       "const m = await import(process.argv[1]);" +
-        "console.log(JSON.stringify(await m.default.headers()));",
+        "console.log(JSON.stringify(await m.default('phase-production-server').headers()));",
       join(ROOT, "next.config.mjs"),
     ],
     {
@@ -81,18 +79,6 @@ function cspRules(rules: HeaderRule[]): HeaderRule[] {
   return rules.filter((rule) =>
     rule.headers.some((header) => header.key.toLowerCase() === "content-security-policy"),
   );
-}
-
-/** The general matcher entry, the one that claims ordinary paths. */
-function generalMatcherSource(): string {
-  const entry = config.matcher.find(
-    (rule) =>
-      typeof rule === "object" &&
-      typeof rule.source === "string" &&
-      rule.source.includes("_next/static"),
-  );
-  if (!entry || typeof entry === "string") throw new Error("general matcher rule is gone");
-  return entry.source;
 }
 
 afterEach(() => {
@@ -119,7 +105,7 @@ describe("the CDN documents on the canonical host", () => {
   });
 
   it("keeps the trailing-slash 308 and every other document on the proxy", () => {
-    for (const path of ["/map/", "/tonight/", "/near/", "/login", "/u/you", "/places", "/map/london", "/nearby", "/todays", "/plan/0f8b7d2e-3c4a-4b5d-8e6f-1a2b3c4d5e6f", "/pal/chat", "/planner", "/palette"]) {
+    for (const path of ["/tonight", "/today", "/map/", "/tonight/", "/near/", "/nearby/", "/login", "/u/you", "/places", "/map/london", "/nearby/extra", "/todays", "/plan/0f8b7d2e-3c4a-4b5d-8e6f-1a2b3c4d5e6f", "/pal/chat", "/planner", "/palette"]) {
       expect(matches(`${CANONICAL}${path}`), path).toBe(true);
     }
   });
@@ -136,10 +122,6 @@ describe("one list, held in every place it is written", () => {
     expect(new Set(CDN_EDGE_DOCUMENT_PATHS)).toEqual(CDN_CACHED_DOCUMENT_PATHS);
   });
 
-  it("is the alternation proxy.ts's general matcher literal excludes", () => {
-    expect(generalMatcherSource()).toContain(`|${cdnEdgeMatcherAlternatives()})`);
-  });
-
   it("is the set of query matchers proxy.ts writes out", () => {
     for (const entry of cdnEdgeProxyMatchers()) {
       expect(config.matcher, JSON.stringify(entry)).toContainEqual(entry);
@@ -149,8 +131,6 @@ describe("one list, held in every place it is written", () => {
   it("names the keys the proxy reads on those paths", () => {
     expect(CDN_EDGE_PROXY_QUERY_KEYS["/map"]).toEqual(MAP_DOCUMENT_QUERY_KEYS);
     expect(Object.keys(CDN_EDGE_PROXY_QUERY_KEYS).sort()).toEqual(["/", "/map"]);
-    const proxySource = readFileSync(join(ROOT, "proxy.ts"), "utf8");
-    expect(proxySource).toContain('pathname === "/" && isPosterLandingSrc(request.nextUrl.searchParams.get("src"))');
   });
 });
 
@@ -195,7 +175,7 @@ describe("the static policy is the policy the proxy would have sent", () => {
     expect(byPath.get("/map")?.missing).toEqual(
       MAP_DOCUMENT_QUERY_KEYS.map((key) => ({ type: "query", key })),
     );
-    for (const path of ["/tonight", "/today", "/near"]) {
+    for (const path of ["/near", "/nearby"]) {
       expect(byPath.get(path)?.missing, path).toBeUndefined();
       expect(byPath.get(path)?.has, path).toBeUndefined();
     }

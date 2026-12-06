@@ -13,16 +13,15 @@ import {
   type TonightChainLaneAnswer,
 } from "@/lib/tonightChainLanes";
 import type { WhatsOnRow } from "@/lib/whatsOn";
-import { checkedLabel, laneTimeLabel } from "@/lib/whatsOnBadges";
-import { sportFixtureSource } from "@/lib/sport/fixtureSource";
+import { laneTimeLabel } from "@/lib/whatsOnBadges";
+import { FootballDataCredit } from "@/components/out/FootballDataCredit";
 
 /**
  * The chain blocks, under the lede.
  *
  * A chain's supply is real and a reader may want it, so it is shown. It is
- * shown under the chain's own name, with the day that chain's page was read
- * beside it, because "Deals tonight" over a Wetherspoon row told a reader the
- * city was offering something when one company was.
+ * shown under the chain's own name, because "Deals tonight" over a Wetherspoon
+ * row told a reader the city was offering something when one company was.
  *
  * ONE CARD PER OFFER, not per pub. The same grouping the main list takes
  * (`groupTonightListings`) collapses one syndicated offer across 96 pubs into
@@ -63,10 +62,6 @@ function ChainLane({
       <h2 className="tonightChainTitle" id={titleId}>
         {lane.title}
       </h2>
-      <p className="tonightChainCredit">
-        <span>{lane.sourceLabel}</span>
-        {lane.rows.every((row) => row.confidence !== "derived") ? <span className="tonightChainChecked">{checkedLabel(lane.observedAt)}</span> : null}
-      </p>
       <ul className="tonightChainList">
         {lead.map((group) => (
           <ChainRow
@@ -105,7 +100,6 @@ function ChainRow({
   selectableVenueIds?: ReadonlySet<string> | null;
 }) {
   const row: WhatsOnRow = group.row;
-  const fixtureSource = sportFixtureSource(row.id);
   const when = laneTimeLabel(row);
   const alsoAt = row.kind === "sport" && row.confidence === "derived" ? null : dealDigestNote(group.venueCount);
   const mapHref: Route | null =
@@ -119,10 +113,11 @@ function ChainRow({
         <span>{row.placeName}</span>
         {when ? <span className="tonightChainRowWhen">{when}</span> : null}
       </p>
-      {row.kind === "sport" && row.confidence === "derived" ? <p>Shows live sport. Check with the pub that this match is on. {fixtureSource ? <a href={fixtureSource.url}>Fixture: {fixtureSource.label}</a> : null}</p> : null}
+      {row.kind === "sport" && row.confidence === "derived" ? <p>Shows live sport. Check with the pub that this match is on.</p> : null}
+      <FootballDataCredit rowId={row.id} />
       {alsoAt ? <p className="tonightChainRowAlso">{alsoAt}</p> : null}
       {mapHref ? (
-        <Link prefetch={false} className="tonightChainRowMap pressable" href={mapHref}>
+        <Link<string> prefetch={false} className="tonightChainRowMap pressable" href={mapHref}>
           Open on map
           <ArrowRight size={14} aria-hidden="true" />
         </Link>

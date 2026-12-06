@@ -13,6 +13,7 @@ import {
   type Visibility,
 } from "@/lib/pintDrops";
 import { cleanDrinkMeasureLabel, statedDrinkMeasure, type DrinkMeasure } from "@/lib/drinkMeasure";
+import { menuPricesFrom, type MenuPrice } from "@/lib/menuCheck";
 import { cleanPriceEvidence, type PriceEvidence } from "@/lib/pintDropReceipt";
 import { isPintDropRating, type PintDropRating } from "@/lib/pintDropRating";
 import { resolveStorageUrl } from "@/lib/pintDropsStore";
@@ -27,6 +28,7 @@ import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
 import { normalizeHandle } from "@/lib/profiles";
 import { storedVenueName } from "@/lib/storedVenueRef";
 import { resolveStoredVenue, venueMapUrl } from "@/lib/venueIndex";
+import { hasPublicPriceContributorBadge } from "@/lib/verifiedContributor.server";
 
 // Standalone Pint Drop permalink lookup (PRD §8). ONE public read: turn a drop
 // id into a leak-proof, share-ready DTO for /p/[id] and its OG card. Server-only
@@ -41,9 +43,9 @@ import { resolveStoredVenue, venueMapUrl } from "@/lib/venueIndex";
 // The exact, public-only column list. NEVER add report_*/moderator_*/moderated_*
 // here — a hidden drop's photo keys and moderation trail must not leave the DB.
 const PUBLIC_COLUMNS =
-  "id,venue_id,handle,drink,measure,measure_label,price_gbp,price_evidence,rating,passed_down_note,era,provenance,created_at,vibe_tags,visibility,pint_photo_key,venue_photo_key,author_retired_at";
+  "id,venue_id,handle,drink,measure,measure_label,price_gbp,price_evidence,menu_prices,rating,passed_down_note,era,provenance,created_at,vibe_tags,visibility,pint_photo_key,venue_photo_key,author_retired_at";
 
-const OPTIONAL_PUBLIC_COLUMNS = ["rating", "measure", "measure_label", "price_evidence", "author_retired_at"];
+const OPTIONAL_PUBLIC_COLUMNS = ["menu_prices", "rating", "measure", "measure_label", "price_evidence", "author_retired_at"];
 
 function isMissingPublicColumnError(
   error: { code?: string; message?: string } | null,
@@ -73,6 +75,7 @@ export type PublicDrop = {
   priceGbp: number | null;
   /** What the bill check found (lib/pintDropReceipt.ts); absent on old rows. */
   priceEvidence?: PriceEvidence;
+  menuPrices?: MenuPrice[];
   note: string;
   era: string;
   provenance: string;
@@ -85,6 +88,7 @@ export type PublicDrop = {
   venuePhotoUrl: string | null;
   /** Approved owned avatar serve path for linked handles only. */
   avatarUrl?: string;
+  verifiedContributor?: true;
 };
 
 // Shape of the public columns we select from Supabase. Loose on purpose — every
@@ -93,12 +97,14 @@ type VisibleRow = {
   id: string;
   venue_id: string;
   handle: string;
+  authority_key?: unknown;
   drink: string | null;
   rating?: unknown;
   measure?: unknown;
   measure_label?: unknown;
   price_gbp: number | string | null;
   price_evidence?: unknown;
+  menu_prices?: unknown;
   passed_down_note: string | null;
   era: string | null;
   provenance: string | null;
@@ -180,6 +186,7 @@ type EnrichFields = {
   measureLabel?: string;
   priceGbp: number | null;
   priceEvidence?: PriceEvidence;
+  menuPrices?: MenuPrice[];
   note: string;
   era: string;
   provenance: string;
@@ -219,6 +226,7 @@ async function enrich(
    *  is a separate argument rather than a field, because it decides the name
    *  the reader is given and may never travel to the reader itself. */
   authorRetiredAt?: string,
+  authorityKey?: string,
 ): Promise<PublicDrop | null> {
   if (!permittedOnPermalink(fields, viewer)) return null;
   const venue = await resolveStoredVenue(fields.venueId);
@@ -234,9 +242,12 @@ async function enrich(
   const withheld =
     fields.visibility === "anonymous" || contributorHasRetired(authorRetiredAt);
   const handle = withheld ? ANON_HANDLE_LABEL : fields.handle;
-  const avatarUrls = withheld
-    ? new Map<string, string>()
-    : await resolveAvatarUrlsForHandles([fields.handle]);
+  const [avatarUrls, verifiedContributor] = await Promise.all([
+    withheld ? new Map<string, string>() : resolveAvatarUrlsForHandles([fields.handle]),
+    !withheld && authorityKey
+      ? hasPublicPriceContributorBadge({ ...fields, authorityKey })
+      : false,
+  ]);
   const avatarUrl = withheld ? undefined : avatarUrls.get(normalizeHandle(fields.handle));
   return {
     ...fields,
@@ -244,6 +255,7 @@ async function enrich(
     venueName: venue ? storedVenueName(venue) : "A London pub",
     venueMapUrl: venueMapUrl(fields.venueId),
     ...(avatarUrl ? { avatarUrl } : {}),
+    ...(verifiedContributor ? { verifiedContributor: true } : {}),
   };
 }
 
@@ -366,6 +378,7 @@ export async function filterPubliclyReadableDropIds(
 export async function getPintDropById(
   id: string,
   viewer?: ViewerContext,
+  includeContributorBadge = false,
 ): Promise<PublicDrop | null> {
   const dropId = typeof id === "string" ? id.trim() : "";
   if (!dropId) return null;
@@ -383,9 +396,10 @@ export async function getPintDropById(
             .eq("status", "visible")
             .maybeSingle();
         let columns = PUBLIC_COLUMNS.split(",");
+        if (includeContributorBadge) columns.push("authority_key");
         let { data, error } = await read(columns.join(","));
         while (error) {
-          const missing = OPTIONAL_PUBLIC_COLUMNS.find(
+          const missing = [...OPTIONAL_PUBLIC_COLUMNS, "authority_key"].find(
             (column) => columns.includes(column) && isMissingPublicColumnError(error, column),
           );
           if (!missing) break;
@@ -398,6 +412,7 @@ export async function getPintDropById(
             signedPhotoUrl(row.pint_photo_key),
             signedPhotoUrl(row.venue_photo_key),
           ]);
+          const menuPrices = menuPricesFrom(row.venue_id, row.menu_prices);
           return await enrich({
             id: String(row.id),
             venueId: String(row.venue_id),
@@ -407,6 +422,7 @@ export async function getPintDropById(
             ...measureFields(row.measure, row.measure_label),
             priceGbp: toPrice(row.price_gbp),
             ...evidenceField(row.price_evidence),
+            ...(menuPrices ? { menuPrices } : {}),
             note: String(row.passed_down_note ?? ""),
             era: String(row.era ?? ""),
             provenance: String(row.provenance ?? "anecdote"),
@@ -417,7 +433,7 @@ export async function getPintDropById(
             venuePhotoUrl,
           }, viewer, authorRetiredAtFromRow(
             (row as { author_retired_at?: unknown }).author_retired_at,
-          ));
+          ), typeof row.authority_key === "string" ? row.authority_key : undefined);
         }
         // No row (unknown/hidden) or a query error → fall through to memory so a
         // demo-seeded drop id still resolves; if it isn't there either, null.
@@ -441,6 +457,7 @@ export async function getPintDropById(
       ...measureFields(hit.measure, hit.measureLabel),
       priceGbp: hit.priceGbp,
       ...evidenceField(hit.priceEvidence),
+      ...(hit.menuPrices ? { menuPrices: hit.menuPrices } : {}),
       note: hit.passedDownNote,
       era: hit.era,
       provenance: hit.provenance,
@@ -450,7 +467,7 @@ export async function getPintDropById(
       // The in-memory store has no Storage, so no photos.
       pintPhotoUrl: null,
       venuePhotoUrl: null,
-    }, viewer, hit.authorRetiredAt);
+    }, viewer, hit.authorRetiredAt, includeContributorBadge ? hit.authorityKey : undefined);
   } catch {
     return null;
   }

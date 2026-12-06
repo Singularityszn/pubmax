@@ -34,7 +34,7 @@ function pricesSection(venue: Parameters<typeof buildSocialAlternatives>[0][numb
 }
 
 describe("Social first view dated pints", () => {
-  it("keeps the crawl link until a pending read confirms emptiness", async () => {
+  it("keeps the crawl link usable after an empty read", async () => {
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     const host = document.createElement("div");
     document.body.append(host);
@@ -43,9 +43,12 @@ describe("Social first view dated pints", () => {
     vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>((resolve) => { finish = resolve; })));
     try {
       await act(async () => { root.render(createElement(SocialLondonEmpty)); });
-      expect(host.querySelector('a[href="/crawls"]')).not.toBeNull();
+      const link = host.querySelector<HTMLAnchorElement>('a[href="/crawls"]');
+      expect(link).not.toBeNull();
+      link?.focus();
       await act(async () => finish(Response.json({ status: "ready", crawls: [] })));
-      expect(host.querySelector('a[href="/crawls"]')).toBeNull();
+      expect(host.querySelector('a[href="/crawls"]')).toBe(link);
+      expect(document.activeElement).toBe(link);
     } finally {
       await act(async () => root.unmount());
       host.remove();
@@ -112,18 +115,13 @@ describe("Social first view dated pints", () => {
     }
   });
 
-  it("offers open crawls only when the public read has a crawl", async () => {
+  it("offers crawl navigation when the public read has a crawl", async () => {
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     const host = document.createElement("div");
     document.body.append(host);
-    let crawls: unknown[] = [];
+    const crawls = [{ crewId: "e9d33260-1bf0-4899-9fe4-f58c3c1eb937", title: "Pub walk", startTime: new Date(Date.now() + 60_000).toISOString(), hostHandle: "alice", memberCount: 1, capacity: 4, meetingVenueId: "venue-1", meetingVenueName: "The Fox", description: "A walk" }];
     vi.stubGlobal("fetch", vi.fn(async () => Response.json({ status: "ready", crawls })));
-    let root = createRoot(host);
-    await act(async () => { root.render(createElement(SocialLondonEmpty)); });
-    expect(host.querySelector('a[href="/crawls"]')).toBeNull();
-    await act(async () => root.unmount());
-    crawls = [{ crewId: "e9d33260-1bf0-4899-9fe4-f58c3c1eb937", title: "Pub walk", startTime: new Date(Date.now() + 60_000).toISOString(), hostHandle: "alice", memberCount: 1, capacity: 4, meetingVenueId: "venue-1", meetingVenueName: "The Fox", description: "A walk" }];
-    root = createRoot(host);
+    const root = createRoot(host);
     await act(async () => { root.render(createElement(SocialLondonEmpty)); });
     expect(host.querySelector('a[href="/crawls"]')).not.toBeNull();
     await act(async () => root.unmount());
@@ -147,12 +145,11 @@ describe("Social empty-state pint prices from the published price bundle", () =>
     expect(section?.querySelector(".socialAlternativeMeta")?.textContent).toBe("No dated menu prices to show here yet.");
   });
 
-  it("prints a published pint with its complete name, serving, publisher and read day", () => {
+  it("prints the pint name, serving and price without attribution", () => {
     const { alternatives, section } = pricesSection(THIRSTY_BEAR);
     expect(alternatives.prices).toHaveLength(1);
     expect(section?.querySelector(".socialAlternativeMeta")?.textContent).toBe("Inches Cider, pint · £5.95");
-    expect(section?.querySelector(".socialAlternativeSource a")?.getAttribute("href"))
-      .toBe("https://www.thethirstybear.com/drinks");
-    expect(section?.querySelector("time")?.dateTime).toBe("2026-10-09");
+    expect(section?.querySelector(".socialAlternativeSource a")).toBeNull();
+    expect(section?.querySelector("time")).toBeNull();
   });
 });

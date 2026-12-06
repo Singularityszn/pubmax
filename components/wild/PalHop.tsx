@@ -1,6 +1,6 @@
 "use client";
 
-// Pal hops (wild idea 08). A round Pub Pal button on the map edge, "Find the
+// Pal hops (wild idea 08). A Pub Pal button on the map edge, "Find the
 // cheapest": the robin hops out of it and across the screen from priced pin
 // to priced pin, dearest first, squashing on take-off and landing and leaving
 // little footprints, and lands beside the cheapest priced pin with a speech
@@ -12,10 +12,7 @@
 //   city's own slim pack rows (lib/slimShards.ts), the rows the map paints its
 //   pills from, and which of them are on screen from the camera probe's own
 //   projection (components/map/canvas/cameraProbe.ts);
-// - on a phone the winner is the pub the map's own bottom card already names
-//   ("Cheapest in this view", lib/mapPeek.ts), so the robin and the card can
-//   never disagree; elsewhere it is the cheapest priced pub on screen, ranked
-//   the way that card ranks;
+// - the winner is the cheapest priced pub on screen;
 // - the robin lands on the mark the map paints for each pub, from the
 //   painted-pin probe (components/map/canvas/paintedPinProbe.ts): the pub's own
 //   price pill, or the cluster disc it is gathered into, which reads "from"
@@ -38,18 +35,16 @@ import { MapPin, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
-import PriceBadge, { PintPriceBadge } from "@/components/PriceBadge";
+import { PintPriceBadge } from "@/components/PriceBadge";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import type { CityId } from "@/lib/cities";
 import { cityAwareMapPath } from "@/lib/cityMapHref";
-import { formatGbp } from "@/lib/formatGbp";
 import { ICON_SIZE } from "@/lib/iconScale";
-import type { MapPeekModel } from "@/lib/mapPeek";
 import { createSlimShardLoader } from "@/lib/slimShards";
 import type { SlimVenue } from "@/lib/venuesSlim";
 import { warmVenueDetail } from "@/lib/warmVenueDetail";
-import { prefersReducedMotion } from "@/lib/wildMode";
+import { prefersReducedMotion } from "@/lib/reducedMotion";
 
 import {
   PAL_HOP_PAUSE_MS,
@@ -81,16 +76,12 @@ import "./palHop.css";
 
 export type PalHopProps = {
   cityId: CityId;
-  /** "edge": inside the phone map-edge column. "desktop": fixed on the map's right edge. */
-  placement: "edge" | "desktop";
   /** Opens a pub the way the map does. Without it, Show me taps the painted pin. */
   onShowVenue?: (venueId: string) => void;
   /** True while the map shows another drink than pints. The robin hunts pints. */
   drinkLaneSelected?: boolean;
   /** The map's experience view ("all", or a no-alcohol or food view); pints show only under "all". */
   experienceView?: string | null;
-  /** The phone map's bottom card. When it names a pint, that pub is the robin's answer too. */
-  peek?: MapPeekModel | null;
 };
 
 const ROBIN_SRC = "url(/pal/circuit-robin-avatar-128.webp)";
@@ -185,24 +176,13 @@ function mapCanvas(): HTMLCanvasElement | null {
 }
 
 /** The part of the screen the map shows, under its top bar. */
-function mapRegion(placement: PalHopProps["placement"], viewport: ScreenBox): ScreenRegion {
+function mapRegion(viewport: ScreenBox): ScreenRegion {
   const rect = mapCanvas()?.getBoundingClientRect();
   const left = Math.max(0, rect?.left ?? 0);
   const right = Math.min(viewport.width, rect?.right ?? viewport.width);
-  const top = Math.max(0, rect?.top ?? 0) + (placement === "edge" ? 112 : 76);
+  const top = Math.max(0, rect?.top ?? 0) + 76;
   const bottom = Math.min(viewport.height, rect?.bottom ?? viewport.height) - 8;
   return { left: left + 8, right: right - 8, top, bottom };
-}
-
-/**
- * The bottom card's pub, when its answer is a pint: a pub, and no lens or
- * anchor label over the figure (lib/mapPeek.ts).
- */
-function peekPintWinner(peek: MapPeekModel | null | undefined): { id: string; priceGbp: number } | null {
-  if (!peek || peek.status !== "answer") return null;
-  const { answer } = peek;
-  if (!answer.isPub || answer.lineLabel || answer.anchor) return null;
-  return { id: answer.venueId, priceGbp: answer.priceGbp };
 }
 
 function viewportBox(): ScreenBox {
@@ -352,11 +332,9 @@ function FootprintMark() {
 
 export default function PalHop({
   cityId,
-  placement,
   onShowVenue,
   drinkLaneSelected = false,
   experienceView = null,
-  peek = null,
 }: PalHopProps) {
   const pintsOnMap = !drinkLaneSelected && (!experienceView || experienceView === "all");
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
@@ -379,13 +357,6 @@ export default function PalHop({
     if (runRef.current !== run) return;
     setPhase({ kind: "landed", run, route, answer: palHopAnswer(route.winner.stop, beer) });
   }, []);
-  // The card's answer at the moment of the tap, without restarting the hop
-  // every time the card re-renders.
-  const peekRef = useRef(peek);
-  useEffect(() => {
-    peekRef.current = peek;
-  }, [peek]);
-
   const begin = useCallback(async () => {
     window.clearTimeout(leaveTimerRef.current);
     const run = ++runRef.current;
@@ -412,22 +383,13 @@ export default function PalHop({
     const rows = await readSlimRows(cityId, camera, viewport);
     if (runRef.current !== run) return;
     if (!rows) return nothing("unread");
-    const stops = stopsInView(rows, project, mapRegion(placement, viewport));
-    // The bottom card's pint, when it names one, is the answer. Should its
-    // figure differ from the listed one (a price people logged since), the
-    // robin says the card's figure and calls it people-logged.
-    const card = peekPintWinner(peekRef.current);
-    const named = card ? stops.find((stop) => stop.id === card.id) : undefined;
-    if (named && card && Math.abs(named.priceGbp - card.priceGbp) > 0.005) {
-      named.priceGbp = card.priceGbp;
-      named.peopleLogged = true;
-    }
-    const route = palHopRoute(stops, paintedPoints(), { winnerId: named?.id ?? null });
+    const stops = stopsInView(rows, project, mapRegion(viewport));
+    const route = palHopRoute(stops, paintedPoints());
     if (!route) return nothing("unpriced");
     beerRef.current = beerFor(route.winner.stop);
     if (reduced) return land(run, route);
     setPhase({ kind: "hopping", run, route, empty: null });
-  }, [cityId, land, pintsOnMap, placement]);
+  }, [cityId, land, pintsOnMap]);
 
   const close = useCallback(() => {
     runRef.current += 1;
@@ -457,8 +419,7 @@ export default function PalHop({
     let timer = 0;
     const poll = () => {
       if (autoStartSpent) return;
-      // The phone shell stays mounted on a wide screen with its edge column
-      // hidden, so only a button the reader can see starts the hop.
+      // Only a button the reader can see starts the hop.
       if ((launcherRef.current?.getClientRects().length ?? 0) === 0) {
         timer = window.setTimeout(poll, 1_000);
         return;
@@ -615,10 +576,9 @@ export default function PalHop({
     <button
       ref={launcherRef}
       type="button"
-      className={`palHopLauncher palHopLauncher--${placement}`}
+      className="palHopLauncher palHopLauncher--desktop"
       data-out={out ? "true" : undefined}
       data-testid="wild-pal-hop"
-      aria-label={placement === "edge" ? "Find the cheapest" : undefined}
       title="Find the cheapest pint on screen"
       onClick={() => (out ? close() : void begin())}
     >
@@ -626,7 +586,7 @@ export default function PalHop({
         <span className="palHopLauncherRobin" style={{ backgroundImage: ROBIN_SRC }} />
         <span className="palHopLauncherCoin">£</span>
       </span>
-      {placement === "desktop" ? <span className="palHopLauncherText">Find the cheapest</span> : null}
+      <span className="palHopLauncherText">Find the cheapest</span>
     </button>
   );
 
@@ -661,23 +621,16 @@ export default function PalHop({
             <p className="palHopBubbleSay">Found it.</p>
             <p className="palHopBubbleKicker">{phase.answer.kicker}</p>
             <div className="palHopBubbleHead">
-              {phase.route.winner.stop.peopleLogged ? (
-                <PriceBadge variant="current" className="palHopBubblePrice">
-                  {formatGbp(phase.route.winner.stop.priceGbp)}
-                </PriceBadge>
-              ) : (
-                <PintPriceBadge
-                  priceGbp={phase.route.winner.stop.priceGbp}
-                  venueId={phase.route.winner.stop.id}
-                  className="palHopBubblePrice"
-                />
-              )}
+              <PintPriceBadge
+                priceGbp={phase.route.winner.stop.priceGbp}
+                venueId={phase.route.winner.stop.id}
+                className="palHopBubblePrice"
+              />
               <p className="palHopBubbleWhat">
                 <span className="palHopBubbleDrink">{phase.answer.drink}</span>
                 <span className="palHopBubblePub">at {phase.answer.pub}</span>
               </p>
             </div>
-            <p className="palHopBubbleSource">{phase.answer.provenance}</p>
             <div className="palHopBubbleActions">
               <Button variant="primary" onClick={() => showMe(phase.route.winner.stop)}>
                 <MapPin size={ICON_SIZE.inline} aria-hidden="true" />
@@ -716,7 +669,7 @@ export default function PalHop({
 
   return (
     <>
-      {placement === "desktop" ? createPortal(launcher, document.body) : launcher}
+      {createPortal(launcher, document.body)}
       {stage ? createPortal(stage, document.body) : null}
     </>
   );

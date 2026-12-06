@@ -1,11 +1,12 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useRef, useState } from "react";
+import { useRef, useState, type MouseEventHandler } from "react";
+import SocialMediaReview from "@/components/social/SocialMediaReview";
 
 export type CarouselPhoto = {
   key: string;
-  src: string;
+  src?: string;
   altText: string;
   /** A photo still waiting on its check: only its author is ever shown one. */
   held?: boolean;
@@ -16,7 +17,11 @@ export type CarouselPhoto = {
  * swiped sideways, with a dot per photo and a counter a screen reader reads.
  * Arrows join on a pointer that can hover. One photo renders as a plain frame.
  */
-export default function SocialPostCarousel({ photos, caption }: { photos: CarouselPhoto[]; caption?: string }) {
+export default function SocialPostCarousel({ photos, caption, onPhotoClick }: {
+  photos: CarouselPhoto[];
+  caption?: string;
+  onPhotoClick?: MouseEventHandler<HTMLImageElement>;
+}) {
   const trackRef = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
 
@@ -46,9 +51,18 @@ export default function SocialPostCarousel({ photos, caption }: { photos: Carous
             aria-roledescription="slide"
             aria-label={`${position + 1} of ${photos.length}`}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element -- private, reader-checked delivery route. */}
-            <img src={photo.src} alt={photo.altText} loading="lazy" decoding="async" />
-            {photo.held ? <span className="socialPostCarousel__held">Only you see this photo until it is checked.</span> : null}
+            {photo.src ? (
+              // eslint-disable-next-line @next/next/no-img-element -- private, reader-checked delivery route.
+              <img
+                src={photo.src}
+                alt={photo.altText}
+                loading="lazy"
+                decoding="async"
+                className={onPhotoClick ? "socialPostPhoto--cheer" : undefined}
+                onClick={onPhotoClick}
+              />
+            ) : <SocialMediaReview />}
+            {photo.held ? <span className="socialPostCarousel__held">Only you can see this unpublished photo.</span> : null}
           </div>
         ))}
       </div>

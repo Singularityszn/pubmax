@@ -45,6 +45,8 @@ vi.mock("next/link", () => ({
 }));
 
 import MobileTabBar from "@/components/nav/MobileTabBar";
+import YouAvatarLink from "@/components/nav/YouAvatarLink";
+import { IDLE_TAB_WARM_DELAY_MS } from "@/lib/idleTabWarm";
 import { MOBILE_SHEET_DISMISS_EVENT } from "@/lib/mobileSheetDismiss";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean })
@@ -73,7 +75,7 @@ afterEach(async () => {
 });
 
 async function renderYouDestination(): Promise<string | null | undefined> {
-  await act(async () => root.render(createElement(MobileTabBar)));
+  await act(async () => root.render(createElement(YouAvatarLink)));
   return host.querySelector<HTMLAnchorElement>('a[aria-label="You"]')?.getAttribute("href");
 }
 
@@ -107,6 +109,27 @@ describe("You navigation with a cached profile handle", () => {
   });
 });
 
+describe("idle tab prefetch", () => {
+  it.each([false, true])("warms Social only if the dock takes up space (visible: %s)", async (visible) => {
+    vi.useFakeTimers();
+    router.prefetch.mockClear();
+    const layout = vi.spyOn(Element.prototype, "getClientRects")
+      .mockReturnValue({ length: Number(visible) } as DOMRectList);
+    try {
+      await act(async () => root.render(createElement(MobileTabBar)));
+      await act(async () => {
+        window.dispatchEvent(new Event("load"));
+        await vi.advanceTimersByTimeAsync(IDLE_TAB_WARM_DELAY_MS + 1);
+      });
+      expect(router.prefetch.mock.calls.some(([href]) => href === "/social")).toBe(visible);
+    } finally {
+      for (const [, options] of router.prefetch.mock.calls) options?.onInvalidate?.();
+      layout.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe("a tab hop on a slow network", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -128,18 +151,18 @@ describe("a tab hop on a slow network", () => {
 
   it("lights the tab being opened at once and still names the page the reader is on", async () => {
     await open(null);
-    expect(lit()).toBe("Tonight");
+    expect(lit()).toBe("Vibes");
 
     await open("/social");
     expect(lit()).toBe("Social");
-    expect(current()).toBe("Tonight");
+    expect(current()).toBe("Vibes");
 
     await open(null);
-    expect(lit()).toBe("Tonight");
+    expect(lit()).toBe("Vibes");
   });
 
   it("draws the held frame only when the hop outlasts its grace, and removes it when the hop ends", async () => {
-    await open("/plan");
+    await open("/social");
     await act(async () => vi.advanceTimersByTime(599));
     expect(heldFrame()).toBeNull();
 
@@ -150,8 +173,8 @@ describe("a tab hop on a slow network", () => {
     expect(heldFrame()).toBeNull();
   });
 
-  it("leaves the map to draw its own wait", async () => {
-    await open("/map");
+  it("leaves Nearby to draw its own wait", async () => {
+    await open("/map#explore");
     await outlastTheGrace();
     expect(lit()).toBe("Explore");
     expect(heldFrame()).toBeNull();
@@ -180,41 +203,41 @@ describe("a tab hop on a slow network", () => {
       (event as CustomEvent<() => void>).detail();
     };
     window.addEventListener(MOBILE_SHEET_DISMISS_EVENT, dismiss, { once: true });
-    await act(async () => host.querySelector<HTMLAnchorElement>('a[aria-label="Plan"]')!.click());
+    await act(async () => host.querySelector<HTMLAnchorElement>('a[aria-label="Social"]')!.click());
     return { finish, render: () => root.render(createElement(Navigation)) };
   }
 
   it("keeps sheet navigation feedback until the suspended route completes", async () => {
     const navigation = await openSheetHop();
-    expect(router.push).toHaveBeenCalledWith("/plan");
-    expect(lit()).toBe("Plan");
-    expect(current()).toBe("Tonight");
+    expect(router.push).toHaveBeenCalledWith("/social");
+    expect(lit()).toBe("Social");
+    expect(current()).toBe("Vibes");
     await outlastTheGrace();
     expect(heldFrame()).not.toBeNull();
 
     await act(async () => navigation.finish());
-    expect(lit()).toBe("Tonight");
+    expect(lit()).toBe("Vibes");
     expect(heldFrame()).toBeNull();
   });
 
   it("lets a newer Link hop replace feedback from a suspended sheet hop", async () => {
     const navigation = await openSheetHop();
-    expect(lit()).toBe("Plan");
+    expect(lit()).toBe("Social");
 
     await act(async () => {
-      host.querySelector<HTMLAnchorElement>('a[aria-label="Social"]')!.click();
-      hop.pendingHref = "/social";
+      host.querySelector<HTMLAnchorElement>('a[aria-label="Vibes"]')!.click();
+      hop.pendingHref = "/tonight";
       navigation.render();
     });
-    expect(lit()).toBe("Social");
+    expect(lit()).toBe("Vibes");
     await outlastTheGrace();
     expect(heldFrame()).not.toBeNull();
 
     await act(async () => navigation.finish());
-    expect(lit()).toBe("Social");
+    expect(lit()).toBe("Vibes");
     hop.pendingHref = null;
     await act(async () => navigation.render());
-    expect(lit()).toBe("Tonight");
+    expect(lit()).toBe("Vibes");
     expect(heldFrame()).toBeNull();
   });
 });

@@ -1,6 +1,8 @@
 "use client";
 
 import Image from "next/image";
+import MenuPriceList from "@/components/board/MenuPriceList";
+import type { ModeratorDrop } from "@/lib/pintDropsStore";
 
 import SocialSafetyModeration from "./SocialSafetyModeration";
 import DealPriceModeration from "./DealPriceModeration";
@@ -22,10 +24,8 @@ import {
 } from "@/lib/adminSessionClient";
 import {
   adminAlert,
-  adminQueueUnavailable,
   adminStatus,
   type AdminNotice,
-  type AdminQueueUnavailableReason,
 } from "@/lib/adminNotice";
 import { discardBody } from "@/lib/responseBody";
 import { errorMessageFrom, readApiJson } from "@/lib/apiErrorMessage";
@@ -46,24 +46,6 @@ import VenueSubmissionModeration, { type AdminRequest } from "./VenueSubmissionM
 
 import "./admin.css";
 
-// Moderator DTO as returned by GET ?status=reported|hidden. Photos resolve even
-// on hidden rows; report metadata rides along. Kept loose (optional) — old rows
-// may lack it.
-type ModeratorDrop = {
-  id: string;
-  venueId: string;
-  handle: string;
-  drink: string;
-  priceGbp: number | null;
-  passedDownNote: string;
-  era: string;
-  status: string;
-  pintPhotoUrl: string | null;
-  venuePhotoUrl: string | null;
-  reportReason?: string;
-  reportCount?: number;
-  reportedAt?: string;
-};
 
 // Community observations share one API queue. A price carries a figure and
 // drink category; a venue signal carries its question and categorical answer.
@@ -168,6 +150,7 @@ export type ModeratorProfileCover = {
   moderatorNote?: string;
   previewUrl?: string;
   rotationOnly: boolean;
+  coverId?: string;
 };
 
 /** Turn the profile mirror row into the same cover queue shape as a rotation row. */
@@ -187,6 +170,15 @@ export function profileCoverFromAvatar(avatar: ModeratorProfileAvatar): Moderato
     ...(avatar.previewUrl ? { previewUrl: avatar.previewUrl } : {}),
     rotationOnly: false,
   };
+}
+
+export function mergeProfileCoverQueue(avatars: ModeratorProfileAvatar[], covers: ModeratorProfileCover[]): ModeratorProfileCover[] {
+  return [
+    ...avatars.filter((avatar) => !covers.some((cover) =>
+      cover.profileId === avatar.profileId && cover.generation === avatar.generation,
+    )).map(profileCoverFromAvatar),
+    ...covers.map((cover) => ({ ...cover, coverId: cover.id })),
+  ];
 }
 
 type AdminTab =
@@ -259,204 +251,6 @@ type ImportNoteRow = {
   dismissedAt?: string;
 };
 
-type ModeratorSocialPost = {
-  staffDisplayName: string;
-  postId: string;
-  mediaId: string | null;
-  revision: number;
-  authorHandle: string;
-  body: string;
-  photoAltText: string | null;
-  area: string | null;
-  venueId: string | null;
-  visibility: "public" | "friends" | "private";
-  commentPolicy: "open" | "friends" | "locked";
-  moderationClaim: string;
-  moderationState: "needs_review" | "approved";
-  createdAt: string;
-  updatedAt: string;
-};
-
-const MODERATOR_SOCIAL_POST_VISIBILITIES = new Set(["public", "friends", "private"]);
-const MODERATOR_SOCIAL_POST_COMMENT_POLICIES = new Set(["open", "friends", "locked"]);
-const MODERATOR_SOCIAL_POST_MODERATION_STATES = new Set(["needs_review", "approved"]);
-
-function isNullableString(value: unknown): value is string | null {
-  return value === null || typeof value === "string";
-}
-
-function isModeratorSocialPost(value: unknown): value is ModeratorSocialPost {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-  const row = value as Record<string, unknown>;
-  return (
-    typeof row.staffDisplayName === "string" &&
-    typeof row.postId === "string" &&
-    isNullableString(row.mediaId) &&
-    Number.isSafeInteger(row.revision) &&
-    (row.revision as number) >= 0 &&
-    typeof row.authorHandle === "string" &&
-    typeof row.body === "string" &&
-    isNullableString(row.photoAltText) &&
-    isNullableString(row.area) &&
-    isNullableString(row.venueId) &&
-    typeof row.visibility === "string" &&
-    MODERATOR_SOCIAL_POST_VISIBILITIES.has(row.visibility) &&
-    typeof row.commentPolicy === "string" &&
-    MODERATOR_SOCIAL_POST_COMMENT_POLICIES.has(row.commentPolicy) &&
-    typeof row.moderationClaim === "string" &&
-    typeof row.moderationState === "string" &&
-    MODERATOR_SOCIAL_POST_MODERATION_STATES.has(row.moderationState) &&
-    typeof row.createdAt === "string" &&
-    typeof row.updatedAt === "string"
-  );
-}
-
-type SocialPostsState = "idle" | "loading" | "ready" | "unavailable";
-type SocialPostAction = { postId: string; action: "approve" | "hide" };
-
-function socialPostPolicyLabel(value: string): string {
-  const words = value.replaceAll("_", " ");
-  return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
-}
-
-function socialPostActionLabel(
-  pending: SocialPostAction | null,
-  postId: string,
-  action: "approve" | "hide",
-): string {
-  if (pending?.postId === postId && pending.action === action) {
-    return action === "approve" ? "Approving…" : "Hiding…";
-  }
-  return action === "approve" ? "Approve" : "Hide";
-}
-
-function SocialPostModerationQueue({
-  posts,
-  state,
-  unavailableReason,
-  pendingAction,
-  onDecision,
-  onRetry,
-  retryDisabled,
-  sessionEntry,
-  headingRef,
-}: {
-  posts: ModeratorSocialPost[];
-  state: SocialPostsState;
-  /** Why the queue is unavailable. Four causes, four sentences, never one word. */
-  unavailableReason: AdminQueueUnavailableReason | null;
-  pendingAction: SocialPostAction | null;
-  onDecision: (post: ModeratorSocialPost, action: "approve" | "hide") => void;
-  onRetry: () => void;
-  retryDisabled: boolean;
-  sessionEntry?: React.ReactNode;
-  headingRef: React.RefObject<HTMLHeadingElement | null>;
-}) {
-  return (
-    <>
-      <h2 className="admin-section" ref={headingRef} tabIndex={-1}>
-        Social post moderation
-      </h2>
-      {state === "loading" ? (
-        <div className="admin-empty" role="status">
-          Loading Social posts awaiting review…
-          <button
-            type="button"
-            className="admin-retry"
-            onClick={onRetry}
-            disabled={retryDisabled || state === "loading"}
-          >
-            Try again
-          </button>
-        </div>
-      ) : state === "unavailable" ? (
-        <>
-          <div className="admin-empty" role="alert">
-            <span>
-              {
-                adminQueueUnavailable(
-                  "Social posts",
-                  unavailableReason ?? "unreachable",
-                ).text
-              }
-            </span>
-            {unavailableReason !== "session" ? (
-              <button
-                type="button"
-                className="admin-retry"
-                onClick={onRetry}
-                disabled={retryDisabled}
-              >
-                Try again
-              </button>
-            ) : null}
-          </div>
-          {unavailableReason === "session" ? sessionEntry : null}
-        </>
-      ) : posts.length === 0 && state === "ready" ? (
-        <div className="admin-empty">
-          <strong>No Social posts awaiting review</strong>
-        </div>
-      ) : state === "ready" ? (
-        <div className="admin-list">
-          {posts.map((post) => (
-            <article className="admin-card" key={post.postId}>
-              <div className="admin-card-head">
-                <span className="admin-handle">@{post.authorHandle}</span>
-                <span className="admin-report">Revision {post.revision}</span>
-              </div>
-              <p className="admin-note">{post.body}</p>
-              {post.mediaId ? (
-                <div className="admin-photos">
-                  <Image
-                    src={`/api/admin/social-posts/media/${post.mediaId}`}
-                    alt={post.photoAltText ?? "Social post photo"}
-                    width={160}
-                    height={160}
-                    unoptimized
-                  />
-                </div>
-              ) : null}
-              <div className="admin-meta">
-                <span>Area: {post.area ?? "None"}</span>
-                <span>Venue: {post.venueId ?? "None"}</span>
-                <span>Visibility: {socialPostPolicyLabel(post.visibility)}</span>
-                <span>Comments: {socialPostPolicyLabel(post.commentPolicy)}</span>
-                <span>State: {socialPostPolicyLabel(post.moderationState)}</span>
-              </div>
-              <p className="admin-note">Reason: {post.moderationClaim}</p>
-              <div className="admin-meta">
-                <span>
-                  Created: <time dateTime={post.createdAt}>{new Date(post.createdAt).toLocaleString()}</time>
-                </span>
-                <span>
-                  Updated: <time dateTime={post.updatedAt}>{new Date(post.updatedAt).toLocaleString()}</time>
-                </span>
-              </div>
-              <div className="admin-actions">
-                <button
-                  className="admin-btn admin-restore"
-                  onClick={() => onDecision(post, "approve")}
-                  disabled={pendingAction !== null}
-                >
-                  {socialPostActionLabel(pendingAction, post.postId, "approve")}
-                </button>
-                <button
-                  className="admin-btn admin-keep"
-                  onClick={() => onDecision(post, "hide")}
-                  disabled={pendingAction !== null}
-                >
-                  {socialPostActionLabel(pendingAction, post.postId, "hide")}
-                </button>
-              </div>
-            </article>
-          ))}
-        </div>
-      ) : null}
-    </>
-  );
-}
-
 const SESSION_FETCH: RequestInit = { credentials: "include" };
 
 type AdminRetryResult =
@@ -520,14 +314,8 @@ async function loadProfileModerationQueues(): Promise<{
         rotationCovers?: ModeratorProfileCover[];
       }>(hiddenCoverResponse),
     ]);
-  const reportedCovers = [
-    ...(reportedCoverBody.avatars ?? []).map(profileCoverFromAvatar),
-    ...(reportedCoverBody.rotationCovers ?? []),
-  ];
-  const hiddenCovers = [
-    ...(hiddenCoverBody.avatars ?? []).map(profileCoverFromAvatar),
-    ...(hiddenCoverBody.rotationCovers ?? []),
-  ];
+  const reportedCovers = mergeProfileCoverQueue(reportedCoverBody.avatars ?? [], reportedCoverBody.rotationCovers ?? []);
+  const hiddenCovers = mergeProfileCoverQueue(hiddenCoverBody.avatars ?? [], hiddenCoverBody.rotationCovers ?? []);
   return {
     reportedAvatars: reportedAvatarBody.avatars ?? [],
     hiddenAvatars: hiddenAvatarBody.avatars ?? [],
@@ -566,10 +354,11 @@ function PintDropModerationSection({
               </div>
               <div className="admin-venue">
                 <span className="admin-venue-name">{venueNames.get(drop.venueId) ?? drop.venueId}</span>
-                <Link className="admin-venue-link" href={venueMapUrl(drop.venueId)}>
+                <Link<string> className="admin-venue-link" href={venueMapUrl(drop.venueId)}>
                   View on map
                 </Link>
               </div>
+              {drop.menuPrices ? <MenuPriceList prices={drop.menuPrices} /> : null}
               {drop.passedDownNote ? <p className="admin-note">{drop.passedDownNote}</p> : null}
               <div className="admin-meta">
                 {drop.era ? <span>Era: {drop.era}</span> : null}
@@ -632,6 +421,7 @@ function PintDropModerationSection({
 
 export default function AdminClient() {
   const [sessionEstablished, setSessionEstablished] = useState(false);
+  const [illegalCategories, setIllegalCategories] = useState<Record<string, string>>({});
   const [sessionRecoveryNeeded, setSessionRecoveryNeeded] = useState(false);
   const [tab, setTab] = useState<AdminTab>("moderation");
   const [reportedDrops, setReportedDrops] = useState<ModeratorDrop[]>([]);
@@ -652,14 +442,7 @@ export default function AdminClient() {
   const [hiddenAvatars, setHiddenAvatars] = useState<ModeratorProfileAvatar[]>([]);
   const [reportedCovers, setReportedCovers] = useState<ModeratorProfileCover[]>([]);
   const [hiddenCovers, setHiddenCovers] = useState<ModeratorProfileCover[]>([]);
-  const [socialPosts, setSocialPosts] = useState<ModeratorSocialPost[]>([]);
-  const [socialPostsState, setSocialPostsState] = useState<SocialPostsState>("idle");
-  const [socialPostsReason, setSocialPostsReason] =
-    useState<AdminQueueUnavailableReason | null>(null);
-  const socialPostsRequestGeneration = useRef(0);
   const fullLoadInFlight = useRef(false);
-  const socialPostsHeadingRef = useRef<HTMLHeadingElement>(null);
-  const [socialPostAction, setSocialPostAction] = useState<SocialPostAction | null>(null);
   const [message, setMessage] = useState<AdminNotice | null>(null);
   const [communityPriceMessage, setCommunityPriceMessage] = useState<AdminNotice | null>(null);
   const [loading, setLoading] = useState(false);
@@ -827,76 +610,6 @@ export default function AdminClient() {
     [ensureAdminSession, retryWithFreshSession],
   );
 
-  // Four causes, four sentences. A closed session, a refusal, an answer we
-  // could not read and a server we never reached used to render as one word
-  // with nothing to press, so a moderator could not tell whose fault it was
-  // and had no way onward either.
-  const socialQueueUnavailable = useCallback(
-    (reason: AdminQueueUnavailableReason) => {
-      setSocialPostsReason(reason);
-      setSocialPostsState("unavailable");
-    },
-    [],
-  );
-
-  const loadSocialPosts = useCallback(
-    async (
-      authenticatedSession: AdminSessionSubmitOutcome,
-      requestGeneration: number,
-    ) => {
-      if (requestGeneration !== socialPostsRequestGeneration.current) return;
-      setSocialPostsState("loading");
-      setSocialPostsReason(null);
-      if (authenticatedSession.status !== "open") {
-        socialQueueUnavailable("session");
-        return;
-      }
-      try {
-        const retryResult = await retryWithFreshSession(() =>
-          fetch("/api/admin/social-posts", SESSION_FETCH),
-        );
-        if (retryResult.kind === "session-expired") {
-          if (requestGeneration === socialPostsRequestGeneration.current) {
-            socialQueueUnavailable("session");
-          }
-          return;
-        }
-        const response = retryResult.response;
-        if (requestGeneration !== socialPostsRequestGeneration.current) {
-          discardBody(response);
-          return;
-        }
-        if (!response.ok) {
-          discardBody(response);
-          socialQueueUnavailable("refused");
-          return;
-        }
-        let body: { posts?: unknown } | null;
-        try {
-          body = (await response.json()) as { posts?: unknown } | null;
-        } catch {
-          if (requestGeneration === socialPostsRequestGeneration.current) {
-            socialQueueUnavailable("unreadable");
-          }
-          return;
-        }
-        if (requestGeneration !== socialPostsRequestGeneration.current) return;
-        if (!body || !Array.isArray(body.posts) || !body.posts.every(isModeratorSocialPost)) {
-          socialQueueUnavailable("unreadable");
-          return;
-        }
-        setSocialPosts(body.posts);
-        setSocialPostsState("ready");
-      } catch {
-        if (requestGeneration === socialPostsRequestGeneration.current) {
-          socialQueueUnavailable("unreachable");
-        }
-        return;
-      }
-    },
-    [retryWithFreshSession, socialQueueUnavailable],
-  );
-
   const ensureVenueNames = useCallback(async (hasRows: boolean) => {
     if (!hasRows || venueNames.size !== 0) return;
     try {
@@ -906,34 +619,21 @@ export default function AdminClient() {
     }
   }, [venueNames.size]);
 
-  // One full load at a time (#1313). Every lane below writes its state after
-  // an await and only the Social lane carries the generation guard, so a
-  // second load started while this one runs would let whichever answered last
-  // win the Pint Drop, comment, visit-report, photo, avatar and message state.
-  // The controls are disabled while loading, but React has not committed that
-  // when a second event lands in the same task, so the gate is here: a second
-  // request while a load runs is that load's request.
   const load = useCallback(async (forceSession = false) => {
     if (fullLoadInFlight.current) return;
     fullLoadInFlight.current = true;
-    const requestGeneration = ++socialPostsRequestGeneration.current;
-    const isLatestLoad = () => requestGeneration === socialPostsRequestGeneration.current;
     setLoading(true);
     setMessage(null);
     try {
       const session = await ensureAdminSession(forceSession);
-      if (!isLatestLoad()) return;
       if (session.status !== "open") {
         setReportedDrops([]);
         setDrops([]);
         setComments([]);
-        setSocialPosts([]);
-        socialQueueUnavailable("session");
         setMessage(adminAlert(session.message));
         return;
       }
 
-      void loadSocialPosts(session, requestGeneration);
 
       // Community observations have their own reversible queues. Load them in
       // this pass, but keep their failures isolated from Pint Drops and the
@@ -1043,13 +743,10 @@ export default function AdminClient() {
         setMessage(adminStatus("No reported drops in the queue."));
       }
     } catch {
-      if (!isLatestLoad()) return;
       setReportedDrops([]);
       setDrops([]);
       setMessage(adminAlert("Could not reach the server."));
     } finally {
-      // This is the only load that can hold the flag, so it always lets go,
-      // even when a Social resume has moved the generation on underneath it.
       fullLoadInFlight.current = false;
       setLoading(false);
     }
@@ -1057,17 +754,7 @@ export default function AdminClient() {
     ensureAdminSession,
     ensureVenueNames,
     loadCommunityPriceQueues,
-    loadSocialPosts,
-    socialQueueUnavailable,
   ]);
-
-  const resumeSocialSession = useCallback(async () => {
-    setSessionEstablished(true);
-    setSessionRecoveryNeeded(false);
-    setMessage(null);
-    const requestGeneration = ++socialPostsRequestGeneration.current;
-    await loadSocialPosts({ status: "open" }, requestGeneration);
-  }, [loadSocialPosts]);
 
   const resumeImportSession = useCallback(async () => {
     setSessionEstablished(true);
@@ -1075,59 +762,6 @@ export default function AdminClient() {
     setImportMsg(null);
     await loadImportNotes();
   }, [loadImportNotes]);
-
-  const decideSocialPost = useCallback(
-    async (post: ModeratorSocialPost, action: "approve" | "hide") => {
-      setSocialPostAction({ postId: post.postId, action });
-      setMessage(null);
-      try {
-        const retryResult = await retryWithFreshSession(() =>
-          fetch("/api/admin/social-posts", {
-            ...SESSION_FETCH,
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({
-              postId: post.postId,
-              mediaId: post.mediaId,
-              expectedRevision: post.revision,
-              action,
-            }),
-          }),
-        );
-        if (retryResult.kind === "session-expired") {
-          socialQueueUnavailable("session");
-          setMessage(adminAlert("Not authorised. Check the admin token."));
-          return;
-        }
-        const res = retryResult.response;
-        if (res.status === 403) {
-          discardBody(res);
-          socialQueueUnavailable("session");
-          setSessionRecoveryNeeded(true);
-          setMessage(adminAlert("Not authorised. Check the admin token."));
-          return;
-        }
-        if (res.status === 409) {
-          discardBody(res);
-          setSocialPosts((current) => current.filter((item) => item.postId !== post.postId));
-          setMessage(adminAlert("Post changed. Reload queue."));
-          return;
-        }
-        if (!res.ok) {
-          discardBody(res);
-          setMessage(adminAlert("Social post action failed. Try again."));
-          return;
-        }
-        setSocialPosts((current) => current.filter((item) => item.postId !== post.postId));
-        setMessage(adminStatus(action === "approve" ? "Social post approved." : "Social post hidden."));
-      } catch {
-        setMessage(adminAlert("Could not reach the server."));
-      } finally {
-        setSocialPostAction(null);
-      }
-    },
-    [retryWithFreshSession, socialQueueUnavailable],
-  );
 
   const decideComment = useCallback(async (id: string, action: "restore" | "keep_hidden") => {
     setPendingId(id);
@@ -1210,7 +844,7 @@ export default function AdminClient() {
   // the pages and the author's cap count together, and never deletes the row,
   // its bytes or its report trail - so restore is a real way back.
   const decideVenuePhoto = useCallback(
-    async (photo: ModeratorVenuePhoto, action: "restore" | "hide", lane: "reported" | "hidden") => {
+    async (photo: ModeratorVenuePhoto, action: "restore" | "hide", lane: "reported" | "hidden", category?: string) => {
       setPendingId(photo.id);
       setMessage(null);
       try {
@@ -1218,7 +852,7 @@ export default function AdminClient() {
           ...SESSION_FETCH,
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ action, id: photo.id }),
+          body: JSON.stringify({ action, id: photo.id, ...(action === "hide" ? { category } : {}) }),
         });
         if (res.status === 403) {
           discardBody(res);
@@ -1268,7 +902,7 @@ export default function AdminClient() {
           ...SESSION_FETCH,
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ action, handle: avatar.handle }),
+          body: JSON.stringify({ action, handle: avatar.handle, ...(action === "hide" ? { category: illegalCategories[avatar.profileId] } : {}) }),
         });
         if (res.status === 403) {
           discardBody(res);
@@ -1302,7 +936,7 @@ export default function AdminClient() {
         setPendingId(null);
       }
     },
-    [],
+    [illegalCategories],
   );
 
   const decideProfileCover = useCallback(
@@ -1322,7 +956,8 @@ export default function AdminClient() {
             action,
             handle: cover.handle,
             slot: "cover",
-            ...(cover.rotationOnly ? { coverId: cover.id } : {}),
+            ...(cover.coverId ? { coverId: cover.coverId } : {}),
+            ...(action === "hide" ? { category: illegalCategories[cover.id] } : {}),
           }),
         });
         if (res.status === 403) {
@@ -1357,7 +992,7 @@ export default function AdminClient() {
         setPendingId(null);
       }
     },
-    [],
+    [illegalCategories],
   );
 
   const decide = useCallback(async (id: string, action: "restore" | "keep_hidden") => {
@@ -1698,9 +1333,7 @@ export default function AdminClient() {
       <SiteNav />
 
       <h1>Admin</h1>
-      <p className="admin-sub">
-        Review reports, claims and notes before publication.
-      </p>
+      <p className="admin-sub">Review reports, claims and notes.</p>
       <Link className="adminMapCallout" href="/map">
         Back to the map
       </Link>
@@ -1715,19 +1348,19 @@ export default function AdminClient() {
       />
 
       {tab === "moderation" ? (
-        <div className="admin-bar">
-          <button className="admin-btn" onClick={() => load()} disabled={loading}>
-            {loading ? "Loading…" : "Load reported drops"}
-          </button>
-        </div>
-      ) : null}
-
-      {tab === "moderation" ? (
         <>
+          <div className="admin-bar">
+            <button className="admin-btn" onClick={() => load()} disabled={loading}>
+              {loading ? "Loading…" : "Load reported drops"}
+            </button>
+          </div>
           {message ? (
             <div className="admin-msg" role={message.tone}>
               {message.text}
             </div>
+          ) : null}
+          {sessionRecoveryNeeded ? (
+            <AdminSessionEntry submitLabel="Resume moderation" onOpened={() => load(true)} />
           ) : null}
 
           <h2 className="admin-section" style={{ marginTop: 0, borderTop: "none", paddingTop: 0 }}>
@@ -1760,23 +1393,6 @@ export default function AdminClient() {
             venueNames={venueNames}
             pendingId={pendingId}
             onDecide={decide}
-          />
-
-          <SocialPostModerationQueue
-            posts={socialPosts}
-            state={socialPostsState}
-            unavailableReason={socialPostsReason}
-            pendingAction={socialPostAction}
-            onDecision={(post, action) => void decideSocialPost(post, action)}
-            onRetry={() => void load(true)}
-            retryDisabled={loading}
-            headingRef={socialPostsHeadingRef}
-            sessionEntry={
-              <AdminSessionEntry
-                submitLabel="Resume moderation"
-                onOpened={resumeSocialSession}
-              />
-            }
           />
 
           <DealPriceModeration sessionReady={sessionEstablished} />
@@ -1819,7 +1435,7 @@ export default function AdminClient() {
                   </div>
                   <div className="admin-venue">
                     <span className="admin-venue-name">{venueNames.get(row.venueId) ?? row.venueId}</span>
-                    <Link className="admin-venue-link" href={venueMapUrl(row.venueId)}>
+                    <Link<string> className="admin-venue-link" href={venueMapUrl(row.venueId)}>
                       View on map
                     </Link>
                   </div>
@@ -1882,7 +1498,7 @@ export default function AdminClient() {
                   </div>
                   <div className="admin-venue">
                     <span className="admin-venue-name">{venueNames.get(row.venueId) ?? row.venueId}</span>
-                    <Link className="admin-venue-link" href={venueMapUrl(row.venueId)}>
+                    <Link<string> className="admin-venue-link" href={venueMapUrl(row.venueId)}>
                       View on map
                     </Link>
                   </div>
@@ -1990,7 +1606,7 @@ export default function AdminClient() {
                   </div>
                   <div className="admin-venue">
                     <span className="admin-venue-name">{venueNames.get(v.venueId) ?? v.venueId}</span>
-                    <Link className="admin-venue-link" href={venueMapUrl(v.venueId)}>
+                    <Link<string> className="admin-venue-link" href={venueMapUrl(v.venueId)}>
                       View on map
                     </Link>
                   </div>
@@ -2047,7 +1663,7 @@ export default function AdminClient() {
                   </div>
                   <div className="admin-venue">
                     <span className="admin-venue-name">{venueNames.get(v.venueId) ?? v.venueId}</span>
-                    <Link className="admin-venue-link" href={venueMapUrl(v.venueId)}>
+                    <Link<string> className="admin-venue-link" href={venueMapUrl(v.venueId)}>
                       View on map
                     </Link>
                   </div>
@@ -2081,7 +1697,7 @@ export default function AdminClient() {
           {/* ── Reports, flagged DMs and suspensions (0224) ───────────────── */}
           <SocialSafetyModeration />
 
-          {/* ── Social videos held for a person to watch (0183) ───────────── */}
+          {/* Reported Social stories */}
           <SocialVideoModeration />
 
           {/* ── Pub photo wall queues ─────────────────────────────────────── */}
@@ -2142,10 +1758,17 @@ export default function AdminClient() {
                     >
                       {pendingId === a.profileId ? "Working…" : "Keep visible"}
                     </button>
+                    <label>Illegal content category
+                      <select value={illegalCategories[a.profileId] ?? ""} onChange={(event) => setIllegalCategories((current) => ({ ...current, [a.profileId]: event.target.value }))}>
+                        <option value="">Choose a category</option>
+                        <option value="child_abuse_imagery">Child abuse imagery</option>
+                        <option value="terrorism">Terrorism</option>
+                      </select>
+                    </label>
                     <button
                       className="admin-btn admin-keep"
                       onClick={() => decideProfileAvatar(a, "hide", "reported")}
-                      disabled={pendingId === a.profileId}
+                      disabled={pendingId === a.profileId || !illegalCategories[a.profileId]}
                     >
                       {pendingId === a.profileId ? "Working…" : "Hide"}
                     </button>
@@ -2246,10 +1869,17 @@ export default function AdminClient() {
                     >
                       {pendingId === cover.id ? "Working…" : "Keep visible"}
                     </button>
+                    <label>Illegal content category
+                      <select value={illegalCategories[cover.id] ?? ""} onChange={(event) => setIllegalCategories((current) => ({ ...current, [cover.id]: event.target.value }))}>
+                        <option value="">Choose a category</option>
+                        <option value="child_abuse_imagery">Child abuse imagery</option>
+                        <option value="terrorism">Terrorism</option>
+                      </select>
+                    </label>
                     <button
                       className="admin-btn admin-keep"
                       onClick={() => decideProfileCover(cover, "hide", "reported")}
-                      disabled={pendingId === cover.id}
+                      disabled={pendingId === cover.id || !illegalCategories[cover.id]}
                     >
                       {pendingId === cover.id ? "Working…" : "Hide"}
                     </button>

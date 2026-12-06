@@ -12,7 +12,7 @@ import { landmarks } from "@/lib/landmarks";
 import { namedRoutePathForCrawl } from "@/lib/namedRoutes";
 import { getRoutePack, routePacks } from "@/lib/routePacks";
 import { formatGbp } from "@/lib/formatGbp";
-import { formatObservedDate } from "@/lib/dataFreshnessFormat";
+
 import { loadSlimVenuesForCityResult, type SlimVenue } from "@/lib/venuesSlim";
 import SiteNav from "@/components/nav/SiteNav";
 import RoundStarter from "@/components/round/RoundStarter";
@@ -215,7 +215,7 @@ export default function CrawlsPageClient({ pack, encodedStory, featuredPhoto = n
           titleId="crawlsHeading"
           lede="Pub stories mapped into walks, each with its stops, prices and the walk between them. Pick one, or start your own on the map."
           primary={
-            <Link
+            <Link<string>
               prefetch={false}
               href={starterCrawl ? curatedCrawlMapHref(starterCrawl) : "/map"}
             >
@@ -245,7 +245,7 @@ export default function CrawlsPageClient({ pack, encodedStory, featuredPhoto = n
                   const n = pack.crawlIds.length;
                   return (
                     <li key={pack.id}>
-                      <Link
+                      <Link<string>
                         href={browseHref}
                         className={isBrowsing ? "routePackChip isActive" : "routePackChip"}
                         aria-current={isBrowsing ? "true" : undefined}
@@ -313,11 +313,11 @@ export default function CrawlsPageClient({ pack, encodedStory, featuredPhoto = n
   );
 }
 
-// Each endpoint retains its own pub, drink, serving and source day. The slim
+// Each endpoint retains its own pub, drink and serving. The slim
 // index drops the drink name of a comparable pint to stay small, so a missing
 // drink or serving means "not in this index", never "not recorded": the line
-// leaves it out rather than claim an absence. The compact row renders this
-// evidence beside its navigation link, never inside it.
+// leaves it out rather than claim an absence. The compact row renders these
+// price details beside its navigation link, never inside it.
 function CrawlPriceEvidence({ range, status }: {
   range: CrawlPriceRange | undefined;
   status: "loading" | "ready" | "error";
@@ -340,11 +340,7 @@ function CrawlPriceEvidence({ range, status }: {
               {point.evidence.servingSize ? <>{" · "}{point.evidence.servingSize}</> : null}
               {" at "}{point.venueName}.
             </p>
-            <p className="crawlPriceSource">
-              {point.evidence.publisher?.label || "Publisher not recorded"}. {point.evidence.observedOn
-                ? `Source read ${formatObservedDate(new Date(point.evidence.observedOn))}`
-                : "Source read date unknown"}.
-            </p>
+
           </li>
         ))}
       </ul>
@@ -399,7 +395,7 @@ function FeaturedCrawlCard({
         ) : null}
         <h2 className="curatedName">
           {routePath ? (
-            <Link prefetch={false} href={routePath}>
+            <Link<string> prefetch={false} href={routePath}>
               {crawl.name}
             </Link>
           ) : (
@@ -417,7 +413,7 @@ function FeaturedCrawlCard({
           ) : null}
         </p>
         <CrawlPriceEvidence range={priceRange} status={priceStatus} />
-        <Link
+        <Link<string>
           prefetch={false}
           href={curatedCrawlMapHref(crawl)}
           className="curatedPlanBtn"
@@ -449,7 +445,7 @@ function CompactCrawlRow({
 
   return (
     <li className="crawlCompactRow" id={crawl.id}>
-      <Link
+      <Link<string>
         prefetch={false}
         href={curatedCrawlMapHref(crawl)}
         className="crawlCompactLink"
@@ -503,7 +499,7 @@ function CrawlPoster({
         titleId="crawlPosterHeading"
         lede={story.caption || undefined}
         primary={
-          <Link prefetch={false} href={crawlMapHref(story)}>
+          <Link<string> prefetch={false} href={crawlMapHref(story)}>
             Start this crawl
           </Link>
         }

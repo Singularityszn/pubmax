@@ -6,6 +6,10 @@ import {
   supabaseSocialPostStore,
   type SocialPostActor,
 } from "@/lib/socialPostStore";
+import { socialPostConsentStore } from "@/lib/socialPostConsentStore";
+import { setSocialMemoryBlock } from "@/lib/socialBlockMemory";
+import { mergedEditFields } from "@/lib/socialPostWriteRules";
+import { profileStore } from "@/lib/profileStore";
 import { validateSocialPostCreate } from "@/lib/socialPosts";
 import { defined } from "@/__tests__/helpers/defined";
 
@@ -28,7 +32,45 @@ function fields(overrides: Record<string, unknown> = {}) {
 }
 
 describe("Social post store visibility and feeds", () => {
-  it("fences keyless removal by mutation version and request key, then cancels moderation", async () => {
+  it("counts only memories visible and attributable to each viewer", async () => {
+    const store = createMemorySocialPostStore();
+    const publicPost = await store.create(alice, fields({ visibility: "public" }));
+    const friendsPost = await store.create(alice, fields({ visibility: "friends" }));
+    const privatePost = await store.create(alice, fields({ visibility: "private" }));
+    await store.create(alice, fields({ visibility: "public", nameHidden: true }));
+    expect(await store.approvedMemoryDates(alice.profileId, "other")).toEqual([publicPost.createdAt]);
+    expect(await store.approvedMemoryDates(alice.profileId, "mutual")).toEqual([publicPost.createdAt, friendsPost.createdAt]);
+    expect(await store.approvedMemoryDates(alice.profileId, "self")).toHaveLength(4);
+    expect(privatePost.visibility).toBe("private");
+  });
+
+  it("dates an author's memories when they publish and removes them when deleted", async () => {
+    const store = createMemorySocialPostStore();
+    const post = await store.create(alice, fields());
+    await store.create(alice, fields({ kind: "feature_request" }));
+    const otherPost = await store.create(bob, fields({ body: "Another post" }));
+    expect(await store.approvedMemoryDates(alice.profileId)).toEqual([post.createdAt]);
+    expect(await store.approvedMemoryDates(bob.profileId)).toEqual([otherPost.createdAt]);
+    expect(await store.remove(post.id, alice, 0, "remove-memory-1234")).toBe(true);
+    expect(await store.approvedMemoryDates(alice.profileId)).toEqual([]);
+  });
+
+  it("preserves legacy dual media on edits but refuses a new photo beside a video", async () => {
+    const post = await createMemorySocialPostStore().create(alice, fields());
+    const photo = { mediaId: "legacy-photo", altText: "A pub" };
+    const legacy = { ...post, authorProfileId: alice.profileId, authorHandle: alice.handle,
+      status: "visible" as const, moderatedAt: null, hasVideo: true, photo };
+    expect(mergedEditFields(legacy, { body: "", visibility: "private" }, undefined))
+      .toMatchObject({ body: "", visibility: "private", photo });
+    expect(mergedEditFields(legacy, {}, { existingPhotoAltText: "The bar" }).photo)
+      .toEqual({ ...photo, altText: "The bar" });
+    expect(() => mergedEditFields(legacy, { photo: { ...photo, mediaId: "new-photo" } }, undefined))
+      .toThrow("Choose photos or one video.");
+    expect(() => mergedEditFields({ ...legacy, photo: null }, { photo }, undefined))
+      .toThrow("Choose photos or one video.");
+  });
+
+  it("fences keyless removal by mutation version and request key, then removes the post", async () => {
     const store = createMemorySocialPostStore();
     const first = await store.create(alice, fields({ body: "First" }));
     const second = await store.create(alice, fields({ body: "Second" }));
@@ -36,80 +78,21 @@ describe("Social post store visibility and feeds", () => {
     await expect(store.remove(first.id, alice, 0, "remove-key-123456")).resolves.toBe(true);
     await expect(store.remove(second.id, alice, 0, "remove-key-123456"))
       .rejects.toMatchObject({ code: "IDEMPOTENCY_CONFLICT" });
-    const claims: string[] = [];
-    await store.processModerationQueue({
-      moderate: async ({ postId }) => { claims.push(postId); return { decision: "approved" }; },
-    });
-    expect(claims).toEqual([second.id]);
+    await expect(store.read(first.id, alice)).resolves.toBeNull();
+    await expect(store.read(second.id, bob)).resolves.toMatchObject({ id: second.id });
   });
 
-  it("holds durable submissions until deterministic moderation approves them", async () => {
+  it("publishes text and edits without waiting for screening", async () => {
     const store = createMemorySocialPostStore();
     const post = await store.create(alice, fields({ hashtags: ["#Camden", "Night_Out"] }));
-    const claims: string[] = [];
 
-    expect(post.moderationState).toBe("pending");
-    await expect(store.read(post.id, bob)).resolves.toBeNull();
-    expect(await store.processModerationQueue({
-      moderate: async ({ text }) => {
-        claims.push(text);
-        return { decision: "approved" };
-      },
-    })).toEqual({ processed: 1, approved: 1, needsReview: 0, retried: 0, terminalErrors: 0 });
-    expect(claims).toEqual(["A post\n\n#camden #night_out"]);
-    await expect(store.read(post.id, bob)).resolves.toMatchObject({
-      id: post.id,
-      author: { handle: "alice" },
-    });
+    await expect(store.read(post.id, bob)).resolves.toMatchObject({ id: post.id, body: "A post" });
+    await store.edit(post.id, alice, post.mutationVersion, { body: "Edited" }, true);
+    await expect(store.read(post.id, bob)).resolves.toMatchObject({ id: post.id, body: "Edited" });
   });
 
-  it("lets only the owner directly read visible pending and held posts", async () => {
-    const store = createMemorySocialPostStore();
-    const post = await store.create(alice, fields({ visibility: "private" }));
 
-    await expect(store.readOwned(post.id, alice)).resolves.toMatchObject({
-      id: post.id,
-      moderationState: "pending",
-      ownedByViewer: true,
-    });
-    await expect(store.read(post.id, bob)).resolves.toBeNull();
 
-    await store.processModerationQueue({
-      moderate: async () => ({ decision: "needs_review" }),
-    });
-    await expect(store.readOwned(post.id, alice)).resolves.toMatchObject({
-      id: post.id,
-      moderationState: "needs_review",
-      ownedByViewer: true,
-    });
-    await expect(store.read(post.id, bob)).resolves.toBeNull();
-  });
-
-  it("keeps moderation outages queued and never treats them as clean", async () => {
-    const store = createMemorySocialPostStore();
-    const post = await store.create(alice, fields());
-
-    expect(await store.processModerationQueue({
-      moderate: async () => { throw new Error("offline"); },
-    })).toEqual({ processed: 1, approved: 0, needsReview: 0, retried: 1, terminalErrors: 0 });
-    await expect(store.read(post.id, bob)).resolves.toBeNull();
-  });
-
-  it("keeps non-retryable provider failures held without a hot retry loop", async () => {
-    const store = createMemorySocialPostStore();
-    const post = await store.create(alice, fields());
-    const error = Object.assign(new Error("bad credentials"), { retryable: false });
-    expect(await store.processModerationQueue({
-      moderate: async () => { throw error; },
-    })).toEqual({ processed: 1, approved: 0, needsReview: 0, retried: 0, terminalErrors: 1 });
-    await expect(store.read(post.id, bob)).resolves.toBeNull();
-    expect(await store.processModerationQueue({ moderate: async () => ({ decision: "approved" }) }))
-      .toEqual({ processed: 0, approved: 0, needsReview: 0, retried: 0, terminalErrors: 0 });
-    await expect(store.requeueTerminalModeration()).resolves.toBe(1);
-    await expect(store.read(post.id, bob)).resolves.toBeNull();
-    expect(await store.processModerationQueue({ moderate: async () => ({ decision: "approved" }) }))
-      .toEqual({ processed: 1, approved: 1, needsReview: 0, retried: 0, terminalErrors: 0 });
-  });
 
   it("applies public, mutual-friend, private, hidden, and removed gates on direct reads", async () => {
     const store = createMemorySocialPostStore({
@@ -119,7 +102,6 @@ describe("Social post store visibility and feeds", () => {
     });
     const friendPost = await store.create(alice, fields({ visibility: "friends", venueId: "venue-1" }));
     const privatePost = await store.create(alice, fields({ visibility: "private" }));
-    await store.processModerationQueue({ moderate: async () => ({ decision: "approved" }) });
 
     await expect(store.read(friendPost.id, bob)).resolves.toMatchObject({ venueId: "venue-1" });
     await expect(store.read(friendPost.id, carol)).resolves.toBeNull();
@@ -150,7 +132,6 @@ describe("Social post store visibility and feeds", () => {
             },
     });
     const post = await store.create(alice, fields({ visibility: "public", venueId: "venue-1" }));
-    await store.processModerationQueue({ moderate: async () => ({ decision: "approved" }) });
 
     await expect(store.read(post.id, alice)).resolves.toMatchObject({
       venueId: "venue-1",
@@ -170,7 +151,6 @@ describe("Social post store visibility and feeds", () => {
       }),
     });
     const strangerPost = await strangerStore.create(alice, fields({ visibility: "public", venueId: "venue-1" }));
-    await strangerStore.processModerationQueue({ moderate: async () => ({ decision: "approved" }) });
     await expect(strangerStore.read(strangerPost.id, carol)).resolves.toMatchObject({
       venueId: null,
       venueProjected: false,
@@ -189,7 +169,6 @@ describe("Social post store visibility and feeds", () => {
     await store.create(alice, fields({ body: "newer friends", visibility: "friends", area: "camden" }));
     await store.create(carol, fields({ body: "newest public", area: "shoreditch" }));
     await store.create(bob, fields({ body: "viewer's private", visibility: "private", area: "camden" }));
-    await store.processModerationQueue({ moderate: async () => ({ decision: "approved" }) });
 
     const discover = await store.feed(bob, { lane: "discover", limit: 1 });
     expect(discover.posts.map((post) => post.body)).toEqual(["newest public"]);
@@ -226,7 +205,6 @@ describe("Social post store visibility and feeds", () => {
     const muted = await store.create(alice, fields({ body: "alice public" }));
     await store.create(carol, fields({ body: "carol public" }));
     await store.create(bob, fields({ body: "bob public" }));
-    await store.processModerationQueue({ moderate: async () => ({ decision: "approved" }) });
 
     const bodies = async (viewer: SocialPostActor, lane: "following" | "nearby" | "discover") =>
       (await store.feed(viewer, lane === "nearby" ? { lane, area: "camden" } : { lane })).posts.map((post) => post.body);
@@ -238,10 +216,9 @@ describe("Social post store visibility and feeds", () => {
     await expect(store.read(muted.id, bob)).resolves.toMatchObject({ id: muted.id });
   });
 
-  it("uses mutation_version compare-and-swap for every reader-visible edit and moderates only sensitive changes", async () => {
+  it("uses mutation_version compare-and-swap for every reader-visible edit and publishes content edits immediately", async () => {
     const store = createMemorySocialPostStore();
     const post = await store.create(alice, fields());
-    await store.processModerationQueue({ moderate: async () => ({ decision: "approved" }) });
     const visibilityEdit = await store.edit(post.id, alice, 0, { visibility: "friends" }, false);
 
     expect(visibilityEdit).toMatchObject({
@@ -256,7 +233,7 @@ describe("Social post store visibility and feeds", () => {
 
     const edited = await store.edit(post.id, alice, 1, { body: "Changed" }, true);
 
-    expect(edited).toMatchObject({ body: "Changed", revision: 1, mutationVersion: 2, moderationState: "pending" });
+    expect(edited).toMatchObject({ body: "Changed", revision: 1, mutationVersion: 2, moderationState: "approved" });
     expect(JSON.stringify(edited)).not.toContain(alice.accountId);
     await expect(store.read(post.id, bob)).resolves.toBeNull();
   });
@@ -264,7 +241,6 @@ describe("Social post store visibility and feeds", () => {
   it("does not mark an unchanged content value as an edit", async () => {
     const store = createMemorySocialPostStore();
     const post = await store.create(alice, fields({ body: "Same words" }));
-    await store.processModerationQueue({ moderate: async () => ({ decision: "approved" }) });
 
     const unchanged = await store.edit(post.id, alice, 0, { body: "Same words" }, true);
     expect(unchanged).toMatchObject({
@@ -276,61 +252,17 @@ describe("Social post store visibility and feeds", () => {
     await expect(store.read(post.id, bob)).resolves.not.toBeNull();
   });
 
-  it("edits an existing photo description through CAS and moderation", async () => {
+  it("edits an existing photo description through CAS", async () => {
     const store = createMemorySocialPostStore();
     const post = await store.create(alice, {
       ...fields(),
       photo: { mediaId: "11111111-1111-4111-8111-111111111111", altText: "Old description" },
     });
-    await store.processModerationQueue({ moderate: async () => ({ decision: "approved" }) });
     const edited = await store.edit(post.id, alice, 0, {}, true, { existingPhotoAltText: "Corrected description" });
-    expect(edited).toMatchObject({ photo: { altText: "Corrected description" }, revision: 1, mutationVersion: 1, moderationState: "pending" });
+    expect(edited).toMatchObject({ photo: { altText: "Corrected description" }, revision: 1, mutationVersion: 1, moderationState: "approved" });
   });
 
-  it("cannot approve a newer edit with an older in-flight moderation result", async () => {
-    const store = createMemorySocialPostStore();
-    const post = await store.create(alice, fields({ body: "First version" }));
-    let release: (() => void) | undefined;
-    const moderation = store.processModerationQueue({
-      moderate: () => new Promise((resolve) => {
-        release = () => resolve({ decision: "approved" });
-      }),
-    });
-    while (!release) await Promise.resolve();
-    await store.edit(post.id, alice, 0, { body: "Second version" }, true);
-    release();
-    await moderation;
 
-    await expect(store.read(post.id, bob)).resolves.toBeNull();
-    expect(await store.processModerationQueue({ moderate: async () => ({ decision: "approved" }) }))
-      .toMatchObject({ approved: 1 });
-    await expect(store.read(post.id, bob)).resolves.toMatchObject({ body: "Second version" });
-  });
-
-  it("isolates leased moderation items so one held request cannot block the next", async () => {
-    const store = createMemorySocialPostStore();
-    await store.create(alice, fields({ body: "Held first" }));
-    await store.create(alice, fields({ body: "Starts second" }));
-    let releaseFirst: (() => void) | undefined;
-    let secondStarted = false;
-    const processing = store.processModerationQueue({
-      moderate: ({ text }) => text.startsWith("Held first")
-        ? new Promise((resolve) => {
-            releaseFirst = () => resolve({ decision: "approved" });
-          })
-        : Promise.resolve().then(() => {
-            secondStarted = true;
-            return { decision: "approved" as const };
-          }),
-    });
-    while (!releaseFirst) await Promise.resolve();
-    await Promise.resolve();
-    const startedBeforeRelease = secondStarted;
-    releaseFirst();
-    await processing;
-
-    expect(startedBeforeRelease).toBe(true);
-  });
 });
 
 describe("Social post backend selection", () => {
@@ -381,5 +313,97 @@ describe("Social post owner list (the account export's read)", () => {
     expect(rest.map((post) => post.body)).toEqual(["Third", "First"]);
     expect(rest.map((post) => post.id)).not.toContain(second.id);
     expect(rest.map((post) => post.id)).toContain(first.id);
+  });
+});
+
+describe("Social person tags without keys", () => {
+  it("hides anonymous authors and blocked photo details in the tag inbox", async () => {
+    const [author, friend] = await Promise.all(["privacy_author", "privacy_friend"]
+      .map((handle) => profileStore().createOwned(handle, `${handle}-user`)));
+    const poster: SocialPostActor = { accountId: "privacy-author", profileId: author!.id, handle: author!.handle };
+    const tagged: SocialPostActor = { accountId: "privacy-friend", profileId: friend!.id, handle: friend!.handle };
+    const photo = { mediaId: "11111111-1111-4111-8111-111111111111", altText: "A pub" };
+    const post = await socialPostStore().create(poster, { ...fields({ nameHidden: true }), photo }, { tagHandles: [friend!.handle] });
+    const namedPost = await socialPostStore().create(poster, fields(), { tagHandles: [friend!.handle] });
+    const inbox = async () => (await socialPostConsentStore.tagInbox(tagged, { lane: "approved", limit: 10 })).proposals.find((tag) => tag.postId === post.id);
+
+    expect((await socialPostConsentStore.tagInbox(tagged, { lane: "approved", limit: 10 })).proposals.find((tag) => tag.postId === namedPost.id))
+      .toMatchObject({ authorHandle: poster.handle });
+    expect(await inbox()).toMatchObject({ authorHandle: null, mediaId: photo.mediaId, photoAltText: photo.altText });
+    for (const [blocker, blocked] of [[poster, tagged], [tagged, poster]] as const) {
+      setSocialMemoryBlock(blocker.profileId, blocked.profileId, true);
+      try {
+        expect(await inbox()).toMatchObject({ authorHandle: null, mediaId: null, photoAltText: null });
+      } finally {
+        setSocialMemoryBlock(blocker.profileId, blocked.profileId, false);
+      }
+    }
+    expect(await inbox()).toMatchObject({ authorHandle: null, mediaId: photo.mediaId, photoAltText: photo.altText });
+  });
+
+  it("keeps the person tags a post is created and edited with, as the durable store does", async () => {
+    const [author, friend, other] = await Promise.all(["keyless_tagger", "keyless_friend", "keyless_other"]
+      .map((handle) => profileStore().createOwned(handle, `${handle}-user`)));
+    const tagger: SocialPostActor = { accountId: "account-tagger", profileId: author!.id, handle: author!.handle };
+    const tagsOn = (postId: string) => socialPostConsentStore.approvedTags(tagger, [postId]);
+
+    const post = await socialPostStore().create(tagger, fields(), { tagHandles: [friend!.handle] });
+    await expect(tagsOn(post.id)).resolves.toEqual(new Map([[post.id, [{ handle: friend!.handle }]]]));
+
+    const edited = await socialPostStore().edit(post.id, tagger, 0, {}, false, { tagHandles: [other!.handle] });
+    expect(edited.mutationVersion).toBe(1);
+    await expect(tagsOn(post.id)).resolves.toEqual(new Map([[post.id, [{ handle: other!.handle }]]]));
+
+    await expect(socialPostStore().create(tagger, fields(), { tagHandles: ["nobody_by_this_name"] }))
+      .rejects.toThrow("invalid Social tags");
+  });
+
+  it("carries unblocked tags across photo changes and removes blocked tags", async () => {
+    const [author, friend, other] = await Promise.all(["photo_tag_author", "photo_tag_friend", "photo_tag_other"]
+      .map((handle) => profileStore().createOwned(handle, `${handle}-user`)));
+    const actor = (profile: typeof author): SocialPostActor => ({ accountId: `${profile!.handle}-account`, profileId: profile!.id, handle: profile!.handle });
+    const [poster, tagged, blocked] = [actor(author), actor(friend), actor(other)];
+    const photo = { mediaId: "11111111-1111-4111-8111-111111111111", altText: "First photo" };
+    const replacement = { mediaId: "22222222-2222-4222-8222-222222222222", altText: "Replacement photo" };
+    const inbox = async (viewer: SocialPostActor, postId: string) =>
+      (await socialPostConsentStore.tagInbox(viewer, { lane: "approved", limit: 10 })).proposals.find((tag) => tag.postId === postId);
+
+    for (const [initial, next, reverseBlock] of [[null, photo, false], [photo, replacement, true], [photo, null, false]] as const) {
+      const post = await socialPostStore().create(poster, { ...fields(), photo: initial }, { tagHandles: [friend!.handle, other!.handle] });
+      setSocialMemoryBlock(reverseBlock ? blocked.profileId : poster.profileId, reverseBlock ? poster.profileId : blocked.profileId, true);
+      try {
+        await socialPostStore().edit(post.id, poster, 0, { photo: next }, true);
+        expect(await inbox(tagged, post.id)).toMatchObject({ postId: post.id, mediaId: next?.mediaId ?? null, photoAltText: next?.altText ?? null });
+        expect(await inbox(blocked, post.id)).toBeUndefined();
+      } finally {
+        setSocialMemoryBlock(reverseBlock ? blocked.profileId : poster.profileId, reverseBlock ? poster.profileId : blocked.profileId, false);
+      }
+      expect(await inbox(blocked, post.id)).toBeUndefined();
+    }
+  });
+
+  it("lets the tagged person see and withdraw a tag, and the author cancel one", async () => {
+    const [author, friend, stranger] = await Promise.all(["withdraw_author", "withdraw_friend", "withdraw_stranger"]
+      .map((handle) => profileStore().createOwned(handle, `${handle}-user`)));
+    const actor = (profile: typeof author): SocialPostActor => ({ accountId: `${profile!.handle}-account`, profileId: profile!.id, handle: profile!.handle });
+    const [poster, tagged, outsider] = [actor(author), actor(friend), actor(stranger)];
+    const inbox = async () => (await socialPostConsentStore.tagInbox(tagged, { lane: "approved", limit: 10 })).proposals;
+
+    const first = await socialPostStore().create(poster, fields(), { tagHandles: [friend!.handle] });
+    const second = await socialPostStore().create(poster, fields(), { tagHandles: [friend!.handle] });
+    const tags = await inbox();
+    expect(tags.map((tag) => tag.postId).sort()).toEqual([first.id, second.id].sort());
+    const firstTag = tags.find((tag) => tag.postId === first.id);
+    const secondTag = tags.find((tag) => tag.postId === second.id);
+    await expect(socialPostConsentStore.tagInbox(tagged, { lane: "proposed", limit: 10 })).resolves.toEqual({ proposals: [], nextCursor: null });
+
+    await expect(socialPostConsentStore.actOnTag(outsider, firstTag!.id, "withdraw")).rejects.toThrow("Tag choice was not saved.");
+    await expect(socialPostConsentStore.actOnTag(poster, firstTag!.id, "withdraw")).rejects.toThrow("Tag choice was not saved.");
+    await socialPostConsentStore.actOnTag(tagged, firstTag!.id, "withdraw");
+    await expect(socialPostConsentStore.approvedTags(poster, [first.id])).resolves.toEqual(new Map());
+
+    await expect(socialPostConsentStore.actOnTag(tagged, secondTag!.id, "cancel")).rejects.toThrow("Tag choice was not saved.");
+    await socialPostConsentStore.actOnTag(poster, secondTag!.id, "cancel");
+    await expect(inbox()).resolves.toEqual([]);
   });
 });

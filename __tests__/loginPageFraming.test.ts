@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  LOGIN_FIRST_TIME_LEAD,
   LOGIN_FIRST_TIME_TITLE,
   loginPageGate,
   loginPageHasSessionHint,
@@ -11,12 +10,10 @@ import {
 
 const SIGNIN_DOOR = {
   title: "Welcome back",
-  lead: "Your prices, plans and nights are on your account. Pick up where you left off.",
 };
 
 const SIGNUP_DOOR = {
   title: "Make an account",
-  lead: "Log a pint price, plan a crawl, keep your nights. Takes a handle and a minute.",
 };
 
 describe("login page framing", () => {
@@ -32,7 +29,6 @@ describe("login page framing", () => {
       }),
     ).toEqual({
       title: LOGIN_FIRST_TIME_TITLE,
-      lead: LOGIN_FIRST_TIME_LEAD,
     });
   });
 

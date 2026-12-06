@@ -21,7 +21,6 @@ describe("a cached brief's preparation date", () => {
     const document = new DOMParser().parseFromString(html, "text/html");
     expect(document.querySelector("time")?.getAttribute("datetime")).toBe(iso);
     expect(document.querySelector("time")?.textContent).toBe(label);
-    expect(html).toContain("Source dates can be older");
   });
 
   it("prints no invented date when the preparation time is absent or invalid", () => {

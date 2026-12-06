@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// A CRAWL STOP PRICE IS A PRICE SUBMISSION. Privacy and Terms say a price
-// submission needs a signed-in account, a claimed handle and an 18+ answer.
+// A CRAWL STOP PRICE IS A PRICE SUBMISSION. A price submission needs a
+// signed-in account and a claimed handle, and asks no age question.
 // POST /api/crawls took stop prices from anyone (review of PR 2517), so the
-// route now asks the price door's own question (`resolveContributionIdentity`)
+// route asks the price door's own question (`resolveContributionIdentity`)
 // whenever a stop carries a price, and answers with the price door's own body.
 // A crawl with no stop price keeps the anonymous save.
 
@@ -36,6 +36,10 @@ vi.mock("@/lib/venueIndex", () => ({
     status: "found" as const,
     canonicalId: id,
     venue: { id, name: "The Test Arms", borough: "London", lat: 51.5, lng: -0.12 },
+    slimVenue: {
+      id, name: "The Test Arms", borough: "London", lat: 51.5, lng: -0.12,
+      cheapestPrice: 5.4, measure: "pint", priceSource: "Fixture menu", priceObservedAt: "2026-01-01",
+    },
   }),
   resolveStoredVenue: async (id: string) => ({
     id,
@@ -48,26 +52,15 @@ vi.mock("@/lib/venueIndex", () => ({
 }));
 
 import { POST } from "@/app/api/crawls/route";
-import {
-  __resetMemoryAdultSelfAssertions,
-  memoryAdultSelfAssertionStore,
-} from "@/lib/adultSelfAssertionStore";
-import {
-  CONTRIBUTION_ADULT_REFUSAL,
-  CONTRIBUTION_HANDLE_REFUSAL,
-  CONTRIBUTION_UNDER_18_REFUSAL,
-} from "@/lib/contributionGateStatus";
-import { __resetCrawlStories } from "@/lib/crawlStoryStore";
+import { CONTRIBUTION_HANDLE_REFUSAL } from "@/lib/contributionGateStatus";
+import { __resetCrawlStories, getCrawlStoryBySlug } from "@/lib/crawlStoryStore";
 import {
   __resetMemoryIdentityHandles,
   memoryIdentityHandleStore,
 } from "@/lib/identityHandleStore";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import * as pintDrops from "@/lib/pintDrops";
-import {
-  __resetMemoryPrivateIdentities,
-  memoryPrivateIdentityStore,
-} from "@/lib/privateIdentityStore";
+import { __resetMemoryPrivateIdentities } from "@/lib/privateIdentityStore";
 import { __resetMemoryProfiles } from "@/lib/profileStore";
 
 const URL_BASE = "http://localhost/api/crawls";
@@ -117,50 +110,19 @@ beforeEach(() => {
   __resetMemoryProfiles();
   __resetMemoryIdentityHandles();
   __resetMemoryPrivateIdentities();
-  __resetMemoryAdultSelfAssertions();
 });
 
-describe("POST /api/crawls stop prices ask the price door's age question", () => {
-  it("refuses a priced crawl from an account with no 18+ answer, then takes it after the tap", async () => {
+describe("POST /api/crawls stop prices ask the price door's question", () => {
+  it("takes a priced crawl from an account with a handle and no age answer", async () => {
     authState.userId = "user-unanswered";
     await claim("user-unanswered", "unanswered_drinker");
 
-    const refused = await post(PRICED, { authorHandle: "unanswered_drinker" });
-    expect(refused.status).toBe(409);
-    expect(refused.headers.get("cache-control")).toBe("no-store");
-    expect(await refused.json()).toEqual({
-      status: "adult_check_required",
-      error: CONTRIBUTION_ADULT_REFUSAL,
-    });
-    expect(storedCount()).toBe(0);
-
-    await memoryAdultSelfAssertionStore.record("user-unanswered");
     const accepted = await post(PRICED, { authorHandle: "unanswered_drinker" });
     expect(accepted.status).toBe(201);
     expect(storedCount()).toBe(1);
   });
 
-  it("refuses a priced crawl when the stored date of birth is under 18, whatever the tap says", async () => {
-    authState.userId = "user-minor";
-    expect(
-      await memoryPrivateIdentityStore.completeOnboarding({
-        userId: "user-minor",
-        handle: "minor_drinker",
-        dateOfBirth: "2015-01-01",
-      }),
-    ).toMatchObject({ ok: true });
-    await memoryAdultSelfAssertionStore.record("user-minor");
-
-    const refused = await post(PRICED);
-    expect(refused.status).toBe(409);
-    expect(await refused.json()).toEqual({
-      status: "adult_check_failed",
-      error: CONTRIBUTION_UNDER_18_REFUSAL,
-    });
-    expect(storedCount()).toBe(0);
-  });
-
-  it("refuses a priced crawl from a signed-out caller, so the age check has no anonymous way round", async () => {
+  it("refuses a priced crawl from a signed-out caller", async () => {
     const refused = await post(PRICED);
     expect(refused.status).toBe(401);
     expect(await refused.json()).toEqual({
@@ -172,7 +134,6 @@ describe("POST /api/crawls stop prices ask the price door's age question", () =>
 
   it("refuses a priced crawl from an account with no handle yet", async () => {
     authState.userId = "user-no-handle";
-    await memoryAdultSelfAssertionStore.record("user-no-handle");
 
     const refused = await post(PRICED);
     expect(refused.status).toBe(409);
@@ -185,8 +146,9 @@ describe("POST /api/crawls stop prices ask the price door's age question", () =>
 
   it("stores no priced crawl when the account cannot be read", async () => {
     authState.userId = "user-store-down";
+    await claim("user-store-down", "store_down_drinker");
     const read = vi
-      .spyOn(memoryPrivateIdentityStore, "read")
+      .spyOn(memoryIdentityHandleStore, "resolve")
       .mockRejectedValueOnce(new Error("store down"));
     try {
       const refused = await post(PRICED);
@@ -221,10 +183,7 @@ describe("POST /api/crawls stop prices ask the price door's age question", () =>
       const saved = await post([{ venueId: "venue-a", priceGbp }]);
       expect(saved.status).toBe(201);
       const { slug } = (await saved.json()) as { slug: string };
-      const stories = (globalThis as {
-        __pubmaxCrawlStories?: Map<string, { stops: Array<{ priceGbp: number | null }> }>;
-      }).__pubmaxCrawlStories;
-      expect(stories?.get(slug)?.stops.map((stop) => stop.priceGbp)).toEqual([null]);
+      expect((await getCrawlStoryBySlug(slug))?.stops.map((stop) => stop.priceGbp)).toEqual([null]);
     },
   );
 });

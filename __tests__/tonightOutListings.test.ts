@@ -1,11 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { OUT_DEGRADED_LINE, OUT_READ_FAILED_LINE } from "@/lib/out/outStatus";
-import { groupTonightListings } from "@/lib/tonightListGrouping";
 import {
   TONIGHT_OUT_NOT_CONFIGURED_LINE,
   TONIGHT_QUIET_NIGHT_SENTENCE,
-  TONIGHT_WHATS_ON_CREDIT,
   TONIGHT_WHATS_ON_FAILED_LINE,
   mergeTonightListingRows,
   tonightEmptyLead,
@@ -13,15 +11,12 @@ import {
   tonightListingsNoteLine,
   tonightListingsStatus,
   tonightNoteOffersRetry,
-  tonightProvenanceCredits,
   tonightRetryLanes,
-  tonightWhatsOnObservedAt,
   tonightRowLinks,
   type TonightOutAnswer,
   type TonightWhatsOnStatus,
 } from "@/lib/tonightOutListings";
 import type { WhatsOnRow } from "@/lib/whatsOn";
-import { checkedLabel } from "@/lib/whatsOnBadges";
 
 const NOW = Date.parse("2026-09-01T00:00:00.000Z");
 const NOW_ISO = new Date(NOW).toISOString();
@@ -155,7 +150,7 @@ describe("tonight Out merge", () => {
 describe("tonight listings status", () => {
   it("is ready when Out answered with cards", () => {
     expect(statusAtFixture("idle", eventOut)).toBe("idle");
-    expect(statusAtFixture("empty", eventOut)).toBe("empty");
+    expect(statusAtFixture("empty", eventOut)).toBe("ready");
     expect(statusAtFixture("error", eventOut)).toBe("ready");
   });
 
@@ -336,7 +331,7 @@ describe("an Out lane nobody switched on", () => {
   it("narrows the empty sentence to the lane that answered", () => {
     // The whole-city claim is untrue while the live lane was never asked.
     expect(tonightEmptyLead("empty", notConfigured)).toBe(
-      `Nothing listed ${TONIGHT_WHATS_ON_CREDIT}.`,
+      "Nothing listed tonight.",
     );
     expect(tonightEmptyLead("empty", notConfigured)).not.toContain("quiet one tonight");
   });
@@ -387,33 +382,6 @@ describe("where a Tonight row leads", () => {
     );
     expect(links.primary).toEqual({ href: "/map?sel=venue-soho-theatre", external: false });
     expect(links.mapHref).toBeNull();
-  });
-
-  it("spells a publisher the one way every Out surface spells it", () => {
-    // The Common lane writes "common" into its own rows.
-    expect(
-      tonightRowLinks(
-        row({
-          id: "cm-1",
-          title: "Common night",
-          source: { label: "common", url: "https://www.common-social.com/e/1" },
-        }),
-      ).sourceLabel,
-    ).toBe("Common");
-    expect(tonightRowLinks(publisherRow).sourceLabel).toBe("Ticketmaster");
-  });
-
-  it("leaves a venue's own name alone", () => {
-    expect(
-      tonightRowLinks(
-        row({
-          id: "quiz-2",
-          kind: "quiz",
-          title: "Quiz",
-          source: { label: "The Dove", url: "https://example.com/quiz" },
-        }),
-      ).sourceLabel,
-    ).toBe("The Dove");
   });
 });
 
@@ -466,301 +434,6 @@ describe("tonight lane split", () => {
   });
 });
 
-describe("tonight provenance credits", () => {
-  const outRow = row({
-    id: "tm-1",
-    title: "A Night at the Playhouse",
-    venueId: "venue-soho-theatre",
-    source: { label: "Ticketmaster", url: "https://www.ticketmaster.co.uk/event/1" },
-    observedAt: "2026-08-31T09:00:00.000Z",
-  });
-
-  it("dates an empty pub result from Out's own read without counting unmatched events", () => {
-    const credits = tonightProvenanceCredits({
-      whatsOnRows: [],
-      renderedGroups: [], out: {
-        body: {
-          status: "ready",
-          venueMatch: "ready",
-          events: [{ ...outRow, venueId: undefined }],
-          observedAt: { ticketmaster: "2026-08-31T09:00:00.000Z" },
-        },
-        failed: false,
-        pending: false,
-      },
-      whatsOnChecked: null, pubSuggestionCount: 3,
-    });
-    expect(credits.out).toBe("No pub-matched events via Ticketmaster · Checked 31 Aug");
-    expect(credits.outDated).toBe(true);
-    expect(credits.whatsOn).toBe("No pub-matched events · via what’s-on");
-    expect(credits.whatsOnDated).toBe(false);
-  });
-
-  it("never uses an event start as the missing source check date", () => {
-    const credits = tonightProvenanceCredits({
-      whatsOnRows: [],
-      renderedGroups: [], out: {
-        body: {
-          status: "ready",
-          venueMatch: "ready",
-          events: [{ ...outRow, venueId: undefined, observedAt: "not-a-date" }],
-          observedAt: { ticketmaster: "not-a-date" },
-        },
-        failed: false,
-        pending: false,
-      },
-      whatsOnChecked: null,
-    });
-    expect(credits.out).toBe("No pub-matched events via Ticketmaster");
-    expect(credits.outDated).toBe(false);
-  });
-
-  it.each(["", "not-a-date"])("does not date an empty pub result from another row's publisher check: %s", (observedAt) => {
-    const credits = tonightProvenanceCredits({
-      whatsOnRows: [],
-      renderedGroups: [],
-      out: {
-        body: {
-          status: "ready",
-          venueMatch: "ready",
-          events: [
-            { ...outRow, venueId: undefined },
-            { ...outRow, id: "unknown", venueId: undefined, observedAt },
-          ],
-          observedAt: { ticketmaster: outRow.observedAt },
-        },
-        failed: false,
-        pending: false,
-      },
-      whatsOnChecked: null,
-    });
-    expect(credits.out).toBe("No pub-matched events via Ticketmaster");
-    expect(credits.outDated).toBe(false);
-  });
-
-  it("does not credit a failed read as an empty checked result", () => {
-    const credits = tonightProvenanceCredits({
-      whatsOnRows: [],
-      renderedGroups: [], out: {
-        body: {
-          status: "degraded",
-          venueMatch: "ready",
-          events: [outRow],
-          observedAt: { ticketmaster: "2026-08-31T09:00:00.000Z" },
-        },
-        failed: false,
-        pending: false,
-      }, whatsOnChecked: null,
-    });
-    expect(credits.out).toBeNull();
-  });
-
-  it("dates a genuinely empty ready Out read from its provider checks", () => {
-    const credits = tonightProvenanceCredits({
-      whatsOnRows: [],
-      renderedGroups: [], out: {
-        body: {
-          status: "ready",
-          venueMatch: "ready",
-          events: [],
-          observedAt: { ticketmaster: "2026-08-31T09:00:00.000Z" },
-        },
-        failed: false,
-        pending: false,
-      }, whatsOnChecked: null,
-    });
-    expect(credits.out).toBe("No pub-matched events via Ticketmaster · Checked 31 Aug");
-  });
-
-  it("credits and dates each lane by its own read", () => {
-    const quiz = row({
-      id: "quiz-1",
-      kind: "quiz",
-      title: "Quiz",
-      venueId: "venue-the-dove",
-      placeName: "The Dove",
-      source: { label: "The Dove", url: "https://example.com/quiz" },
-    });
-    const sport = row({
-      id: "sport-1",
-      kind: "sport",
-      title: "Match",
-      venueId: "venue-the-dove",
-      placeName: "The Dove",
-      source: { label: "The Dove", url: "https://example.com/sport" },
-    });
-    const merged = mergeWithFixture([quiz, sport], [outRow]);
-    const filteredOut = mergeTonightListingRows([], [outRow], NOW, "error", SELECTABLE).filter(
-      (row) => row.id === outRow.id,
-    );
-    const credits = tonightProvenanceCredits({
-      whatsOnRows: [quiz, sport],
-      renderedGroups: groupTonightListings(merged, null),
-      out: {
-        body: {
-          status: "degraded",
-          venueMatch: "ready",
-          events: filteredOut.length > 0 ? [outRow] : [],
-          observedAt: { ticketmaster: "2026-08-31T09:00:00.000Z" },
-        },
-        failed: false,
-        pending: false,
-      },
-      whatsOnChecked: "Checked 15 Aug",
-    });
-    expect(credits.whatsOn).toBe("2 listings · Checked 15 Aug · via what’s-on");
-    expect(credits.out).toBe("1 listing via Ticketmaster · Checked 31 Aug");
-    expect(credits.whatsOnDated && credits.outDated).toBe(true);
-  });
-
-  it("never dates an Out row to the What's-On stamp", () => {
-    const credits = tonightProvenanceCredits({
-      whatsOnRows: [],
-      renderedGroups: groupTonightListings([outRow], null),
-      out: {
-        body: {
-          status: "degraded",
-          venueMatch: "ready",
-          events: [outRow],
-          observedAt: {},
-        },
-        failed: false,
-        pending: false,
-      },
-      whatsOnChecked: "Checked 15 Aug",
-    });
-    // Nothing came from What's-On, so that lane claims nothing at all, and the
-    // Out line carries the row's OWN stated observation.
-    expect(credits.whatsOn).toBeNull();
-    expect(credits.out).toBe("1 listing via Ticketmaster · Checked 31 Aug");
-  });
-
-  it("takes the oldest of the sources one line covers and names them all", () => {
-    const skiddle = row({
-      id: "sk-1",
-      placeName: "Village Underground",
-      title: "Warehouse night",
-      venueId: "venue-the-dove",
-      source: { label: "Skiddle", url: "https://www.skiddle.com/e/1" },
-      observedAt: "2026-08-14T09:00:00.000Z",
-    });
-    const outEvents = [outRow, skiddle];
-    const credits = tonightProvenanceCredits({
-      whatsOnRows: [],
-      renderedGroups: groupTonightListings(outEvents, null),
-      out: {
-        body: {
-          status: "degraded",
-          venueMatch: "ready",
-          events: outEvents,
-          observedAt: {},
-        },
-        failed: false,
-        pending: false,
-      },
-      whatsOnChecked: null,
-    });
-    expect(credits.out).toBe("2 listings via Ticketmaster and Skiddle · Checked 14 Aug");
-    expect(credits.whatsOnDated && credits.outDated).toBe(true);
-  });
-
-  it("spells a publisher in the credit the way the card beside it does", () => {
-    const common = row({
-      id: "cm-1",
-      placeName: "Common",
-      title: "Common night",
-      venueId: "venue-soho-theatre",
-      source: { label: "common", url: "https://www.common-social.com/e/1" },
-    });
-    const credits = tonightProvenanceCredits({
-      whatsOnRows: [],
-      renderedGroups: groupTonightListings([common], null),
-      out: {
-        body: {
-          status: "degraded",
-          venueMatch: "ready",
-          events: [common],
-          observedAt: {},
-        },
-        failed: false,
-        pending: false,
-      },
-      whatsOnChecked: null,
-    });
-    expect(credits.out).toBe(`1 listing via Common · ${checkedLabel(NOW_ISO)}`);
-  });
-
-  it("goes undated when a source it covers cannot be dated", () => {
-    const skiddle = row({
-      id: "sk-1",
-      placeName: "Village Underground",
-      title: "Warehouse night",
-      venueId: "venue-the-dove",
-      source: { label: "Skiddle", url: "https://www.skiddle.com/e/1" },
-      observedAt: "not-a-date",
-    });
-    const outEvents = [outRow, skiddle];
-    const credits = tonightProvenanceCredits({
-      whatsOnRows: [],
-      renderedGroups: groupTonightListings(outEvents, null),
-      out: {
-        body: {
-          status: "degraded",
-          venueMatch: "ready",
-          events: outEvents,
-          observedAt: {},
-        },
-        failed: false,
-        pending: false,
-      },
-      whatsOnChecked: null,
-    });
-    expect(credits.out).toBe("2 listings via Ticketmaster and Skiddle");
-    expect(credits.whatsOnDated && credits.outDated).toBe(false);
-  });
-
-  it("keeps the quiet night credited to What's-On when Out brought nothing", () => {
-    const credits = tonightProvenanceCredits({
-      whatsOnRows: [],
-      renderedGroups: groupTonightListings([], null),
-      out: {
-        body: {
-          status: "degraded",
-          venueMatch: "ready",
-          events: [],
-        },
-        failed: false,
-        pending: false,
-      },
-      whatsOnChecked: null,
-    });
-    // The chain carries no "undated" segment: the line under it says so in a
-    // sentence (TonightProvenanceLines), so the chain never reads like an enum.
-    expect(credits.whatsOn).toBe("Quiet night · via what’s-on");
-    expect(credits.out).toBeNull();
-    expect(credits.whatsOnDated && credits.outDated).toBe(false);
-  });
-
-  it("says a dated quiet night in words rather than as a bare zero", () => {
-    const credits = tonightProvenanceCredits({
-      whatsOnRows: [],
-      renderedGroups: [],
-      out: {
-        body: {
-          status: "degraded",
-          venueMatch: "ready",
-          events: [],
-        },
-        failed: false,
-        pending: false,
-      },
-      whatsOnChecked: "Checked 15 Aug",
-    });
-    expect(credits.whatsOn).toBe("Quiet night · Checked 15 Aug · via what’s-on");
-    expect(credits.whatsOnDated).toBe(true);
-  });
-});
-
 describe("tonight reads the listings lane's own health", () => {
   // /api/out widens its top-level status with the OPEN-PLANS read, so a plans
   // RPC nobody can reach (no Supabase, or migration 0110 unapplied) marks an
@@ -800,93 +473,5 @@ describe("tonight reads the listings lane's own health", () => {
     expect(tonightListingsNoteLine("empty", listingsDegraded)).toBe(
       "Some listings could not be checked.",
     );
-  });
-});
-
-describe("the Tonight stamp is the live read's own answer", () => {
-  // Captain 6 Sep 2026: the phone printed "Quiet night · Checked 22 Aug · via
-  // what's-on" while /api/whats-on answered that same morning, because the
-  // line was dated from `sourceObservedAt` - the freshest of the BUNDLED
-  // artifacts and the rows. The stamp now reads `kindObservedAt`, the per-kind
-  // map only a live read writes, and nothing else.
-  const KIND_OBSERVED_AT = {
-    event: "2026-09-06T05:30:14.000Z",
-    music: "2026-09-06T04:00:00.000Z",
-    deal: "2026-09-05T06:00:00.000Z",
-  } as const;
-
-  it("dates the What's-On lane by the kinds actually on screen", () => {
-    const gig = row({ id: "wo-gig", title: "Gig", kind: "music" });
-    const observed = tonightWhatsOnObservedAt({
-      renderedGroups: groupTonightListings([gig], null),
-      outEvents: [],
-      kindObservedAt: KIND_OBSERVED_AT,
-    });
-    expect(observed).toBe(KIND_OBSERVED_AT.music);
-    expect(checkedLabel(observed)).toBe("Checked 6 Sept");
-  });
-
-  it("takes the OLDEST kind when one line covers several", () => {
-    const gig = row({ id: "wo-gig", title: "Gig", kind: "music" });
-    const deal = row({ id: "wo-deal", title: "Deal", kind: "deal" });
-    expect(
-      tonightWhatsOnObservedAt({
-        renderedGroups: groupTonightListings([gig, deal], null),
-        outEvents: [],
-        kindObservedAt: KIND_OBSERVED_AT,
-      }),
-    ).toBe(KIND_OBSERVED_AT.deal);
-  });
-
-  it("goes undated when a kind on screen cannot be dated", () => {
-    const quiz = row({ id: "wo-quiz", title: "Quiz", kind: "quiz" });
-    expect(
-      tonightWhatsOnObservedAt({
-        renderedGroups: groupTonightListings([quiz], null),
-        outEvents: [],
-        kindObservedAt: KIND_OBSERVED_AT,
-      }),
-    ).toBeNull();
-  });
-
-  it("prints no stamp on a quiet night, whatever a bundled file says", () => {
-    // THE DEFECT. No rows means no kind anybody checked, so the honest answer
-    // is null - never a snapshot's own generation day dressed as a check.
-    expect(
-      tonightWhatsOnObservedAt({
-        renderedGroups: [],
-        outEvents: [],
-        kindObservedAt: { event: "2026-08-22T03:00:00.000Z" },
-      }),
-    ).toBeNull();
-  });
-
-  it("prints no stamp when there is no live read", () => {
-    const gig = row({ id: "wo-gig", title: "Gig", kind: "music" });
-    expect(
-      tonightWhatsOnObservedAt({
-        renderedGroups: groupTonightListings([gig], null),
-        outEvents: [],
-        kindObservedAt: {},
-      }),
-    ).toBeNull();
-  });
-
-  it("never dates the What's-On lane from an Out row", () => {
-    const fromOut = row({
-      id: "out-gig",
-      title: "Out gig",
-      kind: "music",
-      source: { label: "Ticketmaster", url: "https://www.ticketmaster.co.uk/event/9" },
-    });
-    // The only row on screen came from Out, so the What's-On lane covers no
-    // kind and claims no day.
-    expect(
-      tonightWhatsOnObservedAt({
-        renderedGroups: groupTonightListings([fromOut], null),
-        outEvents: [fromOut],
-        kindObservedAt: KIND_OBSERVED_AT,
-      }),
-    ).toBeNull();
   });
 });

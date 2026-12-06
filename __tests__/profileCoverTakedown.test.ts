@@ -35,18 +35,17 @@ vi.mock("@/lib/pintDrops", async (importOriginal) => {
 
 import { GET as serveCover } from "@/app/api/cover/[profileId]/[generation]/route";
 import { __setCoverServeRouteDepsForTest } from "@/lib/profileImageServeRouteDeps.server";
-import { moderateProfileImageAcrossStores } from "@/lib/profileCoverModeration.server";
+import { moderateProfileCoverPhotoAcrossStores, moderateProfileImageAcrossStores } from "@/lib/profileCoverModeration.server";
 import {
   __resetProfileCoverPhotos,
+  __coverEvidenceForTest,
   mirrorFirstCoverOntoProfile,
   memoryProfileCoverPhotoStore,
   ProfileCoverGuardUnavailableError,
-  ProfileCoverCapReachedError,
-  ProfileCoverUploadBlockedError,
   publicCoverUrls,
   supabaseProfileCoverPhotoStore,
 } from "@/lib/profileCoverPhotoStore";
-import { profileImageServingKey } from "@/lib/profileImageSlots";
+import { profileImageServePath, profileImageServingKey } from "@/lib/profileImageSlots";
 import type { ProfileRecord } from "@/lib/profileStore";
 import {
   __resetMemoryProfiles,
@@ -141,7 +140,7 @@ describe("a hidden cover is not served out of the rotation", () => {
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
   });
 
-  it("refuses a rotation-only generation too, with the rotation row still approved", async () => {
+  it("serves a different approved cover when the mirror is hidden", async () => {
     serveWith("hidden");
     // The rotation itself has not been told anything: this is the exact state
     // the admin lane used to leave behind.
@@ -150,8 +149,7 @@ describe("a hidden cover is not served out of the rotation", () => {
     ).toBe(secondKey);
 
     const response = await serve(SECOND_GENERATION);
-    expect(response.status).toBe(404);
-    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(response.status).toBe(200);
   });
 
   it("serves an approved rotation when the back-compat mirror is absent", async () => {
@@ -173,6 +171,7 @@ describe("moderateProfileImageAcrossStores — the two lanes agree", () => {
       generation: FIRST_GENERATION,
       moderationState: "approved",
     });
+    await memoryProfileStore.reportOwnedImage(HANDLE, "cover", "report", "actor-1");
     for (const [index, generation] of [FIRST_GENERATION, SECOND_GENERATION].entries()) {
       await memoryProfileCoverPhotoStore.create({
         id: `88888888-8888-4888-8888-88888888888${index}`,
@@ -183,78 +182,103 @@ describe("moderateProfileImageAcrossStores — the two lanes agree", () => {
     }
   });
 
-  it("hides every cover in the rotation, not only the mirrored one", async () => {
-    expect(await moderateProfileImageAcrossStores(HANDLE, "cover", "hide", "abusive")).toBe(
+  it("hides a reported mirror without a rotation row and retains its evidence", async () => {
+    __resetProfileCoverPhotos();
+    expect(await moderateProfileImageAcrossStores(HANDLE, "cover", "hide", "terrorism")).toBe(true);
+    const profile = (await memoryProfileStore.getByHandle(HANDLE))!;
+    expect(profileImageState(profile, "cover").moderationState).toBe("hidden");
+    expect(__coverEvidenceForTest(FIRST_GENERATION)?.objectKey).toBe(profile.coverObjectKey);
+  });
+
+  it("keeps a qualifying mirror report after a later spam report", async () => {
+    __resetProfileCoverPhotos();
+    await memoryProfileStore.reportOwnedImage(HANDLE, "cover", "spam", "actor-2");
+    expect(await moderateProfileImageAcrossStores(HANDLE, "cover", "hide", "terrorism")).toBe(true);
+  });
+
+  it("keeps a qualifying rotation report after a later spam report", async () => {
+    const id = "88888888-8888-4888-8888-888888888881";
+    await memoryProfileCoverPhotoStore.report(id, "report", "actor-1");
+    await memoryProfileCoverPhotoStore.report(id, "spam", "actor-2");
+    expect(await moderateProfileCoverPhotoAcrossStores(HANDLE, id, "hide", "terrorism")).toBe(true);
+  });
+
+  it("hides only the reported cover", async () => {
+    expect(await moderateProfileImageAcrossStores(HANDLE, "cover", "hide", "terrorism")).toBe(
       true,
     );
 
-    expect(await memoryProfileCoverPhotoStore.listApproved(ownedProfileId)).toEqual([]);
+    expect((await memoryProfileCoverPhotoStore.listApproved(ownedProfileId)).map((cover) => cover.generation)).toEqual([SECOND_GENERATION]);
     expect(
       await memoryProfileCoverPhotoStore.approvedObjectKey(ownedProfileId, SECOND_GENERATION),
-    ).toBeNull();
+    ).toBe(profileImageServingKey("cover", ownedProfileId, SECOND_GENERATION));
   });
 
   it("puts the whole rotation back on restore", async () => {
-    await moderateProfileImageAcrossStores(HANDLE, "cover", "hide");
+    await moderateProfileImageAcrossStores(HANDLE, "cover", "hide", "terrorism");
     expect(await moderateProfileImageAcrossStores(HANDLE, "cover", "restore")).toBe(true);
 
     expect(await memoryProfileCoverPhotoStore.listApproved(ownedProfileId)).toHaveLength(2);
   });
 
   it("does not restore rotation URLs after soft-delete purges cover bytes", async () => {
-    await moderateProfileImageAcrossStores(HANDLE, "cover", "hide");
+    await moderateProfileImageAcrossStores(HANDLE, "cover", "hide", "terrorism");
     await memoryProfileStore.softDeleteForCaller(HANDLE, "user-alice");
 
     expect(await moderateProfileImageAcrossStores(HANDLE, "cover", "restore")).toBe(
       false,
     );
-    expect(await publicCoverUrls(ownedProfileId)).toEqual([]);
+    expect(await publicCoverUrls(ownedProfileId)).toEqual([profileImageServePath("cover", ownedProfileId, SECOND_GENERATION)]);
   });
 
   it("keeps both stores hidden when a takedown lands before a stale owner mirror", async () => {
     const staleApproved = await memoryProfileCoverPhotoStore.listApproved(ownedProfileId);
 
-    await moderateProfileImageAcrossStores(HANDLE, "cover", "hide");
+    await moderateProfileImageAcrossStores(HANDLE, "cover", "hide", "terrorism");
     await mirrorFirstCoverOntoProfile(HANDLE, staleApproved);
 
     const profile = await memoryProfileStore.getByHandle(HANDLE);
     expect(profileImageState(profile!, "cover").moderationState).toBe("hidden");
-    expect(await memoryProfileCoverPhotoStore.listApproved(ownedProfileId)).toEqual([]);
+    expect((await memoryProfileCoverPhotoStore.listApproved(ownedProfileId)).map((cover) => cover.generation)).toEqual([SECOND_GENERATION]);
     expect(
-      await memoryProfileCoverPhotoStore.approvedObjectKey(
-        ownedProfileId,
-        SECOND_GENERATION,
-      ),
-    ).toBeNull();
+      await memoryProfileCoverPhotoStore.approvedObjectKey(ownedProfileId, SECOND_GENERATION),
+    ).toBe(profileImageServingKey("cover", ownedProfileId, SECOND_GENERATION));
   });
 
-  it("refuses an owner upload after a moderator takedown", async () => {
-    await moderateProfileImageAcrossStores(HANDLE, "cover", "hide");
+  it("does not remirror a stale hidden cover after the mirror moves", async () => {
+    const stale = await memoryProfileCoverPhotoStore.listApproved(ownedProfileId);
+    await moderateProfileImageAcrossStores(HANDLE, "cover", "hide", "terrorism");
+    await mirrorFirstCoverOntoProfile(HANDLE, await memoryProfileCoverPhotoStore.listApproved(ownedProfileId));
+    expect((await memoryProfileStore.getByHandle(HANDLE))?.coverGeneration).toBe(SECOND_GENERATION);
+    await mirrorFirstCoverOntoProfile(HANDLE, stale);
+    expect((await memoryProfileStore.getByHandle(HANDLE))?.coverGeneration).toBe(SECOND_GENERATION);
+  });
+
+  it("allows an owner upload after a cover takedown", async () => {
+    await moderateProfileImageAcrossStores(HANDLE, "cover", "hide", "terrorism");
     const thirdGeneration = "99999999-9999-4999-8999-999999999999";
     const countBefore = await memoryProfileCoverPhotoStore.countForProfile(ownedProfileId);
 
-    await expect(
-      memoryProfileCoverPhotoStore.create({
-        id: "88888888-8888-4888-8888-888888888889",
-        profileId: ownedProfileId,
-        generation: thirdGeneration,
-        objectKey: profileImageServingKey("cover", ownedProfileId, thirdGeneration),
-      }),
-    ).rejects.toBeInstanceOf(ProfileCoverUploadBlockedError);
+    await memoryProfileCoverPhotoStore.create({
+      id: "88888888-8888-4888-8888-888888888889",
+      profileId: ownedProfileId,
+      generation: thirdGeneration,
+      objectKey: profileImageServingKey("cover", ownedProfileId, thirdGeneration),
+    });
 
     expect(await memoryProfileCoverPhotoStore.countForProfile(ownedProfileId)).toBe(
-      countBefore,
+      countBefore + 1,
     );
-    expect(await memoryProfileCoverPhotoStore.listApproved(ownedProfileId)).toEqual([]);
+    expect(await memoryProfileCoverPhotoStore.listApproved(ownedProfileId)).toHaveLength(2);
     expect(
       await memoryProfileCoverPhotoStore.approvedObjectKey(
         ownedProfileId,
         thirdGeneration,
       ),
-    ).toBeNull();
+    ).toBe(profileImageServingKey("cover", ownedProfileId, thirdGeneration));
   });
 
-  it("removes a durable upload when a takedown lands during its write", async () => {
+  it("keeps a new durable upload when another cover is hidden", async () => {
     const profile = {
       id: ownedProfileId,
       handle: HANDLE,
@@ -334,10 +358,10 @@ describe("moderateProfileImageAcrossStores — the two lanes agree", () => {
         generation: thirdGeneration,
         objectKey: profileImageServingKey("cover", ownedProfileId, thirdGeneration),
       }),
-    ).rejects.toBeInstanceOf(ProfileCoverUploadBlockedError);
+    ).resolves.toMatchObject({ generation: thirdGeneration });
 
     expect(insert).toHaveBeenCalledTimes(1);
-    expect(rows).toEqual([]);
+    expect(rows).toHaveLength(1);
   });
 
   it("treats a profile guard outage before insert as unavailable", async () => {
@@ -403,6 +427,12 @@ describe("moderateProfileImageAcrossStores — the two lanes agree", () => {
     const moderate = vi.fn();
 
     coverAdminRef.client = {
+      async rpc(name: string, args: { p_cover_id: string; p_profile_id: string }) {
+        if (name !== "remove_profile_cover_for_owner") throw new Error(`Unexpected ${name}`);
+        const index = rows.findIndex((row) => row.id === args.p_cover_id && row.profile_id === args.p_profile_id);
+        const cover = index >= 0 ? rows.splice(index, 1)[0] : null;
+        return { data: cover ? { cover, preserve_object: false } : null, error: null };
+      },
       from(table: string) {
         if (table === "profiles") {
           return {
@@ -541,6 +571,16 @@ describe("moderateProfileImageAcrossStores — the two lanes agree", () => {
     const upserts: Array<Array<Record<string, unknown>>> = [];
 
     coverAdminRef.client = {
+      async rpc(name: string, args: { p_positions: Array<{ id: string; position: number }> }) {
+        if (name !== "reorder_profile_cover_photos") throw new Error(`Unexpected ${name}`);
+        upserts.push(args.p_positions.map((row) => ({ ...row })));
+        for (const next of args.p_positions) {
+          const current = rows.find((row) => row.id === next.id);
+          if (current) current.position = next.position;
+        }
+        rows[0]!.moderation_state = "hidden";
+        return { error: null };
+      },
       from(table: string) {
         if (table === "profiles") {
           return {
@@ -626,7 +666,8 @@ describe("moderateProfileImageAcrossStores — the two lanes agree", () => {
     expect(profileReads).toBe(2);
     expect(upserts).toHaveLength(1);
     expect(upserts[0]!.every((row) => !("moderation_state" in row))).toBe(true);
-    expect(rows.every((row) => row.moderation_state === "hidden")).toBe(true);
+    expect(rows[0]!.moderation_state).toBe("hidden");
+    expect(rows[1]!.moderation_state).toBe("approved");
   });
 
   it("owner reorder cannot restore a moderator-hidden cover", async () => {
@@ -767,14 +808,10 @@ describe("moderateProfileImageAcrossStores — the two lanes agree", () => {
       });
     }
 
-    expect(await moderateProfileImageAcrossStores(HANDLE, "cover", "hide")).toBe(true);
-    expect(await memoryProfileCoverPhotoStore.listApproved(ownedProfileId)).toEqual([]);
-    expect(
-      await memoryProfileCoverPhotoStore.approvedObjectKey(
-        ownedProfileId,
-        SECOND_GENERATION,
-      ),
-    ).toBeNull();
+    await memoryProfileCoverPhotoStore.report("88888888-8888-4888-8888-888888888880", "report", "actor-1");
+    expect(await moderateProfileCoverPhotoAcrossStores(HANDLE, "88888888-8888-4888-8888-888888888880", "hide", "terrorism")).toBe(true);
+    expect((await memoryProfileCoverPhotoStore.listApproved(ownedProfileId)).map((cover) => cover.generation)).toEqual([SECOND_GENERATION]);
+    expect(await memoryProfileCoverPhotoStore.approvedObjectKey(ownedProfileId, SECOND_GENERATION)).toBe(profileImageServingKey("cover", ownedProfileId, SECOND_GENERATION));
   });
 
   it("leaves the rotation alone for the face", async () => {
@@ -786,112 +823,5 @@ describe("moderateProfileImageAcrossStores — the two lanes agree", () => {
     await moderateProfileImageAcrossStores(HANDLE, "avatar", "hide");
 
     expect(await memoryProfileCoverPhotoStore.listApproved(ownedProfileId)).toHaveLength(2);
-  });
-});
-
-describe("cover rotation cap", () => {
-  it("propagates an unreadable durable moderator queue", async () => {
-    const query = {
-      gt: () => query,
-      is: () => query,
-      order: () => query,
-      limit: async () => ({ data: null, error: { message: "queue unavailable" } }),
-    };
-    coverAdminRef.client = { from: () => ({ select: () => query }) };
-    supabaseConfigured.value = true;
-
-    await expect(supabaseProfileCoverPhotoStore.listForReview()).rejects.toThrow(
-      "queue unavailable",
-    );
-  });
-
-  it("makes memory and durable stores refuse the same sixth live cover", async () => {
-    __resetProfileCoverPhotos();
-    const memoryProfile = __seedMemoryOwnedProfile(HANDLE, "user-alice");
-    for (let index = 0; index < 5; index += 1) {
-      const generation = `55555555-5555-4555-8555-55555555555${index}`;
-      await memoryProfileCoverPhotoStore.create({
-        id: `77777777-7777-4777-8777-77777777777${index}`,
-        profileId: memoryProfile.id,
-        generation,
-        objectKey: profileImageServingKey("cover", memoryProfile.id, generation),
-      });
-    }
-    const memoryGeneration = "99999999-9999-4999-8999-999999999991";
-    await expect(
-      memoryProfileCoverPhotoStore.create({
-        id: "99999999-9999-4999-8999-999999999992",
-        profileId: memoryProfile.id,
-        generation: memoryGeneration,
-        objectKey: profileImageServingKey(
-          "cover",
-          memoryProfile.id,
-          memoryGeneration,
-        ),
-      }),
-    ).rejects.toBeInstanceOf(ProfileCoverCapReachedError);
-
-    const durableRows = Array.from({ length: 5 }, (_, index) => {
-      const generation = `66666666-6666-4666-8666-66666666666${index}`;
-      return {
-        id: `88888888-8888-4888-8888-88888888888${index}`,
-        profile_id: PROFILE_ID,
-        position: index + 1,
-        generation,
-        object_key: profileImageServingKey("cover", PROFILE_ID, generation),
-        moderation_state: "approved",
-        report_count: 0,
-        report_actors: [],
-        created_at: `2026-08-01T00:00:0${index}.000Z`,
-      };
-    });
-    const insert = vi.fn();
-    coverAdminRef.client = {
-      from(table: string) {
-        if (table === "profiles") {
-          return {
-            select: () => ({
-              eq: () => ({
-                limit: async () => ({
-                  data: [
-                    {
-                      id: PROFILE_ID,
-                      handle: HANDLE,
-                      user_id: "user-alice",
-                      cover_moderation_state: "approved",
-                      created_at: "2026-08-01T00:00:00.000Z",
-                      updated_at: "2026-08-01T00:00:00.000Z",
-                    },
-                  ],
-                  error: null,
-                }),
-              }),
-            }),
-          };
-        }
-        const query = {
-          eq: () => query,
-          order: () => query,
-          limit: async () => ({ data: durableRows, error: null }),
-        };
-        return { select: () => query, insert };
-      },
-    };
-    supabaseConfigured.value = true;
-    const durableGeneration = "99999999-9999-4999-8999-999999999993";
-
-    await expect(
-      supabaseProfileCoverPhotoStore.create({
-        id: "99999999-9999-4999-8999-999999999994",
-        profileId: PROFILE_ID,
-        generation: durableGeneration,
-        objectKey: profileImageServingKey(
-          "cover",
-          PROFILE_ID,
-          durableGeneration,
-        ),
-      }),
-    ).rejects.toBeInstanceOf(ProfileCoverCapReachedError);
-    expect(insert).not.toHaveBeenCalled();
   });
 });

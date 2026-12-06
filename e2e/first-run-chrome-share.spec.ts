@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { LANDING_PRIMARY_NAME } from "./helpers/landingHero";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { expectMobileMapShellReady } from "./helpers/mobileMapShell";
@@ -73,9 +74,6 @@ async function firstRouteRecorded(page: Page) {
 
 async function openedPhoneMap(page: Page) {
   await expectMobileMapShellReady(page, 45_000);
-  await expect(page.getByRole("button", { name: "Plan a pub crawl" })).toBeVisible({
-    timeout: 45_000,
-  });
   await expect(page.locator(".mapLoading")).toBeHidden({ timeout: 45_000 });
 }
 
@@ -174,7 +172,7 @@ async function footControlBoxes(page: Page) {
   return page.evaluate(() =>
     Array.from(
       document.querySelectorAll(
-        ".mobileTabList, .mobilePlanActivation, .palSummon, .mobileMapLocateFab, .maplibregl-ctrl-bottom-right",
+        ".mobileTabList, .exploreMapDock, .palSummon, .mobileMapLocateFab, .maplibregl-ctrl-bottom-right",
       ),
     )
       .filter((el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
@@ -231,9 +229,9 @@ test("the phone map with its sheet closed spends under 30 percent on chrome @390
 });
 
 // On the phone map the card never greets a stranger, and once the reader has
-// taken a first action it takes the outing pill's slot on the dock rather than
-// stacking above it (components/mobile/mobileMapShell.css).
-test("on the phone map the consent card waits for a first action, then takes the outing pill's slot @390x844", async ({ page }) => {
+// taken a first action the Explore dock rises to make room for it rather than
+// sitting under it (components/mobile/exploreMapDock.css).
+test("on the phone map the consent card waits for a first action, then clears the Explore dock @390x844", async ({ page }) => {
   test.setTimeout(180_000);
   await prepareStranger(page);
   await installDeterministicMapBasemap(page);
@@ -244,9 +242,9 @@ test("on the phone map the consent card waits for a first action, then takes the
   await page.waitForTimeout(1_500);
 
   const prompt = page.getByLabel("Anonymous analytics choice");
-  const pill = page.locator(".mobilePlanActivation");
+  const dock = page.locator(".exploreMapDock");
   await expect(prompt).toHaveCount(0);
-  await expect(pill).toBeVisible();
+  await expect(dock).toBeVisible();
   // The wait costs the session nothing: the slot is unspent until the card paints.
   expect(
     await page.evaluate(() => window.sessionStorage.getItem("pubmax:prompt-budget:v1")),
@@ -264,11 +262,9 @@ test("on the phone map the consent card waits for a first action, then takes the
     await expect(venueSheet).toHaveCount(0, { timeout: 1_000 });
   }).toPass({ timeout: 20_000 });
 
-  // One element at the foot: the pill has stepped down and the card overlaps nothing.
+  // The card and the dock share the foot, and the card overlaps nothing.
   await expect(prompt).toBeVisible({ timeout: 30_000 });
   await expectMobileMapShellReady(page);
-  await expect(pill).toHaveCount(1);
-  await expect(pill).toBeHidden();
   const card = await prompt.boundingBox();
   expect(card).not.toBeNull();
   for (const control of await footControlBoxes(page)) {
@@ -282,10 +278,9 @@ test("on the phone map the consent card waits for a first action, then takes the
     `map chrome with the card up ${percent(reading.share)} from ${reading.members.join(", ")}`,
   ).toBeLessThan(MAP_CHROME_CEILING);
 
-  // The choice gives the pill back.
   await prompt.getByRole("button", { name: "No thanks", exact: true }).click();
   await expect(prompt).toHaveCount(0);
-  await expect(pill).toBeVisible();
+  await expect(dock).toBeVisible();
 });
 
 for (const width of [320, 360, 390] as const) {
@@ -428,6 +423,9 @@ test("the page foot clears the tab bar and the painted consent card at default a
 test("the dock paints the home-indicator strip under it and keeps its tap row @390x844", async ({ page }) => {
   test.setTimeout(90_000);
   await prepareStranger(page);
+  // Vibes needs a claimed account, and the dock is measured over its long page.
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Emulation.setSafeAreaInsetsOverride", {
     insets: { top: 47, bottom: HOME_INDICATOR_INSET },

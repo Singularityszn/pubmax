@@ -15,7 +15,7 @@ vi.mock("@/lib/profileStore", () => ({
 
 import { deleteOwnAccount } from "@/lib/accountDeletion.server";
 
-const TABLES = ["social_post_media", "social_post_media_uploads", "social_video_uploads", "social_post_extra_photos"];
+const TABLES = ["social_post_media", "social_post_media_uploads", "social_video_uploads", "social_post_extra_photos", "social_stories"];
 const USER = "00000000-0000-4000-8000-000000000259";
 
 beforeEach(() => {
@@ -23,9 +23,13 @@ beforeEach(() => {
 });
 
 function storageFixture(table: string, failLaterPage = false) {
-  const keys = Array.from({ length: 1001 }, (_, n) => table === "social_video_uploads"
-    ? `social-video/${String(n).padStart(4, "0")}/video.mp4`
-    : `social/${String(n).padStart(4, "0")}/image.jpg`);
+  const stories = Array.from({ length: 1001 }, (_, n) => ({
+    id: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`, kind: n % 2 ? "video" : "photo",
+  }));
+  const keys = stories.map(({ id, kind }, n) => {
+    if (table === "social_stories") return `social-story/${id}/${kind === "photo" ? "image.jpg" : "clip.mp4"}`;
+    return table === "social_video_uploads" ? `social-video/${id}/video.mp4` : `social/${String(n).padStart(4, "0")}/image.jpg`;
+  });
   const removed = new Set<string>();
   let authDeleted = false;
   state.admin = createClient("https://deletion.example.test", "service-fixture-key", {
@@ -36,13 +40,19 @@ function storageFixture(table: string, failLaterPage = false) {
         if (url.pathname.startsWith("/rest/v1/rpc/")) return Response.json({ ok: true, crews: 0, released: 0 });
         if (url.pathname.startsWith("/rest/v1/")) {
           if (url.pathname !== `/rest/v1/${table}`) return Response.json([]);
-          const offset = Number(url.searchParams.get("offset") ?? 0);
+          const filter = url.searchParams.get(table === "social_stories" ? "id" : "object_key");
+          const cursor = filter?.startsWith("gt.") ? filter.slice(3) : undefined;
           const limit = Math.min(1000, Number(url.searchParams.get("limit") ?? 1000));
-          if (failLaterPage && offset > 0) {
+          if (failLaterPage && cursor !== undefined) {
             return Response.json({ message: "media read unavailable" }, { status: 503 });
           }
+          if (table === "social_stories") {
+            expect(url.searchParams.get("author_profile_id")).toBe("eq.profile-259");
+            expect(url.searchParams.get("order")).toBe("id.asc");
+            return Response.json(stories.filter(({ id }) => cursor === undefined || id > cursor).slice(0, limit));
+          }
           const ordered = url.searchParams.get("order") === "object_key.asc" ? keys : [...keys].reverse();
-          return Response.json(ordered.slice(offset, offset + limit).map((object_key) => ({ object_key })));
+          return Response.json(ordered.filter((key) => cursor === undefined || key > cursor).slice(0, limit).map((object_key) => ({ object_key })));
         }
         if (url.pathname.startsWith("/auth/v1/admin/users/")) {
           authDeleted = true;
@@ -68,9 +78,9 @@ describe("account deletion with the hosted 1000-row response cap", () => {
 
     expect(await deleteOwnAccount(USER)).toBe("deleted");
 
-    const expected = fixture.keys.flatMap((key) => key.endsWith(".jpg")
-      ? [key, key.replace("image.jpg", "image.staging.jpg")]
-      : [key]);
+    const expected = fixture.keys.flatMap((key) => table === "social_video_uploads"
+      ? [key, key.replace("video.mp4", "clip.mp4"), key.replace("video.mp4", "poster.jpg")]
+      : [key, key.replace("image.jpg", "image.staging.jpg")]);
     expect(fixture.removed).toEqual(new Set(expected));
   });
 
@@ -82,4 +92,5 @@ describe("account deletion with the hosted 1000-row response cap", () => {
     expect(fixture.authDeleted()).toBe(false);
     expect(fixture.removed.size).toBe(0);
   });
+
 });

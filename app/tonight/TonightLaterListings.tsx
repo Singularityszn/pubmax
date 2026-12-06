@@ -26,7 +26,6 @@ import { ReadyButton } from "@/components/ui/ready-button";
 import Link from "next/link";
 import { useCallback, useState, useSyncExternalStore } from "react";
 
-import DataCreditsLink from "@/components/legal/DataCreditsLink";
 import { OutCardBody } from "@/components/out/OutCard";
 import { OutListingPubPair } from "@/components/out/OutListingPubPair";
 import { useOutListings } from "@/components/out/useOutListings";
@@ -73,7 +72,7 @@ const DAY_LABEL: Record<TonightLaterWindow, string> = {
 const TONIGHT_LATER_TITLE = "Tomorrow and the weekend";
 
 /** What the section says while its one read runs. */
-export const TONIGHT_LATER_PENDING_LINE = "Checking the listings…";
+const TONIGHT_LATER_PENDING_LINE = "Checking the listings…";
 
 export default function TonightLaterListings() {
   const [chosen, setDay] = useState<TonightLaterWindow | null>(null);
@@ -133,7 +132,7 @@ function OutListingCount({
  * then the two footnotes under them. Exported so the listing law can be
  * fenced on any window, tonight included.
  */
-export function OutListingsRead({ day }: { day: OutDayWindow }) {
+function OutListingsRead({ day }: { day: OutDayWindow }) {
   const { body, failed, pending, retry } = useOutListings(day);
   const onOpen = useCallback((row: WhatsOnRow) => {
     trackEvent("out_card_opened", { source: outCardSource(row.source.label) });
@@ -151,9 +150,6 @@ export function OutListingsRead({ day }: { day: OutDayWindow }) {
   // Listings at a pub of ours lead; the rest follow under their own heading. On
   // a night the match placed none, the honest line leads instead of a listing.
   const lead = outListingLead(listingRows, body?.venueMatch, day);
-  // Credit is owed for every row on screen, matched or not, so it is read off
-  // the answer's own attribution rather than off the rows we could not place.
-  const credits = body?.attribution ?? [];
   const venueMatchNotice = outVenueMatchNotice(listingRows, day, body?.venueMatch, {
     unmatchedCount: body?.unmatchedCount,
     unmatchedPlaces: body?.unmatchedPlaces,
@@ -237,7 +233,7 @@ export function OutListingsRead({ day }: { day: OutDayWindow }) {
             {lead.honestEmpty.way ? (
               <>
                 {" "}
-                <Link prefetch={false} href={lead.honestEmpty.way.href}>
+                <Link<string> prefetch={false} href={lead.honestEmpty.way.href}>
                   {lead.honestEmpty.way.label}
                 </Link>
               </>
@@ -263,11 +259,6 @@ export function OutListingsRead({ day }: { day: OutDayWindow }) {
           listingGroups(lead.unmatched, `out-${day}-group-`, "h3")
         )}
       </div>
-      {/* Footnotes under the list, in this order, and never above it.
-          The FIRST is the one finding a row cannot state for itself: the venue
-          match never ran. The SECOND is the credit owed to whoever published
-          these listings. The LAST is the door to /credits, where every source
-          is listed with its licence. */}
       {venueMatchNotice ? (
         <p
           className="outStatus outListingUnmatchedLine"
@@ -277,24 +268,6 @@ export function OutListingsRead({ day }: { day: OutDayWindow }) {
           {venueMatchNotice.line} {venueMatchNotice.places}
         </p>
       ) : null}
-      {credits.length > 0 ? (
-        <p className="outListingUnmatchedCredit" data-testid="out-listing-credit">
-          Listings from{" "}
-          {credits.map((credit, index) => (
-            <span key={credit.label}>
-              {index > 0 ? " and " : ""}
-              <a href={credit.url} rel="noopener noreferrer" target="_blank">
-                {credit.label}
-              </a>
-            </span>
-          ))}
-          .
-        </p>
-      ) : null}
-      <p className="outPlansFoot">
-        Each listing names the service it came from.{" "}
-        <DataCreditsLink className="outPlansFootLink" />
-      </p>
     </div>
   );
 }

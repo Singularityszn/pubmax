@@ -88,6 +88,7 @@ function restoreAnswer(entry: Record<string, unknown>, id: string, query: string
       place: text(card?.place, 300), note: text(card?.note, 3000), price: card?.price,
       provenance: { label: text(provenance?.label, 500), kind: provenance?.kind, ...(url ? { url } : {}) },
       ...(evidence ? { menuEvidence: evidence } : {}),
+      ...(card?.priceContext === true ? { priceContext: true } : {}),
       ...(typeof card?.when === "string" ? { when: card.when } : {}),
       ...(typeof card?.confidence === "string" ? { confidence: card.confidence } : {}),
     };
@@ -101,7 +102,7 @@ function restoreAnswer(entry: Record<string, unknown>, id: string, query: string
   const recall = record(entry.recall);
   const originalScope = record(entry.locality)?.scope;
   const heldLocality = resolvePalLocality("", remembered);
-  const locality: PalLocality | null = heldLocality.grounded && (originalScope === "query" || originalScope === "remembered") ? { ...heldLocality, scope: originalScope } : routedQuery ? resolvePalLocality(routedQuery, null, result.toolsUsed ?? []) : null;
+  const locality: PalLocality | null = heldLocality.grounded && (originalScope === "query" || originalScope === "remembered") ? { ...heldLocality, scope: originalScope } : routedQuery ? resolvePalLocality(routedQuery, null, result.toolsUsed ?? [], result.cards.length) : null;
   return { kind: "answer", id, answer: { ...result, routedQuery }, locality, proposals: result.proposals,
     recall: typeof recall?.line === "string" && typeof recall.topic === "string" ? { line: text(recall.line, 1000), topic: text(recall.topic, 200) } : null };
 }

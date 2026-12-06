@@ -161,12 +161,16 @@ describe("VenueMenuTab draws its venue's own price updates", () => {
     const rows = Array.from(element.querySelectorAll(".drinkRow")).filter((row) =>
       row.querySelector(".drinkName")?.textContent === "Organic Pinot Grigio, Riff, Italy",
     );
-    expect(rows).toHaveLength(1);
-    const row = rows[0]!;
+    // The glass price and the published bottle price are two menu lines.
+    expect(rows).toHaveLength(2);
+    const row = rows.find((candidate) => candidate.querySelector(".drinkServing") === null)!;
     expect(row.querySelector(".drinkPrice")?.textContent).toBe("£7.20");
-    expect(row.querySelector(".drinkServing")).toBeNull();
-    expect(row.querySelector("a.drinkProvChip")?.getAttribute("href")).toBe("https://www.greeneking.co.uk/pubs/greater-london/sherlock-holmes/menu");
-    expect(row.querySelector("time")?.getAttribute("datetime")).toBe("2026-09-21T18:41:07.759Z");
+    expect(row.querySelector("a.drinkProvChip")).toBeNull();
+    expect(row.querySelector("time")).toBeNull();
+    const bottle = rows.find((candidate) => candidate !== row)!;
+    expect(bottle.querySelector(".drinkPrice")?.textContent).toBe("£34.00");
+    expect(bottle.querySelector(".drinkServing")).not.toBeNull();
+    expect(new Set(rows.map((candidate) => candidate.querySelector("[id^='drink-detail-']")?.id ?? candidate.innerHTML)).size).toBe(2);
     expect(packReads()).toEqual([]);
   });
 
@@ -281,8 +285,7 @@ describe("VenueMenuTab draws its venue's own price updates", () => {
     expect(row, "the sourced drink row").toBeDefined();
     expect(row?.textContent).toContain("£6.75");
     const chip = row?.querySelector<HTMLAnchorElement>("a.drinkProvChip");
-    expect(chip?.textContent).toBe("Test Arms menu");
-    expect(chip?.getAttribute("href")).toBe("https://example.com/test-arms/menu");
+    expect(chip).toBeNull();
     expect(packReads()).toEqual([]);
   });
 
@@ -297,14 +300,12 @@ describe("VenueMenuTab draws its venue's own price updates", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it("stays hidden and reads nothing while another tab is open", async () => {
-    const element = await render({
+  it("reads nothing while another tab is open", async () => {
+    await render({
       venue: venue({ drink: [SOURCED], food: [] }),
       tab: "overview",
     });
 
-    const panel = element.querySelector('[role="tabpanel"]');
-    expect(panel?.hasAttribute("hidden")).toBe(true);
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 

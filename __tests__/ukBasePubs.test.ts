@@ -87,7 +87,7 @@ describe("parseUkBaseShard", () => {
     const target = defined(pub);
     expect(target.estimate).toMatchObject({ basis, priceGbp: 6, sampleSize: 3 });
     const feature = defined(ukBasePubsToGeoJSON([target], null, null, new Map([[target.id, "absent"]])).features[0]);
-    expect(feature.properties?.estimateLabel).toBe("est. £6.00");
+    expect(feature.properties?.estimateLabel).toBe("£6.00");
     expect(ukBasePubFromFeature(feature)?.estimate).toEqual(target.estimate);
   });
   it("retains a sampled estimate on a streamed pub", () => {
@@ -112,7 +112,7 @@ describe("parseUkBaseShard", () => {
     const target = defined(pub);
     const feature = (presence: "absent" | "present" | "unknown") =>
       defined(ukBasePubsToGeoJSON([target], null, null, new Map([[target.id, presence]])).features[0]);
-    expect(feature("absent").properties?.estimateLabel).toBe("est. £5.50");
+    expect(feature("absent").properties?.estimateLabel).toBe("£5.50");
     expect(feature("present").properties?.estimateLabel).toBeUndefined();
     expect(feature("unknown").properties?.estimateLabel).toBeUndefined();
     for (const state of ["absent", "present", "unknown"] as const) {
@@ -385,6 +385,32 @@ describe("createUkBaseLoader", () => {
     // A source setData replaces everything, so a partial answer would blank the
     // cells the camera is still over.
     expect(both.map((p) => p.name).sort()).toEqual(["The Anchor", "The Bell", "The Crown"]);
+  });
+
+  it("reads this deploy's manifest, not the one a returning browser cached last deploy", async () => {
+    const fresh = { ...MANIFEST, urlPrefix: "/data/uk_base/packs/1111111111111111/" };
+    const freshShard = { version: 1, cell: "a", pubs: [
+      ["n1", "The Anchor", "1 Dock Road", 51.42, -0.18, "venue-new-owner"], ["w2", "The Bell", "", 51.44, -0.12, ""],
+    ] };
+    vi.stubEnv("NEXT_PUBLIC_SW_VERSION", "deploy-2");
+    vi.resetModules();
+    try {
+      const fresher = await import("@/lib/ukBasePubs");
+      installFetch(new Set(), {
+        ...BODIES,
+        [`${UK_BASE_MANIFEST_PATH}?v=deploy-1`]: MANIFEST,
+        [`${UK_BASE_MANIFEST_PATH}?v=deploy-2`]: fresh,
+        [`${fresh.urlPrefix}a.json`]: freshShard,
+      });
+      const { pubs } = await fresher.createUkBaseLoader()
+        .pubsForBounds({ west: -0.19, south: 51.42, east: -0.17, north: 51.44 });
+      expect(pubs.find((pub) => pub.id === "venue-uk-n1")?.curatedVenueId).toBe("venue-new-owner");
+      expect(fresher.ukBasePubsForDrawableVenues(pubs, new Set(["venue-new-owner"])).map((pub) => pub.name))
+        .toEqual(["The Bell"]);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
   });
 
   it("degrades to no pins (and retries next time) when a cell fails", async () => {

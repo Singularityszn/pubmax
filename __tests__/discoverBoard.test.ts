@@ -11,7 +11,8 @@ import { loadLondonHuntPints } from "@/lib/cheapestHunt.server";
 import { loadLondonPintRanking } from "@/lib/londonPintRanking.server";
 import { TONIGHT_CHEAP_PINTS_LIMIT } from "@/lib/tonightCheapPints";
 import { groupVenuePrices, type VenuePrice } from "@/lib/venues";
-import dataset from "../public/data/pint_prices_app_dataset.json";
+import { omitClosedCuratedVenues } from "@/lib/verifiedClosedPubs";
+import { PINT_DATASET as dataset } from "./helpers/bundledData";
 import shipped from "../public/data/discover/board.json";
 
 // The fence over the Discover board: the shipped artifact must be exactly what
@@ -20,7 +21,7 @@ import shipped from "../public/data/discover/board.json";
 // is a wrong price on a public page, and a stale board can no longer hide
 // behind "the browser recomputes it anyway" now that the browser does not.
 
-const venues = groupVenuePrices(dataset as VenuePrice[]);
+const venues = omitClosedCuratedVenues(groupVenuePrices(dataset as VenuePrice[]));
 
 const evidence = {
   mapHref: "/map?sel=a",

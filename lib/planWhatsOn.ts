@@ -15,6 +15,7 @@ import {
   type WhatsOnConfidence,
   type WhatsOnKind,
   type WhatsOnRow,
+  type WhatsOnSource,
 } from "@/lib/whatsOn";
 import { formatGbp } from "@/lib/formatGbp";
 import { laneTimeLabel, WHATS_ON_KIND_META } from "@/lib/whatsOnBadges";
@@ -25,10 +26,9 @@ export type StopEventChip = {
   /** e.g. "Quiz night · 8:00 pm", "Screens live sport", "Deal on · 9:00 pm · £4.00" */
   label: string;
   timeLabel: string | null;
-  sourceLabel: string;
-  sourceUrl: string;
   confidence: WhatsOnConfidence;
-  observedAt: string;
+  rowId: string;
+  source: WhatsOnSource;
 };
 
 /**
@@ -37,7 +37,7 @@ export type StopEventChip = {
  * must never grow event chips built from tonight's data — that would silently
  * misattribute a real row to the wrong night.
  */
-export function planStartsThisTonight(planStartTimeIso: string, now: number = Date.now()): boolean {
+function planStartsThisTonight(planStartTimeIso: string, now: number = Date.now()): boolean {
   const startMs = Date.parse(planStartTimeIso);
   if (!Number.isFinite(startMs)) return false;
   const { start, end } = londonServiceDayBounds(now);
@@ -52,7 +52,7 @@ export function planStartsThisTonight(planStartTimeIso: string, now: number = Da
  * stop. Sport is an untimed "screens live sport" attribute (see
  * WHATS_ON_KIND_META), so it is always relevant within the tonight window.
  */
-export function isEventRelevantToPlanStart(row: WhatsOnRow, planStartMs: number): boolean {
+function isEventRelevantToPlanStart(row: WhatsOnRow, planStartMs: number): boolean {
   if (!WHATS_ON_KIND_META[row.kind].timed) return true;
   const endMs = Date.parse(row.endsAt ?? row.startsAt ?? "");
   return Number.isFinite(endMs) && endMs >= planStartMs;
@@ -73,10 +73,9 @@ function toChip(row: WhatsOnRow): StopEventChip {
     kind: row.kind,
     label: chipLabel(row, timeLabel),
     timeLabel,
-    sourceLabel: row.source.label,
-    sourceUrl: row.source.url,
     confidence: row.confidence,
-    observedAt: row.observedAt,
+    rowId: row.id,
+    source: row.source,
   };
 }
 

@@ -61,7 +61,6 @@ type FlatItem =
   | { type: "place"; item: PlaceSuggestion }
   | { type: "ukBase"; item: UkBasePubSuggestion };
 
-
 export type MapSearchSuggestProps = {
   id: string;
   mode?: "overlay" | "toolbar";
@@ -186,34 +185,6 @@ export default function MapSearchSuggest({
     if (mode === "overlay" && !searchIndex) ensureSearchIndex();
   }, [cityId, ensureSearchIndex, mode, searchIndex]);
 
-  const suggestions = useMemo(
-    () =>
-      buildMapSearchSuggestions({
-        cityId,
-        query: deferredQuery,
-        venues,
-        drinkCategory,
-        localities,
-        places,
-        includeLocalResults,
-        ukBasePubs,
-        userLocation,
-        mapCenter,
-      }),
-    [
-      cityId,
-      deferredQuery,
-      venues,
-      drinkCategory,
-      localities,
-      places,
-      includeLocalResults,
-      ukBasePubs,
-      userLocation,
-      mapCenter,
-    ],
-  );
-
   const missAreaNames = useMemo(
     () => mapSearchMissAreaNames(cityId, includeLocalResults),
     [cityId, includeLocalResults],
@@ -248,6 +219,23 @@ export default function MapSearchSuggest({
   const indexedCities = useMemo(
     () => indexedResults.filter((result): result is Extract<MapSearchIndexResult, { kind: "city" }> => result.kind === "city"),
     [indexedResults],
+  );
+  const suggestions = useMemo(
+    () => buildMapSearchSuggestions({
+      cityId,
+      query: deferredQuery,
+      venues,
+      drinkCategory,
+      localities,
+      places,
+      includeLocalResults,
+      ukBasePubs,
+      indexedVenueIds: indexedResults.flatMap((result) => result.kind === "venue" ? [result.id] : []),
+      userLocation,
+      mapCenter,
+    }),
+    [cityId, deferredQuery, venues, drinkCategory, localities, places, includeLocalResults,
+      ukBasePubs, indexedResults, userLocation, mapCenter],
   );
   // The map holds only the shards around its viewport, so a pub of this city
   // the reader has not panned to comes from the index. It shares the Venues
@@ -448,7 +436,7 @@ export default function MapSearchSuggest({
         }
         onClose?.();
         window.requestAnimationFrame(() => {
-          document.querySelector<HTMLElement>('[aria-label="Search the map"]')?.focus();
+          document.querySelector<HTMLElement>('.exploreMapSearchTrigger')?.focus();
         });
       }
     },
@@ -548,7 +536,6 @@ export default function MapSearchSuggest({
                   priceLabel={pub.priceLabel}
                   anchor={pub.anchor}
                   className="mapSearchSuggestPrice"
-                  provenanceClassName="mapSearchSuggestPriceProvenance"
                 />
               ) : null}
               {pub.distanceLabel ? (

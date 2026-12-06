@@ -3,6 +3,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
+import { drinkSubtypeFromText } from "@/lib/drinkSubtypes";
 import {
   bundleRowSupersedes,
   ukPriceBundleCollectKey,
@@ -31,6 +32,16 @@ const PRINTED_MEASURE_SUFFIX = /^(.*?)\s*(\d{2,3})\s*ml$/i;
 
 const MARKDOWN_HEADING_PREFIX = /^\s*#{1,6}\s+/;
 
+const CIDER_LABELS = new Set([
+  "aspall cyder", "aspall suffolk cyder", "blush cider", "draught cyder",
+  "inch’s cider", "inch's cider", "inches", "lilley’s pina colada cider",
+  "lilley’s rhubarb cider", "saxby cider", "saxby flavoured cider",
+  "strongbow", "old mout", "old mount berries & cherries",
+  "old mout berries & cherries", "old mout strawberry apple",
+  "old mout kiwi & lime", "old mout mango & passion fruit",
+  "bulmers", "bulmers original", "magners 568ml", "stowford press",
+]);
+
 /**
  * A row read from a rendered page before the reader treated Markdown as layout
  * carries the heading's marks in its name ("## Margarita ..."): 284 Greene King
@@ -53,11 +64,22 @@ function withoutHeadingMarks(row: SiteHarvestLedgerRow): SiteHarvestLedgerRow {
  * row instead of standing beside it.
  */
 export function normalizeSiteHarvestLedgerRow(input: SiteHarvestLedgerRow): SiteHarvestLedgerRow {
-  const row = withoutHeadingMarks(input);
+  const unmarked = withoutHeadingMarks(input);
+  const label = unmarked.drinkLabel ?? unmarked.drinkName;
+  const drink = typeof label === "string"
+    ? label.replace(/^.*?\b(?:beer\s*(?:and|&)\s*cider|cider\s*(?:and|&)\s*beer)\b\s*/i, "").trim()
+    : label;
+  const cider = unmarked.category === "beer" && typeof drink === "string" && (
+    CIDER_LABELS.has(drink.toLowerCase()) ||
+    (!/\b(?:cocktail|shandy)\b/i.test(drink) && drinkSubtypeFromText(drink, "beer")?.id === "beer-cider")
+  );
+  const row = cider
+    ? { ...unmarked, category: "other" }
+    : unmarked;
   if (row.category !== "wine" || row.servingSize !== undefined) return row;
-  const label = row.drinkLabel ?? row.drinkName;
-  if (typeof label !== "string") return row;
-  const match = PRINTED_MEASURE_SUFFIX.exec(label.trim());
+  const wineLabel = row.drinkLabel ?? row.drinkName;
+  if (typeof wineLabel !== "string") return row;
+  const match = PRINTED_MEASURE_SUFFIX.exec(wineLabel.trim());
   const name = match?.[1]?.replace(/^[/|\s\u2013\u2014-]+/, "").trim();
   if (!match || !name) return row;
   return {

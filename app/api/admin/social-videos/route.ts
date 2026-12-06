@@ -2,7 +2,7 @@ import { publicApiError } from "@/lib/apiError";
 import { isModerator } from "@/lib/adminAuth";
 import { boundedJson } from "@/lib/boundedRequest.server";
 import { isLimited } from "@/lib/pintDrops";
-import { socialPostVideoStore } from "@/lib/socialPostVideoStore";
+import { reviewStory, storiesForReview, streamSocialStory } from "@/lib/socialStoryStore.server";
 import { clientIp, hashIp } from "@/lib/supabase";
 
 export const runtime = "nodejs";
@@ -15,29 +15,22 @@ function forbidden(): Response {
   return publicApiError("Moderator access required.", "FORBIDDEN", 403, { headers: NO_STORE });
 }
 
-/**
- * GET /api/admin/social-videos: the videos waiting for a person to watch
- * them, oldest first. GET ?postId=... streams one of them for the moderator,
- * whatever its state.
- */
 export async function GET(request: Request): Promise<Response> {
   if (!isModerator(request)) return forbidden();
-  const postId = new URL(request.url).searchParams.get("postId");
+  const params = new URL(request.url).searchParams;
   try {
-    if (postId) {
-      if (!UUID.test(postId)) return publicApiError("Video not found.", "NOT_FOUND", 404, { headers: NO_STORE });
-      const playback = await socialPostVideoStore().moderatorPlayback(postId);
-      if (!playback) return publicApiError("Video not found.", "NOT_FOUND", 404, { headers: NO_STORE });
-      if ("redirect" in playback) return new Response(null, { status: 302, headers: { Location: playback.redirect, ...NO_STORE } });
-      return new Response(new Uint8Array(playback.bytes), { headers: { "Content-Type": playback.contentType, ...NO_STORE } });
+    const storyId = params.get("storyId");
+    if (storyId !== null) {
+      const story = UUID.test(storyId) ? (await storiesForReview()).find(({ id }) => id === storyId) : undefined;
+      const media = story ? await streamSocialStory(request, story) : null;
+      return media ?? publicApiError("Story not found.", "NOT_FOUND", 404, { headers: NO_STORE });
     }
-    return Response.json({ videos: await socialPostVideoStore().heldQueue(50) }, { headers: NO_STORE });
+    return Response.json({ stories: await storiesForReview() }, { headers: NO_STORE });
   } catch {
-    return publicApiError("Video moderation is unavailable.", "UNAVAILABLE", 503, { retryable: true, headers: NO_STORE });
+    return publicApiError("Story reports are unavailable.", "UNAVAILABLE", 503, { retryable: true, headers: NO_STORE });
   }
 }
 
-/** POST /api/admin/social-videos { postId, decision: "approved" | "rejected" }. */
 export async function POST(request: Request): Promise<Response> {
   const limiterKey = `admin-social-videos:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, 60)) {
@@ -51,17 +44,22 @@ export async function POST(request: Request): Promise<Response> {
     return publicApiError("Decision is not valid.", "MALFORMED_REQUEST", 400, { headers: NO_STORE });
   }
   const raw = input && typeof input === "object" && !Array.isArray(input) ? input as Record<string, unknown> : {};
-  const postId = typeof raw.postId === "string" && UUID.test(raw.postId) ? raw.postId : null;
+  const target = raw.storyId;
+  const id = typeof target === "string" && UUID.test(target) ? target : null;
   const decision = raw.decision === "approved" || raw.decision === "rejected" ? raw.decision : null;
-  if (!postId || !decision || Object.keys(raw).length !== 2) {
+  const expectedRevision = typeof raw.expectedRevision === "number" && Number.isSafeInteger(raw.expectedRevision)
+    && raw.expectedRevision >= 0 ? raw.expectedRevision : null;
+  const category = raw.category === "child_abuse_imagery" || raw.category === "terrorism" ? raw.category : null;
+  if (!id || !decision || Object.keys(raw).some((key) => !["storyId", "decision", "expectedRevision", "category"].includes(key)) || expectedRevision === null
+    || (decision === "rejected" && !category) || (decision === "approved" && raw.category != null)) {
     return publicApiError("Decision is not valid.", "INVALID_REQUEST", 400, { headers: NO_STORE });
   }
   try {
-    const reviewed = await socialPostVideoStore().review(postId, decision);
-    return reviewed
-      ? Response.json({ ok: true }, { headers: NO_STORE })
-      : publicApiError("Video not found.", "NOT_FOUND", 404, { headers: NO_STORE });
+    if (!await reviewStory(id, decision, expectedRevision, category)) {
+      return publicApiError("Story report changed. Refresh the reports.", "CONFLICT", 409, { headers: NO_STORE });
+    }
+    return Response.json({ ok: true }, { headers: NO_STORE });
   } catch {
-    return publicApiError("Video moderation is unavailable.", "UNAVAILABLE", 503, { retryable: true, headers: NO_STORE });
+    return publicApiError("Story reports are unavailable.", "UNAVAILABLE", 503, { retryable: true, headers: NO_STORE });
   }
 }

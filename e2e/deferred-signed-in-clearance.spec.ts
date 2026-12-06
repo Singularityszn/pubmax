@@ -36,13 +36,13 @@ for (const theme of ["light", "dark"] as const) {
     const timestamp = "2026-10-04T12:00:00.000Z";
     const pal = {
       id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", ownerId: ACCOUNTS.A.id,
-      name, adultAttestedAt: timestamp,
+      name,
       appearance: DEFAULT_PAL_DRAFT.appearance, personality: DEFAULT_PAL_DRAFT.personality,
       voice: DEFAULT_PAL_DRAFT.voice, muted: false, hidden: false,
       proposalPreferences: { memories: false, routes: true }, masteryPoints: 0,
       createdAt: timestamp, updatedAt: timestamp,
     };
-    await page.route("**/api/pub-pal", (route) => route.fulfill({ json: { pal, adultOnFile: true } }));
+    await page.route("**/api/pub-pal", (route) => route.fulfill({ json: { pal } }));
     await page.route("**/api/pub-pal/memories", (route) => route.fulfill({ json: { memories: [] } }));
     await page.route("**/api/pub-pal/voice-token", (route) => {
       expect(route.request().method()).toBe("GET");

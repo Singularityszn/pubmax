@@ -111,72 +111,12 @@ export function crawlRound(
   };
 }
 
-export type CrawlPriceListing = {
-  /** The earliest and latest read day labels, or null when no priced stop has one. */
-  firstDayLabel: string | null;
-  lastDayLabel: string | null;
-  /** Every publisher named, in first-seen order. */
-  sources: string[];
-  /** Priced stops whose read day is unrecorded. */
-  undated: number;
-  /** Priced stops whose publisher is unrecorded. */
-  unsourced: number;
-};
-
-/** Who listed the crawl's prices, and when, read off the priced stops. */
-export function crawlPriceListing(stops: readonly WildCrawlStop[]): CrawlPriceListing {
-  const dated: Array<{ day: string; label: string }> = [];
-  const sources: string[] = [];
-  let undated = 0;
-  let unsourced = 0;
-  for (const stop of stops) {
-    const pint = stop.pint;
-    if (!pint) continue;
-    if (pint.readDay && pint.readDayLabel) dated.push({ day: pint.readDay, label: pint.readDayLabel });
-    else undated += 1;
-    const source = pint.source?.trim();
-    if (source) {
-      if (!sources.includes(source)) sources.push(source);
-    } else {
-      unsourced += 1;
-    }
-  }
-  dated.sort((a, b) => a.day.localeCompare(b.day));
-  return {
-    firstDayLabel: dated[0]?.label ?? null,
-    lastDayLabel: dated[dated.length - 1]?.label ?? null,
-    sources,
-    undated,
-    unsourced,
-  };
-}
-
 /** The missing stops said plainly, or null when the crawl has lost none. */
 export function missingStopsText(missing: number): string | null {
   if (missing <= 0) return null;
   return missing === 1
     ? "1 planned stop is missing from our pub list, so it is not shown or counted."
     : `${missing} planned stops are missing from our pub list, so they are not shown or counted.`;
-}
-
-/** "1 price names no publisher.", or null when every price names one. */
-export function unsourcedText(unsourced: number): string | null {
-  if (unsourced <= 0) return null;
-  return `${unsourced} ${unsourced === 1 ? "price names" : "prices name"} no publisher.`;
-}
-
-/** "2 October 2026", or "2 October 2026 to 9 October 2026", or null. */
-export function listedDaysText(listing: CrawlPriceListing): string | null {
-  if (!listing.firstDayLabel) return null;
-  if (!listing.lastDayLabel || listing.lastDayLabel === listing.firstDayLabel) return listing.firstDayLabel;
-  return `${listing.firstDayLabel} to ${listing.lastDayLabel}`;
-}
-
-/** "Pint Prices", "Pint Prices and Camra", "A, B and C". */
-export function sourcesText(sources: readonly string[]): string | null {
-  if (sources.length === 0) return null;
-  if (sources.length === 1) return sources[0]!;
-  return `${sources.slice(0, -1).join(", ")} and ${sources[sources.length - 1]}`;
 }
 
 /** 0.4498 → "0.4 km"; under 100 m reads in metres. */

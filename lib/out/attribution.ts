@@ -39,7 +39,7 @@ const SOURCE_DISPLAY_LABELS: Record<Exclude<OutCardSource, "venue">, string> = {
   common: "Common",
 };
 
-export function outSourceDisplayLabel(label: string): string {
+function outSourceDisplayLabel(label: string): string {
   const key = outCardSource(label);
   return key === "venue" ? label : SOURCE_DISPLAY_LABELS[key];
 }
@@ -94,7 +94,7 @@ function hostIs(parsed: URL, expected: string): boolean {
  * the source", and it is not. A credit with no event page to open says the
  * publisher's name and opens nothing.
  */
-export function outSourceLinksToEventPage(url: string): boolean {
+function outSourceLinksToEventPage(url: string): boolean {
   const parsed = parsedUrl(url);
   if (!parsed) return false;
   const path = parsed.pathname.replace(/\/+$/, "");

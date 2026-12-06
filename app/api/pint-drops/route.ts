@@ -1,8 +1,5 @@
 import { isModerator } from "@/lib/adminAuth";
 import { callerUserId } from "@/lib/authServer";
-import { accountIsAdult, needsAdultSelfAssertion } from "@/lib/adultGate";
-import { accountAdultEvidence } from "@/lib/adultOnFile.server";
-import { contributionAdultRefusal } from "@/lib/contributionGateStatus";
 
 // Single write-path seam for community "Pint Drops".
 //
@@ -20,10 +17,9 @@ import { qualifyCheapPintForAccountId } from "@/lib/cheapPintPingQualify.server"
 import { publicApiError, publicApiErrorFromStatus } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { enrichItemsWithAvatarUrls } from "@/lib/avatarResolve";
-import { boundedFormData, boundedJson } from "@/lib/boundedRequest.server";
+import { boundedFormData, boundedJson, requireJsonObject } from "@/lib/boundedRequest.server";
 import { parseCityId } from "@/lib/cities";
 import { cityIdFromVenueId } from "@/lib/cityVenueIds";
-import { RECEIPT_REQUIRED_LINE } from "@/lib/pintDropReceipt";
 import { resolveViewerContextFromRequest } from "@/lib/pintDropViewer";
 import { log } from "@/lib/log";
 import { LONDON_BOROUGH_NAMES } from "@/lib/londonBoroughNames.mjs";
@@ -42,7 +38,6 @@ import {
 } from "@/lib/pintDrops";
 import {
   isPintDropDailyCapError,
-  isUncheckedPriceNotStorableError,
   PhotoRefusalError,
   PintDropReplayConflictError,
   pintDropsStore,
@@ -55,6 +50,7 @@ import {
 } from "@/lib/pintDropConfirm.server";
 import { gateHandleAction, gateHasVerifiedActor } from "@/lib/profileOwnership";
 import { pintDropAuthorityKey } from "@/lib/pintDropAuthority.server";
+import { readEarnedPricePoints } from "@/lib/pricePoints.server";
 import { signalPintDropLanded } from "@/lib/pintDropsBroadcast.server";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashIp, requiresSupabaseStore, isSupabaseConfigured } from "@/lib/supabase";
@@ -63,6 +59,7 @@ import { FUNCTION_REQUEST_BODY_LIMIT_BYTES } from "@/lib/uploadBodyLimit";
 import { loadVenueAliasResolver, lookupCanonicalVenueId } from "@/lib/venueAliases";
 import { storedVenueName, storedVenueRef } from "@/lib/storedVenueRef";
 import { getVenueIndex, getVenueIndexSnapshot, lookupCanonicalVenue, venueMapUrl } from "@/lib/venueIndex";
+import { verifiedPublicContributionIds } from "@/lib/verifiedContributor.server";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
 
 // Fail fast at module load: a misconfigured production deploy (no Supabase)
@@ -194,7 +191,7 @@ async function parseBody(
   }
   try {
     return {
-      fields: (await boundedJson(request)) as Record<string, unknown>,
+      fields: requireJsonObject(await boundedJson(request)),
       photos: { pint: null, venue: null, receipt: null },
     };
   } catch (err) {
@@ -387,31 +384,19 @@ function scheduleDropBillCheck(
   return "reading";
 }
 
-async function priceAdultRefusal(priceGbp: number | null, callerUserId: string | null): Promise<Response | null> {
-  if (priceGbp === null || !callerUserId) return null;
-  try {
-    const evidence = await accountAdultEvidence(callerUserId, { strict: true });
-    const refusal = contributionAdultRefusal({
-      isAdult: accountIsAdult(evidence),
-      needsSelfAssertion: needsAdultSelfAssertion(evidence),
-    });
-    return refusal
-      ? publicApiError(refusal.error, "ADULT_REQUIRED", 409, {
-          compatibilityFields: { status: refusal.status },
-        })
-      : null;
-  } catch {
-    return publicApiError(
-      "We could not check your account just now. Try again.",
-      "IDENTITY_UNAVAILABLE",
-      503,
-      { retryable: true },
-    );
-  }
-}
-
 function requestedRatingSaved(drop: PintDropDTO, requestedRating: PintDrop["rating"]): boolean {
   return requestedRating === undefined || drop.rating === requestedRating;
+}
+
+async function dropPriceAward(drop: PintDropDTO, userId: string | null) {
+  if (drop.priceGbp === null || drop.measure !== "pint" || !userId) return {};
+  const pointsEarned = await readEarnedPricePoints(drop.id, { userId });
+  return pointsEarned > 0 ? { pointsEarned } : {};
+}
+
+async function withContributorBadge(drop: PintDropDTO) {
+  const verified = await verifiedPublicContributionIds([drop]);
+  return { ...drop, ...(verified.has(drop.id) ? { verifiedContributor: true as const } : {}) };
 }
 
 // A RETRY IS ANSWERED, NOT COUNTED AGAIN. A keyed drop that already landed is
@@ -425,7 +410,7 @@ async function keyedReplay(drop: PintDrop, photos: PintDropPhotos, mintedId: str
     if (prior === "conflict") {
       return publicApiError("That Pint Drop was already sent with other details.", "IDEMPOTENCY_CONFLICT", 409);
     }
-    return prior ? jsonNoStore({ drop: prior, ratingSaved: requestedRatingSaved(prior, drop.rating) }, { status: 200 }) : null;
+    return prior ? jsonNoStore({ drop: await withContributorBadge(prior), ratingSaved: requestedRatingSaved(prior, drop.rating) }, { status: 200 }) : null;
   } catch (err) {
     log("warn", "pint_drops.replay_check_failed", {
       route: "POST /api/pint-drops",
@@ -535,8 +520,6 @@ export async function POST(request: Request): Promise<Response> {
       401,
     );
   }
-  const underage = await priceAdultRefusal(canonicalDrop.priceGbp, ownership.callerUserId);
-  if (underage) return underage;
   // A PRICE WITHOUT THE BILL IS UNCHECKED, NOT REFUSED (captain decision 9,
   // 1 Nov 2026, amending the 7 Sept bill rule at this door). The verified
   // actor above, the rate limit and the daily cap below all still apply to
@@ -584,7 +567,7 @@ export async function POST(request: Request): Promise<Response> {
     const { created, ...drop } = await pintDropsStore().create(dropPayload, photos, {
       underDailyPriceCap: true,
     });
-    if (!created) return jsonNoStore({ drop, ratingSaved: requestedRatingSaved(drop, dropPayload.rating) }, { status: 200 });
+    if (!created) return jsonNoStore({ drop: await withContributorBadge(drop), ratingSaved: requestedRatingSaved(drop, dropPayload.rating) }, { status: 200 });
     signalPintDropLanded();
     const { confirmation, confirmationOutcome } = await settleConfirmation(
       drop,
@@ -600,11 +583,12 @@ export async function POST(request: Request): Promise<Response> {
     const billCheck = scheduleDropBillCheck(drop, dropPayload.priceGbp, photos.receipt);
     return jsonNoStore(
       {
-        drop,
+        drop: await withContributorBadge(drop),
         ratingSaved: requestedRatingSaved(drop, dropPayload.rating),
         ...(confirmation ? { confirmation } : {}),
         ...(confirmationOutcome ? { confirmationOutcome } : {}),
         ...(billCheck ? { billCheck } : {}),
+        ...await dropPriceAward(drop, ownership.callerUserId),
       },
       { status: 201 },
     );
@@ -614,13 +598,6 @@ export async function POST(request: Request): Promise<Response> {
     }
     if (isPintDropDailyCapError(err)) {
       return publicApiError(DAILY_PRICE_CAP_REFUSAL, "CONFLICT", 409);
-    }
-    // THE DEPLOY RAN AHEAD OF MIGRATION 0218. The store cannot write the word
-    // "unchecked", and a typed price saved without it would read as billed and
-    // mark the pin, so the drinker gets exactly the answer this door gave
-    // before decision 9: add the bill. It stops the moment 0218 is applied.
-    if (isUncheckedPriceNotStorableError(err)) {
-      return publicApiError(RECEIPT_REQUIRED_LINE, "RECEIPT_REQUIRED", 400);
     }
     // A REFUSED FILE IS THE DRINKER'S TO FIX, and the CLASS says which one it
     // is. This asked whether the message started with "Photo must", so the one
@@ -714,7 +691,10 @@ export async function GET(request: Request): Promise<Response> {
       author,
       cityId,
     );
-    const enriched = await enrichItemsWithAvatarUrls(await withVenueNames(drops));
+    const [enriched, verified] = await Promise.all([
+      withVenueNames(drops).then(enrichItemsWithAvatarUrls),
+      verifiedPublicContributionIds(drops),
+    ]);
     // Geography uses the complete attributed history, independently of the feed cap.
     // A failed page fails this response rather than publishing a partial lifetime count.
     let passportAreas: string[] | undefined;
@@ -725,7 +705,10 @@ export async function GET(request: Request): Promise<Response> {
       const venues = await withVenueNames(venueIds.map((venueId) => ({ venueId })));
       passportAreas = [...new Set(venues.flatMap((venue) => venue.borough ? [venue.borough] : []))].sort();
     }
-    return jsonNoStore({ drops: enriched, ...(passportAreas ? { passportAreas } : {}) }, { status: 200 });
+    return jsonNoStore({
+      drops: enriched.map((drop) => verified.has(drop.id) ? { ...drop, verifiedContributor: true } : drop),
+      ...(passportAreas ? { passportAreas } : {}),
+    }, { status: 200 });
   } catch (err) {
     log("error", "pint_drops.list_visible_failed", {
       route: "GET /api/pint-drops",

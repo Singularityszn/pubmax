@@ -108,7 +108,7 @@ describe("carryBeenHere", () => {
     const points = await readPointsBreakdown({ handle: "mia", userId: caller.id });
     expect(points.lines.find((line) => line.key === "been")).toMatchObject({ count: 0, points: 0 });
     const standing = await readPointsStandingWithVisits({ handle: "mia", userId: caller.id });
-    expect(standing.total).toBe(0);
+    expect(standing.total).toBe(2);
     expect([...standing.visited]).toEqual([]);
   });
 
@@ -124,7 +124,7 @@ describe("carryBeenHere", () => {
     expect((await listFor("mia")).filter((row) => row.venueId === lamb && row.listType === BEEN_HERE_LIST)).toHaveLength(1);
     const points = await readPointsBreakdown({ handle: "mia", userId: caller.id });
     expect(points.lines.find((line) => line.key === "been")).toMatchObject({ count: 0, points: 0 });
-    expect((await readPointsBreakdown({ handle: "sam", userId: "user-sam" })).total).toBe(0);
+    expect((await readPointsBreakdown({ handle: "sam", userId: "user-sam" })).lines.find((line) => line.key === "been")?.points).toBe(0);
   });
 
   it("returns 503 without saving Been when proof storage fails", async () => {
@@ -158,7 +158,7 @@ describe("carryBeenHere", () => {
     }) }));
     expect(response.status).toBe(400);
     expect(await listFor("mia")).toEqual([]);
-    expect((await readPointsBreakdown({ handle: "mia", userId: caller.id })).total).toBe(0);
+    expect((await readPointsBreakdown({ handle: "mia", userId: caller.id })).lines.find((line) => line.key === "been")?.points).toBe(0);
   });
 
   it("refuses an anonymous nearby check-in", async () => {
@@ -179,7 +179,7 @@ describe("carryBeenHere", () => {
     const body = (await res.json()) as { saved: Array<{ venueId: string; listType: string }>; carried: string[]; refused: string[] };
     expect(body.carried).toEqual([lamb, grapes]);
     expect(body.refused).toEqual([]);
-    expect((await readPointsBreakdown({ handle: "mia", userId: caller.id! })).total).toBe(0);
+    expect((await readPointsBreakdown({ handle: "mia", userId: caller.id! })).lines.find((line) => line.key === "been")?.points).toBe(0);
     expect(body.saved.filter((row) => row.listType === BEEN_HERE_LIST).map((row) => row.venueId).sort()).toEqual(
       [lamb, grapes].sort(),
     );

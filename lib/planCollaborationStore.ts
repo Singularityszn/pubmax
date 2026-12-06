@@ -1,13 +1,12 @@
 import "server-only";
-
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 
 import { isPlanTerminal } from "@/lib/planTerminal";
 import { isPlanId, type PlanMemberRole, type PlanState, type PlanStopDTO } from "@/lib/plan";
-import { grantMemoryPlanCollaboration, hashPlanMemberToken, isPlanIdempotencyKey, planIdempotencyDigest, planIdempotentUuid, planMemberIdentity, planMemberIdentityResult, planRequestDigest, planStateResult, planStore, reconcileMemoryPlanAccountJoin } from "@/lib/planStore";
+import { grantMemoryPlanCollaboration, hashPlanMemberToken, isMissingDatabaseFunction, isPlanIdempotencyKey, planAccountMemberToken, planIdempotencyDigest, planIdempotentUuid, planMemberIdentity, planMemberIdentityResult, planRequestDigest, planStateResult, planStore, reconcileMemoryPlanAccountJoin } from "@/lib/planStore";
 import { cleanText } from "@/lib/textClean";
 import { selectStore } from "@/lib/storeBackend";
-import { requireSupabaseAdmin } from "@/lib/supabase";
+import { hashActor, requireSupabaseAdmin } from "@/lib/supabase";
 import { isVibeChipId, type VibeChipId } from "@/lib/vibeChips";
 import { EMPTY_VIBE_TALLY, tallyVibeVotes, type VibeTally } from "@/lib/vibeTally";
 import { inviteExpiresAtIso, isPastPlanScheduledEnd } from "@/lib/inviteExpiry";
@@ -77,9 +76,9 @@ export type PlanRouteProposal = {
   grounded?: boolean;
 };
 
-type StoredPlanRouteProposal = PlanRouteProposal & { grounding?: ProposalGrounding | null };
+type StoredPlanRouteProposal = PlanRouteProposal & { grounding?: ProposalGrounding | null; baselineStartTime?: string; baselineFirstStopId?: string | null };
 
-export type PlanCollaborationError = "invalid" | "not_found" | "forbidden" | "expired" | "revoked" | "replayed" | "conflict" | "account_conflict" | "constraints_unresolved" | "error";
+export type PlanCollaborationError = "invalid" | "not_found" | "forbidden" | "expired" | "revoked" | "replayed" | "conflict" | "account_conflict" | "constraints_unresolved" | "start_changed" | "error";
 type Failure = { ok: false; error: PlanCollaborationError };
 type StoredInvite = PlanInvite & { tokenHash: string };
 
@@ -116,11 +115,6 @@ function inviteHash(token: string): string {
   return createHash("sha256").update(`${salt}:${token}`).digest("hex");
 }
 
-function memberTokenHash(token: string): string {
-  const salt = process.env.PLAN_MEMBER_TOKEN_SALT ?? process.env.ACTOR_HASH_SALT ?? "pubmax-plan-member";
-  return createHash("sha256").update(`${salt}:${token}`).digest("hex");
-}
-
 function validKey(value: unknown): value is string {
   return typeof value === "string" && value.trim().length >= 8 && value.trim().length <= 120;
 }
@@ -136,8 +130,8 @@ function publicInvite(invite: StoredInvite): PlanInvite {
 }
 
 async function cloneProposal(proposal: StoredPlanRouteProposal): Promise<PlanRouteProposal> {
-  const { grounding: _grounding, ...publicProposal } = proposal;
-  void _grounding;
+  const { grounding: _grounding, baselineStartTime: _start, baselineFirstStopId: _first, ...publicProposal } = proposal;
+  void _grounding; void _start; void _first;
   return {
     ...publicProposal,
     stops: await revalidateSavedDrinkEvidence(proposal.stops.map((stop) => ({ ...stop }))),
@@ -492,6 +486,7 @@ const memoryStore: PlanCollaborationStore = {
       ...(checked.grounding ? { grounding: checked.grounding, grounded: true } : {}),
       id: randomUUID(), planId, proposedByMemberId: identity.memberId,
       expectedRouteRevision: input.expectedRouteRevision,
+      baselineStartTime: planLookup.plan.plan.startTime, baselineFirstStopId: planLookup.plan.stops[0]?.venueId ?? null,
       stops: pricedStops.map((stop, position) => ({ ...stop, position })), reason,
       resolvedConstraintIds: resolved,
       unresolvedConstraintIds: activeConstraints.filter((constraint) => constraint.priority === "required" && !resolved.includes(constraint.id)).map((constraint) => constraint.id),
@@ -568,6 +563,7 @@ const memoryStore: PlanCollaborationStore = {
       const current = await planStateResult(planId);
       if (!current.ok) return { ok: false, error: "error" };
       if (!current.plan) return { ok: false, error: "not_found" };
+      if (proposal.baselineStartTime !== undefined && (new Date(proposal.baselineStartTime).getTime() !== new Date(current.plan.plan.startTime).getTime() || proposal.baselineFirstStopId !== (current.plan.stops[0]?.venueId ?? null))) return { ok: false, error: "start_changed" };
       if (Number(current.plan.plan.routeRevision ?? 1) !== proposal.expectedRouteRevision) return { ok: false, error: "conflict" };
       const checked = checkProposalGrounding(current.plan, proposal.stops, proposal.grounding?.proof, proposal.grounding?.operationKey, now.getTime());
       if (!checked.ok) return checked;
@@ -678,7 +674,7 @@ const supabaseStore: PlanCollaborationStore = {
     const key = isPlanIdempotencyKey(options.idempotencyKey) ? options.idempotencyKey.trim() : randomUUID();
     const inviteTokenHash = inviteHash(rawToken.trim());
     const userId = typeof options.userId === "string" ? options.userId.trim() : "";
-    const memberToken = planIdempotencyDigest(`plan-invite-join-token:${planId}`, key);
+    const memberToken = userId ? planAccountMemberToken(planId, userId) : planIdempotencyDigest(`plan-invite-join-token:${planId}`, key);
     const admin = requireSupabaseAdmin();
     const redeemArgs = {
       p_plan_id: planId,
@@ -691,10 +687,11 @@ const supabaseStore: PlanCollaborationStore = {
       p_request_hash: planRequestDigest({ name, inviteHash: inviteTokenHash, ...(userId ? { userId } : {}) }),
     };
     const { data, error } = await admin.rpc(userId
-      ? "redeem_plan_invite_account_idempotent_atomic"
+      ? "redeem_plan_account_invite_seat_atomic"
       : "redeem_plan_invite_idempotent_atomic", {
       ...redeemArgs,
-      ...(userId ? { p_user_id: userId } : {}),
+      ...(userId ? { p_user_id: userId, p_submitter_hash: hashActor(`account:${userId}`),
+        p_previous_token_hash: hashPlanMemberToken(planIdempotencyDigest(`plan-invite-join-token:${planId}`, key)) } : {}),
     });
     if (error) return { ok: false, error: "error" };
     if (data !== "joined" && data !== "replayed") return { ok: false, error: data === "full" ? "full" : data === "expired" ? "expired" : data === "revoked" ? "revoked" : data === "capability_replayed" ? "replayed" : data === "conflict" ? "conflict" : data === "account_conflict" ? "account_conflict" : data === "not_found" ? "not_found" : "error" };
@@ -718,10 +715,11 @@ const supabaseStore: PlanCollaborationStore = {
     if (data !== "upgraded" && data !== "already_authorized") {
       return { ok: false, error: data === "expired" ? "expired" : data === "revoked" ? "revoked" : data === "replayed" ? "replayed" : data === "forbidden" ? "forbidden" : "not_found" };
     }
-    // Read-only lookup, no schema/RPC change: the atomic function only
-    // returns a status string, so the invite's own row id (safe to emit —
-    // see CUSTOM_PROP_VALIDATORS.inviteId in lib/analyticsEvents.ts) is
-    // fetched separately purely for the invite_redeemed metrics event.
+    const lookup = await admin.rpc("plan_invite_id_for_digest", { p_plan_id: planId, p_token_hash: tokenHash });
+    if (!isMissingDatabaseFunction(lookup.error)) {
+      return { ok: true, collaborationAuthorized: true, inviteId: typeof lookup.data === "string" ? lookup.data : null };
+    }
+    // During rollout, a database without the RPC still stores the original digest.
     const found = await admin.from(INVITES).select("id").eq("plan_id", planId).eq("token_hash", tokenHash).maybeSingle();
     const inviteId = found.data ? String((found.data as Record<string, unknown>).id) : null;
     return { ok: true, collaborationAuthorized: true, inviteId };
@@ -898,6 +896,7 @@ const supabaseStore: PlanCollaborationStore = {
         const current = await planStateResult(planId);
         if (!current.ok) return { ok: false, error: "error" };
         if (!current.plan) return { ok: false, error: "not_found" };
+        if (typeof row.baseline_start_time === "string" && (new Date(row.baseline_start_time).getTime() !== new Date(current.plan.plan.startTime).getTime() || (row.baseline_first_stop_id ?? null) !== (current.plan.stops[0]?.venueId ?? null))) return { ok: false, error: "start_changed" };
         const checked = checkProposalGrounding(current.plan, proposalFromRow(row).stops, row.grounding_proof, row.grounding_operation_key, now.getTime());
         if (!checked.ok) return checked;
       }
@@ -905,7 +904,7 @@ const supabaseStore: PlanCollaborationStore = {
     const { data, error } = await admin.rpc("decide_plan_route_proposal_atomic", {
       p_plan_id: planId,
       p_proposal_id: proposalId,
-      p_token_hash: memberTokenHash(String(token)),
+      p_token_hash: hashPlanMemberToken(String(token)),
       p_decision: decision,
       p_idempotency_key: key.trim(),
       p_decided_at: now.toISOString(),
@@ -915,6 +914,7 @@ const supabaseStore: PlanCollaborationStore = {
     if (data === "forbidden") return { ok: false, error: "forbidden" };
     if (data === "not_found") return { ok: false, error: "not_found" };
     if (data === "constraints_unresolved") return { ok: false, error: "constraints_unresolved" };
+    if (data === "start_changed") return { ok: false, error: "start_changed" };
     if (data === "expired") return { ok: false, error: "expired" };
     if (data === "invalid") return { ok: false, error: "invalid" };
     if (data !== "decided" && data !== "already_decided") return { ok: false, error: "conflict" };

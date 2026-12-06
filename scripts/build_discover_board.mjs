@@ -2,14 +2,25 @@
 import { writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 
-import { DISCOVER_BOARD_LIMIT, DISCOVER_BOARD_PATH, discoverBoardFromVenues } from "../lib/discoverBoard.ts";
-import { PINT_DATASET_OBSERVED_AT } from "../lib/dataFreshness.ts";
-import { loadLondonPintRanking } from "../lib/londonPintRanking.server.ts";
-import { getPricedVenues } from "../lib/venuePriceIndex.ts";
-
-const output = path.join("public", DISCOVER_BOARD_PATH);
+import { readWorkingTreeCommitSha, requireDataRevision } from "../lib/dataRevision.mjs";
 
 async function main() {
+  // The board's imports read this value at module load, before Next runs.
+  process.env.NEXT_PUBLIC_SW_VERSION = requireDataRevision(process.env, {
+    workingTreeSha: readWorkingTreeCommitSha(),
+  });
+  const [
+    { DISCOVER_BOARD_LIMIT, DISCOVER_BOARD_PATH, discoverBoardFromVenues },
+    { PINT_DATASET_OBSERVED_AT },
+    { loadLondonPintRanking },
+    { getPricedVenues },
+  ] = await Promise.all([
+    import("../lib/discoverBoard.ts"),
+    import("../lib/dataFreshness.ts"),
+    import("../lib/londonPintRanking.server.ts"),
+    import("../lib/venuePriceIndex.ts"),
+  ]);
+  const output = path.join("public", DISCOVER_BOARD_PATH);
   const ranking = await loadLondonPintRanking(DISCOVER_BOARD_LIMIT);
   const venues = await getPricedVenues();
   const board = discoverBoardFromVenues(venues, PINT_DATASET_OBSERVED_AT.toISOString(), ranking);

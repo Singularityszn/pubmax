@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
 import { expectMobileMapShellReady, mobileMapShellControl, routeTubeStatus } from "./helpers/mobileMapShell";
+import { storeThemeChoice } from "./helpers/themeClock";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 
 
@@ -129,11 +130,9 @@ for (const viewport of VIEWPORTS) {
       const cameraBeforeNearby = await readCamera(page);
       await nearMe.click();
       await expect.poll(() => page.evaluate(() => window.sessionStorage.getItem("pubmax-e2e-geo-calls"))).toBe("1");
-      const nearbyChip = page.getByRole("button", { name: "Nearby" });
-      await expect(nearbyChip).toBeVisible();
-      const nearbyCount = Number.parseInt((await nearbyChip.innerText()).replace(/\D+/g, ""), 10);
-      expect(nearbyCount).toBeGreaterThan(0);
-      await expect(page.locator(".mapCanvasWrap")).toHaveAttribute("data-venue-count", String(nearbyCount));
+      const nearbySheet = page.locator('.mobileSheetPortal[data-sheet-kind="near-me"]');
+      await expect(nearbySheet).toBeVisible();
+      await expect.poll(async () => Number(await page.locator(".mapCanvasWrap").getAttribute("data-venue-count"))).toBeGreaterThan(0);
       await expect.poll(async () => {
         const camera = await readCamera(page);
         return !camera.moving && !camera.settling &&
@@ -151,33 +150,15 @@ for (const viewport of VIEWPORTS) {
       await expect(page).toHaveURL(/\/map(?:\?|$)/);
       await expect(page.locator(".mobileSheetPortal:visible")).toHaveCount(0);
 
-      const chromeRows = page.locator(".mobileMapChrome > :visible");
-      await expect(chromeRows).toHaveCount(2);
+      await expect(page.locator(".exploreMapDock")).toBeVisible();
       const navLinks = page.getByRole("navigation", { name: "Primary" }).getByRole("link");
-      // Five tabs and nothing else (captain, 1 Nov 2026): Explore is the map.
-      await expect(navLinks).toHaveCount(5);
-      await expect(navLinks).toHaveText(["Explore", "Tonight", "Plan", "Social", "You"]);
+      await expect(navLinks).toHaveCount(3);
+      await expect(navLinks).toHaveText(["Explore", "Vibes", "Social"]);
       await expect(navLinks.filter({ hasText: "Explore" })).toHaveAttribute("aria-current", "page");
 
-      const utilityCorner = page.locator(".mobileMapUtilityCorner");
-      await expect(utilityCorner).toBeVisible();
-      const palSignIn = page.locator(".palSummonSignIn");
-      const palDoor = utilityCorner.getByRole("link", { name: "Pub Pal", exact: true });
-      await expect(async () => {
-        if (await palSignIn.isVisible()) {
-          await palSignIn.getByRole("button", { name: "Close", exact: true }).click();
-        }
-        await expect(palDoor).toBeVisible({ timeout: 1_000 });
-      }).toPass();
-      // The map edge holds the Near me FAB at the thumb and the Pub Pal's door
-      // above it, and nothing else on a routine night: TfL comes to the edge
-      // only for a badly disrupted line (components/mobile/MobileMapShell.tsx
-      // MapEdgeControls).
-      await expect(utilityCorner.getByRole("button")).toHaveCount(1);
-      await expect(utilityCorner.getByRole("link", { name: "Pub Pal", exact: true })).toHaveCount(1);
-      await expect(await mobileMapShellControl(page, "tfl")).toHaveCount(0);
+      await expect(page.locator(".palSummon").filter({ visible: true })).toHaveCount(0);
+      await expect(nearMe).toHaveAccessibleName(/^Nearby [1-9]/);
       await expect(nearMe).toHaveAttribute("aria-pressed", "true");
-      await expect(utilityCorner.getByRole("button", { name: "List view of venues on the map" })).toHaveCount(0);
 
       for (const selector of [
         ".mapStage > .mapToolbar",
@@ -190,7 +171,7 @@ for (const viewport of VIEWPORTS) {
         await expect(page.locator(selector)).toHaveCount(0);
       }
 
-      await expectTouchTargets(page.locator(".mobileMapTopbar button, .mobileMapUtilityCorner button, .mobileTabBar a"));
+      await expectTouchTargets(page.locator(".exploreMapDock button, .exploreMapEdge button, .mobileTabBar a"));
       await expectNoHorizontalOverflow(page);
       await saveShot(page, `map-${viewport.width}x${viewport.height}-${theme}`);
 
@@ -293,7 +274,7 @@ test("venue selection opens exactly one coordinated sheet", async ({ page }) => 
   await expect(page.locator(".mobileSharedSheet")).toHaveClass(/sheet-half/);
 });
 
-test("TfL badges a badly disrupted line, and only that", async ({ page }) => {
+test("Transit reports disruptions without adding a floating button", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
     window.localStorage.setItem("pubmax-tour-v1-done", "1");
@@ -315,15 +296,12 @@ test("TfL badges a badly disrupted line, and only that", async ({ page }) => {
     }),
   );
   await page.goto("/map");
-  // The chip is phone shell chrome, held until the map's loading frame lets go
-  // (`mobileShellReady` in components/PubMap.tsx), so it is owed the shell's
-  // readiness ceiling rather than the default expect timeout.
-  const tflChip = await mobileMapShellControl(page, "tfl");
-  await expect(tflChip.locator(".mobileMapCornerBadge")).toHaveText("1");
-  await expect(tflChip).toHaveAttribute(
-    "aria-label",
-    "TfL live: 1 line badly disrupted, 3 updates",
-  );
+  await (await mobileMapShellControl(page, "more")).click();
+  const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="layers"]');
+  await sheet.getByRole("tab", { name: "Transit" }).click();
+  await expect(sheet.getByText("Victoria", { exact: true })).toBeVisible();
+  await expect(sheet.getByText("Severe delays", { exact: true })).toBeVisible();
+
 });
 
 test("TfL status is fresh in More map controls before its Transit tab opens", async ({ page }) => {
@@ -350,13 +328,10 @@ test("TfL status is fresh in More map controls before its Transit tab opens", as
   });
 
   await page.goto("/map");
-  const tflChip = await mobileMapShellControl(page, "tfl");
-  // Three routine updates put nothing on the resting map: a TfL control there
-  // says something is urgent. The feed is read once all the same, so the
-  // Transit tab opens on fresh status rather than a second request.
+  // The feed is read once on arrival, so the Transit tab opens on fresh
+  // status rather than a second request.
   await expect.poll(() => statusRequests).toBe(1);
   await expect(await mobileMapShellControl(page, "nearMe")).toBeVisible();
-  await expect(tflChip).toHaveCount(0);
   await expect(page.locator('.mobileSheetPortal[data-sheet-kind="tfl"]')).toHaveCount(0);
 
   await (await mobileMapShellControl(page, "more")).click();
@@ -373,9 +348,11 @@ test("TfL status is fresh in More map controls before its Transit tab opens", as
   await expect(sheet.getByRole("heading", { name: "Events" })).toBeVisible();
 });
 
-for (const width of [320, 390]) {
+for (const [width, height] of [[320, 568], [390, 844], [440, 894]]) {
   test(`Moment pub picker stays visible in its only sheet at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
+    await page.setViewportSize({ width, height });
+    await installDeterministicMapBasemap(page);
+    await storeThemeChoice(page, width === 440 ? "dark" : "light");
     await page.addInitScript(() => {
       window.localStorage.setItem("pubmax-tour-v1-done", "1");
       window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
@@ -386,7 +363,23 @@ for (const width of [320, 390]) {
     await expect(page.locator(".mobileSheetPortal:visible")).toHaveCount(1);
     await expect(sheet.locator(".mobileSharedSheet")).toHaveClass(/sheet-full/);
     await expect(sheet.getByText("Pick a pub to log a Pint Drop")).toBeVisible();
-    await expect(sheet.getByRole("button", { name: "Search pubs" })).toBeVisible();
+    const search = sheet.getByRole("button", { name: "Search pubs" });
+    await expect(search).toBeVisible();
+    for (const option of await sheet.locator(".logIntentActions button:enabled").all()) {
+      await option.focus();
+      await option.click({ trial: true });
+    }
+    const tabs = page.locator(".mobileTabList a");
+    await expect(tabs).toHaveText(["Explore", "Vibes", "Social"]);
+    for (const tab of await tabs.all()) await tab.click({ trial: true });
+    await saveShot(page, `pint-drop-picker-${width}`);
+    const alpha = await sheet.locator(".mobileSharedSheet").evaluate((panel) => {
+      const ctx = document.createElement("canvas").getContext("2d")!;
+      ctx.fillStyle = getComputedStyle(panel).backgroundColor;
+      ctx.fillRect(0, 0, 1, 1);
+      return ctx.getImageData(0, 0, 1, 1).data[3];
+    });
+    expect(alpha).toBe(255);
     await expectNoHorizontalOverflow(page);
   });
 }

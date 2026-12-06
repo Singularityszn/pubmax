@@ -273,7 +273,7 @@ function routeFitPadding(
     ? document.querySelector(".mapRecenterBtn")?.getBoundingClientRect()
     : null;
   const utilityBounds = isPhone
-    ? document.querySelector(".mobileMapUtilityCorner")?.getBoundingClientRect()
+    ? document.querySelector(".exploreMapEdge .mobileMapLocateFab")?.getBoundingClientRect()
     : null;
   const attributionBounds = isPhone
     ? container.querySelector(".maplibregl-ctrl-attrib")?.getBoundingClientRect()
@@ -289,7 +289,7 @@ function routeFitPadding(
       // full disc diameter as well as the Pal's measured berth.
       return { ...inset, bottom: Math.max(inset.bottom, container.getBoundingClientRect().bottom - bounds.top + 48) };
     }, { bottom: 0, right: 0 });
-  const phoneBottomBounds = isWalk && isPhone ? Array.from(document.querySelectorAll(".palSummon, .mobilePlanActivation, .mobileTabBar"))
+  const phoneBottomBounds = isWalk && isPhone ? Array.from(document.querySelectorAll(".palSummon, .exploreMapDock, .mobileTabBar"))
     .map((element) => element.getBoundingClientRect()).filter((rect) => rect.width > 0 && rect.height > 0) : [];
   const padding = walkPadding ?? (isPhone
     ? { ...phonePadding,
@@ -313,8 +313,9 @@ function routeFitPadding(
  * price coverage strip docked under it. A sheet hides the strip without taking
  * its box (components/map/mapBannerStaging.css), so a camera aimed while a
  * sheet is open still keeps clear of the strip the sheet's close brings back.
+ * The Explore dock carries the strip at the foot of the map instead.
  */
-const TOP_LANE_SELECTORS = [".mobileMapChrome", ".cityPubsOnlyNote"] as const;
+const TOP_LANE_SELECTORS = [".mobileMapChrome", ".cityPubsOnlyNote:not(.exploreMapNotice *)"] as const;
 
 /** Breathing room between the lowest chrome and the reader's own band. */
 const TOP_CHROME_GAP_PX = 12;

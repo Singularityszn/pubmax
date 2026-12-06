@@ -41,13 +41,14 @@ import { FOCUS_TRAP_EXEMPT_ATTRIBUTE } from "@/lib/useFocusTrap";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import { useSpringValue } from "@/lib/useSpringValue";
 import type { ZonePintIndex } from "@/lib/zones";
-import { lazyPanel } from "@/components/map/lazyPanel";
+import { lazyPanel, SEARCH_CHUNK_RELOAD_KEY } from "@/components/map/lazyPanel";
 import type { MapSearchSuggestProps } from "@/components/map/MapSearchSuggest";
 import { PLAN_HEADING } from "@/lib/planCopy";
 
 const MapSearchSuggest = lazyPanel(
   () => import("@/components/map/MapSearchSuggest"),
   "Search did not open. Check your signal.",
+  null, SEARCH_CHUNK_RELOAD_KEY,
 );
 
 
@@ -638,7 +639,7 @@ export default function MapToolbar({
 
       {/* Wild switch preview (components/wild/PalHopGate.tsx): renders nothing
           while the switch is off. The control itself is portalled to the map edge. */}
-      <PalHopGate placement="desktop" cityId={cityId} drinkLaneSelected={activeLane !== DEFAULT_DRINK_LANE} experienceView={experienceLens} />
+      <PalHopGate cityId={cityId} drinkLaneSelected={activeLane !== DEFAULT_DRINK_LANE} experienceView={experienceLens} />
     </div>
   );
 }

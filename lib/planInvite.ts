@@ -4,14 +4,19 @@
 // mirroring the split between lib/reactions.ts and lib/reactionsStore.ts.
 
 export const RSVP_STATUSES = ["going", "maybe"] as const;
-export type RsvpStatus = (typeof RSVP_STATUSES)[number];
+type PublicRsvpStatus = (typeof RSVP_STATUSES)[number];
+export type RsvpStatus = PublicRsvpStatus | "declined";
 
 const RSVP_STATUS_SET = new Set<string>(RSVP_STATUSES);
-export function isRsvpStatus(value: unknown): value is RsvpStatus {
+export function isPublicRsvpStatus(value: unknown): value is PublicRsvpStatus {
   return typeof value === "string" && RSVP_STATUS_SET.has(value);
 }
 
-export const GUEST_DISPLAY_NAME_MAX = 60;
+export function isRsvpStatus(value: unknown): value is RsvpStatus {
+  return value === "declined" || isPublicRsvpStatus(value);
+}
+
+const GUEST_DISPLAY_NAME_MAX = 60;
 
 /**
  * F10: two separate ceilings. GUEST_LIST_DISPLAY_CAP trims the visible guest
@@ -25,7 +30,7 @@ export const GUEST_LIST_DISPLAY_CAP = 40;
 export const RSVP_PLAN_CEILING = 200;
 
 /** One guest's public RSVP row, as shown on the invite card guest list. */
-export type PlanInviteGuest = { id: string; displayName: string; status: RsvpStatus };
+export type PlanInviteGuest = { id: string; displayName: string; status: PublicRsvpStatus };
 
 /** The full RSVP tally: true counts plus the visible guest list (capped, newest first). */
 export type PlanInviteRsvpSummary = {
@@ -51,7 +56,7 @@ export function isPlanInviteRsvpSummary(value: unknown): value is PlanInviteRsvp
   if (value.guests.length > GUEST_LIST_DISPLAY_CAP) return false;
 
   const guestIds = new Set<string>();
-  const visibleCounts: Record<RsvpStatus, number> = { going: 0, maybe: 0 };
+  const visibleCounts: Record<PublicRsvpStatus, number> = { going: 0, maybe: 0 };
   for (const guest of value.guests) {
     const guestId = isRecord(guest) && typeof guest.id === "string" ? guest.id.trim() : "";
     if (
@@ -61,7 +66,7 @@ export function isPlanInviteRsvpSummary(value: unknown): value is PlanInviteRsvp
       typeof guest.displayName !== "string" ||
       guest.displayName.trim().length === 0 ||
       guest.displayName.length > GUEST_DISPLAY_NAME_MAX ||
-      !isRsvpStatus(guest.status)
+      !isPublicRsvpStatus(guest.status)
     ) {
       return false;
     }
@@ -77,7 +82,7 @@ export function isPlanInviteRsvpSummary(value: unknown): value is PlanInviteRsvp
 // permission: the map link below it is unconditional, because the stops are
 // what the link was opened for and a guest who answered on another device, or
 // cleared their browser, has lost nothing but the emphasis.
-const INVITE_RSVP_DEVICE_PREFIX = "pubmax:inviteRsvp:v1:";
+export const INVITE_RSVP_DEVICE_PREFIX = "pubmax:inviteRsvp:v1:";
 
 export type InviteRsvpDeviceStorage = Pick<Storage, "getItem" | "setItem">;
 
@@ -85,16 +90,17 @@ export function inviteRsvpDeviceKey(planId: string): string {
   return `${INVITE_RSVP_DEVICE_PREFIX}${planId.trim()}`;
 }
 
-/** True only when this device recorded a confirmed RSVP for this Plan. */
-export function readDeviceRsvpCommitted(
+export function readDeviceRsvpCommitment(
   planId: string,
   storage: InviteRsvpDeviceStorage | null,
-): boolean {
-  if (!planId.trim() || !storage) return false;
+): "saved" | "declined" | null {
+  if (!planId.trim() || !storage) return null;
   try {
-    return storage.getItem(inviteRsvpDeviceKey(planId)) === "1";
+    const committed = storage.getItem(inviteRsvpDeviceKey(planId));
+    if (committed === "declined") return "declined";
+    return committed === "1" ? "saved" : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -102,10 +108,11 @@ export function readDeviceRsvpCommitted(
 export function markDeviceRsvpCommitted(
   planId: string,
   storage: InviteRsvpDeviceStorage | null,
+  status?: RsvpStatus,
 ): void {
   if (!planId.trim() || !storage) return;
   try {
-    storage.setItem(inviteRsvpDeviceKey(planId), "1");
+    storage.setItem(inviteRsvpDeviceKey(planId), status === "declined" ? "declined" : "1");
   } catch {
     // Storage full or denied. The RSVP still landed; only the emphasis on a
     // later visit is lost, and the map link never depended on it.

@@ -18,7 +18,6 @@
 // chips fall back to unstyled browser buttons with no selected state.
 import "./mapToolbar.css";
 
-import Link from "next/link";
 
 import { DrinkGlyph } from "@/components/drinks/DrinkGlyph";
 import {
@@ -34,7 +33,7 @@ import {
 } from "@/lib/drinkSubtypes";
 import type { Filters } from "@/lib/venues";
 
-export const CHIP_CATEGORIES: DrinkCategory[] = [
+const CHIP_CATEGORIES: DrinkCategory[] = [
   "beer",
   "wine",
   "cocktail",
@@ -74,7 +73,7 @@ function activeSubtype(filters: Filters): DrinkSubtype | null {
   return subtype.category === activeCategory(filters) ? subtype : null;
 }
 
-export function nextDrinkShapeFilters(filters: Filters, cat: DrinkCategory): Filters {
+function nextDrinkShapeFilters(filters: Filters, cat: DrinkCategory): Filters {
   const active = activeCategory(filters);
   if (active === cat) {
     return {
@@ -101,7 +100,7 @@ export function nextDrinkShapeFilters(filters: Filters, cat: DrinkCategory): Fil
 }
 
 /** Toggle a subtype refinement. The parent category is set alongside it, never replaced. */
-export function nextDrinkSubtypeFilters(
+function nextDrinkSubtypeFilters(
   filters: Filters,
   subtypeId: string,
 ): Filters {
@@ -116,7 +115,7 @@ export function nextDrinkSubtypeFilters(
   };
 }
 
-export function nextTopShelfFilters(filters: Filters): Filters {
+function nextTopShelfFilters(filters: Filters): Filters {
   // Control is progressively disclosed beneath a category. Refuse orphaned
   // state so no active filter can become inaccessible after that row unmounts.
   const active = activeCategory(filters);
@@ -137,7 +136,7 @@ export function nextTopShelfFilters(filters: Filters): Filters {
  * Keep those refinements off non-pint price lenses so controls cannot imply
  * that a bare category price proves a more specific drink.
  */
-export function showsDrinkRefinements(filters: Filters): boolean {
+function showsDrinkRefinements(filters: Filters): boolean {
   return activeCategory(filters) === "beer";
 }
 
@@ -178,12 +177,6 @@ export default function DrinkShapeChips({
             );
           })}
         </div>
-      ) : null}
-
-      {active === "soft-drink" ? (
-        <p className="drinkShapeChipsMore">
-          <Link href="/soft-drinks-and-water">Soft drinks and water</Link>
-        </p>
       ) : null}
 
       {active && showsRefinements ? (

@@ -2,9 +2,15 @@ import { describe, expect, it } from "vitest";
 
 import { curatedCrawls } from "@/lib/curatedCrawls";
 import type { CuratedWalk } from "@/lib/curatedWalk";
+import { curatedWalkPubCount } from "@/lib/curatedWalkPubCount.server";
 import { curatedWalkPubs } from "@/lib/curatedWalkPubs";
+import { rowsFromSlimPayload } from "@/lib/slimPayload";
+import { slimVenuesToPins } from "@/lib/slimPins";
 import { groupVenuePrices, type Venue, type VenuePrice } from "@/lib/venues";
-import dataset from "../public/data/pint_prices_app_dataset.json";
+import type { SlimVenue } from "@/lib/venuesSlim";
+import { PINT_DATASET as dataset, readBundledJson } from "./helpers/bundledData";
+
+const slimDataset = readBundledJson<{ rows: unknown[] }>("public/data/venues_slim.json");
 
 // At this latitude 0.001 degrees of longitude is about 69 m and 0.001 degrees
 // of latitude is about 111 m. The walk is one straight 400 m leg whose line has
@@ -71,7 +77,7 @@ describe("pubs on a curated walk", () => {
     const unknown = pub({ id: "unknown", longitude: -0.1298 });
     const rows = curatedWalkPubs(walk, [priced, estimated, unknown], null, zoneIndex).byStop.get("start")!.rows;
     expect(rows.map((row) => [row.id, row.priceLabel])).toEqual([
-      ["priced", "£5.40"], ["estimated", "est. £6.40"], ["unknown", "Price TBD"],
+      ["priced", "£5.40"], ["estimated", "£6.40"], ["unknown", "Price TBD"],
     ]);
   });
 
@@ -106,5 +112,13 @@ describe("pubs on a curated walk", () => {
     expect([...result.byStop.keys()]).toEqual(christmas.stops.map((stop) => stop.id));
     const listed = result.rows.map((row) => row.id);
     expect(new Set(listed).size).toBe(listed.length);
+  });
+
+  it("counts the same map pubs on the directory card as the walking list", async () => {
+    const christmas = curatedCrawls.find((crawl) => crawl.id === "london-christmas-walk")!.walk!;
+    const rows = rowsFromSlimPayload(slimDataset) as SlimVenue[];
+    const listed = curatedWalkPubs(christmas, slimVenuesToPins(rows));
+    expect(listed.total).toBeGreaterThan(0);
+    await expect(curatedWalkPubCount(christmas)).resolves.toBe(listed.total);
   });
 });

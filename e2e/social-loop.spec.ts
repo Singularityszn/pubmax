@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
-import { expectStreamedPageSettled } from "@/e2e/helpers/streamedPage";
+import { installAuthDoubles, seedSignedIn } from "@/e2e/helpers/authDoubles";
+import { expectHydrated, expectStreamedPageSettled } from "@/e2e/helpers/streamedPage";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -49,10 +50,8 @@ test("legacy /feed opens signed-out Social, not the retired feed", async ({
   expect(response?.status()).toBe(200);
   await expect(page).toHaveURL(/\/social\/?$/);
   await expect(
-    page.getByRole("heading", { name: "Plans, photos and people" }),
+    page.getByRole("heading", { name: "Sign in to use Social" }),
   ).toBeVisible();
-  // The open crawl card is available below the Sign in door.
-  await expect(page.getByRole("heading", { name: "Find a crawl to join", exact: true })).toBeVisible();
   await expect(
     page.locator("[data-primary-action]").getByRole("link", { name: "Sign in" }),
   ).toBeVisible();
@@ -149,11 +148,17 @@ for (const hasDrops of [false, true]) {
       dropReads += 1;
       return route.fulfill({ json: { drops: hasDrops ? [publicDropFixture()] : [] } });
     });
+    // Discover needs a claimed account.
+    await installAuthDoubles(page);
+    await seedSignedIn(page, "A");
     const response = await page.goto("/social?tab=discover");
     expect(response?.status()).toBe(200);
     // The city table prints only with real counts in every row (lib/cityRivalry.ts),
     // so the lazy-load anchor it leaves behind is what the reader scrolls to.
-    await page.locator(".discoverAnalysisAnchor").scrollIntoViewIfNeeded();
+    await expectStreamedPageSettled(page);
+    const analysisAnchor = page.locator(".discoverAnalysisAnchor");
+    await expectHydrated(analysisAnchor);
+    await analysisAnchor.scrollIntoViewIfNeeded();
     await expect.poll(() => dropReads).toBeGreaterThan(0);
     const board = page.getByRole("region", { name: "Recently logged cheap pints" });
     if (hasDrops) {
@@ -176,6 +181,9 @@ for (const hasDrops of [false, true]) {
 test("discover mobile price badges stay stable and inside the viewport", async ({ page }) => {
   const errors = watchPageErrors(page);
   await page.setViewportSize({ width: 390, height: 844 });
+  // Discover needs a claimed account.
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
 
   const response = await page.goto("/social?tab=discover");
   expect(response?.status()).toBe(200);
@@ -183,7 +191,9 @@ test("discover mobile price badges stay stable and inside the viewport", async (
   // segment in the document holds two #cheap-title headings.
   await expectStreamedPageSettled(page);
 
-  await page.locator("#cheap-title").scrollIntoViewIfNeeded();
+  const cheapTitle = page.locator("#cheap-title");
+  await expectHydrated(cheapTitle);
+  await cheapTitle.scrollIntoViewIfNeeded();
   const badges = page.locator(".leaderboard .priceBadge");
   await expect(badges.first()).toBeVisible({ timeout: 15_000 });
 
@@ -454,7 +464,7 @@ test("mobile Social keeps the launch primary thumb-sized without page overflow",
   const response = await page.goto("/social");
   expect(response?.status()).toBe(200);
   await expect(
-    page.getByRole("heading", { name: "Plans, photos and people" }),
+    page.getByRole("heading", { name: "Sign in to use Social" }),
   ).toBeVisible();
   await expect(page.locator(".feedCard")).toHaveCount(0);
   await expect(page.locator(".feedFilters")).toHaveCount(0);

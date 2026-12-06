@@ -208,10 +208,11 @@ export async function establishAuthCallbackSession<SessionValue>(
   tokens: AuthCallbackTokens,
 ): Promise<AuthCallbackSessionResult<SessionValue>> {
   try {
-    const { data, error } = await auth.setSession({
+    const { withPlanPushAccount } = await import("@/lib/planPushRegistration");
+    const { data, error } = await withPlanPushAccount(tokens.accessToken, () => auth.setSession({
       access_token: tokens.accessToken,
       refresh_token: tokens.refreshToken,
-    });
+    }));
     if (error) {
       return {
         session: data.session ?? null,

@@ -55,6 +55,7 @@ import { selectedDrinkPriceEvidenceForPrice } from "@/lib/planSelectedDrinkPrice
 import { planPriceEvidenceForVenues } from "@/lib/planRouteEvidence.server";
 import { priceEvidenceUsableForCeiling, type PlanPriceEvidence } from "@/lib/planRouteEvidence";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
+import { planGenerationLimitKey } from "@/lib/planStarterAdmission.server";
 import { normalizePlanStopCount } from "@/lib/planStopCount";
 import type { ParsedPlanGenerationIntake } from "@/lib/planGenerationIntake";
 import { planScoringDrinkCategory, scoreVenueForPlan } from "@/lib/planGenerationRanking";
@@ -76,7 +77,7 @@ import type {
 import { planSigningPreflightResponse, planSigningUnavailableResponse } from "@/lib/planSigningHttp.server";
 import { resolvePlanningAnchor } from "@/lib/planningAnchor.server";
 import type { PlanningIntentSource } from "@/lib/planningIntent";
-import { clientIp, hashIp, RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS } from "@/lib/supabase";
+import { RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS } from "@/lib/supabase";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 import { loadServedWhatsOnListings } from "@/lib/whatsOnListings.server";
 import { isNonPublicVenueName } from "@/lib/venueKindFilters";
@@ -173,13 +174,23 @@ export async function runAnchoredGeneration<T extends ScoredPlanCandidate & { se
 		anchorVenueId,
 	);
 	if (!selection.ok) {
+		// ANCHOR_MISSING can hide the reader-facing case the vocabulary already
+		// names: the kept pub resolved, but it sits outside the scope the request
+		// asked for, so it was never a candidate. Say so, and name the area.
+		const anchorPoint = anchorResolution.canonical.coordinates;
+		const outsideScope = selection.reason === "ANCHOR_MISSING" && anchorPoint
+			&& (context.areaFocus
+				? !nightAreaFocusContains(context.areaFocus, anchorPoint)
+				: !planAreaContains(area, anchorPoint));
 		return anchorConflict(
-			"ANCHOR_ROUTE_CONFLICT",
-			selection.message,
+			outsideScope ? "ANCHOR_AREA_CONFLICT" : "ANCHOR_ROUTE_CONFLICT",
+			outsideScope
+				? `That pub sits outside ${planAreaName(area.name, context.areaFocus)}. Release it, or keep it and ask for ${anchorResolution.display.areaName ?? "its own area"} instead.`
+				: selection.message,
 		);
 	}
 	if (anchor.venueIds && (candidates.length !== anchor.venueIds.length
-		|| context.stopCount !== anchor.venueIds.length)) {
+		|| context.stopCount !== anchor.venueIds.length || selection.outcome === "anchor-only")) {
 		return anchorConflict("ANCHOR_ROUTE_CONFLICT", "Some listed pubs cannot join this crawl. Review the list and try again.");
 	}
 	if (selection.outcome === "anchor-only") {
@@ -448,7 +459,7 @@ export async function preparePlanGeneration(
 	const signingUnavailable = planSigningPreflightResponse();
 	if (signingUnavailable) return { response: signingUnavailable };
 	const operationKey = parsedRequest.value.operationKey ?? `create-${randomUUID()}`;
-	const limiterKey = `plan-generate:${hashIp(clientIp(request))}`;
+	const limiterKey = planGenerationLimitKey(request);
 	if (await isLimited(limiterKey, limiterKey, RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS)) {
 		return { response: publicApiError("Too many requests.", "RATE_LIMITED", 429, { retryable: true }) };
 	}

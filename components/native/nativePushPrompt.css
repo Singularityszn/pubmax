@@ -1,5 +1,4 @@
-/* Contextual native push pre-permission explainer — a small bottom sheet
-   shown once, at a high-intent plan moment, inside the Capacitor shell only.
+/* Shared native and web push prompt styles.
    Design rubric: one accent (--brass) owns the CTA; --panel-raised card,
    --radius-lg, --shadow for lift; Inter body, sentence case. Motion animates
    only transform/opacity, gated behind prefers-reduced-motion (base =
@@ -19,7 +18,7 @@
 }
 
 /* Permission choices remain above an active map sheet. */
-.nativePushPrompt--permission { z-index: var(--z-context-prompt); }
+.nativePushPrompt--permission { z-index: calc(var(--z-tabbar) + 2); }
 
 .nativePushPrompt__card {
   pointer-events: auto;
@@ -33,12 +32,8 @@
   animation: nativePushPromptFadeIn var(--duration-slow) var(--ease-out-strong) both;
 }
 
-/* On a phone the tab bar is fixed at the foot of the screen and paints above
-   this layer (--z-tabbar is higher than --z-overlay-top), so a card parked on
-   bottom: 0 sat UNDER the bar and its buttons could not be tapped. Where a bar
-   is mounted the card rests on the bar's own top edge instead, the lane the
-   analytics consent card already uses (app/globals.css). The bar's
-   home-indicator inset moves into the lift, so the card keeps its plain gap. */
+/* Keep the card clear of a mounted phone tab bar. The home-indicator inset
+   belongs to the lift, so the card keeps its plain gap. */
 @media (max-width: 640px) {
   body:has(.mobileTabBar) .nativePushPrompt {
     bottom: calc(var(--tabbar-h, 64px) + env(safe-area-inset-bottom, 0px));

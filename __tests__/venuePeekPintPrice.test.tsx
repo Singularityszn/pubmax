@@ -5,6 +5,9 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import VenuePeekPintPrice from "@/components/map/VenuePeekPintPrice";
+import { PRICE_PENDING_LINE } from "@/lib/venuePriceLane";
+import { VenueActionFavoritePintPrice, VenueActionLensPrice } from "@/components/map/inspector/VenueActionSummary";
+import { slimVenueToPin } from "@/lib/slimPins";
 
 type Props = ComponentProps<typeof VenuePeekPintPrice>;
 
@@ -29,53 +32,48 @@ const HELD: Array<{
   lane: NonNullable<Props["lane"]>;
   trust?: Props["pintTrust"];
   figure: string;
-  caption: string;
-  source?: { label: string; href: string };
 }> = [
   {
     name: "confirmed", lane: { lane: "contributor", contributorPrice: 4.7 },
-    trust: "confirmed", figure: "£4.70", caption: "current recorded price",
+    trust: "confirmed", figure: "£4.70",
   },
   {
     name: "corroborated", lane: { lane: "contributor", contributorPrice: 4.7 },
-    trust: "corroborated", figure: "£4.70", caption: "current recorded price",
+    trust: "corroborated", figure: "£4.70",
   },
   {
     name: "sourced", lane: {
       lane: "sourced", cheapestPrice: 4.7,
       sourcedPrice: { provenance: "sourced", sourceLabel: "Pub menu", sourceUrl: "https://example.com/menu", observedAt: NOW },
     },
-    figure: "£4.70", caption: "sourced price on record",
-    source: { label: "Pub menu", href: "https://example.com/menu" },
+    figure: "£4.70",
   },
   {
     name: "listed", lane: {
       lane: "listed", listed: { priceGbp: 4.7, sourceUrl: "https://example.com/menu", observedAt: NOW },
     },
-    figure: "£4.70", caption: "published price",
+    figure: "£4.70",
   },
   {
     name: "baseline", lane: {
-      // Read on the test day: a price with no read day is aging (lib/priceTier.ts
-      // priceAgeFor) and its chip says so, which __tests__/pinPriceAging.test.ts pins.
       lane: "baseline", cheapestPrice: 4.7, standing: "none", publisher: null,
       observedOn: NOW.slice(0, 10),
     },
-    figure: "£4.70", caption: "Price on record, publisher not recorded",
+    figure: "£4.70",
   },
   {
     name: "provisional", lane: { lane: "provisional", provisionalPrice: 4.7, observedAt: NOW },
-    trust: "logged-once", figure: "£4.70", caption: "Logged once, needs a second drinker",
+    trust: "logged-once", figure: "£4.70",
   },
   {
     name: "aged", lane: { lane: "aged", agedPrice: 4.7, observedAt: "2026-07-01T12:00:00.000Z" },
-    trust: "aged-out", figure: "£4.70", caption: "Over 30 days old, needs a fresh drinker",
+    trust: "aged-out", figure: "£4.70",
   },
   {
     name: "disputed", lane: {
       lane: "disputed", split: { prices: [4.5, 4.7], reporters: 2 }, observedAt: NOW,
     },
-    trust: "disputed", figure: "£4.50-£4.70", caption: "Two drinkers, two prices: £4.50 and £4.70",
+    trust: "disputed", figure: "£4.50-£4.70",
   },
 ];
 
@@ -105,21 +103,31 @@ async function render(overrides: Partial<Props>) {
 function expectHeldEvidence(fixture: typeof HELD[number]) {
   expect(host.querySelector('[data-estimate-legend]')).toBeNull();
   expect(host.querySelectorAll(".priceBadge, strong")).toHaveLength(1);
-  expect(host.querySelector(".priceBadge, strong")?.textContent).toBe(fixture.figure);
-  expect(host.querySelector("small:not([data-price-dated]):not([data-price-source])")?.textContent).toBe(fixture.caption);
+  const visible = host.cloneNode(true) as HTMLElement;
+  visible.querySelectorAll(".sr-only").forEach((node) => node.remove());
+  expect(visible.querySelector(".priceBadge, strong")?.textContent).toBe(fixture.figure);
+  expect(visible.textContent).toBe(fixture.figure);
+  expect(host.querySelector(".sr-only")?.textContent ?? null).toBe(null);
   if (fixture.trust) {
     expect(host.querySelector("[data-pint-trust]")?.getAttribute("data-pint-trust")).toBe(fixture.trust);
   }
-  const source = host.querySelector<HTMLAnchorElement>("[data-price-source] a");
-  if (fixture.source) {
-    expect(source?.textContent).toBe(fixture.source.label);
-    expect(source?.getAttribute("href")).toBe(fixture.source.href);
-  } else {
-    expect(source).toBeNull();
-  }
+  expect(host.querySelector("a, time, [data-price-source], [data-price-dated]")).toBeNull();
 }
 
 describe("held pint evidence while venue details load", () => {
+  it("shows only the amount in the compact summary", async () => {
+    const lane = HELD.find((fixture) => fixture.name === "sourced")!.lane;
+    await render({ lane, compact: true });
+    expect(host.querySelector(".priceBadge")?.textContent).toBe("£4.70");
+    expect(host.textContent).toBe("£4.70");
+  });
+
+  it("does not give an estimate an unqualified figure in the compact summary", async () => {
+    await render({ lane: { lane: "estimate", estimate }, bundle: { estimate }, detailLoading: false, compact: true });
+    expect(host.textContent).toContain("£6.50");
+    expect(host.textContent).toBe("£6.50");
+  });
+
   it("recognises a non-pint deal as price evidence", async () => {
     const deal = { id: "wine", venueId: DEFAULTS.venueId, drinkCategory: "wine", drink: "House wine", measure: "175ml", measureLabel: "", priceGbp: 4.5, schedule: { days: [5], start: "16:00", end: "19:00" }, endDate: null, conditions: "", reportedAt: NOW };
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ deals: [deal] }))));
@@ -137,7 +145,7 @@ describe("held pint evidence while venue details load", () => {
     expect(host.textContent).not.toContain("No price yet");
     expect(host.textContent).not.toContain("Be the first");
   });
-  it.each(HELD)("preserves the $name figure and caption before and after detail settlement", async (fixture) => {
+  it.each(HELD)("preserves the $name figure without attribution before and after detail settlement", async (fixture) => {
     for (const detailLoading of [true, false]) {
       for (const refreshing of [false, true]) {
         await render({
@@ -171,7 +179,7 @@ describe("held pint evidence while venue details load", () => {
       { detailLoading: false, priceReadStatus: "ready", dropReadStatus: "idle" },
     ] as const) {
       await render({ ...evidence, ...pending });
-      expect(host.textContent).toBe("Checking prices…");
+      expect(host.textContent).toBe("Loading prices…");
       expect(host.querySelector('[role="status"]')).not.toBeNull();
       expect(host.querySelector("button")).toBeNull();
       expect(host.querySelector('[data-estimate-legend]')).toBeNull();
@@ -179,8 +187,8 @@ describe("held pint evidence while venue details load", () => {
     const onLog = vi.fn();
     await render({ ...evidence, detailLoading: false, onLog });
     if (name === "estimate") {
-      expect(host.querySelector('strong')?.textContent).toBe("est. £6.50");
-      expect(host.querySelector<HTMLAnchorElement>('[data-estimate-legend] a')?.getAttribute('href')).toBe('/how-we-estimate');
+      expect(host.querySelector('strong')?.textContent).toBe("£6.50");
+      expect(host.querySelector('[data-estimate-legend]')).toBeNull();
       expect(host.querySelector(".priceBadge")).toBeNull();
     } else {
       expect(host.textContent).toBe("No price yet.Be the first →");
@@ -196,7 +204,7 @@ describe("held pint evidence while venue details load", () => {
       : {};
     await render({ ...evidence, detailLoading: false, dropReadStatus: "unavailable" });
     expect(host.textContent).toContain("could not read");
-    expect(host.textContent).not.toContain("Checking prices");
+    expect(host.textContent).not.toContain(PRICE_PENDING_LINE);
     expect(host.textContent).not.toContain("No price yet");
     expect(host.textContent).not.toContain("Be the first");
     expect(host.querySelector("button")).toBeNull();
@@ -204,61 +212,67 @@ describe("held pint evidence while venue details load", () => {
 
   it("keeps a non-pub's anchor visible while details load", async () => {
     await render({ isPub: false, lane: { lane: "anchor", anchorLabel: "Lunch", cheapestPrice: 12 } });
-    expect(host.textContent).toBe("£12.00listed anchor price");
+    expect(host.textContent).toBe("£12.00");
   });
 });
 
-describe("the pill names its publisher at every width", () => {
-  const PINT_PRICES = { label: "Pint Prices", url: "https://www.pint-prices.com/pub/example" };
-  const listedBaseline = (publisher: { label: string; url: string } | null, extra: object = {}) => ({
-    lane: "baseline" as const, cheapestPrice: 5.2, standing: "listed" as const, publisher,
-    observedOn: "2026-10-09", ...extra,
-  });
-  const sourceLine = () => host.querySelector("[data-price-source]");
-
-  it("links a publisher whose URL is safe and dates it as a source read", async () => {
-    await render({ lane: listedBaseline(PINT_PRICES), detailLoading: false });
-    expect(host.textContent).toContain("Listed · source read 9 Oct");
-    expect(host.textContent).not.toContain("collected");
-    const link = sourceLine()?.querySelector("a");
-    expect(link?.textContent).toBe("Pint Prices");
-    expect(link?.getAttribute("href")).toBe(PINT_PRICES.url);
+describe("price summaries omit publishers and dates", () => {
+  it.each(HELD)("shows only the $name figure in compact and wide layouts", async (fixture) => {
+    for (const compact of [true, false]) {
+      await render({
+        lane: fixture.lane, pintTrust: fixture.trust ?? null,
+        detailLoading: false, compact,
+      });
+      expectHeldEvidence(fixture);
+    }
   });
 
-  it.each(["javascript:alert(1)", "", "pint-prices.com/pub", "data:text/html,x", "https://pint-prices.com@evil.example/pub"])("keeps the label and says the link is unavailable for %j", async (url) => {
-    await render({ lane: listedBaseline({ label: "Pint Prices", url }), detailLoading: false });
-    expect(sourceLine()?.querySelector("a")).toBeNull();
-    expect(sourceLine()?.textContent).toBe("Pint Prices. Link unavailable.");
+  it.each([true, false])("shows an expired listing as the pub's price with compact=%s", async (compact) => {
+    await render({ lane: null, detailLoading: false, oldPriceGbp: 4.5, compact });
+    expect(host.textContent).toBe("£4.50");
+    expect(host.querySelector(".priceBadge")).not.toBeNull();
+    expect(host.querySelector("a, time, button")).toBeNull();
   });
 
-  it("names the index's publisher before its link has loaded", async () => {
-    await render({
-      lane: listedBaseline(null, { standing: "none", listedIndex: { label: "Pint Prices", observedOn: "2026-10-09" } }),
-      detailLoading: true,
-    });
-    expect(host.textContent).toContain("Listed · source read 9 Oct");
-    expect(sourceLine()?.querySelector("a")).toBeNull();
-    expect(sourceLine()?.textContent).toBe("Pint Prices");
-  });
-
-  it("says no publisher was recorded on a published price that names none", async () => {
-    await render({
-      lane: { lane: "listed", listed: { priceGbp: 4.7, sourceUrl: "https://example.com/menu", observedAt: NOW } },
-      detailLoading: false,
-    });
-    expect(sourceLine()?.querySelector("a")).toBeNull();
-    expect(sourceLine()?.textContent).toBe("Publisher not recorded");
-  });
-
-  it("refuses an unsafe sourced link but keeps its label", async () => {
+  it.each([true, false])("omits a baseline publisher with compact=%s", async (compact) => {
     await render({
       lane: {
-        lane: "sourced", cheapestPrice: 4.7,
-        sourcedPrice: { provenance: "sourced", sourceLabel: "Pub menu", sourceUrl: "javascript:alert(1)", observedAt: NOW },
+        lane: "baseline", cheapestPrice: 5.2, standing: "listed",
+        publisher: { label: "Pint Prices", url: "https://www.pint-prices.com/pub/example" },
+        observedOn: "2026-10-09",
       },
-      detailLoading: false,
+      detailLoading: false, compact,
     });
-    expect(sourceLine()?.querySelector("a")).toBeNull();
-    expect(sourceLine()?.textContent).toBe("Pub menu. Link unavailable.");
+    expect(host.textContent).toBe("£5.20");
+    expect(host.querySelector("a, time")).toBeNull();
+  });
+});
+
+describe("other action-card prices omit attribution", () => {
+  it.each([true, false])("renders a favourite pint without its publisher or date with compact=%s", async (compact) => {
+    const venue = {
+      ...slimVenueToPin({
+        id: "favourite-test", name: "The Test Arms", lat: 51.52, lng: -0.11,
+        borough: "Camden", cheapestPrice: 4.2, kind: "pub",
+      }),
+      cheapestPint: "Guinness", priceSource: "Guinndex", priceObservedAt: NOW,
+    };
+    await act(async () => root.render(createElement(VenueActionFavoritePintPrice, {
+      venue, beer: { id: "guinness", label: "Guinness" }, checking: false, compact,
+    })));
+    expect(host.textContent).toBe("£4.20");
+    expect(host.querySelector("a, time, small")).toBeNull();
+  });
+
+  it.each([true, false])("renders a lens price without its publisher or date with compact=%s", async (compact) => {
+    await act(async () => root.render(createElement(VenueActionLensPrice, {
+      venueId: "lens-test", noun: "wine", status: "ready", compact,
+      price: {
+        venueId: "lens-test", priceGbp: 6, category: "wine", categoryLabel: "Wine", source: "community",
+        submittedAt: Date.parse(NOW),
+      },
+    })));
+    expect(host.textContent).toBe(compact ? "£6.00" : "£6.00Wine");
+    expect(host.querySelector("a, time")).toBeNull();
   });
 });

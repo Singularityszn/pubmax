@@ -123,7 +123,7 @@ it.each(portionRequests.flatMap((record) => ["reader", "ask", "keyless chat", "c
   expect(answer).toContain(`${record.item} at`);
   expect(answer).toContain(`£${record.price.toFixed(2)}`);
   expect(answer).toContain(`${record.caloriesKcal} kcal published for this item.`);
-  expect(answer).toContain(`Price observed ${record.observedAt.slice(0, 10)}.`);
+  expect(answer).not.toContain("Price observed");
   expect(answer).toContain("Serving size not recorded.");
   expect(answer).toContain("Dietary labels not recorded.");
   expect(answer).toContain("Availability unknown.");

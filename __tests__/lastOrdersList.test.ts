@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   isLastOrdersHour,
-  LAST_ORDERS_ORDER_LINE,
   lastOrdersCountdownLabel,
   lastOrdersMapRequested,
   lastOrdersOpenVenueIds,
@@ -26,7 +25,7 @@ function pub(venueId: string, openingHours: string, metresNorth: number): LastOr
     lat: FROM.lat + metresNorth / 111_320,
     lng: FROM.lng,
     openingHours,
-    hoursCheckDate: null,
+    hoursCheckDate: "2026-10-30",
   };
 }
 
@@ -91,17 +90,24 @@ describe("the order the list promises", () => {
     ]);
   });
 
-  it("says so in the words the reader sees", () => {
-    expect(LAST_ORDERS_ORDER_LINE).toBe(
-      "Nearest first in five-minute walking steps, and the cheapest pint first inside each step.",
-    );
-    const panel = readFileSync(path.join(process.cwd(), "app/tonight/TonightLastOrdersPanel.tsx"), "utf8");
-    expect(panel).toContain("{LAST_ORDERS_ORDER_LINE}");
-    expect(panel).not.toContain("Nearest first, then the");
-  });
 });
 
 describe("lastOrdersOpenVenueIds", () => {
+  it("uses only hours observed within the last 30 days", () => {
+    const pack = parseLastOrdersHoursPack({
+      version: 1,
+      readOn: "2026-10-30",
+      rows: [
+        ["venue-old", "Old Arms", FROM.lat, FROM.lng, "24/7", "2026-09-29"],
+        ["venue-current", "Current Arms", FROM.lat, FROM.lng, "24/7", "2026-10-01"],
+        ["venue-undated", "Undated Arms", FROM.lat, FROM.lng, "24/7", ""],
+      ],
+    });
+    expect([...lastOrdersOpenVenueIds(pack!.pubs, FRIDAY_2245)]).toEqual(["venue-current", "venue-undated"]);
+    expect(rankLastOrders({ pubs: pack!.pubs, prices: new Map(), from: FROM, now: FRIDAY_2245 }).map((row) => row.venueId))
+      .toEqual(["venue-current", "venue-undated"]);
+  });
+
   it("keeps only pubs open 30 more minutes or all night, however far away", () => {
     const ids = lastOrdersOpenVenueIds(
       [

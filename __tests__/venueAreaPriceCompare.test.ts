@@ -364,6 +364,17 @@ describe("overviewDisplayablePintGbp", () => {
     expect(price).toBe(5.4);
   });
 
+  it("shows the account report the pin shows when the pub has only an estimate", () => {
+    const communityRows = [
+      { ...beerRow({ priceGbp: 4.6, submittedAt: NOW - 60_000 }), accountVerified: true as const },
+    ];
+    const base = { cheapestPrice: null, latestContributorPrice: null, communityRows, now: NOW };
+    expect(overviewDisplayablePintGbp({ ...base, replacesEstimate: true })).toBe(4.6);
+    expect(overviewDisplayablePintGbp(base)).toBeNull();
+    const covering = beerRow({ priceGbp: 4.2, submittedAt: NOW - 1_000, pending: true, confirmed: communityRows[0] });
+    expect(overviewDisplayablePintGbp({ ...base, communityRows: [covering], replacesEstimate: true })).toBe(4.6);
+  });
+
   it("lets a newer pint drop outrank corroborated community", () => {
     const dropAt = NOW - 30_000;
     const price = overviewDisplayablePintGbp({

@@ -163,7 +163,7 @@
   position: fixed;
   top: var(--topbar-inset, 12px);
   left: 50%;
-  z-index: var(--z-modal);
+  z-index: var(--z-tabbar);
   width: var(--desktop-map-surface-width);
   max-width: none;
   transform: translateX(-50%);
@@ -200,7 +200,7 @@
 }
 
 .siteNavBrand:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
 }
 
@@ -256,7 +256,7 @@
 }
 
 .siteNavLink:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: -2px;
 }
 
@@ -331,7 +331,7 @@
 }
 
 .siteNavMoreBtn:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
 }
 
@@ -368,7 +368,7 @@
   position: fixed;
   top: 0;
   right: 0;
-  z-index: var(--z-modal);
+  z-index: calc(var(--z-tabbar) + 1);
   /* Never clipped by page columns (today/feed reading shells). */
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -413,7 +413,7 @@ button.siteNavMoreItem {
 }
 
 .siteNavMoreItem:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: -2px;
 }
 
@@ -458,7 +458,7 @@ button.siteNavMoreItem {
 }
 
 .siteNavCmdk:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
 }
 
@@ -497,7 +497,7 @@ button.siteNavMoreItem {
   }
 }
 .siteNavBell:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
 }
 /* Unread count — a small brass badge pinned to the bell's top-right. Pops in

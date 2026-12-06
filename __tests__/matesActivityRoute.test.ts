@@ -23,6 +23,8 @@ import { GET } from "@/app/api/social/mates-activity/route";
 import { __resetMemoryFollows, followStore } from "@/lib/followStore";
 import { MATES_ACTIVITY_LIMIT, parseMatesActivity, type MatesActivityItem } from "@/lib/matesActivity";
 import { readMatesActivity } from "@/lib/matesActivity.server";
+import { pintDropAuthorityKey } from "@/lib/pintDropAuthority.server";
+import { memoryPintDropStore } from "@/lib/pintDropsStore";
 import * as pointsReader from "@/lib/points.server";
 import { __resetDiary, diaryStore } from "@/lib/diaryStore";
 import * as passportReader from "@/lib/profilePassport.server";
@@ -92,6 +94,74 @@ afterEach(() => {
 });
 
 describe("GET /api/social/mates-activity", () => {
+  it("carries only the public badge through Following and removes it after a reversal", async () => {
+    const handle = "verified_mate";
+    seed(handle);
+    await mutual(handle);
+    const venues = ["venue-cnzol4", "venue-1vle947", "venue-16pnwmm"];
+    for (const [index, venueId] of venues.entries()) {
+      const id = `confirmed-${index}`;
+      const confirmation = {
+        confirmationId: id, basis: "second_reporter" as const,
+        confirmedAt: "2026-11-01T19:00:00.000Z", confirmingDropId: `${id}-peer`,
+      };
+      addPintDrop(drop(id, handle, "2026-11-01T19:00:00.000Z", {
+        venueId, measure: "pint", confirmation,
+        authorityKey: pintDropAuthorityKey(venueId, `user-${handle}`),
+      }));
+      addPintDrop(drop(`${id}-peer`, "independent_mate", "2026-11-01T19:00:00.000Z", {
+        venueId, measure: "pint", confirmation, visibility: "anonymous",
+        authorityKey: pintDropAuthorityKey(venueId, "independent-account"),
+      }));
+    }
+    const authorityKey = pintDropAuthorityKey(THE_LAMB, `user-${handle}`);
+    for (const [id, patch] of [
+      ["public-price", {}],
+      ["friends-price", { visibility: "friends" }],
+      ["no-price", { priceGbp: null }],
+      ["not-owned", { authorityKey: pintDropAuthorityKey(THE_LAMB, "another-account") }],
+      ["pending", { status: "pending" }],
+      ["anonymous", { visibility: "anonymous" }],
+      ["demo", { provenance: "demo" }],
+    ] as const) {
+      addPintDrop(drop(id, handle, "2026-11-11T20:00:00.000Z", { authorityKey, ...patch }));
+    }
+    seed("unverified_mate");
+    await mutual("unverified_mate");
+    addPintDrop(drop("unverified", "unverified_mate", "2026-11-11T20:00:00.000Z", {
+      authorityKey: pintDropAuthorityKey(THE_LAMB, "user-unverified_mate"),
+    }));
+
+    const answer = await ask();
+    expect(answer.status).toBe(200);
+    const parsed = parseMatesActivity({ items: answer.items });
+    expect(parsed).toEqual(answer.items);
+    expect(parsed?.find((item) => item.id === "public-price")).toEqual({
+      id: "public-price", handle, venueId: THE_LAMB, venueName: "The Lamb",
+      venueMapUrl: expect.stringContaining(THE_LAMB), drink: "Guinness", measure: "pint",
+      priceGbp: 6.2, priceEvidence: "unchecked", loggedAt: "2026-11-11T20:00:00.000Z",
+      verifiedContributor: true,
+    });
+    for (const id of ["friends-price", "no-price", "not-owned", "unverified"]) {
+      expect(parsed?.find((item) => item.id === id)).toBeDefined();
+      expect(parsed?.find((item) => item.id === id)).not.toHaveProperty("verifiedContributor");
+    }
+    for (const id of ["pending", "anonymous", "demo"]) {
+      expect(parsed?.find((item) => item.id === id)).toBeUndefined();
+    }
+    for (const item of answer.items) {
+      for (const field of ["authorityKey", "confirmation", "receiptPhotoUrl", "userId"]) {
+        expect(item).not.toHaveProperty(field);
+      }
+    }
+    await memoryPintDropStore.moderate("confirmed-2-peer", "hidden");
+    expect((await ask()).items.find((item) => item.id === "public-price")).not.toHaveProperty("verifiedContributor");
+    await memoryPintDropStore.moderate("confirmed-2-peer", "visible");
+    expect((await ask()).items.find((item) => item.id === "public-price")).toHaveProperty("verifiedContributor", true);
+    await profileStore().update(handle, { visibility: "private" });
+    expect((await ask()).items.every((item) => !("verifiedContributor" in item))).toBe(true);
+  });
+
   it.each([
     { status: 200, body: { items: [] } },
     { status: 403, body: { code: "SOCIAL_ADULT_VERIFICATION_REQUIRED", retryable: false } },

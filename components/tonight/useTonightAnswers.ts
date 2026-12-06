@@ -45,7 +45,6 @@ function listingView(
     title: row.title,
     placeName: row.placeName,
     when: laneTimeLabel(row),
-    sourceLabel: links.sourceLabel,
     href: links.primary?.href ?? null,
     external: links.primary?.external ?? false,
     cached: cachedRows?.has(row) ?? false,

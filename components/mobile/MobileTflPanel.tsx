@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { AlertTriangle, CalendarClock, Info, TrainFront } from "lucide-react";
 
-import { CITY_STATUS_UNSOURCED_LABEL, cityStatusSignalSource } from "@/lib/cityStatusSignalSource";
+import PublisherCredit from "@/components/areanews/PublisherCredit";
 import type { MobileTflStatus, Signal } from "./useMobileTflStatus";
 
 const GROUPS = ["Alerts", "Transport", "Events", "Other"] as const;
@@ -17,22 +17,6 @@ function groupFor(signal: Signal): (typeof GROUPS)[number] {
   return "Other";
 }
 
-function freshness(asOf?: string | null): React.ReactNode {
-  if (!asOf) return null;
-  const parsed = new Date(asOf);
-  if (Number.isNaN(parsed.getTime())) return null;
-  return <small className="mobileTflFreshness">Updated {parsed.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</small>;
-}
-
-function SignalSource({ sourceUrl }: { sourceUrl?: string }) {
-  const source = cityStatusSignalSource(sourceUrl);
-  return source ? (
-    <a className="mobileTflSource" href={source.href} target="_blank" rel="noreferrer noopener">{source.label}</a>
-  ) : (
-    <span>{CITY_STATUS_UNSOURCED_LABEL}</span>
-  );
-}
-
 export default function MobileTflPanel({ status }: { status: MobileTflStatus }) {
   const { payload, failed } = status;
 
@@ -44,13 +28,12 @@ export default function MobileTflPanel({ status }: { status: MobileTflStatus }) 
     return <div className="mobileSheetEmpty" role="status"><Info /><strong>{offline ? OFFLINE_ERROR : "TfL updates are unavailable."}</strong><p>The map and venue details still work.</p></div>;
   }
   if (!payload) return <div className="mobileSheetSkeleton" role="status">Checking TfL live status</div>;
-  if (!disrupted.length && !grouped.length) return <div className="mobileSheetEmpty" role="status"><TrainFront /><strong>Nothing disrupting tonight.</strong><p>Checked live for this session.</p>{freshness(payload.asOf)}</div>;
+  if (!disrupted.length && !grouped.length) return <div className="mobileSheetEmpty" role="status"><TrainFront /><strong>Nothing disrupting tonight.</strong><p>Checked live for this session.</p></div>;
 
   return (
     <div className="mobileTflGroups">
-      {freshness(payload.asOf)}
       {disrupted.length ? <section><h3><TrainFront size={16} />Transport</h3><ul>{disrupted.map((line) => <li key={`${line.line}-${line.status}`}><strong>{line.line}</strong><span>{line.status}</span>{line.disruption ? <p>{line.disruption}</p> : null}</li>)}</ul></section> : null}
-      {grouped.map((group) => <section key={group.label}><h3>{group.label === "Events" ? <CalendarClock size={16} /> : <AlertTriangle size={16} />}{group.label}</h3><ul>{group.rows.map((signal, index) => <li key={`${signal.headline}-${index}`}><strong>{signal.headline}</strong>{signal.detail ? <p>{signal.detail}</p> : null}<span>{[signal.timeWindow, signal.areas?.join(", ")].filter(Boolean).join(" · ")}</span><SignalSource sourceUrl={signal.sourceUrl} /></li>)}</ul></section>)}
+      {grouped.map((group) => <section key={group.label}><h3>{group.label === "Events" ? <CalendarClock size={16} /> : <AlertTriangle size={16} />}{group.label}</h3><ul>{group.rows.map((signal, index) => <li key={`${signal.headline}-${index}`}><strong>{signal.headline}</strong>{signal.detail ? <p>{signal.detail}</p> : null}<span>{[signal.timeWindow, signal.areas?.join(", ")].filter(Boolean).join(" · ")}</span><PublisherCredit className="mobileTflSource" sourceUrl={signal.sourceUrl} /></li>)}</ul></section>)}
     </div>
   );
 }

@@ -113,7 +113,7 @@ export default function MobileSharedSheet({
   kicker,
   initialSnap = "half",
   requestedSnap,
-  surface = "glass",
+  surface = "solid",
   mapInteractive = false,
   onClose,
   onDismiss = onClose,
@@ -188,6 +188,8 @@ export default function MobileSharedSheet({
     onSheetDragStart,
     onSheetDragMove,
     onSheetDragEnd,
+    onSheetDragCaptureLost,
+    cancelDrag,
   } = useSheetHeightDrag(finishDismiss);
   const { visibleExit, exitHeight, closeExplicitly } = useSheetExit({
     kind, title, kicker, children, sheetRef, sheetHeight, cancelDismiss,
@@ -263,11 +265,12 @@ export default function MobileSharedSheet({
     };
     window.addEventListener("keydown", onKey);
     return () => {
+      cancelDrag();
       cancelAnimationFrame(frame);
       window.removeEventListener("keydown", onKey);
       if (!returnFocus) previousFocus.current?.focus({ preventScroll: true });
     };
-  }, [initialSnap, kind, openAtSnap, requestEscape, returnFocus]);
+  }, [cancelDrag, initialSnap, kind, openAtSnap, requestEscape, returnFocus]);
 
   // How far the sheet's top edge sits above the viewport bottom, for chrome
   // that docks on it (the live voice bar). Layout height, not the rect: the
@@ -414,12 +417,12 @@ export default function MobileSharedSheet({
           onPointerMove={onSheetDragMove}
           onPointerUp={onSheetDragEnd}
           onPointerCancel={onSheetDragEnd}
+          onLostPointerCapture={onSheetDragCaptureLost}
         >
           <button
             type="button"
             className="mobileSharedSheetDetent"
             aria-label={sheetSnap === "full" ? "Collapse sheet" : "Expand sheet"}
-            onPointerDown={(event) => event.stopPropagation()}
             onClick={() => setSheetSnap(sheetSnap === "full" ? "half" : "full")}
             onKeyDown={(event) => {
               if (event.key === "ArrowUp") setSheetSnap("full");

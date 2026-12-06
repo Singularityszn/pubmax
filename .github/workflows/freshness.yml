@@ -17,7 +17,9 @@ concurrency:
 jobs:
   change-scope:
     name: Freshness change scope
-    runs-on: ubuntu-latest
+    runs-on: >-
+      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
+      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
     timeout-minutes: 5
     outputs:
       run: ${{ steps.scope.outputs.run }}
@@ -62,7 +64,9 @@ jobs:
     needs: change-scope
     if: ${{ always() && (needs.change-scope.result != 'success' || needs.change-scope.outputs.run == 'true') }}
     name: Freshness release gate
-    runs-on: ubuntu-latest
+    runs-on: >-
+      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
+      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
     timeout-minutes: 20
     steps:
       - name: Checkout
@@ -83,7 +87,9 @@ jobs:
     name: Freshness check
     if: ${{ always() }}
     needs: [change-scope, freshness]
-    runs-on: ubuntu-latest
+    runs-on: >-
+      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
+      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
       - name: Fail when a needed job failed or was cancelled

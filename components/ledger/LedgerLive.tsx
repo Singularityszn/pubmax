@@ -2,32 +2,30 @@
 
 import Link from "next/link";
 import type { BarTab } from "@/lib/feed";
-import { priceDateWord } from "@/lib/priceDateWord";
-import { priceSourceOf } from "@/lib/priceSourceLink";
-import PriceSourceName from "@/components/venue/PriceSourceName";
+
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import ReadLedgerButton from "@/components/ledger/ReadLedgerButton";
+import VerifiedContributorMark from "@/components/profile/VerifiedContributorMark";
 import VisitReportPanel from "@/components/visits/VisitReportPanel";
 import VenuePhotoWall from "@/components/venue/VenuePhotoWall";
 import PriceBadge, { PintPriceBadge } from "@/components/PriceBadge";
-import ListedPriceSource from "@/components/venue/ListedPriceSource";
-import VenuePriceThen from "@/components/map/VenuePriceThen";
+
+import { VenuePriceHistory } from "@/components/map/VenuePriceThen";
 import { displayDrinkName } from "@/components/listing/displayCase";
 import { formatGbp } from "@/lib/formatGbp";
-import { formatLedgerDate, type LedgerPintPrice } from "@/lib/ledger";
-import { dropAuthorLabel } from "@/lib/handleDisplay";
-import { PINT_TRUST_LINE } from "@/lib/pintTrust";
-import { pintPriceSplitLine } from "@/lib/pintDropAgreement";
-import { uncheckedPriceLine, venuePriceLane, venuePriceLaneIsDrinkerLog, venuePriceLaneObservedGbp, type VenueBundlePrices, type VenuePriceLane } from "@/lib/venuePriceLane";
+import { type LedgerPintPrice } from "@/lib/ledger";
+import { joinPriceFigures } from "@/lib/pintDropAgreement";
+import { venuePriceLane, venuePriceLaneIsDrinkerLog, venuePriceLaneObservedGbp, type VenueBundlePrices, type VenuePriceLane } from "@/lib/venuePriceLane";
 import type { VenueListedPint } from "@/lib/venueListedPint";
 import type { LedgerPublishedPrice } from "@/lib/ledgerPublishedPrice";
 import type { PricedVenue } from "@/lib/priceUpdates";
-import { HOW_WE_ESTIMATE_HREF, HOW_WE_ESTIMATE_LABEL, priceStandingFor, priceStandingFigure, priceStandingNote } from "@/lib/priceTier";
+import { priceStandingFor, priceStandingFigure } from "@/lib/priceTier";
 import ShareWithFamilyButton from "@/components/ledger/ShareWithFamilyButton";
 import type { VenueClaim } from "@/lib/curation";
 import type { FamilyTableEntry, LedgerEntry, RedactedFamilyEntry } from "@/lib/ledger";
+import type { PriceHistoryObservation } from "@/lib/priceHistory";
 
 // Contributions load separately from the venue document so each read can
 // apply current visibility and the viewer's bearer token. The cache contract
@@ -37,6 +35,7 @@ type LedgerLog = {
   barTab?: BarTab;
   pintPrice?: LedgerPintPrice | null;
   publicPricePresence?: import("@/lib/publicPricePresence").PublicPricePresence;
+  freshDrinkerPrice?: boolean;
   claims: VenueClaim[];
   entries: LedgerEntry[];
   familyEntries: Array<FamilyTableEntry | RedactedFamilyEntry>;
@@ -145,48 +144,30 @@ export function LedgerReadAloud({ intro }: { intro: string[] }) {
   return <ReadLedgerButton text={text} />;
 }
 
-type LedgerPriceVenue = Pick<PricedVenue,
-  "id" | "cheapestPrice" | "cheapestPint" | "prices" | "sourcedPrice"
->;
-
 function LedgerPublishedPriceRecord({ publishedLane, listedPint, venueId }: {
   publishedLane: VenuePriceLane | null;
   listedPint: VenueListedPint | null;
   venueId: string;
 }) {
   const publication = publishedLane?.lane === "sourced"
-    ? { priceGbp: publishedLane.cheapestPrice, sourceUrl: publishedLane.sourcedPrice.sourceUrl,
-        sourceLabel: publishedLane.sourcedPrice.sourceLabel, observedAt: publishedLane.sourcedPrice.observedAt }
+    ? { priceGbp: publishedLane.cheapestPrice }
     : publishedLane?.lane === "listed"
-      ? { ...publishedLane.listed, sourceLabel: publishedLane.listed.publisher }
-      : null;
-  const sourceLabel = typeof publication?.sourceLabel === "string" ? publication.sourceLabel.trim() : "";
+      ? { priceGbp: publishedLane.listed.priceGbp }
+      : publishedLane?.lane === "old"
+        ? { priceGbp: publishedLane.old.priceGbp }
+        : null;
   return publication ? <>
-    <p>Published price</p>
     <p>
       {publication.priceGbp !== null ? <PintPriceBadge priceGbp={publication.priceGbp} venueId={venueId} /> : null}{" "}
-      Cheapest listed pint
-    </p>
-    <p>
-      {sourceLabel ? "Listed by " : null}<PriceSourceName className="ledgerSourceLink" label={sourceLabel} url={publication.sourceUrl} />
-      {priceSourceOf(sourceLabel, publication.sourceUrl).kind === "refused" ? ` ${priceDateWord("read", true)}` : `, ${priceDateWord("read")}`}{" "}
-      <time dateTime={publication.observedAt}>{formatLedgerDate(publication.observedAt)}</time>.
+      Cheapest pint
     </p>
   </> : publishedLane?.lane === "baseline" ? <>
     <p>
       <PintPriceBadge priceGbp={publishedLane.cheapestPrice} venueId={venueId} />{" "}
-      {listedPint?.pintName ? displayDrinkName(listedPint.pintName) : "Cheapest listed pint"}
+      {listedPint?.pintName ? displayDrinkName(listedPint.pintName) : "Cheapest pint"}
     </p>
-    <ListedPriceSource evidence={listedPint ?? publishedLane} />
   </> : publishedLane?.lane === "estimate" ? <>
-    <p>Estimated pint price</p>
     <p>{priceStandingFigure(priceStandingFor({ estimate: publishedLane.estimate }))}</p>
-    <p>{priceStandingNote("estimate")}</p>
-    <p>
-      Modelled from {publishedLane.estimate.sampleSize} published {publishedLane.estimate.sampleSize === 1 ? "price" : "prices"} ({publishedLane.estimate.basis.replaceAll("_", " ")}), calculated on{" "}
-      <time dateTime={publishedLane.estimate.computedAt}>{formatLedgerDate(publishedLane.estimate.computedAt)}</time>.{" "}
-      <Link className="ledgerMapLink" href={HOW_WE_ESTIMATE_HREF}>{HOW_WE_ESTIMATE_LABEL}</Link>
-    </p>
   </> : null;
 }
 
@@ -215,19 +196,14 @@ function ledgerReportLanes(publicPint: LedgerPintPrice | null | undefined) {
   };
 }
 
-/** Who logged the report, in the words its standing allows (decision 9). */
-function ledgerReportAuthor(publicPint: LedgerPintPrice): string {
-  if (publicPint.unchecked) return `${uncheckedPriceLine(publicPint.handle)},`;
-  return `Logged by ${dropAuthorLabel(publicPint.handle)}`;
-}
-
 /** Public reports arrive with the logbook, never in the shared cached document. */
-export function LedgerPriceRecord({ venue, bundle, publishedPrice }: {
-  venue: LedgerPriceVenue;
+export function LedgerPriceRecord({ venueId, sourcedPrice, bundle, publishedPrice, history }: {
+  venueId: string;
+  sourcedPrice: PricedVenue["sourcedPrice"];
   bundle: VenueBundlePrices;
   publishedPrice: LedgerPublishedPrice;
+  history: PriceHistoryObservation[];
 }) {
-  const venueId = venue.id;
   const { listedPint, pintVenue } = publishedPrice;
   const { state, reload } = useLedgerLive();
   const publicPint = state.status === "ready" ? state.log.pintPrice : null;
@@ -237,7 +213,7 @@ export function LedgerPriceRecord({ venue, bundle, publishedPrice }: {
   const priceLane = venuePriceLane(
     pintVenue,
     reportLanes.contributor,
-    venue.sourcedPrice,
+    sourcedPrice,
     readableBundle,
     reportLanes.provisional,
     reportLanes.aged,
@@ -249,16 +225,12 @@ export function LedgerPriceRecord({ venue, bundle, publishedPrice }: {
   const publishedRecord = publicPint && publishedLane?.lane === "estimate" ? null
     : <LedgerPublishedPriceRecord publishedLane={publishedLane} listedPint={listedPint} venueId={venueId} />;
   const reportRecord = publicPint ? <>
-    <p>Public pint report</p>
-    {publicPint.split ? <p>{pintPriceSplitLine(publicPint.split)}</p> : publicPint.priceGbp !== null ? (
+    {publicPint.split ? <p>{joinPriceFigures(publicPint.split.prices)}</p> : publicPint.priceGbp !== null ? (
       <p><PriceBadge>{formatGbp(publicPint.priceGbp)}</PriceBadge>{" "}{displayDrinkName(publicPint.drink) || "Beer"} · Pint</p>
     ) : null}
     <p>
-      {ledgerReportAuthor(publicPint)} on{" "}
-      <time dateTime={publicPint.createdAt}>{formatLedgerDate(publicPint.createdAt)}</time>.{" "}
       <Link className="ledgerMapLink" href={`/p/${encodeURIComponent(publicPint.dropId)}`}>View Pint Drop</Link>
     </p>
-    {PINT_TRUST_LINE[publicPint.state] ? <p>{PINT_TRUST_LINE[publicPint.state]}</p> : null}
   </> : null;
 
   return (
@@ -270,8 +242,8 @@ export function LedgerPriceRecord({ venue, bundle, publishedPrice }: {
         : !priceLane && (state.status === "unavailable" || state.status === "ready") ? <p role="status">
           The price record did not answer just now.{" "}
           <button type="button" className="ledgerMapLink" onClick={reload}>Try again</button>
-        </p> : !priceLane ? <p role="status">Checking the price record.</p> : null}
-      <VenuePriceThen venueId={venueId} currentPriceGbp={currentPriceGbp} />
+        </p> : !priceLane ? <p role="status">Loading…</p> : null}
+      <VenuePriceHistory venueId={venueId} currentPriceGbp={currentPriceGbp} history={history} />
     </section>
   );
 }
@@ -392,6 +364,7 @@ function LedgerLogSections({
                     <span className={`ledgerProvenance ledgerProvenance--${entry.provenance}`}>
                       {entry.provenance === "demo" ? "Demo" : entry.handle}
                     </span>
+                    {entry.verifiedContributor ? <VerifiedContributorMark /> : null}
                   </div>
                   <p className="ledgerEntryNote">{entry.note}</p>
                   {entry.priceLabel ? (

@@ -13,6 +13,7 @@ import { accountBoundFetch, type AccountAuthSnapshot } from "@/lib/accountBoundF
 import { discardBody } from "@/lib/responseBody";
 import { readContributionGateStatus } from "@/lib/contributionGateStatus";
 import { encodeCrawlStory, VIBE_TAGS, type VibeTag } from "@/lib/crawlStory";
+import type { CrawlPriceEvidenceRef } from "@/lib/crawlPriceEvidence";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { useAuth } from "@/components/auth/AuthProvider";
 
@@ -25,6 +26,7 @@ type SaveCrawlStoryStop = {
   venueId: string;
   name: string;
   priceGbp?: number | null;
+  priceEvidence?: CrawlPriceEvidenceRef | null;
 };
 
 type SaveCrawlStoryProps = {
@@ -48,8 +50,8 @@ export default function SaveCrawlStory({ stops, defaultTitle }: SaveCrawlStoryPr
   const [saveError, setSaveError] = useState("");
   const saveRequest = useRef<{ body: string; ownerId: string | null; key: string } | null>(null);
   // A stop price is a price submission, so a priced crawl goes through the
-  // same door as the price form: sign in, a handle and an 18+ answer. The
-  // dialog holds the save and runs it again after the one tap.
+  // same door as the price form: sign in and a handle. The dialog holds the
+  // save and runs it again once the door is through.
   const { requestContribution, contributionGateDialog } = useContributionGate();
   // The same test the route applies (`cleanCrawlStopPrice`): a finite figure
   // of zero or more is a price, anything else is no price at all.
@@ -106,7 +108,11 @@ export default function SaveCrawlStory({ stops, defaultTitle }: SaveCrawlStoryPr
       visibility: "public",
       vibeTags: tags,
       ...(authorHandle && !ownerId ? { authorHandle } : {}),
-      stops: stops.map((stop) => ({ venueId: stop.venueId, priceGbp: stop.priceGbp ?? null })),
+      stops: stops.map((stop) => ({
+        venueId: stop.venueId,
+        priceGbp: stop.priceGbp ?? null,
+        ...(stop.priceEvidence ? { priceEvidence: stop.priceEvidence } : {}),
+      })),
     });
     if (saveRequest.current?.body !== body || saveRequest.current.ownerId !== ownerId) {
       saveRequest.current = { body, ownerId, key: crypto.randomUUID() };

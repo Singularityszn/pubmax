@@ -1,13 +1,12 @@
 import Link from "next/link";
-import PriceSourceName from "@/components/venue/PriceSourceName";
+
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 
 import PriceBadge from "@/components/PriceBadge";
-import { formatObservedDate } from "@/lib/dataFreshnessFormat";
+
 import type { DiscoverBoardRow } from "@/lib/discoverBoard";
 import prefetchVenue from "@/lib/prefetchVenue";
-import { priceStandingNote } from "@/lib/priceTier";
-import { trustPillLabel } from "@/lib/trustPill";
+
 import { formatPrice } from "@/lib/venues";
 import type { Route } from "next";
 
@@ -55,7 +54,7 @@ export default function LeaderboardTable({
                 <span className="srOnly">Rank {entry.rank}</span>
               </td>
               <th scope="row" className="leaderboardName">
-                <Link prefetch={false}
+                <Link<string> prefetch={false}
                   href={entry.mapHref as Route}
                   className="leaderboardPub"
                   onPointerEnter={() => prefetchVenue(entry.venue.id)}
@@ -67,11 +66,7 @@ export default function LeaderboardTable({
                 {entry.venue.cheapestPint ? (
                   <span className="leaderboardPint">{entry.venue.cheapestPint}</span>
                 ) : null}
-                <span className="leaderboardPint leaderboardEvidence">
-                  <PriceSourceName label={entry.publisher.label} url={entry.publisher.url} />
-                  {" · "}
-                  <time dateTime={entry.observedAt}>{formatObservedDate(new Date(entry.observedAt))}</time>
-                </span>
+
               </th>
               <td className="leaderboardPriceHead">
                 <PriceBadge
@@ -80,13 +75,7 @@ export default function LeaderboardTable({
                 >
                   {formatPrice(entry.venue.cheapestPrice)}
                 </PriceBadge>
-                <span
-                  className="leaderboardStanding"
-                  data-standing={entry.standing}
-                  title={priceStandingNote(entry.standing)}
-                >
-                  {trustPillLabel(entry.standing)}
-                </span>
+
               </td>
             </tr>
           ))}

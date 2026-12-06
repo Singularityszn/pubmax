@@ -7,11 +7,12 @@
 import { isModerator } from "@/lib/adminAuth";
 import { publicApiError, publicApiErrorFromStatus } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
-import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
+import { boundedJson, RequestBodyTooLargeError, requireJsonObject } from "@/lib/boundedRequest.server";
 import { callerUserId } from "@/lib/authServer";
 import { occupancyNowFromReports, parseOccupancyLevel } from "@/lib/occupancy";
 import { occupancyStore } from "@/lib/occupancyStore";
 import { isLimited } from "@/lib/pintDrops";
+import { makeIpRateLimiter } from "@/lib/ipRateLimit";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashActor, hashIp } from "@/lib/supabase";
 import { readString } from "@/lib/textClean";
@@ -20,6 +21,7 @@ import { resolveWritableVenueId } from "@/lib/venueWriteTarget.server";
 
 /** A moderator clears a queue a tap at a time, so this is per minute and wide. */
 const MODERATION_WRITE_LIMIT = 60;
+const isActivityLimited = makeIpRateLimiter("tonight-public-activity");
 
 assertServerEnv();
 
@@ -30,13 +32,18 @@ function venueIdFrom(raw: string): string {
 }
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: RouteContext,
 ): Promise<Response> {
   const { id: rawId } = await context.params;
   const venueId = venueIdFrom(rawId);
   if (!venueId) {
     return publicApiError("Choose a venue.", "INVALID_REQUEST", 400);
+  }
+  if (new URL(request.url).searchParams.get("view") === "public-activity") {
+    if (await isActivityLimited(request)) return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429);
+    const { readTonightPubActivity } = await import("@/lib/tonightPubActivity.server");
+    return jsonNoStore(await readTonightPubActivity(venueId));
   }
   try {
     const canonicalId = await resolveCanonicalVenueId(venueId);
@@ -76,7 +83,7 @@ export async function POST(
   if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, { retryable: true });
   let body: Record<string, unknown>;
   try {
-    body = (await boundedJson(request)) as Record<string, unknown>;
+    body = requireJsonObject(await boundedJson(request));
   } catch (error) {
     if (error instanceof RequestBodyTooLargeError) return publicApiError("Request body is too large.", "PAYLOAD_TOO_LARGE", 413);
     return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);

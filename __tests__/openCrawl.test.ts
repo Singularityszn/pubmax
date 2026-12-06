@@ -291,6 +291,12 @@ describe("POST /api/plans/[id]/open-crew", () => {
     });
   });
 
+  it.each(["private", "open", "friends"])("refuses the extra %s publishing option", async (visibility) => {
+    const response = await openCrew(openRequest({ ...GOOD, visibility }), ctx);
+    expect(response.status).toBe(422);
+    expect(routeStore.openWithPlan).not.toHaveBeenCalled();
+  });
+
   it("is the host's alone: a guest seat, no seat and a stranger's seat all answer 404 and write nothing", async () => {
     routeState.role = "guest";
     expect((await openCrew(openRequest(GOOD), ctx)).status).toBe(404);
@@ -324,7 +330,8 @@ describe("POST /api/plans/[id]/open-crew", () => {
   });
 
   it("refuses an unknown body key and a missing idempotency key", async () => {
-    expect((await openCrew(openRequest({ ...GOOD, visibility: "open" }), ctx)).status).toBe(422);
+    expect((await openCrew(openRequest({ ...GOOD, source: "public" }), ctx)).status).toBe(422);
+    expect((await openCrew(openRequest({ ...GOOD, visibility: "friends" }), ctx)).status).toBe(422);
     const noKey = new Request(`http://localhost/api/plans/${PLAN_ID}/open-crew`, {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -400,7 +407,7 @@ describe("a one-pub night", () => {
       observedOn: "2026-08-20",
     });
     expect(stillTrueListedLine(pint)).toBe(
-      "Lager listed £6.20. pint-prices.com, read 20 August 2026.",
+      "Lager: £6.20.",
     );
     expect(stillTrueListedPint({
       priceGbp: 6.2,

@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { openPlanSuggestions } from "./helpers/planDescribeFirst";
 import { storeThemeChoice } from "./helpers/themeClock";
+import { signInForPlanner } from "./helpers/authDoubles";
 
 const MOBILE_VIEWPORTS = [
   { width: 390, height: 844 },
@@ -13,6 +15,7 @@ async function prepareBlankPlan(page: Page): Promise<void> {
     window.localStorage.removeItem("pubmax:nightPatch:v1");
     window.sessionStorage.removeItem("pubmax:plan-draft:v1");
   });
+  await signInForPlanner(page);
 }
 
 test.describe("the first Plan step with consent pending", () => {
@@ -29,12 +32,14 @@ test.describe("the first Plan step with consent pending", () => {
     await page.addInitScript(() => {
       sessionStorage.setItem("pubmax:consent-answer-moment:v1", "second-route");
     });
+    await signInForPlanner(page, { analyticsConsent: "pending" });
     await page.goto("/plan");
 
     const consent = page.getByRole("complementary", { name: "Anonymous analytics choice" });
     const tabBar = page.getByRole("navigation", { name: "Primary" });
     await expect(consent).toBeVisible();
     await expect(tabBar).toBeVisible();
+    await openPlanSuggestions(page);
     await page.getByRole("button", { name: "Step by step" }).tap();
 
     const skip = page.getByRole("button", { name: "Skip for now" });
@@ -61,32 +66,18 @@ test.describe("the first Plan step with consent pending", () => {
   });
 });
 
-test("a new phone plan starts with the description before pub-list import", async ({ page }) => {
+test("a new phone plan offers a blank crawl before pub-list import", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await prepareBlankPlan(page);
   await page.goto("/plan");
 
-  const description = page.getByRole("textbox", { name: "Where, how many, what budget" });
-  const submit = page.getByRole("button", { name: "Plan it", exact: true });
-  const importDoor = page.getByRole("button", { name: "Import a pub list", exact: true });
-  // A priced route leads the page, with each price's source, ahead of the
-  // field and every option (#3035).
-  const starter = page.locator(".planStarter");
-  await expect(starter).toContainText("each for pints");
-  await expect(starter).toContainText("Source read");
-  await expect(description).toBeVisible();
-  await expect(submit).toBeInViewport();
-  const starterBox = await starter.boundingBox();
-  const descriptionBox = await description.boundingBox();
-  const submitBox = await submit.boundingBox();
-  const importBox = await importDoor.boundingBox();
-  expect(starterBox).not.toBeNull();
-  expect(descriptionBox).not.toBeNull();
-  expect(submitBox).not.toBeNull();
-  expect(importBox).not.toBeNull();
-  expect(starterBox!.y + starterBox!.height).toBeLessThanOrEqual(descriptionBox!.y);
-  expect(importBox!.y).toBeGreaterThan(submitBox!.y + submitBox!.height);
-  expect(descriptionBox!.y + descriptionBox!.height).toBeLessThan(844);
+  const start = page.getByRole("button", { name: "Build a crawl", exact: true });
+  const importDoor = page.getByRole("button", { name: "Import pub list", exact: true });
+  await expect(start).toBeInViewport();
+  await expect(page.getByRole("textbox", { name: "Where, how many, what budget" })).toHaveCount(0);
+  await start.click();
+  await expect(page.getByRole("searchbox", { name: "Find a pub" })).toBeInViewport();
+  await expect(page.getByRole("list", { name: "Stops, in walking order" })).toHaveCount(0);
 
   await expect(async () => {
     await importDoor.click();
@@ -114,7 +105,7 @@ for (const viewport of MOBILE_VIEWPORTS) {
       // are read off the document rather than typed here, so a governed token
       // change moves this assertion with it instead of rotting it: the claim
       // is that the head takes the launch scale, not that the scale is 1.12.
-      const phoneStyles = await page.locator(".planPage__intro h1").evaluate((heading) => {
+      const phoneStyles = await page.getByRole("heading", { name: "Plan a pub crawl" }).evaluate((heading) => {
         const style = getComputedStyle(heading);
         const root = getComputedStyle(document.documentElement);
         const fontSize = Number.parseFloat(style.fontSize);
@@ -137,11 +128,11 @@ for (const viewport of MOBILE_VIEWPORTS) {
       );
     }
 
-    // /plan opens on the describe-first question; the wizard this test
-    // measures sits behind that entry surface's "Step by step" link.
+    // The wizard sits behind "Step by step" on the suggestions form.
     // Clicking it can scroll the link itself into view first; the wizard is
     // its own fresh opening screen, so reset to the top before measuring
     // its layout, the same as any other screen transition would start.
+    await openPlanSuggestions(page);
     await page.getByRole("button", { name: "Step by step" }).click();
     await page.evaluate(() => window.scrollTo(0, 0));
 

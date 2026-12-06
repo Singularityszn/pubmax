@@ -2,7 +2,7 @@
 
 Status: Retired pre-implementation security model for the Clerk and Yoti
 Verified Social Night Loop. It is retained as historical context. The shipped
-Social access path uses Supabase identity and the adult-answer policy in
+Social access path uses Supabase identity and the active account and handle policy in
 `lib/socialAccessServer.ts` and `lib/socialLaunch.ts`; rollout policy lives in
 [`docs/SOFT_LAUNCH_RUNBOOK.md`](../SOFT_LAUNCH_RUNBOOK.md).
 
@@ -16,7 +16,7 @@ Social must:
 - prevent identity, age, friendship, ownership, and consent claims from being supplied by the client;
 - keep exact venue, movement, imported-place, direct-message, and safe-home context out of public surfaces;
 - let people report harm without granting them a one-tap eraser;
-- hold unchecked content when moderation dependencies fail;
+- follow the [Social image rules](../rules/lib-images-uploads-and-photo-walls.md#social-image-checks) for publication;
 - preserve enough case evidence for accountable moderation while honouring export and erasure;
 - avoid presenting AI, contextual data, or safety tools as people or emergency monitoring;
 - keep analytics consented, low-cardinality, and detached from content or precise location.
@@ -127,9 +127,8 @@ Controls:
 
 - Validate file type from bytes, size, dimensions, ownership, and moderation state before use.
 - Store originals privately, strip unsafe metadata from published derivatives, and deliver through short-lived grants.
-- Keep tag proposals private until the named product owner approves.
-- Removing approval removes the identity link from every derivative surface.
-- Hold media from publication while moderation is unavailable or unresolved.
+- Publish tags immediately.
+- Publish photos and videos without an automatic content check. Reports allow staff to remove reported illegal content.
 - Revoke delivery and queue durable deletion when content or account is erased.
 - Escalate non-consensual intimate media and child-safety reports immediately.
 
@@ -140,8 +139,8 @@ Threats include targeted harassment, doxxing, hate, threats, spam, brigading, re
 Controls:
 
 - Use rate limits by stable actor and action, with stricter limits for new or recently verified accounts.
-- Run OpenAI omni moderation after submission and hold content until a decision succeeds.
-- Re-moderate changed text, media, and quoted context. Keep immutable edit and moderation audit metadata.
+- Follow the [Social image rules](../rules/lib-images-uploads-and-photo-walls.md#social-image-checks) for publication.
+- Keep immutable edit and moderation audit metadata.
 - Queue reports without automatic hiding. Only authorised moderators hide, restore, suspend, or resolve.
 - Deduplicate report actions without discarding independent evidence.
 - Provide block and comment-lock controls without creating popularity ranking.

@@ -1,5 +1,23 @@
 import type { PlanState } from "@/lib/plan";
 
+export function formatPlanStartLabel(startTime: string, month: "short" | "long" = "short"): string {
+  const parsed = Date.parse(startTime);
+  if (!Number.isFinite(parsed)) return "Time to be confirmed";
+  const date = new Date(parsed);
+  const day = date.toLocaleDateString("en-GB", {
+    timeZone: "Europe/London",
+    weekday: "short",
+    day: "numeric",
+    month,
+  });
+  const time = date.toLocaleTimeString("en-GB", {
+    timeZone: "Europe/London",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  return `${day}, ${time}`;
+}
+
 export type PlanPresentation = {
   memberId: string;
   canEdit: boolean;

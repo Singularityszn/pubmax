@@ -5,8 +5,7 @@
 //                                    → 200 RoundState | 400/403/404/409
 //   POST { action: "close",  handle } → 200 RoundState | 400/403/404
 //   POST { action: "recordSpend", ... } as JSON, or multipart with a `payload`
-//   JSON field and the `receipt_photo` bill. Only a billed drink line becomes a
-//   community price; without the bill every line stays in the Round's diary.
+//   JSON field and an optional `receipt_photo`. Saving a Round keeps its prices in the diary.
 //
 // The GET is what the Round page polls (~10s while open + on focus) — live-ness by
 // polling, the repo convention (the notifications bell polls; no websockets). It is
@@ -30,7 +29,7 @@ import {
 import { submitCommunityPrice } from "@/lib/communityPriceStore";
 import { resolveMessageHandle } from "@/lib/messageAuth";
 import { isLimited } from "@/lib/pintDrops";
-import { priceNeedsReceipt } from "@/lib/pintDropReceipt";
+import { shareRoundPrice } from "@/lib/shareRoundPrice.server";
 import { gateHandleAction } from "@/lib/profileOwnership";
 import { receiptPhotoRefusal } from "@/lib/receiptPhoto.server";
 import {
@@ -43,7 +42,6 @@ import {
   cleanNewRoundSpend,
   firstPartyPriceItems,
   isValidRoundCode,
-  type NewRoundSpendItem,
   type RoundSpendDTO,
   type RoundState,
 } from "@/lib/rounds";
@@ -243,19 +241,6 @@ async function promoteReadyRoundPrices(input: {
   return roundStateResponse(input.request, state);
 }
 
-// The account a drink line is promoted under, or null when the spend stays in
-// the diary. Without the bill a drink line is a diary figure, never a price.
-function billedPromotionOwner(
-  contributor: ContributionIdentityResolution | null,
-  observed: readonly NewRoundSpendItem[],
-  receipt: File | null,
-): string | null {
-  if (!contributor?.ok) return null;
-  const unbilled =
-    !receipt && observed.some((item) => priceNeedsReceipt(item.pricePence / 100));
-  return unbilled ? null : contributor.actor;
-}
-
 function promotionErrorResponse(error: RoundWriteError): Response {
   return error === "forbidden"
     ? publicApiError("This saved round belongs to another account.", "FORBIDDEN", 403)
@@ -288,9 +273,6 @@ async function recordSpend(
   body: Record<string, unknown>,
   receipt: File | null,
 ): Promise<Response> {
-  // A NEW PRICE COMES WITH THE BILL (captain 7 Sept 2026, lib/pintDropReceipt.ts),
-  // here as at the other two price doors. A bill that is not a photo is
-  // refused before anything is written.
   const receiptRefusal = await receiptPhotoRefusal(receipt);
   if (receiptRefusal) return publicApiError(receiptRefusal, "INVALID_REQUEST", 400);
   const store = roundsStore();
@@ -328,12 +310,11 @@ async function recordSpend(
   ) {
     return jsonNoStore(contributor.body, { status: contributor.httpStatus });
   }
-  const promotionOwner = billedPromotionOwner(contributor, observed, receipt);
+  const promotionOwner = contributor?.ok ? contributor.actor : null;
   const result = await store.recordSpend(code, {
     ...spendInput,
     receipt,
-    initialPromotionStatus:
-      observed.length > 0 && promotionOwner ? "pending" : "diary_only",
+    initialPromotionStatus: "diary_only",
     ...(promotionOwner ? { promotionActor: promotionOwner } : {}),
   });
   if (!result.ok) return errorResponse(result.error);
@@ -350,7 +331,12 @@ async function recordSpend(
       ? publicApiError(message, refusal.code, contributor.httpStatus, options)
       : publicApiErrorFromStatus(message, contributor.httpStatus, options);
   }
-  if (!promotionOwner) return roundStateResponse(request, result.state);
+  // Only resume prices already queued by an older client before the diary became private by default.
+  const prior = result.state.spends.find((spend) => spend.clientRef === clean.clientRef);
+  if (!promotionOwner || !prior?.items.some((item) =>
+    item.promotionStatus === "pending" || item.promotionStatus === "ready")) {
+    return roundStateResponse(request, result.state);
+  }
   const owner = await store.claimSpendPromotionOwner(
     code,
     clean.clientRef,
@@ -471,6 +457,12 @@ export async function POST(request: Request, ctx: Ctx): Promise<Response> {
       return result.ok
         ? roundStateResponse(request, result.state)
         : errorResponse(result.error);
+    }
+    case "sharePrice": {
+      const contributor = await resolveContributionIdentity(request);
+      if (!contributor.ok) return jsonNoStore(contributor.body, { status: contributor.httpStatus });
+      const result = await shareRoundPrice(store, state, memberHandle, contributor, body);
+      return result instanceof Response ? result : roundStateResponse(request, result);
     }
     case "recordSpend":
       return recordSpend(request, code, memberHandle, body, receipt);

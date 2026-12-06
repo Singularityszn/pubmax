@@ -39,7 +39,7 @@ export default function PicksAlternatives({
       <ul className="picksAlternativesList">
         {ways.map((way) => (
           <li key={way.key}>
-            <Link
+            <Link<string>
               prefetch={false}
               href={way.href}
               className="picksAlternativesLink pressable"

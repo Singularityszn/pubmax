@@ -92,6 +92,30 @@ function StrictModal() {
   ) : null;
 }
 
+// A modal that takes the whole screen, like Summon or Table Request: opening
+// it dismisses the transient popovers beneath, so the reader never faces a
+// stack of chrome they cannot reach.
+function ExclusiveModal() {
+  const [open, setOpen] = useState(true);
+  const modalRef = useRef<HTMLElement>(null);
+  useFocusTrap(open, modalRef, "strict-modal");
+  useDismissOnEscape(open, () => setOpen(false), modalRef, false, true);
+  return open ? (
+    <section ref={modalRef} className="escapeOwnershipModal" role="dialog" aria-modal="true" aria-label="Summon mates">
+      <button type="button">Send</button>
+    </section>
+  ) : null;
+}
+
+// A panel whose dismissal records a decision - the first-visit card's "not
+// now" or a prompt's dismissal - survives an exclusive takeover.
+function PersistentPanel() {
+  const [open, setOpen] = useState(true);
+  const panelRef = useRef<HTMLElement>(null);
+  useDismissOnEscape(open, () => setOpen(false), panelRef, false, false, true);
+  return open ? <aside ref={panelRef} className="persistentNotice">First visit</aside> : null;
+}
+
 let host: HTMLDivElement;
 let root: Root;
 
@@ -178,6 +202,43 @@ describe("one Escape leaves one map layer", () => {
     } finally {
       act(() => modalRoot.unmount());
       modalHost.remove();
+    }
+  });
+
+  it("a screen-covering modal closes the open popovers beneath it, not just the one", () => {
+    openTray();
+    const trigger = control<HTMLButtonElement>(".mapLayersFab");
+    activateWithKeyboard(trigger);
+    expect(document.querySelector(".mapLayersPanel")).not.toBeNull();
+
+    const modalHost = document.body.appendChild(document.createElement("div"));
+    const modalRoot = createRoot(modalHost);
+    try {
+      act(() => modalRoot.render(<ExclusiveModal />));
+      expect(document.querySelector(".mapLayersPanel")).toBeNull();
+      expect(host.querySelector(".mapToolbarDrinkChoices")).toBeNull();
+      expectHeldJourney();
+    } finally {
+      act(() => modalRoot.unmount());
+      modalHost.remove();
+    }
+  });
+
+  it("a screen-covering modal leaves a persistent panel the reader never dismissed", () => {
+    const noticeHost = document.body.appendChild(document.createElement("div"));
+    const noticeRoot = createRoot(noticeHost);
+    const modalHost = document.body.appendChild(document.createElement("div"));
+    const modalRoot = createRoot(modalHost);
+    try {
+      act(() => noticeRoot.render(<PersistentPanel />));
+      expect(document.querySelector(".persistentNotice")).not.toBeNull();
+      act(() => modalRoot.render(<ExclusiveModal />));
+      expect(document.querySelector(".persistentNotice")).not.toBeNull();
+    } finally {
+      act(() => modalRoot.unmount());
+      act(() => noticeRoot.unmount());
+      modalHost.remove();
+      noticeHost.remove();
     }
   });
 

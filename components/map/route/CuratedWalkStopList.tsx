@@ -6,7 +6,7 @@ import CompactVenuePrice from "@/components/map/CompactVenuePrice";
 import type { CuratedWalk } from "@/lib/curatedWalk";
 import type { CuratedWalkPubs, CuratedWalkStopPubs } from "@/lib/curatedWalkPubs";
 import { formatGbp } from "@/lib/formatGbp";
-import { formatTrustDate } from "@/lib/trustPill";
+
 import { formatLogNearbyDistance } from "@/lib/mapLogIntent";
 
 function scrollParent(node: HTMLElement): HTMLElement | null {
@@ -95,7 +95,7 @@ export default function CuratedWalkStopList({ walk, pubs, selectedStopId, select
               }}
             >
               <span className="stopNumber">{index + 1}</span>
-              <span><strong>{stop.name}</strong>{note ? <small>{note}</small> : null}{group?.cheapestEvidence ? <small>{group.cheapestEvidence.venueName} · {group.cheapestEvidence.source} · {formatTrustDate(Date.parse(group.cheapestEvidence.observedAt))}</small> : null}</span>
+              <span><strong>{stop.name}</strong>{note ? <small>{note}</small> : null}</span>
               <span className="curatedWalkStopPubs" data-pending={pubs.total === 0 || undefined}>
                 {group?.rows.length ? (
                   <>
@@ -113,7 +113,6 @@ export default function CuratedWalkStopList({ walk, pubs, selectedStopId, select
                       <span className="curatedWalkPubName">{row.name}</span>
                       {typeof row.distanceKm === "number" ? <span className="curatedWalkPubDistance">{formatLogNearbyDistance(row.distanceKm)}</span> : null}
                       <CompactVenuePrice priceLabel={row.priceLabel} anchor={row.anchor} band={row.priceBand ?? null} className="curatedWalkPubPrice" />
-                      {row.priceQualification ? <small className="curatedWalkPubQualification">{row.priceQualification}</small> : null}
                     </button>
                   </li>
                 ))}

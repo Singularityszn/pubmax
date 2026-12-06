@@ -1,7 +1,10 @@
-import { describe, it, expect } from "vitest";
+import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 
-import { BEERS, normalizeBeer, priceForBeer } from "@/lib/beers";
-import type { Venue, VenuePrice } from "@/lib/venues";
+import { defined } from "@/__tests__/helpers/defined";
+import { BEERS, favoritePintPriceEvidence, normalizeBeer, priceForBeer } from "@/lib/beers";
+import { mergePriceUpdates } from "@/lib/priceUpdates";
+import { slimVenueToPin } from "@/lib/slimPins";
+import { mergeVenueDrops, type SummaryDrop, type Venue, type VenuePrice } from "@/lib/venues";
 
 function makeRow(overrides: Partial<VenuePrice> = {}): VenuePrice {
   return {
@@ -84,10 +87,18 @@ describe("normalizeBeer", () => {
 });
 
 describe("priceForBeer", () => {
-  it("picks the minimum matching price", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-01T00:00:00.000Z"));
+  });
+
+  afterEach(() => vi.useRealTimers());
+
+  it("picks the minimum matching pint price", () => {
     const venue = makeVenue([
       makeRow({ pint_name: "Guinness", price_gbp: 6.4 }),
       makeRow({ pint_name: "GUINNESS DRAUGHT", price_gbp: 5.9 }),
+      makeRow({ pint_name: "Guinness", measure: "half", price_gbp: 3.1 }),
       makeRow({ pint_name: "Peroni", price_gbp: 5.2 }),
     ]);
     expect(priceForBeer(venue, "guinness")).toBe(5.9);
@@ -96,5 +107,155 @@ describe("priceForBeer", () => {
   it("returns null when the venue serves no matching beer", () => {
     const venue = makeVenue([makeRow({ pint_name: "Peroni", price_gbp: 5.2 })]);
     expect(priceForBeer(venue, "guinness")).toBeNull();
+  });
+
+  it("selects current evidence before the minimum, retaining its publisher and day", () => {
+    const venue = makeVenue([
+      makeRow({ pint_name: "Guinness", price_gbp: 4, scraped_at_values: "2026-01-01" }),
+      makeRow({
+        pint_name: "Guinness", price_gbp: 6,
+        scraped_at_values: "2026-11-01", pub_url: "https://pint-prices.com/pub/test-arms",
+      }),
+    ]);
+    expect(priceForBeer(venue, "guinness")).toBe(6);
+    expect(favoritePintPriceEvidence(venue, "guinness")).toEqual({
+      priceGbp: 6,
+      publisher: { label: "Pint Prices", url: "https://pint-prices.com/pub/test-arms" },
+      observedAt: "2026-11-01T00:00:00.000Z",
+    });
+  });
+
+  it("keeps a listing at 180 days and excludes it immediately afterwards", () => {
+    vi.setSystemTime(new Date("2026-11-28T00:00:00.000Z"));
+    const venue = makeVenue([
+      makeRow({ pint_name: "Guinness", price_gbp: 5, scraped_at_values: "2026-06-01" }),
+    ]);
+    expect(priceForBeer(venue, "guinness")).toBe(5);
+    vi.setSystemTime(new Date("2026-11-28T00:00:00.001Z"));
+    expect(priceForBeer(venue, "guinness")).toBeNull();
+    expect(favoritePintPriceEvidence(venue, "guinness")).toBeNull();
+  });
+
+  it("reads the selected pint's flat evidence before detail hydration", () => {
+    const pin = slimVenueToPin({
+      id: "venue-new-moon", name: "The New Moon", lat: 51.5, lng: -0.1,
+      borough: "Camden", cheapestPrice: 4.2, cheapestPint: "Guinness", measure: "pint",
+      priceSource: "Guinndex", priceObservedAt: "2026-10-01",
+    });
+    expect(priceForBeer(pin, "guinness")).toBe(4.2);
+    expect(favoritePintPriceEvidence(pin, "guinness")).toEqual({
+      priceGbp: 4.2, publisher: { label: "Guinndex", url: null }, observedAt: "2026-10-01",
+    });
+    expect(priceForBeer(pin, "peroni")).toBeNull();
+    expect(favoritePintPriceEvidence(pin, "peroni")).toBeNull();
+    for (const overrides of [
+      { measure: "half" },
+      { cheapestPint: "Guinness 330ml bottle" },
+      { priceObservedAt: "2026-01-01" },
+      { cheapestPrice: null },
+      { cheapestPrice: Number.NaN },
+      { cheapestPrice: 0 },
+    ]) {
+      expect(priceForBeer({ ...pin, ...overrides }, "guinness")).toBeNull();
+      expect(favoritePintPriceEvidence({ ...pin, ...overrides }, "guinness")).toBeNull();
+    }
+  });
+
+  it("does not use flat evidence to replace refused or different priced rows", () => {
+    const venue = {
+      ...makeVenue([makeRow({ pint_name: "Guinness", price_gbp: 5, scraped_at_values: "2026-01-01" })]),
+      cheapestPrice: 4.2, cheapestPint: "Guinness", priceSource: "Guinndex", priceObservedAt: "2026-10-01",
+    };
+    expect(priceForBeer(venue, "guinness")).toBeNull();
+    expect(favoritePintPriceEvidence(venue, "guinness")).toBeNull();
+    venue.prices = [makeRow({ pint_name: "Peroni", price_gbp: 5 })];
+    expect(priceForBeer(venue, "guinness")).toBeNull();
+    expect(favoritePintPriceEvidence(venue, "guinness")).toBeNull();
+  });
+
+  it("keeps a matching corroborated pint when detailed listings load", () => {
+    const pin = slimVenueToPin({
+      id: "venue-test-arms", name: "The Test Arms", lat: 51.5, lng: -0.1,
+      borough: "Camden", cheapestPrice: 4.2, cheapestPint: "Guinness", measure: "pint",
+      priceSource: "Guinndex", priceObservedAt: "2026-10-01",
+    });
+    const detail = { ...pin, prices: [makeRow({
+      pint_name: "Guinness", price_gbp: 4.2, scraped_at_values: "2026-10-01",
+    })] };
+    const drops: SummaryDrop[] = ["drinker-one", "drinker-two"].map((authorityKey) => ({
+      drink: "Guinness", priceGbp: 3.5, measure: "pint", passedDownNote: "", provenance: "contributor",
+      createdAt: "2026-11-30T12:00:00.000Z", authorityKey,
+    }));
+    const [mergedPin, mergedDetail] = mergeVenueDrops([pin, detail], new Map([[pin.id, drops]]));
+    const evidence = {
+      priceGbp: 3.5,
+      publisher: { label: "Corroborated Pint Drop", url: null },
+      observedAt: "2026-11-30T12:00:00.000Z",
+    };
+    expect(favoritePintPriceEvidence(defined(mergedPin), "guinness")).toEqual(evidence);
+    expect(favoritePintPriceEvidence(defined(mergedDetail), "guinness")).toEqual(evidence);
+  });
+
+  it.each([
+    { drink: "Guinness", priceGbp: 3.5, measure: "pint", expected: "drop" },
+    { drink: "Guinness", priceGbp: 4.2, measure: "pint", expected: "drop" },
+    { drink: "Guinness", priceGbp: 5, measure: "pint", expected: "listing" },
+    { drink: "Peroni", priceGbp: 3.5, measure: "pint", expected: "unavailable" },
+    { drink: "Peroni", priceGbp: 4.2, measure: "pint", expected: "unavailable" },
+    { drink: "Peroni", priceGbp: 5, measure: "pint", expected: "listing" },
+    { drink: "Guinness", priceGbp: 3.5, measure: "half", expected: "drop" },
+  ])("keeps $drink at £$priceGbp paired with its own evidence over a $measure listing", ({ drink, priceGbp, measure, expected }) => {
+    const pin = slimVenueToPin({
+      id: "venue-new-moon", name: "The New Moon", lat: 51.5, lng: -0.1,
+      borough: "Camden", cheapestPrice: 4.2, cheapestPint: "Guinness", measure,
+      priceSource: "Guinndex", priceObservedAt: "2026-10-01",
+    });
+    const drops: SummaryDrop[] = ["drinker-one", "drinker-two"].map((authorityKey) => ({
+      drink, priceGbp, measure: "pint", passedDownNote: "", provenance: "contributor",
+      createdAt: "2026-11-30T12:00:00.000Z", authorityKey,
+    }));
+    const venue = defined(mergeVenueDrops([pin], new Map([[pin.id, drops]]))[0]);
+    const evidence = expected === "unavailable" ? null : expected === "drop" ? {
+      priceGbp,
+      publisher: { label: "Corroborated Pint Drop", url: null },
+      observedAt: "2026-11-30T12:00:00.000Z",
+    } : {
+      priceGbp: 4.2,
+      publisher: { label: "Guinndex", url: null },
+      observedAt: "2026-10-01",
+    };
+    expect(favoritePintPriceEvidence(venue, "guinness")).toEqual(evidence);
+    expect(priceForBeer(venue, "guinness")).toBe(evidence?.priceGbp ?? null);
+    const overridden = defined(mergePriceUpdates([venue], [{
+      venueKey: pin.id, price: priceGbp,
+      source: { label: "Pub menu", url: "https://example.com/menu" },
+      observedAt: "2026-11-30T18:00:00.000Z",
+    }], (entry) => entry.id)[0]);
+    expect(favoritePintPriceEvidence(overridden, "guinness")).toBeNull();
+    expect(priceForBeer(overridden, "guinness")).toBeNull();
+  });
+
+  it("withholds drinkless sourced overrides without discarding intact price rows", () => {
+    const pin = slimVenueToPin({
+      id: "venue-new-moon", name: "The New Moon", lat: 51.5, lng: -0.1,
+      borough: "Camden", cheapestPrice: 4.2, cheapestPint: "Guinness", measure: "pint",
+      priceSource: "Guinndex", priceObservedAt: "2026-10-01",
+    });
+    const row = makeRow({
+      pint_name: "Guinness", price_gbp: 4.2, scraped_at_values: "2026-10-01",
+      pub_url: "https://pint-prices.com/pub/new-moon",
+    });
+    const [overriddenPin, overriddenDetail] = mergePriceUpdates([pin, { ...pin, prices: [row] }], [{
+      venueKey: pin.id, price: 3,
+      source: { label: "Pub menu", url: "https://example.com/menu" },
+      observedAt: "2026-11-30T12:00:00.000Z",
+    }], (venue) => venue.id);
+    expect(favoritePintPriceEvidence(defined(overriddenPin), "guinness")).toBeNull();
+    expect(priceForBeer(defined(overriddenPin), "guinness")).toBeNull();
+    expect(favoritePintPriceEvidence(defined(overriddenDetail), "guinness")).toEqual({
+      priceGbp: 4.2,
+      publisher: { label: "Pint Prices", url: "https://pint-prices.com/pub/new-moon" },
+      observedAt: "2026-10-01T00:00:00.000Z",
+    });
   });
 });

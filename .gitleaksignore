@@ -65,3 +65,12 @@ c7354856c41b28f43636502474a1092bad3717ed:__tests__/rateLimitRefusalsUnchargedMig
 
 # launch-video README env template: every value is an empty string
 d35fb69c6d4626fe4cb02df4cfdc52cf6443d26d:video/launch/README.md:generic-api-key:148
+
+# variable assignment, not a secret value
+196a24e8e605948571686452dd15992737a9f148:playwright.config.ts:generic-api-key:80
+c2925b6c4a01a1d932d054e9d468aa5b97d6ec2a:playwright.config.ts:generic-api-key:80
+5d75c8119198ed5ae2ee9164bf32165e80903cf6:playwright.config.ts:generic-api-key:80
+0695765bb45e8d97027c4fbbeb29cb1735ac0adb:playwright.config.ts:generic-api-key:95
+# Plan invite share tests: hex invite-token fixture, not a credential
+e09fc7fb7d97b3cf6a0b0899f5478711e6d2d200:__tests__/shareBarContentShared.test.tsx:generic-api-key:151
+fb14d3903fe2988349046337fdea671fad3c9eac:__tests__/shareBarContentShared.test.tsx:generic-api-key:257

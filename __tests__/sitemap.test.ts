@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
+import { describe, it, expect, beforeAll, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 import { execFileSync } from "node:child_process";
@@ -33,8 +33,8 @@ const NEWEST_UPDATE = PUBLIC_UPDATES.map((update) => update.date).toSorted().at(
 const DAY_AFTER_NEWEST_UPDATE = new Date(Date.parse(`${NEWEST_UPDATE}T00:00:00Z`) + 86_400_000)
   .toISOString().slice(0, 10);
 
-// The number of UNCONDITIONAL static hub URLs the generator emits while Social
-// is gated (the fixed list in app/sitemap.ts minus /social). Kept here so a
+// The number of static hub URLs the generator emits (the fixed list in
+// app/sitemap.ts). Kept here so a
 // change to that list is a conscious test edit. Includes /about (founder story
 // + press kit hub), /founders (the numbered public wall of the first hundred
 // claimed handles), the two legal content pages (/privacy, /terms), the data
@@ -43,12 +43,9 @@ const DAY_AFTER_NEWEST_UPDATE = new Date(Date.parse(`${NEWEST_UPDATE}T00:00:00Z`
 // expects to be able to open, /spoons-value, the national Wetherspoon units-per-tenner ranking,
 // /price-pulse, the weekly Price Pulse and its "Where your £6 goes" explainer, and
 // /time-machine, the pint price time machine over the dated history file.
-// The public /feedback, /updates and /pal pages also belong in this list, and
-// so does /today since its ISR stale window is one hour (SEO audit #2126).
-// /press and /pub-crawl-cost are the two pages other sites are asked to link
-// to (docs/growth/BACKLINK_PLAYBOOK.md). /tools is the public pub comparison
-// explanation and form; personal choices never enter its URL. /guides is the
-// pub of the week, short crawl guides and the oldest cited pubs.
+// The public /feedback, /updates and /pal pages also belong in this list.
+// /pub-crawl-cost is the public calculator. /guides carries pub of the week,
+// short crawl guides and the oldest cited pubs.
 //
 // /pint-index is NOT here. Captain decision D10 holds its row until a month
 // carries the admission floor of priced pubs in at least one borough, and the
@@ -56,7 +53,7 @@ const DAY_AFTER_NEWEST_UPDATE = new Date(Date.parse(`${NEWEST_UPDATE}T00:00:00Z`
 // row returning is a conscious test edit, the same as a change to the list
 // above; the gate itself is proved in both directions by the fixture-driven
 // describe at the foot of this file. The ROUTE is unaffected either way.
-const STATIC_HUB_COUNT = 27;
+const STATIC_HUB_COUNT = 25;
 
 // Wave S1.2 — sitemap sanity. Runs the real generator against the bundled
 // dataset (process.cwd() is the repo root in tests, so public/data/*.json is
@@ -151,6 +148,9 @@ async function expectedCounts(): Promise<ExpectedCounts> {
 }
 
 describe("sitemap()", () => {
+  it("includes the public Guinness index", async () => {
+    expect((await sitemap()).some((entry) => entry.url === `${SITE}/guinness-index`)).toBe(true);
+  });
   let entries: MetadataRoute.Sitemap;
   let urls: string[];
   let expected: ExpectedCounts;
@@ -160,15 +160,10 @@ describe("sitemap()", () => {
     urls.filter((u) => u.startsWith(`${SITE}${prefix}`)).length;
 
   beforeAll(async () => {
-    vi.stubEnv("PUBMAX_SOCIAL_FRIENDS_LAUNCH", "0");
     entries = await sitemap();
     urls = entries.map((e) => e.url);
     expected = await expectedCounts();
     areaLandings = await loadAreaLandings();
-  });
-
-  afterAll(() => {
-    vi.unstubAllEnvs();
   });
 
   it("emits exactly the dataset-derived total (no silent coverage loss)", () => {
@@ -185,9 +180,9 @@ describe("sitemap()", () => {
     }
   });
 
-  it("lists every dated Pint Index edition, whatever the live month holds", () => {
+  it("lists published Pint Index editions and omits the retired June page", () => {
     expect(familyCount("/pint-index/")).toBe(expected.editions);
-    expect(expected.editions).toBeGreaterThan(0);
+    expect(urls).not.toContain(`${SITE}/pint-index/2026-06`);
   });
 
   // D10: the shipped snapshot is empty, so the hub row is held. The route is
@@ -209,7 +204,6 @@ describe("sitemap()", () => {
       "/about",
       "/spoons-value",
       "/price-pulse",
-      "/press",
       "/pub-crawl-cost",
     ]) {
       expect(urls).toContain(`${SITE}${hub}`);
@@ -222,17 +216,17 @@ describe("sitemap()", () => {
   });
 
   it("lists the brand-relevant discovery routes a stranger can be sent to", () => {
-    for (const hub of ["/", "/map", "/tonight", "/about", "/how-we-estimate", "/feedback", "/updates"]) {
+    for (const hub of ["/", "/map", "/social?tab=discover", "/about", "/how-we-estimate", "/feedback", "/updates"]) {
       expect(urls).toContain(`${SITE}${hub}`);
     }
   });
 
   it("uses editorial dates for legal pages and omits unknown dates", () => {
-    for (const [path, date] of [["/terms", "2026-11-04"], ["/privacy", "2026-11-22"], ["/account/delete", "2026-11-22"]]) {
+    for (const [path, date] of [["/terms", "2026-12-02"], ["/privacy", "2026-12-02"], ["/account/delete", "2026-11-22"]]) {
       const entry = entries.find((item) => item.url === `${SITE}${path}`);
       expect(new Date(entry!.lastModified!).toISOString().slice(0, 10)).toBe(date);
     }
-    for (const path of ["/about", "/feedback", "/pal", "/how-we-estimate", "/press", "/pub-crawl-cost", "/crawls", "/tools", "/places", "/credits", "/founders", ...landmarks.map((landmark) => `/landmark/${landmark.id}`)]) {
+    for (const path of ["/about", "/feedback", "/pal", "/how-we-estimate", "/pub-crawl-cost", "/crawls", "/places", "/credits", "/founders", ...landmarks.map((landmark) => `/landmark/${landmark.id}`)]) {
       const entry = entries.find((item) => item.url === `${SITE}${path}`);
       expect(entry, path).toBeDefined();
       expect(entry!.lastModified, path).toBeUndefined();
@@ -283,7 +277,9 @@ describe("sitemap()", () => {
     expect(urls).not.toContain(`${SITE}/choose-city`);
   });
 
-  it("omits /social while the friends launch flag is off", () => {
+  it("omits the account-only Vibes and Social pages", () => {
+    expect(urls).not.toContain(`${SITE}/tonight`);
+    expect(urls).not.toContain(`${SITE}/today`);
     expect(urls).not.toContain(`${SITE}/social`);
   });
 
@@ -373,7 +369,6 @@ describe("sitemap()", () => {
     // the same city, so it ships noindex (app/out/page.tsx) until L2 and L4 give
     // it content of its own. A sitemap entry would vouch for the duplicate.
     expect(urls).not.toContain(`${SITE}/out`);
-    expect(urls).toContain(`${SITE}/tonight`);
   });
 
   it("advertises no token / UGC / auth surface", () => {
@@ -389,10 +384,10 @@ describe("sitemap()", () => {
     }
   });
 
-  it("emits absolute, query-free canonical URLs only", () => {
+  it("emits absolute canonical URLs without unexpected query parameters", () => {
     for (const url of urls) {
       expect(url.startsWith(`${SITE}/`)).toBe(true);
-      expect(url).not.toContain("?");
+      if (url !== `${SITE}/social?tab=discover`) expect(url).not.toContain("?");
       expect(url).not.toContain("#");
     }
   });
@@ -441,13 +436,9 @@ const BUDGET_EXEMPT_FAMILIES: ReadonlyArray<{ family: string; why: string }> = [
 
 describe("every sitemap-listed family carries a performance budget", () => {
   it("names a budgeted route in every family it advertises", async () => {
-    vi.stubEnv("PUBMAX_SOCIAL_FRIENDS_LAUNCH", "1");
-    vi.resetModules();
-    const { default: liveSitemap } = await import("@/app/sitemap");
     const families = new Set(
-      (await liveSitemap()).map((entry) => familyOf(new URL(entry.url).pathname)),
+      (await sitemap()).map((entry) => familyOf(new URL(entry.url).pathname)),
     );
-    vi.unstubAllEnvs();
 
     const budgeted = new Set(PERFORMANCE_BUDGETS.routes.map((route) => familyOf(route.path)));
     const exempt = new Set(BUDGET_EXEMPT_FAMILIES.map((row) => row.family));
@@ -462,13 +453,9 @@ describe("every sitemap-listed family carries a performance budget", () => {
   });
 
   it("keeps the exemption list honest: every row is advertised and still unbudgeted", async () => {
-    vi.stubEnv("PUBMAX_SOCIAL_FRIENDS_LAUNCH", "1");
-    vi.resetModules();
-    const { default: liveSitemap } = await import("@/app/sitemap");
     const families = new Set(
-      (await liveSitemap()).map((entry) => familyOf(new URL(entry.url).pathname)),
+      (await sitemap()).map((entry) => familyOf(new URL(entry.url).pathname)),
     );
-    vi.unstubAllEnvs();
     const budgeted = new Set(PERFORMANCE_BUDGETS.routes.map((route) => familyOf(route.path)));
 
     const stale = BUDGET_EXEMPT_FAMILIES.filter(
@@ -575,17 +562,6 @@ describe("sitemap Pint Index admission gate", () => {
   });
 });
 
-describe("sitemap Social gate", () => {
-  it("lists /social when the friends launch flag is on", async () => {
-    vi.resetModules();
-    vi.stubEnv("PUBMAX_SOCIAL_FRIENDS_LAUNCH", "1");
-    const { default: sitemapOn } = await import("@/app/sitemap");
-    const urlsOn = (await sitemapOn()).map((entry) => entry.url);
-    expect(urlsOn).toContain(`${SITE}/social`);
-    vi.unstubAllEnvs();
-  });
-});
-
 // THE SITEMAP IS BUILT ONCE, NOT SERVED PER REQUEST.
 //
 // This module declares no route-segment config and reads nothing off a request,
@@ -649,7 +625,7 @@ describe("sitemap() is generated at build, not per request", () => {
         "--input-type=module",
         "-e",
         "const m = await import(process.argv[1]);" +
-          "console.log(JSON.stringify(m.default.outputFileTracingIncludes ?? null));",
+          "console.log(JSON.stringify(m.default('phase-production-build').outputFileTracingIncludes ?? null));",
         join(root, "next.config.mjs"),
       ],
       { cwd: root, encoding: "utf8" },

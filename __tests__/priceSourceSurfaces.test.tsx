@@ -1,92 +1,188 @@
 // @vitest-environment jsdom
-import type { ReactElement } from "react";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
+import PintLine from "@/components/wild/PintLine";
+import type { WildCrawl } from "@/lib/wildPintLineCrawl";
 import FairPintStops from "@/components/map/fairpint/FairPintStops";
 import ListedPriceLine from "@/components/map/inspector/ListedPriceLine";
-import PlanPintPriceCaption from "@/components/plan/PlanPintPriceCaption";
-import { HuntSource } from "@/components/landing/LandingHuntCard";
-import ListedPriceSource from "@/components/venue/ListedPriceSource";
+import LandingHuntCard from "@/components/landing/LandingHuntCard";
+import CoffeePilotSheet from "@/components/map/CoffeePilotSheet";
+import { TodayCoffee } from "@/components/today/TodayDaytimeSections";
+import OpenTableCard from "@/components/social/OpenTableCard";
+import PintReceiptPaper from "@/components/pintdrop/PintReceiptPaper";
+import MapOpeningEarly from "@/components/map/MapOpeningEarly";
+import LogInPublicDay from "@/components/pintdrop/LogInPublicDay";
+import { useVenueShare } from "@/components/map/inspector/useVenueShare";
+import { OgPintReceipt } from "@/lib/ogPintReceipt";
+import { buildPintReceipt, buildReceiptShareText, buildPersonalReceiptShareText } from "@/lib/pintReceipt";
+import type { Venue } from "@/lib/venues";
+import { summonShareText, summonText } from "@/lib/summonMates";
+import { summonPriceSentence, type SummonPriceEvidence } from "@/lib/summonPrice";
+import { LOG_IN_PUBLIC_FEED_HREF } from "@/lib/logInPublicDrops";
+import { forgetSurfaceSnapshot } from "@/lib/surfaceDataCache";
 
-// The owner's own cases live in priceSourceLink.test.tsx. These are the
-// surfaces that printed a publisher link from their own record.
-const HOSTILE = [
-  "javascript:alert(1)",
-  "data:text/html,<script>alert(1)</script>",
-  "vbscript:msgbox(1)",
-  "/pubs/evil",
-  "pint-prices.com/pub/1",
-  "https://user:pass@evil.example/pint",
-  "https://pint-prices.com@evil.example/pint",
-] as const;
-const SAFE = "https://www.pint-prices.com/pub/example";
-
-function html(element: ReactElement): HTMLElement {
-  const host = document.createElement("div");
-  host.innerHTML = renderToStaticMarkup(element);
-  return host;
-}
-
+const SOURCE = "https://example.com/price-evidence";
 const READ = "2026-10-09T12:00:00.000Z";
 
-/** Each surface that printed a publisher link from its own record, given that record. */
-const SURFACES: Record<string, (url: string) => ReactElement> = {
-  ListedPriceSource: (url) => <ListedPriceSource evidence={{ publisher: { label: "Pint Prices", url }, observedOn: "2026-10-09" }} />,
-  ListedPriceLine: (url) => <ListedPriceLine listed={{ priceGbp: 5.2, sourceUrl: url, observedAt: READ, publisher: "Pint Prices" }} />,
-  PlanPintPriceCaption: (url) => (
-    <PlanPintPriceCaption evidence={{ venueId: "v", pence: 520, serving: "pint", source: { label: "Pint Prices", url, observedAt: READ } }} />
-  ),
-  HuntSource: (url) => (
-    <HuntSource className="hunt" pint={{
-      venueId: "v", pubName: "The Dog", cityId: "london", placeName: "London", priceGbp: 5.2,
-      publisher: { label: "Pint Prices", url }, observedOn: "2026-10-09", standing: "listed", lane: "uk-bundle", mapHref: "/map",
-    }} />
-  ),
-  FairPintStops: (url) => (
-    <FairPintStops stops={[{
-      venueId: "v", venueName: "The Dog", priceCategory: "lager",
-      listed: { pence: 520, source: { label: "Pint Prices", url, observedAt: READ } },
-    }] as unknown as Parameters<typeof FairPintStops>[0]["stops"]} />
-  ),
+const price: SummonPriceEvidence = {
+  venueId: "v", rowId: "r", drink: "Lager", measure: "pint", amountGbp: 5.2,
+  priceText: "£5.20", statement: null, sourceLabel: "Evidence publisher", sourceUrl: SOURCE,
+  observedAt: READ, readDay: "2026-10-09",
 };
 
-describe.each(Object.entries(SURFACES))("%s", (_name, render) => {
-  it("links a safe publisher URL", () => {
-    const link = html(render(SAFE)).querySelector("a");
-    expect(link?.getAttribute("href")).toBe(SAFE);
-    expect(link?.textContent).toBe("Pint Prices");
-    expect(link?.getAttribute("rel")).toContain("noopener");
+const crawl: WildCrawl = {
+  name: "Test route", plannedStops: 1, totalKm: 0, totalMinutes: 0,
+  stops: [{ position: 1, name: "The Dog", point: [-0.12, 51.5], legMinutes: null,
+    pint: { priceGbp: 5.2, drink: "Lager", band: "average", source: "Evidence publisher",
+      readDay: "2026-10-09", readDayLabel: "9 October 2026" } }],
+};
+
+const surfaces = {
+  pintLine: <PintLine crawl={crawl} />,
+  coldMap: <MapOpeningEarly venues={[{ id: "v", name: "The Dog", figure: "£5.20", drink: "Lager", x: 0, y: 0, source: "Evidence publisher", date: "2026-10-09" }]} />,
+  coffee: <CoffeePilotSheet cafe={{ id: "c", name: "The Cafe", address: "London", lat: 51.5, lng: -0.12, prices: [{ drink: "flat white", priceGbp: 5.2, sourceUrl: SOURCE, observedAt: "2026-10-09" }] }} />,
+  todayCoffee: <TodayCoffee module={{ areaLabel: "Shoreditch", rows: [{ venueId: "c", name: "The Cafe", drinkLabel: "Flat white", priceGbp: 5.2, sourceUrl: SOURCE }] }} />,
+  social: <OpenTableCard table={{ crewId: "c", hostHandle: "host", meetingPubName: "The Dog", startsAt: "2026-12-03T20:00:00Z", placesLine: null, price: { sentence: summonPriceSentence(price), sourceUrl: SOURCE } }} />,
+  listed: <ListedPriceLine listed={{ priceGbp: 5.2, sourceUrl: SOURCE, observedAt: READ, publisher: "Evidence publisher", drinkLabel: "Lager", servingSize: "Pint" }} />,
+  hunt: <LandingHuntCard pint={{ venueId: "v", pubName: "The Dog", cityId: "london", placeName: "London", priceGbp: 5.2, publisher: { label: "Evidence publisher", url: SOURCE }, observedOn: "2026-10-09", standing: "listed", lane: "uk-bundle", mapHref: "/map" }} />,
+  route: <FairPintStops stops={[{ venueId: "v", venueName: "The Dog", priceCategory: "beer", listed: { pence: 520, source: { label: "Evidence publisher", url: SOURCE, observedAt: READ } } }] as unknown as Parameters<typeof FairPintStops>[0]["stops"]} />,
+};
+
+describe("price views omit evidence while preserving their answer", () => {
+  it.each(Object.entries(surfaces))("%s", (name, view) => {
+    const host = document.createElement("div");
+    host.innerHTML = renderToStaticMarkup(view);
+    expect(host.textContent).not.toContain("Evidence publisher");
+    expect(host.querySelector(`a[href="${SOURCE}"]`)).toBeNull();
+    if (name !== "social") expect(host.querySelector("time")).toBeNull();
+    expect(host.innerHTML).not.toMatch(/2026-10-09|9 October 2026/);
+    expect(host.textContent).toContain(name === "listed" ? "Lager" : "£5.20");
+    if (name === "hunt") expect(host.querySelector('a[href="/map"]')).not.toBeNull();
+    if (name === "coldMap") {
+      expect(host.textContent).not.toContain("Read over");
+      expect(host.querySelector(".mapEarlyButton")?.getAttribute("aria-label")?.includes("may have changed")).toBe(false);
+      expect(host.querySelector(".mapEarlyDetail")?.textContent?.includes("may have changed")).toBe(false);
+      expect(host.querySelector('button[popovertarget="early-venue-0"]')).not.toBeNull();
+      expect(host.querySelector('a[href="/map?sel=v"]')).not.toBeNull();
+    }
   });
 
-  it.each(HOSTILE)("keeps the label as text and says the link is unavailable for %j", (url) => {
-    const host = html(render(url));
-    expect(host.querySelector("a")).toBeNull();
-    expect(host.textContent).toContain("Pint Prices. Link unavailable.");
-    expect(host.textContent).not.toContain("Publisher not recorded");
+  it("keeps the Social day's prices and venue links without individual report times", async () => {
+    forgetSurfaceSnapshot(LOG_IN_PUBLIC_FEED_HREF);
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ drops: [{
+      id: "d", venueId: "v", venueName: "The Dog", venueMapUrl: "/map?sel=v", drink: "Lager",
+      priceGbp: 5.2, measure: "pint", createdAt: READ, provenance: "contributor", visibility: "public",
+    }] })));
+    const host = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(host);
+    try {
+      await act(async () => root.render(<LogInPublicDay day="2026-10-09" />));
+      const row = host.querySelector('.logInPublicList a[href="/map?sel=v"]')?.closest("li");
+      expect(row?.textContent).toContain("The Dog");
+      expect(row?.textContent).toContain("£5.20");
+      expect(row?.textContent).toContain("Lager, pint");
+      expect(row?.querySelector("time")).toBeNull();
+      expect(row?.textContent).not.toContain("logged at");
+      expect(host.querySelector('header time[datetime="2026-10-09"]')).not.toBeNull();
+    } finally {
+      await act(async () => root.unmount());
+      host.remove();
+      forgetSurfaceSnapshot(LOG_IN_PUBLIC_FEED_HREF);
+      vi.unstubAllGlobals();
+    }
   });
-});
 
-it("ListedPriceLine says no publisher was recorded instead of naming one", () => {
-  const host = html(<ListedPriceLine listed={{ priceGbp: 5.2, sourceUrl: SAFE, observedAt: READ, publisher: null }} />);
-  expect(host.textContent).toContain("Publisher not recorded");
-  expect(host.textContent).not.toContain("Listed by source");
-  expect(host.querySelector("a")).toBeNull();
-});
-
-describe("a listed price dates its source read", () => {
-  it.each([
-    ["ListedPriceSource", <ListedPriceSource key="s" evidence={{ publisher: { label: "Pint Prices", url: SAFE }, observedOn: "2026-10-09" }} />, "Listed by Pint Prices, source read 9 October 2026."],
-    ["ListedPriceSource refused", <ListedPriceSource key="r" evidence={{ publisher: { label: "Pint Prices", url: "javascript:alert(1)" }, observedOn: "2026-10-09" }} />, "Listed by Pint Prices. Link unavailable. Source read 9 October 2026."],
-    ["ListedPriceLine", <ListedPriceLine key="l" listed={{ priceGbp: 5.2, sourceUrl: SAFE, observedAt: READ, publisher: "Pint Prices" }} />, "Listed by Pint Prices, source read 9 October 2026."],
-  ])("%s", (_name, element, sentence) => {
-    const text = html(element).textContent ?? "";
-    expect(text).toContain(sentence);
-    expect(text).not.toMatch(/collected|recorded 9/);
+  it("keeps the price and map link in shares without evidence text", () => {
+    const map = "https://pubmaxxing.com/map?sel=v";
+    for (const text of [summonText("The Dog", "20:00", price), summonShareText("The Dog", "20:00", price, map)]) {
+      expect(text).toContain("Lager (pint): £5.20.");
+      expect(text).not.toMatch(/Evidence publisher|price-evidence|2026|October|Source:/);
+    }
+    expect(summonShareText("The Dog", "20:00", price, map)).toContain(map);
   });
 
-  it("the seen day of a drinker's report keeps its own word", () => {
-    const text = html(<ListedPriceSource kind="reported" evidence={{ publisher: { label: "A drinker", url: SAFE }, observedOn: "2026-10-09" }} />).textContent;
-    expect(text).toBe("Reported via A drinker, seen 9 October 2026.");
+  it("shares the Pint Line total without price evidence", async () => {
+    const share = vi.fn<(payload: ShareData) => Promise<void>>(async () => undefined);
+    vi.stubGlobal("navigator", { share });
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    const canvas = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    const host = document.createElement("div");
+    const root = createRoot(host);
+    try {
+      await act(async () => { root.render(<PintLine crawl={crawl} />); });
+      const button = [...host.querySelectorAll("button")].find((node) => node.textContent === "Share the line");
+      expect(button).toBeDefined();
+      await act(async () => { button!.click(); });
+      expect(share).toHaveBeenCalledOnce();
+      const payload = share.mock.calls[0]?.[0];
+      expect(payload).toMatchObject({ title: "Test route", text: "Test route: 1 stop, about 0 min on foot, £5.20 subtotal for a pint at every stop." });
+      expect(JSON.stringify(payload)).not.toMatch(/Evidence publisher|2026-10-09|9 October 2026/);
+    } finally {
+      await act(async () => { root.unmount(); });
+      canvas.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("keeps the cafe location credit", () => {
+    const host = document.createElement("div");
+    host.innerHTML = renderToStaticMarkup(surfaces.coffee);
+    expect(host.querySelector('a[href="https://www.openstreetmap.org/copyright"]')).not.toBeNull();
+  });
+
+  it.each(["full", "stub", "image"] as const)("omits price evidence from the %s receipt", (variant) => {
+    const receipt = buildPintReceipt({
+      venueName: "The Dog", drink: "Lager", measure: "pint", priceGbp: 5.2,
+      createdAt: READ, handle: "host", priceEvidence: "receipt",
+    });
+    const host = document.createElement("div");
+    host.innerHTML = renderToStaticMarkup(variant === "image"
+      ? <OgPintReceipt receipt={receipt} top={0} left={0} />
+      : <PintReceiptPaper receipt={receipt} variant={variant} />);
+    expect(host.textContent).toContain("£5.20");
+    expect(host.textContent).toContain("Lager");
+    expect(host.querySelector("time")).toBeNull();
+    expect(host.textContent).not.toContain(receipt.loggedOn);
+    expect(host.textContent).not.toMatch(/Checked against the bill|Logged by a drinker/);
+    for (const text of [buildReceiptShareText(receipt), buildPersonalReceiptShareText(receipt)]) {
+      expect(text).toContain("Lager at The Dog, £5.20.");
+      expect(text).not.toContain(receipt.loggedOn);
+      expect(text).not.toContain(receipt.bill);
+    }
+  });
+
+  it("shares the authoritative price through the venue Share action without its report date", async () => {
+    const share = vi.fn<(payload: ShareData) => Promise<void>>(async () => undefined);
+    const shareDescriptor = Object.getOwnPropertyDescriptor(navigator, "share");
+    Object.defineProperty(navigator, "share", { configurable: true, value: share });
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    const host = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(host);
+    function VenueShareAction() {
+      const { shareVenue } = useVenueShare(
+        { id: "v", name: "The Dog", kind: "pub", cheapestPrice: 6.5 } as Venue,
+        { priceGbp: 4.7, atMs: Date.now() - 86_400_000 },
+      );
+      return <button onClick={shareVenue}>Share</button>;
+    }
+    try {
+      await act(async () => root.render(<VenueShareAction />));
+      await act(async () => host.querySelector("button")!.click());
+      expect(share).toHaveBeenCalledWith({
+        title: "The Dog",
+        text: "The Dog. £4.70 a pint. On the PUBMAXX map.",
+        url: new URL("/map?sel=v", window.location.origin).toString(),
+      });
+    } finally {
+      await act(async () => root.unmount());
+      host.remove();
+      if (shareDescriptor) Object.defineProperty(navigator, "share", shareDescriptor);
+      else Reflect.deleteProperty(navigator, "share");
+      vi.unstubAllGlobals();
+    }
   });
 });

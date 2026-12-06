@@ -1,8 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import BarTabSection from "@/app/pubs/[id]/BarTabSection";
+import { describe, expect, it, vi } from "vitest";
 
 import { ANON_HANDLE_LABEL } from "@/lib/pintDrops";
 import { buildBarTab, normalizePintDrop, type FeedItem, type PintDropDTO } from "@/lib/feed";
 import { defined } from "@/__tests__/helpers/defined";
+
+const ledger = vi.hoisted(() => ({ tab: null as import("@/lib/feed").BarTab | null }));
+vi.mock("@/components/ledger/LedgerLive", () => ({
+  useLedgerLive: () => ({ state: { status: "ready", log: { barTab: ledger.tab } }, reload: () => {} }),
+}));
 
 // A minimal public DTO (the shape listVisible returns), overridable per-test.
 function dto(overrides: Partial<PintDropDTO> = {}): PintDropDTO {
@@ -126,4 +134,23 @@ describe("buildBarTab", () => {
     expect(defined(tab.tiles[0]).handle).toBe(ANON_HANDLE_LABEL);
     expect(defined(tab.tiles[0]).handle).not.toContain("old_ken");
   });
+});
+
+
+it.each([1, 60, null])("prints both Bar Tab serving variants plainly for age %s", (age) => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-10-20T12:00:00Z"));
+  try {
+    const createdAt = age === null ? "" : new Date(Date.now() - age * 86_400_000).toISOString();
+    ledger.tab = buildBarTab([
+      item({ id: "pint", priceGbp: 4.7, measure: "pint", createdAt }),
+      item({ id: "half", priceGbp: 2.4, measure: "half", createdAt, photoUrls: ["https://example.com/pint.jpg"] }),
+    ]);
+    const markup = renderToStaticMarkup(createElement(BarTabSection, { venueId: "venue-abc", venueName: "The Test Tavern" }));
+    expect(markup).toContain("£4.70");
+    expect(markup).toContain("£2.40");
+    expect(markup).not.toContain("may have changed");
+    expect(markup).not.toMatch(/<time|Price reported|2026-10/);
+    expect(markup).toContain('/p/half');
+  } finally { vi.useRealTimers(); }
 });

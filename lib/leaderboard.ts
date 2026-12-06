@@ -1,4 +1,5 @@
 import { DAY_MS } from "@/lib/dayMs";
+import { ANON_HANDLE_LABEL } from "@/lib/pintDropShared";
 
 // ── "Cheapest pints logged tonight" (PRD §5.1) ──────────────────────────────
 // A live, community-driven leaderboard: the cheapest community Pint Drops
@@ -15,6 +16,7 @@ export type TonightDrop = {
   handle?: string;
   venueName?: string;
   avatarUrl?: string;
+  verifiedContributor?: boolean;
 };
 
 // One ranked row of the tonight board, ready to hand straight to the board.
@@ -26,6 +28,7 @@ export type TonightEntry = {
   handle?: string;
   createdAt: string;
   avatarUrl?: string;
+  verifiedContributor?: boolean;
 };
 
 // The friendly label used when a drop carries no resolvable pub name — kept in
@@ -72,14 +75,18 @@ export function cheapestTonight(
     const at = dropTime(drop.createdAt);
     if (!Number.isFinite(at) || at <= windowStart || at > now) continue;
 
+    const handle = drop.handle?.trim() || undefined;
     const candidate: TonightEntry = {
       rank: 0,
       venueId: drop.venueId,
       venueName: drop.venueName?.trim() || TONIGHT_FALLBACK_VENUE,
       priceGbp: drop.priceGbp,
-      handle: drop.handle?.trim() || undefined,
+      handle,
       createdAt: drop.createdAt,
       avatarUrl: drop.avatarUrl,
+      ...(drop.verifiedContributor === true && handle && handle !== ANON_HANDLE_LABEL
+        ? { verifiedContributor: true }
+        : {}),
     };
 
     const current = cheapestPerVenue.get(drop.venueId);

@@ -41,7 +41,7 @@ export default function ReceiptShareStep({ share }: { share: ReceiptShare }) {
   return (
     <div className="receiptShareStep">
       <div className="receiptShareStep__counter">
-        <PintReceiptPaper receipt={share.receipt} variant="stub" />
+        <PintReceiptPaper receipt={share.receipt} variant="stub" verifiedContributor={share.verifiedContributor} />
       </div>
       <div className="receiptShareStep__actions">
         <Button
@@ -55,7 +55,7 @@ export default function ReceiptShareStep({ share }: { share: ReceiptShare }) {
           <Share2 size={16} aria-hidden="true" />
           Share your receipt
         </Button>
-        <Link className="receiptShareStep__open" href={share.path}>
+        <Link<string> className="receiptShareStep__open" href={share.path}>
           Open the receipt
         </Link>
       </div>

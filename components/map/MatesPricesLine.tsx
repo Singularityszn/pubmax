@@ -17,6 +17,7 @@ import { readProviderAccountRevision, readProviderAccountSignal, subscribeProvid
 import { signedInActionFetch } from "@/lib/authedFetch";
 import { cleanDrinkMeasure } from "@/lib/drinkMeasure";
 import { formatGbp } from "@/lib/formatGbp";
+import PriceBadge from "@/components/PriceBadge";
 import {
   MATES_PRICES_LIMIT,
   matesPriceDay,
@@ -109,10 +110,10 @@ export default function MatesPricesLine({ venueId }: Props) {
         Your mates paid
       </h4>
       <ul className="matesPricesList">
-        {facts.map(({ price, day }) => (
+        {facts.map(({ price }) => (
           <li className="matesPricesFact" key={price.handle}>
-            <strong>@{price.handle}</strong> paid <strong>{formatGbp(price.priceGbp)}</strong> for{" "}
-            {matesPriceDrink(price)} here {day}
+            <PriceBadge>{formatGbp(price.priceGbp)}</PriceBadge> for{" "}
+            {matesPriceDrink(price)}
           </li>
         ))}
       </ul>

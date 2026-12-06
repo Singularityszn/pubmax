@@ -2,8 +2,7 @@
 
 Owner: captain. Source of truth for the event names and props: `lib/analyticsEvents.ts`.
 This file says what each event ANSWERS. It never restates a prop list the registry
-already owns, and `__tests__/analyticsTrackingPlan.test.ts` fails the build when the
-registry grows an event this file does not name.
+already owns.
 
 Issue: [#1361](https://github.com/Singularityszn/pubmax/issues/1361).
 
@@ -293,7 +292,6 @@ vocabularies. The column here is the question the event exists to answer.
 | `price_submitted` | A price landed. The product's core action. |
 | `price_submit_outcome` | What that price turned out to be worth: trusted, still one voice, or kept on the page. |
 | `price_submit_failed` | Why a price did not land. |
-| `soft_drinks_water_view_opened` | The Soft drinks and water view opened, with which subtype chip was active. |
 | `soft_drinks_water_price_submitted` | A drinker opened the log door from that view for a subtype. |
 | `price_impact_opened` | A credited submitter opened their own impact. |
 | `contribution_gate` | Where identity added friction, and which step. |
@@ -370,9 +368,8 @@ vocabularies. The column here is the question the event exists to answer.
 | `invite_rsvp_submitted` | Somebody replied, and whether it changed an earlier reply. |
 | `invite_reaction_toggled` | A reaction was added or removed. |
 | `invite_map_opened` | The invite sent somebody to the Map. |
-| `friend_edge_via_crew` | A mutual pair formed because both were on one crew. |
 | `open_crawl_opened` | A host opened a locked plan up to strangers. |
-| `crew_join_requested` | Somebody asked to join an open crawl. |
+| `crew_join_requested` | Somebody requested a crawl place from a public preview or a preview with a host handle, including an unlisted share. |
 | `crew_join_accepted` | The host let a join request in. |
 | `crew_arrived` | A hosted night reached a guest arrival band. [METRICS section 3.3](METRICS.md#33-the-host-loop-and-hosted-night-arrivals) owns the counting rules and limits. |
 | `out_tonight_beacon_on` | The crew-only beacon went on. |
@@ -485,12 +482,8 @@ five London Capture district names, both `claim_*` steps, and the three
 open-plan names. A tile built on one of them read zero for ever, and that zero
 was indistinguishable from a real one.
 
-All 18 are **deleted**, and `__tests__/analyticsEmitterFence.test.ts` is what
-stops the list growing back: every name in `lib/analyticsEvents.ts` must appear
-in a file that also reaches an emitter seam (`trackEvent`, `useLoopMoment`,
-`trackMeaningfulCoreAction`, or the two server-side minting seams). A name and
-its emitter now land in the same commit, which is the rule the six loop moments
-in 5.10 already followed.
+All 18 are **deleted**. A name and its emitter land in the same commit, which
+is the rule the six loop moments in 5.10 already followed.
 
 The defence for keeping an emitter-less row was that the sanitizer must know an
 event's shape before its first event arrives. That is a promise about a surface

@@ -9,7 +9,6 @@ import {
   pintShareCardImageUrl,
   pintShareCardVenue,
   pintShareFrom,
-  pintShareSourceLine,
   pintShareUrl,
 } from "@/lib/pintShare";
 import { sharePint } from "@/lib/pintShareAction";
@@ -67,9 +66,8 @@ describe("the share text", () => {
   it("states the price, the pub, the publisher and the day in one line", () => {
     const share = pintShareFrom(full)!;
     expect(buildPintShareText(share)).toBe(
-      "£2.99 a pint at The Crosse Keys (listed by whatpub.com, 2 Oct 2026).",
+      "£2.99 a pint at The Crosse Keys.",
     );
-    expect(pintShareSourceLine(share)).toBe("listed by whatpub.com, 2 Oct 2026");
   });
 
   it("never carries an em dash or an exclamation mark", () => {
@@ -248,7 +246,7 @@ describe("sharePint: the OS sheet first, then the clipboard", () => {
     expect(outcome).toBe("shared");
     expect(shareFn).toHaveBeenCalledWith({
       title: "The Crosse Keys",
-      text: "£2.99 a pint at The Crosse Keys (listed by whatpub.com, 2 Oct 2026).",
+      text: "£2.99 a pint at The Crosse Keys.",
       url: "https://pubmaxxing.com/map?sel=venue-crosse-keys&card=pint",
     });
     expect(track).toHaveBeenCalledWith("content_shared", { channel: "native", surface: "pint" });
@@ -265,7 +263,7 @@ describe("sharePint: the OS sheet first, then the clipboard", () => {
     });
     expect(outcome).toBe("copied");
     expect(writeText).toHaveBeenCalledWith(
-      "£2.99 a pint at The Crosse Keys (listed by whatpub.com, 2 Oct 2026). https://pubmaxxing.com/map?sel=venue-crosse-keys&card=pint",
+      "£2.99 a pint at The Crosse Keys. https://pubmaxxing.com/map?sel=venue-crosse-keys&card=pint",
     );
     expect(track).toHaveBeenCalledWith("content_shared", { channel: "copy", surface: "pint" });
   });

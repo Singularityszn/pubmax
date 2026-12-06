@@ -4,8 +4,7 @@ The screen table for the September 2026 relaunch (issue #1354). One row per
 route a visitor can reach from the phone chrome or a shared link. Each row
 names the kicker, the heading, the primary action and the secondary actions,
 in the order the `Screen` primitive renders them
-(`components/ui/screen.tsx`). The route audits in
-`__tests__/launchRoutes.d.test.tsx` include states that withhold a primary action.
+(`components/ui/screen.tsx`).
 
 Rules the table obeys:
 
@@ -13,34 +12,11 @@ Rules the table obeys:
 
 - Each page paints at most one primary action.
 - The [homepage Pal action](../../README.md#features) requires sign-in.
-  Other public routes show value before sign-in, except Messages and the
-  Social posts tab while `PUBMAX_SOCIAL_FRIENDS_LAUNCH=1`. On Messages the
-  body a signed-out reader meets IS the sign-in boundary, so there is no value
-  left to paint and the door is the first kept action; the boundary under it
-  then prints its line alone rather than repeating the same link. On the
-  Social posts tab a stranger reads the London lane (captain decision 7,
-  1 November 2026), and every action on it (post, cheer, comment) needs an
-  account. The head keeps "Sign in" for signed-out visitors, including when
-  the lane is empty or paused. With the Friends launch enabled, the Posts
-  body shows a featured upcoming open crawl when available, then the latest
-  dated pint prices. Without a featured crawl, the crawl invitation disappears
-  only after a successful read confirms no joinable crawl this week.
-  Pending or failed reads keep the invitation. Failed reads show an unavailable
-  notice. A preview rollback response hides both the invitation and any
-  prefetched featured table. These display rules also apply to resolved
-  accounts and while Social is frozen. A confirmed-empty feed is
-  hidden when it has no continuation cursor. Loading, errors and pagination
-  remain visible. First and returning visits use the same display.
-  The price section keeps a public browse link when rows are missing or
-  unavailable. The [identity rule](../rules/lib-identity-accounts-and-sessions.md#a-stranger-reads-the-london-lane-and-nothing-in-it-describes-the-reader)
-  owns the public data contract. Each lane card prints
-  one quiet "Sign in to cheer or comment" link where its cheer row sits, never
-  a filled control. While the lane is paused (`PUBMAX_SOCIAL_FREEZE=social`),
-  its slot shows the sign-in boundary below the public sections. The rule
-  stands unchanged wherever the body answers with something a stranger can use:
-  `/social?tab=discover` paints "Open the map", and so does the
-  invite-only rollback. Fences: `__tests__/launchRoutes.b.test.tsx` and
-  `e2e/design-taste-wave-1.spec.ts`.
+  Social, Messages and Activity use one short gate with a primary action.
+  It asks the reader to sign in or choose a handle, then restores the route
+  they opened. Explore remains available from the gate. The public crawl
+  directory, public profiles and invite previews stay open to signed-out
+  readers.
 - The primary is a verb. It is the thing a first-time visitor does inside 60
   seconds (the release metric).
 - Kickers are sentence case and name the surface or the city. The brand word
@@ -75,7 +51,7 @@ Rules the table obeys:
 | `/today` | Today in London | What's on across London today. | Find my pint | Open the map |
 | `/tonight` | Tonight in London | What's on across London tonight. (or: What's on near you tonight.) | Open the map | Find my pint |
 | `/social` | Social | Pubs and pints (Discover tab), otherwise Plans, photos and people | Post (a verified account), or the [signed-out action order](#social-action-order) | Find your lot |
-| `/plan` | Plan | Plan a pub crawl | Plan it (submit the ask) | Step by step |
+| `/plan` | See the [crawl planner guide](../../README.md#features) | See the same guide | See the same guide | See the same guide |
 | `/plan/[id]` | Your plan | (the plan's own name) | Send to the crew | Open the map |
 | `/pal` | Your Pub Pal | Plan your night with Pub Pal | Meet your Pub Pal | Back to the map |
 | `/pal/chat` | Your Pub Pal | (the Pal's name) | the composer's own submit (Ask), beside the field; the head paints none | Back to your Pub Pal |
@@ -89,13 +65,13 @@ Rules the table obeys:
 | `/crawls/[slug]` | Crawl | (the crawl's own name) | Start this crawl | Open the map |
 | `/drink/[slug]` | (the drink) | (the brand) prices across London. | Open the map | Find my pint |
 | `/historic` | Historic pubs | London's historic pubs. | Open the map | Start a crawl |
-| `/historic/[slug]` | Historic pub | (the pub's own name) | Open on the map | Plan a night here |
+| `/historic/[slug]` | Historic pub | (the pub's own name) | Open on the map when the record has a venue ID, otherwise Open the map. The [meetup pilot](../../README.md#historic-meetup) has no primary action in the head. | Plan a night here when the head can open the venue on the map |
 | `/pint-index` | Pint Index | London pint prices, month by month. | Open the map | Download the CSV |
 | `/pint-index/[month]` | Pint Index | London pint prices, (month). | Open the map | Download the CSV |
 | `/rounds` | Rounds | Who bought the last round. | the start form's own submit (Start a round), no head primary | Open a round code |
 | `/add-a-pub` | Add a pub | Know a pub we're missing? | the form's own send (Send it for a check), no head primary; an account is asked for at the send | Back to the map (after a send) |
 | `/messages` | (none) | Messages | New message (signed in); Sign in (signed out) | (none) |
-| `/activity` | Your people | Activity | Open the map when a handle is available. Without a handle, the head paints none. A displayed sign-in form owns its email primary. | Find your lot |
+| `/activity` | Your people | Activity | Open the map when a handle is available. Without a handle, the head paints none. A signed-out empty state links to Sign in. A signed-in one asks for the setup dialog and has no action. | Find your lot |
 | `/moment` | Moment | Save a Moment. | Save this Moment | Back |
 | `/about` | About | (the founder line) | Open the map | Contact |
 | `/founders` | Founding members | The first hundred. | Open the map | Find your lot |

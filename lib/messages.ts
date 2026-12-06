@@ -21,6 +21,8 @@ import {
   type ConversationKind,
 } from "@/lib/messageGroupThread";
 import { normalizeHandle } from "@/lib/profiles";
+import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
+import { safeSocialPostPermalink } from "@/lib/socialPostPermalink";
 import { cleanText } from "@/lib/textClean";
 
 export type { ConversationKind };
@@ -77,6 +79,7 @@ export type ConversationMembership = Readonly<{
   handles: readonly string[];
   /** A group's own name, when it was given one. Always null on a direct row. */
   title: string | null;
+  photoGeneration?: string;
 }>;
 
 /** The membership of a direct conversation: its pair, in pair order. */
@@ -142,9 +145,11 @@ export type MessageDTO = {
   senderHandle: string;
   body: string;
   createdAt: string;
+  visibilitySequence?: string;
   read: boolean;
   flagged: boolean;
   attachment?: MessageAttachment;
+  groupEvent?: true;
   /** Its sender took it back. The body is empty and nothing rides with it. */
   unsent?: true;
 };
@@ -172,6 +177,8 @@ export type ConversationDTO = {
   kind?: ConversationKind;
   /** A group's own name, when it was given one. Absent on a direct row. */
   title?: string;
+  photoGeneration?: string;
+  lastGroupEvent?: true;
   /** Every live member, viewer included. Absent on a direct row. */
   memberHandles?: readonly string[];
   lastBody?: string;
@@ -239,6 +246,7 @@ export type ThreadIdentity = {
   kind: ConversationKind;
   members: readonly string[];
   title: string | null;
+  photoGeneration?: string;
 };
 
 /** The kind on the wire; absent or unknown means direct. */
@@ -252,7 +260,7 @@ function wireConversationKind(kind: unknown): ConversationKind {
  */
 export function threadIdentityFromWire(
   conversation:
-    | { kind?: unknown; members?: unknown; title?: unknown }
+    | { kind?: unknown; members?: unknown; title?: unknown; photoGeneration?: unknown }
     | undefined
     | null,
 ): ThreadIdentity | null {
@@ -265,6 +273,7 @@ export function threadIdentityFromWire(
     kind: wireConversationKind(conversation.kind),
     members,
     title: typeof conversation.title === "string" ? conversation.title : null,
+    ...(typeof conversation.photoGeneration === "string" ? { photoGeneration: conversation.photoGeneration } : {}),
   };
 }
 
@@ -277,6 +286,7 @@ export function threadIdentityFromInboxRow(row: ConversationDTO): ThreadIdentity
     kind: "group",
     members,
     title: row.title ?? null,
+    ...(row.photoGeneration ? { photoGeneration: row.photoGeneration } : {}),
   };
 }
 
@@ -407,19 +417,22 @@ export function linkifyMentions(body: string): MessageSegment[] {
   return segments;
 }
 
-export type MessageBodySegment = MessageSegment | { type: "league-invite"; href: Route; text: string };
+export type MessageBodySegment = MessageSegment | { type: "league-invite" | "social-post"; href: Route; text: string };
 
 export function linkifyMessageBody(body: string): MessageBodySegment[] {
   return linkifyMentions(body).flatMap((segment): MessageBodySegment[] => {
     if (segment.type !== "text") return [segment];
     const parts: MessageBodySegment[] = [];
     let cursor = 0;
-    for (const match of segment.text.matchAll(/https:\/\/pubmaxxing\.com(\/social\/leagues\/join\/[^\s]+)/g)) {
-      const href = safeLeagueInviteReturnTo(match[1]);
+    for (const match of segment.text.matchAll(/\S+/g)) {
+      const text = match[0];
+      const path = text.startsWith(PRODUCTION_SITE_ORIGIN) ? text.slice(PRODUCTION_SITE_ORIGIN.length) : null;
+      const invite = path ? safeLeagueInviteReturnTo(path) : null;
+      const href = invite ?? safeSocialPostPermalink(path ?? text);
       if (!href) continue;
       if (match.index > cursor) parts.push({ type: "text", text: segment.text.slice(cursor, match.index) });
-      parts.push({ type: "league-invite", href, text: match[0] });
-      cursor = match.index + match[0].length;
+      parts.push({ type: invite ? "league-invite" : "social-post", href, text });
+      cursor = match.index + text.length;
     }
     if (cursor < segment.text.length) parts.push({ type: "text", text: segment.text.slice(cursor) });
     return parts;

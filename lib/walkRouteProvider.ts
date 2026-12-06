@@ -6,7 +6,7 @@
 // network call (the documented keyless fail-soft default the test doctrine
 // exercises — see lib/weatherProvider.ts for the same keyless-fetcher shape).
 // Because the fetch is server-side, the key never ships to the browser and no
-// CSP connect-src edit is needed (api.openrouteservice.org is reached from our
+// CSP connect-src edit is needed (the HeiGIT API is reached from our
 // own server, not the client).
 //
 // EVERY failure is soft: a missing key, a non-200, a malformed payload, a
@@ -21,7 +21,7 @@ import { log } from "@/lib/log";
 
 /** The GeoJSON directions endpoint — returns a LineString FeatureCollection. */
 export const ORS_FOOT_WALKING_URL =
-  "https://api.openrouteservice.org/v2/directions/foot-walking/geojson";
+  "https://api.heigit.org/openrouteservice/v2/directions/foot-walking/geojson";
 
 // Per-call ORS deadline. Without it a hung foot-walking request rides the
 // platform timeout — one slow leg stalling the whole route while the client
@@ -116,17 +116,18 @@ export type FetchWalkLegOptions = {
   timeoutMs?: number;
 };
 
+export type WalkLegAttempt = { route: RoutedWalkLeg | null; retryable: boolean };
+
 // Fetch the routed pavement geometry and metadata for ONE leg (two ordered
-// stops). Resolves to the ORS path on success, or null on any soft failure (no
-// key, non-200, malformed payload, network error, abort, or the per-call
-// timeout) so the caller draws the straight segment for that leg.
-export async function fetchWalkLegRoute(
+// stops). A timeout, a network error or a 5xx is retryable. A missing key, a
+// caller abort, a 4xx or a malformed payload is not.
+export async function requestWalkLeg(
   from: LngLat,
   to: LngLat,
   opts: FetchWalkLegOptions = {},
-): Promise<RoutedWalkLeg | null> {
+): Promise<WalkLegAttempt> {
   const apiKey = opts.apiKey === undefined ? orsApiKey() : opts.apiKey;
-  if (!apiKey || opts.signal?.aborted) return null;
+  if (!apiKey || opts.signal?.aborted) return { route: null, retryable: false };
   const doFetch = opts.doFetch ?? defaultFetch;
   const { signal, clear } = deadlineSignal(opts.signal, opts.timeoutMs ?? WALK_LEG_TIMEOUT_MS);
   try {
@@ -147,22 +148,31 @@ export async function fetchWalkLegRoute(
     });
     if (!response.ok) {
       log("error", "walk_route.provider_failed", { reason: "http", status: response.status });
-      return null;
+      return { route: null, retryable: response.status >= 500 };
     }
     const route = parseOrsRoute(await response.json());
     if (!route) log("error", "walk_route.provider_failed", { reason: "invalid_response" });
-    return route;
+    return { route, retryable: false };
   } catch {
-    if (!opts.signal?.aborted) {
-      log("error", "walk_route.provider_failed", { reason: signal.aborted ? "timeout" : "network_or_json" });
-    }
-    return null;
+    if (opts.signal?.aborted) return { route: null, retryable: false };
+    log("error", "walk_route.provider_failed", { reason: signal.aborted ? "timeout" : "network_or_json" });
+    return { route: null, retryable: true };
   } finally {
     clear();
   }
 }
 
-// Back-compatible geometry-only API used by /api/walk-route (Fable T7).
+// Resolves to the ORS path on success, or null on any soft failure so the
+// caller draws the straight segment for that leg.
+export async function fetchWalkLegRoute(
+  from: LngLat,
+  to: LngLat,
+  opts: FetchWalkLegOptions = {},
+): Promise<RoutedWalkLeg | null> {
+  return (await requestWalkLeg(from, to, opts)).route;
+}
+
+// Geometry-only API used by lib/pubComparison.server.ts.
 export async function fetchWalkLeg(
   from: LngLat,
   to: LngLat,

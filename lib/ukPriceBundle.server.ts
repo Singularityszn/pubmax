@@ -3,6 +3,8 @@ import "server-only";
 import { promises as fs } from "fs";
 import path from "path";
 
+import { loadVenueAliasResolver, storedVenueIds } from "@/lib/venueAliases";
+
 import {
   bundleRowsByVenue,
   parseUkPriceBundleRows,
@@ -72,13 +74,26 @@ export async function ukPriceBundleRowsByVenue(): Promise<{
   return { status: read.status, byVenue: read.byVenue };
 }
 
+/** One bundle read that answers for many venues, each through the same alias rule as ukPriceBundleRowsFor. */
+export async function ukPriceBundleReader(): Promise<{
+  status: UkPriceBundleReadStatus;
+  rowsFor: (venueId: string) => UkPriceBundleRow[];
+}> {
+  const [read, aliases] = await Promise.all([readUkPriceBundle(), loadVenueAliasResolver()]);
+  return {
+    status: read.status,
+    rowsFor: (venueId) => aliases.storedIds(venueId).flatMap((id) => read.byVenue.get(id) ?? []),
+  };
+}
+
 /** Every row the bundle holds about one venue, in the order it states them. */
 export async function ukPriceBundleRowsFor(venueId: string): Promise<{
   status: UkPriceBundleReadStatus;
   rows: UkPriceBundleRow[];
 }> {
   const read = await readUkPriceBundle();
-  return { status: read.status, rows: read.byVenue.get(venueId) ?? [] };
+  const ids = await storedVenueIds(venueId);
+  return { status: read.status, rows: ids.flatMap((id) => read.byVenue.get(id) ?? []) };
 }
 
 

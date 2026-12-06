@@ -7,11 +7,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // untag control, and a new @handle goes in one field. Save sends the ids taken
 // off and the raw field, and nothing when neither changed.
 
+const navigate = vi.hoisted(() => vi.fn());
 const authedActionFetch = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/authedFetch", () => ({ authedFetch: vi.fn(), authedActionFetch }));
 vi.mock("@/lib/venueMapUrl", () => ({ venueMapUrl: (id: string) => `/map/${id}` }));
 
 import { DiaryEntryRow } from "@/components/diary/DiaryList";
+import { readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";
 import type { DiaryEntryDTO } from "@/lib/diary";
 
 const SAM_TAG = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
@@ -45,6 +47,9 @@ beforeEach(() => {
   document.body.append(container);
   root = createRoot(container);
   authedActionFetch.mockReset();
+  navigate.mockReset();
+  sessionStorage.clear();
+  localStorage.clear();
 });
 
 afterEach(() => {
@@ -103,5 +108,45 @@ describe("Who you were with, on the diary edit form", () => {
     expect(sent).not.toHaveProperty("withAdd");
     expect(sent).not.toHaveProperty("withRemove");
     expect(onChanged).toHaveBeenCalledWith(expect.anything(), false);
+  });
+});
+
+describe("Plan another visit, on a diary row", () => {
+  async function tapPlan(entry: DiaryEntryDTO) {
+    await act(async () => root.render(createElement(DiaryEntryRow, { entry, navigate, onChanged: () => {}, onRemoved: () => {} })));
+    await act(async () => button(`Plan another visit to ${entry.venueName}`).click());
+  }
+
+  it("starts a manual Plan with only the diary pub", async () => {
+    await tapPlan({ ...ENTRY, review: "Owner only", rating: 5 as const });
+    expect(navigate).toHaveBeenCalledWith("/plan");
+    expect(readPlanDraftEnvelope(sessionStorage)?.draft).toEqual({
+      title: "", creatorName: "", startTime: "", conciergeQuery: "", entryMode: "manual",
+      stops: [{ key: 1, venueId: "venue-1", venueName: "The Dove" }],
+    });
+    expect(authedActionFetch).not.toHaveBeenCalled();
+  });
+
+  it("sends a curated city pub to its map Plan door, not a London planner", async () => {
+    await tapPlan({ ...ENTRY, venueId: "venue-mcr-abc123" });
+    expect(navigate).toHaveBeenCalledWith("/map/venue-mcr-abc123");
+    expect(readPlanDraftEnvelope(sessionStorage)).toBeNull();
+  });
+
+  it("offers no Plan for a national base pub, which has no Plan door", async () => {
+    await act(async () => root.render(createElement(DiaryEntryRow, {
+      entry: { ...ENTRY, venueId: "venue-uk-n251829660" }, navigate, onChanged: () => {}, onRemoved: () => {},
+    })));
+    expect(container.querySelector('[aria-label="Plan another visit to The Dove"]')).toBeNull();
+  });
+
+  it("resumes a Plan already in progress and keeps it", async () => {
+    writePlanDraftEnvelope({
+      title: "Friday", creatorName: "", startTime: "", conciergeQuery: "", entryMode: "manual",
+      stops: [{ key: 1, venueId: "venue-2", venueName: "The Crown" }],
+    }, "manual", sessionStorage);
+    await tapPlan(ENTRY);
+    expect(navigate).toHaveBeenCalledWith("/plan");
+    expect(readPlanDraftEnvelope(sessionStorage)?.draft.stops).toEqual([{ key: 1, venueId: "venue-2", venueName: "The Crown" }]);
   });
 });

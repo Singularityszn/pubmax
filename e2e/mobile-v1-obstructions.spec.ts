@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 
 const VENUE_ID = "venue-p7p18j";
 const PHONE_VIEWPORTS = [
@@ -44,6 +45,12 @@ async function expectTabFullyInsideRail(page: Page) {
 }
 
 test.describe("Today mobile block geometry", () => {
+  // Vibes needs a claimed account.
+  test.beforeEach(async ({ page }) => {
+    await installAuthDoubles(page);
+    await seedSignedIn(page, "A");
+  });
+
   for (const viewport of PHONE_VIEWPORTS) {
     test(`${viewport.width}px has one tab-bar reserve and no oversized layout block`, async ({
       page,
@@ -138,8 +145,7 @@ test.describe("Today mobile block geometry", () => {
 
 // The last line of a page ends above the tab bar when the page is scrolled to
 // the very bottom, and the body is the only thing that reserved the room
-// (components/nav/mobileNav.css, --chrome-bottom-clearance; source fence
-// __tests__/chromeBottomClearance.test.ts). The create disc that also stood
+// (components/nav/mobileNav.css, --chrome-bottom-clearance). The create disc that also stood
 // there left with the five-tab dock (captain, 1 Nov 2026).
 test.describe("the foot of a scrolling page clears the phone chrome", () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -150,6 +156,11 @@ test.describe("the foot of a scrolling page clears the phone chrome", () => {
         localStorage.setItem("pubmax-tour-v1-done", "1");
         localStorage.setItem("pubmaxx:analytics-consent:v1", "denied");
       });
+      if (route === "/tonight" || route === "/today") {
+        // Vibes needs a claimed account to draw its scrolling page.
+        await installAuthDoubles(page);
+        await seedSignedIn(page, "A");
+      }
       await page.goto(route);
       const tabBar = page.getByRole("navigation", { name: "Primary" });
       await expect(tabBar).toBeVisible({ timeout: 45_000 });

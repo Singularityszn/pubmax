@@ -122,7 +122,7 @@ async function inbox(handle: string) {
 
 const NOW = new Date("2026-11-17T12:00:00Z");
 const SOURCE = "https://www.pint-prices.com/pub/94%20Lamb's%20Conduit%20Street/The%20Lamb";
-const PRICED_LINE = `Pint Prices listed Amstel (pint) at £5.50, read 9 November 2026. Source: ${SOURCE}`;
+const PRICED_LINE = "Amstel (pint): £5.50.";
 
 /** The Lamb's public detail with one listed Amstel row, as the detail reader groups it. */
 function lambDetail(overrides: Partial<VenuePrice> = {}, id = PUB): { status: "found"; venue: Venue } {
@@ -255,12 +255,12 @@ describe("GET /api/summon", () => {
   });
 
   it.each(["GET", "POST"])("preserves access recovery details during %s", async (method) => {
-    for (const gate of ["onboarding_required", "adult_check_required", "adult_check_failed"]) {
+    for (const gate of ["onboarding_required"]) {
       routeState.access = {
         ok: false,
         status: 403,
-        code: "SOCIAL_ADULT_VERIFICATION_REQUIRED",
-        error: "Adult verification is needed for Social.",
+        code: "SOCIAL_ONBOARDING_REQUIRED",
+        error: "Choose a handle to use Social.",
         gate,
       };
       const response = method === "GET"
@@ -268,7 +268,7 @@ describe("GET /api/summon", () => {
         : await summon({ venueId: PUB, time: "20:00", mates: ["summon_ann_12"] });
       expect(response.status).toBe(403);
       expect(await response.json()).toMatchObject({
-        code: "SOCIAL_ADULT_VERIFICATION_REQUIRED",
+        code: "SOCIAL_ONBOARDING_REQUIRED",
         details: { gate },
       });
     }
@@ -517,7 +517,7 @@ describe("POST /api/summon", () => {
 
     expect((await summon({ venueId: PUB, time: "20:00", mates: ["summon_ann_12"] })).status).toBe(201);
     expect((await inbox("summon_ann_12"))[0]?.body).toBe(
-      `Come to The Lamb at 8pm? Pint Prices listed Amstel (pint) at £5.20, read 16 November 2026. Source: ${SOURCE}`,
+      `Come to The Lamb at 8pm? Amstel (pint): £5.20.`,
     );
   });
 
@@ -562,7 +562,7 @@ describe("POST /api/summon", () => {
 
     expect((await summon({ venueId: WHITBY, time: "20:00", mates: ["summon_ann_12"] })).status).toBe(201);
     expect((await inbox("summon_ann_12"))[0]?.body).toBe(
-      `Come to Prospect of Whitby at 8pm? Pint Prices listed Amstel (pint) at £5.50, read 9 November 2026. Source: ${WHITBY_SOURCE}`,
+      `Come to Prospect of Whitby at 8pm? Amstel (pint): £5.50.`,
     );
   });
 });

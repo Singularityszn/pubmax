@@ -69,13 +69,10 @@ test("a signed-out visitor sees the account gate before visit-report fields moun
   expect(errors).toEqual([]);
 });
 
-// The phone tab bar paints above the identity gates (--z-tabbar over the gate
-// backdrop), and the page behind a gate, bar included, goes inert. Inert still
-// paints, so a click or a hit test at the button's centre passes with the bar
-// drawn over it. The proof is the painted edges themselves.
+// Strict identity modals paint above navigation and make it inert.
 for (const width of [320, 390] as const) {
   for (const theme of ["light", "dark"] as const) {
-    test(`${width}px ${theme}: the gate's Not now paints clear of the phone tab bar`, async ({
+    test(`${width}px ${theme}: the gate's Not now remains usable above the phone tab bar`, async ({
       page,
     }) => {
       const errors = watchPageErrors(page);
@@ -108,23 +105,21 @@ for (const width of [320, 390] as const) {
 
       const dock = page.locator(".mobileTabBar");
       await expect(dock).toBeVisible();
-      // The bar's painted top: its own box, or the solid band it draws above
-      // the pill while a sheet is open, whichever reaches higher.
-      const dockTop = await dock.evaluate((bar) => {
-        const rect = bar.getBoundingClientRect();
-        const band = getComputedStyle(bar, "::before");
-        const bandHeight =
-          band.content === "none" ? 0 : Number.parseFloat(band.height) || 0;
-        return Math.min(rect.top, rect.bottom - bandHeight);
-      });
+      await expect.poll(() => dock.evaluate((bar) => bar.closest("[inert]") !== null)).toBe(true);
+      const dockLayer = await dock.evaluate((bar) => Number(getComputedStyle(bar).zIndex));
+      const modalLayer = await dialog.evaluate((panel) => Number(getComputedStyle(panel.parentElement!).zIndex));
+      expect(modalLayer, "The modal must paint above the inert navigation").toBeGreaterThan(dockLayer);
       const box = await notNow.boundingBox();
       expect(box).not.toBeNull();
       expect(box!.height).toBeGreaterThanOrEqual(44);
       expect(box!.y).toBeGreaterThanOrEqual(0);
-      expect(
-        box!.y + box!.height,
-        "Not now must sit fully above the tab bar's painted top",
-      ).toBeLessThanOrEqual(dockTop + 0.5);
+      expect(box!.y + box!.height).toBeLessThanOrEqual(VIEWPORT.height);
+      expect(await notNow.evaluate((button) => {
+        const rect = button.getBoundingClientRect();
+        const xs = [rect.left + 8, rect.left + rect.width / 2, rect.right - 8];
+        const ys = [rect.top + 8, rect.top + rect.height / 2, rect.bottom - 8];
+        return xs.every((x) => ys.every((y) => button.contains(document.elementFromPoint(x, y))));
+      }), "The entire Not now button must paint above navigation").toBe(true);
 
       await notNow.click();
       await expect(dialog).toBeHidden();

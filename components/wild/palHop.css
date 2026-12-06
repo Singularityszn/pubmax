@@ -32,15 +32,6 @@
   outline-offset: 3px;
 }
 
-/* In the phone map-edge column, a circle like Near me and the Pal's door. */
-.palHopLauncher--edge {
-  flex: 0 0 auto;
-  align-self: flex-end;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-}
-
 /* On a wide map, a labelled pill standing on the right edge above the map's
    own Layers control. It is portalled to the body, because the toolbar it is
    mounted from is a transformed box that would carry a fixed child with it. */
@@ -108,12 +99,6 @@
 
 .palHopLauncherText {
   white-space: nowrap;
-}
-
-/* The arrival ask is the one banner on a first visit, and the Pal's door
-   stands down for it (mobileMapShell.css); so does this. */
-body:has(.mapArrivalCard) .palHopLauncher--edge {
-  display: none;
 }
 
 @media (max-width: 640px) {
@@ -283,14 +268,6 @@ body:has(.mapArrivalCard) .palHopLauncher--edge {
   overflow-wrap: anywhere;
   color: var(--color-text-soft);
   font: 500 var(--text-sm) / var(--leading-snug) var(--font-body);
-}
-
-/* Who listed it and when: wraps, never ellipses (a trust caption). */
-.palHopBubbleSource {
-  margin: var(--space-1) 0 0;
-  color: var(--color-text-muted);
-  font: 500 var(--text-xs) / var(--leading-snug) var(--font-body);
-  overflow-wrap: anywhere;
 }
 
 .palHopBubbleLine {

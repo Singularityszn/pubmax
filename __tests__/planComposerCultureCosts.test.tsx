@@ -41,6 +41,7 @@ vi.mock("@/lib/analytics", () => ({
 }));
 
 import PlanComposer, { planComposerVenueIndexPath } from "@/components/plan/PlanComposer";
+import { openPlanSuggestions } from "./helpers/planComposerHarness";
 import { CULTURE_WAYPOINT_UNKNOWN_NOTE, type CultureOpenerDTO } from "@/lib/cultureCrawl";
 
 // These prices and this observation date are test facts, not current pub claims.
@@ -177,6 +178,7 @@ async function generateCultureRoute() {
     root.render(createElement(PlanComposer));
   });
   await settle();
+  await openPlanSuggestions(host);
 
   const field = host.querySelector<HTMLInputElement>("#plan-describe-first-query");
   expect(field).not.toBeNull();
@@ -201,9 +203,9 @@ async function generateCultureRoute() {
   const known = opener.querySelector("[aria-label='Known costs']");
   expect(known).not.toBeNull();
   expect([...known!.querySelectorAll("li")].map((line) => line.textContent)).toEqual([
-    "Pint at Pub A: £5.20, Test fixture pint price",
-    "Pint at Pub B: £6.10, Test fixture pint price",
-    "Pint at Pub C: £4.90, Test fixture pint price",
+    "Pint at Pub A: £5.20",
+    "Pint at Pub B: £6.10",
+    "Pint at Pub C: £4.90",
   ]);
   expect(opener.textContent).toContain("Partial subtotal: £16.20 each, before the costs below.");
   expect([...opener.querySelectorAll("[aria-label='Costs not known'] li")].map((line) => line.textContent))

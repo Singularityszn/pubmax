@@ -1,3 +1,4 @@
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -6,6 +7,12 @@ import {
 } from "@/lib/socialPostSubmission";
 
 describe("Social post submission boundary", () => {
+  it("accepts 60 person tags on creation and edit", () => {
+    const handles = Array.from({ length: 60 }, (_, i) => `person${i}`);
+    const post = { kind: "standard", visibility: "friends", body: "Words", commentPolicy: "friends" };
+    expect(parseSocialCreateSubmission({ ...post, tagHandles: handles }, false)).toMatchObject({ ok: true, tagHandles: handles });
+    expect(parseSocialEditSubmission({ expectedMutationVersion: 1, tagHandles: handles }, false)).toMatchObject({ ok: true, tagHandles: handles });
+  });
   it("accepts one server-owned photo with required alt text and normalised tag proposals", () => {
     expect(parseSocialCreateSubmission({
       kind: "standard",
@@ -33,14 +40,14 @@ describe("Social post submission boundary", () => {
     });
   });
 
-  it("rejects tags without a photo, missing alt text, and client media keys", () => {
+  it("accepts tags without a photo and rejects missing alt text and client media keys", () => {
     expect(parseSocialCreateSubmission({
       kind: "standard",
       visibility: "friends",
       body: "Words",
       commentPolicy: "friends",
       tagHandles: ["bob"],
-    }, false)).toMatchObject({ ok: false, code: "INVALID_TAGS" });
+    }, false)).toMatchObject({ ok: true, tagHandles: ["bob"] });
     expect(parseSocialCreateSubmission({
       kind: "standard",
       visibility: "friends",
@@ -80,6 +87,7 @@ describe("Social post submission boundary", () => {
       removePhoto: true,
       photoAltText: null,
       tagHandles: [],
+      tagsProvided: false,
     });
     expect(parseSocialEditSubmission({
       expectedMutationVersion: 7,
@@ -89,7 +97,7 @@ describe("Social post submission boundary", () => {
       expectedMutationVersion: 7,
       body: "Words",
       tagHandles: ["bob"],
-    }, false)).toMatchObject({ ok: false, code: "INVALID_TAGS" });
+    }, false)).toMatchObject({ ok: true, tagHandles: ["bob"], tagsProvided: true });
     expect(parseSocialEditSubmission({
       expectedMutationVersion: 7,
       photoAltText: "  Corrected description  ",
@@ -101,6 +109,18 @@ describe("Social post submission boundary", () => {
       removePhoto: false,
       photoAltText: "Corrected description",
       tagHandles: [],
+      tagsProvided: false,
     });
   });
+});
+
+it("rejects generated nontext Social bodies at the shared submission boundary", () => {
+  fc.assert(fc.property(
+    fc.oneof(fc.boolean(), fc.integer(), fc.array(fc.jsonValue()), fc.dictionary(fc.string(), fc.jsonValue())),
+    (body) => {
+      expect(parseSocialCreateSubmission({
+        kind: "standard", visibility: "friends", body, commentPolicy: "friends",
+      }, false).ok).toBe(false);
+    },
+  ), { seed: 20261203, numRuns: 1000 });
 });

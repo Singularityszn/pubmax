@@ -19,6 +19,8 @@ import {
 } from "@/lib/authorCrawlList";
 import { withdrawnHandles } from "@/lib/accountPublicAccess.server";
 import { totalGbp, VIBE_TAGS, type CrawlStory } from "@/lib/crawlStory";
+import { cleanCrawlStopPrice, readPriceSnapshot, snapshotStopPrice, type CrawlPriceSnapshot } from "@/lib/crawlStopPrice.server";
+import { crawlPriceEvidenceRef, type CrawlPriceEvidenceRef } from "@/lib/crawlPriceEvidence";
 import { identityHandleStore } from "@/lib/identityHandleStore";
 import { normalizeHandle } from "@/lib/profiles";
 import { profileStore, type ProfileRecord } from "@/lib/profileStore";
@@ -26,6 +28,8 @@ import { admin } from "@/lib/storeBackend";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import { storedVenueName } from "@/lib/storedVenueRef";
 import { resolveStoredVenue, venueMapUrl } from "@/lib/venueIndex";
+
+export { cleanCrawlStopPrice };
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -68,6 +72,7 @@ export type CreateCrawlStoryInput = {
     venueId: string;
     note?: string;
     priceGbp?: number | null;
+    priceEvidence?: CrawlPriceEvidenceRef;
   }>;
 };
 
@@ -80,6 +85,7 @@ type DurableStop = {
   venueMapUrl: string;
   note?: string;
   priceGbp?: number | null;
+  priceSnapshot?: CrawlPriceSnapshot | null;
   position: number;
 };
 
@@ -119,18 +125,6 @@ function clampText(value: unknown, max: number): string {
   return trimmed.length > max ? trimmed.slice(0, max) : trimmed;
 }
 
-/**
- * The stop price this store keeps for an untrusted value, or null for none.
- * `app/api/crawls` asks the same function whether a stop carries a price, so
- * the route gates exactly the figures the store would keep.
- */
-export function cleanCrawlStopPrice(value: unknown): number | null {
-  if (value === null || value === undefined || value === "") return null;
-  const n = Number(value);
-  if (!Number.isFinite(n) || n < 0) return null;
-  return Math.round(n * 100) / 100;
-}
-
 function cleanVibeTags(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   const out: string[] = [];
@@ -149,17 +143,20 @@ function normaliseStops(raw: CreateCrawlStoryInput["stops"]): Array<{
   venueId: string;
   note?: string;
   priceGbp: number | null;
+  priceEvidence?: CrawlPriceEvidenceRef;
 }> {
   if (!Array.isArray(raw)) return [];
-  const stops: Array<{ venueId: string; note?: string; priceGbp: number | null }> = [];
+  const stops: Array<{ venueId: string; note?: string; priceGbp: number | null; priceEvidence?: CrawlPriceEvidenceRef }> = [];
   for (const item of raw) {
     if (!item || typeof item !== "object") continue;
     const venueId = clampText(item.venueId, MAX_VENUE_ID);
     if (!venueId) continue; // a stop with no venue can't be resolved or planned
     const note = clampText(item.note, MAX_NOTE);
+    const priceEvidence = crawlPriceEvidenceRef(item.priceEvidence);
     stops.push({
       venueId,
       priceGbp: cleanCrawlStopPrice(item.priceGbp),
+      ...(priceEvidence ? { priceEvidence } : {}),
       ...(note ? { note } : {}),
     });
     if (stops.length >= MAX_STOPS) break;
@@ -205,7 +202,7 @@ type StoredStory = {
   authorId: string | null;
   requestKey: string;
   requestHash: string;
-  stops: Array<{ venueId: string; note?: string; priceGbp: number | null; position: number }>;
+  stops: Array<{ venueId: string; note?: string; priceSnapshot: CrawlPriceSnapshot | null; position: number }>;
   createdAt: string;
 };
 
@@ -237,7 +234,8 @@ async function enrich(stored: StoredStory): Promise<DurableStory> {
           venueId,
           venueName: ref ? storedVenueName(ref) : "A London pub",
           venueMapUrl: venueMapUrl(venueId),
-          priceGbp: stop.priceGbp ?? null,
+          priceGbp: stop.priceSnapshot?.priceGbp ?? null,
+          priceSnapshot: stop.priceSnapshot ?? null,
           ...(stop.note ? { note: stop.note } : {}),
           position: stop.position,
         };
@@ -346,9 +344,14 @@ export async function createCrawlStory(
   const requestKey = input.requestKey ?? randomUUID();
   const requestHash = createHash("sha256").update(JSON.stringify({ title, summary, visibility, vibeTags, authorUserId: input.authorUserId ?? null, authorHandle: input.authorUserId ? null : authorHandle, stopsInput })).digest("hex");
 
-  return isSupabaseConfigured()
-    ? createInSupabase({ title, summary, visibility, vibeTags, authorHandle, authorId, requestKey, requestHash, stopsInput, stopIds, createdAt })
-    : createInMemory({ title, summary, visibility, vibeTags, authorHandle, authorId, requestKey, requestHash, stopsInput, stopIds, createdAt });
+  const stops = await Promise.all(stopsInput.map(async (stop, position) => ({
+    venueId: stop.venueId,
+    note: stop.note,
+    priceSnapshot: await snapshotStopPrice(stop),
+    position,
+  })));
+  const parts = { title, summary, visibility, vibeTags, authorHandle, authorId, requestKey, requestHash, stops, stopIds, createdAt };
+  return isSupabaseConfigured() ? createInSupabase(parts) : createInMemory(parts);
 }
 
 type CreateParts = {
@@ -360,7 +363,7 @@ type CreateParts = {
   authorId: string | null;
   requestKey: string;
   requestHash: string;
-  stopsInput: Array<{ venueId: string; note?: string; priceGbp: number | null }>;
+  stops: StoredStory["stops"];
   stopIds: string[];
   createdAt: string;
 };
@@ -376,12 +379,7 @@ function toStored(parts: CreateParts, slug: string): StoredStory {
     authorId: parts.authorId,
     requestKey: parts.requestKey,
     requestHash: parts.requestHash,
-    stops: parts.stopsInput.map((stop, index) => ({
-      venueId: stop.venueId,
-      priceGbp: stop.priceGbp,
-      ...(stop.note ? { note: stop.note } : {}),
-      position: index,
-    })),
+    stops: parts.stops,
     createdAt: parts.createdAt,
   };
 }
@@ -413,8 +411,10 @@ async function createInSupabase(parts: CreateParts): Promise<{ slug: string; aut
         note: stop.note ?? null,
         pint_drop_id: null as string | null,
         arrived_at: null as string | null,
+        price_snapshot: stop.priceSnapshot,
       }));
-      const { data, error } = await admin().rpc("save_crawl_story", {
+      const saveFunction = stored.stops.some((stop) => stop.priceSnapshot) ? "save_crawl_story_with_prices" : "save_crawl_story";
+      const { data, error } = await admin().rpc(saveFunction, {
         p_story: { ...storyRow, save_key: parts.requestKey, save_hash: parts.requestHash },
         p_stops: stopRows,
       });
@@ -566,7 +566,7 @@ async function getFromSupabase(slug: string): Promise<StoredStory | null> {
     return {
       venueId: String(r.venue_id ?? ""),
       note: r.note ? String(r.note) : undefined,
-      priceGbp: null as number | null, // price lives on the linked pint_drop, not the stop
+      priceSnapshot: readPriceSnapshot(r.price_snapshot),
       position: r.position === null || r.position === undefined ? index : Number(r.position),
     };
   });

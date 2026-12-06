@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { expectStreamedPageSettled } from "./helpers/streamedPage";
 
 // THE SHELL AND THE WEB MUST DRAW ONE /tonight.
@@ -11,26 +12,16 @@ import { expectStreamedPageSettled } from "./helpers/streamedPage";
 // was a 5 September build whose synced config loaded a preview deployment
 // from before #1575. So the root cause was a stale rig, not a shell defect,
 // and this spec is the fence that keeps it that way. It drives the ways the
-// shell opens Home, then explicitly visits /tonight. The worker case checks
+// shell opens Explore, then explicitly visits /tonight. The worker case checks
 // an explicit Tonight visit with a stale shell copy in its cache. Both visits
-// must match a plain fetch of the same URL.
+// must match phone web drawing the same URL. Vibes needs a claimed account, and
+// the raw document holds the account check until the browser answers, so the
+// web order is read from the painted page, not from server HTML.
 
 const VIEWPORT = { width: 390, height: 844 };
 const PARITY_VERSION = "parity";
 
 type Order = { actionsAfterLede: boolean; actionRows: number };
-
-/** Where the way-onward row sits against the lede, read out of server HTML. */
-function orderInHtml(html: string): Order {
-  const lede = html.indexOf('data-testid="tonight-lede"');
-  const actions = html.indexOf('class="screenActions');
-  expect(lede, "the /tonight document carries no lede region").toBeGreaterThan(-1);
-  expect(actions, "the /tonight document carries no action row").toBeGreaterThan(-1);
-  return {
-    actionsAfterLede: actions > lede,
-    actionRows: html.split('class="screenActions').length - 1,
-  };
-}
 
 /**
  * The one /tonight on screen. Until the stream settles the document can hold a
@@ -41,7 +32,7 @@ async function expectOneTonight(page: Page): Promise<void> {
   await expectStreamedPageSettled(page);
 }
 
-/** The same question asked of the painted DOM. */
+/** Where the way-onward row sits against the lede, read out of the painted DOM. */
 async function orderInDom(page: Page): Promise<Order> {
   await expectOneTonight(page);
   return page.evaluate(() => {
@@ -55,6 +46,13 @@ async function orderInDom(page: Page): Promise<Order> {
       actionRows: rows.length,
     };
   });
+}
+
+/** The order phone web draws, read before the page boots as the shell. */
+async function webOrder(page: Page): Promise<Order> {
+  await page.setViewportSize(VIEWPORT);
+  await page.goto("/tonight");
+  return orderInDom(page);
 }
 
 /**
@@ -117,6 +115,11 @@ async function navOffsets(page: Page) {
 
 test.describe.configure({ mode: "serial" });
 
+test.beforeEach(async ({ page }) => {
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
+});
+
 test("the loading skeleton draws the nav where the loaded /tonight draws it", async ({ page }) => {
   // ios-relaunch-4s.png: the skeleton drew the nav 38px below the loaded page,
   // because SiteNav's bar adds the top safe-area inset and the skeleton added
@@ -153,12 +156,11 @@ test("the loading skeleton draws the nav where the loaded /tonight draws it", as
   }
 });
 
-test("a shell cold start opens Home and an explicit Tonight visit matches the web", async ({
+test("a shell cold start opens Explore and an explicit Tonight visit matches the web", async ({
   page,
-  request,
 }) => {
   test.setTimeout(90_000);
-  const plain = orderInHtml(await (await request.get("/tonight")).text());
+  const plain = await webOrder(page);
   // The way-onward row is in the head since the taste pass (18 Oct 2026):
   // the head is short enough that the first pub still clears the tab bar.
   // What this spec holds is that the shell and the web draw ONE order.
@@ -166,10 +168,7 @@ test("a shell cold start opens Home and an explicit Tonight visit matches the we
 
   await bootAsShell(page);
   await page.goto("/app-entry");
-  await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expectStreamedPageSettled(page);
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/map#explore$/);
   await page.goto("/tonight");
   await page.waitForURL(/\/tonight$/, { timeout: 30_000 });
   expect(await orderInDom(page)).toEqual(plain);
@@ -178,10 +177,9 @@ test("a shell cold start opens Home and an explicit Tonight visit matches the we
 test("a worker-controlled shell never serves a stale /tonight while the network answers", async ({
   context,
   page,
-  request,
 }) => {
   test.setTimeout(120_000);
-  const plain = orderInHtml(await (await request.get("/tonight")).text());
+  const plain = await webOrder(page);
 
   await bootAsShell(page);
   await page.goto("/tonight");
@@ -197,6 +195,7 @@ test("a worker-controlled shell never serves a stale /tonight while the network 
   // A fresh launch of the same shell: a new page in the same context, so the
   // worker controls the navigation from its first request.
   const relaunch = await context.newPage();
+  await installAuthDoubles(relaunch);
   await relaunch.setViewportSize(VIEWPORT);
   await relaunch.goto("/tonight");
   await relaunch.waitForURL(/\/tonight$/, { timeout: 30_000 });

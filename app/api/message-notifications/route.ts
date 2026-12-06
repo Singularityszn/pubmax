@@ -4,6 +4,7 @@ import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
 import { callerUserId } from "@/lib/authServer";
 import { messageNotificationStore } from "@/lib/messageNotificationStore";
+import { messagePushTokenKey } from "@/lib/messagePushToken";
 import { messagesStore } from "@/lib/messagesStore";
 import { messageNotificationSenderAllowed, messageNotificationSessionId, resolveMessageNotificationPreview } from "@/lib/messageNotifications.server";
 import { isLimited } from "@/lib/pintDrops";
@@ -12,7 +13,7 @@ import { clientIp, hashIp } from "@/lib/supabase";
 import { decodeWebPushSubscription } from "@/lib/webPushSubscription";
 
 function validDeviceToken(value: unknown): value is string {
-  return typeof value === "string" && value.length <= 2048 && Boolean(decodeWebPushSubscription(value));
+  return typeof value === "string" && value.length <= 2048 && Boolean(messagePushTokenKey(value));
 }
 function validSequence(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value > 0;

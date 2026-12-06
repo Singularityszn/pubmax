@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import TodayPintsCard from "@/app/today/TodayPintsCard";
 import TodayQuietPintCard from "@/app/today/TodayQuietPintCard";
-import ListedPriceSource from "@/components/venue/ListedPriceSource";
+
 import { buildTodayPintsForPatch } from "@/app/today/todayPints";
 import { buildQuietPint, quietPintPriceEvidence } from "@/lib/quietPint";
 import { venuePriceEvidence } from "@/lib/venuePriceEvidence";
@@ -70,9 +70,8 @@ describe("Today's row price evidence", () => {
     const row = host.querySelector("li")!;
     expect(row.textContent).toContain("£4.80");
     expect(row.textContent).toContain("Fixture lager · Pint");
-    expect(row.querySelector('a[target="_blank"]')?.getAttribute("href"))
-      .toBe("https://pint-prices.com/pubs/test-arms");
-    expect(row.querySelector("time")?.textContent).toBe("15 January 2026");
+    expect(row.querySelector('a[target="_blank"]')).toBeNull();
+    expect(row.querySelector("time")).toBeNull();
   });
 
   it("reads a shouted drink tag in title case and keeps known beer capitals", async () => {
@@ -93,11 +92,11 @@ describe("Today's row price evidence", () => {
     const host = await mount(<TodayPintsCard index={{ [CENTRAL_PATCH.id]: pints }} />);
     const row = host.querySelector("li")!;
     expect(row.textContent).toContain("£4.80");
-    expect(row.textContent).toContain("Corroborated Pint Drop");
-    expect(row.textContent).toContain("Reported via Corroborated Pint Drop");
+    expect(row.textContent).not.toContain("Corroborated Pint Drop");
+    expect(row.textContent).not.toContain("Reported via Corroborated Pint Drop");
     expect(row.textContent).toContain("Drink not recorded · Serving not recorded");
-    expect(row.textContent).toContain("Link unavailable");
-    expect(row.querySelector("time")?.textContent).toBe("1 October 2026");
+    expect(row.textContent).not.toContain("Link unavailable");
+    expect(row.querySelector("time")).toBeNull();
     expect(row.textContent).not.toContain("Fixture lager");
     expect(row.textContent).not.toContain("15 January");
     expect(row.querySelector('a[target="_blank"]')).toBeNull();
@@ -113,8 +112,8 @@ describe("Today's row price evidence", () => {
     const host = await mount(<TodayPintsCard index={{ [CENTRAL_PATCH.id]: pints }} />);
     const row = host.querySelector("li")!;
     expect(row.textContent).toContain("First lager");
-    expect(row.querySelector('a[target="_blank"]')?.getAttribute("href")).toBe("https://first.example/menu");
-    expect(row.querySelector("time")?.textContent).toBe("12 January 2026");
+    expect(row.querySelector('a[target="_blank"]')).toBeNull();
+    expect(row.querySelector("time")).toBeNull();
     expect(row.textContent).not.toContain("Later lager");
     expect(row.textContent).not.toContain("12 February");
   });
@@ -128,15 +127,15 @@ describe("Today's row price evidence", () => {
     expect(host.querySelector("li")!.textContent).toContain("Serving not recorded");
   });
 
-  it("keeps a quiet pint's price source separate from its history source", async () => {
+  it("keeps a quiet pint's history link without displaying price attribution", async () => {
     const pub = venue();
     const host = await mount(<TodayQuietPintCard module={quietModule(pub)} />);
     const row = [...host.querySelectorAll("li")].find((item) => item.textContent?.includes(pub.name))!;
     expect(row.textContent).toContain("£4.80");
     expect(row.textContent).toContain("Fixture lager · Pint");
-    expect(row.querySelector('a[href="https://pint-prices.com/pubs/test-arms"]')?.textContent).toBe("Pint Prices");
-    expect(row.querySelector("time")?.textContent).toBe("15 January 2026");
-    expect(row.querySelector('a[href="https://en.wikipedia.org/wiki/Test_Arms"]')?.textContent).toContain("History");
+    expect(row.querySelector('a[href="https://pint-prices.com/pubs/test-arms"]')).toBeNull();
+    expect(row.querySelector("time")).toBeNull();
+    expect(row.querySelector('a[href="https://en.wikipedia.org/wiki/Test_Arms"]')).not.toBeNull();
   });
 
   it.each(["absent", "different amount"])("does not borrow history evidence when price evidence is %s", async (kind) => {
@@ -146,7 +145,7 @@ describe("Today's row price evidence", () => {
     const row = [...host.querySelectorAll("li")].find((item) => item.textContent?.includes(pub.name))!;
     expect(row.textContent).toContain("£4.80");
     expect(row.textContent).toContain("Drink not recorded · Serving not recorded");
-    expect(row.textContent).toContain("Publisher not recorded. Read date unavailable.");
+    expect(row.textContent).not.toContain("Publisher not recorded. Read date unavailable.");
     expect(row.querySelector("time")).toBeNull();
     expect(row.querySelector('a[href="https://en.wikipedia.org/wiki/Test_Arms"]')).not.toBeNull();
   });
@@ -158,15 +157,8 @@ describe("Today's row price evidence", () => {
     const row = [...host.querySelectorAll("li")].find((item) => item.textContent?.includes(pub.name))!;
     expect(row.textContent).toContain("£4.80");
     expect(row.textContent).toContain("Half-pint lager · Half");
-    expect(row.textContent).toContain("Read date unavailable");
+    expect(row.textContent).not.toContain("Read date unavailable");
     expect(row.querySelector("time")).toBeNull();
   });
 
-  it.each([null, "javascript:alert(1)"])("retains a recorded publisher without an unsafe or absent link: %s", async (url) => {
-    const host = await mount(<ListedPriceSource evidence={{ publisher: { label: "Pub menu", url }, observedOn: null }} />);
-    expect(host.textContent).toContain("Pub menu. Link unavailable.");
-    expect(host.textContent).toContain("Read date unavailable");
-    expect(host.textContent).not.toContain("Publisher not recorded");
-    expect(host.querySelector("a")).toBeNull();
-  });
 });

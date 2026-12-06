@@ -56,34 +56,32 @@ it("taints the mounted map before the granted-permission watch delivers coordina
   expect(owner.capture(camera)).toBeNull();
 });
 
-it("reports prompt permission without requesting geolocation on mount", async () => {
+it("waits on prompt permission without requesting geolocation on mount", async () => {
   vi.mocked(navigator.permissions.query).mockResolvedValue({
     state: "prompt",
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
   } as unknown as PermissionStatus);
-  const onPermissionState = vi.fn();
   function Probe() {
-    useMapReaderPosition(() => {}, onPermissionState);
+    useMapReaderPosition(() => {});
     return null;
   }
 
   await act(async () => root.render(createElement(Probe)));
 
-  expect(onPermissionState).toHaveBeenCalledWith("prompt");
+  expect(navigator.permissions.query).toHaveBeenCalled();
   expect(navigator.geolocation.watchPosition).not.toHaveBeenCalled();
   expect(navigator.geolocation.getCurrentPosition).not.toHaveBeenCalled();
 });
 
-it.each(["absent", "rejected"] as const)("reports an explicit grant when the Permissions API is %s before a watch fix arrives", async (permissionsApi) => {
+it.each(["absent", "rejected"] as const)("starts the watch on an explicit grant when the Permissions API is %s", async (permissionsApi) => {
   if (permissionsApi === "absent") {
     vi.stubGlobal("navigator", { geolocation: navigator.geolocation });
   } else {
     vi.mocked(navigator.permissions.query).mockRejectedValue(new Error("Permissions API unavailable"));
   }
-  const onPermissionState = vi.fn();
   function Probe() {
-    useMapReaderPosition(() => {}, onPermissionState);
+    useMapReaderPosition(() => {});
     return null;
   }
 
@@ -93,15 +91,7 @@ it.each(["absent", "rejected"] as const)("reports an explicit grant when the Per
 
   await act(async () => latchMapReaderLocationWatch());
 
-  expect(onPermissionState).toHaveBeenCalledWith("granted");
   expect(navigator.geolocation.watchPosition).toHaveBeenCalledTimes(1);
-
-  await act(async () => success({ coords: { latitude: 55.9533, longitude: -3.1883, accuracy: 10 } } as GeolocationPosition));
-  expect(onPermissionState).toHaveBeenLastCalledWith("granted");
-
-  const onWatchError = vi.mocked(navigator.geolocation.watchPosition).mock.calls[0]?.[1];
-  await act(async () => onWatchError?.({ code: 1, message: "denied" } as GeolocationPositionError));
-  expect(onPermissionState).toHaveBeenLastCalledWith("denied");
 });
 
 it("consumes pre-React exposure even when the later permission query denies location", async () => {

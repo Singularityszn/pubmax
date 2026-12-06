@@ -78,7 +78,7 @@ afterEach(async () => {
 });
 
 describe("the London counter's sheet", () => {
-  it("reads the counter's prices and logs a Coke Zero or Diet Coke with the bill", async () => {
+  it.each([false, true])("logs a Coke Zero or Diet Coke with optional bill=%s", async (withBill) => {
     submit.mockResolvedValue({
       ok: true,
       attribution: { status: "credited", handle: "lucia_goat" },
@@ -97,7 +97,7 @@ describe("the London counter's sheet", () => {
       setter?.call(input, "1.79");
       input.dispatchEvent(new Event("input", { bubbles: true }));
     });
-    await attachBill(container);
+    if (withBill) await attachBill(container);
     const logButton = container.querySelector<HTMLButtonElement>(".vpsubLog");
     if (!logButton) throw new Error("Log it did not render");
     await act(async () => {
@@ -111,11 +111,11 @@ describe("the London counter's sheet", () => {
         drinkCategory: "soft-drink",
         drinkSubtype: "soft-drink-lucia-special",
         priceGbp: "1.79",
-        receiptPhoto: expect.any(File),
+        receiptPhoto: withBill ? expect.any(File) : null,
       }),
       { accessToken: "test-access-token" },
     );
-    expect(container.textContent).toContain("Logged. A second drinker can confirm it.");
+    expect(container.textContent).toContain("Logged.");
   });
 
   it("names a failed read as one, never as an empty counter", async () => {
@@ -124,7 +124,7 @@ describe("the London counter's sheet", () => {
     await act(async () => {
       root.render(createElement(LondonFoodPlaceSheet, { place, communityPrices: state }));
     });
-    expect(container.textContent).toContain("We could not check the prices logged here just now.");
+    expect(container.textContent).toContain("Prices are unavailable just now.");
     expect(container.textContent).not.toContain("Nobody has logged");
   });
 });
@@ -165,7 +165,7 @@ describe("the Lucia McDonald's list", () => {
     expect(badge?.textContent).toBe("£1.79");
     expect(badge?.className).not.toMatch(/priceBand-/);
     expect(items[1]?.querySelector(".priceBadge")).toBeNull();
-    expect(items[1]?.textContent).toContain("One report: £1.99");
+    expect(items[1]?.textContent).toContain("Coke Zero or Diet Coke: £1.99");
     expect(items[2]?.textContent).toContain("No price yet, add one");
     const door = items[2]?.querySelector("a[href*='log=1']");
     expect(door?.getAttribute("href")).toBe(
@@ -218,7 +218,7 @@ describe("the Lucia McDonald's list", () => {
         }),
       );
     });
-    expect(container.textContent).toContain("We could not check the prices logged here just now.");
+    expect(container.textContent).toContain("Prices are unavailable just now.");
     // A failed or partial read claims no absence, in the lede or on a row.
     expect(container.textContent).not.toContain("none yet");
     expect(container.textContent).not.toContain("No price yet");
@@ -229,7 +229,7 @@ describe("the Lucia McDonald's list", () => {
     await act(async () => {
       root.render(createElement(LuciaMcDonaldsSection, { section: { status: "partial", rows } }));
     });
-    expect(container.textContent).toContain("Some logged prices may be missing from this list.");
+    expect(container.textContent).toContain("Some prices may be missing from this list.");
     expect(container.textContent).not.toMatch(/none yet|No price yet|with a price two drinkers agree on/);
     expect(container.querySelector(".priceBadge")?.textContent).toBe("£1.79");
   });

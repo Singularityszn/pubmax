@@ -1,6 +1,13 @@
 import type { Venue } from "@/lib/venues";
 import type { VenueBundlePrices } from "@/lib/venuePriceLane";
 
+// Only the slim payload knows whether the price bundle records a pint here.
+function recordedPintStamp(pin: Venue, detail: Venue): Pick<Venue, "hasRecordedPrice"> | null {
+  return detail.hasRecordedPrice === undefined && pin.hasRecordedPrice !== undefined
+    ? { hasRecordedPrice: pin.hasRecordedPrice }
+    : null;
+}
+
 export function mergeLazyDetailPins(slimPins: Venue[], detailById: Map<string, Venue>): Venue[] {
   const seen = new Set<string>();
   const merged = slimPins.map((pin) => {
@@ -8,7 +15,7 @@ export function mergeLazyDetailPins(slimPins: Venue[], detailById: Map<string, V
     const detail = detailById.get(pin.id);
     if (!detail) return pin;
     // Detail artifacts can lack the pin's fare zone and price read day.
-    // Preserve them for zone comparisons and pinPriceAging. An unpriced
+    // Preserve them for zone comparisons. An unpriced
     // detail also needs the pin's complete listing evidence, because its
     // legacy rows cannot supply the listing's drink, measure or publisher.
     // The slim builder carries sourced features before a detail request. Keep
@@ -34,8 +41,9 @@ export function mergeLazyDetailPins(slimPins: Venue[], detailById: Map<string, V
     const expired = pin.oldListedPrice && detail.cheapestPrice === pin.oldListedPrice.priceGbp
       ? { cheapestPrice: null, oldListedPrice: pin.oldListedPrice }
       : null;
-    const carried: Partial<Pick<Venue, "zone" | "cheapestPrice" | "cheapestPint" | "measure" | "priceSource" | "priceObservedAt" | "filterHints" | "fairPint" | "oldListedPrice">> = {
+    const carried: Partial<Pick<Venue, "zone" | "cheapestPrice" | "cheapestPint" | "measure" | "priceSource" | "priceObservedAt" | "filterHints" | "fairPint" | "oldListedPrice" | "hasRecordedPrice">> = {
       ...(pin.fairPint ? { fairPint: pin.fairPint } : {}),
+      ...recordedPintStamp(pin, detail),
       ...(featureHints ? { filterHints: featureHints } : {}),
       ...(detail.zone === undefined && pin.zone !== undefined ? { zone: pin.zone } : {}),
       ...(detail.priceObservedAt === undefined && pin.priceObservedAt !== undefined

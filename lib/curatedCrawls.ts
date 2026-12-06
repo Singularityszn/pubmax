@@ -12,7 +12,7 @@ import { appendMapPlanDrinkSelection, type MapPlanDrinkSelection } from "@/lib/m
 import christmasWalk from "@/data/curated-walks/london-christmas.json";
 import type { CuratedWalk } from "@/lib/curatedWalk";
 import type { LngLat } from "@/lib/routeMiniMap";
-import { londonDayKey } from "@/lib/londonHour";
+export { discoveredCuratedCrawls } from "@/lib/curatedCrawlPromotion";
 
 // venueId values are the content-hashed stable ids for the real dataset rows
 // (stableVenueIdFromKey(venueGroupingKey(row)), see lib/venues.ts). They are
@@ -319,18 +319,6 @@ export const curatedCrawls: CuratedCrawl[] = [
 
 export function curatedCrawlStopCount(crawl: CuratedCrawl): number {
   return crawl.walk?.stops.length ?? crawl.venueIds.length;
-}
-
-export function discoveredCuratedCrawls(crawls: readonly CuratedCrawl[], now = new Date()): CuratedCrawl[] {
-  const day = Number.isFinite(now.getTime()) ? londonDayKey(now).slice(5) : "";
-  const active = crawls.filter(({ promotion }) => {
-    if (!promotion) return true;
-    if (!day) return false;
-    return promotion.from <= promotion.through
-      ? day >= promotion.from && day <= promotion.through
-      : day >= promotion.from || day <= promotion.through;
-  });
-  return [...active.filter((crawl) => crawl.promotion), ...active.filter((crawl) => !crawl.promotion)];
 }
 
 /** Curated crawls that package a given Place story corridor (Wave F2). */

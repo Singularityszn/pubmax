@@ -258,8 +258,6 @@
 .planCollab__constraints { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .planCollab__constraints li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line-soft); font-size: var(--text-xs); }
 .planCollab__constraints small { color: var(--muted); text-align: right; }
-.planCollab__provenance { display: grid; gap: 3px; margin-top: 5px; }
-.planCollab__provenance a { color: var(--ink); font-size: var(--text-2xs); text-underline-offset: 2px; }
 .planCollab__source { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--line-soft); border-radius: var(--radius); }
 .planCollab__source > strong { font-size: var(--text-xs); }
 .planCollab__proposals { display: grid; gap: 10px; }
@@ -379,23 +377,15 @@
   cursor: default;
 }
 .planRoute__event svg { color: var(--color-text-muted); flex-shrink: 0; }
-.planRoute__eventSource {
-  margin-left: 2px;
-  padding-left: 6px;
-  border-left: 1px solid var(--line);
+.planRoute__body .outSourceCredit {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  width: fit-content;
+  margin: 0;
   color: var(--muted);
-  font-weight: 650;
   font-size: var(--text-2xs);
-  text-decoration: none;
-  text-underline-offset: 2px;
-}
-.planRoute__eventSource:focus-visible { color: var(--ink); text-decoration: underline; }
-
-@media (hover: hover) and (pointer: fine) {
-  .planRoute__eventSource:hover {
-    color: var(--ink);
-    text-decoration: underline;
-  }
+  font-weight: 650;
 }
 .planRoute__signal {
   --fit-accent: var(--muted);
@@ -481,7 +471,7 @@
 .planComposer input { min-width: 0; min-height: 48px; border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 13px; background: var(--panel); color: var(--ink); font: inherit; }
 .planCrew input:focus-visible,
 .planComposer input:focus-visible,
-.planPage button:focus-visible { outline: 3px solid color-mix(in srgb, var(--plan-accent) 55%, transparent); outline-offset: 2px; }
+.planPage button:focus-visible { outline: 3px solid var(--brass-ink); outline-offset: 2px; }
 .planCrew__join button,
 .planComposer__submit { min-height: 48px; border: 0; border-radius: var(--radius); padding: 0 20px; font: inherit; font-weight: 800; cursor: pointer; }
 /* Join stays secondary: ink on the secondary surface. Lock it in = mobile primary. */
@@ -661,6 +651,208 @@
   max-width: var(--content-max);
 }
 
+/* The step before the planner keeps to the same column. */
+.planAccountGate {
+  max-width: var(--content-max);
+  margin-inline: auto;
+  padding-block-start: var(--space-6);
+}
+
+.planOwnCrawl__entry {
+  grid-column: 1 / -1;
+  padding-block: var(--space-6) 0;
+  padding-inline: 0;
+}
+
+.planComposer[data-plan-entry]:not(:has(> .planComposer__earlyChoice:popover-open)) {
+  padding-block-end: var(--space-2);
+}
+
+/* Before hydration, Suggest pubs opens this popover natively and the painted
+   form under the entry takes its place (components/plan/planEarlyChoice.ts). */
+.planComposer__earlyChoice,
+.planComposer[data-plan-entry] > .planDescribeFirst { display: none; }
+.planComposer[data-plan-entry]:has(> .planComposer__earlyChoice:popover-open) > .planOwnCrawl__entry { display: none; }
+.planComposer[data-plan-entry]:has(> .planComposer__earlyChoice:popover-open) > .planDescribeFirst { display: grid; }
+
+.planComposer.planOwnCrawl {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  padding-block-start: var(--space-6);
+}
+
+.planOwnCrawl__controls {
+  display: grid;
+  gap: var(--space-6);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.planOwnCrawl__heading,
+.planOwnCrawl__search,
+.planOwnCrawl__details {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.planOwnCrawl__heading {
+  justify-items: start;
+}
+
+.planOwnCrawl__heading h1,
+.planOwnCrawl__details h2 {
+  margin: 0;
+  line-height: 1.2;
+  text-wrap: pretty;
+}
+
+.planOwnCrawl__heading h1 {
+  font-size: clamp(2rem, 5vw, 3.5rem);
+}
+
+.planOwnCrawl__details select {
+  min-width: 0;
+  min-height: 48px;
+  padding-inline: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+}
+
+.planOwnCrawl__search > label,
+.planOwnCrawl .planComposer__stops legend {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.planOwnCrawl__searchField {
+  position: relative;
+}
+
+.planOwnCrawl__searchField > svg {
+  position: absolute;
+  inset-inline-start: var(--space-4);
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.planOwnCrawl .planOwnCrawl__searchField > input {
+  width: 100%;
+  padding-inline-start: 48px;
+}
+
+.planSummary__editor .planOwnCrawl__searchField > input {
+  min-height: var(--control-height);
+  padding-inline-end: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+}
+
+.planOwnCrawl__searchStatus {
+  margin: 0;
+  color: var(--muted);
+}
+
+.planOwnCrawl__searchStatus:empty {
+  display: none;
+}
+
+.planOwnCrawl__matches {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.planOwnCrawl__matches button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.planOwnCrawl__matches button > span {
+  min-width: 0;
+  display: grid;
+  gap: var(--space-1);
+  overflow-wrap: anywhere;
+}
+
+.planOwnCrawl__matches button > svg {
+  flex: none;
+}
+
+.planOwnCrawl__matches small {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+
+.planOwnCrawl .planComposer__stops {
+  margin: 0;
+  padding-block-start: var(--space-3);
+  border: 0;
+}
+
+.planOwnCrawl .planStop__name {
+  font-weight: 700;
+}
+
+.planOwnCrawl__dragHint {
+  margin: 0 0 var(--space-4);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.planOwnCrawl__summary {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 2;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+  background: var(--panel);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.planStop__clear {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
 .planComposer__accepted {
   grid-column: 1 / -1;
   min-width: 0;
@@ -824,25 +1016,6 @@
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
-.planStarter__source {
-  grid-column: 2 / -1;
-  color: var(--color-text-muted);
-  font-size: var(--text-xs);
-  line-height: var(--leading-normal);
-}
-/* A price's publisher link (components/plan/PlanPintPriceCaption.tsx), on the
-   starter and on every stop card, and a stop's estimate legend. Same answer as .priceSourceLink: take the
-   caption's colour, keep the underline. No 44px box here: the link sits
-   inside a stop card, and a touch on [data-stop-action] skips the card's
-   hold-to-lift. */
-.planStop__body [data-estimate-legend] { font-size: inherit; }
-.planPintSourceLink,
-.planStop__body [data-estimate-legend] .priceSourceLink {
-  min-height: 0;
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
 .planDescribeFirst > .screenActions { margin-top: var(--space-1); }
 .planDescribeFirst__form { display: grid; }
 .planDescribeFirst__empty { margin: 8px 0 0; color: var(--color-negative); font-size: var(--text-sm); font-weight: 700; }
@@ -877,13 +1050,12 @@
   cursor: pointer;
 }
 .planDescribeFirst__chip::first-letter { text-transform: uppercase; }
-.planDescribeFirst__chip:focus-visible { border-color: var(--state-selected-border); color: var(--state-selected-ink); outline: none; }
+.planDescribeFirst__chip:focus-visible { border-color: var(--state-selected-border); color: var(--state-selected-ink); outline: 3px solid var(--brass-ink); outline-offset: 2px; }
 
 @media (hover: hover) and (pointer: fine) {
   .planDescribeFirst__chip:hover {
     border-color: var(--state-selected-border);
     color: var(--state-selected-ink);
-    outline: none;
   }
 }
 /* One tap to a route sits straight under the actions, the way on for a reader
@@ -1122,16 +1294,16 @@
 }
 
 .planComposer__template:focus-visible {
-  border-color: var(--plan-accent);
+  border-color: var(--brass-ink);
   color: var(--ink);
-  outline: none;
+  outline: 3px solid var(--brass-ink);
+  outline-offset: 2px;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .planComposer__template:hover {
     border-color: var(--hairline-strong);
     color: var(--ink);
-    outline: none;
   }
 }
 
@@ -1229,7 +1401,7 @@
 .planComposer__coverage summary::-webkit-details-marker { display: none; }
 .planComposer__coverage summary::after { content: "+"; display: grid; place-items: center; width: 24px; height: 24px; border: 1px solid var(--line); border-radius: 50%; color: var(--color-text-muted); font-size: var(--text-base); line-height: 1; }
 .planComposer__coverage details[open] summary::after { content: "−"; }
-.planComposer__coverage summary:focus-visible { outline: 3px solid color-mix(in srgb, var(--plan-accent) 55%, transparent); outline-offset: 3px; border-radius: var(--radius-sm); }
+.planComposer__coverage summary:focus-visible { outline: 3px solid var(--brass-ink); outline-offset: 3px; border-radius: var(--radius-sm); }
 .planComposer__coverageMeta { color: var(--muted); font-size: var(--text-xs); font-weight: 700; text-align: right; }
 .planComposer__coverageGroups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; padding-bottom: 18px; }
 .planComposer__coverageGroups section { min-width: 0; padding: 14px; border: 1px solid var(--line-soft); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--panel) 68%, transparent); }
@@ -1240,13 +1412,12 @@
 .planComposer__coverageGroups li > div { min-width: 0; display: grid; gap: 2px; }
 .planComposer__coverageGroups li strong { color: var(--ink); font-size: var(--text-sm); }
 .planComposer__coverageGroups li small { color: var(--muted); line-height: 1.35; }
-.planComposer__coverageGroups li .planComposer__coverageMetaLine { color: var(--ink-soft); font-size: var(--text-2xs); }
 .planComposer__coverageActions { justify-items: end; align-content: start; gap: 2px !important; }
 .planComposer__coverageActions > span { color: var(--muted); font-size: var(--text-2xs); font-weight: 800; text-align: right; }
 .planComposer__coverageGroups li[data-tone="ready"] .planComposer__coverageActions > span { color: var(--color-positive); }
 .planComposer__coverageGroups li[data-tone="paused"] .planComposer__coverageActions > span { color: var(--color-negative); }
 .planComposer__coverageMapLink { display: inline-flex; min-height: 44px; align-items: center; color: var(--ink); font-size: var(--text-xs); font-weight: 800; text-underline-offset: 3px; white-space: nowrap; }
-.planComposer__coverageMapLink:focus-visible { outline: 3px solid color-mix(in srgb, var(--plan-accent) 55%, transparent); outline-offset: 2px; border-radius: var(--radius-sm); }
+.planComposer__coverageMapLink:focus-visible { outline: 3px solid var(--brass-ink); outline-offset: 2px; border-radius: var(--radius-sm); }
 .planComposer__field { display: grid; gap: 8px; }
 .planComposer__field--wide { grid-column: 1 / -1; }
 .planComposer label,
@@ -1300,6 +1471,7 @@
 .planComposer__lock { grid-column: 1 / -1; display: grid; gap: 8px; }
 .planComposer__submit { min-height: 56px; font-size: var(--text-base); }
 .planComposer__lockHint { margin: 0; text-align: center; color: var(--ink); font-size: var(--text-sm); font-weight: 700; }
+.planComposer__lockHint--quiet { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .planComposer__trust { margin: 0; text-align: center; color: var(--muted); font-size: var(--text-xs); }
 .planComposer__error { grid-column: 1 / -1; margin: 0; color: var(--color-negative); font-weight: 700; }
 
@@ -1422,7 +1594,7 @@ html[data-theme="dark"] .planCrew__join button { color: #090d0b; }
     background: color-mix(in srgb, var(--ink) 88%, var(--plan-accent));
   }
 }
-.planPage__cta:focus-visible { outline: 3px solid color-mix(in srgb, var(--plan-accent) 55%, transparent); outline-offset: 2px; }
+.planPage__cta:focus-visible { outline: 3px solid var(--brass-ink); outline-offset: 2px; }
 
 /* Sort My Night P1 — usual-lot re-invite on the plan share panel. */
 .lastCrewInvite {
@@ -1690,9 +1862,9 @@ html[data-theme="dark"] .planCrew__join button { color: #090d0b; }
     border-top: 1px solid var(--line);
     background: var(--paper);
   }
-  /* At large text the pinned bar and the tab bar cover a third of the
-     screen or more, and the route scrolls under them. The bar joins the page
-     flow at the foot of the form, where it needs no edge of its own. */
+  /* Keep the focused control clear of the lock bar. Large text always
+     needs this space, even before focus enters the form. */
+  .planComposer:has(:focus-visible:not([tabindex="-1"])):not(:has(.planComposer__lock :focus)) .planComposer__lock,
   html[data-text-scale="large"] .planComposer__lock {
     position: static;
     border-top: 0;
@@ -1928,6 +2100,15 @@ html[data-theme="dark"] .planCrew__join button { color: #090d0b; }
   font-variant-numeric: tabular-nums;
 }
 
+.planStop__walkWarning {
+  display: block;
+  color: var(--ink);
+}
+
+.planStop__walk:has(.planStop__walkWarning) {
+  padding-block: var(--space-2);
+}
+
 .planStops .planStop__card {
   position: relative;
   display: block;
@@ -1939,7 +2120,7 @@ html[data-theme="dark"] .planCrew__join button { color: #090d0b; }
   align-items: center;
   gap: var(--space-3);
   min-height: 72px;
-  padding: var(--space-3) var(--space-2) var(--space-3) var(--space-3);
+  padding: var(--space-4);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--panel-raised);
@@ -2019,7 +2200,7 @@ html[data-theme="dark"] .planCrew__join button { color: #090d0b; }
   -webkit-tap-highlight-color: transparent;
 }
 .planStop__open:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--plan-accent) 55%, transparent);
+  outline: 3px solid var(--brass-ink);
   outline-offset: 3px;
   border-radius: var(--radius-sm);
 }
@@ -2031,7 +2212,8 @@ html[data-theme="dark"] .planCrew__join button { color: #090d0b; }
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
-.planStop__meta {
+.planStop__meta,
+.planStop__unpriced {
   color: var(--muted);
   font-size: var(--text-sm);
   line-height: 1.35;
@@ -2179,6 +2361,9 @@ html[data-theme="dark"] .planCrew__join button { color: #090d0b; }
 .planComposer[data-result="true"] .planComposer__lockHint + .planComposer__trust {
   display: none;
 }
+.planComposer[data-result="true"] .planComposer__lockHint--quiet + .planComposer__trust {
+  display: block;
+}
 @media (max-width: 640px) {
   .planComposer[data-result="true"] .planComposer__lock {
     padding-block: var(--space-2) var(--space-2);
@@ -2223,6 +2408,20 @@ html[data-text-scale="large"] .planComposer__lock[data-name-seat="true"] .planCo
    composer's width to keep its left edge. */
 .planPage--composer:has(.planComposer[data-result="true"]) .pubImportDoor {
   max-width: 920px;
+}
+
+@media (min-width: 641px) {
+  .planComposer[data-result="true"] > .planComposer__lock {
+    position: sticky;
+    bottom: var(--chrome-bottom-edge);
+    z-index: var(--z-nav);
+    padding: var(--space-2);
+    background: var(--paper);
+  }
+  .planComposer[data-result="true"]:has(:focus-visible:not([tabindex="-1"])):not(:has(.planComposer__lock :focus)) > .planComposer__lock,
+  html[data-text-scale="large"] .planComposer[data-result="true"] > .planComposer__lock {
+    position: static;
+  }
 }
 
 /* Wide screens: the route reads left to right. The route column on the left,
@@ -2455,7 +2654,7 @@ html[data-text-scale="large"] .planComposer__lock[data-name-seat="true"] .planCo
 }
 
 .planRound__choice:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 1px;
 }
 

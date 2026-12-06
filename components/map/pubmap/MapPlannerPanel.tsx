@@ -4,13 +4,16 @@ import dynamic from "next/dynamic";
 import { MapPinned } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 
+import CuratedWalkPanel from "@/components/map/route/CuratedWalkPanel";
+import { MobileWalkEntries } from "@/components/plan/MobilePlanEntry";
 import type { CuratedCrawl } from "@/lib/curatedCrawls";
 import type { NightAreaSlug } from "@/lib/nightAreas";
 import { phonePlannerOrder, plannerDefaultDrinkSelection } from "@/lib/pubMap";
 import type { Filters, Venue } from "@/lib/venues";
+import type { ZonePintIndex } from "@/lib/zones";
 
-const MobilePlanEntry = dynamic(
-  () => import("@/components/plan/MobilePlanEntry").then((m) => m.MobilePlanEntry),
+const MobilePlanActivation = dynamic(
+  () => import("@/components/plan/MobilePlanActivation").then((m) => m.MobilePlanActivation),
   { ssr: false },
 );
 const ControlRail = dynamic(() => import("@/components/map/ControlRail"), { ssr: false });
@@ -28,9 +31,15 @@ type MapPlannerPanelProps = {
   phonePlanArea: { slug: NightAreaSlug } | null;
   mapDisplayName: string;
   onExit: () => void;
-  phone: Omit<ComponentProps<typeof MobilePlanEntry>, "initialNightArea" | "defaultDrinkSelection">;
+  phone: Omit<ComponentProps<typeof MobilePlanActivation>, "initialNightArea" | "defaultDrinkSelection"> &
+    ComponentProps<typeof MobileWalkEntries>;
   controls: ComponentProps<typeof ControlRail>;
-  panel: Omit<ComponentProps<typeof RoutePanel>, "activeVenueId" | "crawlBlurb" | "crawlName" | "crawlId" | "stopsFirst">;
+  panel: Omit<ComponentProps<typeof RoutePanel>, "activeVenueId" | "crawlBlurb" | "crawlName" | "crawlId" | "stopsFirst"> & {
+    onClearWalk: () => void;
+    titleInSheet: boolean;
+    zoneIndex: ZonePintIndex | null;
+    selectedWalkStopToken: number;
+  };
   children: ReactNode;
 };
 
@@ -39,14 +48,36 @@ export default function MapPlannerPanel({
   experienceLens, filters, phonePlanArea, mapDisplayName, onExit, phone, controls, panel, children,
 }: MapPlannerPanelProps) {
   if (!open) return null;
+  if (activeCrawl?.walk) {
+    return (
+      <CuratedWalkPanel
+        crawl={activeCrawl}
+        walk={activeCrawl.walk}
+        venues={panel.filteredVenues}
+        venueSignals={panel.venueSignals}
+        zoneIndex={panel.zoneIndex}
+        mapped={panel.routeMapped}
+        onMap={panel.onMapRoute}
+        onHide={panel.onHideRoute}
+        onSelectStop={panel.onSelectVenue}
+        selectedStopId={selectedWalkStopId || selectedVenue?.id}
+        selectedStopToken={panel.selectedWalkStopToken}
+        titleInSheet={panel.titleInSheet}
+        onClear={panel.onClearWalk}
+      />
+    );
+  }
   const plannerDrinkSelection = experienceLens === "all" ? filters : undefined;
+  const { crawls, onLoadCrawl, ...form } = phone;
   const phoneDescribeForm = mobileViewport && isLondon ? (
-    <MobilePlanEntry
-      {...phone}
-      key="phone-describe-form"
-      initialNightArea={phonePlanArea?.slug ?? null}
-      defaultDrinkSelection={plannerDefaultDrinkSelection(experienceLens, plannerDrinkSelection)}
-    />
+    <>
+      <MobileWalkEntries crawls={crawls} onLoadCrawl={onLoadCrawl} />
+      <MobilePlanActivation
+        {...form}
+        initialNightArea={phonePlanArea?.slug ?? null}
+        defaultDrinkSelection={plannerDefaultDrinkSelection(experienceLens, plannerDrinkSelection)}
+      />
+    </>
   ) : null;
   const builtCrawlLeads = phonePlannerOrder({
     mobileViewport, mode: panel.mode, builtCount: panel.builtIds.length,
@@ -56,28 +87,28 @@ export default function MapPlannerPanel({
     : [phoneDescribeForm, null];
 
   return (
-    <RoutePanel
-      {...panel}
-      controls={
+    <>
+      {plannerHead}
+      {!mobileViewport ? (
         <>
-          {plannerHead}
-          {!mobileViewport ? (
-            <button type="button" className="plannerMapButton" onClick={onExit}>
-              <MapPinned size={16} aria-hidden="true" />
-              View {mapDisplayName} map
-            </button>
-          ) : null}
-          {!mobileViewport ? <ControlRail {...controls} /> : null}
+          <button type="button" className="plannerMapButton" onClick={onExit}>
+            <MapPinned size={16} aria-hidden="true" />
+            View {mapDisplayName} map
+          </button>
+          <ControlRail {...controls} />
         </>
-      }
-      foot={plannerFoot}
-      activeVenueId={selectedWalkStopId || selectedVenue?.id}
-      crawlBlurb={activeCrawl?.blurb}
-      crawlName={activeCrawl?.name}
-      crawlId={activeCrawl?.id}
-      stopsFirst={builtCrawlLeads}
-    >
-      {children}
-    </RoutePanel>
+      ) : null}
+      <RoutePanel
+        {...panel}
+        activeVenueId={selectedVenue?.id}
+        crawlBlurb={activeCrawl?.blurb}
+        crawlName={activeCrawl?.name}
+        crawlId={activeCrawl?.id}
+        stopsFirst={builtCrawlLeads}
+      >
+        {children}
+      </RoutePanel>
+      {plannerFoot}
+    </>
   );
 }

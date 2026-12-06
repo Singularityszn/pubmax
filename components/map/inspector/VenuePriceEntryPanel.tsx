@@ -29,6 +29,7 @@ type VenuePriceEntryPanelProps = {
   showSignInGate: boolean;
   authLoading: boolean;
   baselinePriceGbp?: number | null;
+  replaceEstimate?: boolean;
   latestPintDropAt?: number | null;
   mapReach?: CommunityPriceMapReach;
   focusRequest?: number;
@@ -72,6 +73,7 @@ export default function VenuePriceEntryPanel({
   showSignInGate,
   authLoading,
   baselinePriceGbp = null,
+  replaceEstimate = false,
   latestPintDropAt = null,
   mapReach = "paint",
   focusRequest = 0,
@@ -111,6 +113,7 @@ export default function VenuePriceEntryPanel({
       venueName={venueName}
       communityPrices={communityPrices}
       baselinePriceGbp={baselinePriceGbp}
+      replaceEstimate={replaceEstimate}
       latestPintDropAt={latestPintDropAt}
       mapReach={mapReach}
       focusRequest={focusRequest}

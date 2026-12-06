@@ -74,17 +74,17 @@ describe("area root pages", () => {
     const metadata = await generateMetadata({ params: Promise.resolve({ slug: "shoreditch" }) });
     expect(metadata.title).toBe("Cheapest pints in Shoreditch");
     expect(metadata.description).toMatch(/From £|from £/);
-    expect(metadata.description).toMatch(/Source read \d{1,2} \w+ \d{4}/);
+    expect(metadata.description).not.toMatch(/Source read \d{1,2} \w+ \d{4}/);
     expect(metadata.alternates?.canonical).toBe("/area/shoreditch");
     const held = await generateMetadata({ params: Promise.resolve({ slug: "barnes" }) });
     expect(held.robots).toEqual({ index: false, follow: false });
   });
 
-  it("render the answer, a publisher on every row, the stations and a map arrival, never ?q=", async () => {
+  it("render the answer, stations and map arrival without price attribution", async () => {
     const html = renderToStaticMarkup(await AreaPage({ params: Promise.resolve({ slug: "piccadilly-soho" }) }));
     expect(html).toContain("Cheapest pints in Piccadilly &amp; Soho");
     expect(html).toMatch(/From £\d+\.\d{2}/);
-    expect(html).toMatch(/Source read \d{1,2} \w+ \d{4}/);
+    expect(html).not.toMatch(/Source read \d{1,2} \w+ \d{4}/);
     expect(html).toContain("Piccadilly Circus");
     expect(html).toContain('href="/map?area=piccadilly-soho"');
     expect(html).not.toContain("/map?q=");

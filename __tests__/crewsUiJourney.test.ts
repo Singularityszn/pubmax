@@ -72,8 +72,11 @@ vi.mock("@/lib/pintDrops", () => ({
   isLimited: vi.fn(async () => state.limited),
 }));
 
-vi.mock("@/lib/supabase", () => ({
+vi.mock("@/lib/supabase", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/supabase")>()),
   hashActor: (value: string) => `hashed-${value}`,
+  isSupabaseConfigured: () => false,
+  requiresSupabaseStore: () => false,
 }));
 
 import { SocialCrewStoreError } from "@/lib/socialCrewStore";

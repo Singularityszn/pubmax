@@ -8,10 +8,12 @@ const state = vi.hoisted(() => ({
   fetch: vi.fn<() => Promise<Response>>(),
   save: vi.fn<() => Promise<void>>(),
   token: vi.fn<() => Promise<string | null>>(),
+  nativeRegister: vi.fn<() => Promise<string | null>>(),
 }));
 
 vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => ({ user: { id: "recipient" } }) }));
 vi.mock("@/lib/authedFetch", () => ({ authedActionFetch: state.fetch }));
+vi.mock("@/lib/messageNotificationLifecycle", () => ({ registerNativeMessagePush: state.nativeRegister }));
 vi.mock("@/lib/messageNotificationClient", () => ({
   currentMessagePushToken: state.token,
   messagePushFingerprint: vi.fn(),
@@ -38,6 +40,7 @@ beforeEach(() => {
   state.fetch.mockReset().mockImplementation(async () => Response.json(settings));
   state.save.mockReset().mockResolvedValue(undefined);
   state.token.mockReset().mockResolvedValue(null);
+  state.nativeRegister.mockReset().mockResolvedValue(null);
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -83,6 +86,25 @@ it("shows a muted thread before its settings panel opens", async () => {
   await act(async () => root.render(createElement(MessageNotificationSettings, { conversationId: "thread" })));
   expect(toggle().getAttribute("aria-label")).toMatch(/muted/);
   expect(host.querySelector(".messageAlertsPanel")).toBeNull();
+});
+
+it("enables message alerts through the native device without exposing the browser preview control", async () => {
+  Reflect.set(window, "Capacitor", { isNativePlatform: () => true, getPlatform: () => "android" });
+  await act(async () => root.render(createElement(MessageNotificationSettings)));
+  await click(toggle());
+  expect(host.querySelector("input")).toBeNull();
+  await click(action());
+  expect(state.save).not.toHaveBeenCalled();
+  expect(host.querySelector('[role="status"]')).not.toBeNull();
+
+  const token = "android:fcm:registration-token";
+  state.nativeRegister.mockResolvedValue(token);
+  await click(action());
+  expect(state.save.mock.calls).toEqual([
+    [{ action: "subscribe", token }, expect.any(AbortSignal)],
+    [{ action: "preferences", enabled: true, preview: false }, expect.any(AbortSignal)],
+  ]);
+  expect(action().textContent).toBe("Turn off alerts on all devices");
 });
 
 it("closes with Escape and returns focus to the toggle", async () => {

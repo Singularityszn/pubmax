@@ -3,9 +3,10 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Page, type Route } from "@playwright/test";
 
+import { addSessionHint } from "@/e2e/helpers/authDoubles";
 import { runnerShotDir } from "@/e2e/helpers/runnerShotDir";
 
-const SOCIAL_TITLE = "Plans, photos and people";
+const SOCIAL_TITLE = "Social";
 const SOCIAL_PREVIEW_BOUNDARY =
   "Social is invite-only for now. It opens more widely soon.";
 
@@ -44,14 +45,12 @@ const longFeaturePost = {
   author: { handle: "a_very_long_pub_night_handle_that_must_wrap" },
 };
 
-// Social posts and access are account-owned. Keep the shell tests on the
-// authenticated contract they exercise instead of relying on a browser that
-// happens to retain a session from another spec. This is the same provider-
-// shaped session used by the flag-on Social rehearsal; no real account exists.
+// The flag-on Social rehearsal uses the same synthetic provider session.
 const E2E_AUTH_STORAGE_KEY = "sb-pubmaxx-e2e-auth-token";
 const E2E_AUTH_USER_ID = "00000000-0000-4000-8000-000000000010";
 
-async function seedSocialSession(page: Page): Promise<void> {
+async function seedSocialSession(page: Page, baseURL: string | undefined): Promise<void> {
+  await addSessionHint(page, String(baseURL));
   await page.addInitScript(({ authStorageKey, userId }) => {
     window.localStorage.setItem(
       authStorageKey,
@@ -117,19 +116,20 @@ async function mockActivity(page: Page, items: unknown[] = []): Promise<void> {
   });
 }
 
-async function fulfil(
+async function fulfil<T extends { id: string; createdAt: string }>(
   route: Route,
-  posts: unknown[],
+  posts: T[],
   nextCursor: string | null = null,
 ) {
+  const last = posts.at(-1);
+  const scannedThrough = nextCursor && last ? { id: last.id, createdAt: last.createdAt } : null;
   await route.fulfill({
-    contentType: "application/json",
-    body: JSON.stringify({ posts, nextCursor }),
+    json: { posts, nextCursor, scannedThrough },
   });
 }
 
-test.beforeEach(async ({ page }) => {
-  await seedSocialSession(page);
+test.beforeEach(async ({ page, baseURL }) => {
+  await seedSocialSession(page, baseURL);
   await mockCanonicalIdentity(page);
   await page.addInitScript(() => {
     window.localStorage.setItem("pubmax-tour-v1-done", "1");
@@ -370,9 +370,7 @@ test("stale lane responses cannot replace the active Across town lane", async ({
   await expect(page.getByText("Stale following")).toHaveCount(0);
 });
 
-test("public discovery embeds one body and passes keyboard and axe checks", async ({
-  page,
-}) => {
+test("Discover embeds one body and passes keyboard and axe checks", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
   let accessReads = 0;
@@ -526,7 +524,7 @@ test("feed retry repeats only the failed chronological read", async ({
   await expect(
     feed
       .getByRole("alert")
-      .getByText("Social posts are unavailable right now.", { exact: true }),
+      .getByText("Couldn’t load posts.", { exact: true }),
   ).toBeVisible();
   await feed.getByRole("button", { name: "Retry" }).click();
   await expect(page.getByText("Back in order")).toBeVisible();
@@ -715,7 +713,7 @@ test("Social shell fits target viewports in light and dark themes", async ({
         window.localStorage.setItem("pubmaxx:analytics-consent:v1", "denied");
         window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
       }, theme);
-      await seedSocialSession(page);
+      await seedSocialSession(page, baseURL);
       await mockCanonicalIdentity(page);
       await mockAccess(page, "verified");
       await mockActivity(page, [
@@ -789,12 +787,14 @@ test("Social shell fits target viewports in light and dark themes", async ({
           page.locator(".socialFeed").boundingBox(),
           page.locator(".socialContextRail").boundingBox(),
         ]);
-        expect(controlRail?.width).toBeGreaterThanOrEqual(220);
-        expect(controlRail?.width).toBeLessThanOrEqual(240);
-        expect(feed?.width).toBeGreaterThanOrEqual(560);
-        expect(feed?.width).toBeLessThanOrEqual(640);
-        expect(contextRail?.width).toBeGreaterThanOrEqual(260);
-        expect(contextRail?.width).toBeLessThanOrEqual(300);
+        expect(controlRail!.width).toBeGreaterThanOrEqual(220);
+        expect(controlRail!.width).toBeLessThanOrEqual(260);
+        expect(feed!.width).toBeGreaterThanOrEqual(560);
+        expect(feed!.x).toBeGreaterThan(controlRail!.x + controlRail!.width);
+        expect(feed!.x + feed!.width).toBeLessThanOrEqual(target.width);
+        expect(contextRail!.width).toBeGreaterThan(0);
+        expect(contextRail!.x).toBeGreaterThanOrEqual(controlRail!.x);
+        expect(contextRail!.x + contextRail!.width).toBeLessThanOrEqual(controlRail!.x + controlRail!.width);
       }
 
       await expect(

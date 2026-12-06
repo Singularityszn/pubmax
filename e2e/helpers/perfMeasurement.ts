@@ -1,5 +1,7 @@
 import { expect, type Page, type Request } from "@playwright/test";
 
+import { signInPerfAccount } from "./perfRealAuth";
+
 import {
   PERFORMANCE_BUDGETS,
   median,
@@ -56,6 +58,8 @@ export type PerfRoute = {
   expectedStatus?: 200 | 404;
   /** Optional loading affordance that must be gone before measuring. */
   settledSelectorHidden?: string;
+  /** An account-only page is measured as a signed-in account with a handle. */
+  account?: "claimed";
   /**
    * This route's recorded noise, when the caller passed a budget row. A marked
    * route takes an extra discarded warm-up and a wider resample budget, both
@@ -262,8 +266,14 @@ export async function preparePerfPage(
     if (method.thirdPartyBlocked) {
       // Playwright routing disables HTTP caching, turning every measured warm
       // navigation into a cold load. Browser-native blocking keeps the cache.
+      const authUrl = process.env.PW_DISPOSABLE_PLAN_AUTH === "1"
+        ? process.env.PW_DISPOSABLE_SUPABASE_URL
+        : undefined;
       await session.send("Network.setBlockedURLs", {
-        urlPatterns: [{ urlPattern: `${origin}/*`, block: false }],
+        urlPatterns: [
+          { urlPattern: `${origin}/*`, block: false },
+          ...(authUrl ? [{ urlPattern: `${authUrl}/*`, block: false }] : []),
+        ],
         urls: ["*"],
       });
     }
@@ -483,6 +493,7 @@ export async function runPerfRoute(
   method: BudgetMethod = PERFORMANCE_BUDGETS.method,
 ): Promise<PerfRouteRun> {
   await resetPerfState(page);
+  if (route.account === "claimed") await signInPerfAccount(page);
   // What this route costs, off its own noise record. A marked route takes a
   // SECOND discarded navigation before the first counted sample: the four
   // routes the 6 September sweep could not measure are all shells whose second

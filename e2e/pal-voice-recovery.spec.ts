@@ -33,7 +33,6 @@ test("a voice session can end, restart, recover from transport loss, and start a
       id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
       ownerId: ACCOUNTS.A.id,
       name: "Recovery Pal",
-      adultAttestedAt: stamp,
       muted: false,
       hidden: false,
       proposalPreferences: { memories: true, routes: true },
@@ -41,7 +40,6 @@ test("a voice session can end, restart, recover from transport loss, and start a
       createdAt: stamp,
       updatedAt: stamp,
     },
-    adultOnFile: true,
   } }));
   await page.route("**/api/pub-pal/memories", (route) => route.fulfill({ json: { memories: [] } }));
   await page.route("**/api/pub-pal/tool-turn", (route) => route.fulfill({ status: 204 }));

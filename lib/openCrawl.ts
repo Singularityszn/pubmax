@@ -15,7 +15,6 @@
 // so the route, the store, the client and the tests read one answer.
 
 import { CREW_MAX_MEMBERS } from "@/lib/crew";
-import { formatObservedDate } from "@/lib/dataFreshnessFormat";
 import { formatGbp } from "@/lib/formatGbp";
 import { PLAN_STOP_MAX } from "@/lib/plan";
 import { londonDateTimeInputToIso } from "@/lib/planIntake";
@@ -365,7 +364,6 @@ export function hostOnDatePlanBody(input: HostOnDateInput): Record<string, unkno
 // are rows: people who joined or were accepted, and seats marked here.
 
 export const STILL_TRUE_JOIN_LABEL = "I'll be there";
-export const STILL_TRUE_PENDING_LINE = "You said yes. The host decides.";
 export const STILL_TRUE_SMALL_PRINT = "Buy your own. When the pint lands, log what you paid.";
 export const STILL_TRUE_EMPTY_LINE = "Nobody has said yes yet.";
 
@@ -486,8 +484,7 @@ export function stillTrueListedPint(price: {
 export function stillTrueListedLine(pint: StillTrueListedPint | null): string | null {
   const parsed = pint ? listedPintField(pint) : null;
   if (!parsed) return null;
-  const day = formatObservedDate(new Date(`${parsed.readOn}T12:00:00Z`));
-  return `${parsed.drink} listed ${formatGbp(parsed.priceGbp)}. ${parsed.source}, read ${day}.`;
+  return `${parsed.drink}: ${formatGbp(parsed.priceGbp)}.`;
 }
 
 export function parseStillTrueField(

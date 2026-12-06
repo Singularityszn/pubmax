@@ -1,10 +1,12 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD } from "next/constants.js";
 
 import { analyticsBuildEnv } from "./lib/analyticsAttribution.mjs";
 import { LEGACY_VENUE_ROUTES, LEGACY_VENUE_SECTION_PARAM } from "./lib/legacyVenueRoutes.mjs";
 import { resolveBuildStamp } from "./lib/buildInfo.mjs";
+import { writeBuildTsconfig } from "./scripts/lib/buildTsconfig.mjs";
 import { readWorkingTreeCommitSha, requireDataRevision } from "./lib/dataRevision.mjs";
 import {
   freshnessArtifactIncludeById,
@@ -20,6 +22,7 @@ import { VENUE_ALIAS_FILES, flattenVenueAliasChains } from "./lib/venueAliasesFi
 import { writeMapLibreWorkerModules } from "./scripts/lib/maplibreWorkerModules.mjs";
 
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));
+const distDir = process.env.NEXT_DIST_DIR ?? ".next";
 
 // `next dev` serves public/ as it finds it, and a bare `next dev` skips the npm
 // step that writes the MapLibre worker there. Without the worker no map draws.
@@ -59,7 +62,7 @@ const ukBaseGeneration =
 // those requests - and every other /data request behind it - paid a Node
 // function. It is a routing rule with no per-request input, so it belongs here:
 // Vercel applies it at the edge and the CDN keeps serving the packs.
-const LEGACY_UK_BASE_GENERATION = "e229e760f3e7a2fd";
+const LEGACY_UK_BASE_GENERATIONS = ["e229e760f3e7a2fd", "ac5c2f9df58b1e55", "ff603943b50329e4", "1312bc897c8c1f9c", "f3ccf316536edb58", "89fd352b7d436a52"];
 
 // The freshness spine reads each dataset's artifact by a path taken from
 // data/freshness_registry.json AT RUNTIME (join(process.cwd(), dataset.artifact)).
@@ -88,22 +91,44 @@ const freshnessArtifacts = freshnessArtifactIncludes(freshnessRegistry);
 // here. Dynamic segment brackets are escaped by the discovery helper because
 // these keys are picomatch globs. __tests__/venueIndexTracing.test.ts pins
 // discovery, config coverage, and that no undeclared runtime-path module exists.
-const runtimeDataPackIncludes = runtimeDataPackRouteIncludes(projectRoot);
+function buildTracingIncludes() {
+  const runtimeDataPackIncludes = runtimeDataPackRouteIncludes(projectRoot);
 
-// A hand-written entry for a route that ALSO reads a discovered pack must merge
-// with it, never replace it: last-write-wins here would silently drop the packs
-// that route was found to open.
-function withRuntimeDataPacks(route, files) {
-  return [...new Set([...(runtimeDataPackIncludes[route] ?? []), ...files])];
+  // A hand-written entry for a route that ALSO reads a discovered pack must merge
+  // with it, never replace it: last-write-wins here would silently drop the packs
+  // that route was found to open.
+  function withRuntimeDataPacks(route, files) {
+    return [...new Set([...(runtimeDataPackIncludes[route] ?? []), ...files])];
+  }
+
+  // /feed also opens the sourced-price overlay at request time. That file is a
+  // separate dynamic path derived from the freshness registry; merge it with the
+  // packs discovered above. __tests__/feedTracing.test.ts pins both.
+  const feedDataFiles = withRuntimeDataPacks(
+    "/feed",
+    freshnessArtifactIncludeById(freshnessRegistry, "drink_price_updates"),
+  );
+
+  return {
+    ...runtimeDataPackIncludes,
+    "/api/diary": withRuntimeDataPacks("/api/diary", ["./public/data/pint_index/*.json", "./public/fonts/SpaceGrotesk*.ttf"]),
+    // Every root-layout document executes the canonical pre-paint script.
+    "/*": ["./public/theme-init.js"],
+    // Both freshness readers need every registered artifact (see above).
+    "/api/freshness": withRuntimeDataPacks("/api/freshness", freshnessArtifacts),
+    "/api/cron/freshness-audit": withRuntimeDataPacks(
+      "/api/cron/freshness-audit",
+      freshnessArtifacts,
+    ),
+    // The dynamic feed opens its overlay + venue packs per request (see above).
+    "/feed": feedDataFiles,
+    // Empty London Social reads public menu observations and their named pubs.
+    "/social": withRuntimeDataPacks("/social", ["./public/data/pint_prices_app_dataset.json"]),
+    // No "/sitemap.xml" key: that route is PRERENDERED at build, and Next skips
+    // every include glob for a statically prerendered route (its packs are read
+    // from the repository at build time, so there is nothing to ship).
+  };
 }
-
-// /feed also opens the sourced-price overlay at request time. That file is a
-// separate dynamic path derived from the freshness registry; merge it with the
-// packs discovered above. __tests__/feedTracing.test.ts pins both.
-const feedDataFiles = withRuntimeDataPacks(
-  "/feed",
-  freshnessArtifactIncludeById(freshnessRegistry, "drink_price_updates"),
-);
 
 // Per-deploy build id for the offline service worker (issue #32). Next loads
 // this config in more than one build process. A clock-derived value therefore
@@ -236,13 +261,12 @@ const nextConfig = {
   // STALE (SEO audit #2126, finding 3). A per-route expire needs
   // cacheComponents, so this is one GLOBAL value (captain, 30 Oct 2026).
   // Next sends `s-maxage=<revalidate>, stale-while-revalidate=<expire -
-  // revalidate>`, and no stale window when the two are equal. With 3900:
-  // /today and /tonight are fresh for 5 minutes, then may be served stale for
-  // up to 60 more (65 in all); the hourly routes get a 5-minute stale window.
+  // revalidate>`, and no stale window when the two are equal. With 3900, the
+  // hourly routes get a 5-minute stale window.
   // These are the windows the header asks for, not a promise about age: a
   // regeneration that fails can leave older content in place for longer.
   expireTime: ISR_EXPIRE_SECONDS,
-  distDir: process.env.NEXT_DIST_DIR ?? ".next",
+  distDir,
   images: {
     qualities: [75, 78],
     // Serve AVIF first (then WebP) for every next/image. Next negotiates by
@@ -252,28 +276,11 @@ const nextConfig = {
     // (components/landing/LandingPhoto.tsx says why).
     formats: ["image/avif", "image/webp"],
   },
-  outputFileTracingIncludes: {
-    ...runtimeDataPackIncludes,
-    // Every root-layout document executes the canonical pre-paint script.
-    "/*": ["./public/theme-init.js"],
-    // Both freshness readers need every registered artifact (see above).
-    "/api/freshness": withRuntimeDataPacks("/api/freshness", freshnessArtifacts),
-    "/api/cron/freshness-audit": withRuntimeDataPacks(
-      "/api/cron/freshness-audit",
-      freshnessArtifacts,
-    ),
-    // The dynamic feed opens its overlay + venue packs per request (see above).
-    "/feed": feedDataFiles,
-    // Empty London Social reads public menu observations and their named pubs.
-    "/social": withRuntimeDataPacks("/social", ["./public/data/pint_prices_app_dataset.json"]),
-    // No "/sitemap.xml" key: that route is PRERENDERED at build, and Next skips
-    // every include glob for a statically prerendered route (its packs are read
-    // from the repository at build time, so there is nothing to ship).
-  },
   turbopack: {
     root: projectRoot,
   },
   experimental: {
+    preloadEntriesOnStart: false,
     turbopackChunking: {
       minChunkSize: 200_000,
       maxChunkCountPerGroup: 4,
@@ -337,12 +344,10 @@ const nextConfig = {
           source: `/${route}/:id`,
           destination: `/pubs/:id?${LEGACY_VENUE_SECTION_PARAM}=${section}`,
         })),
-        ...(ukBaseGeneration ? [
-            {
-              source: `/data/uk_base/packs/${LEGACY_UK_BASE_GENERATION}/:shard(\\d+\\.\\d+_-?\\d+\\.\\d+\\.json)`,
+        ...(ukBaseGeneration ? LEGACY_UK_BASE_GENERATIONS.map((generation) => ({
+              source: `/data/uk_base/packs/${generation}/:shard(\\d+\\.\\d+_-?\\d+\\.\\d+\\.json)`,
               destination: `/data/uk_base/packs/${ukBaseGeneration}/:shard`,
-            },
-          ] : []),
+            })) : []),
       ],
       afterFiles: [],
       fallback: [],
@@ -356,8 +361,18 @@ const nextConfig = {
       // before rendering so service-worker navigation receives one destination.
       ...ledgerAliasRedirects,
       { source: "/index", destination: "/", permanent: true },
+      { source: "/contact", destination: "/help", permanent: true },
+      { source: "/faq", destination: "/help", permanent: true },
+      { source: "/safety", destination: "/help", permanent: true },
       { source: "/map/uk", destination: "/map?uk=1", permanent: true },
       { source: "/map/uk/1", destination: "/map?uk=1", permanent: true },
+      { source: "/webmcp", destination: "/pal", permanent: true },
+      { source: "/dog-of-the-week", destination: "/wall", permanent: true },
+      { source: "/press", destination: "/pint-index", permanent: true },
+      { source: "/pint-index/2026-06", destination: "/pint-index", permanent: true },
+      { source: "/tools", destination: "/plan#compare-pubs", permanent: true },
+      { source: "/guinness-index", destination: "/drink/guinness", permanent: true },
+      { source: "/soft-drinks-and-water", destination: "/map?drink=soft-drink", permanent: true },
       // The www -> apex host redirect lives in vercel.json, not here. `next
       // typegen` turns every source in this list into a typedRoutes route and
       // ignores `has`, so a host-conditioned "/:path*" became a root catch-all
@@ -373,8 +388,7 @@ const nextConfig = {
       { source: "/drinks/:path*", destination: "/social?tab=discover", permanent: true },
       // The You surface lives at /u/you (the nav points there); the bare /you
       // path had no route and 404'd on shared links. A permanent (308) redirect
-      // sends it to the canonical profile route. __tests__/storiesRedirect.test.ts
-      // pins this alongside the /stories rules.
+      // sends it to the canonical profile route.
       { source: "/you", destination: "/u/you", permanent: true },
       // Landing still says "Our story"; keep the old paths as aliases.
       { source: "/our-story", destination: "/about", permanent: true },
@@ -392,6 +406,10 @@ const nextConfig = {
       { source: "/crews", destination: "/social", permanent: false },
       { source: "/coffee", destination: "/map?drink=coffee", permanent: false },
       { source: "/gardens", destination: "/map?garden=1", permanent: false },
+      // The Spoons value ranking lives at /spoons-value; the Pint Drop door
+      // opens on /map (live walk, 1 Dec 2026).
+      { source: "/spoons", destination: "/spoons-value", permanent: false },
+      { source: "/log", destination: "/map?log=1", permanent: false },
       // Reuse the Pal's year instead of adding a separate public page.
       { source: "/year-in-pints", destination: "/pal#year-in-pints", permanent: false },
       // Account names people type. Temporary, so a real page can take the path later.
@@ -498,7 +516,7 @@ const nextConfig = {
       cacheRule("/:icon(favicon.*)", UNHASHED_PUBLIC_ASSET_CACHE_CONTROL),
       cacheRule("/brand/:path*", UNHASHED_PUBLIC_ASSET_CACHE_CONTROL),
       cacheRule(
-        "/:boot(theme-init\\.js|map-first-paint-init\\.js)",
+        "/:boot(theme-init\\.js|map-first-paint-init\\.js|map-opening-search\\.js)",
         UNHASHED_PUBLIC_ASSET_CACHE_CONTROL,
       ),
       cacheRule("/manifest.webmanifest", UNHASHED_PUBLIC_ASSET_CACHE_CONTROL),
@@ -539,4 +557,13 @@ const nextConfig = {
   },
 };
 
-export default nextConfig;
+export default function configure(phase) {
+  const readsBuildTsconfig = phase === PHASE_PRODUCTION_BUILD || phase === PHASE_DEVELOPMENT_SERVER;
+  return {
+    ...nextConfig,
+    ...(readsBuildTsconfig
+      ? { typescript: { ...nextConfig.typescript, tsconfigPath: writeBuildTsconfig(projectRoot, distDir) } }
+      : {}),
+    ...(phase === PHASE_PRODUCTION_BUILD ? { outputFileTracingIncludes: buildTracingIncludes() } : {}),
+  };
+}

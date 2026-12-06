@@ -1,0 +1,114 @@
+import { afterEach, expect, it, vi } from "vitest";
+
+const state = vi.hoisted(() => ({
+  home: "https://example.com/",
+  report: undefined as ((value: unknown) => void) | undefined,
+}));
+
+vi.mock("node:timers/promises", () => ({ setTimeout: async () => undefined }));
+vi.mock("node:child_process", () => ({ execFileSync: () => "candidate" }));
+vi.mock("node:util", async (importOriginal) => ({
+  ...await importOriginal<typeof import("node:util")>(),
+  parseArgs: () => ({ values: { out: "data-harvest/test", "exclude-hosts": "excluded.txt", "judgment-budget": "0" } }),
+}));
+vi.mock("node:fs", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("node:fs")>();
+  return {
+    ...actual,
+    mkdirSync: () => undefined,
+    readFileSync: (...args: Parameters<typeof actual.readFileSync>) =>
+      String(args[0]) === "excluded.txt" ? "" : actual.readFileSync(...args),
+    writeFileSync: (path: string, value: string) => {
+      if (path.endsWith("gap-report.json")) state.report?.(JSON.parse(value));
+    },
+  };
+});
+vi.mock("@/scripts/harvest/uk-prices/londonCoverageRoster", () => ({
+  readCoverageInputs: () => ({
+    targets: [{
+      venueId: "venue-test", name: "Test Pub", kind: "pub", address: "1 Test Street", postcode: "NW1 1AA",
+      borough: "Camden", url: state.home, host: "example.com", chain: false,
+    }],
+    known: [], boroughBaseline: {},
+  }),
+}));
+vi.mock("@/lib/harvest/ukPriceJudgment.server", () => ({ judgeUkPriceCandidate: () => null }));
+vi.mock("@/lib/samePubIdentity", () => ({ judgeSamePubPair: () => null, snippetFromVenueGroup: () => null }));
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+it("reports food, drinks and conditional deals once across copied menus", async () => {
+  vi.resetModules();
+  vi.spyOn(process.stdout, "write").mockReturnValue(true);
+  state.home = "https://example.com/";
+  vi.stubGlobal("fetch", async (input: string | URL | Request) => {
+    const url = input instanceof Request ? input.url : String(input);
+    if (url.endsWith("/robots.txt")) return new Response("User-agent: *\nAllow: /");
+    let body: string;
+    if (url === state.home) {
+      body = '<h1>Test Pub</h1><p>1 Test Street NW1 1AA</p>' +
+        '<a href="/drinks-menu">Drinks menu</a><a href="/our-menus">Our menus</a>' +
+        '<h2>In-pub menu</h2><p>Guinness pint £7.60</p><p>Guinness rarebit £7.00</p>' +
+        '<h2>Members only Tue–Fri 17:00–21:30</h2><h3>Happy hour</h3>' +
+        '<p>Guinness pint £4.80 with a meal</p>';
+    } else if (["https://example.com/drinks-menu", "https://example.com/our-menus"].includes(url)) {
+      body = '<h2>In-pub menu</h2><p>Guinness pint £7.80</p>' +
+        '<h2>Delivery menu</h2><p>Guinness pint £5.50</p>';
+    } else {
+      throw new Error(`Unexpected request: ${url}`);
+    }
+    return new Response(body, { headers: { "content-type": "text/html" } });
+  });
+  const report = new Promise<unknown>((resolve) => { state.report = resolve; });
+  await import("@/scripts/harvest/uk-prices/london-coverage");
+  expect(await report).toEqual(expect.objectContaining({
+    overall: expect.objectContaining({
+      attempted: 1, withPricedMenu: 1, withComparablePint: 1,
+      candidateQuotes: 5, food: 1, drinks: 3, deals: 1,
+    }),
+  }));
+});
+
+it.each([
+  ["https://example.com/", "https://www.example.com/terms", "prohibited", 0],
+  ["https://www.example.com/", "http://example.com/terms", "prohibited", 0],
+  ["http://example.com/", "https://www.example.com/terms", "robots-refused", 0],
+  ["https://example.com/", "http://www.example.com/terms", "permitted", 1],
+] as const)("checks %s terms at %s before extracting homepage prices", async (home, terms, policy, priced) => {
+  vi.resetModules();
+  vi.spyOn(process.stdout, "write").mockReturnValue(true);
+  state.home = home;
+  const requests: string[] = [];
+  vi.stubGlobal("fetch", async (input: string | URL | Request) => {
+    const url = input instanceof Request ? input.url : String(input);
+    requests.push(url);
+    if (url.endsWith("/robots.txt")) return new Response(
+      `User-agent: *\n${policy === "robots-refused" && url === new URL("/robots.txt", terms).href ? "Disallow: /terms" : "Allow: /"}`,
+    );
+    if (url === home) return new Response(
+      `<h1>Test Pub</h1><p>1 Test Street NW1 1AA</p><a href="${terms}">Terms</a>` +
+      '<a href="#menu">Menu</a><h2>In-pub menu</h2><p>Guinness pint £6.00</p>',
+      { headers: { "content-type": "text/html" } },
+    );
+    if (url === terms) return new Response(
+      policy === "prohibited" ? "You agree not to scrape this website." : "Public menu collection is permitted.",
+      { headers: { "content-type": "text/plain" } },
+    );
+    throw new Error(`Unexpected request: ${url}`);
+  });
+  type Report = { overall: { withPricedMenu: number; blocked: number; candidateQuotes: number } };
+  const report = new Promise<Report>((resolve) => {
+    state.report = (value) => resolve(value as Report);
+  });
+  await import("@/scripts/harvest/uk-prices/london-coverage");
+  const result = await report;
+  expect(result.overall.withPricedMenu).toBe(priced);
+  expect(result.overall.candidateQuotes).toBe(priced);
+  expect(result.overall.blocked).toBe(priced ? 0 : 1);
+  expect(requests).toContain(new URL("/robots.txt", terms).href);
+  if (policy === "robots-refused") expect(requests).not.toContain(terms);
+  else expect(requests).toContain(terms);
+});

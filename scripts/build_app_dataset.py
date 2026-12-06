@@ -7,6 +7,7 @@ import csv
 import hashlib
 import json
 import math
+import re
 import subprocess
 import sys
 from collections import defaultdict
@@ -125,6 +126,76 @@ def join_unique(values: Iterable[object]) -> str:
     return "|".join(output)
 
 
+# The individual pub-page extract keeps the rest of the scraped contact line
+# in `page_facts`: a `🌐` website and amenity segments, with the phone and
+# email already removed. `split_contact_line` gives each real column its part.
+# The parsed website and amenity flags merge as fallbacks only - a row's own
+# column value always wins. A public file never carries a phone or email.
+_CONTACT_SEGMENT_COLUMNS = {
+    "🌐": "website",
+    "📧": "email",
+    "🍽": "food",
+    "🍹": "cocktails",
+    "☀": "beer_garden",
+    "⚽": "live_sports",
+    "🎸": "live_music",
+    "❓": "pub_quiz",
+    "🎯": "darts",
+    "🎱": "pool",
+    "⏰": "happy_hour",
+    "🎤": "karaoke",
+    "😎": "cool",
+}
+_CONTACT_SEGMENT_PATTERN = re.compile(
+    r"(["
+    + "".join(_CONTACT_SEGMENT_COLUMNS)
+    + r"])\ufe0f?\s*(.*?)(?=\s*["
+    + "".join(_CONTACT_SEGMENT_COLUMNS)
+    + r"]|\s*$)"
+)
+_CONTACT_PHONE_PATTERN = re.compile(r"^\s*([+\d][\d\s().\-]*\d)\s*")
+_BARE_DOMAIN_PATTERN = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9.\-]*\.[a-zA-Z]{2,}(/.*)?$")
+
+
+def website_value(value: object) -> str:
+    """A website column holds a link or nothing. A bare domain is dead to
+    `firstHttp`; give it the scheme the link needs to publish. Anything else
+    (`no website`, prose) is not a website."""
+    text = clean(value)
+    if "://" in text:
+        return text
+    if _BARE_DOMAIN_PATTERN.match(text):
+        return f"https://{text}"
+    return ""
+
+
+def split_contact_line(value: str) -> dict[str, str]:
+    """Split a scraped contact line into the columns it claims."""
+    parsed: dict[str, str] = {"phone_number": ""}
+    remaining = value
+    phone = _CONTACT_PHONE_PATTERN.match(remaining)
+    if phone and sum(char.isdigit() for char in phone.group(1)) >= 7:
+        parsed["phone_number"] = phone.group(1).strip()
+        remaining = remaining[phone.end() :]
+    for match in _CONTACT_SEGMENT_PATTERN.finditer(remaining):
+        column = _CONTACT_SEGMENT_COLUMNS[match.group(1)]
+        text = match.group(2).strip()
+        if column == "website":
+            text = website_value(text)
+            if text:
+                parsed.setdefault(column, text)
+        elif column == "email":
+            parsed.setdefault(column, text)
+        else:
+            parsed[column] = "Yes"
+    return parsed
+
+
+def contact_values(rows: Iterable[dict[str, object]], field: str) -> list[object]:
+    """A column's own values first, then the values its contact-line blob parsed out."""
+    return [*values(rows, field), *values(rows, f"_contact_{field}")]
+
+
 def price_num(value: object) -> float | None:
     try:
         parsed = float(str(value).replace("£", "").strip())
@@ -195,6 +266,9 @@ def prep(
             str(row["pint_name_clean"]).lower(),
             row["price_gbp_num"],
         )
+        for column, text in split_contact_line(clean(row.get("page_facts"))).items():
+            if column not in ("phone_number", "email") and text:
+                row[f"_contact_{column}"] = text
         prepared.append(row)
     return prepared
 
@@ -322,7 +396,10 @@ def assemble_records(
                 "pint_position_for_pub": first_nonblank(
                     values(preferred, "pint_position_for_pub")
                 ),
-                "website": first_nonblank(values(preferred, "website")),
+                "website": first_nonblank(
+                    website_value(v)
+                    for v in contact_values(preferred, "website")
+                ),
                 "booking_link": first_nonblank(
                     values(preferred, "booking_link")
                 ),
@@ -333,29 +410,29 @@ def assemble_records(
                     values(preferred, "description")
                 ),
                 "comment": first_nonblank(values(preferred, "comment")),
-                "food": first_nonblank(values(preferred, "food")),
+                "food": first_nonblank(contact_values(preferred, "food")),
                 "cocktails": first_nonblank(
-                    values(preferred, "cocktails")
+                    contact_values(preferred, "cocktails")
                 ),
                 "beer_garden": first_nonblank(
-                    values(preferred, "beer_garden")
+                    contact_values(preferred, "beer_garden")
                 ),
                 "live_sports": first_nonblank(
-                    values(preferred, "live_sports")
+                    contact_values(preferred, "live_sports")
                 ),
                 "live_music": first_nonblank(
-                    values(preferred, "live_music")
+                    contact_values(preferred, "live_music")
                 ),
                 "pub_quiz": first_nonblank(
-                    values(preferred, "pub_quiz")
+                    contact_values(preferred, "pub_quiz")
                 ),
-                "darts": first_nonblank(values(preferred, "darts")),
-                "pool": first_nonblank(values(preferred, "pool")),
+                "darts": first_nonblank(contact_values(preferred, "darts")),
+                "pool": first_nonblank(contact_values(preferred, "pool")),
                 "happy_hour": first_nonblank(
-                    values(preferred, "happy_hour")
+                    contact_values(preferred, "happy_hour")
                 ),
-                "karaoke": first_nonblank(values(preferred, "karaoke")),
-                "cool": first_nonblank(values(preferred, "cool")),
+                "karaoke": first_nonblank(contact_values(preferred, "karaoke")),
+                "cool": first_nonblank(contact_values(preferred, "cool")),
                 "locality": first_nonblank(values(preferred, "locality")),
                 "source_datasets": join_unique(
                     values(group, "source_dataset")

@@ -1,10 +1,10 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { openVenueSecondaryActions } from "./helpers/venueActions";
 
 import { SURFACE_NAV_HOME_ICON_SIZE } from "@/components/ui/surface-nav";
 
 import { routeHygieneBadge } from "./helpers/hygieneBadge";
-import { routeLateVenueRows } from "./helpers/lateVenueRows";
+import { test } from "./helpers/lateVenueRows";
 import { openOverviewFold } from "./helpers/overviewFolds";
 import { OVERVIEW_FOLDS } from "@/lib/venueOverviewFolds";
 import { SHEET_MIN_BODY_FRACTION } from "@/lib/sheetSnap";
@@ -131,7 +131,7 @@ async function tapWithTouch(page: Page, target: Locator): Promise<void> {
   }
 }
 
-async function expectPrimaryActions(page: Page): Promise<void> {
+async function expectPrimaryActions(page: Page, tab: string): Promise<void> {
   const portal = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
   const toolbar = await openVenueSecondaryActions(portal);
   await expectInViewport(toolbar, "Venue actions", page);
@@ -149,18 +149,16 @@ async function expectPrimaryActions(page: Page): Promise<void> {
     }),
   );
 
-  // Without a fresh drinker price, logging leads and the plan door joins the toolbar.
   expect(actions.map((action) => action.name)).toEqual([
-    "Make it Stop 1: Arnos Arms",
+    ...(tab === "Prices" ? [] : ["Log a price at Arnos Arms"]),
     "Ask for a table at Arnos Arms",
     "Summon mates to Arnos Arms",
-    "Share Arnos Arms",
   ]);
   const planDoors = page
     .locator('.mobileSheetPortal[data-sheet-kind="venue"]')
-    .getByRole("button", { name: /^Make it Stop 1: .+$|^Plan stop$|^In plan$|crawl$|^Crawl$|^Remove$/ });
+    .getByRole("button", { name: /^Add to crawl(?:[:].+)?$|^In crawl$|crawl$|^Crawl$|^Remove$/ });
   await expect(planDoors).toHaveCount(1);
-  await expect(planDoors).toHaveText("Make it Stop 1");
+  await expect(planDoors).toHaveText("Add to crawl");
 
   for (const action of actions) {
     expect(action.width, `${action.name} width should be at least 44px`).toBeGreaterThanOrEqual(44);
@@ -207,29 +205,22 @@ test("mobile venue sheet tabs remain tappable and keep primary controls reachabl
   await expectNoPageHorizontalOverflow(page);
 
   await expect(tablist.getByRole("tab")).toHaveCount(TABS.length);
-  // The Overview is five folds (lib/venueOverviewFolds.ts), in table order,
-  // and only Price is open on arrival. Every summary is a thumb-sized row.
   const folds = portal.locator("#venuePanel-overview details.venueOverviewFold");
   await expect(folds).toHaveCount(OVERVIEW_FOLDS.length);
   for (const [index, fold] of OVERVIEW_FOLDS.entries()) {
     const rendered = folds.nth(index);
     await expect(rendered).toHaveAttribute("data-overview-fold", fold.key);
     const summary = rendered.locator(":scope > summary");
-    await expect(summary.locator(".venueOverviewFoldLabel")).toHaveText(fold.label);
-    if (fold.defaultOpen) {
-      await expect(rendered).toHaveAttribute("open", "");
-    } else {
-      await expect(rendered).not.toHaveAttribute("open", "");
-      await expect(rendered.locator(":scope > .venueOverviewFoldBody")).toBeHidden();
-    }
+    await expect(summary.locator(".venueOverviewFoldLabel")).toHaveText(fold.key === "price" ? "Price details" : fold.label);
+    await expect(rendered).not.toHaveAttribute("open", "");
+    await expect(rendered.locator(":scope > .venueOverviewFoldBody")).toBeHidden();
     await expectTapTarget(summary, `${fold.label} fold`);
   }
-  // The price ENTRY POINT is reachable: the Overview's ONE price door
-  // (lib/pintTrust.ts, `overviewPriceDoor`), which folds the form behind it.
-  // Its accessible name names the pub so a screen reader hears which one.
-  const priceDoor = portal.locator("[data-price-door]");
-  await expect(priceDoor).toHaveCount(1);
-  await expect(priceDoor).toHaveAttribute("aria-label", /Arnos Arms/);
+  await openOverviewFold(portal, "price");
+  await expect(folds.first().locator(":scope > .venueOverviewFoldBody")).toBeVisible();
+  await openVenueSecondaryActions(portal);
+  const priceDoor = portal.getByRole("button", { name: "Log a price at Arnos Arms" });
+  await expectTapTarget(priceDoor, "price entry");
 
   for (const { label, panelId } of TABS) {
     const tab = tablist.getByRole("tab", { name: label, exact: true });
@@ -240,9 +231,12 @@ test("mobile venue sheet tabs remain tappable and keep primary controls reachabl
     await expect(portal.locator(`#${panelId}`)).toBeVisible();
     // A tab never moves the sheet: it stays at the snap the reader left it.
     await expect(sheet).toHaveClass(/sheet-half/);
-    if (label !== "Overview") await expectPrimaryActions(page);
+    if (label !== "Overview") await expectPrimaryActions(page, label);
     await expectNoPageHorizontalOverflow(page);
   }
+  await priceDoor.click();
+  await expect(portal.locator("#venuePanel-overview .venuePriceEntryPanel")).toBeVisible();
+  await expect(priceDoor).toHaveCount(0);
 });
 
 /**
@@ -460,86 +454,31 @@ test("the peek price plaque hugs its figure and stays inside its own row", async
   expect(geometry.clearanceUnderFrameTop ?? 0).toBeGreaterThan(4);
 });
 
-/**
- * The peek head is three cells and the middle one is a PROMPT, not a heading.
- *
- * PlanAstra measured the Sir Christopher Hatton at 390 (light and dark): the
- * standing line "Logged once, needs a second drinker" ran the full width of the
- * figure column, the phrase column had no floor of its own, and "Near me" -
- * one unbreakable phrase - overflowed its cell and printed as "Near m" under
- * the peek's plan door (then `Plan stop`; with no crawl it is now
- * `Make it Stop 1`, the longest label it carries). The caption is set here
- * rather than hunted for, because the contract is about caption LENGTH and the
- * pub a fixture opens on is not the pub that carries the longest one.
- */
 for (const width of [320, 390] as const) {
-  test(`the peek head keeps Near me whole beside the longest standing line @${width}`, async ({
-    page,
-  }) => {
+  test(`the compact price and log action fit the sheet @${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     const response = await page.goto(`/map?sel=${ARNOS_ARMS_ID}`);
     expect(response?.status()).toBe(200);
-
     const portal = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
-    await expect(portal).toBeVisible();
-    // The footer's pending card is replaced when the panel lands. Measure the card that stays.
     await expect(portal.locator(".venueInspector")).toBeVisible();
     const peek = portal.locator(".mobileVenuePeekSummary");
     await expect(peek).toBeVisible();
-    const nearMe = peek.locator(".mobileVenuePeekNearMe");
-    await expect(nearMe).toBeVisible();
-
-    const geometry = await peek.evaluate((row) => {
-      const caption = row.querySelector<HTMLElement>(":scope > span:first-child small");
-      if (caption) caption.textContent = "Logged once, needs a second drinker";
-      const phrase = row.querySelector<HTMLElement>(".mobileVenuePeekNearMe")!;
-      const phraseCell = phrase.parentElement as HTMLElement;
-      const action = row.querySelector<HTMLElement>(":scope > button");
-      const box = (element: Element | Range) => {
-        const rect = element.getBoundingClientRect();
-        return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
-      };
-      const range = document.createRange();
-      range.selectNodeContents(phrase);
-      return {
-        phrase: box(phrase),
-        phraseText: box(range),
-        phraseCell: box(phraseCell),
-        action: action ? box(action) : null,
-        rowRight: box(row).right,
-        // A prompt may not print at the FIGURES size. That size is --text-md,
-        // which is what this cell prints when it carries a walk time, so the
-        // reference is the resolved token rather than a literal: the assertion
-        // then survives a change to the scale. It is resolved through a probe
-        // because the plaque beside it wears a smaller face of its own.
-        phraseFontPx: Number.parseFloat(getComputedStyle(phrase).fontSize),
-        figureFontPx: (() => {
-          const probe = document.createElement("span");
-          probe.style.fontSize = "var(--text-md)";
-          row.appendChild(probe);
-          const size = Number.parseFloat(getComputedStyle(probe).fontSize);
-          probe.remove();
-          return size;
-        })(),
-      };
-    });
-
-    // The phrase is inside its own cell, and its cell is inside the row.
-    expect(geometry.phraseText.right).toBeLessThanOrEqual(geometry.phraseCell.right + 0.5);
-    expect(geometry.phraseCell.right).toBeLessThanOrEqual(geometry.rowRight + 0.5);
-    // The action can sit beside the caption or wrap onto its own row.
-    if (geometry.action) {
-      const phrase = geometry.phraseText;
-      const action = geometry.action;
-      expect(
-        phrase.right <= action.left + 0.5 || action.right <= phrase.left + 0.5 ||
-        phrase.bottom <= action.top + 0.5 || action.bottom <= phrase.top + 0.5,
-        "the caption and action do not overlap",
-      ).toBe(true);
-    }
-    // "Near me" is a location prompt, so it prints BELOW the figures size the
-    // walk time it stands in for uses. Strictly below: equal is the defect.
-    expect(geometry.phraseFontPx).toBeLessThan(geometry.figureFontPx);
+    await expect(peek.locator(".mobileVenuePeekNearMe")).toHaveCount(0);
+    const price = peek.locator(":scope > span");
+    const action = peek.getByRole("button", { name: "Add to crawl: Arnos Arms" });
+    await expectTapTarget(action, "price entry");
+    await expectInViewport(price, "price", page);
+    await expectInViewport(action, "price entry", page);
+    const priceBox = await price.boundingBox();
+    const actionBox = await action.boundingBox();
+    expect(priceBox).not.toBeNull();
+    expect(actionBox).not.toBeNull();
+    expect(
+      priceBox!.x + priceBox!.width <= actionBox!.x + 0.5 ||
+      actionBox!.x + actionBox!.width <= priceBox!.x + 0.5 ||
+      priceBox!.y + priceBox!.height <= actionBox!.y + 0.5 ||
+      actionBox!.y + actionBox!.height <= priceBox!.y + 0.5,
+    ).toBe(true);
     await expectNoPageHorizontalOverflow(page);
   });
 }
@@ -640,6 +579,7 @@ test("the getting-home fold and Ask are one tap from their tabs", async ({ page 
   // and the food hygiene rating) arrive three to five seconds after the sheet
   // opens on a slow runner. Wait for both, so nothing in the Overview is still
   // landing when the tap goes in. The hygiene rating lives in "The pub".
+  await openOverviewFold(overview, "price");
   await expect(overview.locator(".venueAreaPriceCompare")).toBeVisible({ timeout: 20_000 });
   await openOverviewFold(overview, "pub");
   await expect(overview.locator(".venueHygiene")).toBeVisible({ timeout: 20_000 });
@@ -678,12 +618,12 @@ test("the getting-home fold and Ask are one tap from their tabs", async ({ page 
  * a finger once it is painted. The food hygiene rating lands in "The pub",
  * which is shut on arrival, so it moves nothing at all.
  */
-test("the price door stays put while the late Overview rows land", async ({ page }) => {
+test("the price door stays put while the late Overview rows land", async ({ page, lateVenueRows }) => {
   // The pin needs every late row to land. The hygiene row may not hang on the
   // live FSA service, and Arnos Arms is neither a ranked Wetherspoons nor a pub
   // with a dated history price, so it borrows real answers for both.
   await routeHygieneBadge(page);
-  await routeLateVenueRows(page, ARNOS_ARMS_ID, "Arnos Arms");
+  await lateVenueRows(ARNOS_ARMS_ID, "Arnos Arms");
   const response = await page.goto(`/map?sel=${ARNOS_ARMS_ID}&mode=build`);
   expect(response?.status()).toBe(200);
 
@@ -691,15 +631,10 @@ test("the price door stays put while the late Overview rows land", async ({ page
   await expect(portal).toBeVisible();
   const overview = portal.locator("#venuePanel-overview");
   await expect(overview).toBeVisible();
-  const door = overview.locator("#venueFold-price [data-price-door]");
+  const door = portal.getByRole("button", { name: "Add to crawl: Arnos Arms" });
   await expect(door).toBeVisible();
-  // Measured against the panel, so scrolling the sheet does not move it.
-  const offset = (target: Locator) =>
-    target.evaluate((element) => {
-      const panel = element.closest("#venuePanel-overview");
-      return Math.round(element.getBoundingClientRect().top - (panel?.getBoundingClientRect().top ?? 0));
-    });
-  const before = await offset(door);
+  const before = await door.boundingBox();
+  await overview.getByText("Price details", { exact: true }).click();
 
   const priceFold = overview.locator("#venueFold-price");
   const lateRows = [
@@ -709,8 +644,7 @@ test("the price door stays put while the late Overview rows land", async ({ page
   ];
   for (const row of lateRows) await expect(row).toBeVisible({ timeout: 20_000 });
 
-  expect(await offset(door), "the price door did not move").toBe(before);
-  for (const row of lateRows) expect(await offset(row)).toBeGreaterThan(before);
+  expect(await door.boundingBox(), "the price door did not move").toEqual(before);
   // The hygiene rating is in "The pub", out of the price area altogether.
   await expect(overview.locator("#venueFold-pub .venueHygiene")).toBeAttached({ timeout: 20_000 });
 });

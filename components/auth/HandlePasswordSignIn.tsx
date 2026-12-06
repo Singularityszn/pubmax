@@ -129,10 +129,11 @@ export default function HandlePasswordSignIn({
         return;
       }
 
-      const { error: sessionError } = await supabase.auth.setSession({
-        access_token: session.access_token,
-        refresh_token: session.refresh_token,
-      });
+      const { withPlanPushAccount } = await import("@/lib/planPushRegistration");
+      const { error: sessionError } = await withPlanPushAccount(session.access_token, () => supabase.auth.setSession({
+        access_token: session.access_token as string,
+        refresh_token: session.refresh_token as string,
+      }));
       if (sessionError) {
         setError("Sign-in did not finish. Try again.");
         return;

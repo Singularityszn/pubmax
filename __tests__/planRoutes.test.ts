@@ -1,6 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { PushProvider } from "@/lib/pushProvider";
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/planInviteRsvpAccount.server", async (original) => (await import("./helpers/inviteRsvpAccount")).signedInPlanSaves(await original<typeof import("@/lib/planInviteRsvpAccount.server")>()));
+
+const planEffects = vi.hoisted(() => ({
+  after: vi.fn<(task: Promise<unknown> | (() => Promise<unknown>)) => void>(),
+  send: vi.fn<PushProvider["send"]>(async (tokens) => tokens.map((token) => ({ token, status: "sent" }))),
+}));
+vi.mock("next/server", async (original) => ({ ...await original<typeof import("next/server")>(), after: planEffects.after }));
+vi.mock("@/lib/pushProvider", async (original) => ({
+  ...await original<typeof import("@/lib/pushProvider")>(),
+  selectPushProvider: () => ({ send: planEffects.send }),
+}));
 
 vi.mock("@/lib/supabase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/supabase")>();
@@ -8,7 +20,18 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
 });
 vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 
-import { POST as CREATE } from "@/app/api/plans/route";
+vi.mock("@/lib/authServer", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/authServer")>(),
+  verifyCallerAuth: async (request: Request) => (await import("./helpers/inviteRsvpAccount")).testAccountVerification(request),
+  callerUserId: async (request: Request) => {
+    const token = request.headers.get("authorization");
+    if (token === "Bearer fixture-owner") return "fixture-owner";
+    if (token === "Bearer fixture-visitor") return "fixture-visitor";
+    return null;
+  },
+}));
+
+import { GET as LIST, POST as CREATE } from "@/app/api/plans/route";
 import { GET, PATCH } from "@/app/api/plans/[id]/route";
 import { POST as ACTION } from "@/app/api/plans/[id]/actions/route";
 import { POST as JOIN } from "@/app/api/plans/[id]/join/route";
@@ -23,15 +46,19 @@ import { PLAN_HTTP_ONLY_SESSION } from "@/lib/planSessionCapability";
 import { __resetMemoryPlans, memoryPlanStore } from "@/lib/planStore";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import type { PlanState } from "@/lib/plan";
+import { __resetMemoryProfiles, memoryProfileStore } from "@/lib/profileStore";
+import { __resetMemoryPushTokens } from "@/lib/pushTokenStore";
+import { clearSocialMemoryBlocks } from "@/lib/socialBlockMemory";
 import { parsePlanDraft } from "@/lib/planDraft";
+import { accountWithHandle, signedInAs } from "./helpers/inviteRsvpAccount";
 
 const URL = "http://localhost/api/plans";
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
 
-async function createPlan() {
+async function createPlan(authorization?: string) {
   const response = await CREATE(new Request(URL, {
     method: "POST",
-    headers: { "idempotency-key": `plan-routes-${crypto.randomUUID()}` },
+    headers: { "idempotency-key": `plan-routes-${crypto.randomUUID()}`, ...(authorization ? { authorization } : {}) },
     body: JSON.stringify({
       title: "Friday near Bank",
       startTime: "2026-07-11T17:30:00.000Z",
@@ -54,9 +81,77 @@ beforeEach(() => {
   __resetPintDrops();
   __resetMemoryPlans();
   __resetPlanCollaboration();
+  __resetMemoryProfiles();
+  __resetMemoryPushTokens();
+  clearSocialMemoryBlocks();
+  planEffects.after.mockClear();
+  planEffects.send.mockClear();
 });
 
 describe("Plan public HTTP contract", () => {
+  it("lists a saved Plan only for the account that hosted it", async () => {
+    const { response, body } = await createPlan("Bearer fixture-owner");
+    expect(response.status).toBe(201);
+    const otherPlan = (await createPlan("Bearer fixture-visitor")).body.plan.plan;
+
+    const owner = await LIST(new Request(URL, { headers: { authorization: "Bearer fixture-owner" } }));
+    expect(owner.headers.get("cache-control")).toContain("no-store");
+    expect(await owner.json()).toEqual({
+      plans: [{ id: body.plan.plan.id, title: "Friday near Bank", startTime: body.plan.plan.startTime }],
+      total: 1,
+    });
+
+    const visitor = await LIST(new Request(`${URL}?owner=fixture-owner`, {
+      headers: { authorization: "Bearer fixture-visitor" },
+    }));
+    expect(await visitor.json()).toEqual({
+      plans: [{ id: otherPlan.id, title: otherPlan.title, startTime: otherPlan.startTime }],
+      total: 1,
+    });
+    expect((await LIST(new Request(`${URL}?owner=fixture-owner`))).status).toBe(401);
+  });
+
+  it("lists a crawl the account joined next to one it hosted, newest first", async () => {
+    const hosted = await createPlan("Bearer fixture-owner");
+    expect(hosted.response.status).toBe(201);
+    const joined = await createPlan("Bearer fixture-visitor");
+    expect(joined.response.status).toBe(201);
+    const memberGet = await GET(
+      new Request(`${URL}/${joined.body.plan.plan.id}`, {
+        headers: { authorization: `Bearer ${joined.body.memberToken}` },
+      }),
+      ctx(joined.body.plan.plan.id),
+    );
+    const projection = await memberGet.json() as { inviteToken?: string };
+    await memoryProfileStore.createOwned("rowan", "fixture-owner");
+    const joinedIn = await JOIN(new Request(`${URL}/${joined.body.plan.plan.id}/join`, {
+      method: "POST",
+      headers: {
+        authorization: "Bearer fixture-owner",
+        "idempotency-key": "plan-routes-owner-joins",
+        ...signedInAs("fixture-owner"),
+      },
+      body: JSON.stringify({ name: "Karan", inviteToken: projection.inviteToken }),
+    }), ctx(joined.body.plan.plan.id));
+    expect(joinedIn.status).toBe(200);
+
+    const owner = await LIST(new Request(`${URL}?offset=0`, {
+      headers: { authorization: "Bearer fixture-owner" },
+    }));
+    expect(await owner.json()).toEqual({
+      plans: [
+        { id: joined.body.plan.plan.id, title: "Friday near Bank", startTime: joined.body.plan.plan.startTime },
+        { id: hosted.body.plan.plan.id, title: "Friday near Bank", startTime: hosted.body.plan.plan.startTime },
+      ],
+      total: 2,
+    });
+    const visitor = await LIST(new Request(URL, { headers: { authorization: "Bearer fixture-visitor" } }));
+    expect(await visitor.json()).toEqual({
+      plans: [{ id: joined.body.plan.plan.id, title: "Friday near Bank", startTime: joined.body.plan.plan.startTime }],
+      total: 1,
+    });
+  });
+
   it("limits shortlist confirmation to 30 requests per IP before organiser lookup", async () => {
     const { body } = await createPlan();
     const id = body.plan.plan.id;
@@ -263,6 +358,7 @@ describe("Plan public HTTP contract", () => {
   });
 
   it("joins with the classic multi-use plan invite token from WhatsApp share", async () => {
+    const account = await accountWithHandle("priya");
     const { response: created, body } = await createPlan();
     expect(created.status).toBe(201);
     const memberGet = await GET(
@@ -278,7 +374,7 @@ describe("Plan public HTTP contract", () => {
 
     const joined = await JOIN(new Request(`${URL}/${body.plan.plan.id}/join`, {
       method: "POST",
-      headers: { "idempotency-key": "plan-routes-classic-join" },
+      headers: { "idempotency-key": "plan-routes-classic-join", ...account },
       body: JSON.stringify({ name: "Priya", inviteToken: classicToken }),
     }), ctx(body.plan.plan.id));
     expect(joined.status).toBe(200);
@@ -288,7 +384,7 @@ describe("Plan public HTTP contract", () => {
       role: string;
       collaborationAuthorized: boolean;
     };
-    expect(guest.plan.crew.map((member) => member.name)).toEqual(["Karan", "Priya"]);
+    expect(guest.plan.crew.map((member) => member.name)).toEqual(["Karan", "@priya"]);
     expect(guest.memberToken).toMatch(/^[a-f0-9]{64}$/);
     expect(guest.role).toBe("guest");
     // One guest capability (launch review 3.5): the host's link is the door,
@@ -308,7 +404,7 @@ describe("Plan public HTTP contract", () => {
     const wrongPlan = await createPlan();
     const cross = await JOIN(new Request(`${URL}/${wrongPlan.body.plan.plan.id}/join`, {
       method: "POST",
-      headers: { "idempotency-key": "plan-routes-classic-cross" },
+      headers: { "idempotency-key": "plan-routes-classic-cross", ...account },
       body: JSON.stringify({ name: "Mallory", inviteToken: classicToken }),
     }), ctx(wrongPlan.body.plan.plan.id));
     expect(cross.status).toBe(403);
@@ -316,6 +412,7 @@ describe("Plan public HTTP contract", () => {
   });
 
   it("joins with a host invite and returns a private presence token", async () => {
+    const account = await accountWithHandle("luna");
     const startTime = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
     const created = await CREATE(new Request(URL, {
       method: "POST",
@@ -349,12 +446,12 @@ describe("Plan public HTTP contract", () => {
     expect(invite.token).toMatch(/^[0-9a-f]{64}$/);
     const response = await JOIN(new Request(`${URL}/${body.plan.plan.id}/join`, {
       method: "POST",
-      headers: { "idempotency-key": "plan-routes-guest-join" },
+      headers: { "idempotency-key": "plan-routes-guest-join", ...account },
       body: JSON.stringify({ name: "Luna", inviteToken: invite.token }),
     }), ctx(body.plan.plan.id));
     expect(response.status).toBe(200);
     const joined = await response.json() as { plan: PlanState; memberToken: string; role: string };
-    expect(joined.plan.crew.map((member) => member.name)).toEqual(["Karan", "Luna"]);
+    expect(joined.plan.crew.map((member) => member.name)).toEqual(["Karan", "@luna"]);
     expect(joined.memberToken).toMatch(/^[a-f0-9]{64}$/);
     expect(joined.role).toBe("guest");
     expect(JSON.stringify(joined.plan)).not.toContain(joined.memberToken);

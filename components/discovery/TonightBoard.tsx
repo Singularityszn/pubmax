@@ -3,6 +3,7 @@ import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 
 import PriceBadge from "@/components/PriceBadge";
 import HandleAvatar from "@/components/profile/HandleAvatar";
+import VerifiedContributorMark from "@/components/profile/VerifiedContributorMark";
 import prefetchVenue from "@/lib/prefetchVenue";
 import { DEFAULT_CITY_ID } from "@/lib/cities";
 import { cityAwareMapPath } from "@/lib/curatedCrawls";
@@ -28,13 +29,13 @@ type TonightBoardProps = {
 
 export default function TonightBoard({
   entries,
-  caption = "Cheapest pints logged by the community in the last 24 hours, cheapest first.",
+  caption = "Cheapest pints, lowest price first.",
 }: TonightBoardProps) {
   if (entries.length === 0) {
     return (
       <p className="discoverEmpty" role="status">
         No pints logged in the last 24h.{" "}
-        <Link prefetch={false} href={cityAwareMapPath(DEFAULT_CITY_ID)}>Be the first tonight</Link>.
+        <Link<string> prefetch={false} href={cityAwareMapPath(DEFAULT_CITY_ID)}>Be the first tonight</Link>.
       </p>
     );
   }
@@ -52,7 +53,7 @@ export default function TonightBoard({
             <span className="srOnly">Rank {entry.rank}</span>
 
             <span className="tonightMain">
-              <Link prefetch={false}
+              <Link<string> prefetch={false}
                 href={href}
                 className="tonightPub"
                 onPointerEnter={() => prefetchVenue(entry.venueId)}
@@ -71,6 +72,7 @@ export default function TonightBoard({
                       size={24}
                     />
                     <span className="tonightHandle">{dropAuthorLabel(entry.handle)}</span>
+                    <VerifiedContributorMark visible={entry.verifiedContributor === true} />
                   </span>
                 ) : (
                   <span className="tonightHandle tonightHandleAnon">anon</span>

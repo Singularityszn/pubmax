@@ -1,3 +1,4 @@
+import { openVenueSecondaryActions } from "./helpers/venueActions";
 import { expect, test } from "@playwright/test";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { tapMapLogPrice } from "./helpers/mobileMapShell";
@@ -22,9 +23,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-// The ONE price door on the Overview (lib/pintTrust.ts, `overviewPriceDoor`):
-// the composer is folded behind it, and the sticky bar carries no price action.
-const DOOR_NAME = `Log tonight's price at ${SEED_VENUE_NAME}`;
+const DESKTOP_DOOR_NAME = `Log tonight's price at ${SEED_VENUE_NAME}`;
 
 test("Log a price reopens an identical Wine request after Filters and dismissal", async ({ page }) => {
   await installDeterministicMapBasemap(page);
@@ -133,8 +132,10 @@ test("a drinker opens the folded price form from the one price door", async ({
   await page.goto(`/map?sel=${SEED_VENUE_ID}`);
 
   const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
-  await expect(sheet.locator("[data-price-door]")).toHaveCount(1);
-  await sheet.getByRole("button", { name: DOOR_NAME }).click();
+  await openVenueSecondaryActions(sheet);
+  const log = sheet.getByRole("button", { name: `Log a price at ${SEED_VENUE_NAME}` });
+  await expect(log).toHaveCount(1);
+  await log.click();
 
   const priceField = sheet.getByRole("textbox", {
     name: `Price of a beer at ${SEED_VENUE_NAME}, in pounds`,
@@ -142,7 +143,7 @@ test("a drinker opens the folded price form from the one price door", async ({
   await expect(priceField).toBeVisible();
   await expect(priceField).toBeFocused();
   // The door folds away once the form it opens is on screen.
-  await expect(sheet.locator("[data-price-door]")).toHaveCount(0);
+  await expect(log).toHaveCount(0);
 });
 
 test("desktop venue sheet exposes the same clear price action", async ({
@@ -152,7 +153,7 @@ test("desktop venue sheet exposes the same clear price action", async ({
   await page.goto(`/map?sel=${SEED_VENUE_ID}`);
 
   const sheet = page.locator(".mapDrawer.right");
-  await sheet.getByRole("button", { name: DOOR_NAME }).click();
+  await sheet.getByRole("button", { name: DESKTOP_DOOR_NAME }).click();
 
   await expect(
     sheet.getByRole("textbox", {

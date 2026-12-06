@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 
 import { withdrawnHandles } from "@/lib/accountPublicAccess.server";
 import { followStore } from "@/lib/followStore";
@@ -25,7 +25,6 @@ import type { SocialPostCommentPolicy, SocialPostDTO, SocialPostVisibility } fro
 import {
   cleanSocialText,
   emptyInteractionSummary,
-  interactionModerationOutcome,
   SOCIAL_REPORT_KINDS,
   SOCIAL_REPORT_REASONS,
   validIdempotencyKey,
@@ -45,30 +44,31 @@ import {
   type SocialReportKind,
   type SocialReportReason,
 } from "@/lib/socialInteractions";
-import { moderationJobShouldRetry, moderationRetryBackoffMs } from "@/lib/moderationRetry";
-import { trustedSigningKey } from "@/lib/trustedSigningKey.server";
+import {
+  durableCursor, durablePage, limit, makePage, oldest, SocialInteractionStoreError, type Page, type PageInput,
+} from "@/lib/socialInteractionPaging.server";
 import { requireSupabaseAdmin, requiresSupabaseStore, hashActor } from "@/lib/supabase";
 import { isMissingTableSchema, onMissingDurableWrite, selectStore } from "@/lib/storeBackend";
-import type { Database } from "@/types/database";
 
 function payloadDigest(value: unknown): string {
   return createHash("sha256").update(JSON.stringify(value)).digest("hex");
 }
 
+function commentDigest(postId: string, body: string, parentId?: string): string {
+  return payloadDigest({ postId, body, parentId });
+}
+
+function hideOutsideSafetyQueue(): SocialInteractionStoreError {
+  return new SocialInteractionStoreError("FORBIDDEN", "Remove reported content through the safety queue.");
+}
+
+function commentScope(postId: string, parentId?: string): string {
+  return parentId ? `comments:${postId}:${parentId}` : `comments:${postId}`;
+}
+
 export type { SocialInteractionActor } from "@/lib/socialInteractions";
 
-type PageInput = { cursor?: string | null; limit?: number };
-type Page<T> = { items: T[]; nextCursor: string | null };
-type ModerationAdapter = {
-  moderate(input: { postId: string; text: string }): Promise<{ decision: "approved" | "needs_review" }>;
-};
-type ModerationResult = {
-  processed: number;
-  approved: number;
-  needsReview: number;
-  retried: number;
-  terminalErrors: number;
-};
+type CommentPageInput = PageInput & { parentId?: string };
 type StaffIdentity = {
   id: string;
   profileId: string;
@@ -77,22 +77,7 @@ type StaffIdentity = {
   role: "moderator" | "product_staff";
 };
 
-export class SocialInteractionStoreError extends Error {
-  constructor(
-    public readonly code:
-      | "NOT_FOUND"
-      | "FORBIDDEN"
-      | "COMMENTS_NOT_ALLOWED"
-      | "INVALID_INTERACTION"
-      | "INVALID_CURSOR"
-      | "IDEMPOTENCY_CONFLICT"
-      | "EDIT_CONFLICT"
-      | "STAFF_REQUIRED",
-    message: string,
-  ) {
-    super(message);
-  }
-}
+export { SocialInteractionStoreError } from "@/lib/socialInteractionPaging.server";
 
 export type SocialInteractionStore = {
   setDesired(actor: SocialInteractionActor, postId: string, kind: SocialDesiredInteraction, active: boolean): Promise<void>;
@@ -100,11 +85,11 @@ export type SocialInteractionStore = {
   listCheers(viewer: SocialInteractionActor, postId: string, page: PageInput): Promise<Page<{ profileId: string; handle: string }>>;
   listSaved(viewer: SocialInteractionActor, page: PageInput): Promise<Page<{ savedAt: string; post: SocialPostDTO }>>;
   createComment(actor: SocialInteractionActor, postId: string, input: SocialCommentInput): Promise<SocialCommentDTO>;
-  listComments(viewer: SocialInteractionActor, postId: string, page: PageInput): Promise<Page<SocialCommentDTO>>;
+  listComments(viewer: SocialInteractionActor, postId: string, page: CommentPageInput): Promise<Page<SocialCommentDTO>>;
+  removeComment(actor: SocialInteractionActor, commentId: string): Promise<void>;
   setCommentPolicy(actor: SocialInteractionActor, postId: string, policy: SocialPostCommentPolicy): Promise<void>;
   createQuote(actor: SocialInteractionActor, postId: string, input: SocialQuoteInput): Promise<SocialDerivativeDTO>;
   listDerivatives(viewer: SocialInteractionActor, page: PageInput): Promise<Page<SocialDerivativeDTO>>;
-  processModerationQueue(adapter: ModerationAdapter, limit?: number): Promise<ModerationResult>;
   setBlock(actor: SocialInteractionActor, targetProfileId: string, active: boolean): Promise<void>;
   setMute(actor: SocialInteractionActor, targetProfileId: string, active: boolean): Promise<void>;
   /** What this actor has set against one account: their own block and mute, never the other side's. */
@@ -121,16 +106,8 @@ export type SocialInteractionStore = {
 };
 
 type DesiredRow = { postId: string; actor: SocialInteractionActor; kind: SocialDesiredInteraction; createdAt: string };
-type CommentRow = SocialCommentDTO & { authorProfileId: string; status: "visible" | "hidden" | "removed" };
+type CommentRow = Omit<SocialCommentDTO, "ownedByViewer"> & { authorProfileId: string; status: "visible" | "hidden" | "removed" };
 type QuoteRow = SocialDerivativeDTO & { authorProfileId: string; sourceAuthorProfileId: string; status: "visible" | "hidden" | "removed" };
-type Job = {
-  kind: "comment" | "quote";
-  id: string;
-  text: string;
-  sourceAuthorProfileId: string;
-  attempts: number;
-  nextAttemptAt: number;
-};
 type NotificationRow = SocialNotificationDTO & { recipientProfileId: string; actorProfileId: string };
 type FeatureRow = SocialFeatureUpdateDTO & { postId: string; staffId: string; staffDisplayName: string };
 type ReportRow = Omit<SocialContentReportDTO, "state"> & {
@@ -141,80 +118,6 @@ type IdempotencyRow = { digest: string; resultId: string };
 
 type RelationshipResolver = (actor: SocialInteractionActor) => Promise<SocialPostRelationships>;
 type StaffResolver = (actor: SocialInteractionActor) => Promise<StaffIdentity | null>;
-
-const DEFAULT_LIMIT = 20;
-const MAX_LIMIT = 50;
-
-function limit(value: number | undefined): number {
-  if (value === undefined) return DEFAULT_LIMIT;
-  if (!Number.isInteger(value) || value < 1 || value > MAX_LIMIT) {
-    throw new SocialInteractionStoreError("INVALID_CURSOR", "Page size must be between 1 and 50.");
-  }
-  return value;
-}
-
-function cursorSignature(encoded: string, viewerProfileId: string, scope: string): Buffer {
-  return createHmac("sha256", trustedSigningKey())
-    .update(`social-interaction-cursor:v1:${viewerProfileId}:${scope}:${encoded}`)
-    .digest();
-}
-
-function encodeCursor(value: { createdAt: string; id: string }, viewerProfileId: string, scope: string): string {
-  // Only the position travels. A page row also carries its post and, for a
-  // hidden-name post, the author's real handle, and a cursor is not secret.
-  const encoded = Buffer.from(JSON.stringify({ v: 1, createdAt: value.createdAt, id: value.id }), "utf8").toString("base64url");
-  return `${encoded}.${cursorSignature(encoded, viewerProfileId, scope).toString("base64url")}`;
-}
-
-function decodeCursor(raw: string | null | undefined, viewerProfileId: string, scope: string): { createdAt: string; id: string } | null {
-  if (!raw) return null;
-  try {
-    if (raw.length > 1_000) throw new Error("invalid");
-    const [encoded, signatureText, extra] = raw.split(".");
-    if (!encoded || !signatureText || extra) throw new Error("invalid");
-    const signature = Buffer.from(signatureText, "base64url");
-    const expected = cursorSignature(encoded, viewerProfileId, scope);
-    if (signature.length !== expected.length || !timingSafeEqual(signature, expected)) throw new Error("invalid");
-    const value = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8")) as Record<string, unknown>;
-    if (value.v !== 1 || typeof value.createdAt !== "string" || !Number.isFinite(Date.parse(value.createdAt)) || typeof value.id !== "string") {
-      throw new Error("invalid");
-    }
-    return { createdAt: value.createdAt, id: value.id };
-  } catch {
-    throw new SocialInteractionStoreError("INVALID_CURSOR", "That page is not valid.");
-  }
-}
-
-function newest<T extends { createdAt: string; id: string }>(left: T, right: T): number {
-  return right.createdAt.localeCompare(left.createdAt) || right.id.localeCompare(left.id);
-}
-
-function oldest<T extends { createdAt: string; id: string }>(left: T, right: T): number {
-  return left.createdAt.localeCompare(right.createdAt) || left.id.localeCompare(right.id);
-}
-
-function afterCursor<T extends { createdAt: string; id: string }>(row: T, cursor: { createdAt: string; id: string } | null): boolean {
-  return !cursor || row.createdAt < cursor.createdAt || (row.createdAt === cursor.createdAt && row.id < cursor.id);
-}
-
-function makePage<T extends { createdAt: string; id: string }>(
-  rows: T[],
-  viewer: SocialInteractionActor,
-  scope: string,
-  input: PageInput,
-): Page<T> {
-  const size = limit(input.limit);
-  const cursor = decodeCursor(input.cursor, viewer.profileId, scope);
-  const matches = rows.filter((row) => afterCursor(row, cursor)).sort(newest);
-  const items = matches.slice(0, size);
-  const last = items.at(-1);
-  return {
-    items,
-    nextCursor: matches.length > size && last
-      ? encodeCursor(last, viewer.profileId, scope)
-      : null,
-  };
-}
 
 /**
  * A withdrawn account's Social posts leave every public read, and a saved
@@ -266,7 +169,6 @@ export function createMemorySocialInteractionStore(options: {
   const desired = new Map<string, DesiredRow>();
   const comments = new Map<string, CommentRow>();
   const quotes = new Map<string, QuoteRow>();
-  const jobs = new Map<string, Job>();
   const notificationRows = new Map<string, NotificationRow>();
   const featureRows = new Map<string, FeatureRow>();
   const reports = new Map<string, ReportRow>();
@@ -369,11 +271,25 @@ export function createMemorySocialInteractionStore(options: {
     const target = comments.get(contentId);
     return Boolean(
       target
-      && target.status === "visible"
-      && target.moderationState === "approved"
-      && !blocked(actor.profileId, target.authorProfileId)
+      && commentVisible(target, actor)
+      && (!target.parentId || rootVisible(target.parentId, target.postId, actor))
       && await visiblePost(target.postId, actor),
     );
+  }
+
+  function commentVisible(comment: CommentRow, actor: SocialInteractionActor): boolean {
+    return comment.status === "visible" && comment.moderationState === "approved"
+      && !blocked(actor.profileId, comment.authorProfileId);
+  }
+
+  function rootVisible(id: string, postId: string, actor: SocialInteractionActor): boolean {
+    const root = comments.get(id);
+    return Boolean(root && root.postId === postId && root.parentId === null && commentVisible(root, actor));
+  }
+
+  function commentDTO(comment: CommentRow, viewer: SocialInteractionActor): SocialCommentDTO {
+    const { id, postId, parentId, body, author, moderationState, createdAt } = comment;
+    return { id, postId, parentId, body, author, moderationState, createdAt, ownedByViewer: comment.authorProfileId === viewer.profileId };
   }
 
   return {
@@ -457,45 +373,47 @@ export function createMemorySocialInteractionStore(options: {
       }
       const body = cleanSocialText(input.body, 1_000);
       if (!body) throw new SocialInteractionStoreError("INVALID_INTERACTION", "Add a comment.");
-      const digest = payloadDigest({ postId, body });
+      const { parentId } = input;
+      if (parentId && !rootVisible(parentId, postId, actor)) {
+        throw new SocialInteractionStoreError("NOT_FOUND", "Comment not found.");
+      }
+      const digest = commentDigest(postId, body, parentId);
       const id = randomUUID();
       const priorId = recordIdempotency(actor, "comment", input.idempotencyKey, digest, id);
-      if (priorId) return comments.get(priorId)!;
+      if (priorId) return commentDTO(comments.get(priorId)!, actor);
       const row: CommentRow = {
         id,
         postId,
+        parentId: parentId ?? null,
         body,
         author: { handle: actor.handle },
         authorProfileId: actor.profileId,
-        moderationState: "pending",
+        moderationState: "approved",
         status: "visible",
         createdAt: now().toISOString(),
       };
       comments.set(id, row);
-      jobs.set(`comment:${id}`, {
-        kind: "comment",
-        id,
-        text: body,
-        sourceAuthorProfileId: source.authorProfileId,
-        attempts: 0,
-        nextAttemptAt: now().getTime(),
-      });
-      return row;
+      addNotification(source.authorProfileId, actor.profileId, "comment", postId);
+      return commentDTO(row, actor);
     },
 
     async listComments(viewer, postId, input) {
       if (!await visiblePost(postId, viewer)) return { items: [], nextCursor: null };
+      if (input.parentId && !rootVisible(input.parentId, postId, viewer)) return { items: [], nextCursor: null };
       const rows = [...comments.values()]
-        .filter((row) => row.postId === postId && row.status === "visible" && row.moderationState === "approved" && !blocked(viewer.profileId, row.authorProfileId))
-        .map((row): SocialCommentDTO => ({
-          id: row.id,
-          postId: row.postId,
-          body: row.body,
-          author: row.author,
-          moderationState: row.moderationState,
-          createdAt: row.createdAt,
-        }));
-      return makePage(rows, viewer, `comments:${postId}`, input);
+        .filter((row) => row.postId === postId && row.parentId === (input.parentId ?? null) &&
+          (commentVisible(row, viewer) || (row.status === "visible" && row.authorProfileId === viewer.profileId)))
+        .map((row) => commentDTO(row, viewer));
+      return makePage(rows, viewer, commentScope(postId, input.parentId), input);
+    },
+
+    async removeComment(actor, commentId) {
+      const comment = comments.get(commentId);
+      if (!comment || comment.authorProfileId !== actor.profileId) {
+        throw new SocialInteractionStoreError("NOT_FOUND", "Comment not found.");
+      }
+      comment.status = "removed";
+      comment.body = "Removed";
     },
 
     async setCommentPolicy(actor, postId, policy) {
@@ -525,19 +443,12 @@ export function createMemorySocialInteractionStore(options: {
         visibility: input.visibility,
         author: { handle: actor.handle },
         authorProfileId: actor.profileId,
-        moderationState: "pending",
+        moderationState: "approved",
         status: "visible",
         createdAt: now().toISOString(),
       };
       quotes.set(id, row);
-      jobs.set(`quote:${id}`, {
-        kind: "quote",
-        id,
-        text: body,
-        sourceAuthorProfileId: source.authorProfileId,
-        attempts: 0,
-        nextAttemptAt: now().getTime(),
-      });
+      addNotification(source.authorProfileId, actor.profileId, "quote", postId);
       return row;
     },
 
@@ -567,41 +478,6 @@ export function createMemorySocialInteractionStore(options: {
       }
       const shown = await dropWithdrawnInteractionAuthors(rows, (row) => [row.sourceAuthorHandle, row.derivative.author.handle]);
       return makePage(shown.map((row) => row.derivative), viewer, "derivatives", input);
-    },
-
-    async processModerationQueue(adapter, requestedLimit = 20) {
-      const result: ModerationResult = { processed: 0, approved: 0, needsReview: 0, retried: 0, terminalErrors: 0 };
-      const eligible = [...jobs.values()]
-        .filter((job) => job.nextAttemptAt <= now().getTime())
-        .slice(0, Math.min(Math.max(requestedLimit, 1), 50));
-      for (const job of eligible) {
-        result.processed += 1;
-        try {
-          const moderation = await adapter.moderate({ postId: job.id, text: job.text });
-          const outcome = interactionModerationOutcome(moderation.decision);
-          const row = job.kind === "comment" ? comments.get(job.id) : quotes.get(job.id);
-          if (row) {
-            row.moderationState = outcome.moderationState;
-            if (outcome.hidden) row.status = "hidden";
-            else if ("postId" in row) addNotification(job.sourceAuthorProfileId, row.authorProfileId, "comment", row.postId);
-            else addNotification(row.sourceAuthorProfileId, row.authorProfileId, "quote", row.sourcePost.id);
-          }
-          jobs.delete(`${job.kind}:${job.id}`);
-          if (moderation.decision === "approved") result.approved += 1;
-          else result.needsReview += 1;
-        } catch (error) {
-          job.attempts += 1;
-          const retryable = moderationJobShouldRetry(error, job.attempts);
-          if (retryable) {
-            job.nextAttemptAt = now().getTime() + moderationRetryBackoffMs(job.attempts);
-            result.retried += 1;
-          } else {
-            job.nextAttemptAt = Number.POSITIVE_INFINITY;
-            result.terminalErrors += 1;
-          }
-        }
-      }
-      return result;
     },
 
     async setBlock(actor, targetProfileId, active) {
@@ -763,11 +639,12 @@ export function createMemorySocialInteractionStore(options: {
         throw new SocialInteractionStoreError("STAFF_REQUIRED", "Named staff access is required.");
       }
       const target = input.kind === "comment" ? comments.get(input.id) : quotes.get(input.id);
-      if (!target) throw new SocialInteractionStoreError("NOT_FOUND", "Content not found.");
+      if (!target || target.status === "removed") throw new SocialInteractionStoreError("NOT_FOUND", "Content not found.");
       if (![...reports.values()].some((report) => report.kind === input.kind && report.contentId === input.id)) {
         throw new SocialInteractionStoreError("FORBIDDEN", "A queued report is required for moderation.");
       }
-      target.status = input.action === "hide" ? "hidden" : "visible";
+      if (input.action === "hide") throw hideOutsideSafetyQueue();
+      target.status = "visible";
     },
 
     async featureQueue(actor, input) {
@@ -797,42 +674,13 @@ function row(value: unknown): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
-/** PostgREST's "no such function" (PGRST202) or PostgreSQL's 42883. */
-function isMissingFunction(error: { code?: string }): boolean {
-  return error.code === "PGRST202" || error.code === "42883";
-}
-
-/**
- * 0236 adds the claim that returns a lease token. Before it is applied, or after its rollback, the tokenless claim
- * is the only door. Its lease is settled only by the tokenless completion, so the two doors never mix.
- */
-async function claimInteractionModerationJobs(limit: number): Promise<unknown[]> {
-  const admin = requireSupabaseAdmin();
-  const leased = await admin.rpc("claim_social_interaction_moderation_leases", { p_limit: limit });
-  if (!leased.error) return leased.data ?? [];
-  if (!isMissingFunction(leased.error)) throw leased.error;
-  const legacy = await admin.rpc("claim_social_interaction_moderation_jobs", { p_limit: limit });
-  if (legacy.error) throw legacy.error;
-  return legacy.data ?? [];
-}
-
-/** A claim's token selects the lease-bound completion. A tokenless claim needs the tokenless completion. */
-type InteractionJobCompletion = Database["public"]["Functions"]["complete_social_interaction_moderation_job"]["Args"];
-
-function interactionJobCompletion(
-  claim: Record<string, unknown>,
-  outcome: Pick<InteractionJobCompletion, "p_decision" | "p_error_code" | "p_retry_at">,
-): InteractionJobCompletion {
-  const lease = typeof claim.lease_token === "string" ? { p_lease_token: claim.lease_token } : {};
-  // Before 0236 the key must be absent: PostgREST matches a function by its argument names.
-  return { p_kind: String(claim.content_kind), p_content_id: String(claim.content_id), ...lease, ...outcome } as InteractionJobCompletion;
-}
-
-function commentFromRow(value: unknown): SocialCommentDTO {
+function commentFromRow(value: unknown, viewer: SocialInteractionActor): SocialCommentDTO {
   const valueRow = row(value);
   return {
     id: String(valueRow.id),
     postId: String(valueRow.post_id),
+    parentId: typeof valueRow.parent_comment_id === "string" ? valueRow.parent_comment_id : null,
+    ownedByViewer: valueRow.author_profile_id === viewer.profileId,
     body: String(valueRow.body),
     author: { handle: String(valueRow.author_handle) },
     moderationState: valueRow.moderation_state === "approved" ? "approved" : "pending",
@@ -887,28 +735,6 @@ function durableStoreError(error: unknown): unknown {
     return new SocialInteractionStoreError("NOT_FOUND", "Content not found.");
   }
   return error;
-}
-
-function durableCursor(
-  raw: string | null | undefined,
-  viewer: SocialInteractionActor,
-  scope: string,
-): { createdAt: string; id: string } | null {
-  return decodeCursor(raw, viewer.profileId, scope);
-}
-
-function durablePage<T extends { id: string; createdAt: string }>(
-  rows: T[],
-  viewer: SocialInteractionActor,
-  scope: string,
-  size: number,
-): Page<T> {
-  const items = rows.slice(0, size);
-  const last = items.at(-1);
-  return {
-    items,
-    nextCursor: rows.length > size && last ? encodeCursor(last, viewer.profileId, scope) : null,
-  };
 }
 
 async function durableOrMemory<T>(
@@ -1035,38 +861,53 @@ export const supabaseSocialInteractionStore: SocialInteractionStore = {
     const body = cleanSocialText(input.body, 1_000);
     if (!body || !validIdempotencyKey(input.idempotencyKey)) throw new SocialInteractionStoreError("INVALID_INTERACTION", "Comment request is not valid.");
     return durableOrMemory(async () => {
-      const { data, error } = await requireSupabaseAdmin().rpc("create_social_comment", {
+      const admin = requireSupabaseAdmin();
+      const args = {
         p_actor: actor.profileId,
         p_post_id: postId,
         p_author_handle: actor.handle,
         p_body: body,
         p_idempotency_key_hash: keyHash(actor, "comment", input.idempotencyKey),
-        p_payload_digest: payloadDigest({ postId, body }),
-      });
-      if (error) {
-        if (/idempotency conflict/i.test(error.message ?? "")) throw new SocialInteractionStoreError("IDEMPOTENCY_CONFLICT", "That request key was already used for different content.");
-        if (/comments not allowed/i.test(error.message ?? "")) throw new SocialInteractionStoreError("COMMENTS_NOT_ALLOWED", "Comments are closed for this post.");
-        throw error;
-      }
-      return commentFromRow((data ?? [])[0]);
+        p_payload_digest: commentDigest(postId, body, input.parentId),
+      };
+      const { data, error } = input.parentId
+        ? await admin.rpc("create_social_comment_reply", { ...args, p_parent_comment_id: input.parentId })
+        : await admin.rpc("create_social_comment", args);
+      if (error) throw error;
+      return commentFromRow((data ?? [])[0], actor);
     }, () => memorySocialInteractionStore.createComment(actor, postId, input), true);
   },
 
   async listComments(viewer, postId, input) {
     const size = limit(input.limit);
-    const scope = `comments:${postId}`;
+    const scope = commentScope(postId, input.parentId);
     const cursor = durableCursor(input.cursor, viewer, scope);
     return durableOrMemory(async () => {
-      const { data, error } = await requireSupabaseAdmin().rpc("read_social_comments", {
+      const admin = requireSupabaseAdmin();
+      const args = {
         p_viewer: viewer.profileId,
         p_post_id: postId,
         p_before_created_at: cursor?.createdAt ?? null,
         p_before_id: cursor?.id ?? null,
         p_limit: size + 1,
+      };
+      const { data, error } = input.parentId
+        ? await admin.rpc("read_social_comment_thread", { ...args, p_parent_comment_id: input.parentId })
+        : await admin.rpc("read_social_comments", args);
+      if (error) throw error;
+      return durablePage((data ?? []).map((comment) => commentFromRow(comment, viewer)), viewer, scope, size);
+    }, () => memorySocialInteractionStore.listComments(viewer, postId, input), false);
+  },
+
+  async removeComment(actor, commentId) {
+    return durableOrMemory(async () => {
+      const { data, error } = await requireSupabaseAdmin().rpc("remove_social_comment", {
+        p_actor: actor.profileId,
+        p_comment_id: commentId,
       });
       if (error) throw error;
-      return durablePage((data ?? []).map(commentFromRow), viewer, scope, size);
-    }, () => memorySocialInteractionStore.listComments(viewer, postId, input), false);
+      if (!data) throw new SocialInteractionStoreError("NOT_FOUND", "Comment not found.");
+    }, () => memorySocialInteractionStore.removeComment(actor, commentId), true);
   },
 
   async setCommentPolicy(actor, postId, policy) {
@@ -1152,48 +993,6 @@ export const supabaseSocialInteractionStore: SocialInteractionStore = {
       const shown = await dropWithdrawnInteractionAuthors(pageResult.items, (item) => [item.sourceAuthorHandle, item.derivative.author.handle]);
       return { items: shown.map((item) => item.derivative), nextCursor: pageResult.nextCursor };
     }, () => memorySocialInteractionStore.listDerivatives(viewer, input), false);
-  },
-
-  async processModerationQueue(adapter, requestedLimit = 20) {
-    return durableOrMemory(async () => {
-      const claimed = await claimInteractionModerationJobs(Math.min(Math.max(requestedLimit, 1), 50));
-      const result: ModerationResult = { processed: 0, approved: 0, needsReview: 0, retried: 0, terminalErrors: 0 };
-      const settlements = await Promise.allSettled(claimed.map(async (value: unknown) => {
-        const valueRow = row(value);
-        result.processed += 1;
-        try {
-          const moderation = await adapter.moderate({ postId: String(valueRow.content_id), text: String(valueRow.moderation_claim) });
-          const completion = await requireSupabaseAdmin().rpc("complete_social_interaction_moderation_job", interactionJobCompletion(valueRow, {
-            p_decision: moderation.decision,
-            p_error_code: null,
-            p_retry_at: null,
-          }));
-          if (completion.error) throw completion.error;
-          if (completion.data !== true) return;
-          if (moderation.decision === "approved") result.approved += 1;
-          else result.needsReview += 1;
-        } catch (moderationError) {
-          const attempts = Number(valueRow.attempts ?? 1);
-          const retryable = moderationJobShouldRetry(moderationError, attempts);
-          const retryAt = retryable
-            ? new Date(Date.now() + moderationRetryBackoffMs(attempts)).toISOString()
-            : null;
-          const completion = await requireSupabaseAdmin().rpc("complete_social_interaction_moderation_job", interactionJobCompletion(valueRow, {
-            p_decision: null,
-            p_error_code: moderationError instanceof Error ? moderationError.name.slice(0, 120) : "provider_error",
-            p_retry_at: retryAt,
-          }));
-          if (completion.error) throw completion.error;
-          if (completion.data !== true) return;
-          if (retryable) result.retried += 1;
-          else result.terminalErrors += 1;
-        }
-      }));
-      if (settlements.some((settlement) => settlement.status === "rejected")) {
-        throw new Error("Social interaction moderation completion failed.");
-      }
-      return result;
-    }, () => memorySocialInteractionStore.processModerationQueue(adapter, requestedLimit), true);
   },
 
   async setBlock(actor, targetProfileId, active) {
@@ -1371,6 +1170,7 @@ export const supabaseSocialInteractionStore: SocialInteractionStore = {
   },
 
   async moderate(actor, input) {
+    if (input.action === "hide") throw hideOutsideSafetyQueue();
     return durableOrMemory(async () => {
       const { error } = await requireSupabaseAdmin().rpc("moderate_social_interaction", {
         p_actor: actor.profileId,

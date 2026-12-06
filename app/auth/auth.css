@@ -556,7 +556,7 @@
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  z-index: var(--z-modal);
+  z-index: calc(var(--z-tabbar) + 1);
   display: grid;
   gap: 0.4rem;
   width: min(22rem, calc(100vw - 2rem));
@@ -567,19 +567,13 @@
   box-shadow: var(--shadow);
 }
 
-/* The popover's own z-index is trapped inside its host bar, which is a stacking
-   context (backdrop-filter, or a page's own z-index). While the bar holds an open
-   menu, lift the whole bar to the modal layer so nothing floating under the bar
-   paints over the menu: the sign-in greeting sits one step lower, at
-   --z-modal - 1 (components/auth/arrivalWelcome.css). The floating map bar is
-   already fixed at --z-modal. */
 .siteNavBar:not(.siteNavBarFloating):has(.authMenu) {
   position: relative;
-  z-index: var(--z-modal);
+  z-index: var(--z-tabbar);
 }
 
 .lpNav:has(.authMenu) {
-  z-index: var(--z-modal);
+  z-index: var(--z-tabbar);
 }
 
 @keyframes authMenuRise {
@@ -985,6 +979,10 @@
   line-height: 1;
 }
 
+.authAvatarFallback[data-initials]::before {
+  content: attr(data-initials);
+}
+
 .authName {
   font-size: var(--text-sm);
   font-weight: 600;
@@ -1293,8 +1291,8 @@
 
 /* NOTE ON PRESS FEEDBACK: these pills need none of their own. app/globals.css
    already presses every <button> on :active via --press-scale, behind a
-   prefers-reduced-motion: no-preference gate, and __tests__/designCraftCss.test.ts
-   holds that to ONE scale owner per control. A local transform: scale() here
+   prefers-reduced-motion: no-preference gate, and each control has ONE scale
+   owner. A local transform: scale() here
    would be a second owner and would lose the reduced-motion gate with it. */
 
 /* The lead action. Coral is already the app's one accent, so emphasis here is

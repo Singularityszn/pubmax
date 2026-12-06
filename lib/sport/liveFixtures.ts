@@ -1,6 +1,7 @@
 import { londonWallClockToIso } from "../../scripts/whatson/sportFixtures.mjs";
 import type { SportFixture } from "../../scripts/whatson/sportFixtures.d.mts";
 import { POINT_ROW_GRACE_MS } from "@/lib/whatsOn";
+import { normaliseFixtureTitle } from "@/lib/sport/fixtureIdentity";
 
 /**
  * How far ahead sport refresh keeps fixtures. Eight days covers the furthest
@@ -90,7 +91,7 @@ export function dedupeFixtures(fixtures: SportFixture[]): SportFixture[] {
   const seen = new Set<string>();
   const out: SportFixture[] = [];
   for (const fixture of fixtures) {
-    const title = fixture.title.toLowerCase().replace(/\b(?:fc|afc)\b/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+    const title = normaliseFixtureTitle(fixture.title);
     const key = `${fixture.kickoffLondonDate}|${fixture.kickoffLondonTime}|${title}`;
     if (seen.has(key)) continue;
     seen.add(key);

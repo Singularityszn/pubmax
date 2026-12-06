@@ -1,0 +1,21 @@
+{
+  "rule": "terciles",
+  "minSample": 30,
+  "all": {
+    "cheapMaxGbp": 5.2,
+    "averageMaxGbp": 6.25,
+    "sampleSize": 90
+  },
+  "cities": {
+    "london": {
+      "cheapMaxGbp": 5.25,
+      "averageMaxGbp": 6.2,
+      "sampleSize": 60
+    }
+  },
+  "sampleSizes": {
+    "london": 60,
+    "manchester": 20,
+    "bristol": 10
+  }
+}

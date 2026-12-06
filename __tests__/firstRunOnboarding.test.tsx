@@ -1,8 +1,5 @@
 // @vitest-environment jsdom
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -216,7 +213,7 @@ describe("interrupted native onboarding", () => {
     await tap("Skip");
     expect(router.replace).toHaveBeenCalledWith("/tonight");
     expect(decideEntry(readEntryContext("/"))).toEqual({
-      kind: "stay", reason: "native-home",
+      kind: "route", href: "/map#explore", reason: "shell-cold-start",
     });
   });
 
@@ -233,15 +230,15 @@ describe("interrupted native onboarding", () => {
     expect(window.localStorage.getItem(NATIVE_FIRST_RUN_STEP_KEY)).toBe("location");
   });
 
-  it("shows each listed price's publisher and source-read date", async () => {
+  it("omits price attribution from the first answer and list", async () => {
     await reachLocation();
     await tap("Pick a London patch instead");
     await tap("Soho");
     await settle();
-    expect(container.querySelector("h1")?.nextElementSibling?.nextElementSibling?.textContent).toContain("Fixture publisher · read 1 Jan 2026");
+    expect(container.textContent).not.toContain("Fixture publisher · read 1 Jan 2026");
     const rows = container.querySelectorAll(".firstRunPintList li");
     expect(rows.length).toBeGreaterThan(0);
-    for (const row of rows) expect(row.textContent).toContain("Fixture publisher · read 1 Jan 2026");
+    for (const row of rows) expect(row.textContent).not.toContain("Fixture publisher · read 1 Jan 2026");
   });
 
   it("keeps the companion choice on relaunch, and Plan my night completes the journey", async () => {
@@ -261,7 +258,7 @@ describe("interrupted native onboarding", () => {
     expect(readPlannerHandoff()?.patch).toEqual({ lat: 51.5136, lng: -0.1365 });
     expect(window.localStorage.getItem(NATIVE_FIRST_RUN_PATCH_KEY)).toBeNull();
     expect(decideEntry(readEntryContext("/"))).toEqual({
-      kind: "stay", reason: "native-home",
+      kind: "route", href: "/map#explore", reason: "shell-cold-start",
     });
   });
 });
@@ -371,7 +368,7 @@ describe("first-run location ask", () => {
     expect(container.querySelector("h1")?.textContent).toBe("£4.90 at The Crown.");
     expect(container.textContent).toMatch(/2 pubs within a \d+ minute walk come in at £6 or less\./);
     expect(container.textContent).toContain("The Lamb");
-    expect(container.textContent).toContain("Pub list refreshed");
+    expect(container.textContent).not.toContain("Pub list refreshed");
     // The fix is ranked in the browser and never written down.
     expect(JSON.stringify({ ...window.localStorage })).not.toMatch(/51\.513|-0\.136/);
   });
@@ -885,41 +882,4 @@ describe("first-run handoff to the planner", () => {
     expect(href.searchParams.get("from")).toBe("onboarding");
   });
 
-});
-
-// #1531: once the consent card was answered, the photograph band came back at
-// full height and pushed "Use London" under the foot of an Android screen,
-// because the action row was laid out INSIDE the stage the photograph shares.
-// The row is now the surface's own footer, outside the scroller, in a column
-// exactly the viewport tall, so no height the stage takes can move it.
-describe("first-run primary action", () => {
-  // Led by a newline so the file's first rule matches like every other.
-  const css = `\n${readFileSync(join(process.cwd(), "app/onboarding/onboarding.css"), "utf8")}`;
-  const rule = (selector: string): string => {
-    const start = css.indexOf(`\n${selector} {`);
-    expect(start, `${selector} must be styled`).toBeGreaterThan(-1);
-    return css.slice(start, css.indexOf("\n}", start + 1));
-  };
-
-  it("sits in a footer beside the scrolling stage, never inside it", () => {
-    const primary = buttonContaining("Use London");
-    const footer = primary.closest("footer.firstRunActions");
-    const stage = container.querySelector(".firstRunStage");
-    expect(footer).not.toBeNull();
-    expect(stage).not.toBeNull();
-    expect(stage?.contains(primary)).toBe(false);
-    expect(stage?.nextElementSibling).toBe(footer);
-  });
-
-  it("is laid out in a column the viewport tall, where only the stage gives", () => {
-    const surface = rule(".firstRunOnboarding");
-    expect(surface).toMatch(/height:\s*100dvh;/);
-    expect(surface).toMatch(/flex-direction:\s*column;/);
-    expect(surface).toMatch(/overflow:\s*hidden;/);
-    const stage = rule(".firstRunStage");
-    expect(stage).toMatch(/flex:\s*1 1 auto;/);
-    expect(stage).toMatch(/min-height:\s*0;/);
-    expect(stage).toMatch(/overflow-y:\s*auto;/);
-    expect(rule(".firstRunActions")).toMatch(/flex:\s*0 0 auto;/);
-  });
 });

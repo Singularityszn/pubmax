@@ -94,13 +94,6 @@
     white-space: nowrap;
   }
 
-  .tonightOnTonightSummaryNote {
-    margin: 0 0 12px;
-    color: var(--ink-soft);
-    font-size: var(--text-xs);
-    line-height: 1.45;
-  }
-
   .tonightOnTonightSummaryLink {
     display: inline-flex;
     align-items: center;

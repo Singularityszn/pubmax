@@ -1,13 +1,10 @@
 import type { Route } from "next";
-import { priceSourceOf, safePriceSourceHref } from "@/lib/priceSourceLink";
-import PriceSourceName from "@/components/venue/PriceSourceName";
 import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { PlusCircle } from "lucide-react";
 
 import PriceBadge from "@/components/PriceBadge";
 import TrustPill from "@/components/ui/trust-pill";
-import { pintPriceSplitLine } from "@/lib/pintDropAgreement";
 import {
   LOG_PRICE_DOOR_LABEL,
   overviewPriceDoor,
@@ -15,22 +12,16 @@ import {
   type OverviewPriceDoor,
 } from "@/lib/pintTrust";
 import {
-  priceAgeFor,
-  priceAgeNote,
   priceStandingFor,
   type ConfirmedPriceInput,
-  type EstimatedPriceInput,
   type OldListedPrice,
-  type PriceAgeLane,
 } from "@/lib/priceTier";
+import { pintPriceSplitRange } from "@/lib/pintDropAgreement";
 import { priceBand, priceBandAreaForVenue, type PriceBandArea } from "@/lib/priceBand";
-import { Amenity, ClaimBadge } from "@/components/map/venueInspectorBits";
+import { Amenity } from "@/components/map/venueInspectorBits";
 import { derivedAmenityStatus, type AmenityStatus } from "@/lib/venueTruth";
 import { venueAmenityStatus, type VenueAmenityStatus } from "@/lib/venues";
 import {
-  COMMUNITY_PRICE_NOTE,
-  formatFreshness,
-  formatSourceReadAge,
   formatPrice,
   type Venue,
 } from "@/lib/venues";
@@ -41,13 +32,7 @@ import {
 } from "@/lib/venueAccessibility";
 import { isPubVenue } from "@/lib/venueKindFilters";
 import {
-  AGED_PRICE_LINE,
-  PRICES_CHANGE_LINE,
-  PROVISIONAL_PRICE_LINE,
   PRICE_PENDING_LINE,
-  UNCHECKED_PRICE_LINE,
-  baselineTrustCaption,
-  uncheckedPriceLine,
   venueBundlePrices,
   venueOldListedPrice,
   venuePriceLaneEstimate,
@@ -72,9 +57,8 @@ import type { VenueDropReadStatus } from "@/components/map/usePintDrops";
 import VenueDrinkPrices, { VenueDrinkAbsence } from "@/components/map/VenueDrinkPrices";
 import { VenueDealPricesView } from "@/components/map/VenueDealPrices";
 import { useDealPrices } from "@/components/map/useDealPrices";
-import ListedPriceLine from "./ListedPriceLine";
-import OldListedPriceNote from "./OldListedPriceNote";
 import VenuePriceEntryPanel from "./VenuePriceEntryPanel";
+import { canReplaceEstimate } from "@/lib/communityPrice";
 import VenueSpoonsValueRow from "./VenueSpoonsValueRow";
 import OverviewFold from "./OverviewFold";
 import VenueCorrectionDoor from "./VenueCorrectionDoor";
@@ -106,9 +90,10 @@ import VenueGettingThere, {
 } from "@/components/map/VenueGettingThere";
 import VenueOccupancyRow from "@/components/map/VenueOccupancyRow";
 import DiaryLogPanel from "@/components/diary/DiaryLogPanel";
-import VisitReportPanel from "@/components/visits/VisitReportPanel";
+import { lazyPanel } from "@/components/map/lazyPanel";
 import VenueFromThePub from "@/components/operators/VenueFromThePub";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
+
 import { cuisineTagsForVenue } from "@/lib/cuisineTags";
 import type { CityId } from "@/lib/cities";
 import type { JourneyPoint } from "@/lib/venueJourney";
@@ -116,7 +101,6 @@ import type { TabKey } from "@/lib/venueInspectorTabs";
 import PresenceHere from "./PresenceHere";
 import type { PresenceState } from "./usePresence";
 import { useSheetPromptSlot } from "./useSheetPromptSlot";
-import { anchorMonthLabel } from "@/lib/venueAnchorPresentation";
 import {
   NO_ALCOHOL_LENS_PRICE_NOUN,
   type MapExperienceLens,
@@ -124,12 +108,15 @@ import {
 } from "@/lib/mapExperienceLens";
 import { drinkLaneNoun, venueDrinkPriceView } from "@/lib/drinkLanes";
 import { type DrinkCategory } from "@/lib/drinks";
-import { overviewDisplayablePintGbp } from "@/lib/overviewDisplayablePint";
+import { mapPaintedPint, overviewDisplayablePintGbp } from "@/lib/overviewDisplayablePint";
 import { confirmPintActionName } from "@/lib/pintDropSecondDrinker";
 import type { ZonePintIndex } from "@/lib/zones";
-import { zoneEstimateBasisNote } from "@/lib/zonePriceEstimate";
-import { sampledPintEstimateNote } from "@/lib/sampledPintEstimate";
 import SunChaserVenueLine from "@/components/map/sunChaser/SunChaserVenueLine";
+
+const VisitReportPanel = lazyPanel(
+  () => import("@/components/visits/VisitReportPanel"),
+  "Visit notes did not open. Check your signal.",
+);
 
 /**
  * The ranked evidence mission for THIS pub, read where the Overview decides
@@ -198,6 +185,39 @@ export function overviewComposerOpen({
   priceLogged?: boolean;
 }): boolean {
   return focusRequest > 0 || signInRequested || missionPresent || priceLogged;
+}
+
+function useOverviewPriceEntry({
+  venueId,
+  pub,
+  priceEntryAllowed,
+  priceSignInRequested,
+  priceFocusRequest,
+  onLogTonightPrice,
+}: {
+  venueId: string;
+  pub: boolean;
+  priceEntryAllowed: boolean;
+  priceSignInRequested: boolean;
+  priceFocusRequest: number;
+  onLogTonightPrice: () => void;
+}) {
+  const mission = useOverviewMission(venueId, pub, priceEntryAllowed);
+  // Keep the receipt open after its mission completes, but only for this pub.
+  const [loggedVenueId, setLoggedVenueId] = useState<string | null>(null);
+  const priceRequest = priceSignInRequested ? "sign-in" : priceFocusRequest ? String(priceFocusRequest) : null;
+  const promptSlot = useSheetPromptSlot(venueId, onLogTonightPrice, priceRequest);
+  const composerOpen = overviewComposerOpen({
+    focusRequest: priceFocusRequest,
+    signInRequested: priceSignInRequested,
+    missionPresent: mission.mission !== null,
+    priceLogged: loggedVenueId === venueId,
+  });
+  const priceEntryOpen = Boolean(
+    pub && composerOpen && (priceEntryAllowed || priceSignInRequested) &&
+    promptSlot.priceGateOpen(priceSignInRequested),
+  );
+  return { mission, promptSlot, priceEntryOpen, markPriceLogged: setLoggedVenueId };
 }
 
 /** A beer absence claim needs both the community-price and Pint Drop reads. */
@@ -275,12 +295,14 @@ function PriceDoor({
   composerOpen,
   onLogTonightPrice,
   onConfirmPrice,
+  hideLogDoor = false,
 }: {
   venue: Venue;
   door: OverviewPriceDoor | null;
   composerOpen: boolean;
   onLogTonightPrice: () => void;
   onConfirmPrice?: (priceGbp: number) => void;
+  hideLogDoor?: boolean;
 }) {
   if (!door || !isPubVenue(venue) || composerOpen) return null;
   if (door.kind === "choose" && onConfirmPrice) {
@@ -319,6 +341,7 @@ function PriceDoor({
       </button>
     );
   }
+  if (hideLogDoor) return null;
   return (
     <button
       type="button"
@@ -352,81 +375,40 @@ function PriceDoorRow(props: Parameters<typeof PriceDoor>[0]) {
   );
 }
 
-/**
- * A DRINKER'S OWN LOG, printed with what it is still worth beside it.
- *
- * Three lanes, one block: `provisional` (one in-window report), `disputed`
- * (two or more in-window reports that do not agree) and `aged` (every report
- * past the window). They were three sibling branches in `VenuePriceSummary`,
- * each with its own eyebrow, badge and line, and that is how the split arrived
- * on the Overview worded as a lone report.
- *
- * The figure comes from the ONE reader of a lane's own figure
- * (`venuePriceLaneObservedGbp`), which answers null on a split, so the badge
- * and the band simply do not render there: two prices have no one number and no
- * one colour. `priceStanding` is deliberately not consulted for any of the
- * three, because a drinker's log is not a published price.
- *
- * An unchecked log (as defined by lib/pintDropReceipt.ts) prints in
- * the same block, visibly weaker and in words rather than a colour: the
- * drinker is named as "Logged by @handle, not checked", the figure sits on the
- * NEUTRAL plaque, and the line says what it is waiting for. Colour means the
- * price band and never trust, so the weakness is the band withheld, never a
- * hue of its own.
- */
 function DrinkerLogBlock({
   lane,
   bandArea,
   trustChipAttrs,
-  chromeRevealClass,
   priceRevealMotionClass,
   door,
 }: {
   lane: VenuePriceLane;
   bandArea: PriceBandArea;
   trustChipAttrs: Record<string, string | undefined>;
-  chromeRevealClass: string | undefined;
   priceRevealMotionClass: string;
   door: ReactNode;
 }) {
-  const split = lane.lane === "disputed" ? lane.split : null;
   const figure = venuePriceLaneObservedGbp(lane);
   const uncheckedBy = venuePriceLaneUncheckedBy(lane);
-  const observedAt = lane.lane === "aged" || lane.lane === "provisional" || lane.lane === "disputed"
-    ? lane.observedAt
-    : null;
-  const loggedAt = formatFreshness(observedAt);
-  const line = split
-    ? pintPriceSplitLine(split)
-    : lane.lane === "aged"
-      ? AGED_PRICE_LINE
-      : uncheckedBy !== null
-        ? UNCHECKED_PRICE_LINE
-        : PROVISIONAL_PRICE_LINE;
   return (
     <div
       className="contributorPrice"
       {...trustChipAttrs}
       data-price-check={uncheckedBy !== null ? "unchecked" : undefined}
     >
-      <span className={chromeRevealClass}>
-        <ClaimBadge kind="contributor" />{" "}
-        {uncheckedBy !== null
-          ? uncheckedPriceLine(uncheckedBy)
-          : split
-            ? "Logged by PUBMAXXERS"
-            : "Logged by a PUBMAXXER"}
-      </span>
-      {figure !== null ? (
+      {lane.lane === "disputed" ? (
+        <PriceBadge variant="current" className={priceRevealMotionClass}>
+          {pintPriceSplitRange(lane.split)}
+        </PriceBadge>
+      ) : figure !== null ? (
         <PriceBadge
           variant="current"
+          className={priceRevealMotionClass}
           band={uncheckedBy !== null ? null : priceBand(figure, bandArea)}
         >
           {formatPrice(figure)}
         </PriceBadge>
       ) : null}
-      {loggedAt ? <small className={chromeRevealClass}>{loggedAt}</small> : null}
-      <small className={`communityPriceStanding ${priceRevealMotionClass}`.trim()}>{line}</small>
       {door}
     </div>
   );
@@ -446,26 +428,31 @@ function UnpricedPubBlock({
   hasDeals,
   door,
   oldListed,
+  oldListedFromBundle,
+  bandArea,
+  replacesEstimate,
 }: {
   venue: Venue;
+  replacesEstimate: boolean;
   dropReadStatus?: VenueDropReadStatus;
   hasDeals: boolean | null;
   door: ReactNode;
   oldListed: OldListedPrice | null;
+  oldListedFromBundle: boolean;
+  bandArea: PriceBandArea;
 }) {
-  // A pub whose only price expired has a price on record, so it is never
-  // invited to be the first. It says it has no current price, then dates the old one.
   if (oldListed) {
     return (
-      <div className="firstDropNudge" role="note">
-        <p className="firstDropNudgeLine">No current price here.</p>
-        <OldListedPriceNote old={oldListed} className="priceAgeNote" />
+      <div className="contributorPrice">
+        <PriceBadge variant={oldListedFromBundle ? undefined : "baseline"} band={priceBand(oldListed.priceGbp, bandArea)}>
+          {formatPrice(oldListed.priceGbp)}
+        </PriceBadge>
         {door}
       </div>
     );
   }
   if (firstDropNudgeMayClaimAbsence(dropReadStatus) && hasDeals === false) {
-    return <FirstDropNudge venueId={venue.id}>{door}</FirstDropNudge>;
+    return <FirstDropNudge venueId={venue.id} replacesEstimate={replacesEstimate}>{door}</FirstDropNudge>;
   }
   return (
     <div className="firstDropNudge" role="note">
@@ -475,31 +462,27 @@ function UnpricedPubBlock({
   );
 }
 
-function estimateBasisNote(estimate: EstimatedPriceInput | null): string | null {
-  return zoneEstimateBasisNote(estimate) ?? (estimate ? sampledPintEstimateNote(estimate) : null);
-}
-
 function VenuePriceSummary({
   venue,
   lane,
   confirmedPrice,
-  sourcedObserved,
-  anchorStamp,
   composerOpen,
   dropReadStatus,
   priceReadStatus,
   hasDeals,
   onLogTonightPrice,
   onConfirmPrice,
+  hideLogDoor,
   priceRevealMotionClass = "",
+  replacesEstimate,
 }: {
   venue: Venue;
+  /** `canReplaceEstimate` for this venue, the same input the map merge uses. */
+  replacesEstimate: boolean;
   /** The decided lane, taken once by the tab and never re-decided here, so the
    *  block above and this row cannot answer from two readings of one pub. */
   lane: VenuePriceLane | null;
   confirmedPrice?: ConfirmedPriceInput | null;
-  sourcedObserved: string;
-  anchorStamp: string | null;
   /** True while the pub's own composer is on screen below, so the log door
    *  folds away rather than standing beside the form it opens. */
   composerOpen: boolean;
@@ -512,21 +495,13 @@ function VenuePriceSummary({
   /** The second drinker's door: opens the Pint Drop composer seeded with the
    *  logged-once figure (lib/pintDropSecondDrinker.ts). */
   onConfirmPrice?: (priceGbp: number) => void;
+  hideLogDoor?: boolean;
   priceRevealMotionClass?: string;
 }) {
-  const chromeRevealClass = priceRevealMotionClass || undefined;
   if (isPubVenue(venue) && venuePriceFallbackPending(lane, priceReadStatus, dropReadStatus)) {
     return <div className="contributorPrice" role="status">{PRICE_PENDING_LINE}</div>;
   }
-  // ONE decider. This surface hands over the confirmation lane it owns and
-  // reads back a standing; the listed and modelled lanes reach the same call
-  // through their own owner rather than through a second judgement here.
-  // ONE decider, and it is now handed all three lanes it knows about. The
-  // confirmation is this surface's own; the listed and the modelled figure ride
-  // in on the venue from the UK price bundle, and `priceStandingFor` decides
-  // which of them speaks rather than this component choosing.
   const bundle = venueBundlePrices(venue);
-  const anchorSourceHref = safePriceSourceHref(venue.anchorSourceUrl);
   const estimate = venuePriceLaneEstimate(lane, bundle);
   const oldListed = venueOldListedPrice(venue, bundle);
   const priceStanding = priceStandingFor({
@@ -542,8 +517,6 @@ function VenuePriceSummary({
   const trustChipAttrs = trustChipState
     ? { "data-pint-trust": trustChipState, "data-venue-id": venue.id }
     : {};
-  // Every figure below wears its price BAND (lib/priceBand.ts) and no other
-  // colour; the standing and the lane are said in the badge and the words.
   const bandArea = priceBandAreaForVenue(venue.id);
   // THE ONE DOOR, decided once here and appended to whichever lane block
   // renders, so no lane can grow a second invitation of its own.
@@ -557,40 +530,18 @@ function VenuePriceSummary({
       composerOpen={composerOpen}
       onLogTonightPrice={onLogTonightPrice}
       onConfirmPrice={onConfirmPrice}
+      hideLogDoor={hideLogDoor}
     />
   );
 
   if (lane?.lane === "anchor") {
     return (
       <div className="contributorPrice">
-        <span className={chromeRevealClass}>
-          <ClaimBadge kind="sourced" /> {venue.anchorLabel}
-        </span>
         {/* NO BAND. An anchor is a cocktail or a course, not a pint, and the
             pint terciles say nothing about it. */}
         <PriceBadge variant="current">
           {formatPrice(venue.cheapestPrice)}
         </PriceBadge>
-        {anchorStamp || anchorSourceHref ? (
-          <small className={chromeRevealClass}>
-            {anchorStamp}
-            {anchorSourceHref ? (
-              <>
-                {anchorStamp ? " · " : ""}
-                <a
-                  href={anchorSourceHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  source
-                </a>
-              </>
-            ) : null}
-          </small>
-        ) : null}
-        <small className={`communityPriceNote ${priceRevealMotionClass}`.trim()}>
-          Not a pint price.
-        </small>
       </div>
     );
   }
@@ -598,34 +549,12 @@ function VenuePriceSummary({
   if (lane?.lane === "contributor") {
     return (
       <div className="contributorPrice" {...trustChipAttrs}>
-        <span className={chromeRevealClass}>
-          <ClaimBadge kind="contributor" /> Latest price from a drinker
-        </span>
-        {/* A confirmed price says the figure and its standing in ONE mark, so
-            the number is printed once and by the module that owns the words
-            (lib/priceTier.ts). Everything else keeps the badge it always had:
-            a lone report waiting for a second drinker is still a price, and
-            hanging "No price yet" beside it would be untrue. */}
-        {priceStanding.standing === "confirmed" ? (
-          <TrustPill decision={priceStanding} area={bandArea} />
-        ) : (
-          <PriceBadge
-            variant="current"
-            band={priceBand(lane.contributorPrice, bandArea)}
-            className={agingBadgeClass("drinker", venue.latestContributorAt)}
-          >
-            {formatPrice(lane.contributorPrice)}
-          </PriceBadge>
-        )}
-        {venue.latestContributorAt ? (
-          <small className={chromeRevealClass}>{formatFreshness(venue.latestContributorAt)}</small>
-        ) : null}
-        {priceStanding.standing === "confirmed" ? null : (
-          <PriceAgeLine lane="drinker" observedAt={venue.latestContributorAt} />
-        )}
-        <small className={`communityPriceNote ${priceRevealMotionClass}`.trim()}>
-          {COMMUNITY_PRICE_NOTE}
-        </small>
+        <PriceBadge
+          variant="current"
+          band={priceBand(lane.contributorPrice, bandArea)}
+        >
+          {formatPrice(lane.contributorPrice)}
+        </PriceBadge>
         {door}
       </div>
     );
@@ -634,21 +563,12 @@ function VenuePriceSummary({
   if (lane?.lane === "sourced") {
     return (
       <div className="contributorPrice">
-        <span className={chromeRevealClass}>
-          <ClaimBadge kind="sourced" /> Sourced price
-        </span>
         <PriceBadge
           variant="current"
           band={priceBand(venue.cheapestPrice, bandArea)}
-          className={agingBadgeClass("published", lane.sourcedPrice.observedAt)}
         >
           {formatPrice(venue.cheapestPrice)}
         </PriceBadge>
-        <PriceAgeLine lane="published" observedAt={lane.sourcedPrice.observedAt} />
-        <small className={chromeRevealClass}>
-          {sourcedObserved ? `${sourcedObserved} · ` : ""}
-          <PriceSourceName className="priceSourceLink" label={lane.sourcedPrice.sourceLabel} url={lane.sourcedPrice.sourceUrl} />
-        </small>
         {door}
       </div>
     );
@@ -657,13 +577,9 @@ function VenuePriceSummary({
   if (lane?.lane === "listed") {
     return (
       <div className="contributorPrice">
-        <span className={chromeRevealClass}>
-          <ClaimBadge kind="sourced" /> Published price
-        </span>
-        {/* The pill says the figure and how far to trust it in ONE mark, and
-            the words are the standing module's own. */}
-        <TrustPill decision={priceStanding} area={bandArea} />
-        <ListedPriceLine listed={lane.listed} className={chromeRevealClass} />
+        <PriceBadge band={priceBand(lane.listed.priceGbp, bandArea)}>
+          {formatPrice(lane.listed.priceGbp)}
+        </PriceBadge>
         {door}
       </div>
     );
@@ -679,7 +595,6 @@ function VenuePriceSummary({
         lane={lane}
         bandArea={bandArea}
         trustChipAttrs={trustChipAttrs}
-        chromeRevealClass={chromeRevealClass}
         priceRevealMotionClass={priceRevealMotionClass}
         door={door}
       />
@@ -692,38 +607,24 @@ function VenuePriceSummary({
     const pintShare = listedCheapPintShare(venue, lane, bandArea);
     return (
       <div className="contributorPrice">
-        <span className={chromeRevealClass}>
-          {/* No "Baseline" chip. That word is ours, and it stood immediately
-              before the reader's word for the same fact. The heading is now the
-              SAME STRING the phone peek prints (battle test M05). */}
-          {baselineTrustCaption(lane)}
-        </span>
         <PriceBadge
           variant="baseline"
           band={priceBand(venue.cheapestPrice, bandArea)}
-          className={agingBadgeClass("published", lane.observedOn)}
         >
           {formatPrice(venue.cheapestPrice)}
         </PriceBadge>
-        <PriceAgeLine lane="published" observedAt={lane.observedOn} />
-        <small className={`communityPriceNote ${priceRevealMotionClass}`.trim()}>
-          {/* The publisher is DECIDED BY THE LANE, through the same reading the
-              landing answer card makes, so the peek's caption and this block's
-              heading are one string and one publisher (battle test M05). */}
-          {lane.publisher ? (
-            <>
-              Listed by <PriceSourceName label={lane.publisher.label} url={lane.publisher.url} />
-              {priceSourceOf(lane.publisher.label, lane.publisher.url).kind === "refused" ? "" : "."} {PRICES_CHANGE_LINE}
-            </>
-          ) : lane.listedIndex ? (
-            <>
-              Listed by {lane.listedIndex.label}. {PRICES_CHANGE_LINE}
-            </>
-          ) : (
-            PRICES_CHANGE_LINE
-          )}
-        </small>
         {pintShare ? <SharePintButton share={pintShare} className="venuePintShare" /> : null}
+        {door}
+      </div>
+    );
+  }
+
+  if (lane?.lane === "old") {
+    return (
+      <div className="contributorPrice">
+        <PriceBadge band={priceBand(lane.old.priceGbp, bandArea)}>
+          {formatPrice(lane.old.priceGbp)}
+        </PriceBadge>
         {door}
       </div>
     );
@@ -732,24 +633,17 @@ function VenuePriceSummary({
   if (lane?.lane === "estimate") {
     return (
       <div className="contributorPrice">
-        {/* NO CLAIM BADGE. Nobody published this figure, so nothing here may
-            wear the mark that says somebody did. The pill prints "est. £X" and
-            carries the method link beside it, and the basis line is left to
-            /how-we-estimate rather than restated here in a second vocabulary.
-            A zone estimate names its zone, so a reader knows where it is from. */}
         <TrustPill
           decision={priceStanding}
           area={bandArea}
-          basisNote={estimateBasisNote(estimate)}
         />
-        <OldListedPriceNote old={oldListed} className="priceAgeNote" />
         {door}
       </div>
     );
   }
 
   return isPubVenue(venue) ? (
-    <UnpricedPubBlock venue={venue} dropReadStatus={dropReadStatus} hasDeals={hasDeals} door={door} oldListed={oldListed} />
+    <UnpricedPubBlock venue={venue} dropReadStatus={dropReadStatus} hasDeals={hasDeals} door={door} oldListed={oldListed} oldListedFromBundle={!venue.oldListedPrice && Boolean(bundle.listed)} bandArea={bandArea} replacesEstimate={replacesEstimate} />
   ) : null;
 }
 
@@ -764,34 +658,6 @@ function overviewPriceAnswered(
 ): boolean {
   if (!showsPriceSummary || !lane || lane.lane === "estimate") return false;
   return venuePriceLaneObservedGbp(lane) !== null;
-}
-
-/**
- * An AGING figure looks aging and never fresh (owner decision 16 Oct 2026): its
- * plaque's edge breaks (`priceBadge--aging`, app/globals.css) and a line says
- * why, in the windows the Price Standings own (lib/priceTier.ts). Colour stays
- * the band's alone. A fresh figure gets neither.
- */
-function agingBadgeClass(
-  lane: PriceAgeLane,
-  observedAt: string | number | null | undefined,
-): string | undefined {
-  return priceAgeFor(lane, observedAt) === "aging" ? "priceBadge--aging" : undefined;
-}
-
-function PriceAgeLine({
-  lane,
-  observedAt,
-}: {
-  lane: PriceAgeLane;
-  observedAt: string | number | null | undefined;
-}) {
-  if (priceAgeFor(lane, observedAt) !== "aging") return null;
-  return (
-    <small className="priceAgeNote" data-price-age="aging">
-      {priceAgeNote(lane, observedAt)}
-    </small>
-  );
 }
 
 /**
@@ -941,14 +807,22 @@ function BoardReaderDoor({ venue }: { venue: Venue }) {
 function PubPageLink({ venue }: { venue: Venue }) {
   if (!isPubVenueKind(venue.kind)) return null;
   return (
-    <Link prefetch={false} className="venuePubPageLink" href={`/pubs/${encodeURIComponent(venue.id)}` as Route}>
+    <Link<string> prefetch={false} className="venuePubPageLink" href={`/pubs/${encodeURIComponent(venue.id)}` as Route}>
       See the full page
     </Link>
   );
 }
 
+function overviewLeadLaneNoun(experienceLens: MapExperienceLens, leadLane: Parameters<typeof drinkLaneNoun>[0]) {
+  return experienceLens === "no-alcohol"
+    ? NO_ALCOHOL_LENS_PRICE_NOUN
+    : drinkLaneNoun(leadLane);
+}
+
 export default function VenueOverviewTab({
   venue,
+  phonePrice = false,
+  actionCard,
   tab,
   cityId,
   latestContributorPrice,
@@ -985,6 +859,8 @@ export default function VenueOverviewTab({
   journeyFoldOpenKey,
 }: {
   venue: Venue;
+  phonePrice?: boolean;
+  actionCard?: (onLog: () => void, priceEntryOpen: boolean) => ReactNode;
   tab: TabKey;
   cityId: CityId;
   latestContributorPrice: number | null | undefined;
@@ -1090,18 +966,15 @@ export default function VenueOverviewTab({
   // on its own). The mission read is taken here rather than one component down
   // so the door and the form can never both stand on one screen.
   const pub = isPubVenue(venue);
-  const mission = useOverviewMission(venue.id, pub, priceEntryAllowed);
-  // The pub whose composer has already taken a price. Kept by venue id rather
-  // than as a flag, so selecting another pub starts closed again.
-  const [loggedVenueId, setLoggedVenueId] = useState<string | null>(null);
-  const promptSlot = useSheetPromptSlot(venue.id, onLogTonightPrice);
-  const { logTonightPrice } = promptSlot;
-  const composerOpen = overviewComposerOpen({
-    focusRequest: priceFocusRequest,
-    signInRequested: priceSignInRequested,
-    missionPresent: mission.mission !== null,
-    priceLogged: loggedVenueId === venue.id,
+  const { mission, promptSlot, priceEntryOpen, markPriceLogged } = useOverviewPriceEntry({
+    venueId: venue.id,
+    pub,
+    priceEntryAllowed,
+    priceSignInRequested,
+    priceFocusRequest,
+    onLogTonightPrice,
   });
+  const { logTonightPrice } = promptSlot;
 
   // The ordinary view names the freshest category; the no-alcohol view admits
   // only its two categories, while the food view reserves this slot for the
@@ -1125,17 +998,20 @@ export default function VenueOverviewTab({
   // Which lane leads, and what it is called in a sentence. The no-alcohol view
   // joins two categories, so it keeps its own shared noun rather than naming
   // one of them and hiding the other.
-  const leadLaneNoun =
-    experienceLens === "no-alcohol"
-      ? NO_ALCOHOL_LENS_PRICE_NOUN
-      : drinkLaneNoun(leadLane);
+  const leadLaneNoun = overviewLeadLaneNoun(experienceLens, leadLane);
 
-  const overviewPintGbp = overviewDisplayablePintGbp({
-    cheapestPrice: venue.cheapestPrice,
+  const replacesEstimate = canReplaceEstimate(venue, latestContributorPrice, zoneIndex);
+  const paintedPint = {
     latestContributorPrice,
     latestPintDropAt,
     communityRows: communityRows,
+    replacesEstimate,
+  };
+  const overviewPintGbp = overviewDisplayablePintGbp({
+    cheapestPrice: venue.cheapestPrice,
+    ...paintedPint,
   });
+  const lanePint = mapPaintedPint(paintedPint);
 
   // Sourced attribution from mergePriceUpdates (optional field on the runtime
   // venue object). Absent when community is fresher or no refresh exists.
@@ -1146,7 +1022,7 @@ export default function VenueOverviewTab({
   // behind and the two blocks below cannot read one pub two ways.
   const priceLane = venuePriceLane(
     venue,
-    latestContributorPrice,
+    lanePint?.priceGbp,
     sourcedPrice,
     venueBundlePrices(venue, zoneIndex),
     provisionalPrice,
@@ -1162,10 +1038,8 @@ export default function VenueOverviewTab({
   const drinkInviteOwnedElsewhere = drinkInviteOwnedByPriceArea(
     showsPriceSummary,
     pub,
-    composerOpen,
+    priceEntryOpen || phonePrice,
   );
-  const sourcedObserved =
-    sourcedPrice?.observedAt != null ? formatSourceReadAge(sourcedPrice.observedAt) : "";
 
   // The install ask waits for this (lib/priceAnswerMoment.ts). A mark in
   // sessionStorage, never a beacon.
@@ -1174,12 +1048,40 @@ export default function VenueOverviewTab({
     if (priceAnswered) markPriceAnswerMoment("venue-price");
   }, [priceAnswered]);
 
-  const anchorStamp = anchorMonthLabel(venue.anchorObservedAt);
   const priceFoldPresent = overviewPriceFoldPresent(experienceLens, showsPriceSummary, pub);
   const journeyFold = journeyFoldMount(journeyFoldOpenKey);
   const deals = useDealPrices(venue.id, isPubVenue(venue));
 
+  const priceEntry = pub ? (
+    <VenuePriceEntryPanel
+      key={venue.id}
+      venueId={venue.id}
+      venueName={venue.name}
+      communityPrices={communityPrices}
+      canSubmitPrice={priceEntryAllowed}
+      showSignInGate={priceSignInRequested}
+      authLoading={priceAuthLoading}
+      baselinePriceGbp={latestContributorPrice ?? venue.cheapestPrice}
+      replaceEstimate={replacesEstimate}
+      latestPintDropAt={latestPintDropAt}
+      focusRequest={priceFocusRequest}
+      includeSignals={false}
+      open={priceEntryOpen}
+      laneCategory={leadLane}
+      mission={mission.mission}
+      missionPending={mission.pending}
+      onDismissMission={mission.dismiss}
+      onMissionFulfilled={mission.complete}
+      onLogged={(loggedId) => {
+        markPriceLogged(loggedId);
+        onLogged?.(loggedId);
+      }}
+    />
+  ) : null;
+
   return (
+    <>
+      {actionCard?.(logTonightPrice, priceEntryOpen)}
     <div
       role="tabpanel"
       id="venuePanel-overview"
@@ -1192,13 +1094,15 @@ export default function VenueOverviewTab({
           never behind a closed summary; the address it used to sit under now
           lives in The pub fold. */}
       <SunChaserVenueLine venueId={venue.id} />
-      {/* FIVE FOLDS, ONE OPEN (launch UX V1, 30 Oct 2026). The order and every
-          summary word live in lib/venueOverviewFolds.ts. Price leads and is the
-          only fold open on arrival, because a pub page is asked one question
-          before any other: what a pint costs here (product owner, UX audit,
-          16 Oct 2026). Every block below kept its own condition and its own
-          behaviour; only its fold changed. */}
-      <OverviewFold foldKey="price" present={priceFoldPresent}>
+      {phonePrice ? priceEntry : null}
+      {/* The phone already shows a price in the footer. Keep the
+          breakdown closed on arrival and open the form above it. */}
+      <OverviewFold
+        key={phonePrice ? `price:${venue.id}` : "price"}
+        foldKey="price"
+        present={priceFoldPresent}
+        compact={phonePrice}
+      >
         {/* Tonight's community prices sit ATOP the price on record, never
             instead of it: their own rows, their own dated badges, and the
             sourced / baseline row below still renders untouched. A submission
@@ -1223,9 +1127,6 @@ export default function VenueOverviewTab({
             communityPrices={communityPrices}
             onLogPrice={logTonightPrice}
             canLog={isPubVenue(venue)}
-            priceRevealMotionClass={priceRevealMotionClass}
-            revealRecord={revealRecord}
-            revealRecordLate={revealRecordLate}
           />
         )}
         {isPubVenue(venue) ? <VenueDealPricesView result={deals} experienceLens={experienceLens} drinkLensCategory={drinkLensCategory} /> : null}
@@ -1241,14 +1142,14 @@ export default function VenueOverviewTab({
             venue={venue}
             lane={priceLane}
             confirmedPrice={confirmedPrice}
-            sourcedObserved={sourcedObserved}
-            anchorStamp={anchorStamp}
-            composerOpen={composerOpen}
+            composerOpen={priceEntryOpen}
             dropReadStatus={dropReadStatus}
             priceReadStatus={venueReadStatus}
             hasDeals={deals.status === "ready" ? deals.deals.length > 0 : null}
             onLogTonightPrice={logTonightPrice}
             onConfirmPrice={onConfirmPrice}
+            hideLogDoor={phonePrice}
+            replacesEstimate={replacesEstimate}
             priceRevealMotionClass={
               drinkPriceRows?.length ? "" : priceRevealMotionClass
             }
@@ -1262,46 +1163,7 @@ export default function VenueOverviewTab({
             readStatus={overviewDrinkPriceReadStatus(pub, leadLane, venueReadStatus, dropReadStatus)}
           />
         ) : null}
-        {/* The submission loop itself: pick a drink, type tonight's price, and
-            the pin, the list row and the row above restamp on the same tap.
-            Pubs only — a Pint Drop at a bar or late-food venue would
-            feed a non-pint figure into the pint record. FOLDED until the one
-            door above opens it: the panel's effects (the venue read, the
-            viewed event) still run, and the form itself mounts only on
-            `composerOpen`. */}
-        {isPubVenue(venue) ? (
-          <VenuePriceEntryPanel
-            // Keyed by venue so the chosen drink, the typed price and the
-            // receipt never leak across pubs - this instance persists between
-            // selections.
-            key={venue.id}
-            venueId={venue.id}
-            venueName={venue.name}
-            communityPrices={communityPrices}
-            canSubmitPrice={priceEntryAllowed}
-            showSignInGate={priceSignInRequested}
-            authLoading={priceAuthLoading}
-            baselinePriceGbp={latestContributorPrice ?? venue.cheapestPrice}
-            latestPintDropAt={latestPintDropAt}
-            focusRequest={priceFocusRequest}
-            includeSignals={false}
-            open={composerOpen && promptSlot.priceGateOpen(priceSignInRequested)}
-            // The composer opens on the drink the map is under, so a cocktail
-            // map does not ask a drinker to find cocktails again.
-            laneCategory={leadLane}
-            mission={mission.mission}
-            missionPending={mission.pending}
-            onDismissMission={mission.dismiss}
-            onMissionFulfilled={mission.complete}
-            onLogged={(loggedId) => {
-              setLoggedVenueId(loggedId);
-              onLogged?.(loggedId);
-            }}
-          />
-        ) : null}
-        {/* The board reader is a price write, so its door stays in the Price
-            fold (open on arrival) beside the composer, not with the address
-            in the closed pub fold. */}
+        {!phonePrice ? priceEntry : null}
         <BoardReaderDoor venue={venue} />
         {/* The late price reads land at the FOOT of the Price fold, under the
             door and the composer, so the one price action never moves under a
@@ -1350,7 +1212,7 @@ export default function VenueOverviewTab({
       {/* No plan action here at any width: the action card's ONE plan door
           (components/map/inspector/VenueActionCard.tsx, lib/venuePlanDoor.ts)
           owns adding this pub, and stays in view while this tab scrolls. */}
-      <OverviewFold foldKey="tonight">
+      <OverviewFold foldKey="tonight" compact={phonePrice}>
         <VenueOccupancyRow
           venueId={venue.id}
           active={tab === "overview"}
@@ -1376,6 +1238,7 @@ export default function VenueOverviewTab({
       <OverviewFold
         key={journeyFold.key}
         foldKey="journey"
+        compact={phonePrice}
         openOnMount={journeyFold.open}
       >
         <VenueGettingThere
@@ -1388,7 +1251,7 @@ export default function VenueOverviewTab({
         />
         {gettingHome}
       </OverviewFold>
-      <OverviewFold foldKey="pub">
+      <OverviewFold foldKey="pub" compact={phonePrice}>
         <p className="venueAddress">{venue.address}</p>
         {/* The pub's own page: prices, hours, what's there and what your lot
             said, laid out on one screen (app/pubs/[id]). */}
@@ -1457,7 +1320,7 @@ export default function VenueOverviewTab({
           readOnly
         />
       </OverviewFold>
-      <OverviewFold foldKey="record">
+      <OverviewFold foldKey="record" compact={phonePrice}>
         {/* The Diary: one tap to log a visit to this pub. Private to its
             owner. */}
         {isPubVenueKind(venue.kind) ? (
@@ -1491,5 +1354,6 @@ export default function VenueOverviewTab({
         <NextBadgeChips />
       </OverviewFold>
     </div>
+    </>
   );
 }

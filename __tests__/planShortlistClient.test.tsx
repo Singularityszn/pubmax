@@ -21,9 +21,10 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams("shortlist=1&area=bank"),
 }));
 
-import PlanShortlistEntry from "@/components/plan/PlanShortlistEntry";
+import PlanShortlistForm from "@/components/plan/PlanShortlistForm";
+import PlanShortlistPrice from "@/components/plan/PlanShortlistPrice";
 import PlanShortlistHost from "@/components/plan/PlanShortlistHost";
-import { ShortlistOptionDetails } from "@/components/plan/PlanShortlistCard";
+import { ConfirmedShortlist, ShortlistOptionDetails } from "@/components/plan/PlanShortlistCard";
 import { publishAuthActionState } from "@/lib/authedFetch";
 import { setProviderIdentity } from "@/lib/authProviderRevision";
 import { ACTIVE_PLAN_KEY, markActivePlan, readActivePlan } from "@/lib/activePlan";
@@ -101,7 +102,7 @@ describe("organiser account continuity", () => {
       return auth === (signedIn ? "Bearer account-token" : null)
         ? json({ planId: id, created: true }) : json({ error: "Wrong account" }, 403);
     });
-    await act(async () => { root.render(<PlanShortlistEntry areas={[{ slug: "bank", name: "Bank" }]}>{null}</PlanShortlistEntry>); });
+    await act(async () => { root.render(<PlanShortlistForm areas={[{ slug: "bank", name: "Bank" }]} initialArea="bank" anchor={null} matchDay={false} />); });
     await act(async () => container.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
     await act(async () => container.querySelector<HTMLInputElement>("input[type=checkbox]")!.click());
     await click("Create shortlist");
@@ -278,4 +279,78 @@ it("removes expired price and budget claims from cached options when the tab res
   expect(container.textContent).not.toContain("£5");
   expect(container.textContent).not.toContain("meets the per-pint limit");
   expect(container.textContent).toContain("No current listed pint to check against the limit");
+});
+
+describe("shortlisted drink prices", () => {
+  it("keeps an unknown pub out of the lowest price before and after confirmation", async () => {
+    const options = [option, { ...option, venueId: "pub-b", venueName: "Fixture B" }, { ...option, venueId: "pub-c", venueName: "Fixture C" }];
+    const shortlist = { ...view, options };
+    const drink = { key: "fixture", category: "beer", drinkLabel: "Fixture Moon Ale", serving: "half" };
+    const prices = [345, null, 456];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const path = String(input);
+      if (path.endsWith("/session")) return session();
+      if (path.startsWith("/api/pub-comparison?")) return json({ drinks: [drink], coverage: "ready" });
+      if (path === "/api/pub-comparison") return json({ venues: options.map(({ venueId, venueName }, index) => ({
+        id: venueId, name: venueName, items: [{ status: prices[index] === null ? "missing" : "matched", evidence: {
+          ...drink, pricePence: prices[index], publisher: "Fixture menu", sourceUrl: "https://menu.example.test/list",
+          date: new Date().toISOString().slice(0, 10),
+        } }],
+      })) });
+      return init?.method === "POST"
+        ? json({ shortlist: { ...shortlist, confirmed: { venueId: "pub-a", startTime: "2099-01-01T19:00:00Z" } } })
+        : json({ ...host(), shortlist });
+    });
+    await mountHost();
+    const disclosure = container.querySelector("details")!;
+    await act(async () => {
+      disclosure.open = true;
+      disclosure.dispatchEvent(new Event("toggle"));
+    });
+    const picker = disclosure.querySelector("select")!;
+    await act(async () => { picker.value = drink.key; picker.dispatchEvent(new Event("change", { bubbles: true })); });
+    function checkPrices() {
+      const rows = [...disclosure.querySelectorAll("tbody tr")];
+      expect(rows.map((row) => row.querySelector("td strong")?.textContent ?? null)).toEqual(["£3.45", null, "£4.56"]);
+      expect(rows[1]?.querySelector("td")?.textContent).toBe("Unknown");
+      expect(rows.filter((row) => row.querySelector("td small")).map((row) => row.querySelector("th")?.textContent))
+        .toEqual([expect.stringContaining(option.venueName)]);
+    }
+    checkPrices();
+    await confirmPub();
+    expect(container.contains(disclosure)).toBe(true);
+    checkPrices();
+  });
+});
+
+it("shows both the agreed Plan time and the changed fixture time", async () => {
+  const fixture = { key: "a".repeat(64), title: "Example v Sample", kickoff: "2099-01-01T18:00:00Z", source: { label: "Fixture source", url: "https://example.invalid" } };
+  const changed: ShortlistView = {
+    ...view, options: [{ ...option, screening: { fixture, confirmedAt: "2099-01-01T10:00:00Z" } }],
+    confirmed: { venueId: "pub-a", startTime: fixture.kickoff }, screeningChanged: true,
+    screeningScheduleChange: { kickoff: "2099-01-01T20:00:00Z" },
+  };
+  await act(async () => root.render(createElement(ConfirmedShortlist, { view: changed })));
+  expect([...container.querySelectorAll("time")].map((time) => time.dateTime)).toEqual([
+    "2099-01-01T18:00:00Z", "2099-01-01T20:00:00Z",
+  ]);
+  expect(container.querySelector("[role=status] time")?.getAttribute("datetime")).toBe("2099-01-01T20:00:00Z");
+  expect(container.querySelector("a[href*='maps']")).not.toBeNull();
+});
+
+
+it.each([1, 60])("shows a shortlist report for age %s without its date or reporter", async (age) => {
+  const now = Date.parse("2026-10-20T12:00:00Z");
+  vi.spyOn(Date, "now").mockReturnValue(now);
+  const createdAt = new Date(now - age * 86_400_000).toISOString();
+  vi.spyOn(globalThis, "fetch").mockResolvedValue(json({ drops: [{
+    id: "price-report", venueId: "pub-a", drink: "Guinness", priceGbp: 4.7, measure: "pint",
+    status: "visible", provenance: "contributor", visibility: "public", createdAt, handle: "Evidence reporter",
+  }] }));
+  await act(async () => root.render(createElement(PlanShortlistPrice, { option })));
+  const badge = container.querySelector(".priceBadge");
+  expect(badge?.textContent).toContain("£4.70");
+  expect(badge?.textContent?.includes("may have changed")).toBe(false);
+  expect(container.textContent).not.toMatch(/Evidence reporter|2026-10/);
+  expect(container.querySelector('a[href*="log=1"]')).not.toBeNull();
 });

@@ -22,7 +22,7 @@ import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { tsImport } from "tsx/esm/api";
-import { comparablePint } from "../lib/comparablePint.mjs";
+import { comparablePint, isPintServingField } from "../lib/comparablePint.mjs";
 
 import { CITIES } from "./fetch_city_osm_pubs.mjs";
 import {
@@ -36,8 +36,13 @@ import {
 import { cityVenueIdForPub as sharedCityVenueIdForPub } from "../lib/cityVenueId.mjs";
 import { mergeCityVenueSources } from "./lib/parallelVenueDiscovery.mjs";
 import { indexUkBeerEstimates } from "./lib/ukEstimateProjection.mjs";
+import { isBirminghamMembersClub } from "./lib/birminghamMemberClubs.mjs";
+import { bundleSlimHints, slimBundlePriceCoverage } from "./build_slim_index.mjs";
+
+export { isBirminghamMembersClub } from "./lib/birminghamMemberClubs.mjs";
 
 const { parseUkPriceBundleRows, bundlePricesForCategory } = await tsImport("../lib/ukPriceBundle.ts", import.meta.url);
+const { stableVenueIdFromKey, venueCoordsGroupingKey } = await tsImport("../lib/venues.ts", import.meta.url);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -121,6 +126,7 @@ export function buildCitySlim(city, pack, bundleRows = []) {
     const lng = Number(pub.lng);
     const name = String(pub.name ?? "").trim();
     if (!name || !Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+    if (city.id === "birmingham" && isBirminghamMembersClub(pub)) continue;
     if (!inBbox(lat, lng, city.bbox)) {
       droppedOob += 1;
       continue;
@@ -133,7 +139,15 @@ export function buildCitySlim(city, pack, bundleRows = []) {
     }
     seenIds.add(id);
 
-    const listed = bundlePricesForCategory(prices.get(id) ?? [], "beer").listed;
+    // Reviewed updates use the unsalted venue key. Match all of its fields
+    // before a reviewed price can follow the pub onto a city-salted pin.
+    const reviewedId = pub.address
+      ? stableVenueIdFromKey(venueCoordsGroupingKey(name, pub.address, lat, lng))
+      : null;
+    const reviewedPints = reviewedId
+      ? (prices.get(reviewedId) ?? []).filter((row) => row.lane === "drink-price-update" && isPintServingField(row.servingSize))
+      : [];
+    const listed = bundlePricesForCategory([...(prices.get(id) ?? []), ...reviewedPints], "beer").listed;
     const evidence = listed && {
       cheapestPrice: listed.priceGbp,
       cheapestPint: listed.drinkLabel,
@@ -186,11 +200,12 @@ async function buildCity(city) {
   }
   const bundleRows = JSON.parse(await readFile(path.join(ROOT, "public/data/uk_prices/rows.json"), "utf8"));
   const { slim, droppedOob, droppedDup } = buildCitySlim(city, pack, bundleRows);
+  const coverage = slimBundlePriceCoverage(slim, bundleSlimHints(bundleRows).recordedPintVenueIds);
 
   await mkdir(outDir, { recursive: true });
-  const text = JSON.stringify(buildShardPayload(slim));
+  const text = JSON.stringify({ ...buildShardPayload(slim), ...coverage });
   await writeFile(outPath, text);
-  await writeFile(path.join(outDir, CORE_FILE), JSON.stringify(buildShardPayload(slim)));
+  await writeFile(path.join(outDir, CORE_FILE), text);
   await writeFile(
     path.join(outDir, MANIFEST_FILE),
     JSON.stringify({

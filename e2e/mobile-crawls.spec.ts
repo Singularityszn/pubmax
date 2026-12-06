@@ -1,3 +1,4 @@
+import { openPlanFromMobileMap } from "./helpers/mobileMapShell";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const MOBILE_VIEWPORT = { width: 390, height: 844 };
@@ -103,7 +104,7 @@ test.describe("mobile Crawls surfaces", () => {
 
     await expect(page.locator(".mapLoading")).toBeHidden({ timeout: 45_000 });
     const planner = page.locator('.mobileSheetPortal[data-sheet-kind="planner"]');
-    if ((await planner.count()) === 0) await page.locator(".mobilePlanActivation").click();
+    if ((await planner.count()) === 0) await openPlanFromMobileMap(page);
     await expect(planner).toBeVisible({ timeout: 20_000 });
     await expect(page.locator(".mobileSheetPortal:visible")).toHaveCount(1);
     if (featuredHref?.includes("crawl=london-christmas-walk")) {

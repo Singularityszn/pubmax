@@ -87,33 +87,33 @@ describe("priceBucket", () => {
 describe("pin city price bands", () => {
   it.each([
     { id: "venue-1ibgcpd", bucket: 0 },
-    { id: "venue-mcr-boundary", bucket: 1 },
-    { id: "venue-uk-n123", bucket: 1 },
+    { id: "venue-mcr-boundary", bucket: 0 },
+    { id: "venue-uk-n123", bucket: 0 },
   ])("uses the published city boundary for $id across pin lanes", ({ id, bucket }) => {
-    const venue = makeVenue({ id, kind: "pub", cheapestPrice: 5.25 });
+    const venue = makeVenue({ id, kind: "pub", cheapestPrice: 5.50 });
     const signals = new Map<string, VenueSignal>();
     const baseline = pubsToGeoJSON([venue], signals, null).features[0]?.properties;
-    expect(baseline).toMatchObject({ bucket, priceLabel: "£5.25" });
+    expect(baseline).toMatchObject({ bucket, priceLabel: "£5.50" });
 
     const contributor = pubsToGeoJSON(
       [makeVenue({ id, kind: "pub", cheapestPrice: 8 })],
-      new Map([[id, { hasPintDrops: true, latestContributorPrice: 5.25 }]]),
+      new Map([[id, { hasPintDrops: true, latestContributorPrice: 5.50 }]]),
       null,
     ).features[0]?.properties;
-    expect(contributor).toMatchObject({ bucket, priceLabel: "£5.25" });
+    expect(contributor).toMatchObject({ bucket, priceLabel: "£5.50" });
 
     const lensPrices = new Map([[id, {
       venueId: id,
       category: "beer" as const,
       categoryLabel: "Beer",
-      priceGbp: 5.25,
+      priceGbp: 5.50,
       submittedAt: 2_000,
       source: "community" as const,
     }]]);
     const drink = pubsToGeoJSON(
       [venue], signals, null, "beer", null, null, lensPrices,
     ).features[0]?.properties;
-    expect(drink).toMatchObject({ bucket, priceLabel: "£5.25 Beer" });
+    expect(drink).toMatchObject({ bucket, priceLabel: "£5.50 Beer" });
 
     const spoons = pubsToGeoJSON(
       [venue], signals, null, null, null, null, null, null,

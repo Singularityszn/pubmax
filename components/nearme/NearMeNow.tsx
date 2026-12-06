@@ -14,17 +14,9 @@ import { trackEvent } from "@/lib/analytics";
 import type { NearAnswerSource } from "@/lib/analyticsEvents";
 import { CITIES, DEFAULT_CITY_ID, type CityId } from "@/lib/cities";
 import { mapHrefForCity } from "@/lib/cityPreference";
-import {
-  NEAR_PRICE_TRUST_CAPTION,
-  nearPriceTrustLabel,
-  nearPriceTrustObservedAt,
-} from "@/lib/nearPriceTrust";
+import { nearPriceTrustObservedAt } from "@/lib/nearPriceTrust";
 import { formatPrice } from "@/lib/venues";
-import {
-  acceptNearVenue,
-  VENUE_ACCEPTANCE_STORAGE_ERROR,
-  type RawAcceptedArea,
-} from "@/lib/venueAcceptance";
+import { acceptNearVenue, VENUE_ACCEPTANCE_STORAGE_ERROR, type RawAcceptedArea } from "@/lib/venueAcceptance";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { loadSlimVenuesForCity } from "@/lib/venuesSlim";
 import {
@@ -47,6 +39,8 @@ import {
   type NearestPub,
   type PricedPoint,
 } from "@/lib/nearMeAnswer";
+import { NEAR_ME_LOCATION_OPTIONS } from "@/lib/nearMeLocation";
+import { clearRecentLondonPints, rememberLondonPints } from "@/lib/recentLondonPints";
 import {
   CENTRAL_PATCH,
   NIGHT_PATCHES,
@@ -172,8 +166,6 @@ function AnswerHeadline({
   );
 }
 
-const GEO_OPTS: PositionOptions = { enableHighAccuracy: false, timeout: 7000, maximumAge: 60_000 };
-
 // The /near heading. It names only what the listed prices guarantee (listed,
 // near you, cheapest first), which __tests__/localityTruthCopy.test.ts pins,
 // so the launch table's shorter line is not swapped in.
@@ -248,6 +240,7 @@ export function NearGuinnessLine({ answer }: { answer: NearGuinnessAnswer | null
   if (!answer) return null;
   return (
     <p className="nmnGuinness">
+      {/* eslint-disable-next-line no-restricted-syntax -- a literal dynamic route needs RouteType inference */}
       <Link prefetch={false} href={NEAR_GUINNESS_HREF}>
         {nearGuinnessLine(answer)}
       </Link>
@@ -416,6 +409,7 @@ export default function NearMeNow({
     generation: number;
   } | null>(null);
   const beginAnswer = useCallback(() => {
+    clearRecentLondonPints();
     const generation = ++answerGenerationRef.current;
     setActiveAnswerGeneration(generation);
     setNearest(null);
@@ -428,24 +422,7 @@ export default function NearMeNow({
     activeAnswerGeneration,
     answerContext?.generation ?? null,
   );
-  // The saving line prints the doorstep pub's price, and that pub is often not
-  // one of the cards, so its evidence is read on its own: one id, through the
-  // same endpoint, response guard and answer generation as the cards' read.
-  const comparator = useMemo(
-    () => (nearest && !cards.some((card) => card.id === nearest.id) ? [nearest] : []),
-    [cards, nearest],
-  );
-  const comparatorTrust = useNearPriceTrust(
-    comparator,
-    showPriceTrust,
-    activeAnswerGeneration,
-    answerContext?.generation ?? null,
-  );
-  // A printed price carries its publisher and read day, or says why it cannot.
-  // Where this surface shows no evidence at all, the line is not printed.
   const savingLine = showPriceTrust ? nearSavingLine(cards, nearest) : null;
-  const savingSource =
-    savingLine && nearest ? nearSavingSource(nearest, cards, priceTrust, comparatorTrust) : null;
 
   const resolvedMapHref = mapHref ?? mapHrefForCity(cityId);
 
@@ -524,7 +501,7 @@ export default function NearMeNow({
               );
               params.set("patch", next.id);
               const query = params.toString();
-              router.replace(samePathWithQuery(pathname, query), { scroll: false });
+              router.replace<string>(samePathWithQuery(pathname, query), { scroll: false });
             } catch {
               // URL sync is best-effort — never block the answer.
             }
@@ -588,7 +565,7 @@ export default function NearMeNow({
     [pickBorough, pickPatch],
   );
 
-  const answerLocation = useCallback((lat: number, lng: number) => {
+  const answerLocation = useCallback((lat: number, lng: number, locatedAt?: number) => {
     const generation = ++answerGenerationRef.current;
     retryTargetRef.current = { kind: "location", lat, lng };
     void loadSlim().then((slim) => {
@@ -619,6 +596,9 @@ export default function NearMeNow({
         answerWithoutFix("none");
         return;
       }
+      if (pathname === "/near" && cityId === "london" && locatedAt !== undefined) {
+        rememberLondonPints(answer, nearSavingLine(answer.cards, answer.nearest), locatedAt);
+      }
       setCards(answer.cards);
       setNearDrinks({ lat, lng }, slim);
       setScope(answer.scope);
@@ -631,7 +611,7 @@ export default function NearMeNow({
       setOutsideCoverage(null);
       setAnswerContext({ source: "location", generation });
     });
-  }, [answerWithoutFix, loadSlim, ownsAnswer, setNearDrinks]);
+  }, [answerWithoutFix, cityId, loadSlim, ownsAnswer, pathname, setNearDrinks]);
 
   const refreshAnswer = useCallback(() => {
     const target = retryTargetRef.current;
@@ -671,7 +651,7 @@ export default function NearMeNow({
     navigator.geolocation.getCurrentPosition(
       (position) => {
         if (!ownsAnswer(generation)) return;
-        answerLocation(position.coords.latitude, position.coords.longitude);
+        answerLocation(position.coords.latitude, position.coords.longitude, position.timestamp);
       },
       (error) => {
         if (!ownsAnswer(generation)) return;
@@ -681,7 +661,7 @@ export default function NearMeNow({
         setState(reason);
         answerWithoutFix(reason);
       },
-      GEO_OPTS,
+      NEAR_ME_LOCATION_OPTIONS,
     );
   }, [answerLocation, answerWithoutFix, beginAnswer, ownsAnswer]);
 
@@ -742,7 +722,7 @@ export default function NearMeNow({
         }
       }
       if (onSelectVenue) onSelectVenue(id);
-      else router.push(venueMapUrl(id));
+      else router.push<string>(venueMapUrl(id));
     },
     [answerContext, cards, onSelectVenue, router, showPriceTrust],
   );
@@ -772,7 +752,7 @@ export default function NearMeNow({
       }
       setAcceptanceError("");
       trackEvent("venue_accepted", result.telemetry);
-      router.push(result.href);
+      router.push<string>(result.href);
     },
     [patch, borough, cityId, priceTrust, router],
   );
@@ -828,7 +808,6 @@ export default function NearMeNow({
           titledByHost={titledByHost}
           cards={cards}
           savingLine={savingLine}
-          savingSource={savingSource}
           onOpen={openVenue}
           onAccept={acceptVenue}
           allowVenueAcceptance={allowVenueAcceptance}
@@ -894,7 +873,7 @@ function NearMeIdleIntro({
           sheet is a tighter host with its own title. */}
       {titledByHost ? null : (
         <p className="nmnQuickPatchesNote">
-          Each one lists its pubs cheapest first, with the day each price was listed.
+          Each one lists its pubs cheapest first.
         </p>
       )}
       <ul className="nmnAreaChips" aria-label="Pick an area">
@@ -960,8 +939,8 @@ function NearMeRequestingStatus({ patch }: { patch: NightPatch | null }) {
     <div className="nmnStatus" role="status">
       <span className="nmnSpinner" aria-hidden="true" />
       {patch
-        ? `Checking listed pint prices around ${patch.label}…`
-        : "Checking listed pint prices near you…"}
+        ? `Loading pint prices around ${patch.label}…`
+        : "Loading pint prices near you…"}
     </div>
   );
 }
@@ -995,7 +974,7 @@ function NearMeFallbackStatus() {
   return (
     <div className="nmnStatus" role="status">
       <span className="nmnSpinner" aria-hidden="true" />
-      Checking listed pint prices in town…
+      Loading pint prices in town…
     </div>
   );
 }
@@ -1089,7 +1068,6 @@ function NearMeLocatedAnswer({
   titledByHost,
   cards,
   savingLine,
-  savingSource,
   onOpen,
   onAccept,
   allowVenueAcceptance,
@@ -1106,8 +1084,6 @@ function NearMeLocatedAnswer({
   cards: NearMeCard[];
   /** The pounds the top answer is worth against the doorstep pub (nearSavingLine). */
   savingLine: string | null;
-  /** The doorstep pub's price evidence, in the cards' own words. */
-  savingSource: string | null;
   onOpen: (id: string) => void;
   onAccept: (id: string) => void;
   allowVenueAcceptance: boolean;
@@ -1136,11 +1112,7 @@ function NearMeLocatedAnswer({
             <p className="nmnSaving" data-testid="near-saving-line">
               {savingLine}
             </p>
-            {savingSource ? (
-              <p className="nmnSavingSource" data-testid="near-saving-source">
-                {savingSource}
-              </p>
-            ) : null}
+
           </>
         ) : null}
       </header>
@@ -1282,60 +1254,15 @@ function NearMeAreaAnswer({
 }
 
 /** The one caption for the whole list. It heads the list; it never rides a row. */
-export const NEAR_ME_PRICE_CAPTION = "Cheapest pint";
+const NEAR_ME_PRICE_CAPTION = "Cheapest pint";
 
 /** The visible action for the row's browse tap. */
 const NEAR_ME_VIEW_LABEL = "View pub";
 
-function collectedPriceLabel(): string {
-  return NEAR_PRICE_TRUST_CAPTION;
-}
-
-function trustLabelForCard(
-  card: NearMeCard,
-  priceTrust: NearPriceTrustView | undefined,
-): string | null {
-  if (!priceTrust) return null;
-  if (priceTrust === "loading") return nearPriceTrustLabel("loading");
-  const match = priceTrust.results.find(
-    (item) => item.venueId === card.id && item.price === card.cheapestPrice,
-  );
-  if (!match) return nearPriceTrustLabel("degraded");
-  return match.publisher
-    ? nearPriceTrustLabel("named", match.publisher, match.observedAt)
-    : nearPriceTrustLabel("unrecorded", null, match.observedAt);
-}
-
-/**
- * The doorstep pub's evidence under the saving line, in the cards' own words.
- * When the pub is one of the cards its evidence comes from the cards' read;
- * otherwise from its own one-id read. A read not yet answered says so.
- */
-export function nearSavingSource(
-  nearest: NearMeCard,
-  cards: readonly NearMeCard[],
-  priceTrust: NearPriceTrustView | undefined,
-  comparatorTrust: NearPriceTrustView | undefined,
-): string {
-  const view = cards.some((card) => card.id === nearest.id) ? priceTrust : comparatorTrust;
-  const label = trustLabelForCard(nearest, view) ?? nearPriceTrustLabel("loading");
-  // The cards' label drops a missing or unreadable read day; under the saving
-  // line the day is named as missing instead, because this price is printed
-  // in a sentence of its own (review on PR 2414, P2).
-  const match =
-    view && view !== "loading"
-      ? view.results.find((item) => item.venueId === nearest.id && item.price === nearest.cheapestPrice)
-      : undefined;
-  const dated = match?.observedAt ? Number.isFinite(Date.parse(match.observedAt)) : false;
-  return `${nearest.name}: ${label}${match && !dated ? " · read date not recorded" : ""}`;
-}
-
 function NearMeCardBody({
   card,
-  trustLabel,
 }: {
   card: NearMeCard;
-  trustLabel: string | null;
 }) {
   const distance = formatNearDistance(card.distanceKm);
   return (
@@ -1352,7 +1279,7 @@ function NearMeCardBody({
             </span>
           ) : null}
         </span>
-        {trustLabel ? <span className="nmnCardTrust">{trustLabel}</span> : null}
+
       </span>
       <span className="nmnCardPrice">
         {/* The figure is a plaque wearing its price BAND (lib/priceBand.ts):
@@ -1399,7 +1326,7 @@ export function NearMeCardList({
   priceTrust?: NearPriceTrustView;
 }) {
   const topShare = nearTopPintShare(cards, priceTrust);
-  // THE PRICE ANSWER HAS LANDED: the top card wears a sourced, dated price.
+  // The top card qualifies for sharing through its internal price evidence.
   // The install ask waits for this (lib/priceAnswerMoment.ts). A mark, never a
   // beacon.
   const answered = topShare !== null;
@@ -1407,10 +1334,6 @@ export function NearMeCardList({
     if (answered) markPriceAnswerMoment("near-answer");
   }, [answered]);
   if (cards.length === 0) return null;
-  const collectedLabel =
-    priceTrust && priceTrust !== "loading"
-      ? collectedPriceLabel()
-      : null;
   return (
     <>
     <p className="nmnListCaption">{NEAR_ME_PRICE_CAPTION}</p>
@@ -1421,7 +1344,7 @@ export function NearMeCardList({
         return onAccept ? (
           <li key={card.id} className="nmnCardRow">
             <ReadyButton type="button" className="nmnCard nmnCardBrowse" onClick={() => onOpen(card.id)}>
-              <NearMeCardBody card={card} trustLabel={trustLabelForCard(card, priceTrust)} />
+              <NearMeCardBody card={card} />
             </ReadyButton>
             <ReadyButton
               type="button"
@@ -1436,14 +1359,14 @@ export function NearMeCardList({
         ) : (
           <li key={card.id}>
             <ReadyButton type="button" className="nmnCard" onClick={() => onOpen(card.id)}>
-              <NearMeCardBody card={card} trustLabel={trustLabelForCard(card, priceTrust)} />
+              <NearMeCardBody card={card} />
             </ReadyButton>
             {share ? <SharePintButton share={share} className="nmnSharePint" /> : null}
           </li>
         );
       })}
     </ul>
-    {collectedLabel ? <p className="nmnPriceCollected">{collectedLabel}</p> : null}
+
     </>
   );
 }

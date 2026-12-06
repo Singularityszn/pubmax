@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { addSessionHint, installAuthDoubles } from "./helpers/authDoubles";
 
 // Out is Tonight now. Product owner, Oct 2026 UX audit: the primary row went
 // from six doors to five (Map, Tonight, Plan, Social, You), and Tonight carries what
@@ -41,14 +42,18 @@ for (const width of WIDTHS) {
   test.describe(`out folded into tonight @${width}`, () => {
     test.use({ viewport: { width, height: 844 } });
 
-    test("an old /out link lands on Tonight, and no Out door is left", async ({ page }) => {
+    test("an old /out link lands on Tonight, and no Out door is left", async ({ page, baseURL }) => {
+      await installAuthDoubles(page);
+      await page.goto("/nearby");
+      await page.evaluate(() => localStorage.setItem("__e2e_signed_in_account", "A"));
+      await addSessionHint(page, baseURL!);
       await page.goto("/out");
       await expect(page).toHaveURL(/\/tonight$/);
       await expect(page.getByTestId("tonight-screen")).toBeVisible();
 
       const nav = primaryNav(page);
       await expect(nav.getByRole("link", { name: "Out", exact: true })).toHaveCount(0);
-      await expect(nav.getByRole("link", { name: "Tonight", exact: true })).toHaveAttribute(
+      await expect(nav.getByRole("link", { name: "Vibes", exact: true })).toHaveAttribute(
         "aria-current",
         "page",
       );
@@ -56,7 +61,7 @@ for (const width of WIDTHS) {
         await nav
           .locator(".mobileTab")
           .evaluateAll((links) => links.map((link) => link.getAttribute("aria-label"))),
-      ).toEqual(["Explore", "Tonight", "Plan", "Social", "You"]);
+      ).toEqual(["Explore", "Vibes", "Social"]);
     });
   });
 }

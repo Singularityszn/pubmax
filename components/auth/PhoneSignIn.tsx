@@ -6,7 +6,7 @@ import AuthAccountBannedNotice from "@/components/auth/AuthAccountBannedNotice";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { navigateAfterHandlePasswordSignIn } from "@/components/auth/HandlePasswordSignIn";
 import { Button } from "@/components/ui/button";
-import { ensureSupabaseBrowser } from "@/lib/authClient";
+import { createIsolatedAuth, ensureSupabaseBrowser } from "@/lib/authClient";
 import { loadPhoneSignInAvailable } from "@/lib/authProviderAvailability";
 import { persistSessionForResume } from "@/lib/authSessionResumeClient";
 import { offlineOrMessage } from "@/lib/apiErrorMessage";
@@ -122,19 +122,30 @@ export default function PhoneSignIn({
     setError(null);
     setBanned(false);
     setBusy(true);
+    let isolatedAuth: Awaited<ReturnType<typeof createIsolatedAuth>> = null;
     try {
       const supabase = await ensureSupabaseBrowser();
-      if (!supabase) {
+      isolatedAuth = await createIsolatedAuth();
+      if (!supabase || !isolatedAuth) {
         setError("Sign-in is not configured on this build.");
         return;
       }
-      const result = await checkPhoneCode(supabase.auth, sentTo, code);
+      const result = await checkPhoneCode(isolatedAuth, sentTo, code);
       if (result.status === "banned") {
         setBanned(true);
         return;
       }
       if (result.status !== "signed_in") {
         setError(result.message);
+        return;
+      }
+      const { withPlanPushAccount } = await import("@/lib/planPushRegistration");
+      const { error: sessionError } = await withPlanPushAccount(result.session.access_token, () => supabase.auth.setSession({
+        access_token: result.session.access_token,
+        refresh_token: result.session.refresh_token,
+      }));
+      if (sessionError) {
+        setError("Sign-in did not finish. Try again.");
         return;
       }
       void persistSessionForResume({
@@ -145,6 +156,7 @@ export default function PhoneSignIn({
     } catch {
       setError(offlineOrMessage("We could not check that code right now. Try again shortly."));
     } finally {
+      isolatedAuth?.dispose();
       setBusy(false);
     }
   }

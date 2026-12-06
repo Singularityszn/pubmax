@@ -21,7 +21,7 @@ import { LAST_ORDERS_HOURS_PATH, parseLastOrdersHoursPack, type LastOrdersHoursP
 import { loadSurfaceJson } from "@/lib/surfaceDataCache";
 import { useLiveClock } from "@/lib/useLiveClock";
 import { lastOrdersBell, wildClockFromSearch, type LastOrdersBellAnswer } from "@/lib/wildLastOrdersBell";
-import { prefersReducedMotion } from "@/lib/wildMode";
+import { prefersReducedMotion } from "@/lib/reducedMotion";
 
 import "./lastOrdersBell.css";
 
@@ -141,7 +141,7 @@ export default function LastOrdersBell({ venueId, venueName, lat = null, lng = n
 }
 
 /** The card itself: the bell, the close, the pub open later and the source. */
-export function LastOrdersBellCard({
+function LastOrdersBellCard({
   answer,
   venueName,
   readOn: readOnDay,
@@ -196,7 +196,7 @@ export function LastOrdersBellCard({
         {nearby && nearbyHref ? (
           <p className="lastOrdersBell__nearby">
             Open later nearby:{" "}
-            <Link prefetch={false} href={nearbyHref} className="lastOrdersBell__link">
+            <Link<string> prefetch={false} href={nearbyHref} className="lastOrdersBell__link">
               {nearby.name}
             </Link>
             {nearby.closesAt ? (

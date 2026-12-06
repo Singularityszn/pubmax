@@ -1,17 +1,18 @@
 // "New round here" — the presentational half of the fresh-facts layer. Pure and
 // server-safe (no "use client"): it takes already-resolved entries and renders
-// the dated, source-linked list or an honest empty state.
+// the source-linked list or an honest empty state.
 //
 // Both the borough chapter page (server component, entries resolved on the
 // server) and the map's AreaNewsBlock (client, entries fetched) render through
 // this one component, so the block looks identical wherever it appears.
 
 import {
-  formatAreaNewsDate,
   KIND_LABEL,
   NEW_ROUND_HERE_CAP,
   type AreaNewsEntry,
 } from "@/lib/areaNews";
+
+import PublisherCredit from "./PublisherCredit";
 
 import "./areaNews.css";
 
@@ -53,23 +54,13 @@ export default function AreaNewsList({
                 <span className="areaNewsChip" data-kind={entry.kind}>
                   {KIND_LABEL[entry.kind]}
                 </span>
-                <time className="areaNewsDate" dateTime={entry.observedAt}>
-                  {formatAreaNewsDate(entry.observedAt)}
-                </time>
               </div>
               <p className="areaNewsTitle">{entry.title}</p>
               <p className="areaNewsDetail">{entry.detail}</p>
               <p className="areaNewsSource">
-                <a
-                  href={entry.sourceUrl}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                  className="areaNewsSourceLink"
-                >
-                  {entry.sourceName}
-                </a>
+                <PublisherCredit sourceUrl={entry.sourceUrl} name={entry.sourceName} />
                 {entry.confidence === "social" ? (
-                  <span className="areaNewsSocial" title="Self-reported sighting, not a checked price">
+                  <span className="areaNewsSocial" title="Self-reported sighting">
                     spotted
                   </span>
                 ) : null}

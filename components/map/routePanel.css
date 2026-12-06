@@ -30,18 +30,18 @@
 
 @media (hover: hover) and (pointer: fine) {
   .altStyleBtn:hover {
-    border-color: var(--accent, #e0b34a);
+    border-color: var(--state-selected-border);
   }
 }
 
 .altStyleBtn.active {
-  background: var(--accent, #e0b34a);
-  border-color: var(--accent, #e0b34a);
-  color: var(--accent-ink, #1a1206);
+  background: var(--state-selected-surface);
+  border-color: var(--state-selected-border);
+  color: var(--state-selected-ink);
 }
 
 .altStyleBtn:focus-visible {
-  outline: 2px solid var(--accent, #e0b34a);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
 }
 

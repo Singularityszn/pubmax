@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "sourceUrl": "https://jollycoopers.co.uk/menu",
+  "observedAt": "2026-12-01T02:53:01.459Z",
+  "evidence": "Vodka, Rum, Brandy, Tequila & Liqueurs (25ml £4.50 / 50ml £9.00)  House Vodka, Vanilla Vodka, Courvoisier VS, Bacardi Blanco, Bacardi Coconut, Kraken Dark Spiced, King of Prussia Spiced, Goslings Black, Kingston 62, El Rayo Tequila, Patrón XO Cafe, Limoncello, Elderflower Liqueur, Kahlúa, Baileys Irish Cream (50ml £4.50 / 100ml £9), Cointreau, Disaronno, Chambord, Aperol.",
+  "evidenceReadAt": "2026-12-01T02:53:01.459Z",
+  "reader": "Reviewed branch menu items and printed prices in the retained operator menu captures.",
+  "rows": [
+    {
+      "host": "jollycoopers.co.uk",
+      "venueId": "venue-uk-n314396579",
+      "osmId": "node/314396579",
+      "name": "The Jolly Coopers",
+      "postcode": "KT18 7SD",
+      "lat": 51.3311789,
+      "lng": -0.2817364,
+      "category": "other",
+      "priceGbp": 4.5,
+      "drinkLabel": "Baileys Irish Cream",
+      "sourceUrl": "https://jollycoopers.co.uk/menu",
+      "observedAt": "2026-12-01T02:53:01.459Z",
+      "pubsOnHost": 1,
+      "servingSize": "50ml"
+    },
+    {
+      "host": "jollycoopers.co.uk",
+      "venueId": "venue-uk-n314396579",
+      "osmId": "node/314396579",
+      "name": "The Jolly Coopers",
+      "postcode": "KT18 7SD",
+      "lat": 51.3311789,
+      "lng": -0.2817364,
+      "category": "other",
+      "priceGbp": 9,
+      "drinkLabel": "Baileys Irish Cream",
+      "sourceUrl": "https://jollycoopers.co.uk/menu",
+      "observedAt": "2026-12-01T02:53:01.459Z",
+      "pubsOnHost": 1,
+      "servingSize": "100ml"
+    }
+  ]
+}

@@ -1,15 +1,3 @@
-// CAPTAIN DECISION 9, 1 November 2026: a typed price WITHOUT a receipt photo is
-// accepted. It saves and shows as "logged by @handle, not checked" with its
-// date. It does NOT colour the pin until a receipt confirms it or a second,
-// independent person confirms it (docs/plans/LAUNCH_PLAN_2026-11-01.md, ADR
-// 0010's dated amendment).
-//
-// This file pins the two places a drinker meets the decision. (1) The pub's
-// own drop list prints an unchecked price as a dated, named row on the neutral
-// plaque: weaker in words, never in a colour of its own, because colour means
-// the price band and never trust. (2) The Pint Drop composer offers the bill in
-// one optional line and never blocks Log it for want of it.
-
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
@@ -29,11 +17,9 @@ import {
 import { BILL_READING_RECEIPT_LINE } from "@/lib/billCheck";
 import {
   RECEIPT_OPTIONAL_LINE,
-  RECEIPT_REQUIRED_LINE,
   UNCHECKED_RECEIPT_LINE,
 } from "@/lib/pintDropReceipt";
 import { ANON_HANDLE_LABEL } from "@/lib/pintDropShared";
-import { uncheckedPriceLine } from "@/lib/venuePriceLane";
 import type { Venue } from "@/lib/venues";
 
 const VENUE = { id: "venue-1vle947", name: "The Sir Christopher Hatton" } as Venue;
@@ -71,17 +57,23 @@ function renderList(drops: DropWithPhotos[]): string {
 }
 
 describe("the pub's own drop list", () => {
-  it("prints an unchecked price as a dated row, logged by its drinker and not checked", () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(Date.UTC(2026, 10, 22, 12));
-    onTestFinished(() => {
-      vi.useRealTimers();
-    });
-    const html = renderList([drop({ priceEvidence: "unchecked" })]);
-    expect(html).toContain('data-price-check="unchecked"');
-    expect(html).toContain("Logged by @sam, not checked");
-    // The day it was logged, in London time, as the trust pill prints a day.
-    expect(html).toContain('<time dateTime="2026-10-30T20:00:00.000Z">30 Oct</time>');
+  it.each(["unchecked", "receipt", undefined] as const)("prints %s prices plainly at every age and serving", (priceEvidence) => {
+    const clock = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-02T12:00:00Z"));
+    onTestFinished(() => clock.mockRestore());
+    for (const measure of ["pint", "half"] as const) {
+      for (const createdAt of ["2026-10-01T12:00:00Z", "2026-12-01T12:00:00Z"]) {
+        const html = renderList([drop({ priceEvidence, measure, createdAt })]);
+        expect(html).toContain("£4.50");
+        expect(html.includes('class="sr-only"> · may have changed')).toBe(false);
+        expect(html).not.toContain(createdAt);
+      }
+    }
+  });
+
+  it.each(["unchecked", "receipt", undefined] as const)("keeps the %s price and author without evidence annotations", (priceEvidence) => {
+    const html = renderList([drop({ priceEvidence })]);
+    expect(html).not.toMatch(/Logged by|not checked|Price reported|2026-10-30|<time|provChip/);
+    expect(html).toContain("sam");
     expect(html).toContain("£4.50");
   });
 
@@ -98,11 +90,9 @@ describe("the pub's own drop list", () => {
   });
 
   it("names a withheld drinker the way every public surface does, never by a made-up handle", () => {
-    expect(uncheckedPriceLine(ANON_HANDLE_LABEL)).toBe(`Logged by ${ANON_HANDLE_LABEL}, not checked`);
-    expect(uncheckedPriceLine("")).toBe(`Logged by ${ANON_HANDLE_LABEL}, not checked`);
-    expect(uncheckedPriceLine("@@sam")).toBe("Logged by @sam, not checked");
     const html = renderList([drop({ priceEvidence: "unchecked", handle: ANON_HANDLE_LABEL })]);
-    expect(html).toContain(`Logged by ${ANON_HANDLE_LABEL}, not checked`);
+    expect(html).toContain(ANON_HANDLE_LABEL);
+    expect(html).not.toContain("Logged by");
   });
 
   it("says nothing about checking on a note with no price", () => {
@@ -139,7 +129,7 @@ describe("the composer's receipt after a typed price lands", () => {
       "4.50",
       "unchecked",
     );
-    expect(confirmed).toContain("Confirmed.");
+    expect(confirmed).toContain("Saved £4.50.");
     expect(confirmed).not.toContain(UNCHECKED_RECEIPT_LINE);
   });
 });
@@ -164,7 +154,6 @@ describe("the Pint Drop composer's bill step", () => {
   it("offers the bill in one optional line, and never asks for it", () => {
     const html = renderToStaticMarkup(createElement(SpillReceiptStep, props));
     expect(html).toContain(RECEIPT_OPTIONAL_LINE);
-    expect(html).not.toContain(RECEIPT_REQUIRED_LINE);
     // Log it is the form's one primary; an optional photo may not look like it.
     expect(html).not.toMatch(/spillCameraBtn primary/);
   });

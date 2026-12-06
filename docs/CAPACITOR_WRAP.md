@@ -175,8 +175,8 @@ to a plain fetch of the same URL.
 | Launch splash release | `lib/nativeSplash.ts`, mounted by `components/native/NativeShellChrome.tsx`; `MainActivity` for the Android offline page (see "Cold start") |
 | Native system-bar seam | `lib/nativeSystemBars.ts`, mounted by `components/native/NativeSystemBars.tsx`. Android registers `android/app/src/main/java/com/pubmaxx/app/PageSystemBars.java` in `MainActivity`. |
 | Universal/app-link route seam | `lib/nativeDeepLinks.ts`, mounted by `components/native/NativeDeepLinks.tsx` |
-| Push registration seam | `lib/nativePush.ts` → `POST /api/push-tokens` |
-| Token storage (memory + Supabase) | `lib/pushTokenStore.ts`, `app/api/push-tokens/route.ts`, `supabase/migrations/20260717120000_0039_push_tokens.sql` |
+| Push registration seam | `lib/nativePush.ts`; see the [push runbook](WEB_PUSH.md) for registration scopes. |
+| Public token storage (memory + Supabase) | `lib/pushTokenStore.ts`, `app/api/push-tokens/route.ts`, `supabase/migrations/20260717120000_0039_push_tokens.sql` |
 | Push **sending** provider seam | `lib/pushProvider.ts` (`noopPushProvider` / HTTP/2 `apnsPushProvider`, `selectPushProvider`) |
 | Push **sending** fan-out | `lib/pushSender.ts` (resolves tokens, dispatches, prunes invalid) |
 | Universal links manifest | `public/.well-known/apple-app-site-association` (+ Content-Type header rule in `next.config.mjs`) |
@@ -383,14 +383,11 @@ is the ordered checklist to work through, with one command per step.
      register, persist an Android token, receive one push, and open its safe
      internal route before release readiness can be claimed.
 
-### Push sending: what fires today vs. what's dormant
+### Push delivery scopes
 
-`lib/pushSender.ts` drives the fan-out. **Tokens can register pre-auth**
-after contextual permission approval, so a token row carries **no
-user/plan identity**. Consequences, enforced in code:
+`lib/pushSender.ts` drives the fan-out. The [push runbook](WEB_PUSH.md) owns
+registration scopes, account binding, recipient targeting and broadcast activation.
 
-- The [push runbook](WEB_PUSH.md#night-signal-broadcasts) owns Night Signal
-  broadcast activation, delivery outcomes and the restriction on Plan targeting.
 5. **Universal links**
    - ~~Associated Domains capability~~ — **declared in repo**:
      `applinks:pubmaxxing.com` in `ios/App/App/App.entitlements`.
@@ -441,10 +438,11 @@ user/plan identity**. Consequences, enforced in code:
 7. **Contextual prompt** - done in repo. `components/native/NativePushPrompt.tsx`
    calls `registerNativePush()` only after the user taps Turn on in an explainer
    armed by a qualifying plan action. It never requests permission at boot.
-   The explainer promises only the active public night-signal broadcast. Native
-   tokens do not yet carry account or Plan identity, so crew-scoped copy is not
-   allowed. `activateNativePushNavigation()` attaches at shell boot and routes a
-   validated `/tonight` or `/plan/*` notification target when the user taps it.
+   The explainer promises only the active public night-signal broadcast. The
+   [push runbook](WEB_PUSH.md) owns public and account-bound registration scopes.
+   `activateNativePushNavigation()` attaches at shell boot. It accepts `/tonight`,
+   `/plan`, `/plan/*` and `/messages/<conversation-id>` notification targets.
+   Message targets require a UUID or keyless `c` plus digits, without a query or fragment.
    iOS and Android show this prompt. Capacitor reports each platform token to
    the same API, and server fan-out keeps APNs, FCM, and VAPID separate. After
    opt-in, native boot refreshes the current token without requesting permission

@@ -15,7 +15,7 @@ import { __resetMemoryPlans, planInviteToken, planStore } from "@/lib/planStore"
 
 beforeEach(() => __resetMemoryPlans());
 
-it("renders a saved classic invite without revealing its route", async () => {
+it("renders a saved classic invite without revealing stops after the meeting pub", async () => {
   const created = await planStore().create({
     title: "Private title", creatorName: "Private organiser", startTime: "2026-07-18T19:00:00.000Z",
     stops: [{ venueId: "private-id-a", venueName: "Hidden Arms" }, { venueId: "private-id-b", venueName: "Secret Tap" }],
@@ -26,6 +26,6 @@ it("renders a saved classic invite without revealing its route", async () => {
   if (!invite.ok || !invite.inviteToken) throw new Error("Invite token unavailable");
   const response = await Image({ params: Promise.resolve({ token: invite.inviteToken }) });
   const output = (await response.text()).replace(/<[^>]*>/g, "").replace(/\s+/g, " ");
-  for (const secret of ["Private title", "Private organiser", "private-id-a", "private-id-b", "Hidden Arms", "Secret Tap", "£"]) expect(output).not.toContain(secret);
-  for (const visible of ["Shoreditch", "20:00", "2 stops", "Join the crew to see the route"]) expect(output).toContain(visible);
+  for (const secret of ["Private title", "Private organiser", "private-id-a", "private-id-b", "Secret Tap", "£", "Going"]) expect(output).not.toContain(secret);
+  for (const visible of ["Hidden Arms", "18 Jul", "20:00"]) expect(output).toContain(visible);
 });

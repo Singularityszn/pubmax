@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
-import type { WalkLegDistance } from "@/lib/walkRoute";
+import type { WalkLegDistance, WalkRouteResponse } from "@/lib/walkRoute";
 
 import {
   lineCoordsFromFeatureCollection,
@@ -38,12 +38,23 @@ async function fetchStopCoords(
 ): Promise<ResolvedPlanCrawlRoute | null> {
   const results = await Promise.all(
     stops.map(async (stop) => {
+      if (stop.location) {
+        return {
+          coord: [stop.location.lng, stop.location.lat] as LngLat,
+          name: stop.venueName,
+          venueId: stop.venueId,
+          area: stop.location.area,
+        };
+      }
       try {
         const res = await fetch(`/api/venue/${encodeURIComponent(stop.venueId)}`, {
           signal,
           headers: { accept: "application/json" },
         });
-        if (!res.ok) return null;
+        if (!res.ok) {
+          discardBody(res);
+          return null;
+        }
         const body = (await res.json()) as { venue?: unknown };
         const venue = body.venue as
           | { latitude?: unknown; longitude?: unknown; locality?: unknown; primaryBorough?: unknown }
@@ -77,16 +88,22 @@ async function fetchStopCoords(
   };
 }
 
-type DrawnRoute = { line: LngLat[]; source: RouteSource };
+type DrawnRoute = { line: LngLat[]; source: RouteSource; segments?: WalkRouteResponse["line"] };
 
-/**
- * The same located pubs in a new order, so a reorder redraws the map it has
- * rather than locating every stop again. Null when any stop is not one of them.
- */
-function reorderedRoute(
+/** Use the venue index for swaps and the existing geometry for reorders. */
+function locallyResolvedRoute(
   resolved: ResolvedPlanCrawlRoute | null,
   stops: readonly PlanCrawlRouteStop[],
 ): ResolvedPlanCrawlRoute | null {
+  const locations = stops.flatMap((stop) => stop.location ? [stop.location] : []);
+  if (locations.length >= 2 && locations.length === stops.length) {
+    return {
+      coords: locations.map(({ lng, lat }) => [lng, lat]),
+      names: stops.map((stop) => stop.venueName),
+      venueIds: stops.map((stop) => stop.venueId),
+      areaDescription: planRouteAreaDescription(locations.map(({ area }) => area)),
+    };
+  }
   if (!resolved || stops.length !== resolved.venueIds.length) return null;
   const from = stops.map((stop) => resolved.venueIds.indexOf(stop.venueId));
   const same = from.every((index, position) => (
@@ -128,7 +145,7 @@ export default function PlanRouteMiniMap({
   const [drawnKey, setDrawnKey] = useState<string | null>(null);
 
   const stopsKey = JSON.stringify(
-    stops.map(({ venueId, venueName, position }) => ({ venueId, venueName, position })),
+    stops.map(({ venueId, venueName, position, location }) => ({ venueId, venueName, position, location })),
   );
   const titleId = useId();
   const descId = useId();
@@ -141,7 +158,7 @@ export default function PlanRouteMiniMap({
       void Promise.resolve().then(() => setNoWebGl(true));
       return;
     }
-    const local = reorderedRoute(resolved, stops);
+    const local = locallyResolvedRoute(resolved, stops);
     if (local) {
       let current = true;
       void Promise.resolve().then(() => {
@@ -185,7 +202,7 @@ export default function PlanRouteMiniMap({
           discardBody(res);
           return;
         }
-        const body = (await res.json()) as { line?: unknown; source?: unknown; legs?: unknown };
+        const body = (await res.json()) as Partial<WalkRouteResponse>;
         if (Array.isArray(body.legs) && !controller.signal.aborted) {
           onLegsRef.current?.(resolved.venueIds, body.legs as WalkLegDistance[]);
         }
@@ -194,6 +211,7 @@ export default function PlanRouteMiniMap({
         setDrawn({
           line: routed,
           source: body.source === "ors" ? "ors" : "straight",
+          segments: body.line,
         });
         setDrawnKey(stopsKey);
       } catch {
@@ -203,17 +221,17 @@ export default function PlanRouteMiniMap({
     return () => controller.abort();
   }, [resolved, resolvedKey, stopsKey]);
 
-  const reordered = useMemo(
-    () => (resolvedKey === stopsKey ? null : reorderedRoute(resolved, stops)),
+  const localRoute = useMemo(
+    () => (resolvedKey === stopsKey ? null : locallyResolvedRoute(resolved, stops)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [resolved, resolvedKey, stopsKey],
   );
-  const reorderedLine = useMemo<DrawnRoute | null>(
-    () => (reordered ? { line: reordered.coords, source: "straight" } : null),
-    [reordered],
+  const localLine = useMemo<DrawnRoute | null>(
+    () => (localRoute ? { line: localRoute.coords, source: "straight" } : null),
+    [localRoute],
   );
-  const activeResolved = resolvedKey === stopsKey ? resolved : reordered;
-  const activeDrawn = drawnKey === stopsKey ? drawn : reorderedLine;
+  const activeResolved = noWebGl ? null : resolvedKey === stopsKey ? resolved : localRoute;
+  const activeDrawn = drawnKey === stopsKey ? drawn : localLine;
 
   const geo = useMemo(() => {
     if (!activeResolved || !activeDrawn) return null;
@@ -233,6 +251,8 @@ export default function PlanRouteMiniMap({
     );
   }
 
+  const mixed = activeDrawn.source === "straight"
+    && activeDrawn.segments?.features.some((feature) => feature.properties?.source === "ors");
   const count = activeResolved.coords.length;
   const title = activeResolved.areaDescription
     ? `Route map: ${count} stops ${activeResolved.areaDescription}`
@@ -250,7 +270,7 @@ export default function PlanRouteMiniMap({
         {title}
       </p>{" "}
       {activeDrawn.source === "straight" ? (
-        <p id={accuracyId} className="planRouteMiniMap__accuracy">Dashed lines show stop order only.</p>
+        <p id={accuracyId} className="planRouteMiniMap__accuracy">{mixed ? "Dashed legs are straight-line estimates." : "Dashed lines show stop order only."}</p>
       ) : null}
       {" "}
       <p id={descId} className="planRouteMiniMap__srOnly">
@@ -259,7 +279,7 @@ export default function PlanRouteMiniMap({
       <PlanCrawlRouteMapCanvas
         drawKey={drawKey}
         stopCoords={activeResolved.coords}
-        routeLine={geo.routeLine}
+        routeLine={activeDrawn.segments ?? geo.routeLine}
         routeStops={geo.routeStops}
         lineCoords={activeDrawn.line}
         attributionSlotRef={attributionSlotRef}
@@ -274,7 +294,7 @@ export default function PlanRouteMiniMap({
       data-testid={variant === "strip" ? "plan-route-strip" : undefined}
     >
       {mapHref ? (
-        <Link className="planRouteMiniMap--clickable" href={mapHref} prefetch={false} aria-labelledby={labelledBy}>
+        <Link<string> className="planRouteMiniMap--clickable" href={mapHref} prefetch={false} aria-labelledby={labelledBy}>
           {preview}
         </Link>
       ) : (

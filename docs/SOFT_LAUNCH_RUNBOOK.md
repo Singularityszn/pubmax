@@ -126,14 +126,14 @@ Social ships behind one server-checked launch switch:
 
 | Flag | Read in | Emergency rollback (`=0`) | Live default |
 |---|---|---|---|
-| `PUBMAX_SOCIAL_FRIENDS_LAUNCH` | `lib/socialAccessServer.ts`, `app/layout.tsx`, `app/api/out/route.ts`, and public Crew route | Set only to `0` during an incident. Every Social surface returns to **preview**. Landing and `/we-are-out` point at Memories, not Open Social. The surface names itself **Social preview** in the desktop nav, command palette, and Social pages; the phone tab keeps `Social` with a preview dot and spoken name `Social preview`. | Unset, empty, `1`, or `true` keeps Social **live**. Signed-in Supabase accounts with a claimed handle and an 18+ answer reach **verified** access. When a date of birth exists, it decides the answer; otherwise, one recorded self-assertion can answer it. Friends-only reads use mutual follows (WP6). |
+| `PUBMAX_SOCIAL_FRIENDS_LAUNCH` | `lib/socialAccessServer.ts`, `app/layout.tsx`, `app/api/out/route.ts`, and public Crew route | Set only to `0` during an incident. Every Social surface returns to **preview**. Landing and `/we-are-out` point at Memories, not Open Social. The surface names itself **Social preview** in the desktop nav, command palette, and Social pages; the phone tab keeps `Social` with a preview dot and spoken name `Social preview`. | Unset, empty, `1`, or `true` keeps Social **live**. Signed-in Supabase accounts with active ownership and a claimed handle reach **verified** access. Social requires no date of birth or adult assertion. Friends-only reads use mutual follows (WP6). |
 
 **Live default:** leave `PUBMAX_SOCIAL_FRIENDS_LAUNCH` unset or empty in Production and Preview. `1` and `true` are also live values. `0` is the only emergency rollback value and returns Social to preview.
 
 **Live-state verification (captain act):**
 
 1. Confirm `PUBMAX_SOCIAL_FRIENDS_LAUNCH` is unset, empty, `1`, or `true` in Vercel **Production** environment variables.
-2. Confirm `OPENAI_API_KEY`, `SUPABASE_*`, `ADMIN_TOKEN`, and `RATE_LIMIT_SALT` are already set (avatar scan + moderation queue).
+2. Confirm `OPENAI_API_KEY`, `SUPABASE_*`, `ADMIN_TOKEN`, and `RATE_LIMIT_SALT` are already set (avatar scan).
 3. Follow the [gated API deploy](DEPLOYMENT.md#gated-api-deploy) to release the environment change.
 4. Run the captain demo script below on the production host (or a staging env with the same flag and secrets).
 5. Follow the [freeze runbook](OPS_FREEZE_RUNBOOK.md) for write and public-lane availability.
@@ -159,15 +159,16 @@ Run after a fresh deployment with `PUBMAX_SOCIAL_FRIENDS_LAUNCH` unset, empty, `
 **Live default check (full loop):**
 
 1. **Sign in** at `/login` with a fresh Supabase test account (magic link).
-2. **Claim a handle** and provide an 18+ answer. When a date of birth exists, it decides the answer; otherwise, record one self-assertion (D2).
+2. **Claim a handle**. Social needs only a claimed handle.
 3. Confirm `/social` lands in **verified** state (compose + Posts lane visible).
 4. **Upload a profile photo** on `/u/<handle>` → Edit profile. A normal photo should appear on the public profile after one request.
-5. **Join a plan crew** with a second account and confirm the mutual follow edge forms (WP7); search handles from Social if needed.
-6. Post a **friends-only** update from account A; confirm account B (mutual) sees it and account C (non-mutual) does not.
-7. **Flag a photo** via the reader report path; confirm it queues in Admin → profile avatars (reported lane).
-8. **Hide** the reported avatar from the admin console; confirm the public profile falls back to initials.
-9. Attempt a **known-bad test image** upload; confirm instant honest refusal (no silent publish).
-10. Temporarily unset `OPENAI_API_KEY` in a staging slot and retry upload; confirm the photo still uploads and one `uploaded_image.scan_skipped` line names the surface and the reason. The scan is advisory; the report/hide lane is the net.
+5. **Join a plan crew** that account A hosts with a second account B, and confirm that no follow forms in either direction.
+6. **Follow by hand**: from Social, account A searches B's handle and taps Follow, and B does the same for A. A and B are now mutual.
+7. Post a **friends-only** update from account A; confirm account B (mutual) sees it and account C (non-mutual) does not.
+8. **Flag a photo** via the reader report path; confirm it queues in Admin → profile avatars (reported lane).
+9. **Hide** the reported avatar from the admin console; confirm the public profile falls back to initials.
+10. Attempt a **known-bad test image** upload; confirm instant honest refusal (no silent publish).
+11. Temporarily unset `OPENAI_API_KEY` in a staging slot and retry upload; confirm the photo still uploads and one `uploaded_image.scan_skipped` line names the surface and the reason. The scan is advisory; the report/hide lane is the net.
 
 **Automated rehearsal (Playwright):**
 
@@ -195,7 +196,7 @@ Run each check on the production host after every release.
 | Plan invite share | After locking in a plan on `/plan/[id]` | "Send on WhatsApp" is the primary next action; "Copy invite link" works for the host session and never for an anonymous visitor to the same URL. |
 | Public invite RSVP | `/invite/[token]` from the host copy | Guest can RSVP with a name only; "Open these stops on the map" is present before and after the RSVP, and opens `/map?mode=build&pubs=<ordered stops>` (one stop opens `/map?sel=<id>`). |
 | Host Remove (cookie path) | Host revisits `/invite/[token]` after a guest RSVP | Remove appears for the host; after Remove the guest row is gone and stays gone on reload. Guest browsers never see Remove. |
-| Social tab | `https://pubmaxxing.com/social` | With `PUBMAX_SOCIAL_FRIENDS_LAUNCH` unset, empty, `1`, or `true`: verified adults see the feed; a signed-out visitor reads the Across London lane with the [Social action order](design/LAUNCH_SCREENS.md#social-action-order); a signed-in account that is not verified sees the correct `SOCIAL_ADULT_VERIFICATION_REQUIRED` state with `Adult verification is needed for Social.`. With `=0`: the surface is named `Social preview`, safe preview copy only, no post content, and no sign-in-required content leak. |
+| Social tab | `https://pubmaxxing.com/social` | With `PUBMAX_SOCIAL_FRIENDS_LAUNCH` unset, empty, `1`, or `true`: signed-in accounts with active handles see the feed. A signed-out visitor sees the [Social sign-in gate](design/LAUNCH_SCREENS.md#social-action-order). A signed-in account without a handle sees the handle claim. With `=0`: the surface is named `Social preview`, safe preview copy only, no post content, and no sign-in-required content leak. |
 
 ---
 
@@ -264,7 +265,8 @@ Only the captain applies it after explicitly saying `apply 0224`.
 1. Open `/admin` and find **Reports from people** or **Flagged DMs**.
 2. Use **View reported post**, **View reported comment**, **View reported quote**, or **View reported attachment** to inspect the reported item.
 3. Use **Suspend** with a reason when an account needs suspension. A suspended account's card offers **Reinstate** with a reason.
-4. Use **Close report** or **Mark reviewed** when review is complete. These controls clear queue entries without removing the reported content.
+4. Use **Remove reported content** for reported illegal posts, comments, or quotes. Use **Remove story** for an illegal story.
+5. Use **Close report** or **Mark reviewed** when the content can stay public.
 
 The [permission matrix](security/PERMISSION_MATRIX.md) owns the evidence-access
 and audit limits. The historical
@@ -338,7 +340,7 @@ What happened: builder 34 walked every row of section 2 in a browser on 30 Octob
 | Public invite RSVP | PARTIAL | Proved: a fresh guest browser saw a form with one field, "Your name". "Open these stops on the map" was there before and after the RSVP. It opened `/map?mode=build&pubs=<three ids>` with the route drawn. Not proved: the one-stop invite, which the row says opens `/map?sel=<id>`; it was not walked and is owed on the production host. |
 | Host Remove (cookie path) | PASS | The host browser saw "Remove Priya". After Remove and a reload, Priya was gone. The guest browser saw no Remove button. |
 | Social tab, live default, signed out | PASS | With `PUBMAX_SOCIAL_FRIENDS_LAUNCH` unset, `/social` said "Sign in to use Social." with no posts and no compose control. |
-| Social tab, live default, verified adult and adult verification | NEEDS KEY | Both states need a signed-in Supabase account, so they need the sign-in keys. |
+| Social tab, live default, signed-in feed and handle setup | NEEDS KEY | Both states need a signed-in Supabase account, so they need the sign-in keys. |
 | Social tab, `PUBMAX_SOCIAL_FRIENDS_LAUNCH=0` | PASS | The title, the page heading, the desktop navigation and the command palette all read "Social preview". The page said "Social preview is invite-only for now. It opens more widely soon." and showed no posts. |
 
 Count: 9 checklist rows, walked as 11 results: 6 PASS, 2 PARTIAL, 0 FAIL, 3 NEEDS KEY. A PARTIAL result proves part of its acceptance row and names the part it does not prove.
@@ -411,14 +413,9 @@ Do all of 8.2 by Sunday 15 November. The one exception is the last migrations, w
 Migration 0225 has a separate approval condition in its [header](../supabase/migrations/20261108090000_0225_open_crawl_share_card.sql).
 Without that approval, do not apply it or proceed with a release that requires it.
 
-Migration [0236](../supabase/migrations/20261111060000_0236_social_moderation_remainder.sql)
-is expand-only, so it follows the apply-first steps below: apply 0236, then
-release the code that claims interaction jobs with a lease token. The code served
-before it keeps its tokenless claim and completion, and neither door can finish a
-job the other door holds. Apply the later contract migration only after that code
-is live. That migration drops the tokenless claim and completion, adds the lease-pair CHECK,
-and narrows the comment and quote CHECKs. See the 0236 header for the deferred
-permission change.
+Migration [0303](../supabase/migrations/20261205130000_0303_social_direct_publication.sql)
+depends on migration [0236](../supabase/migrations/20261111060000_0236_social_moderation_remainder.sql).
+If 0236 is not applied, apply 0236 first. Then apply 0303. Apply a migration only on the captain's word. Migration 0303 makes previously pending Social photos visible without screening. Photos already removed by staff remain removed.
 
 The [gated API deploy](DEPLOYMENT.md#gated-api-deploy) owns the required migration check before Monday's release.
 
@@ -504,8 +501,8 @@ The code caps requests, not money (launch plan C1). Set a cap in each vendor das
 
 #### 8.2.4 Backups and the restore drill (Owner action)
 
-1. Re-run the installer, so the Mac takes the nightly dump (launch plan R1): `npm run backup:install-launchd`.
-2. Check that a complete dump exists from the last 24 hours: `ls -1t ~/pubmax-backups/*.dump | head -1` and `tail -n 20 ~/Library/Logs/pubmax-backup.log`.
+1. Set up the weekly backup and check its first run as described in [`DR_RUNBOOK.md`](DR_RUNBOOK.md#the-weekly-encrypted-backup).
+2. Check that the latest backup completed successfully before launch.
 3. Run the restore drill in [`DR_RUNBOOK.md`](DR_RUNBOOK.md#1-make-the-backup-and-prove-it-restores), "The restore drill". Time it from step 2 of the drill to the last check.
 4. Write the minutes in the drill log in `DR_RUNBOOK.md`. Then write the measured figure as the recovery time objective in its "Targets" section. Until then the runbook has no recovery time, and a database loss on launch day has no known end.
 
@@ -628,7 +625,7 @@ Walk every row on `https://pubmaxxing.com` after the release, on a phone and on 
 | 9 | Plan invite share | Section 2 row | | | | |
 | 10 | Public invite RSVP | Section 2 row, for a three-stop invite and for a one-stop invite, which opens `/map?sel=<id>` | | | | |
 | 11 | Host Remove | Section 2 row | | | | |
-| 12 | Social tab | Section 2 row, signed out (the Across London lane), as a verified adult, and as an account that is not verified | | | | |
+| 12 | Social tab | Section 2 row, signed out, signed in without a handle, and with an active handle | | | | |
 | 13 | A price without a bill | A typed price with no bill saves as "not checked", shows on the venue, and does not colour the pin | | | | |
 | 14 | Ask the pub for a table | On a pub with a verified operator, the operator gets the email. On a pub without one, the dialog says the request was not sent | | | | |
 | 15 | No demo content | No Pint Drop, menu row or presence count on the map, the venue sheet or Recent prices carries the DEMO label | | | | |

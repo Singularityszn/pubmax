@@ -6,8 +6,9 @@
 import { readFileSync, writeFileSync } from "node:fs";
 
 import { resolveFullAnswerKeyEntry } from "../evals/pal/answerKeyResolver.ts";
+import { caseAskedAt } from "../evals/pal/loadSuite.ts";
 
-const HAND_AUTHORED_KEYS = ["answerIncludes", "anyTools", "priceTolerance"];
+const HAND_AUTHORED_KEYS = ["askedAt", "answerIncludes", "anyTools", "priceTolerance"];
 
 const { cases } = JSON.parse(readFileSync("evals/pal/cases.public.json", "utf8"));
 const { now, cases: previous } = JSON.parse(readFileSync("evals/pal/answer-key.json", "utf8"));
@@ -16,7 +17,7 @@ const emptied = [];
 const nowMs = Date.parse(now);
 
 for (const c of cases) {
-  const resolved = await resolveFullAnswerKeyEntry(c, { now: nowMs, cityId: c.cityId ?? "london" });
+  const resolved = await resolveFullAnswerKeyEntry(c, { now: caseAskedAt(previous[c.id], nowMs), cityId: c.cityId ?? "london" });
   const handAuthored = Object.fromEntries(
     Object.entries(previous[c.id] ?? {}).filter(([key]) => HAND_AUTHORED_KEYS.includes(key) && resolved[key] === undefined),
   );
@@ -26,8 +27,8 @@ for (const c of cases) {
 
 if (emptied.length > 0) {
   console.error(
-    `Refusing to rewrite ${emptied.join(", ")} from cards to empty at now=${now}. ` +
-      "Move `now` in answer-key.json to an evening the data covers, or drop minCards from those entries if empty is the right answer.",
+    `Refusing to rewrite ${emptied.join(", ")} from cards to empty at its asked instant. ` +
+      "Move `now`, or the case's own `askedAt`, in answer-key.json to an evening the data covers, or drop minCards from those entries if empty is the right answer.",
   );
   process.exit(1);
 }

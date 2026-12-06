@@ -22,10 +22,10 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 
 import { PintPriceBadge } from "@/components/PriceBadge";
-import ListedPriceSource from "@/components/venue/ListedPriceSource";
+
 import { scrollMotionBehavior } from "@/lib/scrollMotion";
 import type { VenueListedPint } from "@/lib/venueListedPint";
-import { prefersReducedMotion } from "@/lib/wildMode";
+import { prefersReducedMotion } from "@/lib/reducedMotion";
 import {
   SIGN_AT_REST,
   SIGN_BOARD,
@@ -409,7 +409,7 @@ export default function PubSign({
       </div>
       {variant === "cover" ? (
         <figcaption className="pubSign__caption">
-          {plaque ? <ListedPriceSource evidence={plaque} className="pubSign__source" /> : null}
+
           <p className="pubSign__note">
             A sign drawn from its name. No photo of this pub yet.
             {photoDoor ? <> <PhotoDoor /></> : null}

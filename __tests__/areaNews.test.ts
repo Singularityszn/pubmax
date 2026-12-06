@@ -10,7 +10,6 @@ import {
   entriesForBorough,
   entriesForNightArea,
   freshAreaNews,
-  formatAreaNewsDate,
   isKnownAreaSlug,
   resolveAreaBorough,
   validateAreaNewsEntry,
@@ -245,11 +244,6 @@ describe("pure resolvers", () => {
   it("areaLabel reads a neighbourhood label or a borough name", () => {
     expect(areaLabel("shoreditch")).toBe("Shoreditch");
     expect(areaLabel("hackney")).toBe("Hackney");
-  });
-
-  it("formatAreaNewsDate renders a plain UK date", () => {
-    expect(formatAreaNewsDate("2026-06-22")).toBe("22 June 2026");
-    expect(formatAreaNewsDate("not-a-date")).toBe("not-a-date");
   });
 });
 

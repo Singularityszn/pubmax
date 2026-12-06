@@ -20,19 +20,15 @@ import { IconButton } from "@/components/ui/icon-button";
 import { BRAND_NAME } from "@/lib/brandNaming";
 import { formatPence } from "@/lib/formatGbp";
 import { priceBandClass } from "@/lib/priceBand";
-import { prefersReducedMotion } from "@/lib/wildMode";
+import { prefersReducedMotion } from "@/lib/reducedMotion";
 import {
   RECEIPT_MAX_PEOPLE,
   RECEIPT_MIN_PEOPLE,
   clampPeople,
-  crawlPriceListing,
   crawlRound,
   formatKm,
-  listedDaysText,
   missingStopsText,
-  sourcesText,
   toPence,
-  unsourcedText,
   type WildCrawl,
 } from "@/lib/wildPintLineCrawl";
 
@@ -114,10 +110,6 @@ export default function CrawlReceipt({ crawl }: { crawl: WildCrawl }) {
 
   const stops = crawl.stops;
   const round = crawlRound(stops, people, crawl.plannedStops);
-  const listing = crawlPriceListing(stops);
-  const listedDays = listedDaysText(listing);
-  const listedBy = sourcesText(listing.sources);
-  const unsourced = unsourcedText(listing.unsourced);
   const hasWalk = crawl.totalMinutes !== null && crawl.totalKm !== null;
   const priced = round.pricedStops > 0;
   /** Stops on the receipt with no listed price; the missing ones are said apart. */
@@ -171,14 +163,7 @@ export default function CrawlReceipt({ crawl }: { crawl: WildCrawl }) {
                     <span className="crawlReceipt__itemDrink">
                       {stop.pint ? `${stop.pint.drink}, a pint` : "Not listed, so not in the total"}
                     </span>
-                    {stop.pint ? (
-                      <span className="crawlReceipt__itemDrink">
-                        {stop.pint.source ?? "Publisher not recorded"}.{" "}
-                        {stop.pint.readDayLabel ? (
-                          <>Read <time dateTime={stop.pint.readDay ?? undefined}>{stop.pint.readDayLabel}</time>.</>
-                        ) : "Read date not recorded."}
-                      </span>
-                    ) : null}
+
                   </li>
                 ))}
               </ol>
@@ -290,22 +275,6 @@ export default function CrawlReceipt({ crawl }: { crawl: WildCrawl }) {
 
               <hr className="crawlReceipt__rule" />
 
-              {priced ? (
-                <p className="crawlReceipt__foot">
-                  Prices listed
-                  {listedDays ? (
-                    <>
-                      {" "}
-                      <span className="crawlReceipt__listedDate">{listedDays}</span>
-                    </>
-                  ) : null}
-                  {listedBy ? ` by ${listedBy}` : ""}.
-                  {listing.undated > 0
-                    ? ` ${listing.undated} ${listing.undated === 1 ? "price has" : "prices have"} no read date.`
-                    : ""}
-                  {unsourced ? ` ${unsourced}` : ""}
-                </p>
-              ) : null}
               <p className="crawlReceipt__foot crawlReceipt__foot--strong">Pay what the bar charges.</p>
               <Barcode seed={crawl.name} />
             </div>

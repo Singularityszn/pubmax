@@ -18,10 +18,10 @@ async function seedQuest(page: Page, palOwner: string) {
   await installAuthDoubles(page);
   const now = "2026-01-01T12:00:00.000Z";
   const serverPal = {
-    id: PAL_ID, ownerId: ACCOUNTS.A.id, adultAttestedAt: now, ...DEFAULT_PAL_DRAFT, name: "Ripley",
+    id: PAL_ID, ownerId: ACCOUNTS.A.id, ...DEFAULT_PAL_DRAFT, name: "Ripley",
     muted: false, hidden: false, proposalPreferences: {}, masteryPoints: 0, createdAt: now, updatedAt: now,
   };
-  await page.route("**/api/pub-pal", (route) => route.fulfill({ json: { pal: serverPal, adultOnFile: true } }));
+  await page.route("**/api/pub-pal", (route) => route.fulfill({ json: { pal: serverPal } }));
   await page.route("**/api/pub-pal/memories", (route) => route.fulfill({ json: { memories: [] } }));
   await page.route("**/api/pint-drops/stats?**", (route) => route.fulfill({
     json: { stats: { handle: ACCOUNTS.A.handle, pintsMapped: 0, total: 0, streak: { current: 0, best: 0 }, byBorough: [] } },
@@ -52,7 +52,7 @@ async function seedQuest(page: Page, palOwner: string) {
     window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
     window.localStorage.setItem("pubmax_account_owner", ownerId);
     window.localStorage.setItem("pubmax_pub_pal_v1", JSON.stringify({
-      id: palId, ownerId: storedOwner, name: "Ripley", adultAttestedAt: now, appearance, personality, voice,
+      id: palId, ownerId: storedOwner, name: "Ripley", appearance, personality, voice,
       muted: false, hidden: false, proposalPreferences: {}, masteryPoints: 0, createdAt: now, updatedAt: now,
     }));
   }, { ownerId: ACCOUNTS.A.id, palOwner, palId: PAL_ID, ...DEFAULT_PAL_DRAFT });
@@ -175,7 +175,7 @@ test("two open /near tabs: the second stops asking once the first stamps the day
   await otherSlot.getByRole("textbox").fill("4.40");
   await attachBill(otherSlot);
   await otherSlot.getByRole("button", { name: "Log it" }).last().click();
-  await expect(otherSlot.getByRole("status").filter({ hasText: "Another independent check is still needed." })).toBeVisible({ timeout: 30_000 });
+  await expect(otherSlot.getByRole("status").filter({ hasText: "Price saved." })).toBeVisible({ timeout: 30_000 });
   await expect(second.getByTestId("pal-quest")).toHaveCount(0);
   const stamps = await second.evaluate(() => window.localStorage.getItem("pubmax:pal-quest-stamps:v1"));
   expect(JSON.parse(stamps!)).toHaveLength(1);

@@ -55,6 +55,7 @@ vi.mock("@/lib/analytics", () => ({
 }));
 
 import PlanComposer from "@/components/plan/PlanComposer";
+import { openPlanSuggestions } from "./helpers/planComposerHarness";
 import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
 import {
   createPlanIntakeDraft,
@@ -173,6 +174,7 @@ async function mountComposer(): Promise<void> {
     root.render(createElement(PlanComposer));
   });
   await settleComposerEffects();
+  await openPlanSuggestions(host);
 }
 
 /** Prefill and Pal auto-generate both schedule microtasks off effects. */
@@ -423,9 +425,7 @@ describe("PlanComposer describe prefill", () => {
     // The composer has to survive whole, not just the prefill effect: a persist
     // effect that names a blocked storage throws during the same flush and
     // React unmounts the tree, which reads as a blank /plan. This mounts the
-    // composer alone - the page's own AuthProvider is mocked out here, and the
-    // nudge it renders on every page carries its own blocked-storage coverage
-    // in __tests__/identityNudge.test.ts.
+    // composer alone - the page's own AuthProvider is mocked out here.
     expect(await landedUrlAskValue()).toBe(URL_ASK);
   });
 
@@ -720,10 +720,7 @@ describe("PlanComposer never drops a URL ask", () => {
   });
 });
 
-// The server knows no address, so anything the composer reads off
-// `window.location` during the HYDRATION render paints a field the server left
-// empty - and React reconciles that as a mismatch. The URL ask therefore waits
-// for the remount that follows hydration.
+// The server cannot read the URL ask. The composer applies it after hydration.
 describe("PlanComposer hydration", () => {
   // An ask naming its own crawl size, so the stop-count picker's `aria-pressed`
   // really differs between the server's default and anything read off the URL.
@@ -837,7 +834,7 @@ describe("Pal handoff auto-generates once on /plan?query=", () => {
   });
 });
 
-describe("Your name is asked for once, beside Lock", () => {
+describe("The host name comes from the account", () => {
   async function generateRoute(): Promise<void> {
     setSearch(`?query=${encodeURIComponent(URL_ASK)}`);
     await mountComposer();
@@ -845,19 +842,16 @@ describe("Your name is asked for once, beside Lock", () => {
     expect(document.body.textContent).toContain("Route ready");
   }
 
-  it("seats an empty Your name in the pinned Lock bar", async () => {
+  it("does not ask for a separate host name", async () => {
     await generateRoute();
-    const field = document.querySelector<HTMLInputElement>("#plan-name");
-    expect(field?.closest(".planComposer__lock")).not.toBeNull();
-    expect(field?.value).toBe("");
+    expect(document.querySelector("#plan-name")).toBeNull();
   });
 
-  it("fills Your name from the last plan on this device and leaves it with the details", async () => {
+  it("does not show a previous host name from the device", async () => {
     localStorage.setItem(PLAN_HOST_NAME_KEY, "Karan");
     await generateRoute();
-    const field = document.querySelector<HTMLInputElement>("#plan-name");
-    expect(field?.value).toBe("Karan");
-    expect(field?.closest(".planComposer__lock")).toBeNull();
+    expect(document.querySelector("#plan-name")).toBeNull();
+    expect(document.body.textContent).not.toContain("Shown on the invite as Karan");
   });
 });
 

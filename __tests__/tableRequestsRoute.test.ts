@@ -1,10 +1,10 @@
 // "Ask the pub for a table" (launch plan 1 Nov 2026, section 7 item 3): the
 // one route, POST and the operator's GET.
 //
-// The REAL contribution gate runs (resolveContributionIdentity), so the sign-in,
-// handle and adult refusals below are the gate's own answers, not a double's.
-// Its stores are doubled: the session, the profile, the date of birth and the
-// one-tap assertion. The venue index, the operator's account address and the
+// The REAL contribution gate runs (resolveContributionIdentity), so the sign-in
+// and handle refusals below are the gate's own answers, not a double's.
+// Its stores are doubled: the session, the profile and a stored date of birth.
+// The venue index, the operator's account address and the
 // email seam are doubled too. The table-request store and the operator store
 // are the real process-memory backends.
 
@@ -26,7 +26,6 @@ const state = vi.hoisted(() => ({
   authUnavailable: false,
   profiles: new Map<string, { id: string; handle: string }>(),
   dateOfBirth: new Map<string, string>(),
-  asserted: new Map<string, string>(),
   addresses: new Map<string, string>(),
   addressUnavailable: false,
   sendResult: "sent" as "sent" | "skipped" | "error",
@@ -60,12 +59,6 @@ vi.mock("@/lib/privateIdentityStore", () => ({
       const dateOfBirth = state.dateOfBirth.get(userId);
       return dateOfBirth ? { dateOfBirth } : null;
     },
-  }),
-}));
-
-vi.mock("@/lib/adultSelfAssertionStore", () => ({
-  adultSelfAssertionStore: () => ({
-    read: async (userId: string) => state.asserted.get(userId) ?? null,
   }),
 }));
 
@@ -165,9 +158,8 @@ async function verifyOperator(accountId: string, venueId: string): Promise<void>
   await memoryVenueOperatorStore.setState(claim.id, "verified");
 }
 
-function adultWithHandle(userId: string, handle: string): void {
+function withHandle(userId: string, handle: string): void {
   state.profiles.set(userId, { id: `profile-${handle}`, handle });
-  state.asserted.set(userId, "2026-10-01T12:00:00.000Z");
 }
 
 beforeEach(() => {
@@ -178,16 +170,15 @@ beforeEach(() => {
   state.authUnavailable = false;
   state.profiles.clear();
   state.dateOfBirth.clear();
-  state.asserted.clear();
   state.addresses.clear();
   state.addressUnavailable = false;
   state.send = null;
   state.sent.length = 0;
   state.sendResult = "sent";
   state.noProvider = false;
-  adultWithHandle(ALICE, "alice");
-  adultWithHandle(OPERATOR, "landlord");
-  adultWithHandle(STRANGER, "stranger");
+  withHandle(ALICE, "alice");
+  withHandle(OPERATOR, "landlord");
+  withHandle(STRANGER, "stranger");
   state.addresses.set(OPERATOR, OPERATOR_ADDRESS);
 });
 
@@ -216,19 +207,16 @@ describe("POST /api/table-requests: who may ask", () => {
     expect(await response.json()).toMatchObject({ code: "HANDLE_REQUIRED", status: "onboarding_required" });
   });
 
-  it("holds the adult gate: no answer asks for the tap, an under-18 date of birth refuses", async () => {
-    state.asserted.delete(ALICE);
+  it("asks no age question: no answer and an under-18 date of birth both send", async () => {
+    await verifyOperator(OPERATOR, "venue-crown");
     const unasked = await POST(post(request()));
-    expect(unasked.status).toBe(409);
-    expect(await unasked.json()).toMatchObject({ code: "ADULT_REQUIRED", status: "adult_check_required" });
+    expect(unasked.status).toBe(201);
+    expect(await unasked.json()).toEqual({ outcome: "sent" });
 
-    // A stored date of birth decides in both directions, and a tap cannot overturn it.
-    state.asserted.set(ALICE, "2026-10-01T12:00:00.000Z");
     state.dateOfBirth.set(ALICE, "2012-05-01");
-    const under = await POST(post(request()));
-    expect(under.status).toBe(409);
-    expect(await under.json()).toMatchObject({ code: "ADULT_REQUIRED", status: "adult_check_failed" });
-    expect(state.sent).toHaveLength(0);
+    const under = await POST(post(request({ requestKey: "test-key-dddddddddddddddd" })));
+    expect(under.status).toBe(201);
+    expect(state.sent).toHaveLength(2);
   });
 });
 

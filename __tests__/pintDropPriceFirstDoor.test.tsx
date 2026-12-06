@@ -12,7 +12,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readProviderAccountRevision, setProviderIdentity } from "@/lib/authProviderRevision";
+import { setProviderIdentity } from "@/lib/authProviderRevision";
 
 const assertion = vi.hoisted(() => vi.fn());
 const reveal = vi.fn();
@@ -53,10 +53,11 @@ vi.mock("@/components/map/composer/useActiveRound", () => ({
 import PintDropComposer from "@/components/map/PintDropComposer";
 import VenuePintsTab from "@/components/map/inspector/VenuePintsTab";
 import { SPILL_EXTRAS_TOGGLE_LABEL, SPILL_LOG_ACTION_LABEL } from "@/lib/spill";
+import { DROP_READ_UNAVAILABLE_LINE } from "@/lib/firstDropNudge";
+import { PRICE_PENDING_LINE } from "@/lib/venuePriceLane";
 import { takePintDropSignInHandoff } from "@/lib/pintDropDraft";
 import type { PintDropsState } from "@/components/map/usePintDrops";
 
-vi.mock("@/components/map/VenuePriceStory", () => ({ default: () => null }));
 vi.mock("@/components/map/inspector/PintDropsList", () => ({ default: () => null }));
 
 const VENUE_ID = "venue-test1";
@@ -103,9 +104,9 @@ function makeState(overrides: StateOverrides = {}): PintDropsState {
     resetComposer: () => {},
     submitting: false,
     dropMsg: overrides.dropMsg ?? null,
-    ageAsserted: vi.fn(),
     submitDrop: async () => {},
     venueSignals: new Map(),
+    venueDropStatus: new Map(),
   } as unknown as PintDropsState;
 }
 
@@ -157,46 +158,70 @@ function extrasToggle(): HTMLButtonElement {
 }
 
 describe("price-first Pint Drop door", () => {
-  it("records the age assertion after the composer closes with Social disabled", async () => {
-    const state = makeState({
-      dropMsg: {
-        ok: false, text: "Confirm you are 18 or over before contributing.",
-        ageRecovery: { accountRevision: readProviderAccountRevision() },
-      },
-    });
+  it("waits for the pub's own reports before showing the empty state", async () => {
+    const state = makeState();
+    root = createRoot(container);
+    for (const status of ["idle", "unavailable", "ready"] as const) {
+      state.venueDropStatus.set(VENUE_ID, status);
+      await act(async () => root!.render(createElement(VenuePintsTab, {
+        venue: { id: VENUE_ID, name: "The Test Arms", cheapestPrice: null } as never,
+        tab: "pints", pintDrops: state, drops: [], lastTrainDecision: null,
+      })));
+      const reports = container.querySelector(".pintDrops")!;
+      const history = container.querySelector(".venuePriceStory")!;
+      if (status === "ready") {
+        expect(reports.textContent).toMatch(/no (?:prices logged|pint drops)/i);
+        expect(history.textContent).toMatch(/no prices on record/i);
+      } else {
+        for (const panel of [history, reports]) {
+          expect(panel.querySelector('[role="status"]')?.textContent).toBe(
+            status === "idle" ? PRICE_PENDING_LINE : DROP_READ_UNAVAILABLE_LINE,
+          );
+        }
+        expect(container.textContent).not.toMatch(/no (?:prices on record|prices logged|pint drops)/i);
+      }
+      expect(reports.querySelector("button")).not.toBeNull();
+    }
+  });
+  it.each(["listed", "reported"] as const)("keeps a known %s price during unfinished reads", async (kind) => {
+    const state = makeState();
+    root = createRoot(container);
+    for (const status of ["idle", "unavailable", "ready"] as const) {
+      state.venueDropStatus.set(VENUE_ID, status);
+      await act(async () => root!.render(createElement(VenuePintsTab, {
+        venue: {
+          id: VENUE_ID, name: "The Test Arms", cheapestPrice: kind === "listed" ? 4.5 : null,
+          cheapestPint: "Guinness", curation: {},
+        } as never,
+        tab: "pints", pintDrops: state,
+        drops: kind === "listed" ? [] : [{
+          id: "saved-price", venueId: VENUE_ID, priceGbp: 4.5, drink: "Guinness",
+          createdAt: "2026-10-14T12:00:00Z", provenance: "contributor",
+        } as never],
+        lastTrainDecision: null,
+      })));
+      const history = container.querySelector(".venuePriceStory")!;
+      expect(history.textContent).toContain("£4.50");
+      expect(history.querySelector('[role="status"]')).toBeNull();
+      expect(container.textContent).not.toMatch(/no (?:prices on record|prices logged)/i);
+    }
+  });
+  it.each(["idle", "unavailable"] as const)("does not infer price absence from unpriced reports while %s", async (status) => {
+    const state = makeState();
+    state.venueDropStatus.set(VENUE_ID, status);
     await act(async () => {
       root = createRoot(container);
       root.render(createElement(VenuePintsTab, {
-        venue: { id: VENUE_ID, name: "The Test Arms" } as never,
-        tab: "pints", pintDrops: state, drops: [], lastTrainDecision: null,
+        venue: { id: VENUE_ID, name: "The Test Arms", cheapestPrice: null } as never,
+        tab: "pints", pintDrops: state,
+        drops: [{ id: "story", venueId: VENUE_ID, priceGbp: null, provenance: "contributor" } as never],
+        lastTrainDecision: null,
       }));
     });
-    const button = [...container.querySelectorAll("button")].find((item) => item.textContent === "I'm 18 or over");
-    expect(button).toBeDefined();
-    expect(reveal).toHaveBeenCalledWith({ block: "nearest", behavior: "instant" });
-    expect(reveal.mock.contexts).toContain(button);
-    await act(async () => button!.click());
-    expect(assertion).toHaveBeenCalledWith("/api/identity/adult-assertion", expect.objectContaining({ method: "POST" }), { requiresIdentity: true });
-    expect(state.ageAsserted).toHaveBeenCalledOnce();
-  });
-  it("records the age assertion in the open composer with Social disabled", async () => {
-    const state = makeState({
-      dropMsg: {
-        ok: false,
-        text: "Confirm you are 18 or over before contributing.",
-        ageRecovery: { accountRevision: readProviderAccountRevision() },
-      },
-    });
-    await render(state);
-    const alert = container.querySelector('[role="alert"]');
-    expect(alert?.textContent).toContain("Confirm you are 18 or over");
-    const button = alert?.querySelector("button");
-    expect(button?.textContent).toBe("I'm 18 or over");
-    expect(reveal).toHaveBeenCalledWith({ block: "nearest", behavior: "instant" });
-    expect(reveal.mock.contexts).toContain(button);
-    await act(async () => button!.click());
-    expect(assertion).toHaveBeenCalledOnce();
-    expect(state.ageAsserted).toHaveBeenCalledOnce();
+    expect(container.querySelector('.venuePriceStory [role="status"]')?.textContent).toBe(
+      status === "idle" ? PRICE_PENDING_LINE : DROP_READ_UNAVAILABLE_LINE,
+    );
+    expect(container.textContent).not.toMatch(/no prices on record/i);
   });
   it("opens on the price step, with the photo and story behind the disclosure", async () => {
     await render(makeState());

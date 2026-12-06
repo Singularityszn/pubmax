@@ -54,6 +54,18 @@ describe("completed Plan recap promotion", () => {
     return { ...created, completion: completed.completion };
   }
 
+  it("returns a bad request for a signed-in recap without a JSON object", async () => {
+    const id = "11111111-1111-4111-8111-111111111111";
+    const response = await SAVE_RECAP(new Request(`http://localhost/api/plans/${id}/recap`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-test-user": "fake-user" },
+      body: "null",
+    }), ctx(id));
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ code: "INVALID_JSON", retryable: false });
+  });
+
   it("keeps signed-out recaps local and rejects invalid member capabilities", async () => {
     const fixture = await completedPlan();
     const recap = pendingPlanRecapFromCompletion(fixture.completion, "Thursday orbit");

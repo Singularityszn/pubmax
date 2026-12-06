@@ -27,6 +27,7 @@ const h = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
   usePathname: () => window.location.pathname,
+  useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 vi.mock("@/components/auth/ArrivalWelcome", () => ({ default: () => null }));
 vi.mock("@/components/identity/IdentityNudge", () => ({ default: () => null }));
@@ -151,6 +152,23 @@ afterEach(async () => {
 });
 
 describe("an account sign-out that hands the device to the next account", () => {
+  it("clears deleted-account artifacts without an authenticated Plan detach", async () => {
+    await mountProvider();
+    localStorage.setItem("pubmax:plan-push-binding", JSON.stringify({ token: "deleted-device", platform: "ios", userId: "leaving", sessionId: "deleted-session", enabled: true, sequence: 1 }));
+    rememberDeviceAccount(localStorage, { userId: "leaving", refreshToken: "leaving-refresh" }, Date.now());
+    const network = vi.mocked(fetch);
+    network.mockClear();
+    await act(async () => {
+      const pending = actions.signOut("deleted-account");
+      finishDelete();
+      await pending;
+    });
+    expect(localStorage.getItem("pubmax:plan-push-binding")).toBeNull();
+    expect(readDeviceAccounts(localStorage).some(row => row.userId === "leaving")).toBe(false);
+    expect(network.mock.calls.some(([url]) => String(url) === "/api/push-tokens")).toBe(false);
+    expect(h.log).toContain("cookie DELETE done");
+    expect(container.textContent).toBe("next");
+  });
   it("finishes the cookie DELETE before it installs the next account", async () => {
     await mountProvider();
     let pending!: Promise<void>;
@@ -234,6 +252,7 @@ describe("remembered-account refusal feedback", () => {
   });
 
   it("keeps ban feedback and its controls inside the active onboarding modal", async () => {
+    window.history.replaceState(null, "", "/social");
     h.refusal = "user_banned";
     h.onboardingComplete = false;
     await mountProvider();

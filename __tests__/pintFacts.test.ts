@@ -106,26 +106,23 @@ describe("pintFactStats", () => {
 });
 
 describe("factBlockSentences", () => {
-  const opts = { monthYear: "July 2026", observedDate: "16 July 2026" };
 
   it("produces the PRD-shaped extractable prose", () => {
     const stats = pintFactStats(HACKNEY, "Hackney", "hackney");
-    const sentences = factBlockSentences(stats, opts);
+    const sentences = factBlockSentences(stats);
     // Flat fixtures carry their own source day, just as the slim DTO does.
     expect(sentences[0]).toBe(
-      "From prices read on 1 January 2026, the average pint in Hackney costs £6.00 across 3 tracked pubs. 3 of 3 prices name a publisher. 3 of 3 record a full read day.",
+      "The average pint in Hackney costs £6.00 across 3 tracked pubs.",
     );
     expect(sentences[1]).toBe(
-      "The cheapest tracked pint is £5.00 at The Cheap One. Pint name unavailable (Serving size not recorded). Listed by Pub menu, collected on 1 January 2026.",
+      "The cheapest tracked pint is £5.00 at The Cheap One. Pint name unavailable (Serving size not recorded).",
     );
     // Range sentence present because min !== max.
     expect(sentences.some((s) => s.includes("range from £5.00 to £7.00"))).toBe(
       true,
     );
     // Provenance stamp, never presented as live.
-    const last = sentences[sentences.length - 1];
-    expect(last).toContain("Prices last collected 16 July 2026");
-    expect(last).toContain("Never a live feed");
+    expect(sentences.join(" ")).not.toContain("collected");
     const joined = sentences.join(" ");
     expect(joined).not.toMatch(/\bprices are live\b|\blive prices\b/i);
   });
@@ -136,18 +133,18 @@ describe("factBlockSentences", () => {
       "One",
       "one",
     );
-    const sentences = factBlockSentences(stats, opts);
+    const sentences = factBlockSentences(stats);
     expect(sentences.some((s) => s.includes("range from"))).toBe(false);
   });
 
   it("returns nothing when there's no priced data", () => {
     const stats = pintFactStats([{ ...evidence, name: "x", cheapestPrice: null }], "E", "e");
-    expect(factBlockSentences(stats, opts)).toEqual([]);
+    expect(factBlockSentences(stats)).toEqual([]);
   });
 
   it("uses singular 'pub' for a single tracked pub", () => {
     const stats = pintFactStats([{ ...evidence, name: "Solo", cheapestPrice: 5 }], "One", "one");
-    expect(factBlockSentences(stats, opts)[0]).toContain("across 1 tracked pub.");
+    expect(factBlockSentences(stats)[0]).toContain("across 1 tracked pub.");
   });
 });
 

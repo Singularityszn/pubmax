@@ -169,8 +169,9 @@ export function bootFairPintCard(
 ) {
   // The server serialises this body. Client bundles retain only the empty export.
   if (!process.env.NEXT_RUNTIME) return;
+  if (window.matchMedia?.("(max-width: 640px)").matches) return;
   const card = document.querySelector<HTMLElement>("[data-fair-prelude]");
-  if (!card || !new RegExp(config.pathPattern).test(location.pathname) || suppresses(location.search, config.intentKeys)) return;
+  if (!card || location.hash === "#explore" || !new RegExp(config.pathPattern).test(location.pathname) || suppresses(location.search, config.intentKeys)) return;
   try {
     const store = localStorage;
     if (store.getItem(config.dismissalKey) !== null) return;

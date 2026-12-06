@@ -1,10 +1,11 @@
 // A single conversation's thread (PRD E4 / Wave I2).
-//   GET  ?handle=<handle>                              → { messages: MessageDTO[] }
+//   GET  ?handle=<handle>[&beforeSequence=<sequence>]    → { messages: MessageDTO[], hasOlderMessages, conversation? }
 //   POST { action:"send", handle, body, clientMessageId?, ...attachment } → { message }
 //   POST multipart { post: <send json>, photo: <file> }→ { message }
 //   POST { action:"report", handle, messageId }        → { flagged: boolean }
 //   POST { action:"unsend", handle, messageId }        → { unsent: true, messageId }
-//   POST { action:"delete", handle }                   → { deleted: true }
+//   POST { action:"delete", handle, throughMessageId }  → { deleted: true }
+//   throughMessageId is a message ID, or null for an empty snapshot.
 //   POST { action:"leave",  handle }                   → { left: true, line }
 //
 // Wave I2: requires a signed-in linked actor (401 without JWT). Linked-handle
@@ -23,18 +24,18 @@
 import { MESSAGE_PHOTO_LIMIT, MESSAGE_PHOTO_WINDOW_MS } from "@/lib/messagePhotoBudget";
 import { publicApiError, publicApiErrorFromStatus } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
-import { boundedFormData, boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
+import { boundedFormData, boundedJson, RequestBodyTooLargeError, requireJsonObject } from "@/lib/boundedRequest.server";
 import { log } from "@/lib/log";
 import {
   isMessageVenueId,
-  MESSAGE_PHOTO_REFUSED_LINE,
   readMessageContactHandle,
   readMessageEventPlanId,
   type MessageAttachmentWrite,
 } from "@/lib/messageAttachments";
 import { requireLinkedActor } from "@/lib/messageAuth";
 import { notifyMessageRecipients } from "@/lib/messageNotifications.server";
-import { GROUP_LEFT_LINE } from "@/lib/messageGroupThread";
+import { changeGroupDetails, readGroupPhoto } from "@/lib/messageGroupDetails.server";
+import { GROUP_LEFT_LINE, isGroupDetailsAction } from "@/lib/messageGroupThread";
 import {
   cleanPollOptions,
   cleanPollQuestion,
@@ -52,23 +53,21 @@ import {
   MessagePhotoError,
   prepareMessagePhoto,
   promoteStagedMessagePhoto,
-  signMessagePhotoObject,
   stagePreparedMessagePhoto,
   type StagedMessagePhoto,
 } from "@/lib/messagePhotoMedia.server";
 import { messagePhotoRouteDeps } from "@/lib/messagePhotoRoute.server";
 import { CHAT_DELETE_FAILED_LINE, MESSAGE_UNSEND_FAILED_LINE } from "@/lib/messageRemovals";
 import { attachMessageAttachmentCards } from "@/lib/messageAttachmentCards.server";
-import type { ConversationMembership, MessageDTO } from "@/lib/messages";
-import { MessageReadUnavailableError, messagesStore } from "@/lib/messagesStore";
-import { messageAdultRefusal, messageBlockRefusal, messageSuspendedRefusal } from "@/lib/messageSafety.server";
+import { isMember, type ConversationMembership, type MessageDTO } from "@/lib/messages";
+import { MAX_MESSAGES, MessageReadUnavailableError, messagesStore } from "@/lib/messagesStore";
+import { messageBlockRefusal, messageSuspendedRefusal } from "@/lib/messageSafety.server";
 import { socialFreezeResponse } from "@/lib/opsFreeze";
 import { isLimited } from "@/lib/pintDrops";
 import { gateHandleAction } from "@/lib/profileOwnership";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashIp } from "@/lib/supabase";
 import { readString } from "@/lib/textClean";
-import { scanUploadedImage } from "@/lib/uploadedImageScan.server";
 
 assertServerEnv();
 
@@ -141,9 +140,10 @@ async function readThread(
   store: ReturnType<typeof messagesStore>,
   id: string,
   handle: string,
+  beforeSequence?: string,
 ): Promise<MessageDTO[] | null | Response> {
   try {
-    return await store.listMessages(id, handle);
+    return await store.listMessages(id, handle, { beforeSequence, recordRead: true });
   } catch (error) {
     if (!(error instanceof MessageReadUnavailableError)) throw error;
     return publicApiError(error.message, "UNAVAILABLE", 503, { retryable: true });
@@ -153,7 +153,12 @@ async function readThread(
 export async function GET(request: Request, { params }: Ctx): Promise<Response> {
   const started = performance.now();
   const { id } = await params;
-  const asserted = new URL(request.url).searchParams.get("handle") ?? "";
+  const query = new URL(request.url).searchParams;
+  const beforeSequence = query.get("beforeSequence") ?? undefined;
+  if (beforeSequence !== undefined && (!/^[1-9]\d{0,18}$/.test(beforeSequence) || BigInt(beforeSequence) > BigInt("9223372036854775807"))) {
+    return publicApiError("Refresh the chat and try again.", "INVALID_REQUEST", 400);
+  }
+  const asserted = query.get("handle") ?? "";
   const actor = await requireLinkedActor(request, asserted);
   if (!actor.ok) {
     return publicApiErrorFromStatus(actor.error, actor.status);
@@ -177,12 +182,14 @@ export async function GET(request: Request, { params }: Ctx): Promise<Response> 
   const gateDone = performance.now();
 
   const store = messagesStore();
+  const photoGeneration = query.get("groupPhoto");
+  if (photoGeneration !== null) return readGroupPhoto({ conversationId: id, handle, store }, photoGeneration);
   // The rows and WHO IS IN THE THREAD together. The header has to be able to
   // name a group by its title or its people, and a thread with no message in it
   // has no row to read a name off — which is why it used to fetch the WHOLE
   // inbox from the browser just to learn one handle.
   const [messages, membership] = await Promise.all([
-    readThread(store, id, handle),
+    readThread(store, id, handle, beforeSequence),
     store.membership(id),
   ]);
   if (messages instanceof Response) return messages;
@@ -202,15 +209,17 @@ export async function GET(request: Request, { params }: Ctx): Promise<Response> 
   return jsonNoStore(
     {
       messages: await attachMessageAttachmentCards(messages),
+      hasOlderMessages: messages.length === MAX_MESSAGES,
       // A membership we could not read is ABSENT rather than guessed: the
       // header keeps its neutral word instead of naming the wrong thread.
-      ...(membership
+      ...(membership && isMember(membership, handle)
         ? {
             conversation: {
               id,
               kind: membership.kind,
               members: membership.handles,
               ...(membership.title ? { title: membership.title } : {}),
+              ...(membership.photoGeneration ? { photoGeneration: membership.photoGeneration } : {}),
             },
           }
         : {}),
@@ -246,7 +255,7 @@ export async function POST(request: Request, { params }: Ctx): Promise<Response>
     photo = submitted.photo;
   } else {
     try {
-      body = (await boundedJson(request)) as Record<string, unknown>;
+      body = requireJsonObject(await boundedJson(request));
     } catch (error) {
       if (error instanceof RequestBodyTooLargeError) return publicApiError("Request body is too large.", "PAYLOAD_TOO_LARGE", 413);
       return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
@@ -270,6 +279,10 @@ export async function POST(request: Request, { params }: Ctx): Promise<Response>
   }
 
   const store = messagesStore();
+
+  if (isGroupDetailsAction(action)) {
+    return changeGroupDetails({ conversationId: id, handle, store, userId: actor.userId, body, photo });
+  }
 
   if (!multipart && action === "report") {
     const messageId = readString(body.messageId);
@@ -316,9 +329,6 @@ export async function POST(request: Request, { params }: Ctx): Promise<Response>
     });
   }
 
-  // Sending asks the one adult gate, like opening does.
-  const adultRefusal = await messageAdultRefusal(actor.userId);
-  if (adultRefusal) return adultRefusal;
   const suspended = await messageSuspendedRefusal(handle);
   if (suspended) return suspended;
 
@@ -516,14 +526,17 @@ async function unsendMessage(request: Request, input: ThreadActionInput): Promis
  * people in it keep it exactly as it was.
  */
 async function deleteChat(request: Request, input: ThreadActionInput): Promise<Response> {
-  const { conversationId, handle, store } = input;
+  const { conversationId, handle, store, body } = input;
   const key = `msg-delete:${handle}:${hashIp(clientIp(request))}`;
   if (await isLimited(key, key, SEND_LIMIT, SEND_WINDOW_MS)) {
     return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }
-  const outcome = await store.deleteConversationForViewer(conversationId, handle);
+  if (!(body.throughMessageId === null || typeof body.throughMessageId === "string")) {
+    return publicApiError("Refresh the chat and try again.", "INVALID_REQUEST", 400);
+  }
+  const outcome = await store.deleteConversationForViewer(conversationId, handle, body.throughMessageId);
   if (outcome === "deleted") return jsonNoStore({ deleted: true });
   if (outcome === "unavailable") {
     return publicApiError(CHAT_DELETE_FAILED_LINE, "UNAVAILABLE", 503, { retryable: true });
@@ -595,26 +608,11 @@ async function sendPhoto(
   }
 
   const messageId = crypto.randomUUID();
-  const { storage, moderation } = messagePhotoRouteDeps();
+  const { storage } = messagePhotoRouteDeps();
   let staged: StagedMessagePhoto | null = null;
   try {
     const prepared = await prepareMessagePhoto(photo);
     staged = await stagePreparedMessagePhoto(conversationId, messageId, prepared, storage);
-
-    const signedUrl = await signMessagePhotoObject(staged.stagingKey, storage);
-    const scan = await scanUploadedImage({
-      surface: "message-photo",
-      signedUrl,
-      adapter: moderation,
-    });
-
-    if (scan.verdict === "refused") {
-      // Refused bytes never reach the serving key, so nothing was ever one
-      // request away from being readable.
-      await discardStagedMessagePhoto(staged, storage);
-      staged = null;
-      return publicApiError(MESSAGE_PHOTO_REFUSED_LINE, "PHOTO_REFUSED", 400);
-    }
 
     const promoted = await promoteStagedMessagePhoto(staged, storage);
     staged = null;

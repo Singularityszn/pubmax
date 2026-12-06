@@ -1,7 +1,7 @@
 "use client";
 
 import type { Route } from "next";
-import PriceSourceName from "@/components/venue/PriceSourceName";
+
 import Link from "next/link";
 import { RotateCw } from "lucide-react";
 import {
@@ -15,11 +15,11 @@ import {
 } from "react";
 
 import { PintPriceBadge } from "@/components/PriceBadge";
-import { formatObservedDayShort } from "@/lib/dataFreshness";
+
 import { formatGbp } from "@/lib/formatGbp";
 import { priceBand, priceBandAreaForVenue, priceBandClass } from "@/lib/priceBand";
 import { tonightCheapPintChainLabel, tonightCheapPintHref, type TonightCheapPint } from "@/lib/tonightCheapPints";
-import { prefersReducedMotion } from "@/lib/wildMode";
+import { prefersReducedMotion } from "@/lib/reducedMotion";
 
 import "./beerMats.css";
 
@@ -57,14 +57,6 @@ const RIM_FONT_MAX = 17;
 const RIM_FONT_MIN = 9;
 /** Below this share of the ring a single run reads stretched, so it runs twice. */
 const RIM_FILL_MIN = 0.66;
-
-const READ_DAY = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: "Europe/London",
-});
-
 
 /** The rim's words: the pub, its area and its chain, run once or twice round. */
 export function matRim(row: TonightCheapPint): {
@@ -152,7 +144,6 @@ function BeerMat({
   const band = priceBand(row.priceGbp, priceBandAreaForVenue(row.venueId));
   const price = formatGbp(row.priceGbp);
   const area = row.chain ? `${row.borough}, ${tonightCheapPintChainLabel(row.chain)}` : row.borough;
-  const readAt = row.observedAt ? new Date(row.observedAt) : null;
 
   useEffect(() => () => cancelAnimationFrame(frameRef.current), []);
 
@@ -202,11 +193,7 @@ function BeerMat({
             <MatRim row={row} idBase={idBase} />
             <span className="beerMatFigure">
               <span className={`beerMatPrice ${priceBandClass(band)}`}>{price}</span>
-              {readAt ? (
-                <time className="beerMatDay" dateTime={row.observedAt ?? undefined}>
-                  {formatObservedDayShort(readAt)}
-                </time>
-              ) : null}
+
               <RotateCw className="beerMatTurn" size={14} aria-hidden="true" />
             </span>
           </div>
@@ -215,16 +202,8 @@ function BeerMat({
               <PintPriceBadge priceGbp={row.priceGbp} venueId={row.venueId} />
               <span className="beerMatDrink">{row.drinkLabel || "Drink not recorded"}</span>
               <span className="beerMatSource">{row.servingSize || "Serving not recorded"}</span>
-              <span className="beerMatSource">
-                {row.publisher ? "Listed by " : null}<PriceSourceName label={row.publisher?.label} url={row.publisher?.url} />
-                <br />
-                {readAt ? (
-                  <time dateTime={row.observedAt ?? undefined}>{READ_DAY.format(readAt)}</time>
-                ) : (
-                  "Read day not recorded"
-                )}
-              </span>
-              <Link
+
+              <Link<string>
                 prefetch={false}
                 className="beerMatLog"
                 href={`${tonightCheapPintHref(row)}&log=1` as Route}

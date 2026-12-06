@@ -20,16 +20,13 @@ vi.mock("next/navigation", async (importOriginal) => {
 
 import TodayPintsCard from "@/app/today/TodayPintsCard";
 import NearMeNow from "@/components/nearme/NearMeNow";
-import {
-  formatPintDatasetAsOf,
-  formatPintDatasetSnapshot,
-} from "@/lib/dataFreshness";
+import { formatObservedDate, PINT_DATASET_OBSERVED_AT } from "@/lib/dataFreshness";
 import { CENTRAL_PATCH } from "@/lib/nightPatches";
 import { tonightHeading } from "@/lib/tonight";
 import { nearMeAnswerHeadline } from "@/lib/nearMeAnswer";
 
 describe("locality and recency claims", () => {
-  it("names central London and the last collection date for older Today prices", () => {
+  it("names central London without a price collection date", () => {
     const html = renderToStaticMarkup(
       createElement(TodayPintsCard, {
         index: {
@@ -51,13 +48,12 @@ describe("locality and recency claims", () => {
       }),
     );
 
-    expect(html).toContain("Lowest listed prices in central London. Records from 3 July 2026.");
-    expect(html).not.toContain(formatPintDatasetSnapshot());
-    expect(html).not.toContain(formatPintDatasetAsOf());
-    expect(html).not.toContain("Lowest listed prices near you today");
+    expect(html).toContain("Lowest prices in central London.");
+    expect(html).not.toContain(formatObservedDate(PINT_DATASET_OBSERVED_AT));
+    expect(html).not.toContain("Lowest prices near you today");
   });
 
-  it("keeps the baseline collection date without presenting it as today's clock", () => {
+  it("keeps the baseline scope without a collection date", () => {
     const html = renderToStaticMarkup(
       createElement(TodayPintsCard, {
         index: {
@@ -79,9 +75,8 @@ describe("locality and recency claims", () => {
       }),
     );
 
-    expect(html).toContain("Lowest listed prices in central London. Records from 3 July 2026.");
-    expect(html).not.toContain(formatPintDatasetSnapshot());
-    expect(html).not.toContain(formatPintDatasetAsOf());
+    expect(html).toContain("Lowest prices in central London.");
+    expect(html).not.toContain(formatObservedDate(PINT_DATASET_OBSERVED_AT));
   });
 
   it("names London's scope when Tonight has no locality", () => {

@@ -40,6 +40,14 @@ async function serve(
   try {
     const post = await socialPostStore().read(postId, access.actor);
     if (!post) return missing();
+    if (new URL(request.url).searchParams.get("asset") === "poster") {
+      const poster = await socialPostVideoStore().poster(postId, access.actor);
+      if (!poster) return missing();
+      const headers = { "Cache-Control": "private, no-store" };
+      return "redirect" in poster
+        ? new Response(null, { status: 302, headers: { ...headers, Location: poster.redirect } })
+        : new Response(poster.bytes, { headers: { ...headers, "Content-Type": "image/jpeg", "X-Content-Type-Options": "nosniff" } });
+    }
     const playback = await socialPostVideoStore().playback(postId, access.actor);
     if (!playback) return missing();
     if ("redirect" in playback) {

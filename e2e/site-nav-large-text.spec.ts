@@ -89,37 +89,22 @@ async function expectDestinations(page: Page, primary: Locator, destinations: st
   }
 }
 
-async function expectMapClearance(page: Page, width: number, largeText = false) {
+async function expectMapClearance(page: Page, width: number) {
   if (width === 390) {
     await expectMobileMapShellReady(page);
-    const topbar = page.locator(".mobileMapTopbar");
-    const topbarBox = await topbar.boundingBox();
-    expect(topbarBox).not.toBeNull();
-    expect(topbarBox!.x).toBeGreaterThanOrEqual(0);
-    expect(topbarBox!.x + topbarBox!.width).toBeLessThanOrEqual(width);
-    const brand = topbar.getByRole("link", { name: "Open PUBMAXX landing page", exact: true });
-    if (largeText) await expect(topbar.locator(".mobileMapBrand")).toBeHidden();
-    const city = topbar.locator(".citySwitcherTrigger");
-    const controls = [
-      ...(largeText ? [] : [brand]),
-      city,
-      await mobileMapShellControl(page, "search"),
-      await mobileMapShellControl(page, "filters"),
-      await mobileMapShellControl(page, "more"),
-    ];
-    let previousRight = topbarBox!.x;
-    for (const control of controls) {
+    const dockBox = await page.locator(".exploreMapDock").boundingBox();
+    expect(dockBox).not.toBeNull();
+    expect(dockBox!.x).toBeGreaterThanOrEqual(0);
+    expect(dockBox!.x + dockBox!.width).toBeLessThanOrEqual(width);
+    for (const name of ["search", "area", "filters", "more"] as const) {
+      const control = await mobileMapShellControl(page, name);
+      await control.scrollIntoViewIfNeeded();
       await expectHitTarget(control);
       await expect(control).toHaveAccessibleName(/\S/);
       const box = await control.boundingBox();
-      expect(box!.x).toBeGreaterThanOrEqual(previousRight - 1);
-      expect(box!.x + box!.width).toBeLessThanOrEqual(topbarBox!.x + topbarBox!.width + 1);
-      expect(box!.y).toBeGreaterThanOrEqual(topbarBox!.y);
-      expect(box!.y + box!.height).toBeLessThanOrEqual(topbarBox!.y + topbarBox!.height + 1);
-      previousRight = box!.x + box!.width;
+      expect(box!.y).toBeGreaterThanOrEqual(dockBox!.y);
+      expect(box!.y + box!.height).toBeLessThanOrEqual(dockBox!.y + dockBox!.height + 1);
     }
-    if (!largeText) await expectWholeLabel(brand, brand.locator(".pubmaxxWordmarkLetters"));
-    await expectWholeLabel(city, city.locator(".citySwitcherLabelFull"));
     return;
   }
   // Map arrivals can replace the first keyed row between visibility and
@@ -190,7 +175,6 @@ for (const width of [1024, 1100, 1180, 1280, 1440, 1920]) {
           id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
           ownerId: ACCOUNTS.A.id,
           name: palName,
-          adultAttestedAt: now,
           muted: false,
           hidden: false,
           proposalPreferences: {},
@@ -198,7 +182,7 @@ for (const width of [1024, 1100, 1180, 1280, 1440, 1920]) {
           createdAt: now,
           updatedAt: now,
         };
-        await page.route("**/api/pub-pal", (route) => route.fulfill({ json: { pal, adultOnFile: true } }));
+        await page.route("**/api/pub-pal", (route) => route.fulfill({ json: { pal } }));
         await page.addInitScript((storedPal) => {
           localStorage.setItem("pubmax_account_owner", storedPal.ownerId);
           localStorage.setItem("pubmax_pub_pal_v1", JSON.stringify(storedPal));
@@ -353,16 +337,15 @@ for (const theme of ["light", "dark"] as const) {
           await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
           await expectPreviewState(page, width, selected);
           await expectDestinations(page, primary, destinations, iconOnly);
-          await expectMapClearance(page, width, fontSize === 32);
+          await expectMapClearance(page, width);
           if (width === 390 && selected) {
-            const topbarBox = await page.locator(".mobileMapTopbar").boundingBox();
             const pickerBox = await page.locator(".wildNightPreviewMobile").boundingBox();
             const chromeBox = await page.locator(".mobileMapChrome").boundingBox();
             const canvasBox = await page.locator(".mapStage > .mapCanvasWrap").boundingBox();
             expect(pickerBox).not.toBeNull();
             expect(chromeBox).not.toBeNull();
             expect(canvasBox).not.toBeNull();
-            expect(pickerBox!.y).toBeGreaterThanOrEqual(topbarBox!.y + topbarBox!.height - 1);
+            expect(pickerBox!.y).toBeGreaterThanOrEqual(chromeBox!.y - 1);
             expect(canvasBox!.y).toBeGreaterThanOrEqual(chromeBox!.y + chromeBox!.height - 1);
             expect(canvasBox!.height).toBeGreaterThan(0);
           }

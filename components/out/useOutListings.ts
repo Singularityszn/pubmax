@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useAuth } from "@/components/auth/AuthProvider";
 
 import { DEFAULT_CITY_ID, type CityId } from "@/lib/cities";
 import { outWindowToApiDay, type OutDayWindow } from "@/lib/outListings";
@@ -8,9 +9,11 @@ import { outAnswerView, outListingsHealth } from "@/lib/out/outStatus";
 import type { OutDay, OutResponse } from "@/lib/out/types";
 import { discardBody } from "@/lib/responseBody";
 import { loadSurfaceJson } from "@/lib/surfaceDataCache";
+import { authedActionFetch } from "@/lib/authedFetch";
 import { londonServiceDayRollover, PUBLIC_TONIGHT_FRESH_MS } from "@/lib/tonightListingCache";
 
 type HeldOutAnswer = {
+  viewer: string;
   day: OutDay;
   city: CityId;
   body: OutResponse | null;
@@ -43,11 +46,14 @@ export function useOutListings(
   options: { shareCurrentNight?: boolean } = {},
 ) {
   const apiDay = outWindowToApiDay(window);
-  const sharedTonight = window === "tonight" && options.shareCurrentNight === true;
+  const { accountRevision, providerAuthState } = useAuth();
+  const authenticated = providerAuthState === "authenticated";
+  const viewer = `${providerAuthState}:${accountRevision}`;
+  const sharedTonight = providerAuthState === "signed-out" && window === "tonight" && options.shareCurrentNight === true;
   const [answer, setAnswer] = useState<HeldOutAnswer | null>(null);
   const [generation, setGeneration] = useState(0);
   const view = outAnswerView(
-    answer && answer.city === city ? answer : null,
+    answer && answer.city === city && answer.viewer === viewer ? answer : null,
     apiDay,
   );
 
@@ -57,6 +63,7 @@ export function useOutListings(
   }, [setAnswer, setGeneration]);
 
   useEffect(() => {
+    if (providerAuthState === "unresolved") return;
     let cancelled = false;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), OUT_FETCH_TIMEOUT_MS);
@@ -74,31 +81,38 @@ export function useOutListings(
             requestNotBefore: rollover,
             validate: (body) => Array.isArray(body?.events),
           }, (body) => {
-            setAnswer({ day: apiDay, city, body, failed: false });
+            setAnswer({ viewer, day: apiDay, city, body, failed: false });
             return outListingsHealth(body).status === "ready" && body.venueMatch !== "unavailable";
           });
-          if (!cancelled && source === "failed") setAnswer({ day: apiDay, city, body: null, failed: true });
+          if (!cancelled && source === "failed") setAnswer({ viewer, day: apiDay, city, body: null, failed: true });
           return;
         }
-        const res = await fetch(url, { signal: controller.signal });
+        const res = authenticated
+          ? await authedActionFetch(url, { cache: "no-store", signal: controller.signal }, { requiresIdentity: true })
+          : await fetch(url, { signal: controller.signal });
         if (cancelled) {
           discardBody(res);
           return;
         }
         if (!res.ok) {
           discardBody(res);
-          setAnswer({ day: apiDay, city, body: null, failed: true });
+          setAnswer({ viewer, day: apiDay, city, body: null, failed: true });
           return;
         }
         const json = (await res.json()) as OutResponse;
         if (cancelled) return;
-        setAnswer({ day: apiDay, city, body: json, failed: false });
+        setAnswer({
+          viewer, day: apiDay, city, failed: false,
+          body: providerAuthState === "unavailable"
+            ? { ...json, openPlans: [], openPlansStatus: "degraded" }
+            : json,
+        });
       } catch {
         // Offline, DNS, a timeout abort: the reader is owed the same honest
         // line as a refused read, never day chips over an empty page with no
         // status, and never a skeleton that outlives the request behind it.
         if (cancelled) return;
-        setAnswer({ day: apiDay, city, body: null, failed: true });
+        setAnswer({ viewer, day: apiDay, city, body: null, failed: true });
       } finally {
         clearTimeout(timer);
       }
@@ -108,7 +122,7 @@ export function useOutListings(
       clearTimeout(timer);
       controller.abort();
     };
-  }, [apiDay, city, generation, sharedTonight]);
+  }, [apiDay, authenticated, city, generation, providerAuthState, sharedTonight, viewer]);
 
   return { ...view, retry };
 }

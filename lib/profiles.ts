@@ -93,6 +93,7 @@ export type PublicProfile = {
   workplace?: string;
   /** Public by design: the founding number, when this account holds one. */
   foundingMemberNumber?: number;
+  verifiedContributor?: true;
   /**
    * The account's own visible choice, public or private. ALWAYS present, so a
    * reader that has to word a private card never has to tell "public" from
@@ -262,7 +263,7 @@ export function formatCheapestPint(gbp: number | null): string {
  * "we could not look" are two findings, and a tile printing 0 for the second
  * one states a fact nobody measured, about somebody's own record.
  */
-export const UNCOUNTED_STAT = "Not counted";
+const UNCOUNTED_STAT = "Not counted";
 
 /**
  * One owner for how a TRI-STATE count reaches a stat face, shared by the

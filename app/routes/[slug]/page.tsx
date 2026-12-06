@@ -10,7 +10,7 @@ import CrawlReceiptGate from "@/components/wild/CrawlReceiptGate";
 import PintLineGate from "@/components/wild/PintLineGate";
 import { appPageTitle, metadataSiteName } from "@/lib/brandNaming";
 import { formatGbp } from "@/lib/formatGbp";
-import { listedPriceReceipt } from "@/lib/listedPriceReceipt";
+
 import {
   buildNamedRoute,
   namedRouteCrawl,
@@ -29,8 +29,8 @@ import { missingStopsText } from "@/lib/wildPintLineCrawl";
 import "@/components/listing/listing.css";
 
 // A named route page (SEO audit #2126, findings 15, 16 and 26): one curated
-// crawl, its stops in order, each stop's cheapest listed pint with its
-// publisher and read day, and the straight-line walk between stops. The
+// crawl, its stops in order, each stop's cheapest listed pint,
+// and the straight-line walk between stops. The
 // namespace is /routes; /crawls/[slug] belongs to user Crawl Stories.
 //
 // THIS DOCUMENT IS PRERENDERED (captain's decision, 30 Oct 2026, recorded in
@@ -86,10 +86,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 function stopMeta(stop: NamedRouteStop) {
   const place = `${[stop.address, stop.area].filter(Boolean).join(", ")}.`;
   const pint = stop.pint
-    ? `${displayDrinkName(stop.pint.drinkName)}. ${listedPriceReceipt({
-        priceSource: stop.pint.source ?? undefined,
-        priceObservedAt: stop.pint.readDay ?? undefined,
-      })}`
+    ? `${displayDrinkName(stop.pint.drinkName)}.`
     : "No listed price.";
   const leg = stop.legKm !== null ? `${straightLineMinutesLabel(stop.legKm)} from the stop before.` : null;
   return [place, pint, leg].filter(Boolean).join(" ");
@@ -118,7 +115,7 @@ export default async function NamedRoutePage({ params }: PageProps) {
         title={crawl.name}
         lede={plainDashes(crawl.blurb)}
         primary={
-          <Link prefetch={false} href={route.mapHref} aria-label={`Plan the ${crawl.name} crawl on the map`}>
+          <Link<string> prefetch={false} href={route.mapHref} aria-label={`Plan the ${crawl.name} crawl on the map`}>
             Plan this crawl
           </Link>
         }

@@ -15,6 +15,11 @@ import {
 import { defined } from "@/__tests__/helpers/defined";
 
 describe("resolveMapLogIntent", () => {
+  it("removes the drink and serving when the price reporting door closes", () => {
+    const search = clearMapLogIntentSearch("sel=pub-a&log=1&logDrink=Fixture+Ale&logMeasure=half&logMeasureLabel=");
+    expect(search).toBe("sel=pub-a");
+  });
+
   it("does nothing when the URL has no log intent", () => {
     expect(
       resolveMapLogIntent({

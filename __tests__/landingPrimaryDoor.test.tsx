@@ -71,44 +71,52 @@ afterEach(async () => {
   root = null;
   container.remove();
   vi.clearAllMocks();
+  vi.unstubAllGlobals();
   window.history.replaceState(null, "", "/");
 });
 
 describe("the landing hero's public price door", () => {
-  it("opens the sourced pub on the map without starting a Pint Drop", async () => {
+  it("offers the sourced pub and nearby link without asking the browser for location", async () => {
+    const query = vi.fn().mockResolvedValue({ state: "granted" });
+    const getCurrentPosition = vi.fn();
+    vi.stubGlobal("navigator", Object.create(navigator, {
+      permissions: { value: { query } },
+      geolocation: { value: { getCurrentPosition } },
+    }));
     await render(createElement(LandingHero, {
       card: {
         id: "venue-anchor", name: "The Anchor", area: "City of London", primaryBorough: "City of London",
         station: { name: "Blackfriars", zone: 1 }, priceGbp: 5, pintName: "a pint of Pravha",
         drinkHref: null, publisher: null, observedOn: null, standing: "none",
-        then: { priceGbp: 3, observedOn: "2013-07-14", source: { label: "Archive", url: "https://example.com" } },
-        movementLine: null, mapHref: "/map?sel=venue-anchor",
+        mapHref: "/map?sel=venue-anchor",
       },
-      archive: {},
       rail: [
-        { id: "venue-masque-haunt", name: "The Masque Haunt", area: "Islington", primaryBorough: "Islington", priceGbp: 2.99, hasThen: false },
-        { id: "venue-next", name: "The Next Pub", area: "City of London", primaryBorough: "City of London", priceGbp: 3.49, hasThen: false },
+        { id: "venue-masque-haunt", name: "The Masque Haunt", area: "Islington", primaryBorough: "Islington", priceGbp: 2.99 },
+        { id: "venue-next", name: "The Next Pub", area: "City of London", primaryBorough: "City of London", priceGbp: 3.49 },
       ],
     }));
 
     expect(container.querySelector(".lpPubName a")?.getAttribute("href")).toBe("/map?sel=venue-anchor");
+    expect(nearHref()).toBe("/near?locate=1");
+    expect(query).not.toHaveBeenCalled();
+    expect(getCurrentPosition).not.toHaveBeenCalled();
   });
 
   it("answers a first-time visitor in one tap, with no first-run gate in front", async () => {
-    await render(createElement(LandingHero, { card: null, archive: {}, rail: [] }));
+    await render(createElement(LandingHero, { card: null, rail: [] }));
 
     expect(nearHref()).toBe("/near?locate=1");
   });
 
   it("keeps /near for a returning visitor with the seen mark", async () => {
     markTourSeen();
-    await render(createElement(LandingHero, { card: null, archive: {}, rail: [] }));
+    await render(createElement(LandingHero, { card: null, rail: [] }));
 
     expect(nearHref()).toBe("/near?locate=1");
   });
 
   it("does not move when the seen mark is recorded", async () => {
-    await render(createElement(LandingHero, { card: null, archive: {}, rail: [] }));
+    await render(createElement(LandingHero, { card: null, rail: [] }));
     expect(nearHref()).toBe("/near?locate=1");
 
     await act(async () => {

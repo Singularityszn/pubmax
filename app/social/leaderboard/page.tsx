@@ -1,4 +1,8 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+
+import { isCrewId } from "@/lib/socialCrewsUi";
+import SocialAccountGate from "@/components/social/SocialAccountGate";
 
 import MatesBoardClient from "./MatesBoardClient";
 
@@ -10,6 +14,12 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function MatesBoardPage(): React.JSX.Element {
-  return <MatesBoardClient />;
+export default async function MatesBoardPage({ searchParams }: PageProps<"/social/leaderboard">) {
+  const { crew } = await searchParams;
+  if (crew !== undefined && !isCrewId(crew)) notFound();
+  return (
+    <SocialAccountGate returnTo={crew ? `/social/leaderboard?crew=${crew}` : "/social/leaderboard"}>
+      <MatesBoardClient key={crew ?? "mates"} crewId={crew} />
+    </SocialAccountGate>
+  );
 }

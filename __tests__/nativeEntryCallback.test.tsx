@@ -13,6 +13,7 @@ import {
   noteConsentRouteVisited,
 } from "@/lib/consentAnswerMoment";
 import { SESSION_ENTRY_CONSUMED_KEY } from "@/lib/entryDecision";
+import { listEnabledCities } from "@/lib/cities";
 import { markTourSeen } from "@/lib/firstRunTour";
 import {
   NATIVE_FIRST_RUN_DONE_KEY,
@@ -118,15 +119,17 @@ describe.each([false, true])("native callback, previously routed=%s", (routed) =
   });
 
   it("keeps ordinary React entry routing without counting the rewrite as a consent answer", async () => {
-    if (routed) localStorage.setItem(doneKey, "1");
+    if (routed) {
+      localStorage.setItem(doneKey, "1");
+      localStorage.setItem(PREFERRED_CITY_KEY, "glasgow");
+    }
     noteConsentRouteVisited("/");
     const container = document.createElement("div");
     document.body.append(container);
     root = createRoot(container);
     await act(() => root!.render(createElement(AppEntryRoute)));
-    if (routed) expect(replace).not.toHaveBeenCalled();
-    else expect(replace).toHaveBeenCalledWith("/onboarding");
-    const arrival = routed ? "/" : "/onboarding";
+    const arrival = routed ? "/map/glasgow" : "/onboarding";
+    expect(replace).toHaveBeenCalledWith(routed ? arrival + "#explore" : arrival);
     noteConsentRouteVisited(arrival);
     expect(sessionStorage.getItem(CONSENT_FIRST_ROUTE_KEY)).toBe(arrival);
     expect(sessionStorage.getItem(CONSENT_ANSWER_MOMENT_KEY)).toBeNull();
@@ -147,8 +150,7 @@ describe.each([false, true])("native callback, previously routed=%s", (routed) =
       localStorage,
       sessionStorage,
     });
-    if (routed) expect(replace).not.toHaveBeenCalled();
-    else expect(replace).toHaveBeenCalledWith("/onboarding");
+    expect(replace).not.toHaveBeenCalled();
     replace.mockClear();
     sessionStorage.clear();
     if (!routed) localStorage.removeItem(doneKey);
@@ -156,8 +158,7 @@ describe.each([false, true])("native callback, previously routed=%s", (routed) =
     document.body.append(container);
     root = createRoot(container);
     await act(() => root!.render(createElement(AppEntryRoute)));
-    if (routed) expect(replace).not.toHaveBeenCalled();
-    else expect(replace).toHaveBeenCalledWith("/onboarding");
+    expect(replace).not.toHaveBeenCalled();
     // Unmarked root errors remain outside callback validation's accepted scope.
     expect(readAuthCallbackAttempt(window.location.href)).toBeNull();
   });
@@ -165,7 +166,7 @@ describe.each([false, true])("native callback, previously routed=%s", (routed) =
 
 // Releases before the resumable journey stamped the routed mark when routing
 // STARTED, and stamped the tour mark only on Skip or Plan my night. An upgrade
-// must keep a finished device on the homepage and resume an interrupted one. The
+// must open Explore on a finished device and resume an interrupted journey. The
 // pre-paint script and the React entry must agree on every one of them.
 describe("upgrade from a release that marked routing start", () => {
   async function destinations(seed: () => void): Promise<Record<string, string[]>> {
@@ -185,6 +186,7 @@ describe("upgrade from a release that marked routing start", () => {
       } else {
         new Function("window", source)({
           Capacitor: { isNativePlatform: () => true },
+          document: { currentScript: { dataset: { entryCities: listEnabledCities().map(({ id }) => id).join(" ") } } },
           location: { pathname: path, hash: "", search: "", replace },
           localStorage,
           sessionStorage,
@@ -211,16 +213,16 @@ describe("upgrade from a release that marked routing start", () => {
   it.each([
     ["the current tour mark", () => markTourSeen()],
     ["the legacy tour mark", () => localStorage.setItem("pubmax-tour-v1-done", "1")],
-  ])("keeps a finished legacy journey on the homepage with %s on every entry path", async (_label, seedTour) => {
+  ])("opens Explore after a finished legacy journey with %s on every entry path", async (_label, seedTour) => {
     const seen = await destinations(() => {
       localStorage.setItem(NATIVE_FIRST_RUN_LEGACY_ROUTED_KEY, "1");
       seedTour();
     });
-    expect(seen).toEqual({ "/": [], "/app-entry": ["/"], React: [] });
+    expect(seen).toEqual({ "/": ["/map#explore"], "/app-entry": ["/map#explore"], React: ["/map#explore"] });
     expect(readNativeFirstRunStep()).toBeNull();
   });
 
-  it("finishes a resumed legacy journey on Skip, so the next launch opens the homepage", async () => {
+  it("finishes a resumed legacy journey on Skip, so the next launch opens Explore", async () => {
     localStorage.setItem(NATIVE_FIRST_RUN_LEGACY_ROUTED_KEY, "1");
     rememberNativeFirstRunStep("budget");
     markNativeFirstRunRouted();
@@ -229,7 +231,7 @@ describe("upgrade from a release that marked routing start", () => {
     const seen = await destinations(() => {
       for (const [key, value] of Object.entries(done)) localStorage.setItem(key, value);
     });
-    expect(seen).toEqual({ "/": [], "/app-entry": ["/"], React: [] });
+    expect(seen).toEqual({ "/": ["/map#explore"], "/app-entry": ["/map#explore"], React: ["/map#explore"] });
   });
 
   it("does not resume a new journey from the tour mark alone", async () => {

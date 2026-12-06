@@ -14,6 +14,7 @@ import { profileStore } from "@/lib/profileStore";
 import {
   SOCIAL_REPORT_KINDS,
   SOCIAL_REPORT_REASONS,
+  URGENT_SOCIAL_REPORT_REASONS,
   validIdempotencyKey,
   type SocialReportKind,
   type SocialReportReason,
@@ -131,11 +132,11 @@ async function body(request: Request): Promise<Record<string, unknown> | null> {
 }
 
 function isUrgentReport(input: Record<string, unknown>): boolean {
-  return input.action === "report" && (input.reason === "threat" || input.reason === "doxxing");
+  return input.action === "report" && URGENT_SOCIAL_REPORT_REASONS.includes(input.reason as SocialReportReason);
 }
 
 function bypassesSocialFreeze(action: unknown): boolean {
-  return action === "report" || action === "moderate" || action === "report_resolution";
+  return action === "remove_comment" || action === "report" || action === "moderate" || action === "report_resolution";
 }
 
 async function writeActor(
@@ -189,7 +190,12 @@ export async function GET(request: Request): Promise<Response> {
           : publicApiError("Choose a post.", "INVALID_REQUEST", 400, { headers: { "Cache-Control": "private, no-store" } });
       case "comments": {
         if (!postId) return publicApiError("Choose a post.", "INVALID_REQUEST", 400, { headers: { "Cache-Control": "private, no-store" } });
-        const comments = await socialInteractionStore().listComments(access.actor, postId, paging);
+        const rawParentId = url.searchParams.get("parentId");
+        const parentId = id(rawParentId);
+        if (rawParentId !== null && !parentId) {
+          return publicApiError("Choose a comment.", "INVALID_REQUEST", 400, { headers: { "Cache-Control": "private, no-store" } });
+        }
+        const comments = await socialInteractionStore().listComments(access.actor, postId, parentId ? { ...paging, parentId } : paging);
         return privateJson({
           ...comments,
           items: await dropWithdrawnAuthors(comments.items, (comment) => comment.author.handle),
@@ -292,6 +298,18 @@ export async function DELETE(request: Request): Promise<Response> {
   }
 }
 
+async function createCommentResponse(actor: Actor, input: Record<string, unknown>, idempotencyKey: string | null) {
+  const postId = id(input.postId);
+  const parentId = id(input.parentId);
+  if (!postId || (input.parentId !== undefined && !parentId) || !validIdempotencyKey(idempotencyKey)) {
+    throw new SocialInteractionStoreError("INVALID_INTERACTION", "Comment request is not valid.");
+  }
+  const comment = await socialInteractionStore().createComment(actor, postId, {
+    body: input.body as string, idempotencyKey, ...(parentId ? { parentId } : {}),
+  });
+  return privateJson({ comment }, { status: 202 });
+}
+
 export async function POST(request: Request): Promise<Response> {
   const input = await body(request);
   if (!input || typeof input.action !== "string") return publicApiError("Request body is not valid.", "MALFORMED_REQUEST", 400, { headers: { "Cache-Control": "private, no-store" } });
@@ -302,11 +320,14 @@ export async function POST(request: Request): Promise<Response> {
   if ("response" in access) return access.response;
   const idempotencyKey = request.headers.get("idempotency-key");
   try {
-    if (input.action === "comment" && allowedKeys(input, ["action", "postId", "body"])) {
-      const postId = id(input.postId);
-      if (!postId || !validIdempotencyKey(idempotencyKey)) throw new SocialInteractionStoreError("INVALID_INTERACTION", "Comment request is not valid.");
-      const comment = await socialInteractionStore().createComment(access.actor, postId, { body: input.body as string, idempotencyKey });
-      return privateJson({ comment }, { status: 202 });
+    if (input.action === "comment" && allowedKeys(input, ["action", "postId", "body", "parentId"])) {
+      return await createCommentResponse(access.actor, input, idempotencyKey);
+    }
+    if (input.action === "remove_comment" && allowedKeys(input, ["action", "id"])) {
+      const commentId = id(input.id);
+      if (!commentId) throw new SocialInteractionStoreError("INVALID_INTERACTION", "Choose a comment.");
+      await socialInteractionStore().removeComment(access.actor, commentId);
+      return privateJson({ ok: true });
     }
     if (input.action === "quote" && allowedKeys(input, ["action", "postId", "body", "visibility"])) {
       const postId = id(input.postId);

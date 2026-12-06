@@ -188,6 +188,17 @@ function leagueDeps(store: LeagueDependencies["store"], overrides: Partial<Leagu
 }
 
 describe("readLeague", () => {
+  it("uses each viewer relationship for memory points", async () => {
+    const { store, id } = await leagueOfFive();
+    const board = await readLeague(VIEWER, id, leagueDeps(store, {
+      relationship: async (_viewer, member) => member.handle === "ada" ? "mutual" : "other",
+      standing: async (_member, scope) => ({ status: "ready", total: scope === "self" ? 3 : scope === "mutual" ? 2 : 1, level: 1, visited: new Set() }),
+    }));
+    expect(board?.rows.find((row) => row.handle === "me")?.total).toBe(3);
+    expect(board?.rows.find((row) => row.handle === "ada")?.total).toBe(2);
+    expect(board?.rows.find((row) => row.handle === "bo")?.total).toBe(1);
+  });
+
   it.each(["me", "bo"])("withholds all district claims when %s has incomplete visits", async (degraded) => {
     const { store, id } = await leagueOfFive();
     const board = await readLeague(VIEWER, id, leagueDeps(store, {

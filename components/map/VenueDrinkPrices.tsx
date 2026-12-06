@@ -1,13 +1,11 @@
 "use client";
 
 import CommunityPriceReport from "@/components/map/CommunityPriceReport";
-import { priceBand, priceBandAreaForVenue, priceBandClass } from "@/lib/priceBand";
-import { ClaimBadge } from "@/components/map/venueInspectorBits";
+import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
+
 import PriceBadge from "@/components/PriceBadge";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
 import {
-  communityStampLabel,
-  communityTrustNote,
   type CommunityPrice,
 } from "@/lib/communityPrice";
 import {
@@ -20,7 +18,7 @@ import {
   drinkLensEmptyVenueNote,
   type VenuePriceReadStatus,
 } from "@/lib/mapExperienceLens";
-import { COMMUNITY_PRICE_NOTE } from "@/lib/venues";
+
 import { formatPrice } from "@/lib/venues";
 
 import "./venueDrinkPrices.css";
@@ -39,9 +37,7 @@ import "./venueDrinkPrices.css";
  * inviting a contribution.
  *
  * Deliberately UNGATED, like the row it replaces: this is what people reported,
- * so an uncorroborated or aged-out figure still shows here in full. What it
- * never does is imply the map moved with it - `communityTrustNote` says where
- * each figure actually stands.
+ * so an uncorroborated or aged-out figure still shows here in full.
  */
 export default function VenueDrinkPrices({
   venueId,
@@ -56,9 +52,6 @@ export default function VenueDrinkPrices({
   communityPrices,
   onLogPrice,
   canLog,
-  priceRevealMotionClass = "",
-  revealRecord = false,
-  revealRecordLate = false,
 }: {
   venueId: string;
   venueName: string;
@@ -79,11 +72,6 @@ export default function VenueDrinkPrices({
    * time, because one pub may never offer the same price twice.
    */
   laneLoggedPriceShown?: boolean;
-  /**
-   * True when the price area below prints a figure nobody logged here (listed,
-   * sourced or baseline). The price is the answer, so it is read first and
-   * `VenueDrinkAbsence` says what drinkers have not logged under it.
-   */
   absenceBelowPrice?: boolean;
   /**
    * True when the Overview's price area below already renders the ONE price
@@ -99,9 +87,6 @@ export default function VenueDrinkPrices({
   onLogPrice: () => void;
   /** False where this venue takes no community price (a bar, a restaurant). */
   canLog: boolean;
-  priceRevealMotionClass?: string;
-  revealRecord?: boolean;
-  revealRecordLate?: boolean;
 }) {
   const ordered = orderVenueDrinkPrices(rows, activeLane);
   const [lead, ...rest] = ordered;
@@ -132,49 +117,14 @@ export default function VenueDrinkPrices({
   return (
     <section
       className="venueDrinkPrices"
-      aria-label={`Drink prices logged at ${venueName}`}
+      aria-label={`Drink prices at ${venueName}`}
     >
       {lead ? (
         <div className="contributorPrice communityPriceRow">
-          <span className={priceRevealMotionClass || undefined}>
-            <ClaimBadge kind="contributor" /> Logged by a PUBMAXXER
-          </span>
           <PriceBadge variant="current" band={beerBand(lead.category, lead.price.priceGbp)}>
             {formatPrice(lead.price.priceGbp)}
           </PriceBadge>
-          <small
-            className={
-              [
-                "communityPriceStamp",
-                priceRevealMotionClass,
-                revealRecord ? "venueRevealRecord" : "",
-              ]
-                .filter(Boolean)
-                .join(" ") || undefined
-            }
-            data-reveal-delay={revealRecord && !revealRecordLate ? "0" : undefined}
-          >
-            {lead.label} · {communityStampLabel(lead.price.submittedAt)}
-          </small>
-          {communityTrustNote(lead.price) ? (
-            <small
-              className={
-                [
-                  "communityPriceStanding",
-                  priceRevealMotionClass,
-                  revealRecord ? "venueRevealRecord" : "",
-                ]
-                  .filter(Boolean)
-                  .join(" ") || undefined
-              }
-              data-reveal-delay={revealRecord && !revealRecordLate ? "1" : undefined}
-            >
-              {communityTrustNote(lead.price)}
-            </small>
-          ) : null}
-          <small className={`communityPriceNote ${priceRevealMotionClass}`.trim()}>
-            {COMMUNITY_PRICE_NOTE}
-          </small>
+          <small className="venueDrinkPriceTag">{lead.label}</small>
           <CommunityPriceReport
             price={lead.price}
             communityPrices={communityPrices}
@@ -188,21 +138,15 @@ export default function VenueDrinkPrices({
       {rest.length > 0 ? (
         <ul className="venueDrinkPricesList">
           {rest.map((row) => {
-            const standing = communityTrustNote(row.price);
             return (
               <li key={`${venueId}-${row.category}`} className="venueDrinkPriceRow">
                 <span className="venueDrinkPriceTag">{row.label}</span>
-                <span
-                  className={`venueDrinkPriceFigure ${priceBandClass(beerBand(row.category, row.price.priceGbp))}`.trim()}
+                <PriceBadge
+                  className="venueDrinkPriceFigure"
+                  band={beerBand(row.category, row.price.priceGbp)}
                 >
                   {formatPrice(row.price.priceGbp)}
-                </span>
-                <span className="venueDrinkPriceStamp">
-                  {communityStampLabel(row.price.submittedAt)}
-                </span>
-                {standing ? (
-                  <span className="venueDrinkPriceStanding">{standing}</span>
-                ) : null}
+                </PriceBadge>
                 <CommunityPriceReport
                   price={row.price}
                   communityPrices={communityPrices}
@@ -237,10 +181,6 @@ export default function VenueDrinkPrices({
   );
 }
 
-/**
- * The lane's absence line on its own, for under a price nobody logged here. It
- * says "by a drinker", so it never reads as denying the figure above it.
- */
 export function VenueDrinkAbsence({
   rows,
   activeLane,
@@ -252,10 +192,10 @@ export function VenueDrinkAbsence({
   laneNoun: string;
   readStatus: VenuePriceReadStatus;
 }) {
-  if (orderVenueDrinkPrices(rows, activeLane).some((row) => row.inActiveLane)) return null;
+  if (readStatus === "ready" || orderVenueDrinkPrices(rows, activeLane).some((row) => row.inActiveLane)) return null;
   return (
     <p className="venueDrinkAbsence" role="status">
-      {drinkLensEmptyVenueNote(laneNoun, readStatus, true)}
+      {drinkLensEmptyVenueNote(laneNoun, readStatus)}
     </p>
   );
 }

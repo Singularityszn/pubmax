@@ -17,7 +17,6 @@ import { useFocusTrap } from "@/lib/useFocusTrap";
 import { discardBody } from "@/lib/responseBody";
 
 import MessageAvatar from "./MessageAvatar";
-import { useMessageAdultGate } from "./useMessageAdultGate";
 import {
   recipientRows,
   useMessageRecipientSearch,
@@ -35,39 +34,47 @@ type DialogProps = {
   suggestedRecipients: MessageRecipient[];
 };
 
-function RecipientResults({ rows, selected, busy, onToggle }: {
+function RecipientResults({ rows, selected, busy, onToggle, onMessage }: {
   rows: MessageRecipient[];
   selected: MessageRecipient[];
   busy: boolean;
   onToggle: (recipient: MessageRecipient) => void;
+  onMessage?: (recipient: MessageRecipient) => void;
 }) {
   return (
     <div className="messagesNewGroupResults" aria-label="People">
       {rows.map((person) => {
         const chosen = selected.some((recipient) => recipient.handle === person.handle);
         return (
-          <button
-            key={person.handle}
-            type="button"
-            className="messagesNewGroupResult"
-            aria-label={`${chosen ? "Remove" : "Add"} @${person.handle}`}
-            aria-pressed={chosen}
-            disabled={busy || (!chosen && selected.length >= MAX_RECIPIENTS)}
-            onClick={() => onToggle(person)}
-          >
-            <MessageAvatar handle={person.handle} avatarUrl={person.avatarUrl} />
-            <span className="messagesNewGroupResultText">
-              <span className="messagesNewGroupResultName">
-                {person.displayName || `@${person.handle}`}
+          <div key={person.handle} className="messagesRecipientRow">
+            <button
+              type="button"
+              className="messagesNewGroupResult"
+              aria-label={`${onMessage ? "Message" : chosen ? "Remove" : "Add"} @${person.handle}`}
+              aria-pressed={onMessage ? undefined : chosen}
+              disabled={busy || (!chosen && selected.length >= MAX_RECIPIENTS)}
+              onClick={() => onMessage ? onMessage(person) : onToggle(person)}
+            >
+              <MessageAvatar handle={person.handle} avatarUrl={person.avatarUrl} />
+              <span className="messagesNewGroupResultText">
+                <span className="messagesNewGroupResultName">
+                  {person.displayName || `@${person.handle}`}
+                </span>
+                {person.displayName ? (
+                  <span className="messagesNewGroupResultHandle">@{person.handle}</span>
+                ) : null}
               </span>
-              {person.displayName ? (
-                <span className="messagesNewGroupResultHandle">@{person.handle}</span>
-              ) : null}
-            </span>
-            <span className="messagesNewGroupResultCheck" aria-hidden="true">
-              {chosen ? "✓" : ""}
-            </span>
-          </button>
+              {onMessage ? <span className="messagesRecipientChat" aria-hidden="true">Chat</span> : (
+                <span className="messagesNewGroupResultCheck" aria-hidden="true">
+                  {chosen ? "✓" : ""}
+                </span>
+              )}
+            </button>
+            {onMessage ? (
+              <button type="button" className="messagesRecipientAdd" aria-label={`Add @${person.handle}`}
+                title={`Add @${person.handle} to a group`} disabled={busy} onClick={() => onToggle(person)}>+</button>
+            ) : null}
+          </div>
         );
       })}
     </div>
@@ -89,7 +96,7 @@ function SearchStatus({ status, error, count, hasSuggestions, onRetry }: {
       </button>
     </div>
   );
-  const line = status === "loading" ? "Searching people" :
+  const line = status === "opening" ? "Starting conversation" : status === "loading" ? "Searching people" :
     status === "ready" && count === 0 ? "No people found. Try another handle." :
       status === "idle" && !hasSuggestions ? "Type at least two characters of a handle." : "";
   return <p className="messagesNewGroupStatus" role="status">{line}</p>;
@@ -102,7 +109,6 @@ export default function MessageRecipientDialog({
   const [title, setTitle] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const { fromRefusal, adultGateDialog } = useMessageAdultGate();
   // Capture before the input's autofocus, so closing restores the compose door.
   const [focusOrigin] = useState<HTMLElement | null>(() =>
     typeof document !== "undefined" && document.activeElement instanceof HTMLElement ?
@@ -149,10 +155,10 @@ export default function MessageRecipientDialog({
   const group = selected.length >= 2;
   const ready = Boolean(handle) && (group || (allowDirect && selected.length === 1));
 
-  async function create() {
-    if (!ready || createRef.current || !liveRef.current) return;
-    const [onlyRecipient] = selected;
-    const payload = group ? {
+  async function create(recipient?: MessageRecipient) {
+    if ((!ready && !recipient) || !handle || createRef.current || !liveRef.current) return;
+    const onlyRecipient = recipient ?? selected[0];
+    const payload = !recipient && group ? {
       action: "open-group",
       handle,
       participants: selected.map((person) => person.handle),
@@ -178,8 +184,6 @@ export default function MessageRecipientDialog({
       const body: unknown = await response.json().catch(() => null);
       if (!current()) return;
       if (!response.ok) {
-        // The age gate is answered on the spot, and the open runs again.
-        if (fromRefusal(body, () => void create())) return;
         setError(offlineOrMessage(errorMessageFrom(body, OPEN_FAILURE)));
         return;
       }
@@ -263,12 +267,14 @@ export default function MessageRecipientDialog({
         </div>
         <p className="messagesNewGroupHint">
           {selected.length >= MAX_RECIPIENTS ? "Eleven people selected. Remove someone to add another." :
-            allowDirect ? "Choose someone to chat, or several people for a group." :
+            allowDirect && selected.length === 0 ? "Tap a person to chat. Use + to start a group." :
+              allowDirect ? "Choose someone to chat, or several people for a group." :
               "Choose at least two people for your group."}
         </p>
-        <SearchStatus status={search.status} error={search.error} count={rows.length}
+        <SearchStatus status={busy ? "opening" : search.status} error={search.error} count={rows.length}
           hasSuggestions={rows.length > 0} onRetry={search.retry} />
-        <RecipientResults rows={rows} selected={selected} busy={busy} onToggle={toggle} />
+        <RecipientResults rows={rows} selected={selected} busy={busy} onToggle={toggle}
+          onMessage={allowDirect && selected.length === 0 ? (person) => void create(person) : undefined} />
         {group || !allowDirect ? (
           <>
             <label className="messagesNewGroupLabel" htmlFor={`${fieldId}-title`}>
@@ -281,14 +287,15 @@ export default function MessageRecipientDialog({
         ) : null}
         {error ? <p className="messagesNewGroupError" role="alert">{error}</p> : null}
         <div className="messagesNewGroupActions">
-          <button type="button" className="messagesNewGroupCreate" disabled={!ready || busy}
-            onClick={() => void create()}>
-            {busy ? "Starting" : group || !allowDirect ? "Create group" : "Chat"}
-          </button>
+          {selected.length > 0 || !allowDirect ? (
+            <button type="button" className="messagesNewGroupCreate" disabled={!ready || busy}
+              onClick={() => void create()}>
+              {busy ? "Starting" : group || !allowDirect ? "Create group" : "Chat"}
+            </button>
+          ) : null}
           <button type="button" className="messagesNewGroupCancel" onClick={close}>Cancel</button>
         </div>
       </section>
-      {adultGateDialog}
     </div>
   );
 }

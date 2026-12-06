@@ -11,8 +11,7 @@ any rule is how two pages come to answer one question two ways:
 - `PRICED_LANDING_PUBLICATION_FLOORS` - the floor table, one row per family.
 - `publishablePricedRows` - the ONE decision that `null` means "no page exists",
   so the route, `generateStaticParams` and the sitemap cannot disagree.
-- `formatPricedLandingPublisherStatus` and `pricedLandingCountLabel` - the two
-  sentences these pages print about provenance and coverage.
+- `pricedLandingCountLabel` - the coverage sentence these pages print.
 - `pricedLandingAreaMapCta` and `pricedLandingLogCta` - one decision each
   answers the href AND the label, so a CTA's words cannot describe a link it no
   longer carries.
@@ -29,7 +28,7 @@ Drink-tag formatting uses `formatDrinkTagName` in
 
 `components/drinks/PricedLandingRows.tsx` is the matching ONE list component.
 Both content components render it, so `role="list"`, the rank's presentational
-marking, the ledger link, the publisher disclosure and the optional row action
+marking, the ledger link and the optional row action
 cannot drift between the two pages. `components/drinks/drinkBrandDirectory.css`
 is the ONE stylesheet; there are no per-route stylesheets and no alias class
 names, because ~24 unstyled aliases were a half-finished share.

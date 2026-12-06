@@ -278,7 +278,7 @@ export default function DrinkWall() {
             ) : signedOut ? (
               <p className="drinkWallSignInPrompt">
                 {DRINK_WALL_SIGN_IN_LINE}{" "}
-                <Link href={drinkWallSignInHref("/wall")}>Sign in</Link>
+                <Link<string> href={drinkWallSignInHref("/wall")}>Sign in</Link>
               </p>
             ) : null}
           </div>
@@ -338,7 +338,7 @@ export default function DrinkWall() {
                     Add a photo
                   </button>
                 ) : signedOut ? (
-                  <Link href={drinkWallSignInHref("/wall")}>Sign in to add one</Link>
+                  <Link<string> href={drinkWallSignInHref("/wall")}>Sign in to add one</Link>
                 ) : undefined
               }
             >

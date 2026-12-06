@@ -38,14 +38,14 @@ export default function ThenVsNowCard({ item }: ThenVsNowCardProps) {
       ? `No change from the earlier ${formatPrice(item.thenGbp)} price.`
       : `${dir === "up" ? "Up" : "Down"} ${formatPrice(abs)} (${pctAbs.toFixed(
           0,
-        )}%) from the earlier ${formatPrice(item.thenGbp)} price, community-reported.`;
+        )}%) from the earlier ${formatPrice(item.thenGbp)} price.`;
 
   const DirIcon = dir === "up" ? ArrowUpRight : dir === "down" ? ArrowDownRight : Minus;
 
   return (
     <article className="tvnCard" data-reveal>
       <h3 className="tvnName">
-        <Link prefetch={false} href={href} className="tvnLink">
+        <Link<string> prefetch={false} href={href} className="tvnLink">
           {item.venueName}
         </Link>
       </h3>

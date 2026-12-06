@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
 
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
-import { expectMapLoadingFrameReleased, expectMobileMapShellReady } from "./helpers/mobileMapShell";
+import { paintedPoints } from "./helpers/mapCameraProbe";
+import { expectMapLoadingFrameReleased, mobileMapShellControl } from "./helpers/mobileMapShell";
 import { storeThemeChoice } from "./helpers/themeClock";
 
 test.use({ serviceWorkers: "block" });
@@ -23,12 +24,20 @@ for (const theme of ["light", "dark"] as const) {
       await installDeterministicMapBasemap(page);
       await page.goto("/map?wild=0");
       await expectMapLoadingFrameReleased(page);
-      await expectMobileMapShellReady(page);
+      const area = await mobileMapShellControl(page, "area");
       await page.evaluate(() => document.fonts.ready);
       await expect(page.locator("html")).toHaveAttribute("data-text-scale", "large");
-      const city = page.locator(".mobileMapTopbar .citySwitcherLabelFull");
-      const pub = page.locator(".mapPeekName");
+      const city = area.locator("span");
+      const pub = page.locator(".explorePinOpen strong");
       await expect(city).toHaveText("London");
+      await expect(async () => {
+        if (await pub.count()) return;
+        const marks = await paintedPoints(page);
+        const mark = marks.find(candidate => candidate.kind === "pin") ?? marks[0];
+        expect(mark).toBeDefined();
+        if (mark) await page.mouse.click(mark.x, mark.y);
+        await expect(pub).toBeVisible({ timeout: 1_000 });
+      }).toPass({ timeout: 45_000 });
       await expect(pub).toHaveText(/\S/);
       await page.screenshot({ path: info.outputPath("large-text-map.png") });
       await info.attach("large-text-map", { path: info.outputPath("large-text-map.png"), contentType: "image/png" });

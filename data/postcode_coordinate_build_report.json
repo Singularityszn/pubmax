@@ -1,13 +1,13 @@
 {
   "inputs": {
     "data/pint_prices_canonical_enriched.csv": {
-      "sha256": "a4d4b1da25605265bb9f34ea82844c65d1f39001d1124e270cbb500232a5348f"
+      "sha256": "4f6e8c6ee618f106bb292d4a81f4e1b08c4cf42dcddce91817804f3a946cc6ba"
     },
     "data/borough_embedded_pint_prices.csv": {
-      "sha256": "b30a2ee71abc0324d844f823bc0483d702cd0d8628d7e5569903f39559f52284"
+      "sha256": "a577bc9e8a69c9326c96d3af2c4c320a4e9a96506b69029940e64f56a6ea427d"
     },
     "data/pub_page_pint_prices.csv": {
-      "sha256": "29eaff7b6b9bf019674f5f4113833f8a8aa1322736e556a98833c36acbf7bde8"
+      "sha256": "a226bd2016a1a7a8aa5e6e9db4630e56da071bd911844ef3bcbc99908b7145f7"
     },
     "data/osm/uk/uk_osm_pubs.json": {
       "sha256": "47fef146de4891913ad555bc37833381b21466625ec0214dcdb690ee06cc46ee"
@@ -378,7 +378,7 @@
   ],
   "output": {
     "path": "data/pint_prices_app_dataset.csv",
-    "sha256": "475437bb9db2fcd4c5f08b3caafe6862d1d2090d147c1c75a09251d8f2c2b03c",
+    "sha256": "c2747a49262e05deca887bccade66e1fd69f2aafa907517c7cb9b1e479df5a9e",
     "rows": 3084
   }
 }

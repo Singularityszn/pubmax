@@ -45,12 +45,8 @@ There is no separate app deploy, no migration, and no database change.
 Reading is untouched: every `GET` keeps serving, so the feed, profiles, stories,
 plans, and discovery all render normally.
 
-One read pauses with the freeze on purpose: the **signed-out London lane** on
-`/social` (`GET /api/social/posts?lane=london` and its photo door). It is the
-widest read Social has, so the freeze withholds it while signed-in readers
-keep reading. `socialLondonLaneOpen` in `lib/socialLondonLane.server.ts` owns
-this. Unfreezing opens it again. The [Social screen contract](design/LAUNCH_SCREENS.md#social-action-order)
-owns the public sections that remain visible while this lane is paused.
+Social reads keep their normal account checks during a freeze.
+See the [Social screen contract](design/LAUNCH_SCREENS.md#social-action-order).
 
 These **safety and legal floors stay OPEN even while frozen** and were wired to
 sit outside the guard on purpose:
@@ -63,6 +59,9 @@ sit outside the guard on purpose:
   Extra keys stay frozen.
 - **Social reporting and moderation** (`report`, `moderate` and
   `report_resolution` on `POST /api/social/interactions`).
+- **Removing your own Social comment** (`remove_comment` on
+  `POST /api/social/interactions`). See the [interaction contract](WRITE_SURFACE_CERTIFICATION.md#appapisocialinteractions---verified-social-interactions-and-governance-route-80)
+  for authentication, target checks and rate limits.
 - **Reporting** a pint drop (`action: "report"` on `POST /api/pint-drops`).
 - **Reporting** a message (`action: "report"` on `POST /api/messages/[id]`).
 - **Moderation** actions you take as owner (`restore` / `keep_hidden` on

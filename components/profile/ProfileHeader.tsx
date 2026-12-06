@@ -1,5 +1,6 @@
 "use client";
 
+import { PROFILE_CRAWLS_SECTION } from "@/lib/authorCrawlList";
 import type { Route } from "next";
 import { MapPin } from "lucide-react";
 import Link from "next/link";
@@ -24,6 +25,8 @@ import {
   type ProfileStats,
 } from "@/lib/profiles";
 import type { PublicSocialLink } from "@/lib/socialConnections";
+import VerifiedContributorMark from "./VerifiedContributorMark";
+import VerifiedContributorShare from "./VerifiedContributorShare";
 
 type ProfileHeaderProps = {
   profile: Profile;
@@ -37,9 +40,12 @@ type ProfileHeaderProps = {
   memories?: number;
   followers?: number;
   following?: number;
+  posts?: number;
   drops?: readonly ProfileDrop[];
   actions?: ReactNode;
   sectionLinks?: { timeline: boolean; crawls: boolean; memories: boolean };
+  verifiedContributor?: boolean;
+  showContributorShare?: boolean;
 };
 
 /**
@@ -65,7 +71,7 @@ function ProfileStatTile({
   return (
     <div className="profileStat" role="listitem">
       {href && !sampled ? (
-        <Link className="profileStatLink" data-pressable href={href} aria-label={`${label}: ${value}. ${hint}.`}>
+        <Link<string> className="profileStatLink" data-pressable href={href} aria-label={`${label}: ${value}. ${hint}.`}>
           {content}
         </Link>
       ) : <div className="profileStatLink" aria-label={`${label}: ${value}.`}>{content}</div>}
@@ -134,9 +140,12 @@ function ProfileHeaderCard({
   memories,
   followers,
   following,
+  posts,
   drops,
   actions,
   sectionLinks,
+  verifiedContributor,
+  showContributorShare,
 }: Omit<ProfileHeaderProps, "viewerState">) {
   const { handle, displayName, homeCity, bio, avatarUrl, foundingMemberNumber } = profile;
 
@@ -161,6 +170,27 @@ function ProfileHeaderCard({
     typeof memories === "number" ? memories : stats.memoriesPosted ?? 0;
 
   const earnedBadges: Badge[] = pintStatsUnavailable ? [] : computeBadges(drops, stats).filter((b) => b.earned);
+
+  const followStats = (
+    <>
+      {typeof followers === "number" ? (
+        <ProfileStatTile
+          label="Followers"
+          value={followers}
+          href={profileHref("/people/followers")}
+          hint="See who follows this handle"
+        />
+      ) : null}
+      {typeof following === "number" ? (
+        <ProfileStatTile
+          label="Following"
+          value={following}
+          href={profileHref("/people/following")}
+          hint="See who this handle follows"
+        />
+      ) : null}
+    </>
+  );
 
   return (
     <header className={`profileHeader${showCover ? " profileHeaderWithCover" : ""}`}>
@@ -230,6 +260,13 @@ function ProfileHeaderCard({
 
         <ProfileSocialLinks links={socialLinks ?? []} />
 
+        {verifiedContributor ? (
+          <div className="verifiedContributorProfile">
+            <VerifiedContributorMark explain />
+            {showContributorShare ? <VerifiedContributorShare /> : null}
+          </div>
+        ) : null}
+
         {earnedBadges.length ? (
           <ul className="profileBadges" aria-label="Badges earned">
             {earnedBadges.map((badge) => (
@@ -247,6 +284,13 @@ function ProfileHeaderCard({
         ) : null}
       </div>
 
+      {typeof posts === "number" ? (
+        <div className="profileStats profileSocialStats" role="list" aria-label="Social statistics">
+          <ProfileStatTile label="Posts" value={posts} href={profileHref("#posts")} hint="Open Social posts" />
+          {followStats}
+        </div>
+      ) : null}
+
       {/* A statistic opens only a section this page can render. Private or
           absent sections keep their figures without a destination. */}
       <div className="profileStats" role="list" aria-label="Profile statistics">
@@ -262,27 +306,12 @@ function ProfileHeaderCard({
           href={sectionLinks?.timeline ? profileHref("#timeline") : undefined}
           hint="Open the pint timeline"
         />
-        {typeof followers === "number" ? (
-          <ProfileStatTile
-            label="Followers"
-            value={followers}
-            href={profileHref("/people/followers")}
-            hint="See who follows this handle"
-          />
-        ) : null}
-        {typeof following === "number" ? (
-          <ProfileStatTile
-            label="Following"
-            value={following}
-            href={profileHref("/people/following")}
-            hint="See who this handle follows"
-          />
-        ) : null}
+        {typeof posts !== "number" ? followStats : null}
         <ProfileStatTile
           label="Crawls"
           value={formatStatCount(crawlsPosted)}
-          href={sectionLinks?.crawls ? profileHref("#crawl-stories") : undefined}
-          hint="Open the published crawls"
+          href={sectionLinks?.crawls ? profileHref(`#${PROFILE_CRAWLS_SECTION}`) : undefined}
+          hint="Open the crawls"
         />
         <ProfileStatTile
           label="Memories"

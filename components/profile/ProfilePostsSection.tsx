@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import SocialPostCard from "@/components/social/SocialPostCard";
+import SocialMediaTiles from "@/components/social/SocialMediaTiles";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import EmptyState from "@/components/ui/empty-state";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { discardBody } from "@/lib/responseBody";
@@ -12,10 +14,8 @@ import type { SocialPostDTO } from "@/lib/socialPosts";
 import "@/app/social/social.css";
 
 // A PERSON'S POSTS, ON THEIR PROFILE. The Social posts they wrote, read
-// through `GET /api/social/posts?author=`, which owns the rule: public for any
-// verified reader, friends for a mutual, everything for the owner, and a
-// hidden-name post for the owner alone. This section sits beside "Moments"
-// (the Pint Drop timeline) and does not replace it.
+// through `GET /api/social/posts?author=`, which checks the profile and each
+// post's audience. This section sits beside the Pint Drop timeline.
 //
 // It speaks only when it has something true to say. A reader Social does not
 // admit (signed out, not yet 18-checked, Social closed) sees nothing here,
@@ -23,14 +23,16 @@ import "@/app/social/social.css";
 
 type LoadState = "loading" | "ready" | "hidden" | "error";
 
-type PostPage = { posts: SocialPostDTO[]; nextCursor: string | null };
+type PostPage = { posts: SocialPostDTO[]; nextCursor: string | null; totalCount: number | null };
 
 function readPage(value: unknown): PostPage | null {
   if (!value || typeof value !== "object") return null;
-  const page = value as { posts?: unknown; nextCursor?: unknown };
+  const page = value as { posts?: unknown; nextCursor?: unknown; totalCount?: unknown };
   if (!Array.isArray(page.posts)) return null;
   const nextCursor = typeof page.nextCursor === "string" ? page.nextCursor : null;
-  return { posts: page.posts as SocialPostDTO[], nextCursor };
+  const totalCount = typeof page.totalCount === "number" && Number.isSafeInteger(page.totalCount) && page.totalCount >= 0
+    ? page.totalCount : null;
+  return { posts: page.posts as SocialPostDTO[], nextCursor, totalCount };
 }
 
 function authorHref(handle: string, cursor: string | null): string {
@@ -39,21 +41,23 @@ function authorHref(handle: string, cursor: string | null): string {
   return `/api/social/posts?${params.toString()}`;
 }
 
-export default function ProfilePostsSection({
-  authorHandle,
-  isOwn,
-}: {
-  authorHandle: string;
-  isOwn: boolean;
-}) {
+type Props = { authorHandle: string; isOwn: boolean; onCountChange: (count: number | null) => void };
+
+export default function ProfilePostsSection(props: Props) {
   const { user, accountRevision } = useAuth();
+  if (!user) return null;
+  return <ProfilePosts key={`${user.id}:${accountRevision}:${props.authorHandle}`} {...props} />;
+}
+
+function ProfilePosts({ authorHandle, isOwn, onCountChange }: Props) {
   const [state, setState] = useState<LoadState>("loading");
   const [posts, setPosts] = useState<SocialPostDTO[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const requestId = useRef(0);
-  const signedIn = Boolean(user);
+  const more = useRef<AbortController | null>(null);
+  const [view, setView] = useState("grid");
 
   const load = useCallback(async (cursor: string | null, signal: AbortSignal): Promise<PostPage | "hidden"> => {
     const response = await authedActionFetch(authorHref(authorHandle, cursor), {
@@ -76,9 +80,9 @@ export default function ProfilePostsSection({
   }, [authorHandle]);
 
   useEffect(() => {
-    if (!signedIn) return;
     const id = ++requestId.current;
     const controller = new AbortController();
+    onCountChange(null);
     load(null, controller.signal)
       .then((page) => {
         if (requestId.current !== id) return;
@@ -88,23 +92,36 @@ export default function ProfilePostsSection({
         }
         setPosts(page.posts);
         setNextCursor(page.nextCursor);
+        onCountChange(page.totalCount);
         setState("ready");
       })
       .catch((error: unknown) => {
         if (error instanceof DOMException && error.name === "AbortError") return;
-        if (requestId.current === id) setState("error");
+        if (requestId.current === id) {
+          setState("error");
+        }
       });
-    return () => controller.abort();
-  }, [accountRevision, attempt, load, signedIn]);
+    return () => {
+      requestId.current += 1;
+      controller.abort();
+      more.current?.abort();
+    };
+  }, [attempt, load, onCountChange]);
 
   const loadMore = useCallback(() => {
     if (!nextCursor || loadingMore) return;
     const id = requestId.current;
     setLoadingMore(true);
     const controller = new AbortController();
+    more.current = controller;
     load(nextCursor, controller.signal)
       .then((page) => {
-        if (requestId.current !== id || page === "hidden") return;
+        if (requestId.current !== id) return;
+        if (page === "hidden") {
+          onCountChange(null);
+          setState("hidden");
+          return;
+        }
         setPosts((current) => {
           const seen = new Set(current.map((post) => post.id));
           return [...current, ...page.posts.filter((post) => !seen.has(post.id))];
@@ -112,12 +129,25 @@ export default function ProfilePostsSection({
         setNextCursor(page.nextCursor);
       })
       .catch(() => {
-        if (requestId.current === id) setState("error");
+        if (requestId.current === id) {
+          onCountChange(null);
+          setState("error");
+        }
       })
-      .finally(() => setLoadingMore(false));
-  }, [load, loadingMore, nextCursor]);
+      .finally(() => {
+        if (requestId.current !== id) return;
+        more.current = null;
+        setLoadingMore(false);
+      });
+  }, [load, loadingMore, nextCursor, onCountChange]);
 
-  if (!signedIn || state === "hidden") return null;
+  if (state === "hidden") return null;
+  const hasMedia = posts.some((post) => post.photo || post.video || post.extraPhotos?.some((photo) => photo.moderationState === "approved"));
+  const postList = (
+    <div className="socialPostList">
+      {posts.map((post) => <SocialPostCard key={post.id} post={post} interactive />)}
+    </div>
+  );
 
   return (
     <section id="posts" className="profilePosts" aria-labelledby="profile-posts-title" aria-busy={state === "loading" || loadingMore}>
@@ -143,9 +173,16 @@ export default function ProfilePostsSection({
         </div>
       ) : (
         <div className="socialPostList">
-          {posts.map((post) => (
-            <SocialPostCard key={post.id} post={post} interactive />
-          ))}
+          {hasMedia ? (
+            <Tabs value={view} onValueChange={setView} className="profilePostsViews">
+              <TabsList aria-label="Posts view">
+                <TabsTrigger value="grid" className="min-h-[var(--control-height)]">Grid</TabsTrigger>
+                <TabsTrigger value="list" className="min-h-[var(--control-height)]">List</TabsTrigger>
+              </TabsList>
+              <TabsContent value="grid"><SocialMediaTiles posts={posts} /></TabsContent>
+              <TabsContent value="list">{postList}</TabsContent>
+            </Tabs>
+          ) : postList}
           {nextCursor ? (
             <button type="button" className="socialLoadMore" onClick={loadMore} disabled={loadingMore}>
               {loadingMore ? "Loading…" : "Show more posts"}

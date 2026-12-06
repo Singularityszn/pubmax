@@ -6,7 +6,7 @@ import "./cityStatusBanner.css";
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, CloudRain, Info, Sun, TrainFront, X } from "lucide-react";
 
-import { CITY_STATUS_UNSOURCED_LABEL, cityStatusSignalSource } from "@/lib/cityStatusSignalSource";
+import PublisherCredit from "@/components/areanews/PublisherCredit";
 import { loadSurfaceJson, SURFACE_JUST_READ_MS } from "@/lib/surfaceDataCache";
 import { firstHttp } from "@/lib/httpUrl";
 import { useStaggeredRead } from "@/lib/useStaggeredRead";
@@ -234,17 +234,6 @@ export function groupSignalsByKind(signals: Signal[] | undefined): SignalGroup[]
   }));
 }
 
-function formatAsOfLabel(asOf: string | null | undefined): string {
-  if (!asOf) return "CityMCP";
-  const parsed = Date.parse(asOf);
-  if (!Number.isFinite(parsed)) return "CityMCP";
-  const time = new Date(parsed).toLocaleTimeString("en-GB", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-  return `Updated ${time} · CityMCP`;
-}
-
 function hasStatusContent(data: StatusResponse): boolean {
   return (data.signals?.length ?? 0) > 0 || Boolean(data.weather) || (data.tubeLines?.length ?? 0) > 0;
 }
@@ -405,7 +394,6 @@ export default function CityStatusBanner({ cityId, viewedArea = null, allowCityw
         >
           <div className="cityStatusSignalSheetHead">
             <strong>London live</strong>
-            <span className="cityStatusSignalSheetMeta">{formatAsOfLabel(data.asOf)}</span>
             <button
               type="button"
               className="cityStatusSignalSheetClose"
@@ -436,36 +424,25 @@ export default function CityStatusBanner({ cityId, viewedArea = null, allowCityw
             <div className="cityStatusSignalGroup" key={group.kind}>
               <h4 className="cityStatusSignalGroupLabel">{group.label}</h4>
               <ul className="cityStatusSignalList">
-                {group.signals.map((s, i) => {
-                  const source = cityStatusSignalSource(s.sourceUrl);
-                  return (
-                    <li className="cityStatusSignalRow" key={`${group.kind}-${i}`}>
-                      <span className="cityStatusSignalRowIcon" aria-hidden="true">
-                        {iconFor(
-                          group.kind === "transport" ? "tube" : "signal",
-                          String(s.severity ?? "info").toLowerCase(),
-                        )}
-                      </span>
-                      <div className="cityStatusSignalRowBody">
-                        <p className="cityStatusSignalRowHeadline">{s.headline}</p>
-                        {s.timeWindow || (s.areas && s.areas.length > 0) ? (
-                          <p className="cityStatusSignalRowMeta">
-                            {[s.timeWindow, s.areas?.join(", ")].filter(Boolean).join(" · ")}
-                          </p>
-                        ) : null}
-                        <p className="cityStatusSignalRowSource">
-                          {source ? (
-                            <a href={source.href} target="_blank" rel="noreferrer noopener">
-                              {source.label}
-                            </a>
-                          ) : (
-                            <span>{CITY_STATUS_UNSOURCED_LABEL}</span>
-                          )}
+                {group.signals.map((s, i) => (
+                  <li className="cityStatusSignalRow" key={`${group.kind}-${i}`}>
+                    <span className="cityStatusSignalRowIcon" aria-hidden="true">
+                      {iconFor(
+                        group.kind === "transport" ? "tube" : "signal",
+                        String(s.severity ?? "info").toLowerCase(),
+                      )}
+                    </span>
+                    <div className="cityStatusSignalRowBody">
+                      <p className="cityStatusSignalRowHeadline">{s.headline}</p>
+                      {s.timeWindow || (s.areas && s.areas.length > 0) ? (
+                        <p className="cityStatusSignalRowMeta">
+                          {[s.timeWindow, s.areas?.join(", ")].filter(Boolean).join(" · ")}
                         </p>
-                      </div>
-                    </li>
-                  );
-                })}
+                      ) : null}
+                      <PublisherCredit className="cityStatusSignalRowSource" sourceUrl={s.sourceUrl} />
+                    </div>
+                  </li>
+                ))}
               </ul>
             </div>
           ))}

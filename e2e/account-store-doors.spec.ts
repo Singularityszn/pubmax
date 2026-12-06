@@ -9,7 +9,7 @@ import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 //         require it, and `docs/STORE_READINESS.md` already promises both stores
 //         it is in the submitted build.
 // GAP 3 — privacy, terms and the support contact reachable INSIDE the shell,
-//         which starts on /tonight (`SHELL_START_PATH`) and need never open `/`.
+//         which opens Explore and need never open `/`.
 // GAP 4 — one sign-in action, and it is a real link on the You tab. Compact
 //         Sign in also lives in the phone bar (`.authUserNav`); the full
 //         signed-in row is desktop-only (`.siteNavBar .authUser:not(.authUserNav)`).

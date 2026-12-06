@@ -22,8 +22,7 @@
 ## 1. App Store Optimisation (ASO)
 
 The copy lives in `lib/storeListing.ts` with each store's character limit beside
-it, and `__tests__/storeAssets.test.ts` holds every field to its limit and to
-the rules below. Edit it there; this section is the paste sheet and the
+it. Edit it there; this section is the paste sheet and the
 reasoning.
 
 **What each store actually indexes.** The two are not the same shape, and copy
@@ -85,8 +84,7 @@ month.
 matters the day this is localised: a Japanese or Arabic keyword spends two or
 three bytes on a character this English field spends one on.
 
-Three rules produced that string, and `__tests__/storeAssets.test.ts` now holds
-all three.
+Three rules produced that string.
 
 1. **Single words, not phrases.** Apple builds the combinations itself across
    the name, the subtitle and this field. The old string carried "pub crawl"
@@ -133,7 +131,6 @@ submission pack.
 Both stores use `STORE_LISTING_FIELDS.description` from
 [`lib/storeListing.ts`](../lib/storeListing.ts). Use that value for submission.
 `STORE_LISTING_LIMITS.description` owns the length limit.
-`__tests__/storeAssets.test.ts` checks that the description fits.
 
 ### What this pass changed, and why
 
@@ -142,8 +139,8 @@ run against the product on `main` rather than against the previous draft.
 
 - **"Last orders" is gone.** It sat in both old versions for a month and the
   app has never held a last-orders time for any pub. The only "last orders"
-  string in the tree is the 404 joke. `__tests__/storeAssets.test.ts` now fails
-  if it comes back. What the app does hold is the last train
+  string in the tree is the 404 joke.
+  What the app does hold is the last train
   (`lib/lastTrainBadge.ts`), and that is what the copy says.
 - **The price loop is in it.** The landing page's one primary action is "Log
   what you paid" (`docs/design/LAUNCH_SCREENS.md`), and the old copy never
@@ -208,7 +205,7 @@ Answer as follows. Everything not listed is None / No.
 | **Capability: Messaging and Chat** | **Yes** (`/messages`, a one-to-one thread with photo and pub attachments) |
 | **Capability: Advertising** | No |
 | In-app control: Parental Controls | None |
-| In-app control: Age Assurance | The app takes every account to be an adult on one recorded tap (`accountIsAdult`, `lib/socialLaunch.ts`). Declare it as the self-assertion it is, not as verification. |
+| In-app control: Age Assurance | The app has no age-confirmation step. See the [account rules](../README.md#pub-pal-age-requirements). |
 | Made for Kids | No |
 
 **Expected result: 18+.** Frequent alcohol references alone produce 18+.
@@ -221,6 +218,9 @@ moderation, blocking, account deletion and a public support contact. All five
 exist (`lib/siteContact.mjs` owns the address); make sure a reviewer can reach
 each one without an account where the surface allows it. The support mailbox
 itself must answer before submission: see section 8, "Before either store".
+
+Social photos and videos publish without content screening. Users can report content
+and block accounts in the app. Staff can remove reported content.
 
 ### Google Play (IARC questionnaire)
 
@@ -253,10 +253,10 @@ These are derived from the actual code, not aspirations. File references are inl
 | Precise location | **Yes, only when the user asks for a location feature.** For nearby listings, conditions, transport and journey options, the app rounds a viewer point to three decimal places before network egress. That is about 70 to 110 metres in London and still falls within Apple and Google Play's precise-location definitions. Request handlers use it ephemerally. Crew live location sends the full fix. The [privacy policy](../app/privacy/page.tsx) owns its consent, access and retention rules. | Yes for crew live location (an Open Crew seat is bound to an account). No for the rounded requests. | No | App functionality | `lib/geo.ts` owns the three-decimal egress seam. `/api/whats-on`, `/api/tonight-conditions`, `/api/last-train`, `/api/tfl-disruption`, and `/api/citymcp/journey` process the rounded point. TfL, CityMCP, and a user-opened Google Maps journey can receive that rounded point for the requested result. Crew live location is `lib/planLiveLocationShare.ts`, `/api/plans/[id]/live-location` and migration 0226. `app/privacy/page.tsx` lists each path. |
 | Product interaction / usage data | **Yes, only after the user opts in.** A closed set of named UI events with allow-listed fixed-schema props, plus browser, operating system, device type, screen and viewport size, referrer, campaign parameters, and Web Vitals. | No (pseudonymous device profile only) | No | Analytics | `lib/analytics.ts`: consent-gated (default off), honours Do Not Track, forwards to PostHog EU ingest only when consent is granted; `lib/analyticsEvents.ts` owns closed property schemas with no coordinates or free text. |
 | Pseudonymous analytics id | Yes, only after opt-in | No (contains no account or contact data) | No | Analytics | `lib/analytics.ts` `anonymousAnalyticsId()`: an `anon_` UUID created only once consent is `granted`, stored in localStorage and used as PostHog's persistent device identity across page loads and sessions. |
-| Device/web push delivery material | Yes, when the user enables notifications | Yes for message alerts, through an account and session binding. The public registry has no identity column. | No | App functionality (public pushes and private message alerts) | [Push registration and delivery scopes](WEB_PUSH.md), `lib/messageNotificationStore.ts` and migration 0242. Message-alert preferences, chat mutes and delivery claims are also account-linked. |
+| Device/web push delivery material | Yes, when the user enables notifications | Yes for message and follower alerts, through an account and session binding. The public registry has no identity column. | No | App functionality (public pushes, private message alerts and follower alerts) | [Push registration and delivery scopes](WEB_PUSH.md), `lib/messageNotificationStore.ts` and migrations 0242 and 0293. Message-alert preferences, chat mutes and delivery claims are also account-linked. |
 | Photos | When a person publishes a photo or sends one for a bill or board price check. Moment drafts stay on the phone. The privacy notice describes the photo checks and what they retain. | Tied to that content only, not to a real-world identity | No | User content | `lib/momentDraft.ts` keeps Moment drafts in IndexedDB/localStorage on the device; `lib/nightMomentMedia.ts` uploads on publish. `app/privacy/page.tsx` describes bill and board checks. See [the native wrap guide](CAPACITOR_WRAP.md) for camera and photo-library permissions. |
 | Email address | Only if the user signs in, supplies an area-demand contact, or requests the payday pint email | Yes (it is the contact) | No | App functionality for sign-in and area-demand contact. Advertising or marketing for the optional payday pint email. | Sign-in uses `components/auth/AuthProvider.tsx`. Area-demand contact uses `app/api/area-demand/route.ts`. The [payday pint guide](EMAIL_CAPTURE.md) owns signup and delivery controls. The [privacy notice](../app/privacy/page.tsx) owns retention and erasure terms. |
-| Account identity | A handle is required for a Social profile. Date of birth and private name, gender and sex are optional. | Yes | No | App functionality, including age access | `app/api/identity/onboarding/route.ts` and `lib/privateIdentityStore.ts` store private details. `lib/profiles.ts` owns the public handle. |
+| Account identity | A handle is required for a Social profile. Date of birth and private name, gender and sex are optional. | Yes | No | App functionality | `app/api/identity/onboarding/route.ts` and `lib/privateIdentityStore.ts` store private details. `lib/profiles.ts` owns the public handle. |
 | Messages and other text | People can send messages and submit other content, including posts, notes and Pal prompts. Pal prompts and confirmed memories go to the selected AI provider. | Yes where account-linked | No | App functionality | `app/privacy/page.tsx` describes message and Pal handling. `lib/messagesStore.ts` and `app/api/pub-pal/chat/route.ts` are entry points. |
 | Audio (voice) | Only while the user talks to Pub Pal by voice. The microphone streams to ElevenLabs (`api.elevenlabs.io`) for that conversation. PUBMAXXING stores no audio. The checked-in agent config requests `record_voice: false` and `zero_retention_mode: true`. Nobody has verified that the live ElevenLabs agent carries those settings, and the voice-token field `retention: "provider_default"` is a fixed label that does not read them. Run `npm run pubpal:agent -- --check --base-url https://pubmaxxing.com` and confirm the live ElevenLabs retention settings before either store form is submitted. | Yes (it belongs to the signed-in conversation) | No | App functionality | `components/pubpal/PubPalVoiceSession.tsx` is the only module that imports the ElevenLabs SDK. The microphone is declared as `NSMicrophoneUsageDescription` in `ios/App/App/Info.plist` and as `RECORD_AUDIO` in `android/app/src/main/AndroidManifest.xml`. `scripts/pubpal/create-elevenlabs-agent.mjs` holds the requested provider privacy settings. `app/privacy/page.tsx` names ElevenLabs under AI features. |
 
@@ -274,7 +274,8 @@ Declare the following. Everything else: Not Collected.
 
 - **Data Used to Track You:** None.
 - **Data Linked to You:** Contact Info > Email Address, purpose App Functionality and [Developer's Advertising or Marketing](https://developer.apple.com/app-store/app-privacy-details/). See the Email address row above for the collection paths. Contact Info > Name (optional private full name), Identifiers > User ID (account ID and handle), Other Data > Other Data Types (optional date of birth, gender and sex), and User Content > Emails or Text Messages and Other User Content, purpose App Functionality. User Content > Photos or Videos (a published Moment, a pub wall or Drink Wall photo, or a photo on a logged price), purpose App Functionality. User Content > Audio Data (Pub Pal voice, streamed to ElevenLabs as the conversation provider), purpose App Functionality. Location > Precise Location (crew live location, only when a member turns it on for a night), purpose App Functionality.
-- **Data Not Linked to You:** Identifiers > Device ID (public native push token), purpose App Functionality. Usage Data > Product Interaction (opt-in analytics), purpose Analytics. Browser message subscriptions are separate from native push. See the push row above for their account linkage.
+- **Data Not Linked to You:** Usage Data > Product Interaction (opt-in analytics), purpose Analytics.
+- **Push identifiers:** Declare Identifiers > Device ID for App Functionality. Use the account linkage in the [push row above](#what-the-app-collects).
 - **Location processing:** declare Precise Location because three decimal places is about 70 to 110 metres, and because crew live location sends the full fix. Mark it optional, linked, not used for tracking, and used for App Functionality. Confirm current processor retention terms in App Store Connect before submission.
 
 ### Google Play Data safety form
@@ -298,7 +299,7 @@ Declare the following. Everything else: Not Collected.
 
 **What a deletion keeps, and both stores are told plainly:** we keep the prices, and we remember these accounts and what they logged, so a departed account's contributions stay up with the handle taken off them while a private ledger only we can read (`public.account_retention_ledger`, migration `0150`) records which deleted account logged which of them. Answer Play's "Can users request data deletion?" and Apple's account-deletion review question with that sentence, because a reviewer who reads `/privacy` and then finds a public price still on a pub's sheet is owed the reason in advance.
 
-**Where the in-app door is:** You tab, Account settings, **Delete account**, then **Delete my account**. `components/profile/DeleteAccountCard.tsx` calls `DELETE /api/account`. See [`lib/accountDeletion.server.ts`](../lib/accountDeletion.server.ts) for deletion order and failure handling. The words on the confirm step and on the public page are the same constants (`lib/accountDeletion.ts`), so the two cannot promise different things. A reviewer probing the account flow finds it in three taps from the tab bar.
+**Where the in-app door is:** The [You and sign-in guide](../README.md#features) owns account access. In **Account settings**, choose **Delete account**, then **Delete my account**. `components/profile/DeleteAccountCard.tsx` calls `DELETE /api/account`. See [`lib/accountDeletion.server.ts`](../lib/accountDeletion.server.ts) for deletion order and failure handling. The confirmation and public page share the retention statements in `lib/accountDeletion.ts`.
 
 ---
 
@@ -340,8 +341,7 @@ BASE=http://localhost:3100 npm run gen:store-screenshots
 
 Output is `public/store-assets/screenshots/<size>/`, one folder per store size,
 each with its shots and a `manifest.json` carrying the caption to paste beside
-each one. `__tests__/storeAssets.test.ts` reads the PNG headers, so a shot at
-the wrong pixel size fails rather than being discovered in the upload form.
+each one.
 
 Two things the generator refuses on purpose. It will not shoot a `next dev`
 server, because the dev overlay badge paints straight onto the phone tab bar.
@@ -400,8 +400,7 @@ scroll past the third shot, so the first three carry the listing.
   higher: the price argument has to land first.
 
 Any caption change must also be made in the description or the promotional text
-if it contradicts them, and `__tests__/storeAssets.test.ts` holds every size to
-the same shot list, so the three manifests cannot disagree.
+if it contradicts them.
 
 ### Required device sizes
 
@@ -421,8 +420,7 @@ required iPhone class, and App Store Connect scales it down for the rest:
 
 *Worth doing, not blocking:* rendering the 6.9" set natively at 1320x2868 would
 be sharper than letting Apple scale 1290x2796 up on a 17 Pro Max. That is a
-generator change (`REQUIRED_SIZES` in `__tests__/storeAssets.test.ts` pins the
-current pair) and belongs to the iOS worker, not to this pass.
+generator change and belongs to the iOS worker, not to this pass.
 
 **Google Play.** Minimum two, maximum **eight** phone screenshots, 16:9 or 9:16,
 minimum 320px and maximum 3840px on any side, PNG or JPEG with no alpha. The
@@ -448,8 +446,7 @@ librsvg resolves `font-family` through the machine's own font stack, so an SVG
 master asking for Space Grotesk renders in whatever face happens to be
 installed and says nothing about having done so. The banner is rendered by the
 same satori path the OG cards use (`scripts/gen-store-assets.mjs`), which is
-handed the repo's own font file. Do not reintroduce an SVG master for it;
-`__tests__/storeAssets.test.ts` fails if one appears.
+handed the repo's own font file. Do not reintroduce an SVG master for it.
 
 ---
 
@@ -467,7 +464,7 @@ handed the repo's own font file. Do not reintroduce an SVG master for it;
 | `play-adaptive-background.svg` | 1024 | Play adaptive background: solid white, deliberately flat (parallax layer). |
 | `splash.svg` | 2732 | Splash: ink-deep field (kept per #523), centred coral X at scale 0.28, faint glow. One splash serves light and dark. |
 
-Colour and geometry are pinned to `lib/ogBrand.tsx` / `docs/BRAND_MARK.md` by `__tests__/storeAssets.test.ts` (hexes, canonical double-struck X endpoints, white icon tile, no ember, no `<text>`, flat background layer).
+Colour and geometry follow `lib/ogBrand.tsx` / `docs/BRAND_MARK.md` (hexes, canonical double-struck X endpoints, white icon tile, no ember, no `<text>`, flat background layer).
 
 ### PNG export set (committed, `public/store-assets/png/`)
 

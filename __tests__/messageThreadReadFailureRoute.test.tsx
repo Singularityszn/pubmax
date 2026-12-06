@@ -67,6 +67,7 @@ let routes: typeof import("@/app/api/messages/[id]/route");
 let storeModule: typeof import("@/lib/messagesStore");
 let photoDeps: typeof import("@/lib/messagePhotoRoute.server");
 const state = { failRead: false, failMembership: false, schema: false, empty: false,
+  receiptError: null as { code: string; message: string } | null, preMigration: false,
   unknown: false, outsider: false, group: false, failGroupMembers: false, status: 400, mutations: [] as string[], endpoints: [] as string[] };
 
 function json(response: ServerResponse, body: unknown, status = 200): void {
@@ -95,6 +96,12 @@ beforeAll(async () => {
       return json(response, []);
     }
     if (path === "/rest/v1/rpc/check_rate_limit") return json(response, false);
+    if (path === "/rest/v1/rpc/record_conversation_message_page") {
+      if (state.receiptError) return json(response, state.receiptError, 400);
+      if (state.preMigration) return json(response, { code: "PGRST202", message: "Page receipt function is not in the schema cache" }, 404);
+      response.writeHead(204).end();
+      return;
+    }
     if (path === "/rest/v1/conversations") {
       if (state.failMembership) return json(response, { code: "57014", message: "Synthetic membership read failure" }, 400);
       if (state.unknown) return json(response, []);
@@ -108,11 +115,15 @@ beforeAll(async () => {
     // Nobody in these cases has deleted the chat.
     if (path === "/rest/v1/conversation_deletions") return json(response, []);
     if (path === "/rest/v1/messages" && request.method === "GET") {
+      if (state.preMigration && url.searchParams.get("select")?.includes("visibility_sequence_text")) {
+        return json(response, { code: "42703", message: "column messages.visibility_sequence_text does not exist" }, 400);
+      }
       if (state.schema) return json(response, { code: "42P01", message: 'relation "public.messages" does not exist' }, 400);
       if (state.failRead) return json(response, { code: "57014", message: "Synthetic retryable read failure" }, state.status);
       if (state.empty) return json(response, []);
       return json(response, [{ id: MESSAGE, conversation_id: CONVERSATION, sender_handle: FRIEND,
         body: "Meet at seven", created_at: AT, read_at: AT, flagged_at: null,
+        ...(state.preMigration ? {} : { visibility_sequence_text: "1" }),
         attachment_kind: null, attachment_payload: null }]);
     }
     return json(response, { message: `Unimplemented fixture endpoint: ${path}` }, 503);
@@ -143,6 +154,8 @@ beforeEach(async () => {
   (await import("@/lib/surfaceDataCache")).clearSurfaceCache();
   state.failRead = false;
   state.failMembership = false;
+  state.receiptError = null;
+  state.preMigration = false;
   state.schema = false;
   state.empty = false;
   state.unknown = false;
@@ -188,6 +201,7 @@ it("keeps loaded messages when a transient durable read fails through the real G
   expect(host.textContent).toContain("Meet at seven");
   expect(bridge.responses.at(-1)?.status).toBe(200);
 
+  state.mutations = [];
   state.failRead = true;
   state.status = 503;
   await act(async () => {
@@ -201,11 +215,46 @@ it("keeps loaded messages when a transient durable read fails through the real G
 });
 
 
-function getThread(): Promise<Response> {
-  return routes.GET(new Request(`http://localhost/api/messages/${CONVERSATION}?handle=${HANDLE}`, {
+function getThread(beforeSequence?: string): Promise<Response> {
+  const page = beforeSequence ? `&beforeSequence=${beforeSequence}` : "";
+  return routes.GET(new Request(`http://localhost/api/messages/${CONVERSATION}?handle=${HANDLE}${page}`, {
     headers: { authorization: "Bearer messages-owner" },
   }), { params: Promise.resolve({ id: CONVERSATION }) });
 }
+
+// The page receipt contract requires a retryable failure, never a loaded page,
+// when persistence fails. The oracle is the delete-what-I-saw acceptance rule.
+it.each([
+  { group: false, beforeSequence: undefined },
+  { group: false, beforeSequence: "2" },
+  { group: true, beforeSequence: undefined },
+  { group: true, beforeSequence: "2" },
+])("rejects an unrecorded page and allows retry ($group, $beforeSequence)", async ({ group, beforeSequence }) => {
+  state.group = group;
+  state.receiptError = { code: "57014", message: "Synthetic page receipt failure" };
+  const failed = await getThread(beforeSequence);
+  expect(failed.status).toBe(503);
+  expect(await failed.json()).toMatchObject({ code: "UNAVAILABLE", retryable: true });
+
+  state.receiptError = null;
+  const retried = await getThread(beforeSequence);
+  expect(retried.status).toBe(200);
+  expect(await retried.json()).toMatchObject({ messages: [{ id: MESSAGE, visibilitySequence: "1" }] });
+});
+
+it("preserves thread reads before the sequence migration", async () => {
+  state.preMigration = true;
+  const response = await getThread();
+  expect(response.status).toBe(200);
+  expect(await response.json()).toMatchObject({ messages: [{ id: MESSAGE, body: "Meet at seven" }] });
+});
+
+it("refuses a sequenced page when the receipt function is unavailable", async () => {
+  state.receiptError = { code: "PGRST202", message: "Page receipt function is not in the schema cache" };
+  const response = await getThread();
+  expect(response.status).toBe(503);
+  expect(await response.json()).toMatchObject({ code: "UNAVAILABLE", retryable: true });
+});
 
 it("returns retryable 503 when durable membership cannot be read", async () => {
   state.failMembership = true;
@@ -260,7 +309,6 @@ it("refuses a photo before Storage or moderation when the participation read fai
   const forbidden = vi.fn(() => { throw new Error("Photo processing must not start"); });
   photoDeps.__setMessagePhotoRouteDepsForTest({
     storage: { upload: forbidden, readBack: forbidden, remove: forbidden, sign: forbidden },
-    moderation: forbidden,
   });
   const bytes = await readFile(resolve(process.cwd(), "e2e/fixtures/bill.jpg"));
   const boundary = "messages-photo-fixture";

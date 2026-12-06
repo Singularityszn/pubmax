@@ -11,7 +11,6 @@ import {
   editorialOglAttributionForSource,
   editorialSnapshotIsStale,
   editorialThisWeekItems,
-  editorialViaChip,
   type EditorialSnapshot,
 } from "@/lib/editorial";
 import { loadEditorialSnapshot } from "@/lib/editorialLoader";
@@ -67,7 +66,7 @@ export function EditorialRailView({
                   {OUT_RETRY_LABEL}
                 </button>
               ) : (
-                <Link prefetch={false} href={OUT_MAP_WAY.href}>
+                <Link<string> prefetch={false} href={OUT_MAP_WAY.href}>
                   {OUT_MAP_WAY.label}
                 </Link>
               )
@@ -92,19 +91,18 @@ export function EditorialRailView({
                   {item.title}
                 </a>
                 {item.excerpt ? <p className="editorialRailExcerpt">{item.excerpt}</p> : null}
-                <p className="editorialRailCredit">
-                  <span className="editorialRailChip">{editorialViaChip(item.attribution_label)}</span>
-                  {ogl ? (
+                {ogl ? (
+                  <p className="editorialRailCredit">
                     <a
                       className="editorialRailOgl"
                       href={ogl.url}
                       rel="license noopener noreferrer"
                       target="_blank"
                     >
-                      {ogl.label}
+                      {item.attribution_label}. {ogl.label}
                     </a>
-                  ) : null}
-                </p>
+                  </p>
+                ) : null}
               </li>
             );
           })}

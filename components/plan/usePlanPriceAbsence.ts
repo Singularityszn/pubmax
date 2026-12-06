@@ -6,9 +6,9 @@ import { usePublicPricePresence } from "@/components/usePublicPricePresence";
 import type { PlanVenueOption } from "@/lib/planVenueOptions";
 import { priceStandingFigure, priceStandingFor } from "@/lib/priceTier";
 import { zonePriceEstimate } from "@/lib/zonePriceEstimate";
-import { zoneLabel, type ZonePintIndex } from "@/lib/zones";
+import type { ZonePintIndex } from "@/lib/zones";
 
-export type StopZoneEstimate = { stamp: { text: string; bandClass: string }; label: string } | null;
+export type StopZoneEstimate = { stamp: { text: string; bandClass: string }; pence: number; label: string } | null;
 
 export function stopZoneEstimate(
   stop: DraftStop,
@@ -18,7 +18,11 @@ export function stopZoneEstimate(
   if (stop.selectedDrinkPriceEvidence || typeof stop.estimatedPintPricePence === "number" || venue?.hasRecordedPrice !== false) return null;
   const estimate = zonePriceEstimate(venue?.zone, zoneIndex);
   const text = estimate ? priceStandingFigure(priceStandingFor({ estimate })) : null;
-  return estimate && text ? { stamp: { text, bandClass: "" }, label: `${zoneLabel(estimate.zone)} estimate` } : null;
+  return estimate && text ? {
+    stamp: { text, bandClass: "" },
+    pence: Math.round(estimate.priceGbp * 100),
+    label: "Pint price",
+  } : null;
 }
 
 export function usePlanPriceAbsence(
@@ -37,5 +41,5 @@ export function usePlanPriceAbsence(
     .filter(([, value]) => value === "absent").map(([id]) => id)), [presence]);
   const priceStops = useMemo(() => stops.map((stop) => stop.priceKind === "estimated" && !publicPriceAbsent.has(stop.venueId)
     ? { ...stop, estimatedPintPricePence: undefined, priceKind: undefined } : stop), [stops, publicPriceAbsent]);
-  return { priceStops, publicPriceAbsent };
+  return { priceStops, publicPriceAbsent, venueById };
 }

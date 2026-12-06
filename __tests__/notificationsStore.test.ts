@@ -248,7 +248,7 @@ describe("best-effort contract — a failure never breaks the parent write", () 
       .mockRejectedValueOnce(new Error("storage down"));
     await expect(
       emitNotification({ recipientHandle: "ken", actorHandle: "ale", kind: "follow" }),
-    ).resolves.toBeUndefined();
+    ).resolves.toBe(false);
     spy.mockRestore();
   });
 

@@ -1,6 +1,7 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/ownClientIp";
 
-import { chooseDescribeFirstStopCount } from "./helpers/planDescribeFirst";
+import { openPlanSuggestions, chooseDescribeFirstStopCount } from "./helpers/planDescribeFirst";
+import { signInForPlanner } from "./helpers/authDoubles";
 
 for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }]) {
   for (const reducedMotion of ["reduce", "no-preference"] as const) {
@@ -14,7 +15,9 @@ for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844
           localStorage.setItem("pubmaxx:analytics-consent:v1", "denied");
           localStorage.setItem("pubmax-tour-v1-done", "1");
         });
+        await signInForPlanner(page);
         await page.goto("/plan");
+        await openPlanSuggestions(page);
         const query = page.getByRole("textbox", { name: "Where, how many, what budget" }).first();
         await expect(query).not.toHaveAttribute("readonly");
         await query.fill("3 pubs in Clapham");
@@ -51,7 +54,9 @@ for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844
           localStorage.setItem("pubmaxx:analytics-consent:v1", "denied");
           localStorage.setItem("pubmax-tour-v1-done", "1");
         });
+        await signInForPlanner(page);
         await page.goto("/plan");
+        await openPlanSuggestions(page);
         const query = page.getByRole("textbox", { name: "Where, how many, what budget" }).first();
         await expect(query).not.toHaveAttribute("readonly");
         await query.fill("One pizza and a pint under £10 in Soho");

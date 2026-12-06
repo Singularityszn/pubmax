@@ -74,7 +74,7 @@ export function tonightYourPubPicks(
 
 /**
  * Where the shelf's foot link goes and what it says. The full list lives on
- * the reader's profile; with no handle that is the You tab, which shows this
+ * the reader's profile. With no handle, the account page shows this
  * device's saves.
  */
 export function tonightYourPubsFoot(

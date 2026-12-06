@@ -4,9 +4,8 @@ import {
   validateSocialPostEdit,
   type SocialPostFields,
 } from "@/lib/socialPosts";
-import { HIDDEN_NAME_NO_TAGS_MESSAGE } from "@/lib/socialHiddenName";
 import { parseSocialReviewRating } from "@/lib/socialPostReviews";
-import { parseSocialVideoDuration } from "@/lib/socialPostVideos";
+import { parseSocialVideoDuration, SOCIAL_VIDEO_LENGTH_ERROR } from "@/lib/socialPostVideos";
 
 type SubmissionErrorCode =
   | "INVALID_POST"
@@ -41,6 +40,7 @@ export type SocialEditSubmission =
       removePhoto: boolean;
       photoAltText: string | null;
       tagHandles: string[];
+      tagsProvided: boolean;
     }
   | SubmissionError;
 
@@ -73,7 +73,7 @@ function cleanAlt(value: unknown): string | null {
 
 function tags(value: unknown): string[] | null {
   if (value === undefined) return [];
-  if (!Array.isArray(value) || value.length > 10) return null;
+  if (!Array.isArray(value)) return null;
   const result: string[] = [];
   const seen = new Set<string>();
   for (const candidate of value) {
@@ -105,8 +105,8 @@ export function parseSocialCreateSubmission(
     return { ok: false, code: "INVALID_POST", error: "Post details are not valid." };
   }
   const tagHandles = tags(raw.tagHandles);
-  if (!tagHandles || (!hasPhoto && tagHandles.length > 0)) {
-    return { ok: false, code: "INVALID_TAGS", error: "Photo tags need an attached photo." };
+  if (!tagHandles) {
+    return { ok: false, code: "INVALID_TAGS", error: "Tags are not valid." };
   }
   const photoAltText = cleanAlt(raw.photoAltText);
   if (hasPhoto && !photoAltText) {
@@ -115,8 +115,9 @@ export function parseSocialCreateSubmission(
   if (!hasPhoto && raw.photoAltText !== undefined) {
     return { ok: false, code: "INVALID_POST", error: "Post details are not valid." };
   }
-  if (raw.videoUploadId !== undefined && raw.videoUploadId !== null && !hasPhoto && !cleanAlt(raw.body)) {
-    return { ok: false, code: "INVALID_VIDEO", error: "Add a caption to your video." };
+  const hasVideo = raw.videoUploadId != null;
+  if (hasVideo && (typeof raw.videoUploadId !== "string" || !UUID.test(raw.videoUploadId) || hasPhoto)) {
+    return { ok: false, code: "INVALID_VIDEO", error: "Choose photos or one video." };
   }
   const validation = validateSocialPostCreate(base(raw, CREATE_KEYS), hasPhoto
     ? {
@@ -125,7 +126,7 @@ export function parseSocialCreateSubmission(
           altText: photoAltText!,
         },
       }
-    : {});
+    : { hasVideo });
   if (!validation.ok) return validation;
   const post = {
     kind: validation.value.kind,
@@ -137,36 +138,21 @@ export function parseSocialCreateSubmission(
     commentPolicy: validation.value.commentPolicy,
     nameHidden: validation.value.nameHidden,
   };
-  // A tag shows the tagged person the author's handle, and a pub score needs
-  // a named pub, so neither rides a hidden-name post.
-  if (post.nameHidden && tagHandles.length > 0) {
-    return { ok: false, code: "INVALID_TAGS", error: HIDDEN_NAME_NO_TAGS_MESSAGE };
-  }
   let reviewRating: number | null = null;
   if (raw.reviewRating !== undefined && raw.reviewRating !== null) {
     reviewRating = parseSocialReviewRating(raw.reviewRating);
     if (reviewRating === null) {
       return { ok: false, code: "INVALID_REVIEW", error: "Score the pub from 1 to 5, in half stars." };
     }
-    if (!post.venueId || post.kind !== "standard") {
+    if (!post.venueId || post.kind !== "standard" || post.nameHidden) {
       return { ok: false, code: "INVALID_REVIEW", error: "Pick the pub you are scoring." };
     }
   }
   let video: { uploadId: string; durationSeconds: number | null } | null = null;
-  if (raw.videoUploadId !== undefined && raw.videoUploadId !== null) {
-    if (typeof raw.videoUploadId !== "string" || !UUID.test(raw.videoUploadId) || hasPhoto) {
-      return { ok: false, code: "INVALID_VIDEO", error: "A post carries one photo or one video." };
-    }
-    if (!post.body) {
-      return { ok: false, code: "INVALID_VIDEO", error: "Add a caption to your video." };
-    }
-    // The length is what the browser read from the file. A stated length
-    // outside the ten-minute limit is refused rather than dropped; a missing
-    // one is allowed, because some browsers cannot read a .mov's metadata. The
-    // byte cap, checked from the stored object, is the bound that holds either way.
+  if (typeof raw.videoUploadId === "string") {
     const durationSeconds = parseSocialVideoDuration(raw.videoDurationSeconds);
     if (raw.videoDurationSeconds !== undefined && raw.videoDurationSeconds !== null && durationSeconds === null) {
-      return { ok: false, code: "INVALID_VIDEO", error: "Videos can be up to 10 minutes. Trim it and try again." };
+      return { ok: false, code: "INVALID_VIDEO", error: SOCIAL_VIDEO_LENGTH_ERROR };
     }
     video = { uploadId: raw.videoUploadId, durationSeconds };
   } else if (raw.videoDurationSeconds !== undefined) {
@@ -188,8 +174,8 @@ export function parseSocialEditSubmission(
     return { ok: false, code: "INVALID_POST", error: "Post changes are not valid." };
   }
   const tagHandles = tags(raw.tagHandles);
-  if (!tagHandles || (!hasPhoto && tagHandles.length > 0)) {
-    return { ok: false, code: "INVALID_TAGS", error: "Photo tags need an attached photo." };
+  if (!tagHandles) {
+    return { ok: false, code: "INVALID_TAGS", error: "Person tags are not valid." };
   }
   const photoAltText = cleanAlt(raw.photoAltText);
   if (hasPhoto && !photoAltText) {
@@ -200,7 +186,7 @@ export function parseSocialEditSubmission(
   }
   const baseInput = base(raw, EDIT_KEYS);
   const validation = validateSocialPostEdit(baseInput);
-  const altOnly = !hasPhoto && Boolean(photoAltText) && Object.keys(baseInput).every((key) => key === "expectedMutationVersion") &&
+  const altOnly = !hasPhoto && (Boolean(photoAltText) || raw.tagHandles !== undefined) && Object.keys(baseInput).every((key) => key === "expectedMutationVersion") &&
     Number.isInteger(raw.expectedMutationVersion) && Number(raw.expectedMutationVersion) >= 0;
   if (!validation.ok && !altOnly) return validation;
   return {
@@ -211,5 +197,6 @@ export function parseSocialEditSubmission(
     removePhoto,
     photoAltText,
     tagHandles,
+    tagsProvided: raw.tagHandles !== undefined,
   };
 }

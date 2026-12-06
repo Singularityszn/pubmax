@@ -18,12 +18,8 @@ not a borough: Soho is part of Westminster, and Shoreditch spans four boroughs.
   cheapest listed pint. Only pub venue kinds, only finite positive prices.
 - The floor is the ONLY gate. A price list is not a route, so no route
   readiness review gates this page. `lib/areaLanding.ts` owns the rule.
-- The page prints the ranked list, publisher per row, count, the area's
-  stations from `transportAnchors`, and its published brand-by-area pairs.
-  Its headline price and metadata carry that price row's source-read date.
-  A missing date says `Source read date unknown`.
-  The summary dates the oldest source read only when it differs from the headline's displayed day.
-  It also omits that summary date when any displayed row has no read date.
+- The page prints the ranked list, count, the area's stations from
+  `transportAnchors`, and its published brand-by-area pairs.
 - Each row keeps the pub's recorded borough.
   A row assigned through the nearby-area claim adds `, near {area name}` unless its borough matches the area's name or an alias.
   `venueAreaClaim` supplies that claim. Regression case: `__tests__/areaLanding.test.tsx`.
@@ -44,12 +40,7 @@ not a borough: Soho is part of Westminster, and Shoreditch spans four boroughs.
 ## What a page may claim
 
 - Every ranked figure comes from the exact price row that owns it.
-- The publisher label and link come from that same row through
-  `namedLegacyPintPriceSource`. A row with no publisher reads
-  `Publisher not recorded` and carries no link.
-- On beer pages, `PINT_DATASET_OBSERVED_AT` prints once as shared collection
-  context. It is never described as live, current, updated, or a per-row observation.
-  The [area-root contract](#the-area-root-areaarea) owns the area page's source dates.
+- The [price copy rule](../../VOICE.md#the-mission-said-plainly) owns attribution display.
 - The count says how many pubs cleared the floor, and discloses the cap
   ("Showing 20 of 347 pubs") whenever the page prints fewer than it counted.
 - Nothing here is a community submission, and nothing here reaches map
@@ -114,8 +105,7 @@ not a borough: Soho is part of Westminster, and Shoreditch spans four boroughs.
 
 ## Surface
 
-- One H1, one immediate `From {price}` answer, the publisher status, the count
-  and the date required by [the page claim rules](#what-a-page-may-claim),
+- One H1, one immediate `From {price}` answer and the count,
   all above the fold at 320, 390 and 430 CSS pixels.
 - One cheapest-first list. The rank is presentational: the ordered list already
   carries position, and a name on a bare span is dropped by assistive tech.

@@ -1,7 +1,9 @@
-import { createElement } from "react";
+// @vitest-environment jsdom
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { JSDOM } from "jsdom";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import MapVenueList from "@/components/map/MapVenueList";
 import type {
@@ -18,6 +20,52 @@ const emptyBase: UkBasePubListModel = {
 };
 
 describe("MapVenueList", () => {
+  it("shows a listed price without its source or date on a phone", () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }));
+    const host = document.createElement("div");
+    document.body.append(host);
+    const root = createRoot(host);
+    act(() => root.render(createElement(MapVenueList, {
+      model: { rows: [{ id: "venue-example", name: "Example pub", typeLabel: "Pub", priceLabel: "£5.00", anchor: null,
+        priceEvidence: { priceGbp: 5, priceLabel: "£5.00" } }], total: 1, shown: 1, truncated: false, coverageNote: null },
+      phone: true, ukBaseModel: emptyBase, cityName: "Leeds", open: true, loaded: true,
+      onOpenChange: () => {}, onSelectVenue: () => {}, onSelectUkBasePub: () => {}, onPrefetchVenue: () => {},
+    })));
+    try {
+      expect(document.body.textContent).toContain("£5.00");
+      expect(document.body.textContent).not.toContain("Example source");
+      expect(document.body.textContent).not.toContain("26 Jul 2026");
+    } finally {
+      act(() => root.unmount());
+      host.remove();
+      vi.unstubAllGlobals();
+    }
+  });
+  it("keeps venue controls bounded and lets a keyboard user reach the next page", () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    const rows = Array.from({ length: 60 }, (_, i) => ({ id: `fake-${i}`, name: `Fake pub ${i}`, typeLabel: "Pub", priceLabel: "No price", anchor: null }));
+    const host = document.createElement("div");
+    document.body.append(host);
+    const root = createRoot(host);
+    try {
+      act(() => root.render(createElement(MapVenueList, {
+        model: { rows, total: 60, shown: 60, truncated: false, coverageNote: null },
+        ukBaseModel: emptyBase, cityName: "Fake city", open: true, loaded: true,
+        onOpenChange: () => {}, onSelectVenue: () => {}, onSelectUkBasePub: () => {}, onPrefetchVenue: () => {},
+      })));
+      expect(host.querySelectorAll(".mapVenueListItem")).toHaveLength(40);
+      const next = [...host.querySelectorAll("button")].find((button) => button.textContent === "Next page");
+      expect(next).toBeDefined();
+      act(() => next!.click());
+      expect(host.querySelectorAll(".mapVenueListItem")).toHaveLength(20);
+      expect(host.textContent).toContain("Fake pub 59");
+    } finally {
+      act(() => root.unmount());
+      host.remove();
+    }
+  });
+
   it("explains how to list pubs when the national map is below the shard zoom gate", () => {
     const html = renderToStaticMarkup(
       createElement(MapVenueList, {
@@ -67,7 +115,7 @@ describe("MapVenueList", () => {
         {
           id: "venue-uk-n123",
           name: "Base Arms",
-          priceLabel: "Other pub · price not checked",
+          priceLabel: "Other pub",
           pub: {
             id: "venue-uk-n123",
             name: "Base Arms",
@@ -99,9 +147,9 @@ describe("MapVenueList", () => {
     );
 
     expect(html).toContain('aria-label="Listed pubs and venues"');
-    expect(html).toContain('aria-label="Other pubs and bars with prices not checked"');
+    expect(html).toContain('aria-label="Other pubs and bars"');
     expect(html).toContain("Base Arms");
-    expect(html).toContain("Other pub · price not checked");
+    expect(html).toContain("Other pub");
   });
 
   it("gives every restaurant pin in view a row, so a keyboard reader can open it", () => {
@@ -279,7 +327,7 @@ describe("MapVenueList", () => {
       rows: [{
         id: "venue-uk-n123",
         name: "Base Arms",
-        priceLabel: "Other pub · price not checked",
+        priceLabel: "Other pub",
         pub: { id: "venue-uk-n123", name: "Base Arms", address: "", lat: 51.5, lng: -0.1, curatedVenueId: "", kind: "pub" },
       }],
       total: 1,

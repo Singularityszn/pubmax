@@ -3,6 +3,7 @@
 
 import type { Route } from "next";
 
+import { priceContributionMapHref } from "@/lib/priceContributionIntent";
 import { cityAwareMapPath } from "@/lib/cityMapHref";
 import { cityIdFromVenueId } from "@/lib/cityVenueIds";
 
@@ -12,6 +13,10 @@ export function venueMapUrl(id: string): Route {
     cityIdFromVenueId(id),
     `sel=${encodeURIComponent(id)}`,
   );
+}
+
+export function venuePriceContributionUrl(id: string): Route {
+  return priceContributionMapHref(venueMapUrl(id), "/map") as Route;
 }
 
 /**

@@ -33,7 +33,8 @@ vi.mock("@/lib/authServer", async (importOriginal) => {
 import { POST } from "@/app/api/profiles/[handle]/follow/route";
 import { followOnce } from "@/lib/followWrite.server";
 import { followStore, __resetMemoryFollows } from "@/lib/followStore";
-import { __resetMemoryNotifications } from "@/lib/notificationsStore";
+import { __resetMemoryNotifications, notificationsStore } from "@/lib/notificationsStore";
+import { clearSocialMemoryBlocks, setSocialMemoryBlock } from "@/lib/socialBlockMemory";
 import { normalizeHandle } from "@/lib/profiles";
 import { isRateLimited } from "@/lib/pintDrops";
 import * as pintDrops from "@/lib/pintDrops";
@@ -72,6 +73,7 @@ beforeEach(async () => {
   __resetMemoryFollows();
   __resetMemoryNotifications();
   __resetMemoryProfiles();
+  clearSocialMemoryBlocks();
   await memoryProfileStore.createOwned("sam", "user-sam");
 });
 
@@ -116,6 +118,40 @@ describe("shared follow write target guard", () => {
 });
 
 describe("POST /api/profiles/[handle]/follow", () => {
+  it("makes mates when a signed-in recipient follows back", async () => {
+    await memoryProfileStore.createOwned("ken", "user-ken");
+    await followOnce("sam", "ken");
+    asUser("user-ken");
+
+    const response = await follow("sam", { action: "follow_back" });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ following: true });
+    expect(await followStore().listMutuals("ken")).toEqual(["sam"]);
+  });
+
+  it("does not follow an account that withdrew its follow", async () => {
+    await memoryProfileStore.createOwned("ken", "user-ken");
+    asUser("user-ken");
+
+    const response = await follow("sam", { action: "follow_back" });
+
+    expect(response.status).toBe(409);
+    expect(await followStore().isFollowing("ken", "sam")).toBe(false);
+  });
+
+  it.each([true, false])("refuses a follow across a block in either direction (%s)", async (incoming) => {
+    const ken = await memoryProfileStore.createOwned("ken", "user-ken");
+    const sam = await memoryProfileStore.getByHandle("sam");
+    if (!ken || !sam) throw new Error("Missing profiles");
+    setSocialMemoryBlock(incoming ? sam.id : ken.id, incoming ? ken.id : sam.id, true);
+    asUser("user-ken");
+
+    expect((await follow("sam", { follower: "ken" })).status).toBe(404);
+    expect(await followStore().isFollowing("ken", "sam")).toBe(false);
+    expect((await notificationsStore().list("sam")).notifications).toEqual([]);
+  });
+
   it("limits the address before reading a follow", async () => {
     const limit = vi.spyOn(pintDrops, "isLimited").mockResolvedValueOnce(true);
     const request = new Request("http://localhost/api/profiles/target/follow", { method: "POST", body: "{" });

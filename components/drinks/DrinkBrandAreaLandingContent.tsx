@@ -3,10 +3,7 @@ import Link from "next/link";
 import Screen from "@/components/ui/screen";
 
 import LandingPhoto from "@/components/landing/LandingPhoto";
-import PricedLandingRows, {
-  PricedLandingPublisher,
-  formatPricedLandingCollectedDate,
-} from "@/components/drinks/PricedLandingRows";
+import PricedLandingRows from "@/components/drinks/PricedLandingRows";
 import type { DrinkBrandAreaLanding } from "@/lib/drinkBrandAreaLanding";
 import { landingPhotoFor } from "@/lib/landingImagery";
 import {
@@ -18,8 +15,6 @@ import {
   type PricedLandingRow,
 } from "@/lib/pricedLanding";
 import {
-  HOW_WE_ESTIMATE_HREF,
-  HOW_WE_ESTIMATE_LABEL,
   priceStandingFigure,
   priceStandingFor,
 } from "@/lib/priceTier";
@@ -64,21 +59,19 @@ export default function DrinkBrandAreaLandingContent({
       answer={<>
         <p className="drinkBrandDirectory__from">
           <strong>From {formatPrice(firstRow.priceGbp)}</strong>
-          <PricedLandingPublisher className="drinkBrandDirectory__fromPublisher" row={firstRow} variant="hero" />
+
         </p>
         <p className="drinkBrandDirectory__summary">
           {landing.totalPricedVenues} pubs with listed {landing.brandLabel} pints.
-          {landing.collectedAt ? ` Collected ${formatPricedLandingCollectedDate(landing.collectedAt)}.` : null}
+
         </p>
       </>}
-      primary={<Link href={arrival.href}>{arrival.label}</Link>}
+      primary={<Link<string> href={arrival.href}>{arrival.label}</Link>}
     >
         {landing.areaEstimate ? (
           <p className="drinkBrandDirectory__estimate">
-            No listed price at a pub here? Expect about{" "}
+            Area pint price:{" "}
             <strong>{priceStandingFigure(priceStandingFor({ estimate: landing.areaEstimate }))}</strong>
-            , the middle of the {landing.areaEstimate.sampleSize} listed prices.{" "}
-            <Link href={HOW_WE_ESTIMATE_HREF}>{HOW_WE_ESTIMATE_LABEL}</Link>
           </p>
         ) : null}
         <LandingPhoto

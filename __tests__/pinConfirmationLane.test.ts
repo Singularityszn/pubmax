@@ -273,3 +273,75 @@ describe("what the confirmation lane still refuses", () => {
     expect(confirmedPriceInputFor(drops, NOW)?.priceGbp).toBe(5.2);
   });
 });
+
+describe("a verified submission and the held figure it supersedes (#3550)", () => {
+  const pricierPair = () =>
+    confirmedPair().map((row) => ({ ...row, priceGbp: 5.2, drink: "IPA" }));
+
+  it("overwrites a held figure that shows no source and no read day, even when higher", () => {
+    // The gazetteer-seed shape: a prices row with no pub_url and no read day,
+    // so nothing a reader can check stands behind the figure.
+    const seeded = venue({
+      cheapestPrice: 4.6,
+      cheapestPint: "Lager",
+      prices: [
+        {
+          pint_name: "Lager",
+          price_gbp: 4.6,
+          pub_url: "",
+        } as unknown as Venue["prices"][number],
+      ],
+    });
+    const [merged] = mergeVenueDrops([seeded], new Map([[VENUE_ID, pricierPair()]]), NOW);
+    expect(defined(merged).cheapestPrice).toBe(5.2);
+    expect(defined(merged).cheapestPint).toBe("IPA");
+    expect(defined(pinFor(defined(merged))).properties?.priceLabel).toBe("£5.20");
+  });
+
+  it("keeps an evidenced figure when the verified submission is higher", () => {
+    // The row's own publisher and read day are evidence a reader can check.
+    // The drinker's higher price does not disprove the cheaper listing, so
+    // the cheaper-wins rule still applies.
+    const evidenced = venue({
+      cheapestPrice: 4.6,
+      cheapestPint: "Lager",
+      prices: [
+        {
+          pint_name: "Lager",
+          price_gbp: 4.6,
+          pub_url: "https://pint-prices.com/pub",
+          scraped_at_values: "2026-08-01T12:00:00.000Z",
+        } as unknown as Venue["prices"][number],
+      ],
+    });
+    const [merged] = mergeVenueDrops([evidenced], new Map([[VENUE_ID, pricierPair()]]), NOW);
+    expect(defined(merged).cheapestPrice).toBe(4.6);
+    expect(defined(merged).cheapestPint).toBe("Lager");
+    // The submission is still carried, dated, for the contributor lane.
+    expect(defined(merged).latestContributorPrice).toBe(5.2);
+  });
+
+  it("keeps a slim venue price with a publisher but no read day", () => {
+    const listed = venue({ cheapestPrice: 4.6, cheapestPint: "Lager", prices: [], priceSource: "boombattlebar.com" });
+    const [merged] = mergeVenueDrops([listed], new Map([[VENUE_ID, pricierPair()]]), NOW);
+    expect(defined(merged).cheapestPrice).toBe(4.6);
+  });
+
+  it("still supersedes an evidenced figure when the verified submission is cheaper", () => {
+    const evidenced = venue({
+      cheapestPrice: 4.6,
+      cheapestPint: "Lager",
+      prices: [
+        {
+          pint_name: "Lager",
+          price_gbp: 4.6,
+          pub_url: "https://pint-prices.com/pub",
+          scraped_at_values: "2026-08-01T12:00:00.000Z",
+        } as unknown as Venue["prices"][number],
+      ],
+    });
+    const drops = confirmedPair().map((row) => ({ ...row, priceGbp: 4.2 }));
+    const [merged] = mergeVenueDrops([evidenced], new Map([[VENUE_ID, drops]]), NOW);
+    expect(defined(merged).cheapestPrice).toBe(4.2);
+  });
+});

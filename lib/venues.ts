@@ -20,6 +20,7 @@ import {
 } from "@/lib/pintDropAgreement";
 import { measureIsPint, type DrinkMeasure } from "@/lib/drinkMeasure";
 import { isUncheckedPrice, type PriceEvidence } from "@/lib/pintDropReceipt";
+import { heldFigureEvidenced } from "@/lib/heldPriceEvidence";
 import { formatGbp } from "@/lib/formatGbp";
 import type { OptimisticSpillState } from "@/lib/feed";
 import { haversineKm } from "@/lib/haversine";
@@ -250,7 +251,7 @@ export type Venue = {
   priceBand?: 0 | 1 | 2;
   /**
    * `YYYY-MM-DD` the slim index's cheapest figure was last read at its source.
-   * Absent when unknown; the map reads that as an aging price, never a fresh one.
+   * Absent when unknown.
    */
   priceObservedAt?: string;
   /** The listed figure that expired out of `cheapestPrice` (lib/slimPayload.ts). Never a current price. */
@@ -739,12 +740,6 @@ export type SummaryDrop = {
   priceEvidence?: PriceEvidence;
 };
 
-// Honesty note the venue detail can render alongside a community-updated price,
-// so a Pint Drop override never reads as an authoritative live feed. Exported as
-// a plain constant (no new UI) — the integrator drops it in next to the price.
-export const COMMUNITY_PRICE_NOTE =
-  "Prices are community-updated, logged by drinkers, not a live feed.";
-
 // Shared relative-age core for freshness labels. Verb differs by layer:
 // community drops say "logged", sourced observations say "observed".
 // Returns "" for a missing/invalid ISO so the UI can skip the note. Future /
@@ -1052,10 +1047,10 @@ export function uncheckedPriceDrop<D extends SummaryDrop>(
 // older than the authority window is a record of a night rather than evidence
 // about tonight, so it reaches no band, no bucket, no pin figure and no pin
 // mark. What it still is, is a VISIBLE PUBLIC DROP: the sheet's own drop list
-// prints it, dated, and a price area that says "No price yet" above that list
+// prints it, and a price area that says "No price yet" above that list
 // is telling the reader two things about one pub (captain's cut, 5 Sept 2026:
-// that regression may never return). So the sheet keeps the figure, dated,
-// and words what it lacks (lib/venuePriceLane.ts, the `aged` lane).
+// that regression may never return). The sheet keeps the figure
+// (lib/venuePriceLane.ts, the `aged` lane).
 //
 // An AGED-OUT CONFIRMATION lands here too. A confirmation is never deleted for
 // being old; it simply stops answering (confirmationIsLive), and both drops of
@@ -1119,10 +1114,10 @@ export function provisionalPintDropVenueIds<D extends SummaryDrop>(
 // Fold Pint Drops into the venue's DERIVED SUMMARY SIGNALS only — never into
 // the editorial curation note. Rules:
 // - an organic contributor price can update cheapestPrice/cheapestPint, but
-//   ONLY once it has earned the map (authoritativePriceDrop above: a server
-//   confirmation, else a corroboration this browser can still prove) — a lone
-//   drop stays on the venue sheet, dated, and never moves the map's price
-//   surfaces;
+//   ONLY once it has earned the map (authoritativePriceDrop above): it beats
+//   a held figure that shows no evidence at any price (#3550), an evidenced
+//   figure only when cheaper, and a lone drop stays on the venue sheet,
+//   never moving the map's price surfaces;
 // - hasStory lights ONLY from a drop carrying a passed-down note — a bare
 //   price log is not a story and must not boost heritage scoring;
 // - "demo" seeds are display-only: they never move prices or story signals,
@@ -1141,19 +1136,18 @@ export function mergeVenueDrops<D extends SummaryDrop>(
 
     const latestPriceDrop = authoritativePriceDrop(organic, now);
     const contributorPrice = latestPriceDrop?.priceGbp ?? null;
-    // Keep the drink label paired with the price row it names. A pricier
-    // corroborated drop remains visible through latestContributorPrice but does
-    // not relabel the lower venue baseline.
-    const contributorIsCheapest =
-      contributorPrice !== null &&
-      contributorPrice <= (venue.cheapestPrice ?? Number.POSITIVE_INFINITY);
-    const cheapestPrice = contributorIsCheapest ? contributorPrice : venue.cheapestPrice;
+    // Keep the drink label paired with the price row it names. A verified
+    // submission also beats a held figure that shows no evidence, in either
+    // direction (#3550); an evidenced figure keeps the cheaper-wins rule.
+    const contributorSupersedes = contributorPrice !== null &&
+      (contributorPrice <= (venue.cheapestPrice ?? Number.POSITIVE_INFINITY)
+        || !heldFigureEvidenced(venue, venue.cheapestPrice, now));
 
     return {
       ...venue,
-      cheapestPrice,
+      cheapestPrice: contributorSupersedes ? contributorPrice : venue.cheapestPrice,
       cheapestPint:
-        contributorIsCheapest && latestPriceDrop ? latestPriceDrop.drink : venue.cheapestPint,
+        contributorSupersedes && latestPriceDrop ? latestPriceDrop.drink : venue.cheapestPint,
       // Carry the live community price + its logged-at timestamp so the UI can
       // both show the override AND how fresh it is (formatFreshness).
       latestContributorPrice: contributorPrice,

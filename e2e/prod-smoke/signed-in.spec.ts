@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { openOverviewFold } from "../helpers/overviewFolds";
-import { describeFirstQuery, describeFirstSubmit } from "../helpers/planDescribeFirst";
+import { describeFirstQuery, describeFirstSubmit, openPlanSuggestions } from "../helpers/planDescribeFirst";
 import { untilNoFirewallDeny, untilNot429 } from "./firewall";
 import { asReturningVisitor, evidence, watchFirewall, watchPageErrors } from "./smokeSession";
 
@@ -120,6 +120,7 @@ test.describe("signed-in journeys", () => {
 
   test("creates a Plan and locks it in", async () => {
     await page.goto("/plan");
+    await openPlanSuggestions(page);
     await expect(describeFirstQuery(page)).toBeEditable();
     // Retry the tap only until it sends the request: once it lands, "Plan it"
     // gives way to the route, so a slow answer must be waited for, not re-tapped.
@@ -306,15 +307,13 @@ test.describe("signed-in journeys", () => {
 });
 
 /**
- * The five-step Pub Pal setup a new account meets on /pal, with the defaults a
+ * The four-step Pub Pal setup a new account meets on /pal, with the defaults a
  * person who only wants to get going would keep. It ends on the Pal's home,
  * where the message box lives.
  */
 async function createPal(page: Page) {
   await page.getByRole("button", { name: "Meet your Pub Pal" }).click();
-  await page.getByRole("checkbox", { name: /I confirm I.m 18 or over/ }).check();
   const next = page.getByRole("button", { name: "Continue" });
-  await next.click();
   await page.getByRole("textbox", { name: "Name" }).fill("Smoke");
   // Signal, chemistry and privacy keep their defaults.
   for (let step = 0; step < 3; step += 1) await next.click();

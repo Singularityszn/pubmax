@@ -1,9 +1,9 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { DEFAULT_PAL_DRAFT } from "../lib/pubPal";
-import { ACCOUNTS, installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+import { ACCOUNTS, installAuthDoubles, seedSignedIn, signInForPlanner } from "./helpers/authDoubles";
 import { expectLayoutSettled } from "./helpers/layoutSettled";
-import { describeFirstQuery, describeFirstSubmit } from "./helpers/planDescribeFirst";
+import { openPlanSuggestions, describeFirstQuery, describeFirstSubmit } from "./helpers/planDescribeFirst";
 import { expectStreamedPageSettled } from "./helpers/streamedPage";
 
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -36,13 +36,11 @@ async function seedReturningPal(page: Page) {
   await installAuthDoubles(page);
   await seedSignedIn(page, "A");
   await page.route("**/api/pub-pal", (route) => route.fulfill({ json: {
-    adultOnFile: true,
     pal: {
       ...DEFAULT_PAL_DRAFT,
       id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
       ownerId: ACCOUNTS.A.id,
       name: "Ripley",
-      adultAttestedAt: timestamp,
       muted: false,
       hidden: false,
       proposalPreferences: { memories: true, routes: true },
@@ -65,8 +63,10 @@ for (const { width, planWidth, pageWidth } of [
 ]) {
   test(`Plan keeps its import, field and guide in one centred column at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 1000 });
+    await signInForPlanner(page);
     await page.goto("/plan");
     await expectStreamedPageSettled(page);
+    await openPlanSuggestions(page);
     const field = describeFirstQuery(page);
     await expect(field).toBeEditable();
     await page.evaluate(() => document.fonts.ready);
@@ -75,7 +75,7 @@ for (const { width, planWidth, pageWidth } of [
     const heading = await restingBox(page.getByRole("heading", { name: "Plan a pub crawl", exact: true }));
     const input = await restingBox(field);
     const submit = await restingBox(describeFirstSubmit(page));
-    const importButton = await restingBox(page.getByRole("button", { name: "Import a pub list", exact: true }));
+    const importButton = await restingBox(page.getByRole("button", { name: "Import pub list", exact: true }));
     for (const box of [heading, input, submit, importButton]) {
       expect(box.x, "each part starts at the same reading edge").toBeCloseTo(intro.x, 0);
     }
@@ -112,6 +112,11 @@ for (const { width, planWidth, pageWidth } of [
   ]) {
     test(`${path} keeps its main content balanced without horizontal overflow at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 1000 });
+      if (path === "/tonight" || path === "/today") {
+        // Vibes needs a claimed account to draw its page.
+        await installAuthDoubles(page);
+        await seedSignedIn(page, "A");
+      }
       await page.goto(path);
       await expectStreamedPageSettled(page);
       await page.evaluate(() => document.fonts.ready);

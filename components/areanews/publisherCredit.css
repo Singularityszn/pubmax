@@ -1,0 +1,19 @@
+.publisherCredit {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  transition: color 200ms var(--ease-out);
+}
+
+.publisherCredit:focus-visible {
+  color: var(--ink);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .publisherCredit:hover {
+    color: var(--ink);
+  }
+}

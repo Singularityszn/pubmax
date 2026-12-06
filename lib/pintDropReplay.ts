@@ -29,6 +29,7 @@ export function sameCreatedDrop(existing: PersistableDrop, input: PintDrop, phot
     Boolean(existing.venuePhotoKey) === Boolean(photos.venue) &&
     Boolean(existing.receiptPhotoKey) === Boolean(photos.receipt) &&
     existing.priceGbp === input.priceGbp &&
+    JSON.stringify(existing.menuPrices) === JSON.stringify(input.menuPrices) &&
     existing.drink === input.drink &&
     (existing.rating === undefined || existing.rating === input.rating) &&
     cleanDrinkMeasure(existing.measure) === cleanDrinkMeasure(input.measure) &&

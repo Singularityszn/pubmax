@@ -1,7 +1,8 @@
 import "server-only";
 
 import { POST as generate } from "@/app/api/plans/generate/route";
-import { PLAN_STARTER_ASK, planStarterRequestBody, planStarterView, type PlanStarterView } from "@/lib/planStarter";
+import { PLAN_STARTER_ASK, planStarterView, type PlanStarterView } from "@/lib/planStarter";
+import { planStarterGenerationRequest } from "@/lib/planStarterAdmission.server";
 
 /**
  * The priced route /plan is prerendered with (lib/planStarter.ts): the
@@ -11,11 +12,7 @@ import { PLAN_STARTER_ASK, planStarterRequestBody, planStarterView, type PlanSta
  */
 export async function prerenderedPlanStarter(): Promise<PlanStarterView | null> {
   try {
-    const response = await generate(new Request("http://localhost/api/plans/generate", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(planStarterRequestBody(PLAN_STARTER_ASK)),
-    }));
+    const response = await generate(planStarterGenerationRequest());
     return response.ok ? planStarterView(PLAN_STARTER_ASK, await response.json()) : null;
   } catch {
     return null;

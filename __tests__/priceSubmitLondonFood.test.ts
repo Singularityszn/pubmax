@@ -44,7 +44,6 @@ vi.mock("@/lib/londonFoodIndex.server", async (importOriginal) => {
 
 import { GET, POST } from "@/app/api/price-submit/route";
 import { __resetCommunityPrices, readCommunityPrices } from "@/lib/communityPriceStore";
-import { __resetMemoryAdultSelfAssertions } from "@/lib/adultSelfAssertionStore";
 import { __resetMemoryIdentityHandles } from "@/lib/identityHandleStore";
 import {
   FOOD_PLACE_PRICE_REFUSAL,
@@ -109,13 +108,11 @@ beforeEach(async () => {
   __resetMemoryIdentityHandles();
   __resetMemoryProfiles();
   __resetMemoryPrivateIdentities();
-  __resetMemoryAdultSelfAssertions();
   __resetPintDrops();
   authState.userId = "user-lucia";
   const onboarding = await memoryPrivateIdentityStore.completeOnboarding({
     userId: "user-lucia",
     handle: "lucia_goat",
-    dateOfBirth: "1990-01-01",
   });
   expect(onboarding).toMatchObject({ ok: true });
 });
@@ -189,7 +186,7 @@ describe("POST /api/price-submit at a London fast-food counter", () => {
     expect(await readCommunityPrices(mcdonalds.id)).toEqual([]);
   });
 
-  it("still needs the bill", async () => {
+  it("stores the permitted soft-drink price without a bill", async () => {
     const form = new FormData();
     form.set("venueId", mcdonalds.id);
     form.set("drinkCategory", "soft-drink");
@@ -198,8 +195,10 @@ describe("POST /api/price-submit at a London fast-food counter", () => {
     const res = await POST(
       new Request("http://localhost/api/price-submit", { method: "POST", body: form }),
     );
-    expect(res.status).toBe(400);
-    expect(await readCommunityPrices(mcdonalds.id)).toEqual([]);
+    expect(res.status).toBe(201);
+    expect(await readCommunityPrices(mcdonalds.id)).toMatchObject([
+      { venueId: mcdonalds.id, drinkCategory: "soft-drink", priceGbp: 1.79 },
+    ]);
   });
 
   it("still needs a signed-in account", async () => {

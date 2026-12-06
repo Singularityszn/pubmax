@@ -37,8 +37,8 @@ describe("comparison answer", () => {
     expect(html).toContain("1 Test Street");
     expect(html).toContain("2 Test Road");
     expect(html).toContain("Guinness, pint");
-    expect(html).toContain("Source read 1 Oct 2026");
-    expect(html).toContain('href="https://example.org/menu"');
+    expect(html).not.toContain("Source read 1 Oct 2026");
+    expect(html).not.toContain('href="https://example.org/menu"');
     expect(html).toContain("Known subtotal £0.00. Order incomplete.");
     expect(html).toContain("Serving size not recorded.");
     expect(html).toContain("walking comparison is unavailable");

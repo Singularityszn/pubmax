@@ -35,7 +35,7 @@ test("reviews a pasted list at 390px with keyboard, honest states and private sa
   await page.goto("/plan");
   await auth.signedInAs("A");
   await page.reload();
-  const door = page.getByRole("button", { name: "Import a pub list", exact: true });
+  const door = page.getByRole("button", { name: "Import pub list", exact: true });
   await expect(async () => {
     await door.click();
     await expect(page.getByRole("dialog", { name: "Import a pub list" })).toBeVisible({ timeout: 1000 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { Send, ChevronLeft, ImageIcon, MapPin, Plus, CalendarDays, UsersRound } from "lucide-react";
+import { Send, ChevronLeft, ImageIcon, MapPin, Plus, CalendarDays } from "lucide-react";
 import Link from "next/link";
 import {
   useCallback,
@@ -21,6 +21,7 @@ import MessageAttachmentPicker, {
 } from "@/components/messages/MessageAttachmentPicker";
 import { usePublicProfileCard } from "@/components/auth/usePublicProfileCard";
 import MessageAvatar from "@/components/messages/MessageAvatar";
+import GroupChatAvatar from "@/components/messages/GroupChatAvatar";
 import { ThreadLoading, ThreadLoadingShell } from "@/components/messages/MessageLoading";
 import MessageContactCard from "@/components/messages/MessageContactCard";
 import MessageConfirmDialog from "@/components/messages/MessageConfirmDialog";
@@ -32,11 +33,11 @@ import MessagePhotoRecoveryNotice from "@/components/messages/MessagePhotoRecove
 import { useMessageInputSize } from "@/components/messages/useMessageInputSize";
 import MessagePollCard from "@/components/messages/MessagePollCard";
 import MessagePollComposer from "@/components/messages/MessagePollComposer";
+import { MessageBody, ThreadReadRecovery, sameThreadReadKey, assertOlderMessagePage, retainedThreadHead, type ThreadState, type ThreadReadKey, type ThreadHead } from "@/components/messages/MessageThreadRead";
 import MessageThreadMenu from "@/components/messages/MessageThreadMenu";
 import MessageNotificationSettings from "@/components/messages/MessageNotificationSettings";
 import { useMessageThreadPresence } from "@/components/messages/useMessageThreadPresence";
 import MessageVenueCard from "@/components/messages/MessageVenueCard";
-import { useMessageAdultGate } from "@/components/messages/useMessageAdultGate";
 import { useThreadViewportFit } from "@/components/messages/useThreadViewportFit";
 import { useThreadReadingPosition } from "@/components/messages/useThreadReadingPosition";
 import { useThreadReadRetry } from "@/components/messages/useThreadReadRetry";
@@ -74,9 +75,7 @@ import {
 import { announceMessagesRead } from "@/lib/messagesUnreadSignal";
 import type { MessagePollView } from "@/lib/messagePoll";
 import {
-  linkifyMessageBody,
   MAX_MESSAGE_BODY,
-  otherHandleFromThreadRead,
   threadHeaderPrimaryLine,
   threadCardHandle,
   threadHeaderSecondaryLine,
@@ -172,71 +171,6 @@ function getMobileViewportSnapshot(): boolean {
   return window.matchMedia(MOBILE_MEDIA_QUERY).matches;
 }
 
-// lib/messages validates league invitation links before they become app navigation.
-function MessageBody({ body }: { body: string }): React.JSX.Element {
-  const segments = useMemo(() => linkifyMessageBody(body), [body]);
-  return (
-    <>
-      {segments.map((seg, i) =>
-        seg.type === "mention" ? (
-          <Link key={i} href={`/u/${encodeURIComponent(seg.handle)}`} className="messageMention">
-            {seg.raw}
-          </Link>
-        ) : seg.type === "league-invite" ? (
-          <Link key={i} href={seg.href} className="messageMention">{seg.text}</Link>
-        ) : (
-          <span key={i}>{seg.text}</span>
-        ),
-      )}
-    </>
-  );
-}
-
-function ThreadReadRecovery({ visible, pending, onRetry }: { visible: boolean; pending: boolean; onRetry: () => void }) {
-  if (!visible) return null;
-  return <p className="inboxStaleNotice threadReadRecovery" role="status">
-    Couldn&rsquo;t refresh these messages. They show what loaded last.
-    <button type="button" className="threadRetryBtn" aria-disabled={pending} aria-busy={pending} onClick={onRetry}>
-      {pending ? "Trying again…" : "Try again"}
-    </button>
-  </p>;
-}
-
-type ThreadState =
-  | "loading"
-  | "ready"
-  | "notfound"
-  | "signedout"
-  | "unreachable"
-  /** This reader has just left a group. The thread stays; the way in does not. */
-  | "left"
-  /** This reader has just deleted the chat from their own inbox. */
-  | "deleted";
-
-type ThreadReadKey = {
-  conversationId: string;
-  accountRevision: number;
-};
-
-function sameThreadReadKey(
-  key: ThreadReadKey | null,
-  conversationId: string,
-  accountRevision: number,
-): boolean {
-  return key?.conversationId === conversationId && key?.accountRevision === accountRevision;
-}
-
-type ThreadHead = { key: ThreadReadKey; identity: ThreadIdentity | null; otherHandle: string };
-
-function retainedThreadHead(key: ThreadReadKey, identity: ThreadIdentity | null, messages: MessageDTO[], viewer: string, previous: ThreadHead | null): ThreadHead {
-  const held = sameThreadReadKey(previous?.key ?? null, key.conversationId, key.accountRevision) ? previous : null;
-  return {
-    key,
-    identity: identity ?? held?.identity ?? null,
-    otherHandle: otherHandleFromThreadRead(identity, messages, viewer) || held?.otherHandle || "",
-  };
-}
-
 /** Which picker is open. One at a time, because one attachment rides at a time. */
 type OpenPicker = "venue" | "contact" | "event" | "poll" | null;
 
@@ -300,11 +234,11 @@ export default function MessageThread({
   const snapshotKey = messageSnapshotKey(user?.id, accountRevision, readHandle(authHandle), conversationId);
   const [handle, setHandle] = useState("");
   const [messages, setMessages] = useState<MessageDTO[]>([]);
+  const [deletionRead, setDeletionRead] = useState<{ key: ThreadReadKey; messages: MessageDTO[]; hasOlderMessages: boolean } | null>(null);
   const [otherHandle, setOtherHandle] = useState("");
   const [state, setState] = useState<ThreadState>("loading");
   const [reportFailure, setReportFailure] = useState<{ owner: string; message: string } | null>(null);
   const [failedRead, setFailedRead] = useState<ThreadReadKey | null>(null);
-  const { fromRefusal, adultGateDialog } = useMessageAdultGate();
   const [picking, setPicking] = useState<OpenPicker>(null);
   const [identity, setIdentity] = useState<ThreadIdentity | null>(null);
   // The other person's own face and name. A group is not a person, so it asks
@@ -319,6 +253,7 @@ export default function MessageThread({
   const [removalAccountRevision, setRemovalAccountRevision] = useState(accountRevision);
   if (removalAccountRevision !== accountRevision) {
     setRemovalAccountRevision(accountRevision);
+    setDeletionRead(null);
     setConfirming(null);
     setRemoving(false);
     setRemovalError("");
@@ -358,6 +293,7 @@ export default function MessageThread({
     setIdentity(null);
     setOtherHandle("");
     setMessages([]);
+    setDeletionRead(null);
     askedInboxForNameRef.current = false;
     conversationIdRef.current = conversationId;
   }, [conversationId]);
@@ -430,6 +366,13 @@ export default function MessageThread({
       const land = () => {
         readFloorRef.current = generation;
       };
+      const showReadFailure = () => {
+        setFailedRead(requestKey);
+        setViewRevision(requestKey);
+        if (!sameThreadReadKey(loadedForRef.current, conversationId, requestRevision)) {
+          setState("unreachable");
+        }
+      };
       if (!stillCurrent()) return;
       if (!user) {
         land();
@@ -479,20 +422,18 @@ export default function MessageThread({
         }
         if (!res.ok) {
           land();
-          setFailedRead(requestKey);
           discardBody(res);
-          setViewRevision(requestKey);
-          if (!sameThreadReadKey(loadedForRef.current, conversationId, requestRevision)) {
-            setState("unreachable");
-          }
+          showReadFailure();
           return;
         }
         const body = (await res.json()) as {
           messages?: MessageDTO[];
+          hasOlderMessages?: boolean;
           conversation?: {
             kind?: string;
             members?: unknown;
             title?: unknown;
+            photoGeneration?: unknown;
           };
         };
         if (!stillCurrent()) return;
@@ -505,6 +446,9 @@ export default function MessageThread({
         announceIfWaitingRead(next, h);
         loadedForRef.current = requestKey;
         setViewRevision(requestKey);
+        setDeletionRead(typeof body.hasOlderMessages === "boolean"
+          ? { key: requestKey, messages: next, hasOlderMessages: body.hasOlderMessages }
+          : null);
         setMessages(next);
         setState("ready");
         // WHO THE THREAD IS WITH comes from the read's membership when it has
@@ -544,11 +488,7 @@ export default function MessageThread({
         const aborted =
           signal?.aborted || (err instanceof Error && err.name === "AbortError");
         if (!aborted && stillCurrent()) {
-          setFailedRead(requestKey);
-          setViewRevision(requestKey);
-          if (!sameThreadReadKey(loadedForRef.current, conversationId, requestRevision)) {
-            setState("unreachable");
-          }
+          showReadFailure();
         }
       }
     },
@@ -557,14 +497,16 @@ export default function MessageThread({
 
   const onStored = useCallback((stored: MessageDTO) => {
     readFloorRef.current = requestGenerationRef.current + 1;
+    setDeletionRead(null);
     rememberSentMessage(snapshotKey, stored);
     setMessages(rows => rows.some(row => row.id === stored.id) ? rows : [...rows, stored]);
-  }, [snapshotKey]);
+    void refresh();
+  }, [snapshotKey, refresh]);
   const onSignedOut = useCallback(() => setState("signedout"), []);
   const {
     sentPhotos, releaseSentPhoto, draft, setDraft, pending, setPending, outbox, sending, preparing, preparationProgress, error,
     selectPhotos, clearPending, cancelPreparation, abandon, send, retrySend,
-  } = useMessageComposer({ conversationId, accountRevision, user, authHandle, refresh, onStored, onSignedOut, fromRefusal });
+  } = useMessageComposer({ conversationId, accountRevision, user, authHandle, refresh, onStored, onSignedOut });
   const inputRef = useMessageInputSize(draft);
 
   useEffect(() => {
@@ -674,15 +616,60 @@ export default function MessageThread({
       conversationIdRef.current === conversationId &&
       accountRevisionRef.current === requestRevision;
     if (!stillCurrent()) return;
-    const failedLine =
+    let failedLine =
       pendingRemoval.kind === "unsend"
         ? MESSAGE_UNSEND_FAILED_LINE
         : pendingRemoval.kind === "delete"
           ? CHAT_DELETE_FAILED_LINE
           : GROUP_LEAVE_FAILED_LINE;
+    if (pendingRemoval.kind === "delete" && (
+      !deletionRead ||
+      !sameThreadReadKey(deletionRead.key, conversationId, requestRevision) ||
+      deletionRead.messages.some(message => !message.visibilitySequence || !/^\d+$/.test(message.visibilitySequence))
+    )) {
+      setRemovalError(CHAT_DELETE_FAILED_LINE);
+      return;
+    }
     setRemoving(true);
     setRemovalError("");
     try {
+      let throughMessageId: string | null = null;
+      if (pendingRemoval.kind === "delete") {
+        const snapshot = deletionRead!;
+        let history = snapshot.messages;
+        let hasOlderMessages = snapshot.hasOlderMessages;
+        if (hasOlderMessages) failedLine = "Couldn't load the full chat. Refresh it and try again.";
+        while (hasOlderMessages) {
+          const before = history.reduce<MessageDTO | null>((oldest, message) =>
+            !oldest || BigInt(message.visibilitySequence!) < BigInt(oldest.visibilitySequence!) ? message : oldest, null,
+          )?.visibilitySequence;
+          if (!before) throw new Error("Incomplete chat history");
+          const page = await authedActionFetch(
+            `/api/messages/${encodeURIComponent(conversationId)}?handle=${encodeURIComponent(h)}&beforeSequence=${before}`,
+            {}, { requiresIdentity: true },
+          );
+          if (!stillCurrent()) {
+            discardBody(page);
+            return;
+          }
+          if (!page.ok) {
+            discardBody(page);
+            throw new Error("Incomplete chat history");
+          }
+          const body = await page.json() as { messages?: MessageDTO[]; hasOlderMessages?: boolean };
+          if (!stillCurrent()) return;
+          assertOlderMessagePage(body, before);
+          history = [...body.messages, ...history];
+          hasOlderMessages = body.hasOlderMessages;
+          setMessages(history);
+          setDeletionRead({ ...snapshot, messages: history, hasOlderMessages });
+        }
+        throughMessageId = snapshot.messages.reduce<MessageDTO | null>((latest, message) =>
+          !latest || BigInt(message.visibilitySequence!) > BigInt(latest.visibilitySequence!) ? message : latest, null,
+        )?.id ?? null;
+        failedLine = CHAT_DELETE_FAILED_LINE;
+      }
+      if (!stillCurrent()) return;
       const res = await authedActionFetch(
         `/api/messages/${encodeURIComponent(conversationId)}`,
         {
@@ -692,6 +679,7 @@ export default function MessageThread({
             action: pendingRemoval.kind,
             handle: h,
             ...(pendingRemoval.kind === "unsend" ? { messageId: pendingRemoval.messageId } : {}),
+            ...(pendingRemoval.kind === "delete" ? { throughMessageId } : {}),
           }),
         },
         { requiresIdentity: true },
@@ -736,7 +724,7 @@ export default function MessageThread({
     } finally {
       if (stillCurrent()) setRemoving(false);
     }
-  }, [confirming, conversationId, user, authHandle, accountRevision, snapshotKey]);
+  }, [confirming, conversationId, user, authHandle, accountRevision, snapshotKey, deletionRead]);
 
   const ask = useCallback((removal: PendingRemoval) => {
     setRemovalError("");
@@ -1032,7 +1020,8 @@ export default function MessageThread({
       // name is the title or the people in it.
       return (
         <span className="threadWith">
-          <span className="messageAvatar messageAvatarGroup" style={{ "--message-avatar-size": "36px" } as React.CSSProperties} aria-hidden="true"><UsersRound size={20} /></span>
+          <GroupChatAvatar key={`${accountRevision}:${conversationId}:${identity?.photoGeneration}`}
+            conversationId={conversationId} generation={identity?.photoGeneration} handle={handle} size={36} />
           <span className="threadWithGroup">
             <span className="threadWithHandle">{threadName}</span>
             <span className="threadWithMembers">
@@ -1199,7 +1188,11 @@ export default function MessageThread({
         {renderThreadWith()}
         <MessageNotificationSettings key={conversationId} conversationId={conversationId} />
         <MessageThreadMenu
-          isGroup={isGroup}
+          key={`${accountRevision}:${conversationId}`}
+          groupDetails={identity?.kind === "group" ? {
+            conversationId, handle, title: identity.title, hasPhoto: Boolean(identity.photoGeneration),
+            onSaved: () => void refresh(),
+          } : undefined}
           onDeleteChat={() => ask({ kind: "delete" })}
           onLeaveGroup={() => ask({ kind: "leave" })}
         />
@@ -1252,6 +1245,9 @@ export default function MessageThread({
               );
             }
             const m = item.message;
+            if (m.groupEvent && !m.unsent) {
+              return <li key={m.id} className="messageGroupEvent">{m.body}</li>;
+            }
             const mine = item.mine;
             const sendingRow = outboxIds.has(m.id);
             const revealed = revealedId === m.id;
@@ -1334,7 +1330,6 @@ export default function MessageThread({
 
       {renderComposer()}
       </div>
-      {adultGateDialog}
       {renderConfirm()}
     </div>
   );

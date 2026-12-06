@@ -32,7 +32,7 @@ describe("price alert delivery", () => {
     expect(priceAlertDeliveryOutcome({ ...summary, results: [{ token: "one", status: "error", reason: "web_push_503" }] })).toBe("retryable");
     expect(priceAlertDeliveryOutcome({ ...summary, results: [{ token: "one", status: "error", reason: "web_push_failed" }] })).toBe("unknown");
   });
-  it("sends once to matching opted-in recipients with the price source and date", async () => {
+  it("sends the price once to matching opted-in recipients without attribution", async () => {
     const send = vi.fn().mockResolvedValue("delivered");
     const claims = new Set<string>();
     const deps = {
@@ -55,8 +55,7 @@ describe("price alert delivery", () => {
     await dispatchPriceAlert(event, deps, event.observedAt);
     expect(send).toHaveBeenCalledTimes(1);
     expect(send).toHaveBeenCalledWith("one", expect.objectContaining({ body: expect.stringContaining("£4.50") }), "one");
-    expect(send.mock.calls[0]?.[1].body).toContain("Pint Drop");
-    expect(send.mock.calls[0]?.[1].body).toContain("19 Nov 2026");
+    expect(send.mock.calls[0]?.[1]).toEqual({ title: "Pint price in your area", body: "£4.50 at Example Arms.", url: "/map?sel=venue-1" });
   });
 
   it("does not disclose private, hidden or non-pint reports", async () => {

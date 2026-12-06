@@ -32,7 +32,7 @@ function configHeaders(): HeaderRule[] {
       "--input-type=module",
       "-e",
       "const m = await import(process.argv[1]);" +
-        "console.log(JSON.stringify(await m.default.headers()));",
+        "console.log(JSON.stringify(await m.default('phase-production-server').headers()));",
       join(REPO_ROOT, "next.config.mjs"),
     ],
     { cwd: REPO_ROOT, encoding: "utf8", maxBuffer: 8 * 1024 * 1024 },
@@ -117,6 +117,7 @@ const EDITED_IN_PLACE_ASSETS = filesOutsideData.filter(
     [
       "/theme-init.js",
       "/map-first-paint-init.js",
+      "/map-opening-search.js",
       "/manifest.webmanifest",
     ].includes(file)),
 );
@@ -164,6 +165,7 @@ describe("public asset caching", () => {
     for (const file of EDITED_IN_PLACE_ASSETS) {
       expect(cacheControlFor(file), file).toBe(EDITED_IN_PLACE_CACHE);
     }
+    expect(cacheControlFor("/map-opening-search.js?v=deploy")).toBe(EDITED_IN_PLACE_CACHE);
   });
 
   it("keeps crawler and platform metadata revalidating in the browser", () => {

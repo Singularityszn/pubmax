@@ -22,7 +22,7 @@ import { isLimited } from "@/lib/pintDrops";
 import { clientIp, hashIp } from "@/lib/supabase";
 import { BUNDLE_DEFAULT_CATEGORY, bundlePricesForCategory } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
-import { venuePriceUpdatesFor } from "@/lib/priceUpdates.server";
+import { curatedVenuePriceUpdatesFor } from "@/lib/curatedVenuePriceUpdates.server";
 import { VENUE_DETAIL_INCLUDE_RETIRED_PARAM } from "@/lib/prefetchVenue";
 import { lookupVenueDetail } from "@/lib/venueDetailIndex";
 import { venueMenuLookupKeys } from "@/lib/venueMenu";
@@ -70,7 +70,7 @@ export async function GET(
   // for those few. The keys a row may target are the venue's own
   // (lib/venueMenu.ts), and a pack the server could not read publishes null
   // rather than an empty answer.
-  const priceUpdates = await venuePriceUpdatesFor(venueMenuLookupKeys(venue));
+  const priceUpdates = await curatedVenuePriceUpdatesFor(venueMenuLookupKeys(venue), venue.id);
 
   // THE STATUS IS THE ONLY AMENITY ANSWER ON THE WIRE. The ten amenity columns
   // carry yes-shaped values and blanks over 3,760 rows, so `Venue.amenities`

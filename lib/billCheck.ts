@@ -23,7 +23,9 @@
 // the date, because that is the shape a bill has. Only the priced lines leave
 // this parser, and only the lines the verdict needs are stored: the matching
 // lines on a match, every priced line on a mismatch (the moderator's evidence),
-// none on an unreadable bill. The venue name and the date are never kept. A
+// none on an unreadable bill. The venue name and the date are read only so the
+// judge can check the bill is from this pub and this week; they are never
+// stored. A
 // line name loses every run of four or more digits. A fully redacted name uses
 // the privacy-safe marker `Item` and keeps its price.
 
@@ -61,8 +63,19 @@ export function cleanBillCheckResult(value: unknown): BillCheckResult | undefine
 /** One priced line read off a bill. */
 export type BillLine = { name: string; priceGbp: number };
 
-/** What a read of a bill keeps: its priced lines, and nothing about who paid. */
-export type BillRead = { lines: BillLine[] };
+/**
+ * What a read of a bill keeps: its priced lines, and nothing about who paid.
+ * The pub and the date it names are for the judge only and are never stored.
+ */
+export type BillRead = { lines: BillLine[]; venueName?: string; billedOn?: string };
+
+/** The pub and the moment a price was sent for, which the bill must agree with. */
+export type BillSubject = { venueNames: readonly string[]; submittedAt: number };
+
+/** Oldest bill, in days before the price was sent, that can still mark it. */
+const BILL_MAX_AGE_DAYS = 14;
+
+const DAY_MS = 86_400_000;
 
 /** What the judge answers, and the lines it needs to be checked again later. */
 export type BillCheckVerdict = { result: BillCheckResult; lines: BillLine[] };
@@ -118,7 +131,37 @@ export function parseBillReadAnswer(answer: unknown): BillRead {
     if (!name || priceGbp === null) continue;
     lines.push({ name, priceGbp });
   }
-  return { lines };
+  const record = answer && typeof answer === "object" ? answer as Record<string, unknown> : {};
+  const venueName = cleanLineName(record.venue_name);
+  const billedOn = typeof record.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(record.date.trim()) &&
+    Number.isFinite(Date.parse(`${record.date.trim()}T00:00:00Z`)) ? record.date.trim() : "";
+  return {
+    lines,
+    ...(venueName ? { venueName } : {}),
+    ...(billedOn ? { billedOn } : {}),
+  };
+}
+
+function venueWords(name: string): string {
+  return name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    .replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").replace(/^the /, "").trim();
+}
+
+/** Whether the bill's printed pub is the pub the price is for. */
+function billNamesVenue(billed: string, venueNames: readonly string[]): boolean {
+  const printed = venueWords(billed);
+  return venueNames.some((name) => {
+    const venue = venueWords(name);
+    if (printed === venue) return Boolean(venue);
+    const shorter = printed.length < venue.length ? printed : venue;
+    return shorter.length >= 4 && (printed.includes(venue) || venue.includes(printed));
+  });
+}
+
+/** Whether the bill's date falls in the window before the price was sent. */
+function billDatedFor(billedOn: string, submittedAt: number): boolean {
+  const day = Date.parse(`${billedOn}T00:00:00Z`);
+  return day <= submittedAt + DAY_MS && day >= submittedAt - (BILL_MAX_AGE_DAYS + 1) * DAY_MS;
 }
 
 function billProductName(name: string): string {
@@ -225,6 +268,7 @@ export function judgeBill(
   drink: string,
   measure?: DrinkMeasure,
   measureLabel?: string,
+  subject?: BillSubject,
 ): BillCheckVerdict {
   const measureText = measure === "other" && measureLabel ? measureLabel : measure;
   const submittedMeasure = measureText ? billItem(measureText).measure ?? measureText : undefined;
@@ -256,6 +300,14 @@ export function judgeBill(
     seen.add(key);
     return true;
   });
+  if (subject) {
+    // A bill only proves a price at the pub it names, on or just before the
+    // night it was sent. One that cannot say either proves nothing.
+    if (!read.venueName || !read.billedOn) return { result: "unreadable", lines: [] };
+    if (!billNamesVenue(read.venueName, subject.venueNames) || !billDatedFor(read.billedOn, subject.submittedAt)) {
+      return { result: "mismatch", lines: evidenceLines(read.lines) };
+    }
+  }
   return { result: "match", lines: evidenceLines(kept) };
 }
 

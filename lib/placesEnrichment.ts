@@ -24,7 +24,7 @@ export type PlacesEnrichmentRecord = Partial<Record<typeof BOOLEAN_FIELDS[number
   observedAt: string;
   regularOpeningHours?: PlacesObservation<PlacesHours>;
   formattedAddress?: PlacesObservation<string>;
-  websiteUri?: PlacesObservation<string>;
+  websiteUri?: PlacesObservation<string> & { httpsVerification?: "unverified"; httpsVerificationReason?: "source-policy-refused" };
   rating?: PlacesObservation<number>;
   userRatingCount?: PlacesObservation<number>;
   priceLevel?: PlacesObservation<keyof typeof PLACES_PRICE_LABELS>;

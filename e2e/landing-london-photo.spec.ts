@@ -62,6 +62,9 @@ async function openPubFixture(page: Page, context: BrowserContext, pub: { id: st
   await page.route(/\/data\/venues_slim\.json(?:\?.*)?$/, (route) => route.fulfill({ json: { revision, rows } }));
   await page.route("**/api/venue/*", (route) => route.fulfill({ json: { venue: { prices: [] } } }));
   await open(page, "/", { width: 390, height: 844 });
+  await page.getByRole("link", { name: "Cheapest pints near me", exact: true }).click();
+  await expect(page.locator(".nmnCard").first()).toContainText(pub.name);
+  await page.goBack();
   await expect(page.locator("#lp-answer-name a")).toHaveText(pub.name);
   await expect.poll(() => homeCardVenueId(page)).toBe(pub.id);
 }

@@ -393,7 +393,7 @@ export default function CrewsPanel({
             const starts = crewStartsCaption(crew.startsAt);
             return (
               <li key={crew.crewId} className="crews__row">
-                <Link className="crews__rowLink" href={crewPath(crew.crewId)}>
+                <Link<string> className="crews__rowLink" href={crewPath(crew.crewId)}>
                   <span className="crews__rowName">{crew.title}</span>
                   <span className="crews__rowMeta">
                     <span className={`crews__phase crews__phase--${crew.phase}`}>

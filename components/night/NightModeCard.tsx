@@ -71,13 +71,11 @@ import { lastRideFetchUrl } from "@/lib/lastRide";
 import { useNightModeEndingOwner } from "@/lib/nightModeHandoff";
 import type { NightAreaSlug } from "@/lib/nightAreas";
 import {
-  LATE_FOOD_OPERATOR_MENU_LINK_LABEL,
   lateFoodHoursConfidenceLabel,
   lateFoodNearMapUrl,
   type LateFoodApiResponse,
   type LateFoodTerminal,
 } from "@/lib/lateFood";
-import { anchorMonthLabel } from "@/lib/venueAnchorPresentation";
 import {
   getHomeEndingDescription,
   keepGoingDistanceDescription,
@@ -131,15 +129,14 @@ import { announcePalMoment } from "@/lib/palMoments";
 
 const SWIPE_DISMISS_PX = 72;
 
-export { rankKeepGoingExtensions } from "@/components/night/nightModeSheetModel";
 
 function readMemberToken(planId: string): string {
   return parsePlanCapabilitySnapshot(readPlanCapabilitySnapshot(planId)).token;
 }
 
-export type PlanRouteRevision = string | number;
+type PlanRouteRevision = string | number;
 
-export function completionTelemetryFromBody(value: unknown): {
+function completionTelemetryFromBody(value: unknown): {
   ending: CrawlEnding;
   /**
    * Exactly the props the receipt was signed over, assembled here rather than
@@ -194,7 +191,7 @@ export function completionTelemetryFromBody(value: unknown): {
   };
 }
 
-export function routeRevisionFromPlan(
+function routeRevisionFromPlan(
   value: PlanState | null,
 ): PlanRouteRevision | null {
   if (!value) return null;
@@ -211,7 +208,7 @@ export function routeRevisionFromPlan(
   return null;
 }
 
-export function completePlanPayload(
+function completePlanPayload(
   ending: CrawlEnding,
   terminalVenueId: string,
   expectedRouteRevision: PlanRouteRevision,
@@ -239,12 +236,7 @@ function isLateFoodAnalyticsConfidence(
   return (LATE_FOOD_CONFIDENCES as readonly string[]).includes(value);
 }
 
-function anchorObservedClause(terminal: LateFoodTerminal): string {
-  const observed = anchorMonthLabel(terminal.anchor.observedAt);
-  return observed ? ` · observed ${observed}` : "";
-}
-
-export function foodEndingSelection(
+function foodEndingSelection(
   terminal: LateFoodTerminal,
 ): Extract<EndingSelection, { kind: "food" }> {
   return {
@@ -261,7 +253,7 @@ export function foodEndingSelection(
   };
 }
 
-export function getHomeEndingSelection(
+function getHomeEndingSelection(
   stationName: string | null,
   leaveByIso: string | null,
 ): Extract<EndingSelection, { kind: "get_home" }> {
@@ -291,7 +283,7 @@ export function getHomeEndingSelection(
   };
 }
 
-export function keepGoingEndingSelection(
+function keepGoingEndingSelection(
   extension: KeepGoingExtension,
 ): Extract<EndingSelection, { kind: "keep_going" }> {
   return {
@@ -327,7 +319,7 @@ function canonicalPlanFromCompleteBody(
   return null;
 }
 
-export function recommendedEndingForPlan(
+function recommendedEndingForPlan(
   plan: PlanState | null,
   lateFoodCount: number,
 ): CrawlEnding {
@@ -339,7 +331,7 @@ export function recommendedEndingForPlan(
   return "get_home";
 }
 
-export function endingOptionsForSignals({
+function endingOptionsForSignals({
   lateFoodCount,
   stationName,
   leaveByIso,
@@ -379,7 +371,7 @@ export function endingOptionsForSignals({
   ];
 }
 
-export function confirmedEndingForPlan(
+function confirmedEndingForPlan(
   plan: PlanState | null,
   _confirmedChoice: CrawlEnding | null,
 ): CrawlEnding | null {
@@ -1259,7 +1251,7 @@ function NightModeSheet({
             <strong className="nightCard__now">{currentStop.venueName}</strong>
             <NightStopSignal signal={currentSignal} />
           </div>
-          <Link
+          <Link<string>
             href={venueMapUrl(currentStop.venueId)}
             className="nightCard__logBtn"
           >
@@ -1381,7 +1373,7 @@ function FoodEndingPicker({
         <p className="nightCard__endingHint">
           No late food worth pointing you to round here yet.
         </p>
-        <Link className="nightCard__endingLink" href={mapHref}>
+        <Link<string> className="nightCard__endingLink" href={mapHref}>
           See late food near the last stop
         </Link>
         <p className="nightCard__endingFineprint">
@@ -1422,20 +1414,10 @@ function FoodEndingPicker({
             </button>
             <small>{terminal.hours.service}</small>
             <small>{lateFoodHoursConfidenceLabel(terminal.confidence)}</small>
-            <small>
-              <a
-                href={terminal.anchor.sourceUrl}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {LATE_FOOD_OPERATOR_MENU_LINK_LABEL}
-              </a>
-              {anchorObservedClause(terminal)}
-            </small>
           </li>
         ))}
       </ul>
-      <Link className="nightCard__endingLink" href={mapHref}>
+      <Link<string> className="nightCard__endingLink" href={mapHref}>
         See late food near the last stop
       </Link>
       <p className="nightCard__endingFineprint">
@@ -1505,7 +1487,7 @@ function GetHomeEndingConfirmation({
   );
 }
 
-export function KeepGoingPicker({
+function KeepGoingPicker({
   extensions,
   priceContext,
   saving,
@@ -1667,16 +1649,6 @@ function NightEndingResult({
                 </small>
                 <small>{terminal.hours.service}</small>
                 <small>{lateFoodHoursConfidenceLabel(terminal.confidence)}</small>
-                <small>
-                  <a
-                    href={terminal.anchor.sourceUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    {LATE_FOOD_OPERATOR_MENU_LINK_LABEL}
-                  </a>
-                  {anchorObservedClause(terminal)}
-                </small>
               </li>
             ))}
           </ul>
@@ -1685,7 +1657,7 @@ function NightEndingResult({
             No late food flagged round here yet. Check the map before you walk.
           </p>
         )}
-        <Link className="nightCard__endingLink" href={mapHref}>
+        <Link<string> className="nightCard__endingLink" href={mapHref}>
           See late food near the last stop
         </Link>
         <p className="nightCard__endingFineprint">
@@ -1706,7 +1678,7 @@ function NightEndingResult({
             : `Open the map around ${currentStop.venueName} and pick somewhere close.`}{" "}
           We won&apos;t push you to drink more. This is just what&apos;s nearby.
         </p>
-        <Link
+        <Link<string>
           className="nightCard__endingLink"
           href={venueMapUrl(keepGoingExtension?.id ?? currentStop.venueId)}
         >

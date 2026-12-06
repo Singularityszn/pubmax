@@ -377,6 +377,7 @@ export default function PeopleDirectory({
                 ) : !viewer ? (
                   <Link
                     className="peopleDir__button"
+                    // eslint-disable-next-line no-restricted-syntax -- a literal dynamic route needs RouteType inference
                     href={viewerSession.signedIn ? "/u/you" : "/login"}
                   >
                     {viewerSession.signedIn

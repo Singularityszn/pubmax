@@ -746,9 +746,7 @@ function provisionalVenueIdsFromRows(
 
 /**
  * Strip the actor before a stored row leaves the store. The submitter token is
- * an internal de-duplication key, never part of the price the app reads - so
- * the boundary is spelled out here rather than relying on every caller to omit
- * it. Mirrors the durable backend, which simply never selects the column.
+ * an internal de-duplication key. Both backends expose only the account marker.
  */
 function published(stored: StoredPrice): CommunityPrice {
   return {
@@ -761,6 +759,7 @@ function published(stored: StoredPrice): CommunityPrice {
     priceGbp: stored.priceGbp,
     submittedAt: stored.submittedAt,
     source: "community",
+    ...(stored.actor?.startsWith("profile:") && stored.actor.length > 8 ? { accountVerified: true as const } : {}),
   };
 }
 

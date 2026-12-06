@@ -1,14 +1,9 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import VenueDrinkPrices, { VenueDrinkAbsence } from "@/components/map/VenueDrinkPrices";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
-
-// The sheet said "No beer price logged here yet." directly above a listed beer
-// price. With a figure nobody logged on screen, the block holds its line and
-// the one under the price says no DRINKER has logged one, so it never denies
-// the price beside it.
 
 const LANE = {
   rows: [],
@@ -32,9 +27,31 @@ function render(absenceBelowPrice?: boolean): string {
 }
 
 describe("VenueDrinkPrices absence line", () => {
-  it("says no drinker has logged one when another price is shown", () => {
+  it.each(["beer", "wine"] as const)("preserves each price's age when %s leads", (activeLane) => {
+    const clock = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-02T12:00:00Z"));
+    onTestFinished(() => clock.mockRestore());
+    const html = renderToStaticMarkup(createElement(VenueDrinkPrices, {
+      ...LANE,
+      activeLane,
+      venueId: "venue-1",
+      venueName: "The Lamb",
+      rows: [
+        { venueId: "venue-1", drinkCategory: "beer", priceGbp: 4.5, submittedAt: Date.parse("2026-10-01"), source: "community", corroborations: 2 },
+        { venueId: "venue-1", drinkCategory: "wine", priceGbp: 6, submittedAt: Date.parse("2026-12-01"), source: "community", corroborations: 2 },
+      ],
+      communityPrices: {} as CommunityPricesState,
+      onLogPrice: () => {},
+      canLog: false,
+    }));
+    expect(html).toContain("£4.50</span>");
+    expect(html).toContain("£6.00</span>");
+    expect(html).not.toContain("may have changed");
+    expect(html).not.toMatch(/2026-10-01|2026-12-01|<time/);
+  });
+
+  it("omits an empty-price line when another price is shown", () => {
     const html = renderToStaticMarkup(createElement(VenueDrinkAbsence, LANE));
-    expect(html).toContain("No beer price logged by a drinker here yet.");
+    expect(html).toBe("");
     expect(render(true)).not.toContain("price logged");
   });
 

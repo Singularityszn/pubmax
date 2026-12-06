@@ -1,0 +1,43 @@
+.discoveryBadges {
+  padding-block: var(--space-3);
+  border-block-start: 1px solid var(--hairline);
+}
+
+.discoveryBadges h3 {
+  margin: 0;
+  color: var(--color-text);
+  font: 650 var(--text-lg) / var(--leading-tight) var(--font-display);
+}
+
+.discoveryBadges ul {
+  display: grid;
+  gap: var(--space-3);
+  padding: 0;
+  margin: var(--space-4) 0 0;
+  list-style: none;
+}
+
+.discoveryBadges li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  font: var(--text-sm) / var(--leading-snug) var(--font-body);
+  color: var(--color-text);
+}
+
+.discoveryBadges p {
+  margin: 0;
+  color: var(--color-text-soft);
+}
+
+.discoveryBadgeMark {
+  display: grid;
+  place-items: center;
+  inline-size: var(--space-10);
+  block-size: var(--space-10);
+  border: 3px double currentColor;
+  border-radius: 50%;
+  color: var(--badge-ink);
+  background: var(--badge-surface);
+}

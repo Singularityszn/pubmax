@@ -48,10 +48,11 @@ test("Plan identity nudge keeps one sign-in email action on a 390px phone", asyn
   });
 
   await page.goto("/plan");
-  await expect(page.locator("#plan-composer")).toBeVisible();
+  // The nudge is for a signed-out visitor, and the planner asks them to sign in first.
+  await expect(page.getByRole("heading", { level: 1, name: "Sign in to plan a crawl" })).toBeVisible();
 
   const primaryNav = page.getByRole("navigation", { name: "Primary" });
-  const focusOrigin = primaryNav.getByRole("link", { name: "Explore" });
+  const focusOrigin = primaryNav.getByRole("link", { name: "Explore", exact: true });
   await expect(async () => {
     await focusOrigin.focus();
     await expect(focusOrigin).toBeFocused({ timeout: 1_000 });

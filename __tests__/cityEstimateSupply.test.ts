@@ -55,12 +55,18 @@ describe("the estimate basis a city would need", () => {
       expect(["regional_baseline", "chain_menu", "nearby", "locality", "postcode_area", "nearest_region", "uk_median"], row.venueId).toContain(basisKind);
       expect(basisKey.length, row.venueId).toBeGreaterThan(0);
       if (basisKind === "regional_baseline") expect(boroughCodes.has(defined(basisKey)), row.venueId).toBe(true);
-      if (basisKind === "nearby") expect(basisKey, row.venueId).toBe("2");
+      if (basisKind === "nearby") expect(["0.8", "2"], row.venueId).toContain(basisKey);
       if (basisKind === "postcode_area") expect(basisKey, row.venueId).toMatch(/^[A-Z]{1,2}$/);
       if (basisKind === "nearest_region") expect(basisKey, row.venueId).toMatch(/^[A-Z]{1,2}$/);
       if (basisKind === "uk_median") expect(basisKey, row.venueId).toBe("UK");
     }
-    expect(estimates.some((row) => row.venueId.startsWith("venue-mcr-") && row.basis?.startsWith("nearby:"))).toBe(true);
+    const manchester = readJson("public/data/cities/manchester/venues_slim.json") as {
+      rows: { id: string; kind?: string; cheapestPrice: number | null }[];
+    };
+    const unpriced = manchester.rows.filter((pub) => (!pub.kind || pub.kind === "pub") && pub.cheapestPrice === null);
+    const estimatedPubs = new Set(estimates.filter((row) => row.category === "beer").map((row) => row.venueId));
+    expect(unpriced.length).toBeGreaterThan(0);
+    expect(unpriced.filter((pub) => !estimatedPubs.has(pub.id))).toEqual([]);
   });
 
   it("gives every unowned pub a figure in the published base shards", () => {
@@ -109,7 +115,7 @@ describe("what a city's price capability may claim", () => {
     for (const city of listEnabledCities()) {
       if (city.id === "london") continue;
       expect(getCityCapabilityProfile(city.id).prices.explanation, city.id).toBe(
-        "Price coverage varies by place and source.",
+        "Price coverage varies by place.",
       );
     }
   });

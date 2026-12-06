@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { cache } from "react";
 
 import Kicker from "@/components/ui/kicker";
+import ShareCardUnavailable from "@/components/profile/ShareCardUnavailable";
 import SiteNav from "@/components/nav/SiteNav";
 import { readTopTenCard } from "@/lib/passportTopTenCard.server";
 import { priceBandClass, priceBandLabel } from "@/lib/priceBand";
 import { topTenTitle } from "@/lib/profilePassport";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 
+import "../../profile.css";
 import "@/components/profile/passportBook.css";
 
 // A shared top ten. The link exists only because the owner tapped "Share your
@@ -28,9 +30,11 @@ function decode(value: string): string {
   }
 }
 
+const readCard = cache((handle: string, token: string) => readTopTenCard(handle, decode(token)));
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { handle, token } = await params;
-  const card = await readTopTenCard(handle, decode(token));
+  const card = await readCard(handle, token);
   const title = card ? topTenTitle(card.handle) : "Top ten";
   return {
     title,
@@ -42,8 +46,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function TopTenPage({ params }: PageProps) {
   const { handle, token } = await params;
-  const card = await readTopTenCard(handle, decode(token));
-  if (!card) notFound();
+  const card = await readCard(handle, token);
+  if (!card) return <ShareCardUnavailable />;
 
   return (
     <div className="lp profilePage">
@@ -58,7 +62,7 @@ export default async function TopTenPage({ params }: PageProps) {
             {card.rows.map((row) => (
               <li key={row.venueId} className="passportTopTenRow">
                 <span className="passportTopTenPlace">{row.place}</span>
-                <Link prefetch={false} href={venueMapUrl(row.venueId)} className="passportTopTenName">
+                <Link<string> prefetch={false} href={venueMapUrl(row.venueId)} className="passportTopTenName">
                   {row.venueName}
                 </Link>
                 {row.band ? (

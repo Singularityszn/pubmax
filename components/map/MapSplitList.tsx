@@ -15,7 +15,6 @@ import type * as maplibregl from "maplibre-gl";
 import PriceBadge from "@/components/PriceBadge";
 import CompactVenuePrice from "@/components/map/CompactVenuePrice";
 import type { VenueSignal } from "@/components/map/canvas/types";
-import { PEEK_AGING_SUFFIX } from "@/components/map/VenuePeekPintPrice";
 import { Button } from "@/components/ui/button";
 import {
   drinkLensCoverageNote,
@@ -156,7 +155,7 @@ function RowPrice({ row }: { row: MapSplitListRow }) {
   if (!price?.figure || price.anchor) return null;
   const band = priceBand(price.bandGbp, priceBandAreaForVenue(row.id));
   return price.observed ? (
-    <PriceBadge band={band} className={price.aging ? "priceBadge--aging" : undefined}>
+    <PriceBadge band={band}>
       {price.figure}
     </PriceBadge>
   ) : (
@@ -166,8 +165,7 @@ function RowPrice({ row }: { row: MapSplitListRow }) {
 
 function rowTrustLine(row: MapSplitListRow): string {
   if (!row.price) return row.unpricedLabel ?? "";
-  const { caption, day, aging } = row.price;
-  return `${caption}${day ? ` · ${day}` : ""}${aging ? PEEK_AGING_SUFFIX : ""}`;
+  return row.price.caption;
 }
 
 /**
@@ -233,7 +231,7 @@ function listStatusLine(
 
 const GROUP_TITLES = {
   venue: "Listed pubs and venues",
-  base: "Other pubs and bars · prices not checked",
+  base: "Other pubs and bars",
   restaurant: "Restaurants · no listed price",
 } as const;
 
@@ -263,6 +261,7 @@ export default function MapSplitList({
   lensPrices = null,
   lensNoun = null,
   lensStatus = "ready",
+  favoritePint = null,
   zoneIndex = null,
   viewportCenter,
   reader,
@@ -290,6 +289,7 @@ export default function MapSplitList({
   lensPrices?: ReadonlyMap<string, MapLensPrice> | null;
   lensNoun?: string | null;
   lensStatus?: CategoryPriceIndexStatus;
+  favoritePint?: string | null;
   /** The published fare-zone medians (lib/zonePriceEstimate.ts). */
   zoneIndex?: ZonePintIndex | null;
   viewportCenter: [number, number] | null;
@@ -367,12 +367,13 @@ export default function MapSplitList({
         lensPrices,
         lensNoun,
         lensStatus,
+        favoritePint,
         zoneIndex,
         viewportCenter: shownView ? shownView.viewportCenter : settled.viewportCenter,
         reader,
         sort,
       }),
-    [dropSignals, lensNoun, lensPrices, lensStatus, reader, settled, shownView, sort, venues, zoneIndex],
+    [dropSignals, favoritePint, lensNoun, lensPrices, lensStatus, reader, settled, shownView, sort, venues, zoneIndex],
   );
 
   const liveListKey = shownView?.key ?? settledKey;

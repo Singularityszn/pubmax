@@ -18,12 +18,7 @@ export default function MapHeroCard({
   return (
     <aside className="mapHeroCard" aria-label="Featured story pub">
       <div className="mapHeroCardHead">
-        <span>
-          {venue.curation.heritageEra ?? "Story pub"}
-          {venue.curation.sourceLabel
-            ? ` · ${venue.curation.sourceLabel}`
-            : ""}
-        </span>
+        <span>{venue.curation.heritageEra ?? "Story pub"}</span>
         <button
           type="button"
           onClick={onDismiss}

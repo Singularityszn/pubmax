@@ -26,15 +26,46 @@ afterEach(async () => {
 });
 
 describe("landing community Pint Drops", () => {
+  it.each([true, false, undefined, "true"])("shows the server badge only for literal true (%s)", async (verifiedContributor) => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({
+      drops: [{
+        id: "verified-price", handle: "verified_drinker", priceGbp: 5,
+        passedDownNote: "A pint by the Thames.", provenance: "contributor",
+        venueId: "venue-test", createdAt: "2026-11-20T12:00:00Z", verifiedContributor,
+      }],
+    }))));
+    await act(async () => root.render(createElement(PintDropStrip)));
+    const card = container.querySelector(".dropStripCard");
+    expect(card?.textContent).toContain("verified_drinker");
+    expect(card?.textContent).toContain("£5.00");
+    expect(card?.textContent?.includes("Verified Contributor")).toBe(verifiedContributor === true);
+  });
+
   it.each([
-    { evidence: "unchecked", measure: "pint", price: 3, band: null, warning: true },
-    { evidence: "receipt", measure: "pint", price: 3, band: "cheap", warning: false },
-    { evidence: undefined, measure: "pint", price: 3, band: "cheap", warning: false },
-    { evidence: "unchecked", measure: "half", price: 3, band: null, warning: true },
-    { evidence: "receipt", measure: "half", price: 3, band: null, warning: false },
-    { evidence: "unchecked", measure: "pint", price: null, band: null, warning: false },
-  ])("renders $evidence $measure price $price with band $band and warning $warning", async ({ evidence, measure, price, band, warning }) => {
-    // The unchecked-price contract requires neutral figures and a warning.
+    { provenance: "sourced", price: 4.5, chip: null },
+    { provenance: "contributor", price: 4.5, chip: null },
+    { provenance: "demo", price: 4.5, chip: "Demo" },
+    { provenance: "anecdote", price: null, chip: "Anecdote" },
+  ])("marks a $provenance drop priced $price with chip $chip", async ({ provenance, price, chip }) => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({
+      drops: [{
+        id: "drop-chip", handle: "riverdrinker", priceGbp: price,
+        passedDownNote: "A pint by the Thames.", provenance,
+        venueId: "venue-test", createdAt: "2026-11-20T12:00:00Z",
+      }],
+    }))));
+    await act(async () => root.render(createElement(PintDropStrip)));
+    expect(container.querySelector(".provChip")?.textContent ?? null).toBe(chip);
+  });
+
+  it.each([
+    { evidence: "unchecked", measure: "pint", price: 3, band: null },
+    { evidence: "receipt", measure: "pint", price: 3, band: "cheap" },
+    { evidence: undefined, measure: "pint", price: 3, band: "cheap" },
+    { evidence: "unchecked", measure: "half", price: 3, band: null },
+    { evidence: "receipt", measure: "half", price: 3, band: null },
+    { evidence: "unchecked", measure: "pint", price: null, band: null },
+  ])("renders $evidence $measure price $price with band $band", async ({ evidence, measure, price, band }) => {
     // £3 is below London's cheap threshold in the published price-band table.
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({
       drops: [{
@@ -58,8 +89,8 @@ describe("landing community Pint Drops", () => {
     expect(badge?.classList.contains("priceBand-cheap")).toBe(band === "cheap");
     expect(badge?.classList.contains("priceBand-average")).toBe(false);
     expect(badge?.classList.contains("priceBand-expensive")).toBe(false);
-    expect(container.textContent?.includes("Logged by @riverdrinker, not checked")).toBe(warning);
-    expect(container.textContent).toContain("logged 2026-10-01");
+    expect(container.textContent).not.toContain("Logged by @riverdrinker, not checked");
+    expect(container.textContent).not.toContain("logged 2026-10-01");
     expect(container.textContent).toContain(measure === "half" ? "Lager · Half" : "Lager · Pint");
   });
 

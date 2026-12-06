@@ -345,4 +345,4 @@ export function pintIndexLeagueReady(snapshot: PintIndexSnapshot | null): boolea
 
 /** What both pages say while the citable snapshot is empty, in the same words. */
 export const PINT_INDEX_NOT_READY_LINE =
-  "The borough list shows listed prices from our London pub list. The dated public edition of the borough league is not ready yet.";
+  "The dated public edition of the borough league is not ready yet.";

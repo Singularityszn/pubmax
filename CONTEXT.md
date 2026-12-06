@@ -159,7 +159,7 @@ A short piece of personal or inherited knowledge about a venue — a memory from
 _Avoid_: Review, comment, caption
 
 **Provenance**:
-Where a piece of venue knowledge came from, and how much it can be trusted. Every heritage or price claim is one of: Sourced (editorial, with a source link), Contributor (a user's Pint Drop), Anecdote (an unverifiable Passed-Down Note), or Community (a signed-in, handle-attributed dated price logged at the bar, shown on its own dated, badged row and never overwriting the price on record). Only legacy rows without a handle remain anonymous. Provenance is always shown; it is never flattened away.
+Where a piece of venue knowledge came from, and how much it can be trusted. Every heritage or price claim is one of: Sourced (editorial, with a source link), Contributor (a user's Pint Drop), Anecdote (an unverifiable Passed-Down Note), or Community (a signed-in, handle-attributed dated price logged at the bar). Only legacy rows without a handle remain anonymous. Price evidence stays internal under the [price copy rule](docs/VOICE.md#the-mission-said-plainly). Non-price claims retain their visible provenance.
 _Avoid_: Source (bare), reliability, trust score
 
 **Contributor Handle**:
@@ -175,12 +175,8 @@ The recognition an account earns for bringing people in, printed on its owner's 
 _Avoid_: Reward, unlock, public referral count, referral-gated feature
 
 **Private Account Identity**:
-The optional date of birth, full name and sex attached to an authenticated account. None of them is asked for at signup: claiming a Handle stores no date of birth, and a person who types one does so later, in profile editing. PUBMAXX stores all three privately and the Handle remains the only public identity.
-_Avoid_: Required date of birth, date of birth at signup, public age
-
-**Adult Self-Assertion**:
-The one recorded tap by which an account says it is 18 or over, and the answer PUBMAXX takes where no date of birth is stored. A stored date of birth still decides where there is one, in both directions, so an assertion may answer the age question but never overturn an answer the account already gave. `lib/adultGate.ts` owns this shared age decision. The [contribution access rules](docs/rules/lib-identity-accounts-and-sessions.md#contributing-asks-two-questions-and-the-age-one-is-the-10-aug-rule-s) define where the shared age decision applies.
-_Avoid_: Age verification, identity document check, capability, Social feature flag
+The optional full name, gender, sex and date of birth attached to an authenticated account. The owner can add, change or clear their date of birth. A date of birth never changes access. Checking age is the venue's job at the bar. PUBMAXX stores these details privately and the Handle remains the only public identity.
+_Avoid_: Age gate, public age
 
 **Superseded Round Line**:
 An earlier Round price line whose community-price ownership was successfully replaced by a later line from the same account for the same venue and drink category. It stays in the Round diary but no longer claims current status; a failed replacement leaves the existing owner unchanged.
@@ -223,16 +219,15 @@ The deliberately published social expression of a Night Memory and the primary s
 _Avoid_: Night Memory, automatic activity feed, unreviewed archive
 
 **Social Post**:
-A verified-adult-authored Social item with text, an optional private Photo, an optional Night Area, an optional exact Venue, and author-selected visibility. It stores a comment policy that no control sets while posts take no comments. It stays out of reads until moderation approves its current revision. Exact Venue is visible only to its author and current Mutuals, and a Social Post never carries venue or price authority.
-_Avoid_: Night Story, Pint Drop, Night Moment, public venue fact, price observation, unmoderated draft
+A Social item by a Pubmaxxer with verified Social access, with text, an optional private Photo, an optional Night Area, an optional exact Venue, and author-selected visibility. It publishes when posted. Comments follow the post's comment policy. Photos publish without automated content screening, and staff can remove reported illegal content. Exact Venue is visible only to its author and current Mutuals, and a Social Post never carries venue or price authority.
+_Avoid_: Night Story, Pint Drop, Night Moment, public venue fact, price observation, draft
 
 **Hidden-Name Post**:
 A public Social Post whose author chose, when posting, that readers see "a PUBMAXXER" instead of their handle. It is hidden from readers and never from PUBMAXX: the PUBMAXX User ID stays on the post for moderation, reports and blocks. It names no exact Venue, tags nobody and never appears in the Following lane. `lib/socialHiddenName.ts`.
 _Avoid_: Anonymous post, untraceable post, anonymous account
 
-**London Lane**:
-The read-only lane of Social Posts a signed-out visitor reads on `/social` (captain decision, 1 November 2026). It holds only public, moderated Social Posts tagged with a London patch, from accounts whose profile is public and who are still on PUBMAXX. Its posts name no Venue, show no face and say nothing about the reader. Posting, cheers, comments, saves, follows and messages still need an account. It closes when Social is rolled back or frozen. `lib/socialLondonLane.ts`.
-_Avoid_: Public feed, open feed, guest mode, preview feed
+**Social access**:
+Social and Vibes (`/tonight` and `/today`) require a signed-in account with a claimed PUBMAXX Handle. Public Explore listings, profiles, crawl pages and invite previews remain readable without an account.
 
 **Mute**:
 One Pubmaxxer&rsquo;s private choice to stop seeing another&rsquo;s Social Posts in their own lanes. It is one-way and the muted account is never told: their follow, their own view and a direct link are untouched. A Block is the two-way version, and neither is a Report. `public.social_mutes`, `components/social/ProfileMuteBlock.tsx`.
@@ -288,7 +283,7 @@ A typed preference, correction, or completed-night outcome that the user has exp
 _Avoid_: Chat history, inferred profile, hidden memory
 
 **Voice Session Grant**:
-A short-lived, server-issued credential that lets an authenticated adult start a user-initiated Pub Pal voice session without exposing the provider API key. It carries an expiry, allowance, connection type, privacy mode, and propose-then-confirm mutation policy.
+A short-lived, server-issued credential that lets an authenticated account start a user-initiated Pub Pal voice session without exposing the provider API key. It carries an expiry, allowance, connection type, privacy mode, and propose-then-confirm mutation policy.
 _Avoid_: ElevenLabs API key in the browser, always-listening session, durable transcript
 
 **Nightlife Mastery**:
@@ -296,7 +291,7 @@ Cosmetic progression earned through planning, discovery, verified contribution, 
 _Avoid_: Drinking streak, consumption score, recommendation tier
 
 **Points**:
-What a Pubmaxxer earns from their own records: a pub backed by their Pint Drop, a price they logged, a price a bill or a Second Drinker checked, a logged drink review, a London postcode letter area where every listed district is finished, a London postcode district with proven visits to every pub we list, a pub they added or fixed once a person accepted it, and a finished Challenge. A proven pub earns 5 points once per account. A plain Been or nearby check-in earns no points. Points set a Level. A logged drink review earns points, never days running. `lib/points.ts` owns the values and `lib/points.server.ts` reads the records.
+What a Pubmaxxer earns from their own profile and activity. Points set a Level, never days running. See [profile scoring](README.md#features) and the [price points rule](docs/rules/lib-prices-trust-and-drinks.md#price-points).
 _Avoid_: XP, mastery points, a streak
 
 **League**:

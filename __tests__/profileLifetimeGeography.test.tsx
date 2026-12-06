@@ -90,8 +90,40 @@ import { __resetPintDrops, addPintDrop } from "@/lib/pintDrops";
 import { clearSurfaceCache, readSurfaceSnapshot, writeSurfaceSnapshot } from "@/lib/surfaceDataCache";
 import { __resetMemoryProfiles, __seedMemoryOwnedProfile } from "@/lib/profileStore";
 import { __resetMemoryFollows, memoryFollowStore } from "@/lib/followStore";
+import { publishAuthActionState } from "@/lib/authedFetch";
 
 const author = "local_geography_profile";
+
+it.each(["signed-out", "restoring", "signed-in"])("does not load profile data for the You placeholder while %s", async (phase) => {
+  Object.assign(session, {
+    user: phase === "signed-in" ? { id: "local-owner" } : null,
+    handle: phase === "signed-in" ? author : "",
+    resolved: phase !== "restoring",
+  });
+  const requests: URL[] = [];
+  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+    const url = new URL(String(input), "http://localhost");
+    requests.push(url);
+    if (url.pathname === "/api/pint-drops") return Response.json({ drops: [], passportAreas: [] });
+    if (url.pathname.startsWith("/api/profiles/")) return Response.json({ profile: null });
+    return Response.json({});
+  }));
+  const params = Promise.resolve({ handle: "you" });
+  await act(async () => {
+    root.render(createElement(Suspense, { fallback: null }, createElement(ProfilePageClient, { params })));
+  });
+  expect(requests.filter((url) => url.pathname === "/api/profiles/you"
+    || url.searchParams.get("author") === "you"
+    || url.searchParams.get("handle") === "you").map((url) => url.pathname + url.search)).toEqual([]);
+  if (phase === "signed-in") {
+    const ownedParams = Promise.resolve({ handle: author });
+    await act(async () => {
+      root.render(createElement(Suspense, { fallback: null }, createElement(ProfilePageClient, { params: ownedParams })));
+    });
+    expect(requests.some((url) => url.pathname === `/api/profiles/${author}`)).toBe(true);
+    expect(requests.some((url) => url.searchParams.get("author") === author)).toBe(true);
+  }
+});
 
 it("reads signed-in profile pints only once for the passport and badge progress", async () => {
   Object.assign(session, { user: { id: "local-owner" }, handle: author });
@@ -188,6 +220,62 @@ afterEach(async () => {
   __resetMemoryProfiles();
   __resetMemoryFollows();
   vi.unstubAllGlobals();
+});
+
+it("uses the verified author total once and hides it across viewer, revision and handle changes", async () => {
+  publishAuthActionState({ status: "signed-in", identityResolved: true });
+  Object.assign(session, { user: { id: "count-owner" }, handle: author });
+  const pending: Array<(response: Response) => void> = [];
+  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+    const url = new URL(String(input), "http://localhost");
+    if (url.pathname === "/api/identity/handle/resolve") return Response.json({ status: "live", currentHandle: session.handle, redirect: false });
+    if (url.pathname === "/api/social/posts") return new Promise<Response>(resolve => pending.push(resolve));
+    if (url.pathname.startsWith("/api/profiles/")) return Response.json({
+      profile: { handle: url.pathname.split("/").at(-1), displayName: "Local", visibility: "public" },
+      projection: "full", counts: { followers: 12, following: 8 }, socialLinks: [],
+      viewerFollowing: false, followsViewer: false,
+    });
+    if (url.pathname === "/api/pint-drops") return Response.json({ drops: [], passportAreas: [] });
+    if (url.pathname === "/api/crawls") return Response.json({ crawls: [], total: 0 });
+    return Response.json({});
+  }));
+  const params = Promise.resolve({ handle: author });
+  const render = async (routeParams = params) => {
+    await act(async () => root.render(createElement(Suspense, { fallback: null }, createElement(ProfilePageClient, { params: routeParams }))));
+  };
+  const count = () => host.querySelector('[aria-label="Social statistics"]')?.textContent;
+  await render();
+  await expect.poll(() => pending.length).toBe(1);
+  expect(count()).toBeUndefined();
+  await act(async () => pending[0]!(Response.json({ posts: [], nextCursor: null, totalCount: 27 })));
+  expect(count()).toContain("27");
+  expect(count()).toContain("12");
+  expect(count()).toContain("8");
+  expect(pending).toHaveLength(1);
+
+  session.user = { id: "count-reader" };
+  session.handle = "count_reader";
+  await render();
+  expect(count()).toBeUndefined();
+  await expect.poll(() => pending.length).toBe(2);
+  session.revision += 1;
+  await render();
+  await expect.poll(() => pending.length).toBe(3);
+  await act(async () => pending[1]!(Response.json({ posts: [], nextCursor: null, totalCount: 99 })));
+  expect(count()).toBeUndefined();
+  await act(async () => pending[2]!(Response.json({ posts: [], nextCursor: null, totalCount: 2 })));
+  expect(count()).toContain("2");
+  expect(count()).not.toContain("99");
+
+  await render(Promise.resolve({ handle: "another_author" }));
+  expect(count()).toBeUndefined();
+  await expect.poll(() => pending.length).toBe(4);
+  await act(async () => pending[3]!(Response.json({ code: "NOT_FOUND" }, { status: 404 })));
+  expect(count()).toBeUndefined();
+  session.user = null;
+  session.handle = "";
+  await render();
+  expect(count()).toBeUndefined();
 });
 
 it.each(["owner", "mutual"])("renders both permitted lifetime areas for the signed-in %s", async (viewer) => {

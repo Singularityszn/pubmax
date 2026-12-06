@@ -42,8 +42,6 @@ import {
   profileImageServingKey,
 } from "@/lib/profileImageSlots";
 import {
-  PROFILE_COVER_OWNER_WRITE_BLOCKED_LINE,
-  profileOwnerImageWriteBlocked,
   profileStore,
 } from "@/lib/profileStore";
 import {
@@ -58,13 +56,6 @@ const TABLE = "profile_cover_photos";
 const MIGRATION_HINT = "apply migration 0100";
 const REVIEW_LIMIT = 200;
 const REPORT_ACTOR_APPEND_RPC = "append_profile_cover_photo_report_actor";
-
-export class ProfileCoverUploadBlockedError extends Error {
-  constructor() {
-    super(PROFILE_COVER_OWNER_WRITE_BLOCKED_LINE);
-    this.name = "ProfileCoverUploadBlockedError";
-  }
-}
 
 export class ProfileCoverGuardUnavailableError extends Error {
   constructor() {
@@ -89,6 +80,8 @@ export type ProfileCoverPhotoStore = {
   create(fields: ProfileCoverPhotoFields, now?: number): Promise<ProfileCoverPhoto>;
   /** The rotation, approved only, in the owner's order. */
   listApproved(profileId: string): Promise<ProfileCoverPhoto[]>;
+  listForOwner(profileId: string): Promise<ProfileCoverPhoto[]>;
+  hasEvidence(id: string): Promise<boolean>;
   /** How many stored covers this profile already holds. */
   countForProfile(profileId: string): Promise<number>;
   getById(id: string): Promise<ProfileCoverPhoto | null>;
@@ -187,6 +180,17 @@ export async function mirrorFirstCoverOntoProfile(
 ): Promise<void> {
   const first = [...covers].sort(byCoverPosition)[0];
   try {
+    if (first && isSupabaseConfigured()) {
+      const { error } = await admin().rpc("mirror_profile_cover_if_approved", {
+        p_handle: handle, p_cover_id: first.id, p_object_key: first.objectKey,
+      });
+      if (error) throw new Error(error.message);
+      return;
+    }
+    if (first) {
+      const current = await memoryProfileCoverPhotoStore.getById(first.id);
+      if (!current || current.moderationState !== "approved" || current.objectKey !== first.objectKey) return;
+    }
     await profileStore().setOwnedImage(
       handle,
       "cover",
@@ -232,12 +236,10 @@ export async function publicCoverUrls(
 
 async function ownerCoverWriteState(
   profileId: string,
-): Promise<"approved" | "hidden" | "unavailable"> {
+): Promise<"approved" | "unavailable"> {
   try {
-    const profile = await profileStore().getById(profileId);
-    return profile && profileOwnerImageWriteBlocked(profile, "cover")
-      ? "hidden"
-      : "approved";
+    await profileStore().getById(profileId);
+    return "approved";
   } catch {
     return "unavailable";
   }
@@ -247,9 +249,31 @@ async function ownerCoverWriteState(
 // Resets on restart, which is right for dev, demo and test; production uses
 // Supabase.
 const byId = new Map<string, ProfileCoverPhoto>();
+const coverEvidence = new Map<string, { coverId: string; profileId: string; objectKey: string; category: string; decidedBy: string; decidedAt: string; reportCount: number; reportActors: string[]; reportedAt?: string; reportReason?: string }>();
+export function memoryCoverEvidenceKeys(profileId: string): string[] {
+  return [...coverEvidence.values()].filter((row) => row.profileId === profileId).map((row) => row.objectKey);
+}
+export function __coverEvidenceForTest(id: string) { return coverEvidence.get(id); }
+export function recordMirrorCoverEvidence(profile: import("@/lib/profileStore").ProfileRecord, category: string) {
+  if (!profile.coverGeneration || !profile.coverObjectKey) return;
+  coverEvidence.set(profile.coverGeneration, { coverId: profile.coverGeneration, profileId: profile.id, objectKey: profile.coverObjectKey, category, decidedBy: "local-admin", decidedAt: new Date().toISOString(), reportCount: profile.coverReportCount ?? 0, reportActors: [...(profile.coverReportActors ?? [])], reportedAt: profile.coverReportedAt, reportReason: profile.coverReportReason });
+}
 
 function memoryRowsFor(profileId: string): ProfileCoverPhoto[] {
   return [...byId.values()].filter((row) => row.profileId === profileId);
+}
+
+function reorderedCoverPositions(held: ProfileCoverPhoto[], orderedIds: readonly string[]) {
+  const sorted = [...held].sort(byCoverPosition);
+  const approved = sorted.filter((row) => row.moderationState === "approved");
+  const byId = new Map(approved.map((row) => [row.id, row]));
+  const requested = [...new Set(orderedIds)].filter((id) => byId.has(id));
+  const included = new Set(requested);
+  return coverPositionsFor([
+    ...requested,
+    ...approved.filter((row) => !included.has(row.id)).map((row) => row.id),
+    ...sorted.filter((row) => row.moderationState !== "approved").map((row) => row.id),
+  ]);
 }
 
 export const memoryProfileCoverPhotoStore: ProfileCoverPhotoStore = {
@@ -257,9 +281,6 @@ export const memoryProfileCoverPhotoStore: ProfileCoverPhotoStore = {
     const stateBefore = await ownerCoverWriteState(fields.profileId);
     if (stateBefore === "unavailable") {
       throw new ProfileCoverGuardUnavailableError();
-    }
-    if (stateBefore === "hidden") {
-      throw new ProfileCoverUploadBlockedError();
     }
     const held = memoryRowsFor(fields.profileId);
     if (held.length >= PROFILE_COVER_PHOTO_CAP) {
@@ -277,11 +298,6 @@ export const memoryProfileCoverPhotoStore: ProfileCoverPhotoStore = {
       byId.delete(photo.id);
       throw new ProfileCoverGuardUnavailableError();
     }
-    if (stateAfter === "hidden") {
-      await this.moderateAllForProfile(fields.profileId, "hidden");
-      byId.delete(photo.id);
-      throw new ProfileCoverUploadBlockedError();
-    }
     return photo;
   },
 
@@ -290,6 +306,11 @@ export const memoryProfileCoverPhotoStore: ProfileCoverPhotoStore = {
       .filter((row) => row.moderationState === "approved")
       .sort(byCoverPosition);
   },
+
+  async listForOwner(profileId) {
+    return memoryRowsFor(profileId).sort(byCoverPosition);
+  },
+  async hasEvidence(id) { return coverEvidence.has(id); },
 
   async countForProfile(profileId) {
     return memoryRowsFor(profileId).length;
@@ -323,7 +344,11 @@ export const memoryProfileCoverPhotoStore: ProfileCoverPhotoStore = {
     const hit = byId.get(id);
     if (!hit || hit.profileId !== profileId) return null;
     byId.delete(id);
-    return hit;
+    const profile = await profileStore().getById(profileId);
+    if (profile?.coverGeneration === hit.generation && profile.coverObjectKey === hit.objectKey) {
+      await profileStore().setOwnedImage(profile.handle, "cover", null);
+    }
+    return { ...hit, preserveObject: coverEvidence.has(id) };
   },
 
   async reorder(profileId, orderedIds) {
@@ -331,30 +356,22 @@ export const memoryProfileCoverPhotoStore: ProfileCoverPhotoStore = {
     if (stateBefore === "unavailable") {
       throw new ProfileCoverGuardUnavailableError();
     }
-    if (stateBefore === "hidden") {
-      await this.moderateAllForProfile(profileId, "hidden");
-      return [];
-    }
-    const held = memoryRowsFor(profileId).map((row) => ({
+    const rows = memoryRowsFor(profileId);
+    const held = rows.map((row) => ({
       id: row.id,
       position: row.position,
     }));
-    for (const { id, position } of coverPositionsFor(orderedIds)) {
+    for (const { id, position } of reorderedCoverPositions(rows, orderedIds)) {
       const row = byId.get(id);
       if (row && row.profileId === profileId) row.position = position;
     }
     const stateAfter = await ownerCoverWriteState(profileId);
     if (stateAfter === "unavailable") {
-      await this.moderateAllForProfile(profileId, "hidden");
       for (const { id, position } of held) {
         const row = byId.get(id);
         if (row && row.profileId === profileId) row.position = position;
       }
       throw new ProfileCoverGuardUnavailableError();
-    }
-    if (stateAfter === "hidden") {
-      await this.moderateAllForProfile(profileId, "hidden");
-      return [];
     }
     return this.listApproved(profileId);
   },
@@ -368,7 +385,7 @@ export const memoryProfileCoverPhotoStore: ProfileCoverPhotoStore = {
     hit.reportActors = nextActors;
     hit.reportCount = nextActors.length;
     hit.reportedAt = new Date().toISOString();
-    if (reason) hit.reportReason = reason;
+    if (reason && !(actors.length > 0 && !hit.moderatedAt && hit.reportReason !== "spam" && hit.reportReason !== "other" && (reason === "spam" || reason === "other"))) hit.reportReason = reason;
     // A flag AFTER a decision re-opens a still-visible row: a moderator who
     // kept a cover must still hear the next reader who objects.
     hit.moderatedAt = undefined;
@@ -378,6 +395,9 @@ export const memoryProfileCoverPhotoStore: ProfileCoverPhotoStore = {
   async moderate(id, state, note) {
     const hit = byId.get(id);
     if (!hit) return false;
+    if (state === "hidden" && (note === "child_abuse_imagery" || note === "terrorism")) {
+      coverEvidence.set(id, { coverId: hit.id, profileId: hit.profileId, objectKey: hit.objectKey, category: note, decidedBy: "local-admin", decidedAt: new Date().toISOString(), reportCount: hit.reportCount ?? 0, reportActors: [...(hit.reportActors ?? [])], reportedAt: hit.reportedAt, reportReason: hit.reportReason });
+    }
     hit.moderationState = state;
     hit.moderatedAt = new Date().toISOString();
     if (note) hit.moderatorNote = note;
@@ -413,18 +433,6 @@ const { guard, resetWarnings } = createFailSoftGuard({
   tables: TABLE,
   migrationHint: MIGRATION_HINT,
 });
-
-/**
- * Owner reorder upserts positions only: never replay moderation fields, or a
- * reorder would put a moderator-hidden cover back on the rotation.
- */
-function toReorderRow(photo: Pick<ProfileCoverPhoto, "id" | "profileId" | "position">) {
-  return {
-    id: photo.id,
-    profile_id: photo.profileId,
-    position: photo.position,
-  };
-}
 
 function toRow(photo: ProfileCoverPhoto) {
   return {
@@ -500,9 +508,6 @@ export const supabaseProfileCoverPhotoStore: ProfileCoverPhotoStore = {
         if (stateBefore === "unavailable") {
           throw new ProfileCoverGuardUnavailableError();
         }
-        if (stateBefore === "hidden") {
-          throw new ProfileCoverUploadBlockedError();
-        }
         const held = await listStoredProfileCovers(fields.profileId);
         if (held.length >= PROFILE_COVER_PHOTO_CAP) {
           throw new ProfileCoverCapReachedError();
@@ -519,14 +524,6 @@ export const supabaseProfileCoverPhotoStore: ProfileCoverPhotoStore = {
         if (stateAfter === "unavailable") {
           await supabaseProfileCoverPhotoStore.remove(photo.id, fields.profileId);
           throw new ProfileCoverGuardUnavailableError();
-        }
-        if (stateAfter === "hidden") {
-          await supabaseProfileCoverPhotoStore.moderateAllForProfile(
-            fields.profileId,
-            "hidden",
-          );
-          await supabaseProfileCoverPhotoStore.remove(photo.id, fields.profileId);
-          throw new ProfileCoverUploadBlockedError();
         }
         return photo;
       },
@@ -555,6 +552,15 @@ export const supabaseProfileCoverPhotoStore: ProfileCoverPhotoStore = {
           .sort(byCoverPosition);
       },
     });
+  },
+
+  async listForOwner(profileId) {
+    return listStoredProfileCovers(profileId);
+  },
+  async hasEvidence(id) {
+    const { data, error } = await admin().from("profile_cover_illegal_evidence").select("cover_id").eq("cover_id", id).limit(1);
+    if (error) throw new Error(error.message);
+    return (data ?? []).length > 0;
   },
 
   async countForProfile(profileId) {
@@ -643,15 +649,10 @@ export const supabaseProfileCoverPhotoStore: ProfileCoverPhotoStore = {
           fallback: () => memoryProfileCoverPhotoStore.remove(id, profileId),
         }),
       run: async () => {
-        const { data, error } = await admin()
-          .from(TABLE)
-          .delete()
-          .eq("id", id)
-          .eq("profile_id", profileId)
-          .select("*");
+        const { data, error } = await admin().rpc("remove_profile_cover_for_owner", { p_profile_id: profileId, p_cover_id: id });
         if (error) throw new Error(error.message);
-        const row = (data ?? [])[0];
-        return row ? fromRow(row as Record<string, unknown>) : null;
+        const result = data as { cover?: Record<string, unknown>; preserve_object?: boolean } | null;
+        return result?.cover ? { ...fromRow(result.cover), preserveObject: result.preserve_object === true } : null;
       },
     });
   },
@@ -666,44 +667,27 @@ export const supabaseProfileCoverPhotoStore: ProfileCoverPhotoStore = {
           fallback: () => memoryProfileCoverPhotoStore.reorder(profileId, orderedIds),
         }),
       run: async () => {
-        const held = await supabaseProfileCoverPhotoStore.listApproved(profileId);
+        const held = await listStoredProfileCovers(profileId);
         const stateBefore = await ownerCoverWriteState(profileId);
         if (stateBefore === "unavailable") {
           throw new ProfileCoverGuardUnavailableError();
         }
-        if (stateBefore === "hidden") {
-          await supabaseProfileCoverPhotoStore.moderateAllForProfile(
-            profileId,
-            "hidden",
-          );
-          return [];
-        }
         const byRowId = new Map(held.map((row) => [row.id, row]));
-        // ONE statement, so the deferred (profile_id, position) uniqueness is
-        // checked at commit rather than half way through a swap.
-        const rows = coverPositionsFor(orderedIds)
+        const rows = reorderedCoverPositions(held, orderedIds)
           .map(({ id, position }) => {
             const row = byRowId.get(id);
-            return row ? toReorderRow({ id: row.id, profileId: row.profileId, position }) : null;
+            return row && row.position !== position ? { id, position } : null;
           })
-          .filter((row): row is ReturnType<typeof toReorderRow> => row !== null);
-        if (rows.length === 0) return held;
-        const { error } = await admin().from(TABLE).upsert(rows, { onConflict: "id" });
+          .filter((row): row is { id: string; position: number } => row !== null);
+        if (rows.length === 0) return held.filter((row) => row.moderationState === "approved");
+        const { error } = await admin().rpc("reorder_profile_cover_photos", {
+          p_profile_id: profileId,
+          p_positions: rows,
+        });
         if (error) throw new Error(error.message);
         const stateAfter = await ownerCoverWriteState(profileId);
         if (stateAfter === "unavailable") {
-          await supabaseProfileCoverPhotoStore.moderateAllForProfile(
-            profileId,
-            "hidden",
-          );
           throw new ProfileCoverGuardUnavailableError();
-        }
-        if (stateAfter === "hidden") {
-          await supabaseProfileCoverPhotoStore.moderateAllForProfile(
-            profileId,
-            "hidden",
-          );
-          return [];
         }
         return supabaseProfileCoverPhotoStore.listApproved(profileId);
       },
@@ -828,13 +812,15 @@ export async function moderateDurableProfileCoverAcrossStores(
   handle: string,
   state: ProfileCoverModerationState,
   note?: string,
+  coverId?: string,
+  staffRoleId?: string | null,
 ): Promise<boolean | null> {
   if (!isSupabaseConfigured()) return null;
-  const { data, error } = await admin().rpc("moderate_profile_cover_across_stores", {
-    p_handle: handle,
-    p_state: state,
-    p_note: note ?? null,
-  });
+  const { data, error } = state === "hidden"
+    ? await admin().rpc("remove_reported_profile_cover", { p_handle: handle, p_cover_id: coverId ?? null, p_category: note ?? null, p_staff_role_id: staffRoleId ?? null })
+    : await admin().rpc(coverId ? "moderate_profile_cover_photo_across_stores" : "moderate_profile_cover_across_stores", {
+      p_handle: handle, ...(coverId ? { p_cover_id: coverId } : {}), p_state: state, p_note: note ?? null,
+    });
   if (error) throw new Error(error.message);
   return data === true;
 }
@@ -842,5 +828,6 @@ export async function moderateDurableProfileCoverAcrossStores(
 /** Test-only: clear in-memory state + warn dedupe between cases. */
 export function __resetProfileCoverPhotos(): void {
   byId.clear();
+  coverEvidence.clear();
   resetWarnings();
 }

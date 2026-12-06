@@ -30,7 +30,8 @@ reports them separately from skipped subscribers. Exhaustion returns `retryable:
 This adds no retry schedule.
 The initial request selects up to three listed prices within 1 km
 of the station, cheapest first. Eligibility uses `priceStandingFor` in
-`lib/priceTier.ts` when that request is prepared. Each price shows its source and date.
+`lib/priceTier.ts` when that request is prepared.
+The [price copy rule](VOICE.md#the-mission-said-plainly) owns attribution display.
 If no eligible prices remain, the email says so.
 
 The preview route requires `PAYDAY_PINT_PREVIEW=1` and an exact station name in

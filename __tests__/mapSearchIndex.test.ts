@@ -109,6 +109,15 @@ describe("map search index", () => {
     expect(searchMapSearchIndex(index, "Soho A Kitchen", 1, { preferPints: true })[0]?.id).toBe("restaurant");
   });
 
+  it("does not rank an expired prebuilt price as current", () => {
+    const index = buildMapSearchIndex(cities, [{ cityId: "london", venues: [
+      { id: "old", name: "The Crown", area: "Camden", hasPintPrice: true, priceObservedAt: "2000-01-01" },
+      { id: "current", name: "The Crown", area: "Soho", hasPintPrice: true, priceObservedAt: "2099-01-01" },
+    ] }]);
+    expect(searchMapSearchIndex(index, "crown", 2, { preferPints: true }).map((row) => row.id))
+      .toEqual(["current", "old"]);
+  });
+
   it("shows literal Hatton matches without unrelated fuzzy venue results", () => {
     const index = buildMapSearchIndex(cities, [{
       cityId: "london",

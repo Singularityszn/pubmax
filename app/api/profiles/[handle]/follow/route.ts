@@ -7,7 +7,7 @@
 
 import { publicApiError, publicApiErrorFromStatus } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
-import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
+import { boundedJson, RequestBodyTooLargeError, requireJsonObject } from "@/lib/boundedRequest.server";
 import { callerUserId } from "@/lib/authServer";
 import { followOnce } from "@/lib/followWrite.server";
 import { resolveMessageHandle } from "@/lib/messageAuth";
@@ -49,7 +49,7 @@ export async function POST(
 
   let body: Record<string, unknown>;
   try {
-    body = (await boundedJson(request)) as Record<string, unknown>;
+    body = requireJsonObject(await boundedJson(request));
   } catch (error) {
     if (error instanceof RequestBodyTooLargeError) return publicApiError("Request body is too large.", "PAYLOAD_TOO_LARGE", 413);
     return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
@@ -93,7 +93,9 @@ export async function POST(
     return publicApiError("Follows storage is not configured.", "STORE_UNAVAILABLE", 503, { retryable: true });
   }
 
-  const unfollow = readString(body.action) === "unfollow";
+  const action = readString(body.action);
+  const unfollow = action === "unfollow";
+  const followBack = action === "follow_back";
   try {
     const s = followStore();
     // `followOnce` is the shared write (lib/followWrite.server.ts): a starter
@@ -103,6 +105,9 @@ export async function POST(
     if (unfollow) {
       following = !(await s.unfollow(follower, target));
     } else {
+      if (followBack && !await s.isFollowing(target, follower)) {
+        return publicApiError("This follow is no longer available.", "FOLLOW_NO_LONGER_AVAILABLE", 409);
+      }
       const outcome = await followOnce(follower, target);
       // A target that is gone is a REFUSAL, never the 503 below: telling
       // somebody to retry a deleted account is a door that will never open.

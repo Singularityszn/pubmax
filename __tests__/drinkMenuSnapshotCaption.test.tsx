@@ -16,15 +16,10 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import DrinkMenu from "@/components/drinks/DrinkMenu";
-import {
-  formatPintDatasetSnapshot,
-  formatSnapshotFrom,
-  PINT_DATASET_PRESENTATION_BUDGET_DAYS,
-  SNAPSHOT_CAPTION_PREFIX,
-} from "@/lib/dataFreshness";
+
 import type { Drink } from "@/lib/drinks";
 
 const OBSERVED_AT = "2026-08-21T15:44:29.901Z";
@@ -82,67 +77,45 @@ function render(drinks: Drink[]): string {
   );
 }
 
-describe("venue Drinks captions", () => {
-  it("dates a per-drink snapshot row instead of warning about it", () => {
-    const html = render([overlayDrink()]);
+describe("menu price evidence stays internal", () => {
+  it.each([
+    "2026-10-01T12:00:00Z",
+    "2026-12-01T12:00:00Z",
+  ])("prints a public Pint Drop from %s plainly", (observedAt) => {
+    const clock = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-02T12:00:00Z"));
+    onTestFinished(() => clock.mockRestore());
+    const html = render([pintDropDrink(observedAt)]);
+    expect(html).toContain("£4.50");
+    expect(html.includes('class="sr-only"> · may have changed')).toBe(false);
+    expect(html).not.toContain(observedAt);
+    expect(html).not.toContain("Pint Drop");
+  });
 
-    expect(html).toContain(SNAPSHOT_CAPTION_PREFIX);
-    // The machine-readable stamp rides the caption, so the exact instant is
-    // still on the page under the abbreviated day. (React emits the attribute
-    // as it is authored; HTML attribute names are case-insensitive.)
-    expect(html.toLowerCase()).toContain(`datetime="${OBSERVED_AT.toLowerCase()}"`);
-    expect(html).toContain("21 Aug 2026");
-    // No staleness warning, at any age: this lane has no budget to breach.
+  it("keeps published prices on their own clock and demo and snapshot rows separate", () => {
+    const clock = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-02T12:00:00Z"));
+    onTestFinished(() => clock.mockRestore());
+    expect(render([datasetDrink("2026-10-01")])).not.toContain("may have changed");
+    expect(render([datasetDrink("2026-01-01")])).not.toContain("may have changed");
+    expect(render([overlayDrink()])).not.toContain("may have changed");
+    const demo = pintDropDrink("2026-01-01");
+    demo.provenance.source = "Pint Drop demo";
+    demo.provenance.licence = "demo";
+    const html = render([demo]);
+    expect(html).toContain(">Demo</span>");
+    expect(html).not.toContain("may have changed");
+  });
+
+  it.each([
+    [overlayDrink(), "£4.60"],
+    [datasetDrink(OBSERVED_AT), "£5.20"],
+    [pintDropDrink(OBSERVED_AT), "£4.50"],
+  ] as const)("keeps the amount without an observation caption", (drink, figure) => {
+    const html = render([drink]);
+    expect(html).toContain(figure);
+    expect(html).not.toContain("<time");
+    expect(html).not.toContain(OBSERVED_AT);
     expect(html).not.toContain("Last seen");
-    expect(html).not.toContain(">Seen");
-  });
-
-  it("gives a live Pint Drop its own seen date, beside a snapshot row", () => {
-    // Both lanes render in one menu, which is the point: two lanes, two claims.
-    const seenAt = new Date(
-      Date.now() - (PINT_DATASET_PRESENTATION_BUDGET_DAYS - 1) * 24 * 60 * 60 * 1000,
-    ).toISOString();
-    const html = render([overlayDrink(), pintDropDrink(seenAt)]);
-
-    // The snapshot row keeps its date and its words.
-    expect(html).toContain(`${SNAPSHOT_CAPTION_PREFIX} <time`);
-    expect(html).toContain("21 Aug 2026");
-    // The Pint Drop row is captioned "Seen", never "Records from".
-    expect(html).toContain("Seen <time");
-    expect(html.toLowerCase()).toContain(`datetime="${seenAt.toLowerCase()}"`);
-    expect(html.match(new RegExp(SNAPSHOT_CAPTION_PREFIX, "g"))).toHaveLength(1);
-  });
-
-  it("warns on a Pint Drop past the price-authority window, and never dates it as a snapshot", () => {
-    const pastWindow = new Date(
-      Date.now() - (PINT_DATASET_PRESENTATION_BUDGET_DAYS + 1) * 24 * 60 * 60 * 1000,
-    ).toISOString();
-    const html = render([pintDropDrink(pastWindow)]);
-
-    expect(html).toContain("Last seen");
-    expect(html).not.toContain(SNAPSHOT_CAPTION_PREFIX);
-  });
-
-  it("says the same words as the bundled bundle's own snapshot caption", () => {
-    // One vocabulary. The page-level caption spells the date out in full and a
-    // dense row caption abbreviates it, but neither may invent its own noun.
-    expect(formatPintDatasetSnapshot().startsWith(SNAPSHOT_CAPTION_PREFIX)).toBe(true);
-    expect(formatSnapshotFrom(new Date(OBSERVED_AT))).toBe(
-      `${SNAPSHOT_CAPTION_PREFIX} 21 August 2026`,
-    );
-  });
-
-  it("keeps the dataset lane's currency claim, both ways", () => {
-    const insideWindow = new Date(
-      Date.now() - (PINT_DATASET_PRESENTATION_BUDGET_DAYS - 1) * 24 * 60 * 60 * 1000,
-    ).toISOString();
-    const pastWindow = new Date(
-      Date.now() - (PINT_DATASET_PRESENTATION_BUDGET_DAYS + 1) * 24 * 60 * 60 * 1000,
-    ).toISOString();
-
-    expect(render([datasetDrink(insideWindow)])).toContain("Seen");
-    const stale = render([datasetDrink(pastWindow)]);
-    expect(stale).toContain("Last seen");
-    expect(stale).not.toContain(SNAPSHOT_CAPTION_PREFIX);
+    expect(html).not.toContain("Records from");
+    expect(html).not.toContain('class="drinkProvChip sourced"');
   });
 });

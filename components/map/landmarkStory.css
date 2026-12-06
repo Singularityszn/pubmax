@@ -87,16 +87,6 @@
   color: var(--color-text);
 }
 
-.landmarkStorySource {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  width: fit-content;
-  font-size: var(--text-sm);
-  font-weight: 700;
-  color: var(--color-text-muted);
-}
-
 /* Two actions from the button system, stacked full width so both labels sit
    centred in boxes of one height and one radius. The primary is the one
    painted control on the sheet. */
@@ -176,8 +166,7 @@
 }
 
 .landmarkStoryPubs button:focus-visible,
-.landmarkStoryChapter:focus-visible,
-.landmarkStorySource:focus-visible {
+.landmarkStoryChapter:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
   border-radius: var(--radius-sm);

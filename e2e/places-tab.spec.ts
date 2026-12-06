@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openNearbyListFromMobileMap } from "./helpers/mobileMapShell";
 import { capturePage } from "./helpers/paintedFrame";
 
 // The city picker at /places: pick a city, set it, and prove the surfaces that
@@ -98,14 +99,9 @@ test.describe("places tab @390", () => {
     await chooseManchester(page);
     await capturePage(page, { path: testInfo.outputPath("places-city-390.png"), fullPage: true });
 
-    // Map follows: the phone tab's own href, and the landing Map link.
-    await expect(
-      primaryNav(page).getByRole("link", { name: "Explore", exact: true }),
-    ).toHaveAttribute("href", "/map/manchester");
-    await page.goto("/");
-    await expect(
-      primaryNav(page).getByRole("link", { name: "Explore", exact: true }),
-    ).toHaveAttribute("href", "/map/manchester");
+    await primaryNav(page).getByRole("link", { name: "Explore", exact: true }).click();
+    await openNearbyListFromMobileMap(page);
+    await expect(page.getByRole("combobox", { name: "City" })).toHaveValue("manchester");
 
     // Near follows: it reads the same stored city for its ranked pint list.
     await page.goto("/near");
@@ -159,13 +155,13 @@ test.describe("places tab @390", () => {
 test.describe("places tab @320", () => {
   test.use({ viewport: { width: 320, height: 844 } });
 
-  test("all five dock tabs fit, each keeps its tap floor, and nothing scrolls sideways", async ({
+  test("all three dock tabs fit, each keeps its tap floor, and nothing scrolls sideways", async ({
     page,
   }) => {
     await page.goto("/places");
     const tabs = primaryNav(page).getByRole("link");
-    await expect(tabs).toHaveCount(5);
-    for (const name of ["Explore", "Tonight", "Plan", "Social", "You"]) {
+    await expect(tabs).toHaveCount(3);
+    for (const name of ["Explore", "Vibes", "Social"]) {
       await expect(primaryNav(page).getByRole("link", { name, exact: true })).toHaveCount(1);
     }
     // The Pub Pal's door left the dock for the top bar (captain, 1 Nov 2026).

@@ -166,12 +166,12 @@ test("venue sheet offers a start-a-crawl affordance in build mode (non-canvas jo
   await expect(overviewPanel).toBeVisible();
 
   // Since the action card the crawl entry is the card's ONE plan door
-  // (lib/venuePlanDoor.ts), above the Overview at every width: `Plan stop` /
-  // `In plan` with a crawl in progress, `Make it Stop 1` without one. Target it
+  // (lib/venuePlanDoor.ts), above the Overview at every width: `Add to crawl` /
+  // `In crawl` with a crawl in progress, `Add to crawl` without one. Target it
   // by its accessible name, the way a user finds it.
   const addToCrawl = page
     .locator(".venueActionCard")
-    .getByRole("button", { name: /^Plan stop$|^In plan$|^Make it Stop 1: .+$/ });
+    .getByRole("button", { name: /^Add to crawl(?:[:].+)?$|^In crawl$/ });
   // The add-to-crawl button is build-mode-only (its aria-pressed toggle is the
   // "start a crawl here" journey entry). ?mode=build should seed build mode, but
   // if the seed didn't take (e.g. a shared-crawl restore overrode it), the
@@ -261,7 +261,7 @@ test("mobile drag-sheet traps focus at half and contains it at full (#17)", asyn
   await collapse.focus();
   await page.keyboard.press("Shift+Tab");
   await expect(
-    page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "You", exact: true }),
+    page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Social", exact: true }),
   ).toBeFocused();
 
   await collapse.click();

@@ -1,7 +1,7 @@
-// THE PRICED STARTER: /plan answers before it asks (issue #3035).
+// THE PRICED STARTER: a grounded route for suggestions.
 //
 // The prerendered page carries one generated route for a typical night
-// (app/plan/planStarter.server.ts), so a price is in the first paint.
+// (app/plan/planStarter.server.ts). The form shows it when suggestions open.
 //
 // TWO RULES.
 // 1. A GENERATION, NEVER A FIXTURE. The route is POST /api/plans/generate's own

@@ -252,6 +252,14 @@ describe("which rows a surface may treat as a fact", () => {
     expect(authoritativeBundleRows([valid])).toEqual([valid]);
   });
 
+  it("keeps the Talbot's listed pint when an older bundle also carries its half as a pint", () => {
+    const half = { ...listed, sourceUrl: "https://www.thetalbotbrockley.co.uk/s/Drinks-Menu.pdf",
+      priceGbp: 2.9, observedAt: "2026-09-21T18:28:49.904Z" };
+    const pint = { ...half, drinkLabel: "Brockley Brewery Guest Ale", servingSize: "pint", priceGbp: 5.5 };
+    expect(bundlePricesForCategory([half, pint], "beer").listed?.priceGbp).toBe(5.5);
+    expect(parseUkPriceBundleRows([half, pint])).toEqual([pint]);
+  });
+
   it("withholds a price whose label opens on the pence an older reader cut from it", () => {
     const truncated: UkPriceBundleRow = {
       ...listed,
@@ -282,6 +290,14 @@ describe("which rows a surface may treat as a fact", () => {
     // the draught list above it runs from Guinness at £5.75 to £6.20.
     expect(venue.some((row) => row.category === "beer" && row.priceGbp === 4.95)).toBe(false);
     expect(bundlePricesForCategory(venue, "beer").listed?.priceGbp).toBe(5.75);
+  });
+
+  it("models an estimate only under a pub's current id, never one the alias map retired", () => {
+    const published: UkPriceBundleRow[] = JSON.parse(readFileSync("public/data/uk_prices/rows.json", "utf8"));
+    const retired = JSON.parse(readFileSync("public/data/venue_id_aliases.json", "utf8")).aliases;
+    const estimates = published.filter((row) => row.lane === "estimate");
+    expect(estimates.length).toBeGreaterThan(30_000);
+    expect(estimates.filter((row) => Object.hasOwn(retired, row.venueId)).map((row) => row.venueId)).toEqual([]);
   });
 
   it("hands an authority lane the published rows and never the modelled ones", () => {
@@ -374,10 +390,9 @@ describe("which price a reader is handed for one pub and one drink", () => {
 
   it("gives a pub's beer figure only from a pint, never a half, a mixer or a bottle", () => {
     const published = parseUkPriceBundleRows(JSON.parse(readFileSync("public/data/uk_prices/rows.json", "utf8")));
-    const tonicHalf = defined(published.find((row) => row.venueId === "venue-1vse4lh" && row.category === "beer" && row.standing === "listed"));
-    expect(tonicHalf).toMatchObject({ priceGbp: 2.6, drinkLabel: "~ 1/2 pint Tonic, Slim Tonic, Ginger Ale / Beer" });
+    const tonicHalf = { ...listed, priceGbp: 2.6, drinkLabel: "~ 1/2 pint Tonic, Slim Tonic, Ginger Ale / Beer" };
     const bottle = defined(published.find((row) => row.drinkLabel === "Efes (33cl)"));
-    const pint = defined(published.find((row) => row.drinkLabel === "Inches Cider" && row.servingSize === "pint"));
+    const pint = defined(published.find((row) => row.drinkLabel === "White Eagle Lager" && row.servingSize === "pint"));
     // One reading of one pub. The lager half is Lore of the Land's printed line.
     const reading = { venueId: tonicHalf.venueId, sourceUrl: tonicHalf.sourceUrl, publisher: tonicHalf.publisher, observedAt: tonicHalf.observedAt };
     const lagerHalf = { ...tonicHalf, priceGbp: 4.05, drinkLabel: "Paulaner Lager Helles 4.9% 1/2 Pint" };
@@ -386,12 +401,12 @@ describe("which price a reader is handed for one pub and one drink", () => {
     const rows = [...notPints, { ...pint, ...reading }];
     for (const order of [rows, [...rows].reverse()]) {
       expect(bundlePricesForCategory(order, "beer").listed).toMatchObject({
-        priceGbp: 5.95, drinkLabel: "Inches Cider", servingSize: "pint",
+        priceGbp: 5.9, drinkLabel: "White Eagle Lager", servingSize: "pint",
       });
     }
     expect(bundlePricesForCategory(notPints, "beer").listed).toBeNull();
-    expect(bundlePricesForCategory(published.filter((row) => row.venueId === tonicHalf.venueId), "beer")).toMatchObject({
-      listed: null, estimate: { priceGbp: 4.89 },
+    expect(bundlePricesForCategory([...notPints, estimate], "beer")).toMatchObject({
+      listed: null, estimate: { priceGbp: estimate.priceGbp },
     });
     const wine = { ...servedHalf, category: "wine", drinkLabel: "House red", servingSize: "175ml" };
     expect(bundlePricesForCategory([wine], "wine").listed).toMatchObject({ drinkLabel: "House red", servingSize: "175ml" });

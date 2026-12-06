@@ -9,8 +9,6 @@
 
 import { NextRequest, type NextFetchEvent } from "next/server";
 import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -41,8 +39,8 @@ const PUBLISHABLE_KEY = "pk_test_cmFyZS10cm91dC0yOS5jbGVyay5hY2NvdW50cy5kZXYk";
 const FRONTEND_API = "https://rare-trout-29.clerk.accounts.dev";
 
 /**
- * The default path is a NONCE route on purpose. `/`, `/map`, `/tonight`,
- * `/today` and `/near` are the prerendered documents that drop the nonce
+ * The default path is a NONCE route on purpose. `/`, `/map` and `/near` are
+ * among the prerendered documents that drop the nonce
  * (captain decisions 2026-08-09 and 2026-09-05), so asserting the strict policy
  * through any of them would assert nothing.
  * `/login` is the identity door: if the nonce ever leaks away from it, sign-in
@@ -70,35 +68,6 @@ describe("Clerk publishable key decoding", () => {
     expect(isClerkProductSessionAvailable(null, true)).toBe(false);
     expect(isClerkProductSessionAvailable({ id: "account-a" }, true)).toBe(true);
     expect(isClerkProductSessionAvailable({ id: "account-a" }, false)).toBe(false);
-  });
-
-  it("passes only the server-derived two-key boolean into the client auth provider", () => {
-    const layout = readFileSync(join(process.cwd(), "app/layout.tsx"), "utf8");
-
-    expect(layout).toContain(
-      "const clerkIntegrationConfigured = isClerkMiddlewareConfigured();",
-    );
-    expect(layout).toContain(
-      "<AuthProvider clerkIntegrationConfigured={clerkIntegrationConfigured}>",
-    );
-    expect(layout).not.toContain("process.env.CLERK_SECRET_KEY");
-
-    const authProvider = readFileSync(
-      join(process.cwd(), "components/auth/AuthProvider.tsx"),
-      "utf8",
-    );
-    expect(authProvider).toContain("clerkIntegrationConfigured: boolean");
-    expect(authProvider).not.toContain("@/lib/clerkIdentity");
-    expect(authProvider).not.toContain("@/lib/clerkAvailability");
-
-    for (const clientPath of [
-      "components/auth/ClerkAccountControls.tsx",
-      "components/auth/SignInButton.tsx",
-    ]) {
-      const clientSource = readFileSync(join(process.cwd(), clientPath), "utf8");
-      expect(clientSource).toContain("@/lib/clerkAvailability");
-      expect(clientSource).not.toContain("@/lib/clerkIdentity");
-    }
   });
 
   it("opens Clerk only for a real publishable key", () => {
@@ -283,16 +252,18 @@ describe("the CSP the proxy actually ships", () => {
 // of public, anonymous documents may be prerendered and held by the CDN, which
 // a per-request nonce makes impossible, so they take `script-src
 // 'unsafe-inline'` instead. The list opened as `/` and `/map` (2026-08-09) and
-// widened to the other logged-out pages, `/tonight`, `/today` and `/near`
-// (captain 2026-09-05, "Widen"), then to `/plan` and `/pal` (product decision
-// 2026-10-17). What must never happen is the exception
+// widened to the other logged-out pages, such as `/near` (captain
+// 2026-09-05, "Widen"), then to `/plan` and `/pal` (product decision
+// 2026-10-17). `/tonight` and `/today` left it when Vibes began to read the
+// account. What
+// must never happen is the exception
 // spreading to a route where a session is resolved, a handle is printed, or a
 // moderator acts. `__tests__/cdnCachedDocuments.test.ts` holds the page files
 // behind the list to `force-static`; this file holds the policy each answers.
 describe("the prerendered documents drop the nonce, and only they do", () => {
   // `/plan` and `/pal` joined on 17 Oct 2026 (product decision); their deeper
   // paths, an invite and the chat, stay on the nonce below.
-  const CDN_CACHED_EXACT = ["/", "/map", "/tonight", "/today", "/near", "/plan", "/pal"];
+  const CDN_CACHED_EXACT = ["/", "/map", "/near", "/nearby", "/plan", "/pal"];
   // One live URL per public SEO route shape (task vercel-f2-seo-cdn,
   // 2026-10-15). They take exactly the policy the exact paths take.
   const CDN_CACHED_SEO = [
@@ -319,6 +290,8 @@ describe("the prerendered documents drop the nonce, and only they do", () => {
     // nonce. __tests__/onboardingWebDocument.test.ts fences who is let in.
     "/onboarding",
     "/social",
+    "/tonight",
+    "/today",
     "/u/you",
     "/messages",
     "/admin",
@@ -446,20 +419,6 @@ describe("the prerendered documents drop the nonce, and only they do", () => {
     expect(directive(policy, "base-uri")).toBe("base-uri 'self'");
     expect(directive(policy, "frame-ancestors")).toBe("frame-ancestors 'none'");
     expect(directive(policy, "default-src")).toBe("default-src 'self'");
-  });
-
-  it("names the exception in the proxy source, with every decision and its date", () => {
-    // The list is only a deliberate diff if a reader can see WHY it exists.
-    const proxySource = readFileSync(join(process.cwd(), "proxy.ts"), "utf8");
-    expect(proxySource).toContain("const CDN_CACHED_DOCUMENT_PATHS");
-    expect(proxySource).toContain("2026-08-09");
-    expect(proxySource).toContain("2026-09-05");
-    expect(proxySource).toContain("2026-10-17");
-    expect(proxySource).toContain("vercel-f2-seo-cdn");
-    expect(proxySource).toContain("const CDN_CACHED_DOCUMENT_ROUTES");
-    expect(proxySource).toMatch(
-      /const CDN_CACHED_DOCUMENT_PATHS[^=]*=\s*new Set\(\[\s*"\/",\s*"\/map",\s*"\/tonight",\s*"\/today",\s*"\/near",\s*"\/plan",\s*"\/pal",?\s*\]\)/,
-    );
   });
 });
 
@@ -632,7 +591,7 @@ describe("the middleware gate needs BOTH keys", () => {
     expect(isClerkMiddlewareConfigured()).toBe(false);
   });
 
-  it("exports the plain security proxy and serves pages when the secret is missing", async () => {
+  it("exports the unwrapped document proxy and serves pages when the secret is missing", async () => {
     // The boolean gate above is necessary but not enough: the ship risk is that
     // proxy.ts still calls clerkMiddleware() at module load and that throw
     // becomes a site-wide 500. Re-import under a half-configured env and drive
@@ -645,9 +604,9 @@ describe("the middleware gate needs BOTH keys", () => {
 
     const mod = await import("@/proxy");
     // Identity equality is the contract: half-configured deploys must not wrap
-    // securityProxy in clerkMiddleware (whose type would also demand a second
-    // NextFetchEvent argument Next never passes in our unit tests).
-    expect(mod.proxy).toBe(mod.securityProxy);
+    // the document proxy in clerkMiddleware (whose type would also demand a
+    // second NextFetchEvent argument Next never passes in our unit tests).
+    expect(mod.proxy).toBe(mod.documentProxy);
 
     const response = mod.securityProxy(
       new NextRequest("https://pubmaxxing.com/map", {

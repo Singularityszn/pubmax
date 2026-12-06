@@ -81,8 +81,11 @@ vi.mock("@/lib/pintDrops", () => ({
   isLimited: vi.fn(async () => false),
 }));
 
-vi.mock("@/lib/supabase", () => ({
+vi.mock("@/lib/supabase", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/supabase")>()),
   hashActor: (value: string) => `hashed-${value}`,
+  isSupabaseConfigured: () => false,
+  requiresSupabaseStore: () => false,
 }));
 
 vi.mock("@/lib/planStore", () => ({

@@ -40,10 +40,9 @@ export async function dispatchPriceAlert(event: PriceAlertEvent, deps: Dependenc
   const date = new Date(event.observedAt);
   if (!event.id || !event.venueId || !event.venueName.trim() || !event.sourceLabel.trim() || !Number.isFinite(date.getTime())) return false;
   if ((event.visibility !== "public" && event.visibility !== "anonymous") || event.status !== "visible" || event.measure !== "pint") return false;
-  const day = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", year: "numeric" }).format(date);
   const payload = {
     title: "Pint price in your area",
-    body: `${event.sourceLabel} reported ${formatGbp(event.pricePence / 100)} at ${event.venueName}, ${day}.`,
+    body: `${formatGbp(event.pricePence / 100)} at ${event.venueName}.`,
     url: `/map?sel=${encodeURIComponent(event.venueId)}`,
   };
   let claimed = false;

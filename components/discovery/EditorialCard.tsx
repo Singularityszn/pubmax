@@ -22,7 +22,7 @@ export default function EditorialCard({ eyebrow, title, dek, href, cta }: Editor
       <p className="editorialEyebrow">{eyebrow}</p>
       <h3 className="editorialTitle">{title}</h3>
       <p className="editorialDek">{dek}</p>
-      <Link href={href} className="editorialLink pressable">
+      <Link<string> href={href} className="editorialLink pressable">
         {cta}
         <ArrowUpRight size={16} aria-hidden="true" />
       </Link>

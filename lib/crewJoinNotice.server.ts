@@ -13,13 +13,20 @@ import "server-only";
 
 import { after } from "next/server";
 
+import { readCrewInvitationInbox } from "@/lib/crewInvitationInbox.server";
 import { selectEmailProvider, type EmailProvider } from "@/lib/emailProvider";
 import { log } from "@/lib/log";
 import type { NewNotification } from "@/lib/notifications";
 import { notificationsStore } from "@/lib/notificationsStore";
+import { messageNotificationSenderAllowed } from "@/lib/messageNotifications.server";
+import { alertPersonName, alertPushLimited } from "@/lib/planCrewAlerts.server";
+import { profileStore, type ProfileRecord } from "@/lib/profileStore";
+import { fireAndForgetPush, notifyAccount, type AccountPushPayloads, type PushDispatchSummary } from "@/lib/pushSender";
+import { socialAccountVerified } from "@/lib/socialAccessServer";
 import type { SocialCrewPublicPreviewSource, SocialCrewReadDTO } from "@/lib/socialCrew";
 import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
 import { escapeHtml } from "@/lib/escapeHtml";
+import { crewInvitePath, crewPath } from "@/lib/socialCrewsUi";
 
 type CrewJoinNoticeKind = "crew_join_request" | "crew_join_accepted";
 
@@ -132,9 +139,9 @@ export async function deliverCrewJoinNotice(
   return { inApp, email };
 }
 
-/** A request goes to the host named by the public preview. */
+/** A request goes to the crew's host. */
 export async function crewJoinRequestNotice(
-  read: () => Promise<SocialCrewPublicPreviewSource>,
+  read: () => Promise<Pick<SocialCrewPublicPreviewSource, "hostHandle" | "title"> | null>,
   requester: { handle: string },
   crewId: string,
   requestId: string,
@@ -173,6 +180,35 @@ export async function crewJoinAcceptedNotice(
   };
 }
 
+async function crewPushRecipient(
+  actor: ProfileRecord | null,
+  recipient: ProfileRecord | null,
+): Promise<string | null> {
+  if (!actor || !recipient?.userId || !await messageNotificationSenderAllowed(actor, recipient)) return null;
+  return await socialAccountVerified(recipient.userId) ? recipient.userId : null;
+}
+
+async function pushCrewAlert(crewId: string, userId: string, payloads: AccountPushPayloads): Promise<PushDispatchSummary | null> {
+  return notifyAccount(userId, payloads, async () => !await alertPushLimited(`crew-push:${crewId}:${userId}`));
+}
+
+async function pushCrewJoinNotice(notice: CrewJoinNotice): Promise<void> {
+  if (notice.kind !== "crew_join_request") return;
+  const profiles = profileStore();
+  const [actor, recipient] = await Promise.all([
+    profiles.getByHandle(notice.actorHandle),
+    profiles.getByHandle(notice.recipientHandle),
+  ]);
+  const recipientUserId = await crewPushRecipient(actor, recipient);
+  if (!actor || !recipientUserId) return;
+  const threadId = `crew:${notice.crewId}`;
+  const data = { kind: notice.kind, url: crewPath(notice.crewId) };
+  await pushCrewAlert(notice.crewId, recipientUserId, {
+    web: { title: "Join request", body: `${alertPersonName(actor)} asked to join your crawl.`, threadId, data },
+    native: { title: alertPersonName(actor), body: "Join request", threadId, data },
+  });
+}
+
 /**
  * Deliver a notice after the response. The join write has already succeeded,
  * so the person never waits on a read, an inbox write or an email.
@@ -182,16 +218,45 @@ export function deferCrewJoinNotice(build: () => Promise<CrewJoinNotice | null>,
     try {
       const notice = await build();
       if (!notice) return;
-      await deliverCrewJoinNotice(notice, {
-        emit: (input) => notificationsStore().emit(input),
-        recipientAddress: (handle) => accountAddressForHandle(handle).catch(() => null),
-        emailProvider: selectEmailProvider,
-        origin,
-      });
+      await Promise.all([
+        deliverCrewJoinNotice(notice, {
+          emit: (input) => notificationsStore().emit(input),
+          recipientAddress: (handle) => accountAddressForHandle(handle).catch(() => null),
+          emailProvider: selectEmailProvider,
+          origin,
+        }),
+        pushCrewJoinNotice(notice).catch(() => log("warn", "crew_join_notice.push_failed", { kind: notice.kind })),
+      ]);
     } catch (error) {
       log("warn", "crew_join_notice.failed", {
         error: error instanceof Error ? error.message : String(error),
       });
     }
+  });
+}
+
+export function deferCrewInvitationPush(
+  actorProfileId: string,
+  recipientProfileId: string,
+  crewId: string,
+  invitationId: string,
+): void {
+  fireAndForgetPush(async () => {
+    const profiles = profileStore();
+    const [actor, recipient] = await Promise.all([
+      profiles.getById(actorProfileId),
+      profiles.getById(recipientProfileId),
+    ]);
+    const recipientUserId = await crewPushRecipient(actor, recipient);
+    if (!actor || !recipientUserId) return;
+    const pending = await readCrewInvitationInbox(recipientUserId, { crewId, invitationId });
+    if (!pending?.some((invite) => invite.crewId === crewId && invite.invitationId === invitationId)) return;
+
+    const threadId = `crew-invite:${invitationId}`;
+    const data = { kind: "crew_invitation", url: crewInvitePath(crewId, invitationId) };
+    await pushCrewAlert(crewId, recipientUserId, {
+      web: { title: "You're invited", body: `${alertPersonName(actor)} invited you to a crawl.`, threadId, data },
+      native: { title: alertPersonName(actor), body: "Crawl invite", threadId, data },
+    });
   });
 }

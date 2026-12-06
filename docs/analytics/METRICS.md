@@ -272,8 +272,8 @@ Open-crawl writes use the shorter window in the
 | Measure | Numerator | Denominator | Limits |
 |---|---|---|---|
 | Hosted nights with 4 or more guests | `crew_arrived` with `guestsArrived = 4+` | Not a rate | At least four guests must be marked "Here" in the same status-write response. Consent and successful receipt delivery are required |
-| Join acceptances | `crew_join_accepted` count | Not a rate | Includes open crawls and friends crews. Declines, cancels and time to answer are not measured |
-| Requests per opened crawl | `crew_join_requested` count | `open_crawl_opened` count | Open-crawl requests only. Two weekly totals, not unique crawls or a matched cohort. Each event requires the acting device's consent |
+| Join acceptances | `crew_join_accepted` count | Not a rate | Includes all crawl visibility settings. Declines, cancels and time to answer are not measured |
+| Requests per opened crawl | `crew_join_requested` count | `open_crawl_opened` count | The [tracking plan](TRACKING_PLAN.md#55-invites-crews-and-the-friend-graph) owns request emission scope. Requests include crawls outside the denominator's public-opening flow. Two weekly totals, not unique crawls or a matched cohort. Each event requires the acting device's consent |
 
 `crew_committed` rides only the joining guest's browser, and it sends nothing
 without that guest's analytics consent. On 7 November 2026 production held two

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
-import { buildSocialAlternatives } from "@/lib/socialAlternatives";
+import { buildSocialAlternatives, prepareSocialAlternatives } from "@/lib/socialAlternatives";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 
 const NOW = Date.parse("2026-11-03T12:00:00Z");
@@ -83,6 +83,13 @@ describe("public alternatives for an empty London feed", () => {
     expect(buildSocialAlternatives([VENUE], null, NOW)).toMatchObject({ priceRead: "unavailable", prices: [] });
     expect(buildSocialAlternatives([VENUE], [], NOW)).toMatchObject({ priceRead: "ready", prices: [] });
     expect(buildSocialAlternatives([], [UPDATE], NOW)).toMatchObject({ priceRead: "unavailable", prices: [] });
+  });
+
+  it("checks observation times on each call with a reused venue index", () => {
+    const project = prepareSocialAlternatives([VENUE], []);
+    const observedAt = Date.parse(UPDATE.observedAt);
+    expect(project([UPDATE], observedAt - 1).prices).toEqual([]);
+    expect(project([UPDATE], observedAt).prices).toMatchObject([{ venueId: VENUE.id, priceGbp: UPDATE.priceGbp }]);
   });
 
   it("does not offer a members-only pub as a public next action", () => {

@@ -1,3 +1,4 @@
+import { requireJsonObject } from "@/lib/boundedRequest.server";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { clientIp, hashIp } from "@/lib/supabase";
 import { isLimited } from "@/lib/pintDrops";
@@ -60,7 +61,7 @@ export async function POST(request: Request, context: Context): Promise<Response
   if (!ownerId) return error("Sign in to save this private recap.", "AUTH_REQUIRED", 401);
 
   let raw: Record<string, unknown>;
-  try { raw = await request.json() as Record<string, unknown>; } catch {
+  try { raw = requireJsonObject(await request.json()); } catch {
     return error("Malformed request body.", "INVALID_JSON", 400);
   }
   // The bearer authenticates the account above. Plan authority comes from its cookie or body.

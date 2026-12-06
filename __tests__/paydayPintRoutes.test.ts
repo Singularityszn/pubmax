@@ -38,7 +38,7 @@ it("accepts signup only for a station with a sourced pint price within 1 km", as
   vi.stubEnv("PAYDAY_PINT_POSTAL_ADDRESS", "Example sender");
   vi.stubEnv("RESEND_API_KEY", "test-only");
   vi.stubEnv("EMAIL_FROM", "sender@example.test");
-  const signup = (station: string) => subscribe(new Request("https://example.test/api/payday-pint/subscribe", { method: "POST", body: JSON.stringify({ email: "person@example.test", station, adult: true, consent: true }) }));
+  const signup = (station: string) => subscribe(new Request("https://example.test/api/payday-pint/subscribe", { method: "POST", body: JSON.stringify({ email: "person@example.test", station, consent: true }) }));
   expect((await signup("Far Station")).status).toBe(400);
   expect(requestPaydayPint).not.toHaveBeenCalled();
   expect((await signup("Bank")).status).toBe(200);
@@ -53,7 +53,7 @@ it("refuses a confirmation request when the recipient budget is spent", async ()
   vi.stubEnv("EMAIL_FROM", "sender@example.test");
   vi.mocked(isLimited).mockImplementation(async (key) => key.startsWith("payday-pint:recipient:"));
   requestPaydayPint.mockClear();
-  const response = await subscribe(new Request("https://example.test/api/payday-pint/subscribe", { method: "POST", body: JSON.stringify({ email: "person@example.test", station: "Bank", adult: true, consent: true }) }));
+  const response = await subscribe(new Request("https://example.test/api/payday-pint/subscribe", { method: "POST", body: JSON.stringify({ email: "person@example.test", station: "Bank", consent: true }) }));
   expect(response.status).toBe(429);
   expect(requestPaydayPint).not.toHaveBeenCalled();
   vi.mocked(isLimited).mockReset().mockResolvedValue(false);
@@ -81,7 +81,9 @@ it("renders the selected station's prices only when preview is enabled", async (
   vi.stubEnv("PAYDAY_PINT_PREVIEW", "1");
   const response = await preview(request);
   expect(response.status).toBe(200);
-  expect(await response.text()).toContain("£4.50");
+  const html = await response.text();
+  expect(html).toContain("£4.50");
+  expect(html).not.toMatch(/example\.test\/price|2026-11-01|Source:/);
 });
 
 it("omits expired prices from the preview at the current time", async () => {
@@ -91,5 +93,5 @@ it("omits expired prices from the preview at the current time", async () => {
   const html = await response.text();
   expect(response.status).toBe(200);
   expect(html).not.toContain("£4.50");
-  expect(html).toContain("could not find a sourced pint price");
+  expect(html).toContain("could not find a pint price");
 });

@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { isCrewId } from "@/lib/socialCrewsUi";
+import { isPlanId } from "@/lib/planId";
+import { CLASSIC_PLAN_INVITE_TOKEN_PATTERN } from "@/lib/planCrewInviteUrl";
 import { loadOpenCrawlShareCard } from "@/lib/openCrawlShareCard.server";
 import {
   openCrawlShareDescription,
@@ -10,9 +12,8 @@ import {
 
 import PublicCrewRouteClient from "@/components/social/PublicCrewRouteClient";
 
-// Invite and Crew routes stay noindex. Open Crews may show a narrow public
-// preview without an account, while member data and every write remain behind
-// the verified Social actor route.
+// Invite and Crew routes stay noindex. Account-free previews never grant
+// member data or write authority.
 const CREW_ROBOTS = { index: false, follow: false } as const;
 
 type SearchParams = Record<string, string | string[] | undefined>;
@@ -62,6 +63,9 @@ export default async function CrewPage({ params, searchParams }: PageProps) {
     ? search.invitation[0]
     : search.invitation;
   const invitationId = isCrewId(raw) ? raw : null;
+  const share = typeof search.share === "string" && CLASSIC_PLAN_INVITE_TOKEN_PATTERN.test(search.share)
+    ? search.share : null;
+  const planId = typeof search.plan === "string" && isPlanId(search.plan) ? search.plan : null;
 
-  return <PublicCrewRouteClient key={crewId} crewId={crewId} invitationId={invitationId} />;
+  return <PublicCrewRouteClient key={`${crewId}:${invitationId ?? ""}:${share ?? ""}`} crewId={crewId} invitationId={invitationId} share={share} planId={planId} />;
 }

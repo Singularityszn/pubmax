@@ -17,18 +17,14 @@ import { resolveStoredVenue } from "@/lib/venueIndex";
 type TopTenCardRow = { place: number; venueId: string; venueName: string; band: PriceBand | null };
 export type TopTenCard = { handle: string; rows: TopTenCardRow[] };
 
-/** The card for a share token, or null for a token that is not ours or an account that left. */
+/** The card for a share token, or null for a token that is not ours or an account that left. A failed account read throws. */
 export async function readTopTenCard(rawHandle: string, token: unknown): Promise<TopTenCard | null> {
   const handle = normalizeHandle(rawHandle);
   const verified = verifyTopTenShare(token, handle);
   if (!verified) return null;
-  try {
-    if ((await withdrawnHandles([handle])).has(handle)) return null;
-    const profile = await profileStore().getByHandle(handle);
-    if (!profile || profile.tombstonedAt) return null;
-  } catch {
-    return null;
-  }
+  if ((await withdrawnHandles([handle])).has(handle)) return null;
+  const profile = await profileStore().getByHandle(handle);
+  if (!profile || profile.tombstonedAt) return null;
   const priced = await loadPintPriceLandingVenues().catch(() => []);
   const cheapest = new Map(priced.map((venue) => [venue.id, venue.cheapestPrice ?? null]));
   const rows = await Promise.all(

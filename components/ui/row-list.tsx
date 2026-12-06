@@ -16,14 +16,16 @@ export function RowList({
   label,
   children,
   className,
+  variant = "default",
 }: {
   /** The list's accessible name when no visible heading names it. */
   label?: string;
   children: ReactNode;
   className?: string;
+  variant?: "default" | "spacious";
 }) {
   return (
-    <ul className={["rowList", className].filter(Boolean).join(" ")} aria-label={label}>
+    <ul className={["rowList", variant === "spacious" && "rowList--spacious", className].filter(Boolean).join(" ")} aria-label={label}>
       {children}
     </ul>
   );
@@ -62,7 +64,7 @@ export function RowListItem({
       {lead ? <span className="rowListLead">{lead}</span> : null}
       <div className="rowListBody">
         {href ? (
-          <Link prefetch={prefetch} href={href} className="rowListTitle rowListTitleLink">
+          <Link<string> prefetch={prefetch} href={href} className="rowListTitle rowListTitleLink">
             {title}
           </Link>
         ) : (

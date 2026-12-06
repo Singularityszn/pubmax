@@ -1,6 +1,7 @@
 import type { MapIntentQuery as QueryLike } from "@/lib/mapUrlIntent";
 export { hasMapLogIntent } from "@/lib/mapUrlIntent";
 import { formatGbp } from "@/lib/formatGbp";
+import { PINT_DROP_SERVING_PARAMS } from "@/lib/pintDropServing";
 import { haversineKm } from "@/lib/haversine";
 import { drinkLensPriceNoun, type MapLensPrice } from "@/lib/mapExperienceLens";
 import {
@@ -230,6 +231,7 @@ export function clearMapLogIntentSearch(search: string): string {
   // The figure is part of the intent, so it leaves with it: a `price=` left
   // armed would seed the NEXT pub's composer with a price nobody asked about.
   params.delete(MAP_LOG_INTENT_PRICE_PARAM);
+  for (const key of PINT_DROP_SERVING_PARAMS) params.delete(key);
   return params.toString();
 }
 

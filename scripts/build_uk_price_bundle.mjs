@@ -63,6 +63,7 @@ import {
 } from "@/lib/bundleDrinkFields";
 import { isDemoDrinkProvenance } from "@/lib/drinks";
 import { GUINNDEX_PUBLISHER, GUINNDEX_SOURCE_ID } from "@/lib/harvest/guinndex";
+import { PUBWATCH_PUBLISHER, PUBWATCH_SOURCE_ID } from "@/lib/harvest/pubwatch";
 import {
   harvestSource,
   isHarvestableDrinkUpdateUrl,
@@ -72,6 +73,7 @@ import { ESTIMATE_DRINK_CATEGORIES, estimateForPub } from "@/lib/priceEstimate";
 import { normalizeSiteHarvestLedgerRow } from "@/lib/siteHarvestLedgerCore";
 import { estimateBaselines } from "@/lib/priceEstimateBaselines";
 import { loadUkEstimateModel } from "./lib/loadUkEstimateModel.mjs";
+import { buildClock } from "./lib/buildClock.mjs";
 import { CITIES } from "./fetch_city_osm_pubs.mjs";
 import {
   bundleRowSupersedes,
@@ -108,6 +110,16 @@ const PUBLISHED_HARVEST_ROWS = path.join(
   "data/uk_prices/site_harvest.jsonl",
 );
 const GUINNDEX_ROWS = path.join(ROOT, "data/uk_prices/guinndex.json");
+const GUINNDEX_LISTING = { sourceId: GUINNDEX_SOURCE_ID, publisher: GUINNDEX_PUBLISHER };
+/** Each third party's price pack and the registry row that permits it. */
+const LISTING_PACKS = [
+  { file: GUINNDEX_ROWS, listing: GUINNDEX_LISTING },
+  {
+    file: path.join(ROOT, "data/uk_prices/pubwatch.json"),
+    listing: { sourceId: PUBWATCH_SOURCE_ID, publisher: PUBWATCH_PUBLISHER },
+  },
+  { file: path.join(ROOT, "data/uk_prices/pubexchange.json"), listing: { sourceId: "pubexchange-uk", publisher: "The Pub Exchange" } },
+];
 const OUT_DIR = path.join(ROOT, "public/data/uk_prices");
 
 const DRY_RUN = process.argv.includes("--dry-run");
@@ -131,7 +143,7 @@ function ukBaseVenueId(osmId) {
 }
 
 /** Every pub the shipped base shards serve, read once. */
-function basePubs() {
+export function basePubs() {
   if (!existsSync(UK_BASE_MANIFEST)) return [];
   const manifest = read(UK_BASE_MANIFEST);
   const pubs = [];
@@ -157,7 +169,7 @@ function basePubs() {
  * promoted pub is one pub with two ids, and writing a row under each would
  * double every count this bundle exists to report.
  */
-function curatedOwners(pubs) {
+export function curatedOwners(pubs) {
   const owners = new Map();
   for (const pub of pubs) {
     if (typeof pub.curatedVenueId === "string" && pub.curatedVenueId.length > 0) {
@@ -201,7 +213,7 @@ function redrawnBasePub(row, pubs) {
  * that left the base layer, whatever serves the pub it was redrawn as, so a
  * price read before the redraw stays on the pub it was read for.
  */
-function siteHarvestOwners(harvestRows, pubs, owners) {
+export function siteHarvestOwners(harvestRows, pubs, owners) {
   const served = new Set(pubs.map((pub) => pub.ref));
   const resolved = new Map(owners);
   for (const ledgerRow of harvestRows) {
@@ -291,19 +303,22 @@ export async function collectRows(report, computedAt) {
     notes.push(`drink-price-update: ${updates.length} row(s) considered`);
   }
 
-  // --- lane 3: a third party's price index, read under its own exception ---
-  if (existsSync(GUINNDEX_ROWS)) {
-    const pack = read(GUINNDEX_ROWS);
+  // --- lane 3: third parties' price listings, each under its own exception --
+  const baselineDays = ownReadingDays(held.values(), curatedBaselineDays());
+  for (const { file, listing } of LISTING_PACKS) {
+    if (!existsSync(file)) continue;
+    const pack = read(file);
     const listingRows = Array.isArray(pack.rows) ? pack.rows : [];
     addListingSiteRows(listingRows, {
+      listing,
       owners,
       servedRefs: new Set(pubs.map((pub) => pub.ref)),
       venueAliases: existsSync(VENUE_ALIASES) ? read(VENUE_ALIASES).aliases ?? {} : {},
-      baselineDays: curatedBaselineDays(),
+      baselineDays,
       push,
       report,
     });
-    notes.push(`listing-site: ${listingRows.length} Guinndex row(s) considered`);
+    notes.push(`listing-site: ${listingRows.length} ${listing.publisher} row(s) considered`);
   }
 
   // --- lane 4: the modelled figures, labelled as modelled ------------------
@@ -447,32 +462,55 @@ export function addSiteHarvestRows(
   }
 }
 
-/** The day each curated venue's own price on record was read, keyed by venue. */
+/** The key a venue's own reading of one drink category is filed under. */
+export function ownReadingKey(venueId, category) {
+  return `${venueId}|${category}`;
+}
+
+/**
+ * The newest day each venue's own prices of each drink category were read:
+ * the curated pint on record, or any listed row the pub's own site or a
+ * reviewed publish gave. Keyed by `ownReadingKey`.
+ */
+export function ownReadingDays(heldRows, curatedDays) {
+  const days = new Map(curatedDays);
+  for (const row of heldRows) {
+    if (row.standing !== "listed" || (row.lane !== "site-harvest" && row.lane !== "drink-price-update")) continue;
+    const day = typeof row.observedAt === "string" ? row.observedAt.slice(0, 10) : "";
+    const key = ownReadingKey(row.venueId, row.category);
+    if (day && !(days.get(key) >= day)) days.set(key, day);
+  }
+  return days;
+}
+
+/** The day each curated venue's own pint price on record was read. */
 function curatedBaselineDays() {
   const slim = existsSync(LONDON_SLIM) ? read(LONDON_SLIM) : null;
   const days = new Map();
   for (const row of Array.isArray(slim?.rows) ? slim.rows : []) {
     if (typeof row?.id === "string" && typeof row.priceObservedAt === "string") {
-      days.set(row.id, row.priceObservedAt.slice(0, 10));
+      days.set(ownReadingKey(row.id, "beer"), row.priceObservedAt.slice(0, 10));
     }
   }
   return days;
 }
 
 /**
- * Lane three: a third party's price index, today the Guinndex UK.
+ * Lane three: a third party's price listing, such as the Guinndex UK.
  *
- * THE REGISTRY STILL BINDS. A row reaches the bundle only while the
- * `guinndex-uk` row allows reading and its page sits on that row's own host.
- * A PRICE ON RECORD THAT IS NEWER WINS. A row older than the day a curated
- * venue's own price was read is dropped, so an index snapshot never stands
- * over a fresher figure the sheet already states.
+ * THE REGISTRY STILL BINDS. A row reaches the bundle only while the listing's
+ * registry row allows reading and its page sits on that row's own host. A row
+ * names its drink category, and a Guinndex row, which names none, is beer.
+ * A PRICE ON RECORD THAT IS NEWER WINS. A row older than the day the pub's own
+ * prices of the same drink category were last read (`ownReadingDays`) is
+ * dropped, so a listing snapshot never stands beside a fresher menu from the
+ * pub itself. A newer wine read never drops an older pint.
  */
 export function addListingSiteRows(
   listingRows,
-  { owners, servedRefs, venueAliases = {}, baselineDays = new Map(), push, report },
+  { listing = GUINNDEX_LISTING, owners, servedRefs, venueAliases = {}, baselineDays = new Map(), push, report },
 ) {
-  const source = harvestSource(GUINNDEX_SOURCE_ID);
+  const source = harvestSource(listing.sourceId);
   const host = source ? new URL(source.url).host : null;
   for (const row of listingRows) {
     let url = null;
@@ -497,7 +535,8 @@ export function addListingSiteRows(
       report.droppedUnresolvedVenue += 1;
       continue;
     }
-    const baselineDay = baselineDays.get(venueId);
+    const category = normalizeSiteHarvestLedgerRow({ category: typeof row.category === "string" ? row.category : "beer", drinkLabel: row.drinkLabel }).category;
+    const baselineDay = baselineDays.get(ownReadingKey(venueId, category));
     if (baselineDay && typeof row.observedAt === "string" && baselineDay > row.observedAt.slice(0, 10)) {
       report.droppedOlderThanOnRecord += 1;
       continue;
@@ -505,17 +544,17 @@ export function addListingSiteRows(
     push({
       venueId,
       name: typeof row.venueName === "string" ? row.venueName : null,
-      category: "beer",
+      category,
       priceGbp: row.priceGbp,
       lane: "listing-site",
       standing: "listed",
       sourceUrl: url.href,
-      publisher: GUINNDEX_PUBLISHER,
+      publisher: listing.publisher,
       observedAt: row.observedAt,
       basis: null,
       sampleSize: null,
       ...(typeof row.servingSize === "string" ? { servingSize: row.servingSize } : {}),
-      ...bundleDrinkFieldsFromPrintedName(row.drinkLabel ?? null, "beer"),
+      ...bundleDrinkFieldsFromPrintedName(row.drinkLabel ?? null, category),
     });
   }
 }
@@ -536,10 +575,11 @@ function addDrinkPriceUpdateRows(updates, push, report) {
       report.droppedRefusedHost += 1;
       continue;
     }
+    const category = normalizeSiteHarvestLedgerRow(update).category;
     push({
       venueId: stableVenueIdFromKey(update.venueKey),
       name: null,
-      category: update.category,
+      category,
       priceGbp: update.priceGbp,
       lane: "drink-price-update",
       standing: "listed",
@@ -549,7 +589,7 @@ function addDrinkPriceUpdateRows(updates, push, report) {
       basis: null,
       sampleSize: null,
       ...(update.servingSize !== undefined ? { servingSize: update.servingSize } : {}),
-      ...bundleDrinkFieldsFromPrintedName(update.drinkName, update.category),
+      ...bundleDrinkFieldsFromPrintedName(update.drinkName, category),
     });
   }
 }
@@ -590,8 +630,10 @@ function addEstimateRows(pubs, owners, push, report, model) {
     // London basis for. Every row is filed under the drink it was modelled for.
     let modelledAny = false;
     for (const category of ["beer", ...ESTIMATE_DRINK_CATEGORIES]) {
-      const estimate = estimateForPub(modelled, baselines, category) ??
-        (category === "beer" ? model.estimateFor({ ...pub, id: baseId ?? venueId }) : null);
+      const engine = estimateForPub(modelled, baselines, category);
+      const sampled = category === "beer" ? model.estimateFor({ ...pub, id: baseId ?? venueId }) : null;
+      // A chain's own menu is the narrowest claim. Recorded prices nearby beat any area average.
+      const estimate = engine?.basis === "chain_menu" ? engine : sampled?.basis === "nearby" ? sampled : engine ?? sampled;
       if (!estimate) continue;
       modelledAny = true;
       push({
@@ -625,7 +667,7 @@ async function main() {
     droppedOlderThanOnRecord: 0,
     pubsWithNoBasis: 0,
   };
-  const generatedAt = new Date().toISOString();
+  const generatedAt = buildClock().toISOString();
   const { rows, notes, harvest } = await collectRows(report, generatedAt);
 
   const byStanding = {};
@@ -638,6 +680,7 @@ async function main() {
   const manifest = {
     version: UK_PRICE_BUNDLE_VERSION,
     generatedAt,
+    sourceDateEpoch: Math.floor(Date.parse(generatedAt) / 1000),
     rowsPath: "/data/uk_prices/rows.json",
     counts: {
       rows: rows.length,

@@ -7,7 +7,7 @@ import { Mic, MicOff, X } from "lucide-react";
 import PalCardPrice from "@/components/pal/PalCardPrice";
 import PalVoiceCountdown from "@/components/pubpal/PalVoiceCountdown";
 import { PubPalAvatar } from "@/components/pubpal/PubPalAvatar";
-import type { PalCard } from "@/lib/palChat";
+import { palCardHasPriceAttribution, type PalCard } from "@/lib/palChat";
 import type { PubPalAppearance } from "@/lib/pubPal";
 import type { PalGenome } from "@/lib/palGenome";
 import type { PalVoiceLine } from "@/lib/palVoiceTranscript";
@@ -103,7 +103,7 @@ export default function PalVoiceBar({
             <span className="palVoiceBarPickNumber" aria-hidden="true">{pick.number}</span>
             <p className="palVoiceBarPickTitle">{pick.card.title}</p>
             <PalCardPrice card={pick.card} className="palVoiceBarPickPrice" />
-            {pick.card.provenance.url
+            {palCardHasPriceAttribution(pick.card) ? null : pick.card.provenance.url
               ? <a className="palVoiceBarPickSource" href={pick.card.provenance.url} target="_blank" rel="noreferrer noopener">{pick.card.provenance.label}</a>
               : <p className="palVoiceBarPickSource">{pick.card.provenance.label}</p>}
           </div>

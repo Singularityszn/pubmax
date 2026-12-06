@@ -56,7 +56,7 @@ describe("Skiddle credit, and the fence standing in for the asset we do not hold
     const html = renderToStaticMarkup(SourceCredit({ source: eventRow().source }));
     expect(html).not.toMatch(/<svg|<img|<canvas/i);
     // The name is text a reader can select, not a drawn lookalike.
-    expect(html).toMatch(/<span>Skiddle<\/span>/);
+    expect(html).toMatch(/<span>via Skiddle<\/span>/);
   });
 
   it("holds the Skiddle lane shut while the official asset is absent, key or no key", () => {
@@ -74,19 +74,14 @@ describe("Skiddle credit, and the fence standing in for the asset we do not hold
     }
   });
 
-  it("spells every publisher the same way on the card and in the attribution", () => {
+  it("retains internal publisher evidence without optional card credits", () => {
     const commonSource = { label: "common", url: "https://www.common-social.com/post/abc" };
-    // A row carries the label its own lane wrote down; a reader sees the
-    // publisher's name, beside two others that are already capitalised.
-    expect(renderToStaticMarkup(SourceCredit({ source: commonSource }))).toMatch(
-      /<span>Common<\/span>/,
-    );
+    expect(renderToStaticMarkup(SourceCredit({ source: commonSource }))).toBe("");
     expect(outSourceAttribution([eventRow({ source: commonSource })])).toEqual([
       { label: "Common", logoRequired: false, url: "https://www.common-social.com/" },
     ]);
-    // A venue's own listing keeps its own name, which is not ours to restyle.
     const venueSource = { label: "The Ivy House", url: "https://theivyhousenunhead.com/" };
-    expect(renderToStaticMarkup(SourceCredit({ source: venueSource }))).toContain("The Ivy House");
+    expect(renderToStaticMarkup(SourceCredit({ source: venueSource }))).toBe("");
   });
 
   it("does not require the Skiddle logo for a Ticketmaster-only list", () => {

@@ -1,3 +1,4 @@
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -124,5 +125,33 @@ describe("parsing what a reader types", () => {
   it("formats pence as pounds with two decimals", () => {
     expect(formatPence(11_700)).toBe("£117.00");
     expect(formatPence(50)).toBe("£0.50");
+  });
+});
+
+describe("generated crawl costs", () => {
+  it("round-trips every generated whole-pence price through its display", () => {
+    fc.assert(fc.property(fc.integer({ min: 0, max: 99_999 }), (pence) => {
+      expect(parsePriceToPence(formatPence(pence))).toBe(pence);
+    }), { seed: 20261203, numRuns: 1000 });
+  });
+
+  it("conserves the bill across people, stops and unequal rounds", () => {
+    fc.assert(fc.property(fc.record({
+      people: fc.integer(CRAWL_LIMITS.people),
+      stops: fc.integer(CRAWL_LIMITS.stops),
+      drinksPerStop: fc.integer(CRAWL_LIMITS.drinksPerStop),
+      pricePence: fc.integer(CRAWL_LIMITS.pricePence),
+    }), (input) => {
+      const result = calculateCrawlCost(input);
+      if (!result.ok) throw new Error(result.message);
+      expect(result.totalPence).toBe(result.perPersonPence * input.people);
+      expect(result.totalPence).toBe(result.perStopPence * input.stops);
+      const roundsBought = Array.from({ length: input.people }, (_, index) =>
+        result.rounds.fewest + Number(index < result.rounds.buyingOneMore));
+      expect(roundsBought.reduce((sum, rounds) => sum + rounds * result.roundPence, 0))
+        .toBe(result.totalPence);
+      expect((Math.max(...roundsBought) - Math.min(...roundsBought)) * result.roundPence)
+        .toBe(result.rounds.gapPence);
+    }), { seed: 20261203, numRuns: 1000 });
   });
 });

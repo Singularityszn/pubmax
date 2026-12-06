@@ -5,7 +5,6 @@ import { Check, Camera, Tag } from "lucide-react";
 
 import {
   communityReachNote,
-  formatPriceDay,
   marksMapProvisionally,
   paintsMap,
   COMMUNITY_PRICE_MAX_GBP,
@@ -23,7 +22,7 @@ import {
   PINT_PHOTO_ACTION,
   PINT_PHOTO_FUN_LINE,
   RECEIPT_PHOTO_ACTION,
-  RECEIPT_REQUIRED_LINE,
+  OPTIONAL_BILL_LINE,
   photoRefusal,
 } from "@/lib/pintDropReceipt";
 import {
@@ -37,6 +36,7 @@ import { formatPriceGbp, QUICK_ADD_PRICES_GBP } from "@/lib/spill";
 import { mergePriceChips } from "@/lib/spillPreview";
 import type { DrinkCategory } from "@/lib/drinks";
 import { formatPrice } from "@/lib/venues";
+
 import { noteCrawlBingoAction } from "@/lib/crawlBingoNightLog";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
 import { useContributionGate } from "@/components/identity/ContributionGateDialog";
@@ -78,15 +78,9 @@ export type VenuePriceSubmitMission = {
 // Price-entry surfaces check account state before mounting it, so nobody
 // types a price and only then learns they need to sign in.
 //
-// Provenance is first-class, not decoration: the confirmation shows the price
-// with its own dated "today · community" badge, and the scraped/sourced
-// baseline keeps rendering underneath it untouched. Nothing here overwrites a
-// dataset price - the submission is an additional dated observation.
+// A submission is an additional observation and does not overwrite the dataset.
 //
-// And the receipt tells the truth about REACH, not just about landing. Since
-// the trust wave a lone report is on the pub's page but not on the map, so both
-// the receipt and the pre-submit note say so rather than promising a restamp
-// this tap has not earned yet (lib/communityPrice.ts owns the policy).
+// The receipt describes the reach earned by the server response.
 
 type VenuePriceSubmitProps = {
   venueId: string;
@@ -95,6 +89,7 @@ type VenuePriceSubmitProps = {
   communityPrices: CommunityPricesState;
   /** The venue's price on record, used to lead the quick-tap chips. */
   baselinePriceGbp?: number | null;
+  replaceEstimate?: boolean;
   /**
    * Epoch ms of the venue's latest Pint Drop, from the SAME unmerged drop
    * signal mergeCommunityPriceSignals consults - a drop newer than the map
@@ -154,9 +149,9 @@ function submittedMeasureFor(
 /**
  * THE REACH SENTENCE FOLLOWS THE MEASURE.
  *
- * `communityReachNote` says a second drinker moves the map, and for a half that
- * is not true at any count: nothing but a pint sets a pint price. Promising the
- * map here would be the D04 defect worded rather than stored.
+ * `communityReachNote` describes where a pint price reaches, and for a half no
+ * map reach is true at any count: nothing but a pint sets a pint price.
+ * Promising the map here would be the D04 defect worded rather than stored.
  */
 function submittedReachNote(
   category: DrinkCategory,
@@ -166,6 +161,15 @@ function submittedReachNote(
   return measureIsPint(measure)
     ? communityReachNote(category, mapReach)
     : NON_PINT_PRICE_REACH_LINE;
+}
+
+// The receipt's reach, asked of the predicates the map itself obeys.
+function stampReach(stamped: CommunityPrice | null, mapReach: CommunityPriceMapReach, latestPintDropAt: number | null,
+  replaceEstimate: boolean): { standing: string; markedProvisionally: boolean } {
+  if (!stamped) return { standing: "", markedProvisionally: false };
+  if (mapReach === "paint" && paintsMap(stamped, latestPintDropAt, undefined, replaceEstimate)) return { standing: "On the map", markedProvisionally: false };
+  const markedProvisionally = mapReach !== "page" && marksMapProvisionally(stamped, undefined, () => replaceEstimate);
+  return { standing: markedProvisionally ? "Marked on the map" : "On this pub’s page", markedProvisionally };
 }
 
 /**
@@ -187,7 +191,7 @@ function NonPintReceipt({
     <>
       <strong className="vpsubStampPrice">{formatPrice(priceGbp)}</strong>
       <span className="vpsubStampMeta">
-        {measureName} · On this pub&rsquo;s page
+        {[measureName, "On this pub’s page"].filter(Boolean).join(" · ")}
       </span>
     </>
   );
@@ -209,6 +213,7 @@ export default function VenuePriceSubmit({
   venueName,
   communityPrices,
   baselinePriceGbp = null,
+  replaceEstimate = false,
   latestPintDropAt = null,
   mapReach = "paint",
   focusRequest = 0,
@@ -281,6 +286,7 @@ export default function VenuePriceSubmit({
   const [logged, setLogged] = useState<{
     category: DrinkCategory;
     attribution: CommunityPriceAttribution;
+    pointsEarned?: number;
     missionReceipt?: MissionReceipt;
     /**
      * What the server's second-reporter pass made of this write, already worded
@@ -434,29 +440,12 @@ export default function VenuePriceSubmit({
     setReceiptPhoto(file);
   }
 
-  // What this tap actually did to the map, asked of the same predicates the map
-  // itself obeys - `paintsMap` for the price, `marksMapProvisionally` for the
-  // badge - so the receipt can never claim a reach the pin does not have.
-  const markedProvisionally =
-    mapReach !== "page" && stamped ? marksMapProvisionally(stamped) : false;
-  const stampStanding = !stamped
-    ? ""
-    : mapReach === "paint" && paintsMap(stamped, latestPintDropAt)
-      ? "On the map"
-      : markedProvisionally
-        ? "Marked on the map"
-        : "On this pub’s page";
+  const { standing: stampStanding, markedProvisionally } = stampReach(stamped, mapReach, latestPintDropAt, replaceEstimate);
 
   async function logPrice() {
     // The Enter key reaches here even while the button is disabled; one
     // submission at a time keeps the optimistic rollback snapshots coherent.
     if (missionPending || !priceValidation.ok) return;
-    // Said here as well as at the route, because a disabled button that never
-    // says why is a dead end (docs/VOICE.md). The Enter key reaches this line.
-    if (!receiptPhoto) {
-      setError(RECEIPT_REQUIRED_LINE);
-      return;
-    }
     // THE LATCH IS A REF, CLAIMED BEFORE THE FIRST AWAIT (battle test D10).
     // `submitting` is React state, committed in a microtask after the event, so
     // three taps in one tick all read it false and all three ran: the report
@@ -530,6 +519,7 @@ export default function VenuePriceSubmit({
         setLogged({
           category,
           attribution: result.attribution,
+          pointsEarned: result.pointsEarned,
           missionReceipt,
           outcomeLine: confirmationOutcomeLine(
             result.confirmationOutcome,
@@ -591,7 +581,7 @@ export default function VenuePriceSubmit({
             <>
               <strong className="vpsubStampPrice">{formatPrice(stamped.priceGbp)}</strong>
               <span className="vpsubStampMeta">
-                {stampStanding} · {formatPriceDay(stamped.submittedAt)}
+                {stampStanding}
               </span>
             </>
           ) : null}
@@ -611,9 +601,6 @@ export default function VenuePriceSubmit({
           <p className="vpsubStampHint">
             <i className="vpsubStampDot" aria-hidden="true" />
             Its pin now shows this dot.{" "}
-            {mapReach === "paint"
-              ? "A second independent drinker reporting a similar price can set the pin’s colour."
-              : "A second independent drinker reporting a similar price can confirm the figure here."}
           </p>
         ) : null}
       </div>
@@ -704,10 +691,10 @@ export default function VenuePriceSubmit({
           ) : null}
         </div>
         {receiptPhoto ? null : (
-          <p className="vpsubPhotoWhy">{RECEIPT_REQUIRED_LINE}</p>
+          <p className="vpsubPhotoWhy">{OPTIONAL_BILL_LINE}</p>
         )}
 
-        {receiptPhoto ? (
+        {category === "beer" ? (
           <>
             <p className="vpsubPhotoWhy">{PINT_PHOTO_FUN_LINE}</p>
             <div className="vpsubPhotoRow">
@@ -819,11 +806,16 @@ export default function VenuePriceSubmit({
           type="button"
           className="vpsubLog"
           onClick={() => void logPrice()}
-          disabled={submitting || missionPending || !priceValidation.ok || !receiptPhoto}
+          disabled={submitting || missionPending || !priceValidation.ok}
         >
           {missionPending ? "Checking..." : submitting ? "Logging…" : "Log it"}
         </button>
       </div>
+      {logged?.category === category && logged.pointsEarned ? (
+        <p className="vpsubPointsToast" role="status">
+          +{logged.pointsEarned} {logged.pointsEarned === 1 ? "point" : "points"}
+        </p>
+      ) : null}
 
       {missionLocksCategory ? null : (
         <div className="vpsubQuickBlock">
@@ -865,9 +857,7 @@ export default function VenuePriceSubmit({
 
       {stampBlock() ?? (
         <p className="vpsubNote">
-          Your price shows on this pub&rsquo;s page straight away, dated and
-          badged as community. It never replaces the price on record.{" "}
-          {reachNote}{" "}
+          {["Your price shows on this pub’s page straight away.", reachNote].filter(Boolean).join(" ")}{" "}
           Up to £{COMMUNITY_PRICE_MAX_GBP} a drink. It counts under your public
           handle on the contributor record.
         </p>
