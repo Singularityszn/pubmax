@@ -71,7 +71,8 @@ import { isPubVenueKind } from "@/lib/venueKindFilters";
 import { RoundSpendHistory } from "./RoundSpendHistory";
 export { RoundSpendHistory } from "./RoundSpendHistory";
 import "./round.css";
-import { isDeletedUserHandle, personLabel } from "@/lib/handleDisplay";
+import { isDeletedUserHandle } from "@/lib/deletedUser";
+import { personLabel } from "@/lib/handleDisplay";
 
 // How often the open Round refetches its state. Live-ness by polling — the repo
 // convention (the notifications bell polls; no websockets). The page also refetches
@@ -590,8 +591,8 @@ function RoundMoneyGlance({
     >
       <div className="roundMoneyCell roundMoneyTurn">
         <span className="roundMoneyLabel">Up now</span>
-        <strong title={currentHandle ? `@${currentHandle}` : undefined}>
-          {currentHandle ? `@${currentHandle}` : "Nobody yet"}
+        <strong title={currentHandle ? personLabel(currentHandle) : undefined}>
+          {currentHandle ? personLabel(currentHandle) : "Nobody yet"}
         </strong>
         <small>{latestSpend ? "Next in the rotation" : "First round"}</small>
       </div>
@@ -948,7 +949,7 @@ function RoundSpendComposer({
               value={payerHandle}
               onChange={(event) => setPayerHandle(event.target.value)}
             >
-              {members.map((member) => (
+              {members.filter((member) => !isDeletedUserHandle(member.handle)).map((member) => (
                 <option key={member.handle} value={member.handle}>
                   {personLabel(member.handle)}
                 </option>

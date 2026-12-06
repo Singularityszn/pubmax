@@ -191,6 +191,7 @@ describe("cleanNewRoundSpend - money trust boundary", () => {
 
   it("rejects missing identities, venue details, or idempotency reference", () => {
     expect(cleanNewRoundSpend({ ...base, payerHandle: "", totalGbp: 20 })).toBeNull();
+    expect(cleanNewRoundSpend({ ...base, payerHandle: "x0123456789abcdef0123", totalGbp: 20 })).toBeNull();
     expect(cleanNewRoundSpend({ ...base, recordedByHandle: "", totalGbp: 20 })).toBeNull();
     expect(cleanNewRoundSpend({ ...base, venueId: "", totalGbp: 20 })).toBeNull();
     expect(cleanNewRoundSpend({ ...base, venueName: "", totalGbp: 20 })).toBeNull();
@@ -298,6 +299,27 @@ describe("roundTurn - buying rotation", () => {
   it("returns an empty rotation for an empty crew", () => {
     expect(roundTurn([], [])).toEqual({
       currentHandle: null,
+      lastPayerHandle: null,
+    });
+  });
+
+  it("skips a deleted member and keeps their past round as the latest", () => {
+    const deleted = "x0123456789abcdef0123";
+    const crew: RoundMemberDTO[] = [
+      members[0]!,
+      { handle: deleted, joinedAt: "2026-07-27T18:02:00.000Z" },
+      members[1]!,
+    ];
+    expect(roundTurn(crew, [spend("ken", "2026-07-27T18:15:00.000Z")])).toEqual({
+      currentHandle: "ale",
+      lastPayerHandle: "ken",
+    });
+    expect(roundTurn(crew, [spend(deleted, "2026-07-27T18:15:00.000Z")])).toEqual({
+      currentHandle: "ale",
+      lastPayerHandle: deleted,
+    });
+    expect(roundTurn([{ handle: deleted, joinedAt: members[0]!.joinedAt }, members[0]!], [])).toEqual({
+      currentHandle: "ken",
       lastPayerHandle: null,
     });
   });

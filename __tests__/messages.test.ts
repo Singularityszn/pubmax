@@ -21,7 +21,8 @@ import {
   threadIdentityFromWire,
   unreadForViewer,
 } from "@/lib/messages";
-import { DELETED_USER_LABEL, isDeletedUserHandle, personLabel, profileHref } from "@/lib/handleDisplay";
+import { DELETED_USER_LABEL, isDeletedUserHandle } from "@/lib/deletedUser";
+import { personLabel, profileHref } from "@/lib/handleDisplay";
 
 describe("league invitations in messages", () => {
   it("opens a canonical invitation inside the app and keeps mentions", () => {

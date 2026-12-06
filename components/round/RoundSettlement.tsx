@@ -62,7 +62,7 @@ function PaymentRequest({ incoming }: { incoming: Transfers }) {
     }
     setBusy(true);
     try {
-      const result = await shareNightObject({ title: "Round tab", text: `@${from}, your share to pay @${to} is ${amount}.`, url });
+      const result = await shareNightObject({ title: "Round tab", text: `${personLabel(from)}, your share to pay ${personLabel(to)} is ${amount}.`, url });
       if (result === "shared") setStatus("Request shared.");
       if (result === "whatsapp") setStatus("Request ready in WhatsApp.");
       if (result === "failed") setStatus("Could not open sharing. Try again.");

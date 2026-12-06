@@ -14,6 +14,7 @@ import MessageAvatar from "@/components/messages/MessageAvatar";
 import GroupChatAvatar from "@/components/messages/GroupChatAvatar";
 import { IconButton } from "@/components/ui/icon-button";
 import MessageNotificationSettings from "@/components/messages/MessageNotificationSettings";
+import { isDeletedUserHandle } from "@/lib/deletedUser";
 import { invalidateMessagesInbox } from "@/lib/messagesInboxClient";
 import { InboxLoading } from "@/components/messages/MessageLoading";
 import { MOBILE_MEDIA_QUERY } from "@/lib/breakpoints";
@@ -202,7 +203,7 @@ export default function MessagesInboxClient({
             onClose={() => setComposeRevision(null)}
             allowDirect
             suggestedRecipients={accountDataReady ? conversations
-              .filter((conversation) => conversation.kind !== "group")
+              .filter((conversation) => conversation.kind !== "group" && !isDeletedUserHandle(conversation.otherHandle))
               .map((conversation) => ({
                 handle: conversation.otherHandle,
                 displayName: conversation.otherDisplayName,

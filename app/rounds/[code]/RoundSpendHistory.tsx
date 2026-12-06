@@ -62,8 +62,8 @@ export function RoundSpendHistory({
                 </strong>
               </div>
               <p className="roundSpendStamp">
-                {roundDateLabel(spend.recordedAt)} · Logged in this Round by @
-                {spend.recordedByHandle}
+                {roundDateLabel(spend.recordedAt)} · Logged in this Round by{" "}
+                {personLabel(spend.recordedByHandle)}
               </p>
               {spend.items.length > 0 ? (
                 <>

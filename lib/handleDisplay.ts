@@ -39,8 +39,6 @@ export function dropAuthorLabel(raw: string | null | undefined): string {
   return displayHandle(raw);
 }
 
-export { DELETED_USER_LABEL, isDeletedUserHandle };
-
 // How a person in a shared row is named: "Deleted user" for a deleted account,
 // otherwise their @handle.
 export function personLabel(raw: string | null | undefined): string {
