@@ -1700,7 +1700,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       if (!webgl2.hasContext) {
         throw new Error(webgl2.status || "WebGL2 context unavailable");
       }
-      // The main icon atlas decodes while the style loads (canvas/iconSprite.ts).
+      // A returning reader's main icon atlas decodes while the style loads (canvas/iconSprite.ts).
       preloadMapIconSprite(themeRef.current);
       map = new maplibregl.Map({
         container,
