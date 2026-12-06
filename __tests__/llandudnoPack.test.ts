@@ -115,14 +115,15 @@ describe("Llandudno curated pack", () => {
     }
   });
 
-  it("ships the listed Queen Victoria pint and leaves other pubs unpriced", () => {
+  it("ships the listed Queen Victoria pint, and every other price is a dated Guinndex pint", () => {
     // The recorded Guinndex observation is £5.85 on 11 April 2026. The pack
     // ships it as read; lib/slimPayload.ts decides on each read whether it is
     // still current, so this reads the shipped rows themselves.
     const shipped = (JSON.parse(
       readFileSync(join(ROOT, "public", "data", "cities", "llandudno", "venues_slim.json"), "utf8"),
     ) as { rows: SlimRow[] }).rows;
-    expect(shipped.filter((row) => row.cheapestPrice !== null)).toEqual([
+    const priced = shipped.filter((row) => row.cheapestPrice !== null);
+    expect(priced).toContainEqual(
       expect.objectContaining({
         id: "venue-lla-cvur9c",
         name: "The Queen Victoria",
@@ -132,7 +133,12 @@ describe("Llandudno curated pack", () => {
         priceSource: "Guinndex",
         priceObservedAt: "2026-04-11",
       }),
-    ]);
+    );
+    for (const row of priced) {
+      expect(row).toMatchObject({
+        cheapestPint: "Guinness", measure: "pint", priceSource: "Guinndex", priceObservedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      });
+    }
   });
 
   it("ships estate coverage with honest price and source states", async () => {
