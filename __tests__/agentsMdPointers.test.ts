@@ -121,6 +121,8 @@ const NOT_REPO_PATHS = new Set([
   // Database table name, not a repository path.
   "public.account_retention_ledger",
   // Database table name, not a repository path.
+  "public.deleted_account_records",
+  // Database table name, not a repository path.
   "public.private_social_accounts",
   // Database column names, not repository paths.
   "public.profiles.user_id",

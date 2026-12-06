@@ -5,10 +5,54 @@
 -- retained record is lost. retired_handles remains in force. The columns
 -- 0306 made nullable stay nullable, because kept rows now hold nulls there; their
 -- foreign keys get their old delete actions back.
+-- account_retention_ledger comes back, refilled from the archive rows in its shape.
+-- The founding number grant and the marker-shape claim refusal stay, because
+-- archived numbers and markers in kept rows are still there.
 -- The crew release and crew write guard keep 0306's departed-account predicate, because
 -- accounts deleted under 0306 still have a null profile_id and must stay departed.
 
 begin;
+
+create table if not exists public.account_retention_ledger (
+  account_user_id uuid primary key,
+  retired_handle text,
+  profile_id uuid,
+  deleted_at timestamptz not null default now(),
+  pint_drop_ids uuid[] not null default '{}'::uuid[],
+  visit_report_ids uuid[] not null default '{}'::uuid[],
+  community_price_ids uuid[] not null default '{}'::uuid[],
+  weather_recommendation_ids uuid[] not null default '{}'::uuid[],
+  night_memory_ids uuid[] not null default '{}'::uuid[],
+  night_moment_ids uuid[] not null default '{}'::uuid[],
+  venue_photo_ids uuid[] not null default '{}'::uuid[],
+  retired_display_name text,
+  retired_handles text[] not null default '{}'::text[],
+  night_story_ids uuid[] not null default '{}'::uuid[]
+);
+
+comment on table public.account_retention_ledger is
+  'One row per deleted PUBMAXX account: the retired handle and the ids of every contribution it made. Service role only. Deliberately un-indexed beyond its primary key: one row per departure is a small table, and an index per lane would be machinery over a sequential scan.';
+
+create index if not exists account_retention_ledger_night_story_ids_idx
+  on public.account_retention_ledger using gin (night_story_ids);
+
+alter table public.account_retention_ledger enable row level security;
+revoke all on table public.account_retention_ledger from public, anon, authenticated, service_role;
+grant select, insert, update, delete on table public.account_retention_ledger to service_role;
+drop policy if exists account_retention_ledger_client_deny on public.account_retention_ledger;
+create policy account_retention_ledger_client_deny
+  on public.account_retention_ledger
+  for all to anon, authenticated
+  using (false) with check (false);
+
+insert into public.account_retention_ledger
+select (pg_catalog.jsonb_populate_record(null::public.account_retention_ledger, r.row_data)).*
+  from public.deleted_account_records r
+ where r.source_table = 'account_retention_ledger'
+on conflict (account_user_id) do nothing;
+
+drop function if exists public.read_story_departures(uuid);
+drop index if exists public.deleted_account_records_story_departures_idx;
 
 drop trigger if exists profiles_delete_on_auth_user_delete on auth.users;
 drop trigger if exists profiles_tombstone_on_auth_user_delete on auth.users;

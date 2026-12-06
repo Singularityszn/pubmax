@@ -207,7 +207,7 @@ describe.skipIf(skipReason !== null)("account deletion and published Story redac
 
     const departures = (storyId: string) => sql(`set role service_role;
       select string_agg(retired_display_name, ',') from public.read_story_departures('${storyId}')
-       where account_user_id = '${GUEST}'`);
+       where account_user_id = '${GUEST}'`).split("\n").filter((line) => !/^(RE)?SET$/.test(line)).join("\n");
     expect(departures(accepted.storyId)).toBe(DISPLAY_NAME);
     expect(departures(declined.storyId)).toBe(DISPLAY_NAME);
     expect(departures(unrelated.storyId)).toBe("");

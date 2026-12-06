@@ -14,57 +14,6 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
-      account_retention_ledger: {
-        Row: {
-          account_user_id: string;
-          retired_handle: string | null;
-          profile_id: string | null;
-          deleted_at: string;
-          pint_drop_ids: string[];
-          visit_report_ids: string[];
-          community_price_ids: string[];
-          weather_recommendation_ids: string[];
-          night_memory_ids: string[];
-          night_moment_ids: string[];
-          venue_photo_ids: string[];
-          retired_display_name: string | null;
-          retired_handles: string[];
-          night_story_ids: string[];
-        };
-        Insert: {
-          account_user_id: string;
-          retired_handle?: string | null;
-          profile_id?: string | null;
-          deleted_at?: string;
-          pint_drop_ids?: string[];
-          visit_report_ids?: string[];
-          community_price_ids?: string[];
-          weather_recommendation_ids?: string[];
-          night_memory_ids?: string[];
-          night_moment_ids?: string[];
-          venue_photo_ids?: string[];
-          retired_display_name?: string | null;
-          retired_handles?: string[];
-          night_story_ids?: string[];
-        };
-        Update: {
-          account_user_id?: string;
-          retired_handle?: string | null;
-          profile_id?: string | null;
-          deleted_at?: string;
-          pint_drop_ids?: string[];
-          visit_report_ids?: string[];
-          community_price_ids?: string[];
-          weather_recommendation_ids?: string[];
-          night_memory_ids?: string[];
-          night_moment_ids?: string[];
-          venue_photo_ids?: string[];
-          retired_display_name?: string | null;
-          retired_handles?: string[];
-          night_story_ids?: string[];
-        };
-        Relationships: [];
-      };
       adult_self_assertions: {
         Row: {
           user_id: string;
@@ -11525,6 +11474,17 @@ export type Database = {
           isOneToOne: false;
           isSetofReturn: true;
         };
+      };
+      read_story_departures: {
+        Args: {
+          p_story_id: string | null;
+        };
+        Returns: {
+          account_user_id: string;
+          retired_handle: string;
+          retired_display_name: string;
+          retired_handles: string[];
+        }[];
       };
       reconcile_round_price_keys: {
         Args: {

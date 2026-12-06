@@ -22,7 +22,11 @@
 -- account, so a deleted member's place is freed and their late crew write is refused.
 --
 -- Profiles that were tombstoned before this file stay as they are.
--- The ledger keeps its writes until the Story reader moves to the new table.
+-- account_retention_ledger moves into deleted_account_records, one row per account
+-- in the ledger's own shape, and is dropped. The Story departure reader reads it
+-- through read_story_departures, which only the service role can call.
+-- A founding member number stays taken after its holder is deleted.
+-- A handle shaped like the deleted-user marker (x and 20 hex) cannot be claimed.
 --
 -- Reverse: supabase/migrations/rollback/20261205170000_0306_account_full_deletion_rollback.sql
 -- Proof: __tests__/accountFullDeletionMigrationEffective.test.ts
@@ -78,6 +82,127 @@ create policy retired_handles_client_deny
   on public.retired_handles
   for all to anon, authenticated
   using (false) with check (false);
+
+-- The app reads a handle of x and 20 hex characters as a deleted user, so no
+-- live profile may hold one.
+do $$
+begin
+  if exists (select 1 from public.profiles where lower(handle) ~ '^x[0-9a-f]{20}$') then
+    raise exception '0306: a profile handle has the deleted-user marker shape';
+  end if;
+end;
+$$;
+
+-- The Story departure facts, one row per deleted account, in the ledger's shape.
+insert into public.deleted_account_records
+  (account_user_id, deleted_at, category, source_table, source_id, row_data)
+select l.account_user_id, l.deleted_at, 'account_record', 'account_retention_ledger',
+       l.account_user_id::text, pg_catalog.to_jsonb(l)
+  from public.account_retention_ledger l
+on conflict (account_user_id, source_table, source_id) do update
+  set row_data = excluded.row_data, deleted_at = excluded.deleted_at;
+
+create index if not exists deleted_account_records_story_departures_idx
+  on public.deleted_account_records using gin ((row_data -> 'night_story_ids'))
+  where source_table = 'account_retention_ledger';
+
+-- Every deleted account linked to a Story, with the handles and name to redact.
+create or replace function public.read_story_departures(p_story_id uuid)
+returns table (
+  account_user_id uuid,
+  retired_handle text,
+  retired_display_name text,
+  retired_handles text[]
+)
+language sql
+stable
+security definer
+set search_path to ''
+as $$
+  select r.account_user_id,
+         r.row_data ->> 'retired_handle',
+         r.row_data ->> 'retired_display_name',
+         array(select pg_catalog.jsonb_array_elements_text(
+           coalesce(r.row_data -> 'retired_handles', '[]'::jsonb)))
+    from public.deleted_account_records r
+   where r.source_table = 'account_retention_ledger'
+     and (r.row_data -> 'night_story_ids') ? p_story_id::text
+$$;
+
+revoke all on function public.read_story_departures(uuid) from public, anon, authenticated;
+grant execute on function public.read_story_departures(uuid) to service_role;
+
+-- A deleted holder's founding member number is never given out again: the
+-- archived profile still counts as taken.
+create or replace function pubmax_private.grant_founding_member_number(
+  p_profile_id uuid
+)
+returns integer
+language plpgsql
+security definer
+set search_path = pubmax_private, public
+as $$
+declare
+  v_existing integer;
+  v_taken integer;
+  v_highest integer;
+begin
+  if p_profile_id is null then
+    return null;
+  end if;
+
+  perform pg_advisory_xact_lock(hashtextextended('pubmax:founding_member_number', 0));
+
+  select founding_member_number into v_existing
+    from public.profiles
+   where id = p_profile_id;
+  if v_existing is not null then
+    return v_existing;
+  end if;
+
+  if not exists (
+    select 1 from public.profiles
+     where id = p_profile_id
+       and user_id is not null
+       and tombstoned_at is null
+       and founding_member_excluded = false
+  ) then
+    return null;
+  end if;
+
+  select count(*), coalesce(max(numbers.n), 0)
+    into v_taken, v_highest
+    from (
+      select p.founding_member_number as n
+        from public.profiles p
+       where p.founding_member_number is not null
+      union all
+      select (r.row_data ->> 'founding_member_number')::integer
+        from public.deleted_account_records r
+       where r.source_table = 'profiles'
+         and r.row_data ->> 'founding_member_number' is not null
+         and not exists (
+           select 1 from public.profiles p where p.id::text = r.row_data ->> 'id'
+         )
+    ) numbers;
+
+  if v_taken >= 100 or v_highest >= 100 then
+    return null;
+  end if;
+
+  update public.profiles
+     set founding_member_number = v_highest + 1,
+         updated_at = now()
+   where id = p_profile_id;
+
+  return v_highest + 1;
+end;
+$$;
+
+revoke all on function pubmax_private.grant_founding_member_number(uuid)
+  from public, anon, authenticated;
+grant execute on function pubmax_private.grant_founding_member_number(uuid)
+  to service_role;
 
 -- Kept rows lose the person, not the row.
 alter table public.social_content_reports alter column reporter_profile_id drop not null;
@@ -242,7 +367,7 @@ $$;
 revoke all on function pubmax_private.archive_account_rows(uuid, text, regclass, text, integer) from public, anon, authenticated;
 revoke all on function pubmax_private.deleted_record_category(text, text) from public, anon, authenticated;
 
--- A retired handle is never claimed again.
+-- A retired handle, or one shaped like the deleted-user marker, is never claimed.
 create or replace function pubmax_private.refuse_profile_handle_held_by_alias()
 returns trigger
 language plpgsql
@@ -257,7 +382,7 @@ begin
        and alias.profile_id <> new.id
   ) or exists (
     select 1 from public.retired_handles r where r.handle = lower(new.handle)
-  ) then
+  ) or lower(new.handle) ~ '^x[0-9a-f]{20}$' then
     raise exception 'profile handle % is held by another profile''s alias', new.handle
       using errcode = '23505';
   end if;
@@ -373,51 +498,39 @@ begin
        where v_profile_id is not null and a.profile_id = v_profile_id
     ) h;
 
-  -- The ledger stays written until the Story reader moves to deleted_account_records.
-  insert into public.account_retention_ledger as l (
-    account_user_id, retired_handle, profile_id, deleted_at, retired_display_name,
-    retired_handles, night_story_ids, pint_drop_ids, visit_report_ids,
-    community_price_ids, weather_recommendation_ids, night_memory_ids,
-    night_moment_ids, venue_photo_ids
-  )
-  values (
-    old.id, v_handle, v_profile_id, now(), v_display_name, v_handles,
-    coalesce((select array_agg(distinct linked.story_id order by linked.story_id)
+  -- The Story departure facts, in the shape read_story_departures reads.
+  insert into public.deleted_account_records
+    (account_user_id, category, source_table, source_id, row_data)
+  values (old.id, 'account_record', 'account_retention_ledger', old.id::text, jsonb_build_object(
+    'account_user_id', to_jsonb(old.id),
+    'retired_handle', to_jsonb(v_handle),
+    'profile_id', to_jsonb(v_profile_id),
+    'deleted_at', to_jsonb(now()),
+    'retired_display_name', to_jsonb(v_display_name),
+    'retired_handles', to_jsonb(v_handles),
+    'night_story_ids', to_jsonb(coalesce((select array_agg(distinct linked.story_id order by linked.story_id)
       from (
         select c.story_id from public.night_story_contributors c where c.profile_id = old.id
         union
         select c.story_id from public.night_moment_consents c where c.owner_id = old.id
-      ) linked), '{}'),
-    coalesce((select array_agg(d.id order by d.id) from public.pint_drops d
-               where d.handle = any(v_handles)), '{}'),
-    coalesce((select array_agg(r.id order by r.id) from public.structured_visit_reports r
-               where r.handle = any(v_handles)), '{}'),
-    coalesce((select array_agg(c.id order by c.id) from public.community_prices c
-               where v_profile_id is not null and c.actor = v_actor), '{}'),
-    coalesce((select array_agg(w.id order by w.id) from public.weather_recommendations w
-               where w.contributor_handle = any(v_handles)), '{}'),
-    coalesce((select array_agg(m.id order by m.id) from public.night_memories m
-               where m.owner_id = old.id), '{}'),
-    coalesce((select array_agg(mo.id order by mo.id) from public.night_moments mo
-               where mo.owner_id = old.id), '{}'),
-    coalesce((select array_agg(vp.id order by vp.id) from public.venue_photos vp
-               where v_profile_id is not null and vp.author_profile_id = v_profile_id), '{}')
-  )
-  on conflict (account_user_id) do update
-    set retired_handle = excluded.retired_handle,
-        profile_id = excluded.profile_id,
-        deleted_at = excluded.deleted_at,
-        retired_display_name = excluded.retired_display_name,
-        retired_handles = excluded.retired_handles,
-        night_story_ids = excluded.night_story_ids,
-        pint_drop_ids = excluded.pint_drop_ids,
-        visit_report_ids = excluded.visit_report_ids,
-        community_price_ids = excluded.community_price_ids,
-        weather_recommendation_ids = excluded.weather_recommendation_ids,
-        night_memory_ids = excluded.night_memory_ids,
-        night_moment_ids = excluded.night_moment_ids,
-        venue_photo_ids = excluded.venue_photo_ids
-   where l.account_user_id = excluded.account_user_id;
+      ) linked), '{}')),
+    'pint_drop_ids', to_jsonb(coalesce((select array_agg(d.id order by d.id) from public.pint_drops d
+               where d.handle = any(v_handles)), '{}')),
+    'visit_report_ids', to_jsonb(coalesce((select array_agg(r.id order by r.id) from public.structured_visit_reports r
+               where r.handle = any(v_handles)), '{}')),
+    'community_price_ids', to_jsonb(coalesce((select array_agg(c.id order by c.id) from public.community_prices c
+               where v_profile_id is not null and c.actor = v_actor), '{}')),
+    'weather_recommendation_ids', to_jsonb(coalesce((select array_agg(w.id order by w.id) from public.weather_recommendations w
+               where w.contributor_handle = any(v_handles)), '{}')),
+    'night_memory_ids', to_jsonb(coalesce((select array_agg(m.id order by m.id) from public.night_memories m
+               where m.owner_id = old.id), '{}')),
+    'night_moment_ids', to_jsonb(coalesce((select array_agg(mo.id order by mo.id) from public.night_moments mo
+               where mo.owner_id = old.id), '{}')),
+    'venue_photo_ids', to_jsonb(coalesce((select array_agg(vp.id order by vp.id) from public.venue_photos vp
+               where v_profile_id is not null and vp.author_profile_id = v_profile_id), '{}'))
+  ))
+  on conflict (account_user_id, source_table, source_id) do update
+    set row_data = excluded.row_data, deleted_at = excluded.deleted_at;
 
   -- 1. The copy, before anything changes.
   perform pubmax_private.archive_account_rows(old.id, 'personal', 'auth.users'::regclass,
@@ -866,5 +979,7 @@ create trigger profiles_delete_on_auth_user_delete
   before delete on auth.users
   for each row
   execute function public.delete_account_on_auth_user_delete();
+
+drop table public.account_retention_ledger;
 
 commit;
