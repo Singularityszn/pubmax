@@ -332,20 +332,23 @@ function completeLocation(outcome: "success" | "denied" | "unavailable") {
   }
 }
 
-it("keeps the embedded Map answer browse-only", async () => {
+it.each(["a recent row", "no recent rows"])("keeps the embedded Map answer browse-only with %s", async (coverage) => {
   window.history.replaceState(null, "", "/map");
   boundary.pathname = "/map";
+  const rows = coverage === "a recent row"
+    ? [{ id: "recent-pub", name: "Recent Pub", area: "Westminster", priceGbp: 5, at: [51.5136, -0.1365], on: londonDayKey(Date.now()) }]
+    : [];
   boundary.pack.mockResolvedValue({
-    cityId: "london", cityName: "London", noPrices: false,
-    rows: [{ id: "recent-pub", name: "Recent Pub", area: "Westminster", priceGbp: 5, at: [51.5136, -0.1365], on: londonDayKey(Date.now()) }],
+    cityId: "london", cityName: "London", noPrices: false, rows,
   });
   await act(async () => root?.render(createElement(NearMeNow, {
     venues: pints, initialLocation: { lat: 51.5136, lng: -0.1365 }, onSelectVenue: vi.fn(), syncPatchToUrl: false,
   })));
   expect(boundary.pack).toHaveBeenCalledWith("london", "all");
-  const list = host.querySelector(".nmnList")?.textContent;
-  expect(list).toContain("Recent Pub");
+  const list = host.querySelector(".nmnList")?.textContent ?? "";
   expect(list).not.toContain("Test Pub");
+  if (rows.length > 0) expect(list).toContain("Recent Pub");
+  else expect(host.textContent).toContain("No recent pint prices to show near you");
   expect(geolocate).not.toHaveBeenCalled();
   expect(boundary.replace).not.toHaveBeenCalled();
   expect(readRememberedArea()).toBeNull();

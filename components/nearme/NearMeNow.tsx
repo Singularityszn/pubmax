@@ -588,7 +588,7 @@ export default function NearMeNow({
       setNearestPub(null);
       const answer = rankNearMe(lat, lng, ranked);
       setNearestPub(nearestListedPub(lat, lng, slim, answerPubIds(answer)));
-      if (answer.scope === "none") {
+      if (answer.scope === "none" && !packCity) {
         // Located fine, but nothing priced in range — be honest that we do
         // not cover here yet, name the REAL nearest patch, and let them
         // register demand, instead of silently pretending central London.
@@ -624,7 +624,7 @@ export default function NearMeNow({
       setOutsideCoverage(null);
       setAnswerContext({ source: "location", generation });
     });
-  }, [answerWithoutFix, cityId, loadRanked, ownsAnswer, pathname, setNearDrinks]);
+  }, [answerWithoutFix, cityId, loadRanked, ownsAnswer, packCity, pathname, setNearDrinks]);
 
   const refreshAnswer = useCallback(() => {
     const target = retryTargetRef.current;
@@ -1125,14 +1125,14 @@ function NearMeLocatedAnswer({
     <>
       <header className="nmnHead">
         <AnswerHeadline
-          text={nearMeAnswerHeadline({ scope })}
+          text={scope === "none" ? "No recent pint prices to show near you" : nearMeAnswerHeadline({ scope })}
           titledByHost={titledByHost}
         />
         {scope === "widened" ? (
           <p className="nmnWiden">Not many priced pubs on your doorstep. These are the nearest, a bit further out.</p>
-        ) : (
+        ) : scope === "walkable" ? (
           <p className="nmnSub">Within about a 12-minute walk.</p>
-        )}
+        ) : null}
         {savingLine ? (
           <>
             <p className="nmnSaving" data-testid="near-saving-line">
