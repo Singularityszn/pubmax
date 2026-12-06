@@ -48,6 +48,7 @@ export declare function addListingSiteRows(
       droppedUnresolvedVenue: number;
       droppedOlderThanOnRecord: number;
       droppedReadDatedOnPriced: number;
+      droppedReadDatedUnsourced: number;
     };
   },
 ): void;

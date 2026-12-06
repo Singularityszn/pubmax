@@ -64,7 +64,7 @@ describe("buildPubWatchPack", () => {
 describe("addListingSiteRows for PubWatch UK", () => {
   function run(rows: Record<string, unknown>[], baselineDays = new Map<string, string>()) {
     const pushed: UkPriceBundleRow[] = [];
-    const report = { droppedRefusedHost: 0, droppedUnresolvedVenue: 0, droppedOlderThanOnRecord: 0, droppedReadDatedOnPriced: 0 };
+    const report = { droppedRefusedHost: 0, droppedUnresolvedVenue: 0, droppedOlderThanOnRecord: 0, droppedReadDatedOnPriced: 0, droppedReadDatedUnsourced: 0 };
     addListingSiteRows([{ listing: { sourceId: "pubwatch-uk", publisher: "PubWatch UK" }, rows }], {
       owners: new Map([["n9", "venue-curated-nine"]]),
       servedRefs: new Set(["n9"]),

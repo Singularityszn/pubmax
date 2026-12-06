@@ -549,6 +549,8 @@ function curatedBaseline(now) {
   return { days, pinned };
 }
 
+const UNSOURCED_READ_DATED = new Set(["crowdsourced", null]);
+
 /**
  * Lane three: third parties' price listings, such as the Guinndex UK, given as
  * `{ listing, rows }` per pack.
@@ -564,7 +566,9 @@ function curatedBaseline(now) {
  * (`dateBasis: "read"`) waits until every pack is in, and prices the pub only
  * when no price on record (`pinnedKeys`) or dated pack row could already price
  * its map pin: a live pint inside the listed window at `now`. A bottle, an
- * unserved line or an expired pint never blocks it.
+ * unserved line or an expired pint never blocks it. A read-dated row whose
+ * `priceSource` is crowdsourced or names none has no dated evidence on the
+ * page at all, so it is dropped (`droppedReadDatedUnsourced`).
  */
 export function addListingSiteRows(
   packs,
@@ -615,7 +619,7 @@ export function addListingSiteRows(
         ...bundleDrinkFieldsFromPrintedName(row.drinkLabel ?? null, category),
       };
       if (row.dateBasis === "read") {
-        readDated.push(bundleRow);
+        readDated.push({ bundleRow, priceSource: row.priceSource });
         continue;
       }
       const key = ownReadingKey(venueId, category);
@@ -631,14 +635,18 @@ export function addListingSiteRows(
   fillUnpricedGaps(readDated, priced, push, report);
 }
 
-/** Push each read-dated row whose pub and drink category no price on record could pin. */
+/** Push each named-source read-dated row whose pub and drink category no price on record could pin. */
 function fillUnpricedGaps(readDated, priced, push, report) {
-  for (const row of readDated) {
-    if (priced.has(ownReadingKey(row.venueId, row.category))) {
+  for (const { bundleRow, priceSource } of readDated) {
+    if (UNSOURCED_READ_DATED.has(priceSource ?? null)) {
+      report.droppedReadDatedUnsourced += 1;
+      continue;
+    }
+    if (priced.has(ownReadingKey(bundleRow.venueId, bundleRow.category))) {
       report.droppedReadDatedOnPriced += 1;
       continue;
     }
-    push(row);
+    push(bundleRow);
   }
 }
 
@@ -749,6 +757,7 @@ async function main() {
     droppedCategoryContradiction: 0,
     droppedOlderThanOnRecord: 0,
     droppedReadDatedOnPriced: 0,
+    droppedReadDatedUnsourced: 0,
     pubsWithNoBasis: 0,
   };
   const generatedAt = buildClock().toISOString();
@@ -774,7 +783,7 @@ async function main() {
     },
     notes: [
       ...notes,
-      `dropped: ${report.droppedRefusedHost} on a host refused on permission, ${report.droppedOtherBranch} read off another branch's page, ${report.droppedDemoFixture} demo fixture(s), ${report.droppedUnresolvedVenue} with no resolvable venue, ${report.droppedInvalidRow} failing the row shape, ${report.droppedCategoryContradiction} evidenced category contradiction(s), ${report.droppedOlderThanOnRecord} listing(s) older than the price on record, ${report.droppedReadDatedOnPriced} read-dated listing(s) on a pub already priced`,
+      `dropped: ${report.droppedRefusedHost} on a host refused on permission, ${report.droppedOtherBranch} read off another branch's page, ${report.droppedDemoFixture} demo fixture(s), ${report.droppedUnresolvedVenue} with no resolvable venue, ${report.droppedInvalidRow} failing the row shape, ${report.droppedCategoryContradiction} evidenced category contradiction(s), ${report.droppedOlderThanOnRecord} listing(s) older than the price on record, ${report.droppedReadDatedOnPriced} read-dated listing(s) on a pub already priced, ${report.droppedReadDatedUnsourced} read-dated listing(s) with a crowdsourced or unnamed price source`,
     ],
   };
 

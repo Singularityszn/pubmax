@@ -371,7 +371,9 @@ describe("addListingSiteRows", () => {
     } = {},
   ) {
     const pushed: UkPriceBundleRow[] = [];
-    const report = { droppedRefusedHost: 0, droppedUnresolvedVenue: 0, droppedOlderThanOnRecord: 0, droppedReadDatedOnPriced: 0 };
+    const report = {
+      droppedRefusedHost: 0, droppedUnresolvedVenue: 0, droppedOlderThanOnRecord: 0, droppedReadDatedOnPriced: 0, droppedReadDatedUnsourced: 0,
+    };
     addListingSiteRows([...before, { listing: guinndex, rows }, ...after], {
       owners: new Map([["n9", "venue-curated-nine"]]),
       servedRefs: new Set(["n1", "n9"]),
@@ -406,7 +408,9 @@ describe("addListingSiteRows", () => {
       { baselineDays: new Map([[ownReadingKey("venue-curated", "beer"), "2026-10-02"]]) },
     );
     expect(pushed).toEqual([]);
-    expect(report).toEqual({ droppedRefusedHost: 1, droppedUnresolvedVenue: 1, droppedOlderThanOnRecord: 1, droppedReadDatedOnPriced: 0 });
+    expect(report).toEqual({
+      droppedRefusedHost: 1, droppedUnresolvedVenue: 1, droppedOlderThanOnRecord: 1, droppedReadDatedOnPriced: 0, droppedReadDatedUnsourced: 0,
+    });
   });
 
   describe("a price dated only by our read of the page", () => {
@@ -418,6 +422,7 @@ describe("addListingSiteRows", () => {
       observedAt: "2026-12-01T02:20:51.694Z",
       drinkLabel: "Guinness",
       servingSize: "Pint",
+      priceSource: "ai_call",
       dateBasis: "read",
     };
 
@@ -495,6 +500,51 @@ describe("addListingSiteRows", () => {
         expect(pushed.map((pushedRow) => pushedRow.publisher)).toEqual(["PubWatch UK"]);
         expect(report.droppedReadDatedOnPriced).toBe(1);
       }
+    });
+
+    describe("with no named source behind the headline", () => {
+      const oldCrown = {
+        venueId: "venue-jo9s88",
+        venueName: "The Old Crown",
+        sourceUrl: "https://guinndex.co.uk/pub/the-old-crown-london",
+        priceGbp: 3,
+        observedAt: "2026-12-01T02:20:56.368Z",
+        drinkLabel: "Guinness",
+        servingSize: "Pint",
+        priceSource: "crowdsourced",
+        dateBasis: "read",
+      };
+
+      it("never prices a pub from a crowdsourced headline that no dated submission backs", () => {
+        const { pushed, report } = run([oldCrown], { now: READ_NOW });
+        expect(pushed).toEqual([]);
+        expect(report.droppedReadDatedUnsourced).toBe(1);
+        expect(report.droppedReadDatedOnPriced).toBe(0);
+      });
+
+      it("never prices a pub from a headline that names no source", () => {
+        const noSource: Record<string, unknown> = { ...oldCrown };
+        delete noSource.priceSource;
+        for (const unsourced of [{ ...oldCrown, priceSource: null }, noSource]) {
+          const { pushed, report } = run([unsourced], { now: READ_NOW });
+          expect(pushed).toEqual([]);
+          expect(report.droppedReadDatedUnsourced).toBe(1);
+        }
+      });
+
+      it("prices the pub when the headline names a chain feed", () => {
+        const { pushed, report } = run([{ ...oldCrown, priceSource: "wetherspoon_api" }], { now: READ_NOW });
+        expect(pushed).toHaveLength(1);
+        expect(pushed[0]).toMatchObject({ venueId: "venue-jo9s88", priceGbp: 3, publisher: "Guinndex" });
+        expect(report.droppedReadDatedUnsourced).toBe(0);
+      });
+
+      it("still prices the pub from a dated crowdsourced submission", () => {
+        const { pushed, report } = run([{ ...oldCrown, dateBasis: undefined, observedAt: "2026-11-20T18:00:00.000Z" }], { now: READ_NOW });
+        expect(pushed).toHaveLength(1);
+        expect(pushed[0]).toMatchObject({ venueId: "venue-jo9s88", priceGbp: 3, observedAt: "2026-11-20T18:00:00.000Z" });
+        expect(report.droppedReadDatedUnsourced).toBe(0);
+      });
     });
 
     it("leaves a dated Guinndex price newer than the price on record as it was", () => {
