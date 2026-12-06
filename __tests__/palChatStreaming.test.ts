@@ -286,13 +286,13 @@ describe("first-open summaries carry their own receipts", () => {
     ]);
     await act(async () => root?.render(createElement(PalChat, { key: "receipts" })));
     const tonight = container.querySelector('[aria-label="Tonight at a glance"]');
-    const price = container.querySelector('[aria-label="Listed price nearby"]');
+    const price = container.querySelector('[aria-label="Cheapest pint nearby"]');
     expect(tonight?.textContent).toContain("In our London listings tonight:");
     expect(tonight?.textContent).toContain("Question One");
     expect(tonight?.textContent).toContain("Venue listing");
     expect(tonight?.textContent).toContain("Oldest listing observed 11 July 2026");
     expect(tonight?.querySelector('a[href="/tonight"]')).not.toBeNull();
-    expect(price?.textContent).toContain("Lowest listed price among nearby pubs around central London");
+    expect(price?.textContent).toContain("Cheapest pint among nearby pubs around central London");
     expect(price?.textContent).toContain("£2.95 at The Cheapside Arms");
     expect(price?.textContent).not.toContain("Pint Prices");
     expect(price?.textContent).not.toContain("Source read");
@@ -306,7 +306,7 @@ describe("first-open summaries carry their own receipts", () => {
   it("does not rank an older slim payload without publisher or read date", async () => {
     slimLoad.mockResolvedValue([{ id: "old", name: "Old Arms", lat: 51.51, lng: -0.128, borough: "Westminster", cheapestPrice: 4 }]);
     await act(async () => root?.render(createElement(PalChat, { key: "unknown-receipts" })));
-    const price = container.querySelector('[aria-label="Listed price nearby"]');
+    const price = container.querySelector('[aria-label="Cheapest pint nearby"]');
     expect(price).toBeNull();
     expect(container.textContent).not.toContain("Old Arms");
   });

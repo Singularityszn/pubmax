@@ -405,9 +405,9 @@ export default function UnverifiedPubSheet({
 
   return (
     <div className="unverifiedPub">
-      <div className="unverifiedPubHead">
+      <div className="unverifiedPubHead" aria-busy={readStatus === "loading" || readStatus === "idle"}>
         {tag ? (
-          <span className="unverifiedPubTag" aria-busy={readStatus === "loading" || readStatus === "idle"}>
+          <span className="unverifiedPubTag">
             <Sparkles size={14} aria-hidden="true" />
             {tag}
           </span>

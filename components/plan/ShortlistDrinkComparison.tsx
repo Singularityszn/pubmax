@@ -73,7 +73,7 @@ function DrinkPrices({ venueKey, drink }: { venueKey: string; drink: PubComparis
   const tied = known.filter((price) => price === lowest).length > 1;
   return <table className="shortlistComparison__prices">
     <caption className="sr-only">{drinkLabel}, {serving}</caption>
-    <thead><tr><th scope="col">Pub</th><th scope="col">Listed price</th></tr></thead>
+    <thead><tr><th scope="col">Pub</th><th scope="col">Price</th></tr></thead>
     <tbody>{rows.map(({ venue, evidence }) => {
       const duplicateName = rows.some((other) => other.venue.id !== venue.id && other.venue.name === venue.name);
       return <tr key={venue.id}>
@@ -82,7 +82,7 @@ function DrinkPrices({ venueKey, drink }: { venueKey: string; drink: PubComparis
 
         </th>
         <td>{evidence ? <><strong>{formatPence(evidence.pricePence)}</strong>
-          {evidence.pricePence === lowest ? <small>{tied ? "Joint lowest listed" : "Lowest listed"}</small> : null}
+          {evidence.pricePence === lowest ? <small>{tied ? "Joint lowest" : "Lowest"}</small> : null}
         </> : "Unknown"}</td>
       </tr>;
     })}</tbody>

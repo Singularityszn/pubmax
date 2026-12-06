@@ -2,6 +2,7 @@
 import { curatedWalkLine, type CuratedWalk, type MapRouteStop } from "@/lib/curatedWalk";
 import { selectedPlaceIsDrawn } from "@/components/map/canvas/selectedPlaceIsDrawn";
 import { writeSourceData } from "@/components/map/canvas/sourceData";
+import { useBasemapSpriteHold } from "@/components/map/canvas/useBasemapSpriteHold";
 import { useRouteStopSelection } from "@/components/map/canvas/useRouteStopSelection";
 import { useCuratedWalkFraming } from "@/components/map/canvas/useCuratedWalkFraming";
 import { setPintPaint } from "@/components/map/fairpint/fairPintPaint";
@@ -922,6 +923,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
   }, [mapView, nationalBrowse, maxBounds, cityBounds, cityId, landmarksGeoJSON, showLandmarks]);
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
+  const basemapSpriteHold = useBasemapSpriteHold(mapRef, secondaryStreamsHeld);
   const userCameraInteractionRef = useRef(false);
   const [mapReady, setMapReady] = useState(false);
   const [mapInstanceReady, setMapInstanceReady] = useState(false);
@@ -1704,7 +1706,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       preloadMapIconSprite(themeRef.current);
       map = new maplibregl.Map({
         container,
-        style: MAP_STYLES[themeRef.current], transformStyle: guardBasemapShieldFilters,
+        style: MAP_STYLES[themeRef.current], transformStyle: basemapSpriteHold.transformStyle(guardBasemapShieldFilters),
         ...mapViewRef.current,
         maxBounds: maxBoundsRef.current,
         // Place new price symbols on the first tile frame to avoid a gap on zoom.
@@ -1988,7 +1990,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     // real icon instead, never a transparent hole.
     map.setMissingStyleImageResolver((id) => {
       if (map.hasImage(id) || resolveMissingMapIcon(map, id, themeRef.current)) return;
-      map.addImage(id, { width: 1, height: 1, data: new Uint8Array(4) });
+      if (!basemapSpriteHold.holding()) map.addImage(id, { width: 1, height: 1, data: new Uint8Array(4) });
     });
 
     // Rebuilds the whole scene from theme tokens. Runs on first load and after
@@ -3973,6 +3975,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     publishMapReady,
     publishRenderedState,
     reportMapError,
+    basemapSpriteHold,
   ]);
 
   // The voice Pal's picks (palPicks.ts). A tap opens the pick as a pin tap does.

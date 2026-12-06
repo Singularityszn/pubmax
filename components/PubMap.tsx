@@ -23,14 +23,13 @@ import { Component, useCallback, useContext, useEffect, useLayoutEffect, useMemo
 import type { SunChaserMap } from "@/components/map/sunChaser/SunChaserLayer";
 import { useSunChaserEnabled } from "@/components/map/sunChaser/sunChaserStore";
 
-import MapPlannerPanel from "@/components/map/pubmap/MapPlannerPanel";
+import { LandmarkStoryBody, LandmarkStoryHead, LogIntentFallback, MapPlannerPanel, Tabs, TabsContent, TabsList, TabsTrigger, VenuePeekPintPrice, warmIntentPanels } from "@/components/map/pubmap/intentPanels";
 const PubPalMascot = dynamic(
   () => import("@/components/pal/PubPalMascot").then((m) => m.PubPalMascot),
   { ssr: false },
 );
 const ThemeToggle = dynamic(() => import("@/components/ThemeToggle"), { ssr: false });
 import MapLiveOverlays from "@/components/map/liveOverlays/MapLiveOverlays";
-import VenuePeekPintPrice from "@/components/map/VenuePeekPintPrice";
 import { lazyPanel, MAP_CONTROLS_CHUNK_RELOAD_KEY } from "@/components/map/lazyPanel";
 import MapPintDropsUnavailable from "@/components/map/MapPintDropsUnavailable";
 import "@/components/map/venueSheet.css";
@@ -118,7 +117,7 @@ const SiteNav = dynamic(() => import("@/components/nav/SiteNav"), {
 // canvas's own fallback uses, for one reason: it is the same card.
 const MAP_SHELL_FALLBACK_VENUE_COUNT = 6;
 function loadPubMapCanvas() {
-  return dynamic(() => import("@/components/PubMapCanvas"), {
+  return dynamic(() => import("@/components/map/mapCanvasEntry"), {
     ssr: false,
     loading: () => (
       <div
@@ -181,7 +180,6 @@ import { Sheet } from "@/components/ui/sheet";
 import { useMobileTflStatus } from "@/components/mobile/useMobileTflStatus";
 import { Button } from "@/components/ui/button";
 import type { GeneratedMobilePlan } from "@/components/plan/MobilePlanActivation";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 const SpoonsValueLensControl = dynamic(
   () => import("@/components/map/SpoonsValueLensControl"),
   { ssr: false },
@@ -377,7 +375,6 @@ const MapOnboardingOverlay = dynamic(
     })),
   { ssr: false },
 );
-import { LogIntentFallback } from "@/components/map/pubmap/LogIntentFallback";
 import { useActivePlanPalNextStop, useActivePlanRoute } from "@/components/map/pubmap/useActivePlanRoute";
 import { useCrewPals } from "@/components/map/pubmap/useCrewPals";
 import { useActiveCuratedCrawl, useMapPlanCoordinator, useMapPlanPresentation } from "@/components/map/pubmap/useMapPlanCoordinator";
@@ -471,7 +468,7 @@ import { warmVenueDetail } from "@/lib/warmVenueDetail";
 import { useSelectedVenueDetail } from "@/components/map/pubmap/useSelectedVenueDetail";
 import SavedVenueNote from "@/components/map/SavedVenueNote";
 import DetailLoadNotice from "@/components/map/DetailLoadNotice";
-import { FIRST_PINS_SEEN_KEY, markPubmaxTiming } from "@/lib/performanceMarks";
+import { afterPinsVisible, FIRST_PINS_SEEN_KEY, markPubmaxTiming } from "@/lib/performanceMarks";
 import {
   createMapResumeWriter,
   isCurrentMapResumeRefresh,
@@ -621,7 +618,6 @@ import {
 } from "@/components/map/pubmap/useMapSurfaceNavigation";
 import SurfaceNav from "@/components/ui/surface-nav";
 import { useEarlyVenueSelection } from "@/components/map/useEarlyVenueSelection";
-import LandmarkStoryBody, { LandmarkStoryHead } from "@/components/map/LandmarkStoryBody";
 import { nearestStoryPubs } from "@/lib/landmarkVenueProximity";
 import { landmarkAreaLine, nightAreaContaining } from "@/lib/landmarkArea";
 import { currentSurface, homeActionLabel, type SurfaceEntry } from "@/lib/surfaceStack";
@@ -1206,6 +1202,7 @@ export default function PubMap({
   useEffect(() => {
     markPubmaxTiming("pubmax:map-chunk-ready");
     warmMapEngine();
+    return afterPinsVisible(warmIntentPanels);
   }, []);
   // Deep-link /map/<city> (and CitySwitcher arrivals) stick as the Map/Drop
   // preference so the next tab tap does not bounce back to London.

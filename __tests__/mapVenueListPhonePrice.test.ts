@@ -150,14 +150,21 @@ describe("phone list price evidence", () => {
   it.each([
     { lane: "listed", pub: venue({ id: "listed", cheapestPrice: 6.45, prices: [] }), figure: "£6.45" },
     { lane: "aged", pub: venue({ id: "aged", cheapestPrice: 5.2, prices: [], priceObservedAt: "2023-01-10" }), figure: "£5.20" },
+    { lane: "bundle listed", pub: { ...venue({ id: "bundle-listed", prices: [] }), bundlePrices: { listed: {
+      priceGbp: 6.45, sourceUrl: "https://example.com/menu", publisher: "Pub menu", observedAt: RECENT_READ,
+    } } }, figure: "£6.45" },
+    { lane: "bundle listed years ago", pub: { ...venue({ id: "bundle-old", prices: [] }), bundlePrices: { listed: {
+      priceGbp: 4.1, sourceUrl: "https://example.com/menu", publisher: "Pub menu", observedAt: "2020-01-01",
+    } } }, figure: "£4.10" },
     { lane: "estimate", pub: venue({ id: "estimate", cheapestPrice: null, prices: [], zone: 1, publicPricePresence: "absent", hasRecordedPrice: false }), figure: "£4.50" },
-  ])("prints the pin's figure on the phone and desktop rows for a $lane price", ({ pub, figure }) => {
+  ])("prints the pin's figure and band on the phone and desktop rows for a $lane price", ({ pub, figure }) => {
     const zoneIndex = { rows: [{ zone: 1 as const, medianGbp: 4.5, pricedCount: 50, enough: true }],
       ranked: [], dearest: null, cheapest: null, taxGbp: null, computedAt: "2026-11-10T00:00:00Z" };
     const [pin] = pubsToGeoJSON([{ ...pub, amenities: {} } as Venue], new Map(), null, null, null, null, null, zoneEstimatePinStandings([pub], new Map(), zoneIndex)).features;
     const args: Parameters<typeof buildMapVenueListModel> = [[pub], null, undefined, null, "this view", "ready", "nearest", null, zoneIndex];
     expect(pin?.properties?.priceLabel).toBe(figure);
     expect(buildMapVenueListModel(...args).rows[0]?.priceLabel).toBe(figure);
+    expect(buildMapVenueListModel(...args).rows[0]?.priceBand ?? null).toBe(["cheap", "average", "expensive"][pin?.properties?.bucket] ?? null);
     expect(phoneRow(...args)?.priceEvidence?.priceLabel).toBe(figure);
   });
 });

@@ -75,8 +75,7 @@ export default function VenuePeekPintPrice({
   );
   if (pricePending) return <span role="status">{PRICE_PENDING_LINE}</span>;
 
-  const chip = peekPriceChip(lane, bundle, pintTrust);
-  const price = chip;
+  const price = peekPriceChip(lane, bundle, pintTrust);
   if (isPub && !price?.observed && !firstDropNudgeMayClaimAbsence(dropReadStatus)) {
     return <span role="status"><small>{DROP_READ_UNAVAILABLE_LINE}</small></span>;
   }
