@@ -4372,15 +4372,6 @@ export default function PlanComposer({ starter = null, areaTimeFits = null }: {
   }, [hydrated, handoff, recoveredDraft, recoveredRouteDraft, recoveredIntake]);
   const draftBack = remount && !startedOver && !alternative && !incomingRequest && !describeAskFromLocation().ask && !describeAskFromLocation().handoffAsk
     && Boolean(recoveredRouteDraft?.stops.length || recoveredDraft?.stops.length);
-  function startOver() {
-    clearPersistedPlanDrafts({
-      planDraft: composerAcceptanceStorage(safeSessionStorage(), acceptedOwner, "session"),
-      routeDraft: composerAcceptanceStorage(safeLocalStorage(), acceptedOwner, "local"),
-    });
-    try { clearPlanIntakeDraft(composerAcceptanceStorage(safeLocalStorage(), acceptedOwner, "local")); } catch {}
-    setStartedOver(true);
-    setRecoveryVersion((version) => version + 1);
-  }
   if (hydrated && !identityResolved && (incomingRequest || hasOnboardingAlternative(safeSessionStorage()))) {
     return <p className="planComposer" role="status">Checking your saved plan…</p>;
   }
@@ -4420,7 +4411,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null }: {
       </div>
       {switchError ? <p role="alert">{switchError}</p> : null}
     </section> : null}
-    {draftBack ? <PlanDraftBack onStartOver={startOver} /> : null}
+    {draftBack ? <PlanDraftBack owner={acceptedOwner} onStartOver={() => { setStartedOver(true); setRecoveryVersion((version) => version + 1); }} /> : null}
     <div inert={alternative?.phase === "deferred" ? true : undefined}>
     <PlanComposerForm
       key={`${remount ? "hydrated" : "server"}:${accountGeneration}:${recoveryVersion}`}
