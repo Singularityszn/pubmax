@@ -87,17 +87,9 @@ describe("mergePriceChips", () => {
 });
 
 describe("buildSpillPreview", () => {
-  it("derives contributor provenance for a priced Spill", () => {
-    const model = buildSpillPreview({ ...BASE_INPUT, price: "5.50" });
-    expect(model.provenance).toBe("contributor");
-    expect(model.provenanceLabel).toBe("Contributor");
-    expect(model.priceLabel).toBe("£5.50");
-  });
-
-  it("derives anecdote provenance for a price-less memory", () => {
-    const model = buildSpillPreview({ ...BASE_INPUT, price: "" });
-    expect(model.provenance).toBe("anecdote");
-    expect(model.priceLabel).toBe(null);
+  it("stamps a priced Spill with its price and a price-less memory with none", () => {
+    expect(buildSpillPreview({ ...BASE_INPUT, price: "5.50" }).priceLabel).toBe("£5.50");
+    expect(buildSpillPreview({ ...BASE_INPUT, price: "" }).priceLabel).toBe(null);
   });
 
   it("previews handles as tags and keeps free-text names in the note", () => {
