@@ -159,11 +159,19 @@ export function releasePolicy(workflows, check) {
       const omitted = file === "e2e.yml" ? ["full-suite", "full-suite-gl", "nightly-failure-issue"] : [];
       const needs = needsOf(summary);
       assert.deepEqual([...needs].sort(), Object.keys(jobs).filter((id) => id !== "check" && !omitted.includes(id)).sort());
+      // The browser summary is not required, so it starts only where the layout pins can run.
+      const labels = file === "e2e.yml" ? ["layout-pins"] : [];
       for (const dependency of needs) {
         for (const upstream of needsOf(jobs[dependency])) assert(needs.includes(upstream));
         for (const result of ["success", "failure", "cancelled", "skipped"]) {
-          assert.equal(browserJobCondition(summary.if, { event: "pull_request", results: needs.map((id) => id === dependency ? result : "success"), cancelled: result === "cancelled" }), true);
+          const results = needs.map((id) => id === dependency ? result : "success");
+          for (const event of file === "e2e.yml" ? ["pull_request", "workflow_dispatch"] : ["pull_request"]) {
+            assert.equal(browserJobCondition(summary.if, { event, labels, results, cancelled: result === "cancelled" }), true, `${event} / ${result}`);
+          }
         }
+      }
+      if (file === "e2e.yml") {
+        for (const event of ["pull_request", "push", "merge_group"]) assert.equal(browserJobCondition(summary.if, { event }), false, event);
       }
       // A summary that only reads results stops after 5 minutes.
       if (summary.steps.length === 1) assert.equal(summary["timeout-minutes"], 5);
