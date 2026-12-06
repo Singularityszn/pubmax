@@ -17,7 +17,7 @@ import { harvestRedirectLanding, isHarvestableOperatorUrl } from "../../../lib/h
 import { loadCuratedUkBaseOwners, parseSiteHarvestLedgerText, siteHarvestLedgerCollectKey } from "../../../lib/siteHarvestLedgerCore.ts";
 import { categoryFor, findUkPriceCandidates, hasFoodWords, readVenueDrinkPrices } from "../../../lib/harvest/ukPriceCrawl.ts";
 import { COFFEE_PILOT_NAMED_DRINKS } from "../../../lib/coffeePricePilot.ts";
-import { addSiteHarvestRows, basePubs, curatedOwners, osmPubIdentities, siteHarvestOwners } from "../../build_uk_price_bundle.mjs";
+import { addSiteHarvestRows, basePubs, curatedOwners, osmPubIdentities, regionHarvestBundleRowTest, regionHarvestRows, siteHarvestOwners } from "../../build_uk_price_bundle.mjs";
 import { bundleRowSupersedes, isCategoryQuarantined, isValidUkPriceBundleRow, ukPriceBundleCollectKey } from "../../../lib/ukPriceBundle.ts";
 import { readPdfText } from "../../../lib/harvest/pdfText.ts";
 
@@ -303,6 +303,11 @@ export function readCapturedSectionPrices(text, candidateNames = [], omissions) 
   return rows;
 }
 
+function bundleState(bundle) {
+  const fromRegionPack = regionHarvestBundleRowTest();
+  return { rowCount: bundle.length, siteHarvestRows: bundle.filter((row) => row.lane === "site-harvest" && !fromRegionPack(row)).length };
+}
+
 function replaySavedPublications(report, lines, date) {
   const hasLiveLedger = existsSync(LIVE_LEDGER_PATH);
   if (hasLiveLedger && readFileSync(LIVE_LEDGER_PATH, "utf8").trimEnd() !== lines.join("\n")) {
@@ -373,7 +378,7 @@ function replaySavedPublications(report, lines, date) {
     publication.sourceEvidenceSha256 = sha256(evidenceText);
     publication.addedRows = saved.rows.length;
     publication.currentLedger = ledgerState(ordered);
-    publication.currentBundle = { rowCount: bundle.length, siteHarvestRows: bundle.filter((row) => row.lane === "site-harvest").length };
+    publication.currentBundle = bundleState(bundle);
     evidenceWrites.push([file, evidenceText]);
     console.log(`${publication.sourceUrl}: ${saved.rows.length} rows, ${readings.length} saved-text readings, ${omissions.length} priced omission(s)`);
   }
@@ -444,10 +449,10 @@ export async function readEvidence(url, rows, robots, fetchImpl = fetch) {
 function reconcileRecordedBundle(report, head) {
   const bundleText = readFileSync(BUNDLE_ROWS, "utf8");
   const bundle = JSON.parse(bundleText);
-  const siteRows = bundle.filter((row) => row.lane === "site-harvest");
   const ledger = parseSiteHarvestLedgerText(`${head.join("\n")}\n`);
+  const laneRows = [...ledger, ...regionHarvestRows()];
   const pubs = basePubs();
-  const owners = siteHarvestOwners(ledger, pubs, curatedOwners(pubs));
+  const owners = siteHarvestOwners(laneRows, pubs, curatedOwners(pubs));
   const aliasPath = path.join(ROOT, "public/data/venue_id_aliases.json");
   const aliases = existsSync(aliasPath) ? JSON.parse(readFileSync(aliasPath, "utf8")).aliases ?? {} : {};
   const identity = (row) => JSON.stringify(Object.fromEntries(Object.entries(row).sort(([a], [b]) => a.localeCompare(b))));
@@ -456,7 +461,7 @@ function reconcileRecordedBundle(report, head) {
   const snapshot = existsSync(snapshotPath) ? JSON.parse(readFileSync(snapshotPath, "utf8")) : [];
   const boundariesPath = path.join(ROOT, "data/london_boroughs_simplified.json");
   const reportDrops = {};
-  addSiteHarvestRows(ledger, {
+  addSiteHarvestRows(laneRows, {
     owners, servedRefs: new Set(pubs.map((pub) => pub.ref)), venueAliases: aliases,
     boundaries: existsSync(boundariesPath) ? JSON.parse(readFileSync(boundariesPath, "utf8")) : null,
     pubIdentities: osmPubIdentities(Array.isArray(snapshot) ? snapshot : snapshot.pubs ?? []),
@@ -468,7 +473,7 @@ function reconcileRecordedBundle(report, head) {
     },
   });
   const ledgerIdentities = new Set([...selected.values()].map(identity));
-  for (const row of siteRows) {
+  for (const row of bundle.filter((row) => row.lane === "site-harvest")) {
     if (!ledgerIdentities.delete(identity(row))) {
       throw new Error("site-harvest bundle contains a row without a matching ledger identity");
     }
@@ -476,7 +481,7 @@ function reconcileRecordedBundle(report, head) {
   if (ledgerIdentities.size > 0) {
     throw new Error("site-harvest bundle is missing a selected ledger identity");
   }
-  const currentBundle = { rowCount: bundle.length, siteHarvestRows: siteRows.length };
+  const currentBundle = bundleState(bundle);
   const currentLedger = ledgerState(head);
   const publicationCount = report.laterPublications.length;
   const withdrawalCount = (report.bundleWithdrawals ?? []).length;
@@ -541,10 +546,7 @@ async function main() {
 
   const robots = createRobotsChecker();
   const bundle = JSON.parse(readFileSync(BUNDLE_ROWS, "utf8"));
-  const currentBundle = {
-    rowCount: bundle.length,
-    siteHarvestRows: bundle.filter((row) => row.lane === "site-harvest").length,
-  };
+  const currentBundle = bundleState(bundle);
   const ordered = [...head];
   const publications = [];
   const evidenceWrites = [];
