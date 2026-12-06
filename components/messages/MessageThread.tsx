@@ -1057,13 +1057,7 @@ export default function MessageThread({
   }
 
   function renderComposer(): React.JSX.Element {
-    if (!acceptsMessages) {
-      return (
-        <div className="composerDock">
-          <p className="threadEmptyLine composerClosedNote">This account was deleted.</p>
-        </div>
-      );
-    }
+    if (!acceptsMessages) return <div className="composerDock"><p className="threadEmptyLine composerClosedNote">This account was deleted.</p></div>;
     return (
       <div className="composerDock">
         <MessagePhotoRecoveryNotice activeConversationId={conversationId} />
