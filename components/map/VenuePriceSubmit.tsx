@@ -11,6 +11,7 @@ import {
   DEFAULT_SUBMIT_CATEGORY,
   submitCategoryLabel,
   isFarFromLastPrice,
+  lastPriceHere,
   validateCommunityPrice,
   type CommunityPrice,
   type CommunityPriceAttribution,
@@ -37,7 +38,7 @@ import { formatPriceGbp, QUICK_ADD_PRICES_GBP } from "@/lib/spill";
 import { mergePriceChips } from "@/lib/spillPreview";
 import type { DrinkCategory } from "@/lib/drinks";
 import { formatPrice } from "@/lib/venues";
-import { Button } from "@/components/ui/button";
+import VenuePriceFarAsk from "./VenuePriceFarAsk";
 
 import { noteCrawlBingoAction } from "@/lib/crawlBingoNightLog";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
@@ -274,7 +275,6 @@ export default function VenuePriceSubmit({
   // cannot both run the write (battle test D10).
   const logInFlight = useRef(false);
   const [farAsked, setFarAsked] = useState(false);
-  const farFixRef = useRef<HTMLButtonElement>(null);
 
   function enterPrice(next: string) {
     setPrice(next);
@@ -380,21 +380,7 @@ export default function VenuePriceSubmit({
   const validationError =
     price.trim() !== "" && !priceValidation.ok ? priceValidation.error : null;
   const visibleError = error ?? validationError;
-  // The last price for this drink here. The venue's recorded pint counts only
-  // when it is not an estimate, and a half is never held against a pint.
-  const lastPriceGbp = submittedMeasure !== DEFAULT_DRINK_MEASURE
-    ? null
-    : stamped?.priceGbp ?? (category === "beer" && !replaceEstimate ? baselinePriceGbp : null);
-
-  useEffect(() => {
-    if (farAsked) farFixRef.current?.focus({ preventScroll: true });
-  }, [farAsked]);
-
-  function fixFarPrice() {
-    setFarAsked(false);
-    priceInputRef.current?.focus();
-    priceInputRef.current?.select();
-  }
+  const lastPriceGbp = lastPriceHere({ latestGbp: stamped?.priceGbp, recordedPintGbp: baselinePriceGbp, recordedIsEstimate: replaceEstimate, category, measure: submittedMeasure });
 
   function clearPintPhoto() {
     setPintPhoto(null);
@@ -466,10 +452,7 @@ export default function VenuePriceSubmit({
     // The Enter key reaches here even while the button is disabled; one
     // submission at a time keeps the optimistic rollback snapshots coherent.
     if (missionPending || !priceValidation.ok) return;
-    if (!farConfirmed && !logInFlight.current && isFarFromLastPrice(priceValidation.value.priceGbp, lastPriceGbp)) {
-      setFarAsked(true);
-      return;
-    }
+    if (!farConfirmed && !logInFlight.current && isFarFromLastPrice(priceValidation.value.priceGbp, lastPriceGbp)) return setFarAsked(true);
     setFarAsked(false);
     // THE LATCH IS A REF, CLAIMED BEFORE THE FIRST AWAIT (battle test D10).
     // `submitting` is React state, committed in a microtask after the event, so
@@ -831,21 +814,13 @@ export default function VenuePriceSubmit({
           type="button"
           className="vpsubLog"
           onClick={() => void logPrice()}
-          disabled={submitting || missionPending || !priceValidation.ok}
+          disabled={submitting || missionPending || !priceValidation.ok || farAsked}
         >
           {missionPending ? "Checking..." : submitting ? "Logging…" : "Log it"}
         </button>
       </div>
       {farAsked && lastPriceGbp !== null && priceValidation.ok ? (
-        <div className="vpsubFar" role="alert">
-          <p>
-            Last price here was <b>{formatPrice(lastPriceGbp)}</b>. Is <b>{formatPrice(priceValidation.value.priceGbp)}</b> right?
-          </p>
-          <div className="vpsubFarActions">
-            <Button type="button" onClick={() => void logPrice(true)}>Yes, log it</Button>
-            <Button ref={farFixRef} type="button" variant="secondary" onClick={fixFarPrice}>Fix it</Button>
-          </div>
-        </div>
+        <VenuePriceFarAsk lastPriceGbp={lastPriceGbp} priceGbp={priceValidation.value.priceGbp} priceInput={priceInputRef} onConfirm={() => void logPrice(true)} onFix={() => setFarAsked(false)} />
       ) : null}
       {logged?.category === category && logged.pointsEarned ? (
         <p className="vpsubPointsToast" role="status">
