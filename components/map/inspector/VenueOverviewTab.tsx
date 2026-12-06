@@ -1047,6 +1047,33 @@ export default function VenueOverviewTab({
     />
   ) : null;
 
+  const drinkPrices = (part: "all" | "lane" | "others") =>
+    experienceLens === "food" ? null : (
+      <VenueDrinkPrices
+        venueId={venue.id}
+        venueName={venue.name}
+        rows={drinkPriceRows}
+        activeLane={leadLane}
+        laneNoun={`regular ${leadLaneNoun}`}
+        readStatus={overviewDrinkPriceReadStatus(pub, leadLane, venueReadStatus, dropReadStatus)}
+        laneLoggedPriceShown={laneLoggedPriceShown}
+        absenceBelowPrice={priceShownFromAnotherLane}
+        inviteOwnedElsewhere={drinkInviteOwnedElsewhere}
+        communityPrices={communityPrices}
+        onLogPrice={logTonightPrice}
+        canLog={isPubVenue(venue)}
+        part={part}
+      />
+    );
+  const areaCompare = restingPintView && isPubVenue(venue) ? (
+    <VenueAreaPriceCompare
+      priceGbp={overviewPintGbp}
+      primaryBorough={venue.primaryBorough}
+      zone={venue.zone}
+      zoneIndex={zoneIndex}
+    />
+  ) : null;
+
   return (
     <>
       {actionCard?.(logTonightPrice, priceEntryOpen)}
@@ -1063,6 +1090,10 @@ export default function VenueOverviewTab({
           lives in The pub fold. */}
       <SunChaserVenueLine venueId={venue.id} />
       {phonePrice ? priceEntry : null}
+      {/* The phone reads the prices before any fold: the yardstick, the other
+          drinks, then the cheaper pub. */}
+      {phonePrice ? areaCompare : null}
+      {phonePrice ? drinkPrices("others") : null}
       {cheaperNearby}
       {/* The phone already shows a price in the footer. Keep the
           breakdown closed on arrival and open the form above it. */}
@@ -1082,22 +1113,7 @@ export default function VenueOverviewTab({
             to challenge a displayed observation without becoming a
             contributor. The flag is recorded for a human - it does not hide
             the row. */}
-        {experienceLens === "food" ? null : (
-          <VenueDrinkPrices
-            venueId={venue.id}
-            venueName={venue.name}
-            rows={drinkPriceRows}
-            activeLane={leadLane}
-            laneNoun={`regular ${leadLaneNoun}`}
-            readStatus={overviewDrinkPriceReadStatus(pub, leadLane, venueReadStatus, dropReadStatus)}
-            laneLoggedPriceShown={laneLoggedPriceShown}
-            absenceBelowPrice={priceShownFromAnotherLane}
-            inviteOwnedElsewhere={drinkInviteOwnedElsewhere}
-            communityPrices={communityPrices}
-            onLogPrice={logTonightPrice}
-            canLog={isPubVenue(venue)}
-          />
-        )}
+        {drinkPrices(phonePrice ? "lane" : "all")}
         {isPubVenue(venue) ? <VenueDealPricesView result={deals} experienceLens={experienceLens} drinkLensCategory={drinkLensCategory} /> : null}
         <MatesPricesLine venueId={venue.id} />
         {/* The shared price lane owns precedence. Never imply a live feed.
@@ -1166,17 +1182,8 @@ export default function VenueOverviewTab({
             Beside it, where this pint sits against its city: a half-dial of the
             city's three price bands, read through lib/priceBand.ts like the
             pin, so the two can never disagree. Renders nothing without a pint. */}
-        {restingPintView && isPubVenue(venue) ? (
-          <>
-            <VenueAreaPriceCompare
-              priceGbp={overviewPintGbp}
-              primaryBorough={venue.primaryBorough}
-              zone={venue.zone}
-              zoneIndex={zoneIndex}
-            />
-            <VenuePintNeedle venueId={venue.id} priceGbp={overviewPintGbp} />
-          </>
-        ) : null}
+        {phonePrice ? null : areaCompare}
+        {restingPintView && isPubVenue(venue) ? <VenuePintNeedle venueId={venue.id} priceGbp={overviewPintGbp} /> : null}
       </OverviewFold>
       {/* No plan action here at any width: the action card's ONE plan door
           (components/map/inspector/VenueActionCard.tsx, lib/venuePlanDoor.ts)

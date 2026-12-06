@@ -411,7 +411,8 @@ test("mobile venue sheet reaches Train, holds no price action in the strip, and 
     await expect(storiesTab).toHaveAttribute("aria-selected", "true", { timeout: 2_000 });
   }).toPass({ timeout: 20_000 });
   await expect(sheet).toHaveClass(/sheet-half/);
-  await expect(stickyActions).toBeInViewport();
+  // The group has no box of its own in the one-row footer, so measure its More button.
+  await expect(stickyActions.getByRole("button", { name: "More actions for Arnos Arms", exact: true })).toBeInViewport();
 
   // Prices owns the price action while this tab is open. Neither the
   // secondary strip nor the footer summary may duplicate that action.

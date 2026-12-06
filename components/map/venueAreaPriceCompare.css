@@ -11,3 +11,8 @@
      figures' width and the line wraps the same way when it lands. */
   font-variant-numeric: tabular-nums;
 }
+
+/* Above the folds on a phone, it clears the card under it. */
+.venueTabPanel > .venueAreaPriceCompare {
+  margin: 0 0 var(--space-3);
+}

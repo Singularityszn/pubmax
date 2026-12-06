@@ -144,3 +144,34 @@
   outline: 2px solid var(--brass);
   outline-offset: 2px;
 }
+
+/* The phone sheet's other drinks, read before any fold: one card, a drink and
+   its figure to a row. */
+.venueDrinkPrices--card {
+  margin: 0 0 var(--space-3);
+}
+
+.venueDrinkPrices--card .venueDrinkPricesList {
+  gap: 0;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+}
+
+.venueDrinkPrices--card .venueDrinkPriceRow {
+  align-items: center;
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
+}
+
+.venueDrinkPrices--card .venueDrinkPriceRow:first-child {
+  border-top: 0;
+}
+
+.venueDrinkPrices--card .venueDrinkPriceTag,
+.venueDrinkPrices--card .venueDrinkPriceFigure {
+  font-size: var(--text-base);
+}
+
+.venueDrinkPrices--card .venueDrinkPriceTag {
+  font-weight: 500;
+}
