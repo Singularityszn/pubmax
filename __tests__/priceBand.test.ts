@@ -126,8 +126,9 @@ describe("the band a figure wears", () => {
 describe("whose terciles a figure was cut against (F-21)", () => {
   // `basis` was returned and read by nothing, so a Manchester or Bristol figure
   // was coloured against London's £5.15/£6.15 and the note called them the
-  // reader's own. Every city outside London remains below the sample floor,
-  // so this path covers all of them, plus the national base layer.
+  // reader's own. Birmingham, London and Manchester have their own terciles.
+  // A city under the sample floor, such as Leeds, reads the whole dataset, as
+  // does the national base layer.
   const MANCHESTER_ID = "venue-mcr-abc12";
   const LEEDS_ID = "venue-lds-abc12";
   const BASE_ID = "venue-uk-n251829660";
