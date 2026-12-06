@@ -700,6 +700,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
             visitedPositions={planVisitedRevealPositions(currentPlanState)}
             drink={state.context}
             listedPints={listedPints}
+            receiptTitle={state.plan.title}
           />
           <PlanNightClues planId={planId} ownerKey={ownerKey} stops={canonicalRouteStops} />
           <PlanTableBeacon planId={planId} memberToken={memberToken} ownerKey={ownerKey} refreshKey={planNightRefreshKey(currentPlanState)} />

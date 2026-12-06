@@ -4,8 +4,8 @@
   "readAt": "2026-12-05T18:18:57.659Z",
   "counts": {
     "pagesRead": 3721,
-    "pricedPages": 1222,
-    "rows": 3830
+    "pricedPages": 1216,
+    "rows": 3804
   },
   "rows": [
     {
@@ -2448,15 +2448,6 @@
       "observedAt": "2026-10-19"
     },
     {
-      "venueId": "venue-uk-n1269797970",
-      "sourceUrl": "https://pubwatchuk.co.uk/west-midlands/venue/rural-west-midlands--the-station-inn--n1269797970",
-      "category": "wine",
-      "drinkLabel": "Prosecco Frizzante",
-      "servingSize": "200ml",
-      "priceGbp": 6.95,
-      "observedAt": "2026-10-19"
-    },
-    {
       "venueId": "venue-uk-n12744706764",
       "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/sheffield--kapital--n12744706764",
       "category": "beer",
@@ -4309,24 +4300,6 @@
       "servingSize": "125ml",
       "priceGbp": 5.5,
       "observedAt": "2026-11-02"
-    },
-    {
-      "venueId": "venue-uk-n1735130496",
-      "sourceUrl": "https://pubwatchuk.co.uk/east-midlands/venue/rural-east-midlands--caunton-beck--n1735130496",
-      "category": "wine",
-      "drinkLabel": "The Ned Noble Sauvignon Blanc",
-      "servingSize": "50ml",
-      "priceGbp": 3.5,
-      "observedAt": "2026-09-16"
-    },
-    {
-      "venueId": "venue-uk-n1735130496",
-      "sourceUrl": "https://pubwatchuk.co.uk/east-midlands/venue/rural-east-midlands--caunton-beck--n1735130496",
-      "category": "wine",
-      "drinkLabel": "Valpolicella Rosso",
-      "servingSize": "50ml",
-      "priceGbp": 3.5,
-      "observedAt": "2026-09-16"
     },
     {
       "venueId": "venue-uk-n1800236471",
@@ -11001,15 +10974,6 @@
       "venueId": "venue-uk-n479305997",
       "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/rural-pickering--white-swan-inn--n479305997",
       "category": "wine",
-      "drinkLabel": "Late Harvest Sauvignon Blanc",
-      "servingSize": "100ml",
-      "priceGbp": 6,
-      "observedAt": "2026-11-05"
-    },
-    {
-      "venueId": "venue-uk-n479305997",
-      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/rural-pickering--white-swan-inn--n479305997",
-      "category": "wine",
       "drinkLabel": "Pinot Noir 2024, Lastarria Reserva",
       "servingSize": "125ml",
       "priceGbp": 5.25,
@@ -11517,15 +11481,6 @@
       "drinkLabel": "Cider",
       "servingSize": "Pint",
       "priceGbp": 6,
-      "observedAt": "2026-11-05"
-    },
-    {
-      "venueId": "venue-uk-n5242842821",
-      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/rural-leeds--veeno-the-italian-wine-cafe--n5242842821",
-      "category": "wine",
-      "drinkLabel": "Tasari",
-      "servingSize": "125ml",
-      "priceGbp": 7,
       "observedAt": "2026-11-05"
     },
     {
@@ -13743,15 +13698,6 @@
       "observedAt": "2026-10-19"
     },
     {
-      "venueId": "venue-uk-n6681947452",
-      "sourceUrl": "https://pubwatchuk.co.uk/north-east/venue/rural-whitley-bay--vineyard-72--n6681947452",
-      "category": "wine",
-      "drinkLabel": "Valle de Ceibo Malbec",
-      "servingSize": "125ml",
-      "priceGbp": 5.75,
-      "observedAt": "2026-10-19"
-    },
-    {
       "venueId": "venue-uk-n6698802922",
       "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/rural-chorley--dog-partridge--n6698802922",
       "category": "wine",
@@ -15615,24 +15561,6 @@
       "observedAt": "2026-11-02"
     },
     {
-      "venueId": "venue-uk-n8948960157",
-      "sourceUrl": "https://pubwatchuk.co.uk/east-midlands/venue/rural-mablethorpe--louth-hotel--n8948960157",
-      "category": "wine",
-      "drinkLabel": "Chardonnay or Pinot Grigio",
-      "servingSize": "187ml",
-      "priceGbp": 5.3,
-      "observedAt": "2026-11-05"
-    },
-    {
-      "venueId": "venue-uk-n8948960157",
-      "sourceUrl": "https://pubwatchuk.co.uk/east-midlands/venue/rural-mablethorpe--louth-hotel--n8948960157",
-      "category": "wine",
-      "drinkLabel": "Merlot or Shiraz",
-      "servingSize": "187ml",
-      "priceGbp": 5.3,
-      "observedAt": "2026-11-05"
-    },
-    {
       "venueId": "venue-uk-n8972416400",
       "sourceUrl": "https://pubwatchuk.co.uk/east-midlands/venue/rural-lincoln--the-tattershall-park-country-pub-and-kitchen--n8972416400",
       "category": "wine",
@@ -15964,24 +15892,6 @@
       "servingSize": "125ml",
       "priceGbp": 6,
       "observedAt": "2026-11-05"
-    },
-    {
-      "venueId": "venue-uk-n950981633",
-      "sourceUrl": "https://pubwatchuk.co.uk/east-midlands/venue/rural-alfreton--hilcote-arms--n950981633",
-      "category": "wine",
-      "drinkLabel": "unknown",
-      "servingSize": "125ml",
-      "priceGbp": 3.7,
-      "observedAt": "2026-11-02"
-    },
-    {
-      "venueId": "venue-uk-n950981633",
-      "sourceUrl": "https://pubwatchuk.co.uk/east-midlands/venue/rural-alfreton--hilcote-arms--n950981633",
-      "category": "wine",
-      "drinkLabel": "unknown",
-      "servingSize": "125ml",
-      "priceGbp": 3.7,
-      "observedAt": "2026-11-02"
     },
     {
       "venueId": "venue-uk-n9519211738",
@@ -16782,24 +16692,6 @@
       "drinkLabel": "Cider",
       "servingSize": "Pint",
       "priceGbp": 4.75,
-      "observedAt": "2026-08-05"
-    },
-    {
-      "venueId": "venue-uk-w100198300",
-      "sourceUrl": "https://pubwatchuk.co.uk/east-midlands/venue/nottingham--the-falcon-inn--w100198300",
-      "category": "wine",
-      "drinkLabel": "Sauvignon Blanc",
-      "servingSize": "187ml",
-      "priceGbp": 5.1,
-      "observedAt": "2026-08-05"
-    },
-    {
-      "venueId": "venue-uk-w100198300",
-      "sourceUrl": "https://pubwatchuk.co.uk/east-midlands/venue/nottingham--the-falcon-inn--w100198300",
-      "category": "wine",
-      "drinkLabel": "Shiraz",
-      "servingSize": "187ml",
-      "priceGbp": 5.1,
       "observedAt": "2026-08-05"
     },
     {
@@ -18153,24 +18045,6 @@
       "observedAt": "2026-11-05"
     },
     {
-      "venueId": "venue-uk-w1098012009",
-      "sourceUrl": "https://pubwatchuk.co.uk/west-midlands/venue/rural-market-drayton--the-red-lion--w1098012009",
-      "category": "wine",
-      "drinkLabel": "Merlot",
-      "servingSize": "187ml",
-      "priceGbp": 3.5,
-      "observedAt": "2026-11-05"
-    },
-    {
-      "venueId": "venue-uk-w1098012009",
-      "sourceUrl": "https://pubwatchuk.co.uk/west-midlands/venue/rural-market-drayton--the-red-lion--w1098012009",
-      "category": "wine",
-      "drinkLabel": "Sauvignon Blanc",
-      "servingSize": "187ml",
-      "priceGbp": 3.5,
-      "observedAt": "2026-11-05"
-    },
-    {
       "venueId": "venue-uk-w1098858230",
       "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/sheffield--roxy-ball-room--w1098858230",
       "category": "beer",
@@ -18447,15 +18321,6 @@
       "drinkLabel": "Cider",
       "servingSize": "Pint",
       "priceGbp": 4.5,
-      "observedAt": "2026-11-05"
-    },
-    {
-      "venueId": "venue-uk-w111558104",
-      "sourceUrl": "https://pubwatchuk.co.uk/east-midlands/venue/rural-derby--belvedere--w111558104",
-      "category": "wine",
-      "drinkLabel": "house wine (white/red/rosé, variety not stated)",
-      "servingSize": "250ml",
-      "priceGbp": 6.5,
       "observedAt": "2026-11-05"
     },
     {
@@ -18801,24 +18666,6 @@
       "observedAt": "2026-08-05"
     },
     {
-      "venueId": "venue-uk-w116628689",
-      "sourceUrl": "https://pubwatchuk.co.uk/east-midlands/venue/nottingham--riverside-bar--w116628689",
-      "category": "wine",
-      "drinkLabel": "Jack Rabbit Pinot",
-      "servingSize": "187ml",
-      "priceGbp": 5.25,
-      "observedAt": "2026-08-05"
-    },
-    {
-      "venueId": "venue-uk-w116628689",
-      "sourceUrl": "https://pubwatchuk.co.uk/east-midlands/venue/nottingham--riverside-bar--w116628689",
-      "category": "wine",
-      "drinkLabel": "Jack Rabbit Shiraz",
-      "servingSize": "187ml",
-      "priceGbp": 5.25,
-      "observedAt": "2026-08-05"
-    },
-    {
       "venueId": "venue-uk-w116810775",
       "sourceUrl": "https://pubwatchuk.co.uk/east-midlands/venue/nottingham--lincolnshire-poacher--w116810775",
       "category": "wine",
@@ -18915,15 +18762,6 @@
       "drinkLabel": "Cider",
       "servingSize": "Pint",
       "priceGbp": 4.4,
-      "observedAt": "2026-10-19"
-    },
-    {
-      "venueId": "venue-uk-w117290645",
-      "sourceUrl": "https://pubwatchuk.co.uk/west-midlands/venue/rural-west-midlands--the-farmers-arms--w117290645",
-      "category": "wine",
-      "drinkLabel": "House Wine",
-      "servingSize": "125ml",
-      "priceGbp": 3.65,
       "observedAt": "2026-10-19"
     },
     {
@@ -26928,42 +26766,6 @@
       "observedAt": "2026-08-05"
     },
     {
-      "venueId": "venue-uk-w333499162",
-      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/york--heworth-inn--w333499162",
-      "category": "wine",
-      "drinkLabel": "unknown",
-      "servingSize": "125ml",
-      "priceGbp": 5.95,
-      "observedAt": "2026-11-02"
-    },
-    {
-      "venueId": "venue-uk-w333499162",
-      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/york--heworth-inn--w333499162",
-      "category": "wine",
-      "drinkLabel": "unknown",
-      "servingSize": "125ml",
-      "priceGbp": 5.95,
-      "observedAt": "2026-11-02"
-    },
-    {
-      "venueId": "venue-uk-w333917139",
-      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/huddersfield--the-yorkshire-rose--w333917139",
-      "category": "wine",
-      "drinkLabel": "unknown",
-      "servingSize": "125ml",
-      "priceGbp": 5.25,
-      "observedAt": "2026-08-05"
-    },
-    {
-      "venueId": "venue-uk-w333917139",
-      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/huddersfield--the-yorkshire-rose--w333917139",
-      "category": "wine",
-      "drinkLabel": "unknown",
-      "servingSize": "125ml",
-      "priceGbp": 5.25,
-      "observedAt": "2026-08-05"
-    },
-    {
       "venueId": "venue-uk-w334252382",
       "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/rural-north-west--cookhouse-pub-carvery-victoria-hotel--w334252382",
       "category": "wine",
@@ -28473,24 +28275,6 @@
       "drinkLabel": "Cider",
       "servingSize": "Pint",
       "priceGbp": 3.9,
-      "observedAt": "2026-09-16"
-    },
-    {
-      "venueId": "venue-uk-w378128059",
-      "sourceUrl": "https://pubwatchuk.co.uk/east-midlands/venue/rural-kettering--desborough-services-club--w378128059",
-      "category": "wine",
-      "drinkLabel": "Merlot",
-      "servingSize": "187ml",
-      "priceGbp": 3.8,
-      "observedAt": "2026-09-16"
-    },
-    {
-      "venueId": "venue-uk-w378128059",
-      "sourceUrl": "https://pubwatchuk.co.uk/east-midlands/venue/rural-kettering--desborough-services-club--w378128059",
-      "category": "wine",
-      "drinkLabel": "Pinot Grigio",
-      "servingSize": "187ml",
-      "priceGbp": 3.8,
       "observedAt": "2026-09-16"
     },
     {
@@ -33748,24 +33532,6 @@
       "servingSize": "125ml",
       "priceGbp": 6.8,
       "observedAt": "2026-11-05"
-    },
-    {
-      "venueId": "venue-uk-w95387086",
-      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/sheffield--the-howard--w95387086",
-      "category": "wine",
-      "drinkLabel": "unknown",
-      "servingSize": "125ml",
-      "priceGbp": 5.25,
-      "observedAt": "2026-08-05"
-    },
-    {
-      "venueId": "venue-uk-w95387086",
-      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/sheffield--the-howard--w95387086",
-      "category": "wine",
-      "drinkLabel": "unknown",
-      "servingSize": "125ml",
-      "priceGbp": 5.25,
-      "observedAt": "2026-08-05"
     },
     {
       "venueId": "venue-uk-w95426405",
