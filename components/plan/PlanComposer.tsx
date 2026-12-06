@@ -26,6 +26,7 @@ import { useViewerHandle } from "@/components/auth/useViewerHandle";
 import { AcceptedContextPanel, acceptedPlanAreaLabel } from "@/components/plan/PlanAcceptedContext";
 import { planStopPrice } from "@/components/plan/planStopPrice";
 import PlanDescribeFirst, { type PlanEntryStarter } from "@/components/plan/PlanDescribeFirst";
+import PlanDraftBack from "@/components/plan/PlanDraftBack";
 import { PLAN_EARLY_SUGGEST_ID, PLAN_EARLY_RECOVERY_PROBE, takePlanEarlyChoice } from "@/components/plan/planEarlyChoice";
 import { Button } from "@/components/ui/button";
 import PlanEventChoice, { eventStopBlock } from "@/components/plan/PlanEventChoice";
@@ -4250,6 +4251,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null }: {
   const [recoveryVersion, setRecoveryVersion] = useState(0);
   const [keptRequest, setKeptRequest] = useState<string | null>(null);
   const [switchError, setSwitchError] = useState("");
+  const [startedOver, setStartedOver] = useState(false);
   const hydrated = useSyncExternalStore(
     () => () => {},
     () => true,
@@ -4368,6 +4370,17 @@ export default function PlanComposer({ starter = null, areaTimeFits = null }: {
         fromUrl.handoffAsk,
     );
   }, [hydrated, handoff, recoveredDraft, recoveredRouteDraft, recoveredIntake]);
+  const draftBack = remount && !startedOver && !alternative && !incomingRequest && !describeAskFromLocation().ask && !describeAskFromLocation().handoffAsk
+    && Boolean(recoveredRouteDraft?.stops.length || recoveredDraft?.stops.length);
+  function startOver() {
+    clearPersistedPlanDrafts({
+      planDraft: composerAcceptanceStorage(safeSessionStorage(), acceptedOwner, "session"),
+      routeDraft: composerAcceptanceStorage(safeLocalStorage(), acceptedOwner, "local"),
+    });
+    try { clearPlanIntakeDraft(composerAcceptanceStorage(safeLocalStorage(), acceptedOwner, "local")); } catch {}
+    setStartedOver(true);
+    setRecoveryVersion((version) => version + 1);
+  }
   if (hydrated && !identityResolved && (incomingRequest || hasOnboardingAlternative(safeSessionStorage()))) {
     return <p className="planComposer" role="status">Checking your saved plan…</p>;
   }
@@ -4407,6 +4420,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null }: {
       </div>
       {switchError ? <p role="alert">{switchError}</p> : null}
     </section> : null}
+    {draftBack ? <PlanDraftBack onStartOver={startOver} /> : null}
     <div inert={alternative?.phase === "deferred" ? true : undefined}>
     <PlanComposerForm
       key={`${remount ? "hydrated" : "server"}:${accountGeneration}:${recoveryVersion}`}
