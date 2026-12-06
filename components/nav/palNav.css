@@ -26,6 +26,13 @@
   transform: translate(var(--genome-x, 0%), var(--genome-y, 0%)) scale(var(--genome-zoom, 1)) scaleX(var(--genome-flip, 1));
   rotate: var(--genome-tilt, 0deg);
 }
+/* The pill's face for a reader with no Pal of their own: the Circuit Robin,
+   inlined from public/pal/circuit-robin-avatar-64.webp so the door still adds
+   no request to a page a stranger opens. */
+.palNavFace--mascot {
+  background: var(--ink-deep) center / cover no-repeat
+    url("data:image/webp;base64,UklGRmgFAABXRUJQVlA4WAoAAAAQAAAAPwAAPwAAQUxQSJ4BAAABkFvbtmo3+z5BxJhTAdwHS2a2U2HIylgVmKkAWwWYGT9kghAf2JHwHfG79+wGImICYL2qc+zlj+VgdzdY/vFitKMKulvmU7EkjFNzzWqKhrJiOTNUqKFsIhCHwXipK3NtQxz7vZ6Tug+i8H2tg7ZQVP6/YMtbELVznpX8F6L4eZ6F/EVR/TovkXksyl94SRZE/UyCLiG8eK7aiCGqOYf5IJRvzVl3hPT6GWWbLOslp00K7egpRQGPX3hiSIgHTqSYMgBahLoBmOeaAdJcv1AVc8UVnULePs428pLt2Xe2r6tsyz7b5g7bNp/PtrnKtvyd7esLtqdjbMMdbG1VMddBBVJcP4F5rmmgmaseQIopAwBDTAMnCgMev/AEJnhGcGrpBsta8Wm4xXIVZ5r3HG/MWaiNGMIanLeToR3nn9M3hYTmobbnXhLkLep6lYfkufc1Pc2DTTOjJp4ysNwa6PjXDfs1bzW8qYZLc23dlX/PwHHJqO9ia6QYCgsG0rZS/QXQ2jDz+yDJwa/peuiuaB9+/m3J39nxl749G26rgHVWUDggpAMAABASAJ0BKkAAQAA+YSiORSQioRYNVzBABgSzAGIrxwizSbSYDi7c7nptMz9ADpbf3AoXHNr7J3XzDYjaah5LwGv3X53ai19K3WXn5AYBbE+oj9b0gIAiMsb77fIJakfOpKbcLO+BLmXXTrNfVkeP8d6tIfD2aVfbelYQLP4t8rUOaH9nxXeuUz9HoS3AcqXrdtnLqQuK4C12AAD+//4Yq+MOcM3KhnE8lALDUV6ZI3A2vf/a3zNmR9p1vhLSvigKo2WMDnjDYut/yEBY/RmX8co8A8+mXH1vT53OMdeNVdaTUVXG+Bo92D51csZnVFyx8OsMmYr3ODDL6oDLuUONrU4IuusO9+XXYPninv50nz9oZUXpTEYZvhi/RnI0zPzXo4Zn8+Ed+3DMXfOVT/OgsPvvujgI5W7f+NVVpopTvQMH0nFQxha6IlgAfmWw2OhZPzyNAhR2E7VHVNEzM8h6DqdTXcBTwD/10LI0IzaI/XgKsv4gP1dLwDbOym4lH3RwdSdeID55kVAQ43yzLbv7ppkiEqcoNl0VTfDAEgfH2y4YvejDbUYXEKceCvIk9N7Fx+e1+EqU5/wvknQA0JjnX4zWC9dhxN/nffl3Chg9AomCpORo7rvO8wCd76CZEFKFODFPXX6P/agzv/8+Pm8SEeeSPEQBzIO4TlUr/ppvVWTx748hgO3y3I21R86KP7ZZ1+5vPp6ymfIZr4pRwJECwY/vfAStvnOqKeROUgdr9ZdDjXAis44eyjX1CFHIgQOHjmRsBurzcGcNzeF4malxM4oVqFJe8ivzRJPa7bBGhF6KP2JUtibd2+HL2/cayK/X6YnkR1Au9vmE5VEwExfIaKSqr/dwanX56yplYAsbj/U1yIY2YeKbiPVi8VZWn/f6gRVz18VIek1rJdoL/3AKSlfsPYfgvgskAiUfIfjMV8GYiR1wdX1CQBOmWJbd6pLwza3qBeIm3niNHuq59NZGiSAP6SjkdVz4deqJylpL3xnT3BbWbV0X27opPXVOdpXCN6VxpQGNSj1Lo2NDA3KpTpt+jfQd9Py7QwjfpG/uSIwpsodJmA5RhMnX1bSX+vkVX77bP98TTvJxlil0kwyRuiyGEviov2ElQ8tVVI/uUD+Tk+vtfCIfb8Sui8Imi6PKyyIqw3Q0FEaM08Bf+gHNE+RIug6Xk8TsAeTwN+v1McN+YKK8zfekJ8t5G+eVzRAkmJca8vE1B+rT8oVWyZ7UfjisILAA");
+}
 .palNavFace[data-pal-state="sleeping"] img {
   filter: brightness(0.72);
 }
