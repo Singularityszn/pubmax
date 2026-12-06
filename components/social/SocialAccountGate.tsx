@@ -7,6 +7,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import SiteNav from "@/components/nav/SiteNav";
 import Screen from "@/components/ui/screen";
+import SocialSignInGate from "@/components/social/SocialSignInGate";
 import { safeSocialReturnTo, socialHandleClaimHref } from "@/lib/accountClaimReturnTo";
 import { browserResumePersistence } from "@/lib/authResumePersistence";
 import { sendsSocialPage, type SocialAccountState } from "@/lib/socialAccountState";
@@ -126,6 +127,14 @@ export default function SocialAccountGate({
   if (screen === "ready") return children;
 
   const destination = encodeURIComponent(safeSocialReturnTo(returnTo) ?? "/social");
+  if (screen === "signed_out" && surface === "social") {
+    return (
+      <>
+        <SiteNav active={nav} showSignIn={false} />
+        <SocialSignInGate signInHref={`/login?mode=signin&from=${destination}`} />
+      </>
+    );
+  }
   const explore = <Link prefetch={false} href="/map">Explore</Link>;
   let title = "Checking your account…";
   let lede: string | undefined;

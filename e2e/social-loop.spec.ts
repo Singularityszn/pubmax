@@ -50,7 +50,7 @@ test("legacy /feed opens signed-out Social, not the retired feed", async ({
   expect(response?.status()).toBe(200);
   await expect(page).toHaveURL(/\/social\/?$/);
   await expect(
-    page.getByRole("heading", { name: "Sign in to use Social" }),
+    page.getByRole("heading", { name: "Your mates, their pints" }),
   ).toBeVisible();
   await expect(
     page.locator("[data-primary-action]").getByRole("link", { name: "Sign in" }),
