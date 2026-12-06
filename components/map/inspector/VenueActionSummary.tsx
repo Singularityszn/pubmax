@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import PriceBadge from "@/components/PriceBadge";
 import { favoritePintPriceEvidence, type Beer } from "@/lib/beers";
-import { communityStampLabel, type CommunityPrice } from "@/lib/communityPrice";
+import type { CommunityPrice } from "@/lib/communityPrice";
 import { cheapestOtherDrinkPrice } from "@/lib/drinkLanes";
 import type { DrinkCategory } from "@/lib/drinks";
 import { drinkLensUnknownRowLabel, type CategoryPriceIndexStatus, type MapLensPrice } from "@/lib/mapExperienceLens";
@@ -32,7 +32,7 @@ export function VenueActionLensPrice({ venueId, price, noun, status, compact = f
         <strong>No {noun?.toLowerCase() ?? "drink"} price here</strong>
         {other ? (
           <small>
-            {other.label} {formatPrice(other.price.priceGbp)} · {communityStampLabel(other.price.submittedAt)}
+            {other.label} {formatPrice(other.price.priceGbp)}
           </small>
         ) : null}
       </span>

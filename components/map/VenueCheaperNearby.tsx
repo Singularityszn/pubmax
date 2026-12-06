@@ -15,7 +15,7 @@ type Signals = ReadonlyMap<string, { latestContributorPrice: number | null; late
 
 /**
  * One line under the pub's price: the closest pub with a lower figure for the
- * map's drink, its price, source, date and real distance. Tapping it opens
+ * map's drink, its price and real distance. Tapping it opens
  * that pub. Nothing renders when no dated figure nearby beats this one.
  */
 export default function VenueCheaperNearby({
@@ -61,7 +61,7 @@ export default function VenueCheaperNearby({
         {formatPrice(evidence.priceGbp)}
       </PriceBadge>
       <small id={detailId}>
-        {answer.km.toFixed(1)} km away · {evidence.source} · {evidence.dated}
+        {answer.km.toFixed(1)} km away
       </small>
     </button>
   );
