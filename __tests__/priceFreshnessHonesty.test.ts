@@ -14,11 +14,10 @@ import {
 import {
   formatObservedDate,
   PINT_DATASET_OBSERVED_AT,
-  PINT_DATASET_PRESENTATION_BUDGET_DAYS,
   PINT_DATASET_STALENESS_BUDGET_DAYS,
 } from "@/lib/dataFreshness";
-import { COMMUNITY_PRICE_MAX_AGE_MS } from "@/lib/communityPrice";
-import { PRICE_AUTHORITY_MAX_AGE_MS } from "@/lib/priceAuthorityWindow";
+
+const THIRTY_DAYS_MS = 30 * 86_400_000;
 
 const ROOT = join(__dirname, "..");
 
@@ -76,18 +75,6 @@ describe("price freshness honesty (Grok W5.7)", () => {
     );
   });
 
-  // The drinker-facing question and the release-gate question have two owners
-  // on purpose. These three tests pin each owner and the gap between them; a
-  // change that collapses them back into one number fails here.
-
-  it("does not let a bundled price outlive community prices in what a drinker is told", () => {
-    const presentationBudgetMs =
-      PINT_DATASET_PRESENTATION_BUDGET_DAYS * 24 * 60 * 60 * 1000;
-
-    expect(presentationBudgetMs).toBeLessThanOrEqual(COMMUNITY_PRICE_MAX_AGE_MS);
-    expect(presentationBudgetMs).toBe(PRICE_AUTHORITY_MAX_AGE_MS);
-  });
-
   it("keeps the release gate on a neglect ceiling, not the drinker-facing window", () => {
     // The registry budget answers "has nobody re-collected this bundle", so it
     // is deliberately looser than the price-authority window. Tying it to that
@@ -96,7 +83,7 @@ describe("price freshness honesty (Grok W5.7)", () => {
     const gateBudgetMs =
       PINT_DATASET_STALENESS_BUDGET_DAYS * 24 * 60 * 60 * 1000;
 
-    expect(gateBudgetMs).toBeGreaterThan(PRICE_AUTHORITY_MAX_AGE_MS);
+    expect(gateBudgetMs).toBeGreaterThan(THIRTY_DAYS_MS);
     expect(
       registry.datasets.find((dataset) => dataset.id === "pint_prices")
         ?.stalenessBudgetHours,
@@ -107,7 +94,7 @@ describe("price freshness honesty (Grok W5.7)", () => {
     const observedAt = PINT_DATASET_OBSERVED_AT.toISOString();
     const justPastPriceAuthority = new Date(
       PINT_DATASET_OBSERVED_AT.getTime() +
-        PRICE_AUTHORITY_MAX_AGE_MS +
+        THIRTY_DAYS_MS +
         60 * 60 * 1000,
     );
     const results = evaluateRegistry(

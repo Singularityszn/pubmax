@@ -263,11 +263,11 @@ async function tapRenderedCentre(
 }
 
 /**
- * What floats over the phone map at rest: the Explore dock, Near me and the
- * map credit (i).
+ * What floats over the phone map at rest: the top bar with its chip rows, the
+ * foot's "Plan a pub crawl" door, Near me and the map credit (i) (#3913).
  */
 for (const viewport of VIEWPORTS) {
-  test(`${viewport.width}px Explore fits a dock, a locate button and map credit`, async ({ page }) => {
+  test(`${viewport.width}px Explore fits a top bar, a plan door, a locate button and map credit`, async ({ page }) => {
     await seedAnsweredConsentAndPal(page);
     await openPhoneMap(page, viewport);
     const dock = page.getByRole("region", { name: "Explore controls" });
@@ -275,7 +275,10 @@ for (const viewport of VIEWPORTS) {
     const credit = page.locator(".maplibregl-ctrl-attrib-button");
     const tab = page.getByRole("navigation", { name: "Primary" });
     const canvas = page.locator(".maplibregl-canvas");
-    await expect(dock.getByRole("button")).toHaveCount(6);
+    await expect(dock.getByRole("button")).toHaveCount(1);
+    await expect(dock.getByRole("button", { name: "Plan a pub crawl", exact: true })).toBeVisible();
+    const topBar = page.locator(".mapTopBar");
+    await expect(topBar.getByRole("group", { name: "Drink" }).getByRole("button")).toHaveText(["Lager", "Ale", "Guinness", "Cider", "Wine"]);
     await expect(page.locator(".palSummon, .mapArrivalCard, .fairPintCard").filter({ visible: true })).toHaveCount(0);
     const dockBox = (await dock.boundingBox())!;
     const tabBox = (await tab.boundingBox())!;
@@ -824,7 +827,7 @@ for (const viewport of VIEWPORTS) {
     const primary = page.getByRole("navigation", { name: "Primary" });
     await expect(primary.locator("a").first()).toHaveAttribute("href", "/map#explore");
     await expect(primary.locator("a").first()).toHaveAttribute("aria-label", "Explore");
-    await expect(primary.getByRole("link", { name: "Vibes", exact: true })).toHaveCount(1);
+    await expect(primary.getByRole("link", { name: "Tonight", exact: true })).toHaveCount(1);
     await expect(primary.locator('a[href="/social"]')).toHaveCount(1);
     await expect(primary.locator('a[href="/pal"]')).toHaveCount(0);
     await expect(primary.locator("a")).toHaveCount(PHONE_NAV_ITEMS.length);

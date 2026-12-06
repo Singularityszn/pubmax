@@ -39,14 +39,14 @@ export async function expectMapLoadingFrameReleased(page: Page): Promise<void> {
 }
 
 /**
- * Wait for the phone shell to mount, including when a sheet hides its dock.
+ * Wait for the phone shell to mount, including when a sheet hides its top bar.
  * A slower test can pass a longer budget.
  */
 export async function expectMobileMapShellReady(
   page: Page,
   timeout: number = MOBILE_MAP_SHELL_READY_MS,
 ): Promise<void> {
-  await expect(page.locator(".exploreMapDock")).toBeAttached({
+  await expect(page.locator(".mapTopBar, .mobileMapSearchRow").first()).toBeAttached({
     timeout: Math.max(timeout, MOBILE_MAP_SHELL_READY_MS),
   });
 }
@@ -54,7 +54,7 @@ export async function expectMobileMapShellReady(
 export type MobileMapShellControl = "search" | "area" | "price" | "filters" | "more" | "nearMe" | "drink";
 
 function shellControlLocator(page: Page, control: MobileMapShellControl): Locator {
-  const dock = page.locator(".exploreMapDock");
+  const dock = page.locator(".mapTopBar");
   switch (control) {
     case "search":
       return dock.getByRole("button", { name: /, search the map$/ });
@@ -85,7 +85,7 @@ export async function mobileMapShellControl(
   timeout?: number,
 ): Promise<Locator> {
   await expectMobileMapShellReady(page, timeout);
-  await expect(page.locator(".exploreMapDock")).toBeVisible({
+  await expect(page.locator(".mapTopBar")).toBeVisible({
     timeout: Math.max(timeout ?? MOBILE_MAP_SHELL_READY_MS, MOBILE_MAP_SHELL_READY_MS),
   });
   return shellControlLocator(page, control);

@@ -275,11 +275,7 @@ export default function PlanStopList({
     return straight === null ? null : { minutes: straight, straight: true };
   });
   const walking = ownCrawl ? crawlWalkSummary(legs) : null;
-  const cost = ownCrawl ? routePriceLabel(
-    routePriceTotals(prices.map((price) => price?.pence)),
-    stops.length,
-    prices.every((price) => price?.pint),
-  ) : null;
+  const cost = ownCrawl ? routePriceLabel(routePriceTotals(prices.map((price) => price?.pence))) : null;
 
   return (
     <div className="planStops">

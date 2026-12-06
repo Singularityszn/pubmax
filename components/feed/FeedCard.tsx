@@ -252,7 +252,8 @@ export default function FeedCard({
   });
   const showChaosBadge = chaos.score >= 30;
 
-  const provLabel = PROVENANCE_LABEL[item.provenance] ?? item.provenance;
+  // A price in the feed shows no source. Only seeded sample content says so.
+  const sampleLabel = item.provenance === "demo" ? PROVENANCE_LABEL.demo : null;
   const optimistic = item.optimistic;
   const isOptimistic = Boolean(optimistic);
 
@@ -324,17 +325,11 @@ export default function FeedCard({
           {categoryResolved ? (
             <span className="feedSpillCatEdge" aria-hidden="true" />
           ) : null}
-          {/* Provenance badge — top-left, ALWAYS visible on the photo, read like
-              a verified checkmark (glyph + label): the X-style provenance
-              prominence the brief calls for. */}
-          <span
-            className={`feedSpillProv feedProv-${item.provenance}`}
-            title={`Source: ${provLabel}`}
-            aria-label={`Source: ${provLabel}`}
-          >
-            <ProvenanceCheck />
-            <span className="feedSpillProvLabel">{provLabel}</span>
-          </span>
+          {sampleLabel ? (
+            <span className={`feedSpillProv feedProv-${item.provenance}`}>
+              <span className="feedSpillProvLabel">{sampleLabel}</span>
+            </span>
+          ) : null}
 
           {/* Price stamp — top-right, the pressed-ink signature. */}
           {typeof item.priceGbp === "number" ? (
@@ -375,15 +370,13 @@ export default function FeedCard({
                 >
                   {item.venueName}
                 </Link>
-                <span className="feedSpillMeta">
-                  {ago ? <time dateTime={item.createdAt}>{ago}</time> : null}
-                  {ago && trainBadge ? " · " : null}
-                  {trainBadge ? (
+                {trainBadge ? (
+                  <span className="feedSpillMeta">
                     <span className="feedTrainBadge" data-tone={trainBadge.tone}>
                       {trainBadge.label}
                     </span>
-                  ) : null}
-                </span>
+                  </span>
+                ) : null}
               </div>
             </div>
             {/* Drink-category chip — colour + glyph + label (never colour alone,
@@ -435,16 +428,15 @@ export default function FeedCard({
               >
                 {item.venueName}
               </Link>
-              <span className="feedMetaLine">
-                {ago ? <time dateTime={item.createdAt}>{ago}</time> : null}
-                {trainBadge ? (
+              {trainBadge ? (
+                <span className="feedMetaLine">
                   <span className="feedTrainBadge" data-tone={trainBadge.tone}>
                     {trainBadge.label}
                   </span>
-                ) : null}
-              </span>
+                </span>
+              ) : null}
             </div>
-            <span className={`feedProv feedProv-${item.provenance}`}>{provLabel}</span>
+            {sampleLabel ? <span className={`feedProv feedProv-${item.provenance}`}>{sampleLabel}</span> : null}
           </header>
 
           <div className="feedReceipt" role="img" aria-label="Pint drop receipt">
@@ -669,33 +661,6 @@ function PubOverflowActions({
         Pub
       </Link>
     </nav>
-  );
-}
-
-// The provenance "verified checkmark" glyph — a small sealed tick that gives a
-// Spill's provenance badge the visual weight of an X/Twitter verified mark,
-// without borrowing another brand's blue. currentColor so the per-provenance
-// colour (see feedProv-* in feed.css) carries.
-function ProvenanceCheck() {
-  return (
-    <svg
-      className="feedSpillProvGlyph"
-      viewBox="0 0 24 24"
-      width="14"
-      height="14"
-      fill="currentColor"
-      aria-hidden="true"
-    >
-      <path d="M12 1.5 14.6 4l3.5-.3.9 3.4 3 1.9-1.5 3.2 1.5 3.2-3 1.9-.9 3.4-3.5-.3L12 22.5 9.4 20l-3.5.3-.9-3.4-3-1.9L3.5 12 2 8.8l3-1.9.9-3.4 3.5.3L12 1.5Z" />
-      <path
-        d="m8.2 12.2 2.6 2.6 5-5.4"
-        fill="none"
-        stroke="var(--paper, #12100c)"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
   );
 }
 

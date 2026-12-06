@@ -51,12 +51,12 @@ test("a Clapham swap keeps the route map, known prices and the alternative after
   await expect(strip.locator(".maplibregl-canvas")).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("priced-route.png") });
   await page.getByRole("button", { name: "Swap stop 3, currently The Coach & Horses" }).click();
-  await expect(summary).toContainText("£11.25, 2 of 3 priced");
+  await expect(summary).toContainText("£11.25 for 2 priced stops");
   await expect(strip.getByRole("link")).toHaveAccessibleName(/The Alexandra, The Belle Vue, The Bread & Roses/);
   await expect(strip.locator(".maplibregl-canvas")).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("unpriced-swap.png") });
   await page.reload();
-  await expect(summary).toContainText("£11.25, 2 of 3 priced");
+  await expect(summary).toContainText("£11.25 for 2 priced stops");
   await page.getByRole("button", { name: "Swap stop 3, currently The Bread & Roses" }).click();
   await expect(summary).toContainText("£17.25");
 });

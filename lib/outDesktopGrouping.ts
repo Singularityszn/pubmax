@@ -181,11 +181,7 @@ export function outVenueMatchNotice(
 }
 
 /** A sendable open plan carries a resolved meeting point the card can render. */
-export function sendableOpenPlans(plans: readonly OutOpenPlan[]): OutOpenPlan[] {
+function sendableOpenPlans(plans: readonly OutOpenPlan[]): OutOpenPlan[] {
   return plans.filter((plan) => plan.meetingPoint !== null);
 }
 
-/** Hide the whole section rather than show an empty card when the market is thin. */
-export function outOpenPlansSectionVisible(plans: readonly OutOpenPlan[]): boolean {
-  return sendableOpenPlans(plans).length >= OUT_OPEN_PLANS_MIN_SENDABLE;
-}

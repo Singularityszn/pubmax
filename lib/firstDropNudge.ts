@@ -21,7 +21,7 @@ import { LOG_PRICE_DOOR_LABEL } from "@/lib/pintTrust";
 /**
  * A venue is "unpriced" - and so a first-drop candidate - when the overview
  * price area has no lane to render: no live community contributor price, no
- * sourced first-party price, no listed bundle price, no in-window pint report,
+ * sourced first-party price, no listed bundle price, no pint report,
  * no baseline dataset price, no modelled estimate and no anchor claim. One
  * drinker's report is a price, so a pub holding one is never invited to log its
  * first.

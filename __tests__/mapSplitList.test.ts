@@ -133,7 +133,7 @@ describe("which venues the list shows", () => {
     expect(groups.venues.map((row) => row.id)).toEqual(["pint", "half"]);
   });
   it("ranks an old recorded pint by its displayed price", () => {
-    const old = venue({ id: "old", oldListedPrice: { priceGbp: 4, observedAt: "2020-01-01", publisher: null } });
+    const old = venue({ id: "old", cheapestPrice: 4, priceSource: "Pub menu", priceObservedAt: "2020-01-01" });
     const current = venue({ id: "current", cheapestPrice: 5, priceSource: "Pub menu", priceObservedAt: "2026-07-01" });
     expect(mapSplitListPrice(old, undefined)).toMatchObject({ figure: "£4.00", rankGbp: 4 });
     expect(buildMapSplitListGroups(input({ venues: [current, old] })).venues.map((row) => row.id)).toEqual(["old", "current"]);

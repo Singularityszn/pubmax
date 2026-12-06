@@ -98,7 +98,7 @@ describe("no-alcohol lens price policy", () => {
       ]],
     ]);
 
-    expect(trustedNoAlcoholLensPrices(rows, 3_000).get("pub-1")).toMatchObject({
+    expect(trustedNoAlcoholLensPrices(rows).get("pub-1")).toMatchObject({
       venueId: "pub-1",
       category: "soft-drink",
       priceGbp: 3.2,
@@ -129,7 +129,7 @@ describe("no-alcohol lens price policy", () => {
       ]],
     ]);
 
-    const result = trustedNoAlcoholLensPrices(rows, 3_000);
+    const result = trustedNoAlcoholLensPrices(rows);
     expect(result.get("pub-1")?.category).toBe("soft-drink");
     expect(result.get("pub-2")?.category).toBe("alcohol-free");
   });
@@ -174,7 +174,7 @@ describe("selected drink lens price policy", () => {
       ["wine-only", [price("wine", 7, { venueId: "wine-only" })]],
     ]);
 
-    const result = trustedDrinkLensPrices(rows, "whisky", 3_000);
+    const result = trustedDrinkLensPrices(rows, "whisky");
 
     expect(result.get("trusted")).toMatchObject({
       venueId: "trusted",

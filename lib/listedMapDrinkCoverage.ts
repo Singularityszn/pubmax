@@ -1,4 +1,3 @@
-import { LISTED_MAX_AGE_DAYS } from "@/lib/priceTier";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { namedBundleMenuUpdates } from "@/lib/venuePriceUpdates";
 
@@ -18,18 +17,14 @@ export function listedMapDrinkCoverageRows(rows: readonly UkPriceBundleRow[], no
   return [...byPubAndCategory.values()];
 }
 
-/** The browser rechecks dates because a deployed index also ages. */
-export function loadedListedDrinkCoverage(raw: unknown, venueIds: readonly string[], category: string, now = Date.now()): { count: number; newest: string | null } {
+export function loadedListedDrinkCoverage(raw: unknown, venueIds: readonly string[], category: string): { count: number } {
   if (!Array.isArray(raw)) throw new Error("Listed coverage is not an array");
   const loaded = new Set(venueIds);
   const pubs = new Set<string>();
-  let newest: string | null = null;
   for (const value of raw) {
     if (!value || typeof value.venueId !== "string" || typeof value.observedAt !== "string" || !["coffee", "alcohol-free"].includes(value.category)) throw new Error("Invalid listed coverage row");
-    const age = now - Date.parse(value.observedAt);
-    if (value.category !== category || !loaded.has(value.venueId) || !Number.isFinite(age) || age < 0 || age > LISTED_MAX_AGE_DAYS * 86400000) continue;
+    if (value.category !== category || !loaded.has(value.venueId)) continue;
     pubs.add(value.venueId);
-    if (!newest || value.observedAt > newest) newest = value.observedAt;
   }
-  return { count: pubs.size, newest };
+  return { count: pubs.size };
 }

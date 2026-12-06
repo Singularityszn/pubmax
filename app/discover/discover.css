@@ -446,14 +446,6 @@
   font-style: italic;
 }
 
-.tonightDot {
-  color: var(--line);
-}
-
-.tonightAgo {
-  color: var(--ink-soft);
-}
-
 .tonightPrice {
   flex: 0 0 auto;
   margin-left: auto;

@@ -567,7 +567,7 @@ function VenuePriceSummary({
   }
 
   // A DRINKER'S OWN LOG, in its three honest endings: one report, two reports
-  // that disagree, or a report past the window. One branch and one block,
+  // that disagree, or an aged report. One branch and one block,
   // because it is one claim about one pub said three ways, and three sibling
   // branches here is what let the split arrive worded as a lone report.
   if (lane && venuePriceLaneIsDrinkerLog(lane)) {
@@ -595,17 +595,6 @@ function VenuePriceSummary({
           {formatPrice(venue.cheapestPrice)}
         </PriceBadge>
         {pintShare ? <SharePintButton share={pintShare} className="venuePintShare" /> : null}
-        {door}
-      </div>
-    );
-  }
-
-  if (lane?.lane === "old") {
-    return (
-      <div className="contributorPrice">
-        <PriceBadge band={priceBand(lane.old.priceGbp, bandArea)}>
-          {formatPrice(lane.old.priceGbp)}
-        </PriceBadge>
         {door}
       </div>
     );
@@ -855,13 +844,13 @@ export default function VenueOverviewTab({
    *  confirmation is minted on the server (lib/pintDropConfirm.server.ts) and
    *  never derived in a render. */
   confirmedPrice?: ConfirmedPriceInput | null;
-  /** An in-window pint report that has NOT earned the map, for the price area
+  /** A pint report that has NOT earned the map, for the price area
    *  alone. It reaches no band, no bucket and no pin figure. */
   provisionalPrice?: ProvisionalPriceInput | null;
   /** A public pint report PAST the window, for the price area alone, so the
    *  area never words an absence over a drop the list below still prints. */
   agedPrice?: ProvisionalPriceInput | null;
-  /** The figures this pub's in-window drinkers DISAGREE about, for the price
+  /** The figures this pub's drinkers DISAGREE about, for the price
    *  area alone. Two prices have no one band, so it reaches no pin figure. */
   disputedPrice?: DisputedPriceInput | null;
   /** Where this pub's Pint Drop read got to (review finding F-8). */

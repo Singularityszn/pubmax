@@ -49,6 +49,7 @@ import {
 import PalPortrait from "./PalPortrait";
 import PalMeetingAsk from "./PalMeetingAsk";
 import PalNightQuestion from "./PalNightQuestion";
+import PalSignInGate from "./PalSignInGate";
 import PalQuestStamps from "./PalQuestStamps";
 import PalYear from "./PalYear";
 import PalPrint from "./PalPrint";
@@ -590,6 +591,7 @@ export default function PalExperience() {
   // The account gate is a claim about the viewer, so it waits for the live
   // session rather than reading a null user as a settled sign-out.
   const showPalAccountGate = palViewerSession.signedOut;
+  const clientReady = useClientReady();
   const [anonymousOwner] = useState(anonymousPalDraftOwner);
   const [draftOwner, setDraftOwner] = useState("");
   const [mode, setMode] = useState<"meeting" | "onboarding" | "home">("meeting");
@@ -1093,6 +1095,10 @@ export default function PalExperience() {
         error={error}
       />
     );
+  }
+
+  if (mode === "meeting" && showPalAccountGate && !user && clientReady) {
+    return <PalSignInGate />;
   }
 
   if (mode === "meeting") {

@@ -440,7 +440,7 @@ export default function MapSearchSuggest({
         }
         onClose?.();
         window.requestAnimationFrame(() => {
-          document.querySelector<HTMLElement>('.exploreMapSearchTrigger')?.focus();
+          document.querySelector<HTMLElement>('.mapTopSearchTrigger')?.focus();
         });
       }
     },

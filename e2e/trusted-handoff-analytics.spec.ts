@@ -16,7 +16,7 @@ async function captureAnalytics(page: import("@playwright/test").Page): Promise<
 test.describe("trusted handoff analytics consent boundary", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  // Vibes needs a claimed account. Each test sets its own consent after this.
+  // Tonight needs a claimed account. Each test sets its own consent after this.
   test.beforeEach(async ({ page }) => {
     await installAuthDoubles(page);
     await seedSignedIn(page, "A");

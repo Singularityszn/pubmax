@@ -207,7 +207,7 @@ test.describe("completed public discovery documents without JavaScript", () => {
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", "https://pubmaxxing.com/tonight/opengraph-image");
     await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute("content", "https://pubmaxxing.com/tonight/opengraph-image");
-    await expect(page.getByRole("heading", { level: 1, name: "Sign in to use Vibes" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Sign in to use Tonight" })).toBeVisible();
     await expect(page.locator("#main").getByRole("link", { name: "Sign in", exact: true }))
       .toHaveAttribute("href", "/login?mode=signin&from=%2Ftonight");
     await expect(page.locator("#main").getByRole("link", { name: "Explore", exact: true })).toHaveAttribute("href", "/map");

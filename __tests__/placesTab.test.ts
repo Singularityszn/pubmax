@@ -369,7 +369,7 @@ describe("Places is a setting, not a tab", () => {
     ]);
     expect(buildTabs().map((tab) => tab.label)).toEqual([
       "Explore",
-      "Vibes",
+      "Tonight",
       "Social",
     ]);
     expect(primaryNavKeyForPath("/places")).toBeUndefined();

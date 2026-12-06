@@ -14,7 +14,6 @@ import { walkMinutes } from "@/lib/tonight";
 import type { TonightCheapPint } from "@/lib/tonightCheapPints";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import type { VenueKind } from "@/lib/venues";
-import type { WhatsOnRow } from "@/lib/whatsOn";
 
 type Coord = { lat: number; lng: number };
 
@@ -59,7 +58,7 @@ export type TonightCheapestCandidate = {
  * on a tie. Null when no priced pub is within the walk. Pubs only: a hotel bar
  * or a members' club is never "the cheapest pint near you".
  */
-export function cheapestPintNear(
+function cheapestPintNear(
   venues: readonly TonightCheapestCandidate[],
   near: Coord,
   radiusKm: number = WALKABLE_RADIUS_KM,
@@ -144,20 +143,4 @@ export function tonightCheapestAnswer(input: {
     basis: "city",
     ...(city.mapHref ? { mapHref: city.mapHref } : {}),
   };
-}
-
-/** The card's heading, as strong as the basis allows. */
-export function tonightCheapestHeading(basis: TonightCheapestAnswer["basis"]): string {
-  if (basis === "walk") return "Cheapest near you";
-  if (basis === "area") return "Cheapest around here";
-  return "Cheapest in London";
-}
-
-/**
- * The one confirmed listing the "On tonight" card leads with: the first row
- * of the ordered list that is a night out rather than a drinks offer, else the
- * first row. Null when the read holds no listing at all.
- */
-export function tonightOnTonightListing(rows: readonly WhatsOnRow[]): WhatsOnRow | null {
-  return rows.find((row) => row.kind !== "deal") ?? rows[0] ?? null;
 }
