@@ -2346,21 +2346,20 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     };
     map.on("sourcedata", onPubsSourceLoaded);
 
+    const confirmLocalFrame = phoneFirstImpression || !nationalBrowseRef.current;
     const pinRevealCoordinator = createPinRevealCoordinator({
       pinRevealTimeoutMs: PIN_REVEAL_TIMEOUT_MS,
       readyCeilingMs: MAP_PIN_READY_CEILING_MS,
       hasBasemapPainted: () => basemapTileReadyForPaint,
       hasPinsPaintable: () =>
-        pubsDeferredUntilZoom() || (!phoneFirstImpression && !preferLocalPins()) || hasPinsPaintable(),
-      // Phone and fixed walks reveal their local source while remote tiles
-      // load. Basemap failures keep their independent retry lane. National
+        pubsDeferredUntilZoom() || (nationalBrowseRef.current && !phoneFirstImpression) || hasPinsPaintable(),
+      // Every city map reveals its local source while remote tiles load.
+      // Basemap failures keep their independent retry lane. National
       // overviews wait for tiles because they have no local pubs to paint.
-      requiresBasemapPaint: nationalBrowseRef.current || !phoneFirstImpression,
+      requiresBasemapPaint: nationalBrowseRef.current,
       preferLocalPins,
-      confirmVisibleFrameBeforeReveal: phoneFirstImpression,
-      compositeConfirmFrames: phoneFirstImpression
-        ? PIN_VISIBLE_COMPOSITE_CONFIRM_FRAMES
-        : 0,
+      confirmVisibleFrameBeforeReveal: confirmLocalFrame,
+      compositeConfirmFrames: confirmLocalFrame ? PIN_VISIBLE_COMPOSITE_CONFIRM_FRAMES : 0,
       scheduleFrame: (callback) => window.requestAnimationFrame(callback),
       cancelFrame: (handle) => window.cancelAnimationFrame(handle),
       pinsCovered: () => canvasUnderOpeningPicture(map),
@@ -2385,7 +2384,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
         retireTilesNotice();
       },
       onReveal: (reason, generation) => {
-        // The coordinator confirms the first visible phone frame, or names
+        // The coordinator confirms the first visible frame, or names
         // its bounded fallback. Neither may wait for the decorative turn.
         firstPinRevealFinishedRef.current = true;
         const timeoutNotice = revealTimeoutNotice(reason, tileNoticeOwner, {
@@ -2860,7 +2859,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       // Local readiness waits for a frame with visible map content. Starting
       // the opacity entrance after that frame would immediately blank those
       // pins again while the parent loading chrome retires.
-      if (reducedRef.current || phoneFirstImpression || preferLocalPins()) {
+      if (reducedRef.current || phoneFirstImpression || !nationalBrowseRef.current) {
         markPinEntranceSettled();
         return;
       }

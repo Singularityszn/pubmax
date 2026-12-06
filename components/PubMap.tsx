@@ -1362,9 +1362,8 @@ export default function PubMap({
     // frame look like a successful read, which resets spent and drops the toast.
     setVenueIndexAttempt((attempt) => attempt + 1);
   }, []);
-  // Canvas handoff readiness. Desktop waits for basemap paint; phone also waits
-  // for the active city's slim data, a paintable pubs source, and its guarded
-  // visible frame. Canvas errors lift this state so fallback UI is not hidden.
+  // Canvas handoff readiness waits for the active city's slim data, a paintable
+  // pubs source, and its guarded visible frame. Canvas errors lift this state so fallback UI is not hidden.
   const [mapCanvasReady, setMapCanvasReady] = useState(false);
   const [liveMap, setLiveMap] = useState<SunChaserMap | null>(null);
   const sunChaserOn = useSunChaserEnabled();
