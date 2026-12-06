@@ -57,6 +57,7 @@ export function useInspectorTabs(
     const target = body.scrollTop + strip.getBoundingClientRect().top - body.getBoundingClientRect().top;
     if (target <= body.scrollTop) return;
     const reach = () => {
+      if (body.scrollTop >= target - 1) return true;
       body.scrollTop = target;
       return body.scrollTop >= target - 1;
     };
@@ -64,14 +65,21 @@ export function useInspectorTabs(
     const observer = new ResizeObserver(() => {
       if (reach()) stop();
     });
+    const onFocusIn = (event: FocusEvent) => {
+      if (!strip.contains(event.target as Node)) stop();
+    };
     const stop = () => {
       observer.disconnect();
       body.removeEventListener("pointerdown", stop);
       body.removeEventListener("wheel", stop);
+      body.removeEventListener("keydown", stop);
+      body.removeEventListener("focusin", onFocusIn);
     };
     observer.observe(content);
     body.addEventListener("pointerdown", stop, { passive: true });
     body.addEventListener("wheel", stop, { passive: true });
+    body.addEventListener("keydown", stop);
+    body.addEventListener("focusin", onFocusIn);
     return stop;
   }, [tab, venueId]);
 
