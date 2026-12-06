@@ -2383,6 +2383,11 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
         tileNoticeOwner = "none";
         retireTilesNotice();
       },
+      onBasemapStalled: () => {
+        if (tileNoticeOwner !== "none") return;
+        tileNoticeOwner = "timeout";
+        setSoftRetry(BASEMAP_RETRY_NOTICE);
+      },
       onReveal: (reason, generation) => {
         // The coordinator confirms the first visible frame, or names
         // its bounded fallback. Neither may wait for the decorative turn.
@@ -2411,10 +2416,9 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
         } else if (reason !== "timeout" || basemapTileReadyForPaint) {
           markBasemapRecovered();
         }
-        // Lift parent chrome after the selected paint gate. Phone and curated
-        // walks confirm their local source and composite frame. Ordinary
-        // desktop maps retain the basemap gate. The ceiling degrades honestly
-        // if a required signal never arrives.
+        // Lift parent chrome after the selected paint gate. City maps confirm
+        // their local source and composite frame. National overviews keep the
+        // basemap gate. The ceiling degrades honestly if a signal never arrives.
         onMapReadyRef.current?.(true);
         window.dispatchEvent(new CustomEvent(MAP_PIN_REVEAL_EVENT, {
           detail: { reason, generation },
@@ -2653,21 +2657,14 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
         deferredTransitFallbackTimer = transitFallbackTimer;
       }
 
-      // --- Tile-paint gate (D2). buildScene runs on `style.load`, which fires
-      // BEFORE the basemap's vector tiles have painted. The pub layers draw from
-      // a GeoJSON source (no network tiles), so without this they paint on the
-      // very next frame — floating over a blank/white basemap (worst in the light
-      // Liberty/Positron style, which has no dark background to mask it; the dark
-      // style just hid the same race). Hold every pub layer hidden until the pub
-      // data is actually paintable, then reveal them together. Applies on the
-      // initial load AND every theme swap. Cached tiles still cross one frame
-      // boundary, avoiding a same-frame full-opacity flash.
-      //
-      // The local `pubs` GeoJSON can finish before any basemap vector tile has
-      // painted. Gate every pin layer as one style generation and reveal only
-      // after tile readiness crosses a paint frame. The timeout deliberately
-      // degrades to usable pins over the themed container when community tiles
-      // are partial/offline instead of leaving the product invisible.
+      // --- Pin reveal gate (D2). buildScene runs on `style.load`, before the
+      // basemap's vector tiles paint. Hold every pub layer hidden as one style
+      // generation until the pub data is paintable, then reveal them together,
+      // on the initial load and on every theme swap. A city map reveals on its
+      // own confirmed frame while tiles load. A national overview has no local
+      // pubs, so it waits for tile readiness to cross a paint frame. The
+      // timeout degrades to usable pins over the themed container when tiles
+      // are partial or offline.
       //
       // A tile THIS style already painted still counts. The opening arrival
       // flight starts the moment the scene is built, and a zooming camera has

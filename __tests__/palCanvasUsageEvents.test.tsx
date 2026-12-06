@@ -352,6 +352,18 @@ describe("canvas Pal delivery under TRACKING_PLAN 5.7 and F12 account isolation"
     });
   });
 
+  it("reveals a desktop city map from its own pins, with no basemap tile", async () => {
+    boundary.pubsWrites = [];
+    await render({ venues: route, venueDataReady: true });
+    await ready();
+    expect(reveals).toEqual([]);
+    for (let i = 0; i < 3; i += 1) {
+      await act(async () => boundary.maps.at(-1)!.emit("render"));
+      await frame();
+    }
+    expect(reveals).toEqual([{ reason: "pins", generation: 1 }]);
+  });
+
   describe("the streets mark", () => {
     const tile = {
       sourceId: "openmaptiles",

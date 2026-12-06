@@ -235,7 +235,7 @@ type PinRevealCoordinatorOptions = {
   readyCeilingMs: number;
   hasBasemapPainted: () => boolean;
   hasPinsPaintable: () => boolean;
-  /** Phone can reveal local pins on their own frame while basemap tiles load. */
+  /** False lets local pins reveal on their own frame while basemap tiles load. */
   requiresBasemapPaint?: boolean;
   /** Live because a curated route can arrive after map construction. */
   preferLocalPins?: () => boolean;
@@ -267,6 +267,12 @@ type PinRevealCoordinatorOptions = {
   clearTimer: (handle: number) => void;
   canRecoverAfterTimeout?: () => boolean;
   onPaintAfterTimeout?: (generation: number) => void;
+  /**
+   * A local reveal went ahead of the basemap, and no tile has painted one
+   * ceiling later. Stalled tile requests raise no error event, so this is the
+   * only signal that owes the background Retry notice.
+   */
+  onBasemapStalled?: (generation: number) => void;
   onReveal?: (reason: PinRevealReason, generation: number) => void;
 };
 
@@ -305,6 +311,7 @@ export function createPinRevealCoordinator({
   clearTimer,
   canRecoverAfterTimeout,
   onPaintAfterTimeout,
+  onBasemapStalled,
   onReveal,
 }: PinRevealCoordinatorOptions) {
   const needsBasemap = () => requiresBasemapPaint && !preferLocalPins();
@@ -371,7 +378,20 @@ export function createPinRevealCoordinator({
       clearPending();
       showPins();
       onReveal?.(reason, armedGeneration);
-      if (reason !== "timeout" || !onPaintAfterTimeout) return;
+      if (reason !== "timeout") {
+        if (!onBasemapStalled || hasBasemapPainted()) return;
+        ceilingTimer = setTimer(() => {
+          ceilingTimer = null;
+          if (generation !== armedGeneration || state !== "revealed" || hasBasemapPainted()) return;
+          onBasemapStalled(armedGeneration);
+          watchForPaint();
+        }, readyCeilingMs);
+        return;
+      }
+      watchForPaint();
+    };
+    const watchForPaint = () => {
+      if (!onPaintAfterTimeout) return;
       const scheduleTimeoutRecovery = () => {
         if (
           generation !== armedGeneration ||
@@ -403,6 +423,7 @@ export function createPinRevealCoordinator({
       unsubscribeIdle?.();
       unsubscribeIdle = null;
       unsubscribeRender = subscribeRender(() => {
+        if (!hasPinsPaintable()) return;
         unsubscribeRender?.();
         unsubscribeRender = null;
         const awaitFrames = (remaining: number) => {
