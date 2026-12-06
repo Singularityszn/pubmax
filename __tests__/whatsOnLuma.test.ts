@@ -153,17 +153,19 @@ describe("refreshLumaEvents", () => {
   });
 
   it("reports an outer event id when a private entry has no inner id", async () => {
-    const page = fixture("luma-london.html").replace(/(<script id="__NEXT_DATA__" type="application\/json">)([\s\S]*?)(<\/script>)/, (_match, start, json, end) => {
-      const data = JSON.parse(json);
-      const entry = data.props.pageProps.initialData.data.events[0];
-      entry.api_id = entry.event.api_id;
-      delete entry.event.api_id;
-      entry.event.visibility = "private";
-      return start + JSON.stringify(data) + end;
-    });
-    for (const path of ["/london", "/london/map"]) {
-      const site = lumaSite({ "/discover": fixture("luma-discover.html"), "/london": path === "/london" ? page : fixture("luma-london.html"), "/london/map": page });
-      await expect(refreshLumaEvents(NOW, { fetchImpl: site.fetchImpl, pause: noPause })).rejects.toMatchObject({ privateIds: expect.arrayContaining(["evt-xYi2h0H1Zlw4QmS"]) });
+    for (const innerId of [undefined, "", "   "]) {
+      const page = fixture("luma-london.html").replace(/(<script id="__NEXT_DATA__" type="application\/json">)([\s\S]*?)(<\/script>)/, (_match, start, json, end) => {
+        const data = JSON.parse(json);
+        const entry = data.props.pageProps.initialData.data.events[0];
+        entry.api_id = ` ${entry.event.api_id} `;
+        entry.event.api_id = innerId;
+        entry.event.visibility = "private";
+        return start + JSON.stringify(data) + end;
+      });
+      for (const path of ["/london", "/london/map"]) {
+        const site = lumaSite({ "/discover": fixture("luma-discover.html"), "/london": path === "/london" ? page : fixture("luma-london.html"), "/london/map": page });
+        await expect(refreshLumaEvents(NOW, { fetchImpl: site.fetchImpl, pause: noPause })).rejects.toMatchObject({ privateIds: expect.arrayContaining(["evt-xYi2h0H1Zlw4QmS"]) });
+      }
     }
   });
 

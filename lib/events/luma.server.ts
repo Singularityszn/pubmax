@@ -120,6 +120,14 @@ export class LumaRefreshError extends Error {
   }
 }
 
+function lumaEntryId(entry: unknown): string | undefined {
+  if (!entry || typeof entry !== "object") return undefined;
+  const record = entry as { api_id?: unknown; event?: { api_id?: unknown } | null };
+  const inner = typeof record.event?.api_id === "string" ? record.event.api_id.trim() : "";
+  const outer = typeof record.api_id === "string" ? record.api_id.trim() : "";
+  return inner || outer || undefined;
+}
+
 /**
  * Every public in-person UK event the Luma discover pages show, as rows.
  * Throws HarvestRefusal before any request when the source row is missing or
@@ -155,14 +163,15 @@ export async function refreshLumaEvents(
         const entries = lumaPlaceEntries(await readPage(permittedFetch, url), path.slice(1));
         let malformed = false;
         for (const entry of entries) {
-          if (!entry || typeof entry !== "object" || !("event" in entry) || !entry.event || typeof entry.event !== "object" || !("api_id" in entry.event) || typeof entry.event.api_id !== "string") {
-            if (entry && typeof entry === "object" && "api_id" in entry && typeof entry.api_id === "string" && entry.api_id.trim()) privateIds.add(entry.api_id);
+          const id = lumaEntryId(entry);
+          if (!entry || typeof entry !== "object" || !("event" in entry) || !entry.event || typeof entry.event !== "object" || !("api_id" in entry.event) || typeof entry.event.api_id !== "string" || !entry.event.api_id.trim()) {
+            if (id) privateIds.add(id);
             malformed = true;
             continue;
           }
           const row = normaliseLumaEntries([entry], { observedAt }).rows[0] as WhatsOnRow | undefined;
           if (row) rows.set(row.sourceId ?? row.id, row);
-          else privateIds.add(entry.event.api_id);
+          else if (id) privateIds.add(id);
         }
         if (malformed) throw new Error(`Luma ${path}: unrecognized event entry`);
       }
