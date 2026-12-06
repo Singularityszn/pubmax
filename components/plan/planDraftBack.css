@@ -1,5 +1,5 @@
 .planDraftBack {
-  max-width: var(--content-max);
+  max-width: var(--content-max-wide);
   margin: 0 auto var(--space-3);
   display: flex;
   flex-wrap: wrap;
