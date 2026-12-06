@@ -43,6 +43,7 @@ import { parseSocialShellSearch } from "@/lib/socialShell";
 import { planActionDefersHandleClaim, subscribePlanAction } from "@/lib/planSignIn";
 import { safeSessionStorage } from "@/lib/safeStorage";
 import { useFocusTrap } from "@/lib/useFocusTrap";
+import NewAccountSteps from "./NewAccountSteps";
 
 import "./accountOnboarding.css";
 
@@ -242,8 +243,9 @@ function AccountOnboardingForUser({
   const { user, signOut, switchAccount } = useAuth();
   const deviceAccounts = useDeviceAccounts();
   const [status, setStatus] = useState<
-    "loading" | "needed" | "complete" | "unavailable"
+    "loading" | "needed" | "welcome" | "complete" | "unavailable"
   >("loading");
+  const [claimedHandle, setClaimedHandle] = useState("");
   const [statusError, setStatusError] = useState(
     "Account setup is unavailable right now.",
   );
@@ -361,12 +363,13 @@ function AccountOnboardingForUser({
 
   useReconnectRecovery(status === "unavailable", retryStatus);
 
-  const onboardingVisible = status === "needed" && !claimDeferred;
+  const onboardingVisible = (status === "needed" || status === "welcome") && !claimDeferred;
   useFocusTrap(onboardingVisible, dialogRef, "strict-modal");
+  // The claim and the steps after it are two dialogs, so focus moves to each.
   useEffect(() => {
     if (!onboardingVisible) return;
     dialogRef.current?.focus({ preventScroll: true });
-  }, [onboardingVisible]);
+  }, [onboardingVisible, status]);
 
   useEffect(() => {
     if (availability !== "checking") return;
@@ -491,7 +494,9 @@ function AccountOnboardingForUser({
         if (parseFoundingMemberNumber(body.foundingMemberNumber) !== null) {
           trackEvent("founding_grant");
         }
-        finish();
+        // A new account meets its name, birthday and tips before it moves on.
+        setClaimedHandle(claimed);
+        setStatus("welcome");
       } catch {
         if (active.current) {
           setError(
@@ -519,6 +524,9 @@ function AccountOnboardingForUser({
     />
   ) : null;
   if (claimDeferred || status === "loading" || status === "complete") return bannedNotice;
+  if (status === "welcome") {
+    return <NewAccountSteps dialogRef={dialogRef} auth={auth} handle={claimedHandle} onDone={finish} />;
+  }
   if (status === "unavailable") {
     return (
       <>
