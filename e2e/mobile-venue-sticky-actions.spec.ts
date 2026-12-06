@@ -74,7 +74,7 @@ test("mobile venue Share clipboard fallback and the one Plan door stay tappable 
     "Summon mates",
   ]);
 
-  await stickyActions.getByRole("button", { name: /share arnos arms/i }).click();
+  await portal.getByRole("group", { name: "Arnos Arms actions" }).getByRole("button", { name: /share arnos arms/i }).click();
   await expect(stickyActions.getByRole("status")).toHaveText(
     "Share failed, but the link was copied.",
   );
@@ -83,10 +83,10 @@ test("mobile venue Share clipboard fallback and the one Plan door stay tappable 
   );
 
   await portal.getByRole("tab", { name: "Overview", exact: true }).click();
-  const planDoor = portal.locator(".venueActionCard").getByRole("button", { name: "Add to crawl", exact: true });
+  const planDoor = portal.locator(".venueActionCard").getByRole("button", { name: "Add to plan", exact: true });
   await expect(planDoor).toHaveAttribute("aria-pressed", "false");
   await planDoor.click();
-  const inPlan = portal.locator(".venueActionCard").getByRole("button", { name: "In crawl", exact: true });
+  const inPlan = portal.locator(".venueActionCard").getByRole("button", { name: "In plan", exact: true });
   await expect(inPlan).toHaveAttribute("aria-pressed", "true");
   await expect.poll(() => new URL(page.url()).searchParams.get("pubs")).toBe(`${COMMUNITY_SHEET_FIXTURE_VENUE_ID},${ARNOS_ARMS_ID}`);
   await inPlan.click();

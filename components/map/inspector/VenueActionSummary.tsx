@@ -1,4 +1,7 @@
+"use client";
+
 import type { ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 import PriceBadge from "@/components/PriceBadge";
 import { favoritePintPriceEvidence, type Beer } from "@/lib/beers";
@@ -10,6 +13,7 @@ import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import type { VenueActionCardWalk } from "@/lib/venueActionCard";
 import { formatPrice, type Venue } from "@/lib/venues";
 
+import { useVenueHeroPriceSlot } from "./venueHeroPriceSlot";
 import "./venueActionLensPrice.css";
 
 export function VenueActionLensPrice({ venueId, price, noun, status, compact = false, lane = null, communityRows }: {
@@ -93,10 +97,11 @@ export default function VenueActionSummary({
   planDoor: ReactNode;
   compact?: boolean;
 }) {
+  const heroPriceSlot = useVenueHeroPriceSlot();
   return (
     <div className="mobileVenuePeekFrame">
       <div className="mobileVenuePeekSummary" aria-label={label} data-compact-price={compact || undefined}>
-        {price}
+        {heroPriceSlot ? createPortal(price, heroPriceSlot) : price}
         {!compact ? <span>
           <strong
             className={

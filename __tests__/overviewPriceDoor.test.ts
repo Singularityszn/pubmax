@@ -817,15 +817,15 @@ describe("the Overview's crawl toggle", () => {
 });
 
 describe("price actions beside the Overview", () => {
-  it("a bar can be shared without exposing pub-only actions", () => {
+  it("a bar shows no pub-only actions", () => {
     const view = document.createElement("div");
     view.innerHTML = renderToStaticMarkup(createElement(VenueActionCard, {
       venue: venue({ kind: "bar" }),
       onLogPrice: () => {},
-      shareVenue: async () => {}, currentShareFeedback: null,
+      currentShareFeedback: null,
     }));
     const actions = view.querySelector('[role="group"][aria-label="Venue actions"]');
-    expect([...actions!.querySelectorAll("button")].map((button) => button.textContent?.trim())).toEqual(["Share"]);
+    expect([...actions!.querySelectorAll("button")].map((button) => button.textContent?.trim())).toEqual([]);
   });
 
   it("the first-drop nudge adds no price action beside the supplied door", () => {

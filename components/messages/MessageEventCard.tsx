@@ -32,7 +32,8 @@ export default function MessageEventCard({
   if (!card) {
     return <p className="messageVenueCardUnresolved">{MESSAGE_EVENT_CARD_UNRESOLVED_LINE}</p>;
   }
-  const stops = card.routeReady ? messageEventStopLine(card.stopCount) : null;
+  const stopLine = card.routeReady ? messageEventStopLine(card.stopCount) : null;
+  const stops = stopLine && card.drinkName ? `${card.drinkName} · ${stopLine}` : stopLine;
   return (
     <Link<string>
       href={card.planUrl}

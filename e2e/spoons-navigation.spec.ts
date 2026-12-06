@@ -1,23 +1,24 @@
 import { expect, test } from "@playwright/test";
+import { openHeaderMore } from "./helpers/headerThemeControl";
 
-// Captain, 1 Nov 2026: Spoons is a desktop door only. The desktop door opens
-// the searchable ranking of recorded costs.
+// Spoons lives in the header's More menu. It opens the searchable ranking of
+// recorded costs.
 for (const width of [1440]) {
-  test(`${width}px desktop Spoons navigation opens searchable recorded costs`, async ({ page }, testInfo) => {
+  test(`${width}px Spoons from More opens searchable recorded costs`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 844 });
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto("/privacy");
 
-    const nav = page.getByRole("navigation", { name: "Site navigation" });
-    const spoons = nav.getByRole("link", { name: "Spoons", exact: true });
-    await expect(spoons).toBeVisible();
     await expect(async () => {
-      await spoons.click();
+      const menu = await openHeaderMore(page);
+      await menu.getByRole("menuitem", { name: /^Spoons/ }).click();
       await expect(page.getByRole("searchbox", { name: "Find a Spoons" })).toBeVisible({ timeout: 1_000 });
     }).toPass({ timeout: 20_000 });
     await expect(page).toHaveURL(/\/spoons-value$/);
-    await expect(nav.getByRole("link", { name: "Spoons", exact: true })).toHaveAttribute("aria-current", "page");
+    const menu = await openHeaderMore(page);
+    await expect(menu.getByRole("menuitem", { name: /^Spoons/ })).toHaveAttribute("aria-current", "page");
+    await page.keyboard.press("Escape");
 
     const search = page.getByRole("searchbox", { name: "Find a Spoons" });
     await search.fill("Teignmouth");

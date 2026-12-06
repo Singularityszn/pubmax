@@ -51,6 +51,7 @@ import VenueStoryTab from "./inspector/VenueStoryTab";
 import VenueAskSection from "./inspector/VenueAskTab";
 import VenueGettingHomeSection from "./inspector/VenueGettingHomeTab";
 import VenueActionCard from "./inspector/VenueActionCard";
+import { VenueHeroPriceSlotContext } from "./inspector/venueHeroPriceSlot";
 
 import "./venueSheet.css";
 import "./accessibilityFilters.css";
@@ -164,16 +165,6 @@ function browserStorage(): Storage | null {
   } catch {
     return null;
   }
-}
-
-type PhotoContent = { key: string; hasPhotos: boolean | null };
-
-function photoContentKey(venueId: string, user: { id: string } | null): string {
-  return `${venueId}:${user?.id ?? ""}`;
-}
-
-function photoContentIsEmpty(content: PhotoContent, key: string): boolean {
-  return content.key === key && content.hasPhotos === false;
 }
 
 function inspectorRevealPresentation(
@@ -300,13 +291,7 @@ export default function VenueInspector({
   }>({ venueId: null, count: 0 });
   const drops = useMemo(() => dropsByVenueId.get(venue.id) ?? [], [dropsByVenueId, venue.id]);
   const pubVenue = isPubVenue(venue);
-  const photoKey = photoContentKey(venue.id, user);
-  const [photoContent, setPhotoContent] = useState<PhotoContent>({
-    key: photoKey,
-    hasPhotos: null,
-  });
-  const photosEmpty = photoContentIsEmpty(photoContent, photoKey);
-  const TABS = useMemo(() => tabsForVenue(venue.kind, photosEmpty), [venue.kind, photosEmpty]);
+  const TABS = useMemo(() => tabsForVenue(venue.kind), [venue.kind]);
   const safeInitialTab = resolveVenueTab(initialTab, venue.kind);
 
   // E3′ — the header photo prefers a chain (scraped) photo but falls back to
@@ -332,10 +317,6 @@ export default function VenueInspector({
   if (tab === "menu" && !menuOpened) setMenuOpened(true);
   const [pintsOpened, setPintsOpened] = useState(tab === "pints");
   if (tab === "pints" && !pintsOpened) setPintsOpened(true);
-  const onPhotoContentChange = useCallback((hasPhotos: boolean | null) => {
-    setPhotoContent({ key: photoKey, hasPhotos });
-    if (photosEmpty && hasPhotos) selectTab("photos");
-  }, [photoKey, photosEmpty, selectTab, setPhotoContent]);
   const { currentShareFeedback, shareVenue } = useVenueShare(venue, {
     priceGbp: shareLoggedPintGbp,
     atMs: shareLoggedAt,
@@ -460,6 +441,7 @@ export default function VenueInspector({
   // render pattern as tab/presence — never an effect) so a stale decision from
   // the previous pub can't leak onto this one's drops.
   const [lastTrainDecision, setLastTrainDecision] = useState<LastPintDecision | null>(null);
+  const [heroPriceSlot, setHeroPriceSlot] = useState<HTMLElement | null>(null);
   const [decisionVenueId, setDecisionVenueId] = useState(venue.id);
   if (decisionVenueId !== venue.id) {
     setDecisionVenueId(venue.id);
@@ -477,7 +459,7 @@ export default function VenueInspector({
       style={revealStyle}
     >
       <VenueInspectorHeader
-      venue={venue}
+        venue={venue}
         communityPhotoUrl={communityPhotoUrl}
         TABS={TABS}
         tab={tab}
@@ -488,6 +470,8 @@ export default function VenueInspector({
         onGrabDragMove={onGrabDragMove}
         onGrabDragEnd={onGrabDragEnd}
         onTabStripScroll={onInterruptReveal}
+        priceSlotRef={setHeroPriceSlot}
+        shareVenue={shareVenue}
         revealBloom={Boolean(revealVenueId)}
         revealRecord={revealRecord}
         revealRecordLate={revealRecordLate}
@@ -498,15 +482,16 @@ export default function VenueInspector({
         venue={venue}
         phonePrice={phonePrice}
         actionCard={(onLog, priceEntryOpen) => (
-          <VenueActionCard
-            venue={venue}
-            summary={actionSummary}
-            onLogPrice={tab === "pints" || (tab === "overview" && priceEntryOpen)
-              ? undefined : phonePrice ? onLog : onOpenComposerForLog ?? onLog}
-            shareVenue={shareVenue}
-            currentShareFeedback={currentShareFeedback}
-            acceptanceError={acceptanceError}
-          />
+          <VenueHeroPriceSlotContext.Provider value={heroPriceSlot}>
+            <VenueActionCard
+              venue={venue}
+              summary={actionSummary}
+              onLogPrice={tab === "pints" || (tab === "overview" && priceEntryOpen)
+                ? undefined : phonePrice ? onLog : onOpenComposerForLog ?? onLog}
+              currentShareFeedback={currentShareFeedback}
+              acceptanceError={acceptanceError}
+            />
+          </VenueHeroPriceSlotContext.Provider>
         )}
         tab={tab}
         cityId={cityId}
@@ -560,8 +545,8 @@ export default function VenueInspector({
         }
       />
 
-      {/* Photos — the pub's community wall. */}
-      <VenuePhotosTab venue={venue} tab={tab} empty={photosEmpty} onContentChange={onPhotoContentChange} />
+      {/* Photos — the pub's community wall, at the foot of Overview. */}
+      <VenuePhotosTab venue={venue} tab={tab} />
 
       {/* Pints — the primary tab: demo note, drops list, composer / log bar. */}
       {pubVenue && pintsOpened ? (

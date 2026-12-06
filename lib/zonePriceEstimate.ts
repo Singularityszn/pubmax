@@ -13,7 +13,7 @@ import {
 import { venueBundlePrices, venuePriceLane, venueSourcedPrice } from "@/lib/venuePriceLane";
 import { isComparablePintServing } from "@/lib/comparablePint.mjs";
 import { hasPintPriceCap, NO_PINT_PRICE_CAP } from "@/lib/pintPriceCapValue";
-import { recordedPintVenueIdsFromSlimPayload, rowsFromSlimPayload } from "@/lib/slimPayload";
+import { chainPintVenueIdsFromSlimPayload, recordedPintVenueIdsFromSlimPayload, rowsFromSlimPayload } from "@/lib/slimPayload";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
 import { isVenueKind, type Venue, type VenueKind } from "@/lib/venues";
 import {
@@ -50,6 +50,7 @@ function toSlimKind(value: unknown): VenueKind | undefined {
 export function zonePintIndexFromSlimPayload(payload: unknown, computedAt: string): ZonePintIndex {
   const rows = rowsFromSlimPayload(payload) ?? [];
   const recordedPintVenueIds = recordedPintVenueIdsFromSlimPayload(payload);
+  const chainIds = chainPintVenueIdsFromSlimPayload(payload);
   return {
     ...computeZonePintIndex(
       rows.map((item) => {
@@ -58,6 +59,7 @@ export function zonePintIndexFromSlimPayload(payload: unknown, computedAt: strin
           zone: toFinite(row.zone),
           cheapestPrice: isComparablePintServing(row) ? toFinite(row.cheapestPrice) : null,
           kind: toSlimKind(row.kind),
+          chain: typeof row.id === "string" && chainIds.has(row.id),
         };
       }),
     ),

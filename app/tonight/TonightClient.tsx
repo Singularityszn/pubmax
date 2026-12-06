@@ -36,6 +36,7 @@ import { useNewSinceLastLook } from "@/lib/seenSinceLastLook";
 import TonightListingTimes, { useTonightListingsClock } from "./TonightListingTimes";
 import TonightEventsPintBefore from "./TonightEventsPintBefore";
 import TonightCheapPints from "./TonightCheapPints";
+import TonightGoing from "./TonightGoing";
 import TonightListingsNotice from "./TonightListingsNotice";
 import TonightGetHomeStrip from "./TonightGetHomeStrip";
 import TonightPlans from "./TonightPlans";
@@ -92,6 +93,7 @@ import {
 import type { LoadWhatsOnResult } from "@/lib/whatsOnStore";
 import type { TonightOutAnswer } from "@/lib/tonightOutListings";
 import type { TonightCheapPint } from "@/lib/tonightCheapPints";
+import type { TonightGoing as TonightGoingLists } from "@/lib/tonightGoing";
 import type { PicksContext } from "@/lib/picksState";
 import { parsePlanOccasionIdFromSearch } from "@/lib/planOccasion";
 import { EMPTY_KIND_OBSERVED_AT, londonServiceDayBounds, musicLaneRows, whatsOnBarePriceGbp, type WhatsOnKind, type WhatsOnRow } from "@/lib/whatsOn";
@@ -174,6 +176,7 @@ export default function TonightClient({
   dateLabel,
   sunsetLabel = null,
   cheapPints,
+  going = null,
   initialListings,
   nightAreas,
   mapSelectableVenueIds,
@@ -184,6 +187,8 @@ export default function TonightClient({
   sunsetLabel?: string | null;
   /** Cheapest listed pints in London. */
   cheapPints?: readonly TonightCheapPint[];
+  /** Busy and Quiet from real drinker logs, or null when too thin to rank. */
+  going?: TonightGoingLists;
   initialListings?: InitialListings;
   nightAreas?: readonly CompactNightArea[];
   /** Eager-shard venue ids the map can open via `?sel=`, or null when unreadable. */
@@ -405,6 +410,7 @@ export default function TonightClient({
       >
       <TonightPlans />
 
+      <TonightGoing going={going} />
       <TonightCheapPints rows={cheapPints} />
 
       <section className="tonightSection tonightHome" id="tonight-home" aria-labelledby="tonight-home-title">

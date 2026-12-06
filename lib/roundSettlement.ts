@@ -1,15 +1,22 @@
+import { isDeletedUserHandle } from "@/lib/deletedUser";
+
 type Contribution = { handle: string; paidPence: number; sharePence: number };
 type Transfer = { from: string; to: string; amountPence: number };
 
-export function roundTransfers(people: readonly Contribution[]): Transfer[] {
+export function roundTransfers(people: readonly Contribution[]): { transfers: Transfer[]; leftOut: boolean } {
   const balances = people.map(({ handle, paidPence, sharePence }) => ({ handle, net: paidPence - sharePence }));
-  const recipients = balances.filter(person => person.net > 0);
+  const leftOut = balances.some(person => isDeletedUserHandle(person.handle) && person.net !== 0);
+  const live = balances.filter(person => !isDeletedUserHandle(person.handle));
+  const recipients = live.filter(person => person.net > 0);
   const transfers: Transfer[] = [];
   let nextRecipient = 0;
-  for (const payer of balances) {
+  for (const payer of live) {
     while (payer.net < 0) {
       const recipient = recipients[nextRecipient];
-      if (!recipient) throw new Error("Round shares do not balance");
+      if (!recipient) {
+        if (leftOut) break;
+        throw new Error("Round shares do not balance");
+      }
       const amountPence = Math.min(-payer.net, recipient.net);
       transfers.push({ from: payer.handle, to: recipient.handle, amountPence });
       payer.net += amountPence;
@@ -17,7 +24,7 @@ export function roundTransfers(people: readonly Contribution[]): Transfer[] {
       if (recipient.net === 0) nextRecipient++;
     }
   }
-  return transfers;
+  return { transfers, leftOut };
 }
 
 // A preset amount or reference could be for a different round.

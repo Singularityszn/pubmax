@@ -7,7 +7,7 @@ import { useViewerSession } from "@/components/auth/useViewerSession";
 import { Button } from "@/components/ui/button";
 import { trackEvent } from "@/lib/analytics";
 import { authedActionJson } from "@/lib/authedFetch";
-import { conversationRowName, type ConversationDTO } from "@/lib/messages";
+import { conversationAcceptsMessages, conversationRowName, type ConversationDTO } from "@/lib/messages";
 import type { PubComparisonResultVenue } from "@/lib/pubComparison";
 import { comparisonPoll, comparisonShareText } from "@/lib/pubComparisonPresentation";
 import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
@@ -39,7 +39,7 @@ function PrivatePoll({ venues, handle }: { venues: PubComparisonResultVenue[]; h
         setMessage("Could not load your conversations. Try again.");
         return;
       }
-      setConversations(body.conversations ?? []);
+      setConversations((body.conversations ?? []).filter(conversationAcceptsMessages));
       setLoaded(true);
     } catch {
       if (!controller.signal.aborted) setMessage("Could not load your conversations. Try again.");

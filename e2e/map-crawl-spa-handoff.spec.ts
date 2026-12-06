@@ -23,8 +23,10 @@ test("a reused plain map adopts the saved walking route without reloading", asyn
   await page.goto("/map");
   await expect(routeStops).toHaveAttribute("data-route-stops", "0", { timeout: 60_000 });
   await expect(page.locator(".mapLoading")).toHaveCount(0, { timeout: 60_000 });
-  await page.getByRole("navigation", { name: "Site navigation" })
-    .getByRole("link", { name: "Plan", exact: true }).click();
+  // Plan has no desktop tab. The command palette is a client-side door, so the map stays mounted.
+  await page.keyboard.press("Control+k");
+  await page.getByRole("combobox", { name: "Search commands" }).fill("Start a plan");
+  await page.getByRole("option", { name: /Start a plan/ }).click();
   await expect(page).toHaveURL(/\/plan$/);
   await openPlanSuggestions(page);
   await describeFirstQuery(page).fill("Quiet in Clapham for 4, not pricey");
