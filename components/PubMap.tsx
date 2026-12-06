@@ -5890,7 +5890,7 @@ export default function PubMap({
               lane={activeMapDrinkLane}
               status={drinkIndexStatus}
               coverage={experienceLens === "all" ? drinkCoverage : undefined}
-              variant="sheet"
+              variant="sheet" twentyBuys={experienceLens === "all"}
               onChange={(lane) => {
                 changeDrinkLane(lane);
                 // Selecting a drink returns the map to its drink lanes.
