@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-
+import { readFileSync } from "node:fs";
 import { venue } from "@/__tests__/helpers/conciergeVenue";
 import type { ConciergeVenue } from "@/lib/concierge/rank";
 import type { CommunityPrice } from "@/lib/communityPrice";
@@ -7,7 +7,6 @@ import type { WhatsOnRow } from "@/lib/whatsOn";
 import type { DeskVenueRead } from "@/lib/ask/deskVenues.server";
 import type { Venue, VenuePrice } from "@/lib/venues";
 import type { VenueFeatureObservation, VenueFeatureSource } from "@/lib/venueFeatureEvidence";
-
 const state = {
   venues: [] as ConciergeVenue[],
   pricedVenues: [] as Venue[],
@@ -1805,28 +1804,38 @@ describe("report_occupancy", () => {
   });
 });
 
-
 describe("venue_prices read availability", () => {
   it.each([false, true])("requires a complete community read before estimating when degraded=%s", async (degraded) => {
     state.venues = [venue({ id: "unpriced-test-pub", name: "Unpriced Arms", cheapestPrice: null, zone: 2 })];
     state.prices = { prices: [], degraded };
     const result = await runAskTool("venue_prices", { venueId: "unpriced-test-pub" }, ctx());
-    expect(result.data).toMatchObject({
-      communityDegraded: degraded,
-      estimate: degraded ? null : { estimateGbp: 5.8, basis: "zone_median", sampleSize: 347 },
-    });
+    expect(result.data).toMatchObject({ communityDegraded: degraded });
+    const estimate = (result.data as { estimate: { estimateGbp: number; basis: string; sampleSize: number } | null }).estimate;
     if (degraded) {
+      expect(estimate).toBeNull();
       expect(result.degraded).toBe(true);
       expect(result.answerHint).toContain("could not be read");
       expect(result.answerHint).not.toContain("no corroborated");
       expect(result.cards[0]?.note).toContain("couldn't read");
       expect(result.cards[0]?.note).not.toContain("No recorded pint");
     } else {
-      expect(result.answerHint).toContain("pint £5.80.");
+      const index = JSON.parse(readFileSync("public/data/venues_slim.json", "utf8")) as {
+        rows: { id: string; zone?: number; kind?: string | null; measure?: string | null; priceSource?: string | null; cheapestPrice?: number | null }[];
+        chainPintVenueIds?: string[];
+      };
+      const pubs = index.rows.filter((row) => row.zone === 2 && (row.kind == null || row.kind === "pub")
+        && row.priceSource !== "Cheapest Pint" && typeof row.cheapestPrice === "number" && Number.isFinite(row.cheapestPrice));
+      expect(pubs.every((row) => row.measure == null || row.measure === "pint")).toBe(true);
+      const chainIds = new Set(index.chainPintVenueIds ?? []), prices = pubs.flatMap((row) => Array(chainIds.has(row.id) ? 1 : 10).fill(row.cheapestPrice as number) as number[])
+        .sort((a, b) => a - b);
+      expect(pubs.length).toBeGreaterThanOrEqual(10);
+      const middle = Math.floor(prices.length / 2);
+      const median = prices.length % 2 ? prices[middle]! : (prices[middle - 1]! + prices[middle]!) / 2;
+      expect(estimate).toMatchObject({ basis: "zone_median", estimateGbp: median, sampleSize: pubs.length });
+      expect(result.answerHint).toContain(`pint £${median.toFixed(2)}.`);
       expect(result.answerHint).not.toMatch(/estimate|recorded pint|Zone 2/i);
     }
   });
-
   it("retains recorded prices when a community read fails", async () => {
     state.venues = [venue({ id: "priced-test-pub", name: "Listed Arms", cheapestPrice: 5, zone: 2 })];
     state.prices = { prices: [], degraded: true };

@@ -88,10 +88,10 @@ describe("the band a figure wears", () => {
     expect(priceBandBasisFor({ city: null }).basis).toBe("all");
     expect(priceBandBasisFor({ city: "atlantis" }).basis).toBe("all");
     // A city pack below the sample floor has no terciles of its own.
-    expect(priceBandBasisFor({ city: "bath" }).basis).toBe("all");
+    expect(priceBandBasisFor({ city: "cambridge" }).basis).toBe("all");
     expect(priceBandBasisFor(LONDON).basis).toBe("city");
     expect(priceBandBasisFor({ city: " London " }).basis).toBe("city");
-    expect(priceBand(6.5)).toBe(priceBand(6.5, { city: "bath" }));
+    expect(priceBand(6.5)).toBe(priceBand(6.5, { city: "cambridge" }));
   });
 
   it("resolves a venue id to its city, and a London id to London", () => {
@@ -115,8 +115,8 @@ describe("the band a figure wears", () => {
       "priceBand-expensive",
     ]);
     expect(priceBandLegendLabel("cheap", LONDON)).toBe("£5.60 or less");
-    expect(priceBandLegendLabel("average", LONDON)).toBe("Over £5.60, up to £6.40");
-    expect(priceBandLegendLabel("expensive", LONDON)).toBe("Over £6.40");
+    expect(priceBandLegendLabel("average", LONDON)).toBe("Over £5.60, up to £6.45");
+    expect(priceBandLegendLabel("expensive", LONDON)).toBe("Over £6.45");
     expect(priceBandNote("expensive", LONDON)).toContain(
       `dearest third of ${thresholdsTable.cities.london.sampleSize} priced pubs`,
     );
@@ -125,10 +125,9 @@ describe("the band a figure wears", () => {
 
 describe("whose terciles a figure was cut against (F-21)", () => {
   // `basis` was returned and read by nothing, so a Manchester or Bristol figure
-  // was coloured against London's thresholds and the note called them the
-  // reader's own. Thin city packs and the national base use the dataset basis.
+  // was coloured against London's £5.15/£6.15 and the note called them the
+  // reader's own. Cities with enough recorded prices now use their own basis.
   const MANCHESTER_ID = "venue-mcr-abc12";
-  const THIN_CITY_ID = "venue-bat-abc12";
   const BASE_ID = "venue-uk-n251829660";
   const LONDON_ID = "venue-xjf3n0";
 
@@ -141,13 +140,13 @@ describe("whose terciles a figure was cut against (F-21)", () => {
   });
 
   it("reads the whole dataset for a city with no terciles of its own", () => {
-    expect(priceBandBasisFor(priceBandAreaForVenue(THIN_CITY_ID)).basis).toBe("all");
+    expect(priceBandBasisFor(priceBandAreaForVenue(MANCHESTER_ID)).basis).toBe("city");
     expect(priceBandBasisFor(priceBandAreaForVenue(BASE_ID)).basis).toBe("all");
     expect(priceBandBasisFor(priceBandAreaForVenue(LONDON_ID)).basis).toBe("city");
   });
 
   it("says so in the note rather than implying the pub's own city", () => {
-    for (const id of [THIN_CITY_ID, BASE_ID]) {
+    for (const id of [BASE_ID]) {
       const area = priceBandAreaForVenue(id);
       expect(priceBandBasisNoun(area)).toBe("priced pubs across every city we hold");
       expect(priceBandNote("cheap", area)).toContain(
@@ -161,9 +160,7 @@ describe("whose terciles a figure was cut against (F-21)", () => {
   });
 
   it("still paints a band, because the dataset is the honest fallback", () => {
-    // Removing the colour from every non-London pub would be a bigger claim
-    // than the finding supports: the thresholds are real prices somebody pays,
-    // and the note names the whole dataset as the comparison.
+    // A city with enough samples uses its own prices. The base uses all cities.
     expect(priceBand(4, priceBandAreaForVenue(MANCHESTER_ID))).toBe("cheap");
     expect(priceBand(9, priceBandAreaForVenue(BASE_ID))).toBe("expensive");
   });
@@ -175,9 +172,11 @@ describe("the shipped thresholds table", () => {
     expect(thresholdsTable).toEqual(rebuilt);
   });
 
-  it("holds each city with enough priced pubs", () => {
-    // These cities meet the sample floor in the rebuilt packs.
-    expect(Object.keys(thresholdsTable.cities)).toEqual(["liverpool", "london", "manchester"]);
+  it("publishes a city basis only when it meets the sample floor", () => {
+    expect(thresholdsTable.cities.london).toBeDefined();
+    for (const city of Object.values(thresholdsTable.cities)) {
+      expect(city.sampleSize).toBeGreaterThanOrEqual(MIN_PRICE_BAND_SAMPLE);
+    }
     expect(thresholdsTable.all.sampleSize).toBeGreaterThan(thresholdsTable.cities.london.sampleSize);
     expect(thresholdsTable.minSample).toBe(MIN_PRICE_BAND_SAMPLE);
     expect(thresholdsTable.all.sampleSize).toBeGreaterThanOrEqual(MIN_PRICE_BAND_SAMPLE);

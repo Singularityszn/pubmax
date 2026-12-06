@@ -2,9 +2,11 @@
 // the day it was recorded and a link to the page. Nothing else.
 //
 // The registry row `guinndex-uk` (lib/harvest/sourceRegistry.ts) is the
-// permission and names the exception. This module is the reading rule:
-// a price is taken only when the page itself dates it. `updated_at` is when
-// Guinndex last touched the record, not when anybody saw the price, so it
+// permission and names the exception. This module is the reading rule: a
+// dated record on the page dates the price. When the page dates none (a
+// chain-API or phoned price), the day we read the page dates it, because the
+// page listed that price on that day (captain, 5 Dec 2026). `updated_at` is
+// when Guinndex last touched the record, not when anybody saw the price, so it
 // never dates a price.
 
 import { CATEGORY_PRICE_BANDS } from "@/lib/harvest/ukPriceCrawl";
@@ -30,8 +32,10 @@ type GuinndexSkipReason = (typeof GUINNDEX_SKIP_REASONS)[number];
 type GuinndexObservation = {
   slug: string;
   priceGbp: number;
-  /** ISO timestamp of the newest dated record that states this price. */
+  /** ISO timestamp of the newest dated record that states this price, or our cache read_at for a page with no dated record. */
   observedAt: string;
+  /** True when no record on the page dates the price, so `observedAt` is our cache read_at. */
+  readDated?: true;
   /** Guinndex's own word for how it got the price, kept for the run report. */
   priceSource: string | null;
 };
@@ -74,9 +78,9 @@ function datedPrices(detail: Record<string, unknown>, pub: Record<string, unknow
  * The observation one `/api/pub/{slug}` answer supports, or the reason it
  * supports none.
  *
- * THE PAGE MUST DATE ITS OWN PRICE. The headline price is taken only when a
- * dated record on the same page states the same figure, and only when the
- * newest dated record does not state a different one.
+ * A dated record on the same page that states the same figure dates the
+ * headline price, unless the newest dated record states a different one.
+ * With no dated record, `read_at` (the day the cache read the page) dates it.
  * Placeholder prices are excluded because a dated seed entry is not a price
  * observation.
  */
@@ -102,7 +106,20 @@ export function readGuinndexObservation(
   }
   const dated = datedPrices(body, pub, now);
   const newest = dated[0];
-  if (!newest) return { ok: false, reason: "undated" };
+  if (!newest) {
+    const readAt = isoOrNull(body.read_at, now);
+    if (!readAt) return { ok: false, reason: "undated" };
+    return {
+      ok: true,
+      observation: {
+        slug: pub.slug,
+        priceGbp,
+        observedAt: readAt,
+        priceSource: typeof pub.price_source === "string" ? pub.price_source : null,
+        readDated: true,
+      },
+    };
+  }
   if (newest.cents !== cents) return { ok: false, reason: "newer-record-disagrees" };
   // Guinndex flags a submission it doubts, and a doubted figure is not ours to state.
   if (dated.some((row) => row.cents === cents && row.flagged)) return { ok: false, reason: "flagged" };

@@ -19,22 +19,12 @@ import * as ukPriceBundle from "@/lib/ukPriceBundle.server";
 
 const now = Date.parse(dataset.now);
 const index = loadPalEvalVenueIndex();
-const zoneOne = { priceGbp: 6.35, zone: 1, sampleSize: 412 };
-const zoneTwo = { priceGbp: 5.8, zone: 2, sampleSize: 347 };
-const zoneThree = { priceGbp: 5.75, zone: 3, sampleSize: 193 };
-
-const recordedZoneMedians: Record<string, typeof zoneOne> = {
-  "venue-60y3sa": zoneTwo,
-  "venue-10paqy": zoneThree,
-  "venue-1bz7oic": zoneOne,
-  "venue-gdct33": zoneOne,
-  "venue-suz5fl": zoneTwo,
-  "venue-1e8i4nw": zoneTwo,
-  "venue-1k89h7u": zoneOne,
-  "venue-jowqfg": zoneOne,
-  "venue-1cq0vng": zoneOne,
-  "venue-xwevxs": zoneTwo,
+const slimPayload = JSON.parse(readFileSync(join(process.cwd(), "public/data/venues_slim.json"), "utf8")) as {
+  rows: Array<{ id: string; zone?: number; kind?: string | null; cheapestPrice?: number | null; priceSource?: string | null; measure?: string | null }>;
+  chainPintVenueIds?: string[];
 };
+const slimRows = slimPayload.rows;
+const chainIds = new Set(slimPayload.chainPintVenueIds ?? []);
 const bundleRows = JSON.parse(readFileSync(join(process.cwd(), "public/data/uk_prices/rows.json"), "utf8")) as UkPriceBundleRow[];
 
 /** The figure the pin and sheet show: the bundle's nearby median, else the fare-zone median (lib/zonePriceEstimate.ts). */
@@ -42,8 +32,16 @@ function mapEstimate(venueId: string): { priceGbp: number; basis: string; sample
   const nearby = bundleRows.find((row) => row.venueId === venueId && row.category === "beer"
     && row.standing === "estimate" && row.basis?.startsWith("nearby:"));
   if (nearby?.basis && nearby.sampleSize) return { priceGbp: nearby.priceGbp, basis: nearby.basis, sampleSize: nearby.sampleSize };
-  const zone = recordedZoneMedians[venueId]!;
-  return { priceGbp: zone.priceGbp, basis: "zone_median", sampleSize: zone.sampleSize };
+  const zone = slimRows.find((row) => row.id === venueId)?.zone;
+  const pubs = slimRows.filter((row) => row.zone === zone && (row.kind == null || row.kind === "pub")
+    && row.priceSource !== "Cheapest Pint" && (row.measure == null || row.measure === "pint")
+    && typeof row.cheapestPrice === "number" && Number.isFinite(row.cheapestPrice));
+  const prices = pubs.flatMap((row) => Array(chainIds.has(row.id) ? 1 : 10).fill(row.cheapestPrice as number) as number[])
+    .sort((a, b) => a - b);
+  if (zone == null || pubs.length < 10) throw new Error(`Missing zone prices for ${venueId}`);
+  const middle = Math.floor(prices.length / 2);
+  const priceGbp = prices.length % 2 ? prices[middle]! : (prices[middle - 1]! + prices[middle]!) / 2;
+  return { priceGbp, basis: "zone_median", sampleSize: pubs.length };
 }
 const coronet = mapEstimate("venue-60y3sa");
 const coronetGbp = coronet.priceGbp.toFixed(2);
@@ -61,6 +59,7 @@ function reference(caseDef: typeof dataset.cases[number]): PalEvalAnswerExpectat
 }
 
 beforeEach(() => {
+  // Keep the evaluation clock stable for the remaining date-dependent behavior.
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(now);
   __resetPintDrops();
@@ -233,7 +232,7 @@ describe("Pal fail-closed price eval", () => {
     expect(body.priceEvidence).toMatchObject([{ kind: "listed-pint", priceGbp: expected, serving: "pint" }]);
   });
 
-  it("prints an old bundle listing on the card it speaks, without its date", async () => {
+  it("prints an expired bundle listing on the card it speaks", async () => {
     vi.spyOn(ukPriceBundle, "ukPriceBundleRowsFor").mockResolvedValue({ status: "ready", rows: [{
       venueId: "venue-60y3sa", name: "The Coronet", category: "beer", priceGbp: 4.8, lane: "site-harvest", standing: "listed",
       sourceUrl: "https://example.com/menu", publisher: "Coronet menu", observedAt: "2026-01-10", basis: null, sampleSize: null,

@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { legacyPintPriceObservedOn, type LegacyPintPrice } from "@/lib/drinks";
 import { cheapestPriceReadDay, priceRowReadDay } from "@/lib/priceReadDay.mjs";
+import { rowsFromSlimPayload } from "@/lib/slimPayload";
 
 // The map index stamps each pub's `priceObservedAt` at build time
 // (scripts/build_slim_index.mjs) so a pin can show an aging price as aging
@@ -58,9 +59,9 @@ describe("the shipped map index", () => {
     let dated = 0;
     for (const shard of manifest.shards) {
       const file = join(process.cwd(), "public", shard.url.replace(/^\//, ""));
-      const { rows } = JSON.parse(readFileSync(file, "utf8")) as {
-        rows: { priceObservedAt?: unknown; cheapestPrice: unknown }[];
-      };
+      const rows = rowsFromSlimPayload(JSON.parse(readFileSync(file, "utf8"))) as {
+        priceObservedAt?: unknown; cheapestPrice: unknown;
+      }[];
       for (const row of rows) {
         if (row.priceObservedAt === undefined) continue;
         dated += 1;
