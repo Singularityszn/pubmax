@@ -104,7 +104,7 @@ for (const width of [320, 390] as const) {
       await notNow.scrollIntoViewIfNeeded();
 
       const dock = page.locator(".mobileTabBar");
-      await expect(dock).toBeVisible();
+      await expect(dock).toBeHidden();
       await expect.poll(() => dock.evaluate((bar) => bar.closest("[inert]") !== null)).toBe(true);
       const dockLayer = await dock.evaluate((bar) => Number(getComputedStyle(bar).zIndex));
       const modalLayer = await dialog.evaluate((panel) => Number(getComputedStyle(panel.parentElement!).zIndex));

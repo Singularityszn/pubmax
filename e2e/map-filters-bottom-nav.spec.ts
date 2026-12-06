@@ -15,32 +15,16 @@ function primaryNav(page: Page) {
 }
 
 test.describe("map filters sheet and bottom navigation", () => {
-  test("primary tabs stay tappable above an open filters sheet", async ({ page }) => {
-    await page.clock.setFixedTime(new Date("2026-01-15T18:00:00Z"));
-    await page.goto("/map");
-
-    await (await mobileMapShellControl(page, "filters")).click();
-    const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="filters"]');
-    await expect(sheet).toBeVisible();
-
-    const tonight = primaryNav(page).getByRole("link", { name: "Vibes", exact: true });
-    await expect(tonight).toBeVisible();
-    await tonight.click({ force: false });
-
-    await expect(page).toHaveURL(/\/tonight$/);
-    await expect(sheet).toHaveCount(0);
-  });
-
-  test("Nearby dismisses the map filter sheet and exposes list search on the first tap", async ({ page }) => {
+  test("the filters sheet covers the tabs, and closing it returns them and list search", async ({ page }) => {
     await page.goto("/map");
     const filters = await mobileMapShellControl(page, "filters");
     await filters.click();
     const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="filters"]');
     await expect(sheet).toBeVisible();
-    const map = primaryNav(page).getByRole("link", { name: "Explore", exact: true });
-    await expect(map).toHaveAttribute("aria-current", "page");
-    await map.click();
+    await expect(primaryNav(page)).toBeHidden();
+    await sheet.getByRole("button", { name: /^Close / }).first().click();
     await expect(sheet).toHaveCount(0);
+    await expect(primaryNav(page).getByRole("link", { name: "Explore", exact: true })).toHaveAttribute("aria-current", "page");
     await openNearbyListFromMobileMap(page);
     await expect(page).toHaveURL(/\/nearby$/);
     const input = page.getByRole("searchbox", { name: "Search pubs or areas" });

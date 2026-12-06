@@ -66,7 +66,7 @@ test.describe("Nearby price evidence on a phone", () => {
 
 test.describe("mobile bottom-tab navigation", () => {
 
-  test("stays usable while the planner bottom sheet is open", async ({ page }) => {
+  test("leaves under the planner bottom sheet and returns when it closes", async ({ page }) => {
     await page.goto("/map");
 
     const nav = primaryNav(page);
@@ -76,8 +76,7 @@ test.describe("mobile bottom-tab navigation", () => {
     await openPlanFromMobileMap(page);
     await expect(page.locator(".appShell")).toHaveClass(/planning-open/, { timeout: 20_000 });
     await expect(page.locator(".mapDrawer.left")).toHaveClass(/open/);
-    await expect(nav).toHaveCSS("opacity", "1");
-    await expect(nav.locator(".mobileTabList")).toHaveCSS("pointer-events", "auto");
+    await expect(nav).toBeHidden();
 
     await page.getByRole("dialog", { name: "Plan a pub crawl" }).getByRole("button", { name: "Close and return to the map" }).click();
     await expect(page.locator(".appShell")).not.toHaveClass(/planning-open/);

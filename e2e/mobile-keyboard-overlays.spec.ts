@@ -21,44 +21,23 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-async function expectDockOwnsBottom(page: Page) {
-  await expect(page.locator(".mobileTabBar")).toHaveCSS("opacity", "1");
-  const report = await page.evaluate(() => {
-    const sheet = document.querySelector(".mobileSharedSheet")!.getBoundingClientRect();
-    const nav = document.querySelector(".mobileTabBar")!;
-    const band = getComputedStyle(nav, "::before");
-    const tab = nav.querySelector("a")!;
-    const t = tab.getBoundingClientRect();
-    const hit = document.elementFromPoint(t.left + t.width / 2, t.top + t.height / 2);
-    const bandTop = nav.getBoundingClientRect().bottom - Number.parseFloat(band.height);
-    return {
-      sheetTop: sheet.top,
-      sheetBottom: sheet.bottom,
-      bandTop,
-      bandPaint: band.backgroundColor,
-      gapOwner: Boolean(document.elementFromPoint(5, sheet.bottom + 2)?.closest(".mobileTabBar")),
-      tabOwnsTap: hit?.closest("a") === tab,
-      inert: Boolean(tab.closest("[inert]")),
-    };
-  });
-  expect(report.sheetTop).toBeGreaterThanOrEqual(0);
-  expect(Math.abs(report.sheetBottom - report.bandTop)).toBeLessThan(2);
-  expect(report.bandPaint).not.toBe("rgba(0, 0, 0, 0)");
-  expect(report.gapOwner).toBe(true);
-  expect(report.tabOwnsTap).toBe(true);
-  expect(report.inert).toBe(false);
+async function expectSheetOwnsBottom(page: Page) {
+  await expect(page.locator(".mobileTabBar")).toBeHidden();
+  const sheet = await page.locator(".mobileSharedSheet").boundingBox();
+  expect(sheet!.y).toBeGreaterThanOrEqual(0);
+  expect(Math.abs(sheet!.y + sheet!.height - page.viewportSize()!.height)).toBeLessThan(2);
 }
 
-test("venue and planner sheets preserve primary navigation and Enter submits", async ({ page }) => {
+test("venue and planner sheets reach the foot of the screen and Enter submits", async ({ page }) => {
   await page.setViewportSize({ width: 412, height: 844 });
   await page.goto(COMMUNITY_SHEET_FIXTURE_MAP_PATH);
   await expect(page.locator('.mobileSheetPortal[data-sheet-kind="venue"]')).toBeVisible();
-  await expectDockOwnsBottom(page);
+  await expectSheetOwnsBottom(page);
   await page.locator(".mobileSheetPortal .surfaceNavHome").click();
   const planner = page.locator('.mobileSheetPortal[data-sheet-kind="planner"]');
   await openPlanFromMobileMap(page);
   await expect(planner).toBeVisible();
-  await expectDockOwnsBottom(page);
+  await expectSheetOwnsBottom(page);
   const query = page.locator("#mobile-plan-query");
   await expect(query).toHaveAttribute("enterkeyhint", "go");
   await query.fill("Quiet in Soho");

@@ -463,15 +463,11 @@ html:has(.appShell) {
     outline-offset: 2px;
   }
 
-  /* Stop above the primary tab bar so bottom-nav taps are never swallowed by
-     the scrim or sheet body (QA H02). --z-tabbar still lifts the bar when a
-     modal shares the band; this clip is what makes hit-testing honest. */
+  /* An open sheet reaches the foot of the screen and the tab bar stands down
+     under it (components/nav/mobileNav.css), as the prototype draws it (#3913). */
   .mobileSheetPortal {
     position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px));
+    inset: 0;
     z-index: var(--z-overlay-top);
     /* Full height stops below this band (useSheetHeightDrag reads it). */
     padding-top: var(--sheet-top-reserve);
@@ -480,9 +476,6 @@ html:has(.appShell) {
        venue sheet and a second pin tap never reaches the canvas. */
     pointer-events: none;
   }
-  body:has(.mobileTabBar.isKeyboardHidden) .mobileSheetPortal { bottom: 0; }
-  /* Every map sheet leaves the primary destinations reachable. The dock
-     paints its full reserved band, so live map cannot peek between them. */
   .mobileSheetScrim {
     position: absolute;
     inset: 0;
@@ -505,12 +498,9 @@ html:has(.appShell) {
      natively: short content hugs (box = header+body+footer natural height); tall
      content caps at --sheet-cap and the body (the only shrinkable child) scrolls
      while header/footer stay pinned, except in the cramped fallback below.
-     The box's visible bottom edge is the viewport bottom within the portal
-     (bottom:0). The portal itself stops above
-     the primary tab bar (see .mobileSheetPortal), so NO --mobile-map-dock-clearance
+     The box's bottom edge is the foot of the screen. NO --mobile-map-dock-clearance
      is reserved inside the sheet (that phantom band was the five-patch void).
-     The portal's own bottom offset already carries the safe-area inset, so the
-     last element (footer for venue, body for the others) keeps a plain gutter. */
+     The sheet pads its own foot by the home-indicator inset. */
   /* The sheet takes focus on open so assistive technology lands inside it, but
      it is a container, not a control, so it never draws a focus ring of its
      own. The controls inside keep theirs. */
@@ -524,8 +514,6 @@ html:has(.appShell) {
     pointer-events: auto;
     display: flex;
     flex-direction: column;
-    /* Absolute inside the clipped .mobileSheetPortal — fixed would escape to the
-       viewport bottom and swallow primary-tab taps (QA H02). */
     position: absolute;
     left: 0;
     right: 0;
@@ -535,6 +523,7 @@ html:has(.appShell) {
     max-width: none;
     height: auto;
     max-height: var(--sheet-cap);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
     border: 1px solid var(--sheet-material-border);
     background: var(--sheet-material);
@@ -633,8 +622,8 @@ html:has(.appShell) {
     overflow-y: auto;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
-    /* The portal reserves the dock below the sheet. Keep the final body row
-       clear of the sheet edge and make focus scrolling use the same gutter. */
+    /* Keep the final body row clear of the sheet edge and make focus
+       scrolling use the same gutter. */
     padding: 8px 16px 16px;
     scroll-padding-block: 8px 16px;
   }
