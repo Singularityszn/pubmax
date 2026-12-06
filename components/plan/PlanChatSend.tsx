@@ -12,6 +12,7 @@ import { newMessageClientId } from "@/lib/messageComposer";
 import { readMessagesInbox } from "@/lib/messagesInboxClient";
 import { PLAN_CHAT_SENT_EVENT, planChatHref, readPlanChatSent, rememberPlanChatSent } from "@/lib/planChatSent";
 import { normalizeHandle } from "@/lib/profiles";
+import { discardBody } from "@/lib/responseBody";
 import { safeLocalStorage } from "@/lib/safeStorage";
 
 const SEND_FAILED_LINE = "Could not send the plan. Try again.";
@@ -70,6 +71,7 @@ export default function PlanChatSend({ planId }: { planId: string }) {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ action: "send", handle, body: "", planId, clientMessageId: newMessageClientId() }),
       }, { requiresIdentity: true });
+      discardBody(response);
       if (!response.ok) throw new Error(String(response.status));
       rememberPlanChatSent(safeLocalStorage(), user.id, planId, chat.id);
       router.push<string>(planChatHref(chat.id, planId));
