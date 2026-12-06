@@ -27,13 +27,14 @@ import { ThreadLoading, ThreadLoadingShell } from "@/components/messages/Message
 import MessageContactCard from "@/components/messages/MessageContactCard";
 import MessageConfirmDialog from "@/components/messages/MessageConfirmDialog";
 import MessageContactPicker from "@/components/messages/MessageContactPicker";
-import MessageEventCard from "@/components/messages/MessageEventCard";
+import MessagePlanCard from "@/components/messages/MessagePlanCard";
 import MessageEventPicker from "@/components/messages/MessageEventPicker";
 import MessagePhoto from "@/components/messages/MessagePhoto";
 import MessagePhotoRecoveryNotice from "@/components/messages/MessagePhotoRecoveryNotice";
 import { useMessageInputSize } from "@/components/messages/useMessageInputSize";
 import MessagePollCard from "@/components/messages/MessagePollCard";
 import MessagePollComposer from "@/components/messages/MessagePollComposer";
+import MessageQuickReplies from "@/components/messages/MessageQuickReplies";
 import { MessageBody, ThreadReadRecovery, sameThreadReadKey, assertOlderMessagePage, retainedThreadHead, type ThreadState, type ThreadReadKey, type ThreadHead } from "@/components/messages/MessageThreadRead";
 import MessageThreadMenu from "@/components/messages/MessageThreadMenu";
 import MessageNotificationSettings from "@/components/messages/MessageNotificationSettings";
@@ -859,7 +860,7 @@ export default function MessageThread({
     }
     if (attachment.kind === "venue") return <MessageVenueCard card={attachment.card} />;
     if (attachment.kind === "contact") return <MessageContactCard card={attachment.card} />;
-    if (attachment.kind === "event") return <MessageEventCard card={attachment.card} />;
+    if (attachment.kind === "event") return <MessagePlanCard planId={attachment.planId} card={attachment.card} />;
     return (
       <MessagePollCard
         poll={attachment.poll}
@@ -1063,7 +1064,7 @@ export default function MessageThread({
       <div className="composerDock">
         <MessagePhotoRecoveryNotice activeConversationId={conversationId} />
         {renderPickerRegion()}
-
+        <MessageQuickReplies messages={messages} hidden={Boolean(draft || pending || picking || preparationProgress)} disabled={sending || preparing} onSend={(text) => { setMobileAttachOpen(false); void send(text); }} />
         <div className="composer">
           <div className="composerControls">
             {/* THE SHEET IS THE ONE HOME FOR EVERY KIND, at every width: five
