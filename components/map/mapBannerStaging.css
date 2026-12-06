@@ -99,11 +99,15 @@ body:has(.mapConciergeAsk--open) .palSummon {
     display: none;
   }
 
-  /* The Retry card holds Tonight's place in the order, like the chip. */
+  /* The Retry card holds Tonight's place in the order, like the chip. The map
+     toast (a failed Pint Drops read or a pub lookup note) shares their row
+     under the toolbar, so they wait for it too. */
   .mapStage:has(.cityStatusBanner) .tonightLaneCollapsed,
   .mapStage:has(.citySuggestBanner) .tonightLaneCollapsed,
   .mapStage:has(.cityStatusBanner) .tonightLane--error:not(.tonightLane--sheet),
-  .mapStage:has(.citySuggestBanner) .tonightLane--error:not(.tonightLane--sheet) {
+  .mapStage:has(.citySuggestBanner) .tonightLane--error:not(.tonightLane--sheet),
+  .mapStage:has(> .ukPlaceArrival) .tonightLaneCollapsed,
+  .mapStage:has(> .ukPlaceArrival) .tonightLane--error:not(.tonightLane--sheet) {
     display: none;
   }
 
