@@ -75,7 +75,6 @@ describe("pintLaneEvidence", () => {
   it("names no figure that has not earned the map", () => {
     const unearned = [
       { lane: "provisional", provisionalPrice: 3, observedAt: "2026-12-04T18:00:00.000Z" },
-      { lane: "aged", agedPrice: 3, observedAt: "2026-01-04T18:00:00.000Z" },
       { lane: "estimate", estimate: { priceGbp: 3 } },
     ] as VenuePriceLane[];
     for (const lane of unearned) expect(pintLaneEvidence(lane)).toBeNull();

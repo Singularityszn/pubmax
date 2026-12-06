@@ -66,10 +66,6 @@ const HELD: Array<{
     trust: "logged-once", figure: "£4.70",
   },
   {
-    name: "aged", lane: { lane: "aged", agedPrice: 4.7, observedAt: "2026-07-01T12:00:00.000Z" },
-    trust: "aged-out", figure: "£4.70",
-  },
-  {
     name: "disputed", lane: {
       lane: "disputed", split: { prices: [4.5, 4.7], reporters: 2 }, observedAt: NOW,
     },

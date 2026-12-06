@@ -158,7 +158,6 @@ function overviewFor(dropReadStatus: VenueDropReadStatus): HTMLElement {
       latestPintDropAt: null,
       confirmedPrice: null,
       provisionalPrice: null,
-      agedPrice: null,
       disputedPrice: null,
       dropReadStatus,
       communityPrices,

@@ -88,8 +88,6 @@ type VenueInspectorProps = {
   confirmedPrice?: ConfirmedPriceInput | null;
   /** A pint report that has NOT earned the map, for the price area. */
   provisionalPrice?: ProvisionalPriceInput | null;
-  /** A public pint report PAST the window, for the price area alone. */
-  agedPrice?: ProvisionalPriceInput | null;
   /** The figures this pub's drinkers DISAGREE about, for the price
    *  area alone. Two prices reach no band and no pin figure. */
   disputedPrice?: DisputedPriceInput | null;
@@ -201,7 +199,6 @@ export default function VenueInspector({
   latestPintDropAt,
   confirmedPrice,
   provisionalPrice,
-  agedPrice,
   disputedPrice,
   shareLoggedPintGbp = null,
   shareLoggedAt = null,
@@ -502,7 +499,6 @@ export default function VenueInspector({
         latestPintDropAt={latestPintDropAt}
         confirmedPrice={confirmedPrice}
         provisionalPrice={provisionalPrice}
-        agedPrice={agedPrice}
         disputedPrice={disputedPrice}
         // Where this pub's own drop read got to, so the price area can tell a
         // pub nobody has logged from one we could not look at (F-8).

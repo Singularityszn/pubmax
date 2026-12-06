@@ -1037,42 +1037,6 @@ export function uncheckedPriceDrop<D extends SummaryDrop>(
   return best;
 }
 
-// The freshest public priced organic drop when no stronger lane speaks, or null.
-//
-// The weakest read of the drop lane, beside the ones above. It reaches no
-// band, no bucket, no pin figure and no pin mark. What it still is, is a
-// VISIBLE PUBLIC DROP: the sheet's own drop list
-// prints it, and a price area that says "No price yet" above that list
-// is telling the reader two things about one pub (captain's cut, 5 Sept 2026:
-// that regression may never return). The sheet keeps the figure
-// (lib/venuePriceLane.ts, the `aged` lane).
-//
-// Answers null while any stronger read is speaking, so one pub never offers
-// two figures. Ties keep the earlier (newest-first) drop, matching the store's
-// ordering.
-export function agedPriceDrop<D extends SummaryDrop>(
-  drops: readonly D[],
-  now: number = Date.now(),
-): D | null {
-  if (
-    authoritativePriceDrop(drops, now) ||
-    provisionalPriceDrop(drops, now) ||
-    uncheckedPriceDrop(drops, now)
-  ) {
-    return null;
-  }
-  let best: D | null = null;
-  let bestAt = Number.NEGATIVE_INFINITY;
-  for (const drop of drops) {
-    if (!isPintPricedDrop(drop)) continue;
-    const at = observationOrderOf(drop.createdAt, now);
-    if (best && at <= bestAt) continue;
-    best = drop;
-    bestAt = at;
-  }
-  return best;
-}
-
 // The venues whose drop lane holds a pint report that has NOT
 // earned the map — the drop-side feeder for the provisional mark
 // (provisionalCommunityPriceVenueIds seam). VISIBILITY without AUTHORITY: a

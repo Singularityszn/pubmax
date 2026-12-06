@@ -172,8 +172,7 @@ export function parseUkPlaceMapArrival(
     !Number.isFinite(lng) ||
     !inUkBounds(lat, lng) ||
     // A point inside a curated city IS that city: answering it as an uncovered
-    // place prints "no prices logged here yet" over live priced pins and
-    // strips the chrome that does answer there.
+    // place strips the chrome that does answer there.
     enabledCityContainingPoint(lat, lng) !== null
   ) {
     return null;

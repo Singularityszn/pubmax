@@ -10,6 +10,7 @@ import { Chip } from "@/components/ui/chip";
 import { IconButton } from "@/components/ui/icon-button";
 import { samePathWithQuery } from "@/lib/appLink";
 import { useClientReady } from "@/lib/useClientReady";
+import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 import { PubPalMascot } from "./PubPalMascot";
 import PalSignInGate from "./PalSignInGate";
@@ -51,23 +52,16 @@ function PalSheetDialog() {
   const close = () => router.back();
 
   useFocusTrap(true, sheetRef);
+  // Capture, so the map's own Escape under the sheet does not also step back.
+  useDismissOnEscape(true, close, sheetRef, true);
   useEffect(() => {
     // Focus lands on the sheet, not on Close, so no ring paints on open.
     const frame = requestAnimationFrame(() => {
       const sheet = sheetRef.current;
       if (sheet && !sheet.contains(document.activeElement)) sheet.focus({ preventScroll: true });
     });
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      router.back();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [router]);
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
   function ask(question: string): void {
     const trimmed = question.trim();
