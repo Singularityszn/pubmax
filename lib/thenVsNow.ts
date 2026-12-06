@@ -330,28 +330,30 @@ function priceRecordDate(value: unknown, now: number): string | null {
 
 type SelectedPriceRecord = { stamp: VenuePriceStamp; report: VenuePriceStoryDrop | null };
 
+// An expired listing moves out of cheapestPrice. The pin and Overview still show it.
+function oldListedPriceRecord(venue: Venue, now: number): SelectedPriceRecord | null {
+  const old = venueOldListedPrice(venue, venueBundlePrices(venue), now);
+  return old ? {
+    report: null,
+    stamp: {
+      gbp: old.priceGbp,
+      provenance: "sourced",
+      label: "Price on record",
+      evidence: {
+        drink: old.drinkLabel?.trim() || null,
+        serving: old.servingSize?.trim() || old.measure?.trim() || null,
+        publisher: old.publisher?.trim() || null,
+        sourceUrl: firstHttp(old.sourceUrl) || null,
+        recordedAt: priceRecordDate(old.observedAt, now),
+        dateKind: "read",
+      },
+    },
+  } : null;
+}
+
 function selectedPriceRecord(venue: Venue, drops: VenuePriceStoryDrop[], now: number): SelectedPriceRecord | null {
   const gbp = venue.cheapestPrice;
-  if (!isFiniteNumber(gbp)) {
-    // An expired listing moves out of cheapestPrice. The pin and Overview still show it.
-    const old = venueOldListedPrice(venue, venueBundlePrices(venue), now);
-    return old ? {
-      report: null,
-      stamp: {
-        gbp: old.priceGbp,
-        provenance: "sourced",
-        label: "Price on record",
-        evidence: {
-          drink: old.drinkLabel?.trim() || null,
-          serving: old.servingSize?.trim() || old.measure?.trim() || null,
-          publisher: old.publisher?.trim() || null,
-          sourceUrl: firstHttp(old.sourceUrl) || null,
-          recordedAt: priceRecordDate(old.observedAt, now),
-          dateKind: "read",
-        },
-      },
-    } : null;
-  }
+  if (!isFiniteNumber(gbp)) return oldListedPriceRecord(venue, now);
 
   // A refresh owns the amount even when a dataset row has the same number.
   // The refresh contract records no drink or serving.
