@@ -140,6 +140,15 @@ describe("filterMapVenues", () => {
     expect(result).toHaveLength(0);
   });
 
+  it("reads a drink word or a price cap as a view, never as a name that empties the map", () => {
+    const ale = slimPin({ id: "ale", name: "The Ale House", filterHints: { ...slimPin().filterHints!, searchText: "the ale house" } });
+    const hits = (query: string) => filterMapVenues([slimPin(), ale], { ...initialFilters, query }, () => false).map((venue) => venue.id);
+    expect(hits("guinness under £5")).toEqual(["venue-scraped", "ale"]);
+    expect(hits("wine mayflower")).toEqual(["venue-scraped"]);
+    expect(hits("the ale house")).toEqual(["ale"]);
+    expect(hits("wine nomatch")).toEqual([]);
+  });
+
   it("keeps non-pub anchors out of the maximum pint price filter", () => {
     const filters = { ...initialFilters, maxPrice: 8 };
     const bar = slimPin({
