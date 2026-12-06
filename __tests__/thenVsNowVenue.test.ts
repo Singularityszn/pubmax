@@ -15,6 +15,7 @@ import {
 import { groupVenuePrices, type Venue, type VenuePrice } from "@/lib/venues";
 import type { Provenance } from "@/lib/curation";
 import { bundledReadDay } from "@/__tests__/helpers/pintDatasetClock";
+import { withCurrentListing } from "@/lib/slimPayload";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const NOW = Date.parse("2026-10-15T12:00:00.000Z");
@@ -548,6 +549,21 @@ describe("computeVenuePriceStory", () => {
     expect(story.inflation).toBeNull();
     expect(story.deltaGbp).toBeNull();
     expect(story.pct).toBeNull();
+  });
+
+  it("shows an expired listing's figure, as the pin and Overview do", () => {
+    // The Esquire House slim row: Guinndex read a £3.00 pint on 5 April 2026.
+    const at = Date.parse("2026-12-06T12:00:00.000Z");
+    const venue = v(withCurrentListing({
+      id: "venue-glw-9w6eeu", name: "The Esquire House", cheapestPrice: 3, cheapestPint: "Guinness",
+      measure: "pint", priceSource: "Guinndex", priceObservedAt: "2026-04-05",
+    }, at) as Venue);
+    const story = computeVenuePriceStory(venue, [], at);
+    expect(story.isEmpty).toBe(false);
+    expect(story.baseline?.gbp).toBe(3);
+    const markup = renderToStaticMarkup(createElement(VenuePriceStory, { venue, drops: [] }));
+    expect(markup).toContain("£3.00");
+    expect(markup).not.toContain("No prices on record");
   });
 
   it("shows a baseline-only story with no delta when there is no community price", () => {

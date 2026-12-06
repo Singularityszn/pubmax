@@ -280,9 +280,14 @@ export function warmMapRoute<T extends string>(
 /**
  * Arriving ON the map: warm only the MapLibre canvas module.
  *
+ * The map shell passes its own `import()` of the canvas. Turbopack builds an
+ * `import()` for the modules already loaded where it is written, and this file
+ * also loads on every route through the tab bar, so a canvas import written
+ * here would download again the modules the map shell has already loaded.
+ *
  * See docs/rules/lib-venues-areas-listings-and-nights.md for the data warming contract.
  */
-export function warmMapFirstPaint(): void {
+export function warmMapFirstPaint(load: () => Promise<unknown>): void {
   if (typeof window === "undefined") return;
   scheduleMapCanvasWarmup({
     navigator: typeof navigator !== "undefined" ? navigator : undefined,
@@ -295,13 +300,13 @@ export function warmMapFirstPaint(): void {
         callback();
       }
     },
-    load: () => import("@/components/PubMapCanvas"),
+    load,
     state: mapCanvasWarmState,
   });
 }
 
 /** Convenience: first-paint warm for a known city id. */
-export function warmCityMapFirstPaint(cityId: string): void {
+export function warmCityMapFirstPaint(cityId: string, load: () => Promise<unknown>): void {
   void cityId;
-  warmMapFirstPaint();
+  warmMapFirstPaint(load);
 }

@@ -62,7 +62,6 @@ Categories:
 | weatherSnapshotStore | 183 | factory-ready | Same shape as walkRouteStore; cron-written weather cache. |
 | areaDemandStore | 172 | factory-ready | Same shape family (comment on walkRouteStore names it as a sibling). |
 | checkInStore | 185 | factory-ready | |
-| feedFreshnessStore | 131 | factory-ready | |
 | followStore | 279 | factory-ready | |
 | nightProfileStore | 159 | factory-ready | |
 | notificationsStore | 390 | factory-ready | |

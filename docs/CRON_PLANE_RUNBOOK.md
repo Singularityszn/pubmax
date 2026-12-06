@@ -1,9 +1,8 @@
 # Production cron plane - owner runbook
 
 Vercel Cron keeps live data fresh and removes expired Social media.
-Freshness jobs cover weather, all bounded What's-On lanes, Night Signal
-candidates, and a rotating UK city pub-enrichment sweep. No job fabricates data
-or reports false success.
+Freshness jobs cover weather, all bounded What's-On lanes, and a rotating UK
+city pub-enrichment sweep. No job fabricates data or reports false success.
 
 Area news is a committed research snapshot, not a Vercel cron lane. The
 [area-news refresh runbook](./AREA_NEWS_REFRESH_RUNBOOK.md) owns its local
@@ -32,12 +31,10 @@ maxDuration against its route file.
 | `GET /api/cron/refresh-weather` | `0 */6 * * *` | 01:00·07:00·13:00·19:00 / 00:00·06:00·12:00·18:00 | Fetch Open-Meteo for every night area → durable `weather_snapshots` store | 60s |
 | `GET /api/cron/refresh-whats-on` | `30 5 * * *` and `0 15 * * *` | **06:30** and **16:00** / 05:30 and 15:00 | Refresh `whats_on_listings` through the [bounded lanes and official events](#which-keys-enable-each-job). Readers prefer eligible durable rows and fall back to eligible bundled rows | 60s |
 | `GET /api/cron/freshness-audit` | `30 6 * * *` | 07:30 / 06:30 | Read the freshness spine and report stale feeds and unresolvable feeds separately. See [failure posture](#failure-posture-never-fake-success) for alert delivery. | 30s |
-| `GET /api/cron/refresh-night-signals` | `15 5 * * *` | 06:15 / 05:15 | Exa sweep for PENDING Night Signal candidates + freshness stamp — never publishes; human review still gates the feed | 60s |
 | `GET /api/cron/enrich-city-pubs` | `15 3 * * *` | 04:15 / 03:15 | Rotating official-page discovery for the night's primary UK city (`lib/searchProvider.server.ts` selects Exa or Tavily; `lib/tavilyPubEnrichment.server.ts` owns rotation, caps, and Bristol spillover) - structured observations to logs only; a function cannot commit repository files | 120s |
 | `GET /api/cron/reconcile-price-trust` | `*/10 * * * *` | Every 10 minutes | Retry queued price-trust events and account credits, then await the [price-alert scan and retries](WEB_PUSH.md#price-alerts). Pending work and delivery failures affect the response | 30s |
 | `GET /api/cron/purge-social-media` | `*/10 * * * *` | Every 10 minutes | Remove expired stories, unused video uploads and orphaned or detached photos | 30s |
 | `GET /api/cron/expire-see-again` | `35 4 * * *` | 05:35 / 04:35 | Delete expired See Again entries and alert operations if cleanup fails | 30s |
-| `GET /api/cron/payday-pint` | `0 9 * * 5` | Friday 10:00 / Friday 09:00 | Prepare and send the weekly payday pint email only when its delivery flags and sender settings are configured | 300s |
 | `GET /api/cron/step-out-nudge` | `0 16 * * 4` | Thursday 17:00 / Thursday 16:00 | Send the weekly Step Out push to opted-in subscribers who are owed one, at most one a week per subscription | 60s |
 | `GET /api/cron/cheap-pint-ping` | `0 16,17 * * 1-5` | Weekdays 17:00·18:00 / weekdays 16:00·17:00 | Send the one-time cheap-pint push to opted-in accounts with a grounded listed price. Two UTC runs cover both halves of the year: the route sends only in the 17:00 London hour, so the 18:00 BST and 16:00 GMT runs skip | 60s |
 | `GET /api/cron/harvest-refresh` | `0 5 * * 1` | Monday 06:00 / Monday 05:00 | Weekly first-party London harvest under `HARVEST_CRON_REQUEST_BUDGET`; the run report goes to logs only, because `npm run harvest:run` owns the durable files. Without `FIRECRAWL_API_KEY` every source is skipped | 300s |
@@ -104,8 +101,7 @@ own observation times and bundled files remain the fallback.
 |---|---|---|---|
 | **Weather** | Open-Meteo | **none** (keyless) | Always runs. No skip branch. |
 | What's-On — bounded lanes | Question One, OpenFootball, existing first-party definitions and bundled venue inputs | Keyless baseline. Optional sport keys are in [`.env.example`](../.env.example). | Cron refreshes quiz, music, and sport into `whats_on_listings`. It clears stored deal rows because it reads no deal source. A failed lane leaves its prior rows unchanged. Broader Exa / Firecrawl harvest remains a separate recovery path. |
-| What's-On — events vertical | Ticketmaster / Skiddle | `TICKETMASTER_API_KEY`, `SKIDDLE_API_KEY` | Cron persists live rows to `whats_on_listings`. Without an official provider key, that event lane is skipped while bounded lanes can still refresh. Skiddle also needs **written commercial approval** (email dev@skiddle.com) and `SKIDDLE_BRAND_ASSET_PRESENT`. |
-| **Night Signals — candidates** | Exa | `EXA_API_KEY` | Cron logs the absent key and no-op skips; candidates stay wherever the last sweep left them. |
+| What's-On — events vertical | Ticketmaster | `TICKETMASTER_API_KEY` | Cron persists live rows to `whats_on_listings`. Without an official provider key, that event lane is skipped while bounded lanes can still refresh. |
 | **UK city pub enrichment** | Exa through Vercel AI Gateway, with Tavily fallback (discovery only - never provenance; see `data/price_sources.json`) | `SEARCH_PROVIDER`, `AI_GATEWAY_API_KEY` or automatic Vercel OIDC, `SEARCH_GATEWAY_MAX_CALLS`, `TAVILY_API_KEY` | Defaults to Exa. Missing Gateway credentials or a failed Gateway request fall back loudly when Tavily is configured. Explicit Tavily selection requires `TAVILY_API_KEY` and does not use Exa. When the selection has no configured provider or fallback, the cron is an honest no-op. Set server-only values as Vercel secrets. |
 
 Provider-key failures follow the table above. A missing key never produces fake
@@ -126,56 +122,11 @@ machine staleness budget, like reviewed `night_signals`, so the freshness audit
 reads `untracked` rather than `stale` until a human publishes through
 `scripts/refresh_prices.mjs`.
 
-Night Signal candidate ingestion is separately machine-scheduled. It never
-publishes: the sweep may write only PENDING rows, and a person is the only thing
-that advances one. For that reason the reviewed feed is registered as episodic
-and has no machine staleness budget.
-
-### Reviewing Night Signal candidates
-
-The sweep stores each candidate in `public.night_signal_claims` (migration 0034)
-as `review_state = 'pending'`, and its own lease and retry state in
-`public.night_signal_ingest_checkpoint` (migration 0146). The moderator door is
-`/api/admin/night-signals`, gated by the same `ADMIN_TOKEN` credential as every
-other `/api/admin` route. It replaces the git-PR staging flow of
-`scripts/ingest_night_signal_candidates.mjs`, which a serverless function cannot
-run.
-
-Read the queue, then advance one candidate:
-
-```bash
-# What is waiting, plus the sweep's deferred and terminal queries.
-curl -s -H "x-admin-token: $ADMIN_TOKEN" \
-  https://pubmaxxing.com/api/admin/night-signals?status=pending | jq
-
-# Approve one. `authority` is operations (default) or editorial.
-curl -s -X POST -H "x-admin-token: $ADMIN_TOKEN" -H 'content-type: application/json' \
-  -d '{"action":"approve","id":"<candidate id>","authority":"editorial"}' \
-  https://pubmaxxing.com/api/admin/night-signals | jq
-
-# Or refuse it. Neither decision can be taken twice: the second answers 409.
-curl -s -X POST -H "x-admin-token: $ADMIN_TOKEN" -H 'content-type: application/json' \
-  -d '{"action":"reject","id":"<candidate id>"}' \
-  https://pubmaxxing.com/api/admin/night-signals | jq
-
-# A query the attempt cap refused is requeued here, and only here.
-curl -s -X POST -H "x-admin-token: $ADMIN_TOKEN" -H 'content-type: application/json' \
-  -d '{"action":"requeue"}' https://pubmaxxing.com/api/admin/night-signals | jq
-```
-
-Four things the door will refuse, each with its own code: an unknown candidate
-(`404 NOT_FOUND`), a second decision (`409 ALREADY_REVIEWED`, naming the
-standing one), a candidate whose own `expiresAt` has passed
-(`422 CANDIDATE_EXPIRED`, because approving it would publish nothing), and
-`authority: "automated"` (`400 INVALID_REQUEST`, because this door exists to
-record that a person decided).
-
-An approved, in-window candidate joins `GET /api/night-signals` beside the
-committed snapshot. The policy lives in `lib/nightSignalReview.ts`; the store is
-`lib/nightSignalStore.server.ts`.
-
-Snapshot push delivery is a separate authenticated action. The
-[push runbook](WEB_PUSH.md#night-signal-broadcasts) owns its command and outcome rules.
+The reviewed `night_signals` snapshot has no machine schedule. A person publishes
+it with `scripts/refresh_night_signal_claims.mjs`, and plan generation reads the
+committed `public/data/night_signals/latest.json`. For that reason the feed is
+registered as episodic and has no machine staleness budget. There is no
+candidate sweep and no review route.
 
 ---
 
@@ -217,8 +168,8 @@ The **full** generic What's-On ingest still cannot run inside a serverless cron:
   in the tree so it can resume when Actions billing returns. It is not the
   live path; Vercel Cron is the reliable refresh path.
 
-The events vertical **does** run in this function: Ticketmaster and Skiddle
-already have an in-function provider (`lib/events/liveProvider.ts`). The cron
+The events vertical **does** run in this function: Ticketmaster already has an
+in-function provider (`lib/events/liveProvider.ts`). The cron
 writes those rows to `whats_on_listings` (migration `0119`). Readers prefer
 that store and fall back to bundled `public/data/whats_on` files. The cron does
 not stamp combined `feed_freshness`; each durable row carries its own observed
@@ -246,7 +197,7 @@ would only duplicate the live path. Same for `/api/last-train` and friends
   status, and duration. A `200` with `{ ok: true, ... }` body is success.
 - **Logs**: filter Runtime Logs for the tags
   `[cron:refresh-weather]`, `[cron:refresh-whats-on]`, `[cron:freshness-audit]`,
-  `[cron:refresh-night-signals]`, `[cron:enrich-city-pubs]`.
+  `[cron:enrich-city-pubs]`.
   - Weather success: `wrote N observations at <iso> (skipped M)`.
   - What's-On success: `persisted N rows at <iso>` with per-kind counts in
     the response.
@@ -258,7 +209,6 @@ would only duplicate the live path. Same for `/api/last-train` and friends
     A run of unresolvable feeds usually means the function shipped without its
     data files, so check `outputFileTracingIncludes` in `next.config.mjs` before
     suspecting the feeds.
-  - Night Signals success: `swept N pending candidate(s) at <iso>`.
   - City enrichment success: a `[city-enrichment]` JSON line with
     `primaryCity`, per-city `cityRuns`, cursor, selected provider,
     queries/credits spent, Gateway calls, Gateway model, estimated tokens,

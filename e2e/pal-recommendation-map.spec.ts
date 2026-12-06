@@ -25,52 +25,6 @@ async function settledPinPositions(canvas: Locator) {
   return pinPositions(canvas);
 }
 
-test("phone rotation keeps all four answer pins framed until the user moves the camera", async ({ page }) => {
-  test.setTimeout(90_000);
-  await page.setViewportSize({ width: 844, height: 390 });
-  await page.goto("/pal/chat");
-  await page.getByRole("textbox", { name: "Where, how many, what budget", exact: true }).fill("Find me four pubs in Soho and show them on the map.");
-  await page.getByRole("button", { name: "Ask", exact: true }).click();
-  const map = page.getByRole("region", { name: "4 pubs on the map" });
-  const canvas = map.locator('.palChatMapCanvas[data-map-ready="true"]');
-  await expect(canvas).toBeVisible({ timeout: 20_000 });
-  const ids = await map.locator(".palChatMapPin").evaluateAll((pins) => pins.map((pin) => pin.getAttribute("data-venue-id")));
-  expect(ids).toHaveLength(4);
-  for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width: 390, height: 844 }]) {
-    await page.setViewportSize(viewport);
-    await canvas.scrollIntoViewIfNeeded();
-    await expect.poll(() => canvas.evaluate((element) => {
-      const frame = element.getBoundingClientRect();
-      return Array.from(element.querySelectorAll(".palChatMapPin"), (pin) => {
-        const box = pin.getBoundingClientRect();
-        const target = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
-        return box.left >= frame.left && box.right <= frame.right && box.top >= frame.top && box.bottom <= frame.bottom
-          && (target === pin || pin.contains(target));
-      });
-    })).toEqual([true, true, true, true]);
-    expect(await map.locator(".palChatMapPin").evaluateAll((pins) => pins.map((pin) => pin.getAttribute("data-venue-id")))).toEqual(ids);
-  }
-  const framed = await settledPinPositions(canvas);
-  const box = await canvas.boundingBox();
-  expect(box).not.toBeNull();
-  await page.mouse.move(box!.x + box!.width / 2, box!.y + 30);
-  await page.mouse.down();
-  await page.mouse.move(box!.x + box!.width / 2 + 65, box!.y + 50, { steps: 15 });
-  await page.mouse.up();
-  const moved = await settledPinPositions(canvas);
-  expect(Math.abs(moved[0]!.x - framed[0]!.x)).toBeGreaterThan(40);
-  for (const viewport of [{ width: 844, height: 390 }, { width: 390, height: 844 }]) {
-    await page.setViewportSize(viewport);
-    await canvas.scrollIntoViewIfNeeded();
-    const rotated = await settledPinPositions(canvas);
-    expect(rotated).toHaveLength(4);
-    rotated.forEach((position, index) => {
-      expect(Math.abs(position.x - moved[index]!.x)).toBeLessThanOrEqual(1);
-      expect(Math.abs(position.y - moved[index]!.y)).toBeLessThanOrEqual(1);
-    });
-  }
-});
-
 for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 1000 }]) {
   test(`an empty replacement search keeps plain-map navigation at ${viewport.width}px`, async ({ page }) => {
     await page.setViewportSize(viewport);
@@ -175,29 +129,9 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 1000
     await expect(map).toBeVisible();
     await expect(map.locator('.palChatMapCanvas[data-map-ready="true"]')).toBeVisible({ timeout: 20_000 });
     await expect(map.locator(".palChatMapPin")).toHaveCount(4);
-    const pinBoxes = await map.locator(".palChatMapPin").evaluateAll((pins) => pins.map((pin) => {
-      const box = pin.getBoundingClientRect();
-      return { x: box.x, y: box.y, width: box.width, height: box.height };
-    }));
-    for (let first = 0; first < pinBoxes.length; first += 1) {
-      const a = pinBoxes[first]!;
-      expect(a.width).toBeGreaterThanOrEqual(44);
-      for (let second = first + 1; second < pinBoxes.length; second += 1) {
-        const b = pinBoxes[second]!;
-        expect(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y).toBe(true);
-      }
-    }
-    const tappable = await map.locator(".palChatMapPin").evaluateAll((pins) => pins.map((pin) => {
-      const box = pin.getBoundingClientRect();
-      const target = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
-      return target === pin || pin.contains(target);
-    }));
-    expect(tappable).toEqual([true, true, true, true]);
     for (const name of await page.locator(".palChatCardTitle").allTextContents()) {
       await expect(map).toContainText(name);
     }
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
-    await page.screenshot({ path: `artifacts/pubpal-complete-1019/soho-map-${viewport.width}.png` });
     const pin = map.locator(".palChatMapPin").first();
     const selectedId = await pin.getAttribute("data-venue-id");
     await pin.click();

@@ -63,9 +63,8 @@ then takes control from the current presented height. Scroll, another selection,
 or Escape interrupts the entrance and settles the sheet. Reduced motion disables
 all new reveal motion. The trust-tier choreography, short-form timing, and
 browser contract live in
-[`lib/venueReveal.ts`](../lib/venueReveal.ts),
-[`lib/sheetSnap.ts`](../lib/sheetSnap.ts), and
-[`e2e/venue-reveal.spec.ts`](../e2e/venue-reveal.spec.ts).
+[`lib/venueReveal.ts`](../lib/venueReveal.ts) and
+[`lib/sheetSnap.ts`](../lib/sheetSnap.ts).
 
 ## 3. The `/map` URL param contract
 

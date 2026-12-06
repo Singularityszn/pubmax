@@ -2,6 +2,11 @@
    pint neon go. No purple mesh/glow. See DESIGN.md + PRODUCT.md.
    Overrides the same tokens :root sets in globals.css. Do NOT edit globals.css here. */
 
+:root {
+  --color-focus: var(--brass-ink);
+  --color-border-input: var(--muted);
+}
+
 html:not([data-theme="dark"]) {
   color-scheme: light;
 }
@@ -204,19 +209,6 @@ html[data-theme="dark"] .appShell {
   --map-overlay-shadow-tight: 0 6px 14px rgba(0, 0, 0, 0.48);
 }
 
-/* Map floating chrome: solid night panels so Home + Search read as twins over
-   the dark basemap (no frosted glass wash that fights cream land leftovers). */
-html[data-theme="dark"] .siteNavBarFloating,
-html[data-theme="dark"] .mapToolbar {
-  /* dark-mode-v1: neutral structural edge (was 30% coral — muddy on near-black).
-     Accent is reserved for hover/active; passive chrome stays neutral. */
-  border-color: var(--hairline);
-  background: var(--panel-raised);
-  box-shadow: var(--map-overlay-shadow);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-
 html[data-theme="dark"] .mapFitLondonBtn,
 html[data-theme="dark"] .mapRecenterBtn,
 html[data-theme="dark"] .mapCompassBtn {
@@ -249,14 +241,6 @@ html[data-theme="dark"] .bandOnboardingChip {
   border-color: var(--hairline);
   background: var(--panel-raised);
   box-shadow: var(--map-overlay-shadow);
-}
-
-html[data-theme="dark"] .mobileTabList {
-  border-color: var(--hairline); /* dark-mode-v1: was 25% coral */
-  background: var(--panel-raised);
-  box-shadow:
-    0 -6px 18px rgba(0, 0, 0, 0.45),
-    0 4px 12px rgba(0, 0, 0, 0.35);
 }
 
 /* At night the well is a darker recess, not a lighter slab: pressed ink reads

@@ -805,7 +805,7 @@ async function main() {
   }
 
   const robots = createRobotsChecker();
-  const venueIndex = loadCanonicalVenueIndex();
+  const venueIndex = loadCanonicalVenueIndex(ROOT);
   console.log(`harvest: budget ${budget.limit} requests; lanes: ${[args.deals && "deals", args.events && "events", args.facts && "facts"].filter(Boolean).join(", ")}`);
 
   if (args.deals) {

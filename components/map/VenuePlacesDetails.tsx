@@ -1,5 +1,6 @@
 import { Amenity } from "@/components/map/venueInspectorBits";
 import { PLACES_PRICE_LABELS, placesOpeningHours, usablePlacesObservation } from "@/lib/placesEnrichment";
+import { siteHoursShown } from "@/lib/venueSiteFacts";
 import type { Venue } from "@/lib/venues";
 import "./venuePlacesDetails.css";
 
@@ -23,12 +24,12 @@ const OPTION_GROUPS = [
 ] as const;
 const COPIED_FIELDS = [["formattedAddress", "address"], ["websiteUri", "website"]] as const;
 
-/** Copied hours, address and website at any age, each credited to Google Places. Venues without Google Places content render nothing. */
+/** Copied hours, address and website at any age, each credited to Google Places. Stale hours give way to the pub site's (siteHoursShown). Venues without Google Places content render nothing. */
 export default function VenuePlacesDetails({ venue, websiteLink = false }: { venue: Venue; websiteLink?: boolean }) {
   const record = venue.placesContent;
   if (!record) return null;
   const now = new Date();
-  const hours = placesOpeningHours(record, now);
+  const hours = siteHoursShown(venue, now) ? undefined : placesOpeningHours(record, now);
   const websiteHref = websiteLink && venue.website ? venue.website : null;
   const copied = COPIED_FIELDS.flatMap(([field, label]) => {
     const observation = record[field];
