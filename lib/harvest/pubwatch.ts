@@ -8,20 +8,31 @@
 
 import { parseFragment, type DefaultTreeAdapterTypes as Html } from "parse5";
 
-import { CATEGORY_PRICE_BANDS, GLASS_ML } from "@/lib/harvest/ukPriceCrawl";
+import { CATEGORY_PRICE_BANDS, GLASS_ML, pubNameSlug } from "@/lib/harvest/ukPriceCrawl";
 import { normalizeSiteHarvestLedgerRow } from "@/lib/siteHarvestLedgerCore";
 
 export const PUBWATCH_SOURCE_ID = "pubwatch-uk";
 export const PUBWATCH_PUBLISHER = "PubWatch UK";
+
+/** A venue page path: `/<region>/venue/<town>--<pub>--<ref>`. The trailing OSM reference names the pub. */
+const VENUE_PATH = /^\/([a-z-]+)\/venue\/[a-z0-9-]+--([nwr]\d+)$/;
+
+/** Each committed PubWatch price pack and the site regions it reads. */
+export const PUBWATCH_PACKS = {
+  london: { regions: ["london"], file: "data/uk_prices/pubwatch.json" },
+  "north-midlands": {
+    regions: ["north-west", "north-east", "yorkshire", "west-midlands", "east-midlands"],
+    file: "data/uk_prices/pubwatch_north_midlands.json",
+  },
+} as const satisfies Record<string, { regions: readonly string[]; file: string }>;
+
+export type PubWatchPackName = keyof typeof PUBWATCH_PACKS;
 
 /**
  * The glass measures a PubWatch wine row may state. A smaller pour is a tasting
  * or dessert measure and a bottle is not a glass, so neither is read.
  */
 const WINE_GLASS_ML: ReadonlySet<string> = new Set([...GLASS_ML, "150ml"]);
-
-/** A London venue page path. The trailing OSM reference names the pub. */
-const LONDON_VENUE_PATH = /^\/london\/venue\/london--[a-z0-9-]+--([nwr]\d+)$/;
 
 /** One priced row of a venue page, as printed. */
 export type PubWatchPriceRow = {
@@ -44,9 +55,40 @@ export type PubWatchObservation = {
   observedAt: string;
 };
 
-/** The base-layer reference (`n123`, `w123`, `r123`) a London venue path names, or null. */
-export function pubWatchVenueRef(pathname: string): string | null {
-  return LONDON_VENUE_PATH.exec(pathname)?.[1] ?? null;
+/** The base-layer reference (`n123`, `w123`, `r123`) a venue path in one of the pack's regions names, or null. */
+export function pubWatchVenueRef(pathname: string, pack: PubWatchPackName = "london"): string | null {
+  const [, region, ref] = VENUE_PATH.exec(pathname) ?? [];
+  if (!region || !ref) return null;
+  const regions: readonly string[] = PUBWATCH_PACKS[pack].regions;
+  return regions.includes(region) ? ref : null;
+}
+
+/** Words any pub name may carry, so a shared one does not show the same pub. */
+const COMMON_NAME_WORDS = new Set(
+  "the and a an of at on in bar kitchen pub inn hotel tavern arm tap house club cafe restaurant lounge company co".split(" "),
+);
+
+/** The page writes "King's" as `king-s`, and `pubNameSlug` writes it as `kings`. A plural `s` is dropped from each word. */
+function nameWords(slug: string): string[] {
+  return slug
+    .replace(/-s(?=-|$)/g, "s")
+    .split("-")
+    .filter(Boolean)
+    .map((word) => (word.length > 3 ? word.replace(/s$/, "") : word));
+}
+
+/**
+ * Whether the pub a venue path names is the pub OSM names at that reference.
+ * A renamed business keeps its OSM element, so a page under the old name
+ * prices a pub that is gone. The names must share one distinctive word, or
+ * be the same name.
+ */
+export function pubWatchPageNamesPub(pathname: string, osmName: string): boolean {
+  const pageWords = nameWords(pathname.split("/").pop()?.split("--")[1] ?? "");
+  const osmWords = nameWords(pubNameSlug(osmName));
+  if (pageWords.join("") === osmWords.join("")) return true;
+  const distinctive = new Set(osmWords.filter((word) => !COMMON_NAME_WORDS.has(word)));
+  return pageWords.some((word) => !COMMON_NAME_WORDS.has(word) && distinctive.has(word));
 }
 
 function isElement(node: Html.ChildNode): node is Html.Element {

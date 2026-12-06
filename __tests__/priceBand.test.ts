@@ -177,7 +177,7 @@ describe("the shipped thresholds table", () => {
 
   it("holds each city with enough priced pubs", () => {
     // These cities meet the sample floor in the rebuilt packs.
-    expect(Object.keys(thresholdsTable.cities)).toEqual(["liverpool", "london", "manchester"]);
+    expect(Object.keys(thresholdsTable.cities)).toEqual(["birmingham", "leeds", "liverpool", "london", "manchester"]);
     expect(thresholdsTable.all.sampleSize).toBeGreaterThan(thresholdsTable.cities.london.sampleSize);
     expect(thresholdsTable.minSample).toBe(MIN_PRICE_BAND_SAMPLE);
     expect(thresholdsTable.all.sampleSize).toBeGreaterThanOrEqual(MIN_PRICE_BAND_SAMPLE);
