@@ -151,6 +151,9 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
   "lib/pintFacts.ts": [
     {"owner": "pintFactStats", "count": 2, "reason": "Excludes explicit non-pints from the average and carries each qualified extreme's own evidence."},
   ],
+  "lib/pintRoulette.ts": [
+    {"owner": "pintRoulettePointFromVenue", "count": 1, "reason": "Copies a map pin's figure with its source and day. The wheel's listed-pint rule decides whether it may win."},
+  ],
   "lib/pintRouletteFacts.server.ts": [
     {"owner": "pintRouletteFacts", "count": 2, "reason": "Builds facts for a selected venue without selecting a winner."},
   ],
