@@ -175,7 +175,6 @@ for (const width of [1024, 1100, 1180, 1280, 1440, 1920]) {
           id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
           ownerId: ACCOUNTS.A.id,
           name: palName,
-          adultAttestedAt: now,
           muted: false,
           hidden: false,
           proposalPreferences: {},

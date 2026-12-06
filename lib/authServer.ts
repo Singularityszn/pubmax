@@ -19,7 +19,7 @@ import "server-only";
 // deleted or banned still verifies for the rest of its hour. #1501 made that
 // local lane the default to spare a messaging poll a round trip; review finding
 // F-3 measured what it cost. Every gate that reads a live account — the
-// contribution gate on every price write, the Social 18+ gate, the two plan-seat
+// contribution gate on every price write, the Social access gate, the two plan-seat
 // claims and the session refresh — was answering yes to an account that had just
 // deleted itself. And the messaging routes it was written for never took the
 // saving anyway: `lib/messageAuth.ts` asks `callerUserId`, which needs account

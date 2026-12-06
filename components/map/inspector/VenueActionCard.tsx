@@ -78,8 +78,7 @@ export default function VenueActionCard({
   const gateStatus = gate?.venueId === venue.id ? gate.status : null;
 
   // Signed in with a handle, or a deployment with no sign-in at all (where the
-  // form can only ever hand back the pub's own address). The age question is
-  // the server's to ask, and the form answers it with the same gate. A session
+  // form can only ever hand back the pub's own address). A session
   // still resolving opens the form too: the route gates the send.
   function askForTable(partySize?: number): void {
     setInitialPartySize(partySize);

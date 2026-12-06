@@ -79,16 +79,15 @@ export default function TermsPage() {
       <section className="legalSection" aria-labelledby="age">
         <h2 id="age" className="legalH2">Age and alcohol</h2>
         <p className="legalBody">
-          The public map can be read without an age check. Price submissions and
-          posting to pub photo walls require a signed-in account and a claimed
-          handle. They do not ask your age.
-          The <Link href="/privacy#age" className="legalLink">Age and access privacy notice</Link>{" "}
-          explains how we use age answers.
-          Public pub photos can be read without an age check or account.
+          PUBMAXX does not ask your age and does not check it. The public map
+          and public pub photos can be read without an account. Price
+          submissions and posting to pub photo walls require a signed-in
+          account and a claimed handle.
           Social is live by default and may return to preview during an
           emergency rollback. Full Social access needs a signed-in account
           and a claimed handle.
-          Pubs decide who they serve. Nothing in the app is designed to encourage
+          Checking age is the venue&rsquo;s job. Pubs check age at the bar and
+          decide who they serve. Nothing in the app is designed to encourage
           you to drink more. Know your limits, and know the facts at{" "}
           <a
             href="https://www.drinkaware.co.uk"
@@ -115,13 +114,11 @@ export default function TermsPage() {
           the closed product events described in our privacy notice. PostHog
           deletes analytics events 12 months after collection and pseudonymous
           person and device records 12 months after their last activity. You need
-          a handle to finish signup. Date of birth is optional.
-          Full name, gender and sex are optional. We collect and store date
-          of birth, full name, gender and sex as private details for existing
-          account tools.
-          Date of birth stays until you delete your profile.
-          Full name, gender and sex stay until you edit or clear them, or
-          delete your profile. Deleting your profile removes these private identity fields and clears
+          a handle to finish signup. Full name, gender, sex and date of birth are optional private details.
+          You can add, change or clear your date of birth in your private account details.
+          Your date of birth stays private and never limits or changes what you
+          can do in PUBMAXX.
+          Deleting your profile removes these private identity fields and clears
           its editable public details, while keeping your
           authentication account, public handle and handle-keyed contribution
           history. Only your handle is public.
@@ -129,8 +126,8 @@ export default function TermsPage() {
           and stable profile. PUBMAXX doesn&rsquo;t use your email or handle to join
           accounts.
           Social content returns to preview during an emergency rollback. Full
-          access needs a signed-in account and a claimed handle. Your date of
-          birth and documents stay private.
+          access needs a signed-in account and a claimed handle. Any stored
+          date of birth and documents stay private.
           You can hide your name on a public Social post. Other people won&rsquo;t
           see your handle, but we still know the post is yours, and the house
           rules, reports and moderation apply exactly as they do to any post.

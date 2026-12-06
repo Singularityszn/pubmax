@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   CHECKPOINT,
@@ -18,6 +18,9 @@ import {
   WELCOME,
 } from "./helpers/pubWebsiteAmenitiesCli";
 
+vi.mock("node:child_process", async (original) => (await import("./helpers/pubWebsiteAmenitiesBoundary")).childProcessMock(await original()));
+vi.mock("node:fs", async (original) => (await import("./helpers/pubWebsiteAmenitiesBoundary")).fsMock(await original()));
+
 // The pub website amenities CLI: a pending publication batch is retried, acknowledged
 // or recovered after a publication failure.
 // The scratch CLI and its fixtures are shared in __tests__/helpers/pubWebsiteAmenitiesCli.ts.
@@ -27,7 +30,7 @@ describe("pub website amenities CLI checkpoint publication", () => {
   it.each([
     { counter: "equal", publications: 5 },
     { counter: "different", publications: 7 },
-  ])("retries a legacy counter-only pending batch beside unrelated evidence at $counter counters", ({ publications }) => {
+  ])("retries a legacy counter-only pending batch beside unrelated evidence at $counter counters", async ({ publications }) => {
     const pages = pagesWithLinkedLanding();
     pageAt(pages, HOME).body = `<p>${WELCOME} ${FOOD_QUOTE}</p><a href="/sports">Sport</a>`;
     const cli = createCli(pages, {
@@ -46,7 +49,7 @@ describe("pub website amenities CLI checkpoint publication", () => {
       ...cli.read("fixture.json"), failure: { operation: "rename", path: EVIDENCE },
       usageMetadata: { promptTokenCount: 1000, candidatesTokenCount: 500 },
     });
-    const interrupted = cli.run();
+    const interrupted = await cli.run();
     expect(interrupted.status, interrupted.stderr).toBe(1);
     expect(interrupted.stderr).toContain("Synthetic publication interruption");
     expect(cli.calls().filter((call) => call.kind === "model")).toHaveLength(1);
@@ -65,7 +68,7 @@ describe("pub website amenities CLI checkpoint publication", () => {
     cli.write("fixture.json", {
       ...cli.read("fixture.json"), failure: null, pages: {}, now: "2026-10-04T12:00:00Z",
     });
-    const resumed = cli.run();
+    const resumed = await cli.run();
     expect(resumed.status, resumed.stderr).toBe(0);
     expect(cli.calls()).toEqual([]);
     const { dataset, evidence } = cli.output();
@@ -80,7 +83,7 @@ describe("pub website amenities CLI checkpoint publication", () => {
     expect(cli.read(CHECKPOINT).pendingPublication).toBeUndefined();
   });
 
-  it("acknowledges an already published pending batch UUID without duplicate rows or spend", () => {
+  it("acknowledges an already published pending batch UUID without duplicate rows or spend", async () => {
     const pages = pagesWithLinkedLanding();
     pageAt(pages, HOME).body = `<p>${WELCOME} ${FOOD_QUOTE}</p><a href="/sports">Sport</a>`;
     const cli = createCli(pages, {
@@ -95,7 +98,7 @@ describe("pub website amenities CLI checkpoint publication", () => {
       failure: { operation: "write", path: `${CHECKPOINT}.tmp`, occurrence: 2 },
       usageMetadata: { promptTokenCount: 1000, candidatesTokenCount: 500 },
     });
-    const interrupted = cli.run();
+    const interrupted = await cli.run();
     expect(interrupted.status, interrupted.stderr).toBe(1);
     expect(interrupted.stderr).toContain("Synthetic publication interruption");
     expect(cli.calls().filter((call) => call.kind === "model")).toHaveLength(1);
@@ -122,7 +125,7 @@ describe("pub website amenities CLI checkpoint publication", () => {
     cli.write("fixture.json", {
       ...cli.read("fixture.json"), failure: null, pages: {}, now: "2026-10-04T12:00:00Z",
     });
-    const resumed = cli.run();
+    const resumed = await cli.run();
     expect(resumed.status, resumed.stderr).toBe(0);
     expect(cli.calls()).toEqual([]);
     expect({ dataset: cli.readText(DATASET), evidence: cli.readText(EVIDENCE) }).toEqual(before);
@@ -137,7 +140,7 @@ describe("pub website amenities CLI checkpoint publication", () => {
     });
     const acknowledged = cli.readText(CHECKPOINT);
     for (const args of [[], ["--restamp"]]) {
-      const rerun = cli.run(args);
+      const rerun = await cli.run(args);
       expect(rerun.status, rerun.stderr).toBe(0);
       expect(cli.calls()).toEqual([]);
       expect({ dataset: cli.readText(DATASET), evidence: cli.readText(EVIDENCE) }).toEqual(before);
@@ -145,7 +148,7 @@ describe("pub website amenities CLI checkpoint publication", () => {
     }
   });
 
-  it("recovers a paid pending batch when unrelated evidence has the same publication counter", () => {
+  it("recovers a paid pending batch when unrelated evidence has the same publication counter", async () => {
     const pages = pagesWithLinkedLanding();
     pageAt(pages, HOME).body = `<p>${WELCOME} ${FOOD_QUOTE}</p><a href="/sports">Sport</a>`;
     const cli = createCli(pages, {
@@ -158,7 +161,7 @@ describe("pub website amenities CLI checkpoint publication", () => {
       ...cli.read("fixture.json"), failure: { operation: "rename", path: EVIDENCE },
       usageMetadata: { promptTokenCount: 1000, candidatesTokenCount: 500 },
     });
-    const interrupted = cli.run();
+    const interrupted = await cli.run();
     expect(interrupted.status, interrupted.stderr).toBe(1);
     expect(interrupted.stderr).toContain("Synthetic publication interruption");
     expect(cli.calls().filter((call) => call.kind === "model")).toHaveLength(1);
@@ -182,7 +185,7 @@ describe("pub website amenities CLI checkpoint publication", () => {
     cli.write("fixture.json", {
       ...cli.read("fixture.json"), failure: null, pages: {}, now: "2026-10-04T12:00:00Z",
     });
-    const resumed = cli.run();
+    const resumed = await cli.run();
     expect(resumed.status, resumed.stderr).toBe(0);
     const { calls, dataset, evidence } = cli.output();
     expect(calls).toEqual([]);
@@ -204,7 +207,7 @@ describe("pub website amenities CLI checkpoint publication", () => {
     });
     const before = { dataset: cli.readText(DATASET), evidence: cli.readText(EVIDENCE), checkpoint: cli.readText(CHECKPOINT) };
     for (const args of [[], ["--restamp"]]) {
-      const rerun = cli.run(args);
+      const rerun = await cli.run(args);
       expect(rerun.status, rerun.stderr).toBe(0);
       expect(cli.calls()).toEqual([]);
       expect({ dataset: cli.readText(DATASET), evidence: cli.readText(EVIDENCE), checkpoint: cli.readText(CHECKPOINT) }).toEqual(before);
@@ -214,7 +217,7 @@ describe("pub website amenities CLI checkpoint publication", () => {
   it.each([
     { operation: "rename", path: DATASET },
     { operation: "write", path: `${CHECKPOINT}.tmp`, occurrence: 2 },
-  ])("recovers both page citations across publication failure $operation $path", (failure) => {
+  ])("recovers both page citations across publication failure $operation $path", async (failure) => {
     const pages = pagesWithLinkedLanding();
     pageAt(pages, HOME).body = `<p>${WELCOME} ${FOOD_QUOTE}</p><a href="/sports">Sport</a>`;
     const cli = createCli(pages, {
@@ -222,12 +225,12 @@ describe("pub website amenities CLI checkpoint publication", () => {
       liveSports: { value: true, evidence: SPORTS_QUOTE },
     });
     cli.write("fixture.json", { ...cli.read("fixture.json"), failure });
-    const interrupted = cli.run();
+    const interrupted = await cli.run();
     expect(interrupted.status, interrupted.stderr).toBe(1);
     expect(interrupted.stderr).toContain("Synthetic publication interruption");
     expect(cli.read(CHECKPOINT).byOsmId["node/synthetic-1"].status).toBe("ok");
     cli.write("fixture.json", { ...cli.read("fixture.json"), failure: null, pages: {}, now: "2026-10-04T12:00:00Z" });
-    const resumed = cli.run();
+    const resumed = await cli.run();
     expect(resumed.status, resumed.stderr).toBe(0);
     const { calls, dataset, evidence } = cli.output();
     expect(calls).toEqual([]);
@@ -236,7 +239,7 @@ describe("pub website amenities CLI checkpoint publication", () => {
       expect.objectContaining({ sourceUrl: LANDING, verifiedAt: OBSERVED_AT, amenities: { liveSports: SPORTS_QUOTE } }),
     ]);
     expect(dataset[0]).toMatchObject({ food: "y", live_sports: "y" });
-    const rerun = cli.run();
+    const rerun = await cli.run();
     expect(rerun.status, rerun.stderr).toBe(0);
     expect(cli.output()).toEqual({ calls, dataset, evidence });
   });

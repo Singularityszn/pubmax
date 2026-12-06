@@ -53,7 +53,6 @@ async function onboard(userId: string, handle: string): Promise<string> {
   const result = await memoryPrivateIdentityStore.completeOnboarding({
     userId,
     handle,
-    dateOfBirth: "1990-01-01",
   });
   expect(result).toMatchObject({ ok: true });
   if (!result.ok) throw new Error("onboarding failed");

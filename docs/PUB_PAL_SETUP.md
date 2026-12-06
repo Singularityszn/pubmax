@@ -587,8 +587,8 @@ These checks do not establish physical-device acceptance.
 Without `allowance=1`, `GET /api/pub-pal/voice-token` reports deployment
 availability and reads no account.
 
-`GET /api/pub-pal/voice-token?allowance=1` requires a signed-in caller and follows
-the [account age requirements](../README.md#pub-pal-age-requirements).
+`GET /api/pub-pal/voice-token?allowance=1` requires a signed-in caller. It asks no
+age question ([Pal access](../README.md#pub-pal-age-requirements)).
 It reads only that owner's usage for the current UTC month.
 The response contains `remainingMinutes`, with a floor of zero.
 A missing usage row means the full allowance remains.
@@ -596,8 +596,8 @@ An unavailable usage read, missing Pal, or failed Pal lookup returns `remainingM
 The read allocates no grant, changes no usage, and makes no provider request.
 The [Pub Pal feature guide](../README.md#features) describes the allowance display and **Start** behaviour.
 
-Issuing a voice token follows the
-[account age requirements](../README.md#pub-pal-age-requirements) before quota or provider allocation.
+Issuing a voice token asks no age question
+([Pal access](../README.md#pub-pal-age-requirements)) before quota or provider allocation.
 An accepted request prepays a three-minute grant (`lib/palVoiceMetering.ts`).
 `prepay_pub_pal_voice_grant` checks the monthly allowance and charges the grant
 atomically. Admission requires usage below `PAL_VOICE_MONTHLY_MINUTES`, rather

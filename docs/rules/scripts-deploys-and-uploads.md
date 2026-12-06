@@ -28,4 +28,4 @@ Moved from [`scripts/AGENTS.md`](../../scripts/AGENTS.md). Authoritative policy 
 
 <a id="the-only-database-backup-is-a-private-copy-on-the-captain-s-mac"></a>
 
-- **THE ONLY DATABASE BACKUP IS A PRIVATE COPY ON THE CAPTAIN'S MAC, AND IT IS NEVER A WORKFLOW ARTIFACT.** The public repository must never contain database dumps or private photo backups. The [disaster recovery runbook](../DR_RUNBOOK.md#1-make-the-backup-and-prove-it-restores) owns backup configuration, scheduling, retention exceptions, credential handling and restore procedures. Pins: `__tests__/offPlatformBackup.test.ts`, `__tests__/offPlatformBackupEffective.test.ts`.
+- **DATABASE BACKUPS MUST NOT ENTER THE PUBLIC REPOSITORY OR WORKFLOW ARTIFACTS.** The public repository must never contain database dumps or private photo backups. The [disaster recovery runbook](../DR_RUNBOOK.md#1-make-the-backup-and-prove-it-restores) owns backup configuration, scheduling, retention, credential handling and restore procedures.
