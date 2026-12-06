@@ -10,6 +10,8 @@ import {
   COMMUNITY_PRICE_MAX_GBP,
   DEFAULT_SUBMIT_CATEGORY,
   submitCategoryLabel,
+  isFarFromLastPrice,
+  lastPriceHere,
   validateCommunityPrice,
   type CommunityPrice,
   type CommunityPriceAttribution,
@@ -36,6 +38,7 @@ import { formatPriceGbp, QUICK_ADD_PRICES_GBP } from "@/lib/spill";
 import { mergePriceChips } from "@/lib/spillPreview";
 import type { DrinkCategory } from "@/lib/drinks";
 import { formatPrice } from "@/lib/venues";
+import VenuePriceFarAsk, { refocusPrice } from "./VenuePriceFarAsk";
 
 import { noteCrawlBingoAction } from "@/lib/crawlBingoNightLog";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
@@ -271,9 +274,11 @@ export default function VenuePriceSubmit({
   // Claimed synchronously before the first await, so two taps in one tick
   // cannot both run the write (battle test D10).
   const logInFlight = useRef(false);
+  const [farAsked, setFarAsked] = useState(false);
 
   function enterPrice(next: string) {
     setPrice(next);
+    setFarAsked(false);
     setHeldCategory((held) =>
       holdSubmitCategory({ held, nextPrice: next, visible: category }),
     );
@@ -375,6 +380,8 @@ export default function VenuePriceSubmit({
   const validationError =
     price.trim() !== "" && !priceValidation.ok ? priceValidation.error : null;
   const visibleError = error ?? validationError;
+  const lastPriceGbp = lastPriceHere({ latestGbp: stamped?.priceGbp, recordedPintGbp: baselinePriceGbp, recordedIsEstimate: replaceEstimate, category, measure: submittedMeasure });
+  const farAskShown = farAsked && lastPriceGbp !== null && priceValidation.ok;
 
   function clearPintPhoto() {
     setPintPhoto(null);
@@ -442,10 +449,12 @@ export default function VenuePriceSubmit({
 
   const { standing: stampStanding, markedProvisionally } = stampReach(stamped, mapReach, latestPintDropAt, replaceEstimate);
 
-  async function logPrice() {
+  async function logPrice(farConfirmed = false) {
     // The Enter key reaches here even while the button is disabled; one
     // submission at a time keeps the optimistic rollback snapshots coherent.
     if (missionPending || !priceValidation.ok) return;
+    if (!farConfirmed && !logInFlight.current && isFarFromLastPrice(priceValidation.value.priceGbp, lastPriceGbp)) return setFarAsked(true);
+    setFarAsked(false);
     // THE LATCH IS A REF, CLAIMED BEFORE THE FIRST AWAIT (battle test D10).
     // `submitting` is React state, committed in a microtask after the event, so
     // three taps in one tick all read it false and all three ran: the report
@@ -806,11 +815,14 @@ export default function VenuePriceSubmit({
           type="button"
           className="vpsubLog"
           onClick={() => void logPrice()}
-          disabled={submitting || missionPending || !priceValidation.ok}
+          disabled={submitting || missionPending || !priceValidation.ok || farAskShown}
         >
           {missionPending ? "Checking..." : submitting ? "Logging…" : "Log it"}
         </button>
       </div>
+      {farAskShown ? (
+        <VenuePriceFarAsk lastPriceGbp={lastPriceGbp} priceGbp={priceValidation.value.priceGbp} onConfirm={() => void logPrice(true)} onFix={() => { setFarAsked(false); refocusPrice(priceInputRef.current); }} />
+      ) : null}
       {logged?.category === category && logged.pointsEarned ? (
         <p className="vpsubPointsToast" role="status">
           +{logged.pointsEarned} {logged.pointsEarned === 1 ? "point" : "points"}
