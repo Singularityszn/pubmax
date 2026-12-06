@@ -217,7 +217,7 @@ describe("the phone dock", () => {
   it("keeps the Pub Pal out of the three tabs", async () => {
     await render(createElement(MobileTabBar));
     const links = [...host.querySelectorAll<HTMLAnchorElement>("nav[aria-label='Primary'] a")];
-    expect(links.map((link) => link.textContent)).toEqual(["Explore", "Tonight", "Social"]);
+    expect(links.map((link) => link.textContent)).toEqual(["Explore", "Vibes", "Social"]);
     expect(host.querySelectorAll(".mobileTab")).toHaveLength(3);
     expect(host.querySelector("a[href='/pal']")).toBeNull();
     const list = host.querySelector<HTMLElement>(".mobileTabList")!;

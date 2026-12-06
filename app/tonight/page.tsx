@@ -17,7 +17,7 @@ import { initialTonightOutAnswer } from "./initialOutAnswer";
 
 // The server composes the listing answer through the same readers as Today.
 // The browser revalidates it through the shared map and Out API readers.
-// Tonight needs an account with a handle, so the document is private and unindexed.
+// Vibes needs an account with a handle, so the document is private and unindexed.
 export const metadata: Metadata = {
   title: "Tonight in London",
   description: "Check sourced London pub listings for tonight on PUBMAXX, with map links when available.",

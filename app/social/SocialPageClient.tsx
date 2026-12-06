@@ -17,7 +17,6 @@ import PeopleDirectory from "@/components/social/PeopleDirectory";
 import ReelsPending from "@/components/social/ReelsPending";
 import SocialSectionTabs from "@/components/social/SocialSectionTabs";
 import SharedSocialPostCard from "@/components/social/SocialPostCard";
-import SocialMomentLink from "@/components/social/SocialMomentLink";
 import SocialFeedLoading from "@/components/social/SocialFeedLoading";
 import PubRankingPlaceholder from "@/components/social/PubRankingPlaceholder";
 import StarterPacks from "@/components/social/StarterPacks";
@@ -868,43 +867,31 @@ function SocialPageAccountState({
   const checkingPosts = friendsLaunchEnabled && isPosts && viewerPhase === "resolved" && access === "checking";
   const checkingTools = checkingPosts || (showPostsControls && !showViewerCards);
   const composeReady = showPostsControls && draftScope !== null;
-  const primary: ReactElement = composeReady ? (
+  // Verified posts carry the compose door in the Feed lead, beside Rank a pub.
+  const compose: ReactElement = composeReady ? (
     <SocialComposer
       key={draftScope}
       draftScope={draftScope}
       triggerLabel="Post"
+      triggerClassName="socialPostTile"
       onSaved={(saved) => {
         if (saved) setSubmittedPost(saved);
         refreshAfterSave();
       }}
     />
-  ) : identityUnavailable ? (
+  ) : (
+    <button type="button" className="socialPostTile" disabled>
+      Post
+    </button>
+  );
+  const primary: ReactElement | undefined = showPostsControls ? undefined : identityUnavailable || viewerPhase === "signed-out" ? (
     <Link prefetch={false} href="/map">Open the map</Link>
-  ) : viewerPhase === "signed-out" ? (
-    <Link prefetch={false} href="/map">
-      Open the map
-    </Link>
   ) : !isPosts && viewerPhase === "resolved" ? (
     <Link prefetch={false} href="/social">Post</Link>
   ) : (
     <button type="button" disabled>
       Post
     </button>
-  );
-  // The quiet way onward names the search-and-invite surface in the rail,
-  // which mounts under the same condition.
-  const secondary =
-    friendsLaunchEnabled && isPosts ? (
-      <a href="#find-lot-title">Find your lot</a>
-    ) : undefined;
-
-  const nightLinks = (
-    <nav className="socialNightLinks" aria-label="Your night out">
-      <Link prefetch={false} href="/messages">Messages</Link>
-      <Link prefetch={false} href="/pal">Your Pub Pal</Link>
-      <Link prefetch={false} href="/plan">Plan a crawl</Link>
-      <SocialMomentLink />
-    </nav>
   );
   const feedHeading = initialState.tab === "posts" ? (
     <header className="socialFeedHeading">
@@ -947,9 +934,8 @@ function SocialPageAccountState({
           as="section"
           title={isPosts ? <span className="srOnly">{surfaceName}</span> : "Pubs and pints"}
           titleId="social-title"
-          answer={showPostsControls ? <SocialFeedLead /> : undefined}
+          answer={showPostsControls ? <SocialFeedLead compose={compose} /> : undefined}
           primary={primary}
-          secondary={secondary}
         >
         {doorMode ? (
           <div className="socialDoor">
@@ -979,11 +965,6 @@ function SocialPageAccountState({
           </div>
         ) : (
         <>
-        <div className="socialFeedNavigation">
-          {showPostsControls ? nightLinks : checkingPosts ? (
-            <SampleSkeleton label="Loading your night links">{nightLinks}</SampleSkeleton>
-          ) : null}
-        </div>
         <div className={isPosts ? "socialLayout" : "socialLayout socialLayout--discover"}>
           <div className="socialFeedColumn">
             {identityRecovery}

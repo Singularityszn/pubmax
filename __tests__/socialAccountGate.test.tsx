@@ -71,16 +71,16 @@ describe("the account gate's first paint", () => {
   it("paints the server's sign-in gate before the browser answers", () => {
     const html = firstPaint("signed_out");
 
-    expect(html).toContain("Sign in to use Tonight");
+    expect(html).toContain("Sign in to use Vibes");
     expect(html).toContain('href="/login?mode=signin&amp;from=%2Ftonight"');
   });
 
-  it("returns a signed-out visitor to the daytime Tonight page after sign-in", () => {
+  it("returns a signed-out visitor to the daytime Vibes page after sign-in", () => {
     const html = renderToStaticMarkup(
       createElement(SocialAccountGate, { surface: "today", returnTo: "/today", server: "signed_out" }),
     );
 
-    expect(html).toContain("Sign in to use Tonight");
+    expect(html).toContain("Sign in to use Vibes");
     expect(html).toContain('href="/login?mode=signin&amp;from=%2Ftoday"');
   });
 
@@ -96,7 +96,7 @@ describe("the account gate's first paint", () => {
     viewer.signedOut = true;
     const html = firstPaint("ready");
 
-    expect(html).toContain("Sign in to use Tonight");
+    expect(html).toContain("Sign in to use Vibes");
     expect(html).not.toContain("Tonight listings");
   });
 
@@ -105,7 +105,7 @@ describe("the account gate's first paint", () => {
     const html = firstPaint("signed_out");
 
     expect(html).toContain("Checking your account");
-    expect(html).not.toContain("Sign in to use Tonight");
+    expect(html).not.toContain("Sign in to use Vibes");
   });
 
   it("asks an account without a handle to create one, even on a page the server sent", () => {
@@ -177,9 +177,9 @@ it("clears the recovery guard when the server sends the page", async () => {
   document.body.append(host);
   const root = createRoot(host);
   await act(async () => {
-    root.render(createElement(SocialAccountGate, { returnTo: "/today", server: "ready" }, "Tonight"));
+    root.render(createElement(SocialAccountGate, { returnTo: "/today", server: "ready" }, "Vibes"));
   });
-  expect(host.textContent).toContain("Tonight");
+  expect(host.textContent).toContain("Vibes");
   expect(sessionStorage.getItem("pubmax:account-gate-reloaded-at")).toBeNull();
   await act(async () => root.unmount());
   host.remove();

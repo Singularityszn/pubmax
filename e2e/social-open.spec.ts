@@ -172,7 +172,7 @@ test.describe("social open dress rehearsal", () => {
     await expect(page.getByRole("button", { name: "Post", exact: true })).toBeEnabled();
   });
 
-  test("a handle claimed from Tonight fills the header without a reload", async ({ page }) => {
+  test("a handle claimed from Vibes fills the header without a reload", async ({ page }) => {
     await signInPerfAccount(page, { claimHandle: false });
     await page.goto("/today");
     await page.getByRole("link", { name: "Create handle", exact: true }).click();

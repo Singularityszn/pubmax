@@ -69,7 +69,7 @@ describe("the estimate basis a city would need", () => {
     expect(unpriced.filter((pub) => !estimatedPubs.has(pub.id))).toEqual([]);
   });
 
-  it("gives every unowned pub a figure in the published base shards", () => {
+  it("gives every unowned pub a listed price or estimate in the published base shards", () => {
     const manifest = readJson("public/data/uk_base/manifest.json") as { urlPrefix: string; estimateComputedAt?: string; shards: { id: string }[] };
     let pubs = 0;
     for (const shard of manifest.shards) {
@@ -77,7 +77,7 @@ describe("the estimate basis a city would need", () => {
       for (const pub of parseUkBaseShard(body, manifest.estimateComputedAt)) {
         if (pub.curatedVenueId || pub.kind === "bar") continue;
         pubs++;
-        expect(pub.estimate, pub.id).toBeDefined();
+        expect(pub.listedPint ?? pub.estimate, pub.id).toBeDefined();
       }
     }
     expect(pubs).toBeGreaterThan(30_000);

@@ -98,7 +98,7 @@ function primaryKeyForLegacyActive(active?: NavKey): NavKey | undefined {
   if (active === "social" || active === "feed" || active === "discover") {
     return "social";
   }
-  // Planning lives in Tonight, and Out folded into it, so they light Tonight.
+  // Planning lives in Vibes, and Out folded into it, so they light Vibes.
   if (active === "plan" || active === "crawls" || active === "today" || active === "tonight" || active === "out") return "now";
   // Spoons lives in More, and You is the avatar, so neither lights a tab.
   if (active === "spoons" || active === "profile") return undefined;

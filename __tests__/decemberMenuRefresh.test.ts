@@ -121,6 +121,7 @@ describe("December menu refresh for four London pubs", () => {
       const cheapest: Record<string, number> = {};
       for (const row of pub) cheapest[row.category] = Math.min(cheapest[row.category] ?? Infinity, row.priceGbp);
       expect({ venueId, cheapest }).toEqual({ venueId, cheapest: menu.cheapest });
+      // A listing site may price a pint the pub's own menu does not print.
       const pints = pub.filter((row) => row.category === "beer" && isLivePintBundleRow(row));
       expect({ venueId, pint: pints.length ? Math.min(...pints.map((row) => row.priceGbp)) : null }).toEqual({ venueId, pint: menu.pint });
       expect({ venueId, pint: bundlePricesForCategory(pub, "beer").listed?.priceGbp ?? null }).toEqual({ venueId, pint: menu.pint });

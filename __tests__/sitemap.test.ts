@@ -277,7 +277,7 @@ describe("sitemap()", () => {
     expect(urls).not.toContain(`${SITE}/choose-city`);
   });
 
-  it("omits the account-only Tonight and Social pages", () => {
+  it("omits the account-only Vibes and Social pages", () => {
     expect(urls).not.toContain(`${SITE}/tonight`);
     expect(urls).not.toContain(`${SITE}/today`);
     expect(urls).not.toContain(`${SITE}/social`);

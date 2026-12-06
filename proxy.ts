@@ -44,7 +44,7 @@ const CANONICAL_HOST = "pubmaxxing.com";
 // The list opened with `/` and `/map`. Captain 2026-09-05 ("Widen") extended
 // the same trade to the other logged-out pages on the same terms: each page
 // declares `force-static`, reads no cookie, no header and no search param in
-// its document, and takes an ISR window sized to the clock it reads. Tonight
+// its document, and takes an ISR window sized to the clock it reads. Vibes
 // (`/tonight` and `/today`) left the list when it began to need an account.
 // Scout #1356 found no way to keep a nonce on a cached document, so the inline
 // slot is the price, and it is the ONLY thing that differs.
