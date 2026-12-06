@@ -17,7 +17,7 @@ vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn(), trackMeaningfulCoreActi
 vi.mock("@/lib/authRedirect", () => ({ subscribeToAuthFragmentRestored: () => () => {} }));
 vi.mock("@/lib/crewRealtime", () => ({ subscribeToPlanCrew: () => () => {} }));
 vi.mock("@/lib/identityNudge", () => ({ isIdentityNudgePending: () => false, recordPlanNudgeTrigger: vi.fn() }));
-vi.mock("@/lib/nativePushPrompt", () => ({ recordPlanHighIntentAction: vi.fn() }));
+vi.mock("@/lib/webPushPrompt", () => ({ recordWebPushHighIntentAction: vi.fn() }));
 
 import PlanCrew from "@/components/plan/PlanCrew";
 import { clearPlanMemberProjectionRead } from "@/components/plan/usePlanMemberRead";

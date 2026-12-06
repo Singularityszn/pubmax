@@ -38,6 +38,10 @@ vi.mock("@/lib/authServer", async (importOriginal) => {
       session.userId && request.headers.get("authorization") === `Bearer token-${session.userId}`
         ? session.userId
         : null,
+    verifyCallerAuth: async (request: Request) =>
+      session.userId && request.headers.get("authorization") === `Bearer token-${session.userId}`
+        ? { status: "verified", identity: { id: session.userId, email: null, createdAt: null } }
+        : { status: "absent" },
   };
 });
 vi.mock("@/lib/authClient", async (importOriginal) => {

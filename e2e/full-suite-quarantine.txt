@@ -20,15 +20,8 @@
 [chromium-gl] › map-gl.spec.ts › /map spends its one bounded style reload, then surfaces the honest tile card
 [chromium-gl] › map-gl.spec.ts › desktop area search resolves a gazetteer locality and fits the map
 
-# https://github.com/Singularityszn/pubmax/issues/2701 mobile-first-run-onboarding.spec.ts
-[chromium] › mobile-first-run-onboarding.spec.ts › Skip releases onboarding budget for the next Plan but never prompts on reboot
-
 # https://github.com/Singularityszn/pubmax/issues/2701 mobile-invite-map-prompt.spec.ts
 [chromium] › mobile-invite-map-prompt.spec.ts › guest RSVP reveals one ordered map handoff that fits mobile
-
-# https://github.com/Singularityszn/pubmax/issues/2701 native-push-ask-lifecycle.spec.ts
-[chromium] › native-push-ask-lifecycle.spec.ts › native push ask survives planning navigation after Skip in light
-[chromium] › native-push-ask-lifecycle.spec.ts › native push ask survives planning navigation after Skip in dark
 
 # https://github.com/Singularityszn/pubmax/issues/2701 night-memory-removal.spec.ts
 [chromium] › night-memory-removal.spec.ts › a Memory is removed with the Moments inside it

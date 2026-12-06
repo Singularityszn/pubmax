@@ -11,26 +11,23 @@
 //                signed-out capture can only ever be a local draft — that is
 //                exactly the moment to say "own your memories".)
 //
-// Unlike the native push gate (lib/nativePushPrompt.ts, PR #299), which never
+// Unlike the push gate (lib/webPushPrompt.ts), which never
 // re-offers within the same action sequence, this gate is TIME-based: a
 // "not now" dismissal is remembered and the gate stays shut for N days, then
 // re-opens on the next qualifying action. It never fires once signed in and
 // never fires for a web crawler / SSR render (both would be pure noise and
 // could pollute prerendered HTML). Browsing, map, and prices are untouched.
 //
-// Storage mirrors the lib/firstRunTour.ts / lib/nativePushPrompt.ts idiom:
+// Storage mirrors the lib/firstRunTour.ts / lib/webPushPrompt.ts idiom:
 // localStorage-backed, SSR-safe, same-tab CHANGE_EVENT for useSyncExternalStore,
 // no-ops when storage is unavailable (private mode / disabled).
 //
-// ── Ordering vs the native push prompt (PR #299) ─────────────────────────────
-// In the native shell BOTH this identity nudge and the push pre-permission
+// ── Ordering vs the push prompt ──────────────────────────────────────────────
+// In an installed PWA BOTH this identity nudge and the push pre-permission
 // prompt can be armed by the same plan success. Identity wins first: the push
 // prompt must defer to the NEXT qualifying action whenever an identity nudge is
-// pending for a signed-out user. The push wiring consults isIdentityNudgePending()
-// (below) before it bumps its own action sequence; when #299 lands, the plan
-// success path records the identity nudge first, then only records the push
-// action if `!isIdentityNudgePending()`. On the web the push gate is inert
-// (native-only), so there is no conflict there.
+// pending for a signed-out user. The plan success path records the identity
+// nudge first, then only records the push action if `!isIdentityNudgePending()`.
 
 import { HANDLE_CLAIM_NEXT } from "@/lib/authRedirect";
 import { safePlanReturnTo } from "@/lib/accountClaimReturnTo";
