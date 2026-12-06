@@ -27,7 +27,7 @@ import TonightClient from "./TonightClient";
 import { initialTonightOutAnswer } from "./initialOutAnswer";
 
 // The server composes the listing answer through the same readers as Today.
-// The browser revalidates it through the shared map and Out API readers. Vibes
+// The browser revalidates it through the shared map and Out API readers. Tonight
 // needs an account with a handle, so the document is private and unindexed.
 export const metadata: Metadata = {
   title: "Tonight in London",

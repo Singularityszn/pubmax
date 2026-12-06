@@ -150,7 +150,7 @@ test("/pubs lists scraped pubs with drink card art", async ({ page }) => {
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(
-    page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Vibes", exact: true }),
+    page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Tonight", exact: true }),
   ).toBeVisible();
   expect(errors).toEqual([]);
 });

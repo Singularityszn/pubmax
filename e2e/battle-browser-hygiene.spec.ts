@@ -15,7 +15,7 @@ test("published navigation links resolve through safe GET requests", async ({ pa
     await page.goto(path, { waitUntil: "domcontentloaded" });
     await collect(page.locator("html"));
   }
-  // Vibes needs a claimed account. Only its own screen is read: the signed-in
+  // Tonight needs a claimed account. Only its own screen is read: the signed-in
   // chrome links to the account's profile, which the keyless server does not store.
   await installAuthDoubles(page);
   await seedSignedIn(page, "A");

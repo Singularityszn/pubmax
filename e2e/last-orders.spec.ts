@@ -26,7 +26,7 @@ async function openTonightAt(page: Page, path = "/tonight") {
   return panel;
 }
 
-// Vibes needs a claimed account.
+// Tonight needs a claimed account.
 test.beforeEach(async ({ page }) => {
   await installAuthDoubles(page);
   await seedSignedIn(page, "A");
