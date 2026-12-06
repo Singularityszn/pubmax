@@ -501,8 +501,8 @@ The code caps requests, not money (launch plan C1). Set a cap in each vendor das
 
 #### 8.2.4 Backups and the restore drill (Owner action)
 
-1. Re-run the installer, so the Mac takes the nightly dump (launch plan R1): `npm run backup:install-launchd`.
-2. Check that a complete dump exists from the last 24 hours: `ls -1t ~/pubmax-backups/*.dump | head -1` and `tail -n 20 ~/Library/Logs/pubmax-backup.log`.
+1. Set up the weekly backup and check its first run as described in [`DR_RUNBOOK.md`](DR_RUNBOOK.md#the-weekly-encrypted-backup).
+2. Check that the latest backup completed successfully before launch.
 3. Run the restore drill in [`DR_RUNBOOK.md`](DR_RUNBOOK.md#1-make-the-backup-and-prove-it-restores), "The restore drill". Time it from step 2 of the drill to the last check.
 4. Write the minutes in the drill log in `DR_RUNBOOK.md`. Then write the measured figure as the recovery time objective in its "Targets" section. Until then the runbook has no recovery time, and a database loss on launch day has no known end.
 

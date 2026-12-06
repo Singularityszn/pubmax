@@ -26,6 +26,7 @@ on:
     workflows:
       - API performance
       - CI
+      - Database backup
       - Drink price refresh
       - Heritage data refresh
       - Performance
