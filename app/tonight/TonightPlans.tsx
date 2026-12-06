@@ -17,6 +17,9 @@ import { tonightPlans } from "@/lib/tonightPlans";
 
 type PlanSummary = SavedPlanPage["plans"][number];
 
+/** Open plans are few. This bounds the read for an account that holds many. */
+const OWN_PLAN_PAGES_MAX = 5;
+
 const LONDON_DAY = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", dateStyle: "short" });
 const LONDON_TIME = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "numeric", minute: "2-digit", hour12: true });
 const LONDON_WEEKDAY = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "long", day: "numeric", month: "short" });
@@ -36,14 +39,24 @@ function useOwnPlans(userId: string | null): PlanSummary[] | null {
     const controller = new AbortController();
     void (async () => {
       try {
-        const response = await authedFetch("/api/plans?offset=0", { signal: controller.signal, cache: "no-store" }, { requiresIdentity: true });
-        if (!response.ok) {
-          discardBody(response);
-          throw new Error("plans");
+        // Pages come newest-created first, so the plan for tonight can sit on any page.
+        const all: PlanSummary[] = [];
+        for (let page = 0; page < OWN_PLAN_PAGES_MAX; page += 1) {
+          const response = await authedFetch(
+            `/api/plans?offset=${all.length}`,
+            { signal: controller.signal, cache: "no-store" },
+            { requiresIdentity: true },
+          );
+          if (!response.ok) {
+            discardBody(response);
+            throw new Error("plans");
+          }
+          const body = (await response.json()) as SavedPlanPage | null;
+          if (!Array.isArray(body?.plans)) throw new Error("plans");
+          all.push(...body.plans);
+          if (body.plans.length === 0 || all.length >= body.total) break;
         }
-        const page = (await response.json()) as SavedPlanPage | null;
-        if (!Array.isArray(page?.plans)) throw new Error("plans");
-        if (!controller.signal.aborted) setRead({ userId, plans: page.plans.filter((plan) => isPlanId(plan.id)) });
+        if (!controller.signal.aborted) setRead({ userId, plans: all.filter((plan) => isPlanId(plan.id)) });
       } catch {
         if (!controller.signal.aborted) setRead({ userId, plans: null });
       }
