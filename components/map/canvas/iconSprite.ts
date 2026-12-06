@@ -6,7 +6,7 @@ import {
   type IconSpec,
   type IconTokens,
 } from "@/lib/mapIcons";
-import { PINS_VISIBLE_EVENT } from "@/lib/performanceMarks";
+import { firstPinsSeenBeforeThisPage, PINS_VISIBLE_EVENT } from "@/lib/performanceMarks";
 import { discardBody } from "@/lib/responseBody";
 
 import manifest from "./mapIconSprite.json";
@@ -170,21 +170,25 @@ function settleSprite(key: SpriteKey, state: SpriteState): void {
   for (const listener of listeners) listener();
 }
 
+/**
+ * On a reader's first map, both sheets wait for the first visible pins and the
+ * scene draws its opening icons: the pins wait on MapLibre's worker module, and
+ * a sheet read beside it delays that worker. A reader who has seen pins before
+ * (before this page) holds the main sheet in cache, where reading it is
+ * cheaper than drawing.
+ */
 export function preloadMapIconSprite(theme: MapIconTheme): void {
-  preloadSpriteSheet(theme, "main");
-  const key = `${theme}:landmarks` as const;
-  if (
+  const pinsShown =
     typeof performance !== "undefined" &&
-    performance.getEntriesByName(PINS_VISIBLE_EVENT, "mark").length > 0
-  ) {
-    preloadSpriteSheet(theme, "landmarks");
-  } else if (typeof window !== "undefined" && !sprites.has(key)) {
-    sprites.set(key, { status: "waiting" });
-    window.addEventListener(
-      PINS_VISIBLE_EVENT,
-      () => preloadSpriteSheet(theme, "landmarks"),
-      { once: true },
-    );
+    performance.getEntriesByName(PINS_VISIBLE_EVENT, "mark").length > 0;
+  const returning = firstPinsSeenBeforeThisPage();
+  for (const sheet of ["main", "landmarks"] as const) {
+    const key = `${theme}:${sheet}` as const;
+    if (pinsShown || (returning && sheet === "main")) preloadSpriteSheet(theme, sheet);
+    else if (typeof window !== "undefined" && !sprites.has(key)) {
+      sprites.set(key, { status: "waiting" });
+      window.addEventListener(PINS_VISIBLE_EVENT, () => preloadSpriteSheet(theme, sheet), { once: true });
+    }
   }
 }
 

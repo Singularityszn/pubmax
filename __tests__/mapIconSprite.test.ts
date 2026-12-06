@@ -270,7 +270,7 @@ describe("scene icon registration", () => {
     window.dispatchEvent(new Event("pubmax:pins-visible"));
   }
 
-  it("loads only the main sheet before visible pins, then loads landmarks once", async () => {
+  it("loads no sheet before visible pins, then each sheet once", async () => {
     const fetch = serveSprites();
     const { registerSceneIconImages, preloadMapIconSprite, resolveMissingMapIcon } = await loaded();
     const map = fakeMap();
@@ -290,15 +290,13 @@ describe("scene icon registration", () => {
     );
     expect(resolveMissingMapIcon(map as never, "unrelated:missing", "light")).toBe(false);
 
-    await vi.waitFor(() => {
-      expect(registerSceneIconImages(fakeMap() as never, "light", live)).toBe("sprite");
-    });
+    // The worker module the pins wait for shares the wire with these sheets.
     preloadMapIconSprite("light");
-    expect(fetch.mock.calls.map(([url]) => url)).toEqual([manifest.sheets.main.themes.light.url]);
+    expect(fetch).not.toHaveBeenCalled();
     revealPins();
     await vi.waitFor(() => {
       const ready = fakeMap();
-      registerSceneIconImages(ready as never, "light", live);
+      expect(registerSceneIconImages(ready as never, "light", live)).toBe("sprite");
       expect(ready.images.size).toBe(56);
     });
     revealPins();
@@ -315,6 +313,36 @@ describe("scene icon registration", () => {
     const ready = fakeMap();
     expect(resolveMissingMapIcon(ready as never, "lm:clock-tower", "light")).toBe(true);
     expect(ready.images.get("lm:clock-tower")?.image).toMatchObject({ width: 60, height: 60 });
+  });
+
+  it("keeps a new reader's main sheet waiting after this page's first pin data", async () => {
+    const stored = new Map<string, string>();
+    vi.stubGlobal("window", Object.assign(new EventTarget(), {
+      localStorage: {
+        getItem: (key: string) => stored.get(key) ?? null,
+        setItem: (key: string, value: string) => stored.set(key, value),
+      },
+    }));
+    const fetch = serveSprites();
+    const { markPubmaxTiming } = await import("@/lib/performanceMarks");
+    const { preloadMapIconSprite } = await loaded();
+
+    markPubmaxTiming("pubmax:first-pins");
+    preloadMapIconSprite("light");
+
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("loads the main sheet at once for a reader whose cache already holds it", async () => {
+    vi.stubGlobal("window", Object.assign(new EventTarget(), {
+      localStorage: { getItem: (key: string) => (key === "pubmax:first-pins-seen:v1" ? "1" : null) },
+    }));
+    const fetch = serveSprites();
+    const { preloadMapIconSprite } = await loaded();
+
+    preloadMapIconSprite("light");
+
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual([manifest.sheets.main.themes.light.url]);
   });
 
   it.each(THEMES.flatMap((theme) =>
