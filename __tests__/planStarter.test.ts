@@ -71,7 +71,7 @@ describe("what the page prints from a generation", () => {
     const quote = stop("a", 450, { priceServing: undefined, priceEvidence: { pence: 450, confidenceState: "stale", source: undated } });
     const view = planStarterView(PLAN_STARTER_ASK, generation([quote, stop("b", 620), stop("c", 350)]), NOW)!;
     expect(view.stops[0]?.pintPriceEvidence).toEqual({ venueId: "a", pence: 450, serving: "pint", source: undated });
-    expect(view.summary).toBe("3 stops · £14.20 each for pints");
+    expect(view.summary).toBe("3 stops · £14.20 a head");
   });
 
   it("carries display fields only: no proof, key or swap list bound to one request", () => {
