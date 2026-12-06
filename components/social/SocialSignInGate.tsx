@@ -39,6 +39,7 @@ export default function SocialSignInGate({ signInHref }: { signInHref: Route }) 
           </ul>
         }
         primary={<Link<string> prefetch={false} href={signInHref}>Sign in</Link>}
+        primaryShape="pill"
         secondary={<Link prefetch={false} href="/map">Explore</Link>}
       >
         <p className="socialGateFine">Pick a handle so mates can find you. You only sign in once.</p>

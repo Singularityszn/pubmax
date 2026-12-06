@@ -158,7 +158,7 @@ export default function SocialAccountGate({
   return (
     <>
       <SiteNav active={nav} showSignIn={screen !== "signed_out"} />
-      <Screen as="main" id="main" title={title} lede={lede} primary={primary} secondary={explore} />
+      <Screen as="main" id="main" title={title} lede={lede} primary={primary} primaryShape="pill" secondary={explore} />
     </>
   );
 }

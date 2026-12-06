@@ -39,6 +39,7 @@ export default function PalSignInGate({ onDismiss }: { onDismiss?: () => void })
       titleId="pal-sign-in-title"
       lede="Pal plans a crawl from real drinker prices."
       primary={<Link prefetch={false} href={`/login?mode=signin&from=${encodeURIComponent(returnTo)}`}>Sign in</Link>}
+      primaryShape="pill"
       secondary={onDismiss
         ? <button type="button" onClick={onDismiss}>Not now</button>
         : <Link prefetch={false} href="/map">Back to the map</Link>}

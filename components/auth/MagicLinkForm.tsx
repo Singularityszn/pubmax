@@ -3,6 +3,7 @@
 import { useCallback, useId, useState } from "react";
 import { Mail } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
 import { trackEvent } from "@/lib/analytics";
 import { prepareBrowserSignIn, prepareBrowserSignInFromKey } from "@/lib/prepareBrowserSignIn";
 import type { MagicLinkResult } from "@/lib/passwordlessAuth";
@@ -68,6 +69,14 @@ export default function MagicLinkForm({
     setEmail("");
   }, [cancelAuthAttempt]);
 
+  const submitDisabled = disabled || status === "sending" || status === "sent";
+  const submitContent = (
+    <>
+      <Mail size={16} aria-hidden="true" />
+      {status === "sending" ? "Sending…" : status === "sent" ? "Link sent" : submitLabel ?? "Email me a link"}
+    </>
+  );
+
   return (
     <form className="authMagicLink" onSubmit={submit} noValidate>
       <label className="authMagicLinkLabel" htmlFor={inputId}>
@@ -95,19 +104,15 @@ export default function MagicLinkForm({
             }
           }}
         />
-        <button
-          type="submit"
-          className="authSignIn authMagicLinkButton"
-          data-primary-action={primaryAction ? "" : undefined}
-          disabled={disabled || status === "sending" || status === "sent"}
-        >
-          <Mail size={16} aria-hidden="true" />
-          {status === "sending"
-            ? "Sending…"
-            : status === "sent"
-              ? "Link sent"
-              : submitLabel ?? "Email me a link"}
-        </button>
+        {primaryAction ? (
+          <Button type="submit" size="large" shape="pill" className="authMagicLinkButton" data-primary-action="" disabled={submitDisabled}>
+            {submitContent}
+          </Button>
+        ) : (
+          <button type="submit" className="authSignIn authMagicLinkButton" disabled={submitDisabled}>
+            {submitContent}
+          </button>
+        )}
         {status === "sent" ? (
           <button
             type="button"
