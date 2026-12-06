@@ -20,7 +20,7 @@ test.use({
   viewport: { width: 390, height: 844 },
 });
 
-const UNPRICED = "venue-14lvu08";
+const UNPRICED = "venue-1k89h7u";
 const SHOT_DIR = resolve(
   process.cwd(),
   "artifacts/proof/contribution-handle-door",
