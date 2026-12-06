@@ -170,21 +170,22 @@ function settleSprite(key: SpriteKey, state: SpriteState): void {
   for (const listener of listeners) listener();
 }
 
+/**
+ * Both sheets wait for the first visible pins. Until then the scene draws its
+ * opening icons, because the pins wait on MapLibre's worker module and a sheet
+ * read beside it delays that worker.
+ */
 export function preloadMapIconSprite(theme: MapIconTheme): void {
-  preloadSpriteSheet(theme, "main");
-  const key = `${theme}:landmarks` as const;
-  if (
+  const pinsShown =
     typeof performance !== "undefined" &&
-    performance.getEntriesByName(PINS_VISIBLE_EVENT, "mark").length > 0
-  ) {
-    preloadSpriteSheet(theme, "landmarks");
-  } else if (typeof window !== "undefined" && !sprites.has(key)) {
-    sprites.set(key, { status: "waiting" });
-    window.addEventListener(
-      PINS_VISIBLE_EVENT,
-      () => preloadSpriteSheet(theme, "landmarks"),
-      { once: true },
-    );
+    performance.getEntriesByName(PINS_VISIBLE_EVENT, "mark").length > 0;
+  for (const sheet of ["main", "landmarks"] as const) {
+    const key = `${theme}:${sheet}` as const;
+    if (pinsShown) preloadSpriteSheet(theme, sheet);
+    else if (typeof window !== "undefined" && !sprites.has(key)) {
+      sprites.set(key, { status: "waiting" });
+      window.addEventListener(PINS_VISIBLE_EVENT, () => preloadSpriteSheet(theme, sheet), { once: true });
+    }
   }
 }
 
