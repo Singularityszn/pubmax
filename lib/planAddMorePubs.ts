@@ -11,7 +11,7 @@ import { legMinutes } from "@/lib/routeLegs";
 type Point = { lat?: number; lng?: number };
 type Pub = Point & { id: string; name: string; address?: string; locality?: string; borough?: string };
 
-export const ADD_MORE_PUBS_NEAR_MINUTES = 30;
+const ADD_MORE_PUBS_NEAR_MINUTES = 30;
 const LIST_LIMIT = 40;
 const MINUTES_AT_EACH_PUB = 25;
 
