@@ -200,12 +200,17 @@
 // document carries the discs its first frame will draw, and they may only show
 // where that first frame is the one they were drawn for: a COLD FIRST VISIT
 // (no first-pins mark, the same flag that keeps the map on its eager cell),
-// at /map with no query (a query names another view). Decided here, before paint,
+// at /map or /map/london with no query but a shared pub (`sel`). Any other key
+// names another view. A shared pub opens on the same camera and moves after
+// load, and the preview stands down at that move. Decided here, before paint,
 // so the preview never flashes on a visit it does not belong to. Keep the keys
 // in sync with lib/performanceMarks.ts (FIRST_PINS_SEEN_KEY).
 (function () {
   try {
-    if (window.location.pathname !== "/map" || window.location.search) return;
+    var path = window.location.pathname;
+    if (path !== "/map" && path !== "/map/london") return;
+    var keys = new URLSearchParams(window.location.search).keys();
+    for (var key = keys.next(); !key.done; key = keys.next()) if (key.value !== "sel") return;
     if (localStorage.getItem("pubmax:first-pins-seen:v1") === "1") return;
     document.documentElement.dataset.mapPreview = "on";
     // The picture of the opening streets under those prices covers a phone
