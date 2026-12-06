@@ -9,7 +9,8 @@ import { mobileMapShellControl, openMobileMapLayers } from "./helpers/mobileMapS
 // The Pub Pal's own door (components/nav/PalNavButton.tsx). The phone dock is
 // five tabs and nothing else (captain, 1 Nov 2026, launch plan decision 13),
 // so on a phone the door is an icon button in the top bar, and on the map,
-// which has no top bar, it is the Ask your Pub Pal row in More map controls.
+// which has no top bar, it is the header action pill in the top corner and the
+// Ask your Pub Pal row in More map controls.
 // The desktop bar keeps the named button. Shots land in artifacts/pal-nav-button/
 // (gitignored).
 
@@ -135,7 +136,7 @@ for (const width of [320, 390]) {
 }
 
 for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }] as const) {
-  test(`${viewport.width}px Explore keeps the Pub Pal link in Layers`, async ({ page }) => {
+  test(`${viewport.width}px Explore carries the Pub Pal in its top corner and in Layers`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await seed(page, { theme: "light", withPal: false });
     await installDeterministicMapBasemap(page);
@@ -143,6 +144,9 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
     const nearMe = await mobileMapShellControl(page, "nearMe");
     await expect(nearMe).toBeVisible();
     await expect(page.locator(".exploreMapEdge a")).toHaveCount(0);
+    const corner = page.locator(".mapActionPill").getByRole("link", { name: "Pub Pal", exact: true });
+    await expect(corner).toBeVisible();
+    await expect(corner).toHaveAttribute("href", "/pal");
     const layers = await openMobileMapLayers(page);
     const door = layers.getByRole("link", { name: "Ask your Pub Pal" });
     await expect(door).toBeVisible();
