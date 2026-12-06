@@ -124,7 +124,7 @@ test("390px Drink retains Wine through Back Forward Home and reload", async ({ p
   expect(new URL(page.url()).pathname).toBe("/map/manchester");
   expect(new URL(page.url()).searchParams.get("drink")).toBe("wine");
   await page.reload();
-  await expect(drinkButton).toContainText("Wine");
+  await expect(drinkButton).toHaveAccessibleName(/Drink shown on the map: Wine$/);
   await page.screenshot({ path: testInfo.outputPath("mobile-wine-reload.png") });
 });
 

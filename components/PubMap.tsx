@@ -2878,7 +2878,7 @@ export default function PubMap({
     () => filterVenuesByKind(experienceVisibleMapVenues, venueKindVisibility),
     [experienceVisibleMapVenues, venueKindVisibility],
   );
-  const priceBanded = useMapPriceBandVenues(kindVisibleMapVenues, experienceLens === "all" && mapDrinkLensCategory === null && !favoritePint, venueSignals);
+  const priceBanded = useMapPriceBandVenues(kindVisibleMapVenues, mobileViewport && experienceLens === "all" && mapDrinkLensCategory === null && !favoritePint, venueSignals);
   const canvasVenues = useMemo(
     () => withForcedVenue(priceBanded.venues, venueById, selectedVenueId || (filters.query.trim() ? searchPickedVenueId : "")),
     [priceBanded.venues, venueById, selectedVenueId, filters.query, searchPickedVenueId],
