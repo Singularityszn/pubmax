@@ -138,8 +138,7 @@ describe("orderPicksNear (Today picks continuity)", () => {
   });
 });
 
-// Node test environment: install a window + in-memory Storage, same idiom as
-// __tests__/nightPatches.test.ts.
+// Node test environment: install a window + in-memory Storage.
 function makeMemoryStorage(): Storage {
   const map = new Map<string, string>();
   return {

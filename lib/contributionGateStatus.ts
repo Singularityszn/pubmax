@@ -5,8 +5,8 @@
  * re-exports the refusal rather than restating it.
  *
  * Contributing asks two questions: is somebody signed in, and has the account
- * claimed the public handle that names the contribution. Contributing asks no
- * age question. The 18+ declaration belongs to opt-in dating alone.
+ * claimed the public handle that names the contribution. PUBMAXX asks no age
+ * question anywhere.
  */
 
 export const CONTRIBUTION_GATE_STATUSES = [

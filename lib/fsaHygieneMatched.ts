@@ -56,9 +56,3 @@ export function useFsaHygieneMatched(venueId: string): boolean {
     () => false,
   );
 }
-
-/** Test seam: forget every mark. */
-export function resetFsaHygieneMatchedForTests(): void {
-  shown.clear();
-  notify();
-}

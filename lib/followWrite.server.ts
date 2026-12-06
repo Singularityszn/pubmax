@@ -13,14 +13,13 @@ import "server-only";
 // identifies the new edge, so concurrent retries cannot notify twice.
 //
 // Authorisation belongs to each caller. Direct and starter-pack follow routes
-// use `resolveMessageHandle` + `gateHandleAction`. The plan-join route verifies
-// the account, then `crewFriendEdges.ts` applies the pair eligibility checks.
+// use `resolveMessageHandle` + `gateHandleAction`.
 
-import { followStore, isSelfFollow, type FollowStore } from "@/lib/followStore";
+import { followStore, isSelfFollow } from "@/lib/followStore";
 import { notifyNewFollower } from "@/lib/followPush.server";
 import { emitNotification } from "@/lib/notificationsStore";
 import { isProfileWithdrawnFromPublic } from "@/lib/accountPublicAccess.server";
-import { isProfileTombstoned, profileStore, type ProfileStore } from "@/lib/profileStore";
+import { isProfileTombstoned, profileStore } from "@/lib/profileStore";
 import { fireAndForgetPush } from "@/lib/pushSender";
 import { socialMemoryBlocked } from "@/lib/socialBlockMemory";
 import { socialRelationshipBetweenProfiles } from "@/lib/socialRelationships.server";
@@ -43,9 +42,8 @@ export type FollowWriteResult = "followed" | "already" | "self" | "unavailable";
 export async function followOnce(
   follower: string,
   target: string,
-  dependencies: { follows?: FollowStore; profiles?: ProfileStore } = {},
 ): Promise<FollowWriteResult> {
-  const profiles = dependencies.profiles ?? profileStore();
+  const profiles = profileStore();
   const targetProfile = await profiles.getByHandle(target);
   if (isProfileTombstoned(targetProfile) || (await isProfileWithdrawnFromPublic(targetProfile))) return "unavailable";
   if (!targetProfile && isSupabaseConfigured()) return "unavailable";
@@ -59,7 +57,7 @@ export async function followOnce(
       if (relationship === "unavailable") throw new Error("Could not check the follow relationship.");
     }
   }
-  const store = dependencies.follows ?? followStore();
+  const store = followStore();
   const outcome = await store.followIfNew(follower, target);
   if (outcome !== "created") return outcome;
   const notified = await emitNotification({

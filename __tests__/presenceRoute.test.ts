@@ -33,7 +33,7 @@ import { __resetMemoryFollows, followStore } from "@/lib/followStore";
 import type { PresenceDTO } from "@/lib/presence";
 import { presenceHandlesForViewer } from "@/lib/presenceAudience.server";
 import { __resetPresence, markPresence, recentPresence } from "@/lib/presenceStore";
-import { __resetMemoryPrivateIdentities, memoryPrivateIdentityStore } from "@/lib/privateIdentityStore";
+import { __resetMemoryPrivateIdentities } from "@/lib/privateIdentityStore";
 import { __resetMemoryProfiles, __seedMemoryOwnedProfile, renameMemoryOwnedProfile } from "@/lib/profileStore";
 import { clearSocialMemoryBlocks, setSocialMemoryBlock } from "@/lib/socialBlockMemory";
 
@@ -215,13 +215,6 @@ describe("POST /api/presence asks no age question", () => {
       .toEqual([{ handle: ME, venueId: VENUE }]);
   });
 
-  it("marks an account whose stored date of birth is under 18 at the pub", async () => {
-    await memoryPrivateIdentityStore.updateDetails("user-me", { dateOfBirth: "2012-01-01" });
-
-    expect((await tap(ME)).status).toBe(200);
-    expect((await recentPresence()).map(({ handle, venueId }) => ({ handle, venueId })))
-      .toEqual([{ handle: ME, venueId: VENUE }]);
-  });
 });
 
 describe("GET /api/presence", () => {

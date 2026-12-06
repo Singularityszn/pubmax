@@ -39,6 +39,8 @@ export type StoredPlanDraft = {
   requestedStopCount?: PlanStopCount;
   requestedStopCountSource?: PlanStopCountSource;
   routeReference?: { savedAt: string; operationKey: string } | null;
+  /** A stop the drinker added from What's on, which a route refresh keeps. */
+  handPickedVenueId?: string;
   acceptedAnchor?: {
     venueId: string;
     source: PlanningIntentSource;
@@ -130,7 +132,7 @@ function parseAcceptedArea(area: unknown): PlanningIntentArea | undefined {
 function hasDraftKeys(value: Record<string, unknown>): boolean {
   const keys = Object.keys(value).filter((key) => key !== "requestedStopCount" && key !== "requestedStopCountSource"
     && key !== "routeReference" && key !== "explicitNightContext" && key !== "requestIntake"
-    && key !== "entryMode" && key !== "provisionalStop" && key !== "provisionalSavedAt");
+    && key !== "entryMode" && key !== "provisionalStop" && key !== "provisionalSavedAt" && key !== "handPickedVenueId");
   return [DRAFT_KEYS, DRAFT_KEYS_WITH_ANCHOR].some((allowed) =>
     keys.length === allowed.length && keys.every((key) => (allowed as readonly string[]).includes(key)));
 }
@@ -208,7 +210,9 @@ function parseStoredPlanDraft(value: unknown, exactKeys: boolean, now: number): 
   if (stops.some((stop) => stop === null)) return null;
   const provisional = parseProvisionalStop(value, stops, now);
   if (!provisional) return null;
-  const options = { ...parseRequestOptions(value, now), ...provisional };
+  const handPicked = stops.some((stop) => stop?.venueId === value.handPickedVenueId)
+    ? { handPickedVenueId: value.handPickedVenueId as string } : {};
+  const options = { ...parseRequestOptions(value, now), ...provisional, ...handPicked };
   let acceptedAnchor: StoredPlanDraft["acceptedAnchor"];
   if (value.acceptedAnchor !== undefined) {
     const anchor = value.acceptedAnchor;

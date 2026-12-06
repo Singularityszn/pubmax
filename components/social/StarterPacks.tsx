@@ -69,7 +69,7 @@ function avatarInitial(handle: string): string {
  * plus whether that state is a problem. A member the write REFUSED is neither a
  * follow that happened nor a fault the drinker can retry, so it says so.
  */
-export function starterPackOutcomeChip(outcome: StarterPackFollowOutcome): {
+function starterPackOutcomeChip(outcome: StarterPackFollowOutcome): {
   label: string;
   problem: boolean;
 } {

@@ -237,7 +237,7 @@ export default function MobileMapShell({
 
   return (
     <>
-      <div ref={chromeRef} className="mobileMapChrome" aria-label="Map search">
+      <div ref={chromeRef} className="mobileMapChrome">
         {sheetsEnabled ? <MobileWildNightPreviewGate /> : null}
         {overlay === "search" ? (
           <div className="mobileMapSearchRow">

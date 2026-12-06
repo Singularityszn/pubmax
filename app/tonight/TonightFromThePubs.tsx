@@ -15,7 +15,7 @@ import {
 import { venueMapUrl } from "@/lib/venueMapUrl";
 
 /** The one line under the heading: whose words these are. */
-export const FROM_THE_PUBS_TONIGHT_LINE =
+const FROM_THE_PUBS_TONIGHT_LINE =
   "In the pubs' own words. We read each one before it goes up.";
 
 /**

@@ -19,7 +19,7 @@ test("the Pal asks what kind of night it is, and the answer opens that plan", as
   const now = "2026-10-04T12:00:00.000Z";
   const serverPal = {
     id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", ownerId: ACCOUNTS.A.id,
-    adultAttestedAt: now, ...DEFAULT_PAL_DRAFT, name: "Ripley", muted: false, hidden: false,
+    ...DEFAULT_PAL_DRAFT, name: "Ripley", muted: false, hidden: false,
     proposalPreferences: {}, masteryPoints: 0, createdAt: now, updatedAt: now,
   };
   await page.route("**/api/pub-pal", (route) => route.fulfill({ json: { pal: serverPal } }));
@@ -33,7 +33,7 @@ test("the Pal asks what kind of night it is, and the answer opens that plan", as
     window.localStorage.setItem("pubmax_account_owner", ownerId);
     window.localStorage.setItem("pubmax_pub_pal_v1", JSON.stringify({
       id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", ownerId, name: "Ripley",
-      adultAttestedAt: stamp, appearance, personality, voice, muted: false, hidden: false,
+      appearance, personality, voice, muted: false, hidden: false,
       proposalPreferences: {}, masteryPoints: 0, createdAt: stamp, updatedAt: stamp,
     }));
   }, { ownerId: ACCOUNTS.A.id, ...DEFAULT_PAL_DRAFT });
@@ -83,7 +83,7 @@ test("once tonight's plan is saved, the Pal hands out the crew link", async ({ p
   const now = "2026-10-04T12:00:00.000Z";
   const serverPal = {
     id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", ownerId: ACCOUNTS.A.id,
-    adultAttestedAt: now, ...DEFAULT_PAL_DRAFT, name: "Ripley", muted: false, hidden: false,
+    ...DEFAULT_PAL_DRAFT, name: "Ripley", muted: false, hidden: false,
     proposalPreferences: {}, masteryPoints: 0, createdAt: now, updatedAt: now,
   };
   await page.route("**/api/pub-pal", (route) => route.fulfill({ json: { pal: serverPal } }));
@@ -99,7 +99,7 @@ test("once tonight's plan is saved, the Pal hands out the crew link", async ({ p
     window.localStorage.setItem("pubmax_account_owner", ownerId);
     window.localStorage.setItem("pubmax_pub_pal_v1", JSON.stringify({
       id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", ownerId, name: "Ripley",
-      adultAttestedAt: stamp, appearance, personality, voice, muted: false, hidden: false,
+      appearance, personality, voice, muted: false, hidden: false,
       proposalPreferences: {}, masteryPoints: 0, createdAt: stamp, updatedAt: stamp,
     }));
     // Tonight's answer, and the plan the host locked in for half eight.

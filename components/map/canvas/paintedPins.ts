@@ -5,7 +5,7 @@
 import type * as maplibregl from "maplibre-gl";
 
 /** The pub pin layers, as the click router and the painted-pin probe name them. */
-export const PUB_PIN_LAYERS = [
+const PUB_PIN_LAYERS = [
   "pubs-price-pill-selected",
   "pubs-point-selected",
   "pubs-price-pill",

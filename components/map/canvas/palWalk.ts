@@ -27,7 +27,7 @@ export type PalWalkMoment = {
 };
 
 /** The pause at each stop between the first and the last. */
-export const PAL_WALK_PAUSE_MS = 700;
+const PAL_WALK_PAUSE_MS = 700;
 const MS_PER_METRE = 6;
 // A trip to a stop the reader tapped is brisker than the crawl walk.
 const VISIT_MS_PER_METRE = 4;
@@ -45,7 +45,7 @@ function metresBetween(a: LngLat, b: LngLat): number {
 }
 
 /** The walking time for a route of this length, before the pauses. */
-export function palWalkMs(totalMetres: number): number {
+function palWalkMs(totalMetres: number): number {
   return Math.min(MAX_WALK_MS, Math.max(MIN_WALK_MS, totalMetres * MS_PER_METRE));
 }
 
