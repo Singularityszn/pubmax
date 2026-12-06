@@ -140,7 +140,7 @@ harvester that yields zero is indistinguishable from a broken one.
 In order of size:
 
 1. **Ask Mitchells & Butlers for permission or a feed.** They publish the prices.
-   We cannot read them. Everything else on this list is smaller.
+   We could not read them in September. Everything else on this list is smaller.
 2. **Watch for Greene King server-rendering its menu.** Permission is already in
    hand; the only missing piece is a price in the document. Re-running the lane
    answers this in one command.
