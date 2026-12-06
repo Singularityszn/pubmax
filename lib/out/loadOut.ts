@@ -110,7 +110,7 @@ export async function loadServedOutEvents(
       now,
       city,
     });
-    return { rows: served.rows.filter((row) => row.kind === "event" || row.kind === "music" || row.kind === "sport"), readStatus: served.readStatus };
+    return { rows: served.rows.filter((row) => row.kind === "event" || ((row.kind === "music" || row.kind === "sport") && (row.source.label === "Luma" || row.source.label === "Ticketmaster"))), readStatus: served.readStatus };
   } catch (error) {
     log("warn", "out.whats_on_store_fallback", {
       city,

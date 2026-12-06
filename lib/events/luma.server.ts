@@ -156,6 +156,7 @@ export async function refreshLumaEvents(
         let malformed = false;
         for (const entry of entries) {
           if (!entry || typeof entry !== "object" || !("event" in entry) || !entry.event || typeof entry.event !== "object" || !("api_id" in entry.event) || typeof entry.event.api_id !== "string") {
+            if (entry && typeof entry === "object" && "api_id" in entry && typeof entry.api_id === "string" && entry.api_id.trim()) privateIds.add(entry.api_id);
             malformed = true;
             continue;
           }

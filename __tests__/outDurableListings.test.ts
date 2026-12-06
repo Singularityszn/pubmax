@@ -62,7 +62,16 @@ beforeEach(() => {
 });
 
 describe("Out durable listings", () => {
-  it("asks the durable store for London events only", async () => {
+  it("limits additional music and sport rows to the event providers", async () => {
+    durable.load.mockResolvedValueOnce({
+      rows: [row(), ...["Ticketmaster", "Luma", "Pub residency", "Screening"].flatMap((label) =>
+        (["music", "sport"] as const).map((kind) => row({ id: `${label}-${kind}`, kind, source: { label, url: "https://example.com" } })))],
+      readStatus: "ready",
+    });
+    const served = await loadServedOutEvents("bristol", NOW);
+    expect(served.rows.map((item) => item.id)).toEqual(["tm-white-hart-jazz", "Ticketmaster-music", "Ticketmaster-sport", "Luma-music", "Luma-sport"]);
+  });
+  it("asks the durable store for London listings", async () => {
     durable.load.mockResolvedValueOnce({
       rows: [row()],
       providerObservedAt: "2026-08-27T11:07:30.691Z",
@@ -74,7 +83,7 @@ describe("Out durable listings", () => {
     expect(served.rows.map((item) => item.id)).toEqual(["tm-white-hart-jazz"]);
     expect(served.readStatus).toBe("ready");
     expect(durable.load).toHaveBeenCalledWith(
-      expect.objectContaining({ kind: "event" }),
+      expect.objectContaining({ city: "london" }),
     );
   });
 

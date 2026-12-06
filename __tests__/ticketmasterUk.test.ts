@@ -86,10 +86,17 @@ describe("fetchTicketmasterUkRows", () => {
   it("rejects malformed event entries", async () => {
     vi.stubEnv("TICKETMASTER_API_KEY", "test-key");
     const event = tmEvent("bad", 55.95, -3.18);
-    for (const invalid of [null, { ...event, dates: { start: {} } }, { ...event, url: "invalid" }, { ...event, _embedded: { venues: [{ name: "" }] } }]) {
+    for (const invalid of [null, { ...event, dates: { start: {} } }, { ...event, url: "invalid" }, { ...event, _embedded: { venues: [{ name: "" }] } }, { ...event, classifications: undefined }, { ...event, classifications: [] }, { ...event, classifications: [{}] }, { ...event, classifications: [{ segment: { name: "Music" } }, null] }]) {
       const site = discovery(() => ({ events: [invalid], totalElements: 1 }));
       await expect(fetchTicketmasterUkRows({ now: NOW, window: WINDOW }, { fetchImpl: site.fetchImpl, pause: async () => {} })).rejects.toThrow("event entry invalid");
     }
+  });
+
+  it("accepts well-formed unsupported segments without serving them", async () => {
+    vi.stubEnv("TICKETMASTER_API_KEY", "test-key");
+    const event = { ...tmEvent("unsupported", 55.95, -3.18), classifications: [{ segment: { name: "Other" } }] };
+    const site = discovery(() => ({ events: [event], totalElements: 1 }));
+    await expect(fetchTicketmasterUkRows({ now: NOW, window: WINDOW }, { fetchImpl: site.fetchImpl, pause: async () => {} })).resolves.toEqual([]);
   });
 
   it("throws on a failed page so a part read never replaces the stored rows", async () => {
