@@ -2743,7 +2743,7 @@ export default function PubMap({
     const combined = new Set(local);
     for (const venueId of communityPrices.provisionalBaseVenueIds) {
       // A locally loaded or optimistic row is newer than the viewport read.
-      // Its absence from `local` means it paints, or it aged out, so it
+      // Its absence from `local` means it paints, so it
       // actively overrides a stale provisional id from the batch response.
       if (!communityPrices.freshestByVenueId.has(venueId)) {
         combined.add(venueId);
