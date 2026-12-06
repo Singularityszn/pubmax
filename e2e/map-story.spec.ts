@@ -123,7 +123,7 @@ test.describe("map / venue sheet tabs", () => {
     await expect(page.getByRole("form", { name: "Pint Drop composer" })).toBeVisible();
   });
 
-  test("all five tabs render; each switches its panel; Prices shows the price block", async ({
+  test("all four tabs render; each switches its panel; Prices shows the price block", async ({
     page,
   }) => {
     const errors = watchPageErrors(page);
@@ -136,9 +136,8 @@ test.describe("map / venue sheet tabs", () => {
 
     const expectedTabs = [
       "Overview",
-      "Photos",
-      "Menu",
       "Prices",
+      "Menu",
       "Lore",
     ];
     const tabs = tablist.getByRole("tab");
@@ -161,7 +160,6 @@ test.describe("map / venue sheet tabs", () => {
     // the others are hidden (aria-selected flips, hidden attr flips).
     for (const [label, panelId] of [
       ["Overview", "venuePanel-overview"],
-      ["Photos", "venuePanel-photos"],
       ["Menu", "venuePanel-menu"],
       ["Lore", "venuePanel-story"],
     ] as const) {
@@ -183,13 +181,13 @@ test.describe("map / venue sheet tabs", () => {
     await expect(overviewTab).toHaveAttribute("aria-selected", "true");
     await overviewTab.focus();
 
-    // ArrowRight from Overview moves to Photos and moves focus
+    // ArrowRight from Overview moves to Prices and moves focus
     // with it (roving tabindex — VenueInspector's selectTab calls .focus()).
     await page.keyboard.press("ArrowRight");
-    const photosTab = tablist.getByRole("tab", { name: "Photos", exact: true });
-    await expect(photosTab).toHaveAttribute("aria-selected", "true");
-    await expect(photosTab).toBeFocused();
-    await expect(page.locator("#venuePanel-photos")).toBeVisible();
+    const pricesTab = tablist.getByRole("tab", { name: "Prices", exact: true });
+    await expect(pricesTab).toHaveAttribute("aria-selected", "true");
+    await expect(pricesTab).toBeFocused();
+    await expect(page.locator("#venuePanel-pints")).toBeVisible();
 
     // ArrowLeft moves back to Overview.
     await page.keyboard.press("ArrowLeft");

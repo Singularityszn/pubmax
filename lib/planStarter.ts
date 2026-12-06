@@ -37,7 +37,7 @@ export type PlanStarterView = {
   ask: string;
   /** No day label: the shared page can outlive its revalidation interval. */
   heading: string;
-  /** "3 stops · £12.19 each for pints". */
+  /** "3 stops · £12.19 a head". */
   summary: string;
   stops: readonly RouteViewStop[];
 };

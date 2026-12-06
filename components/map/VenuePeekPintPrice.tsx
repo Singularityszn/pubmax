@@ -24,7 +24,7 @@ function PeekPriceFigure({ venueId, price, compact }: {
       {price.figure}
     </PriceBadge>
   ) : (
-    <strong className={priceBandClass(band) || undefined}>{price.figure}</strong>
+    <strong className={priceBandClass(band) || undefined} data-price-estimate="">{price.figure}</strong>
   );
   const trust = { "data-pint-trust": price.trust ?? undefined, "data-venue-id": price.trust ? venueId : undefined };
   if (compact) {

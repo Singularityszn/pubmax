@@ -1083,6 +1083,7 @@ describe("the Plan result", () => {
     const oldSession = session.getItem(PLAN_DRAFT_V2_KEY);
     await mountComposer();
     now += 1000;
+    await act(async () => { [...document.querySelectorAll<HTMLButtonElement>("button")].find((node) => node.textContent === "Add more pubs")?.click(); });
     await act(async () => {
       [...document.querySelectorAll<HTMLButtonElement>("button")]
         .find((button) => button.textContent === "Add another stop")!.click();
@@ -2491,6 +2492,7 @@ describe("the Plan result", () => {
     await sortIt("Clapham tonight");
     await remountComposer();
     expect(selectedCount()).toBe("3");
+    if (action !== "remove") await act(async () => { document.querySelector<HTMLButtonElement>(".planAddMore__open")?.click(); });
     const control = action === "remove"
       ? document.querySelector<HTMLButtonElement>('button[aria-label="Remove stop 3"]')!
       : document.querySelector<HTMLButtonElement>(".planStops__add")!;
@@ -2691,6 +2693,7 @@ describe("the Plan result", () => {
     await mountComposer();
     await sortIt("Clapham tonight");
     expect(document.querySelectorAll(".planStop__name")).toHaveLength(3);
+    if (action !== "remove") await act(async () => { document.querySelector<HTMLButtonElement>(".planAddMore__open")?.click(); });
     const control = action === "remove"
       ? document.querySelector<HTMLButtonElement>('button[aria-label="Remove stop 3"]')!
       : document.querySelector<HTMLButtonElement>(".planStops__add")!;
@@ -2795,6 +2798,7 @@ describe("the Plan result", () => {
     expect(document.body.textContent).toContain("Opening times are not checked.");
     expect(document.body.textContent).toContain("Check travel before you go.");
     expect(document.querySelectorAll(".planStop")).toHaveLength(2);
+    await act(async () => { [...document.querySelectorAll<HTMLButtonElement>("button")].find((node) => node.textContent === "Add more pubs")?.click(); });
     const add = [...document.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent === "Add another stop")!;
     await act(async () => { add.click(); });
     expect(document.body.textContent).toContain("Opening and travel checks are unavailable for this draft.");
@@ -3570,6 +3574,7 @@ describe("an accepted place the venue index has no name for", () => {
       startTime: "", ...(held ? { acceptedAnchor: { venueId: existing.id } } : {}), stops: order.map((venue) => ({ venueId: venue.id })),
     });
     if (reload) { const mounted = root!; await act(async () => { mounted.unmount(); }); host?.remove(); await mountHeld(); }
+    await act(async () => { [...document.querySelectorAll<HTMLButtonElement>("button")].find((node) => node.textContent === "Add more pubs")?.click(); });
     if (emptyCard) await click([...document.querySelectorAll("button")].find((node) => node.textContent?.trim() === "Add another stop")!);
 
     await vi.waitFor(() => expect(document.querySelector(".planComposer__regenerate")?.textContent).toBe("Regenerate route"), { timeout: 4000 });
@@ -3580,6 +3585,34 @@ describe("an accepted place the venue index has no name for", () => {
       context: { stopCount: 3 },
     });
     expect(String(sent?.[1]?.body)).not.toContain('"stopCount":4');
+  });
+
+  it.each([false, true])("keeps a pub added from Add more pubs through the refresh (reload between: %s)", async (reload) => {
+    const a = { id: "venue-a", name: "Pub A", lat: 51.5, lng: -0.1 };
+    const b = { id: "venue-b", name: "Pub B", lat: 51.501, lng: -0.1 };
+    const c = { id: "venue-c", name: "Pub C", lat: 51.502, lng: -0.1 };
+    sessionStorage.setItem(PLAN_DRAFT_KEY, JSON.stringify({
+      title: "Saved night", creatorName: "K", startTime: "", conciergeQuery: "Soho",
+      stops: [a, b].map((venue, index) => ({ key: index + 1, venueId: venue.id, venueName: venue.name })),
+    }));
+    serveIndex([a, b, c]);
+    await mountHeld();
+    await click([...document.querySelectorAll<HTMLButtonElement>("button")].find((node) => node.textContent === "Add more pubs")!);
+    // The keyboard's Search key never submits, and so never locks, the plan.
+    const enter = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+    document.querySelector<HTMLInputElement>('.planAddMore input[type="search"]')!.dispatchEvent(enter);
+    expect(enter.defaultPrevented).toBe(true);
+    await click(button("Add Pub C"));
+    expect(stopNames()).toEqual(["Pub A", "Pub B", "Pub C"]);
+    if (reload) { const mounted = root!; await act(async () => { mounted.unmount(); }); host?.remove(); await mountHeld(); }
+
+    await vi.waitFor(() => expect(document.querySelector(".planComposer__regenerate")?.textContent).toBe("Regenerate route"), { timeout: 4000 });
+    await click(document.querySelector<HTMLButtonElement>(".planComposer__regenerate")!);
+    const sent = vi.mocked(fetch).mock.calls.find(([input]) => String(input).includes("/api/plans/generate"));
+    expect(JSON.parse(String(sent?.[1]?.body))).toMatchObject({
+      anchor: { venueIds: ["venue-a", "venue-b", "venue-c"] },
+      context: { stopCount: 3 },
+    });
   });
 
   it("shows a held place that is not a pub as a card, and Swap releases it for a pub of the reader's choosing", async () => {
@@ -3644,6 +3677,7 @@ describe("an accepted place the venue index has no name for", () => {
     serveIndex([{ id: HELD, name: "The Cocktail Den", kind: "bar" }]);
     await mountHeld();
 
+    await act(async () => { [...document.querySelectorAll<HTMLButtonElement>("button")].find((node) => node.textContent === "Add more pubs")?.click(); });
     await click([...document.querySelectorAll<HTMLButtonElement>("button")].find((node) => node.textContent === "Add another stop")!);
     const remove = button("Remove stop 1");
     expect(remove.disabled).toBe(false);
@@ -3666,6 +3700,7 @@ describe("an accepted place the venue index has no name for", () => {
       return new Promise<Response>((resolve) => { deliver = resolve; });
     }));
     await mountHeld();
+    await act(async () => { [...document.querySelectorAll<HTMLButtonElement>("button")].find((node) => node.textContent === "Add more pubs")?.click(); });
     await click([...document.querySelectorAll<HTMLButtonElement>("button")].find((node) => node.textContent === "Add another stop")!);
 
     expect(stopNames()).toEqual(["Your chosen place", "Find a pub for stop 2"]);

@@ -57,7 +57,7 @@ describe("what the page prints from a generation", () => {
   it("names the area, sums the listed pints and keeps each price's serving, publisher and day", () => {
     const view = planStarterView(PLAN_STARTER_ASK, generation(), NOW)!;
     expect(view.heading).toBe("Cheap pints in Shoreditch");
-    expect(view.summary).toBe("3 stops · £12.19 each for pints");
+    expect(view.summary).toBe("3 stops · £12.19 a head");
     expect(view.stops.map((route) => route.pintPriceEvidence)).toEqual([249, 620, 350].map((pence, index) => ({
       venueId: "abc"[index],
       pence,
@@ -71,7 +71,7 @@ describe("what the page prints from a generation", () => {
     const quote = stop("a", 450, { priceServing: undefined, priceEvidence: { pence: 450, confidenceState: "stale", source: undated } });
     const view = planStarterView(PLAN_STARTER_ASK, generation([quote, stop("b", 620), stop("c", 350)]), NOW)!;
     expect(view.stops[0]?.pintPriceEvidence).toEqual({ venueId: "a", pence: 450, serving: "pint", source: undated });
-    expect(view.summary).toBe("3 stops · £14.20 each for pints");
+    expect(view.summary).toBe("3 stops · £14.20 a head");
   });
 
   it("carries display fields only: no proof, key or swap list bound to one request", () => {

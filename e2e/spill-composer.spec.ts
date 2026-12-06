@@ -175,9 +175,8 @@ test.describe("price-first Spill composer", () => {
     await expect(form.locator(".spillPreviewPrice")).toBeVisible();
     await expect(form.locator(".spillPreviewPrice")).toContainText(/£/);
 
-    // A priced Spill reads as a Contributor claim in the live preview — provenance
-    // surfaced, never flattened.
-    await expect(form.locator(".spillPreviewProv")).toContainText(/Contributor/i);
+    // Like the feed card, the preview shows the price with no source.
+    await expect(form.locator(".spillPreviewStamps")).not.toContainText(/Contributor/i);
 
     expect(errors).toEqual([]);
   });

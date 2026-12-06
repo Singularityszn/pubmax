@@ -362,10 +362,7 @@ describe("Places is a setting, not a tab", () => {
     expect(PRIMARY_NAV_ITEMS.map((item) => item.key)).toEqual([
       "map",
       "now",
-      "plan",
-      "spoons",
       "social",
-      "you",
     ]);
     expect(buildTabs().map((tab) => tab.label)).toEqual([
       "Explore",

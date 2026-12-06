@@ -21,6 +21,7 @@
 // to print are resolved on the READ path, because a price frozen into a message
 // is an undated claim nobody can correct.
 
+import { isDeletedUserHandle } from "@/lib/deletedUser";
 import { MESSAGE_PHOTO_LIMIT, MESSAGE_PHOTO_WINDOW_MS } from "@/lib/messagePhotoBudget";
 import { publicApiError, publicApiErrorFromStatus } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
@@ -379,6 +380,11 @@ async function directThreadBlockRefusal(
   const membership = await store.membership(conversationId);
   if (!membership || membership.kind !== "direct" || !membership.handles.includes(handle)) {
     return null;
+  }
+  // A deleted account reads nothing, so its direct thread takes no more words,
+  // with the answer a new thread to a deleted person gets.
+  if (membership.handles.some((member) => member !== handle && isDeletedUserHandle(member))) {
+    return publicApiError("We couldn't find that person.", "NOT_FOUND", 404);
   }
   return messageBlockRefusal(membership.handles);
 }

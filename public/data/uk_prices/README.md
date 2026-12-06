@@ -67,9 +67,9 @@ basis and sample behind it, a `drinkLabel` over 80 characters, or a
 | `listing-site` | `listed` | `npm run build:guinndex-prices` into `data/uk_prices/guinndex.json`, and `npm run build:pubwatch-prices` into `data/uk_prices/pubwatch.json` |
 | `estimate` | `estimate` | Existing baselines and the sampled UK model in `scripts/lib/ukEstimateModel.mjs` |
 
-The `listing-site` lane holds third-party listed prices. From Guinndex it uses the newest dated record that supports the headline Guinness price for a matched pub. When the page dates no record, the day we read the page dates the headline price. A Guinndex price dated by our read day only prices a pub that has no other live pint. A read-dated Guinndex price that is crowdsourced or names no source is not used.
+The `listing-site` lane holds third-party listed prices. From Guinndex it uses the newest dated record that supports the headline Guinness price for a matched pub.
 From PubWatch UK it uses each pint and wine price that carries its own dated stamp, on the London venue page that names the pub's OSM reference.
-Its `observedAt` dates that record, or the page read for an undated Guinndex page, never the collection run as a whole. A listing row is dropped when it predates a price of the same drink category from the venue's curated pint, a listed site-harvest row, or a listed drink-price-update row.
+Its `observedAt` dates that record, not the collection run. A listing row is dropped when it predates a price of the same drink category from the venue's curated pint, a listed site-harvest row, or a listed drink-price-update row.
 The builder headers ([Guinndex](../../../scripts/build_guinndex_prices.mjs), [PubWatch UK](../../../scripts/build_pubwatch_prices.mjs)) own the collection and cache-only commands.
 The `guinndex-uk` and `pubwatch-uk` registry rows in `lib/harvest/sourceRegistry.ts` own permission and cache limits.
 

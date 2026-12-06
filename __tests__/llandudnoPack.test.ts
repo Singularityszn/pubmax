@@ -116,13 +116,11 @@ describe("Llandudno curated pack", () => {
   });
 
   it("ships the listed Queen Victoria pint, and every other price is a dated Guinndex pint", () => {
-    // The recorded Guinndex observation is £5.85 on 11 April 2026. The pack
-    // ships it as read; lib/slimPayload.ts decides on each read whether it is
-    // still current, so this reads the shipped rows themselves.
     const shipped = (JSON.parse(
       readFileSync(join(ROOT, "public", "data", "cities", "llandudno", "venues_slim.json"), "utf8"),
     ) as { rows: SlimRow[] }).rows;
     const priced = shipped.filter((row) => row.cheapestPrice !== null);
+    expect(priced.length).toBeGreaterThanOrEqual(8);
     expect(priced).toContainEqual(
       expect.objectContaining({
         id: "venue-lla-cvur9c",

@@ -13,9 +13,10 @@ export default function MapOpeningSearch({ version }: { version: string }) {
           className={`${buttonVariants({ variant: "secondary" })} mapOpeningSearchTrigger`}
           type="button"
           popoverTarget={SEARCH_PANEL}
+          aria-label="Search pubs or areas"
         >
           <Search size={20} aria-hidden="true" />
-          Search pubs or areas
+          Search
         </button>
         <section className="mapOpeningSearchPanel" id={SEARCH_PANEL} popover="auto" role="dialog" aria-label="Search London pubs">
           <form role="search" className="mapOpeningSearchForm">

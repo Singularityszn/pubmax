@@ -12,6 +12,8 @@ import { useLondonDay } from "@/lib/useLondonDay";
 import { formatPrice, type Venue } from "@/lib/venues";
 import type { ZonePintIndex } from "@/lib/zones";
 
+import PintRoulette from "@/components/map/pintRoulette/PintRoulette";
+
 import GoldenPintRing from "./GoldenPintRing";
 
 import "./mapBestPintCard.css";
@@ -52,6 +54,7 @@ export default function MapBestPintCard({
   return (
     <>
       {map ? <GoldenPintRing map={map} venueId={goldenVenueId} /> : null}
+      {map && drink === "beer" ? <PintRoulette map={map} venues={venues} onOpen={onOpen} /> : null}
       <div className="explorePinCard mapBestPintCard" data-golden={best.golden ? "" : undefined}>
         <button
           type="button"

@@ -19,9 +19,12 @@ import * as ukPriceBundle from "@/lib/ukPriceBundle.server";
 
 const now = Date.parse(dataset.now);
 const index = loadPalEvalVenueIndex();
-const slimRows = (JSON.parse(readFileSync(join(process.cwd(), "public/data/venues_slim.json"), "utf8")) as {
+const slimPayload = JSON.parse(readFileSync(join(process.cwd(), "public/data/venues_slim.json"), "utf8")) as {
   rows: Array<{ id: string; zone?: number; kind?: string | null; cheapestPrice?: number | null }>;
-}).rows;
+  chainPintVenueIds?: string[];
+};
+const slimRows = slimPayload.rows;
+const chainIds = new Set(slimPayload.chainPintVenueIds ?? []);
 const bundleRows = JSON.parse(readFileSync(join(process.cwd(), "public/data/uk_prices/rows.json"), "utf8")) as UkPriceBundleRow[];
 
 /** The figure the pin and sheet show: the bundle's nearby median, else the fare-zone median (lib/zonePriceEstimate.ts). */
@@ -30,13 +33,14 @@ function mapEstimate(venueId: string): { priceGbp: number; basis: string; sample
     && row.standing === "estimate" && row.basis?.startsWith("nearby:"));
   if (nearby?.basis && nearby.sampleSize) return { priceGbp: nearby.priceGbp, basis: nearby.basis, sampleSize: nearby.sampleSize };
   const zone = slimRows.find((row) => row.id === venueId)?.zone;
-  const prices = slimRows.filter((row) => row.zone === zone && (row.kind == null || row.kind === "pub")
-    && typeof row.cheapestPrice === "number" && Number.isFinite(row.cheapestPrice))
-    .map((row) => row.cheapestPrice as number).sort((a, b) => a - b);
-  if (zone == null || prices.length < 10) throw new Error(`Missing zone prices for ${venueId}`);
+  const pubs = slimRows.filter((row) => row.zone === zone && (row.kind == null || row.kind === "pub")
+    && typeof row.cheapestPrice === "number" && Number.isFinite(row.cheapestPrice));
+  const prices = pubs.flatMap((row) => Array(chainIds.has(row.id) ? 1 : 10).fill(row.cheapestPrice as number) as number[])
+    .sort((a, b) => a - b);
+  if (zone == null || pubs.length < 10) throw new Error(`Missing zone prices for ${venueId}`);
   const middle = Math.floor(prices.length / 2);
   const priceGbp = prices.length % 2 ? prices[middle]! : (prices[middle - 1]! + prices[middle]!) / 2;
-  return { priceGbp, basis: "zone_median", sampleSize: prices.length };
+  return { priceGbp, basis: "zone_median", sampleSize: pubs.length };
 }
 const coronet = mapEstimate("venue-60y3sa");
 const coronetGbp = coronet.priceGbp.toFixed(2);
@@ -246,7 +250,7 @@ describe("Pal fail-closed price eval", () => {
       id: string; cheapestPrice: number | null; zone?: unknown; estimate?: { priceGbp: number; basis: string; sampleSize: number };
     }>;
     const pin = slim.find((row) => row.id === "venue-bat-f4de2h");
-    expect(pin).toMatchObject({ cheapestPrice: null, estimate: { basis: expect.stringMatching(/^postcode_area:/) } });
+    expect(pin).toMatchObject({ cheapestPrice: null, estimate: { basis: expect.stringMatching(/^(postcode_area|nearest_region):/) } });
     expect(pin?.zone ?? null).toBeNull();
     const shown = pin!.estimate!;
     const result = await runAskTool("venue_prices", { venueId: "venue-bat-f4de2h" }, {

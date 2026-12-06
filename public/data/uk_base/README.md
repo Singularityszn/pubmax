@@ -27,8 +27,8 @@ Each entry is null or a tuple with a price in pence, basis index, sample size
 and area or radius. The basis index reads the shard's `estimateBases` array. A different basis date follows when needed.
 Pub and bar tuples keep their original lengths.
 The optional `listedPints` object maps an OSM reference to a tuple of price in
-pence and the observation's London calendar day. The builder selects eligible,
-explicitly measured pints from the UK price bundle.
+pence and observation date. The builder selects current, explicitly measured
+pints from the UK price bundle. The map applies the expiry check when it reads them.
 The shard carries the bundle generation date. The decoder and the `venue-uk-…` id salting live in
 [`lib/ukBasePubs.ts`](../../../lib/ukBasePubs.ts);
 `__tests__/ukBasePubs.test.ts` pins the shape and

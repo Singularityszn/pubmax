@@ -144,14 +144,14 @@ it.each(outcomes)("hides the previous reader's %s outcome in the first account-c
     useLayoutEffect(() => {
       commits.push({
         revision: session.revision,
-        busy: host.querySelector("section[aria-busy]")?.getAttribute("aria-busy") ?? null,
+        busy: host.querySelector("section.matesBoard[aria-busy]")?.getAttribute("aria-busy") ?? null,
         text: host.textContent ?? "",
       });
     });
     return createElement(MatesBoardClient);
   }
   await act(async () => root.render(createElement(Capture)));
-  expect(host.querySelector("section[aria-busy]")?.getAttribute("aria-busy")).toBe("false");
+  expect(host.querySelector("section.matesBoard[aria-busy]")?.getAttribute("aria-busy")).toBe("false");
 
   session.revision = 2;
   await act(async () => root.render(createElement(Capture)));
@@ -165,7 +165,7 @@ it.each(outcomes)("hides the previous reader's %s outcome in the first account-c
 
   await act(async () => next.resolve(json({}, 401)));
   expect(host.querySelector('a[href^="/login"]')).not.toBeNull();
-  expect(host.querySelector("section[aria-busy]")?.getAttribute("aria-busy")).toBe("false");
+  expect(host.querySelector("section.matesBoard[aria-busy]")?.getAttribute("aria-busy")).toBe("false");
 });
 
 it.each(outcomes)("ignores a previous reader's late %s response after an account switch", async (_name, response) => {
@@ -179,5 +179,5 @@ it.each(outcomes)("ignores a previous reader's late %s response after an account
   await act(async () => old.resolve(response()));
   expect(host.textContent).toContain("@current-mate");
   expect(host.textContent).not.toContain("@private-mate");
-  expect(host.querySelector("section[aria-busy]")?.getAttribute("aria-busy")).toBe("false");
+  expect(host.querySelector("section.matesBoard[aria-busy]")?.getAttribute("aria-busy")).toBe("false");
 });

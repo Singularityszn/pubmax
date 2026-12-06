@@ -1049,11 +1049,16 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>After you delete your account:</strong>{" "}we remove your
-            Social posts, comments and quotes with their photos and videos, and
-            delete your saved lists, check-ins and Pubs to try list. Your display
-            name and bio are cleared. The prices and reports you logged stay up
-            with your handle taken off them, and we keep a private record,
-            readable only by us, of which deleted account logged which of them.
+            profile, your Social posts, comments, quotes and stories with their
+            photos and videos, your follows, cheers and saves, your memories,
+            your saved lists, check-ins and Pubs to try list, and your places in
+            plans, crews and leagues. The words and photos you sent in messages
+            are removed, and the people you talked to see Deleted user. The
+            prices and reports you logged stay up with your handle taken off
+            them. Round amounts you paid stay so other people&rsquo;s shares
+            still add up. We keep a private copy of the deleted account and
+            what it posted, readable only by us, for safety, abuse prevention
+            and legal requests. It is not shown in the app.
           </li>
           <li>
             <strong>Backups:</strong>{" "}data you delete, including a deleted
