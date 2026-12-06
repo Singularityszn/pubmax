@@ -90,7 +90,7 @@ begin
        and alias.profile_id <> new.id
   ) or exists (
     select 1 from public.retired_handles r where r.handle = lower(new.handle)
-  ) then
+  ) or lower(new.handle) ~ '^x[0-9a-f]{20}$' then
     raise exception 'profile handle % is held by another profile''s alias', new.handle
       using errcode = '23505';
   end if;

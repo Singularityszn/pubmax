@@ -222,7 +222,7 @@ insert into public.plan_constraints (id, plan_id, member_id, kind, value, priori
   ('d0000000-0000-4000-8000-0000000000c3', 'd0000000-0000-4000-8000-000000000080', 'd0000000-0000-4000-8000-000000000084', 'other', 'stayer constraint', 'preference', 'stayer-constraint', now());
 update public.plan_constraints set resolved_by_member_id = 'd0000000-0000-4000-8000-000000000083', resolution_evidence = '{"note":"private evidence"}' where id = 'd0000000-0000-4000-8000-0000000000c3';
 insert into public.plan_route_proposals (id, plan_id, proposed_by_member_id, expected_route_revision, stops, reason, idempotency_key, created_at) values
-  ('d0000000-0000-4000-8000-0000000000c1', 'd0000000-0000-4000-8000-000000000080', 'd0000000-0000-4000-8000-000000000083', 1, '[]', 'private reason', 'proposal', now());
+  ('d0000000-0000-4000-8000-0000000000c1', 'd0000000-0000-4000-8000-000000000080', 'd0000000-0000-4000-8000-000000000083', 1, '[{"venueId":"venue-1","venueName":"private stop","position":0}]', 'private reason', 'proposal', now());
 insert into public.plan_route_proposals (id, plan_id, proposed_by_member_id, expected_route_revision, stops, reason, idempotency_key, created_at) values
   ('d0000000-0000-4000-8000-0000000000c4', 'd0000000-0000-4000-8000-000000000080', 'd0000000-0000-4000-8000-000000000084', 1, '[{"venueId":"venue-1","venueName":"The Pub","position":0}]', 'stayer reason', 'stayer-proposal', now());
 insert into public.plan_votes (id, plan_id, proposal_id, member_id, value, idempotency_key, created_at) values

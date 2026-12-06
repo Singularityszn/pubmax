@@ -303,11 +303,12 @@ describe.skipIf(skipReason)("0306: deleting an account deletes the profile and e
       expect(count(`select count(*) from public.plan_constraints where id = 'd0000000-0000-4000-8000-0000000000c3' and value = 'stayer constraint' and resolution_evidence is null`)).toBe(1);
       expect(JSON.parse(scalar(`select row_data from public.deleted_account_records where source_table = 'plan_constraints' and source_id = 'd0000000-0000-4000-8000-0000000000c3'`))).toEqual({ id: 'd0000000-0000-4000-8000-0000000000c3', resolution_evidence: { note: 'private evidence' } });
       expect(JSON.parse(scalar(`select row_data - 'id' from public.deleted_account_records where source_table = 'kitchen_reports' and row_data->>'confirmed_by' = '${LEAVER_USER}'`))).toEqual({ confirmed_by: LEAVER_USER });
-      expect(count(`select count(*) from public.plan_route_proposals where id = 'd0000000-0000-4000-8000-0000000000c1' and reason = ''`)).toBe(1);
-      expect(count(`select count(*) from public.plan_votes where id = 'd0000000-0000-4000-8000-0000000000c2'`)).toBe(1);
+      expect(count(`select count(*) from public.plan_route_proposals where id = 'd0000000-0000-4000-8000-0000000000c1'`)).toBe(0);
+      expect(count(`select count(*) from public.plan_votes where id = 'd0000000-0000-4000-8000-0000000000c2'`)).toBe(0);
       expect(count(`select count(*) from public.deleted_account_records where source_table = 'plan_votes' and source_id = 'd0000000-0000-4000-8000-0000000000c2'`)).toBe(0);
       expect(scalar(`select row_data->>'value' from public.deleted_account_records where source_table = 'plan_constraints' and source_id = 'd0000000-0000-4000-8000-0000000000c0'`)).toBe('private constraint');
       expect(scalar(`select row_data->>'reason' from public.deleted_account_records where source_table = 'plan_route_proposals' and source_id = 'd0000000-0000-4000-8000-0000000000c1'`)).toBe('private reason');
+      expect(scalar(`select row_data->'stops'->0->>'venueName' from public.deleted_account_records where source_table = 'plan_route_proposals' and source_id = 'd0000000-0000-4000-8000-0000000000c1'`)).toBe('private stop');
       expect(scalar(`select row_data->>'title' from public.deleted_account_records where source_table = 'conversations' and source_id = 'd0000000-0000-4000-8000-0000000000a1'`)).toBe('Crew');
     });
 
@@ -488,6 +489,11 @@ describe.skipIf(skipReason)("0306: deleting an account deletes the profile and e
       it("retired handles remain protected", () => {
         expect(pg.expectRefusal(`insert into public.profiles (id, handle) values ('d0000000-0000-4000-8000-0000000000ff', 'oldleaver305')`)).toMatch(/23505/);
         expect(pg.expectRefusal(`insert into public.pint_drops (venue_id, handle, price_gbp) values ('venue-1', 'leaver305', 5)`)).toMatch(/author_account_deleted/);
+      });
+
+      it("refuses marker-shaped handles after rollback", () => {
+        expect(pg.expectRefusal(`insert into public.profiles (id, handle) values ('d0000000-0000-4000-8000-0000000000fe', 'x0123456789abcdef0123')`)).toMatch(/23505/);
+        expect(pg.expectRefusal(`update public.profiles set handle = 'x0123456789abcdef0123' where id = '${STAYER_PROFILE}'`)).toMatch(/23505/);
       });
 
       it("refuses a late Wanted for a deleted profile after rollback", () => {

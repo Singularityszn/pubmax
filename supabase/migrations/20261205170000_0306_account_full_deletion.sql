@@ -240,11 +240,6 @@ alter table public.regular_night_reports drop constraint regular_night_reports_r
 alter table public.regular_night_reports add constraint regular_night_reports_reporter_user_id_fkey
   foreign key (reporter_user_id) references auth.users(id) on delete set null;
 
-alter table public.plan_route_proposals alter column reason drop not null;
-alter table public.plan_route_proposals drop constraint plan_route_proposals_reason_check;
-alter table public.plan_route_proposals add constraint plan_route_proposals_reason_check
-  check (char_length(reason) between 0 and 300);
-
 -- The category a copied row is filed under, by its table.
 create or replace function pubmax_private.deleted_record_category(p_table text, p_default text)
 returns text
@@ -808,7 +803,7 @@ begin
   if cardinality(v_member_ids) > 0 then
     update public.plan_constraints set resolution_evidence = null where resolved_by_member_id = any(v_member_ids) and not (member_id = any(v_member_ids));
     delete from public.plan_constraints where member_id = any(v_member_ids);
-    update public.plan_route_proposals set reason = '' where proposed_by_member_id = any(v_member_ids);
+    delete from public.plan_route_proposals where proposed_by_member_id = any(v_member_ids);
     delete from public.plan_votes where member_id = any(v_member_ids);
     delete from public.plan_vote_requests where member_id = any(v_member_ids);
     delete from public.plan_vibe_votes where member_id = any(v_member_ids);
