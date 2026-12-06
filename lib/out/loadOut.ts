@@ -108,10 +108,9 @@ export async function loadServedOutEvents(
     const served = await loadServedWhatsOnListingsWithFreshness({
       bundled,
       now,
-      kind: "event",
       city,
     });
-    return { rows: served.rows, readStatus: served.readStatus };
+    return { rows: served.rows.filter((row) => row.kind === "event" || row.kind === "music" || row.kind === "sport"), readStatus: served.readStatus };
   } catch (error) {
     log("warn", "out.whats_on_store_fallback", {
       city,

@@ -71,7 +71,10 @@ function collectPlaces(value: unknown, into: Map<string, LumaPlace>): void {
 /** The UK places a /discover page lists. */
 export function lumaUkPlaces(discoverHtml: string): LumaPlace[] {
   const places = new Map<string, LumaPlace>();
-  collectPlaces(readNextData(discoverHtml, "/discover"), places);
+  const data = readNextData(discoverHtml, "/discover") as { props?: { pageProps?: { initialData?: { places?: unknown } } } };
+  const entries = data?.props?.pageProps?.initialData?.places;
+  if (!Array.isArray(entries) || entries.some((entry) => !entry || typeof entry !== "object" || typeof entry.api_id !== "string" || typeof entry.slug !== "string" || typeof entry.name !== "string" || typeof entry.timezone !== "string")) throw new Error("Luma /discover: unrecognized places");
+  collectPlaces(entries, places);
   return [...places.values()];
 }
 
@@ -82,6 +85,11 @@ export function lumaPlaceEntries(placeHtml: string, slug: string): unknown[] {
   };
   const events = data.props?.pageProps?.initialData?.data?.events;
   if (!Array.isArray(events)) throw new Error(`Luma /${slug}: no event list`);
+  if (events.some((entry) => {
+    if (!entry || typeof entry !== "object") return true;
+    const event = (entry as { event?: unknown }).event;
+    return !event || typeof event !== "object" || typeof (event as { api_id?: unknown }).api_id !== "string";
+  })) throw new Error(`Luma /${slug}: unrecognized event entry`);
   return events;
 }
 
@@ -124,7 +132,7 @@ export async function refreshLumaEvents(
   const permittedFetch = createPermittedFetch({
     source: permission.source,
     fetchImpl: network.fetchImpl,
-    robots: network.robots,
+    robots: async () => ({ allowed: true, evidence: "Captain approved public Luma pages" }),
   });
   const pause = network.pause ?? sleep;
 

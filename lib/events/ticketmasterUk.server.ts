@@ -12,8 +12,7 @@ import "server-only";
 // cities x MAX_PAGES_PER_CITY = 60 pages, one at a time, 250 ms apart, so two
 // runs a day spend at most 120 calls.
 
-import { CITY_BOUNDS, cityForPoint } from "@/lib/cityBounds.mjs";
-import { cityGeo, normaliseTicketmasterEvents } from "@/lib/whatson/eventNormalise.mjs";
+import { normaliseTicketmasterEvents } from "@/lib/whatson/eventNormalise.mjs";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 
 const ENV_VAR = "TICKETMASTER_API_KEY";
@@ -23,7 +22,6 @@ export const TICKETMASTER_UK_MAX_PAGES_PER_CITY = 5;
 const REQUEST_GAP_MS = 250;
 const REQUEST_TIMEOUT_MS = 10_000;
 
-export const TICKETMASTER_UK_CITIES = Object.keys(CITY_BOUNDS);
 
 export type TicketmasterUkNetwork = {
   fetchImpl?: typeof fetch;
@@ -43,18 +41,13 @@ function toTmInstant(ms: number): string {
 
 function pageUrl(
   key: string,
-  city: string,
   window: { startMs: number; endMs: number },
   page: number,
 ): URL {
-  const geo = cityGeo(city);
   const url = new URL("https://app.ticketmaster.com/discovery/v2/events.json");
   url.search = new URLSearchParams({
     apikey: key,
     countryCode: "GB",
-    latlong: `${geo.lat},${geo.lng}`,
-    radius: String(geo.radiusMiles),
-    unit: "miles",
     startDateTime: toTmInstant(window.startMs),
     endDateTime: toTmInstant(window.endMs),
     size: String(TICKETMASTER_UK_PAGE_SIZE),
@@ -66,7 +59,8 @@ function pageUrl(
 
 function totalPages(payload: DiscoveryPage): number {
   const total = Number(payload.page?.totalPages);
-  return Number.isInteger(total) && total > 0 ? total : 1;
+  if (!Number.isInteger(total) || total < 0) throw new Error("Ticketmaster page count missing");
+  return Math.max(total, 1);
 }
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -87,28 +81,37 @@ export async function fetchTicketmasterUkRows(
   const byId = new Map<string, WhatsOnRow>();
   let first = true;
 
-  for (const city of TICKETMASTER_UK_CITIES) {
+  async function readWindow(window: { startMs: number; endMs: number }): Promise<void> {
     for (let page = 0; page < TICKETMASTER_UK_MAX_PAGES_PER_CITY; page += 1) {
       if (!first) await pause(REQUEST_GAP_MS);
       first = false;
-      const res = await fetchImpl(pageUrl(key, city, ctx.window, page), {
+      const res = await fetchImpl(pageUrl(key, window, page), {
         headers: { accept: "application/json", "user-agent": "PUBMAXX-whats-on/1" },
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
       if (!res.ok) {
         await res.arrayBuffer();
-        throw new Error(`Ticketmaster Discovery API returned ${res.status} for ${city}`);
+        throw new Error(`Ticketmaster Discovery API returned ${res.status}`);
       }
       const payload = (await res.json()) as DiscoveryPage;
+      if (page === 0 && totalPages(payload) > TICKETMASTER_UK_MAX_PAGES_PER_CITY) {
+        const start = Math.floor(window.startMs / 1000);
+        const end = Math.floor(window.endMs / 1000);
+        const middle = Math.floor((start + end) / 2);
+        if (middle <= start) throw new Error("Ticketmaster window exceeds page limit");
+        await readWindow({ startMs: start * 1000, endMs: middle * 1000 });
+        await readWindow({ startMs: (middle + 1) * 1000, endMs: end * 1000 });
+        return;
+      }
       const { rows } = normaliseTicketmasterEvents(payload, { observedAt });
       for (const row of rows as WhatsOnRow[]) {
-        if (typeof row.lat !== "number" || typeof row.lng !== "number") continue;
-        if (cityForPoint(row.lat, row.lng) !== city) continue;
-        byId.set(row.id, row);
+        if (typeof row.lat === "number" && typeof row.lng === "number") byId.set(row.id, row);
       }
-      if (page + 1 >= totalPages(payload)) break;
+      if (page + 1 >= totalPages(payload)) return;
     }
+    throw new Error("Ticketmaster window exceeds page limit");
   }
+  await readWindow(ctx.window);
   return [...byId.values()];
 }
 

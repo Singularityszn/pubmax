@@ -123,20 +123,20 @@ function providerKey(name: string): string {
  * London row must also sit inside Greater London, because every London reader
  * treats a durable row as a London row.
  */
-function refreshRowCity(row: WhatsOnRow, londonOnlyLane: boolean): CityId | null {
+function refreshRowCity(row: WhatsOnRow, londonOnlyLane: boolean): CityId | "uk" | null {
   if (typeof row.lat !== "number" || typeof row.lng !== "number") {
     return londonOnlyLane ? "london" : null;
   }
   const city = cityForPoint(row.lat, row.lng) as CityId | null;
-  if (city === "london" && !isGreaterLondonLatLng(row.lat, row.lng)) return null;
+  if (city === "london" && !isGreaterLondonLatLng(row.lat, row.lng)) return londonOnlyLane ? null : "uk";
   if (londonOnlyLane && city !== "london") return null;
-  return city;
+  return city ?? "uk";
 }
 
 type OfficialProviderRefreshEntry = {
   report: OfficialWhatsOnProviderReport;
   rows: WhatsOnRow[];
-  cityOf: Map<WhatsOnRow, CityId>;
+  cityOf: Map<WhatsOnRow, CityId | "uk">;
 };
 
 function refreshed(entry: OfficialProviderRefreshEntry): boolean {
@@ -169,7 +169,10 @@ async function matchProviderRowsForStore(
   const cities = new Set<CityId>();
   for (const entry of entries) {
     if (!refreshed(entry)) continue;
-    for (const row of entry.rows) cities.add(entry.cityOf.get(row) ?? "london");
+    for (const row of entry.rows) {
+      const city = entry.cityOf.get(row);
+      if (city && city !== "uk") cities.add(city);
+    }
   }
 
   const indexes = new Map<CityId, OutVenueMatchIndex>();
@@ -197,10 +200,10 @@ async function matchProviderRowsForStore(
     ok: true,
     entries: entries.map((entry) => {
       if (!refreshed(entry)) return entry;
-      const cityOf = new Map<WhatsOnRow, CityId>();
+      const cityOf = new Map<WhatsOnRow, CityId | "uk">();
       const rows = entry.rows.map((row) => {
         const city = entry.cityOf.get(row) ?? "london";
-        const index = indexes.get(city);
+        const index = city === "uk" ? undefined : indexes.get(city);
         const matched = (index ? attachOutVenues([row], index).rows[0] : undefined) ?? row;
         cityOf.set(matched, city);
         return matched;
@@ -260,7 +263,7 @@ async function refreshProvider(
       raw = await provider.fetchTonight({ now, city: "london", window, cache: "bypass" });
     } else raw = [];
     const dateValid = filterNotPast(raw, now);
-    const cityOf = new Map<WhatsOnRow, CityId>();
+    const cityOf = new Map<WhatsOnRow, CityId | "uk">();
     for (const row of dateValid) {
       const city = refreshRowCity(row, londonOnlyLane);
       if (city) cityOf.set(row, city);
@@ -353,7 +356,7 @@ export async function refreshOfficialWhatsOnListings(
   }
   const replacedKinds = new Set<WhatsOnKind>(grouped.keys());
   for (const row of previous.rows) {
-    if (refreshedKeys.has(providerKey(row.source.label))) {
+    if (refreshedKeys.has(providerKey(row.source.label)) && providerKey(row.source.label) !== "luma") {
       if (isWhatsOnKind(row.kind)) replacedKinds.add(row.kind);
     } else add(row);
   }

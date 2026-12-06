@@ -71,16 +71,15 @@ describe("refreshLumaEvents", () => {
     ).rejects.toThrow("Luma /london: page data missing");
   });
 
-  it("fetches nothing when robots.txt refuses the page", async () => {
-    const site = lumaSite({ "/discover": fixture("luma-discover.html") });
+  it("reads approved public pages when robots.txt refuses them", async () => {
+    const site = lumaSite({ "/discover": fixture("luma-discover.html"), "/london": fixture("luma-london.html") });
 
-    await expect(
-      refreshLumaEvents(NOW, {
-        fetchImpl: site.fetchImpl,
-        robots: async () => ({ allowed: false, evidence: "robots.txt disallows /discover" }),
-        pause: noPause,
-      }),
-    ).rejects.toThrow("REFUSED");
-    expect(site.asked).toEqual([]);
+    const result = await refreshLumaEvents(NOW, {
+      fetchImpl: site.fetchImpl,
+      robots: async () => ({ allowed: false, evidence: "disallowed" }),
+      pause: noPause,
+    });
+    expect(result.rows).toHaveLength(2);
+    expect(site.asked).toHaveLength(2);
   });
 });

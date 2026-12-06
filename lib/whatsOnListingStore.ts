@@ -22,6 +22,7 @@ import {
 } from "@/lib/storeBackend";
 import type { Json } from "@/types/database";
 import { cityForPoint } from "@/lib/cityBounds.mjs";
+import { isGreaterLondonLatLng } from "../scripts/whatson/quizParsers.mjs";
 import {
   isSupabaseConfigured,
   requireSupabaseAdmin,
@@ -92,7 +93,9 @@ function oldestStamp(stamps: string[]): string | null {
  */
 export function whatsOnRowCity(row: WhatsOnRow): string {
   if (typeof row.lat !== "number" || typeof row.lng !== "number") return "london";
-  return cityForPoint(row.lat, row.lng) ?? "london";
+  const city = cityForPoint(row.lat, row.lng);
+  if (city === "london" && !isGreaterLondonLatLng(row.lat, row.lng)) return "uk";
+  return city ?? "uk";
 }
 
 function queryCity(query: WhatsOnListingQuery): string | null {

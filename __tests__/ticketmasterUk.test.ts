@@ -4,8 +4,6 @@ vi.mock("server-only", () => ({}));
 
 import {
   fetchTicketmasterUkRows,
-  TICKETMASTER_UK_CITIES,
-  TICKETMASTER_UK_MAX_PAGES_PER_CITY,
 } from "@/lib/events/ticketmasterUk.server";
 
 const NOW = Date.parse("2026-12-05T12:00:00.000Z");
@@ -42,38 +40,24 @@ afterEach(() => {
 });
 
 describe("fetchTicketmasterUkRows", () => {
-  it("asks every map city, pages each answer, and keeps a row only inside its own city's box", async () => {
+  it("reads UK-wide pages and keeps events outside map cities", async () => {
     vi.stubEnv("TICKETMASTER_API_KEY", "test-key");
-    const manchesterLat = (53.38 + 53.55) / 2;
-    const site = discovery(({ lat, page }) => {
-      if (lat === manchesterLat) {
-        return page === 0
-          ? { events: [tmEvent("mcr-1", 53.4766, -2.2475), tmEvent("stockport", 53.41, -2.0)], totalPages: 2 }
-          : { events: [tmEvent("mcr-2", 53.48, -2.24)], totalPages: 2 };
-      }
-      return { events: [], totalPages: 1 };
-    });
-    const pauses: number[] = [];
-
-    const rows = await fetchTicketmasterUkRows(
-      { now: NOW, window: WINDOW },
-      { fetchImpl: site.fetchImpl, pause: async (ms) => void pauses.push(ms) },
-    );
-
-    expect(rows.map((row) => row.sourceId).sort()).toEqual(["mcr-1", "mcr-2"]);
-    expect(site.asked).toHaveLength(TICKETMASTER_UK_CITIES.length + 1);
-    expect(site.asked.every((url) => url.searchParams.get("countryCode") === "GB")).toBe(true);
-    expect(pauses).toHaveLength(site.asked.length - 1);
-    expect(Math.min(...pauses)).toBeGreaterThanOrEqual(200);
+    const site = discovery(({ page }) => page === 0
+      ? { events: [tmEvent("edinburgh", 55.9533, -3.1883)], totalPages: 2 }
+      : { events: [tmEvent("manchester", 53.4766, -2.2475)], totalPages: 2 });
+    const rows = await fetchTicketmasterUkRows({ now: NOW, window: WINDOW }, { fetchImpl: site.fetchImpl, pause: async () => {} });
+    expect(rows.map((row) => row.sourceId).sort()).toEqual(["edinburgh", "manchester"]);
+    expect(site.asked).toHaveLength(2);
+    expect(site.asked.every((url) => url.searchParams.get("countryCode") === "GB" && !url.searchParams.has("latlong"))).toBe(true);
   });
 
-  it("stops at the deep-paging limit", async () => {
+  it("splits an over-limit window and reads both halves", async () => {
     vi.stubEnv("TICKETMASTER_API_KEY", "test-key");
-    const site = discovery(() => ({ events: [], totalPages: 50 }));
-
-    await fetchTicketmasterUkRows({ now: NOW, window: WINDOW }, { fetchImpl: site.fetchImpl, pause: async () => {} });
-
-    expect(site.asked).toHaveLength(TICKETMASTER_UK_CITIES.length * TICKETMASTER_UK_MAX_PAGES_PER_CITY);
+    let calls = 0;
+    const site = discovery(() => ({ events: ++calls === 1 ? [] : [tmEvent(String(calls), 55.9533, -3.1883)], totalPages: calls === 1 ? 6 : 1 }));
+    const rows = await fetchTicketmasterUkRows({ now: NOW, window: WINDOW }, { fetchImpl: site.fetchImpl, pause: async () => {} });
+    expect(rows).toHaveLength(2);
+    expect(site.asked).toHaveLength(3);
   });
 
   it("throws on a failed page so a part read never replaces the stored rows", async () => {
@@ -82,6 +66,6 @@ describe("fetchTicketmasterUkRows", () => {
 
     await expect(
       fetchTicketmasterUkRows({ now: NOW, window: WINDOW }, { fetchImpl, pause: async () => {} }),
-    ).rejects.toThrow("Ticketmaster Discovery API returned 429 for london");
+    ).rejects.toThrow("Ticketmaster Discovery API returned 429");
   });
 });
