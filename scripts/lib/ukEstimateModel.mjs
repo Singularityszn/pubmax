@@ -1,3 +1,5 @@
+import { chainWeightedMedian } from "../../lib/chainPubWeight.mjs";
+import { pintObservationTime } from "../../lib/comparablePint.mjs";
 import { haversineKm } from "./geo.mjs";
 
 const MIN_SAMPLE = 3;
@@ -21,10 +23,9 @@ function locality(value) {
   return typeof value === "string" ? value.trim().toLocaleLowerCase("en-GB") : "";
 }
 
+// A chain pub's menu counts less than an independent's price (lib/chainPubWeight.mjs).
 function median(samples) {
-  const values = samples.map((sample) => sample.priceGbp).sort((a, b) => a - b);
-  const middle = Math.floor(values.length / 2);
-  return Math.round((values.length % 2 ? values[middle] : (values[middle - 1] + values[middle]) / 2) * 100) / 100;
+  return Math.round(chainWeightedMedian(samples) * 100) / 100;
 }
 
 function gridKey(lat, lng) {
@@ -38,13 +39,20 @@ function add(map, key, sample) {
   map.set(key, rows);
 }
 
-export function buildUkEstimateModel(samples) {
+function newestThenCheapest(samples, now) {
+  const read = (sample) => pintObservationTime(sample.observedAt, now) ?? Number.NEGATIVE_INFINITY;
+  return samples.map((sample) => ({ sample, read: read(sample) }))
+    .sort((a, b) => a.read === b.read ? a.sample.priceGbp - b.sample.priceGbp : b.read - a.read)
+    .map(({ sample }) => sample);
+}
+
+export function buildUkEstimateModel(samples, now = Date.now()) {
   const seen = new Set();
   const grid = new Map();
   const localities = new Map();
   const areas = new Map();
   const recorded = [];
-  for (const sample of samples) {
+  for (const sample of newestThenCheapest(samples, now)) {
     if (!sample.id || seen.has(sample.id) || !Number.isFinite(sample.lat) || !Number.isFinite(sample.lng) ||
       !Number.isFinite(sample.priceGbp) || sample.priceGbp < 2 || sample.priceGbp > 12) continue;
     seen.add(sample.id);

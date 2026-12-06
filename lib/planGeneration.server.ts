@@ -555,9 +555,9 @@ export async function preparePlanGeneration(
 		current.push(row);
 		priceRowsByVenue.set(row.venueId, current);
 	}
-	const naLensPrices = trustedNoAlcoholLensPrices(priceRowsByVenue, requestNow);
+	const naLensPrices = trustedNoAlcoholLensPrices(priceRowsByVenue);
 	const drinkLensPrices = requestedCategory
-		? trustedDrinkLensPrices(priceRowsByVenue, requestedCategory, requestNow)
+		? trustedDrinkLensPrices(priceRowsByVenue, requestedCategory)
 		: undefined;
 	const drinkPriceCoverageNote = requestedCategory
 		? drinkLensCoverageNote(

@@ -222,7 +222,7 @@ describe("sitemap()", () => {
   });
 
   it("uses editorial dates for legal pages and omits unknown dates", () => {
-    for (const [path, date] of [["/terms", "2026-12-02"], ["/privacy", "2026-12-02"], ["/account/delete", "2026-11-22"]]) {
+    for (const [path, date] of [["/terms", "2026-12-02"], ["/privacy", "2026-12-05"], ["/account/delete", "2026-12-05"]]) {
       const entry = entries.find((item) => item.url === `${SITE}${path}`);
       expect(new Date(entry!.lastModified!).toISOString().slice(0, 10)).toBe(date);
     }
@@ -277,7 +277,7 @@ describe("sitemap()", () => {
     expect(urls).not.toContain(`${SITE}/choose-city`);
   });
 
-  it("omits the account-only Vibes and Social pages", () => {
+  it("omits the account-only Tonight and Social pages", () => {
     expect(urls).not.toContain(`${SITE}/tonight`);
     expect(urls).not.toContain(`${SITE}/today`);
     expect(urls).not.toContain(`${SITE}/social`);

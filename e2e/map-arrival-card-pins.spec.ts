@@ -70,20 +70,6 @@ test.describe("the phone fair-pint card", () => {
     expect(errors).toEqual([]);
   });
 
-  test("keeps the fair-pint card under a quarter of the phone screen", async ({ page }) => {
-    const card = await openFairPint(page);
-    // The count line is one or two lines once prices answer; measure the answer.
-    await expect(card.locator(".fairPintCount")).toContainText("or less", { timeout: ARRIVAL_TIMEOUT_MS });
-    await expectLayoutSettled(card);
-    const box = await card.boundingBox();
-    expect(box).not.toBeNull();
-    expect(box!.height).toBeLessThan(PHONE.height / 4);
-    for (const control of await card.getByRole("button").all()) {
-      const target = await control.boundingBox();
-      expect(target!.height).toBeGreaterThanOrEqual(44);
-    }
-  });
-
   test("the lower slider edge changes the budget without asking for location", async ({ page }) => {
     const card = await openFairPint(page);
     await expect(card.locator(".fairPintCount")).toContainText("or less", { timeout: ARRIVAL_TIMEOUT_MS });

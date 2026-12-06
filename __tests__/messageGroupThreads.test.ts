@@ -131,6 +131,7 @@ describe("a group is NAMED, never called Group", () => {
 
   it("says so when there is nobody else left", () => {
     expect(groupThreadName(null, ["ken"], "ken")).toBe(GROUP_EMPTY_NAME);
+    expect(groupThreadName(null, ["ken", "x0123456789abcdef0123", "sam"], "ken")).toBe("Deleted user, @sam");
   });
 
   it("counts people in words a heading can carry", () => {

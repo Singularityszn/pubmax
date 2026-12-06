@@ -75,6 +75,8 @@ export const DEVICE_IDENTITY_LOCAL_KEYS = [
   "pubmax:optimistic-spill-posts:v1",
   // The pub this account last marked "I'm here" at (usePresence): live location.
   "pubmax:presence-mark:v1",
+  // The group chat each plan was sent to (lib/planChatSent.ts).
+  "pubmax:plan-chat-sent:v1",
 ] as const;
 
 /** The sessionStorage half of the same set. */

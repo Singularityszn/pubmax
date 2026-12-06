@@ -14,6 +14,10 @@
   --shared-press-scale: 1;
 }
 
+/* The Feed's heading is for screen readers: the Social tabs above it already
+   name the page. The heading itself is clipped, not just its text, so it keeps
+   a box and takes no row in the head. */
+.socialPage .screenTitle:has(> .srOnly),
 .socialPage .srOnly,
 .socialComposer .srOnly {
   position: absolute;
@@ -40,8 +44,7 @@
 }
 
 /* At the large text scale the head is five lines of display type, and on a
-   320x568 phone Sign in finishes a few px above the tab bar
-   (e2e/consent-after-first-answer.spec.ts). The bar pays its own top gap now
+   320x568 phone Sign in finishes a few px above the tab bar. The bar pays its own top gap now
    (components/nav/siteNav.css), 10px this page used to go without, so at that
    scale the head gives the same 10px back from its own top padding. */
 html[data-text-scale="large"] .socialPage .screenHead {
@@ -92,7 +95,6 @@ html[data-text-scale="large"] .socialPage .screenHead {
 .socialNightLinks {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
   gap: var(--space-1) var(--space-5);
 }
 
@@ -211,7 +213,6 @@ html[data-text-scale="large"] .socialPage .screenHead {
 
 /* A segmented control (docs/DESIGN_SYSTEM.md "Edges"): ONE hairline around
    the group, no edge on any segment, and the selection is the fill. */
-.socialSwitcher,
 .socialLaneNav {
   display: grid;
   grid-auto-flow: column;
@@ -224,12 +225,10 @@ html[data-text-scale="large"] .socialPage .screenHead {
   background: transparent;
 }
 
-.socialSwitcher a,
 .socialLaneNav a {
   display: inline-flex;
   min-width: 0;
-  /* Each segment is a thumb's target on its own: the house 44px floor
-     (e2e/launch-phone-controls.spec.ts measures it on /social and /discover). */
+  /* Each segment is a thumb's target on its own: the house 44px floor. */
   min-height: var(--control-height);
   align-items: center;
   justify-content: center;
@@ -248,7 +247,6 @@ html[data-text-scale="large"] .socialPage .screenHead {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .socialSwitcher a,
   .socialLaneNav a {
     transition:
       color var(--duration-base) var(--ease-out),
@@ -259,7 +257,6 @@ html[data-text-scale="large"] .socialPage .screenHead {
 /* A selection is not an action, so the tab you are on reads in ink, never a
    coral tint (docs/DESIGN_SYSTEM.md "Coral is spent twice"): the page's one
    coral is its Sign in or Post primary just above this switcher. */
-.socialSwitcher a[aria-current="page"],
 .socialLaneNav a[aria-current="page"] {
   background: var(--state-selected-surface);
   color: var(--state-selected-ink);
@@ -267,13 +264,11 @@ html[data-text-scale="large"] .socialPage .screenHead {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .socialSwitcher a:not([aria-current="page"]):hover,
   .socialLaneNav a:not([aria-current="page"]):hover {
     color: var(--color-text);
   }
 }
 
-.socialSwitcher a:focus-visible,
 .socialLaneNav a:focus-visible,
 .socialAreaField select:focus-visible,
 .socialButton:focus-visible,
@@ -1387,11 +1382,6 @@ span.socialPostAvatar {
     grid-column: 1;
     grid-row: 1;
   }
-
-  .socialFeedNavigation {
-    grid-template-columns: minmax(220px, 260px) minmax(0, 1fr);
-  }
-
 }
 
 @media (max-width: 640px) {
@@ -1414,7 +1404,6 @@ span.socialPostAvatar {
     gap: 14px;
   }
 
-  .socialSwitcher a,
   .socialLaneNav a {
     padding-inline: var(--space-2);
   }

@@ -38,7 +38,6 @@
         "payment:maestro": "yes",
         "payment:mastercard": "yes",
         "payment:visa": "yes",
-        "phone": "+44 20 81065270",
         "smoking": "outside",
         "source:addr": "FHRS Open Data",
         "toilets": "yes",
@@ -143,11 +142,9 @@
         "amenity": "pub",
         "check_date": "2024-10-27",
         "contact:facebook": "https://www.facebook.com/TheCladdaghRingIrishBar",
-        "email": "info@claddagh-ring.co.uk",
         "food": "yes",
         "live_sport": "yes",
         "name": "Claddagh Ring",
-        "phone": "+44 20 8203 2600",
         "toilets": "yes",
         "toilets:access": "customers",
         "website": "https://www.claddagh-ring.co.uk/"
@@ -301,7 +298,6 @@
         "addr:postcode": "NW6 5RP",
         "addr:street": "Plaza Parade",
         "amenity": "bar",
-        "contact:phone": "+44 20 7543 6000",
         "name": "The Studio"
       }
     },
@@ -442,7 +438,6 @@
         "brewery": "various",
         "name": "Baron",
         "opening_hours": "Mo-Su 10:00-22:00",
-        "phone": "+44 20 8385 2002",
         "source": "survey;Bing 2012",
         "source:addr:postcode": "FHRS Open Data",
         "survey:date": "2014-12-23",
@@ -466,7 +461,6 @@
         "indoor_seating": "yes",
         "name": "Alice House",
         "outdoor_seating": "yes",
-        "phone": "+44 20 7431 8818",
         "toilets": "yes",
         "toilets:access": "customers"
       }
@@ -749,7 +743,6 @@
         "cuisine": "indian",
         "fhrs:id": "532452",
         "name": "Club 182",
-        "phone": "+44 20 8908 6040",
         "source": "survey;Bing 2012",
         "source:addr": "FHRS Open Data",
         "survey:date": "2013-08-17",
@@ -818,7 +811,6 @@
         "diet:vegetarian": "yes",
         "name": "Bobby Fitzpatrick",
         "opening_hours": "Mo-We 17:00-23:00; Th-Fr 16:00-01:00; Sa 12:00-01:00; Su 16:00-11:00",
-        "phone": "+4420 7433 1989",
         "website": "https://bobbyf.co.uk/"
       }
     },
@@ -872,8 +864,7 @@
         "addr:housenumber": "48",
         "addr:street": "Southern Row",
         "amenity": "bar",
-        "name": "The Chilled Eskimo",
-        "phone": "+44 20 8960 1777"
+        "name": "The Chilled Eskimo"
       }
     },
     {
@@ -964,8 +955,7 @@
         "amenity": "bar",
         "check_date:opening_hours": "2024-09-14",
         "name": "The Mill",
-        "opening_hours:signed": "no",
-        "phone": "+44 2071 835475"
+        "opening_hours:signed": "no"
       }
     },
     {
@@ -988,12 +978,10 @@
         "contact:instagram": "https://www.instagram.com/whitehorsewembley/",
         "contact:tripadvisor": "https://www.tripadvisor.com/Restaurant_Review-g528820-d21326405-Reviews-The_White_Horse-Wembley_Greater_London_England.html",
         "contact:twitter": "https://x.com/WhiteHorseHA9",
-        "email": "WhiteHorse.Wembley@fullers.co.uk",
         "food": "yes",
         "live_sport": "yes",
         "name": "The White Horse",
         "opening_hours": "Mo-Sa 12:00-23:00; Su 12:00-22:30",
-        "phone": "+44 20 8237 8037",
         "website": "https://www.whitehorsewembley.co.uk/"
       }
     },
@@ -1078,7 +1066,6 @@
         "level": "0",
         "name": "The Bodhran",
         "opening_hours": "Su-Th 12:00-00:00; Fr-Sa 12:00-01:00",
-        "phone": "+44 20 8201 5736",
         "website": "https://www.thebodhranpub.com/"
       }
     },
@@ -1209,11 +1196,9 @@
         "addr:street": "Kilburn High Road",
         "amenity": "bar",
         "building": "yes",
-        "contact:email": "brondesage@aol.com",
         "indoor_seating": "yes",
         "name": "Brondes Age",
         "outdoor_seating": "yes",
-        "phone": "+44 20 7624 9010",
         "ref:GB:uprn": "5075133",
         "toilets": "yes",
         "toilets:access": "customers",
@@ -1254,7 +1239,6 @@
         "outdoor_seating": "yes",
         "payment:credit_cards": "yes",
         "payment:debit_cards": "yes",
-        "phone": "+44 20 7625 6634",
         "real_ale": "yes",
         "ref:GB:uprn": "202149478;202079081",
         "reservation": "yes",
@@ -1356,7 +1340,6 @@
         "payment:credit_cards": "yes",
         "payment:debit_cards": "yes",
         "payment:google_pay": "yes",
-        "phone": "+44 20 3960 9109",
         "ref:GB:uprn": "100023513094;10033619569;10033584796;10033619570;10033575643;10033575640;10033575645",
         "smoking": "outside",
         "source:postcode": "FSA Food Hygiene Ratings Database",
@@ -1492,9 +1475,7 @@
         "alt_name": "The Carlton Tavern",
         "amenity": "pub",
         "building": "yes",
-        "email": "hello@carltontavern.co.uk",
         "name": "Carlton Tavern",
-        "phone": "+44 20 7625 4760",
         "ref:GB:uprn": "100023114593",
         "website": "https://carltontavern.co.uk/",
         "wikidata": "Q19845020",
@@ -1522,7 +1503,6 @@
         "guest_house": "bed_and_breakfast",
         "name": "The Kilburn Arms",
         "opening_hours": "Su-Tu, Th 07:30-23:00; We, Fr-Sa 07:30-00:00",
-        "phone": "+44 20 3561 5854",
         "ref:GB:uprn": "202030931;202190903;202149641",
         "tourism": "guest_house"
       }
@@ -1543,7 +1523,6 @@
         "building": "yes",
         "name": "Coopers Arms",
         "opening_hours": "Mo-Sa 10:00-23:00; Su 11:00-22:00",
-        "phone": "+44 20 7644 9951",
         "ref:GB:uprn": "5013461",
         "website": "https://www.coopersarmskilburn.co.uk/"
       }
@@ -1657,7 +1636,6 @@
         "name": "The Black Lion",
         "opening_hours": "Mo-Fr 16:00-00:00; Sa 12:00-00:00; Su 12:00-23:00",
         "outdoor_seating": "yes",
-        "phone": "+44 20 4559 9143",
         "real_ale": "yes",
         "real_fire": "fireplace",
         "ref:GB:uprn": "5001231",
@@ -1724,7 +1702,6 @@
         "addr:street": "Greenford Road",
         "amenity": "pub",
         "building": "yes",
-        "contact:phone": "+44 20 8422 2575",
         "contact:website": "http://www.risingsunhotels.com/",
         "fhrs:id": "1041395",
         "name": "Rising Sun Hotel & Restaurant",
@@ -1844,10 +1821,8 @@
         "amenity": "pub",
         "building": "apartments",
         "building:levels": "3",
-        "email": "info@fizzsportsbar.com",
         "fhrs:id": "532108",
         "name": "Fizz Sports Bar",
-        "phone": "+44 20 3638 9660",
         "roof:shape": "flat",
         "source": "Bing;photograph;survey",
         "source:addr": "FHRS Open Data",
@@ -1895,12 +1870,10 @@
         "building:levels": "2",
         "building:material": "brick",
         "cuisine": "indian",
-        "email": "info@thearchwembley.co.uk",
         "live_sport": "yes",
         "name": "The Arch",
         "opening_hours": "Mo-Tu 16:00-23:00; We-Th 12:00-23:00; Fr-Sa 12:00-01:00; Su 12:00-23:00",
         "outdoor_seating": "yes",
-        "phone": "+44 20 8127 1141",
         "ref:GB:uprn": "202149576;202228055;202198272;202089589",
         "source": "Bing;photograph",
         "toilets": "yes",
@@ -1999,7 +1972,6 @@
         "building:colour": "white",
         "building:levels": "3",
         "check_date": "2024-09-13",
-        "contact:phone": "+44 20 8968 8142",
         "contact:website": "http://www.thewhippetinn.com/",
         "fhrs:id": "533114",
         "fhrs:local_authority_id": "4458",
@@ -2055,7 +2027,6 @@
         "fhrs:id": "531919",
         "level": "0",
         "name": "Masti",
-        "phone": "+44 20 8782 2252",
         "source": "photograph",
         "source:addr": "FHRS Open Data",
         "website": "http://www.masti-wembley.com"
@@ -2142,7 +2113,6 @@
         "fixme": "Describes itself as \"bar and restaurant\". Is it a bar, pub or restaurant in OSM terms?",
         "food": "yes",
         "name": "Aroma Lounge",
-        "phone": "+44 20 8904 5432",
         "source": "survey;Bing 2012",
         "source:addr": "FHRS Open Data",
         "survey:date": "2015-06-27"
@@ -2163,11 +2133,8 @@
         "alt_name": "Ahir Lorenzo's Bar Restaurant",
         "amenity": "bar",
         "building": "yes",
-        "email": "info@ahir.co.uk",
         "name": "Ahir Lorenzo's",
         "opening_hours": "Mo-Th 11:00-24:00; Fr-Sa 11:00-02:00; Su 11:00-24:00",
-        "phone": "+44 20 8371 0531",
-        "phone:mobile": "+44 7990 487509",
         "website": "https://ahir.co.uk"
       }
     },
@@ -2406,7 +2373,6 @@
         "live_sport": "yes",
         "name": "Sir Colin Campbell",
         "opening_hours": "Mo-Su 11:00-00:00",
-        "phone": "+44 20 3021 1831",
         "ref:GB:uprn": "5083185;5118688",
         "smoking": "outside",
         "website": "https://www.sircc.pub"
@@ -2470,12 +2436,10 @@
         "cuisine": "burger",
         "description": "Beer bar that sells burgers",
         "diet:vegan": "yes",
-        "email": "willesden@beerandburgerstore.com",
         "food": "yes",
         "name": "Beer + Burger",
         "opening_hours": "Mo-Th 16:00-23:00; Fr-Sa 12:00-23:00; Su 12:00-22:30",
         "outdoor_seating": "no",
-        "phone": "+44 20 3019 7575",
         "ref:GB:uprn": "202033781;202151016;202213993;202213994;202213995",
         "roof:colour": "grey",
         "takeaway": "yes",
@@ -2624,11 +2588,9 @@
         "addr:street": "Mill Lane",
         "amenity": "pub",
         "building": "yes",
-        "email": "info@thealliancenw6.com",
         "live_sport": "yes",
         "name": "The Alliance",
         "opening_hours": "Mo-Sa 12:00-23:00; Su 12:00-21:00",
-        "phone": "+44 2077 942860",
         "website": "https://locipubs.com/alliance/"
       }
     },
@@ -2668,7 +2630,6 @@
         "check_date": "2024-12-19",
         "check_date:opening_hours": "2025-02-05",
         "check_date:website": "2025-02-05",
-        "contact:phone": "+44 20 8960 0693",
         "contact:website": "https://theislandnw10.com/",
         "fhrs:id": "533356",
         "fhrs:local_authority_id": "6179",
@@ -2721,7 +2682,6 @@
         "name": "The Green Man",
         "note:addr:housenumber": "There really do appear to be two buildings with an address of 109 High Street",
         "outdoor_seating": "yes",
-        "phone": "+44 20 8965 6443",
         "source:addr:postcode": "FHRS Open Data"
       }
     },

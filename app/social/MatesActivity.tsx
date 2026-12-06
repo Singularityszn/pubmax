@@ -30,15 +30,14 @@ type State =
   | { status: "ready"; items: MatesActivityItem[] }
   | { status: "error" };
 
-function PintRow({ item, now }: { item: MatesActivityPint; now: Date }) {
+function PintRow({ item }: { item: MatesActivityPint }) {
   return (
     <RowListItem
       href={item.venueMapUrl as Route}
       title={item.venueName}
       meta={
         <>
-          @{item.handle}{item.verifiedContributor ? <> <VerifiedContributorMark /></> : null} logged {matesPriceDrink(item)}{" "}
-          <time dateTime={item.loggedAt}>{matesPriceDay(item.loggedAt, now)}</time>
+          @{item.handle}{item.verifiedContributor ? <> <VerifiedContributorMark /></> : null} · {matesPriceDrink(item)}
         </>
       }
       trailing={item.priceGbp !== null ? <PriceBadge variant="neutral">{formatGbp(item.priceGbp)}</PriceBadge> : undefined}
@@ -121,7 +120,7 @@ export default function MatesActivity() {
                   title={CHALLENGE_COPY.titles[item.challengeId]}
                   meta={<>@{item.handle} finished a challenge <time dateTime={item.loggedAt}>{matesPriceDay(item.loggedAt, now)}</time></>}
                 />
-              ) : <PintRow key={item.id} item={item} now={now} />
+              ) : <PintRow key={item.id} item={item} />
             ))}
           </RowList>
           {!showAll && state.items.length > FIRST_ROWS ? (

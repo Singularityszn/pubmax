@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { CITIES, listEnabledCities } from "@/lib/cities";
-import { buildCityChooserSearchResults, cityChooserResultBadge } from "@/lib/cityChooserSearch";
+import { buildCityChooserSearchResults } from "@/lib/cityChooserSearch";
 import {
   normaliseUkPlaceQuery,
   ukPlaceMapUrl,
@@ -41,20 +41,16 @@ describe("city chooser search model", () => {
     expect(results.map((result) => result.name)).toEqual(["Bath", "Bathford"]);
   });
 
-  it("opens an uncovered place at its real base-map coordinates with honest copy", () => {
+  it("opens an uncovered place at its real base-map coordinates with no price claim", () => {
     const [result] = buildCityChooserSearchResults(
       "Sheffield",
       listEnabledCities(),
       PLACES,
     );
 
-    if (!result) throw new Error("Expected a Sheffield search result");
-    expect(cityChooserResultBadge(result.kind)).toBe("Pub map");
     expect(result).toEqual({
       kind: "uncovered",
       name: "Sheffield",
-      description:
-        "Open the pub map for this place.",
       href: "/map?place=Sheffield&lat=53.3800941&lng=-1.4789213",
       context: "S",
       lat: 53.3800941,

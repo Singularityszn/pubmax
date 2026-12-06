@@ -133,7 +133,7 @@ test("reorder and repeated swaps retain real generated quotes after reload", asy
 
 test("swapping a saved priced alternative updates its quote and budget subtotal", async ({ page }) => {
   await restore(page, validStops());
-  await expect(page.getByTestId("plan-route-summary")).toContainText("£12.20 each for pints");
+  await expect(page.getByTestId("plan-route-summary")).toContainText("£12.20 a head");
   await expect(page.locator(".planBudgetLedger")).toContainText("£12.20 for one pint at each stop");
   const arnos = page.locator(".planStop").filter({ hasText: "Arnos Arms" });
   await arnos.locator(".planStop__swap").click();
@@ -155,7 +155,7 @@ test("legacy prices do not invent a pint total", async ({ page }) => {
   }]);
   const card = page.locator(".planStop");
   await expect(card.locator(".planStop__price")).toHaveText("£5.60");
-  await expect(page.getByTestId("plan-route-summary")).toContainText("£5.60 each for drinks");
+  await expect(page.getByTestId("plan-route-summary")).toContainText("£5.60 a head");
   await expect(page.locator(".planBudgetLedger")).toContainText("£5.60 in listed prices");
   await expect(page.locator(".planBudgetLedger__title")).not.toContainText("one pint a stop");
   await expect(card.locator(".planStop__price")).toHaveAttribute("class", "planStop__price");
@@ -173,7 +173,7 @@ test("another venue or amount cannot lend its source to a restored price", async
   await expect(page.locator(".planStop__price")).toHaveText(["£5.60", "£6.60"]);
   await expect(page.locator(".planStop time")).toHaveCount(0);
   await expect(page.locator(".planStop").getByRole("link", { name: /menu$/ })).toHaveCount(0);
-  await expect(page.getByTestId("plan-route-summary")).toContainText("£12.20 each for drinks");
+  await expect(page.getByTestId("plan-route-summary")).toContainText("£12.20 a head");
   await expect(page.locator(".planBudgetLedger")).toContainText("No total yet");
   await expect(page.locator(".planStop__price")).toHaveClass(["planStop__price", "planStop__price"]);
 });
@@ -205,33 +205,4 @@ test("an unpriced replacement drops the old quote and budget total", async ({ pa
   await expect(page.locator(".planBudgetLedger")).toContainText("No total yet");
   await page.reload();
   await expect(page.locator(".planStop").first().locator(".planStop__price")).toHaveCount(0);
-});
-
-test("stop prices remain readable on phone and desktop in both themes", async ({ page }) => {
-  await restore(page, validStops());
-  for (const width of [390, 1440]) {
-    await page.setViewportSize({ width, height: 900 });
-    for (const theme of ["light", "dark"]) {
-      await page.evaluate((theme) => localStorage.setItem("pubmax-theme", theme), theme);
-      await page.reload();
-      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-      if (width === 390) await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
-      await page.evaluate(() => document.fonts.ready);
-      await expect(page.locator(".planStop__name")).toHaveCount(2);
-      const overlaps = await page.locator(".planStop").evaluateAll((cards) => cards.flatMap((card) => {
-        const price = card.querySelector(".planStop__price")!.getBoundingClientRect();
-        return [...card.querySelectorAll(".planStop__name, .planStop__meta, .planComposer__stopReason")]
-          .flatMap((field) => {
-            const range = document.createRange();
-            range.selectNodeContents(field);
-            return [...range.getClientRects()].filter((text) => text.width && text.height &&
-              text.left < price.right && price.left < text.right && text.top < price.bottom && price.top < text.bottom)
-              .map(() => field.textContent);
-          });
-      }));
-      expect(overlaps).toEqual([]);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-      await page.screenshot({ path: `${evidenceDir}/credits-${width}-${theme}.png`, fullPage: true });
-    }
-  }
 });

@@ -21,6 +21,7 @@ import { planInviteToken, planMemberIdentityResult, planStateResult, planStore, 
 import { assertServerEnv } from "@/lib/serverEnv";
 import { planAcceptedEventTokens } from "@/lib/verifiedAnalytics.server";
 import { resolvePlanSelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence.server";
+import { withListedStopPints } from "@/lib/planStopListedPint.server";
 import { isPlanStopCount, PLAN_STOP_COUNT_RANGE_SENTENCE } from "@/lib/planStopCount";
 
 assertServerEnv();
@@ -78,7 +79,7 @@ function planUpdateError(error: PlanWriteError): Response {
 }
 
 /** Emit the once-per-Plan plan_accepted tokens alongside the upgraded state. */
-function acceptedUpgradeResponse(planId: string, state: PlanState, anchored: boolean): Response {
+async function acceptedUpgradeResponse(planId: string, state: PlanState, anchored: boolean): Promise<Response> {
   try {
     const eventTokens = planAcceptedEventTokens({
       planId,
@@ -86,7 +87,7 @@ function acceptedUpgradeResponse(planId: string, state: PlanState, anchored: boo
       anchored,
       source: state.plan.anchorSource ?? "direct-plan",
     });
-    return jsonNoStore({ ...state, eventTokens });
+    return jsonNoStore({ ...(await withListedStopPints(state)), eventTokens });
   } catch (error) {
     const unavailable = planSigningUnavailableResponse(error);
     if (unavailable) return unavailable;
@@ -159,7 +160,7 @@ export async function GET(request: Request, context: Context): Promise<Response>
   if (projection.visibility !== "member") {
     return jsonNoStore(inviteToken ? { ...projection, inviteToken } : projection, { status: 200 });
   }
-  return jsonNoStore({ ...projection.state, inviteToken }, { status: 200 });
+  return jsonNoStore({ ...(await withListedStopPints(projection.state)), inviteToken }, { status: 200 });
 }
 
 export async function PATCH(request: Request, context: Context): Promise<Response> {
@@ -208,5 +209,5 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
   if (upgrade.groundedUpgrade && result.plan.plan.outcome === "route" && result.plan.plan.routeReadyAt) {
     return acceptedUpgradeResponse(id, result.plan, upgrade.upgradeAnchored);
   }
-  return jsonNoStore(result.plan);
+  return jsonNoStore(await withListedStopPints(result.plan));
 }

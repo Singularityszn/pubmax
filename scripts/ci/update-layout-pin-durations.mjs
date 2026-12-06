@@ -7,6 +7,8 @@
 // Usage: run the layout pins with Playwright's JSON reporter on a Mac, one
 // worker, then pass every report:
 //   npm run ci:layout-pin-durations -- <scratch>/layout-pins.json [more reports...]
+// `--durations scripts/ci/full-suite-durations.json` first refreshes the
+// nightly Chromium shard weights (scripts/ci/full-suite-shard.mjs) instead.
 // Only specs already in the durations file are updated. A spec in no report
 // keeps its old figure. Only the relative sizes matter, so a local run is good
 // enough. It reads only the reports and writes only the durations file.
@@ -15,11 +17,13 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 
 const ROOT = resolve(import.meta.dirname, "../..");
-const OUT = resolve(ROOT, "scripts/ci/layout-pin-durations.json");
+const args = process.argv.slice(2);
+const target = args[0] === "--durations" ? args.splice(0, 2)[1] : "scripts/ci/layout-pin-durations.json";
+const OUT = resolve(ROOT, target);
 
-const reports = process.argv.slice(2);
+const reports = args;
 if (reports.length === 0) {
-  console.error("usage: npm run ci:layout-pin-durations -- <playwright-json-report> [...]");
+  console.error("usage: npm run ci:layout-pin-durations -- [--durations <durations.json>] <playwright-json-report> [...]");
   process.exit(2);
 }
 
@@ -61,7 +65,7 @@ for (const [key, observations] of Object.entries(measured)) {
 
 const today = new Date().toISOString().slice(0, 10);
 const next = {
-  source: `Median per-report Playwright spec durations across the layout-pin projects, refreshed ${today} from ${reports.length} JSON report(s). Refresh with npm run ci:layout-pin-durations.`,
+  source: `Median per-report Playwright spec durations, refreshed ${today} from ${reports.length} JSON report(s). Refresh with npm run ci:layout-pin-durations -- --durations ${target}.`,
   unit: "milliseconds",
   files,
 };

@@ -29,7 +29,6 @@ vi.mock("@/lib/authedFetch", async (original) => ({
   authedActionFetch: async () => new Response(null, { status: 503 }),
 }));
 // The map chip's age read is its own suite's (pubPalSummonOwnership); here the owner may have voice.
-vi.mock("@/components/pubpal/usePalVoiceEligibility", () => ({ usePalVoiceEligibility: () => "eligible" }));
 vi.mock("@/components/map/useCommunityPrices", () => ({ useCommunityPrices: () => ({}) }));
 vi.mock("@/components/nearme/usePriceEvidenceMission", () => ({
   usePriceEvidenceMission: () => ({ mission: { venueId: "venue-a", reason: "missing" }, dismiss() {}, complete() {} }),
@@ -95,7 +94,12 @@ vi.mock("maplibre-gl", () => ({
     getLayer() { return undefined; }
     getSource(id: string) {
       if (id !== "pubs" || !boundary.pubsWrites) return undefined;
-      return { setData: (data: GeoJSON.FeatureCollection) => boundary.pubsWrites!.push(data) };
+      return {
+        setData: (data: GeoJSON.FeatureCollection) => {
+          boundary.pubsWrites!.push(data);
+          return Promise.resolve();
+        },
+      };
     }
     getBounds() { return { getWest: () => -0.2, getEast: () => 0, getSouth: () => 51.4, getNorth: () => 51.6 }; }
     project() { return { x: 200, y: 300 }; }
@@ -249,7 +253,7 @@ describe("canvas Pal delivery under TRACKING_PLAN 5.7 and F12 account isolation"
     const now = "2026-01-01T12:00:00.000Z";
     window.localStorage.setItem(LOCAL_PAL_KEY, JSON.stringify({
       ...DEFAULT_PAL_DRAFT, id: "aaaaaaaa-aaaa-4aaa-8aaa-000000000001", ownerId: "owner-a", name: "Ripley",
-      adultAttestedAt: now, muted: false, hidden: false, proposalPreferences: {}, masteryPoints: 0,
+      muted: false, hidden: false, proposalPreferences: {}, masteryPoints: 0,
       createdAt: now, updatedAt: now,
     }));
     markActivePlan("11111111-1111-4111-8111-111111111111", new Date().toISOString(), Date.now(), "owner-a");

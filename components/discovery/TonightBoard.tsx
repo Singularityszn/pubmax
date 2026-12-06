@@ -8,7 +8,6 @@ import prefetchVenue from "@/lib/prefetchVenue";
 import { DEFAULT_CITY_ID } from "@/lib/cities";
 import { cityAwareMapPath } from "@/lib/curatedCrawls";
 import { dropAuthorLabel } from "@/lib/handleDisplay";
-import { relativeTime } from "@/lib/relativeTime";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { formatPrice } from "@/lib/venues";
 import type { TonightEntry } from "@/lib/leaderboard";
@@ -18,8 +17,8 @@ import type { TonightEntry } from "@/lib/leaderboard";
 // presentational and prop-driven: the /discover page computes the entries from
 // the community drops it already fetches and owns the data lifecycle. Each row
 // is one venue's cheapest reported pint: the rank, the pub (linked into
-// /map?sel=…), the stable £ price badge, the reporter's label, and a rough relative
-// time. Prices are community-reported — labelled honestly, not authoritative.
+// /map?sel=…), the stable £ price badge and the reporter's label. A row never
+// carries the price's time. Prices are community-reported — labelled honestly, not authoritative.
 
 type TonightBoardProps = {
   entries: TonightEntry[];
@@ -43,7 +42,6 @@ export default function TonightBoard({
   return (
     <ol className="tonightBoard" aria-label={caption}>
       {entries.map((entry) => {
-        const ago = relativeTime(entry.createdAt);
         const href = venueMapUrl(entry.venueId);
         return (
           <li key={entry.venueId} className="tonightRow" data-reveal>
@@ -77,16 +75,6 @@ export default function TonightBoard({
                 ) : (
                   <span className="tonightHandle tonightHandleAnon">anon</span>
                 )}
-                {ago ? (
-                  <>
-                    <span className="tonightDot" aria-hidden="true">
-                      ·
-                    </span>
-                    <time className="tonightAgo" dateTime={entry.createdAt}>
-                      {ago}
-                    </time>
-                  </>
-                ) : null}
               </span>
             </span>
 

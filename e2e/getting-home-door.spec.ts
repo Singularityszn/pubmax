@@ -6,9 +6,7 @@ import { COMMUNITY_SHEET_FIXTURE_VENUE_ID } from "./helpers/communitySheetFixtur
 // fold on the Overview. It must land there with the fold open, and a second
 // press after the reader closes the sheet must land there again.
 //
-// The door is pressed with the venue drawer CLOSED here. The same door with
-// the drawer OPEN is e2e/drawer-route-chip-reachable.spec.ts: the route chip
-// is an exempt surface of the drawer's focus trap (lib/useFocusTrap.ts).
+// The door is pressed with the venue drawer CLOSED here.
 
 const FIRST_STOP = "venue-yl1a48";
 const FINAL_STOP = COMMUNITY_SHEET_FIXTURE_VENUE_ID;

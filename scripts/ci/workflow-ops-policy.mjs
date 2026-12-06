@@ -112,8 +112,8 @@ export function opsPolicy(workflows, check) {
     assert.equal(steps[restore].with?.path, steps[save].with?.path);
     assert.deepEqual(nightly.permissions, {});
   });
-  check("rls-session.yml", "the PostgreSQL proofs run where their cluster is installed", () => {
-    const runs = Object.values(all["rls-session.yml"].jobs).flatMap((job) => job.steps ?? []).map((step) => step.run ?? "").join("\n");
+  check("ci.yml / rls-session", "the PostgreSQL proofs run where their cluster is installed", () => {
+    const runs = all["ci.yml"].jobs["rls-session"].steps.map((step) => step.run ?? "").join("\n");
     assert(runs.includes("postgresql-16"));
     assert(runs.includes("npm run test:rls"));
   });

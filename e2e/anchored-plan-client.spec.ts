@@ -84,6 +84,7 @@ for (const width of [390, 768, 1440]) {
       const accepted = page.locator(".planStop").first();
       await expect(accepted).toContainText("£5.75");
       await expect(accepted).not.toContainText(/est\.|Estimat/);
+      await page.getByRole("button", { name: "Add more pubs" }).click();
       await page.getByRole("button", { name: "Add another stop", exact: true }).click();
       const finder = page.getByLabel("Find a pub for stop 2", { exact: true });
       await expect(finder).toBeVisible();

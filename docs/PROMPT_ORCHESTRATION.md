@@ -91,7 +91,6 @@ accepted at runtime; keep these stable:
 - `"first-run-tour"` — #296 tour (this PR)
 - `"analytics-consent"` - first-visit analytics choice
 - `"identity-nudge"` — #312
-- `"native-push"` — #299
 - `"web-push"` — installed-PWA daily London brief, after a qualifying plan action
 - `"a2hs"` — #313
 
@@ -146,35 +145,17 @@ satisfy rules-of-hooks):
 +  if (!canShow) return null;
 ```
 
-### Native push budget subscription
-
-[NativePushPrompt](../components/native/NativePushPrompt.tsx) subscribes to both
-action eligibility and the shared budget through `useSyncExternalStore`.
-Its budget snapshot combines `routeOwnsScreenFoot` with `hasPromptBudgetFor`.
-`subscribePromptBudget` notifies it when location controls, map arrival visibility,
-consent storage, or the session claim change.
-The next route can render before the previous map arrival card releases its gate.
-The subscription lets an eligible ask appear after that release without another
-Plan action or a document reload.
-
-The component claims `"native-push"` only when the ask can show.
-Undecided consent and another surface's session claim still block it.
-Dismissal waits for another qualifying action, and a fresh document never revives
-a stored action sequence.
-[The browser regression](../e2e/native-push-ask-lifecycle.spec.ts) covers the
-Map-to-Tonight transition after both onboarding finish choices and a fresh boot.
-
 ### #299 × #312 — the `PlanCrew.tsx` merge conflict IS the ordering fix
 
 Both branches edit **the same line** (`PlanCrew.tsx:158`, inside the shared-plan
-join success path). #299 inserts `recordPlanHighIntentAction();`; #312 inserts
+join success path). #299 inserts `recordWebPushHighIntentAction();`; #312 inserts
 `recordPlanNudgeTrigger();`. Resolve the conflict by applying the documented
 identity-first ordering verbatim (this is the review's exact resolution):
 
 ```ts
 recordPlanNudgeTrigger();                 // identity wins first
 if (!isIdentityNudgePending()) {          // push defers to a pending identity nudge
-  recordPlanHighIntentAction();
+  recordWebPushHighIntentAction();
 }
 ```
 
@@ -183,7 +164,7 @@ branches, plus `isIdentityNudgePending`):
 
 ```ts
 import { isIdentityNudgePending, recordPlanNudgeTrigger } from "@/lib/identityNudge";
-import { recordPlanHighIntentAction } from "@/lib/nativePushPrompt";
+import { recordWebPushHighIntentAction } from "@/lib/webPushPrompt";
 ```
 
 No other site needs this ordering: #312 also arms in `PlanComposer`/`MomentCapture`

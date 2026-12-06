@@ -43,7 +43,7 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
   };
 });
 
-import { COMMUNITY_PRICE_MAX_AGE_MS, SUBMITTABLE_DRINK_CATEGORIES } from "@/lib/communityPrice";
+import { SUBMITTABLE_DRINK_CATEGORIES } from "@/lib/communityPrice";
 import {
   __resetCommunityPrices,
   moderateCommunityPrice,
@@ -54,6 +54,8 @@ import { __resetPintDrops, addPintDrop, validatePintDrop } from "@/lib/pintDrops
 import { pintDropAuthorityKey } from "@/lib/pintDropAuthority.server";
 import { MAX_PRICE_EVIDENCE_MISSION_VENUE_IDS } from "@/lib/priceEvidenceMissions";
 import { resetVenueAliasesForTests, setVenueAliasesPathForTests } from "@/lib/venueAliases";
+
+const THIRTY_DAYS_MS = 30 * 86_400_000;
 
 const NOW = Date.parse("2026-08-16T18:00:00.000Z");
 const ACTOR = "profile:coverage-owner";
@@ -118,7 +120,7 @@ describe("current mission actor coverage", () => {
     if (!result.ok) throw new Error(result.error);
     addPintDrop({
       ...result.value, status: "hidden", visibility,
-      createdAt: new Date(NOW - COMMUNITY_PRICE_MAX_AGE_MS).toISOString(),
+      createdAt: new Date(NOW - THIRTY_DAYS_MS).toISOString(),
       authorityKey: pintDropAuthorityKey("venue-former", ACCOUNT_ID),
     });
 
@@ -155,7 +157,7 @@ describe("current mission actor coverage", () => {
       ["in", "venue_id", ["venue-current", "venue-former"]],
       ["in", "authority_key", [pintDropAuthorityKey("venue-current", ACCOUNT_ID), pintDropAuthorityKey("venue-former", ACCOUNT_ID)]],
       ["not", "price_gbp", "is", null],
-      ["gte", "created_at", new Date(NOW - COMMUNITY_PRICE_MAX_AGE_MS).toISOString()],
+      ["gte", "created_at", new Date(NOW - THIRTY_DAYS_MS).toISOString()],
       ["limit", 200],
     ]);
   });
@@ -190,7 +192,7 @@ describe("current mission actor coverage", () => {
     { venue_id: "venue-offscreen" },
     { price_gbp: null },
     { created_at: "invalid" },
-    { created_at: new Date(NOW - COMMUNITY_PRICE_MAX_AGE_MS - 1).toISOString() },
+    { created_at: new Date(NOW - THIRTY_DAYS_MS - 1).toISOString() },
   ])("rejects malformed or out-of-scope Pint Drop rows: %j", async (overrides) => {
     durable.enabled = true;
     durable.pintData = [pintRow(overrides)];
@@ -206,7 +208,7 @@ describe("current mission actor coverage", () => {
     await moderateCommunityPrice(price.id, true, "menu mismatch");
     await submitCommunityPrice({
       venueId: "venue-current", drinkCategory: "wine", priceGbp: 5.5, actor: ACTOR,
-    }, NOW - COMMUNITY_PRICE_MAX_AGE_MS - 1);
+    }, NOW - THIRTY_DAYS_MS - 1);
     await submitCommunityPrice({
       venueId: "venue-current", drinkCategory: "coffee", priceGbp: 3.5, actor: "profile:another",
     }, NOW);
@@ -223,7 +225,7 @@ describe("current mission actor coverage", () => {
     await installAliases();
     await submitCommunityPrice({
       venueId: "venue-former", drinkCategory: "beer", priceGbp: 4.2, actor: ACTOR,
-    }, NOW - COMMUNITY_PRICE_MAX_AGE_MS);
+    }, NOW - THIRTY_DAYS_MS);
 
     await expect(readCurrentCommunityPriceActorCoverage(["venue-current", "venue-former"], ACTOR, ACCOUNT_ID, NOW)).resolves.toEqual({
       pairs: [
@@ -262,7 +264,7 @@ describe("current mission actor coverage", () => {
       ["eq", "actor", ACTOR],
       ["in", "venue_id", ["venue-current", "venue-former"]],
       ["in", "drink_category", [...SUBMITTABLE_DRINK_CATEGORIES]],
-      ["gte", "submitted_at", new Date(NOW - COMMUNITY_PRICE_MAX_AGE_MS).toISOString()],
+      ["gte", "submitted_at", new Date(NOW - THIRTY_DAYS_MS).toISOString()],
       ["limit", 200],
     ]);
   });
@@ -295,7 +297,7 @@ describe("current mission actor coverage", () => {
     { venue_id: "venue-offscreen" },
     { drink_category: null },
     { submitted_at: "invalid" },
-    { submitted_at: new Date(NOW - COMMUNITY_PRICE_MAX_AGE_MS - 1).toISOString() },
+    { submitted_at: new Date(NOW - THIRTY_DAYS_MS - 1).toISOString() },
   ])("rejects malformed or out-of-scope durable coverage: %j", async (overrides) => {
     durable.enabled = true;
     durable.data = [durableRow(overrides)];

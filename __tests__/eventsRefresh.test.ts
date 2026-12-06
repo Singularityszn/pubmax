@@ -8,12 +8,9 @@ import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { DATE_ONLY_TIME_EVIDENCE } from "@/lib/whatson/eventNormalise.mjs";
 import {
   EVENT_REFRESH_CITIES,
-  SKIDDLE_EVENTCODE_KIND,
   TICKETMASTER_SEGMENT_KIND,
   dedupeEventRowsBySourceId,
-  mapSkiddleEvent,
   mapTicketmasterEvent,
-  normaliseSkiddleEvents,
   normaliseTicketmasterEvents,
   isPullRequestPermissionError,
   publishEventsReview,
@@ -21,7 +18,6 @@ import {
   readExistingRowsForLabels,
   readExistingOwnSiteRows,
   runEventsRefresh,
-  skiddleLaneFenced,
   WITH_COMMON_FLAG,
   summariseEventDrops,
 } from "../scripts/whatson/eventsRefresh.mjs";
@@ -85,7 +81,7 @@ const tmFilmDropped = {
   _embedded: { venues: [{ name: "A Cinema" }] },
 };
 
-describe("Ticketmaster / Skiddle kind mapping", () => {
+describe("Ticketmaster kind mapping", () => {
   it("maps theatre and comedy onto kind event instead of dropping them", () => {
     expect(TICKETMASTER_SEGMENT_KIND["Arts & Theatre"]).toBe("event");
     const theatre = mapTicketmasterEvent(tmTheatre, { observedAt });
@@ -102,86 +98,8 @@ describe("Ticketmaster / Skiddle kind mapping", () => {
     expect(isValidWhatsOnRow(comedy as unknown, now)).toBe(true);
   });
 
-  it("maps Skiddle club, comedy, theatre and BARPUB onto kind event", () => {
-    expect(SKIDDLE_EVENTCODE_KIND.CLUB).toBe("event");
-    expect(SKIDDLE_EVENTCODE_KIND.COMEDY).toBe("event");
-    expect(SKIDDLE_EVENTCODE_KIND.THEATRE).toBe("event");
-    expect(SKIDDLE_EVENTCODE_KIND.BARPUB).toBe("event");
-    const club = mapSkiddleEvent(
-      {
-        id: 901,
-        eventname: "Warehouse Night",
-        EventCode: "CLUB",
-        link: "https://www.skiddle.com/whats-on/e/901",
-        startdate: "2026-08-16 22:00:00",
-        venue: { name: "A Basement" },
-      },
-      { observedAt },
-    );
-    expect(club).toMatchObject({
-      kind: "event",
-      sourceId: "901",
-      source: { label: "Skiddle", url: "https://www.skiddle.com/whats-on/e/901" },
-    });
-    expect(isValidWhatsOnRow(club as unknown, now)).toBe(true);
-  });
-
-  it("carries a Skiddle bare date as a DATE, never an invented 20:00 start", () => {
-    const bareDate = mapSkiddleEvent(
-      {
-        id: 902,
-        eventname: "Sunday session",
-        EventCode: "BARPUB",
-        link: "https://www.skiddle.com/whats-on/e/902",
-        date: "2026-08-16",
-        enddate: "2026-08-16 23:00:00",
-        venue: { name: "The Dublin Castle" },
-      },
-      { observedAt },
-    );
-    expect(bareDate?.startsAt).toBeUndefined();
-    expect(bareDate?.startsDate).toBe("2026-08-16");
-    expect(bareDate?.timeEvidence).toBe(DATE_ONLY_TIME_EVIDENCE);
-    // An endsAt without an exact start is not an interval, so it is dropped
-    // rather than pairing a real close with a start nobody published.
-    expect(bareDate?.endsAt).toBeUndefined();
-    expect(JSON.stringify(bareDate)).not.toContain("20:00");
-    expect(isValidWhatsOnRow(bareDate as unknown, now)).toBe(true);
-  });
-
-  it("keeps the exact clock when Skiddle really states one", () => {
-    const timed = mapSkiddleEvent(
-      {
-        id: 903,
-        eventname: "Doors at eight",
-        EventCode: "CLUB",
-        link: "https://www.skiddle.com/whats-on/e/903",
-        date: "2026-08-16",
-        openingtimes: { doorsopen: "2026-08-16 20:00:00" },
-        venue: { name: "A Basement" },
-      },
-      { observedAt },
-    );
-    expect(timed?.startsDate).toBeUndefined();
-    expect(timed?.timeEvidence).toBeUndefined();
-    expect(timed?.startsAt).toBe("2026-08-16T19:00:00.000Z");
-  });
-
-  it("still maps Music to music and LIVE to music", () => {
+  it("still maps Music to music", () => {
     expect(mapTicketmasterEvent(tmMusic, { observedAt })?.kind).toBe("music");
-    expect(
-      mapSkiddleEvent(
-        {
-          id: 900,
-          eventname: "Blues Jam",
-          EventCode: "LIVE",
-          link: "https://www.skiddle.com/whats-on/e/900",
-          startdate: "2026-08-16 20:30:00",
-          venue: { name: "The Dublin Castle" },
-        },
-        { observedAt },
-      )?.kind,
-    ).toBe("music");
   });
 });
 
@@ -197,27 +115,6 @@ describe("dropped-row counts", () => {
       dropped.total,
     );
     expect(summariseEventDrops(dropped)).toMatch(/dropped 2/);
-  });
-
-  it("counts a Skiddle DATE drop", () => {
-    const { rows, dropped } = normaliseSkiddleEvents(
-      {
-        results: [
-          {
-            id: 7,
-            eventname: "Speed dating",
-            EventCode: "DATE",
-            link: "https://www.skiddle.com/whats-on/e/7",
-            startdate: "2026-08-16 19:00:00",
-            venue: { name: "A Bar" },
-          },
-        ],
-      },
-      { observedAt },
-    );
-    expect(rows).toEqual([]);
-    expect(dropped.noKind).toBe(1);
-    expect(summariseEventDrops(dropped)).toMatch(/noKind=1/);
   });
 });
 
@@ -235,17 +132,14 @@ describe("sourceId dedupe", () => {
 });
 
 describe("keyless lanes", () => {
-  it("names Skiddle not-configured when the key is absent, never an empty market", () => {
+  it("names Ticketmaster configured when its key is present", () => {
     const lanes = providerLaneStatus({ TICKETMASTER_API_KEY: "tm-present" });
     expect(lanes.ticketmaster).toBe("configured");
-    expect(lanes.skiddle).toBe("not-configured");
-    expect(lanes.skiddle).not.toBe("empty");
   });
 
-  it("names both lanes not-configured with no keys", () => {
+  it("names every lane not-configured with no keys", () => {
     const lanes = providerLaneStatus({});
     expect(lanes.ticketmaster).toBe("not-configured");
-    expect(lanes.skiddle).toBe("not-configured");
     expect(lanes.contextdev).toBe("not-configured");
   });
 });
@@ -327,12 +221,8 @@ describe("runEventsRefresh end to end", () => {
     // was ever written.
     expect(written.sources.map((source: { label: string }) => source.label)).toEqual([
       "Ticketmaster",
-      "Skiddle",
       "Context.dev registered sources",
     ]);
-    const skiddle = written.sources.find((source: { provider: string }) => source.provider === "skiddle");
-    expect(skiddle.contact).toBe("dev@skiddle.com");
-    expect(skiddle.notes).not.toContain(skiddle.contact);
     expect(written.generatedAt).toBe(new Date(NOW_MS).toISOString());
     expect(written.rows).toHaveLength(1);
     expect(commonCalls).toHaveLength(1);
@@ -357,13 +247,13 @@ describe("runEventsRefresh end to end", () => {
         generatedAt: "2026-08-15T09:00:00.000Z",
         kind: "events",
         region: "greater-london",
-        rows: [row("tm-1", "Ticketmaster"), row("sk-1", "Skiddle"), row("cm-1", "common")],
+        rows: [row("tm-1", "Ticketmaster"), row("cd-1", "Context.dev"), row("cm-1", "common")],
       }),
     );
 
     expect(readExistingRowsForLabels(outPath, ["Ticketmaster"]).map((r) => r.id)).toEqual(["tm-1"]);
-    expect(readExistingRowsForLabels(outPath, ["skiddle", "common"]).map((r) => r.id)).toEqual([
-      "sk-1",
+    expect(readExistingRowsForLabels(outPath, ["context.dev", "common"]).map((r) => r.id)).toEqual([
+      "cd-1",
       "cm-1",
     ]);
     expect(readExistingRowsForLabels(outPath, [])).toEqual([]);
@@ -393,9 +283,9 @@ describe("runEventsRefresh end to end", () => {
     expect(result.provider.wrote).toBe(false);
     expect(result.provider.reason).toContain("ticketmaster");
     expect(existsSync(outPath)).toBe(false);
-    // The Skiddle lane still reported its own outcome, so the log describes
+    // The Context.dev lane still reported its own outcome, so the log describes
     // what really happened rather than a per-provider skip that did not.
-    expect(logs.some((line) => line.includes("Skiddle lane not-configured"))).toBe(true);
+    expect(logs.some((line) => line.includes("Context.dev lane not-configured"))).toBe(true);
     expect(errors.some((line) => line.includes(`not writing ${outPath}`))).toBe(true);
   });
 
@@ -751,57 +641,6 @@ describe("runEventsRefresh end to end", () => {
   });
 });
 
-describe("the Skiddle fence holds the WRITE lane shut too", () => {
-  const NOW_MS = Date.parse("2026-08-16T09:00:00.000Z");
-
-  it("fetches and writes no Skiddle row while the logo asset is absent, key present", async () => {
-    // The fence is the undischarged licence obligation, not the missing key, so
-    // the day SKIDDLE_API_KEY lands must not be the day Skiddle rows reach a
-    // reader. Both lanes read one predicate, so they cannot disagree.
-    expect(skiddleLaneFenced()).toBe(true);
-
-    const dir = mkdtempSync(join(tmpdir(), "events-refresh-skiddle-"));
-    temporaryDirs.push(dir);
-    const outPath = join(dir, "events_london.json");
-    const asked: string[] = [];
-    const lines: string[] = [];
-
-    const result = await runEventsRefresh({
-      argv: ["node", "eventsRefresh.mjs"],
-      env: { TICKETMASTER_API_KEY: "tm-key", SKIDDLE_API_KEY: "sk-key" },
-      nowMs: NOW_MS,
-      fetchImpl: (async (url: URL | string) => {
-        asked.push(String(url));
-        return new Response(JSON.stringify({ _embedded: { events: [tmTheatre] } }), {
-          status: 200,
-        });
-      }) as unknown as typeof fetch,
-      outPath,
-      loadVenueIndex: () => null,
-      runCommonLane: async () => ({ rows: [] }),
-      log: (message: string) => lines.push(message),
-      logError: (message: string) => lines.push(message),
-    });
-
-    expect(result.provider.status).toBe("wrote");
-    // No Skiddle request was ever made.
-    expect(asked.some((url) => url.includes("skiddle.com"))).toBe(false);
-    // And no Skiddle row was written.
-    const written = JSON.parse(readFileSync(outPath, "utf8"));
-    expect(
-      written.rows.filter(
-        (row: { source: { label: string } }) => row.source.label.toLowerCase() === "skiddle",
-      ),
-    ).toEqual([]);
-    const skiddleSource = written.sources.find(
-      (source: { provider: string }) => source.provider === "skiddle",
-    );
-    expect(skiddleSource.rowsEmitted).toBe(0);
-    // The refusal NAMES itself, rather than reading as an empty market.
-    expect(lines.some((line) => /Skiddle lane FENCED OFF/.test(line))).toBe(true);
-  });
-});
-
 describe("exactly one owner of the Common crawl per run", () => {
   const NOW_MS = Date.parse("2026-08-16T09:00:00.000Z");
 
@@ -1111,7 +950,6 @@ describe("CLI entry point", () => {
     expect(JSON.parse(stdout)).toMatchObject({
       contextdev: "not-configured",
       ticketmaster: "not-configured",
-      skiddle: "not-configured",
     });
   });
 

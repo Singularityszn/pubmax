@@ -10,7 +10,7 @@ const VIEWPORTS = [
   { width: 430, height: 932 },
 ] as const;
 
-test("city changes retain one map and the destination coverage note", async ({ page }) => {
+test("city changes retain one map", async ({ page }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -45,13 +45,6 @@ test("city changes retain one map and the destination coverage note", async ({ p
     await expect(area).toHaveAccessibleName(new RegExp(`Map area: ${city}\\. Change city`));
     await expect(page.locator(".mapStage")).toHaveCount(1);
     await expect(page.locator(".maplibregl-canvas")).toHaveCount(1);
-    if (city === "London") {
-      await expect(page.locator(".cityPubsOnlyNote")).toHaveCount(0);
-    } else {
-      await expect(page.locator(".cityPubsOnlyNote")).toHaveCount(1);
-      await expect(page.locator(".cityPubsOnlyNote")).toBeVisible();
-      await expect(page.locator(".cityPubsOnlyNote")).toContainText("Few prices here yet.");
-    }
     const screenshot = test.info().outputPath(`city-${city}.png`);
     await page.screenshot({ path: screenshot });
     await test.info().attach(`city-${city}`, { path: screenshot, contentType: "image/png" });
@@ -85,7 +78,6 @@ for (const viewport of VIEWPORTS) {
     const locate = await mobileMapShellControl(page, "nearMe");
     await expect(page.locator(".maplibregl-canvas")).toBeVisible();
     await expect(page.locator(".mapArrivalCard, .fairPintCard")).toHaveCount(0);
-    await expect(page.locator(".exploreMapDock .cityPubsOnlyNote")).toBeVisible();
     expect(locationRequests).toBe(0);
 
     await locate.click();

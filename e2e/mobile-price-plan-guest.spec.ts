@@ -19,7 +19,7 @@ test("a phone guest checks a price, signs in to plan, corrects an incomplete pla
   const pub = page.getByRole("dialog", { name: venueName, exact: true });
   await expect(pub).toContainText(price!);
   await expect(pub.getByRole("tabpanel", { name: "Overview" }).getByRole("link", { name: "Pint Prices", exact: true })).toBeVisible();
-  await pub.getByRole("button", { name: `Add to crawl: ${venueName}` }).click();
+  await pub.getByRole("button", { name: `Add to plan: ${venueName}` }).click();
   await expect(page).toHaveURL(/\/plan$/);
 
   // The planner opens for an account with a handle. The sign-in door returns to it.
@@ -115,7 +115,7 @@ test("a five-stop incomplete plan keeps its count after clearing, then accepts a
   await page.goto("/near?patch=clapham");
   await page.getByRole("button", { name: /The Coach & Horses.*View pub/ }).click();
   await page.getByRole("dialog", { name: "The Coach & Horses", exact: true })
-    .getByRole("button", { name: "Add to crawl: The Coach & Horses" }).click();
+    .getByRole("button", { name: "Add to plan: The Coach & Horses" }).click();
   const description = page.getByRole("textbox", { name: "Where, how many, what budget" });
   await description.fill("Five pubs in Clapham, all step-free, with listed pint prices.");
   await page.getByRole("button", { name: "Make a plan", exact: true }).click();

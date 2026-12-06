@@ -14,7 +14,6 @@ import {
 import {
   priceStandingFor,
   type ConfirmedPriceInput,
-  type OldListedPrice,
 } from "@/lib/priceTier";
 import { pintPriceSplitRange } from "@/lib/pintDropAgreement";
 import { priceBand, priceBandAreaForVenue, type PriceBandArea } from "@/lib/priceBand";
@@ -34,7 +33,6 @@ import { isPubVenue } from "@/lib/venueKindFilters";
 import {
   PRICE_PENDING_LINE,
   venueBundlePrices,
-  venueOldListedPrice,
   venuePriceLaneEstimate,
   venuePriceLane,
   venuePriceFallbackPending,
@@ -427,9 +425,6 @@ function UnpricedPubBlock({
   dropReadStatus,
   hasDeals,
   door,
-  oldListed,
-  oldListedFromBundle,
-  bandArea,
   replacesEstimate,
 }: {
   venue: Venue;
@@ -437,20 +432,7 @@ function UnpricedPubBlock({
   dropReadStatus?: VenueDropReadStatus;
   hasDeals: boolean | null;
   door: ReactNode;
-  oldListed: OldListedPrice | null;
-  oldListedFromBundle: boolean;
-  bandArea: PriceBandArea;
 }) {
-  if (oldListed) {
-    return (
-      <div className="contributorPrice">
-        <PriceBadge variant={oldListedFromBundle ? undefined : "baseline"} band={priceBand(oldListed.priceGbp, bandArea)}>
-          {formatPrice(oldListed.priceGbp)}
-        </PriceBadge>
-        {door}
-      </div>
-    );
-  }
   if (firstDropNudgeMayClaimAbsence(dropReadStatus) && hasDeals === false) {
     return <FirstDropNudge venueId={venue.id} replacesEstimate={replacesEstimate}>{door}</FirstDropNudge>;
   }
@@ -503,7 +485,6 @@ function VenuePriceSummary({
   }
   const bundle = venueBundlePrices(venue);
   const estimate = venuePriceLaneEstimate(lane, bundle);
-  const oldListed = venueOldListedPrice(venue, bundle);
   const priceStanding = priceStandingFor({
     confirmed: confirmedPrice ?? null,
     listed: bundle.listed ?? null,
@@ -586,7 +567,7 @@ function VenuePriceSummary({
   }
 
   // A DRINKER'S OWN LOG, in its three honest endings: one report, two reports
-  // that disagree, or a report past the window. One branch and one block,
+  // that disagree, or an aged report. One branch and one block,
   // because it is one claim about one pub said three ways, and three sibling
   // branches here is what let the split arrive worded as a lone report.
   if (lane && venuePriceLaneIsDrinkerLog(lane)) {
@@ -619,17 +600,6 @@ function VenuePriceSummary({
     );
   }
 
-  if (lane?.lane === "old") {
-    return (
-      <div className="contributorPrice">
-        <PriceBadge band={priceBand(lane.old.priceGbp, bandArea)}>
-          {formatPrice(lane.old.priceGbp)}
-        </PriceBadge>
-        {door}
-      </div>
-    );
-  }
-
   if (lane?.lane === "estimate") {
     return (
       <div className="contributorPrice">
@@ -643,7 +613,7 @@ function VenuePriceSummary({
   }
 
   return isPubVenue(venue) ? (
-    <UnpricedPubBlock venue={venue} dropReadStatus={dropReadStatus} hasDeals={hasDeals} door={door} oldListed={oldListed} oldListedFromBundle={!venue.oldListedPrice && Boolean(bundle.listed)} bandArea={bandArea} replacesEstimate={replacesEstimate} />
+    <UnpricedPubBlock venue={venue} dropReadStatus={dropReadStatus} hasDeals={hasDeals} door={door} replacesEstimate={replacesEstimate} />
   ) : null;
 }
 
@@ -850,6 +820,7 @@ export default function VenueOverviewTab({
   priceAuthLoading,
   priceFocusRequest,
   zoneIndex,
+  cheaperNearby = null,
   onLogged,
   priceRevealMotionClass = "",
   revealRecord = false,
@@ -873,13 +844,13 @@ export default function VenueOverviewTab({
    *  confirmation is minted on the server (lib/pintDropConfirm.server.ts) and
    *  never derived in a render. */
   confirmedPrice?: ConfirmedPriceInput | null;
-  /** An in-window pint report that has NOT earned the map, for the price area
+  /** A pint report that has NOT earned the map, for the price area
    *  alone. It reaches no band, no bucket and no pin figure. */
   provisionalPrice?: ProvisionalPriceInput | null;
   /** A public pint report PAST the window, for the price area alone, so the
    *  area never words an absence over a drop the list below still prints. */
   agedPrice?: ProvisionalPriceInput | null;
-  /** The figures this pub's in-window drinkers DISAGREE about, for the price
+  /** The figures this pub's drinkers DISAGREE about, for the price
    *  area alone. Two prices have no one band, so it reaches no pin figure. */
   disputedPrice?: DisputedPriceInput | null;
   /** Where this pub's Pint Drop read got to (review finding F-8). */
@@ -916,6 +887,8 @@ export default function VenueOverviewTab({
   /** Per-zone median pint index from the map's priced pubs — zone fallback
    *  when the Pint Index league has no borough row for this pub. */
   zoneIndex?: ZonePintIndex | null;
+  /** The closest pub with a lower figure for the map's drink. Above the folds, so the first view has it. */
+  cheaperNearby?: ReactNode;
   /** Refresh this venue's Pint Drops after a successful Log it. */
   onLogged?: (venueId: string) => void;
   priceRevealMotionClass?: string;
@@ -1095,6 +1068,7 @@ export default function VenueOverviewTab({
           lives in The pub fold. */}
       <SunChaserVenueLine venueId={venue.id} />
       {phonePrice ? priceEntry : null}
+      {cheaperNearby}
       {/* The phone already shows a price in the footer. Keep the
           breakdown closed on arrival and open the form above it. */}
       <OverviewFold
@@ -1258,7 +1232,7 @@ export default function VenueOverviewTab({
         <PubPageLink venue={venue} />
         <VenueRecordSummary copy={venue.recordCopy} />
         <VenueActionStrip venue={venue} />
-        <VenuePlacesDetails venue={venue} links />
+        <VenuePlacesDetails venue={venue} />
         <VenueSiteDetails venue={venue} />
         <VenueOsmDetails facts={venue.osmFacts} />
         {/* "That's wrong" on the hours and the listed facts above it: shut,

@@ -38,8 +38,14 @@ export declare function addListingSiteRows(
     servedRefs: ReadonlySet<string>;
     venueAliases?: Record<string, string>;
     baselineDays?: ReadonlyMap<string, string>;
+    leftDays?: ReadonlyMap<string, string>;
     push: (row: UkPriceBundleRow) => void;
-    report: { droppedRefusedHost: number; droppedUnresolvedVenue: number; droppedOlderThanOnRecord: number };
+    report: {
+      droppedRefusedHost: number;
+      droppedUnresolvedVenue: number;
+      droppedOlderThanOnRecord: number;
+      droppedBeforeOperatorChange?: number;
+    };
   },
 ): void;
 
@@ -49,3 +55,10 @@ export declare function ownReadingDays(
   heldRows: Iterable<UkPriceBundleRow>,
   curatedDays: ReadonlyMap<string, string>,
 ): Map<string, string>;
+
+/** True for a site-harvest bundle row a region scrape pack produced. */
+export declare function regionHarvestBundleRowTest(): (row: {
+  lane: string;
+  sourceUrl?: string | null;
+  observedAt?: string;
+}) => boolean;

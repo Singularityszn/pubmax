@@ -87,17 +87,18 @@ describe.skipIf(skipReason !== null)("postgres harness fail-fast ceilings", () =
     } finally { vi.resetConfig(); }
   });
 
-  it("sets lock, statement, and idle-in-transaction ceilings", () => {
+  it("sets lock, statement, and idle-in-transaction ceilings and keeps autovacuum off", () => {
     const db = database!;
     // current_setting pretty-prints 60s as 1min. pg_settings keeps the raw milliseconds.
-    expect(db.sql(`select string_agg(name || '=' || setting || unit, '|' order by name)
+    expect(db.sql(`select string_agg(name || '=' || setting || coalesce(unit, ''), '|' order by name)
       from pg_settings
       where name in (
+        'autovacuum',
         'idle_in_transaction_session_timeout',
         'lock_timeout',
         'statement_timeout'
       )`))
-      .toBe("idle_in_transaction_session_timeout=15000ms|lock_timeout=15000ms|statement_timeout=60000ms");
+      .toBe("autovacuum=off|idle_in_transaction_session_timeout=15000ms|lock_timeout=15000ms|statement_timeout=60000ms");
   });
 
   it("cancels an UPDATE waiting on an open transaction", async () => {

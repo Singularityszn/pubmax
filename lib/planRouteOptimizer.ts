@@ -674,8 +674,8 @@ export type CheapestGroundedPlanRoute<T> = {
 /**
  * The cheapest route the bounded search can find under every hard rule EXCEPT
  * the budget, for the refusal that says a budget does not fit (the £20 crawl,
- * lib/planBudgetCrawl.ts). Every stop still needs a listed, attributable,
- * non-stale pint, because a total built on a guess is not a total. The search
+ * lib/planBudgetCrawl.ts). Every stop still needs a listed, attributable
+ * pint, because a total built on a guess is not a total. The search
  * is the same one a route takes, scored by price instead of fit, so "the
  * cheapest we found" means exactly that: the cheapest route this search found,
  * never a claim that no cheaper one exists. Null when none is fully priced.

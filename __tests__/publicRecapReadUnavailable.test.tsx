@@ -59,7 +59,7 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
   return {
     ...actual,
     isSupabaseConfigured: () => store.configured,
-    requireSupabaseAdmin: () => ({ from: (table: string) => chainFor(table) }),
+    requireSupabaseAdmin: () => ({ from: (table: string) => chainFor(table), rpc: (fn: string) => chainFor(fn) }),
   };
 });
 
@@ -195,16 +195,16 @@ describe("the store read has three answers", () => {
     // so the ledger is the only record of whom to redact. Not reading it is
     // not the same as nobody having left.
     seedPublishedStory();
-    store.answers.set("account_retention_ledger", { data: null, error: OUTAGE });
+    store.answers.set("read_story_departures", { data: null, error: OUTAGE });
     await expect(readPublishedRecapSource(STORY_ID)).resolves.toEqual({ status: "unavailable" });
     expect(store.asked).not.toContain("night_moments");
   });
 
-  it.each(["42703", "PGRST204"])("answers unavailable without the departure columns (%s)", async (code) => {
+  it.each(["42883", "PGRST202"])("answers unavailable without the departure reader (%s)", async (code) => {
     seedPublishedStory();
-    store.answers.set("account_retention_ledger", {
+    store.answers.set("read_story_departures", {
       data: null,
-      error: { code, message: "column account_retention_ledger.night_story_ids does not exist" },
+      error: { code, message: "function public.read_story_departures(uuid) does not exist" },
     });
     await expect(readPublishedRecapSource(STORY_ID)).resolves.toEqual({ status: "unavailable" });
     await expect(readNightStory(STORY_ID, null)).resolves.toEqual({ status: "unavailable" });

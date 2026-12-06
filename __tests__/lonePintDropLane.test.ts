@@ -151,7 +151,7 @@ function renderSelectedVenue(
   onConfirmPrice?: (priceGbp: number) => void,
 ): string {
   const [merged] = mergeVenueDrops([base], new Map([[VENUE_ID, drops]]), NOW);
-  const corroborated = corroboratedPriceDrop(drops, NOW);
+  const corroborated = corroboratedPriceDrop(drops);
   const provisional = provisionalPriceDrop(drops, NOW);
   const aged = agedPriceDrop(drops, NOW);
   return renderToStaticMarkup(
@@ -200,16 +200,14 @@ describe("the second drinker's door on a logged-once price", () => {
     );
   });
 
-  it("is offered on an aged-out report too, over the aged figure", () => {
-    // An aged report needs a fresh drinker, and the door is how one
-    // arrives. Read off the same trust state the chip carries.
+  it("is offered on an old report too, over its figure", () => {
     const html = renderSelectedVenue(
       [drop({ createdAt: new Date(NOW - 90 * DAY_MS).toISOString() })],
       venue(),
       null,
       noop,
     );
-    expect(html).toContain('data-pint-trust="aged-out"');
+    expect(html).toContain('data-pint-trust="logged-once"');
     expect(html).toContain('data-testid="confirm-pint-cta"');
     expect(html).toContain(confirmPintActionLabel(4.5));
   });
@@ -262,7 +260,7 @@ describe("a lone public Pint Drop on the venue Overview", () => {
         createdAt: new Date(NOW - 2 * DAY_MS).toISOString(),
       }),
     ];
-    expect(corroboratedPriceDrop(drops, NOW)).toBeNull();
+    expect(corroboratedPriceDrop(drops)).toBeNull();
     const html = renderSelectedVenue(drops);
     expect(html).toContain("£4.50");
   });
@@ -282,21 +280,21 @@ describe("a lone public Pint Drop on the venue Overview", () => {
     expect(html).toContain("£4.50");
   });
 
-  it("an aged-out report keeps its figure and standing without its date", () => {
+  it("an old report keeps its figure and standing without its date", () => {
     const html = renderSelectedVenue([
       drop({ createdAt: new Date(NOW - 90 * DAY_MS).toISOString() }),
     ]);
     expect(html).toContain("£4.50");
     expect(html).not.toContain("Price reported 6 Jun");
     expect(html).not.toContain(firstDropNudgeCopy(VENUE_ID).line);
-    expect(html).toContain('data-pint-trust="aged-out"');
+    expect(html).toContain('data-pint-trust="logged-once"');
   });
 
   it("never moves the map: the projection and the corroboration gate are untouched", () => {
     const [merged] = mergeVenueDrops([venue()], new Map([[VENUE_ID, [drop()]]]), NOW);
     expect(defined(merged).cheapestPrice).toBeNull();
     expect(defined(merged).latestContributorPrice).toBeNull();
-    expect(corroboratedPriceDrop([drop()], NOW)).toBeNull();
+    expect(corroboratedPriceDrop([drop()])).toBeNull();
   });
 });
 
@@ -376,7 +374,7 @@ function peekChipFor(drops: SummaryDrop[], base: Venue = venue()) {
   return peekPriceChip(
     venuePriceLane(
       defined(merged),
-      corroboratedPriceDrop(drops, NOW)?.priceGbp ?? null,
+      corroboratedPriceDrop(drops)?.priceGbp ?? null,
       venueSourcedPrice(defined(merged)),
       bundle,
       provisional
@@ -406,14 +404,14 @@ describe("the phone peek chip over a lone Pint Drop", () => {
 
   it("answers null only when the pub has no price at all, which is the ONE branch that may say so", () => {
     expect(peekChipFor([])).toBeNull();
-    // An aged report is still a visible public drop, so the chip keeps it.
+    // An old report is still a visible public drop, so the chip keeps it.
     expect(
       peekChipFor([drop({ createdAt: new Date(NOW - 90 * DAY_MS).toISOString() })]),
     ).toEqual({
       figure: "£4.50",
       priceGbp: 4.5,
       observed: true,
-      trust: "aged-out",
+      trust: "logged-once",
     });
   });
 

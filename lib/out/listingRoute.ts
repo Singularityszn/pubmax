@@ -41,7 +41,7 @@ export function outListingRoute(row: WhatsOnRow): OutListingRoute | null {
 }
 
 /** The heading over listings without a confirmed pub match. */
-export const OUT_NOT_ON_MAP_HEADING = "Places we couldn’t match";
+const OUT_NOT_ON_MAP_HEADING = "Places we couldn’t match";
 
 /** The way from a night with no confirmed pub matches to pubs people talk about. */
 const OUT_TONIGHT_PUBS_WAY = { href: "/tonight", label: "Tonight’s pubs" } as const;

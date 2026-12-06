@@ -6,15 +6,16 @@ import { comparableVenuePint, pintCapQualification, type PintCapSignals } from "
 import { legacyCheapestPriceEvidence, legacyCheapestPriceReadDay } from "@/lib/legacyPriceEvidence.mjs";
 import {
   COMMUNITY_PRICE_CORROBORATION_THRESHOLD,
-  isWithinMaxAge,
 } from "@/lib/communityPrice";
+import { PRICE_ASK_WINDOW_MS } from "@/lib/priceAskWindow";
+import { observationOrderOf } from "@/lib/priceObservationDate";
 import { getVenueCuration, type Provenance, type VenueCuration } from "@/lib/curation";
 import { cleanVenueName } from "@/lib/curatedVenueName.mjs";
 import { displayVenueAddress, venueSourceNameField } from "@/lib/venueDisplay";
 import { venueSearchNames } from "@/lib/venueSearchNames.mjs";
 import {
   drinksMayBeOne,
-  pintDropsAgree,
+  drinkAgreementKey,
   pintPriceSplitOf,
   type PintPriceSplit,
 } from "@/lib/pintDropAgreement";
@@ -59,11 +60,8 @@ import type { VenueMenuCategoryTile } from "@/lib/venueMenuEnrichment";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
 import {
   amenityStatusFromValues,
-  contactValueIsPublishable,
   derivedAmenityStatus,
-  venueContactContract,
   type AmenityStatus,
-  type VenueContactContract,
 } from "@/lib/venueTruth";
 import { parseZoneParam, venueMatchesZone } from "@/lib/zones";
 import type { MapLensPrice } from "@/lib/mapExperienceLens";
@@ -106,8 +104,6 @@ export type VenuePrice = {
   pub_url: string;
   constructed_pub_url: string;
   borough_urls: string;
-  phone_number: string;
-  email: string;
   website: string;
   booking_link: string;
   image_url: string;
@@ -212,16 +208,10 @@ export type Venue = {
     // 0.0 option (Lucky Saint, Guinness 0.0, "…Alcohol Free 0.5%"…).
     nonAlcoholic: boolean;
   };
+  /** First http(s) website from price rows, or the Places site. */
   website: string;
   /** First http(s) booking_link from price rows — table booking CTA. */
   bookingLink: string;
-  /**
-   * The sanitized contact contract (lib/venueTruth.ts). Stamped by the reader
-   * that publishes a venue over the wire, which is also the reader that strips
-   * the raw contact columns off `prices`. Absent means nobody asked, never
-   * "this pub has no contacts": ask `venueContacts` for that.
-   */
-  contacts?: VenueContactContract;
   /**
    * WHAT THE SOURCE SAYS about each amenity. Stamped by the reader that
    * publishes a venue over the wire, which is also the reader that strips the
@@ -265,8 +255,6 @@ export type Venue = {
    * Absent when unknown.
    */
   priceObservedAt?: string;
-  /** The listed figure that expired out of `cheapestPrice` (lib/slimPayload.ts). Never a current price. */
-  oldListedPrice?: import("@/lib/priceTier").OldListedPrice;
   /** Provenance for non-pub anchor prices and editorial stories. */
   anchorLabel?: string;
   anchorCourse?: FoodCategory;
@@ -493,9 +481,9 @@ export function venueAmenityStatus(
     prices?: readonly VenuePrice[];
   },
 ): VenueAmenityStatus {
-  // A record the wire already stamped answers for itself, the way `contacts`
-  // does: that reader strips the booleans, so recomputing from an absent map
-  // would answer unknown over a pub whose columns it had already read.
+  // A record the wire already stamped answers for itself: that reader strips
+  // the booleans, so recomputing from an absent map would answer unknown over a
+  // pub whose columns it had already read.
   if (venue.amenityStatus) return venue.amenityStatus;
   const rows = venue.prices ?? [];
   const amenities = venue.amenities;
@@ -560,43 +548,6 @@ function amenityBooleansFromStatus(status: VenueAmenityStatus): Venue["amenities
     karaoke: stated("karaoke"),
     nonAlcoholic: stated("nonAlcoholic"),
   };
-}
-
-/**
- * The sanitized contacts for one venue. Prefers a contract already stamped on
- * the record (the API stamps one and strips the raw columns), otherwise reads
- * the source rows. A phone column holding anything but a telephone number
- * answers null here, so no reader can build a `tel:` from it.
- */
-export function venueContacts(
-  venue: Pick<Venue, "website" | "bookingLink"> & {
-    contacts?: VenueContactContract;
-    prices?: readonly VenuePrice[];
-  },
-): VenueContactContract {
-  if (venue.contacts) return venue.contacts;
-  const rows = venue.prices ?? [];
-  // THE FIRST VALUE THAT PARSES, not the first non-blank one. A pub's rows are
-  // one pub, and 478 of the 852 pubs holding any phone value at all lead with
-  // something that is not a number ("\u{1F310} https://…", "\u{1F37D} Food
-  // available"); six of them carry a clean, dialable number in a later row, and
-  // taking the first non-blank value threw it away and answered null. Nothing
-  // is loosened: `venueContactContract` still refuses whatever it is handed
-  // unless the value parses as the thing its column claims to be.
-  return venueContactContract({
-    phone: rows.map((row) => row.phone_number).find(contactPhoneParses) ?? "",
-    email: rows.map((row) => row.email).find(contactEmailParses) ?? "",
-    website: venue.website,
-    bookingLink: venue.bookingLink,
-  });
-}
-
-function contactPhoneParses(value: string | null | undefined): boolean {
-  return contactValueIsPublishable("phone", String(value ?? ""));
-}
-
-function contactEmailParses(value: string | null | undefined): boolean {
-  return contactValueIsPublishable("email", String(value ?? ""));
 }
 
 function truthyFlag(value: string): boolean {
@@ -733,7 +684,7 @@ export function groupVenuePrices(rows: VenuePrice[]): Venue[] {
           hasNonAlcoholic(prices.map((price) => price.pint_name)) ||
           prices.some((price) => truthyFlag(price.non_alcoholic ?? "")),
       },
-      website: prices.find((price) => price.website)?.website ?? "",
+      website: firstHttp(...prices.map((price) => price.website)),
       bookingLink: firstHttp(...prices.map((price) => price.booking_link)),
       imageUrl: prices.find((price) => price.image_url)?.image_url ?? "",
       description: prices.find((price) => price.description)?.description ?? "",
@@ -843,17 +794,16 @@ export function formatSourceReadAge(iso: string | null | undefined, now: Date = 
 // AGENTS.md pin law: "an uncorroborated report cannot reach either lane" (the
 // pin's colour band and its printed figure). A lone Pint Drop used to reach
 // both through mergeVenueDrops / usePintDrops.venueSignals; this gate closes
-// that. What earns the map is the drop lane's best-corroborated in-window
-// candidate:
+// that. What earns the map is the drop lane's newest corroborated candidate:
 // - only organic (non-demo) drops carrying a real price count;
-// - only drops inside the community max-age window count — an aged report is a
-//   record of a night, not evidence about tonight;
+// - a drop's date only orders drops and never retires one;
 // - independence is counted on server-derived authority keys (a drinker
 //   agreeing with themselves is still one report), with agreement inside the
 //   shared tolerance of the candidate figure;
-// - the best-backed candidate wins, so a lone fresh disagreement can neither
-//   repaint the map nor un-paint an already-corroborated figure — the same
-//   rule mapCandidateOf keeps for community submissions.
+// - the newest candidate with two or more backers wins, so a lone fresh
+//   disagreement can neither repaint the map nor un-paint an already-
+//   corroborated figure — the same rule mapCandidateOf keeps for community
+//   submissions.
 // Returns null when nothing on offer has earned the map. Ties keep the earlier
 // (newest-first) drop, matching the store's ordering.
 // THE ONE QUESTION every lane below asks first, and the whole of what
@@ -880,34 +830,39 @@ export function corroboratedPriceDrop<D extends SummaryDrop>(
   drops: readonly D[],
   now: number = Date.now(),
 ): D | null {
-  const inWindow = drops.filter(
-    (drop) =>
-      isPintPricedDrop(drop) &&
-      isWithinMaxAge({ submittedAt: Date.parse(drop.createdAt) }, now),
-  );
-  if (inWindow.length < COMMUNITY_PRICE_CORROBORATION_THRESHOLD) return null;
-  let best: D | null = null;
-  let bestBackers = 0;
-  for (const candidate of inWindow) {
-    if (!candidate.authorityKey?.trim()) continue;
-    const backers = new Set<string>();
-    for (const other of inWindow) {
-      const authorityKey = other.authorityKey?.trim();
-      if (!authorityKey) continue;
-      // EXACT, AND ABOUT ONE DRINK (captain 7 Sept 2026, over Grok's reading of
-      // the 08:37 deploy). This asked `agreesWithinTolerance`, whose floor is
-      // 50p, so Hatton's £4.50 and £4.70 counted as one backed figure and the
-      // pub published a price neither drinker paid. `lib/pintDropAgreement.ts`
-      // is the one bar now: same drink, same measure, same pennies.
-      if (!pintDropsAgree(candidate, other)) continue;
-      backers.add(authorityKey);
+  const groups = new Map<number, { all: Set<string>; unnamed: Set<string>; named: Map<string, Set<string>> }>();
+  const eligible: D[] = [];
+  for (const drop of drops) {
+    const authority = drop.authorityKey?.trim();
+    if (!authority || !isPintPricedDrop(drop)) continue;
+    eligible.push(drop);
+    const pennies = Math.round(drop.priceGbp! * 100);
+    let group = groups.get(pennies);
+    if (!group) {
+      group = { all: new Set(), unnamed: new Set(), named: new Map() };
+      groups.set(pennies, group);
     }
-    if (backers.size > bestBackers) {
-      best = candidate;
-      bestBackers = backers.size;
+    const drink = drinkAgreementKey(drop);
+    let keys = group.unnamed;
+    if (drink !== null) {
+      keys = group.named.get(drink) ?? new Set();
+      group.named.set(drink, keys);
     }
+    if (group.all.size < COMMUNITY_PRICE_CORROBORATION_THRESHOLD) group.all.add(authority);
+    if (keys.size < COMMUNITY_PRICE_CORROBORATION_THRESHOLD) keys.add(authority);
   }
-  return bestBackers >= COMMUNITY_PRICE_CORROBORATION_THRESHOLD ? best : null;
+  let best: D | null = null;
+  for (const candidate of eligible) {
+    const group = groups.get(Math.round(candidate.priceGbp! * 100))!;
+    const drink = drinkAgreementKey(candidate);
+    const backers = new Set(drink === null ? group.all : group.unnamed);
+    if (drink !== null) {
+      for (const key of group.named.get(drink) ?? []) backers.add(key);
+    }
+    if (backers.size >= COMMUNITY_PRICE_CORROBORATION_THRESHOLD &&
+        (!best || observationOrderOf(candidate.createdAt, now) > observationOrderOf(best.createdAt, now))) best = candidate;
+  }
+  return best;
 }
 
 // The priced drop the SERVER confirmed, or null.
@@ -938,32 +893,24 @@ export function confirmedPriceDrop<D extends SummaryDrop>(
 ): D | null {
   const standing = standingConfirmation(drops, now);
   if (!standing) return null;
-  return (
-    drops.find(
-      (drop) =>
-        isPintPricedDrop(drop) && drop.confirmation?.confirmationId === standing.confirmationId,
-    ) ?? null
-  );
+  return drops.reduce<D | null>((best, drop) => {
+    if (!isPintPricedDrop(drop) || drop.confirmation?.confirmationId !== standing.confirmationId) return best;
+    return !best || observationOrderOf(drop.createdAt, now) > observationOrderOf(best.createdAt, now) ? drop : best;
+  }, null);
 }
 
-// THE ONE READING of what a venue's Pint Drop lane may claim: the drop a server
-// confirmation stands over, else the drop this browser can still prove
-// corroborated from the keys it was given.
-//
-// The client re-derivation is KEPT, as a fallback and not as a second
-// authority. It is what dates every drop written before confirmations existed
-// (migration 0140) and every pair the create-path pass has not yet run over, so
-// removing it would un-paint pins that are correctly painted today. It can only
-// ever ADD a pub the confirmation lane is silent about; it can never overturn
-// one, because it is asked second.
 export function authoritativePriceDrop<D extends SummaryDrop>(
   drops: readonly D[],
   now: number = Date.now(),
 ): D | null {
-  return confirmedPriceDrop(drops, now) ?? corroboratedPriceDrop(drops, now);
+  const confirmed = confirmedPriceDrop(drops, now);
+  const corroborated = corroboratedPriceDrop(drops, now);
+  if (!confirmed) return corroborated;
+  if (!corroborated) return confirmed;
+  return observationOrderOf(corroborated.createdAt, now) > observationOrderOf(confirmed.createdAt, now) ? corroborated : confirmed;
 }
 
-// The in-window pint report a venue holds that has NOT earned the map, or null.
+// The pint report a venue holds that has NOT earned the map, or null.
 //
 // The corroboration gate above is unchanged and stays the ONLY door onto pin
 // colour, cheapest buckets and the Pint Index. This is the second, weaker read
@@ -1000,9 +947,8 @@ export function provisionalPriceDrop<D extends SummaryDrop>(
   for (const drop of drops) {
     if (!isPintPricedDrop(drop)) continue;
     if (isUncheckedPrice(drop)) continue;
-    const at = Date.parse(drop.createdAt);
-    if (!isWithinMaxAge({ submittedAt: at }, now)) continue;
-    if (!Number.isFinite(at) || at <= bestAt) continue;
+    const at = observationOrderOf(drop.createdAt, now);
+    if (best && at <= bestAt) continue;
     best = drop;
     bestAt = at;
   }
@@ -1018,8 +964,8 @@ export function provisionalPriceDrop<D extends SummaryDrop>(
 // had already arrived and disagreed.
 //
 // The reading is over the drink group the provisional lane would otherwise
-// print: the freshest in-window pint drop names the drink, and every other
-// in-window drop about that same drink and measure joins it
+// print: the newest pint drop names the drink, and every other drop from
+// about the same time about that same drink and measure joins it
 // (`drinksMayBeOne`). Two distinct figures in that group is a SPLIT, and a
 // split is a fact to print rather than a tie to break — nothing here picks a
 // winner, averages, or takes the newer figure.
@@ -1042,22 +988,25 @@ export function disputedPintPrices<D extends SummaryDrop>(
   if (authoritativePriceDrop(drops, now)) return null;
   const lead = provisionalPriceDrop(drops, now);
   if (!lead) return null;
+  const leadAt = Date.parse(lead.createdAt);
+  // A newer report replaces an old one. Only reports from about the same time
+  // can dispute each other.
   const group = drops.filter(
     (drop) =>
       isPintPricedDrop(drop) &&
-      isWithinMaxAge({ submittedAt: Date.parse(drop.createdAt) }, now) &&
+      Math.abs(observationOrderOf(drop.createdAt, now) - leadAt) <= PRICE_ASK_WINDOW_MS &&
       drinksMayBeOne(lead, drop),
   );
   const split = pintPriceSplitOf(group);
   if (!split) return null;
-  return { split, drops: group, observedAtMs: Date.parse(lead.createdAt) };
+  return { split, drops: group, observedAtMs: leadAt };
 }
 
-// The in-window price with unchecked evidence, or null. lib/pintDropReceipt.ts
+// The price with unchecked evidence, or null. lib/pintDropReceipt.ts
 // owns that evidence state. The sheet shows it as "Logged by @handle, not checked"
 // with its date, and this lane paints nothing on the pin.
 //
-// The weakest in-window read, below `provisionalPriceDrop`, and it answers null
+// A weaker read, below `provisionalPriceDrop`, and it answers null
 // whenever a stronger lane speaks, so one pub never offers two figures. What it
 // is for is the sheet: a pub holding only an unchecked price must not read as
 // "No price yet" over the drop its own list prints (captain's cut, 5 Sept
@@ -1080,37 +1029,25 @@ export function uncheckedPriceDrop<D extends SummaryDrop>(
   let bestAt = Number.NEGATIVE_INFINITY;
   for (const drop of drops) {
     if (!isPintPricedDrop(drop) || !isUncheckedPrice(drop)) continue;
-    const at = Date.parse(drop.createdAt);
-    if (!isWithinMaxAge({ submittedAt: at }, now)) continue;
-    if (!Number.isFinite(at) || at <= bestAt) continue;
+    const at = observationOrderOf(drop.createdAt, now);
+    if (best && at <= bestAt) continue;
     best = drop;
     bestAt = at;
   }
   return best;
 }
 
-// The freshest public priced organic drop that is PAST the window, or null.
+// The freshest public priced organic drop when no stronger lane speaks, or null.
 //
-// The third and weakest read of the drop lane, beside the two above. A report
-// older than the authority window is a record of a night rather than evidence
-// about tonight, so it reaches no band, no bucket, no pin figure and no pin
-// mark. What it still is, is a VISIBLE PUBLIC DROP: the sheet's own drop list
+// The weakest read of the drop lane, beside the ones above. It reaches no
+// band, no bucket, no pin figure and no pin mark. What it still is, is a
+// VISIBLE PUBLIC DROP: the sheet's own drop list
 // prints it, and a price area that says "No price yet" above that list
 // is telling the reader two things about one pub (captain's cut, 5 Sept 2026:
 // that regression may never return). The sheet keeps the figure
 // (lib/venuePriceLane.ts, the `aged` lane).
 //
-// An AGED-OUT CONFIRMATION lands here too. A confirmation is never deleted for
-// being old; it simply stops answering (confirmationIsLive), and both drops of
-// its pair are older than it, so the pub reads as aged-out at read time and
-// nothing is written.
-//
-// AN UNCHECKED DROP AGES OUT LIKE ANY OTHER. Past the window it is a record of
-// a night like every aged report, and it paints nothing either way; the
-// surfaces that print it read `isUncheckedPrice` off the drop to keep its
-// band off and its "not checked" on.
-//
-// Answers null while any in-window read is speaking, so one pub never offers
+// Answers null while any stronger read is speaking, so one pub never offers
 // two figures. Ties keep the earlier (newest-first) drop, matching the store's
 // ordering.
 export function agedPriceDrop<D extends SummaryDrop>(
@@ -1128,16 +1065,15 @@ export function agedPriceDrop<D extends SummaryDrop>(
   let bestAt = Number.NEGATIVE_INFINITY;
   for (const drop of drops) {
     if (!isPintPricedDrop(drop)) continue;
-    const at = Date.parse(drop.createdAt);
-    // A drop dated in the future is a bad row, not an old one.
-    if (!Number.isFinite(at) || at > now || at <= bestAt) continue;
+    const at = observationOrderOf(drop.createdAt, now);
+    if (best && at <= bestAt) continue;
     best = drop;
     bestAt = at;
   }
   return best;
 }
 
-// The venues whose drop lane holds an in-window pint report that has NOT
+// The venues whose drop lane holds a pint report that has NOT
 // earned the map — the drop-side feeder for the provisional mark
 // (provisionalCommunityPriceVenueIds seam). VISIBILITY without AUTHORITY: a
 // first drop marks the pin as "someone reported here" while the colour band
@@ -1189,7 +1125,7 @@ export function mergeVenueDrops<D extends SummaryDrop>(
     // direction (#3550); an evidenced figure keeps the cheaper-wins rule.
     const contributorSupersedes = contributorPrice !== null &&
       (contributorPrice <= (venue.cheapestPrice ?? Number.POSITIVE_INFINITY)
-        || !heldFigureEvidenced(venue, venue.cheapestPrice, now));
+        || !heldFigureEvidenced(venue, venue.cheapestPrice));
 
     return {
       ...venue,

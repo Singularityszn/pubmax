@@ -1,5 +1,6 @@
 "use client";
 
+import { PlanMapRecoveryLink } from "@/components/plan/PlanMapRecoveryLink";
 import { Mic, MicOff, ShieldCheck, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { startTransition, useEffect, useRef, useState } from "react";
@@ -30,7 +31,7 @@ import {
   PLAN_STOP_COUNTS,
   type PlanStopCount,
 } from "@/lib/planStopCount";
-import { recordPlanHighIntentAction } from "@/lib/nativePushPrompt";
+import { recordWebPushHighIntentAction } from "@/lib/webPushPrompt";
 import { recordKeptAction } from "@/lib/nativeReviewPrompt";
 import type { Venue } from "@/lib/venues";
 import { errorMessageFrom, readApiJson } from "@/lib/apiErrorMessage";
@@ -224,10 +225,10 @@ export function MobilePlanActivation({
           /* fail-soft: keep the straight-line label already shown */
         });
       if (!user) writeDeviceNightContext(generated.context, cityId, undefined, generated.context);
-      // First meaningful plan action (starting a round): arms the native push
-      // explainer in Capacitor or the daily-brief explainer in an installed
-      // PWA. Both remain no-ops in an ordinary web tab and during SSR.
-      recordPlanHighIntentAction();
+      // First meaningful plan action (starting a round): arms the daily-brief
+      // explainer in an installed PWA. It stays a no-op in an ordinary web tab,
+      // in the native shell and during SSR.
+      recordWebPushHighIntentAction();
       // A kept plan is the second kept action in the store review table
       // (lib/nativeReviewPrompt.ts). It decides whether this is the moment; the
       // route below is never held up by it.
@@ -288,7 +289,7 @@ export function MobilePlanActivation({
         <Chip aria-pressed={zeroProof} onClick={() => setZeroProof((current) => !current)}>Alcohol-free</Chip>
       </div>
       <Button type="submit" size="large" className="w-full" disabled={loading} aria-busy={loading}>{loading ? <span className="mobilePlannerIntentPending"><PubmaxxLoadingEmber size={15} />Planning…</span> : "Make a plan"}</Button>
-      {error ? <><p className="mobilePlannerIntentError" role="alert">{error}</p><a href="/map" target="_blank" rel="noopener noreferrer">Browse pubs on the map</a></> : null}
+      {error ? <><p className="mobilePlannerIntentError" role="alert">{error}</p><PlanMapRecoveryLink /></> : null}
       {result ? (
         <div className="mobilePlannerResult" role="status">
           <div className="mobilePlannerConfidence" data-level={result.confidence.level}>

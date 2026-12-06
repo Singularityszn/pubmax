@@ -29,7 +29,7 @@ export function nearGuinnessPrices(venues: readonly Venue[]): NearGuinnessPrice[
     const candidate = drinkBrandCandidateForVenue(venue, brand);
     if (!candidate) return [];
     const selected = selectDrinkBrandPriceForVenue(venue, brand);
-    if (comparablePint({ cheapestPrice: candidate.priceGbp, priceSource: candidate.publisher?.label, priceObservedAt: candidate.observedAt, cheapestPint: selected?.pint_name, measure: selected?.measure }) === null) return [];
+    if (comparablePint({ cheapestPrice: candidate.priceGbp, priceSource: candidate.publisher?.label, cheapestPint: selected?.pint_name, measure: selected?.measure }) === null) return [];
     const observedOn = candidate.observedAt ? candidate.observedAt.slice(0, 10) : null;
     return [[candidate.venueId, candidate.priceGbp, observedOn, candidate.publisher?.label ?? null]];
   });

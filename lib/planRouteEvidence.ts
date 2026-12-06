@@ -21,9 +21,11 @@ export type AccessEvidenceSource = Omit<EvidenceSource, "observedAt"> & {
   observedAt: string | null;
 };
 
+type PriceEvidenceSource = Omit<EvidenceSource, "observedAt"> & { observedAt: string | null };
+
 export type PlanPriceEvidence = {
   pence: number | null;
-  source: EvidenceSource | null;
+  source: PriceEvidenceSource | null;
   confidenceState: PriceConfidenceState | "unknown";
 };
 
@@ -78,13 +80,11 @@ export function buildPriceEvidence(input: {
     || !input.label.trim()
     || typeof input.url !== "string"
     || !/^https?:\/\//.test(input.url)
-    || typeof input.observedAt !== "string"
-    || validIso(input.observedAt) === null
-    || validIso(input.observedAt)! > input.now
   ) return { pence: null, source: null, confidenceState: "unknown" };
-  const observedAt = new Date(Date.parse(input.observedAt)).toISOString();
+  const observed = typeof input.observedAt === "string" ? validIso(input.observedAt) : null;
+  const observedAt = observed !== null && observed <= input.now ? new Date(observed).toISOString() : null;
   const confidenceState = priceConfidence(
-    { priceObservedAt: Date.parse(observedAt) },
+    { priceObservedAt: observedAt === null ? null : Date.parse(observedAt) },
     input.now,
   ).state;
   return {
@@ -94,11 +94,9 @@ export function buildPriceEvidence(input: {
   };
 }
 
-/** An explicit ceiling can only use attributable, non-stale canonical prices. */
+/** An explicit ceiling can use any attributable canonical price, whatever its date. */
 export function priceEvidenceUsableForCeiling(evidence: PlanPriceEvidence): boolean {
-  return validPence(evidence.pence)
-    && evidence.source !== null
-    && (evidence.confidenceState === "fresh" || evidence.confidenceState === "aging");
+  return validPence(evidence.pence) && evidence.source !== null;
 }
 
 function londonClock(iso: string): { weekday: string; minute: number; localDay: number } | null {

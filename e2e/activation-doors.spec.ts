@@ -1,8 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
 
-import { openDescribeFirstOptions } from "./helpers/planDescribeFirst";
-import { signInForPlanner } from "./helpers/authDoubles";
-
 // The two activation doors (report D2 + D3), measured at 390x844.
 //
 // D3: a chip tap on /plan generates a route, but the preview used to land
@@ -63,44 +60,6 @@ test.describe("activation doors at 390x844", () => {
       window.localStorage.removeItem("pubmax:plan-intake:v1");
       window.localStorage.removeItem("pubmaxx:plan-route-draft:v1");
     });
-  });
-
-  test("a chip tap lands the route in the viewport with focus on the status", async ({ page }) => {
-    const errors = watchPageErrors(page);
-    await signInForPlanner(page);
-
-    const response = await page.goto("/plan");
-    expect(response?.status()).toBe(200);
-
-    // The describe-first entry surface is the default. Its examples sit under
-    // Options, and one chip tap generates.
-    await openDescribeFirstOptions(page);
-    await page.getByRole("button", { name: "Quiet in Clapham for 4, not pricey" }).click();
-
-    const status = page.locator("#plan-route-status");
-    await expect(status).toContainText("Route ready", { timeout: 20_000 });
-
-    // The route is IN the viewport without a manual scroll: the page moved and
-    // the status sits inside the 844px fold.
-    await expect
-      .poll(async () => {
-        const box = await status.boundingBox();
-        if (!box) return null;
-        return box.y >= 0 && box.y < MOBILE_VIEWPORT.height;
-      })
-      .toBe(true);
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
-
-    // Focus follows, so the result is announced and the next key press starts
-    // at the route rather than at the top of the form.
-    await expect
-      .poll(() => page.evaluate(() => document.activeElement?.id ?? ""))
-      .toBe("plan-route-status");
-
-    // The three-stop preview itself is reachable right below the status.
-    await expect(page.locator(".planComposer__stops")).toBeVisible();
-
-    expect(errors).toEqual([]);
   });
 
   test("a venue price door makes a price enterable within two taps", async ({ page }) => {

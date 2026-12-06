@@ -23,9 +23,7 @@ vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 vi.mock("@/components/nav/NowSegment", () => ({ default: () => null }));
 vi.mock("@/app/tonight/TonightConditionsStrip", () => ({ default: () => null }));
 vi.mock("@/app/tonight/TonightGetHomeStrip", () => ({ default: () => null }));
-vi.mock("@/app/tonight/TonightShareButton", () => ({ default: () => null }));
 vi.mock("@/components/desktop/AreaNewsRail", () => ({ default: () => null }));
-vi.mock("@/components/out/EditorialRail", () => ({ default: () => null }));
 vi.mock("@/components/discovery/DealsTonightLane", () => ({ default: () => null }));
 vi.mock("@/components/discovery/MusicTonightLane", () => ({ default: () => null }));
 vi.mock("@/components/map/useWhatsOnTonight", () => ({
@@ -133,7 +131,7 @@ describe("which listed price a pub shows, and which pubs may be stops", () => {
 });
 
 describe("the wire", () => {
-  it("carries the pint only where it names its publisher and day, and reads back defensively", () => {
+  it("carries the pint only where it names its publisher, and reads back defensively", () => {
     const listed = dryRoundListedPrices([["a", 4.9, "2026-09-21", "a.example", "Lucky Saint", "bottle"]]);
     const wire = dryRoundWire(["a", "a", "missing"], listed, new Map([
       ["a", { pence: 610, source: { label: "Pint Prices", observedAt: "2026-10-02T12:00:00.000Z" } }],
@@ -145,6 +143,15 @@ describe("the wire", () => {
     });
     const noPint = dryRoundWire(["a"], listed, new Map([["a", { pence: 610, source: null }]]));
     expect(noPint.venues[0]?.pint).toBeNull();
+    const undated = dryRoundWire(["a"], listed, new Map([["a", { pence: 450, source: { label: "Pint Prices", observedAt: null } }]]));
+    expect(cleanDryRoundPrices(JSON.parse(JSON.stringify(undated)))?.get("a")?.pint).toEqual({
+      pence: 450, publisher: "Pint Prices", observedAt: null,
+    });
+    expect(cleanDryRoundPrices({ venues: [{
+      venueId: "a",
+      alcoholFree: { priceGbp: 4.9, measure: null },
+      pint: { pence: 450, publisher: "Pint Prices", observedAt: "not-a-date" },
+    }] })?.get("a")?.pint).toEqual({ pence: 450, publisher: "Pint Prices", observedAt: null });
     expect(cleanDryRoundPrices(null)).toBeNull();
     expect(cleanDryRoundPrices({ venues: [{ venueId: "a", alcoholFree: { priceGbp: -1 } }] })?.size).toBe(0);
     expect(cleanDryRoundPrices({ venues: [{ venueId: "a", alcoholFree: { priceGbp: 4, measure: "jug" } }] })?.size).toBe(0);
@@ -269,21 +276,6 @@ describe("the Dry round option on the planner", () => {
     // The reader's own tap still turns it off.
     await act(async () => button(DRY_ROUND_LABEL).click());
     expect(button(DRY_ROUND_LABEL).getAttribute("aria-pressed")).toBe("false");
-  });
-});
-
-describe("the Dry round door on Tonight", () => {
-  it.each([
-    ["a quiet hour", true],
-    ["a busy hour", false],
-  ])("opens the planner with the Dry round on in %s", (_label, softPlansWindow) => {
-    const container = document.createElement("div");
-    container.innerHTML = renderToStaticMarkup(createElement(TonightClient, { softPlansWindow }));
-    const vibes = container.querySelector('[role="group"][aria-label="What’s the vibe tonight"]');
-    expect(vibes).not.toBeNull();
-    const doors = [...vibes!.querySelectorAll("a")].filter((link) => link.textContent === DRY_ROUND_LABEL);
-    expect(doors).toHaveLength(1);
-    expect(doors[0]?.getAttribute("href")).toBe("/plan?dry=1&src=tonight-vibes");
   });
 });
 

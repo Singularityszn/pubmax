@@ -434,7 +434,7 @@ describe("the describe-first field on the form PlanComposer replaces", () => {
         starter: {
           ask: "cheap pints tonight in Shoreditch",
           heading: "Cheap pints in Shoreditch",
-          summary: "1 stop · £3.50 each for pints",
+          summary: "1 stop · £3.50 a head",
           stops: [{
             venueId: "venue-a",
             venueName: "The Old George",

@@ -15,7 +15,7 @@ const VISIBLE = 4;
  * Gigs and shows tonight, each with the nearest priced pub for a pint before.
  *
  * Ticketmaster lists theatres and arenas, never pubs, so these rows stay out
- * of the lede. A row shows here only when a pub with a dated, sourced price is
+ * of the lede. A row shows here only when a pub with a sourced price is
  * a short walk away (lib/out/venueMatch.ts attachPintBefore).
  */
 export default function TonightEventsPintBefore({ rows }: { rows: readonly WhatsOnRow[] }) {

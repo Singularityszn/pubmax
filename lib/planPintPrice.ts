@@ -72,7 +72,7 @@ export function cleanPlanPintPrice(
     const source = cleanSource(quote.source, now);
     if (!source.label && !source.observedAt) return estimate;
     // The canonical generator price comes from the comparable pint reader.
-    const comparable = source.label && source.url && source.observedAt
+    const comparable = source.label && source.url
       && (quote.confidenceState === "fresh" || quote.confidenceState === "aging" || quote.confidenceState === "stale");
     const serving = row.priceServing === "pint" || (row.priceServing === undefined && comparable) ? "pint" : null;
     return { ...listed, pintPriceEvidence: { venueId, pence, serving, source } };

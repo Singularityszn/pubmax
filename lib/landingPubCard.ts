@@ -118,7 +118,7 @@ export function buildLandingPubCard(
     if (!isPublicRankablePub(venue) || comparableVenuePint(venue, null, false, now) === null) return [];
     const station = heroStation(venue, opts.stations);
     if (!station) return [];
-    const evidence = answerEvidenceFor({ priceGbp: venue.cheapestPrice as number, prices: venue.prices }, now);
+    const evidence = answerEvidenceFor({ priceGbp: venue.cheapestPrice as number, prices: venue.prices });
     return [{ venue, station, evidence }];
   });
   const listed = ranked.filter((row) => row.evidence.standing === "listed");

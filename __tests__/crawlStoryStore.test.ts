@@ -12,6 +12,16 @@ import { defined } from "@/__tests__/helpers/defined";
 import { memoryPintDropStore, toDTO } from "@/lib/pintDropsStore";
 import * as venueIndex from "@/lib/venueIndex";
 
+const durable = vi.hoisted(() => ({ on: false, rpc: vi.fn() }));
+vi.mock("@/lib/supabase", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/supabase")>()),
+  isSupabaseConfigured: () => durable.on,
+}));
+vi.mock("@/lib/storeBackend", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/storeBackend")>()),
+  admin: () => ({ rpc: durable.rpc }),
+}));
+
 // These tests exercise the in-memory backend: createCrawlStory /
 // getCrawlStoryBySlug check isSupabaseConfigured() per call, so we clear the
 // Supabase env before each test. Without this, a build env that has these set
@@ -104,6 +114,51 @@ describe("createCrawlStory + getCrawlStoryBySlug (in-memory)", () => {
       drops.mockRestore();
       lookup.mockRestore();
     }
+  });
+
+  describe("an undated sourced pint", () => {
+    const venue = { id: "venue-fixture", name: "Fixture Arms", lat: 51.5, lng: -0.1, borough: "Fixture" };
+    const undatedVenue = () => vi.spyOn(venueIndex, "lookupCanonicalVenue").mockResolvedValue({
+      status: "found", canonicalId: venue.id, venue,
+      slimVenue: { ...venue, cheapestPrice: 4.5, measure: "pint", priceSource: "Fixture menu" },
+    });
+    const stops = [{ venueId: venue.id, priceGbp: 4.5, priceEvidence: { source: "Fixture menu", observedAt: null } }];
+
+    afterEach(() => {
+      durable.on = false;
+      durable.rpc.mockReset();
+    });
+
+    it("keeps its price on the saved crawl", async () => {
+      const lookup = undatedVenue();
+      try {
+        const saved = await createCrawlStory({ title: "Undated crawl", stops });
+        if (!saved) throw new Error("Expected a saved undated crawl");
+        expect(await getCrawlStoryBySlug(saved.slug)).toMatchObject({
+          totalGbp: 4.5,
+          stops: [{ priceGbp: 4.5, priceSnapshot: { priceGbp: 4.5, source: "Fixture menu", observedOn: null, measure: "pint" } }],
+        });
+      } finally {
+        lookup.mockRestore();
+      }
+    });
+
+    it("still saves the crawl when the database refuses an undated snapshot", async () => {
+      durable.on = true;
+      durable.rpc
+        .mockResolvedValueOnce({ data: null, error: { code: "23514", message: "violates check constraint" } })
+        .mockImplementationOnce(async (_name: string, args: { p_story: { slug: string } }) => ({ data: args.p_story.slug, error: null }));
+      const lookup = undatedVenue();
+      try {
+        expect(await createCrawlStory({ title: "Undated crawl", stops })).toMatchObject({ slug: expect.any(String) });
+        expect(durable.rpc.mock.calls.map(([name, args]) => [name, args.p_stops[0].price_snapshot])).toEqual([
+          ["save_crawl_story_with_prices", { priceGbp: 4.5, source: "Fixture menu", observedOn: null, measure: "pint" }],
+          ["save_crawl_story", null],
+        ]);
+      } finally {
+        lookup.mockRestore();
+      }
+    });
   });
 
   it("keeps the price and its evidence when the current venue price changes", async () => {

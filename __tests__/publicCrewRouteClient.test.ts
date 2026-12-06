@@ -537,7 +537,7 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
 
     expect(container.textContent).toContain("Could not load this crew.");
     expect(container.textContent).toContain("Try again");
-    expect(container.textContent).not.toContain("Sign in to use Social");
+    expect(container.textContent).not.toContain("Your mates, their pints");
   });
 
   it("asks a signed-out reader to sign in when no public crew exists", async () => {
@@ -549,7 +549,7 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
     await renderCrew();
     await settle();
 
-    expect(container.textContent).toContain("Sign in to use Social");
+    expect(container.textContent).toContain("Your mates, their pints");
     expect(container.textContent).not.toContain("Could not load this crew.");
   });
 

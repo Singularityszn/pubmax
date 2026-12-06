@@ -62,8 +62,7 @@ test("a town typed at the picker still opens its own arrival", async ({ page }) 
   await expect(sheffield).toHaveAttribute(
     "href", await indexedArrivalHref(page.request, "Sheffield"),
   );
-  await expect(sheffield).toContainText("Pub map");
-  await expect(sheffield).not.toContainText("No prices");
+  await expect(sheffield).not.toContainText(/no prices/i);
 });
 
 // DEFECT (UI test, 2026-09-12, 390x844): the ODbL credit the town answer owes

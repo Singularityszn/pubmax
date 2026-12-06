@@ -151,7 +151,7 @@ The record minted when a Second Drinker agrees with a priced Pint Drop, or when 
 _Avoid_: Like, upvote, IP-counted confirm, self-confirmation
 
 **Pint Trust**:
-What a pub's own Pint Drops add up to right now: confirmed, corroborated, logged-once, aged-out, or none. Every state is a reading at the current moment rather than a stored flag, so a confirmation that has aged out reads aged-out and nothing is rewritten. `lib/pintTrust.ts` composes it and says what each state may paint and print.
+What a pub's own Pint Drops add up to right now: confirmed, corroborated, logged-once, aged-out, or none. Every state is a reading at the current moment rather than a stored flag, so a confirmation whose date is missing, invalid or in the future stops answering and nothing is rewritten. `lib/pintTrust.ts` composes it and says what each state may paint and print.
 _Avoid_: Stored trust status, a colour, Price Standing
 
 **Passed-Down Note**:
@@ -175,12 +175,8 @@ The recognition an account earns for bringing people in, printed on its owner's 
 _Avoid_: Reward, unlock, public referral count, referral-gated feature
 
 **Private Account Identity**:
-The optional date of birth, full name and sex attached to an authenticated account. None of them is asked for at signup: claiming a Handle stores no date of birth, and a person who types one does so later, in profile editing. PUBMAXX stores all three privately and the Handle remains the only public identity.
-_Avoid_: Required date of birth, date of birth at signup, public age
-
-**Adult Self-Assertion**:
-The one recorded tap by which an account says it is 18 or over. Only opt-in dating asks it. A stored date of birth still decides where there is one, in both directions, so an assertion may answer the age question but never overturn an answer the account already gave. `lib/adultGate.ts` owns this age decision. Contributions, Social and Pub Pal ask no age question (see the [contribution access rules](docs/rules/lib-identity-accounts-and-sessions.md#contributing-asks-two-questions-and-the-age-one-is-the-10-aug-rule-s)).
-_Avoid_: Age verification, identity document check, capability, Social feature flag
+The optional full name, gender, sex and date of birth attached to an authenticated account. The owner can add, change or clear their date of birth. A date of birth never changes access. Checking age is the venue's job at the bar. PUBMAXX stores these details privately and the Handle remains the only public identity.
+_Avoid_: Age gate, public age
 
 **Superseded Round Line**:
 An earlier Round price line whose community-price ownership was successfully replaced by a later line from the same account for the same venue and drink category. It stays in the Round diary but no longer claims current status; a failed replacement leaves the existing owner unchanged.
@@ -231,7 +227,7 @@ A public Social Post whose author chose, when posting, that readers see "a PUBMA
 _Avoid_: Anonymous post, untraceable post, anonymous account
 
 **Social access**:
-Social and Vibes (`/tonight` and `/today`) require a signed-in account with a claimed PUBMAXX Handle. Public Explore listings, profiles, crawl pages and invite previews remain readable without an account.
+Social and Tonight (`/tonight` and `/today`) require a signed-in account with a claimed PUBMAXX Handle. Public Explore listings, profiles, crawl pages and invite previews remain readable without an account.
 
 **Mute**:
 One Pubmaxxer&rsquo;s private choice to stop seeing another&rsquo;s Social Posts in their own lanes. It is one-way and the muted account is never told: their follow, their own view and a direct link are untouched. A Block is the two-way version, and neither is a Report. `public.social_mutes`, `components/social/ProfileMuteBlock.tsx`.

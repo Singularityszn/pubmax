@@ -331,6 +331,23 @@ describe("lookupCanonicalVenue", () => {
     });
   });
 
+  it("keeps the listed pint tuple, so a saved pint plan can price its stops", async () => {
+    vi.spyOn(fs, "readFile").mockResolvedValue(JSON.stringify([
+      {
+        id: "venue-pint",
+        name: "The Listed Arms",
+        borough: "Camden",
+        lat: 51.52,
+        lng: -0.14,
+        cheapestPrice: 5.2,
+        fairPint: [520, "https://example.com/menu", "2026-11-01"],
+      },
+    ]));
+
+    const lookup = await readCityVenueIndex({ id: "test", slimVenuesPath: "/data/test/venues_slim.json" });
+    expect(lookup?.get("venue-pint")?.slimVenue.fairPint).toEqual([520, "https://example.com/menu", "2026-11-01"]);
+  });
+
   it("keeps base lookup available when OSM enrichment is unavailable", async () => {
     const realRead = fs.readFile.bind(fs);
     let failManchesterOsm = true;

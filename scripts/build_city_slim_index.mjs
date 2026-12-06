@@ -22,7 +22,7 @@ import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { tsImport } from "tsx/esm/api";
-import { comparablePint, isPintServingField } from "../lib/comparablePint.mjs";
+import { comparablePint, isPintServingField, pintObservationTime } from "../lib/comparablePint.mjs";
 
 import { CITIES } from "./fetch_city_osm_pubs.mjs";
 import {
@@ -153,14 +153,12 @@ export function buildCitySlim(city, pack, bundleRows = []) {
       cheapestPint: listed.drinkLabel,
       measure: "pint",
       priceSource: listed.publisher,
-      priceObservedAt: listed.observedAt,
+      ...(pintObservationTime(listed.observedAt) === null ? {} : { priceObservedAt: listed.observedAt.slice(0, 10) }),
     };
     const hasPrice = (!pub.kind || pub.kind === "pub") && evidence && comparablePint(evidence) !== null;
-    const price = hasPrice
-      ? { ...evidence, priceObservedAt: evidence.priceObservedAt.slice(0, 10) }
-      : { cheapestPrice: null };
-    // A priced pub carries its estimate too. lib/slimPayload.ts drops it while
-    // the listing is current and keeps it once the listing expires.
+    const price = hasPrice ? evidence : { cheapestPrice: null };
+    // A priced pub carries its estimate too. lib/slimPayload.ts drops it from
+    // the priced pin.
     const sample = !pub.kind || pub.kind === "pub" ? estimates.get(id) : null;
 
     slim.push({

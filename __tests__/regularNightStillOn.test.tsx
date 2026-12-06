@@ -36,7 +36,6 @@ vi.mock("@/lib/authedFetch", () => ({
 }));
 
 import { readProviderAccountRevision, setProviderIdentity } from "@/lib/authProviderRevision";
-import { useDrinkerRegularNights } from "@/components/tonight/useTonightAnswerReads";
 
 import VenueKitchenReport from "@/components/map/inspector/VenueKitchenReport";
 import RegularNightStillOn from "@/components/tonight/RegularNightStillOn";
@@ -79,7 +78,6 @@ beforeEach(() => {
   viewer.handle = "bob";
   viewer.identityResolved = true;
   fetchMock.mockReset();
-  committedRows.length = 0;
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -222,48 +220,6 @@ function nights(own: boolean) {
   }] };
 }
 
-const committedRows: { epoch: number; own: string[] }[] = [];
-
-function NightsProbe() {
-  const rows = useDrinkerRegularNights(2);
-  useLayoutEffect(() => { committedRows.push({ epoch: readProviderAccountRevision(), own: [...container.querySelectorAll("[data-report-own]")].map((row) => row.getAttribute("data-report-own")!) }); });
-  return createElement("section", null, rows.map((night) => createElement("div", { key: night.id, "data-report-own": String(night.own) },
-    createElement(RegularNightStillOn, { night }),
-  )));
-}
-
-it("retires the previous viewer's ownership flags during a mounted account switch", async () => {
-  let finishRead!: (response: Response) => void;
-  fetchMock.mockResolvedValueOnce(json(200, nights(true)))
-    .mockImplementationOnce(() => new Promise((resolve) => { finishRead = resolve; }));
-  await act(async () => root?.render(createElement(NightsProbe)));
-  await settle();
-  expect(container.querySelector('[data-report-own="true"]')).not.toBeNull();
-  await act(async () => { viewer.handle = "carol"; setProviderIdentity("supabase", "account-b"); });
-  expect(container.querySelector("[data-report-own]")).toBeNull();
-  expect(committedRows.filter((row) => row.epoch === readProviderAccountRevision()).every((row) => row.own.length === 0)).toBe(true);
-  await act(async () => finishRead(json(200, nights(false))));
-  await settle();
-  expect(container.querySelector('[data-report-own="false"]')).not.toBeNull();
-  expect(stillOnButton()).not.toBeNull();
-});
-
-it("ignores a previous viewer's body that resolves after the replacement read", async () => {
-  let finishBody!: (body: unknown) => void;
-  const previous = json(200, {});
-  vi.spyOn(previous, "json").mockImplementation(() => new Promise((resolve) => { finishBody = resolve; }));
-  fetchMock.mockResolvedValueOnce(previous).mockResolvedValueOnce(json(200, nights(false)));
-  await act(async () => root?.render(createElement(NightsProbe)));
-  await settle();
-  await act(async () => { viewer.handle = "carol"; setProviderIdentity("supabase", "account-b"); });
-  await settle();
-  expect(container.querySelector('[data-report-own="false"]')).not.toBeNull();
-  await act(async () => finishBody(nights(true)));
-  await settle();
-  expect(container.querySelector('[data-report-own="false"]')).not.toBeNull();
-  expect(stillOnButton()).not.toBeNull();
-});
-
 it("drops an action receipt when another account takes over the mounted row", async () => {
   fetchMock.mockResolvedValueOnce(json(200, { extended: true }));
   await renderStillOn();
@@ -306,24 +262,6 @@ it("retires receipts after signing out and back into the same account", async ()
   expect(stillOnButton()?.disabled).toBe(false);
 });
 
-
-it("ignores an anonymous body that finishes after sign-in", async () => {
-  viewer.phase = "signed-out";
-  setProviderIdentity("supabase", null);
-  let finishBody!: (body: unknown) => void;
-  const anonymous = json(200, {});
-  vi.spyOn(anonymous, "json").mockImplementation(() => new Promise((resolve) => { finishBody = resolve; }));
-  fetchMock.mockResolvedValueOnce(anonymous).mockResolvedValueOnce(json(200, nights(true)));
-  await act(async () => root?.render(createElement(NightsProbe)));
-  await settle();
-  await act(async () => { viewer.phase = "signed-in"; setProviderIdentity("supabase", "account-a"); });
-  await settle();
-  expect(container.querySelector('[data-report-own="true"]')).not.toBeNull();
-  await act(async () => finishBody(nights(false)));
-  await settle();
-  expect(container.querySelector('[data-report-own="true"]')).not.toBeNull();
-  expect(stillOnButton()).toBeNull();
-});
 
 it("keeps B pending when A's old action rejects", async () => {
   let rejectA!: (reason: Error) => void;

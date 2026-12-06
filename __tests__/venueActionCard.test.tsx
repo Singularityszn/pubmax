@@ -74,7 +74,6 @@ import {
   venueBundlePrices,
   venuePriceLane,
   venueSourcedPrice,
-  venueOldListedPrice,
 } from "@/lib/venuePriceLane";
 import { mergeVenueDrops, type SummaryDrop, type Venue } from "@/lib/venues";
 import { defined } from "@/__tests__/helpers/defined";
@@ -146,7 +145,7 @@ describe("table request arrival", () => {
 
   const show = async (pub = venue()) => {
     await act(async () => root.render(createElement(VenueActionCard, {
-      venue: pub, shareVenue: async () => {}, currentShareFeedback: null,
+      venue: pub, currentShareFeedback: null,
     })));
   };
   const input = async (selector: string, value: string) => {
@@ -435,7 +434,6 @@ function renderSheet(
       detailLoading: false,
       priceReadStatus: "ready",
       dropReadStatus: "ready",
-      oldPriceGbp: venueOldListedPrice(pub, venueBundlePrices(pub))?.priceGbp ?? null,
     }),
     planDoor: createElement(VenuePeekPlanDoor, {
       door: phoneVenuePlanDoor({
@@ -455,7 +453,6 @@ function renderSheet(
     venue: pub,
     summary,
     onLogPrice: noop,
-    shareVenue: async () => {},
     currentShareFeedback: null,
   });
   const overview = createElement(VenueOverviewTab, {
@@ -636,12 +633,10 @@ describe("no action appears twice on the sheet", () => {
     const twice = [...seen].filter(([, count]) => count > 1).map(([name]) => name);
     expect(twice).toEqual([]);
 
-    const plan = names.filter((name) => /stop 1|plan stop|in plan|crawl/i.test(name));
+    const plan = names.filter((name) => /stop 1|plan stop|add to plan|in plan|crawl/i.test(name));
     expect(plan).toHaveLength(1);
     const table = names.filter((name) => /for a table/i.test(name));
     expect(table).toHaveLength(1);
-    const share = names.filter((name) => name === "Share The Action Arms");
-    expect(share).toHaveLength(1);
     // The card's actions are not also in the body.
     const body = present(view.querySelector("#venuePanel-overview"), "the Overview");
     expect([...body.querySelectorAll("button")].map(actionName).filter((name) => /stop 1|plan stop|crawl|for a table|^Share The Action Arms$/i.test(name))).toEqual([]);

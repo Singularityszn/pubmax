@@ -15,7 +15,6 @@ Source of truth: **issue #252** ("Spec: The Local — companion-led activation, 
 | `POST /api/plans/generate` | Editable route generation | IMPLEMENTED LOCALLY |
 | `PATCH /api/plans/:id` | Status, context, and route replacement | IMPLEMENTED LOCALLY |
 | `POST /api/plans/:id/actions` | Arrived / skipped / swapped | IMPLEMENTED LOCALLY |
-| `GET /api/night-areas/:slug` | Detail plus `GET /api/night-areas?city=` catalogue | IMPLEMENTED LOCALLY |
 
 Adjacent endpoints Codex also built and this contract now governs: `POST /api/plans/:id/complete`, `GET /api/late-food`.
 The [night feature contracts](#55-night-feature-contracts) cover the additional Plan APIs.
@@ -686,48 +685,9 @@ The captain controls migration application. The [proof record](https://github.co
 
 ---
 
-## 6. `GET /api/night-areas` and `GET /api/night-areas/:slug`
+## 6. Night Area reads
 
-**Status: IMPLEMENTED LOCALLY.** Keyless read of the [NightArea catalogue](#24-nightarea-catalogue).
-
-### `GET /api/night-areas?city=<cityId>` (#252 shape)
-
-```ts
-// 200
-type NightAreasListResponse = {
-  cityId: CityId;
-  areas: NightArea[];
-};
-```
-- `400` if `city` missing/invalid; `404` if no areas for that city.
-
-### `GET /api/night-areas/:slug` (`docs/plans/sol.md` shape)
-
-```ts
-// 200
-type NightAreaDetailResponse = NightArea;
-```
-- `404` if `slug` is not a known `NightAreaSlug` (`isNightAreaSlug`).
-
-Neither response serialises `routeReady`. Call `isNightAreaRouteReady(area, new Date())` at read time rather than storing its result. The [catalogue contract](#24-nightarea-catalogue) owns the review policy.
-
-### Rate limit
-
-**DEFERRED** on both pending an owner-approved public-read budget.
-
-### Error envelope
-
-Flat `PublicApiError`; routes retain the human-readable `error` string while adding stable `code` and `retryable` fields.
-
-### Analytics
-
-Codex: `district_catalogue_viewed`, `district_viewed { district, coverageStatus, demandWave }`, `district_route_blocked`, `district_route_ready_selected`, `route_ready_gate_failed`. #252 equivalent: `area_selected`. Prop values for these events are hard-allowlisted to catalogue identifiers/gate codes in `sanitizeEvent`.
-
-### Keyless-mode behaviour
-
-Fully public. Availability counts / coverage are visible without auth so first-time visitors can choose an area before sign-in (#252 "value before sign-in").
-
----
+There is no public Night Area API. Pages read the [NightArea catalogue](#24-nightarea-catalogue) from `lib/nightAreas.ts` on the server.
 
 ## 7. Shared flat public error envelope
 
@@ -875,12 +835,9 @@ FSA hygiene and routed walking time are not asserted until a scheduled, permissi
 | Route | Method | Rate limit | Error envelope | Auth |
 | --- | --- | --- | --- | --- |
 | `/api/plans/generate` | POST | See [generation rate limit](#rate-limit) | flat `PublicApiError` | keyless |
-| `/api/plans/anchor` | GET | ✅ `plan-anchor` (60/60s; hashed per client) | flat `PublicApiError` | keyless |
 | `/api/plans/:id` | PATCH | ❌ deferred | flat `PublicApiError` | member token |
 | `/api/plans/:id/actions` | POST | See §5 | flat `PublicApiError` | Plan member capability |
 | `/api/plans/:id/complete` | POST/GET | ❌ deferred | flat `PublicApiError` | member token (POST) / public (GET) |
-| `/api/night-areas` | GET | ❌ deferred | flat `PublicApiError` | keyless |
-| `/api/night-areas/:slug` | GET | ❌ deferred | flat `PublicApiError` | keyless |
 | `/api/late-food` | GET | ❌ deferred | flat `PublicApiError`; compatibility terminals top-level and in `details` | keyless |
 | `/api/me/night-profile` | GET/PUT | ✅ 60/30 per minute | flat `PublicApiError` | Supabase Auth |
 
@@ -901,7 +858,7 @@ This section is the record. §0 repeats these decisions where the questions were
 
 **Still open:**
 
-5. **Rate-limit budgets:** confirm budgets for read routes (night-areas, late-food) and member writes (PATCH, actions, complete). Plan generation follows the [generation rate-limit contract](#rate-limit).
+5. **Rate-limit budgets:** confirm budgets for read routes (late-food) and member writes (PATCH, actions, complete). Plan generation follows the [generation rate-limit contract](#rate-limit).
 6. **Late-food evidence expansion:** continue scheduled official/open-data acquisition; empty results are intentional until evidence passes validation.
 
 ---

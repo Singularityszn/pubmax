@@ -29,13 +29,8 @@ describe("contribution identity gate", () => {
         purpose: "table_request",
         tableRequest: {
           venueName: "The Crown",
-          contacts: {
-            bookingHref: "https://thecrown.example/book",
-            emailHref: null,
-            phoneHref: null,
-            phoneNumber: null,
-            websiteHref: null,
-          },
+          bookingHref: "https://thecrown.example/book",
+          websiteHref: null,
         },
         error: null,
         onClose: () => {},

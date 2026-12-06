@@ -219,7 +219,7 @@ function scoreOne(
   const areaReason = area.reason;
   const nearAreaNote = area.nearAreaNote;
 
-  const pintPrice = comparablePint(venue, now);
+  const pintPrice = comparablePint(venue);
   if (intent.maxPintPrice !== undefined) {
     if (pintPrice === null) {
       score -= 2;

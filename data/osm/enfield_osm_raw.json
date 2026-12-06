@@ -361,7 +361,6 @@
         "fhrs:id": "317201",
         "live_sport": "yes",
         "name": "Fishmonger's Arms",
-        "phone": "+44 20 8886 8080",
         "smoking": "no"
       }
     },
@@ -378,8 +377,6 @@
         "amenity": "pub",
         "brand": "Fuller's",
         "brand:wikidata": "Q5253950",
-        "contact:email": "elephantinn@fullers.co.uk",
-        "contact:phone": "+44 20 8343 6110",
         "fhrs:id": "756597",
         "indoor_seating": "yes",
         "internet_access": "wlan",
@@ -439,7 +436,6 @@
         "live_sport": "yes",
         "name": "The Antwerp Arms",
         "opening_hours": "Tu-Th 16:00-23:00; Fr 14:00-00:00; Sa 12:00-00:00; Su 12:00-22:30",
-        "phone": "+44 20 8216 9289",
         "website": "https://www.antwerparms.co.uk/"
       }
     },
@@ -750,7 +746,6 @@
         "addr:postcode": "N18 1PY",
         "addr:street": "Silver Street",
         "amenity": "pub",
-        "contact:phone": "+44 20 8807 2929",
         "name": "Dicey Reilly's"
       }
     },
@@ -787,13 +782,11 @@
         "addr:street": "Bramley Road",
         "amenity": "pub",
         "contact:facebook": "Doylespuboakwood",
-        "email": "info@doylestavern.co.uk",
         "live_sport": "yes",
         "name": "Doyle's",
         "old_name": "The Oakwood Tavern",
         "opening_hours": "Su-Th 12:00-23:00;Fr,Sa 12:00-24:00",
-        "outdoor_seating": "yes",
-        "phone": "+44 20 3887 0360"
+        "outdoor_seating": "yes"
       }
     },
     {
@@ -993,7 +986,6 @@
         "amenity": "bar",
         "fhrs:id": "1456415",
         "name": "Pink Salt",
-        "phone": "+44 20 3393 9399",
         "website": "https://www.pinksalt828.com"
       }
     },
@@ -1300,12 +1292,10 @@
         "amenity": "pub",
         "building": "retail",
         "cuisine": "local",
-        "email": "hello@griffinwhetstone.pub",
         "fhrs:id": "756980",
         "live_sport": "yes",
         "name": "The Griffin",
         "opening_hours": "Mo-Th 12:00-23:00; Fr-Sa 12:00-00:00; Su 12:00-22:30",
-        "phone": "+44 20 8445 1110",
         "source:addr": "FHRS Open Data",
         "website": "https://www.griffinwhetstone.pub/",
         "wheelchair": "no"
@@ -1551,7 +1541,6 @@
         "name": "The Salisbury Arms",
         "opening_hours": "12:00-24:00",
         "outdoor_seating": "yes",
-        "phone": "+44 20 8882 9103",
         "real_ale": "3 beers",
         "ref:GB:uprn": "207015759;207181130;207181128;207181129;207017814",
         "website": "https://www.thesalisburyarmswinchmorehill.co.uk/",
@@ -1638,7 +1627,6 @@
         "live_sport": "yes",
         "name": "Malt and Hops",
         "outdoor_seating": "yes",
-        "phone": "+44 20 3011 1317",
         "ref:GB:uprn": "200146092;200220995",
         "website": "https://www.maltandhopslondon.co.uk"
       }
@@ -1703,7 +1691,6 @@
         "brand:wikipedia": "en:Wetherspoons",
         "brewery": "various",
         "building": "yes",
-        "contact:phone": "+44 1992 700761",
         "diet:vegan": "yes",
         "diet:vegetarian": "yes",
         "fhrs:authority": "Broxbourne",
@@ -1766,7 +1753,6 @@
         "building": "yes",
         "check_date": "2024-05-04",
         "name": "The Dog & Duck",
-        "phone": "+44 20 8886 1987",
         "ref:GB:uprn": "207094553;207094555;207094554"
       }
     },
@@ -2006,7 +1992,6 @@
         "building": "retail",
         "check_date": "2026-03-18",
         "name": "Annie Twomeys",
-        "phone": "+44 20 8882 3372",
         "ref:GB:uprn": "207143487;207143486;207143485;207143484;207143483",
         "smoking": "no"
       }
@@ -2065,10 +2050,8 @@
         "addr:street": "Bourne Hill",
         "amenity": "pub",
         "building": "retail",
-        "email": "woodman.london@phoenixpub.co.uk",
         "fhrs:id": "1897660",
         "name": "The Woodman",
-        "phone": "+44 20 3774 1659",
         "ref:GB:uprn": "207091897;207091896;207091895",
         "source:addr": "FHRS Open Data",
         "website": "https://www.facebook.com/woodmansouthgate/"

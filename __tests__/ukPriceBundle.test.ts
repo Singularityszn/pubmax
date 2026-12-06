@@ -23,7 +23,6 @@ import {
 } from "@/lib/ukPriceBundle";
 import { defined } from "@/__tests__/helpers/defined";
 
-const NOW = Date.parse("2026-09-04T12:00:00.000Z");
 
 const listed: UkPriceBundleRow = {
   venueId: "venue-uk-w1",
@@ -54,6 +53,13 @@ const estimate: UkPriceBundleRow = {
 };
 
 describe("what a bundle row owes", () => {
+  it("retains otherwise valid prices with missing, invalid or future dates", () => {
+    for (const observedAt of [undefined, "invalid", "2999-01-01"]) {
+      const row = { ...listed, category: "wine", drinkLabel: "House wine", observedAt };
+      expect(parseUkPriceBundleRows([row])[0]).toMatchObject({ priceGbp: 5.4, observedAt: observedAt ?? "" });
+      expect(parseUkPriceBundleRows([{ ...row, sourceUrl: null }])).toEqual([]);
+    }
+  });
   it("takes a published row carrying its page and its day", () => {
     expect(isValidUkPriceBundleRow(listed)).toBe(true);
   });
@@ -283,6 +289,28 @@ describe("which rows a surface may treat as a fact", () => {
     expect(published.filter((row) => row.venueId === "venue-1embrnu" && row.priceGbp === 3)).toEqual([]);
   });
 
+  it("withholds a dish the harvest filed as a drink, but not a drink that prints its calories", () => {
+    const coachAndHorses = { ...listed, sourceUrl: "https://www.the-coach-and-horses.co.uk/food-and-drink/" };
+    const dishes: UkPriceBundleRow[] = [
+      { ...coachAndHorses, priceGbp: 11, drinkLabel: "Fish Finger haddock, tartare sauce, lettuce 726Kcal" },
+      { ...coachAndHorses, category: "cocktail", priceGbp: 6.5, drinkLabel: "Bubble and Squeak sour cream (vg) 592Kcl" },
+      { ...listed, category: "cocktail", priceGbp: 5, drinkLabel: "Crispy \"Bang Bang\" Cauliflower Bites (vg) 254kcal" },
+      { ...listed, category: "cocktail", priceGbp: 6, drinkLabel: "Crispy Crushed New Potatoes (vg, gf) chive creme fraiche 139 kcal" },
+      { ...listed, category: "coffee", priceGbp: 6, drinkLabel: "Croutons, Ceasar Dressing 391 kcal Desserts Affogato" },
+    ];
+    const drinks: UkPriceBundleRow[] = [
+      { ...listed, category: "soft-drink", priceGbp: 4.25, drinkLabel: "Fever-Tree Sicilian Lemonade 96kcal" },
+      { ...listed, category: "cocktail", priceGbp: 7.5, drinkLabel: "Berry Hugo 0.0% Three Spirit Livener 0.0%, Watermelon, Elderflower, Soda 93kcal" },
+      { ...listed, category: "shot", priceGbp: 4, drinkLabel: "Dead Man's Fingers Raspberry Rum Cream" },
+      { ...listed, priceGbp: 6.2, drinkLabel: "Slug & Lettuce House Lager" },
+    ];
+    expect(parseUkPriceBundleRows([...dishes, ...drinks])).toEqual(drinks);
+    expect(authoritativeBundleRows([...dishes, ...drinks])).toEqual(drinks);
+
+    const published = parseUkPriceBundleRows(JSON.parse(readFileSync("public/data/uk_prices/rows.json", "utf8")));
+    expect(published.filter((row) => row.sourceUrl === coachAndHorses.sourceUrl && row.category === "beer" && row.priceGbp === 11)).toEqual([]);
+  });
+
   it("lists Venue 5's draught pint, not the bottles its menu prints below it", () => {
     const published: UkPriceBundleRow[] = JSON.parse(readFileSync("public/data/uk_prices/rows.json", "utf8"));
     const venue = published.filter((row) => row.sourceUrl === "https://venue5.com/drinks-menu/");
@@ -305,17 +333,17 @@ describe("which rows a surface may treat as a fact", () => {
   });
 
   it("lets a harvested listing beat an estimate for the same pub and drink", () => {
-    const decision = strongestBundleRow([estimate, listed], NOW);
+    const decision = strongestBundleRow([estimate, listed]);
     expect(decision.standing).toBe("listed");
     expect(decision.priceGbp).toBe(5.4);
     expect(decision.sourceUrl).toBe("https://thecrown.co.uk/drinks");
   });
 
-  it("falls through to the estimate when the listing has aged out", () => {
-    const stale = { ...listed, observedAt: "2024-01-01T00:00:00.000Z" };
-    const decision = strongestBundleRow([stale, estimate], NOW);
-    expect(decision.standing).toBe("estimate");
-    expect(decision.reason).toBe("modelled");
+  it("keeps an old listing ahead of the estimate", () => {
+    const old = { ...listed, observedAt: "2024-01-01T00:00:00.000Z" };
+    const decision = strongestBundleRow([old, estimate]);
+    expect(decision.standing).toBe("listed");
+    expect(decision.priceGbp).toBe(5.4);
   });
 
   it("groups rows by the pub they are about", () => {
@@ -351,10 +379,31 @@ describe("which of two readings of the same pub and drink the bundle keeps", () 
     expect(bundleRowSupersedes(reading("2026-09-01T00:00:00.000Z", 5.4), held)).toBe(false);
   });
 
+  it("orders fractional seconds and ties equivalent timestamps by price", () => {
+    const older = reading("2026-01-01T00:00:00Z", 5);
+    const newer = reading("2026-01-01T00:00:00.500Z", 8);
+    expect(bundleRowSupersedes(newer, older)).toBe(true);
+    expect(bundleRowSupersedes(older, newer)).toBe(false);
+    const sameInstant = reading("2026-01-01T01:00:00+01:00", 8);
+    expect(bundleRowSupersedes(older, sameInstant)).toBe(true);
+    expect(bundleRowSupersedes(sameInstant, older)).toBe(false);
+  });
+
   it("takes the cheapest line of ONE reading, because a page states many", () => {
     const held = reading("2026-09-04T00:00:00.000Z", 6.2);
     expect(bundleRowSupersedes(reading("2026-09-04T00:00:00.000Z", 5.4), held)).toBe(true);
     expect(bundleRowSupersedes(reading("2026-09-04T00:00:00.000Z", 7.1), held)).toBe(false);
+  });
+
+  it("uses the cheapest price when both observation dates are uncertain", () => {
+    const cheap = reading("", 5);
+    const dear = reading("invalid", 8);
+    expect(bundleRowSupersedes(dear, cheap)).toBe(false);
+    expect(bundleRowSupersedes(cheap, dear)).toBe(true);
+    const valid = reading("2020-01-01T00:00:00.000Z", 8);
+    const future = reading("2999-01-01T00:00:00.000Z", 5);
+    expect(bundleRowSupersedes(future, valid)).toBe(false);
+    expect(bundleRowSupersedes(valid, future)).toBe(true);
   });
 });
 // THE READ SIDE PICKS WHAT THE BUILD SIDE KEEPS. While the bundle holds one row
@@ -367,6 +416,21 @@ describe("which price a reader is handed for one pub and one drink", () => {
     ...listed,
     observedAt,
     priceGbp,
+  });
+
+  it("keeps valid listings and estimates when later observations are invalid", () => {
+    const validListed = listedRow("2020-01-01T00:00:00.000Z", 5.4);
+    const validEstimate = { ...estimate, observedAt: "2020-01-01T00:00:00.000Z" };
+    for (const observedAt of ["2999-01-01T00:00:00.000Z", "invalid"]) {
+      const rows = [validListed, validEstimate, { ...validListed, observedAt, priceGbp: 9 },
+        { ...validEstimate, observedAt, priceGbp: 10 }];
+      for (const order of [rows, [...rows].reverse()]) {
+        expect(bundlePricesForCategory(order, "beer")).toMatchObject({
+          listed: { priceGbp: 5.4 }, estimate: { priceGbp: 6.1 },
+        });
+        expect(strongestBundleRow(order)).toMatchObject({ standing: "listed", priceGbp: 5.4 });
+      }
+    }
   });
 
   it("hands the reader the freshest listing, not the cheapest of two dates", () => {
@@ -445,7 +509,7 @@ describe("which price a reader is handed for one pub and one drink", () => {
     expect(picked.listed?.priceGbp).toBe(5.4);
     expect(picked.estimate?.priceGbp).toBe(6.1);
     expect(picked.estimate?.basis).toBe("regional_baseline:camden");
-    expect(strongestBundleRow([estimate, listed], NOW).standing).toBe("listed");
+    expect(strongestBundleRow([estimate, listed]).standing).toBe("listed");
   });
 
   it("keeps the freshest estimate beside a listing, never the cheaper stale one", () => {

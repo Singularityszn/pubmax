@@ -8,6 +8,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AUTH_READ_COOKIE, mintAuthReadCredential } from "@/lib/authReadCredential.server";
 import { AUTH_RESUME_COOKIE } from "@/lib/authSessionResume";
+import {
+  __resetMemoryProfileWithdrawals,
+  __setMemoryAuthUserBanned,
+  __setMemoryProfileWithdrawn,
+} from "@/lib/accountPublicAccess.server";
 import { __resetMemoryProfiles, __seedMemoryOwnedProfile, profileStore } from "@/lib/profileStore";
 
 const request = vi.hoisted(() => ({ cookie: "" }));
@@ -38,6 +43,14 @@ import SocialPageClient from "@/app/social/SocialPageClient";
 import TodayPage from "@/app/today/page";
 import TonightPage from "@/app/tonight/page";
 import { readSocialAccountState } from "@/lib/socialAccountState.server";
+import ActivityPage from "@/app/activity/page";
+import MessagesInboxPage from "@/app/messages/page";
+import MessageThreadPage from "@/app/messages/[id]/page";
+import MatesBoardPage from "@/app/social/leaderboard/page";
+import LeaguesPage from "@/app/social/leagues/page";
+import LeaguePage from "@/app/social/leagues/[id]/page";
+import JoinLeaguePage from "@/app/social/leagues/join/[code]/page";
+import ProfilePeoplePage from "@/app/u/[handle]/people/[relation]/page";
 
 const USER_ID = "00000000-0000-4000-8000-0000000000a1";
 
@@ -55,6 +68,7 @@ function gate(element: unknown): ReactElement<{ server?: string; children?: unkn
 beforeEach(() => {
   request.cookie = "";
   __resetMemoryProfiles();
+  __resetMemoryProfileWithdrawals();
   vi.clearAllMocks();
 });
 
@@ -63,7 +77,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("the server's account answer for Vibes and Social", () => {
+describe("the server's account answer for Tonight and Social", () => {
   it("calls a browser with no session cookie signed out", async () => {
     expect(await readSocialAccountState()).toBe("signed_out");
   });
@@ -157,6 +171,22 @@ describe("the server's account answer for Vibes and Social", () => {
     }
   });
 
+  it.each([
+    ["suspended from Social", (profileId: string) => __setMemoryProfileWithdrawn(profileId, true)],
+    ["banned", () => __setMemoryAuthUserBanned(USER_ID, true)],
+  ])("keeps an account %s out, though it owns a handle", async (_, withdraw) => {
+    withdraw(__seedMemoryOwnedProfile("karan", USER_ID).id);
+    request.cookie = signedInCookie();
+    expect(await readSocialAccountState()).toBe("suspended");
+  });
+
+  it("never lets a deleted profile in", async () => {
+    const owned = __seedMemoryOwnedProfile("karan", USER_ID);
+    vi.spyOn(profileStore(), "getByUserId").mockResolvedValue({ ...owned, tombstonedAt: new Date().toISOString() });
+    request.cookie = signedInCookie();
+    expect(await readSocialAccountState()).toBe("signed_out");
+  });
+
   it("says it could not check when the profile read fails", async () => {
     request.cookie = signedInCookie();
     vi.spyOn(profileStore(), "getByUserId").mockRejectedValue(new Error("storage down"));
@@ -186,7 +216,7 @@ describe("the account-only pages", () => {
     expect(loads.alternatives).not.toHaveBeenCalled();
   });
 
-  it("sends a signed-out visitor the Vibes gate without reading tonight's listings", async () => {
+  it("sends a signed-out visitor the Tonight gate without reading tonight's listings", async () => {
     const page = gate(await TonightPage());
 
     expect(page.props.server).toBe("signed_out");
@@ -196,7 +226,7 @@ describe("the account-only pages", () => {
     expect(loads.out).not.toHaveBeenCalled();
   });
 
-  it("sends a visitor without a handle the Vibes gate without reading tonight's listings", async () => {
+  it("sends a visitor without a handle the Tonight gate without reading tonight's listings", async () => {
     request.cookie = signedInCookie();
     const page = gate(await TonightPage());
 
@@ -208,13 +238,40 @@ describe("the account-only pages", () => {
   it.each([
     ["signed out", "", "signed_out"],
     ["without a handle", "claimed-cookie", "needs_handle"],
-  ])("sends a visitor %s the daytime Vibes gate without reading the day's prices", async (_, cookie, state) => {
+  ])("sends a visitor %s the daytime Tonight gate without reading the day's prices", async (_, cookie, state) => {
     if (cookie) request.cookie = signedInCookie();
     const page = gate(await TodayPage());
 
     expect(page.props.server).toBe(state);
     expect(page.props.children).toBeUndefined();
     expect(loads.pricedVenues).not.toHaveBeenCalled();
+  });
+
+  const GATED_SOCIAL_PAGES: ReadonlyArray<[string, () => unknown]> = [
+    ["/activity", () => ActivityPage()],
+    ["/messages", () => MessagesInboxPage()],
+    ["/messages/[id]", () => MessageThreadPage({ params: Promise.resolve({ id: "thread-1" }) })],
+    ["/social/leaderboard", () => MatesBoardPage({ searchParams: Promise.resolve({}) } as Parameters<typeof MatesBoardPage>[0])],
+    ["/social/leagues", () => LeaguesPage()],
+    ["/social/leagues/[id]", () => LeaguePage({ params: Promise.resolve({ id: "league-1" }) })],
+    ["/social/leagues/join/[code]", () => JoinLeaguePage({ params: Promise.resolve({ code: "ABCD2345" }) })],
+    ["/u/[handle]/people/[relation]", () => ProfilePeoplePage({ params: Promise.resolve({ handle: "karan", relation: "followers" }) })],
+  ];
+
+  it.each(GATED_SOCIAL_PAGES)("sends a signed-out visitor %s's sign-in wall in the first response", async (_, render) => {
+    const page = gate(await render());
+
+    expect(page.props.server).toBe("signed_out");
+    expect(page.props.children).toBeUndefined();
+  });
+
+  it.each(GATED_SOCIAL_PAGES)("sends a claimed account %s in the first response", async (_, render) => {
+    __seedMemoryOwnedProfile("karan", USER_ID);
+    request.cookie = signedInCookie();
+    const page = gate(await render());
+
+    expect(page.props.server).toBe("ready");
+    expect(page.props.children).toBeDefined();
   });
 
   it("sends a signed-out visitor the Social gate without loading it", async () => {

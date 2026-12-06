@@ -2,6 +2,7 @@
 
 import { Send, ChevronLeft, ImageIcon, MapPin, Plus, CalendarDays } from "lucide-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -21,18 +22,20 @@ import MessageAttachmentPicker, {
 } from "@/components/messages/MessageAttachmentPicker";
 import { usePublicProfileCard } from "@/components/auth/usePublicProfileCard";
 import MessageAvatar from "@/components/messages/MessageAvatar";
+import { personLabel, profileHref } from "@/lib/handleDisplay";
 import GroupChatAvatar from "@/components/messages/GroupChatAvatar";
 import { ThreadLoading, ThreadLoadingShell } from "@/components/messages/MessageLoading";
 import MessageContactCard from "@/components/messages/MessageContactCard";
 import MessageConfirmDialog from "@/components/messages/MessageConfirmDialog";
 import MessageContactPicker from "@/components/messages/MessageContactPicker";
-import MessageEventCard from "@/components/messages/MessageEventCard";
+import MessagePlanCard from "@/components/messages/MessagePlanCard";
 import MessageEventPicker from "@/components/messages/MessageEventPicker";
 import MessagePhoto from "@/components/messages/MessagePhoto";
 import MessagePhotoRecoveryNotice from "@/components/messages/MessagePhotoRecoveryNotice";
 import { useMessageInputSize } from "@/components/messages/useMessageInputSize";
 import MessagePollCard from "@/components/messages/MessagePollCard";
 import MessagePollComposer from "@/components/messages/MessagePollComposer";
+import MessageQuickReplies from "@/components/messages/MessageQuickReplies";
 import { MessageBody, ThreadReadRecovery, sameThreadReadKey, assertOlderMessagePage, retainedThreadHead, type ThreadState, type ThreadReadKey, type ThreadHead } from "@/components/messages/MessageThreadRead";
 import MessageThreadMenu from "@/components/messages/MessageThreadMenu";
 import MessageNotificationSettings from "@/components/messages/MessageNotificationSettings";
@@ -76,6 +79,7 @@ import { announceMessagesRead } from "@/lib/messagesUnreadSignal";
 import type { MessagePollView } from "@/lib/messagePoll";
 import {
   MAX_MESSAGE_BODY,
+  conversationAcceptsMessages,
   threadHeaderPrimaryLine,
   threadCardHandle,
   threadHeaderSecondaryLine,
@@ -93,6 +97,7 @@ import {
   type TimelineItem,
 } from "@/lib/messageTimeline";
 import { normalizeHandle } from "@/lib/profiles";
+import { safePlanReturnTo } from "@/lib/accountClaimReturnTo";
 import { safeLocalStorage } from "@/lib/safeStorage";
 import { forgetSurfaceSnapshot, readSurfaceSnapshot } from "@/lib/surfaceDataCache";
 import { messageSnapshotKey, rememberMessageSnapshot, rememberSentMessage, type ThreadSnapshot } from "@/lib/messageReadSnapshots";
@@ -227,6 +232,8 @@ export default function MessageThread({
   conversationId: string;
 }): React.JSX.Element {
   useMessageThreadPresence(conversationId);
+  // A chat opened from a plan (lib/planChatSent.ts) goes back to that plan.
+  const backHref = safePlanReturnTo(useSearchParams()?.get("from"));
   const { accountRevision, user, handle: authHandle } = useAuth();
   // The phase settles once per boot, and the refresh below re-keys on it so a
   // thread that waited for the session reloads the moment it answers.
@@ -855,7 +862,7 @@ export default function MessageThread({
     }
     if (attachment.kind === "venue") return <MessageVenueCard card={attachment.card} />;
     if (attachment.kind === "contact") return <MessageContactCard card={attachment.card} />;
-    if (attachment.kind === "event") return <MessageEventCard card={attachment.card} />;
+    if (attachment.kind === "event") return <MessagePlanCard planId={attachment.planId} card={attachment.card} threadRead={messages} />;
     return (
       <MessagePollCard
         poll={attachment.poll}
@@ -927,6 +934,7 @@ export default function MessageThread({
 
   const showCounter = draft.length >= COUNTER_FROM;
   const isGroup = identity?.kind === "group";
+  const acceptsMessages = conversationAcceptsMessages({ kind: identity?.kind, otherHandle });
   // ONE naming rule for every kind (`threadHeaderPrimaryLine`), the same one
   // the inbox row reads through `conversationRowName`: a direct thread is the
   // other person, a group is its title or its people. Null is the neutral word.
@@ -1032,20 +1040,15 @@ export default function MessageThread({
       );
     }
     if (threadName) {
-      return (
-        <Link data-pressable href={`/u/${encodeURIComponent(otherHandle)}`} className="threadWith">
-          <MessageAvatar
-            handle={otherHandle}
-            avatarUrl={card?.avatarUrl}
-            label={card?.displayName}
-            size={36}
-          />
-          <span className="threadWithNames">
-            <span className="threadWithHandle">{threadName}</span>
-            {threadHandle ? <span className="threadWithSub">{threadHandle}</span> : null}
-          </span>
-        </Link>
-      );
+      const names = (<>
+        <MessageAvatar handle={otherHandle} avatarUrl={card?.avatarUrl} label={card?.displayName} size={36} />
+        <span className="threadWithNames">
+          <span className="threadWithHandle">{threadName}</span>
+          {threadHandle ? <span className="threadWithSub">{threadHandle}</span> : null}
+        </span>
+      </>);
+      const href = profileHref(otherHandle);
+      return href ? <Link<string> data-pressable href={href} className="threadWith">{names}</Link> : <span className="threadWith">{names}</span>;
     }
     return (
       <span className="threadWith">
@@ -1055,11 +1058,12 @@ export default function MessageThread({
   }
 
   function renderComposer(): React.JSX.Element {
+    if (!acceptsMessages) return <div className="composerDock"><p className="threadEmptyLine composerClosedNote">This account was deleted.</p></div>;
     return (
       <div className="composerDock">
         <MessagePhotoRecoveryNotice activeConversationId={conversationId} />
         {renderPickerRegion()}
-
+        <MessageQuickReplies messages={messages} hidden={Boolean(draft || pending || picking || preparationProgress)} disabled={sending || preparing} onSend={(text) => { setMobileAttachOpen(false); void send(text); }} />
         <div className="composer">
           <div className="composerControls">
             {/* THE SHEET IS THE ONE HOME FOR EVERY KIND, at every width: five
@@ -1182,7 +1186,7 @@ export default function MessageThread({
       >
       <div className="threadHeaderGroup">
       <div className="threadHeader">
-        <Link data-pressable href="/messages" className="threadBackLink" aria-label="Back to inbox">
+        <Link<string> data-pressable href={backHref ?? "/messages"} className="threadBackLink" aria-label={backHref ? "Back to the plan" : "Back to inbox"}>
           <ChevronLeft size={24} aria-hidden="true" />
         </Link>
         {renderThreadWith()}
@@ -1221,19 +1225,19 @@ export default function MessageThread({
               <p className="threadEmptyTitle">
                 {threadName ?? "Nothing here yet."}
               </p>
-              <p className="threadEmptyLine">
-                {isGroup
-                  ? GROUP_EMPTY_THREAD_LINE
-                  : "Say hello. This one stays between the two of you."}
-              </p>
-              <div className="threadStarters" role="group" aria-label="Start the conversation">
-                <button type="button" disabled={sending || preparing} onClick={() => openPicker("venue")}>
-                  <MapPin size={16} aria-hidden="true" /> Share a pub
-                </button>
-                <button type="button" disabled={sending || preparing} onClick={() => openPicker("event")}>
-                  <CalendarDays size={16} aria-hidden="true" /> Share a plan
-                </button>
-              </div>
+              {acceptsMessages ? (
+                <>
+                  <p className="threadEmptyLine">{isGroup ? GROUP_EMPTY_THREAD_LINE : "Say hello. This one stays between the two of you."}</p>
+                  <div className="threadStarters" role="group" aria-label="Start the conversation">
+                    <button type="button" disabled={sending || preparing} onClick={() => openPicker("venue")}>
+                      <MapPin size={16} aria-hidden="true" /> Share a pub
+                    </button>
+                    <button type="button" disabled={sending || preparing} onClick={() => openPicker("event")}>
+                      <CalendarDays size={16} aria-hidden="true" /> Share a plan
+                    </button>
+                  </div>
+                </>
+              ) : null}
             </li>
           ) : null}
           {timeline.map((item) => {
@@ -1262,7 +1266,7 @@ export default function MessageThread({
                 data-sending={sendingRow ? "" : undefined}
               >
                 <div className="messageLine">
-                  {isGroup && !mine && item.first ? <span className="messageSender">@{m.senderHandle}</span> : null}
+                  {isGroup && !mine && item.first ? <span className="messageSender">{personLabel(m.senderHandle)}</span> : null}
                   <div className="messageBubbleGroup">
                   {m.unsent ? (
                     <div

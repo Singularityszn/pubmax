@@ -118,8 +118,6 @@ export function osmDatasetRow({ seq, pub, borough, fetchedAt, attribution, datas
     borough_urls: "",
     pub_key: createHash("sha1").update(`osm|${osmId}|${key}`).digest("hex").slice(0, 12),
     pint_position_for_pub: "",
-    phone_number: pub.phone || "",
-    email: "",
     website: pub.website || "",
     booking_link: "",
     image_url: "",

@@ -59,7 +59,10 @@ describe("bounded reviewed drink import", () => {
     expect(result.addedRows).toBe(snapshot.length === legacyCount ? 22 : 0);
     expect(result.totalRows).toBe(legacyCount + 22 + laterRows);
     expect(body.updates.slice(0, legacyCount)).toEqual(existing);
-    const parsed = parseDrinkPriceUpdates(body.updates, NOW);
+    const parsed = parseDrinkPriceUpdates(
+      body.updates.filter((row: { observedAt: string }) => Date.parse(row.observedAt) <= NOW),
+      NOW,
+    );
     expect(parsed).toHaveLength(legacyCount + 22);
     expect(parsed.slice(0, legacyCount).map((row) => drinkFromPriceUpdate(row).id)).toEqual(
       parseDrinkPriceUpdates(existing, NOW).map((row) => drinkFromPriceUpdate(row).id),

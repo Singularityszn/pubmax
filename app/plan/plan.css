@@ -210,6 +210,7 @@
 .planCollab input,
 .planCollab select,
 .planCollab textarea { min-height: 44px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel-raised); color: var(--ink); font: inherit; }
+.planCollab :is(input, select, textarea) { border-color: var(--color-border-input); }
 /* White on --plan-accent read 3.41:1 in light and 2.15:1 over the dark theme's
    amber. A coral or amber FILL carries dark ink here, as it does on the landing
    hero and the invite preview. */
@@ -345,7 +346,9 @@
   letter-spacing: 0.01em;
 }
 .planRoute__body { display: grid; gap: 6px; min-width: 0; }
-.planRoute__selectedDrinkPrice { color: var(--ink-soft); font-size: var(--text-sm); line-height: 1.4; }
+.planRoute__price { color: var(--ink-soft); font-size: var(--text-sm); line-height: 1.4; }
+.planRoute__price b { color: var(--ink); font-family: var(--font-data); font-weight: 600; font-variant-numeric: tabular-nums; }
+.planRoute__total { margin: var(--space-4) 0 0; color: var(--ink); font-family: var(--font-data); font-size: var(--text-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* Keep the whole-walk action beside the preview, including without WebGL. */
 .planRoute__walk {
@@ -468,9 +471,9 @@
 .planCrew__join label { display: block; margin-bottom: 8px; font-size: var(--text-sm); color: var(--ink-soft); }
 .planCrew__join > div { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
 .planCrew input,
-.planComposer input { min-width: 0; min-height: 48px; border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 13px; background: var(--panel); color: var(--ink); font: inherit; }
+.planComposer input:not(.houseSearchField input) { min-width: 0; min-height: 48px; border: 1px solid var(--color-border-input); border-radius: var(--radius); padding: 10px 13px; background: var(--panel); color: var(--ink); font: inherit; }
 .planCrew input:focus-visible,
-.planComposer input:focus-visible,
+.planComposer input:not(.houseSearchField input):focus-visible,
 .planPage button:focus-visible { outline: 3px solid var(--brass-ink); outline-offset: 2px; }
 .planCrew__join button,
 .planComposer__submit { min-height: 48px; border: 0; border-radius: var(--radius); padding: 0 20px; font: inherit; font-weight: 800; cursor: pointer; }
@@ -525,6 +528,15 @@
   display: grid;
   gap: 0.75rem;
   margin-top: 1.1rem;
+}
+.planChatSend,
+.planChatSend__chats {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 .planInviteNext__whatsapp {
   display: inline-flex;
@@ -750,7 +762,7 @@
 .planSummary__editor .planOwnCrawl__searchField > input {
   min-height: var(--control-height);
   padding-inline-end: var(--space-4);
-  border: 1px solid var(--line);
+  border: 1px solid var(--color-border-input);
   border-radius: var(--control-radius);
   background: var(--panel);
   color: var(--ink);
@@ -1020,7 +1032,7 @@
 .planDescribeFirst__form { display: grid; }
 .planDescribeFirst__empty { margin: 8px 0 0; color: var(--color-negative); font-size: var(--text-sm); font-weight: 700; }
 .planDescribeFirst__form input[aria-invalid="true"] { border-color: var(--color-negative); }
-.planDescribeFirst__form input { min-height: 48px; border: 1px solid var(--line); border-radius: var(--radius); padding: 0 16px; font: inherit; background: var(--panel-raised); color: var(--ink); }
+.planDescribeFirst__form input { min-height: 48px; border: 1px solid var(--color-border-input); border-radius: var(--radius); padding: 0 16px; font: inherit; background: var(--panel-raised); color: var(--ink); }
 /* Six 44px targets plus the label do not fit one 390px line, so the row wraps
    rather than shrinking a tap target or scrolling sideways. */
 .planStopCount { margin: var(--space-2) 0 0; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; }
@@ -1224,7 +1236,7 @@
 .planIntake__group > input { width: min(100%, 190px); }
 .planIntake__numberChoices { display: flex; flex-wrap: wrap; gap: 8px; }
 .planIntake__numberChoices button { width: 48px; padding: 0; border-radius: 50%; }
-.planIntake__moneyInput { width: min(100%, 190px); display: grid; grid-template-columns: 38px 1fr; align-items: center; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+.planIntake__moneyInput { width: min(100%, 190px); display: grid; grid-template-columns: 38px 1fr; align-items: center; border: 1px solid var(--color-border-input); border-radius: var(--radius); background: var(--panel); }
 .planIntake__moneyInput > span { display: grid; place-items: center; color: var(--muted); }
 .planIntake__moneyInput input { width: 100%; border: 0; background: transparent; }
 .planIntake__actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 18px; border-top: 1px solid var(--line-soft); }
@@ -1359,7 +1371,7 @@
   min-width: min(100%, 10.5rem);
   min-height: 44px;
   padding: 0 10px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--color-border-input);
   border-radius: var(--control-radius);
   background: var(--panel);
 }

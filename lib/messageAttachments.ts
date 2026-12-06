@@ -233,6 +233,8 @@ export type MessageEventCard = {
   stopCount: number;
   /** Whether the route has reached a usable state. Says nothing about where. */
   routeReady: boolean;
+  /** The one drink the plan is priced in. Says nothing about where. */
+  drinkName?: string;
   /** Always `/plan/<id>`, through the one helper below. */
   planUrl: Route;
 };

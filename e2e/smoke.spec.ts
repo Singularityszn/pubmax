@@ -1,7 +1,6 @@
 import { openVenueSecondaryActions } from "./helpers/venueActions";
 import { test, expect, type Page } from "@playwright/test";
 import { expectMobileMapShellReady, mobileMapShellControl } from "./helpers/mobileMapShell";
-import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { openOverviewFold } from "./helpers/overviewFolds";
 import { holdLondonAfternoon } from "./helpers/themeClock";
 
@@ -33,7 +32,7 @@ test("landing / serves, shows the hero and a direct map link without uncaught er
 }) => {
   const errors = watchPageErrors(page);
   await holdLondonAfternoon(page);
-  const response = await page.goto("/");
+  const response = await page.goto("/?home=1");
   expect(response?.status()).toBe(200);
 
   // Hero headline (stable id in components/landing/LandingPage.tsx). Assert the
@@ -62,7 +61,7 @@ test("landing hero headline renders the display face at a deliberate (>=600) wei
   // fails loudly. Also assert the display face is actually wired: the computed
   // family must name Space Grotesk (guards against --font-display losing its
   // next/font wiring or --serif being repointed at a fallback stack).
-  await page.goto("/");
+  await page.goto("/?home=1");
   const hero = page.locator("#hero-title");
   await expect(hero).toBeVisible();
   await page.evaluate(() => (document as unknown as { fonts: FontFaceSet }).fonts.ready);
@@ -111,7 +110,7 @@ test("/feed redirects to Social and renders its reachable boundary state (issue 
   const response = await page.goto("/feed");
   expect(response?.status()).toBe(200);
   await expect(page).toHaveURL(/\/social$/);
-  await expect(page.getByRole("heading", { name: "Sign in to use Social", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your mates, their pints", exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -132,9 +131,6 @@ test("/bar-tab/[id] renders the venue Bar Tab for a real venue id (issue #36)", 
 
 test("/discover renders the cheap-pint leaderboard section", async ({ page }) => {
   const errors = watchPageErrors(page);
-  // Discover needs a claimed account.
-  await installAuthDoubles(page);
-  await seedSignedIn(page, "A");
   const response = await page.goto("/discover");
   expect(response?.status()).toBe(200);
   // Stable, app-owned heading (id in app/discover/page.tsx).
@@ -149,12 +145,12 @@ test("/pubs lists scraped pubs with drink card art", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: /Chains/i })).toBeVisible();
   await expect(page.locator(".pubsCard").first()).toBeVisible();
   await expect(
-    page.getByRole("navigation", { name: "Site navigation" }).getByRole("link", { name: "Plan", exact: true }),
+    page.getByRole("navigation", { name: "Site navigation" }).getByRole("link", { name: "Tonight", exact: true }),
   ).toBeVisible();
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(
-    page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Vibes", exact: true }),
+    page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Tonight", exact: true }),
   ).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -328,8 +324,7 @@ test("mobile venue sheet (GH #17): opens at the peek snap with the grab handle v
   await expect(mobileNav).toBeVisible();
   await expect(tablist).toBeVisible();
   await expect(
-    sheet.getByRole("group", { name: "Arnos Arms, price and actions", exact: true })
-      .getByText("£5.50", { exact: true }),
+    sheet.locator("[data-venue-hero-price]").getByText("£5.50", { exact: true }),
   ).toBeVisible();
 
   await closeButton.click({ trial: true });
