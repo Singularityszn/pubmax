@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/routeTeardown";
 
 const SUPABASE_HOST = "https://pubmaxx-e2e.supabase.co";
 // A production build hands every OAuth start on any other origin off to
@@ -59,12 +59,6 @@ test.describe("Microsoft sign-in button", () => {
       localStorage.setItem("pubmaxx:analytics-consent:v1", "denied");
       localStorage.setItem("pubmax:e2e-defer-shell:v1", "now");
     });
-  });
-
-  // The canonical-origin proxy can still be fetching a late asset when a test
-  // ends. Drop the routes so that fetch cannot fail the worker after the test.
-  test.afterEach(async ({ page }) => {
-    await page.unrouteAll({ behavior: "ignoreErrors" });
   });
 
   test("shows Microsoft when Azure is enabled and starts Azure OAuth", async ({ page, baseURL }) => {

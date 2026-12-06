@@ -114,11 +114,14 @@ describe("DELETE /api/profiles/[handle] triggers one-choke redaction (5.5)", () 
       await memoryPrivateIdentityStore.completeOnboarding({
         userId: "private-user",
         handle: "private_person",
-        dateOfBirth: "1990-01-01",
+      }),
+    ).toMatchObject({ ok: true });
+    expect(
+      await memoryPrivateIdentityStore.updateDetails("private-user", {
         fullName: "Private Person",
         sex: "female",
       }),
-    ).toMatchObject({ ok: true });
+    ).toMatchObject({ fullName: "Private Person" });
 
     const res = await del("private_person", "private-user");
 

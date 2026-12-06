@@ -49,7 +49,7 @@ import { londonDayKey } from "@/lib/pintContributions";
 const now = "2026-01-01T12:00:00.000Z";
 function palOf(id: string, ownerId: string, name: string): PubPal {
   return {
-    id, ownerId, name, adultAttestedAt: now,
+    id, ownerId, name,
     appearance: { species: "robin", signalAffinity: "pint", material: "hologram", accessory: "none" },
     personality: { energy: 50, playfulness: 50, storytelling: 50, relationship: "guide" },
     voice: { id: "warm" }, muted: false, hidden: false, proposalPreferences: {}, masteryPoints: 0,

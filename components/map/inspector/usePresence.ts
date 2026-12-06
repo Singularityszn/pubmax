@@ -52,8 +52,8 @@ function restoredPresence(venueId: string, userId: string | null): PresenceState
 export function usePresence(venue: Venue) {
   const { accountRevision, supabaseAuthState, user } = useAuth();
   const currentUserId = user?.id ?? null;
-  // A signed-in tap goes through the shared contribution gate, so a 403 that
-  // asks for the 18+ answer opens the one-tap dialog and retries. The
+  // A signed-in tap goes through the shared contribution gate, so a refusal
+  // that asks for a handle opens the gate dialog and retries. The
   // signed-out demo lane keeps its direct tap.
   const { requestContribution, contributionGateDialog: presenceGateDialog } = useContributionGate();
   const signedIn = supabaseAuthState === "authenticated" && currentUserId !== null;

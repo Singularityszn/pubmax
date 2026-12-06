@@ -413,7 +413,7 @@ export const HARVEST_SOURCES: readonly HarvestSource[] = [
       checkedOn: EVENTS_CHECKED_ON,
     },
     notes:
-      "The best pub-scale London coverage of the aggregators, and the one worth asking for. SCRAPING IS REFUSED AND THE OFFICIAL API IS THE PERMITTED PATH: lib/events/skiddle.ts is that adapter, it runs at request time on /api/out, and it stays shut behind SKIDDLE_API_KEY plus the brand-asset fence in lib/whatson/eventNormalise.mjs. Written approval plus the key switch on the API; nothing switches on scraping.",
+      "SCRAPING IS REFUSED. The official API needs written approval and is not wired: the Skiddle events lane was removed as off the launch path.",
   },
   {
     id: "dice-listings",

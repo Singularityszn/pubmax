@@ -174,10 +174,10 @@ feed.
 
 ### Class (b): registry-model gap
 
-**night_signal_candidates.** This scheduled Vercel cron writes to a durable
-store, not to a committed file. Candidate freshness must be read from that
-store. The retired `price_update_retrieval` cron is not a feed: every parser was
-a no-op, so keeping its schedule created only unresolved noise.
+**night_signal_candidates.** This Vercel cron and its freshness dataset were
+removed, so this gap no longer exists. The retired `price_update_retrieval`
+cron is not a feed: every parser was a no-op, so keeping its schedule created
+only unresolved noise.
 
 ### Class (c): deliberately episodic, needs an explicit budget
 

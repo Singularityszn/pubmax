@@ -7,7 +7,7 @@ import { LEAGUES_COPY } from "@/lib/leagues";
 export type LeagueReply =
   | { kind: "ok"; status: number; body: unknown }
   | { kind: "signed-out" }
-  /** Signed in but not let in: no handle, the adult check, a suspension. */
+  /** Signed in but not let in: no handle or a suspension. */
   | { kind: "closed"; message: string }
   /** Migration 0239 is not applied yet. */
   | { kind: "not-open" }

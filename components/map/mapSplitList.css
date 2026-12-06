@@ -68,8 +68,7 @@
        shell's figure and still spans the window above both columns
        (siteNav.css). The bar stays centred on the lane (MapToolbar.tsx sets
        that transform inline) and takes the NAV'S gutter on both sides, so
-       its right edge is the nav's right edge, as it is without the list
-       (e2e/ui-consistency-layout.spec.ts). */
+       its right edge is the nav's right edge, as it is without the list. */
     --split-nav-gutter: calc((100vw - min(1240px, 100vw - 32px)) / 2);
     --desktop-map-surface-width: calc(
       100vw - var(--desktop-split-list-width) - 2 * var(--split-nav-gutter)

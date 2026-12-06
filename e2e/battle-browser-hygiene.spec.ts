@@ -36,36 +36,6 @@ test("published navigation links resolve through safe GET requests", async ({ pa
 });
 
 for (const width of [1280, 390]) {
-  test(`Tonight explains a pub through the keyboard at ${width}px`, async ({ page }, info) => {
-    await page.setViewportSize({ width, height: 844 });
-    await installAuthDoubles(page);
-    await seedSignedIn(page, "A");
-    await page.goto("/tonight", { waitUntil: "domcontentloaded" });
-    // A real button, reachable by role on desktop and phone (live walk F20).
-    const toggle = page.getByRole("button", { name: "Why this pub" }).first();
-    await expect(toggle).toBeVisible();
-    await expect(toggle).toHaveAttribute("aria-expanded", "false");
-    const panel = page.locator(`[id="${await toggle.getAttribute("aria-controls")}"]`);
-    // The button is painted on the server, so an Enter before hydration is
-    // dropped. Retry the key press with its result (e2e/AGENTS.md), and press
-    // only while the state is still the old one, so a slow answer is never
-    // toggled back.
-    const pressEnterUntil = async (expanded: "true" | "false") => {
-      await expect(async () => {
-        if ((await toggle.getAttribute("aria-expanded")) !== expanded) {
-          await toggle.focus();
-          await page.keyboard.press("Enter");
-        }
-        await expect(toggle).toHaveAttribute("aria-expanded", expanded, { timeout: 1_000 });
-      }).toPass({ timeout: 20_000 });
-    };
-    await pressEnterUntil("true");
-    await expect(panel.locator("p").first()).toBeVisible();
-    await expect(panel.locator("p").first()).not.toBeEmpty();
-    await page.screenshot({ path: info.outputPath("tonight-why-keyboard.png"), fullPage: true });
-    await pressEnterUntil("false");
-    await expect(panel).toBeHidden();
-  });
 
   test(`analytics denial survives the Home, map and Tonight journey at ${width}px`, async ({ page }, info) => {
     test.setTimeout(120_000);

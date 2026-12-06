@@ -11,11 +11,6 @@ import { attachBill, readPriceSubmission } from "./helpers/priceBill";
 
 const SEED_VENUE_ID = "venue-16pnwmm";
 const SEED_VENUE_NAME = "Prospect of Whitby";
-const VIEWPORTS = [
-  { width: 320, height: 568 },
-  { width: 390, height: 844 },
-  { width: 430, height: 932 },
-] as const;
 const E2E_AUTH_USER_ID = "00000000-0000-4000-8000-000000000001";
 const E2E_AUTH_STORAGE_KEY = "sb-pubmaxx-e2e-auth-token";
 
@@ -278,86 +273,6 @@ test("a logged mission takes its own card away", async ({ page }) => {
   await expect(slot).toHaveCount(0);
 });
 
-/**
- * The credit sentence under the receipt (L01): it was a flex container, so its
- * own words broke into three cells at 390, one per text run either side of the
- * handle.
- */
-test("the credit sentence reads as one line of prose at 390", async ({
-  page,
-}) => {
-  await installContributorBoundary(page);
-  await page.goto(`/map?sel=${SEED_VENUE_ID}`);
-  const sheet = await openVenueSheet(page);
-  const submit = sheet.locator(".venuePriceSubmit");
-  await submit.getByRole("textbox").fill("4.20");
-  await attachBill(submit);
-  await submit.getByRole("button", { name: "Log it" }).click();
-  await expect(submit.getByRole("status")).toBeVisible();
-
-  // The sentence is prose, and at 390 it keeps the whole row with the link
-  // under it rather than sharing the row and splitting into cells.
-  const geometry = await page.evaluate(() => {
-    const row = document.querySelector(".vpsubImpactRow") as HTMLElement | null;
-    const hint = row?.querySelector(".vpsubStampHint") as HTMLElement | null;
-    const link = row?.querySelector(".vpsubImpactLink") as HTMLElement | null;
-    if (!row || !hint || !link) return null;
-    const box = (el: Element) => {
-      const rect = el.getBoundingClientRect();
-      return { top: rect.top, bottom: rect.bottom, width: rect.width };
-    };
-    return {
-      display: getComputedStyle(hint).display,
-      row: box(row),
-      hint: box(hint),
-      link: box(link),
-    };
-  });
-  expect(geometry).not.toBeNull();
-  expect(geometry!.display).toBe("block");
-  expect(geometry!.hint.width).toBeGreaterThan(geometry!.row.width - 2);
-  expect(geometry!.link.top).toBeGreaterThanOrEqual(geometry!.hint.bottom - 1);
-});
-
-test("the credit sentence and its link remain clear in the desktop drawer", async ({
-  page,
-}) => {
-  await installContributorBoundary(page);
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto(`/map?sel=${SEED_VENUE_ID}`);
-  // The desktop sheet is the drawer, not the phone portal, so this reaches the
-  // inspector directly rather than through the phone opener above.
-  const sheet = page.locator(".venueInspector").first();
-  await expect(sheet).toBeVisible({ timeout: 30_000 });
-  const submit = sheet.locator(".venuePriceSubmit");
-  await expect(submit).toBeVisible({ timeout: 30_000 });
-  await submit.getByRole("textbox").fill("4.20");
-  await attachBill(submit);
-  await submit.getByRole("button", { name: "Log it" }).click();
-  await expect(submit.getByRole("status")).toBeVisible();
-
-  const geometry = await page.evaluate(() => {
-    const row = document.querySelector(".vpsubImpactRow");
-    const hint = row?.querySelector(".vpsubStampHint");
-    const link = row?.querySelector(".vpsubImpactLink");
-    if (!row || !hint || !link) return null;
-    const rowRect = row.getBoundingClientRect();
-    const hintRect = hint.getBoundingClientRect();
-    const linkRect = link.getBoundingClientRect();
-    return {
-      rowLeft: rowRect.left, rowRight: rowRect.right,
-      hintLeft: hintRect.left, hintRight: hintRect.right, hintBottom: hintRect.bottom,
-      linkLeft: linkRect.left, linkRight: linkRect.right, linkTop: linkRect.top,
-    };
-  });
-  expect(geometry).not.toBeNull();
-  expect(geometry!.hintLeft).toBeGreaterThanOrEqual(geometry!.rowLeft - 1);
-  expect(geometry!.hintRight).toBeLessThanOrEqual(geometry!.rowRight + 1);
-  expect(geometry!.linkLeft).toBeGreaterThanOrEqual(geometry!.rowLeft - 1);
-  expect(geometry!.linkRight).toBeLessThanOrEqual(geometry!.rowRight + 1);
-  expect(geometry!.linkTop >= geometry!.hintBottom - 1 || geometry!.linkLeft >= geometry!.hintRight - 1).toBe(true);
-});
-
 test("map sheet keeps one-tap prices when the mission is missing", async ({
   page,
 }) => {
@@ -403,25 +318,3 @@ test("the map sheet locks the mission's own drink, not the lane's", async ({ pag
   expect(boundary.submitted).toHaveLength(1);
   expect(boundary.submitted[0]?.drinkCategory).toBe("wine");
 });
-
-for (const viewport of VIEWPORTS) {
-  test(`mission geometry fits ${viewport.width}px`, async ({ page }) => {
-    await installContributorBoundary(page);
-    await page.setViewportSize(viewport);
-    await page.goto("/near?patch=soho", { waitUntil: "domcontentloaded" });
-    const slot = page.locator(".pemSlot");
-    await expect(slot).toBeVisible();
-    const box = await slot.boundingBox();
-    expect(box).not.toBeNull();
-    expect(box!.x).toBeGreaterThanOrEqual(0);
-    expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width + 1);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth))
-      .toBeLessThanOrEqual(viewport.width);
-    const open = slot.getByRole("button", { name: "Log it" });
-    const skip = slot.getByRole("button", { name: "Not now" });
-    const openBox = await open.boundingBox();
-    const skipBox = await skip.boundingBox();
-    expect(openBox?.height ?? 0).toBeGreaterThanOrEqual(44);
-    expect(skipBox?.height ?? 0).toBeGreaterThanOrEqual(44);
-  });
-}

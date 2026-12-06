@@ -26,7 +26,7 @@
 //   • Concurrent creation of the same new handle returns 409.
 
 import { withdrawnHandles } from "@/lib/accountPublicAccess.server";
-import { callerUserId } from "@/lib/authServer";
+import { callerUserId, verifyCallerAuth } from "@/lib/authServer";
 import { identityHandleStore } from "@/lib/identityHandleStore";
 import { assessPubmaxxHandle } from "@/lib/pubmaxxIdentity";
 import { normalizeHandle } from "@/lib/profiles";
@@ -255,9 +255,22 @@ export async function gateHandleAction(
 }
 
 /**
+ * The caller's verified user id, or null for an absent, invalid or banned
+ * bearer. Throws when the bearer could not be checked, so a read that depends
+ * on who is asking answers "unavailable" rather than treat the caller as a
+ * stranger.
+ */
+export async function checkedCallerUserId(request: Request): Promise<string | null> {
+  const verification = await verifyCallerAuth(request);
+  if (verification.status === "unavailable") throw new Error("Auth verification is unavailable.");
+  return verification.status === "verified" ? verification.identity.id : null;
+}
+
+/**
  * `handle` when moderation withdrew it from public view and the request's
  * verified bearer owns it, otherwise undefined. A live handle never pays the
- * bearer check. Fail-closed to undefined.
+ * bearer check. Throws when the withdrawal read, the bearer check or the owner
+ * read fails: an owner it could not check is not a stranger.
  */
 export async function callerOwnedWithdrawnHandle(
   request: Request,
@@ -265,22 +278,19 @@ export async function callerOwnedWithdrawnHandle(
 ): Promise<string | undefined> {
   const key = normalizeHandle(handle);
   if (!key) return undefined;
-  try {
-    if (!(await withdrawnHandles([key])).has(key)) return undefined;
-    const caller = await callerUserId(request);
-    if (!caller) return undefined;
-    const row = await profileStore().getByHandle(key);
-    return row?.userId && row.userId === caller ? key : undefined;
-  } catch {
-    return undefined;
-  }
+  if (!(await withdrawnHandles([key])).has(key)) return undefined;
+  const caller = await checkedCallerUserId(request);
+  if (!caller) return undefined;
+  const row = await profileStore().getByHandle(key);
+  return row?.userId && row.userId === caller ? key : undefined;
 }
 
 /**
  * True when moderation withdrew `handle` from public view and the request's
  * verified bearer does not own it: the caller must get the answer an unknown
- * handle gets. A live handle never pays the bearer check. Throws when the
- * withdrawal read fails, so each caller keeps its own fail-soft answer.
+ * handle gets. A live handle never pays the bearer check. Throws when
+ * {@link callerOwnedWithdrawnHandle} cannot answer, so each caller keeps its
+ * own fail-soft answer.
  */
 export async function handleWithdrawnFromCaller(
   request: Request,

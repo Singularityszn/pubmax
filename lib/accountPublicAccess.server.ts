@@ -341,6 +341,14 @@ export async function isHandleAccountWithdrawn(handle: string): Promise<boolean>
   return (data ?? []).length > 0;
 }
 
+/**
+ * Whether this profile's own account is suspended from Social or banned. Like
+ * `isHandleAccountWithdrawn`, the operational smoke handle is not counted.
+ */
+export async function isProfileAccountWithdrawn(profile: Pick<ProfileRecord, "id">): Promise<boolean> {
+  return (await readWithdrawnProfiles({ profileIds: [profile.id] })).profileIds.has(profile.id);
+}
+
 /** Drop contributions whose author profile is withdrawn from public view. */
 export async function dropWithdrawnAuthors<T>(
   items: readonly T[],
