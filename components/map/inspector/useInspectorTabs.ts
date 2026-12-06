@@ -51,7 +51,7 @@ export function useInspectorTabs(
   useLayoutEffect(() => {
     if (tab === "overview") return;
     const strip = tabRefs.current[tab]?.closest('[role="tablist"]');
-    const body = strip?.closest(".mobileSharedSheetBody");
+    const body = strip?.closest<HTMLElement>(".mobileSharedSheetBody");
     const content = strip?.closest(".venueInspector");
     if (!strip || !body || !content) return;
     const target = body.scrollTop + strip.getBoundingClientRect().top - body.getBoundingClientRect().top;
