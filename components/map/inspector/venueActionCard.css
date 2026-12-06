@@ -268,7 +268,7 @@
     overflow-wrap: break-word;
   }
 
-  .venueActionCard .mobileVenuePeekSummary button {
+  .venueActionCard .mobileVenuePeekSummary button:not(.uiButton) {
     min-height: var(--control-height);
     padding: 6px var(--control-pad-x);
     border: 0;
