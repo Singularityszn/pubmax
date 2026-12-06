@@ -69,13 +69,13 @@ export function zonePintIndexFromSlimPayload(payload: unknown, computedAt: strin
   };
 }
 
-export type ZonePriceEstimate = EstimatedPriceInput & {
+type ZonePriceEstimate = EstimatedPriceInput & {
   basis: typeof ZONE_MEDIAN_BASIS;
   zone: ZoneId;
 };
 
 /** The estimate for a pub in `zone`, or null when the zone publishes no median. */
-export function zonePriceEstimate(
+function zonePriceEstimate(
   zone: unknown,
   index: ZonePintIndex | null | undefined,
 ): ZonePriceEstimate | null {

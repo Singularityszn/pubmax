@@ -107,6 +107,30 @@
     gap: 8px;
   }
 
+  /* THE MAP IS QUIET BEHIND THE GLASS (#3913). A pin or a label that shows
+     in the gaps between the chips reads as clutter, and MapLibre cannot keep
+     a symbol out of a screen region. So a paper veil sits under the top bar
+     and under the foot of the map, and fades into the map at its edge. It is
+     a plain gradient with no blur, so it costs the pins no frame. */
+  .mapTopBar::before,
+  .exploreMapEdge::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    --map-veil: color-mix(in srgb, var(--paper) 94%, transparent);
+    pointer-events: none;
+  }
+
+  .mapTopBar::before {
+    inset: calc(-1 * var(--mobile-map-top)) calc(-1 * var(--mobile-map-stack-right)) -28px calc(-1 * var(--mobile-map-stack-left));
+    background: linear-gradient(var(--map-veil) calc(100% - 28px), transparent);
+  }
+
+  .exploreMapEdge::before {
+    inset: calc(100% - var(--explore-pin-height, 0px) - 28px) -100vw calc(-1 * (var(--explore-dock-top) + 10px)) -100vw;
+    background: linear-gradient(transparent, var(--map-veil) 28px);
+  }
+
   .mapTopRow {
     display: flex;
     align-items: center;

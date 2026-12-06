@@ -14,13 +14,7 @@ vi.mock("@/components/auth/useViewerSession", () => ({ useViewerSession: () => (
 vi.mock("@/components/auth/authContext", () => ({ useAuth: () => ({ user: auth.userId ? { id: auth.userId } : null, getCurrentUserId: () => auth.userId }) }));
 
 import MobileTabBar from "@/components/nav/MobileTabBar";
-import {
-  PalSiteNavButton,
-  PalTopBarButton,
-  palForNav,
-  palNavActive,
-  palNavLabel,
-} from "@/components/nav/PalNavButton";
+import { PalPillButton, PalSiteNavButton, PalTopBarButton, palForNav, palNavActive, palNavLabel } from "@/components/nav/PalNavButton";
 import { announceLocalPalChange } from "@/lib/localPal";
 import { announcePalMoment } from "@/lib/palMoments";
 import { DEFAULT_PAL_DRAFT, type PubPal } from "@/lib/pubPal";
@@ -107,6 +101,14 @@ describe("the Pal's own door", () => {
     expect(link.classList.contains("palTopBarDoor")).toBe(true);
     expect(link.querySelector("img")).toBeNull();
     expect(link.querySelector(".palNavFace--bird svg")).not.toBeNull();
+  });
+
+  it("shows the Circuit Robin on the pill for a stranger, and still loads no image", async () => {
+    await render(createElement(PalPillButton, { pathname: "/map" }));
+    const link = host.querySelector("a")!;
+    expect(link.getAttribute("aria-label")).toBe("Pub Pal");
+    expect(link.querySelector(".palNavFace--mascot")).not.toBeNull();
+    expect(link.querySelector("img")).toBeNull();
   });
 
   it("keeps the bird for a Pal the person hid from shortcuts", async () => {

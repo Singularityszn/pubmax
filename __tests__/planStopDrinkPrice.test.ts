@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import { planStopPrice } from "@/components/plan/planStopPrice";
+import { stopZoneEstimate } from "@/components/plan/usePlanPriceAbsence";
 import type { DraftStop } from "@/components/plan/PlanComposer";
 import { planDrinkName, planStopDrinkPence } from "@/lib/planStopDrinkPrice";
 import { routePriceLabel, routePriceTotals } from "@/lib/planRouteView";
+import { planVenueOptions } from "@/lib/planVenueOptions";
+import { zonePintIndexFromSlimPayload } from "@/lib/zonePriceEstimate";
 
 const listedPint = { pence: 590, sourceLabel: "Menu", sourceUrl: null, observedAt: "2026-11-02" };
 const wineEvidence = {
@@ -57,5 +60,25 @@ describe("the plan total", () => {
     expect(routePriceLabel(routePriceTotals([590, null, 420]))).toBe("£10.10 for 2 priced stops");
     expect(routePriceLabel(routePriceTotals([590, null]))).toBe("£5.90 for 1 priced stop");
     expect(routePriceLabel(routePriceTotals([null, null]))).toBeNull();
+  });
+});
+
+describe("a stop with no recorded price", () => {
+  it("shows the estimate the pub sheet shows, not the zone median", () => {
+    const priced = Array.from({ length: 12 }, (_, index) => ({
+      id: `priced-${index}`, name: `Priced ${index}`, kind: "pub", zone: 1, cheapestPrice: 6.35,
+    }));
+    const harp = {
+      id: "harp", name: "The Harp", kind: "pub", zone: 1, cheapestPrice: null, hasRecordedPrice: false,
+      estimate: { priceGbp: 6.7, basis: "nearby:0.8", sampleSize: 64, computedAt: "2026-12-06T16:05:28.000Z" },
+    };
+    const lyric = { id: "lyric", name: "The Lyric", kind: "pub", zone: 1, cheapestPrice: null, hasRecordedPrice: false };
+    const rows = [...priced, harp, lyric];
+    const zoneIndex = zonePintIndexFromSlimPayload(rows, "2026-12-06T16:05:28.000Z");
+    const venues = new Map(planVenueOptions(rows).map((venue) => [venue.id, venue]));
+    const stop = (venueId: string) => ({ venueId, venueName: venueId }) as DraftStop;
+
+    expect(stopZoneEstimate(stop("harp"), venues.get("harp"), zoneIndex)).toMatchObject({ pence: 670, stamp: { text: "£6.70" } });
+    expect(stopZoneEstimate(stop("lyric"), venues.get("lyric"), zoneIndex)).toMatchObject({ pence: 635, stamp: { text: "£6.35" } });
   });
 });

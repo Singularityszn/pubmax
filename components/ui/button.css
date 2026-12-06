@@ -132,8 +132,8 @@
   justify-content: flex-start;
 }
 
-/* shape="pill": a circular icon control (owner ruling 2026-07-23) and an
-   action drawn as the prototype's full pill. */
+/* The pill shape: a circular icon control, and an action that floats on the
+   map's glass (#3913). */
 .uiButton--pill {
   border-radius: var(--radius-pill);
 }
