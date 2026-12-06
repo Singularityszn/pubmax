@@ -57,6 +57,7 @@ import { fileURLToPath } from "node:url";
 
 import {
   bundleDrinkFieldsFromPrintedName,
+  listingBundleDrinkFields,
 } from "@/lib/bundleDrinkFields";
 import { isDemoDrinkProvenance } from "@/lib/drinks";
 import { GUINNDEX_PUBLISHER, GUINNDEX_SOURCE_ID } from "@/lib/harvest/guinndex";
@@ -69,6 +70,7 @@ import {
 } from "@/lib/harvest/sourcePolicy";
 import { pageNamesAnotherBranch } from "@/lib/harvest/ukPriceCrawl";
 import { ESTIMATE_DRINK_CATEGORIES, estimateForPub } from "@/lib/priceEstimate";
+import { isStatedLivePintBundleRow } from "@/lib/priceRowEligibility.mjs";
 import { normalizeSiteHarvestLedgerRow } from "@/lib/siteHarvestLedgerCore";
 import { estimateBaselines } from "@/lib/priceEstimateBaselines";
 import { loadUkEstimateModel } from "./lib/loadUkEstimateModel.mjs";
@@ -335,7 +337,8 @@ export async function collectRows(report, computedAt) {
   }
 
   // --- lane 3: third parties' price listings, each under its own exception --
-  const baselineDays = ownReadingDays(held.values(), curatedBaselineDays());
+  const slimRows = existsSync(LONDON_SLIM) ? read(LONDON_SLIM).rows : [];
+  const baselineDays = ownReadingDays(held.values(), curatedBaselineDays(slimRows));
   const leftDays = operatorLeftDays();
   for (const { file, listing } of LISTING_PACKS) {
     if (!existsSync(file)) continue;
@@ -503,12 +506,14 @@ export function ownReadingKey(venueId, category) {
 /**
  * The newest day each venue's own prices of each drink category were read:
  * the curated pint on record, or any listed row the pub's own site or a
- * reviewed publish gave. Keyed by `ownReadingKey`.
+ * reviewed publish gave. A beer row counts only when it states a live pint, so a
+ * food line or a bottle filed as beer never hides a listed pint. Keyed by `ownReadingKey`.
  */
 export function ownReadingDays(heldRows, curatedDays) {
   const days = new Map(curatedDays);
   for (const row of heldRows) {
     if (row.standing !== "listed" || (row.lane !== "site-harvest" && row.lane !== "drink-price-update")) continue;
+    if (row.category === "beer" && !isStatedLivePintBundleRow(row)) continue;
     const day = typeof row.observedAt === "string" ? row.observedAt.slice(0, 10) : "";
     const key = ownReadingKey(row.venueId, row.category);
     if (day && !(days.get(key) >= day)) days.set(key, day);
@@ -536,11 +541,13 @@ function operatorLeftDays() {
   return days;
 }
 
-/** The day each curated venue's own pint price on record was read. */
-function curatedBaselineDays() {
-  const slim = existsSync(LONDON_SLIM) ? read(LONDON_SLIM) : null;
+const LISTING_PUBLISHERS = new Set(LISTING_PACKS.map(({ listing }) => listing.publisher));
+
+/** The day each curated venue's own pint on record was read. A listing-given slim pint is not the pub's reading, so a second build reads the same baseline. */
+export function curatedBaselineDays(slimRows) {
   const days = new Map();
-  for (const row of Array.isArray(slim?.rows) ? slim.rows : []) {
+  for (const row of Array.isArray(slimRows) ? slimRows : []) {
+    if (LISTING_PUBLISHERS.has(row?.priceSource)) continue;
     if (typeof row?.id === "string" && typeof row.priceObservedAt === "string") {
       days.set(ownReadingKey(row.id, "beer"), row.priceObservedAt.slice(0, 10));
     }
@@ -618,7 +625,7 @@ export function addListingSiteRows(
       basis: null,
       sampleSize: null,
       ...(typeof row.servingSize === "string" ? { servingSize: row.servingSize } : {}),
-      ...bundleDrinkFieldsFromPrintedName(row.drinkLabel ?? null, category),
+      ...listingBundleDrinkFields(row, category),
     });
   }
 }

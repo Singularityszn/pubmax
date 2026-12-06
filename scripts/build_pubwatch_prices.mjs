@@ -3,6 +3,7 @@
 //
 //   npm run build:pubwatch-prices -- --collect     read the site, then build
 //   npm run build:pubwatch-prices                  build from the cache only
+//   npm run build:pubwatch-prices -- --recheck     reread the committed pack's rows
 //
 // THE REGISTRY IS THE PERMISSION. Every URL comes from `openDataSourceUrl` with
 // the `pubwatch-uk` row (lib/harvest/sourceRegistry.ts), so no URL here names a
@@ -28,6 +29,7 @@ import { fileURLToPath } from "node:url";
 import {
   PUBWATCH_PUBLISHER,
   PUBWATCH_SOURCE_ID,
+  publishablePubWatchRows,
   pubWatchPriceRows,
   pubWatchVenueRef,
   readPubWatchVenue,
@@ -149,8 +151,28 @@ export function buildPubWatchPack(cached, origin) {
   };
 }
 
+/**
+ * The committed pack with the reading rules applied again to its own rows. It
+ * reads nothing, so a rule change reaches the pack when no cache is present.
+ * A fact the pack never kept, such as a wine's colour, waits for a collect.
+ */
+export function recheckPubWatchPack(pack) {
+  const rows = publishablePubWatchRows(Array.isArray(pack?.rows) ? pack.rows : []);
+  return {
+    ...pack,
+    counts: { ...pack.counts, pricedPages: new Set(rows.map((row) => row.sourceUrl)).size, rows: rows.length },
+    rows,
+  };
+}
+
 async function main() {
   const log = (line) => console.log(`[pubwatch] ${line}`);
+  if (process.argv.includes("--recheck")) {
+    const pack = recheckPubWatchPack(JSON.parse(readFileSync(OUT_FILE, "utf8")));
+    writeFileSync(OUT_FILE, `${JSON.stringify(pack, null, 2)}\n`);
+    log(`${pack.rows.length} row(s) kept in ${path.relative(ROOT, OUT_FILE)}`);
+    return;
+  }
   if (process.argv.includes("--collect")) {
     try {
       log(JSON.stringify(await collect(log)));
