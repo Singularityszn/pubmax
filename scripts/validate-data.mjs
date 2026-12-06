@@ -2130,10 +2130,7 @@ function validateUkBaseManifestShape(manifest) {
   const errors = [];
   const shards = Array.isArray(manifest.shards) ? manifest.shards : [];
   if (shards.length === 0) errors.push("manifest lists no shards");
-  if (manifest.estimateComputedAt !== undefined &&
-    (typeof manifest.estimateComputedAt !== "string" || !Number.isFinite(Date.parse(manifest.estimateComputedAt)))) {
-    errors.push("manifest estimateComputedAt must be an ISO timestamp");
-  }
+  if (manifest.estimateComputedAt !== undefined && (typeof manifest.estimateComputedAt !== "string" || !Number.isFinite(Date.parse(manifest.estimateComputedAt)))) errors.push("manifest estimateComputedAt must be an ISO timestamp");
   const urlPrefix =
     typeof manifest.urlPrefix === "string" &&
     /^\/data\/uk_base\/packs\/[a-f0-9]{16}\/$/.test(manifest.urlPrefix)
@@ -2142,7 +2139,6 @@ function validateUkBaseManifestShape(manifest) {
   if (!urlPrefix) errors.push("manifest has no usable shard URL prefix");
   return { errors, shards, urlPrefix };
 }
-
 function validateUkBasePayloadBudgets(manifestRaw, jsonFiles) {
   const manifestErrors = [];
   const manifestBytes = Buffer.byteLength(manifestRaw);
@@ -2253,11 +2249,7 @@ function validateUkBaseShardEstimates(shard, body, rowCount, manifestEstimateCom
   const errors = [];
   for (const [index, estimate] of body.estimates.entries()) {
     if (estimate === null) continue;
-    if (isMalformedUkBaseEstimate(
-      estimate,
-      body.estimateBases[estimate?.[1]],
-      body.estimateComputedAt ?? manifestEstimateComputedAt,
-    )) {
+    if (isMalformedUkBaseEstimate(estimate, body.estimateBases[estimate?.[1]], body.estimateComputedAt ?? manifestEstimateComputedAt)) {
       errors.push(`shard "${shard.id}": invalid estimate at row ${index}`);
     }
   }
