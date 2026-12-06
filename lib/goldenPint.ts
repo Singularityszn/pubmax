@@ -7,10 +7,14 @@ import { venueBundlePrices, venuePriceLane, venuePriceLaneObservedGbp, venueSour
 import type { Venue } from "@/lib/venues";
 import type { ZonePintIndex } from "@/lib/zones";
 
-export type GoldenPintSignals = ReadonlyMap<
-  string,
-  { latestContributorPrice: number | null; latestContributorAt?: number | null; pintTrust?: PintTrustState }
->;
+type GoldenPintSignal = {
+  latestContributorPrice: number | null;
+  latestContributorAt?: number | null;
+  pintTrust?: PintTrustState;
+  communityCorroborated?: boolean;
+};
+
+export type GoldenPintSignals = ReadonlyMap<string, GoldenPintSignal>;
 
 export type MapBestPintInput = {
   /** The drink lens's figures, or null on the pint lane. */
@@ -36,6 +40,13 @@ function dayOf(at: string | number | null | undefined): string | null {
   return Number.isFinite(ms) ? londonDayKey(ms) : null;
 }
 
+/** A community figure answers for itself. Otherwise the Pint Drop lane's trust does. */
+function contributorTrusted(signal: GoldenPintSignal | undefined): boolean {
+  if (!signal) return false;
+  if (signal.communityCorroborated !== undefined) return signal.communityCorroborated;
+  return signal.pintTrust !== undefined && PINT_TRUST_PIN_PAINT[signal.pintTrust] === "authority";
+}
+
 /**
  * The figure a pin prints, when it was priced on today's London calendar day.
  * A drinker's figure counts only once a second drinker or the server confirmed
@@ -56,8 +67,8 @@ function todayFigureFor(input: MapBestPintInput, now: Date): (venue: Venue) => n
     let at: string | number | null | undefined;
     switch (lane.lane) {
       case "contributor":
-        if (!signal?.pintTrust || PINT_TRUST_PIN_PAINT[signal.pintTrust] !== "authority") return null;
-        at = signal.latestContributorAt;
+        if (!contributorTrusted(signal)) return null;
+        at = signal?.latestContributorAt;
         break;
       case "listed":
         at = lane.listed.observedAt;

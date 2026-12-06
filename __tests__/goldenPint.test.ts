@@ -68,6 +68,10 @@ describe("mapBestPint", () => {
     expect(best(venues, { signals: lone })).toMatchObject({ venueId: "menu", golden: true });
     const noTrustRead: GoldenPintSignals = new Map([["logged", { latestContributorPrice: 3.5, latestContributorAt: at }]]);
     expect(best(venues, { signals: noTrustRead })).toMatchObject({ venueId: "menu", golden: true });
+    const loneReport: GoldenPintSignals = new Map([
+      ["logged", { latestContributorPrice: 3.5, latestContributorAt: at, pintTrust: "confirmed", communityCorroborated: false }],
+    ]);
+    expect(best(venues, { signals: loneReport })).toMatchObject({ venueId: "menu", golden: true });
   });
 
   it("crowns a drinker's price that a second drinker or the server confirmed today", () => {
@@ -77,6 +81,8 @@ describe("mapBestPint", () => {
       const signals: GoldenPintSignals = new Map([["logged", { latestContributorPrice: 3.5, latestContributorAt: at, pintTrust }]]);
       expect(best(venues, { signals })).toMatchObject({ venueId: "logged", priceGbp: 3.5, golden: true });
     }
+    const community: GoldenPintSignals = new Map([["logged", { latestContributorPrice: 3.5, latestContributorAt: at, communityCorroborated: true }]]);
+    expect(best(venues, { signals: community })).toMatchObject({ venueId: "logged", priceGbp: 3.5, golden: true });
   });
 
   it("does not crown a confirmed price logged yesterday", () => {

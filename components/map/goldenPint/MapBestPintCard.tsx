@@ -8,6 +8,7 @@ import { drinkLaneNoun } from "@/lib/drinkLanes";
 import type { DrinkCategory } from "@/lib/drinks";
 import { mapBestPint, type GoldenPintSignals } from "@/lib/goldenPint";
 import type { MapLensPrice } from "@/lib/mapExperienceLens";
+import { useLondonDay } from "@/lib/useLondonDay";
 import { formatPrice, type Venue } from "@/lib/venues";
 import type { ZonePintIndex } from "@/lib/zones";
 
@@ -37,9 +38,11 @@ export default function MapBestPintCard({
   drink: DrinkCategory;
   onOpen: (venueId: string) => void;
 }) {
+  // The crown is today's, so a new London day picks again with no other change.
+  const day = useLondonDay();
   const best = useMemo(
-    () => mapBestPint(venues, { lensPrices, signals, zoneIndex, favoriteBeerId: null }),
-    [venues, lensPrices, signals, zoneIndex],
+    () => (day ? mapBestPint(venues, { lensPrices, signals, zoneIndex, favoriteBeerId: null }) : null),
+    [day, venues, lensPrices, signals, zoneIndex],
   );
   const goldenVenueId = best?.golden ? best.venueId : null;
   if (!best) return null;
