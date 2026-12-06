@@ -99,13 +99,17 @@ export function markPubmaxTiming(name: PubmaxPerformanceMark): void {
  * Code that no first pin needs loads here, so it never shares the network with
  * the pins. Returns a cancel.
  */
+// Where the browser has no idle callback (Safari), the panels wait this long so
+// they do not share the frame that shows the pins.
+const IDLE_FALLBACK_MS = 2000;
+
 export function afterPinsVisible(run: () => void): () => void {
   if (typeof window === "undefined") return () => {};
   let idle: number | undefined;
   let timer: number | undefined;
   const schedule = () => {
     if (typeof window.requestIdleCallback === "function") idle = window.requestIdleCallback(run, { timeout: 2000 });
-    else timer = window.setTimeout(run, 0);
+    else timer = window.setTimeout(run, IDLE_FALLBACK_MS);
   };
   const shown = typeof performance !== "undefined" && performance.getEntriesByName?.(PINS_VISIBLE_EVENT).length > 0;
   if (shown) schedule();
