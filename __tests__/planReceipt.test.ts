@@ -3,11 +3,11 @@ import { describe, expect, it } from "vitest";
 import { planReceipt } from "@/lib/planReceipt";
 
 const stops = [{ venueName: "The Lamb" }, { venueName: "The Harp" }, { venueName: "The Cross Keys" }];
-const link = "https://pubmaxxing.com/plan/6ab5ca40-836b-4970-9477-d1779fdd31ab";
+const site = "https://pubmaxxing.com";
 
 describe("the Round Receipt", () => {
   it("prices every stop in the plan's drink and totals a head", () => {
-    const receipt = planReceipt({ title: "Covent Garden crawl", drinkName: "Pints", stops, prices: [620, 580, 700], link });
+    const receipt = planReceipt({ title: "Covent Garden crawl", drinkName: "Pints", stops, prices: [620, 580, 700], site });
     expect(receipt.rows).toEqual([
       { label: "1 The Lamb", price: "£6.20" },
       { label: "2 The Harp", price: "£5.80" },
@@ -21,7 +21,7 @@ describe("the Round Receipt", () => {
   });
 
   it("says No price yet for an unpriced stop and counts only the priced stops", () => {
-    const receipt = planReceipt({ title: "Wine night", drinkName: "Wine", stops, prices: [550, null, 600], link });
+    const receipt = planReceipt({ title: "Wine night", drinkName: "Wine", stops, prices: [550, null, 600], site });
     expect(receipt.rows[1]).toEqual({ label: "2 The Harp", price: "No price yet" });
     expect(receipt.total).toEqual({ label: "2 priced stops", price: "£11.50" });
     expect(receipt.cheapest).toBe("The Lamb");
@@ -29,7 +29,7 @@ describe("the Round Receipt", () => {
   });
 
   it("never invents a total or a cheapest stop", () => {
-    const receipt = planReceipt({ title: "Gin night", drinkName: "Gin", stops, prices: [null, null, null], link });
+    const receipt = planReceipt({ title: "Gin night", drinkName: "Gin", stops, prices: [null, null, null], site });
     expect(receipt.total).toEqual({ label: "No prices yet", price: null });
     expect(receipt.cheapest).toBeNull();
     expect(receipt.summary).toBe("Gin night: 3 stops, no prices yet.");

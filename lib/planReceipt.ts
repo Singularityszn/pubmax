@@ -15,7 +15,8 @@ export type PlanReceipt = {
   rows: { label: string; price: string }[];
   total: { label: string; price: string | null };
   cheapest: string | null;
-  link: string;
+  /** The site's origin. A receipt never carries a plan or invite link. */
+  site: string;
   /** One sentence for the image's alt text and the share text. */
   summary: string;
 };
@@ -25,7 +26,7 @@ export function planReceipt(input: {
   drinkName: string;
   stops: readonly { venueName: string }[];
   prices: readonly (number | null)[];
-  link: string;
+  site: string;
 }): PlanReceipt {
   const totals = routePriceTotals(input.prices);
   const rows = input.stops.map((stop, index) => {
@@ -48,7 +49,7 @@ export function planReceipt(input: {
     rows,
     total,
     cheapest,
-    link: input.link,
+    site: input.site,
     summary: `${input.title}: ${stopCount}, ${routePriceLabel(totals) ?? NO_PRICES_YET.toLowerCase()}.`,
   };
 }

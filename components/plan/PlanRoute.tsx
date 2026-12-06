@@ -183,7 +183,7 @@ export default function PlanRoute({
           </p>
         ) : null}
         {receiptTitle && stops.length > 0 ? (
-          <PlanReceipt title={receiptTitle} drinkName={drinkName} stops={stops} prices={prices} planId={planId} />
+          <PlanReceipt title={receiptTitle} drinkName={drinkName} stops={stops} prices={prices} />
         ) : null}
       </div>
     </div>
