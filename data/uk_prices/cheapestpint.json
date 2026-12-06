@@ -5,10 +5,9 @@
   "counts": {
     "pagesRead": 1369,
     "pricedPages": 1264,
-    "matchedPubs": 1027,
-    "rows": 1027,
+    "matchedPubs": 1029,
+    "rows": 1029,
     "undatedRows": 2252,
-    "leftWetherspoon": 2,
     "unmatched": {
       "no-identity": 0,
       "no-venue": 232,
@@ -1585,6 +1584,16 @@
       "servingSize": "Pint",
       "priceGbp": 6.2,
       "observedAt": "2024-02-28"
+    },
+    {
+      "venueId": "venue-60y3sa",
+      "venueName": "The Coronet",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/the-coronet---jd-wetherspoon,-holloway-road,-london,-uk",
+      "category": "beer",
+      "drinkLabel": "Carling",
+      "servingSize": "Pint",
+      "priceGbp": 2.78,
+      "observedAt": "2023-02-27"
     },
     {
       "venueId": "venue-6bh8l6",
@@ -7595,6 +7604,16 @@
       "servingSize": "Pint",
       "priceGbp": 5.7,
       "observedAt": "2024-02-28"
+    },
+    {
+      "venueId": "venue-uk-w186004389",
+      "venueName": "The Savoy",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/the-savoy-(wetherspoon),-swindon,-sn1-1jl,-uk",
+      "category": "beer",
+      "drinkLabel": "Brains",
+      "servingSize": "Pint",
+      "priceGbp": 2.63,
+      "observedAt": "2023-12-03"
     },
     {
       "venueId": "venue-uk-w186608067",

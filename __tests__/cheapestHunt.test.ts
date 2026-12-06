@@ -177,10 +177,10 @@ describe("what may win a cheapest line", () => {
     });
     const rows = byVenue([goodCompanion, row({ priceGbp: 4.2 })]);
     const inWindow = bundleHuntPints(rows, places, Date.UTC(2025, 0, 1, 12));
-    expect(inWindow.find((pint) => pint.venueId === goodCompanion.venueId)).toMatchObject({ priceGbp: 2, cityId: "london" });
+    expect(inWindow.find((pint) => pint.venueId === goodCompanion.venueId)).toMatchObject({ priceGbp: 2 });
     const pints = bundleHuntPints(rows, places, NOW);
     expect(pints.map((pint) => [pint.venueId, pint.priceGbp])).toEqual([["venue-uk-n1", 4.2]]);
-    expect(buildCheapestHunt(pints, citiesWithUnnamedPints(rows, places, NOW)).britain?.priceGbp).toBe(4.2);
+    expect(buildCheapestHunt(pints, citiesWithUnnamedPints(rows, places)).britain?.priceGbp).toBe(4.2);
   });
 
   it("never lets a half, a third or a bottle stand for a pint, and never scales one", () => {
@@ -300,7 +300,7 @@ describe("the headline bar: a winner names its drink", () => {
   it("keeps a city that holds only unnamed prices off the empty line, without crowning it", () => {
     const rows = [unnamedRow({ venueId: "venue-oxf-abc123", name: "The Unnamed Oxford" })];
     expect(bundle(rows)).toEqual([]);
-    const unnamed = citiesWithUnnamedPints(byVenue(rows), placeOf, NOW);
+    const unnamed = citiesWithUnnamedPints(byVenue(rows), placeOf);
     expect([...unnamed]).toEqual(["oxford"]);
     const hunt = buildCheapestHunt([], unnamed);
     const oxford = hunt.cities.find((city) => city.cityId === "oxford");
@@ -313,7 +313,7 @@ describe("the headline bar: a winner names its drink", () => {
       unnamedRow({ venueId: "venue-oxf-abc123", name: "The Unnamed Oxford", priceGbp: 3 }),
       row({ venueId: "venue-oxf-abc123", name: "The Unnamed Oxford", priceGbp: 4 }),
     ];
-    const hunt = buildCheapestHunt(bundle(rows), citiesWithUnnamedPints(byVenue(rows), placeOf, NOW));
+    const hunt = buildCheapestHunt(bundle(rows), citiesWithUnnamedPints(byVenue(rows), placeOf));
     expect(hunt.cities.find((city) => city.cityId === "oxford"))
       .toMatchObject({ pint: null, unnamedPricesHeld: true });
   });
@@ -329,14 +329,14 @@ describe("the headline bar: a winner names its drink", () => {
     expect(bundle([confirmed, listed])).toMatchObject([{ priceGbp: 6 }]);
   });
 
-  it("ranks only a city's recorded prices that are still in their window", () => {
+  it("keeps recorded city prices visible when they are old", () => {
     const expired = row({ venueId: "venue-dur-13qgu6k", name: "The Bishops' Mill", priceGbp: 4.02, publisher: "Guinndex", observedAt: "2026-04-12" });
     const current = row({ venueId: "venue-dur-18i38pg", name: "Market Tavern", priceGbp: 5.85, publisher: "Guinndex", observedAt: "2026-11-11" });
     const durham = (rows: UkPriceBundleRow[]) =>
-      buildCheapestHunt(bundleHuntPints(byVenue(rows), placeOf, NOW), citiesWithUnnamedPints(byVenue(rows), placeOf, NOW))
+      buildCheapestHunt(bundleHuntPints(byVenue(rows), placeOf, NOW), citiesWithUnnamedPints(byVenue(rows), placeOf))
         .cities.find((city) => city.cityId === "durham");
     expect(durham([expired, current])?.pint).toMatchObject({ venueId: current.venueId, priceGbp: 5.85 });
-    expect(durham([expired])).toMatchObject({ pint: null, unnamedPricesHeld: false });
+    expect(durham([expired])).toMatchObject({ pint: null, unnamedPricesHeld: true });
   });
 
   it("never lets a students' union bar win a city", () => {

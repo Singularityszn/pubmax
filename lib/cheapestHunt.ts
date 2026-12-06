@@ -127,9 +127,9 @@ export const HUNT_CITY_EMPTY_LINE = "No prices yet.";
 export const HUNT_CITY_EMPTY_ACTION = "Log the first one.";
 
 /**
- * What a city says when it holds published pint prices but none of them names
- * its pint, so none may stand as the city's cheapest (`huntRowNamesItsDrink`).
- * It is not "No prices yet", because that would be untrue of the city.
+ * What a city says when it holds published pint prices but none of them may
+ * stand as the city's cheapest (`citiesWithUnnamedPints`). It is not "No
+ * prices yet", because that would be untrue of the city.
  */
 export const HUNT_CITY_UNNAMED_LINE = "Prices listed.";
 export const HUNT_CITY_UNNAMED_ACTION = "Log yours.";
@@ -194,7 +194,7 @@ type HuntCityRow = {
   pint: HuntPint | null;
   /**
    * True when the city has no winner but DOES hold a published pint price that
-   * names no pint (`citiesWithUnnamedPints`), so its row may not say it has no
+   * cannot win (`citiesWithUnnamedPints`), so its row may not say it has no
    * prices.
    */
   unnamedPricesHeld: boolean;
@@ -459,16 +459,15 @@ export function bundleHuntPints(
 
 /**
  * The map cities where the bundle holds a published, dated pint price that
- * does NOT clear the headline bar. Such a city is not empty, so its row may
- * not say "No prices yet": it says that none of its prices names its pint.
+ * cannot win: one that does NOT clear the headline bar, or a listing past its
+ * window. Such a city is not empty, so its row may not say "No prices yet".
  */
 export function citiesWithUnnamedPints(
   byVenue: ReadonlyMap<string, readonly UkPriceBundleRow[]>,
   placeOf: HuntPlaceResolver,
-  now: number = Date.now(),
 ): Set<CityId> {
   const cities = new Set<CityId>();
-  for (const pint of bundlePubPints(byVenue, placeOf, false, now)) {
+  for (const pint of bundlePubPints(byVenue, placeOf, false, null)) {
     if (pint.cityId) cities.add(pint.cityId);
   }
   return cities;
@@ -478,12 +477,14 @@ function bundlePubPints(
   byVenue: ReadonlyMap<string, readonly UkPriceBundleRow[]>,
   placeOf: HuntPlaceResolver,
   namedOnly: boolean,
-  now: number,
+  now: number | null,
 ): HuntPint[] {
   const pints: HuntPint[] = [];
   for (const [venueId, all] of byVenue) {
     const pintRows = authoritativeBundleRows(all).filter(
-      (row) => isLivePintBundleRow(row) && !(row.standing === "listed" && listedPriceExpired(row.observedAt, now)),
+      (row) =>
+        isLivePintBundleRow(row) &&
+        !(now !== null && row.standing === "listed" && listedPriceExpired(row.observedAt, now)),
     );
     if (pintRows.length === 0) continue;
     const place = placeOf(venueId, pintRows);
@@ -608,7 +609,7 @@ export function huntCityPints(pints: readonly HuntPint[], cityId: CityId): HuntP
  */
 export function buildCheapestHunt(
   pints: readonly HuntPint[],
-  /** Cities holding a published pint price that names no pint (`citiesWithUnnamedPints`). */
+  /** Cities holding a published pint price that cannot win (`citiesWithUnnamedPints`). */
   unnamedPriceCities: ReadonlySet<CityId> = new Set(),
 ): CheapestHunt {
   const perPub = cheapestPerPub(pints);

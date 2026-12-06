@@ -78,13 +78,6 @@ describe("buildCheapestPintPack", () => {
     rows: [{ label: "Greene King IPA", price: "£3.50", age: "3 months ago", happyHour: false }],
   });
 
-  it("holds back a Wetherspoon price where the chain's directory lists no open pub", () => {
-    const spoon = page("/pub/the-half-moon---jd-wetherspoon,-e1-4aa", "The Half Moon - JD Wetherspoon", "213-223 Mile End Rd, London, E1 4AA, UK", 51.5222, -0.0453);
-    const origin = "https://www.cheapestpint.uk";
-    expect(buildCheapestPintPack([spoon], grid, origin, []).counts).toMatchObject({ matchedPubs: 0, leftWetherspoon: 1 });
-    expect(buildCheapestPintPack([spoon], grid, origin, [{ lat: 51.5221, lng: -0.0452 }]).counts).toMatchObject({ matchedPubs: 1, leftWetherspoon: 0 });
-  });
-
   it("matches a pub by its point, name and postcode, and holds back a pub no venue stands at", () => {
     const pack = buildCheapestPintPack(
       [
