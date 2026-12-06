@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
 
 import { venue } from "@/__tests__/helpers/conciergeVenue";
 import type { ConciergeVenue } from "@/lib/concierge/rank";
@@ -1822,11 +1823,20 @@ describe("venue_prices read availability", () => {
       expect(result.cards[0]?.note).toContain("couldn't read");
       expect(result.cards[0]?.note).not.toContain("No recorded pint");
     } else {
-      expect(estimate).toMatchObject({ basis: "zone_median" });
-      expect(Number.isFinite(estimate?.estimateGbp)).toBe(true);
-      expect(Number.isInteger(estimate?.sampleSize)).toBe(true);
-      expect(estimate?.sampleSize).toBeGreaterThan(0);
-      expect(result.answerHint).toContain(`pint £${estimate?.estimateGbp.toFixed(2)}.`);
+      const index = JSON.parse(readFileSync("public/data/venues_slim.json", "utf8")) as {
+        rows: { zone?: number; kind?: string | null; measure?: string | null; cheapestPint?: string; cheapestPrice?: number | null }[];
+      };
+      const pubs = index.rows.filter((row) => row.zone === 2 && (row.kind == null || row.kind === "pub")
+        && typeof row.cheapestPrice === "number" && Number.isFinite(row.cheapestPrice));
+      expect(pubs.every((row) => row.measure == null || row.measure === "pint")).toBe(true);
+      const pintLabels = new Set(["Guinness", "SHARP'S DOOM BAR", "NICHOLSON'S PALE ALE", "Ale & Bitter", "Lager", "Pale Ale & IPA", "FULLER’S LONDON PRIDE"]);
+      expect(pubs.every((row) => row.cheapestPint == null || pintLabels.has(row.cheapestPint))).toBe(true);
+      const prices = pubs.map((row) => row.cheapestPrice as number).sort((a, b) => a - b);
+      expect(prices.length).toBeGreaterThanOrEqual(10);
+      const middle = Math.floor(prices.length / 2);
+      const median = prices.length % 2 ? prices[middle]! : (prices[middle - 1]! + prices[middle]!) / 2;
+      expect(estimate).toMatchObject({ basis: "zone_median", estimateGbp: median, sampleSize: prices.length });
+      expect(result.answerHint).toContain(`pint £${median.toFixed(2)}.`);
       expect(result.answerHint).not.toMatch(/estimate|recorded pint|Zone 2/i);
     }
   });
