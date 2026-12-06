@@ -7,4 +7,3 @@ test("feedback ignores query strings and fragments", async ({ page }) => {
   expect(target.hash).toBe("");
   await expect(page.getByRole("main")).not.toContainText("private-example");
 });
-

@@ -141,4 +141,3 @@ test("a visible connection remains dismissible after its own choices expire", as
   expect(fixture.writes).toEqual([{ memberId: BEA, context: "friendship", action: "withdraw", consent: false }]);
   await expect(fixture.section.getByRole("button", { name: /Add @/ })).toHaveCount(0);
 });
-

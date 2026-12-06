@@ -132,7 +132,7 @@ test.describe(`venue sheet on ${COMMUNITY_SHEET_FIXTURE_MAP_PATH}`, () => {
     const sheet = page.locator(".venueInspector").first();
     await expect(sheet).toBeVisible({ timeout: 60_000 });
     await sheet.locator("summary", { hasText: "Price details" }).click();
-    const pill =sheet.locator('.trustPill[data-standing="estimate"]');
+    const pill = sheet.locator('.trustPill[data-standing="estimate"]');
     await expect(pill).toBeVisible({ timeout: 30_000 });
     await expect(pill).toHaveText("£6.50");
     await expectBand(page, pill, "expensive");
@@ -166,7 +166,7 @@ test.describe(`venue sheet on ${COMMUNITY_SHEET_FIXTURE_MAP_PATH}`, () => {
     expect(response?.status()).toBe(200);
 
     await page.locator(".venueInspector summary", { hasText: "Price details" }).first().click();
-    const chip =page.locator(`.venueInspector [data-pint-trust="logged-once"][data-venue-id="${VENUE_ID}"]`);
+    const chip = page.locator(`.venueInspector [data-pint-trust="logged-once"][data-venue-id="${VENUE_ID}"]`);
     await expect(chip).toBeVisible({ timeout: 60_000 });
     await expectBand(page, chip.locator(".priceBadge"), "cheap");
 

@@ -113,4 +113,3 @@ test("390px zone figures state their calculation and assignment basis", async ({
     ),
   ).toBeVisible();
 });
-
