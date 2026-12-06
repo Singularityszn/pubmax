@@ -22,6 +22,15 @@ describe("fair pint parity", () => {
       expect(rowsFromSlimPayload(compactFairPintPayload([pin, pin]))).toEqual([pin, pin]);
     }
   });
+  it("packs a listing pint's drink, publisher and day into one cell table, losslessly", () => {
+    const pin = (id: string, publisher: string) => ({
+      id, name: id, borough: "Camden", cheapestPrice: 6.5, cheapestPint: "Guinness", measure: "pint", priceSource: publisher, priceObservedAt: "2026-12-01",
+    });
+    const pins = [pin("a", "Guinndex"), pin("b", "Guinndex"), pin("c", "PubWatch UK"), { ...pin("d", "Guinndex"), measure: "half" }];
+    const packed = compactFairPintPayload(pins);
+    expect(rowsFromSlimPayload(packed)).toEqual(pins);
+    expect(JSON.stringify(packed.rows).match(/Guinndex|Guinness|2026-12-01/g)).toHaveLength(3);
+  });
   it("round trips boroughs on unpriced rows and still accepts unpacked cells", () => {
     const rows = [{ id: "unpriced", borough: "", cheapestPrice: null }, { id: "missing" }];
     expect(rowsFromSlimPayload(compactFairPintPayload(rows))).toEqual(rows);

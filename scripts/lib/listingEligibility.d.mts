@@ -1,0 +1,12 @@
+export declare function allowedListingUrl(
+  row: { sourceUrl?: unknown },
+  source: { access: { allowed: boolean } } | undefined,
+  host: string | null,
+  isAllowed: (url: string) => boolean,
+): URL | null;
+
+export declare function listingPredatesOperator(
+  row: { observedAt?: unknown },
+  url: URL,
+  leftOn: string | undefined,
+): boolean;

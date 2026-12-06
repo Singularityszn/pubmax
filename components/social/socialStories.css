@@ -62,7 +62,6 @@
 
 .socialStories__avatar img, .storyViewer__author img { width: 100%; height: 100%; object-fit: cover; }
 .socialStories__avatar--add { border-style: dashed; }
-.socialStories__retry { min-height: 44px; }
 
 .storyCompose {
   width: min(440px, calc(100% - 24px));

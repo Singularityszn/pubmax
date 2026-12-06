@@ -478,15 +478,6 @@ async function main() {
       const cell = pending.pop();
       const key = cellKey(cell.latIndex, cell.lonIndex, cell.grid);
       cell.rows.sort((a, b) => a[3] - b[3] || a[4] - b[4] || String(a[0]).localeCompare(String(b[0])));
-      const estimateBases = [];
-      const cellEstimates = cell.rows.map((row) => {
-        const estimate = estimates.get(row[5]) ?? estimates.get(`venue-uk-${row[0]}`);
-        if (!estimate) return null;
-        if (!estimateBases.includes(estimate.basis)) estimateBases.push(estimate.basis);
-        const value = [Math.round(estimate.priceGbp * 100), estimateBases.indexOf(estimate.basis), estimate.sampleSize, estimate.detail];
-        if (estimate.computedAt !== computedAt) value.push(estimate.computedAt.slice(0, 10));
-        return value;
-      });
       const listedPints = Object.fromEntries(cell.rows.flatMap(([ref, sourceName, address, lat, lng, curatedVenueId]) => {
         const prices = ukBasePriceRows(
           { id: `venue-uk-${ref}`, sourceName, address, lat, lng, curatedVenueId },
@@ -495,6 +486,16 @@ async function main() {
         const pint = currentBaseListedPint(prices);
         return pint ? [[ref, [Math.round(pint.priceGbp * 100), priceRowReadDay({ scraped_at_values: pint.observedAt })]]] : [];
       }));
+      const estimateBases = [];
+      const cellEstimates = cell.rows.map((row) => {
+        if (listedPints[row[0]]) return null;
+        const estimate = estimates.get(row[5]) ?? estimates.get(`venue-uk-${row[0]}`);
+        if (!estimate) return null;
+        if (!estimateBases.includes(estimate.basis)) estimateBases.push(estimate.basis);
+        const value = [Math.round(estimate.priceGbp * 100), estimateBases.indexOf(estimate.basis), estimate.sampleSize, estimate.detail];
+        if (estimate.computedAt !== computedAt) value.push(estimate.computedAt.slice(0, 10));
+        return value;
+      });
       const body = JSON.stringify({
         version: UK_BASE_SHARD_VERSION,
         cell: key,

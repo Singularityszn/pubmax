@@ -1,18 +1,50 @@
 /* The head of the Feed (app/social/SocialFeedLead.tsx): the Rank a pub card,
-   then tonight's plans from you and your mates. Solid cards, no coral: the
-   page's one coral is its Post action. Ink fills use the text colour, so they
-   turn light in the night theme instead of sinking into the card. */
+   the Post tile beside it, then tonight's plans from you and your mates. Solid
+   cards, no coral. Ink fills use the text colour, so they turn light in the
+   night theme instead of sinking into the card. */
 
 .socialFeedLead {
   display: grid;
   gap: var(--space-6);
 }
 
+.socialFeedLeadRow {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-3);
+}
+
+.socialPostTile {
+  flex: none;
+  min-width: 64px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font: inherit;
+  font-family: var(--font-display);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.socialPostTile:disabled {
+  color: var(--color-text-muted);
+  cursor: progress;
+}
+
+.socialRankCard:focus-visible,
+.socialPostTile:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+
 .socialRankCard {
   display: flex;
+  flex: 1;
   align-items: center;
   gap: var(--space-4);
-  width: 100%;
+  min-width: 0;
   padding: var(--space-4) var(--space-5);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-lg);

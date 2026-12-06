@@ -482,11 +482,14 @@ export default function SocialComposer({
   draftScope,
   onSaved,
   triggerLabel,
+  triggerClassName = "socialButton socialComposeOpen",
 }: {
   post?: SocialPostDTO;
   draftScope: string;
   onSaved: (post?: SocialPostDTO) => void;
   triggerLabel?: string;
+  /** The look of the compose door, where the host is not the Screen's primary slot. */
+  triggerClassName?: string;
 }) {
   const editing = Boolean(post);
   const draftKey = `pubmaxx:social-composer:v1:${draftScope}:${post?.id ?? "new"}`;
@@ -865,7 +868,7 @@ export default function SocialComposer({
           post, and the route may carry the mark once. */}
       <button
         ref={triggerRef}
-        className={editing ? "socialEditButton" : "socialButton socialComposeOpen"}
+        className={editing ? "socialEditButton" : triggerClassName}
         type="button"
         data-primary-action={editing ? undefined : ""}
         disabled={!draftReady}

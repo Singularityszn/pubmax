@@ -5,7 +5,8 @@ import { applySlimListingPrices } from "@/lib/slimListingPrices.mjs";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import type { SlimVenue } from "@/lib/venuesSlim";
 import { buildPubWatchPack, recheckPubWatchPack } from "../scripts/build_pubwatch_prices.mjs";
-import { addListingSiteRows, curatedBaselineDays, osmPubIdentities, ownReadingDays, ownReadingKey } from "../scripts/build_uk_price_bundle.mjs";
+import { addListingSiteRows, curatedBaselineDays, osmPubIdentities } from "../scripts/build_uk_price_bundle.mjs";
+import { ownReadingDays, ownReadingKey } from "../scripts/lib/ownReadings.mjs";
 
 const stamp = (day: string) =>
   `<td class="num small"><span class="badge badge-yellow">PubWatch UK Sourced</span> <span class="muted">${day}</span></td>`;
@@ -171,9 +172,8 @@ describe("buildPubWatchPack", () => {
 describe("addListingSiteRows for PubWatch UK", () => {
   function run(rows: Record<string, unknown>[], baselineDays = new Map<string, string>()) {
     const pushed: UkPriceBundleRow[] = [];
-    const report = { droppedRefusedHost: 0, droppedUnresolvedVenue: 0, droppedOlderThanOnRecord: 0, droppedOtherBranch: 0 };
-    addListingSiteRows(rows, {
-      listing: { sourceId: "pubwatch-uk", publisher: "PubWatch UK" },
+    const report = { droppedRefusedHost: 0, droppedUnresolvedVenue: 0, droppedOlderThanOnRecord: 0, droppedReadDatedOnPriced: 0, droppedReadDatedUnsourced: 0, droppedOtherBranch: 0 };
+    addListingSiteRows([{ listing: { sourceId: "pubwatch-uk", publisher: "PubWatch UK" }, rows }], {
       owners: new Map([["n9", "venue-curated-nine"]]),
       servedRefs: new Set(["n9"]),
       baselineDays,
