@@ -93,6 +93,10 @@ begin
 end;
 $$;
 
+-- When a member's account was deleted. A Round splits a spend only among members
+-- who had joined and had not left when it was logged.
+alter table public.round_members add column if not exists departed_at timestamptz;
+
 -- The Story departure facts, one row per deleted account, in the ledger's shape.
 insert into public.deleted_account_records
   (account_user_id, deleted_at, category, source_table, source_id, row_data)
@@ -466,6 +470,7 @@ declare
   v_handles text[];
   v_alias text := 'x' || substr(md5(random()::text || clock_timestamp()::text || old.id::text), 1, 20);
   v_marker text;
+  v_round_markers jsonb;
   v_actor text;
   v_member_ids uuid[];
   v_shared record;
@@ -749,15 +754,28 @@ begin
         delete from public.rounds where id = v_shared.id;
         continue;
       end if;
-      v_marker := 'x' || substr(md5(random()::text || clock_timestamp()::text || v_shared.id::text), 1, 20);
-      insert into public.retired_handles(handle) values (v_marker);
-      delete from public.round_members m where m.round_id = v_shared.id and lower(m.handle) = any(v_handles)
-        and m.id <> (select m2.id from public.round_members m2 where m2.round_id = v_shared.id and lower(m2.handle) = any(v_handles) order by m2.joined_at, m2.id limit 1);
-      update public.rounds set created_by_handle = v_marker, title = '' where id = v_shared.id and lower(created_by_handle) = any(v_handles);
-      update public.round_members set handle = v_marker where round_id = v_shared.id and lower(handle) = any(v_handles);
-      update public.round_stops set added_by_handle = v_marker where round_id = v_shared.id and lower(added_by_handle) = any(v_handles);
-      update public.round_spends set payer_handle = case when lower(payer_handle) = any(v_handles) then v_marker else payer_handle end,
-        recorded_by_handle = case when lower(recorded_by_handle) = any(v_handles) then v_marker else recorded_by_handle end
+      -- Each handle the person used in this Round gets its own marker, so a person
+      -- who joined under two handles keeps two member rows and every share stays.
+      select coalesce(jsonb_object_agg(h, 'x' || substr(md5(random()::text || clock_timestamp()::text || v_shared.id::text || h), 1, 20)), '{}'::jsonb)
+        into v_round_markers
+        from (select distinct h from (
+          select lower(created_by_handle) as h from public.rounds where id = v_shared.id
+          union all select lower(handle) from public.round_members where round_id = v_shared.id
+          union all select lower(added_by_handle) from public.round_stops where round_id = v_shared.id
+          union all select lower(payer_handle) from public.round_spends where round_id = v_shared.id
+          union all select lower(recorded_by_handle) from public.round_spends where round_id = v_shared.id
+        ) used where h = any(v_handles)) handles;
+      insert into public.retired_handles(handle)
+      select value from jsonb_each_text(v_round_markers) on conflict do nothing;
+      update public.rounds set created_by_handle = v_round_markers ->> lower(created_by_handle), title = ''
+       where id = v_shared.id and lower(created_by_handle) = any(v_handles);
+      update public.round_members set handle = v_round_markers ->> lower(handle), departed_at = now()
+       where round_id = v_shared.id and lower(handle) = any(v_handles);
+      update public.round_stops set added_by_handle = v_round_markers ->> lower(added_by_handle)
+       where round_id = v_shared.id and lower(added_by_handle) = any(v_handles);
+      update public.round_spends
+         set payer_handle = coalesce(v_round_markers ->> lower(payer_handle), payer_handle),
+             recorded_by_handle = coalesce(v_round_markers ->> lower(recorded_by_handle), recorded_by_handle)
        where round_id = v_shared.id and (lower(payer_handle) = any(v_handles) or lower(recorded_by_handle) = any(v_handles));
     end loop;
   if v_profile_id is not null then

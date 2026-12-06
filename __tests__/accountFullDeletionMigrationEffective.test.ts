@@ -18,6 +18,7 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { splitRoundTab } from "@/lib/splitRoundTab";
 
 import {
   asBrowserRole,
@@ -297,7 +298,13 @@ describe.skipIf(skipReason)("0306: deleting an account deletes the profile and e
       expect(count(`select count(*) from public.conversation_members where conversation_id = 'd0000000-0000-4000-8000-0000000000a1' and handle like 'x%'`)).toBe(1);
       expect(count(`select count(*) from public.rounds where id = 'd0000000-0000-4000-8000-0000000000b0' and title = ''`)).toBe(1);
       expect(scalar(`select row_data->>'title' from public.deleted_account_records where source_table = 'rounds' and source_id = 'd0000000-0000-4000-8000-0000000000b0'`)).toBe('Round');
-      expect(count(`select count(*) from public.round_members where round_id = 'd0000000-0000-4000-8000-0000000000b0' and handle like 'x%'`)).toBe(1);
+      // The leaver joined under two handles, so two member rows stay, each with its own marker.
+      expect(count(`select count(distinct handle) from public.round_members where round_id = 'd0000000-0000-4000-8000-0000000000b0' and handle like 'x%'`)).toBe(2);
+      const members = JSON.parse(scalar(`select json_agg(json_build_object('handle', handle, 'joinedAt', joined_at)) from public.round_members where round_id = 'd0000000-0000-4000-8000-0000000000b0'`));
+      const spends = JSON.parse(scalar(`select json_agg(json_build_object('id', id, 'payerHandle', payer_handle, 'recordedAt', recorded_at, 'totalPence', total_pence)) from public.round_spends where round_id = 'd0000000-0000-4000-8000-0000000000b0'`));
+      expect(splitRoundTab(members, spends)?.people.find(({ handle }) => handle === 'stayer305')?.sharePence).toBe(400);
+      expect(count(`select count(*) from public.round_members where round_id = 'd0000000-0000-4000-8000-0000000000b0' and handle like 'x%' and departed_at is not null`)).toBe(2);
+      expect(count(`select count(*) from public.round_members where round_id = 'd0000000-0000-4000-8000-0000000000b0' and handle = 'stayer305' and departed_at is null`)).toBe(1);
       expect(count(`select count(distinct case when handle_a = 'stayer305' then handle_b else handle_a end) from public.conversations where id in ('d0000000-0000-4000-8000-0000000000a0', 'd0000000-0000-4000-8000-0000000000a7')`)).toBe(2);
       expect(count(`select count(*) from public.plan_constraints where id = 'd0000000-0000-4000-8000-0000000000c0'`)).toBe(0);
       expect(count(`select count(*) from public.plan_constraints where id = 'd0000000-0000-4000-8000-0000000000c3' and value = 'stayer constraint' and resolution_evidence is null`)).toBe(1);
