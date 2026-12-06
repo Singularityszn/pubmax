@@ -1,5 +1,6 @@
 import {
   canReplaceEstimate,
+  drivesMap,
   mapPintOf,
   marksMapProvisionally,
   type CommunityPrice,
@@ -45,14 +46,10 @@ function estimateReplacer(
  * colour, list rows and the sheet. Pure: returns a NEW map, never mutates the
  * input. Returns the input untouched when there is nothing to merge - or when
  * nothing on offer has earned the map - so the common case allocates nothing.
- *
- * `now` is a parameter rather than a `Date.now()` read inside the loop so the
- * age gate is testable and one render can never date two venues differently.
  */
 export function mergeCommunityPriceSignals<S extends PricedVenueSignal>(
   signals: Map<string, S>,
   communityPrices: Map<string, CommunityPrice>,
-  now: number = Date.now(),
   venues: readonly RecordedPriceFields[] = [],
   zoneIndex?: Pick<ZonePintIndex, "recordedPintVenueIds"> | null,
 ): Map<string, S> {
@@ -64,12 +61,12 @@ export function mergeCommunityPriceSignals<S extends PricedVenueSignal>(
     // projection, but this seam itself must reject every non-pint category so
     // a future caller cannot route a soft drink into pint colour or buckets.
     if (price.drinkCategory !== "beer") continue;
-    // What the map paints is the category's best-corroborated in-window figure
+    // What the map paints is the category's newest corroborated figure
     // (mapCandidateOf), not the freshest report - so a lone fresh disagreement
     // can neither repaint the map nor un-paint a corroborated price. The sheet
     // keeps showing the freshest row for itself, standing note and all.
     const existing = (merged ?? signals).get(venueId);
-    const candidate = mapPintOf(price, () => replacesEstimate(venueId, existing), now);
+    const candidate = mapPintOf(price, () => replacesEstimate(venueId, existing));
     if (!candidate) continue;
     const dropAt = existing?.latestContributorAt;
     // Only step aside for a Pint Drop we KNOW is newer. An unknown drop age
@@ -80,6 +77,7 @@ export function mergeCommunityPriceSignals<S extends PricedVenueSignal>(
       ...(existing ?? ({ hasPintDrops: false, latestContributorPrice: null } as S)),
       latestContributorPrice: candidate.priceGbp,
       latestContributorAt: candidate.submittedAt,
+      communityCorroborated: drivesMap(candidate),
     });
   }
   return merged ?? signals;
@@ -112,7 +110,7 @@ export function provisionalVenueIdsFromKey(key: string): ReadonlySet<string> {
 }
 
 /**
- * The venues wearing a PROVISIONAL mark: at least one in-window pint report
+ * The venues wearing a PROVISIONAL mark: at least one pint report
  * that has not yet earned the map.
  *
  * A SECOND, deliberately separate seam from the merge above, and the reason the
@@ -128,7 +126,6 @@ export function provisionalVenueIdsFromKey(key: string): ReadonlySet<string> {
  */
 export function provisionalCommunityPriceVenueIds(
   communityPrices: Map<string, CommunityPrice>,
-  now: number = Date.now(),
   signals: ReadonlyMap<string, PricedVenueSignal> = new Map(),
   venues: readonly RecordedPriceFields[] = [],
   zoneIndex?: Pick<ZonePintIndex, "recordedPintVenueIds"> | null,
@@ -137,7 +134,7 @@ export function provisionalCommunityPriceVenueIds(
   const replacesEstimate = estimateReplacer(venues, zoneIndex);
   let pending: Set<string> | null = null;
   for (const [venueId, price] of communityPrices) {
-    if (!marksMapProvisionally(price, now, () => replacesEstimate(venueId, signals.get(venueId)))) continue;
+    if (!marksMapProvisionally(price, () => replacesEstimate(venueId, signals.get(venueId)))) continue;
     pending ??= new Set<string>();
     pending.add(venueId);
   }

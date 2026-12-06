@@ -1,7 +1,7 @@
 export const LEGAL_REVISION_DATES = {
   terms: "2026-12-02",
-  privacy: "2026-12-02",
-  accountDelete: "2026-11-22",
+  privacy: "2026-12-05",
+  accountDelete: "2026-12-05",
 } as const;
 
 export function legalRevisionLabel(date: string): string {

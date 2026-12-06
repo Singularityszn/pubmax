@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { pubWatchPriceRows, pubWatchVenueRef, readPubWatchVenue } from "@/lib/harvest/pubwatch";
+import { applySlimListingPrices } from "@/lib/slimListingPrices.mjs";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
-import { buildPubWatchPack } from "../scripts/build_pubwatch_prices.mjs";
-import { addListingSiteRows, ownReadingDays, ownReadingKey } from "../scripts/build_uk_price_bundle.mjs";
+import type { SlimVenue } from "@/lib/venuesSlim";
+import { buildPubWatchPack, recheckPubWatchPack } from "../scripts/build_pubwatch_prices.mjs";
+import { addListingSiteRows, curatedBaselineDays, ownReadingDays, ownReadingKey } from "../scripts/build_uk_price_bundle.mjs";
 
 const stamp = (day: string) =>
   `<td class="num small"><span class="badge badge-yellow">PubWatch UK Sourced</span> <span class="muted">${day}</span></td>`;
@@ -32,10 +34,37 @@ describe("readPubWatchVenue", () => {
       {
         category: "wine",
         drinkLabel: "Rebeland Swartland Chenin Blanc",
+        drinkSubtype: "wine-white",
         servingSize: "125ml",
         priceGbp: 8.75,
         observedAt: "2026-10-19",
       },
+    ]);
+  });
+
+  it("takes a wine only at a UK wine-glass measure", () => {
+    const wine = (measure: string) =>
+      `<tr class="price-row" data-item="white_wine" data-price="7.50"><th>White Wine<br><span class="muted small">Picpoul · ${measure}</span></th><td class="price">£7.50</td>${stamp("19/10/2026")}</tr>`;
+    const page = ["25ml", "50ml", "75ml", "100ml", "125ml", "150ml", "175ml", "250ml", "750ml"].map(wine).join("");
+    expect(readPubWatchVenue(pubWatchPriceRows(page), "2026-12-04T10:00:00.000Z").map((row) => row.servingSize))
+      .toEqual(["125ml", "150ml", "175ml", "250ml"]);
+  });
+
+  it("keeps the wine colour, names a placeholder by its heading and drops an exact duplicate", () => {
+    const wine = (item: string, heading: string, detail: string, price = "7.00") =>
+      `<tr class="price-row" data-item="${item}" data-price="${price}"><th>${heading}<br><span class="muted small">${detail}</span></th><td class="price">£${price}</td>${stamp("05/08/2026")}</tr>`;
+    const page = [
+      wine("white_wine", "White Wine", "unknown · 125ml"),
+      wine("red_wine", "Red Wine", "unknown · 125ml"),
+      wine("red_wine", "Red Wine", "Ruelas · 125ml", "6.75"),
+      wine("red_wine", "Red Wine", "Ruelas · 125ml", "6.75"),
+      wine("white_wine", "White Wine", "Domaine A · Cuvée B · 175ml", "9.00"),
+    ].join("");
+    expect(readPubWatchVenue(pubWatchPriceRows(page), "2026-12-04T10:00:00.000Z")).toEqual([
+      { category: "wine", drinkLabel: "White Wine", drinkSubtype: "wine-white", servingSize: "125ml", priceGbp: 7, observedAt: "2026-08-05" },
+      { category: "wine", drinkLabel: "Red Wine", drinkSubtype: "wine-red", servingSize: "125ml", priceGbp: 7, observedAt: "2026-08-05" },
+      { category: "wine", drinkLabel: "Ruelas", drinkSubtype: "wine-red", servingSize: "125ml", priceGbp: 6.75, observedAt: "2026-08-05" },
+      { category: "wine", drinkLabel: "Domaine A · Cuvée B", drinkSubtype: "wine-white", servingSize: "175ml", priceGbp: 9, observedAt: "2026-08-05" },
     ]);
   });
 
@@ -58,6 +87,23 @@ describe("buildPubWatchPack", () => {
     expect(pack.counts).toEqual({ pagesRead: 2, pricedPages: 1, rows: 3 });
     expect(new Set(pack.rows.map((row) => row.venueId))).toEqual(new Set(["venue-uk-w257334015"]));
     expect(pack.rows[0]?.sourceUrl).toBe("https://pubwatchuk.co.uk/london/venue/london--the-brown-bear--w257334015");
+  });
+
+  it("rechecks a committed pack through the reading rules without a cache", () => {
+    const row = (venueId: string, drinkLabel: string, servingSize: string) => ({
+      venueId, sourceUrl: `https://pubwatchuk.co.uk/london/venue/london--pub--${venueId.slice(9)}`,
+      category: "wine" as const, drinkLabel, servingSize, priceGbp: 7.5, observedAt: "2026-10-19",
+    });
+    const kept = row("venue-uk-n1", "La Colombe Merlot", "175ml");
+    const pack = {
+      source: "PubWatch UK", sourceId: "pubwatch-uk", readAt: "2026-12-04T20:10:26.393Z",
+      counts: { pagesRead: 3, pricedPages: 3, rows: 5 },
+      rows: [kept, { ...kept }, row("venue-uk-n2", "Blanc Vé 2024", "25ml"), row("venue-uk-n3", "unknown", "125ml"), row("venue-uk-n1", "Rosé", "750ml")],
+    };
+    const rechecked = recheckPubWatchPack(pack);
+    expect(rechecked.rows).toEqual([kept]);
+    expect(rechecked.counts).toEqual({ pagesRead: 3, pricedPages: 1, rows: 1 });
+    expect(recheckPubWatchPack(rechecked)).toEqual(rechecked);
   });
 });
 
@@ -101,6 +147,19 @@ describe("addListingSiteRows for PubWatch UK", () => {
     expect(report.droppedRefusedHost).toBe(1);
   });
 
+  it("files a wine under the colour PubWatch states when its name states none", () => {
+    const wine = (drinkLabel: string, drinkSubtype: string) => ({
+      venueId: "venue-uk-n9", sourceUrl: "https://pubwatchuk.co.uk/london/venue/london--the-pub--n9",
+      category: "wine", drinkLabel, drinkSubtype, servingSize: "125ml", priceGbp: 6.75, observedAt: "2026-10-19",
+    });
+    const { pushed } = run([wine("Ruelas", "wine-red"), wine("Picpoul de Pinet Rosé", "wine-white"), wine("House", "beer-lager")]);
+    expect(pushed.map((row) => [row.drinkLabel, row.drinkSubtype])).toEqual([
+      ["Ruelas", "wine-red"],
+      ["Picpoul de Pinet Rosé", "wine-rose"],
+      ["House", undefined],
+    ]);
+  });
+
   it("classifies a cached cider as other before publishing", () => {
     const { pushed } = run([{
       venueId: "venue-uk-n9", sourceUrl: "https://pubwatchuk.co.uk/london/venue/london--the-pub--n9",
@@ -128,5 +187,39 @@ describe("addListingSiteRows for PubWatch UK", () => {
     );
     expect(pushed.map((row) => [row.category, row.drinkLabel])).toEqual([["beer", "Lager"]]);
     expect(report.droppedOlderThanOnRecord).toBe(2);
+  });
+
+  it("dates the pub's own beer reading only by a row that states a live pint", () => {
+    const ownBeer = (venueId: string, fields: Partial<UkPriceBundleRow>) => ({
+      venueId, category: "beer", priceGbp: 6, lane: "site-harvest", standing: "listed",
+      sourceUrl: "https://pub.example/drinks", publisher: "pub.example", observedAt: "2026-11-22T17:30:40.485Z",
+      basis: null, sampleSize: null, ...fields,
+    }) as UkPriceBundleRow;
+    const days = ownReadingDays([
+      ownBeer("venue-food", { priceGbp: 11, drinkLabel: "Fish Finger haddock, tartare sauce, lettuce 726Kcal" }),
+      ownBeer("venue-bottle", { servingSize: "bottle/can", drinkLabel: "Peroni" }),
+      ownBeer("venue-unknown", { servingSize: "unknown", drinkLabel: "Young's Original" }),
+      ownBeer("venue-pint", { servingSize: "Pint", drinkLabel: "Young's Original" }),
+    ], new Map());
+    expect([...days.keys()]).toEqual([ownReadingKey("venue-pint", "beer")]);
+  });
+
+  it("keeps the same listing rows when a second build reads the slim index the first one priced", () => {
+    const listing = (drinkLabel: string, priceGbp: number, observedAt: string) => ({
+      venueId: "venue-uk-n9", sourceUrl: "https://pubwatchuk.co.uk/london/venue/london--the-pub--n9",
+      category: "beer", drinkLabel, servingSize: "Pint", priceGbp, observedAt,
+    });
+    const rows = [listing("Guinness", 6.1, "2026-11-02"), listing("Lager", 5.95, "2026-08-05")];
+    const slim = [
+      { id: "venue-curated-nine", cheapestPrice: null },
+      { id: "venue-curated-ten", cheapestPrice: 5.5, priceSource: "Pint Prices", priceObservedAt: "2026-10-01" },
+    ] as unknown as SlimVenue[];
+    const build = () => run(rows, ownReadingDays([], curatedBaselineDays(slim))).pushed;
+    const first = build();
+    applySlimListingPrices(slim, first, Date.parse("2026-12-05T12:00:00.000Z"));
+    expect(slim[0]).toMatchObject({ cheapestPrice: 6.1, priceSource: "PubWatch UK" });
+    expect(build()).toEqual(first);
+    expect(first.map((row) => row.drinkLabel)).toEqual(["Guinness", "Lager"]);
+    expect(curatedBaselineDays(slim)).toEqual(new Map([[ownReadingKey("venue-curated-ten", "beer"), "2026-10-01"]]));
   });
 });

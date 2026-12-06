@@ -85,10 +85,6 @@ const STATES: Record<string, { venueId: string; drops: DropRow[] }> = {
       }),
     ],
   },
-  "aged-out": {
-    venueId: HATTON,
-    drops: [row({ createdAt: new Date(Date.now() - 90 * DAY_MS).toISOString() })],
-  },
 } as const;
 
 type StateName = keyof typeof STATES;
@@ -155,7 +151,7 @@ test("keeps the price neutral until the selected pub's drops answer", async ({ p
     await page.goto(`/map?sel=${HATTON}`);
     const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
     await expect(sheet).toBeVisible({ timeout: 30_000 });
-    const peek = sheet.locator(".mobileVenuePeekSummary");
+    const peek = sheet.locator("[data-venue-hero-price]");
     await expect(peek).toContainText(PRICE_PENDING_LINE, { timeout: 10_000 });
     await expect(peek).not.toContainText(/est\.|No price yet/);
     await expect(sheet.locator(".venueInspector")).not.toContainText(/est\. £/);
@@ -203,11 +199,11 @@ test("a failed pub price read ends checking and names the unavailable read", asy
   const sheet = await openVenueSheet(page);
   await expect(sheet.locator(".venueInspector")).toContainText("could not read", { timeout: 20_000 });
   await expect(sheet.locator(".venueInspector")).not.toContainText(PRICE_PENDING_LINE);
-  await expect(sheet.locator(".mobileVenuePeekSummary")).not.toContainText(PRICE_PENDING_LINE);
-  await expect(sheet.locator(".mobileVenuePeekSummary")).toContainText("could not read");
+  await expect(sheet.locator("[data-venue-hero-price]")).not.toContainText(PRICE_PENDING_LINE);
+  await expect(sheet.locator("[data-venue-hero-price]")).toContainText("could not read");
   await expect(sheet.locator(".mobileVenuePeekDrop")).toHaveCount(0);
   await page.screenshot({ path: test.info().outputPath("price-read-unavailable.png") });
-  await expect(sheet.locator(".mobileVenuePeekSummary")).not.toContainText(/No price yet|Be the first/);
+  await expect(sheet.locator("[data-venue-hero-price]")).not.toContainText(/No price yet|Be the first/);
 });
 
 const refreshViews = [
@@ -251,7 +247,7 @@ for (const view of refreshViews) {
       await route.fulfill({ json: { drops: selected && view.category === "beer" ? [row({ priceGbp: 2.5 })] : [] } });
     });
     const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
-    const peek = sheet.locator(".mobileVenuePeekSummary");
+    const peek = sheet.locator("[data-venue-hero-price]");
     const selectPub = async (name: string, venueId: string) => {
       await sheet.getByRole("button", { name: /^(Close pub detail|Close and return to the map)$/ }).click();
       await expect(sheet).toBeHidden();
@@ -298,7 +294,7 @@ test("an absent drink lane stays neutral during a read despite a known pint pric
   });
   try {
     await page.goto(`/map?drink=wine&sel=${LISTED_ONLY}`);
-    const peek = page.locator('.mobileSheetPortal[data-sheet-kind="venue"] .mobileVenuePeekSummary');
+    const peek = page.locator('.mobileSheetPortal[data-sheet-kind="venue"] [data-venue-hero-price]');
     await expect(peek).toContainText("No wine price here", { timeout: 30_000 });
     await expect(peek).not.toContainText(/Loading prices|£/);
     releaseRead();
@@ -355,7 +351,7 @@ test("city-wide confirmed pint stays visible while selected venue details load",
     await option.click();
     await expect.poll(() => new URL(page.url()).searchParams.get("sel")).toBe(HATTON);
     await expect.poll(() => detailRequested).toBe(true);
-    const peek = page.locator('.mobileSheetPortal[data-sheet-kind="venue"] .mobileVenuePeekSummary');
+    const peek = page.locator('.mobileSheetPortal[data-sheet-kind="venue"] [data-venue-hero-price]');
     await expect(peek).toBeVisible({ timeout: 30_000 });
     await expect(peek).toContainText("£4.70");
     await expect(peek.locator(".venueCompactPrice")).toHaveText("£4.70");
@@ -432,7 +428,7 @@ for (const fixture of RESELECTED_PRICE_CASES) {
       await route.fulfill({ json: { drops: renewed ? [row({ priceGbp: 4.7 })] : [] } });
     });
     const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
-    const peek = sheet.locator(".mobileVenuePeekSummary");
+    const peek = sheet.locator("[data-venue-hero-price]");
     const expectLensEvidence = async () => {
       await expect(peek).not.toContainText(PRICE_PENDING_LINE);
       if (fixture.shown === "category") {

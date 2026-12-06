@@ -20,10 +20,11 @@ export function planStopPrice(
 ): StopPrice | null {
   const drink = stop.selectedDrinkPriceEvidence;
   if (drink) return { text: formatPence(drink.pence), bandClass: "", pence: drink.pence, pint: false };
+  if (!allowPintPrices) return null;
   const pence = stop.estimatedPintPricePence;
   if (typeof pence !== "number" || pence <= 0) {
     if (estimate) return { ...estimate.stamp, pence: estimate.pence, pint: true };
-    const listed = allowPintPrices ? planStopListedPintFallback(stop, venue, false) : null;
+    const listed = planStopListedPintFallback(stop, venue, false);
     return listed ? {
       text: formatPence(listed.pence),
       bandClass: priceBandClass(priceBand(listed.pence / 100, priceBandAreaForVenue(stop.venueId))),

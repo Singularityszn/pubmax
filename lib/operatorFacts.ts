@@ -54,14 +54,8 @@ export type PublicOperatorFact = {
   publishedAt: string;
 };
 
-/** A published fact for Tonight, named by the pub it came from. */
-export type TonightOperatorFact = PublicOperatorFact & { venueName: string };
-
 /** The block's heading on the venue sheet. */
 export const FROM_THE_PUB_LABEL = "From the pub";
-
-/** The block's heading on Tonight. */
-export const FROM_THE_PUBS_TONIGHT_LABEL = "From the pubs tonight";
 
 export const OPERATOR_FACT_KIND_LABEL: Record<OperatorFactKind, string> = {
   event: "Event",

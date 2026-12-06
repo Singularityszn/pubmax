@@ -414,6 +414,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
     position: typeof stop.position === "number" ? stop.position : index,
     ...(stop.selectedDrinkPriceEvidence ? { selectedDrinkPriceEvidence: stop.selectedDrinkPriceEvidence } : {}),
   }));
+  const listedPints = new Map(state.stops.flatMap((stop) => stop.listedPint ? [[stop.venueId, stop.listedPint] as const] : []));
   const currentPlanState: PlanState = { ...state, plan: { ...state.plan, routeRevision: Number(routeRevision) }, stops: canonicalRouteStops };
 
   function adoptCanonical(canonical: PlanState): void {
@@ -697,6 +698,9 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
             startTime={state.plan.startTime}
             stops={canonicalRouteStops}
             visitedPositions={planVisitedRevealPositions(currentPlanState)}
+            drink={state.context}
+            listedPints={listedPints}
+            receiptTitle={state.plan.title}
           />
           <PlanNightClues planId={planId} ownerKey={ownerKey} stops={canonicalRouteStops} />
           <PlanTableBeacon planId={planId} memberToken={memberToken} ownerKey={ownerKey} refreshKey={planNightRefreshKey(currentPlanState)} />

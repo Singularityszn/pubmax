@@ -289,7 +289,7 @@ test.describe("screenshot baseline", () => {
 
       test("landing", async ({ page }) => {
         await setTheme(page, theme);
-        const response = await page.goto("/");
+        const response = await page.goto("/?home=1");
         expect(response?.status()).toBe(200);
         await page.waitForLoadState("networkidle").catch(() => {});
         await shot(page, `landing-${theme}-${viewportName}`);
@@ -342,7 +342,7 @@ test.describe("screenshot baseline", () => {
 
       test("tonight", async ({ page }) => {
         await setTheme(page, theme);
-        // Vibes needs a claimed account.
+        // Tonight needs a claimed account.
         await installAuthDoubles(page);
         await seedSignedIn(page, "A");
         const response = await page.goto("/tonight");
@@ -421,7 +421,7 @@ test.describe("screenshot baseline", () => {
       test("today title diversity", async ({ page }) => {
         test.skip(isDesktop || viewportName !== "390", "390px mobile evidence only");
         await setTheme(page, theme);
-        // Vibes needs a claimed account.
+        // Tonight needs a claimed account.
         await installAuthDoubles(page);
         await seedSignedIn(page, "A");
         const response = await page.goto("/today");
@@ -466,7 +466,7 @@ test.describe("screenshot baseline", () => {
 
       test("active night", async ({ page, request }) => {
         await setTheme(page, theme);
-        // The night card is shot on Vibes, which needs a claimed account.
+        // The night card is shot on Tonight, which needs a claimed account.
         await installAuthDoubles(page);
         await seedSignedIn(page, "A");
         const fixture = await createPlanFixture(request, "active");

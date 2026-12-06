@@ -1,8 +1,15 @@
 import { cleanVenueId } from "@/lib/cleanVenueId";
-import {
-  COMMUNITY_PRICE_CORROBORATION_THRESHOLD,
-  isWithinMaxAge,
-} from "@/lib/communityPrice";
+import { COMMUNITY_PRICE_CORROBORATION_THRESHOLD } from "@/lib/communityPrice";
+import { DAY_MS } from "@/lib/dayMs";
+
+/** How long a venue signal report counts. A signal is not a price, so it keeps its window. */
+export const COMMUNITY_SIGNAL_MAX_AGE_MS = 30 * DAY_MS;
+
+/** Is this signal report still recent enough to describe the pub? */
+export function isSignalWithinMaxAge(signal: { submittedAt: number }, now: number = Date.now()): boolean {
+  if (!Number.isFinite(signal.submittedAt)) return false;
+  return now - signal.submittedAt <= COMMUNITY_SIGNAL_MAX_AGE_MS;
+}
 
 export type CommunityVenueSignalKey =
   | "character"
@@ -194,7 +201,7 @@ function establishedSignal(
       corroborations: signal.corroborations ?? 1,
     } satisfies CommunityVenueSignalCandidate);
   return candidate.corroborations >= COMMUNITY_PRICE_CORROBORATION_THRESHOLD &&
-    isWithinMaxAge(candidate, now)
+    isSignalWithinMaxAge(candidate, now)
     ? candidate
     : null;
 }
@@ -328,7 +335,7 @@ export function communityVenueSignalText(
     };
   }
 
-  const stale = !isWithinMaxAge(signal, now);
+  const stale = !isSignalWithinMaxAge(signal, now);
 
   // An uncorroborated access report keeps the primary line at Unknown whatever
   // its age. Ageing is a reason to trust a report LESS, so it may only ever

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { comparePubOrders, comparisonCatalogueDrinks, parsePubComparisonRequest, type PubComparisonEvidence, type PubComparisonVenueInput } from "@/lib/pubComparison";
 
-const now = Date.parse("2026-10-28T12:00:00Z");
 const order = [{ category: "beer" as const, drinkLabel: "Guinness", serving: "pint", quantity: 2 }];
 function evidence(overrides: Partial<PubComparisonEvidence> = {}): PubComparisonEvidence {
   return { category: "beer", drinkLabel: "Guinness", serving: "pint", pricePence: 500, sourceClass: "listed", sourceKind: "directory", sourceUrl: "https://example.com/pub", publisher: "Example", date: "2026-10-01", dateMeaning: "source-read", eligible: true, ...overrides };
@@ -12,7 +11,7 @@ function venue(id: string, prices: PubComparisonEvidence[]): PubComparisonVenueI
 
 describe("pub order comparison", () => {
   it("totals the requested serving at each exact branch without ranking incomplete orders", () => {
-    const result = comparePubOrders({ venueIds: ["a", "b"], order }, [venue("a", [evidence()]), venue("b", [evidence({ serving: "half", pricePence: 280 })])], now);
+    const result = comparePubOrders({ venueIds: ["a", "b"], order }, [venue("a", [evidence()]), venue("b", [evidence({ serving: "half", pricePence: 280 })])]);
     expect(result.venues[0]?.totalPence).toBe(1000);
     expect(result.venues[1]?.totalPence).toBeNull();
     expect(result.venues[1]?.items[0]?.reason).toBe("Serving size does not match.");
@@ -37,7 +36,7 @@ describe("comparison request", () => {
 describe("comparison evidence", () => {
   it("keeps unknown prices out of the complete order while showing the known subtotal", () => {
     const request = { venueIds: ["a"], order: [...order, { category: "alcohol-free" as const, drinkLabel: "Guinness 0.0", serving: "440 ml can", quantity: 1 }] };
-    const result = comparePubOrders(request, [venue("a", [evidence()])], now);
+    const result = comparePubOrders(request, [venue("a", [evidence()])]);
     expect(result.venues[0]?.knownSubtotalPence).toBe(1000);
     expect(result.venues[0]?.totalPence).toBeNull();
     expect(result.venues[0]?.items[1]?.evidence).toBeNull();
@@ -45,20 +44,35 @@ describe("comparison evidence", () => {
 
   it("does not replace the requested brand or alcohol-free drink", () => {
     const rows = [evidence({ drinkLabel: "Guinness 0.0", category: "alcohol-free" }), evidence({ drinkLabel: "Murphy's" })];
-    expect(comparePubOrders({ venueIds: ["a"], order }, [venue("a", rows)], now).completeVenueCount).toBe(0);
+    expect(comparePubOrders({ venueIds: ["a"], order }, [venue("a", rows)]).completeVenueCount).toBe(0);
   });
 
   it.each([
-    { date: null },
-    { date: "2024-01-01" },
-    { date: "2027-01-01" },
     { sourceUrl: null },
     { sourceUrl: "javascript:alert(1)" },
     { sourceUrl: "https://user:secret@example.com/menu" },
   ])("preserves incomplete evidence without giving it a complete total: %j", (changes) => {
-    const result = comparePubOrders({ venueIds: ["a"], order }, [venue("a", [evidence(changes)])], now);
+    const result = comparePubOrders({ venueIds: ["a"], order }, [venue("a", [evidence(changes)])]);
     expect(result.venues[0]?.totalPence).toBeNull();
     expect(result.venues[0]?.items[0]?.evidence?.eligible).toBe(false);
+  });
+
+  it.each([null, "invalid", "2999-01-01"])("keeps a price with uncertain date %s", (date) => {
+    const result = comparePubOrders({ venueIds: ["a"], order }, [venue("a", [evidence({ date })])]);
+    expect(result.venues[0]?.totalPence).toBe(1000);
+  });
+
+  it.each([null, "invalid", "2999-01-01"])("prefers a valid observation over %s", (date) => {
+    const result = comparePubOrders({ venueIds: ["a"], order }, [venue("a", [
+      evidence({ pricePence: 500, date }), evidence({ pricePence: 800, date: "2020-01-01" }),
+    ])]);
+    expect(result.venues[0]?.totalPence).toBe(1600);
+  });
+
+  it("gives old evidence a complete total", () => {
+    const result = comparePubOrders({ venueIds: ["a"], order }, [venue("a", [evidence({ date: "2024-01-01" })])]);
+    expect(result.venues[0]?.totalPence).not.toBeNull();
+    expect(result.venues[0]?.items[0]?.evidence?.eligible).toBe(true);
   });
 
   it.each([["beer", "House lager"], ["wine", "House red"], ["gin", "Gin"]] as const)(
@@ -67,12 +81,12 @@ describe("comparison evidence", () => {
       const pubs = [venue("fixture-a", [row]), venue("fixture-b", [row])];
       expect(comparisonCatalogueDrinks(pubs)).toEqual([]);
       const line = { category, drinkLabel, serving: "175ml", quantity: 1 };
-      expect(comparePubOrders({ venueIds: pubs.map((pub) => pub.id), order: [line] }, pubs, now).completeVenueCount).toBe(0);
+      expect(comparePubOrders({ venueIds: pubs.map((pub) => pub.id), order: [line] }, pubs).completeVenueCount).toBe(0);
     },
   );
 
   it("uses the newest eligible listing without presenting its read date as today's price", () => {
-    const result = comparePubOrders({ venueIds: ["a"], order }, [venue("a", [evidence({ pricePence: 400, date: "2026-09-01" }), evidence({ pricePence: 550, date: "2026-10-01" })])], now);
+    const result = comparePubOrders({ venueIds: ["a"], order }, [venue("a", [evidence({ pricePence: 400, date: "2026-09-01" }), evidence({ pricePence: 550, date: "2026-10-01" })])]);
     expect(result.venues[0]?.totalPence).toBe(1100);
     expect(result.venues[0]?.items[0]?.evidence?.dateMeaning).toBe("source-read");
     expect(result.venues[0]?.items[0]?.evidence?.date).toBe("2026-10-01");
@@ -80,7 +94,7 @@ describe("comparison evidence", () => {
 
   it("does not equate unspecified bottles", () => {
     const request = { venueIds: ["a"], order: [{ category: "beer" as const, drinkLabel: "Guinness", serving: "bottle", quantity: 1 }] };
-    const result = comparePubOrders(request, [venue("a", [evidence({ serving: "bottle" })])], now);
+    const result = comparePubOrders(request, [venue("a", [evidence({ serving: "bottle" })])]);
     expect(result.venues[0]?.totalPence).toBeNull();
   });
 
@@ -91,7 +105,7 @@ describe("comparison evidence", () => {
       { category: "alcohol-free" as const, drinkLabel: "Guinness 0.0", serving: "440ml can", quantity: 1 },
     ] };
     const prices = request.order.map((line, index) => evidence({ ...line, pricePence: index === 0 ? 250 : index === 1 ? 300 : 450 }));
-    expect(comparePubOrders(request, [venue("a", prices)], now).venues[0]?.totalPence).toBe(1300);
+    expect(comparePubOrders(request, [venue("a", prices)]).venues[0]?.totalPence).toBe(1300);
   });
 
   it.each([
@@ -107,12 +121,12 @@ describe("comparison evidence", () => {
       evidence({ category, drinkLabel, serving, pricePence: 321 + index }),
     ]));
     expect(comparisonCatalogueDrinks(pubs)).toHaveLength(2);
-    const result = comparePubOrders({ venueIds: pubs.map((pub) => pub.id), order: [line] }, pubs, now);
+    const result = comparePubOrders({ venueIds: pubs.map((pub) => pub.id), order: [line] }, pubs);
     expect(result.venues.map((pub) => pub.totalPence)).toEqual([321, 322, null]);
   });
 
   it("preserves input order for pubs with equal names", () => {
-    const result = comparePubOrders({ venueIds: ["b", "a"], order }, [venue("a", [evidence()]), venue("b", [evidence({ pricePence: 700 })])], now);
+    const result = comparePubOrders({ venueIds: ["b", "a"], order }, [venue("a", [evidence()]), venue("b", [evidence({ pricePence: 700 })])]);
     expect(result.venues.map((row) => row.address)).toEqual(["b High Street", "a High Street"]);
     expect(result.venues.map((row) => row.totalPence)).toEqual([1400, 1000]);
   });

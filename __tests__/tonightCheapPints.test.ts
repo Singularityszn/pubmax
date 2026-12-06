@@ -234,13 +234,13 @@ describe("tonight cheap pints, the hunt's London list", () => {
     tonightCheapPintCandidates(huntCityPints(PINTS, "london"), LONDON_LIST, SPOONS),
   );
 
-  it("keeps only hunt pints with a valid day and named publisher", () => {
+  it("keeps hunt pints with a named publisher whatever their day", () => {
     const candidates = tonightCheapPintCandidates([
       huntPint({ venueId: "valid", pubName: "Valid", priceGbp: 5 }),
       huntPint({ venueId: "bad-day", pubName: "Bad day", priceGbp: 3, observedOn: "2026-02-30" }),
       huntPint({ venueId: "no-publisher", pubName: "No publisher", priceGbp: 2, publisher: { label: "", url: "" } }),
     ], LONDON_LIST, SPOONS);
-    expect(candidates.map((row) => row.id)).toEqual(["valid"]);
+    expect(candidates.map((row) => row.id)).toEqual(["valid", "bad-day"]);
   });
 
   it("carries the hunt's selected serving and source through to the presentation row", () => {

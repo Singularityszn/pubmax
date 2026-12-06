@@ -23,7 +23,7 @@ for (const viewport of [
     // The page leads with a priced route, so Plan it on an empty field has
     // words to plan and asks for none (#3035). __tests__/planOneTap.test.tsx
     // holds the hint a page with no route still gives.
-    await expect(page.locator(".planStarter")).toContainText("each for pints");
+    await expect(page.locator(".planStarter")).toContainText("a head");
     const query = page.getByRole("textbox", { name: "Where, how many, what budget" });
     await query.fill("Quiet in Clapham for 4, not pricey");
     await page.getByRole("button", { name: "Plan it", exact: true }).click();

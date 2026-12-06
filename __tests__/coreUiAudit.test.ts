@@ -76,11 +76,9 @@ vi.mock("@/components/out/useOutListings", () => ({
 }));
 vi.mock("@/app/tonight/TonightConditionsStrip", () => ({ default: () => null }));
 vi.mock("@/app/tonight/TonightGetHomeStrip", () => ({ default: () => null }));
-vi.mock("@/app/tonight/TonightShareButton", () => ({ default: () => null }));
 vi.mock("@/components/desktop/AreaNewsRail", () => ({ default: () => null }));
 vi.mock("@/components/discovery/DealsTonightLane", () => ({ default: () => null }));
 vi.mock("@/components/discovery/MusicTonightLane", () => ({ default: () => null }));
-vi.mock("@/components/out/EditorialRail", () => ({ default: () => null }));
 vi.mock("@/app/discover/DiscoverPageClient", () => ({ DiscoverBody: () => null }));
 vi.mock("@/components/founding/FoundersWallLink", () => ({ default: () => null }));
 vi.mock("@/components/profile/HandleAvatar", () => ({ default: () => null }));
@@ -153,9 +151,7 @@ const LAUNCH_SURFACES: ReadonlyArray<[string, () => string]> = [
     "/tonight",
     () =>
       renderToStaticMarkup(
-        createElement(TonightClient, {
-          quietPint: null,
-        }),
+        createElement(TonightClient),
       ),
   ],
   [

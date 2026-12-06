@@ -19,7 +19,7 @@ describe("restored Plan price estimates", () => {
     await mountComposer();
     expect(document.querySelector(".planStops")?.textContent).toContain("£5.80");
     expect(document.querySelector('[data-testid="plan-route-summary"]')?.textContent)
-      .toContain("£5.80, 1 of 2 priced");
+      .toContain("£5.80 for 1 priced stop");
   });
 
   it.each([
@@ -54,10 +54,10 @@ describe("restored Plan price estimates", () => {
     });
     expect(summary()).not.toContain("Estimated");
     if (first === "absent" && second === "absent") {
-      expect(summary()).toContain("£12 each for drinks");
+      expect(summary()).toContain("£12 a head");
       expect(document.querySelector(".planStops")?.textContent).toContain("£6.00");
     } else if (first === "absent" || second === "absent") {
-      expect(summary()).toContain("£6, 1 of 2 priced");
+      expect(summary()).toContain("£6 for 1 priced stop");
       expect(document.querySelectorAll(".planStops .planStop__price")).toHaveLength(1);
     } else {
       expect(summary()).not.toContain("priced");

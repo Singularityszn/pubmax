@@ -79,9 +79,9 @@ describe("borough price evidence", () => {
   it.each([
     ["half pint", null],
     ["pint", "cheap"],
-  ])("bands an expired listed %s only when it is a pint", (servingSize, band) => {
+  ])("bands a listed %s read long ago only when it is a pint", (servingSize, band) => {
     const pub = { ...dataset.venues[0]!, cheapestPrice: null, prices: [],
-      oldListedPrice: { priceGbp: 3, observedAt: "2025-01-12", publisher: null, drinkLabel: "Selected lager", servingSize } };
+      bundlePrices: { listed: { priceGbp: 3, sourceUrl: "https://example.com/menu", observedAt: "2025-01-12", publisher: null, drinkLabel: "Selected lager", servingSize } } };
     expect(boroughPubRowData(pub).price).toEqual({ label: "£3.00", variant: "current", band });
   });
 

@@ -1,0 +1,133 @@
+/* My list (app/social/list). Launch tokens only. The Social tabs name the
+   page, so its heading is for screen readers. The sub-tabs are a row of
+   words with an ink underline on the one you are on, never coral. Rows come
+   from the RowList primitive; a place and a score are figures. */
+
+.myListShell {
+  margin: 0 auto;
+  padding-bottom: calc(var(--space-12) * 2 + env(safe-area-inset-bottom, 0px));
+}
+
+.myList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: min(var(--content-max-wide), 100%);
+  margin: 0 auto;
+  padding-inline: var(--page-gutter);
+}
+
+.myListTitle {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.myListTabs {
+  display: flex;
+  gap: var(--space-5);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.myListTabs a {
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-height: var(--control-height);
+  border-bottom: 2px solid transparent;
+  color: var(--color-text-muted);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.myListTabs a[aria-current="page"] {
+  border-bottom-color: var(--state-selected-ink);
+  color: var(--state-selected-ink);
+  font-weight: 700;
+}
+
+.myListTabs a:focus-visible {
+  outline: 3px solid var(--river);
+  outline-offset: -3px;
+}
+
+.myListPlace,
+.myListScore {
+  font-family: var(--font-data);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+}
+
+.myListPlace {
+  display: inline-block;
+  min-inline-size: 2ch;
+  text-align: end;
+}
+
+.myListScore {
+  font-weight: 700;
+}
+
+.myListRole {
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+}
+
+.myListNote,
+.myListMore {
+  margin: 0;
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+}
+
+.myListMore a {
+  color: var(--color-text);
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+
+.myListEmpty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-10) var(--space-4);
+  text-align: center;
+}
+
+.myListEmpty p {
+  margin: 0;
+}
+
+.myListEmptyTitle {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+.myListEmptyLine {
+  max-width: 32ch;
+  color: var(--color-text-soft);
+}
+
+.myListEmptyAction {
+  margin-top: var(--space-2);
+}
+
+.myListEmptyAction a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+  padding-inline: var(--control-pad-x);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font-weight: 600;
+  text-decoration: none;
+}

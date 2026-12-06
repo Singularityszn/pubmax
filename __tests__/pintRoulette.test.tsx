@@ -5,8 +5,12 @@ vi.mock("server-only", () => ({}));
 
 import { PintRouletteCard, pintRouletteEmptyLine, pintRoulettePoolLine } from "@/components/nearme/NearPintRoulette";
 import { haversineKm } from "@/lib/haversine";
+import { slimVenueToPin } from "@/lib/slimPins";
 import {
+  PINT_ROULETTE_START,
   PINT_ROULETTE_WALK_MINUTES,
+  nextPintRouletteSession,
+  pintRoulettePointFromVenue,
   pintRouletteFactLine,
   pintRoulettePool,
   seededRouletteRandom,
@@ -47,7 +51,7 @@ const edge = pub("edge", 0.009);
 const far = pub("far", 0.02);
 
 describe("the wheel holds only priced pubs", () => {
-  it("drops a pub with no price, no publisher or no read day", () => {
+  it("drops a pub with no price or no publisher and keeps one with no read day", () => {
     const pool = pintRoulettePool(here.lat, here.lng, [
       near,
       pub("unpriced", 0.001, { cheapestPrice: null }),
@@ -56,7 +60,7 @@ describe("the wheel holds only priced pubs", () => {
       pub("bad-day", 0.001, { priceObservedAt: "soon" }),
       pub("zero", 0.001, { cheapestPrice: 0 }),
     ]);
-    expect(pool.map((candidate) => candidate.point.id)).toEqual(["near"]);
+    expect(pool.map((candidate) => candidate.point.id).sort()).toEqual(["bad-day", "near", "no-day"]);
   });
 
   it("drops a venue that is not a public pub", () => {
@@ -240,5 +244,32 @@ describe("the card", () => {
     expect(pintRoulettePoolLine({ ...pick, poolSize: 3 }, null)).toBe(
       "Picked at random from one of 3 pubs with a listed pint within 15 minutes' walk.",
     );
+  });
+});
+
+describe("the map's wheel", () => {
+  const mapPin = (id: string, price: number | null, extra: Record<string, unknown> = {}) =>
+    pintRoulettePointFromVenue(slimVenueToPin({
+      id, name: `The ${id}`, lat: here.lat + 0.002, lng: here.lng, borough: "Westminster", locality: "Soho",
+      cheapestPrice: price, priceSource: "Pint Prices", priceObservedAt: "2026-10-02", ...extra,
+    }));
+
+  it("spins a pin's listed pint and never a pin that only carries a modelled estimate", () => {
+    const estimated = mapPin("estimated", null, {
+      estimate: { priceGbp: 4.1, basis: "regional_baseline:westminster", sampleSize: 40, computedAt: "2026-10-02T12:00:00.000Z" },
+    });
+    const pool = pintRoulettePool(here.lat, here.lng, [mapPin("listed", 5.4), estimated, mapPin("unpriced", null)]);
+    expect(pool.map((candidate) => [candidate.point.id, candidate.point.borough, candidate.priceGbp])).toEqual([["listed", "Soho", 5.4]]);
+  });
+
+  it("gives three spins, an empty wheel costs none, and the last pick stays once they are spent", () => {
+    const pick = spinPintRoulette(here.lat, here.lng, [near, edge], [], { random: seededRouletteRandom(1) });
+    let session = nextPintRouletteSession(PINT_ROULETTE_START, { type: "spin", pick: null });
+    expect(session).toEqual({ phase: "empty", spinsLeft: 3 });
+    for (let spin = 0; spin < 4; spin += 1) {
+      session = nextPintRouletteSession(session, { type: "spin", pick });
+      session = nextPintRouletteSession(session, { type: "land" });
+    }
+    expect(session).toMatchObject({ phase: "landed", spinsLeft: 0, turn: 3, pick });
   });
 });

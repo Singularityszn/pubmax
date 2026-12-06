@@ -336,10 +336,10 @@ test.describe("one Map surface history owner", () => {
       }
       const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
       await expect(sheet).toBeVisible();
-      const tonight = page.locator(".mobileTabBar").getByRole("link", { name: "Vibes", exact: true });
+      const tonight = page.locator(".mobileTabBar").getByRole("link", { name: "Tonight", exact: true });
       await tonight.click();
       await expect(page).toHaveURL(/\/tonight(?:\?|$)/);
-      await expect(page.locator(".mobileTabBar").getByRole("link", { name: "Vibes", exact: true })).toHaveAttribute("aria-current", "page");
+      await expect(page.locator(".mobileTabBar").getByRole("link", { name: "Tonight", exact: true })).toHaveAttribute("aria-current", "page");
       await page.goBack();
       await expect(page).toHaveURL(/\/map(?:\?|$)/);
       await expect(page.locator(".mobileSheetPortal")).toHaveCount(0);
@@ -391,7 +391,7 @@ test.describe("one Map surface history owner", () => {
       await expect(page.locator(".mobileSheetPortal")).toHaveCount(0);
       await expect.poll(() => page.evaluate(() => window.history.state?.pubmaxMapSurface?.aboveRoot)).toBe(0);
       await page.screenshot({ path: info.outputPath("root-before-tab.png") });
-      await page.locator(".mobileTabBar").getByRole("link", { name: "Vibes", exact: true }).click();
+      await page.locator(".mobileTabBar").getByRole("link", { name: "Tonight", exact: true }).click();
       await expect(page).toHaveURL(/\/tonight(?:\?|$)/);
       await page.goBack();
       await expectMobileMapShellReady(page);

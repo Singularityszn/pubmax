@@ -1,3 +1,4 @@
+import { observationOrder } from "@/lib/priceObservationDate";
 // BROWSER-SAFE core of the community price-submission domain - "I'm in this pub
 // and a pint is £4.20 tonight". Pure: no server imports, no node builtins, so
 // the submit UI and the API route share ONE validator and can never drift
@@ -23,11 +24,10 @@ import {
 } from "@/lib/drinks";
 import { cleanVenueId } from "@/lib/cleanVenueId";
 import { DAY_MS } from "@/lib/dayMs";
-import { reportedPriceDate } from "@/lib/trustPill";
+import { DEFAULT_DRINK_MEASURE, type DrinkMeasure } from "@/lib/drinkMeasure";
 import { formatGbp } from "@/lib/formatGbp";
 import { londonDayKey } from "@/lib/pintContributions";
 import { priceBandBucket, type PriceBandArea } from "@/lib/priceBand";
-import { PRICE_AUTHORITY_MAX_AGE_MS } from "@/lib/priceAuthorityWindow";
 import type { Venue } from "@/lib/venues";
 import { venueHasRecordedPint, type ZonePintIndex } from "@/lib/zones";
 
@@ -69,8 +69,8 @@ export const NO_ALCOHOL_DRINK_CATEGORIES: readonly DrinkCategory[] = [
 export const DEFAULT_SUBMIT_CATEGORY: DrinkCategory = "beer";
 
 /**
- * The MAP's candidate figure for a drink category: the best-corroborated
- * in-window report, which is not necessarily the freshest one. The sheet shows
+ * The MAP's candidate figure for a drink category: the newest corroborated
+ * report, which is not necessarily the freshest one. The sheet shows
  * the freshest row; the map paints this one, so a lone fresh disagreement can
  * neither repaint the map nor un-paint an already-corroborated figure - only a
  * contradiction that itself reaches the threshold takes the map over. Derived
@@ -117,10 +117,9 @@ export type CommunityPrice = {
    */
   corroborations?: number;
   /**
-   * The category's best-corroborated in-window figure, riding alongside the
-   * freshest (sheet) row this object is. Absent when the category has no
-   * in-window report at all - the cautious reading falls back to the row
-   * itself, which the age gate then refuses anyway.
+   * The category's newest corroborated figure, riding alongside the freshest
+   * (sheet) row this object is. Absent when the category has no priced row -
+   * the cautious reading falls back to the row itself.
    */
   mapCandidate?: CommunityPriceMapCandidate;
 };
@@ -161,6 +160,30 @@ function readNumber(value: unknown): number | null {
 /** Round GBP to whole pennies - the only precision a price has. */
 export function roundToPennies(priceGbp: number): number {
   return Math.round(priceGbp * 100) / 100;
+}
+
+/** A new price this far from the last one for the drink at the pub is checked with the drinker first. */
+const FAR_PRICE_RATIO = 0.4;
+
+/**
+ * The last price for the drink here, or null. The venue's recorded pint counts
+ * only when it is not an estimate, and a half is never held against a pint.
+ */
+export function lastPriceHere(input: {
+  latestGbp: number | undefined;
+  recordedPintGbp: number | null;
+  recordedIsEstimate: boolean;
+  category: DrinkCategory;
+  measure: DrinkMeasure;
+}): number | null {
+  if (input.measure !== DEFAULT_DRINK_MEASURE) return null;
+  if (input.latestGbp !== undefined) return input.latestGbp;
+  return input.category === "beer" && !input.recordedIsEstimate ? input.recordedPintGbp : null;
+}
+
+export function isFarFromLastPrice(priceGbp: number, lastPriceGbp: number | null | undefined): boolean {
+  if (typeof lastPriceGbp !== "number" || !Number.isFinite(lastPriceGbp) || lastPriceGbp <= 0) return false;
+  return Math.abs(priceGbp - lastPriceGbp) / lastPriceGbp > FAR_PRICE_RATIO;
 }
 
 /**
@@ -212,13 +235,13 @@ export function validateCommunityPrice(input: unknown): CommunityPriceValidation
 
 // ── Trust policy: what a community figure has to earn before it moves the map ─
 //
-// Captain decision 2026-07-26 (community-price-trust-model / -max-age), closing
-// review findings F1 (product half) and F4. TWO gates, both pure read-side
-// policy over rows the store already keeps - nothing new is written, and the
-// pub's own sheet is never gated: a submission ALWAYS shows there, dated, from
-// the first tap. What the gates protect is the MAP - pin colour, list rows and
-// the cheapest buckets - where one account could otherwise repaint
-// every pub in London permanently (F1) with a figure that never ages out (F4).
+// Captain decision 2026-07-26 (community-price-trust-model), closing review
+// finding F1 (product half). ONE gate, pure read-side policy over rows the
+// store already keeps - nothing new is written, and the pub's own sheet is
+// never gated: a submission ALWAYS shows there from the first tap. What the
+// gate protects is the MAP - pin colour, list rows and the cheapest buckets -
+// where one account could otherwise repaint every pub in London (F1). A date
+// only orders reports; it never retires one.
 //
 // The whole policy lives here, browser-safe, so the store that counts it, the
 // merge that enforces it and the copy that explains it read the same constants.
@@ -229,18 +252,6 @@ export function validateCommunityPrice(input: unknown): CommunityPriceValidation
  * independent contributor, in the same pub, agreeing about the same drink.
  */
 export const COMMUNITY_PRICE_CORROBORATION_THRESHOLD = 2;
-
-/**
- * How long a community price keeps the map after it was logged. Beyond this the
- * map falls back to the scraped/sourced baseline (or a Pint Drop) while the
- * sheet keeps the dated row - the observation was true, it is just no longer
- * evidence about tonight.
- *
- * The window itself is the shared price-authority horizon, so it is read from
- * its own leaf owner rather than restated here: the bundled dataset lane asks
- * the same question of its own prices.
- */
-export const COMMUNITY_PRICE_MAX_AGE_MS = PRICE_AUTHORITY_MAX_AGE_MS;
 
 /**
  * Agreement window between two reports of the same drink at the same pub:
@@ -286,15 +297,6 @@ export function isCorroborated(price: Pick<CommunityPrice, "corroborations">): b
   return (price.corroborations ?? 1) >= COMMUNITY_PRICE_CORROBORATION_THRESHOLD;
 }
 
-/** Is this observation still recent enough to be evidence about tonight? */
-export function isWithinMaxAge(
-  price: Pick<CommunityPrice, "submittedAt">,
-  now: number = Date.now(),
-): boolean {
-  if (!Number.isFinite(price.submittedAt)) return false;
-  return now - price.submittedAt <= COMMUNITY_PRICE_MAX_AGE_MS;
-}
-
 /**
  * The minimum a row needs before this module can ask whether two reports agree
  * and which cluster is best backed. Every price-shaped row the store, the map
@@ -332,12 +334,9 @@ export function submitterBucket(actor: string | null): string {
 export function countCorroborations(
   rows: readonly CommunityPriceAgreementRow[],
   reference: CommunityPriceAgreementRow,
-  now: number = Date.now(),
 ): number {
-  if (!isWithinMaxAge(reference, now)) return 0;
   const submitters = new Set<string>();
   for (const row of rows) {
-    if (!isWithinMaxAge(row, now)) continue;
     if (row.drinkCategory !== reference.drinkCategory) continue;
     if (!agreesWithinTolerance(reference.priceGbp, row.priceGbp)) continue;
     submitters.add(submitterBucket(row.actor));
@@ -346,33 +345,60 @@ export function countCorroborations(
 }
 
 /**
- * The agreement cluster with the most independent submitters, restricted to
- * rows still inside the age window, ties broken by freshness. Every row anchors
- * its own cluster (the set of rows agreeing with it within the shared
- * tolerance), which mirrors exactly how `corroborations` is counted for the
- * sheet row - one definition of agreement, every question asked of it here.
- * This is what stops a lone fresh disagreement un-painting an already-
- * corroborated figure. Null when the set has no in-window row at all.
+ * The newest row whose agreement cluster reaches the corroboration threshold,
+ * else the newest row. A date only orders rows. Every row anchors its own
+ * cluster (the set of rows agreeing with it within the shared tolerance),
+ * which mirrors exactly how `corroborations` is counted for the sheet row -
+ * one definition of agreement, every question asked of it here. This is what
+ * stops a lone fresh disagreement un-painting an already-corroborated figure.
+ * Null when the set has no priced row at all.
  *
  * ONE owner on purpose: the map candidate, the corroboration roll-up and the
- * credited trust cluster all read this, so a change to the tie rule or the age
- * handling can never credit a cluster the map refuses to paint.
+ * credited trust cluster all read this, so a change to the selection rule can
+ * never credit a cluster the map refuses to paint.
  */
 export function bestCorroboratedRow<T extends CommunityPriceAgreementRow>(
   rows: readonly T[],
   now: number = Date.now(),
 ): { row: T; corroborations: number } | null {
+  const counts = new Map<T, number>();
+  const categories = new Map<CommunityPriceAgreementRow["drinkCategory"], T[]>();
+  for (const row of rows) {
+    if (!Number.isFinite(row.priceGbp)) continue;
+    const category = categories.get(row.drinkCategory) ?? [];
+    category.push(row);
+    categories.set(row.drinkCategory, category);
+  }
+  for (const category of categories.values()) {
+    category.sort((a, b) => pennies(a.priceGbp) - pennies(b.priceGbp));
+    const actors = new Map<string, number>();
+    let left = 0;
+    let right = 0;
+    for (const row of category) {
+      const price = pennies(row.priceGbp);
+      const window = Math.max(pennies(COMMUNITY_PRICE_AGREEMENT_FLOOR_GBP), Math.round(price * COMMUNITY_PRICE_AGREEMENT_FRACTION));
+      for (let next = category[right]; next && pennies(next.priceGbp) <= price + window; next = category[++right]) {
+        const actor = submitterBucket(next.actor);
+        actors.set(actor, (actors.get(actor) ?? 0) + 1);
+      }
+      for (let gone = category[left]; gone && left < right && pennies(gone.priceGbp) < price - window; gone = category[++left]) {
+        const actor = submitterBucket(gone.actor);
+        const count = actors.get(actor)! - 1;
+        if (count === 0) actors.delete(actor);
+        else actors.set(actor, count);
+      }
+      counts.set(row, actors.size);
+    }
+  }
   let best: T | null = null;
   let bestCount = 0;
   for (const row of rows) {
-    if (!isWithinMaxAge(row, now)) continue;
-    const count = countCorroborations(rows, row, now);
-    // `>=` on the freshness tie for the same reason the freshest-wins reduction
-    // uses it: a same-millisecond tie prefers the later row in the scan.
+    if (!counts.has(row)) continue;
+    const count = counts.get(row) ?? 0;
     if (
       !best ||
-      count > bestCount ||
-      (count === bestCount && row.submittedAt >= best.submittedAt)
+      (count >= COMMUNITY_PRICE_CORROBORATION_THRESHOLD && bestCount < COMMUNITY_PRICE_CORROBORATION_THRESHOLD) ||
+      ((count >= COMMUNITY_PRICE_CORROBORATION_THRESHOLD) === (bestCount >= COMMUNITY_PRICE_CORROBORATION_THRESHOLD) && observationOrder(row.submittedAt, now) >= observationOrder(best.submittedAt, now))
     ) {
       best = row;
       bestCount = count;
@@ -382,21 +408,19 @@ export function bestCorroboratedRow<T extends CommunityPriceAgreementRow>(
 }
 
 /**
- * A corroborated community price drives the map inside the age window.
+ * A corroborated community price drives the map, whatever its age.
  * `mapPintOf` also admits an account report for a venue with no recorded price.
  */
 export function drivesMap(
   price: Pick<CommunityPrice, "corroborations" | "submittedAt">,
-  now: number = Date.now(),
 ): boolean {
-  return isCorroborated(price) && isWithinMaxAge(price, now);
+  return isCorroborated(price);
 }
 
 /**
- * What the map would actually paint for this category: the best-corroborated
- * in-window figure when the store attached one, else the row itself (the
- * cautious fallback - a row with no candidate has no in-window backing, so the
- * age gate refuses it downstream). Resolving here, in the one vocabulary, is
+ * What the map would actually paint for this category: the newest
+ * corroborated figure when the store attached one, else the row itself (the
+ * cautious fallback). Resolving here, in the one vocabulary, is
  * what stops a lone fresh disagreement un-painting a corroborated price: the
  * sheet row and the map figure are allowed to differ, and every map-side
  * consumer must ask for the candidate rather than trusting the sheet row.
@@ -416,7 +440,7 @@ export function mapCandidateOf(price: CommunityPrice): CommunityPrice {
 
 export type RecordedPriceFields = Pick<
   Venue,
-  "id" | "cheapestPrice" | "priceSource" | "priceObservedAt" | "hasRecordedPrice" | "fairPint" | "oldListedPrice"
+  "id" | "cheapestPrice" | "priceSource" | "priceObservedAt" | "hasRecordedPrice" | "fairPint"
 >;
 
 /**
@@ -429,15 +453,14 @@ export function canReplaceEstimate(
   zoneIndex?: Pick<ZonePintIndex, "recordedPintVenueIds"> | null,
 ): boolean {
   return venue.cheapestPrice === null && venueHasRecordedPint(venue, zoneIndex) === false &&
-    !venue.priceSource && !venue.priceObservedAt && !venue.fairPint && !venue.oldListedPrice && contributorPrice == null;
+    !venue.priceSource && !venue.priceObservedAt && !venue.fairPint && contributorPrice == null;
 }
 
-/** An in-window pint report that the server tied to a signed-in account. */
+/** A pint report that the server tied to a signed-in account. */
 export function isAccountPint(
   price: Pick<CommunityPrice, "drinkCategory" | "accountVerified" | "submittedAt">,
-  now: number = Date.now(),
 ): boolean {
-  return price.drinkCategory === "beer" && price.accountVerified === true && isWithinMaxAge(price, now);
+  return price.drinkCategory === "beer" && price.accountVerified === true;
 }
 
 /**
@@ -448,25 +471,23 @@ export function isAccountPint(
 export function mapPintOf(
   price: CommunityPrice,
   replacesEstimate: () => boolean,
-  now: number = Date.now(),
 ): CommunityPrice | null {
   if (price.drinkCategory !== "beer") return null;
   const candidate = mapCandidateOf(price);
-  if (drivesMap(candidate, now)) return candidate;
-  return isAccountPint(price, now) && replacesEstimate() ? price : null;
+  if (drivesMap(candidate)) return candidate;
+  return isAccountPint(price) && replacesEstimate() ? price : null;
 }
 
 /**
  * The gate applied to the figure the MAP would paint for this category - the
- * best-corroborated in-window candidate when the store attached one, else the
+ * newest corroborated candidate when the store attached one, else the
  * row itself (the same cautious fallback `mapCandidateOf` takes). Takes only the
  * three fields the gate reads, so a sheet row and a full record can both ask it.
  */
 function mapCandidateDrivesMap(
   price: Pick<CommunityPrice, "corroborations" | "submittedAt" | "mapCandidate">,
-  now: number = Date.now(),
 ): boolean {
-  return drivesMap(price.mapCandidate ?? price, now);
+  return drivesMap(price.mapCandidate ?? price);
 }
 
 /** The freshest observation in a venue's per-category list, any drink. */
@@ -554,11 +575,9 @@ export function priceBucket(price: number | null, area?: PriceBandArea): number 
  * deliberately NOT consulted by `mergeCommunityPriceSignals` - it rides beside
  * that merge, never through it.
  *
- * Three conditions, in the order they can disqualify a report:
+ * The conditions, in the order they can disqualify a report:
  *   - beer only. Pins are pint-priced surfaces, so a wine or cocktail report
  *     cannot be "one away" from moving a pin and must not imply it can;
- *   - inside the age window. An aged-out report is a record of a night, not a
- *     claim about tonight, and nothing about it is pending;
  *   - the category's map candidate is NOT already driving the map. A pub whose
  *     confirmed £4.20 is on the pin is not provisional just because someone has
  *     since logged a lone disagreeing figure - the map is stamped, and the
@@ -573,13 +592,11 @@ export function marksMapProvisionally(
     CommunityPrice,
     "drinkCategory" | "corroborations" | "submittedAt" | "mapCandidate" | "accountVerified" | "pending"
   >,
-  now: number = Date.now(),
   replacesEstimate: () => boolean = () => false,
 ): boolean {
   if (price.drinkCategory !== "beer" || price.pending) return false;
-  if (!isWithinMaxAge(price, now)) return false;
-  if (mapCandidateDrivesMap(price, now)) return false;
-  return !(isAccountPint(price, now) && replacesEstimate());
+  if (mapCandidateDrivesMap(price)) return false;
+  return !(isAccountPint(price) && replacesEstimate());
 }
 
 /**
@@ -599,10 +616,9 @@ export function marksMapProvisionally(
 export function paintsMap(
   price: CommunityPrice,
   pintDropAt?: number | null,
-  now: number = Date.now(),
   replacesEstimate = false,
 ): boolean {
-  const painted = mapPintOf(price, () => replacesEstimate, now);
+  const painted = mapPintOf(price, () => replacesEstimate);
   if (!painted || pennies(painted.priceGbp) !== pennies(price.priceGbp)) return false;
   if (typeof pintDropAt === "number" && pintDropAt > painted.submittedAt) return false;
   return true;
@@ -615,7 +631,7 @@ export function paintsMap(
  * provisional mark is not necessarily a pin that can ever print a price.
  *
  *   paint - a curated pin. It carries the mark now and, once the figure is
- *           corroborated and in window, the price itself;
+ *           corroborated, the price itself;
  *   mark  - a UK base pin. It carries the mark and NOTHING else, ever: base
  *           features hold no band, no cheapest price and no pin label, and
  *           `mergeCommunityPriceSignals` never reaches a `venue-uk-*` id. A
@@ -678,12 +694,3 @@ export function formatPriceDay(submittedAt: number, now: number = Date.now()): s
   });
 }
 
-/**
- * The restamp caption under a community price - "today · community". One
- * formatter so the pin callout, the venue card, and the submit confirmation
- * can never word the same fact differently.
- */
-export function communityStampLabel(submittedAt: number, now: number = Date.now()): string {
-  const reported = reportedPriceDate(submittedAt, now);
-  return reported ? `${reported} · community` : "community";
-}

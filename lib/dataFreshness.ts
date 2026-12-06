@@ -19,7 +19,6 @@
 
 import freshnessRegistry from "@/data/freshness_registry.json";
 import { resolveObservedAt, type FreshnessRegistry } from "@/lib/freshness";
-import { PRICE_AUTHORITY_MAX_AGE_DAYS } from "@/lib/priceAuthorityWindow";
 
 export { formatMonthYear, formatObservedDate, formatObservedDayShort, formatSnapshotFrom, isoDate, SNAPSHOT_CAPTION_PREFIX } from "@/lib/dataFreshnessFormat";
 
@@ -46,28 +45,12 @@ function stalenessBudgetDays(id: string): number {
  * how long the bundle may go un-re-collected before the release gate alarms
  * (scripts/check_freshness.mjs, run by the freshness job in CI).
  *
- * It must never decide what a drinker is told about a price. That question is
- * PINT_DATASET_PRESENTATION_BUDGET_DAYS below, and it is a tighter, separately
- * owned window. Pointing a surface at this constant makes tightening the
- * drinker-facing claim turn the release gate red as a side effect.
+ * It must never decide what a drinker is told about a price: a price does not
+ * age out.
  */
 export const PINT_DATASET_STALENESS_BUDGET_DAYS = stalenessBudgetDays(
   PINT_DATASET_REGISTRY_ID,
 );
-
-/**
- * How old a bundled dataset price may be and still qualify as current.
- * `docs/VOICE.md` owns price display rules.
- *
- * This is the shared price-authority window, NOT the registry budget above.
- * The registry budget is a neglect ceiling that decides when the release gate
- * alarms about nobody re-collecting the bundle; this decides what a drinker is
- * told about a figure. One number cannot answer both: the bundle is collected
- * by hand and episodically, so it sits past the drinker-facing window long
- * before anybody has neglected it.
- */
-export const PINT_DATASET_PRESENTATION_BUDGET_DAYS =
-  PRICE_AUTHORITY_MAX_AGE_DAYS;
 
 /**
  * Resolve the pint dataset's collection stamp from the freshness registry —

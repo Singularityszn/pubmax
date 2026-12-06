@@ -1,6 +1,6 @@
 import type { Route } from "next";
 
-export type PrimaryNavKey = "map" | "now" | "plan" | "spoons" | "social" | "you";
+export type PrimaryNavKey = "map" | "now" | "social";
 
 type PrimaryNavDoor = {
   key: PrimaryNavKey;
@@ -9,17 +9,7 @@ type PrimaryNavDoor = {
   match: string[];
 };
 
-/** A desktop-only door is never in the phone dock (MobileTabBar renders
- *  PHONE_NAV_ITEMS), so a phone reaches it from the header's More menu. */
-type DesktopOnlyNavDoor = PrimaryNavDoor & {
-  desktopOnly: true;
-  /** Its line in the phone More menu. */
-  moreDescription: string;
-};
-
-export type PrimaryNavItem =
-  | (PrimaryNavDoor & { desktopOnly?: undefined; moreDescription?: never })
-  | DesktopOnlyNavDoor;
+export type PrimaryNavItem = PrimaryNavDoor;
 
 /**
  * The routes Social owns: its canonical shell plus the retired aliases that
@@ -27,10 +17,8 @@ export type PrimaryNavItem =
  * Social tab lit.
  *
  * /crawls is NOT one of them. It renders a page of its own, the walkable
- * route packs, and every door into it is a planning door: Tonight's "More
- * ways to plan tonight", the historic page's "Start a crawl", a landmark's
- * "Browse route packs". So it lights Plan, and a crawl story at
- * /crawls/<slug> lights Plan the way a shared plan at /plan/<id> does.
+ * route packs, and every door into it is a planning door. So it lights
+ * Tonight, the way a shared plan at /plan/<id> does.
  */
 const SOCIAL_NAV_MATCH: readonly string[] = [
   "/social",
@@ -40,61 +28,35 @@ const SOCIAL_NAV_MATCH: readonly string[] = [
   "/stories",
 ];
 
-/** The routes Plan owns: the composer, a shared plan and the crawl routes. */
+/** The planning routes: the composer, a shared plan and the crawl routes. */
 const PLAN_NAV_MATCH: readonly string[] = ["/plan", "/crawls"];
 
 /**
- * The desktop and landing destinations. The phone dock shares the route
- * keys and opens Explore on the map.
+ * The three destinations every bar carries: the phone dock and the desktop
+ * row. Plan is reached from Tonight and the map's plan door, so the planning
+ * routes light Tonight. You is the avatar in the top corner. Spoons and the
+ * other pages live in the header's More menu.
  *
- * Two former tabs left primary navigation. Out IS Tonight now: /out 308s to
- * /tonight at the edge (proxy.ts), and Tonight carries the Tomorrow and Weekend
- * listings. Places is no longer a destination: the city picker still lives at
- * /places, reached from the map's own city chip and the footer's "Pick your
- * city", because choosing a city is a setting a reader makes once, not a place
- * they go back to every night. Neither /out nor /places lights a tab.
+ * Out IS Tonight: /out 308s to /tonight at the edge (proxy.ts), and Tonight
+ * carries the Tomorrow and Weekend listings. The city picker at /places is a
+ * setting reached from the map's city chip, not a destination.
  *
  * The `now` key keeps the Tonight label. Main links use useNowHref.
  * The hook owns the automatic default and the stable server fallback.
- * Both pages belong to this tab. Explicit page links keep their destination.
  */
 export const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
-  // Explore is the map (captain, 1 Nov 2026): the word says what a reader does
-  // there. The key and the route stay `map` and /map.
+  // Explore is the map: the word says what a reader does there. The key and
+  // the route stay `map` and /map.
   { key: "map", href: "/map", label: "Explore", match: ["/map"] },
-  { key: "now", href: "/tonight", label: "Tonight", match: ["/today", "/tonight"] },
-  // Plan owns the composer, a shared plan at /plan/[id] and the crawl routes
-  // (PLAN_NAV_MATCH).
-  { key: "plan", href: "/plan", label: "Plan", match: [...PLAN_NAV_MATCH] },
-  {
-    key: "spoons",
-    href: "/spoons-value",
-    label: "Spoons",
-    match: ["/spoons-value"],
-    desktopOnly: true,
-    moreDescription: "Every UK Wetherspoon ranked by what a tenner buys",
-  },
+  { key: "now", href: "/tonight", label: "Tonight", match: ["/today", "/tonight", ...PLAN_NAV_MATCH] },
   // Social owns its shell and its retired aliases (SOCIAL_NAV_MATCH). The label
   // here is the launched name; a bar names it through primaryNavLabel.
   { key: "social", href: "/social", label: "Social", match: [...SOCIAL_NAV_MATCH] },
-  // You owns the profile surfaces under /u only. /pal (Pub Pal, the AI
-  // concierge) is its OWN destination with no primary tab — it used to sit in
-  // this match set and wrongly lit "You" on both the mobile tab bar and the
-  // desktop nav (audit F10). Dropped so /pal maps to no active tab.
-  { key: "you", href: "/u/you" as Route, label: "You", match: ["/u"] },
 ] as const;
 
-export const PHONE_NAV_ITEMS: readonly PrimaryNavDoor[] = PRIMARY_NAV_ITEMS
-  .filter((item) => !item.desktopOnly && item.key !== "you" && item.key !== "plan")
-  .map((item) => {
-    if (item.key === "map") return { ...item, href: "/map#explore", match: ["/nearby", "/near", ...item.match] };
-    if (item.key === "now") return { ...item, label: "Vibes", match: [...item.match, ...PLAN_NAV_MATCH] };
-    return item;
-  });
-
-/** The desktop-only doors, which a phone opens from More instead of the dock. */
-export const DESKTOP_ONLY_NAV_ITEMS: readonly DesktopOnlyNavDoor[] = PRIMARY_NAV_ITEMS.filter(
-  (item): item is DesktopOnlyNavDoor => item.desktopOnly === true,
+/** The phone dock opens Explore on the map's explore view, and lights it for the nearby list. */
+export const PHONE_NAV_ITEMS: readonly PrimaryNavDoor[] = PRIMARY_NAV_ITEMS.map((item) =>
+  item.key === "map" ? { ...item, href: "/map#explore", match: ["/nearby", "/near", ...item.match] } : item,
 );
 
 /**

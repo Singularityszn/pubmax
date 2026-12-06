@@ -145,7 +145,7 @@ describe("table request arrival", () => {
 
   const show = async (pub = venue()) => {
     await act(async () => root.render(createElement(VenueActionCard, {
-      venue: pub, shareVenue: async () => {}, currentShareFeedback: null,
+      venue: pub, currentShareFeedback: null,
     })));
   };
   const input = async (selector: string, value: string) => {
@@ -380,7 +380,6 @@ const DROPS: Partial<Record<PintTrustState, () => SummaryDrop[]>> = {
     drop({ handle: "second", authorityKey: "key-b", createdAt: daysAgo(3) }),
   ],
   unchecked: () => [drop({ priceEvidence: "unchecked", authorityKey: "key-a" })],
-  "aged-out": () => [drop({ createdAt: daysAgo(90) })],
 };
 
 function communityPrices(): CommunityPricesState {
@@ -419,7 +418,6 @@ function renderSheet(
     venueSourcedPrice(pub),
     venueBundlePrices(pub),
     lanes.provisional,
-    lanes.aged,
     lanes.disputed,
   );
   const summary = createElement(VenueActionSummary, {
@@ -453,7 +451,6 @@ function renderSheet(
     venue: pub,
     summary,
     onLogPrice: noop,
-    shareVenue: async () => {},
     currentShareFeedback: null,
   });
   const overview = createElement(VenueOverviewTab, {
@@ -464,7 +461,6 @@ function renderSheet(
     latestPintDropAt: signal.latestContributorAt,
     confirmedPrice: signal.confirmedPrice,
     provisionalPrice: lanes.provisional,
-    agedPrice: lanes.aged,
     disputedPrice: lanes.disputed,
     communityPrices: communityPrices(),
     dropReadStatus: "ready",
@@ -600,7 +596,6 @@ describe("one coral action", () => {
 
   it.each([
     ["no drinker price", () => []],
-    ["a drinker price past the window", () => defined(DROPS["aged-out"])()],
   ] as const)("with %s, the crawl remains the primary action", (_label, drops) => {
     for (const [mode, builtIds] of [["suggest", []], ["build", ["venue-other"]]] as const) {
       const view = renderSheet(drops(), { mode, builtIds: [...builtIds] });
@@ -619,8 +614,6 @@ describe("no action appears twice on the sheet", () => {
   it.each([
     ["no crawl", "logged-once", "suggest", []],
     ["a crawl in progress", "logged-once", "build", ["venue-other"]],
-    ["no fresh drinker price", "aged-out", "suggest", []],
-    ["no fresh drinker price and a crawl in progress", "aged-out", "build", ["venue-other"]],
   ] as const)("with %s", (_label, state, mode, builtIds) => {
     const view = renderSheet(defined(DROPS[state])(), { mode, builtIds: [...builtIds] });
     // "That's wrong" sits beside the price AND under the listed facts by its
@@ -634,12 +627,10 @@ describe("no action appears twice on the sheet", () => {
     const twice = [...seen].filter(([, count]) => count > 1).map(([name]) => name);
     expect(twice).toEqual([]);
 
-    const plan = names.filter((name) => /stop 1|plan stop|in plan|crawl/i.test(name));
+    const plan = names.filter((name) => /stop 1|plan stop|add to plan|in plan|crawl/i.test(name));
     expect(plan).toHaveLength(1);
     const table = names.filter((name) => /for a table/i.test(name));
     expect(table).toHaveLength(1);
-    const share = names.filter((name) => name === "Share The Action Arms");
-    expect(share).toHaveLength(1);
     // The card's actions are not also in the body.
     const body = present(view.querySelector("#venuePanel-overview"), "the Overview");
     expect([...body.querySelectorAll("button")].map(actionName).filter((name) => /stop 1|plan stop|crawl|for a table|^Share The Action Arms$/i.test(name))).toEqual([]);

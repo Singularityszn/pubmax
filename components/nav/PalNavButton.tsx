@@ -18,9 +18,10 @@ import { pubPalMascotSlugFor } from "@/lib/pubPalMascot";
 // meets a Pal and a person with one talks to it. It is a door, not a tab
 // (navigationModel.ts keeps the five), and it is there from the first paint.
 // By the captain's call (1 Nov 2026, launch plan decision 13) it left the
-// phone dock, so it has two forms:
-// - PalTopBarButton, an icon button in the phone top bar (SiteNav.tsx), on
-//   every page that carries the bar, Plan included;
+// phone dock, so it has three forms:
+// - PalPillButton, the face and the word "Pal", in the phone top bar of the
+//   map (MapTopBar.tsx) and of every inner screen (SiteNav.tsx);
+// - PalTopBarButton, an icon button in the nearby list's header;
 // - PalSiteNavButton, the desktop form styled by palNav.css.
 //
 // Only a person's OWN stored Pal puts a face on it: the Pal stored on this
@@ -136,7 +137,7 @@ function PalIconDoor({
   );
 }
 
-/** The Pal's door in the phone top bar, beside the theme and account controls. */
+/** The Pal's door as an icon button, in the nearby list's header. */
 export function PalTopBarButton({ pathname }: { pathname: string }) {
   return <PalIconDoor pathname={pathname} className="palTopBarDoor" variant="ghost" />;
 }
@@ -156,6 +157,25 @@ export function PalSiteNavButton({ pathname }: { pathname: string }) {
     >
       <PalNavFace pal={pal} size={32} />
       <span className="siteNavPalName">{pal ? pal.name : "Pal"}</span>
+      <NavPendingIndicator />
+    </Link>
+  );
+}
+
+/** The Pal's door as a pill with the word "Pal": the phone top bars (#3913). */
+export function PalPillButton({ pathname }: { pathname: string }) {
+  const { pal, cheering } = usePalForNav();
+  const active = palNavActive(pathname);
+  return (
+    <Link<string>
+      href={PAL_NAV_HREF}
+      prefetch={false}
+      className={"palPillDoor navPendingLink" + (active ? " isActive" : "") + (cheering ? " isCheering" : "")}
+      aria-label={palNavLabel(pal)}
+      aria-current={active ? "page" : undefined}
+    >
+      <PalNavFace pal={pal} size={32} />
+      <span className="palPillDoorWord">Pal</span>
       <NavPendingIndicator />
     </Link>
   );

@@ -11,12 +11,12 @@ import type { ZonePintIndex } from "@/lib/zones";
 
 import "./venueCheaperNearby.css";
 
-type Signals = ReadonlyMap<string, { latestContributorPrice: number | null; latestContributorAt?: number | null }>;
+type Signals = ReadonlyMap<string, { latestContributorPrice: number | null }>;
 
 /**
  * One line under the pub's price: the closest pub with a lower figure for the
  * map's drink, its price and real distance. Tapping it opens
- * that pub. Nothing renders when no dated figure nearby beats this one.
+ * that pub. Nothing renders when no figure nearby beats this one.
  */
 export default function VenueCheaperNearby({
   venue,

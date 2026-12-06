@@ -180,32 +180,25 @@ describe("pinsToSlimVenues", () => {
   });
 });
 
-describe("an expired listed price in a slim payload", () => {
-  const today = Date.parse("2026-11-23T12:00:00.000Z");
+describe("an old listed price in a slim payload", () => {
   const estimate = { priceGbp: 5.5, basis: "postcode_area:LL", sampleSize: 26, computedAt: "2026-11-23T07:45:21.844Z" };
   const listedRow = (id: string, cheapestPrice: number, priceObservedAt: string) => ({
     id, name: "The Queen Victoria", lat: 53.3273, lng: -3.8322, cheapestPrice, cheapestPint: "Guinness", measure: "pint",
     priceSource: "Guinndex", priceObservedAt, estimate, borough: "Llandudno",
   });
 
-  it("reaches every reader unpriced, keeps the estimate, and keeps the old figure with its date", () => {
+  it("reaches every reader priced however old the figure is, and drops the estimate", () => {
     const [april, november] = rowsFromSlimPayload(
       { revision: "r1", rows: [listedRow("venue-lla-old", 5.85, "2026-04-11"), listedRow("venue-lla-new", 5.2, "2026-11-01")] },
-      today,
     ) as Record<string, unknown>[];
-    expect(april).toMatchObject({ cheapestPrice: null, estimate, oldListedPrice: { priceGbp: 5.85, observedAt: "2026-04-11", publisher: "Guinndex" } });
-    for (const field of ["priceSource", "priceObservedAt", "cheapestPint", "measure"]) expect(april).not.toHaveProperty(field);
+    expect(april).toMatchObject({ cheapestPrice: 5.85, priceObservedAt: "2026-04-11" });
+    expect(april).not.toHaveProperty("estimate");
     expect(november).toMatchObject({ cheapestPrice: 5.2, priceObservedAt: "2026-11-01" });
     expect(november).not.toHaveProperty("estimate");
-    expect(november).not.toHaveProperty("oldListedPrice");
 
     const pin = slimVenueToPin(april as unknown as SlimVenue);
-    expect(pin.cheapestPrice).toBeNull();
-    expect(pin.oldListedPrice).toEqual({ priceGbp: 5.85, observedAt: "2026-04-11", publisher: "Guinndex", drinkLabel: "Guinness", measure: "pint" });
-    expect(pinsToSlimVenues([pin])[0]?.oldListedPrice).toEqual(pin.oldListedPrice);
-
-    const detail = { ...pin, cheapestPrice: 5.85, priceSource: "Guinndex" };
-    const [opened] = mergeLazyDetailPins([pin], new Map([[pin.id, detail]]));
-    expect(opened).toMatchObject({ cheapestPrice: null, oldListedPrice: pin.oldListedPrice });
+    expect(pin.cheapestPrice).toBe(5.85);
+    const [opened] = mergeLazyDetailPins([pin], new Map([[pin.id, { ...pin, priceSource: "Guinndex" }]]));
+    expect(opened).toMatchObject({ cheapestPrice: 5.85 });
   });
 });

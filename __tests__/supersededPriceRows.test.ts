@@ -263,9 +263,8 @@ describe("the two retired pubs, read through every live surface", () => {
   });
 
   it("excludes the closed Kentish Drovers from fresh and cached Pal and Plan candidates", async () => {
-    const now = Date.parse("2026-11-25T12:00:00.000Z");
-    for (const time of [now, now + 1_000]) {
-      const venues = await loadConciergeVenues("london", time);
+    for (let read = 0; read < 2; read += 1) {
+      const venues = await loadConciergeVenues("london");
       expect(venues.some((venue) => venue.id === KENTISH_DROVERS.venueId)).toBe(false);
       expect(venues.some((venue) => venue.id === "venue-eltcmh")).toBe(true);
     }

@@ -123,7 +123,7 @@ test("venue Story tab renders the heritage story: copy, and credited source when
 // The venue sheet exposes a "Last train" affordance AND, in build
 // mode, an add-to-crawl control — the "start a crawl here" journey entry the
 // landmark card promotes. We assert the crawl entry is reachable from the sheet
-// (build mode via ?mode=build) without the canvas: the Overview "Add to crawl"
+// (build mode via ?mode=build) without the canvas: the Overview "Add to plan"
 // button is the non-canvas equivalent of the landmark card's "Start a crawl
 // here" affordance.
 test("venue sheet offers a start-a-crawl affordance in build mode (non-canvas journey entry)", async ({
@@ -145,12 +145,12 @@ test("venue sheet offers a start-a-crawl affordance in build mode (non-canvas jo
   await expect(overviewPanel).toBeVisible();
 
   // Since the action card the crawl entry is the card's ONE plan door
-  // (lib/venuePlanDoor.ts), above the Overview at every width: `Add to crawl` /
-  // `In crawl` with a crawl in progress, `Add to crawl` without one. Target it
+  // (lib/venuePlanDoor.ts), above the Overview at every width: `Add to plan` /
+  // `In plan` with a crawl in progress, `Add to plan` without one. Target it
   // by its accessible name, the way a user finds it.
   const addToCrawl = page
     .locator(".venueActionCard")
-    .getByRole("button", { name: /^Add to crawl(?:[:].+)?$|^In crawl$/ });
+    .getByRole("button", { name: /^Add to plan(?:[:].+)?$|^In plan$/ });
   // The add-to-crawl button is build-mode-only (its aria-pressed toggle is the
   // "start a crawl here" journey entry). ?mode=build should seed build mode, but
   // if the seed didn't take (e.g. a shared-crawl restore overrode it), the

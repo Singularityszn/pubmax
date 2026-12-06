@@ -174,6 +174,13 @@ describe("AccountOnboarding cold-open identity race", () => {
     await commit(() => form!.requestSubmit());
 
     expect(localStorage.getItem("pubmax_handle")).toBe("night_owl");
+    // The new account meets its steps first; each can be skipped.
+    expect(location.assign).not.toHaveBeenCalled();
+    for (const step of ["name", "birthday", "done"]) {
+      const dialog = document.querySelector(`[data-new-account-step="${step}"]`)!;
+      const skip = [...dialog.querySelectorAll("button")].find((button) => button.textContent === "Skip")!;
+      await commit(() => skip.click());
+    }
     expect(location.assign).toHaveBeenCalledWith(door);
     const returned = new URL(location.assign.mock.calls[0]![0], "https://pubmaxxing.com");
     expect(returned.pathname).toBe("/pal/chat");

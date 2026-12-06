@@ -317,7 +317,8 @@ export const VERIFIED_MISPLACED_RECORDS = Object.freeze([
   ...[
     // The Elgin, 255 Elgin Avenue W9. The other record names the postcode.
     ["venue-1qxsjqv", "venue-1tmmi9v"],
-    // Both records name 419-423 Barking Road E6.
+    // Both records name 419-423 Barking Road E6. Its OSM twin still tags the
+    // Wetherspoon brand the pub left, and scripts/build_osm_pub_facts.mjs drops it.
     ["venue-1i5w333", "venue-10paqy"],
     // 1 Beckton Road, E16: pint-prices.com geocode 156 m from OSM way/826625488.
     ["venue-he1oc9", "venue-d19odz"],

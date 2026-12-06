@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, type RefObject } from "react";
 import { Minus, Plus } from "lucide-react";
 
 import MeasureChips from "@/components/map/composer/MeasureChips";
@@ -11,6 +11,7 @@ type ComposerPriceStepProps = {
   setDropForm: PintDropsState["setDropForm"];
   priceQuickAdds: number[];
   lastKnownPrice: number | null;
+  priceInputRef?: RefObject<HTMLInputElement | null>;
 };
 
 // ── The price step (price-first door) ───────────────────────────────────────
@@ -31,6 +32,7 @@ export function ComposerPriceStep({
   setDropForm,
   priceQuickAdds,
   lastKnownPrice,
+  priceInputRef,
 }: ComposerPriceStepProps) {
   const priceInputId = useId();
   const drinkInputId = useId();
@@ -73,6 +75,7 @@ export function ComposerPriceStep({
             <Minus size={16} />
           </button>
           <input
+            ref={priceInputRef}
             id={priceInputId}
             value={dropForm.price}
             onChange={(event) => setDropForm({ ...dropForm, price: event.target.value })}

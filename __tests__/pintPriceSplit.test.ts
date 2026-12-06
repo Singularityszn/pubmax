@@ -162,7 +162,6 @@ function renderOverview(drops: SummaryDrop[]): string {
         signal.provisionalContributorPrice,
         signal.provisionalContributorAt,
       ),
-      agedPrice: dropLaneInput(signal.agedContributorPrice, signal.agedContributorAt),
       disputedPrice: splitLaneInput(signal.disputedPrices, signal.disputedAt),
       communityPrices: communityPrices(),
       experienceLens: "all",
@@ -196,7 +195,6 @@ function peekChip(drops: SummaryDrop[]) {
       venueSourcedPrice(defined(merged)),
       bundle,
       dropLaneInput(signal.provisionalContributorPrice, signal.provisionalContributorAt),
-      dropLaneInput(signal.agedContributorPrice, signal.agedContributorAt),
       splitLaneInput(signal.disputedPrices, signal.disputedAt),
     ),
     bundle,
@@ -246,16 +244,24 @@ describe("the agreement bar is exact, and about one drink", () => {
   });
 
   it("stops two disagreeing drinkers from corroborating a figure neither paid", () => {
-    expect(corroboratedPriceDrop(hattonDrops(), NOW)).toBeNull();
+    expect(corroboratedPriceDrop(hattonDrops())).toBeNull();
     const agreeing = [
       drop({ priceGbp: 4.5, handle: "first", authorityKey: "key-a" }),
       drop({ priceGbp: 4.5, handle: "second", authorityKey: "key-b", createdAt: daysAgo(2) }),
     ];
-    expect(corroboratedPriceDrop(agreeing, NOW)?.priceGbp).toBe(4.5);
+    expect(corroboratedPriceDrop(agreeing)?.priceGbp).toBe(4.5);
   });
 });
 
 describe("the split reading", () => {
+  it("does not create a dispute from a future observation", () => {
+    const reports = [
+      drop({ priceGbp: 4.7, handle: "first", authorityKey: "key-a" }),
+      drop({ priceGbp: 5.5, handle: "second", authorityKey: "key-b", createdAt: new Date(NOW + DAY_MS).toISOString() }),
+    ];
+    expect(disputedPintPrices(reports, NOW)).toBeNull();
+  });
+
   it("finds the two figures, cheapest first, and counts the drinkers behind them", () => {
     expect(pintPriceSplitOf(hattonDrops())).toEqual({ prices: [4.5, 4.7], reporters: 2 });
     expect(disputedPintPrices(hattonDrops(), NOW)?.split).toEqual({
@@ -323,7 +329,7 @@ describe("the split reading", () => {
       ...hattonDrops(),
       drop({ priceGbp: 4.5, handle: "third", authorityKey: "key-c", createdAt: daysAgo(3) }),
     ];
-    expect(corroboratedPriceDrop(backed, NOW)?.priceGbp).toBe(4.5);
+    expect(corroboratedPriceDrop(backed)?.priceGbp).toBe(4.5);
     expect(disputedPintPrices(backed, NOW)).toBeNull();
     expect(pintTrustFor(backed, NOW).state).toBe("corroborated");
   });
@@ -390,7 +396,6 @@ describe("one projection, read the same way on every surface", () => {
       null,
       null,
       {},
-      null,
       null,
       splitLaneInput({ prices: [4.5, 4.7], reporters: 2 }, NOW),
     )!;

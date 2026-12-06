@@ -64,7 +64,7 @@ describe("reviewed Eagle source snapshot", () => {
     expect(nightly.every((row: UpdateRow) => row.source?.licence === OFFICIAL_SITE_SOURCE_LICENCE)).toBe(true);
     expect(edition.updates).toHaveLength(1585);
     expect(ownEdition).toHaveLength(1170);
-    expect(parseDrinkPriceUpdates(latest, NOW)).toHaveLength(ownEdition.length - refreshed.size - withdrawn.length);
+    expect(parseDrinkPriceUpdates(snapshot, NOW)).toHaveLength(ownEdition.length - refreshed.size - withdrawn.length);
     expect(legacy).toHaveLength(1563);
     expect(sha(legacy)).toBe(baseline.sourceRowsSha256);
     expect(sha(parseDrinkPriceUpdates(legacy, NOW).map((row) => drinkFromPriceUpdate(row).id))).toBe(baseline.ratingIdsSha256);

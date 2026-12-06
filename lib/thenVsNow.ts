@@ -1,9 +1,9 @@
 import { isFiniteNumber } from "@/lib/finiteNumber";
 import { lastOf } from "@/lib/tuple";
-import { isWithinMaxAge } from "@/lib/communityPrice";
+import { isRecentReport } from "@/lib/priceAskWindow";
 import type { Provenance } from "@/lib/curation";
 import type { OptimisticSpillState } from "@/lib/feed";
-import { heldPriceWord, venueBundlePrices, venueOldListedPrice, venueSourcedPrice } from "@/lib/venuePriceLane";
+import { heldPriceWord, venueSourcedPrice } from "@/lib/venuePriceLane";
 import { heldPriceEvidence } from "@/lib/heldPriceEvidence";
 import { formatFreshness, hasPintPriceSemantics, type Venue } from "@/lib/venues";
 import { selectedVenuePintEvidence } from "@/lib/comparableVenuePint";
@@ -299,7 +299,7 @@ function communityPriceStamp(drop: VenuePriceStoryDrop, now: number): VenuePrice
   // Only the current log's empty era or explicit Tonight preset dates the
   // price. Other eras can describe a memory beside an unrelated price.
   const priceDateKnown = isDatedPriceLog(drop);
-  const isFresh = priceDateKnown && submittedAt !== null && isWithinMaxAge({ submittedAt }, now);
+  const isFresh = priceDateKnown && submittedAt !== null && isRecentReport({ submittedAt }, now);
   const freshness = submittedAt === null ? "Log date unknown" : formatFreshness(drop.createdAt, new Date(now));
   return {
     gbp: drop.priceGbp,
@@ -330,30 +330,9 @@ function priceRecordDate(value: unknown, now: number): string | null {
 
 type SelectedPriceRecord = { stamp: VenuePriceStamp; report: VenuePriceStoryDrop | null };
 
-// An expired listing moves out of cheapestPrice. The pin and Overview still show it.
-function oldListedPriceRecord(venue: Venue, now: number): SelectedPriceRecord | null {
-  const old = venueOldListedPrice(venue, venueBundlePrices(venue), now);
-  return old ? {
-    report: null,
-    stamp: {
-      gbp: old.priceGbp,
-      provenance: "sourced",
-      label: "Price on record",
-      evidence: {
-        drink: old.drinkLabel?.trim() || null,
-        serving: old.servingSize?.trim() || old.measure?.trim() || null,
-        publisher: old.publisher?.trim() || null,
-        sourceUrl: firstHttp(old.sourceUrl) || null,
-        recordedAt: priceRecordDate(old.observedAt, now),
-        dateKind: "read",
-      },
-    },
-  } : null;
-}
-
 function selectedPriceRecord(venue: Venue, drops: VenuePriceStoryDrop[], now: number): SelectedPriceRecord | null {
   const gbp = venue.cheapestPrice;
-  if (!isFiniteNumber(gbp)) return oldListedPriceRecord(venue, now);
+  if (!isFiniteNumber(gbp)) return null;
 
   // A refresh owns the amount even when a dataset row has the same number.
   // The refresh contract records no drink or serving.
@@ -419,7 +398,7 @@ function selectedPriceRecord(venue: Venue, drops: VenuePriceStoryDrop[], now: nu
       stamp: {
       gbp,
       provenance: venue.curation.provenance ?? "sourced",
-      label: heldPriceWord(heldPriceEvidence(venue, gbp, now), now),
+      label: heldPriceWord(heldPriceEvidence(venue, gbp)),
       evidence: {
         drink: selected.cheapestPint?.trim() || null,
         serving: selected.measure?.trim() || legacyServing,

@@ -64,7 +64,7 @@ export default function PlanShortlistPrice({ option }: { option: ShortlistOption
 
   return (
     <div className="planShortlist__price">
-      {listedPint?.observedOn && pintName ? (
+      {listedPint && pintName ? (
         <div>
           <p><PintPriceBadge priceGbp={listedPint.priceGbp} venueId={venueId} /> {pintName} · Pint</p>
 

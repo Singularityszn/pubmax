@@ -30,7 +30,6 @@ const READ = "2026-10-09T12:00:00.000Z";
 const price: SummonPriceEvidence = {
   venueId: "v", rowId: "r", drink: "Lager", measure: "pint", amountGbp: 5.2,
   priceText: "£5.20", statement: null, sourceLabel: "Evidence publisher", sourceUrl: SOURCE,
-  observedAt: READ, readDay: "2026-10-09",
 };
 
 const crawl: WildCrawl = {

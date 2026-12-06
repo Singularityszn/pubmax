@@ -162,16 +162,16 @@ async function keptName(keep: Locator): Promise<string> {
 
 /**
  * Keep's canonical handoff, as e2e/near-venue-acceptance.spec.ts holds it: the
- * accept deep link, the Map's receipt and Add to crawl on the kept pub's own
+ * accept deep link, the Map's receipt and Add to plan on the kept pub's own
  * surface, and one PlanningIntent recorded from Near.
  */
 async function expectKeptHandoff(page: Page, layout: Layout, name: string): Promise<Locator> {
   await expect(page).toHaveURL(/\/map(\/[a-z-]+)?\?[^#]*\bsel=[^&]+&accept=1&src=near/);
   const surface = await expectSelectedVenue(page, layout, name);
   await expect(page.getByText("Kept for tonight. Add it to your crawl when you are ready.")).toBeVisible();
-  const acceptStop1 = surface.getByRole("button", { name: /^Add to crawl: .+$/ });
+  const acceptStop1 = surface.getByRole("button", { name: /^Add to plan: .+$/ });
   await expect(acceptStop1).toBeVisible({ timeout: 30_000 });
-  await expect(acceptStop1).toHaveText("Add to crawl");
+  await expect(acceptStop1).toHaveText("Add to plan");
   await expect(page).toHaveURL(/[?&]accept=1(&|$)/);
   await expect(page).toHaveURL(/[?&]src=near(&|$)/);
   const stored = await page.evaluate((key) => {

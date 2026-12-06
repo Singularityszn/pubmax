@@ -41,7 +41,7 @@ import { spoonsValuePinFor, type SpoonsValuePinLane } from "@/lib/spoonsValue";
 import { discardBody } from "@/lib/responseBody";
 import { offlineCache } from "@/lib/offlineCache";
 import { isVerifiedClosedPub, omitVerifiedClosedPubs } from "@/lib/verifiedClosedPubs";
-import { listedPriceExpired, priceStandingFor, priceStandingFigure } from "@/lib/priceTier";
+import { priceStandingFor, priceStandingFigure } from "@/lib/priceTier";
 import { priceBandAreaForVenue, priceBandBucket } from "@/lib/priceBand";
 import { formatPence } from "@/lib/formatGbp";
 import { isUkBaseListedPint } from "@/lib/ukBaseListedPrice.mjs";
@@ -235,6 +235,7 @@ export function parseUkBaseManifest(value: unknown): ShardManifest | null {
     }
     shards.push({
       ...shard,
+      core: shard.core === undefined ? false : shard.core,
       url: `${manifest.urlPrefix}${shard.id}.json`,
     });
   }
@@ -605,13 +606,12 @@ export function ukBasePubsToGeoJSON(
   spoonsValue: SpoonsValuePinLane | null = null,
   presence: ReadonlyMap<string, PublicPricePresence> | null = null,
 ): GeoJSON.FeatureCollection {
-  const now = Date.now();
   return {
     type: "FeatureCollection",
     features: pubs.map((pub) => {
       const spoons = spoonsValue ? spoonsValuePinFor(spoonsValue, pub.id) : null;
       const estimate = pub.estimate;
-      const listed = spoonsValue ? null : activeUkBaseListedPint(pub, now);
+      const listed = spoonsValue ? null : pub.listedPint;
       const estimateLabel = estimate && !listed && !spoonsValue && !provisionalVenueIds?.has(pub.id) && presence?.get(pub.id) === "absent"
         ? priceStandingFigure(priceStandingFor({ estimate })) : null;
       return {
@@ -646,24 +646,17 @@ export function ukBasePubsToGeoJSON(
   };
 }
 
-export function activeUkBaseListedPint(pub: UkBasePub, now = Date.now()) {
-  const pint = pub.listedPint;
-  return pint && Date.parse(pint[1]) <= now && !listedPriceExpired(pint[1], now) ? pint : null;
-}
-
 export function ukBasePubsForDrawableVenues(
   pubs: UkBasePub[],
   drawableVenueIds: ReadonlySet<string>,
   maxPrice: number | null = null,
   showListedPints = true,
 ): UkBasePub[] {
-  const now = Date.now();
   const maxPence = maxPrice === null ? null : Math.round(maxPrice * 100);
   const drawable = pubs.filter((pub) => {
     if (pub.curatedVenueId && drawableVenueIds.has(pub.curatedVenueId)) return false;
     if (!showListedPints || maxPence === null) return true;
-    const pint = activeUkBaseListedPint(pub, now);
-    return !pint || pint[0] <= maxPence;
+    return !pub.listedPint || pub.listedPint[0] <= maxPence;
   });
   return showListedPints ? drawable : drawable.map((pub) => pub.listedPint ? { ...pub, listedPint: undefined } : pub);
 }

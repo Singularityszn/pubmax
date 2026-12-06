@@ -129,15 +129,15 @@ test("Near separates browsing from permanent Venue acceptance", async ({ page },
   await expect(page.getByText("Kept for tonight. Add it to your crawl when you are ready.")).toBeVisible();
   const acceptStop1 = page
     .locator('.mobileSheetPortal[data-sheet-kind="venue"] .venueActionCard')
-    .getByRole("button", { name: /^Add to crawl: .+$/ });
+    .getByRole("button", { name: /^Add to plan: .+$/ });
   await expect(acceptStop1).toBeVisible({ timeout: 30_000 });
-  await expect(acceptStop1).toHaveText("Add to crawl");
+  await expect(acceptStop1).toHaveText("Add to plan");
   // The receipt names ONE door, and the phone sheet has exactly one: the
   // card's plan door (lib/venuePlanDoor.ts), regardless of its action priority.
   await expect(
     page
       .locator('.mobileSheetPortal[data-sheet-kind="venue"]')
-      .getByRole("button", { name: /^Add to crawl: .+$/ }),
+      .getByRole("button", { name: /^Add to plan: .+$/ }),
   ).toHaveCount(1);
   // The acceptance markers must survive the Venue detail load. Canonicalising
   // the selected id is the SAME pub resolving its own name, never a switch to
@@ -157,7 +157,7 @@ test("Near separates browsing from permanent Venue acceptance", async ({ page },
   await openVenueSecondaryActions(page.locator('.mobileSheetPortal[data-sheet-kind="venue"]'));
   await expect(acceptStop1).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("Kept for tonight. Add it to your crawl when you are ready.")).toBeVisible();
-  await expect(acceptStop1).toHaveText("Add to crawl");
+  await expect(acceptStop1).toHaveText("Add to plan");
   await page.evaluate(async () => {
     await document.fonts.ready;
     await new Promise<void>((resolve) => {
@@ -236,7 +236,7 @@ test("Map rejects forged Near acceptance markers", async ({ page }) => {
 
   const acceptStop1 = page
     .locator('.mobileSheetPortal[data-sheet-kind="venue"] .venueActionCard')
-    .getByRole("button", { name: /^Add to crawl: .+$/ });
+    .getByRole("button", { name: /^Add to plan: .+$/ });
   await expect(acceptStop1).toBeVisible({ timeout: 45_000 });
   await expect(page.locator(".venueAcceptanceReceipt")).toHaveCount(0);
 

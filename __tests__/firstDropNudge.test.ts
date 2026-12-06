@@ -117,7 +117,7 @@ describe("a pub whose pin paints a community pint is never unpriced", () => {
     // Dated by the report, so a price logged a minute ago never reads as aging.
     expect(painted).toEqual({ priceGbp: 4.4, observedAt: NOW - 60_000 });
     const pint = painted?.priceGbp;
-    expect(venuePriceLane(makeVenue(), pint, null, { estimate }, null, null, null, NOW)).toEqual({
+    expect(venuePriceLane(makeVenue(), pint, null, { estimate }, null, null)).toEqual({
       lane: "contributor",
       contributorPrice: 4.4,
     });
@@ -133,7 +133,7 @@ describe("a pub whose pin paints a community pint is never unpriced", () => {
       now: NOW,
     });
     expect(pint).toBeNull();
-    expect(venuePriceLane(makeVenue(), null, null, { estimate }, null, null, null, NOW)?.lane).toBe("estimate");
+    expect(venuePriceLane(makeVenue(), null, null, { estimate }, null, null)?.lane).toBe("estimate");
   });
 });
 

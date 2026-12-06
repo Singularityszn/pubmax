@@ -61,7 +61,7 @@ async function loadPricedPubs(city: CityId): Promise<OutPricedPub[]> {
   for (const { slimVenue } of slim?.values() ?? []) {
     if (slimVenue.retired || !isPubVenueKind(slimVenue.kind)) continue;
     if (typeof slimVenue.cheapestPrice !== "number") continue;
-    if (!slimVenue.priceSource || !slimVenue.priceObservedAt) continue;
+    if (!slimVenue.priceSource) continue;
     pubs.push({
       venueId: slimVenue.id,
       name: slimVenue.name,
@@ -69,7 +69,7 @@ async function loadPricedPubs(city: CityId): Promise<OutPricedPub[]> {
       lng: slimVenue.lng,
       priceGbp: slimVenue.cheapestPrice,
       priceSource: slimVenue.priceSource,
-      priceObservedAt: slimVenue.priceObservedAt,
+      priceObservedAt: slimVenue.priceObservedAt ?? "",
     });
   }
   return pubs;

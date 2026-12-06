@@ -11,11 +11,11 @@ test("published navigation links resolve through safe GET requests", async ({ pa
       if (url.origin === new URL(page.url()).origin) links.add(url.pathname + url.search);
     }
   };
-  for (const path of ["/", "/plan", "/credits"]) {
+  for (const path of ["/?home=1", "/plan", "/credits"]) {
     await page.goto(path, { waitUntil: "domcontentloaded" });
     await collect(page.locator("html"));
   }
-  // Vibes needs a claimed account. Only its own screen is read: the signed-in
+  // Tonight needs a claimed account. Only its own screen is read: the signed-in
   // chrome links to the account's profile, which the keyless server does not store.
   await installAuthDoubles(page);
   await seedSignedIn(page, "A");

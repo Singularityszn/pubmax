@@ -104,7 +104,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe("Tonight picks states", () => {
-  // Vibes needs a claimed account.
+  // Tonight needs a claimed account.
   test.beforeEach(async ({ page }) => {
     await installAuthDoubles(page);
     await seedSignedIn(page, "A");
@@ -138,7 +138,7 @@ test.describe("Tonight picks states", () => {
     await expect(
       page.locator(QUIET_NIGHT_SENTENCE).filter({ hasText: "No confirmed events listed tonight." }),
     ).toBeVisible();
-    await expect(page.getByTestId("tonight-hyped-row").first()).toBeVisible();
+    await expect(page.getByTestId("tonight-cheap-pints")).toBeVisible();
     await expect(
       page.locator(QUIET_NIGHT_SENTENCE).filter({ hasText: QUIET_NIGHT_FRAGMENT }),
     ).toHaveCount(0);
@@ -247,7 +247,7 @@ test.describe("Tonight picks states", () => {
 });
 
 test.describe("Today carries no picks", () => {
-  // Vibes needs a claimed account.
+  // Tonight needs a claimed account.
   test.beforeEach(async ({ page }) => {
     await installAuthDoubles(page);
     await seedSignedIn(page, "A");

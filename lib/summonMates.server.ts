@@ -9,7 +9,7 @@ import "server-only";
 // asks the same question again for every handle it is given, so a list read a
 // minute ago, or a hand-made request, cannot reach somebody the check refuses.
 //
-// The message may carry one dated price. It comes from a fresh read of the
+// The message may carry one price. It comes from a fresh read of the
 // price rows the pub's public detail serves (lib/venueDetailArtifact.server.ts)
 // at send time, judged by lib/summonPrice.ts, never from the request. A failed,
 // slow or incomplete read sends the invite without a price. The reader takes no
@@ -46,7 +46,7 @@ type SummonPub =
 
 export type SummonDependencies = SummonMateDependencies & {
   lookupPub(venueId: string): Promise<SummonPub>;
-  /** The dated price for this canonical pub, or null. Never throws. */
+  /** The price for this canonical pub, or null. Never throws. */
   lookupPrice(venueId: string): Promise<SummonPriceEvidence | null>;
   /** One direct message with the pub attached. False when it did not land. */
   deliver(sender: string, mate: string, body: string, venueId: string): Promise<boolean>;
@@ -76,7 +76,7 @@ async function lookupPrice(venueId: string): Promise<SummonPriceEvidence | null>
   try {
     const priced = await lookupPricedVenue(venueId);
     if (priced.status !== "found" || priced.venue.id !== venueId) return null;
-    return selectSummonPrice(priced.venue, Date.now());
+    return selectSummonPrice(priced.venue);
   } catch {
     return null;
   }
