@@ -1,6 +1,5 @@
 "use client";
 
-import type { Route } from "next";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { ArrowUp, X } from "lucide-react";
@@ -26,7 +25,7 @@ const PAL_SHEET_ASKS = [
 
 const ASK_LIMIT = 500;
 
-function palAskHref(text: string): Route {
+function palAskHref(text: string): string {
   return samePathWithQuery("/pal/chat", new URLSearchParams({ ask: text }).toString());
 }
 
@@ -73,7 +72,9 @@ function PalSheetDialog() {
   function ask(question: string): void {
     const trimmed = question.trim();
     if (!trimmed || trimmed.length > ASK_LIMIT) return;
-    router.push<string>(palAskHref(trimmed));
+    // A full load, so a chat already open under the sheet mounts again and
+    // sends the ask. A soft push would keep its state and drop the ask.
+    window.location.assign(palAskHref(trimmed));
   }
 
   function submit(event: FormEvent<HTMLFormElement>): void {
@@ -82,8 +83,9 @@ function PalSheetDialog() {
   }
 
   return (
-    <div className="palSheetLayer">
-      <button className="palSheetScrim" type="button" tabIndex={-1} aria-hidden="true" onClick={close} />
+    // The trap makes the sheet's siblings inert, so the layer itself takes the
+    // tap outside the sheet. Escape and Close are the keyboard ways out.
+    <div className="palSheetLayer" onClick={(event) => { if (event.target === event.currentTarget) close(); }}>
       <section ref={sheetRef} className="palSheet" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} data-pal-sheet="">
         <header className="palSheetHeader">
           <h2 id={titleId}>Pub Pal</h2>

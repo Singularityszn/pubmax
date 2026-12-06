@@ -7,14 +7,6 @@
   z-index: var(--z-modal);
   display: grid;
   align-items: end;
-}
-
-.palSheetScrim {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  border: 0;
-  padding: 0;
   background: color-mix(in srgb, var(--ink-deep) 32%, transparent);
 }
 
