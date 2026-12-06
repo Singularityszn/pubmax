@@ -273,6 +273,7 @@ export type ImagePreparationSpec = {
   readonly outputWidth: number;
   /** Square/portrait box; null keeps the source aspect at the given width. */
   readonly outputHeight: number | null;
+  readonly fit?: "inside" | "cover";
   /** Sentence noun for reader-facing copy ("Cover photo must be…"). */
   readonly noun: string;
   readonly maxBytes?: number;
@@ -355,7 +356,7 @@ export async function prepareUploadedImage(
       .resize({
         width: spec.outputWidth,
         ...(spec.outputHeight === null ? {} : { height: spec.outputHeight }),
-        fit: "inside",
+        fit: spec.fit ?? "inside",
         withoutEnlargement: true,
       })
       .jpeg({ quality: spec.jpegQuality ?? 84, mozjpeg: true })

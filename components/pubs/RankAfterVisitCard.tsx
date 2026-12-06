@@ -14,7 +14,7 @@
 // Given several visits (the stops of a finished night) it offers them one by
 // one, skipping a pub already on the list.
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { AuthActionJsonParseError, authedActionJson, authedFetch } from "@/lib/authedFetch";
@@ -93,6 +93,7 @@ function VisitRanking({ visit, nextVisit, onSkip, accountRevision }: {
   accountRevision: number;
 }) {
   const visitId = visit.venueId;
+  const headingId = useId();
   const [phase, setPhase] = useState(() => startVisitRanking({ venueId: visitId, accountRevision }));
   const currentPhase = useRef(phase);
   const [tellYourLot, setTellYourLot] = useTellYourLot();
@@ -235,7 +236,6 @@ function VisitRanking({ visit, nextVisit, onSkip, accountRevision }: {
 
   const opponentId = phase.kind === "compare" ? nextSocialPubOpponent(phase.session) : null;
   const opponent = opponentId ? entries.find((entry) => entry.venueId === opponentId) ?? null : null;
-  const headingId = `rankAfterVisit-${venueId}`;
 
   return (
     <section className="rankAfterVisit" aria-labelledby={headingId} data-testid="rank-after-visit">

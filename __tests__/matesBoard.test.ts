@@ -1,9 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { MATES_BOARD_MAX_MATES, parseMatesBoard, rankMatesBoard, type MatesBoardRow } from "@/lib/matesBoard";
-import { readMatesBoard, type MatesBoardDependencies } from "@/lib/matesBoard.server";
+import { readCrewMatesBoard, readMatesBoard, type MatesBoardDependencies } from "@/lib/matesBoard.server";
 import type { PointsStanding } from "@/lib/points";
 import type { ProfileRecord } from "@/lib/profileStore";
+
+import { GET } from "@/app/api/social/mates-board/route";
+import * as socialAccess from "@/lib/socialAccessServer";
+import * as crews from "@/lib/socialCrewStore";
 
 const VIEWER = { profileId: "p-me", handle: "me", accountId: "a-me" };
 
@@ -32,6 +36,14 @@ function deps(overrides: Partial<MatesBoardDependencies> = {}): Partial<MatesBoa
 const handles = (rows: readonly MatesBoardRow[]) => rows.map((row) => row.handle);
 
 describe("readMatesBoard", () => {
+  it("uses the owner and mate scopes for memory points", async () => {
+    const board = await readMatesBoard(VIEWER, deps({
+      standing: async (_owner, scope) => ({ status: "ready", total: scope === "self" ? 3 : 2, level: 1 }),
+    }));
+    expect(board.rows.find((row) => row.handle === "me")?.total).toBe(3);
+    expect(board.rows.find((row) => row.handle === "ada")?.total).toBe(2);
+  });
+
   it("puts the reader and each mate on the board once, with their own points", async () => {
     const board = await readMatesBoard(VIEWER, deps());
     expect(board).toMatchObject({ status: "ready", capped: false });
@@ -108,6 +120,48 @@ describe("readMatesBoard", () => {
   });
 });
 
+describe("readCrewMatesBoard", () => {
+  const crewId = "50000000-0000-4000-8000-000000000071";
+
+  it("ranks only mutual current crew members, before applying the cap and live privacy checks", async () => {
+    const outsiders = Array.from({ length: MATES_BOARD_MAX_MATES }, (_, i) => `a-outsider-${i}`);
+    const readStandings: string[] = [];
+    const board = await readCrewMatesBoard(VIEWER, crewId, {
+      ...deps({
+        listMutuals: async () => [...outsiders, "bo", "cy", "ADA"],
+        isMate: async (_, handle) => handle !== "cy",
+        withdrawn: async () => new Set(["bo"]),
+        standing: async (owner) => {
+          readStandings.push(owner.handle);
+          return STANDINGS[owner.handle]!;
+        },
+      }),
+      readCrew: async () => ({
+        kind: "member", title: "Fixture Tuesday Crew",
+        members: ["me", "Ada", "bo", "cy", "non-mutual"].map((handle) => ({ handle })),
+      }),
+    });
+    expect(board).toMatchObject({ capped: false, crewTitle: "Fixture Tuesday Crew" });
+    expect(handles(board!.rows)).toEqual(["me", "ada"]);
+    expect(readStandings).toEqual(["me", "ada"]);
+  });
+
+  it("refuses a preview before reading anybody's points or follow graph", async () => {
+    const board = await readCrewMatesBoard(VIEWER, crewId, {
+      ...deps({ listMutuals: async () => { throw new Error("unexpected follow read"); } }),
+      readCrew: async () => ({ kind: "preview" }),
+    });
+    expect(board).toBeNull();
+  });
+
+  it("shows only the viewer if none of the current members is a mate", async () => {
+    const board = await readCrewMatesBoard(VIEWER, crewId, {
+      ...deps(), readCrew: async () => ({ kind: "member", title: "Fixture Crew", members: [{ handle: "me" }] }),
+    });
+    expect(handles(board!.rows)).toEqual(["me"]);
+  });
+});
+
 describe("rankMatesBoard", () => {
   const rows: MatesBoardRow[] = [
     { handle: "me", self: true, total: 120, level: 2 },
@@ -143,5 +197,36 @@ describe("parseMatesBoard", () => {
     expect(parseMatesBoard(answer)).toEqual(answer);
     expect(parseMatesBoard({ ...answer, rows: [{ ...answer.rows[0], total: -3 }] })).toBeNull();
     expect(parseMatesBoard({ ...answer, rows: [{ ...answer.rows[0], total: 1.5 }] })).toBeNull();
+  });
+});
+
+describe("crew board access", () => {
+  it("gives a preview reader, a former member and an invalid crew link the same private refusal", async () => {
+    const gate = vi.spyOn(socialAccess, "requireVerifiedSocialActor").mockResolvedValue({
+      ok: true, actor: VIEWER, authUserId: VIEWER.accountId,
+    });
+    const store = crews.createSocialCrewStore();
+    const read = vi.spyOn(store, "read").mockResolvedValue({
+      kind: "preview", title: "Fixture private title", phase: "live", startsAt: "2026-12-01T20:00:00Z",
+      nightArea: null, joinRequestState: "none",
+    });
+    const factory = vi.spyOn(crews, "createSocialCrewStore").mockReturnValue(store);
+    const id = "50000000-0000-4000-8000-000000000071";
+    try {
+      const ask = (query: string) => GET(new Request(`http://localhost/api/social/mates-board?${query}`));
+      const preview = await ask(`crew=${id}`);
+      read.mockRejectedValue(new crews.SocialCrewStoreError("NOT_FOUND", 404, "Social Crew not found."));
+      const former = await ask(`crew=${id}`);
+      const invalid = await ask("crew=");
+      const duplicate = await ask(`crew=${id}&crew=${id}`);
+      for (const response of [preview, former, invalid, duplicate]) {
+        expect(response.status).toBe(404);
+        expect(response.headers.get("cache-control")).toBe("private, no-store");
+        expect(await response.json()).toEqual({ code: "SOCIAL_CREW_NOT_FOUND", error: "Social Crew not found.", retryable: false });
+      }
+    } finally {
+      factory.mockRestore();
+      gate.mockRestore();
+    }
   });
 });

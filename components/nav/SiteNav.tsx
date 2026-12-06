@@ -20,6 +20,7 @@ import MessagesLink from "@/components/nav/MessagesLink";
 import { PalSiteNavButton, PalTopBarButton } from "@/components/nav/PalNavButton";
 import NotificationBell from "@/components/nav/NotificationBell";
 import SignInButton from "@/components/auth/SignInButton";
+import YouAvatarLink from "@/components/nav/YouAvatarLink";
 import PubmaxxWordmark from "@/components/brand/PubmaxxWordmark";
 import {
   PRIMARY_NAV_ITEMS,
@@ -39,7 +40,7 @@ import { usePlanMapHref } from "@/components/nav/PlanMapNavigation";
 // Shared app-wide top navigation, including the landing page.
 //
 // The mobile fix: at ≤640px the app already renders a fixed bottom tab bar
-// (MobileTabBar: Explore/Tonight/Plan/Social/You). Repeating the full link list
+// (MobileTabBar: Nearby/Tonight/Plans/Social). Repeating the full link list
 // up top there caused the old `.appNav` pill to overflow the viewport on /map.
 // Mobile renders the wordmark, the Pub Pal's door, More, account controls and
 // signed-in activity. It hides the full link list (siteNav.css, @media ≤640px).
@@ -116,13 +117,15 @@ function primaryKeyForLegacyActive(active?: NavKey): NavKey | undefined {
  * The right-hand action island offers navigation utilities and account controls.
  * The bell and messages appear only for signed-in visitors.
  */
-function SiteNavActions({ className = "siteNavActions" }: { className?: string }) {
+function SiteNavActions({ className = "siteNavActions", showSignIn }: {
+  className?: string;
+  showSignIn: boolean;
+}) {
   const pathname = usePathname() ?? "";
 
   return (
     <div className={className}>
-      {/* The Pal stays in the header because the phone dock has five tabs.
-          palNav.css selects the desktop or phone form at each width. */}
+      {/* palNav.css selects the desktop or phone form at each width. */}
       <PalSiteNavButton pathname={pathname} />
       <PalTopBarButton pathname={pathname} />
       <WildNightPreviewGate />
@@ -134,7 +137,10 @@ function SiteNavActions({ className = "siteNavActions" }: { className?: string }
       {/* Compact host: a single "Sign in" disclosure below the width where
           the two full provider buttons genuinely fit (auth.css ≥1680px), so
           they can never crowd the link row into clipped fragments. */}
-      <SignInButton compact />
+      {showSignIn ? <SignInButton compact /> : null}
+      {/* A phone opens You from the face, as the dock no longer carries it.
+          On the person's own page the account menu takes the slot back. */}
+      <YouAvatarLink className="siteNavYouAvatar" signedInOnly yieldOnOwnProfile />
     </div>
   );
 }
@@ -168,9 +174,11 @@ function glideTo(row: HTMLElement, glide: HTMLElement, link: HTMLElement): void 
 export default function SiteNav({
   active,
   socialLabel,
+  showSignIn = true,
 }: {
   active?: NavKey;
   socialLabel?: string;
+  showSignIn?: boolean;
 }): React.JSX.Element {
   const floatingNavRef = useRef<HTMLElement>(null);
   const linksRef = useRef<HTMLUListElement>(null);
@@ -283,7 +291,7 @@ export default function SiteNav({
         <li ref={glideRef} className="siteNavGlide" aria-hidden="true" data-visible="false" />
       </ul>
 
-      <SiteNavActions />
+      <SiteNavActions showSignIn={showSignIn} />
       <span data-site-nav-complete="" hidden />
     </nav>
     <MobileWildNightPreviewGate />

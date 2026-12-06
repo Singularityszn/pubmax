@@ -22,18 +22,6 @@ export function logInPublicDayLabel(day: string): string {
   return formatObservedDate(new Date(`${day}T12:00:00Z`));
 }
 
-const LONDON_CLOCK = new Intl.DateTimeFormat("en-GB", {
-  hour: "2-digit",
-  minute: "2-digit",
-  hour12: false,
-  timeZone: "Europe/London",
-});
-
-/** "19:05": the London wall-clock time a drop was logged. */
-export function logInPublicTime(iso: string): string {
-  return LONDON_CLOCK.format(new Date(iso));
-}
-
 export type LogInPublicDrop = {
   id: string;
   venueName: string;

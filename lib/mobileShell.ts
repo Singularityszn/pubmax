@@ -37,7 +37,7 @@ export type MapSheetDetent = SheetSnap;
  * true in every state its body can reach. "Near me" is the near-me title for
  * exactly that reason. That body answers "near you", "a bit further out", or a
  * borough the reader picked, so no single one of the three may sit in the
- * chrome. `__tests__/mapSheetHeadings.test.ts` holds the pair apart.
+ * chrome.
  */
 export const MAP_SHEET_TITLES: Partial<Record<MapSheetKind, string>> = {
   filters: "Prices and places",

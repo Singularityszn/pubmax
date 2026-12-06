@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   hoverCardCopy,
-  hoverPriceLine,
   withBoundedHoverDetailCache,
   hoverImageUrlFor,
 } from "@/components/map/canvas/hoverCard";
@@ -10,62 +9,38 @@ import type { VenueSignal, FailedHoverImage } from "@/components/map/canvas/type
 import type { Venue } from "@/lib/venues";
 import { proxiedVenueImageUrl } from "@/lib/venueImages";
 
-describe("hoverPriceLine", () => {
-  it("prefers community price", () => {
-    const line = hoverPriceLine(
-      { latestContributorPrice: 4.5 } as Venue,
-      { latestContributorPrice: 4.5 } as VenueSignal,
-      null,
-    );
-    expect(line.price).toBe(4.5);
-    expect(line.provenance.startsWith("Community")).toBe(true);
+describe("hover card price selection", () => {
+  it.each([
+    [{ latestContributorPrice: 5.5, cheapestPrice: 6 }, { latestContributorPrice: 4.5 }, null, 4.5],
+    [{ latestContributorPrice: 5.5, cheapestPrice: 6 }, undefined, null, 5.5],
+    [{ cheapestPrice: 6, sourcedPrice: { observedAt: "2026-11-09" } }, undefined, { cheapestPrice: 7 }, 6],
+    [{ cheapestPrice: 5 }, undefined, null, 5],
+    [{}, undefined, { cheapestPrice: 7 }, 7],
+  ] as const)("keeps the selected amount without price attribution", (venue, signal, detail, expected) => {
+    const copy = hoverCardCopy(venue as Venue, signal as VenueSignal | undefined, detail as Venue | null);
+    expect(copy.price).toBe(expected);
+    expect(copy.availabilityNote).toBe("");
   });
 
-  it("pairs a signal price with that signal's own freshness timestamp", () => {
-    const now = Date.now();
-    const line = hoverPriceLine(
-      {
-        latestContributorPrice: 5.5,
-        latestContributorAt: new Date(now - 3 * 86_400_000).toISOString(),
-      } as Venue,
-      {
-        hasPintDrops: false,
-        latestContributorPrice: 4.5,
-        latestContributorAt: now - 120_000,
-      } satisfies VenueSignal,
-      null,
-    );
-
-    expect(line).toEqual({
-      price: 4.5,
-      provenance: "Community · logged 2m ago",
-    });
-  });
-
-  it("falls to sourced with cheapestPrice", () => {
-    const line = hoverPriceLine(
-      { cheapestPrice: 6, sourcedPrice: { observedAt: null } } as unknown as Venue,
-      undefined,
-      null,
-    );
-    expect(line.price).toBe(6);
-    expect(line.provenance.startsWith("Menu")).toBe(true);
-  });
-
-  it("falls to baseline", () => {
-    const line = hoverPriceLine({ cheapestPrice: 5 } as Venue, undefined, null);
-    expect(line.price).toBe(5);
-    expect(line.provenance).toBe("Baseline · tap for detail");
-  });
-
-  it("returns tap-for-detail when nothing is known", () => {
-    const line = hoverPriceLine({} as Venue, undefined, null);
-    expect(line.price).toBeNull();
-    expect(line.provenance).toBe("Tap for detail");
+  it("keeps the detail door when no price is known", () => {
+    const copy = hoverCardCopy({} as Venue, undefined, null);
+    expect(copy.price).toBeNull();
+    expect(copy.availabilityNote).toBe("Tap for detail");
   });
 });
 
 describe("hoverCardCopy", () => {
+  it("omits the publisher and read date for a priced drink lens", () => {
+    const copy = hoverCardCopy({ kind: "pub" } as Venue, undefined, null, false, {
+      venueId: "pub-1", category: "wine", categoryLabel: "Wine", priceGbp: 5.2,
+      source: "sourced-anchor", observedAt: "2026-11-09", sourceUrl: "https://example.com/menu",
+    });
+    expect(copy.price).toBe(5.2);
+    expect(copy.priceSuffix).toBe("Wine");
+    expect(copy.availabilityNote).toBe("");
+    expect(JSON.stringify(copy)).not.toMatch(/example.com|2026-11-09|Sourced/);
+  });
+
   it("uses cocktail anchor metadata and ignores Pint Drop signals for bars", () => {
     const copy = hoverCardCopy(
       {
@@ -90,7 +65,7 @@ describe("hoverCardCopy", () => {
       // An anchor is not a pint, so it wears no price band (lib/priceBand.ts).
       priceBand: null,
       priceSuffix: "Welcome to The Savoy",
-      provenance: "Anchor · Jul · thesavoylondon.com",
+      availabilityNote: "",
       detailLabel: "venue detail",
       // A bar is not a pint surface, so it can never wear the pint-report badge.
       pendingNote: "",
@@ -114,7 +89,7 @@ describe("hoverCardCopy", () => {
     expect(copy.venueTypeLabel).toBe("Late food");
     expect(copy.price).toBe(15);
     expect(copy.priceSuffix).toBe("Large lamb doner");
-    expect(copy.provenance).toBe("Anchor · Jul · tbtk.co.uk");
+    expect(copy.availabilityNote).toBe("");
   });
 
   it("explains a provisional badge without touching the price line", () => {
@@ -123,11 +98,10 @@ describe("hoverCardCopy", () => {
     const marked = hoverCardCopy(pub, undefined, null, true);
 
     expect(quiet.pendingNote).toBe("");
-    expect(marked.pendingNote).toMatch(/needs a second/i);
-    // The badge is a fact about reports, not about the price - the figure and
-    // its provenance read identically whether or not the pin is marked.
+    expect(marked.pendingNote).not.toBe("");
+    expect(marked.pendingNote).not.toMatch(/needs a second|so far|may have changed|confirm/i);
     expect(marked.price).toBe(quiet.price);
-    expect(marked.provenance).toBe(quiet.provenance);
+    expect(marked.availabilityNote).toBe(quiet.availabilityNote);
   });
 
   it("shows a no-alcohol figure without any pint framing", () => {
@@ -151,7 +125,7 @@ describe("hoverCardCopy", () => {
 
     expect(copy.price).toBe(3.2);
     expect(copy.priceSuffix).toBe("Soft drink");
-    expect(copy.provenance).toContain("Community");
+    expect(copy.availabilityNote).toBe("");
     expect(copy.pendingNote).toBe("");
     expect(JSON.stringify(copy)).not.toContain("pint");
   });
@@ -166,7 +140,7 @@ describe("hoverCardCopy", () => {
     );
 
     expect(copy.price).toBeNull();
-    expect(copy.provenance).toBe("No price logged for this view");
+    expect(copy.availabilityNote).toBe("No price logged for this view");
     expect(JSON.stringify(copy)).not.toContain("cheapest pint");
   });
 
@@ -184,7 +158,7 @@ describe("hoverCardCopy", () => {
     );
 
     expect(copy.priceSuffix).toBe("for whisky");
-    expect(copy.provenance).toBe("No whisky price logged");
+    expect(copy.availabilityNote).toBe("No whisky price logged");
   });
 
   it("never settles an unread or truncated index as none logged here", () => {
@@ -197,8 +171,8 @@ describe("hoverCardCopy", () => {
       "whisky",
       "degraded",
     );
-    expect(degraded.provenance).toBe("Whisky price could not be read");
-    expect(degraded.provenance).not.toContain("logged");
+    expect(degraded.availabilityNote).toBe("Whisky price could not be read");
+    expect(degraded.availabilityNote).not.toContain("logged");
 
     const partial = hoverCardCopy(
       { kind: "pub" } as Venue,
@@ -209,7 +183,7 @@ describe("hoverCardCopy", () => {
       "whisky",
       "partial",
     );
-    expect(partial.provenance).toBe("No whisky price in what we read");
+    expect(partial.availabilityNote).toBe("No whisky price in what we read");
 
     const loading = hoverCardCopy(
       { kind: "pub" } as Venue,
@@ -220,7 +194,7 @@ describe("hoverCardCopy", () => {
       "whisky",
       "loading",
     );
-    expect(loading.provenance).toBe("Whisky price not read yet");
+    expect(loading.availabilityNote).toBe("Whisky price not read yet");
   });
 
   it("keeps a real figure whatever the index managed", () => {
@@ -241,7 +215,7 @@ describe("hoverCardCopy", () => {
       "degraded",
     );
     expect(copy.price).toBe(6);
-    expect(copy.provenance).toContain("Community");
+    expect(copy.availabilityNote).toBe("");
   });
 });
 

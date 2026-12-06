@@ -56,21 +56,19 @@ const REGISTRY_ROW = (freshnessRegistry as unknown as FreshnessRegistry).dataset
 // Module-level cache — the file is immutable at runtime, so read it once.
 let cache: { listings: Record<string, ListedBuilding>; retrievedAt: string | null } | null = null;
 
-async function loadListings(): Promise<{ listings: Record<string, ListedBuilding>; retrievedAt: string | null }> {
+async function loadListings(): Promise<{ listings: Record<string, ListedBuilding>; retrievedAt: string | null } | null> {
   if (cache) return cache;
   try {
     const raw = await readFile(LISTINGS_PATH, "utf8");
     const parsed = JSON.parse(raw) as { listings?: unknown };
+    if (!parsed || !parsed.listings || typeof parsed.listings !== "object" || Array.isArray(parsed.listings)) return null;
     const stamp = REGISTRY_ROW ? resolveObservedAt(REGISTRY_ROW.stamp, parsed) : null;
     cache = {
-      listings:
-        parsed && typeof parsed.listings === "object" && parsed.listings
-          ? (parsed.listings as Record<string, ListedBuilding>)
-          : {},
+      listings: parsed.listings as Record<string, ListedBuilding>,
       retrievedAt: typeof stamp === "string" && Number.isFinite(Date.parse(stamp)) ? stamp : null,
     };
   } catch {
-    cache = { listings: {}, retrievedAt: null };
+    return null;
   }
   return cache;
 }
@@ -81,11 +79,19 @@ async function loadListings(): Promise<{ listings: Record<string, ListedBuilding
 export async function getListedBuilding(
   venueId: string | undefined,
 ): Promise<ListedBuilding | null> {
-  if (!venueId) return null;
-  const { listings, retrievedAt } = await loadListings();
+  return (await getListedBuildingWithStatus(venueId)).listing;
+}
+
+export async function getListedBuildingWithStatus(
+  venueId: string | undefined,
+): Promise<{ status: "ready" | "degraded"; listing: ListedBuilding | null }> {
+  if (!venueId) return { status: "ready", listing: null };
+  const pack = await loadListings();
+  if (!pack) return { status: "degraded", listing: null };
+  const { listings, retrievedAt } = pack;
   const record = listings[venueId];
   if (!record || typeof record.fact !== "string" || !record.fact.trim()) {
-    return null;
+    return { status: "ready", listing: null };
   }
-  return { ...record, retrievedAt };
+  return { status: "ready", listing: { ...record, retrievedAt } };
 }

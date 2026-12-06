@@ -11,10 +11,10 @@ import {
 } from "@/lib/accountBoundFetch";
 import {
   genderFromLegacySex,
-  londonCalendarDate,
   MAX_GENDER_SELF_DESCRIBED,
   PRIVATE_IDENTITY_GENDER_VALUES,
   type PrivateIdentityGender,
+  type PrivateIdentitySex,
 } from "@/lib/privateIdentity";
 import { loadPrivateIdentity } from "@/lib/privateIdentityClient";
 import { Button } from "@/components/ui/button";
@@ -62,8 +62,6 @@ export function PrivateIdentityEditorForm({
   onDateOfBirthChange,
   onSubmit,
 }: PrivateIdentityEditorFormProps): React.JSX.Element {
-  // Capture today once so the date ceiling stays stable across re-renders.
-  const [dateOfBirthMax] = useState(() => londonCalendarDate(Date.now()));
   return (
     <form onSubmit={onSubmit}>
       <h3>Private account details</h3>
@@ -94,13 +92,7 @@ export function PrivateIdentityEditorForm({
       ) : null}
       <label>
         Date of birth <small>Optional</small>
-        <input
-          type="date"
-          value={dateOfBirth}
-          min="1900-01-01"
-          max={dateOfBirthMax}
-          onChange={(event) => onDateOfBirthChange(event.target.value)}
-        />
+        <input type="date" value={dateOfBirth} onChange={(event) => onDateOfBirthChange(event.target.value)} />
       </label>
       <label>
         Gender <small>Optional</small>
@@ -159,6 +151,7 @@ function PrivateIdentityEditorForAccount({
   const [genderSelfDescribed, setGenderSelfDescribed] = useState("");
   const [dateOfBirth, setDateOfBirth] = useState("");
   const [loaded, setLoaded] = useState({
+    fullName: "",
     gender: "" as "" | PrivateIdentityGender,
     genderSelfDescribed: "",
     dateOfBirth: "",
@@ -188,14 +181,12 @@ function PrivateIdentityEditorForAccount({
         return;
       }
       setFullName(result.fullName);
-      // One Gender field: an account that only ever answered the legacy sex
-      // question still shows the gender that answer plainly names. Saving
-      // persists it through the gender columns; sex is never rewritten.
       setGender(result.gender || genderFromLegacySex(result.sex));
       setGenderSelfDescribed(result.genderSelfDescribed);
       setDateOfBirth(result.dateOfBirth);
       setLoaded({
-        gender: result.gender,
+        fullName: result.fullName,
+        gender: result.gender || genderFromLegacySex(result.sex),
         genderSelfDescribed: result.genderSelfDescribed,
         dateOfBirth: result.dateOfBirth,
       });
@@ -208,9 +199,8 @@ function PrivateIdentityEditorForAccount({
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (loadStatus !== "ready" || saving) return;
-    // A name is required to SAVE this form only. Onboarding handle claims and
-    // every other flow stay unaffected - the gate lives here, not the API.
-    if (!fullName.trim()) {
+    const nameChanged = fullName !== loaded.fullName;
+    if (nameChanged && !fullName.trim()) {
       setFullNameError("Add your name.");
       return;
     }
@@ -224,25 +214,40 @@ function PrivateIdentityEditorForAccount({
         {
           method: "PATCH",
           headers: { "content-type": "application/json" },
-          // Untouched fields stay out of the payload: an unchanged empty date
-          // would read as invalid, and untouched gender keeps saves working
-          // for rows that predate the gender columns. Sex is never sent - the
-          // editor no longer renders it and the stored value stays untouched.
+          // Untouched gender stays out of the payload, which keeps saves
+          // working for rows that predate the gender columns. Sex is never
+          // sent: the editor no longer renders it and the stored value stays.
           body: JSON.stringify({
-            fullName: fullName.trim(),
+            ...(nameChanged ? { fullName: fullName.trim() } : {}),
+            ...(dateOfBirth !== loaded.dateOfBirth ? { dateOfBirth } : {}),
             ...(gender !== loaded.gender ||
             genderSelfDescribed !== loaded.genderSelfDescribed
               ? { gender, genderSelfDescribed }
-              : {}),
-            ...(dateOfBirth && dateOfBirth !== loaded.dateOfBirth
-              ? { dateOfBirth }
               : {}),
           }),
         },
       );
       const body = (await response.json().catch(() => ({}))) as {
         error?: unknown;
+        fullName?: string;
+        gender?: PrivateIdentityGender;
+        sex?: PrivateIdentitySex;
+        genderSelfDescribed?: string;
+        dateOfBirth?: string;
       };
+      if (response.ok) {
+        const saved = {
+          fullName: body.fullName ?? "",
+          gender: body.gender || genderFromLegacySex(body.sex ?? ""),
+          genderSelfDescribed: body.genderSelfDescribed ?? "",
+          dateOfBirth: body.dateOfBirth ?? "",
+        };
+        setFullName((current) => current === fullName ? saved.fullName : current);
+        setGender((current) => current === gender ? saved.gender : current);
+        setGenderSelfDescribed((current) => current === genderSelfDescribed ? saved.genderSelfDescribed : current);
+        setDateOfBirth((current) => current === dateOfBirth ? saved.dateOfBirth : current);
+        setLoaded(saved);
+      }
       setMessage(
         response.ok
           ? "Private details saved."

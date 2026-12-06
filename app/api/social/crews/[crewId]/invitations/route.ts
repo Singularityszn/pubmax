@@ -8,6 +8,7 @@ import {
   socialCrewMutation,
   socialCrewNotFoundResponse,
 } from "@/lib/socialCrewHttp";
+import { deferCrewInvitationPush } from "@/lib/crewJoinNotice.server";
 import { requireVerifiedSocialActor } from "@/lib/socialAccessServer";
 import { createSocialCrewStore } from "@/lib/socialCrewStore";
 
@@ -31,9 +32,13 @@ export async function POST(request: Request, context: Context): Promise<Response
     return socialCrewInvalidResponse();
   }
 
-  return socialCrewMutation(() => store.invite(authority.actor, {
-    crewId,
-    targetProfileId: input.body.targetProfileId as string,
-    idempotencyKey,
-  }), 201);
+  const targetProfileId = input.body.targetProfileId;
+  const actor = authority.actor;
+  return socialCrewMutation(async () => {
+    const result = await store.invite(actor, { crewId, targetProfileId, idempotencyKey });
+    if (result.code === "invited" && result.invitationId) {
+      deferCrewInvitationPush(actor.profileId, targetProfileId, crewId, result.invitationId);
+    }
+    return result;
+  }, 201);
 }

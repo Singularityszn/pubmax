@@ -83,7 +83,7 @@ it("sends one area alert when a second drinker confirms the price", async () => 
   expect(push.send.mock.calls[0]![1]).toMatchObject({ body: expect.stringContaining("£4.50 at Example Arms") });
 });
 
-it("alerts a subscriber who joined between reports and keeps the observation date", async () => {
+it("alerts a subscriber who joined between reports without displaying price attribution", async () => {
   __resetPriceAlertStore();
   vi.setSystemTime(NOW - 3 * 24 * 60 * 60_000);
   addPintDrop(drop("drop-1", "key-one", -3 * 24 * 60));
@@ -101,7 +101,7 @@ it("alerts a subscriber who joined between reports and keeps the observation dat
 
   expect(push.send).toHaveBeenCalledTimes(1);
   expect(push.send.mock.calls[0]![1]).toMatchObject({
-    body: "Two drinkers reported £4.50 at Example Arms, 16 Nov 2026.",
+    body: "£4.50 at Example Arms.",
   });
 });
 

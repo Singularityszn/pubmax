@@ -1,7 +1,13 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
 
 import type { ConversationDTO } from "../lib/messages";
-import { ACCOUNTS, installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+import {
+  ACCOUNTS,
+  DEVICE_ACCOUNTS_KEY,
+  installAuthDoubles,
+  seedSignedIn,
+  switchRememberedAccount,
+} from "./helpers/authDoubles";
 
 type DirectoryMode = "normal" | "fail-first-hari";
 type OpenedMessage = Record<string, unknown>;
@@ -160,7 +166,7 @@ async function installPickerFixture(
   return journal;
 }
 
-test("a selected public profile starts a direct message from the inbox", async ({
+test("one tap on a public profile starts a direct message from the inbox", async ({
   page,
 }, testInfo) => {
   const journal = await installPickerFixture(page);
@@ -173,13 +179,12 @@ test("a selected public profile starts a direct message from the inbox", async (
   const dialog = page.getByRole("dialog", { name: "New message" });
   await expect(dialog).toBeVisible();
   await dialog.getByRole("textbox", { name: "Search people" }).fill("hari");
-  const addHari = dialog.getByRole("button", { name: "Add @hari" });
-  await expect(addHari).toBeVisible();
-  await addHari.click();
+  const messageHari = dialog.getByRole("button", { name: "Message @hari" });
+  await expect(messageHari).toBeVisible();
   await page.screenshot({
-    path: testInfo.outputPath("recipient-picker-direct-selected.png"),
+    path: testInfo.outputPath("recipient-picker-direct-ready.png"),
   });
-  await dialog.getByRole("button", { name: "Chat", exact: true }).click();
+  await messageHari.click();
 
   await expect.poll(() => journal.opened[0]).toEqual({
     action: "open",
@@ -187,6 +192,8 @@ test("a selected public profile starts a direct message from the inbox", async (
     other: "hari",
   });
   await expect(page).toHaveURL(/\/messages\/dm-hari$/);
+  await expect(page.locator(".composerInput")).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("recipient-picker-direct-opened.png") });
 });
 
 test("a named group opens with three members and sends a synthetic message receipt", async ({
@@ -264,7 +271,7 @@ test("unknown prefixes stay disabled and directory failure retries as an error, 
     dialog.getByText("No people found. Try another handle.", { exact: true }),
   ).toBeVisible();
   const chat = dialog.getByRole("button", { name: "Chat", exact: true });
-  await expect(chat).toBeDisabled();
+  await expect(chat).toHaveCount(0);
 });
 
 const KEYBOARD_LAYOUTS = [
@@ -324,7 +331,9 @@ for (const layout of KEYBOARD_LAYOUTS) {
         const bounds = element.getBoundingClientRect();
         return bounds.top >= 0 && bounds.bottom <= visibleBottom;
       })).toBe(true);
-      for (const action of [dialog.locator(".messagesNewGroupCreate"), dialog.getByRole("button", { name: "Cancel", exact: true })]) {
+      const actions = [dialog.getByRole("button", { name: "Cancel", exact: true })];
+      if (await dialog.locator(".messagesNewGroupCreate").count()) actions.push(dialog.locator(".messagesNewGroupCreate"));
+      for (const action of actions) {
         expect(await action.evaluate((element) => {
           const box = element.getBoundingClientRect();
           const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
@@ -334,7 +343,8 @@ for (const layout of KEYBOARD_LAYOUTS) {
       }
     };
     await assertActions();
-    await expect(dialog.getByRole("button", { name: "Chat", exact: true })).toBeDisabled();
+    await expect(dialog.getByRole("button", { name: "Chat", exact: true })).toHaveCount(0);
+    await expect(dialog.getByRole("button", { name: "Message @person0" })).toBeVisible();
     await dialog.getByRole("button", { name: "Add @person0" }).click();
     await expect(search).toBeFocused();
     await search.fill("person");
@@ -362,6 +372,8 @@ const PICKER_LAYOUTS = [
   { name: "desktop-dark", width: 1440, height: 900, colorScheme: "dark" as const },
   { name: "mobile-light", width: 390, height: 844, colorScheme: "light" as const },
   { name: "mobile-dark", width: 390, height: 844, colorScheme: "dark" as const },
+  { name: "tablet-light", width: 768, height: 1024, colorScheme: "light" as const },
+  { name: "mobile-large-text", width: 390, height: 844, colorScheme: "light" as const },
 ];
 
 for (const layout of PICKER_LAYOUTS) {
@@ -383,6 +395,17 @@ for (const layout of PICKER_LAYOUTS) {
     await expect(dialog).toBeVisible();
     const search = dialog.getByRole("textbox", { name: "Search people" });
     await expect(search).toBeFocused();
+    if (layout.name === "mobile-large-text") {
+      await page.addStyleTag({ content: "html { font-size: 24px !important; }" });
+    }
+    await search.fill("hari");
+    const message = dialog.getByRole("button", { name: "Message @hari" });
+    await expect(message).toBeVisible();
+    for (const action of [message, dialog.getByRole("button", { name: "Add @hari" })]) {
+      const box = await action.boundingBox();
+      expect(box!.width).toBeGreaterThanOrEqual(44);
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+    }
     expect(
       await page.evaluate(() =>
         document.documentElement.dataset.theme,
@@ -427,3 +450,133 @@ for (const layout of PICKER_LAYOUTS) {
     await expect(opener).toBeFocused();
   });
 }
+
+async function openHariPicker(page: Page) {
+  await page.goto("/messages");
+  await page.getByRole("button", { name: "New message" }).click();
+  const dialog = page.getByRole("dialog", { name: "New message", exact: true });
+  await dialog.getByRole("textbox", { name: "Search people" }).fill("hari");
+  await expect(dialog.getByRole("button", { name: "Message @hari" })).toBeVisible();
+  return dialog;
+}
+
+async function recordPickerJournal(testInfo: TestInfo, opened: OpenedMessage[]) {
+  await testInfo.attach("synthetic-picker-requests", {
+    body: JSON.stringify(opened, null, 2), contentType: "application/json",
+  });
+}
+
+function latch() {
+  let release!: () => void;
+  const promise = new Promise<void>((resolve) => { release = resolve; });
+  return { promise, release };
+}
+
+test("a failed one-tap open retries and repeated activation sends one request", async ({ page }, testInfo) => {
+  const journal = await installPickerFixture(page);
+  const first = latch();
+  const release = latch();
+  page.once("close", release.release);
+  const attempts: OpenedMessage[] = [];
+  await page.route("**/api/messages", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    attempts.push(route.request().postDataJSON());
+    if (attempts.length === 1) {
+      first.release();
+      await release.promise;
+      await route.fulfill({ status: 503, json: { error: "Try again." } });
+    } else await route.fallback();
+  });
+  const dialog = await openHariPicker(page);
+  const message = dialog.getByRole("button", { name: "Message @hari" });
+  await message.dblclick();
+  await first.promise;
+  await expect(message).toBeDisabled();
+  await expect(dialog.getByRole("status")).toHaveText("Starting conversation");
+  await page.screenshot({ path: testInfo.outputPath("direct-opening.png") });
+  expect(attempts).toHaveLength(1);
+  release.release();
+  await expect(dialog.getByRole("alert")).toHaveText("Try again.");
+  await expect(message).toBeEnabled();
+  await page.screenshot({ path: testInfo.outputPath("direct-retry.png") });
+  await message.click();
+  await expect(page).toHaveURL(/\/messages\/dm-hari$/);
+  expect(attempts).toEqual([
+    { action: "open", handle: ACCOUNTS.A.handle, other: "hari" },
+    { action: "open", handle: ACCOUNTS.A.handle, other: "hari" },
+  ]);
+  expect(journal.opened).toHaveLength(1);
+  await recordPickerJournal(testInfo, attempts);
+});
+
+test("cancel ignores a late open and a fresh picker can open another person", async ({ page }, testInfo) => {
+  const journal = await installPickerFixture(page);
+  const started = latch();
+  const release = latch();
+  page.once("close", release.release);
+  const finished = latch();
+  await page.route("**/api/messages", async (route) => {
+    if (route.request().method() !== "POST" || route.request().postDataJSON().other !== "hari") return route.fallback();
+    started.release();
+    await release.promise;
+    try { await route.fulfill({ json: { conversationId: "cancelled-late-thread" } }); }
+    finally { finished.release(); }
+  });
+  const dialog = await openHariPicker(page);
+  await dialog.getByRole("button", { name: "Message @hari" }).click();
+  await started.promise;
+  await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  const opener = page.getByRole("button", { name: "New message" });
+  await expect(opener).toBeFocused();
+  release.release();
+  await finished.promise;
+  await opener.click();
+  await dialog.getByRole("textbox", { name: "Search people" }).fill("maisie");
+  await dialog.getByRole("button", { name: "Message @maisie" }).click();
+  await expect(page).toHaveURL(/\/messages\/dm-maisie$/);
+  expect(journal.opened).toEqual([{ action: "open", handle: ACCOUNTS.A.handle, other: "maisie" }]);
+  await page.screenshot({ path: testInfo.outputPath("cancel-recovered-thread.png") });
+  await recordPickerJournal(testInfo, journal.opened);
+});
+
+test("switching the mounted account cancels the old picker and uses the new sender", async ({ page, context }, testInfo) => {
+  const journal = await installPickerFixture(page);
+  await page.evaluate(({ key, accounts }) => {
+    window.localStorage.setItem(key, JSON.stringify(Object.values(accounts).map((a) => ({
+      userId: a.id, refreshToken: a.refreshToken, email: a.email, handle: a.handle, lastActiveAt: Date.now(),
+    }))));
+  }, { key: DEVICE_ACCOUNTS_KEY, accounts: ACCOUNTS });
+  const control = await context.newPage();
+  await control.setViewportSize({ width: 1440, height: 900 });
+  await installAuthDoubles(control);
+  await control.goto("/messages");
+  await expect(control.getByRole("button", { name: /Account options/ }).first()).toBeVisible();
+  const started = latch();
+  const release = latch();
+  page.once("close", release.release);
+  const finished = latch();
+  await page.route("**/api/messages", async (route) => {
+    const body = route.request().method() === "POST" ? route.request().postDataJSON() : null;
+    if (body?.handle !== ACCOUNTS.A.handle) return route.fallback();
+    started.release();
+    await release.promise;
+    try { await route.fulfill({ json: { conversationId: "old-account-late-thread" } }); }
+    finally { finished.release(); }
+  });
+  const dialog = await openHariPicker(page);
+  await dialog.getByRole("button", { name: "Message @hari" }).click();
+  await started.promise;
+  await switchRememberedAccount(control, "A", "B");
+  await expect(dialog).toBeHidden();
+  release.release();
+  await finished.promise;
+  await page.getByRole("button", { name: "New message" }).click();
+  await dialog.getByRole("textbox", { name: "Search people" }).fill("maisie");
+  await dialog.getByRole("button", { name: "Message @maisie" }).click();
+  await expect(page).toHaveURL(/\/messages\/dm-maisie$/);
+  expect(journal.opened).toEqual([{ action: "open", handle: ACCOUNTS.B.handle, other: "maisie" }]);
+  await page.screenshot({ path: testInfo.outputPath("new-account-thread.png") });
+  await recordPickerJournal(testInfo, journal.opened);
+  await control.close();
+});

@@ -1,15 +1,11 @@
+import { validateCuratedReviewedLookup } from "./lib/validateCuratedReviewedLookup.mjs";
 import { legacyOsmVenueKind, venueKindCorrectionKey } from "../lib/legacyOsmVenueKind.mjs";
 import { cleanVenueName, curatedVenueNameErrors } from "../lib/curatedVenueName.mjs";
 import { applySlimListingPrices, expandFairPintPin } from "../lib/slimListingPrices.mjs";
+import { ukBaseListedPintsMatchShard } from "../lib/ukBaseListedPrice.mjs";
 // Build-time data validation for the bundled datasets shipped in public/data.
-//
-// The app is deliberately keyless/offline and reads these JSON files directly,
-// so a truncated or malformed dataset silently degrades the map instead of
-// throwing. This script validates every bundled dataset with the SAME rules the
-// app uses at runtime (mirroring lib/pois.ts isValidPoi) and exits non-zero on
-// any error, so CI blocks a merge that would ship broken data.
-//
-// Plain Node ESM — no build step, no deps. Run: node scripts/validate-data.mjs
+// CI checks the same bundled files that the keyless app reads at runtime.
+// Run: node scripts/validate-data.mjs
 
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
@@ -18,6 +14,7 @@ import { comparablePint } from "../lib/comparablePint.mjs";
 import { fileURLToPath } from "node:url";
 import { dirname, join, resolve } from "node:path";
 import { validateLateFoodEvidence } from "./lib/validateLateFoodEvidence.mjs";
+import { priceDatasetErrors } from "./lib/priceDatasetValidation.mjs";
 import { buildUkBaseOverview, UK_BASE_OVERVIEW_BUDGET_BYTES } from "./lib/ukBaseOverview.mjs";
 import {
   COFFEE_PILOT_FILE,
@@ -54,7 +51,7 @@ import {
   isValidExclusionEntry,
 } from "./lib/pricedIndexExclusions.mjs";
 import { nightOutPlaceRowValidationErrors } from "../lib/nightOutPlaceContract.mjs";
-import { isCurrentFamousVenue } from "./lib/currentFamousVenue.mjs";
+import { canonicalFamousRows, isCurrentFamousVenue } from "./lib/currentFamousVenue.mjs";
 import { CITY_VENUE_PACKS } from "../lib/cityVenuePacks.mjs";
 import { isLivePintPriceRow, priceSupersededErrors } from "../lib/priceRowEligibility.mjs";
 import { CITY_BOUNDS } from "../lib/cityBounds.mjs";
@@ -503,7 +500,7 @@ function slimPayloadClock(payload) {
 }
 
 function currentFamousVenues(rows, builtAt) {
-  return rows.filter((row) => isCurrentFamousVenue(row, builtAt));
+  return canonicalFamousRows(rows.filter((row) => isCurrentFamousVenue(row, builtAt)), loadJson("venue_id_aliases.json").aliases);
 }
 
 function isReplacedByFamousVenue(first, famousRows) {
@@ -1113,6 +1110,7 @@ function validatePintPrices() {
   }
 
   let outOfBounds = 0;
+  priceDatasetErrors(data).forEach((error) => errs.add(error));
   data.forEach((row, i) => {
     const where = `row ${i}`;
     if (typeof row !== "object" || row === null) {
@@ -2235,6 +2233,9 @@ function validateUkBaseShardBody(shard, urlPrefix, onDisk) {
     );
   }
   if (body.estimates !== undefined) errors.push(...validateUkBaseShardEstimates(shard, body, rows.length));
+  if (body.listedPints !== undefined && !ukBaseListedPintsMatchShard(body.listedPints, rows)) {
+    errors.push(`shard "${shard.id}": listed pints must match shard pubs and carry a valid price and date`);
+  }
   return { errors, rows };
 }
 
@@ -2262,7 +2263,7 @@ function isMalformedUkBaseEstimate(estimate, basis, computedAt) {
     !Number.isInteger(estimate[2]) || estimate[2] < 3 ||
     typeof computedAt !== "string" || !Number.isFinite(Date.parse(computedAt)) ||
     (estimate[4] !== undefined && (typeof estimate[4] !== "string" || !Number.isFinite(Date.parse(estimate[4])))) ||
-    !((basis === "nearby" && estimate[3] === 2) ||
+    !((basis === "nearby" && (estimate[3] === 0.8 || estimate[3] === 2)) ||
       (["locality", "postcode_area", "nearest_region", "uk_median", "regional_baseline", "chain_menu"].includes(basis) && typeof estimate[3] === "string" && estimate[3].trim().length > 0));
 }
 
@@ -2371,19 +2372,18 @@ function validateUkBaseShards() {
     console.log(`FAIL ${name}: missing/broken manifest (${e.message})`);
     return { ok: false, count: 0 };
   }
-
   const {
     errors: manifestErrors,
     shards,
     urlPrefix,
   } = validateUkBaseManifestShape(manifest);
   addUkBaseErrors(errs, manifestErrors);
-
+  addUkBaseErrors(errs, validateCuratedReviewedLookup(UK_BASE_DIR, manifest));
   // Files on disk must match the manifest exactly: an orphan is dead weight in
   // the repo, and a missing one is a 404 mid-pan.
   const jsonFiles = listUkBaseJsonFiles(UK_BASE_DIR);
   const shardJsonFiles = jsonFiles.filter(
-    (file) => file !== UK_PLACE_INDEX_FILE && file !== UK_BASE_OVERVIEW_FILE,
+    (file) => file !== UK_PLACE_INDEX_FILE && file !== UK_BASE_OVERVIEW_FILE && file !== "curated-reviewed-keys.json",
   );
   const onDisk = new Set(
     shardJsonFiles.filter((file) => file !== "manifest.json"),
@@ -4266,13 +4266,13 @@ const DATASET_RUNS = [
   { id: "coffee_pilot", run: validateCoffeePilot },
 ];
 
+export function validateDatasets(ids = DATASET_RUNS.map(({ id }) => id)) {
+  return DATASET_RUNS.filter(({ id }) => ids.includes(id)).map(({ id, run }) => ({ id, ...classificationFor(id), ...run() }));
+}
+
 async function main() {
   console.log("Validating bundled datasets in public/data …\n");
-  const results = DATASET_RUNS.map(({ id, run }) => ({
-    id,
-    ...classificationFor(id),
-    ...run(),
-  }));
+  const results = validateDatasets();
   const hardFailures = results.filter((r) => !r.ok && r.required);
   const softDegradations = results.filter((r) => !r.ok && !r.required);
   if (softDegradations.length > 0) {

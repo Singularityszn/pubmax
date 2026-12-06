@@ -1,4 +1,5 @@
 import {
+  crawlAccessFromUrl,
   isSocialCrewId,
   socialCrewActor,
   socialCrewBody,
@@ -55,12 +56,16 @@ async function changeJoinRequest(
 
   const actor = authority.actor;
   return socialCrewMutation(async () => {
-    const result = await store.requestJoin(actor, { crewId, action, idempotencyKey });
+    const invite = crawlAccessFromUrl(request);
+    const result = await store.requestJoin(actor, { crewId, action, idempotencyKey, ...invite });
     // P0 item 3: a new request tells the host. A replay or a cancel tells nobody.
     const requestId = result.requestId;
     if (action === "request" && result.code === "requested" && requestId) {
       deferCrewJoinNotice(
-        () => crewJoinRequestNotice(() => store.readPublicPreview(crewId), actor, crewId, requestId),
+        () => crewJoinRequestNotice(async () => {
+          const admission = await store.readAdmission(crewId, actor, invite);
+          return admission === undefined ? store.readPublicPreview(crewId) : admission;
+        }, actor, crewId, requestId),
         siteOrigin(request.url) ?? new URL(request.url).origin,
       );
     }

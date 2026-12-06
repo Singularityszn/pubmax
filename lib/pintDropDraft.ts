@@ -1,4 +1,5 @@
 import { PINT_DROP_SIGN_IN_HANDOFF_KEY } from "@/lib/pintDropSignInKeys";
+import type { PintDropServing } from "@/lib/pintDropServing";
 import {
   cleanDrinkMeasure,
   cleanDrinkMeasureLabel,
@@ -89,9 +90,11 @@ export function seededPintDropDraftForm(
   draftForm: PintDropDraftForm | null,
   priceSeed: string | null,
   drinkSeed: string | null = null,
+  servingSeed: PintDropServing | null = null,
 ): PintDropDraftForm | null {
   if (!draftForm) {
-    return priceSeed || drinkSeed ? { ...emptyPintDropDraftForm(), price: priceSeed ?? "", drink: drinkSeed ?? "" } : null;
+    if (!priceSeed && !drinkSeed && !servingSeed) return null;
+    return { ...emptyPintDropDraftForm(), price: priceSeed ?? "", drink: drinkSeed ?? "", ...servingSeed };
   }
   if (draftForm.price || !priceSeed) return draftForm;
   return { ...draftForm, price: priceSeed };

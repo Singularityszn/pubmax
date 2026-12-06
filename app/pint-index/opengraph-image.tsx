@@ -25,7 +25,7 @@ export default async function Image() {
             {count > 0 ? `${count} citable prices` : "Public release pending"}
           </div>
           <div style={{ display: "flex", color: OG.inkSoft, fontSize: 26, lineHeight: 1.35, marginTop: 24 }}>
-            Only sourced, dated prices enter the public Index. Older baseline prices stay out.
+            Explore pint prices across London.
           </div>
         </div>
         <PintIndexDotMap snapshot={snapshot} />

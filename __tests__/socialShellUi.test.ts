@@ -1,6 +1,5 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
@@ -40,8 +39,6 @@ const protectedPost: SocialPostDTO = {
   venueName: "The Test Arms",
 };
 
-const socialCss = readFileSync("app/social/social.css", "utf8");
-
 describe("Social access boundary", () => {
   it("keeps signed-out preview to one boundary line when the Screen owns the door", () => {
     const html = renderToStaticMarkup(
@@ -56,15 +53,6 @@ describe("Social access boundary", () => {
     expect(html.match(/href="/g) ?? []).toHaveLength(0);
   });
 
-  it("uses a compact boundary so preview does not leave a large empty panel", () => {
-    const boundary =
-      socialCss.match(
-        /\.socialBoundary,\s*\.socialFeedError,\s*\.socialFeedEmpty\s*\{([^}]*)\}/,
-      )?.[1] ?? "";
-    expect(boundary).toMatch(/min-height:\s*200px/);
-    expect(socialCss).toMatch(/@media \(max-width: 640px\)[\s\S]*?\.socialBoundary\s*\{[^}]*min-height:\s*220px/);
-  });
-
   it.each([
     [
       "preview",
@@ -73,9 +61,9 @@ describe("Social access boundary", () => {
     ],
     ["sign_in_required", false, "Sign in to use Social preview."],
     [
-      "age_verification_required",
+      "onboarding_required",
       false,
-      "Adult check needed for Social preview.",
+      "Choose a handle to use Social preview.",
     ],
     ["suspended", false, "Social preview access is suspended."],
     [
@@ -85,9 +73,9 @@ describe("Social access boundary", () => {
     ],
     ["sign_in_required", true, "Sign in to use Social."],
     [
-      "age_verification_required",
+      "onboarding_required",
       true,
-      "Adult check needed for Social.",
+      "Choose a handle to use Social.",
     ],
     ["suspended", true, "Social access is suspended."],
   ] as const)(
@@ -117,55 +105,6 @@ describe("Social access boundary", () => {
     },
   );
 
-  it("asks the age question as one line and one button", () => {
-    const html = renderToStaticMarkup(
-      createElement(SocialAccessBoundary, {
-        state: "age_verification_required",
-        adultPrompt: true,
-        onAssertAdult: () => undefined,
-        friendsLaunchEnabled: false,
-      }),
-    );
-
-    expect(html).toContain("Social preview is for over-18s.");
-    expect(html).toContain("I&#x27;m 18 or over");
-    // One line, one button, in the empty-state idiom. Never a dialog.
-    expect(html.match(/<button/g)).toHaveLength(1);
-    expect(html).not.toContain("role=\"dialog\"");
-    expect(html).not.toContain("Adult check needed for Social preview.");
-    expect(html).not.toContain(protectedPost.body);
-  });
-
-  it("names Social when friends launch is on for the age question", () => {
-    const html = renderToStaticMarkup(
-      createElement(SocialAccessBoundary, {
-        state: "age_verification_required",
-        adultPrompt: true,
-        onAssertAdult: () => undefined,
-        friendsLaunchEnabled: true,
-      }),
-    );
-
-    expect(html).toContain("Social is for over-18s.");
-    expect(html).not.toContain("Social preview is for over-18s.");
-  });
-
-  it("keeps the plain refusal when the one tap would change nothing", () => {
-    // A stored under-18 date of birth, or an assertion already recorded beside
-    // some other reason: the server says so by leaving adultPrompt off.
-    const html = renderToStaticMarkup(
-      createElement(SocialAccessBoundary, {
-        state: "age_verification_required",
-        onAssertAdult: () => undefined,
-        friendsLaunchEnabled: false,
-      }),
-    );
-
-    expect(html).toContain("Adult check needed for Social preview.");
-    expect(html).not.toContain("I&#x27;m 18 or over");
-    expect(html).not.toContain("<button");
-  });
-
   it("offers one explicit retry when access checks are unavailable", () => {
     const html = renderToStaticMarkup(
       createElement(SocialAccessBoundary, {
@@ -182,18 +121,6 @@ describe("Social access boundary", () => {
 });
 
 describe("verified Social post card", () => {
-  it("ships CAS edit controls with conflict-safe draft recovery", () => {
-    const source = readFileSync("app/social/SocialComposer.tsx", "utf8");
-    expect(source).toContain("Edit post");
-    expect(source).toContain("expectedMutationVersion");
-    expect(source).toContain("removePhoto");
-    expect(source).toContain("Load latest");
-    expect(source).toContain("Post changed. Your draft is still here.");
-    expect(source).toContain("BroadcastChannel");
-    expect(source).toContain("useDismissOnEscape");
-    expect(source).toContain("Remove venue");
-  });
-
   it("renders the chronological DTO without legacy interaction controls", () => {
     const html = renderToStaticMarkup(
       createElement(SocialPostCard, { post: protectedPost }),

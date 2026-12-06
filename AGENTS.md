@@ -5,8 +5,10 @@ React 19, TypeScript) with a MapLibre 3-D map, Supabase, and a Capacitor shell f
 
 ## What we never compromise
 
-1. **Honest prices.** Every price shows its source and date. A city with no prices says so. AI never invents
-   a price, opening hours or pub lore. Heritage and plan answers fail closed.
+1. **Honest prices.** Every price keeps its source and date internally. The interface shows the price without
+   source attribution. A city with no prices says so. AI never invents a price, opening hours or pub lore,
+   except that a pub with no recorded price shows its borough or zone estimate as its price.
+   Heritage and plan answers fail closed.
 2. **Speed.** Time to the first priced pin on a phone is the metric. Performance ceilings come down, never up.
    Raising one needs the measured figure and the captain's word. See `perf/AGENTS.md`.
 3. **Nothing is fetched without permission.** `lib/harvest/sourcePolicy.ts` is the fence in front of every
@@ -46,7 +48,7 @@ of these applied:
 
 - **Widths:** 390, 768 and 1440. Large text. Light and night theme.
 - **Shells:** web, iOS (Capacitor), Android.
-- **People:** signed out, signed in, under 18, a new account.
+- **People:** signed out, signed in, a new account.
 - **Places:** London, a city with prices, a city with no prices.
 - **Doors:** the map, the venue sheet, Plan, Pal, a shared link. A way in needs a way out.
 - **Copy:** `docs/VOICE.md`. Tokens and primitives: `docs/DESIGN_SYSTEM.md`. Tests fence both.
@@ -56,7 +58,7 @@ of these applied:
 - `npm run dev` runs with no secrets: in-memory stores and grounded structured-only heritage answers.
   `.env.local` adds Supabase and model keys. See `.env.example`.
 - To drive the app in a browser and take evidence, follow `e2e/AGENTS.md`.
-- Do not commit `next-env.d.ts` or tooling churn. A build, `validate-data` or a plain `npm run verify` restamps
+- Do not commit `next-env.d.ts` or tooling churn. A build or `validate-data` restamps
   `public/data`. Unless your change rebuilds data on purpose, run `git restore public/data` before you stage.
 - Change `allowScripts` only with its reason in `scripts/ci/install-script-allowlist.mjs`.
 
@@ -70,11 +72,11 @@ of these applied:
 
 ## Tests
 
-- Test behaviour that can break: prices and trust, auth and RLS, money and limits, data parsing, persistence,
-  race fixes, and the logic a bug fix changed.
-- Do not test what types guarantee, copy text, static markup, mock-call mirrors or file lists.
+- A fix needs proof in the PR's Verification section: a repro, a temporary test, a trace or captures. Proof
+  is not a permanent test. "Tests kept: none" is normal.
+- Keep a new test only if it catches a realistic regression that existing checks miss AND (users would hit it
+  and we would drop work to hotfix it, or it guards a high-consequence area). Full rule: `docs/rules/tests-harness-and-fences.md`.
 - Extend an existing test before you add one. Test at one layer: the lowest one that fails on main.
-- A logic bug gets a failing test first. A purely visual bug gets before/after screenshots and no test.
 - No fixed sleeps, manual polling loops, per-test timeouts or test-runner retries. Wait for the event.
   Web-first auto-retrying assertions (`expect(...).toPass()`) and auto-waiting locators are allowed. A skip names its tracking issue.
 - Do not add a test that reads source or workflow files as text. If a rule needs a machine check, make it a lint rule.
@@ -83,11 +85,11 @@ of these applied:
 
 - One problem per PR. Aim for under 400 changed lines, tests excluded. Say why if it is bigger.
 - Title: a conventional commit in plain words, for example `fix(map): pins no longer flash on zoom`.
-- Body, in plain English: the problem in one or two sentences, the change, how you checked it, what you could
-  not check. UI changes include before/after images. Motion needs a short video.
+- Body, in plain English: the problem in one or two sentences, the change, the Verification proof and tests
+  kept, what you could not check. UI changes include before/after images. Motion needs a short video.
 - A PR that touches auth, RLS, prices, money or migrations also carries the show-me body: pseudocode of the
-  changed logic, one Mermaid diagram of the flow, and the three-commit TDD proof (failing-test commit, red run, green run).
-  Other PRs keep the short body. `.github/PULL_REQUEST_TEMPLATE.md` has both.
+  changed logic and one Mermaid diagram of the flow. Other PRs keep the short body.
+  `.github/PULL_REQUEST_TEMPLATE.md` has both.
 - Upload evidence to the PR. Never commit screenshots, proof sheets, plans or scratch notes.
 - Check each review finding against the source. Fix real ones. Dismiss false ones with a reason. Stop when the
   checks are green on the latest commit.

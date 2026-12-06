@@ -2,10 +2,11 @@
 // (lib/nativePush.ts / lib/webPush.ts).
 //
 //   POST   { token, platform }  →  { ok: true }
+//   PATCH  { token, platform, sequence, expectedUserId }  →  { ok: true }
 //   DELETE { token }            →  { ok: true }  (withdraw / unsubscribe)
 //
-// The shell registers pre-auth; the web seam is explicitly invoked after
-// browser permission. Neither payload carries identity, only delivery material.
+// Public registration remains identity-free. A Plan opt-in carries a verified
+// account and an ordered device write, separate from public consent.
 // Abuse boundary is DUAL: a
 // per-IP durable rate limit (a device registers once per boot, so 10/hour is
 // generous) plus a global route-wide backstop, because the per-IP key is
@@ -15,9 +16,12 @@
 // reads the tokens stored here; native delivery needs an APNs key
 // (docs/CAPACITOR_WRAP.md).
 
+import { callerUserId } from "@/lib/authServer";
+import { messageNotificationSessionId } from "@/lib/messageNotifications.server";
+import { messageNotificationStore } from "@/lib/messageNotificationStore";
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
-import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
+import { boundedJson, RequestBodyTooLargeError, requireJsonObject } from "@/lib/boundedRequest.server";
 import { isLimited } from "@/lib/pintDrops";
 import { pushTokenStore, validatePushToken } from "@/lib/pushTokenStore";
 import { assertServerEnv } from "@/lib/serverEnv";
@@ -36,6 +40,19 @@ const GLOBAL_RATE_LIMIT_MAX = 300;
 const GLOBAL_LIMITER_KEY = "push-tokens:global";
 const RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000; // 1 hour
 
+export async function GET(request: Request): Promise<Response> {
+  const addressKey = `push-tokens-settings:${hashIp(clientIp(request))}`;
+  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Too many requests.", "RATE_LIMITED", 429, { retryable: true });
+  const userId = await callerUserId(request);
+  if (!userId || !messageNotificationSessionId(request, userId)) return publicApiError("Sign in to manage Plan alerts.", "UNAUTHENTICATED", 401);
+  try {
+    const off = await messageNotificationStore().planAlertsOff(userId);
+    return jsonNoStore({ off });
+  } catch {
+    return publicApiError("Could not load Plan alerts.", "STORE_UNAVAILABLE", 503, { retryable: true });
+  }
+}
+
 export async function POST(request: Request): Promise<Response> {
   const addressKey = `push-tokens-admission:${hashIp(clientIp(request))}`;
   if (await isLimited(addressKey, addressKey, 120, 60_000)) {
@@ -43,7 +60,7 @@ export async function POST(request: Request): Promise<Response> {
   }
   let body: Record<string, unknown>;
   try {
-    body = (await boundedJson(request)) as Record<string, unknown>;
+    body = requireJsonObject(await boundedJson(request));
   } catch (error) {
     if (error instanceof RequestBodyTooLargeError) return publicApiError("Request body is too large.", "PAYLOAD_TOO_LARGE", 413);
     return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
@@ -68,8 +85,20 @@ export async function POST(request: Request): Promise<Response> {
     });
   }
 
+  let owner: { userId: string; sessionId: string; sequence: number; generation: number } | null = null;
+  if (body.planUpdates === true) {
+    const userId = await callerUserId(request);
+    const sessionId = userId ? messageNotificationSessionId(request, userId) : null;
+    if (!userId || !sessionId) return publicApiError("Sign in to enable Plan alerts.", "UNAUTHENTICATED", 401);
+    if (!Number.isSafeInteger(body.sequence) || (body.sequence as number) < 1 || !Number.isSafeInteger(body.generation) || (body.generation as number) < 0) return publicApiError("Invalid request.", "INVALID_REQUEST", 400);
+    owner = { userId, sessionId, sequence: body.sequence as number, generation: body.generation as number };
+  }
   try {
-    await pushTokenStore().save(validation.input);
+    if (owner) {
+      const result = await pushTokenStore().writePlanOwner(validation.input, owner.userId, owner.sequence, owner.sessionId, undefined, owner.generation);
+      if (!result.applied) return publicApiError("Device ownership changed. Sign in again.", "CONFLICT", 409);
+      return jsonNoStore({ ok: true, generation: result.generation }, { status: 200 });
+    } else await pushTokenStore().save(validation.input);
   } catch {
     // Registration is best-effort on the client; a storage hiccup should read
     // as retry-later, not a broken app boot.
@@ -88,7 +117,7 @@ export async function DELETE(request: Request): Promise<Response> {
   }
   let body: Record<string, unknown>;
   try {
-    body = (await boundedJson(request)) as Record<string, unknown>;
+    body = requireJsonObject(await boundedJson(request));
   } catch (error) {
     if (error instanceof RequestBodyTooLargeError) return publicApiError("Request body is too large.", "PAYLOAD_TOO_LARGE", 413);
     return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
@@ -112,4 +141,35 @@ export async function DELETE(request: Request): Promise<Response> {
     });
   }
   return jsonNoStore({ ok: true }, { status: 200 });
+}
+
+/** Remove Plan ownership without changing public subscriptions. */
+export async function PATCH(request: Request): Promise<Response> {
+  const addressKey = `push-tokens-owner:${hashIp(clientIp(request))}`;
+  if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Too many requests.", "RATE_LIMITED", 429);
+  let body: Record<string, unknown>;
+  try {
+    body = requireJsonObject(await boundedJson(request));
+  } catch (error) {
+    if (error instanceof RequestBodyTooLargeError) return publicApiError("Request body is too large.", "PAYLOAD_TOO_LARGE", 413);
+    return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
+  }
+  try {
+    if (typeof body.optOut === "boolean" && body.token === undefined) {
+      const userId = await callerUserId(request);
+      if (!userId || !messageNotificationSessionId(request, userId)) return publicApiError("Sign in to manage Plan alerts.", "UNAUTHENTICATED", 401);
+      await messageNotificationStore().setPlanAlertsOff(userId, body.optOut);
+      return jsonNoStore({ ok: true });
+    }
+    const validation = validatePushToken(body);
+    if (!validation.ok || !Number.isSafeInteger(body.sequence) || (body.sequence as number) < 1 || typeof body.expectedUserId !== "string" || !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(body.expectedUserId) || typeof body.expectedSessionId !== "string" || !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(body.expectedSessionId)) return publicApiError("Invalid request.", "INVALID_REQUEST", 400);
+    const userId = await callerUserId(request);
+    const sessionId = userId ? messageNotificationSessionId(request, userId) : null;
+    if (!userId || !sessionId) return publicApiError("Sign in to manage Plan alerts.", "UNAUTHENTICATED", 401);
+    const result = await pushTokenStore().writePlanOwner(validation.input, null, body.sequence as number, undefined, body.expectedUserId as string, undefined, body.expectedSessionId as string, userId, sessionId);
+    if (!result.applied) return publicApiError("Device ownership changed. Try again.", "CONFLICT", 409);
+    return jsonNoStore({ ok: true, generation: result.generation });
+  } catch {
+    return publicApiError("Could not update Plan alerts.", "STORE_UNAVAILABLE", 503, { retryable: true });
+  }
 }

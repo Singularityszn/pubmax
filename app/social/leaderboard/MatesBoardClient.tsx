@@ -14,11 +14,13 @@ import { profilePath } from "@/lib/appLink";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { LEAGUES_COPY } from "@/lib/leagues";
 import {
+  CREW_BOARD_COPY,
   MATES_BOARD_COPY,
   parseMatesBoard,
   rankMatesBoard,
   type MatesBoardAnswer,
 } from "@/lib/matesBoard";
+import { crewBoardPath, crewPath } from "@/lib/socialCrewsUi";
 import { discardBody } from "@/lib/responseBody";
 
 import "./matesBoard.css";
@@ -35,10 +37,11 @@ function nf(value: number): string {
 }
 
 function Board({ board }: { board: MatesBoardAnswer }) {
+  const copy = board.crewTitle ? CREW_BOARD_COPY : MATES_BOARD_COPY;
   const hasMates = board.rows.some((row) => !row.self);
   return (
     <>
-      <RowList label={MATES_BOARD_COPY.title}>
+      <RowList label={board.crewTitle ?? MATES_BOARD_COPY.title}>
         {rankMatesBoard(board.rows).map((row) => (
           <RowListItem
             key={row.handle}
@@ -55,11 +58,11 @@ function Board({ board }: { board: MatesBoardAnswer }) {
         ))}
       </RowList>
       {!hasMates ? (
-        <EmptyState title={MATES_BOARD_COPY.noMatesTitle} action={<Link prefetch={false} href="/social">Find your lot</Link>}>
-          {MATES_BOARD_COPY.noMatesBody}
+        <EmptyState title={copy.noMatesTitle} action={board.crewTitle ? undefined : <Link prefetch={false} href="/social">Find your lot</Link>}>
+          {copy.noMatesBody}
         </EmptyState>
       ) : null}
-      {board.capped ? <p className="matesBoardNote">{MATES_BOARD_COPY.capped}</p> : null}
+      {board.capped ? <p className="matesBoardNote">{copy.capped}</p> : null}
       {board.status === "degraded" ? (
         <p className="matesBoardNote" role="status">
           {MATES_BOARD_COPY.degraded}
@@ -69,7 +72,9 @@ function Board({ board }: { board: MatesBoardAnswer }) {
   );
 }
 
-export default function MatesBoardClient(): React.JSX.Element {
+export default function MatesBoardClient({ crewId }: { crewId?: string } = {}): React.JSX.Element {
+  const copy = crewId ? CREW_BOARD_COPY : MATES_BOARD_COPY;
+  const returnTo = crewId ? crewBoardPath(crewId) : "/social/leaderboard";
   const { accountRevision } = useAuth();
   const { signedOut, unresolved } = useViewerSession();
   const [result, setResult] = useState<{ revision: number; value: State }>({
@@ -90,7 +95,8 @@ export default function MatesBoardClient(): React.JSX.Element {
     void Promise.resolve().then(() => {
       update({ status: "loading" });
     });
-    authedActionFetch("/api/social/mates-board", {
+    const endpoint = crewId ? `/api/social/mates-board?crew=${encodeURIComponent(crewId)}` : "/api/social/mates-board";
+    authedActionFetch(endpoint, {
       cache: "no-store",
       credentials: "same-origin",
       signal: controller.signal,
@@ -101,7 +107,7 @@ export default function MatesBoardClient(): React.JSX.Element {
           update({ status: "signed-out" });
           return;
         }
-        if (response.status === 403) {
+        if (response.status === 403 || (crewId && response.status === 404)) {
           const body = (await response.json().catch(() => null)) as { error?: unknown } | null;
           update({ status: "closed", message: typeof body?.error === "string" ? body.error : MATES_BOARD_COPY.error });
           return;
@@ -111,7 +117,7 @@ export default function MatesBoardClient(): React.JSX.Element {
           throw new Error("Mates' board unavailable");
         }
         const board = parseMatesBoard(await response.json());
-        if (!board) throw new Error("Mates' board malformed");
+        if (!board || (crewId && !board.crewTitle)) throw new Error("Mates' board malformed");
         update({ status: "ready", board });
       })
       .catch((error: unknown) => {
@@ -119,7 +125,7 @@ export default function MatesBoardClient(): React.JSX.Element {
         update({ status: "error" });
       });
     return () => controller.abort();
-  }, [accountRevision, attempt, signedOut, unresolved]);
+  }, [accountRevision, attempt, crewId, signedOut, unresolved]);
 
   return (
     <div className="matesBoardShell">
@@ -127,22 +133,24 @@ export default function MatesBoardClient(): React.JSX.Element {
       <Screen
         as="main"
         id="main"
-        kicker={MATES_BOARD_COPY.kicker}
-        title={MATES_BOARD_COPY.title}
+        kicker={crewId && state.status === "ready" ? CREW_BOARD_COPY.title : MATES_BOARD_COPY.kicker}
+        title={state.status === "ready" && state.board.crewTitle ? state.board.crewTitle : copy.title}
         titleId="mates-board-title"
-        lede={MATES_BOARD_COPY.lede}
-        secondary={
+        lede={copy.lede}
+        secondary={crewId ? (
+          <Link<string> prefetch={false} href={crewPath(crewId)}>Back to crew</Link>
+        ) : (
           <>
             <Link prefetch={false} href="/social">Back to Social</Link>
             <Link prefetch={false} href="/social/leagues">{LEAGUES_COPY.door}</Link>
           </>
-        }
+        )}
       >
         <section className="matesBoard" aria-labelledby="mates-board-title" aria-busy={state.status === "loading"}>
           {state.status === "loading" ? (
             <p className="matesBoardNote" role="status">{MATES_BOARD_COPY.loading}</p>
           ) : state.status === "signed-out" ? (
-            <EmptyState title={MATES_BOARD_COPY.signIn} action={<Link prefetch={false} href="/login?mode=signin&from=%2Fsocial%2Fleaderboard">Sign in</Link>} />
+            <EmptyState title={copy.signIn} action={<Link prefetch={false} href={`/login?mode=signin&from=${encodeURIComponent(returnTo)}`}>Sign in</Link>} />
           ) : state.status === "closed" ? (
             <EmptyState title={state.message} action={<Link prefetch={false} href="/social">Open Social</Link>} />
           ) : state.status === "error" ? (

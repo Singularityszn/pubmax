@@ -337,16 +337,20 @@ export type Database = {
           conversation_id: string;
           handle: string;
           deleted_at: string;
+          deleted_sequence: number;
+          deleted_sequence_text: string | null;
         };
         Insert: {
           conversation_id: string;
           handle: string;
           deleted_at?: string;
+          deleted_sequence?: number;
         };
         Update: {
           conversation_id?: string;
           handle?: string;
           deleted_at?: string;
+          deleted_sequence?: number;
         };
         Relationships: [
           {
@@ -405,6 +409,7 @@ export type Database = {
           kind: string;
           title: string | null;
           created_by_handle: string | null;
+          group_photo_generation: string | null;
         };
         Insert: {
           id?: string;
@@ -417,6 +422,7 @@ export type Database = {
           kind?: string;
           title?: string | null;
           created_by_handle?: string | null;
+          group_photo_generation?: string | null;
         };
         Update: {
           id?: string;
@@ -429,6 +435,7 @@ export type Database = {
           kind?: string;
           title?: string | null;
           created_by_handle?: string | null;
+          group_photo_generation?: string | null;
         };
         Relationships: [];
       };
@@ -495,6 +502,7 @@ export type Database = {
           pint_drop_id: string | null;
           arrived_at: string | null;
           created_at: string;
+          price_snapshot: Json | null;
         };
         Insert: {
           id?: string;
@@ -505,6 +513,7 @@ export type Database = {
           pint_drop_id?: string | null;
           arrived_at?: string | null;
           created_at?: string;
+          price_snapshot?: Json | null;
         };
         Update: {
           id?: string;
@@ -515,6 +524,7 @@ export type Database = {
           pint_drop_id?: string | null;
           arrived_at?: string | null;
           created_at?: string;
+          price_snapshot?: Json | null;
         };
         Relationships: [
           {
@@ -1237,16 +1247,19 @@ export type Database = {
           user_id: string;
           enabled: boolean;
           preview: boolean;
+          plan_alerts_off: boolean;
         };
         Insert: {
           user_id: string;
           enabled?: boolean;
           preview?: boolean;
+          plan_alerts_off?: boolean;
         };
         Update: {
           user_id?: string;
           enabled?: boolean;
           preview?: boolean;
+          plan_alerts_off?: boolean;
         };
         Relationships: [
           {
@@ -1370,6 +1383,9 @@ export type Database = {
           attachment_poll_question: string | null;
           attachment_poll_options: Json | null;
           unsent_at: string | null;
+          visibility_sequence: number;
+          visibility_sequence_text: string | null;
+          group_event: boolean;
         };
         Insert: {
           id?: string;
@@ -1393,6 +1409,8 @@ export type Database = {
           attachment_poll_question?: string | null;
           attachment_poll_options?: Json | null;
           unsent_at?: string | null;
+          visibility_sequence?: number;
+          group_event?: boolean;
         };
         Update: {
           id?: string;
@@ -1416,6 +1434,8 @@ export type Database = {
           attachment_poll_question?: string | null;
           attachment_poll_options?: Json | null;
           unsent_at?: string | null;
+          visibility_sequence?: number;
+          group_event?: boolean;
         };
         Relationships: [
           {
@@ -2513,6 +2533,7 @@ export type Database = {
           receipt_photo_key: string | null;
           price_evidence: string | null;
           rating: number | null;
+          menu_prices: Json | null;
         };
         Insert: {
           id?: string;
@@ -2549,6 +2570,7 @@ export type Database = {
           receipt_photo_key?: string | null;
           price_evidence?: string | null;
           rating?: number | null;
+          menu_prices?: Json | null;
         };
         Update: {
           id?: string;
@@ -2585,8 +2607,55 @@ export type Database = {
           receipt_photo_key?: string | null;
           price_evidence?: string | null;
           rating?: number | null;
+          menu_prices?: Json | null;
         };
         Relationships: [];
+      };
+      plan_account_join_requests: {
+        Row: {
+          plan_id: string;
+          key_hash: string;
+          request_hash: string;
+          user_id: string;
+          member_id: string;
+        };
+        Insert: {
+          plan_id: string;
+          key_hash: string;
+          request_hash: string;
+          user_id: string;
+          member_id: string;
+        };
+        Update: {
+          plan_id?: string;
+          key_hash?: string;
+          request_hash?: string;
+          user_id?: string;
+          member_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "plan_account_join_requests_member_id_fkey";
+            columns: ["member_id"];
+            isOneToOne: false;
+            referencedRelation: "plan_crew_members";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "plan_account_join_requests_plan_id_fkey";
+            columns: ["plan_id"];
+            isOneToOne: false;
+            referencedRelation: "plans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "plan_account_join_requests_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       plan_actions: {
         Row: {
@@ -3207,6 +3276,92 @@ export type Database = {
           },
         ];
       };
+      plan_push_claims: {
+        Row: {
+          event_id: string;
+        };
+        Insert: {
+          event_id: string;
+        };
+        Update: {
+          event_id?: string;
+        };
+        Relationships: [];
+      };
+      plan_push_owners: {
+        Row: {
+          token_hash: string;
+          token: string | null;
+          platform: string;
+          user_id: string | null;
+          session_id: string | null;
+          sequence: number;
+          generation: number;
+        };
+        Insert: {
+          token_hash: string;
+          token?: string | null;
+          platform: string;
+          user_id?: string | null;
+          session_id?: string | null;
+          sequence: number;
+          generation?: number;
+        };
+        Update: {
+          token_hash?: string;
+          token?: string | null;
+          platform?: string;
+          user_id?: string | null;
+          session_id?: string | null;
+          sequence?: number;
+          generation?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "plan_push_owners_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      plan_push_session_generations: {
+        Row: {
+          token_hash: string;
+          session_id: string;
+          user_id: string;
+          generation: number;
+        };
+        Insert: {
+          token_hash: string;
+          session_id: string;
+          user_id: string;
+          generation: number;
+        };
+        Update: {
+          token_hash?: string;
+          session_id?: string;
+          user_id?: string;
+          generation?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "plan_push_session_generations_token_hash_fkey";
+            columns: ["token_hash"];
+            isOneToOne: false;
+            referencedRelation: "plan_push_owners";
+            referencedColumns: ["token_hash"];
+          },
+          {
+            foreignKeyName: "plan_push_session_generations_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       plan_route_proposals: {
         Row: {
           id: string;
@@ -3227,6 +3382,8 @@ export type Database = {
           grounding_expires_at: string | null;
           grounding_anchor_venue_id: string | null;
           grounding_anchor_source: string | null;
+          baseline_start_time: string | null;
+          baseline_first_stop_id: string | null;
         };
         Insert: {
           id: string;
@@ -3247,6 +3404,8 @@ export type Database = {
           grounding_expires_at?: string | null;
           grounding_anchor_venue_id?: string | null;
           grounding_anchor_source?: string | null;
+          baseline_start_time?: string | null;
+          baseline_first_stop_id?: string | null;
         };
         Update: {
           id?: string;
@@ -3267,6 +3426,8 @@ export type Database = {
           grounding_expires_at?: string | null;
           grounding_anchor_venue_id?: string | null;
           grounding_anchor_source?: string | null;
+          baseline_start_time?: string | null;
+          baseline_first_stop_id?: string | null;
         };
         Relationships: [
           {
@@ -3313,6 +3474,29 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "plan_shortlists_plan_id_fkey";
+            columns: ["plan_id"];
+            isOneToOne: true;
+            referencedRelation: "plans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      plan_start_alerts: {
+        Row: {
+          plan_id: string;
+          content_hash: string;
+        };
+        Insert: {
+          plan_id: string;
+          content_hash: string;
+        };
+        Update: {
+          plan_id?: string;
+          content_hash?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "plan_start_alerts_plan_id_fkey";
             columns: ["plan_id"];
             isOneToOne: true;
             referencedRelation: "plans";
@@ -3886,6 +4070,62 @@ export type Database = {
         };
         Relationships: [];
       };
+      price_snapshot_rows: {
+        Row: {
+          source_file: string;
+          row_index: number;
+          row_data: Json;
+        };
+        Insert: {
+          source_file: string;
+          row_index: number;
+          row_data: Json;
+        };
+        Update: {
+          source_file?: string;
+          row_index?: number;
+          row_data?: Json;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "price_snapshot_rows_source_file_fkey";
+            columns: ["source_file"];
+            isOneToOne: false;
+            referencedRelation: "price_snapshots";
+            referencedColumns: ["source_file"];
+          },
+        ];
+      };
+      price_snapshots: {
+        Row: {
+          source_file: string;
+          kind: string;
+          snapshot_date: string;
+          generated_at: string | null;
+          envelope: Json;
+          row_count: number;
+          imported_at: string;
+        };
+        Insert: {
+          source_file: string;
+          kind: string;
+          snapshot_date: string;
+          generated_at?: string | null;
+          envelope: Json;
+          row_count: number;
+          imported_at?: string;
+        };
+        Update: {
+          source_file?: string;
+          kind?: string;
+          snapshot_date?: string;
+          generated_at?: string | null;
+          envelope?: Json;
+          row_count?: number;
+          imported_at?: string;
+        };
+        Relationships: [];
+      };
       price_trust_credits: {
         Row: {
           user_id: string;
@@ -3984,7 +4224,7 @@ export type Database = {
       private_account_identities: {
         Row: {
           user_id: string;
-          date_of_birth: string;
+          date_of_birth: string | null;
           full_name: string | null;
           sex: string | null;
           created_at: string;
@@ -3994,7 +4234,7 @@ export type Database = {
         };
         Insert: {
           user_id: string;
-          date_of_birth: string;
+          date_of_birth?: string | null;
           full_name?: string | null;
           sex?: string | null;
           created_at?: string;
@@ -4004,7 +4244,7 @@ export type Database = {
         };
         Update: {
           user_id?: string;
-          date_of_birth?: string;
+          date_of_birth?: string | null;
           full_name?: string | null;
           sex?: string | null;
           created_at?: string;
@@ -4234,6 +4474,56 @@ export type Database = {
             columns: ["profile_id"];
             isOneToOne: true;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      profile_cover_illegal_evidence: {
+        Row: {
+          id: string;
+          cover_id: string;
+          profile_id: string;
+          object_key: string;
+          decision_category: string;
+          decided_by: string;
+          decided_at: string;
+          report_count: number;
+          report_actors: string[];
+          reported_at: string | null;
+          report_reason: string | null;
+        };
+        Insert: {
+          id?: string;
+          cover_id: string;
+          profile_id: string;
+          object_key: string;
+          decision_category: string;
+          decided_by: string;
+          decided_at?: string;
+          report_count: number;
+          report_actors: string[];
+          reported_at?: string | null;
+          report_reason?: string | null;
+        };
+        Update: {
+          id?: string;
+          cover_id?: string;
+          profile_id?: string;
+          object_key?: string;
+          decision_category?: string;
+          decided_by?: string;
+          decided_at?: string;
+          report_count?: number;
+          report_actors?: string[];
+          reported_at?: string | null;
+          report_reason?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "profile_cover_illegal_evidence_decided_by_fkey";
+            columns: ["decided_by"];
+            isOneToOne: false;
+            referencedRelation: "private_social_staff_roles";
             referencedColumns: ["id"];
           },
         ];
@@ -4702,7 +4992,7 @@ export type Database = {
           id: string;
           owner_id: string;
           name: string;
-          adult_attested_at: string;
+          adult_attested_at: string | null;
           appearance: Json;
           personality: Json;
           voice: Json;
@@ -4718,7 +5008,7 @@ export type Database = {
           id: string;
           owner_id: string;
           name: string;
-          adult_attested_at: string;
+          adult_attested_at?: string | null;
           appearance: Json;
           personality: Json;
           voice: Json;
@@ -4734,7 +5024,7 @@ export type Database = {
           id?: string;
           owner_id?: string;
           name?: string;
-          adult_attested_at?: string;
+          adult_attested_at?: string | null;
           appearance?: Json;
           personality?: Json;
           voice?: Json;
@@ -5462,6 +5752,7 @@ export type Database = {
           payload_digest: string;
           created_at: string;
           updated_at: string;
+          parent_comment_id: string | null;
         };
         Insert: {
           id?: string;
@@ -5475,6 +5766,7 @@ export type Database = {
           payload_digest: string;
           created_at?: string;
           updated_at?: string;
+          parent_comment_id?: string | null;
         };
         Update: {
           id?: string;
@@ -5488,6 +5780,7 @@ export type Database = {
           payload_digest?: string;
           created_at?: string;
           updated_at?: string;
+          parent_comment_id?: string | null;
         };
         Relationships: [
           {
@@ -5495,6 +5788,13 @@ export type Database = {
             columns: ["author_profile_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "social_comments_parent_comment_id_fkey";
+            columns: ["parent_comment_id"];
+            isOneToOne: false;
+            referencedRelation: "social_comments";
             referencedColumns: ["id"];
           },
           {
@@ -5517,6 +5817,7 @@ export type Database = {
           created_at: string;
           resolved_at: string | null;
           resolved_by_staff_role_id: string | null;
+          illegal_content_category: string | null;
         };
         Insert: {
           id?: string;
@@ -5528,6 +5829,7 @@ export type Database = {
           created_at?: string;
           resolved_at?: string | null;
           resolved_by_staff_role_id?: string | null;
+          illegal_content_category?: string | null;
         };
         Update: {
           id?: string;
@@ -5539,6 +5841,7 @@ export type Database = {
           created_at?: string;
           resolved_at?: string | null;
           resolved_by_staff_role_id?: string | null;
+          illegal_content_category?: string | null;
         };
         Relationships: [
           {
@@ -5762,6 +6065,7 @@ export type Database = {
           created_at: string;
           expires_at: string;
           decided_at: string | null;
+          used_invite: boolean;
         };
         Insert: {
           id?: string;
@@ -5772,6 +6076,7 @@ export type Database = {
           created_at?: string;
           expires_at: string;
           decided_at?: string | null;
+          used_invite?: boolean;
         };
         Update: {
           id?: string;
@@ -5782,6 +6087,7 @@ export type Database = {
           created_at?: string;
           expires_at?: string;
           decided_at?: string | null;
+          used_invite?: boolean;
         };
         Relationships: [
           {
@@ -6089,6 +6395,9 @@ export type Database = {
           capacity: number | null;
           meeting_venue_id: string | null;
           description: string | null;
+          chat_link: string | null;
+          chat_link_revision: number;
+          accepts_join_requests: boolean;
         };
         Insert: {
           id?: string;
@@ -6101,6 +6410,9 @@ export type Database = {
           capacity?: number | null;
           meeting_venue_id?: string | null;
           description?: string | null;
+          chat_link?: string | null;
+          chat_link_revision?: number;
+          accepts_join_requests?: boolean;
         };
         Update: {
           id?: string;
@@ -6113,6 +6425,9 @@ export type Database = {
           capacity?: number | null;
           meeting_venue_id?: string | null;
           description?: string | null;
+          chat_link?: string | null;
+          chat_link_revision?: number;
+          accepts_join_requests?: boolean;
         };
         Relationships: [
           {
@@ -7085,6 +7400,7 @@ export type Database = {
           created_at: string;
           updated_at: string;
           author_name_hidden: boolean;
+          has_video: boolean;
         };
         Insert: {
           id?: string;
@@ -7110,6 +7426,7 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           author_name_hidden?: boolean;
+          has_video?: boolean;
         };
         Update: {
           id?: string;
@@ -7135,6 +7452,7 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           author_name_hidden?: boolean;
+          has_video?: boolean;
         };
         Relationships: [
           {
@@ -7350,6 +7668,101 @@ export type Database = {
           },
         ];
       };
+      social_stories: {
+        Row: {
+          id: string;
+          request_id: string;
+          author_profile_id: string | null;
+          kind: string;
+          caption: string;
+          venue_id: string | null;
+          venue_name: string | null;
+          duration_seconds: number | null;
+          request_digest: string;
+          state: string;
+          review_revision: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          request_id?: string;
+          author_profile_id?: string | null;
+          kind: string;
+          caption?: string;
+          venue_id?: string | null;
+          venue_name?: string | null;
+          duration_seconds?: number | null;
+          request_digest: string;
+          state?: string;
+          review_revision?: number;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          request_id?: string;
+          author_profile_id?: string | null;
+          kind?: string;
+          caption?: string;
+          venue_id?: string | null;
+          venue_name?: string | null;
+          duration_seconds?: number | null;
+          request_digest?: string;
+          state?: string;
+          review_revision?: number;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "social_stories_author_profile_id_fkey";
+            columns: ["author_profile_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      social_story_activity: {
+        Row: {
+          story_id: string;
+          viewer_profile_id: string;
+          seen_at: string | null;
+          hidden: boolean;
+          reported_at: string | null;
+          illegal_content_category: string | null;
+        };
+        Insert: {
+          story_id: string;
+          viewer_profile_id: string;
+          seen_at?: string | null;
+          hidden?: boolean;
+          reported_at?: string | null;
+          illegal_content_category?: string | null;
+        };
+        Update: {
+          story_id?: string;
+          viewer_profile_id?: string;
+          seen_at?: string | null;
+          hidden?: boolean;
+          reported_at?: string | null;
+          illegal_content_category?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "social_story_activity_story_id_fkey";
+            columns: ["story_id"];
+            isOneToOne: false;
+            referencedRelation: "social_stories";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "social_story_activity_viewer_profile_id_fkey";
+            columns: ["viewer_profile_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       social_video_uploads: {
         Row: {
           id: string;
@@ -7360,6 +7773,7 @@ export type Database = {
           claimed_post_id: string | null;
           created_at: string;
           expires_at: string;
+          source_cleanup_due: boolean;
         };
         Insert: {
           id?: string;
@@ -7370,6 +7784,7 @@ export type Database = {
           claimed_post_id?: string | null;
           created_at?: string;
           expires_at?: string;
+          source_cleanup_due?: boolean;
         };
         Update: {
           id?: string;
@@ -7380,6 +7795,7 @@ export type Database = {
           claimed_post_id?: string | null;
           created_at?: string;
           expires_at?: string;
+          source_cleanup_due?: boolean;
         };
         Relationships: [
           {
@@ -8425,6 +8841,22 @@ export type Database = {
         };
         Returns: string;
       };
+      _crawl_join_has_invite: {
+        Args: {
+          p_crew: string | null;
+          p_actor: string | null;
+          p_share: string | null;
+          p_invitation: string | null;
+        };
+        Returns: boolean;
+      };
+      _crawl_join_host_hidden: {
+        Args: {
+          p_viewer: string | null;
+          p_host: string | null;
+        };
+        Returns: boolean;
+      };
       _lock_live_author: {
         Args: {
           p_profile_id: string | null;
@@ -8696,6 +9128,23 @@ export type Database = {
         };
         Returns: boolean;
       };
+      account_push_targets: {
+        Args: {
+          p_user_ids: string[] | null;
+        };
+        Returns: {
+          token: string;
+          platform: string;
+        }[];
+      };
+      act_on_social_story: {
+        Args: {
+          p_viewer: string | null;
+          p_story: string | null;
+          p_action: string | null;
+        };
+        Returns: boolean;
+      };
       act_social_post_tag: {
         Args: {
           p_actor: string | null;
@@ -8949,6 +9398,15 @@ export type Database = {
         };
         Returns: string;
       };
+      claim_plan_start_alert: {
+        Args: {
+          p_plan_id: string | null;
+          p_content_hash: string | null;
+          p_venue_id: string | null;
+          p_start_time: string | null;
+        };
+        Returns: boolean;
+      };
       claim_price_alert_event: {
         Args: {
           p_user_id: string | null;
@@ -9168,6 +9626,15 @@ export type Database = {
           p_decision?: string | null;
           p_error_code?: string | null;
           p_retry_at?: string | null;
+        };
+        Returns: boolean;
+      };
+      complete_social_story_upload: {
+        Args: {
+          p_author: string | null;
+          p_story: string | null;
+          p_state: string | null;
+          p_upload?: string | null;
         };
         Returns: boolean;
       };
@@ -9393,6 +9860,24 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      create_social_comment_reply: {
+        Args: {
+          p_actor: string | null;
+          p_post_id: string | null;
+          p_parent_comment_id: string | null;
+          p_author_handle: string | null;
+          p_body: string | null;
+          p_idempotency_key_hash: string | null;
+          p_payload_digest: string | null;
+        };
+        Returns: Database["public"]["Tables"]["social_comments"]["Row"][];
+        SetofOptions: {
+          from: "*";
+          to: "social_comments";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
       create_social_crew_atomic: {
         Args: {
           p_actor_account_id: string | null;
@@ -9510,6 +9995,63 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      create_social_short_video_post:
+        | {
+        Args: {
+          p_author_profile_id: string | null;
+          p_author_handle: string | null;
+          p_kind: string | null;
+          p_visibility: string | null;
+          p_body: string | null;
+          p_area_slug: string | null;
+          p_venue_id: string | null;
+          p_hashtags: string[] | null;
+          p_comment_policy: string | null;
+          p_name_hidden: boolean | null;
+          p_idempotency_key: string | null;
+          p_request_digest: string | null;
+          p_upload_id: string | null;
+          p_source_bytes: number | null;
+          p_clip_bytes: number | null;
+          p_duration_seconds: number | null;
+        };
+        Returns: Database["public"]["Tables"]["social_posts"]["Row"][];
+        SetofOptions: {
+          from: "*";
+          to: "social_posts";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      }
+        | {
+        Args: {
+          p_author_profile_id: string | null;
+          p_author_handle: string | null;
+          p_kind: string | null;
+          p_visibility: string | null;
+          p_body: string | null;
+          p_area_slug: string | null;
+          p_venue_id: string | null;
+          p_hashtags: string[] | null;
+          p_comment_policy: string | null;
+          p_name_hidden: boolean | null;
+          p_idempotency_key: string | null;
+          p_request_digest: string | null;
+          p_upload_id: string | null;
+          p_source_bytes: number | null;
+          p_clip_bytes: number | null;
+          p_duration_seconds: number | null;
+          p_clip_object_key: string | null;
+          p_tag_handles?: string[] | null;
+        };
+        Returns: Database["public"]["Tables"]["social_posts"]["Row"][];
+        SetofOptions: {
+          from: "*";
+          to: "social_posts";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
       create_social_video_upload: {
         Args: {
           p_owner_profile_id: string | null;
@@ -9569,6 +10111,20 @@ export type Database = {
           p_deleted_at: string | null;
         };
         Returns: string;
+      };
+      delete_conversation_through_message: {
+        Args: {
+          p_conversation_id: string | null;
+          p_handle: string | null;
+          p_message_id: string | null;
+        };
+        Returns: boolean;
+      };
+      detach_profile_covers_for_purge: {
+        Args: {
+          p_profile_id: string | null;
+        };
+        Returns: string[];
       };
       dismiss_price_alert_retry: {
         Args: {
@@ -9631,6 +10187,31 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      edit_social_post_with_tags: {
+        Args: {
+          p_post_id: string | null;
+          p_author_profile_id: string | null;
+          p_expected_mutation_version: number | null;
+          p_kind: string | null;
+          p_visibility: string | null;
+          p_body: string | null;
+          p_area_slug: string | null;
+          p_venue_id: string | null;
+          p_hashtags: string[] | null;
+          p_comment_policy: string | null;
+          p_photo_media_id: string | null;
+          p_photo_alt_text: string | null;
+          p_content_changed: boolean | null;
+          p_tag_handles: string[] | null;
+        };
+        Returns: Database["public"]["Tables"]["social_posts"]["Row"][];
+        SetofOptions: {
+          from: "*";
+          to: "social_posts";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
       enqueue_price_trust_reconciliation: {
         Args: {
           p_venue_id: string | null;
@@ -9669,6 +10250,13 @@ export type Database = {
           p_limit: number | null;
         };
         Returns: Json;
+      };
+      filter_open_crawl_ids: {
+        Args: {
+          p_actor_account_id: string | null;
+          p_crew_ids: string[] | null;
+        };
+        Returns: string[];
       };
       finalize_social_post_media_cleanup: {
         Args: {
@@ -9740,6 +10328,22 @@ export type Database = {
           p_idempotency_key_hash: string | null;
           p_request_hash: string | null;
           p_user_id: string | null;
+        };
+        Returns: string;
+      };
+      join_plan_account_seat_atomic: {
+        Args: {
+          p_plan_id: string | null;
+          p_member_id: string | null;
+          p_member_name: string | null;
+          p_token_hash: string | null;
+          p_joined_at: string | null;
+          p_can_collaborate: boolean | null;
+          p_idempotency_key_hash: string | null;
+          p_request_hash: string | null;
+          p_user_id: string | null;
+          p_submitter_hash: string | null;
+          p_previous_token_hash: string | null;
         };
         Returns: string;
       };
@@ -9904,6 +10508,14 @@ export type Database = {
         };
         Returns: Json;
       };
+      mirror_profile_cover_if_approved: {
+        Args: {
+          p_handle: string | null;
+          p_cover_id: string | null;
+          p_object_key: string | null;
+        };
+        Returns: boolean;
+      };
       moderate_deal_price: {
         Args: {
           p_id: string | null;
@@ -9915,6 +10527,15 @@ export type Database = {
       moderate_profile_cover_across_stores: {
         Args: {
           p_handle: string | null;
+          p_state: string | null;
+          p_note?: string | null;
+        };
+        Returns: boolean;
+      };
+      moderate_profile_cover_photo_across_stores: {
+        Args: {
+          p_handle: string | null;
+          p_cover_id: string | null;
           p_state: string | null;
           p_note?: string | null;
         };
@@ -9969,6 +10590,14 @@ export type Database = {
           p_confirmed_expires_at: string | null;
         };
         Returns: Json;
+      };
+      new_follower_push_targets: {
+        Args: {
+          p_user_id: string | null;
+        };
+        Returns: {
+          token: string;
+        }[];
       };
       night_signal_independent_corroboration: {
         Args: {
@@ -10048,6 +10677,13 @@ export type Database = {
           rank_key: number;
         }[];
       };
+      plan_invite_id_for_digest: {
+        Args: {
+          p_plan_id: string | null;
+          p_token_hash: string | null;
+        };
+        Returns: string;
+      };
       plan_live_location: {
         Args: {
           p_plan_id: string | null;
@@ -10075,6 +10711,52 @@ export type Database = {
           p_expected_route_revision?: number | null;
         };
         Returns: Json;
+      };
+      plan_push_account_web_targets: {
+        Args: {
+          p_user_id: string | null;
+        };
+        Returns: {
+          token: string;
+        }[];
+      };
+      plan_push_permitted_targets: {
+        Args: {
+          p_plan_id: string | null;
+          p_user_ids: string[] | null;
+        };
+        Returns: {
+          token: string;
+          platform: string;
+        }[];
+      };
+      plan_push_targets: {
+        Args: {
+          p_plan_id: string | null;
+        };
+        Returns: {
+          token: string;
+          platform: string;
+        }[];
+      };
+      plan_push_write_owner: {
+        Args: {
+          p_token_hash: string | null;
+          p_token: string | null;
+          p_platform: string | null;
+          p_user_id: string | null;
+          p_session_id: string | null;
+          p_expected_user_id: string | null;
+          p_sequence: number | null;
+          p_generation: number | null;
+          p_expected_session_id: string | null;
+          p_actor_user_id: string | null;
+          p_actor_session_id: string | null;
+        };
+        Returns: {
+          applied: boolean;
+          generation: number;
+        }[];
       };
       plan_table_beacon: {
         Args: {
@@ -10200,6 +10882,13 @@ export type Database = {
         };
         Returns: boolean;
       };
+      price_points_earned: {
+        Args: {
+          p_drop_id: string | null;
+          p_profile_id: string | null;
+        };
+        Returns: number;
+      };
       promote_wanted_to_saved_list: {
         Args: {
           p_owner_actor: string | null;
@@ -10265,6 +10954,15 @@ export type Database = {
           p_contribution_kind: string | null;
           p_contribution_id: string | null;
           p_accepted_at: string | null;
+        };
+        Returns: Json;
+      };
+      read_crawl_admission: {
+        Args: {
+          p_crew_id: string | null;
+          p_actor_account_id: string | null;
+          p_share: string | null;
+          p_invitation_id: string | null;
         };
         Returns: Json;
       };
@@ -10337,6 +11035,17 @@ export type Database = {
           reviewed_at: string;
         }[];
       };
+      read_price_points: {
+        Args: {
+          p_profile_id: string | null;
+          p_after_drop_id?: string | null;
+        };
+        Returns: {
+          drop_id: string;
+          logged: number;
+          checked: number;
+        }[];
+      };
       read_private_referral_status: {
         Args: {
           p_inviter_user_id: string | null;
@@ -10363,6 +11072,23 @@ export type Database = {
           handle: string;
           created_at: string;
         }[];
+      };
+      read_social_comment_thread: {
+        Args: {
+          p_viewer: string | null;
+          p_post_id: string | null;
+          p_before_created_at: string | null;
+          p_before_id: string | null;
+          p_limit: number | null;
+          p_parent_comment_id: string | null;
+        };
+        Returns: Database["public"]["Tables"]["social_comments"]["Row"][];
+        SetofOptions: {
+          from: "*";
+          to: "social_comments";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
       };
       read_social_comments: {
         Args: {
@@ -10402,6 +11128,14 @@ export type Database = {
         };
         Returns: Json;
       };
+      read_social_crew_chat_link: {
+        Args: {
+          p_viewer_account_id: string | null;
+          p_viewer_profile_id: string | null;
+          p_crew_id: string | null;
+        };
+        Returns: Json;
+      };
       read_social_crew_join_requests: {
         Args: {
           p_viewer_account_id: string | null;
@@ -10423,6 +11157,14 @@ export type Database = {
       read_social_crew_open_crawl: {
         Args: {
           p_crew_id: string | null;
+        };
+        Returns: Json;
+      };
+      read_social_crew_pending_invitations: {
+        Args: {
+          p_viewer_user_id: string | null;
+          p_crew_id?: string | null;
+          p_invitation_id?: string | null;
         };
         Returns: Json;
       };
@@ -10754,6 +11496,38 @@ export type Database = {
           source_post: Json;
         }[];
       };
+      read_social_stories: {
+        Args: {
+          p_viewer: string | null;
+          p_story?: string | null;
+        };
+        Returns: {
+          id: string;
+          author_id: string;
+          author_handle: string;
+          author_name: string;
+          avatar_generation: string;
+          kind: string;
+          caption: string;
+          venue_name: string;
+          duration_seconds: number;
+          state: string;
+          created_at: string;
+          expires_at: string;
+          owned: boolean;
+          seen: boolean;
+        }[];
+      };
+      read_social_story_viewers: {
+        Args: {
+          p_author: string | null;
+          p_story: string | null;
+        };
+        Returns: {
+          handle: string;
+          seen_at: string;
+        }[];
+      };
       read_social_tag_inbox: {
         Args: {
           p_viewer: string | null;
@@ -10777,12 +11551,35 @@ export type Database = {
           created_at: string;
         }[];
       };
+      read_social_venue_posts: {
+        Args: {
+          p_viewer_profile_id: string | null;
+          p_venue_id: string | null;
+          p_limit: number | null;
+        };
+        Returns: Database["public"]["Tables"]["social_posts"]["Row"][];
+        SetofOptions: {
+          from: "*";
+          to: "social_posts";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
       reconcile_round_price_keys: {
         Args: {
           p_spend_id: string | null;
           p_actor: string | null;
         };
         Returns: string;
+      };
+      record_conversation_message_page: {
+        Args: {
+          p_conversation_id: string | null;
+          p_handle: string | null;
+          p_first_id: string | null;
+          p_last_id: string | null;
+        };
+        Returns: undefined;
       };
       record_plan_member_group_pref_atomic: {
         Args: {
@@ -10884,6 +11681,22 @@ export type Database = {
         };
         Returns: string;
       };
+      redeem_plan_account_invite_seat_atomic: {
+        Args: {
+          p_plan_id: string | null;
+          p_invite_token_hash: string | null;
+          p_member_id: string | null;
+          p_member_name: string | null;
+          p_member_token_hash: string | null;
+          p_joined_at: string | null;
+          p_idempotency_key_hash: string | null;
+          p_request_hash: string | null;
+          p_user_id: string | null;
+          p_submitter_hash: string | null;
+          p_previous_token_hash: string | null;
+        };
+        Returns: string;
+      };
       redeem_plan_invite_account_idempotent_atomic: {
         Args: {
           p_plan_id: string | null;
@@ -10955,6 +11768,37 @@ export type Database = {
         };
         Returns: string;
       };
+      remove_profile_cover_for_owner: {
+        Args: {
+          p_profile_id: string | null;
+          p_cover_id: string | null;
+        };
+        Returns: Json;
+      };
+      remove_reported_profile_cover: {
+        Args: {
+          p_handle: string | null;
+          p_cover_id: string | null;
+          p_category: string | null;
+          p_staff_role_id: string | null;
+        };
+        Returns: boolean;
+      };
+      remove_reported_social_content_admin: {
+        Args: {
+          p_staff_role_id: string | null;
+          p_report_id: string | null;
+          p_category: string | null;
+        };
+        Returns: boolean;
+      };
+      remove_social_comment: {
+        Args: {
+          p_actor: string | null;
+          p_comment_id: string | null;
+        };
+        Returns: boolean;
+      };
       remove_social_crew_member_atomic: {
         Args: {
           p_actor_account_id: string | null;
@@ -10988,6 +11832,13 @@ export type Database = {
         };
         Returns: Json;
       };
+      reorder_profile_cover_photos: {
+        Args: {
+          p_profile_id: string | null;
+          p_positions: Json;
+        };
+        Returns: undefined;
+      };
       replace_plan_route_atomic: {
         Args: {
           p_plan_id: string | null;
@@ -10998,6 +11849,15 @@ export type Database = {
           p_grounded_upgrade?: boolean | null;
         };
         Returns: string;
+      };
+      replace_profile_cover_for_owner: {
+        Args: {
+          p_profile_id: string | null;
+          p_expected_generation: string | null;
+          p_new_generation: string | null;
+          p_new_key: string | null;
+        };
+        Returns: Json;
       };
       replace_whats_on_listings: {
         Args: {
@@ -11089,6 +11949,18 @@ export type Database = {
         };
         Returns: Json;
       };
+      request_social_crew_join_with_invite_atomic: {
+        Args: {
+          p_actor_account_id: string | null;
+          p_crew_id: string | null;
+          p_action: string | null;
+          p_idempotency_key: string | null;
+          p_payload_digest: string | null;
+          p_share: string | null;
+          p_invitation_id: string | null;
+        };
+        Returns: Json;
+      };
       requeue_social_post_moderation_errors: {
         Args: {
           p_limit?: number | null;
@@ -11149,6 +12021,24 @@ export type Database = {
         };
         Returns: boolean;
       };
+      review_social_story:
+        | {
+        Args: {
+          p_story: string | null;
+          p_decision: string | null;
+          p_expected_revision: number | null;
+        };
+        Returns: boolean;
+      }
+        | {
+        Args: {
+          p_story: string | null;
+          p_decision: string | null;
+          p_expected_revision: number | null;
+          p_category: string | null;
+        };
+        Returns: boolean;
+      };
       revoke_plan_invite_atomic: {
         Args: {
           p_plan_id: string | null;
@@ -11173,6 +12063,48 @@ export type Database = {
           p_stops: Json;
         };
         Returns: string;
+      };
+      save_crawl_story_with_prices: {
+        Args: {
+          p_story: Json;
+          p_stops: Json;
+        };
+        Returns: string;
+      };
+      save_plan_account_invite_reply: {
+        Args: {
+          p_plan_id: string | null;
+          p_submitter_hash: string | null;
+          p_display_name: string | null;
+          p_status: string | null;
+          p_member_id: string | null;
+          p_existing_member_id: string | null;
+          p_member_name: string | null;
+          p_member_token_hash: string | null;
+          p_member_join_key_hash: string | null;
+          p_member_request_hash: string | null;
+          p_joined_at: string | null;
+          p_rsvp_ceiling: number | null;
+          p_user_id: string | null;
+        };
+        Returns: Json;
+      };
+      save_plan_invite_rsvp_reply: {
+        Args: {
+          p_plan_id: string | null;
+          p_submitter_hash: string | null;
+          p_display_name: string | null;
+          p_status: string | null;
+          p_member_id: string | null;
+          p_existing_member_id: string | null;
+          p_member_name: string | null;
+          p_member_token_hash: string | null;
+          p_member_join_key_hash: string | null;
+          p_member_request_hash: string | null;
+          p_joined_at: string | null;
+          p_rsvp_ceiling: number | null;
+        };
+        Returns: Json;
       };
       set_crew_status: {
         Args: {
@@ -11209,6 +12141,16 @@ export type Database = {
           p_policy: string | null;
         };
         Returns: boolean;
+      };
+      set_social_crew_chat_link: {
+        Args: {
+          p_actor_account_id: string | null;
+          p_actor_profile_id: string | null;
+          p_crew_id: string | null;
+          p_link: string | null;
+          p_expected_revision: number | null;
+        };
+        Returns: Json;
       };
       set_social_crew_role_atomic: {
         Args: {
@@ -11292,6 +12234,26 @@ export type Database = {
         };
         Returns: string;
       };
+      social_stories_for_cleanup: {
+        Args: {
+          p_limit: number | null;
+        };
+        Returns: {
+          id: string;
+          kind: string;
+        }[];
+      };
+      social_stories_for_review: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          id: string;
+          kind: string;
+          caption: string;
+          created_at: string;
+          reported: boolean;
+          review_revision: number;
+        }[];
+      };
       transfer_social_crew_owner_atomic: {
         Args: {
           p_actor_account_id: string | null;
@@ -11333,6 +12295,31 @@ export type Database = {
           p_now: string | null;
         };
         Returns: boolean;
+      };
+      update_crawl_admission_atomic: {
+        Args: {
+          p_actor_account_id: string | null;
+          p_crew_id: string | null;
+          p_accepts_requests: boolean | null;
+          p_capacity: number | null;
+          p_expected_authority_revision: number | null;
+          p_idempotency_key: string | null;
+          p_payload_digest: string | null;
+        };
+        Returns: Json;
+      };
+      update_group_chat_details: {
+        Args: {
+          p_conversation_id: string | null;
+          p_handle: string | null;
+          p_title: string | null;
+          p_update_photo: boolean | null;
+          p_photo_generation: string | null;
+        };
+        Returns: {
+          event: Json;
+          previous_photo_generation: string;
+        }[];
       };
       update_legacy_plan_status_context_atomic: {
         Args: {

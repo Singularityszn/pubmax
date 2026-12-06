@@ -28,7 +28,6 @@ import {
   traceArizeModelCall,
   traceArizeModelLoop,
 } from "@/lib/observability/arize";
-import { OpenAISocialPostModerationAdapter } from "@/lib/socialPostModeration";
 
 class CapturingExporter implements SpanExporter {
   readonly spans: ReadableSpan[] = [];
@@ -290,35 +289,6 @@ describe("Arize tracing registers with keys present", () => {
 
     await flushArizeTracing();
     expect(exporter.spans.length).toBe(before);
-  });
-
-  it("records no input on a social-post moderation span", async () => {
-    const adapter = new OpenAISocialPostModerationAdapter({
-      apiKey: "test-openai-key",
-      fetcher: async () =>
-        new Response(JSON.stringify({ results: [{ flagged: false }] }), {
-          status: 200,
-          headers: { "Content-Type": "application/json" },
-        }),
-    });
-
-    await expect(
-      adapter.moderate({
-        postId: "post-1",
-        text: "held post text from Sam at 07700 900123",
-        imageUrl: "https://example.supabase.co/signed/photo.jpg?token=abc",
-      }),
-    ).resolves.toEqual({ decision: "approved" });
-
-    await flushArizeTracing();
-    const span = exporter.spans.find(
-      (s) => s.attributes["metadata.route"] === "moderation/social-post",
-    );
-    expect(span).toBeDefined();
-    expect(span!.attributes["input.value"]).toBeUndefined();
-    expect(JSON.stringify(span!.attributes)).not.toContain("07700 900123");
-    expect(JSON.stringify(span!.attributes)).not.toContain("signed/photo.jpg");
-    expect(span!.status.code).toBe(STATUS_OK);
   });
 
   it("ends an ask round OK and marks only the tool span when a tool throws", async () => {

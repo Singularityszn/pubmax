@@ -251,6 +251,12 @@ describe("Social Crew detail projection", () => {
     expect(JSON.stringify(result)).not.toContain(MEMBER_PLAN_MEMBER_ID);
   });
 
+  it.each(["friends", "private", "open"] as const)("keeps active %s guests readable without a mutual follow", (visibility) => {
+    expect(projectSocialCrewRead(rawCrew({ visibility }), viewer({ ownerRelationship: "not_mutual" })))
+      .toMatchObject({ kind: "member", viewer: { memberId: MEMBER_ID } });
+    expect(projectSocialCrewRead(rawCrew({ visibility }), viewer({ ownerRelationship: "blocked" }))).toBeNull();
+  });
+
   it("keeps nullable Night Area while explicitly copying every context field", () => {
     const plan = planState();
     plan.context = { ...plan.context!, nightArea: null };

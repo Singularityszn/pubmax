@@ -11,6 +11,7 @@ import { DAY_MS } from "@/lib/dayMs";
 import type { HistoricPub } from "@/lib/historic";
 import { filterAndSortHistoric } from "@/lib/historicFilter";
 import { londonDayKey } from "@/lib/londonHour";
+import { londonWeekOfDay } from "@/lib/londonWeek";
 
 export const GUIDES_PATH = "/guides" as const;
 
@@ -61,19 +62,11 @@ function storyFact(pub: HistoricPub): { sourceRef: string } | null {
 }
 
 /**
- * London calendar days since 1 January 1970. The day is read on the London
- * wall clock, so the week turns at London midnight in winter and in summer.
- */
-function londonDayNumber(now: Date): number {
-  return Math.round(Date.parse(`${londonDayKey(now)}T00:00:00.000Z`) / DAY_MS);
-}
-
-/**
  * The London week, counted from the week of 1 January 1970. Weeks start on
  * Monday. 1 January 1970 was a Thursday, so week 0 starts three days before it.
  */
 export function londonWeekNumber(now: Date): number {
-  return Math.floor((londonDayNumber(now) + 3) / 7);
+  return londonWeekOfDay(londonDayKey(now));
 }
 
 function londonWeekStartKey(week: number): string {

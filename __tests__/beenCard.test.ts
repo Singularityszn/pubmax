@@ -91,10 +91,12 @@ vi.mock("@/lib/ogBrand", async (importOriginal) => {
 });
 
 import BeenImage from "@/app/u/[handle]/been/[token]/opengraph-image";
+import PintImage from "@/app/p/[id]/opengraph-image";
+import { pintDropAuthorityKey } from "@/lib/pintDropAuthority.server";
 import { __resetMemoryIdentityHandles, identityHandleStore } from "@/lib/identityHandleStore";
 import { __resetMemoryProfiles, __seedMemoryOwnedProfile, __tombstoneMemoryProfile } from "@/lib/profileStore";
 import { __resetMemoryProfileWithdrawals, __setMemoryProfileWithdrawn } from "@/lib/accountPublicAccess.server";
-import { __resetPintDrops, addPintDrop, type PintDrop } from "@/lib/pintDrops";
+import { __resetPintDrops, addPintDrop, keepHiddenPintDrop, restorePintDrop, type PintDrop } from "@/lib/pintDrops";
 import { memoryPintDropStore, supabasePintDropStore } from "@/lib/pintDropsStore";
 
 beforeEach(() => {
@@ -257,6 +259,22 @@ describe("the card a link draws", () => {
     expect(card).toMatchObject({ pubs: 7, receipt: { venueName: "The Lamb", price: "£3.90", drinker: "@sam", loggedOn: "Tue 10 Nov 2026" } });
   });
 
+  it("keeps the public contributor mark only while the owner's receipt stands", async () => {
+    const token = mintBeenCardShare("sam", 7, "cheap", 5_000);
+    const marked = { ...publicDrop, verifiedContributor: true } as PublicDrop;
+    expect(await readBeenCard("sam", token, readDeps(marked))).toMatchObject({ verifiedContributor: true });
+    expect((await readBeenCard("sam", token, readDeps(publicDrop)))?.verifiedContributor).toBeUndefined();
+    for (const invalid of [
+      { ...marked, visibility: "anonymous" },
+      { ...marked, visibility: "friends" },
+      { ...marked, handle: "alex" },
+    ] as PublicDrop[]) {
+      const card = await readBeenCard("sam", token, readDeps(invalid));
+      expect(card?.receipt).toBeNull();
+      expect(card?.verifiedContributor).toBeUndefined();
+    }
+  });
+
   it("drops the pint, and keeps the count, once the drop is no longer the owner's public pint", async () => {
     const token = mintBeenCardShare("sam", 7, "cheap", 5_000);
     expect(await readBeenCard("sam", token, readDeps(null))).toMatchObject({ pubs: 7, receipt: null });
@@ -355,14 +373,55 @@ describe("cards across a handle rename", () => {
 });
 
 describe("the Been image response", () => {
-  it("prints the pint's own logged day and refuses response caching", async () => {
+  it("shows the current earned badge on public receipts and menu previews", async () => {
+    __seedMemoryOwnedProfile("sam", "user-sam");
+    const venues = ["venue-cnzol4", "venue-1vle947", "venue-16pnwmm"];
+    const pairs = venues.flatMap((venueId, index) => {
+      const id = `confirmed-${index}`;
+      return [false, true].map((peer) => storedDrop({
+        id: peer ? `${id}-peer` : id, venueId,
+        handle: peer ? "retired-peer" : "sam",
+        authorityKey: pintDropAuthorityKey(venueId, peer ? "independent-account" : "user-sam"),
+        ...(peer ? { authorRetiredAt: "2026-12-01T00:00:00.000Z" } : {}),
+        confirmation: {
+          confirmationId: id, basis: "second_reporter", confirmedAt: "2026-12-01T00:00:00.000Z",
+          confirmingDropId: `${id}-peer`,
+        },
+      }));
+    });
+    const menu = storedDrop({
+      id: "menu", venueId: venues[0]!, authorityKey: pintDropAuthorityKey(venues[0]!, "user-sam"),
+      priceGbp: null,
+      menuPrices: [{ name: "Guinness", category: "beer", measure: "pint", measureLabel: "", pricePence: 500 }],
+    });
+    saveDrops([...pairs, menu]);
+    const token = mintBeenCardShare("sam", 5, "confirmed-0");
+    const beenParams = { params: Promise.resolve({ handle: "sam", token }) };
+    const pintParams = { params: Promise.resolve({ id: "confirmed-0" }) };
+    const menuParams = { params: Promise.resolve({ id: "menu" }) };
+    expect(await readBeenCard("sam", token)).toMatchObject({ verifiedContributor: true });
+    for (const response of [await BeenImage(beenParams), await PintImage(pintParams), await PintImage(menuParams)]) {
+      const output = await response.text();
+      expect(output.match(/Verified Contributor/g)).toHaveLength(1);
+      expect(output).not.toContain("retired-peer");
+    }
+    expect(keepHiddenPintDrop("confirmed-2-peer")).toBe(true);
+    expect((await readBeenCard("sam", token))?.verifiedContributor).toBeUndefined();
+    for (const response of [await BeenImage(beenParams), await PintImage(pintParams), await PintImage(menuParams)]) {
+      expect(await response.text()).not.toContain("Verified Contributor");
+    }
+    expect(restorePintDrop("confirmed-2-peer")).toBe(true);
+    expect(await readBeenCard("sam", token)).toMatchObject({ verifiedContributor: true });
+  });
+
+  it("omits the pint's logged day and refuses response caching", async () => {
     const profile = __seedMemoryOwnedProfile("sam", "user-sam");
     saveDrops([storedDrop({ id: "october-pint", priceGbp: 3, createdAt: "2026-10-01T20:00:00.000Z" })]);
     const token = mintBeenCardShare("sam", 5, "october-pint", Date.parse("2026-11-12T12:00:00.000Z"));
     const response = await BeenImage({ params: Promise.resolve({ handle: "sam", token }) });
     const output = await response.text();
     expect(output).toContain("£3.00");
-    expect(output).toContain("Logged Thu 1 Oct 2026");
+    expect(output).not.toContain("Logged Thu 1 Oct 2026");
     expect(output).toContain("Counted on 12 Nov 2026");
     expect(response.headers.get("cache-control")).toBe("private, no-store");
 

@@ -35,6 +35,26 @@ describe("searchUkNationalPubs", () => {
     expect(hits.some((hit) => hit.name.includes("Philharmonic"))).toBe(true);
   });
 
+  it("gives word prefixes priority for single words and keeps phrase substrings alphabetical", () => {
+    __setUkNationalPubSearchIndexForTests({
+      pubs: [
+        ["n1", "Aycrown and Rose", "", 51.54, -0.05],
+        ["n2", "The Crown and Anchor", "", 51.51, -0.02],
+        ["n3", "Crown and Shield", "", 51.53, -0.04],
+      ],
+    });
+    expect(searchUkNationalPubs("crown").hits.map((hit) => hit.name)).toEqual([
+      "Crown and Shield",
+      "The Crown and Anchor",
+      "Aycrown and Rose",
+    ]);
+    expect(searchUkNationalPubs("crown and").hits.map((hit) => hit.name)).toEqual([
+      "Crown and Shield",
+      "Aycrown and Rose",
+      "The Crown and Anchor",
+    ]);
+  });
+
   it("hides a permanently closed pub from name search", () => {
     __setUkNationalPubSearchIndexForTests({
       pubs: [

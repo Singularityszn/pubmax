@@ -1,4 +1,3 @@
-import type { Route } from "next";
 import Link from "next/link";
 import { LedgerCommunity, LedgerPriceRecord, LedgerReadAloud } from "@/components/ledger/LedgerLive";
 import ShareWithFamilyButton from "@/components/ledger/ShareWithFamilyButton";
@@ -6,8 +5,9 @@ import OperatorRailPanel from "@/components/operators/OperatorRailPanel";
 import { buildVenueClaims } from "@/lib/ledger";
 import type { LedgerPublishedPrice } from "@/lib/ledgerPublishedPrice";
 import type { PricedVenue } from "@/lib/priceUpdates";
+import { priceHistoryForVenue } from "@/lib/priceHistory.server";
 import type { VenueBundlePrices } from "@/lib/venuePriceLane";
-import { venueMapUrl } from "@/lib/venueIndex";
+import { venuePriceContributionUrl } from "@/lib/venueMapUrl";
 import { venueAreaLabel } from "@/lib/venueDisplay";
 import "@/app/ledger/[id]/ledger.css";
 
@@ -19,8 +19,16 @@ export default function PriceRecordSection({ venue, bundle, publishedPrice }: {
   const id = venue.id;
   return (
     <section id="ledger" className="pubPage__section">
-      {bundle ? <LedgerPriceRecord venue={venue} bundle={bundle} publishedPrice={publishedPrice} /> : <><h2>Price record</h2><p role="status">The price record did not answer just now.</p></>}
-      <Link className="pubPage__more" href={`${venueMapUrl(id)}&log=1` as Route}>Log a pint</Link>
+      {bundle ? (
+        <LedgerPriceRecord
+          venueId={id}
+          sourcedPrice={venue.sourcedPrice}
+          bundle={bundle}
+          publishedPrice={publishedPrice}
+          history={priceHistoryForVenue(id)}
+        />
+      ) : <><h2>Price record</h2><p role="status">The price record did not answer just now.</p></>}
+      <Link<string> className="pubPage__more" href={venuePriceContributionUrl(id)}>Log a price</Link>
       <details className="ledgerSecondaryActions">
         <summary>More actions</summary>
         <div className="ledgerHeadActions">

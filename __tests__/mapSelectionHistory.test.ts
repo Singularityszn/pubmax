@@ -88,6 +88,12 @@ describe("cleanMapUrl", () => {
 });
 
 describe("browseSelectionUrl", () => {
+  it("keeps a report's serving only at its original pub", () => {
+    const search = "?sel=pub-a&log=1&logDrink=Fixture+Ale&logMeasure=half";
+    expect(browseSelectionUrl("/map", search, "pub-a")).toBe(`/map${search}`);
+    expect(browseSelectionUrl("/map", search, "pub-b")).toBe("/map?sel=pub-b&log=1");
+  });
+
   it("drops the previous pub's table ask on a direct selection change", () => {
     expect(browseSelectionUrl("/map", "?sel=pub-a&table=8&food=1", "pub-b"))
       .toBe("/map?sel=pub-b&food=1");

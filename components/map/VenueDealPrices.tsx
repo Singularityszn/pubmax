@@ -54,20 +54,19 @@ export function VenueDealPricesView({ result: { deals, status }, experienceLens,
     } catch { setReport({ id, state: "failed" }); }
   }
   if (experienceLens === "food") return null;
-  if (status === "loading") return <p role="status">Checking deals…</p>;
+  if (status === "loading") return <p role="status">Loading…</p>;
   if (status === "unavailable") return <p>Deal information is unavailable right now.</p>;
   const visibleDeals = deals.filter((deal) => experienceLens === "no-alcohol"
     ? NO_ALCOHOL_DRINK_CATEGORIES.includes(deal.drinkCategory)
     : !drinkLensCategory || deal.drinkCategory === drinkLensCategory);
   if (!visibleDeals.length) return null;
-  return <section className="dealPriceList" aria-label="Reported deals">
-    <h3>Reported deals</h3>
+  return <section className="dealPriceList" aria-label="Deals">
+    <h3>Deals</h3>
     {visibleDeals.map((deal) => <div key={deal.id}>
       <strong>{formatGbp(deal.priceGbp)} · {deal.drink} · {drinkMeasureName(deal.measure, deal.measureLabel)}</strong>
       {dealAvailableNow(deal, new Date(now)) ? <span> · On now</span> : null}
       <div>{deal.schedule.days.map((day) => DAYS[day]).join(", ")} · {deal.schedule.start} to {deal.schedule.end}{deal.schedule.end < deal.schedule.start ? " next day" : ""}{deal.endDate ? ` · ends ${deal.endDate}` : ""}</div>
       {deal.conditions ? <div>{deal.conditions}</div> : null}
-      <div>Reported {new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/London" }).format(new Date(deal.reportedAt))}. Check with the pub.</div>
       {report?.id === deal.id && report.state === "sent" ? <p role="status">Thanks. We will review this deal.</p> : <Button type="button" variant="ghost" aria-label={`Report deal for ${deal.drink}`} disabled={report?.state === "sending"} onClick={() => { void reportDeal(deal.id); }}>Report this deal</Button>}
       {report?.id === deal.id && report.state === "failed" ? <p role="alert">Could not send the report. Try again.</p> : null}
     </div>)}

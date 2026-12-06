@@ -29,6 +29,7 @@ export type AuthSessionBootstrapOutcome =
 export type AuthSessionBootstrapDeps = {
   readHint?: () => Promise<ResumeHintReadOutcome>;
   redeem?: () => Promise<RedeemResult>;
+  current?: () => boolean;
 };
 
 /** Two bounded same-origin resume calls can run on a slow mobile connection. */
@@ -51,6 +52,8 @@ export async function bootstrapAuthSession(
   auth: BrowserAuthSession,
   deps: AuthSessionBootstrapDeps = {},
 ): Promise<AuthSessionBootstrapOutcome> {
+  const current = deps.current ?? (() => true);
+  if (!current()) return { status: "none" };
   let localSettled = false;
   let localSession: Session | null = null;
   let localReadFailed = false;
@@ -78,6 +81,7 @@ export async function bootstrapAuthSession(
   // Preserve the no-cookie fast path for a settled local session without
   // starting a resume request that cannot be needed.
   await Promise.resolve();
+  if (!current()) return { status: "none" };
   if (localSettled && localReadFailed) return { status: "unavailable" };
   if (localSettled && localSession) return { status: "local", session: localSession };
 
@@ -89,11 +93,17 @@ export async function bootstrapAuthSession(
   } catch {
     return { status: "unavailable" };
   }
+  if (!current()) return { status: "none" };
   if (hint.status === "unavailable") return { status: "unavailable" };
 
   const resolvedLocalSession = await localSessionPromise;
+  if (!current()) return { status: "none" };
   if (localReadFailed) return { status: "unavailable" };
-  if (resolvedLocalSession) return { status: "local", session: resolvedLocalSession };
+  if (resolvedLocalSession) {
+    try { await (await import("@/lib/planPushRegistration")).preparePlanPushAccount(resolvedLocalSession.access_token); }
+    catch { return { status: "unavailable" }; }
+    return { status: "local", session: resolvedLocalSession };
+  }
   if (hint.status === "absent") return { status: "none" };
 
   let restored: RedeemResult;
@@ -102,10 +112,12 @@ export async function bootstrapAuthSession(
   } catch {
     return { status: "unavailable" };
   }
+  if (!current()) return { status: "none" };
   if (restored.status !== "restored") return restored;
 
   try {
-    const result = await auth.setSession(restored.session);
+    const { withPlanPushAccount } = await import("@/lib/planPushRegistration");
+    const result = await withPlanPushAccount(restored.session.access_token, () => auth.setSession(restored.session));
     if (result.error) return { status: "unavailable" };
   } catch {
     return { status: "unavailable" };

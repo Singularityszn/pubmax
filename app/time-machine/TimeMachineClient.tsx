@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import PriceSourceName from "@/components/venue/PriceSourceName";
+
 import Link from "next/link";
 import { useCallback, useMemo, useState, type ChangeEvent } from "react";
 
@@ -114,7 +114,7 @@ export default function TimeMachineClient({
             {rows.map((row) => (
               <li key={row.venueId} className="tmRow">
                 {row.placed ? (
-                  <Link className="tmRowName" prefetch={false} href={venueMapUrl(row.venueId)}>
+                  <Link<string> className="tmRowName" prefetch={false} href={venueMapUrl(row.venueId)}>
                     {row.name}
                   </Link>
                 ) : (
@@ -122,8 +122,7 @@ export default function TimeMachineClient({
                 )}
                 <span className="tmRowPrice">{formatTimeMachinePrice(row.priceGbp)}</span>
                 <span className="tmRowWhen">
-                  {row.monthLabel},{" "}
-                  <PriceSourceName label={row.sourceLabel} url={row.sourceUrl} />
+                  {row.monthLabel}
                 </span>
               </li>
             ))}

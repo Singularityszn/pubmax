@@ -13,16 +13,20 @@
 // The answer is held against the handle it is about, so a switch of account
 // never shows the previous person's face over the next one's handle.
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 import {
   heldPublicProfileCard,
   loadPublicProfileCard,
   PROFILE_CARD_CHANGED_EVENT,
+  rememberedPublicProfileCard,
+  rememberedPublicProfileCardLine,
   type PublicProfileCard,
 } from "@/components/auth/publicProfileCard";
 import { handleOnly } from "@/lib/handleDisplay";
 import { normalizeHandle } from "@/lib/profiles";
+
+const subscribeNone = () => () => {};
 
 /** How long a read card stands in for another request. */
 const PROFILE_CARD_FRESH_MS = 60_000;
@@ -62,5 +66,8 @@ export function usePublicProfileCard(handle: string | null | undefined): PublicP
     };
   }, [key]);
 
-  return held?.key === key ? held.card : null;
+  // Until this read answers, the face this device saw last paints at once.
+  const line = useSyncExternalStore(subscribeNone, rememberedPublicProfileCardLine, () => null);
+  const remembered = useMemo(() => (key ? rememberedPublicProfileCard(line, key) : undefined), [line, key]);
+  return held?.key === key ? held.card : remembered ?? null;
 }

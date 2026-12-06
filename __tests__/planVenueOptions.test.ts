@@ -1,9 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { planVenueOptions } from "@/lib/planVenueOptions";
+import { planVenueOptions, searchPlanVenueOptions } from "@/lib/planVenueOptions";
 import { VENUE_KINDS } from "@/lib/venues";
 
 describe("planVenueOptions", () => {
+  it("keeps the locality that tells same-borough branches apart", () => {
+    const whitehall = { id: "whitehall", name: "Red Lion", borough: "Westminster", locality: "Whitehall" };
+    const stJames = { id: "st-james", name: "Red Lion", borough: "Westminster", locality: "St James's" };
+    expect(planVenueOptions([whitehall, stJames])).toEqual([whitehall, stJames]);
+  });
+
   it("reads revisioned slim payloads", () => {
     expect(
       planVenueOptions({
@@ -17,6 +23,31 @@ describe("planVenueOptions", () => {
       { id: "pub", name: "Wrapped Arms" },
       { id: "lion", name: "Red Lion", borough: "Westminster", lat: 51.5, lng: -0.1, zone: 1, hasRecordedPrice: true },
     ]);
+  });
+
+  it("carries the index's listed pint figure with its provenance", () => {
+    const observedAt = new Date(Date.now() - 86_400_000).toISOString();
+    expect(
+      planVenueOptions([{
+        id: "castle", name: "The Rochester Castle", kind: "pub", cheapestPrice: 2.43,
+        fairPint: [243, "https://www.pint-prices.com/pub/the-rochester-castle", observedAt],
+        priceSource: "Pint Prices", priceObservedAt: observedAt.slice(0, 10),
+      }]),
+    ).toEqual([{
+      id: "castle", name: "The Rochester Castle", hasRecordedPrice: true,
+      listedPint: {
+        pence: 243,
+        sourceUrl: "https://www.pint-prices.com/pub/the-rochester-castle",
+        sourceLabel: "Pint Prices",
+        observedAt,
+      },
+    }]);
+  });
+
+  it("carries no listed pint for a figure without exact observation evidence", () => {
+    expect(
+      planVenueOptions([{ id: "est", name: "Estimate Arms", kind: "pub", cheapestPrice: 4.89 }]),
+    ).toEqual([{ id: "est", name: "Estimate Arms", hasRecordedPrice: true }]);
   });
 
   it.each([true, false, undefined])("preserves recorded-price availability %s for manually chosen stops", (hasRecordedPrice) => {
@@ -87,4 +118,11 @@ describe("planVenueOptions", () => {
     ).toEqual([]);
     expect(planVenueOptions([{ id: "cafe", name: "Desk & Bean", kind: "cafe" }])).toEqual([]);
   });
+});
+
+it("keeps an exact pub name above closer partial matches after a stop is picked", () => {
+  const near = { id: "near", name: "The Drayton Court", lat: 51.5, lng: -0.3 };
+  const court = { id: "court", name: "The Court", lat: 51.523, lng: -0.137 };
+  const stop = { id: "stop", name: "Previous stop", lat: 51.5, lng: -0.31 };
+  expect(searchPlanVenueOptions([near, court], "Court", new Set(), stop)).toEqual([court, near]);
 });

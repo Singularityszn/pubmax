@@ -67,7 +67,7 @@ import {
   palVoiceMapIntent,
 } from "@/lib/palVoiceTranscript";
 import { palMapAskTarget, palPubAskVenue, type PalMapAskVenue } from "@/lib/palMapAsk";
-import { formatPalWhen, type PalCard } from "@/lib/palChat";
+import { formatPalWhen, palCardHasPriceAttribution, type PalCard } from "@/lib/palChat";
 import { venueAcceptUrl, venueMapUrl, venueTableRequestUrl } from "@/lib/venueMapUrl";
 import { tableRequestPartySizeInText } from "@/lib/tableRequestIntent";
 import { TABLE_REQUEST_ACTION_LABEL } from "@/lib/tableRequests";
@@ -83,7 +83,6 @@ import { createPalChatSession, PAL_CHAT_TIMEOUT_MS } from "@/lib/palChatClient";
 import { clearPalChatThread, palChatMapAnswer, readPalChatThread, savePalChatThread, type PalChatEntry as Entry, type PalChatThread } from "@/lib/palChatThread";
 import {
   cheapestGlanceLine,
-  cheapestGlanceReceipt,
   countTonightKinds,
   GLANCE_QUIET_EXIT,
   GLANCE_QUIET_LINE,
@@ -157,7 +156,7 @@ function VenueLink({
   const target = resolvePalVenueOpenTarget(card.venueId, knownVenueIds);
   const href = target.href;
   return (
-    <Link
+    <Link<string>
       prefetch={false}
       className="palChatCardMain palChatCardBody--link"
       href={href}
@@ -182,8 +181,7 @@ function VenueLink({
 }
 
 function ProvChip({ card }: { card: PalCard }) {
-  // Provenance is non-negotiable and kept on every card. A What's-On row carries
-  // an attributable link; a first-party directory row reads "On record".
+  if (palCardHasPriceAttribution(card)) return null;
   const { provenance } = card;
   const label = provenance.label;
   const href = safePriceSourceHref(provenance.url);
@@ -262,7 +260,7 @@ export function AnswerCard({
         </VenueLink>
         <div className="palChatCardMeta">
           <ProvChip card={card} />
-          {[card.menuEvidence?.caloriesProvenance, card.menuEvidence?.dietaryProvenance].map((field, index) => field && field.sourceUrl !== card.provenance.url ? (
+          {[card.menuEvidence?.caloriesProvenance, card.menuEvidence?.dietaryProvenance].map((field, index) => field ? (
             <a key={index} className="palChatProv palChatProv--link" href={field.sourceUrl} target="_blank" rel="noreferrer noopener">
               {index === 0 ? "Calorie source" : "Dietary source"}: {field.source}
             </a>
@@ -273,7 +271,7 @@ export function AnswerCard({
         </div>
       </div>
       {card.venueId ? (
-        <Link
+        <Link<string>
           prefetch={false}
           className="palChatCardAccept pressable"
           href={venueAcceptUrl(card.venueId, "pal")}
@@ -284,7 +282,7 @@ export function AnswerCard({
       ) : null}
       {tableVenueIds?.has(card.venueId) && tablePartySize !== null ? (
         <Button asChild variant="ghost">
-          <Link
+          <Link<string>
             prefetch={false}
             href={venueTableRequestUrl(card.venueId, tablePartySize)}
             aria-label={`Ask ${card.title} for a table`}
@@ -458,7 +456,7 @@ function PalChatBody({ owner }: { owner: string | null }) {
     (venueId: string) => {
       trackEvent("concierge_result_tap");
       const target = resolvePalVenueOpenTarget(venueId, knownVenueIds);
-      router.push(target.href);
+      router.push<string>(target.href);
     },
     [knownVenueIds, router],
   );
@@ -571,7 +569,7 @@ function PalChatBody({ owner }: { owner: string | null }) {
           recall: null,
         },
       ]);
-      router.push(href as Route);
+      router.push<string>(href as Route);
       return true;
     },
     [knownVenueIds, nextId, router, getCurrentUserId],
@@ -619,7 +617,7 @@ function PalChatBody({ owner }: { owner: string | null }) {
         return;
       }
       // Ground WHERE this answer applies from the query and remembered area.
-      const locality = resolvePalLocality(result.routedQuery ?? text, readRememberedArea(), result.toolsUsed ?? []);
+      const locality = resolvePalLocality(result.routedQuery ?? text, readRememberedArea(), result.toolsUsed ?? [], result.cards.length);
       const proposals =
         result.status === "answered" || result.status === "empty"
           ? result.proposals ?? []
@@ -656,7 +654,7 @@ function PalChatBody({ owner }: { owner: string | null }) {
     }
     trackEvent("concierge_result_tap");
     if (proposal.kind === "fly_to") {
-      router.push(palFlyToHref(proposal, knownVenueIds));
+      router.push<string>(palFlyToHref(proposal, knownVenueIds));
       return;
     }
     if (proposal.kind === "report_occupancy") {
@@ -866,7 +864,7 @@ function PalChatBody({ owner }: { owner: string | null }) {
         }
         title={"What's the night?"}
         titleId="pal-chat-title"
-        lede="Straight answers from what we've actually seen. Every card shows its source. No made-up venues, prices or events."
+        lede="Straight answers from what we've actually seen. No made-up venues, prices or events."
         secondary={<Link prefetch={false} href="/pal">Back to your Pub Pal</Link>}
       >
 
@@ -1143,15 +1141,11 @@ function PalChatBody({ owner }: { owner: string | null }) {
                 See the list.
               </Link>
             </p>
-            {cheapest ? (
+            {cheapest?.card.id ? (
               <p className="palGlanceReceipt">
-                {cheapestGlanceReceipt(cheapest.card)}{" "}
-                Listed in the pint dataset. Serving size, offer and entry terms are not recorded.{" "}
-                {cheapest.card.id ? (
-                  <Link prefetch={false} className="palGlanceExit" href={venueMapUrl(cheapest.card.id)}>
-                    Price source and venue details.
-                  </Link>
-                ) : null}
+                <Link<string> prefetch={false} className="palGlanceExit" href={venueMapUrl(cheapest.card.id)}>
+                  Venue details.
+                </Link>
               </p>
             ) : null}
           </div>

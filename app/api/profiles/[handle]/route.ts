@@ -54,6 +54,7 @@ import { authUnavailableError, publicApiError, publicApiErrorFromStatus } from "
 import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
 import { isSocialFriendsLaunchEnabled, SOCIAL_FRIENDS_LAUNCH_ENV } from "@/lib/socialLaunch";
+import { hasVerifiedContributorBadge } from "@/lib/verifiedContributor.server";
 
 assertServerEnv();
 
@@ -156,28 +157,41 @@ export async function GET(
   const viewer = normalizeHandle(new URL(request.url).searchParams.get("viewer") ?? "");
 
   try {
-    const [profile, counts] = await Promise.all([
+    // Only compute follow status for a *different* viewer. BOTH edges travel,
+    // because one of them cannot tell "Mates" from "Follows you"
+    // (lib/followRelation.ts owns that resolution). A withdrawn viewer answers
+    // like a viewer who never existed: both flags stay false, so the query
+    // cannot say that handle exists. These reads do not depend on the profile
+    // row, so they run beside it.
+    const viewerEdges: Promise<[boolean, boolean]> = socialEnabled && viewer && viewer !== handle
+      ? withdrawnHandles([viewer]).then((withdrawn) =>
+          withdrawn.has(viewer)
+            ? [false, false]
+            : Promise.all([
+                follows.isFollowing(viewer, handle),
+                follows.isFollowing(handle, viewer),
+              ]))
+      : Promise.resolve([false, false]);
+    const [profile, counts, [viewerFollowing, followsViewer]] = await Promise.all([
       profiles.getByHandle(handle),
       socialEnabled ? follows.counts(handle) : Promise.resolve(null),
+      viewerEdges,
     ]);
-    // Only compute follow status for a *different* viewer — a handle never
-    // "follows itself", and asking short-circuits to false.
-    // BOTH edges travel, because one of them cannot tell "Mates" from
-    // "Follows you" (lib/followRelation.ts owns that resolution). The reverse
-    // edge is already public through /following and /lot, so this adds a round
-    // trip's worth of convenience, never a new disclosure.
-    // A withdrawn viewer answers like a viewer who never existed: both flags
-    // stay false, so the query cannot say that handle exists.
-    const viewerIsWithdrawn = viewer
-      ? (await withdrawnHandles([viewer])).has(viewer)
-      : false;
-    const [viewerFollowing, followsViewer] =
-      socialEnabled && viewer && viewer !== handle && !viewerIsWithdrawn
-        ? await Promise.all([
-            follows.isFollowing(viewer, handle),
-            follows.isFollowing(handle, viewer),
-          ])
-        : [false, false];
+
+    // The reads below depend only on the row, so they start together. Each
+    // answer is used only after the presence gate below lets it through, and a
+    // read the gate discards cannot fail the response.
+    const projectionRead = resolveProfileProjection({
+      request,
+      profile,
+      readCoverUrls: async () =>
+        profile ? await publicCoverUrls(profile.id) : undefined,
+    }).then(
+      (value) => ({ ok: true as const, value }),
+      (error: unknown) => ({ ok: false as const, error }),
+    );
+    const badgeRead = hasVerifiedContributorBadge(profile);
+    const linksRead = socialEnabled ? publicLinksFor(profile) : Promise.resolve([]);
 
     // Auth-deletion stamp only. Legacy user_id-null rows stay fully live.
     // A banned or suspended handle answers the same body as a handle nobody
@@ -234,21 +248,23 @@ export async function GET(
     // falls back to cover #1. It is handed over as a THUNK the seam spends only
     // on the full lane, because a limited card carries no backdrop and a private
     // profile a stranger opened must not pay for photographs nobody hands them.
-    const projection = await resolveProfileProjection({
-      request,
-      profile,
-      readCoverUrls: async () =>
-        profile ? await publicCoverUrls(profile.id) : undefined,
-    });
+    const [projectionResult, verifiedContributor] = await Promise.all([
+      projectionRead,
+      presence === "visible" && badgeRead,
+    ]);
+    if (!projectionResult.ok) throw projectionResult.error;
+    const projection = projectionResult.value;
     // The linked socials are public BY CHOICE on a public account, so they are
     // exactly as private as the bio beside them.
     const carriesLinks =
       socialEnabled && projectionCarriesSocialLinks(projection.projection);
     return jsonNoStore(
       {
-        profile: projection.profile,
+        profile: projection.profile && verifiedContributor
+          ? { ...projection.profile, verifiedContributor: true }
+          : projection.profile,
         projection: projection.projection,
-        socialLinks: carriesLinks ? await publicLinksFor(profile) : [],
+        socialLinks: carriesLinks ? await linksRead : [],
         counts,
         viewerFollowing,
         followsViewer,
@@ -390,7 +406,7 @@ export async function DELETE(
     if (prior?.id) {
       for (const slot of PROFILE_IMAGE_SLOTS) {
         const state = profileImageState(prior, slot);
-        if (!state.objectKey && !state.generation) continue;
+        if (slot === "avatar" && !state.objectKey && !state.generation) continue;
         try {
           const { purgeProfileImageObjects, supabaseProfileImageStorage } = await import(
             "@/lib/profileImageMedia.server"

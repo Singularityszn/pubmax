@@ -1,13 +1,17 @@
 "use client";
 
 import Link from "next/link";
+import { MapPinned, Signpost, Ticket } from "lucide-react";
 import type { CSSProperties } from "react";
 
 import ShareBar from "@/components/share/ShareBar";
 import { BRAND_NAME } from "@/lib/brandNaming";
 import type { PassportData } from "@/lib/passport";
+import type { discoveryBadges } from "@/lib/points";
 import { formatCheapestPint, formatStatCount } from "@/lib/profiles";
 import { buildPassportShareText } from "@/lib/shareArtifacts";
+
+import "./discoveryBadges.css";
 
 // The Pint Passport (user story 29): a collectible field-guide "passport page"
 // that renders a handle's already-computed stats + badges as stamped identity.
@@ -26,12 +30,15 @@ type PintPassportProps = {
   // The display name shown as the passport's "holder".
   displayName: string;
   data: PassportData;
+  discovery?: ReturnType<typeof discoveryBadges>;
   // When true, this is the viewer's OWN passport (drives first-run CTA copy:
   // "start yours" vs a neutral empty state for someone else's fresh handle).
   isOwn?: boolean;
   // When true, lift the passport into the profile hero (own profile /u/you).
   hero?: boolean;
 };
+
+const badgeIcons = { "pub-explorer": Signpost, "across-town": MapPinned, "price-scout": Ticket };
 
 function Stat({ label, value }: { label: string; value: string | number }) {
   // "None yet" is a word, and monospace is for figures alone.
@@ -48,6 +55,7 @@ export default function PintPassport({
   handle,
   displayName,
   data,
+  discovery: ownerBadges,
   isOwn,
   hero = false,
 }: PintPassportProps) {
@@ -65,6 +73,7 @@ export default function PintPassport({
   } = data;
 
   const shareUrl = `/u/${encodeURIComponent(handle)}`;
+  const discovery = isOwn && ownerBadges ? ownerBadges : [];
   const cityVisited = boroughs.includes("City of London");
   const areaLabel = cityVisited ? "Boroughs + City" : "Boroughs";
   const shareTitle = `${displayName}'s Pint Passport. PUBMAXX`;
@@ -99,7 +108,7 @@ export default function PintPassport({
         </span>
       </header>
 
-      {isEmpty ? (
+      {isEmpty && discovery.length === 0 ? (
         <div className="passportFirstRun">
           <p className="passportFirstRunLead">
             {isOwn
@@ -140,7 +149,7 @@ export default function PintPassport({
         <Stat label="Pints" value={pints} />
         <Stat label="Cheapest pint" value={formatCheapestPint(cheapestPintGbp)} />
         <Stat label="Story posts" value={formatStatCount(storyPosts)} />
-        <Stat label="Badges" value={badges.length} />
+        <Stat label="Badges" value={badges.length + discovery.length} />
       </div>
       )}
 
@@ -176,6 +185,26 @@ export default function PintPassport({
           ))}
         </div>
       ) : null}
+
+      {discovery.length > 0 && (
+        <section className="discoveryBadges" aria-labelledby="discovery-badges-title">
+          <h3 id="discovery-badges-title">Your discovery badges</h3>
+          <ul>
+            {discovery.map((badge) => {
+              const Icon = badgeIcons[badge.id];
+              return (
+                <li key={badge.id}>
+                  <span className="discoveryBadgeMark" aria-hidden="true"><Icon size={20} /></span>
+                  <div>
+                    <strong>{badge.label}</strong>
+                    <p>{badge.description}</p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
 
       {badges.length ? (
         <ul className="passportBadges" aria-label="Badges earned">

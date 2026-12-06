@@ -11,7 +11,7 @@ export type MessagePushBindingState = (
 ) & { readonly unsaved?: readonly StorageTarget[] };
 
 export type MessagePushBindingEvent =
-  | { type: "binding-recorded"; token: string; sessionId: string | null; revision: number; sequence: number; storedReleases?: readonly MessagePushRelease[] }
+  | { type: "binding-recorded"; token: string; sessionId: string | null; revision: number; sequence: number; storedReleases?: readonly MessagePushRelease[]; replacedBinding?: MessagePushBinding | null }
   | { type: "releases-loaded"; bindings: readonly MessagePushRelease[] }
   | { type: "release-confirmed"; binding: MessagePushRelease }
   | { type: "departure-started"; storedBinding: MessagePushBinding | null | undefined; sequence: number; storedReleases?: readonly MessagePushRelease[] }
@@ -67,7 +67,9 @@ export function transitionMessagePushBinding(state: MessagePushBindingState, eve
         if (!binding || (state.phase === "bound" && key(state.binding) === key(binding))) return { state, effects: [] };
         return { state: withPending(state, unique([...releases, { ...binding, sequence: event.sequence + 1 }])), effects: ["persist-releases"] };
       }
-      const remaining = unique(releases).filter(item => item.token !== event.token);
+      const replaced = event.replacedBinding;
+      const pending = replaced ? [...releases, { ...replaced, sequence: event.sequence }] : releases;
+      const remaining = unique(pending).filter(item => item.token !== event.token);
       return {
         state: binding ? { ...(state.unsaved ? { unsaved: state.unsaved } : {}), phase: "bound", revision: state.revision, binding, pending: remaining } : detached(state.revision, remaining, state.unsaved),
         effects: ["persist-binding", "persist-releases"],

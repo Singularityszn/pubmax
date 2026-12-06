@@ -1,9 +1,9 @@
 // Effective PostgreSQL proof for 0185 (Social extra photos).
 //
 // Photos 2 to 4 attach only to the author's own post that already has a first
-// photo, one per position. Each is screened on its own: its author reads it at
-// once, a friend only once it is approved and only while they may read the
-// post. Browser roles hold nothing, and the rollback leaves the first photo.
+// photo, one per position. Screened uploads publish immediately to readers
+// who may read the post. Browser roles hold nothing, and the rollback leaves
+// the first photo.
 
 import { join } from "node:path";
 
@@ -75,9 +75,9 @@ afterAll(async () => {
 });
 
 describe.skipIf(skipReason !== null)("0185 social extra photos", () => {
-  it("attaches photos 2 to 4 to the author's own post with a first photo, held pending", () => {
-    expect(db().sql(attach(POST, ALICE, EXTRA[0]!, 2))).toBe("pending");
-    expect(db().sql(attach(POST, ALICE, EXTRA[1]!, 3))).toBe("pending");
+  it("publishes extra photos on the author's own post with a first photo", () => {
+    expect(db().sql(attach(POST, ALICE, EXTRA[0]!, 2))).toBe("approved");
+    expect(db().sql(attach(POST, ALICE, EXTRA[1]!, 3))).toBe("approved");
     expect(db().sql(`select object_key from public.social_post_extra_photos where media_id = '${EXTRA[0]}';`)).toBe(`social-extra/${EXTRA[0]}/image.jpg`);
   });
 
@@ -89,26 +89,19 @@ describe.skipIf(skipReason !== null)("0185 social extra photos", () => {
     expect(db().expectRefusal(attach(POST, ALICE, EXTRA[2]!, 1))).toMatch(/invalid Social extra photo position/);
   });
 
-  it("shows a pending photo to its author only, and an approved one to a friend but not a stranger", () => {
-    expect(visible(ALICE)).toBe("2:pending\n3:pending");
-    expect(visible(BOB)).toBe("none");
-    const claimed = db().sql(asServiceRole("select media_id || '|' || lease_token from public.claim_social_extra_photo_moderation(10) order by media_id;")).split("\n");
-    expect(claimed).toHaveLength(2);
-    const [media2, lease2] = claimed[0]!.split("|");
-    const [media3, lease3] = claimed[1]!.split("|");
-    expect(db().sql(asServiceRole(`select public.complete_social_extra_photo_moderation('${media2}', '${lease2}', 'approved', null);`))).toBe("t");
-    expect(db().sql(asServiceRole(`select public.complete_social_extra_photo_moderation('${media3}', '${lease3}', 'needs_review', null);`))).toBe("t");
-    expect(visible(BOB)).toBe("2:approved");
+  it("shows published photos to the author and a friend but not a stranger", () => {
+    expect(visible(ALICE)).toBe("2:approved\n3:approved");
+    expect(visible(BOB)).toBe("2:approved\n3:approved");
     expect(visible(EVE)).toBe("none");
-    expect(db().sql(asServiceRole(`select count(*) from public.read_social_post_extra_photo_object('${BOB}', '${media3}');`))).toBe("0");
-    expect(db().sql(asServiceRole(`select count(*) from public.read_social_post_extra_photo_object('${ALICE}', '${media3}');`))).toBe("1");
+    for (const viewer of [ALICE, BOB, EVE]) {
+      expect(db().sql(asServiceRole(`select count(*) from public.read_social_post_extra_photo_object('${viewer}', '${EXTRA[1]}');`)))
+        .toBe(viewer === EVE ? "0" : "1");
+    }
   });
 
-  it("refuses a stale lease, and a retry puts the photo back in the queue later", () => {
-    db().sql(attach(POST, ALICE, EXTRA[2]!, 4));
-    const [media, lease] = db().sql(asServiceRole("select media_id || '|' || lease_token from public.claim_social_extra_photo_moderation(10);")).split("|");
-    expect(db().sql(asServiceRole(`select public.complete_social_extra_photo_moderation('${media}', gen_random_uuid(), 'approved', null);`))).toBe("f");
-    expect(db().sql(asServiceRole(`select public.complete_social_extra_photo_moderation('${media}', '${lease}', null, now() + interval '10 minutes');`))).toBe("t");
+  it("publishes the fourth photo without adding a moderation queue entry", () => {
+    expect(db().sql(attach(POST, ALICE, EXTRA[2]!, 4))).toBe("approved");
+    expect(visible(BOB)).toBe("2:approved\n3:approved\n4:approved");
     expect(db().sql(asServiceRole("select count(*) from public.claim_social_extra_photo_moderation(10);"))).toBe("0");
   });
 

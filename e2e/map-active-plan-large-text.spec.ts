@@ -1,6 +1,7 @@
 import { isNonPublicVenueName } from "@/lib/venueKindFilters";
 import { expect, test } from "@playwright/test";
 
+import { openMobileMapLayers } from "@/e2e/helpers/mobileMapShell";
 import { installNativeShell } from "@/e2e/helpers/nativeShell";
 
 // Chromium models iOS typography with a fixed root and Android with a larger
@@ -52,18 +53,16 @@ for (const platform of ["ios", "android"] as const) {
           }
         }, { theme, state, id, startTime });
         await page.goto(state === "picked" ? `/map?mode=build&pubs=${venues[0]!.id}` : "/map");
-        const card = page.locator(".mapPeek");
-        const door = card.locator(".mobilePlanActivation.isActive");
-        await expect(card).toHaveAttribute("data-state", "answer", { timeout: 60_000 });
-        await expect(door.locator("strong")).toHaveText(state === "active" ? "3-stop plan" : "1 stop picked");
-        await expect(door.locator("small")).toHaveText(state === "active" ? "Edit route" : "Add stops");
+        const layers = await openMobileMapLayers(page);
+        const launch = layers.locator(".mobilePlannerLaunch");
+        await expect(launch).toHaveText(state === "active" ? "3-stop plan" : "1 stop picked", { timeout: 60_000 });
         await page.evaluate(() => document.fonts.ready);
         await page.addStyleTag({ content: "*, *::before, *::after { transition: none !important; animation: none !important; }" });
 
         for (const width of [320, 390]) {
           await page.setViewportSize({ width, height: 844 });
           for (const scale of [1, 1.3, 1.5, 2]) {
-            const geometry = await card.evaluate(async (node, { scale, platform }) => {
+            const geometry = await launch.evaluate(async (node, { scale, platform }) => {
               const root = document.documentElement;
               root.setAttribute("data-text-scale", scale >= 1.3 ? "large" : "");
               root.style.fontSize = platform === "android" ? `${scale * 100}%` : "100%";
@@ -74,64 +73,45 @@ for (const platform of ["ios", "android"] as const) {
                 element.style.removeProperty("font-size");
                 element.style.removeProperty("line-height");
               }
-              const typography = elements.map((element) => {
-                const style = getComputedStyle(element);
-                return {
-                  element,
-                  font: parseFloat(style.fontSize) * (platform === "ios" ? scale : 1),
-                  line: style.lineHeight === "normal" ? null : parseFloat(style.lineHeight) * (platform === "ios" ? scale : 1),
-                };
-              });
-              for (const { element, font, line } of typography) {
-                element.style.fontSize = `${font}px`;
-                if (line !== null) element.style.lineHeight = `${line}px`;
+              const baseFont = parseFloat(getComputedStyle(node).fontSize);
+              if (platform === "ios") {
+                const typography = elements.map((element) => {
+                  const style = getComputedStyle(element);
+                  return { element, font: parseFloat(style.fontSize), line: parseFloat(style.lineHeight) };
+                });
+                for (const { element, font, line } of typography) {
+                  element.style.fontSize = `${font * scale}px`;
+                  if (Number.isFinite(line)) element.style.lineHeight = `${line * scale}px`;
+                }
               }
               await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-              const rect = (element: Element | Range) => {
-                const box = element.getBoundingClientRect();
-                return { top: box.top, bottom: box.bottom, left: box.left, right: box.right, height: box.height };
-              };
-              const door = node.querySelector<HTMLElement>(".mobilePlanActivation")!;
+              node.scrollIntoView({ block: "nearest" });
+              const box = node.getBoundingClientRect();
               const labels = document.createRange();
-              labels.selectNodeContents(door.querySelector("span")!);
-              const control = (selector: string) => {
-                const element = document.querySelector(selector);
-                return element ? rect(element) : null;
-              };
+              labels.selectNodeContents(node);
+              const text = labels.getBoundingClientRect();
               return {
                 rootFont: parseFloat(getComputedStyle(root).fontSize),
-                card: rect(node),
-                row: rect(node.querySelector(".mapPeekRow")!),
-                door: rect(door),
-                labels: rect(labels),
-                price: rect(node.querySelector(".mapPeekPrice")!),
-                name: rect(node.querySelector(".mapPeekName")!),
-                near: control(".mobileMapLocateFab"),
-                palDoor: control(".mobileMapPalDoor"),
-                credit: control(".maplibregl-ctrl-attrib"),
-                pal: control(".palSummon"),
-                doorHit: door.contains(document.elementFromPoint(
-                  (rect(door).left + rect(door).right) / 2,
-                  (rect(door).top + rect(door).bottom) / 2,
-                )),
+                font: parseFloat(getComputedStyle(node).fontSize),
+                baseFont,
+                door: { top: box.top, bottom: box.bottom, left: box.left, right: box.right, height: box.height },
+                labels: { top: text.top, bottom: text.bottom, left: text.left, right: text.right },
+                clipped: node.scrollWidth > node.clientWidth + 1 || node.scrollHeight > node.clientHeight + 1,
+                viewport: innerWidth,
+                hit: node.contains(document.elementFromPoint((box.left + box.right) / 2, (box.top + box.bottom) / 2)),
               };
             }, { scale, platform });
             expect(geometry.rootFont).toBe(16 * (platform === "android" ? scale : 1));
-            expect(geometry.labels.top).toBeGreaterThanOrEqual(geometry.door.top);
-            expect(geometry.labels.bottom).toBeLessThanOrEqual(geometry.door.bottom);
-            expect(geometry.labels.left).toBeGreaterThanOrEqual(geometry.door.left);
-            expect(geometry.labels.right).toBeLessThanOrEqual(geometry.door.right);
-            expect(geometry.row.top).toBeGreaterThan(geometry.card.top);
-            expect(geometry.door.top - geometry.row.bottom).toBeGreaterThanOrEqual(4);
-            expect(geometry.door.bottom).toBeLessThan(geometry.card.bottom);
-            expect(geometry.price.bottom).toBeLessThanOrEqual(geometry.door.top);
-            expect(geometry.name.bottom).toBeLessThanOrEqual(geometry.door.top);
-            expect(geometry.door.height).toBeGreaterThanOrEqual(48);
-            expect(geometry.doorHit).toBe(true);
-            for (const control of [geometry.near, geometry.palDoor, geometry.credit, geometry.pal]) {
-              if (control) expect(control.bottom).toBeLessThanOrEqual(geometry.card.top);
-            }
-            if (scale === 1) expect(geometry.card.height).toBe(112);
+            expect(geometry.font).toBeCloseTo(geometry.baseFont * (platform === "ios" ? scale : 1));
+            expect(geometry.labels.top).toBeGreaterThanOrEqual(geometry.door.top - 0.5);
+            expect(geometry.labels.bottom).toBeLessThanOrEqual(geometry.door.bottom + 0.5);
+            expect(geometry.labels.left).toBeGreaterThanOrEqual(geometry.door.left - 0.5);
+            expect(geometry.labels.right).toBeLessThanOrEqual(geometry.door.right + 0.5);
+            expect(geometry.clipped).toBe(false);
+            expect(geometry.door.left).toBeGreaterThanOrEqual(0);
+            expect(geometry.door.right).toBeLessThanOrEqual(geometry.viewport);
+            expect(geometry.door.height).toBeGreaterThanOrEqual(44);
+            expect(geometry.hit).toBe(true);
             if (scale === 2) {
               const name = `${platform}-${theme}-${state}-${width}-2x`;
               await testInfo.attach(`${name}-geometry`, {body: JSON.stringify(geometry), contentType: "application/json"});
@@ -139,26 +119,10 @@ for (const platform of ["ios", "android"] as const) {
             }
           }
         }
-        const restingHeight = await card.evaluate((node) => node.getBoundingClientRect().height);
-        await door.click();
-        const planner = page.locator('.mobileSheetPortal[data-sheet-kind="planner"]');
-        await expect(planner).toBeVisible();
-        await expect(card).toBeHidden();
-        await expect(page.locator(".mobilePlanActivation")).toHaveCount(0);
-        expect(await card.evaluate((node) => node.getBoundingClientRect().height)).toBe(restingHeight);
-        await planner.locator(".surfaceNavHome").click();
-        await expect(card).toBeVisible();
-        expect(await card.evaluate((node) => node.getBoundingClientRect().height)).toBe(restingHeight);
-        await card.getByRole("button", { name: "Show the pubs in this view as a list" }).click();
-        const list = page.locator('.mobileSheetPortal[data-sheet-kind="venue-list"]');
-        await expect(list).toHaveCount(1);
-        await expect(list).toBeVisible();
-        await expect(page.locator(".mobilePlanActivation")).toHaveCount(0);
-        expect(await card.evaluate((node) => node.getBoundingClientRect().height)).toBe(restingHeight);
-        await list.locator(".surfaceNavHome").click();
-        await expect(list).toHaveCount(0);
-        await expect(door).toBeVisible();
-        expect(await card.evaluate((node) => node.getBoundingClientRect().height)).toBe(restingHeight);
+        if (state === "picked") {
+          await launch.click();
+          await expect(page.locator('.mobileSheetPortal[data-sheet-kind="planner"]')).toBeVisible();
+        }
       });
     }
   }

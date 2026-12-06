@@ -4,7 +4,6 @@ import { useEffect, useRef } from "react";
 import Link from "next/link";
 
 import { analyticsCollectionAllowed, trackEvent } from "@/lib/analytics";
-import { formatPintDatasetAsOf } from "@/lib/dataFreshness";
 import {
   ARRIVAL_VISIT_MARKER,
   ARRIVAL_VISIT_STORAGE_KEY,
@@ -27,10 +26,6 @@ import "./pintIndexArrival.css";
 // their road. It asks for nothing: no account, no location permission, no
 // modal in the way. Every chip is a real area the map has enough priced pubs
 // in to be worth opening (lib/pintIndexArrival.ts holds that floor).
-//
-// The figures here are the map's own recorded prices, not the cited Index
-// observations above them, so their source and baseline as-of date are stamped
-// once underneath, like every other number on the page.
 //
 // The areas are a list read down the page, the shared RowList shape (taste
 // plan, 18 Oct 2026): the area's name, its priced-pub count as quiet meta and
@@ -105,10 +100,7 @@ export default function PintIndexArrival({ areas, surface }: PintIndexArrivalPro
           </li>
         ))}
       </ul>
-      <p className="pintArrivalSource">
-        Prices and counts cover eligible entries in the London pint-price dataset, {formatPintDatasetAsOf()}.{" "}
-        <Link href="/borough" className="pintArrivalMore">Somewhere else in mind? Every borough is here</Link>
-      </p>
+      <Link href="/borough" className="pintArrivalMore">See all boroughs</Link>
     </section>
   );
 }

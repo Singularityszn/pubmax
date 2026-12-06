@@ -23,7 +23,6 @@ async function prepare(page: Page, signedIn: boolean, palName = "WWWWWWWWWW") {
     id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
     ownerId: ACCOUNTS.A.id,
     name: palName,
-    adultAttestedAt: now,
     muted: false,
     hidden: false,
     proposalPreferences: {},
@@ -31,7 +30,7 @@ async function prepare(page: Page, signedIn: boolean, palName = "WWWWWWWWWW") {
     createdAt: now,
     updatedAt: now,
   };
-  await page.route("**/api/pub-pal", (route) => route.fulfill({ json: { pal, adultOnFile: true } }));
+  await page.route("**/api/pub-pal", (route) => route.fulfill({ json: { pal } }));
   await page.addInitScript((stored) => {
     localStorage.setItem("pubmax_account_owner", stored.ownerId);
     localStorage.setItem("pubmax_pub_pal_v1", JSON.stringify(stored));

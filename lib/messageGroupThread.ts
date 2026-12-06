@@ -59,14 +59,40 @@ export const GROUP_TITLE_MAX = 60;
 /** What a member may be. `owner` is who opened it; nothing branches on it yet. */
 export type GroupMemberRole = "owner" | "member";
 
+const GROUP_TITLE_PROFANITY = /(?<![\p{L}\p{N}])(?:fuck(?:er|ing|s|ed)?|shit(?:ty|s)?|bitch(?:es)?|cunt(?:s)?|asshole(?:s)?|motherfuck(?:er|ing)?)(?![\p{L}\p{N}])/iu;
+
 /**
  * Clean an untrusted group title. Returns null when nothing survives, which is
  * a real answer: a group with no title reads as its people (see
  * `groupThreadName`) rather than as a blank heading.
  */
 export function cleanGroupTitle(input: unknown): string | null {
-  const cleaned = cleanText(input, GROUP_TITLE_MAX);
-  return cleaned ? cleaned : null;
+  const full = cleanText(input, typeof input === "string" ? input.length : 0);
+  const title = cleanText(full, GROUP_TITLE_MAX).trimEnd();
+  return title && ![full, title].some((value) => GROUP_TITLE_PROFANITY.test(value.normalize("NFKC")))
+    ? title
+    : null;
+}
+
+export type GroupDetailsChange = { title: string } | { photoGeneration: string | null };
+const GROUP_DETAILS_ACTIONS = ["rename-group", "set-group-photo", "remove-group-photo"] as const;
+export type GroupDetailsAction = (typeof GROUP_DETAILS_ACTIONS)[number];
+
+export function isGroupDetailsAction(action: string | undefined): action is GroupDetailsAction {
+  return GROUP_DETAILS_ACTIONS.some((value) => value === action);
+}
+
+export function groupDetailsEventBody(change: GroupDetailsChange): string {
+  if ("title" in change) return `renamed the group to “${change.title}”.`;
+  return change.photoGeneration
+    ? "changed the group photo."
+    : "removed the group photo.";
+}
+
+export function groupPhotoPath(conversationId: string, generation: string | null | undefined): string | undefined {
+  return generation
+    ? `/api/messages/${encodeURIComponent(conversationId)}?groupPhoto=${encodeURIComponent(generation)}`
+    : undefined;
 }
 
 /**

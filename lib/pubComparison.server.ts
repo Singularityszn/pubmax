@@ -5,7 +5,7 @@ import { measureNamedInDrinkText } from "@/lib/drinkMeasure";
 import { isDrinkCategory, legacyPintPriceObservedAt, namedLegacyPintPriceSource } from "@/lib/drinks";
 import { landmarks } from "@/lib/landmarks";
 import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
-import { isLivePriceRow } from "@/lib/priceRowEligibility.mjs";
+import { isLivePintPriceRow, isLivePriceRow } from "@/lib/priceRowEligibility.mjs";
 import {
   comparisonCatalogueDrinks, comparisonEvidenceEligible, comparePubOrders,
   type PubComparisonCatalogue, type PubComparisonEvidence, type PubComparisonRequest,
@@ -64,8 +64,10 @@ async function readComparisonVenues(ids: readonly string[], now: number): Promis
       if (!isLivePriceRow(price) || typeof price.price_gbp !== "number" || !price.pint_name?.trim()
         || measureNamedInDrinkText(price.pint_name) !== null
         || /\b(?:bottles?|bottled|cans?)\b|\d\s*(?:ml|cl|litres?)\b/i.test(price.pint_name)) continue;
+      const serving = price.measure === "half" ? "half" : isLivePintPriceRow(price) ? "pint" : null;
+      if (!serving) continue;
       const publisher = namedLegacyPintPriceSource(price);
-      evidence.push({ category: "beer", drinkLabel: price.pint_name.trim(), serving: "pint",
+      evidence.push({ category: "beer", drinkLabel: price.pint_name.trim(), serving,
         pricePence: Math.round(price.price_gbp * 100), sourceClass: "listed", sourceKind: "directory",
         sourceUrl: sourceUrl(publisher?.url), publisher: publisher?.label ?? null,
         date: sourceDate(legacyPintPriceObservedAt(price)), dateMeaning: "source-read", eligible: false });

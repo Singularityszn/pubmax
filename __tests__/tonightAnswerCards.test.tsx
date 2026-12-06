@@ -41,7 +41,6 @@ const LISTING: TonightAnswerListing = {
   title: "Tuesday pub quiz",
   placeName: "The Fixture Arms",
   when: "20:00",
-  sourceLabel: "The Fixture Arms",
   href: "/map?sel=venue-fixture",
   external: false,
 };
@@ -59,14 +58,13 @@ function render(listing: TonightAnswerListing | null, regular: TonightRegularNig
 }
 
 describe("Tonight's On tonight card", () => {
-  it("shows the regular-nights block, labelled and dated, when the store holds no listing", () => {
+  it("shows the regular-nights block when the store holds no listing", () => {
     const html = render(null, REGULAR);
     expect(html).toContain('data-answer="regular"');
     expect(html).toContain(TONIGHT_NO_CONFIRMED_LISTING_LINE.replace(/'/g, "'"));
     expect(html).toContain('data-testid="tonight-regular-nights"');
     expect(html).toContain(">Regular nights<");
     expect(html).toContain("Not tonight’s listing");
-    expect(html).toContain("per Question One, read 18 July 2026");
     // A regular night is never worded as tonight's listing.
     expect(html).not.toMatch(/tonight’s listings?<|All tonight’s listings/);
   });
@@ -75,7 +73,7 @@ describe("Tonight's On tonight card", () => {
     const html = render(LISTING, REGULAR);
     expect(html).toContain('data-answer="listing"');
     expect(html).toContain("Tuesday pub quiz");
-    expect(html).toContain("via The Fixture Arms");
+    expect(html).not.toContain("via The Fixture Arms");
     expect(html).not.toContain('data-testid="tonight-regular-nights"');
     expect(html).not.toContain("Regular nights");
   });
@@ -150,5 +148,14 @@ describe("tonightCheapestAnswer", () => {
     expect(london?.basis).toBe("city");
     expect(london?.placeLine).toBe("Camden");
     expect(tonightCheapestAnswer({ origin: null, patch: null, nearby: [], cityRows: [] })).toBeNull();
+  });
+
+  it("shows the winner’s own walk time throughout the nearby search radius", () => {
+    const origin = { lat: 51.5, lng: -0.13 };
+    const closer = { ...venues[0]!, id: "fixture-eight", name: "Fixture Eight Arms", ...origin, lat: 51.5057 };
+    const cheaper = { ...closer, id: "fixture-eleven", name: "Fixture Eleven Arms", lat: 51.5081, cheapestPrice: 2 };
+    const answer = (nearby: typeof closer[]) => tonightCheapestAnswer({ origin, patch: null, nearby, cityRows: city });
+    expect(answer([closer, cheaper])).toMatchObject({ venueId: cheaper.id, basis: "walk", placeLine: "~11 min walk" });
+    expect(answer([closer])).toMatchObject({ venueId: closer.id, basis: "walk", placeLine: "~8 min walk" });
   });
 });

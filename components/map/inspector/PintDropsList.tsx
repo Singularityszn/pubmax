@@ -1,5 +1,7 @@
 "use client";
 
+import VerifiedContributorMark from "@/components/profile/VerifiedContributorMark";
+
 import VenueImage from "@/components/media/VenueImage";
 import PintDropWithLine from "@/components/map/composer/PintDropWithLine";
 import StarRating from "@/components/ratings/StarRating";
@@ -10,8 +12,6 @@ import { Flag } from "lucide-react";
 
 import { RECEIPT_PHOTO_LABEL, isUncheckedPrice } from "@/lib/pintDropReceipt";
 import { drinkMeasureName, measureIsPint } from "@/lib/drinkMeasure";
-import { formatTrustDay } from "@/lib/trustPill";
-import { uncheckedPriceLine } from "@/lib/venuePriceLane";
 import { formatPrice, type Venue } from "@/lib/venues";
 import { lastTrainBadge } from "@/lib/lastTrainBadge";
 import type { LastPintDecision } from "@/lib/tfl";
@@ -29,20 +29,6 @@ import type { DropWithPhotos, PintDropsState } from "@/components/map/usePintDro
 function nonPintMeasureName(drop: DropWithPhotos): string {
   if (measureIsPint(drop.measure)) return "";
   return drinkMeasureName(drop.measure, drop.measureLabel);
-}
-
-/**
- * The dated line for evidence identified by `isUncheckedPrice`:
- * "Logged by @handle, not checked · 1 Nov". Null on every other drop.
- * The date uses London's time zone and the trust pill's date format.
- */
-function uncheckedDropLine(drop: DropWithPhotos): { label: string; day: string } | null {
-  if (drop.priceGbp === null || !isUncheckedPrice(drop)) return null;
-  const at = Date.parse(drop.createdAt);
-  return {
-    label: uncheckedPriceLine(drop.handle),
-    day: Number.isFinite(at) ? formatTrustDay(at) : "",
-  };
 }
 
 export default function PintDropsList({
@@ -74,7 +60,7 @@ export default function PintDropsList({
         // live Getting-home session for older rows that never stored them.
         // See lib/lastTrainBadge.ts — no live kind / leave-by → no badge.
         const withSummary = summaries.get(drop.id);
-        const unchecked = drop.optimistic ? null : uncheckedDropLine(drop);
+        const unchecked = isUncheckedPrice(drop);
         const trainBadge = lastTrainBadge(
           drop.createdAt,
           drop.leaveByIso ?? lastTrainDecision?.leaveByIso,
@@ -86,39 +72,28 @@ export default function PintDropsList({
             className={hasPhotos ? "dropCard instaPint" : "dropCard"}
           >
             <div className="dropHead">
-              <span className="dropHandle">{drop.handle}</span>
+              <span className="dropHandle">
+                {drop.handle}
+                {drop.verifiedContributor ? <span className="verifiedContributorDropMark"><VerifiedContributorMark /></span> : null}
+              </span>
               <span style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
                 {/* One price look: a pint wears its band, any other measure
                     stays on the neutral plaque (components/PriceBadge.tsx).
                     So does an UNCHECKED pint: colour means the price band and
                     never trust, and a figure nobody has checked is not given
-                    one (captain decision 9). Its weakness is said in words,
-                    on the line below. */}
+                    one (captain decision 9). */}
                 {drop.priceGbp === null ? null : measureIsPint(drop.measure) && !unchecked && !drop.optimistic ? (
                   <PintPriceBadge priceGbp={drop.priceGbp} venueId={venue.id} />
                 ) : (
                   <PriceBadge>{formatPrice(drop.priceGbp)}</PriceBadge>
                 )}
-                {drop.optimistic ? null : <ProvenanceChip provenance={drop.provenance} />}
+                {drop.optimistic || drop.priceGbp !== null ? null : <ProvenanceChip provenance={drop.provenance} />}
               </span>
             </div>
             {drop.optimistic ? (
               <p className="dropCaption" role={drop.optimistic.state === "failed" ? "alert" : "status"}>
                 {drop.optimistic.state === "failed" ? "Not saved. " : "Saving. "}
                 {drop.optimistic.message}
-              </p>
-            ) : null}
-            {unchecked ? (
-              <p className="dropCaption" data-price-check="unchecked">
-                <small>
-                  {unchecked.label}
-                  {unchecked.day ? (
-                    <>
-                      {" · "}
-                      <time dateTime={drop.createdAt}>{unchecked.day}</time>
-                    </>
-                  ) : null}
-                </small>
               </p>
             ) : null}
             {/* InstaPint: the pint + the cheeky bar selfie shown as a
@@ -160,7 +135,7 @@ export default function PintDropsList({
                     <VenueImage
                       className="dropPhoto"
                       sources={[{ url: drop.receiptPhotoUrl, provenance: "community" }]}
-                      alt={`The bill behind ${drop.handle}'s price at ${venue.name}`}
+                      alt={`The bill at ${venue.name}`}
                       width={480}
                       height={480}
                     />

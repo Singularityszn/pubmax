@@ -1,15 +1,12 @@
 "use client";
 
 import { ArrowDownRight, ArrowUpRight, Minus, TrendingUp } from "lucide-react";
-import { priceDateWord } from "@/lib/priceDateWord";
-import PriceSourceName from "@/components/venue/PriceSourceName";
 
 import PriceBadge from "@/components/PriceBadge";
 import { formatPrice, type Venue } from "@/lib/venues";
 import type { Provenance } from "@/lib/curation";
 import { PROVENANCE_LABEL } from "@/lib/provenanceLabels";
-import { PRICES_CHANGE_LINE } from "@/lib/venuePriceLane";
-import { formatObservedDate } from "@/lib/dataFreshness";
+
 import {
   computeVenuePriceStory,
   type VenuePriceStamp,
@@ -17,33 +14,15 @@ import {
 } from "@/lib/thenVsNow";
 
 import "./venuePriceStory.css";
-import { formatDrinkTagName } from "@/lib/drinkTagName";
 
-// Each figure keeps the drink, serving, attribution and date from its own
-// record. Only comparable observations show a price change. A memory's era
-// cannot date its price. Demo and anecdotal provenance remain separate.
+// Each figure retains its own drink, serving and internal evidence. Only
+// comparable observations show a price change. A memory's era cannot date
+// its price. Demo and anecdotal provenance remain separate.
 
-// A sourced figure's label already names its standing ("Listed"), so a
-// "Sourced" chip would call one price two things.
+// Price attribution stays hidden. Non-price story provenance keeps its chip.
 function ProvChip({ provenance }: { provenance: Provenance }) {
   if (provenance === "sourced") return null;
   return <span className={`provChip ${provenance}`}>{PROVENANCE_LABEL[provenance]}</span>;
-}
-
-function PriceEvidence({ stamp }: { stamp: VenuePriceStamp }) {
-  const { drink, serving, publisher, sourceUrl, recordedAt, dateKind } = stamp.evidence;
-  const at = recordedAt ? Date.parse(recordedAt) : Number.NaN;
-  const date = Number.isFinite(at) ? formatObservedDate(new Date(at)) : null;
-  return (
-    <span className="vpsEvidence">
-      <span>{drink ? formatDrinkTagName(drink) : "Drink not recorded"} · {serving ?? "Serving size not recorded"}</span>
-      <span><PriceSourceName label={publisher} url={sourceUrl} /></span>
-      <span>{date
-        ? <>{priceDateWord(dateKind, true)} <time dateTime={recordedAt!}>{date}</time></>
-        : `${dateKind === "read" ? "Source read date" : "Log date"} unknown`}</span>
-      {stamp.evidence.priceDateKnown === false ? <span>When this price was seen is not recorded.</span> : null}
-    </span>
-  );
 }
 
 function direction(deltaGbp: number): "up" | "down" | "flat" {
@@ -108,11 +87,12 @@ function PriceChangedDoor({ onPriceChanged }: { onPriceChanged: () => void }) {
 type VenuePriceStoryProps = {
   venue: Venue;
   drops: VenuePriceStoryDrop[];
+  emptyMessage?: string;
   /** "It's changed" routes here — the correction IS a new drop (opens the composer). */
   onPriceChanged?: () => void;
 };
 
-export default function VenuePriceStory({ venue, drops, onPriceChanged }: VenuePriceStoryProps) {
+export default function VenuePriceStory({ venue, drops, emptyMessage, onPriceChanged }: VenuePriceStoryProps) {
   const story = computeVenuePriceStory(venue, drops);
 
   if (story.isEmpty) {
@@ -122,9 +102,11 @@ export default function VenuePriceStory({ venue, drops, onPriceChanged }: VenueP
           <TrendingUp size={16} />
           <span id="vpsTitle">Price history</span>
         </div>
-        <p className="description muted">
-          No prices on record for {venue.name}{" "}yet. Log what you paid, or pass down a memory
-          (&quot;a pint here in 1985&hellip;&quot;).
+        <p className="description muted" role={emptyMessage ? "status" : undefined}>
+          {emptyMessage ?? <>
+            No prices on record for {venue.name}{" "}yet. Log what you paid, or pass down a memory
+            (&quot;a pint here in 1985&hellip;&quot;).
+          </>}
         </p>
       </section>
     );
@@ -145,17 +127,16 @@ export default function VenuePriceStory({ venue, drops, onPriceChanged }: VenueP
       </div>
 
       {/* Then vs Now: the baseline on record against the freshest community
-          price. Data prices use stable badges; provenance keeps its own chip. */}
+          price. Data prices use stable badges. */}
       {baseline || now ? (
         <div className="vpsPricePair">
           {baseline ? (
             <div className="vpsPriceGroup">
-              <span className="vpsPriceLabel">{baseline.label}</span>
+              {deltaGbp !== null ? <span className="vpsPriceLabel">Earlier</span> : null}
               <PriceBadge variant="baseline" className="vpsPriceValue vpsPriceThen">
                 {formatPrice(baseline.gbp)}
               </PriceBadge>
-              <ProvChip provenance={baseline.provenance} />
-              <PriceEvidence stamp={baseline} />
+
             </div>
           ) : null}
           {baseline && now && deltaGbp !== null ? (
@@ -165,15 +146,14 @@ export default function VenuePriceStory({ venue, drops, onPriceChanged }: VenueP
           ) : null}
           {now ? (
             <div className="vpsPriceGroup">
-              <span className="vpsPriceLabel">{now.label}</span>
+              {deltaGbp !== null ? <span className="vpsPriceLabel">Latest</span> : null}
               <PriceBadge
                 variant={dir === "up" ? "increase" : "current"}
                 className="vpsPriceValue vpsPriceNow"
               >
                 {formatPrice(now.gbp)}
               </PriceBadge>
-              <ProvChip provenance={now.provenance} />
-              <PriceEvidence stamp={now} />
+
             </div>
           ) : null}
         </div>
@@ -197,12 +177,12 @@ export default function VenuePriceStory({ venue, drops, onPriceChanged }: VenueP
           </span>
           <span className="srOnly">
             {dir === "flat"
-              ? `The community price matches the earlier ${formatPrice(baseline!.gbp)} price on record.`
+              ? `The price matches the earlier ${formatPrice(baseline!.gbp)} price.`
               : `${dir === "up" ? "Up" : "Down"} ${formatPrice(Math.abs(deltaGbp))} (${Math.abs(
                   pct,
                 ).toFixed(0)}%) from the ${formatPrice(
                   baseline!.gbp,
-                )} earlier price, community-reported.`}
+                )} earlier price.`}
           </span>
         </p>
       ) : null}
@@ -228,7 +208,6 @@ export default function VenuePriceStory({ venue, drops, onPriceChanged }: VenueP
         </div>
       ) : null}
 
-      <p className="vpsFootnote">{PRICES_CHANGE_LINE}</p>
     </section>
   );
 }

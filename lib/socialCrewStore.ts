@@ -31,6 +31,8 @@ import {
   type SocialCrewRole,
   type SocialCrewVisibility,
 } from "@/lib/socialCrew";
+import { createCrawlAdmissionStore, type CrawlAccessInput } from "@/lib/crawlAdmissionStore";
+import { CLASSIC_PLAN_INVITE_TOKEN_PATTERN } from "@/lib/planCrewInviteUrl";
 import {
   projectSocialCrewListPage,
   projectSocialCrewRead,
@@ -60,11 +62,13 @@ export type SocialCrewRpcName =
   | "accept_social_crew_invitation_atomic"
   | "revoke_social_crew_invitation_atomic"
   | "request_social_crew_join_atomic"
+  | "request_social_crew_join_with_invite_atomic"
   | "decide_social_crew_join_request_atomic"
   | "set_social_crew_role_atomic"
   | "transfer_social_crew_owner_atomic"
   | "remove_social_crew_member_atomic"
   | "leave_social_crew_atomic"
+  | "update_crawl_admission_atomic"
   | "update_social_crew_visibility_atomic";
 
 type SocialCrewSnapshotRpcName =
@@ -75,6 +79,8 @@ type SocialCrewSnapshotRpcName =
   | "read_social_crew_public_preview"
   | "read_social_crew_open_crawl"
   | "read_social_crew_share_card"
+  | "read_crawl_admission"
+  | "filter_open_crawl_ids"
   | "list_open_plan_crawls";
 
 function crewRpcNamesMatchCatalog(
@@ -102,13 +108,6 @@ type CreateInput = WriteInput & {
   hostCapability: string;
   visibility: SocialCrewVisibility;
 };
-type OpenWithPlanInput = WriteInput & {
-  planId: string;
-  hostCapability: string;
-  capacity: number;
-  meetingVenueId: string;
-  description: string;
-};
 type InviteInput = WriteInput & { crewId: string; targetProfileId: string };
 type InvitationActionInput = WriteInput & {
   crewId: string;
@@ -119,7 +118,7 @@ type InvitationInput = WriteInput & { crewId: string; invitationId: string };
 type JoinRequestInput = WriteInput & {
   crewId: string;
   action: "request" | "cancel";
-};
+} & CrawlAccessInput;
 type JoinDecisionInput = WriteInput & {
   crewId: string;
   requestId: string;
@@ -142,7 +141,7 @@ type SocialCrewListInput = {
   limit?: number;
 };
 
-export type SocialCrewStore = {
+export type SocialCrewStore = ReturnType<typeof createCrawlAdmissionStore> & {
   markArrival(actor: SocialPostActor, input: { crewId: string; here: true }): Promise<{ here: true; crewArrived: PlanCrewArrivedReceipt[] }>;
   read(crewId: string, actor: SocialPostActor): Promise<SocialCrewReadDTO>;
   readPublicPreview(crewId: string): Promise<SocialCrewPublicPreviewSource>;
@@ -162,11 +161,6 @@ export type SocialCrewStore = {
     actor: SocialPostActor,
   ): Promise<SocialCrewJoinRequestQueueDTO>;
   create(actor: SocialPostActor, input: CreateInput): Promise<SocialCrewMutationResult>;
-  /**
-   * E1 "Open it up": one transaction makes the plan an Open Crew and stamps
-   * its capacity, meeting pub and the host's line (0208).
-   */
-  openWithPlan(actor: SocialPostActor, input: OpenWithPlanInput): Promise<SocialCrewMutationResult>;
   /** Upcoming open crawls that carry a plan's facts, soonest first. */
   listOpenCrawls(input: { from: string; until: string; limit?: number }): Promise<OpenCrawlListing[]>;
   /**
@@ -251,6 +245,11 @@ const CREATE_CONTRACT: FixedWriteContract = {
   }),
 };
 
+const AUTHORITY_REVISION_CONTRACT: FixedWriteContract = {
+  codes: ["updated", "replayed"],
+  result: (base, value) => ({ ...base, authorityRevision: requiredRevision(value.authority_revision) }),
+};
+
 const FIXED_WRITE_CONTRACTS: Partial<Record<SocialCrewRpcName, FixedWriteContract>> = {
   create_social_crew_atomic: CREATE_CONTRACT,
   open_social_crew_with_plan_atomic: CREATE_CONTRACT,
@@ -278,13 +277,8 @@ const FIXED_WRITE_CONTRACTS: Partial<Record<SocialCrewRpcName, FixedWriteContrac
     codes: ["left", "replayed"],
     result: (base, value) => ({ ...base, memberId: requiredUuid(value.member_id) }),
   },
-  update_social_crew_visibility_atomic: {
-    codes: ["updated", "replayed"],
-    result: (base, value) => ({
-      ...base,
-      authorityRevision: requiredRevision(value.authority_revision),
-    }),
-  },
+  update_social_crew_visibility_atomic: AUTHORITY_REVISION_CONTRACT,
+  update_crawl_admission_atomic: AUTHORITY_REVISION_CONTRACT,
 };
 
 function parseSuccessfulWrite(
@@ -308,7 +302,8 @@ function parseSuccessfulWrite(
         ? { ...result, memberId: requiredUuid(value.member_id) }
         : result;
     }
-    case "request_social_crew_join_atomic": {
+    case "request_social_crew_join_atomic":
+    case "request_social_crew_join_with_invite_atomic": {
       const expected = input.p_action === "pending" ? "requested" : "cancelled";
       if (code !== expected && code !== "replayed") return unavailable();
       return { ...result, requestId: requiredUuid(value.request_id) };
@@ -337,6 +332,9 @@ function parseWriteResponse(
   }
   const code = typeof wrapped.code === "string" ? wrapped.code : "";
   if (wrapped.ok !== true) {
+    if (code === "too_many_going" && Number.isSafeInteger(wrapped.going) && Number(wrapped.going) > 0) {
+      throw new SocialCrewStoreError("CONFLICT", 409, `${wrapped.going} people are already going.`, code);
+    }
     if (code === "not_found") return notFound();
     if (code === "invalid") return invalid();
     if (
@@ -347,9 +345,11 @@ function parseWriteResponse(
       code === "already_decided" ||
       code === "expired" ||
       code === "full" ||
+      code === "requests_closed" ||
       code === "owner_cannot_leave"
     ) {
-      throw new SocialCrewStoreError("CONFLICT", 409, "Social Crew changed before this request.");
+      const reason = code === "requests_closed" || code === "full" ? code : undefined;
+      throw new SocialCrewStoreError("CONFLICT", 409, "Social Crew changed before this request.", reason);
     }
     return unavailable();
   }
@@ -454,7 +454,10 @@ const defaultDependencies: SocialCrewStoreDependencies = {
   },
   async snapshot(name, input) {
     const { data, error } = await requireDynamicSupabaseAdmin().rpc(name, input);
-    if (error) throw new Error(error.message);
+    if (error) {
+      if (name === "read_crawl_admission" && error.code === "PGRST202") return undefined;
+      throw new Error(error.message);
+    }
     return data;
   },
   signingKey: trustedSigningKey,
@@ -505,6 +508,7 @@ export function createSocialCrewStore(
   }
 
   return {
+    ...createCrawlAdmissionStore(dependencies.snapshot, write),
     markArrival(actor, input) {
       if (!isUuid(input.crewId) || !validActor(actor)) return Promise.reject(new SocialCrewStoreError("NOT_FOUND", 404, "Social Crew not found."));
       return markOpenCrawlArrival(dependencies, actor, input);
@@ -712,28 +716,6 @@ export function createSocialCrewStore(
       });
     },
 
-    openWithPlan(actor, input) {
-      if (
-        !isUuid(input.planId) ||
-        typeof input.hostCapability !== "string" ||
-        !input.hostCapability.trim() ||
-        !Number.isInteger(input.capacity) ||
-        typeof input.meetingVenueId !== "string" ||
-        !input.meetingVenueId.trim() ||
-        typeof input.description !== "string" ||
-        !input.description.trim()
-      ) {
-        return Promise.reject(new SocialCrewStoreError("INVALID", 400, "Social Crew request is not valid."));
-      }
-      return write("open_social_crew_with_plan_atomic", actor, "open-crawl", input.idempotencyKey, {
-        p_plan_id: input.planId,
-        p_host_token_hash: hashPlanMemberToken(input.hostCapability.trim()),
-        p_capacity: input.capacity,
-        p_meeting_venue_id: input.meetingVenueId.trim(),
-        p_description: input.description.trim(),
-      });
-    },
-
     async listOpenCrawls(input) {
       const from = typeof input.from === "string" ? input.from.trim() : "";
       const until = typeof input.until === "string" ? input.until.trim() : "";
@@ -799,12 +781,18 @@ export function createSocialCrewStore(
     },
 
     requestJoin(actor, input) {
-      if (!isUuid(input.crewId) || (input.action !== "request" && input.action !== "cancel")) {
+      if (!isUuid(input.crewId) || (input.action !== "request" && input.action !== "cancel") ||
+        (input.share !== undefined && !CLASSIC_PLAN_INVITE_TOKEN_PATTERN.test(input.share)) ||
+        (input.invitationId !== undefined && !isUuid(input.invitationId))) {
         return Promise.reject(new SocialCrewStoreError("INVALID", 400, "Social Crew request is not valid."));
       }
-      return write("request_social_crew_join_atomic", actor, "join-request", input.idempotencyKey, {
+      const invite = input.share || input.invitationId
+        ? { p_share: input.share ?? null, p_invitation_id: input.invitationId ?? null }
+        : null;
+      return write(invite ? "request_social_crew_join_with_invite_atomic" : "request_social_crew_join_atomic", actor, "join-request", input.idempotencyKey, {
         p_crew_id: input.crewId,
         p_action: input.action === "request" ? "pending" : "cancelled",
+        ...invite,
       });
     },
 

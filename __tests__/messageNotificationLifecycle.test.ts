@@ -1,7 +1,19 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { releaseMessagePush, flushMessagePushReleases, nextMessagePushSequence, recordMessagePushBinding, messagePushDepartureRevision } from "@/lib/messageNotificationLifecycle";
+import { releaseMessagePush, flushMessagePushReleases, nextMessagePushSequence, recordMessagePushBinding, messagePushDepartureRevision, registerNativeMessagePush } from "@/lib/messageNotificationLifecycle";
 const account = vi.hoisted(() => ({ active: "A", owner: "", enabled: true, posts: [] as Record<string, unknown>[], subscribe: null as null | ((signal?: AbortSignal | null) => Promise<Response>) }));
+const native = vi.hoisted(() => ({
+  token: "fcm:initial",
+  register: vi.fn(async (_request: boolean, save: (token: string) => Promise<boolean>) => save(native.token)),
+  clear: vi.fn<(signal: AbortSignal) => Promise<void>>(async () => {}),
+  getDeliveredNotifications: vi.fn(async () => ({ notifications: [{ id: "message", tag: "message:c1", data: { kind: "message" } }] })),
+  removeDeliveredNotifications: vi.fn(async () => {}),
+}));
+vi.mock("@/lib/nativePush", () => ({ registerNativePushWithPermissionRequest: native.register, clearDeliveredNativeMessagePush: native.clear }));
+vi.mock("@capacitor/push-notifications", () => ({ PushNotifications: {
+  getDeliveredNotifications: native.getDeliveredNotifications,
+  removeDeliveredNotifications: native.removeDeliveredNotifications,
+} }));
 vi.mock("@/lib/authProviderRevision", () => ({ providerOwnsSession: (_provider: string, userId: string) => account.active === userId, readProviderAccountSignal: () => new AbortController().signal }));
 vi.mock("@/lib/authedFetch", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/authedFetch")>(), authedActionFetch: async (_url: string, init: RequestInit) => {
   if (init?.method === "POST") { account.posts.push(JSON.parse(String(init.body))); if (account.subscribe) return account.subscribe(init.signal); account.owner = account.enabled ? account.active : ""; return Response.json({ ok: true, bound: account.enabled, sessionId: "22222222-2222-4222-8222-222222222222" }); }
@@ -46,9 +58,85 @@ afterEach(async () => {
   vi.stubGlobal("fetch", vi.fn(async () => Response.json({ ok: true })));
   await flushMessagePushReleases();
   vi.unstubAllGlobals();
+  Reflect.deleteProperty(window, "Capacitor");
 });
 
 describe("message alerts on account departure", () => {
+  it.each([
+    ["ios", "read", "restore"], ["ios", "read", "subscribe"],
+    ["ios", "remove", "restore"], ["ios", "remove", "subscribe"],
+    ["android", "read", "restore"], ["android", "read", "subscribe"],
+    ["android", "remove", "restore"], ["android", "remove", "subscribe"],
+  ] as const)("allows %s account recovery after a stalled tray %s before %s", async (platform, method, action) => {
+    const { clearDeliveredNativeMessagePush } = await vi.importActual<typeof import("@/lib/nativePush")>("@/lib/nativePush");
+    Reflect.set(window, "Capacitor", { isNativePlatform: () => true, getPlatform: () => platform });
+    const signal = new AbortController().signal;
+    native.token = platform === "ios" ? "a".repeat(64) : "fcm:initial";
+    const token = await registerNativeMessagePush(true, signal);
+    await saveMessageNotificationSetting({ action: "subscribe", token }, signal);
+    let unblock!: () => void;
+    let started!: () => void;
+    const entered = new Promise<void>(resolve => { started = resolve; });
+    const stalled = new Promise<void>(resolve => { unblock = resolve; });
+    if (method === "read") native.getDeliveredNotifications.mockImplementationOnce(async () => {
+      started();
+      await stalled;
+      return { notifications: [{ id: "message", tag: "message:c1", data: { kind: "message" } }] };
+    });
+    else native.removeDeliveredNotifications.mockImplementationOnce(async () => { started(); await stalled; });
+    let cleanup!: Promise<void>;
+    native.clear.mockImplementationOnce(scope => { cleanup = clearDeliveredNativeMessagePush(scope); return cleanup; });
+    vi.useFakeTimers();
+    const departure = releaseMessagePush();
+    await entered;
+    account.active = "B";
+    let rebound = false;
+    const next = (action === "restore"
+      ? restoreMessagePushAccount(signal, "B")
+      : saveMessageNotificationSetting({ action: "subscribe", token }, signal))
+      .then(() => { rebound = true; });
+    try {
+      await vi.advanceTimersByTimeAsync(3_000);
+      await departure;
+      expect(rebound).toBe(true);
+      expect(account.owner).toBe("B");
+      expect(account.posts.at(-1)).toMatchObject({ action, token });
+    } finally {
+      unblock();
+      await Promise.allSettled([departure, next, cleanup]);
+      vi.useRealTimers();
+    }
+    expect(native.removeDeliveredNotifications).toHaveBeenCalledTimes(method === "read" ? 0 : 1);
+  });
+  it("restores an opted-in native device, releases a rotated token, and detaches on departure", async () => {
+    Reflect.set(window, "Capacitor", { isNativePlatform: () => true, getPlatform: () => "android" });
+    const signal = new AbortController().signal;
+    const uid = "22222222-2222-4222-8222-222222222222";
+    await restoreMessagePushAccount(signal, "A");
+    expect(native.register).not.toHaveBeenCalled();
+
+    native.token = "fcm:initial";
+    const original = await registerNativeMessagePush(true, signal);
+    expect(original).toBe("android:fcm:initial");
+    await saveMessageNotificationSetting({ action: "subscribe", token: original }, signal);
+    const initialSequence = account.posts[0]!.sequence as number;
+    native.token = "fcm:rotated";
+    await restoreMessagePushAccount(signal, "A");
+    await flushMessagePushReleases();
+
+    expect(account.posts[1]).toMatchObject({ action: "restore", token: "android:fcm:rotated" });
+    expect(native.register.mock.calls.map(([request]) => request)).toEqual([true, false]);
+    const released = vi.mocked(fetch).mock.calls.map(([, init]) => JSON.parse(String(init?.body)));
+    expect(released).toContainEqual({ token: original, sessionId: uid, sequence: account.posts[1]!.sequence });
+    expect(released[0].sequence).toBeGreaterThan(initialSequence);
+
+    await releaseMessagePush();
+    expect(native.clear).toHaveBeenCalledOnce();
+    expect(fetch).toHaveBeenLastCalledWith("/api/message-notifications", expect.objectContaining({
+      method: "DELETE",
+      body: expect.stringContaining("android:fcm:rotated"),
+    }));
+  });
   it("announces only a confirmed current-account restoration", async () => {
     const restored = vi.fn();
     window.addEventListener(MESSAGE_PUSH_RESTORED, restored);

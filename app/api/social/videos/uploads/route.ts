@@ -4,7 +4,7 @@ import { socialFreezeResponse } from "@/lib/opsFreeze";
 import { isLimited } from "@/lib/pintDrops";
 import { requireVerifiedSocialActor } from "@/lib/socialAccessServer";
 import { SocialPostVideoError, socialPostVideoStore } from "@/lib/socialPostVideoStore";
-import { isSocialVideoType, SOCIAL_VIDEO_MAX_BYTES } from "@/lib/socialPostVideos";
+import { isSocialVideoUploadType, SOCIAL_VIDEO_FORMAT_ERROR, SOCIAL_VIDEO_MAX_BYTES, SOCIAL_VIDEO_SIZE_ERROR } from "@/lib/socialPostVideos";
 import { hashActor } from "@/lib/supabase";
 
 export const runtime = "nodejs";
@@ -33,12 +33,12 @@ export async function POST(request: Request): Promise<Response> {
   if (!raw || Object.keys(raw).some((key) => key !== "contentType" && key !== "byteSize")) {
     return publicApiError("Video details are not valid.", "INVALID_VIDEO", 400, { headers: NO_STORE });
   }
-  if (!isSocialVideoType(raw.contentType)) {
-    return publicApiError("Choose an MP4, MOV or WebM video.", "INVALID_VIDEO", 400, { headers: NO_STORE });
+  if (!isSocialVideoUploadType(raw.contentType)) {
+    return publicApiError(SOCIAL_VIDEO_FORMAT_ERROR, "INVALID_VIDEO", 400, { headers: NO_STORE });
   }
   const byteSize = raw.byteSize;
   if (typeof byteSize !== "number" || !Number.isInteger(byteSize) || byteSize < 1 || byteSize > SOCIAL_VIDEO_MAX_BYTES) {
-    return publicApiError("Videos can be up to 100 MB.", "VIDEO_TOO_LARGE", 400, { headers: NO_STORE });
+    return publicApiError(SOCIAL_VIDEO_SIZE_ERROR, "VIDEO_TOO_LARGE", 400, { headers: NO_STORE });
   }
   const key = `social-video-upload:${hashActor(access.actor.profileId)}`;
   if (await isLimited(key, key, 10, 60 * 60_000)) {

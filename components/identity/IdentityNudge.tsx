@@ -138,7 +138,7 @@ export default function IdentityNudge(): React.JSX.Element | null {
   // A blocking dialog owes a keyboard way out. Escape does what the dismiss
   // button does, including recording that the reader was asked. Called above
   // the early return so the hook order never changes.
-  useDismissOnEscape(canShow && Boolean(trigger), dismissAuthNudge);
+  useDismissOnEscape(canShow && Boolean(trigger), dismissAuthNudge, undefined, false, false, true);
   useFocusTrap(canShow && Boolean(trigger), dialogRef, "strict-modal");
 
   // Modal focus starts on its labelled dialog and returns to the exact control

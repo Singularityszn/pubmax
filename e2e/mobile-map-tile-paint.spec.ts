@@ -1,6 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
-import { ACCOUNTS, installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { expectMobileMapShellReady } from "./helpers/mobileMapShell";
 
 const VIEWPORT = { width: 390, height: 844 };
@@ -150,48 +149,10 @@ test.describe("mobile map tile paint", () => {
   test("390px bottom map controls do not overlap and stay visible", async ({ page }) => {
     test.setTimeout(120_000);
     await seedMap(page);
-    // The pill wears a stored Pal only for the signed-in account that owns it.
-    await installAuthDoubles(page);
-    await page.addInitScript((ownerId: string) => {
-      const now = "2026-01-01T00:00:00.000Z";
-      window.localStorage.setItem("pubmax_account_owner", ownerId);
-      window.localStorage.setItem(
-        "pubmax_pub_pal_v1",
-        JSON.stringify({
-          id: "pal-e2e",
-          ownerId,
-          name: "Ada",
-          adultAttestedAt: now,
-          appearance: {},
-          personality: {},
-          voice: {},
-          muted: false,
-          hidden: false,
-          proposalPreferences: {},
-          masteryPoints: 0,
-          createdAt: now,
-          updatedAt: now,
-        }),
-      );
-    }, ACCOUNTS.A.id);
-    // The map pill waits for the server's age rule; answer it for the stored Pal.
-    await page.route("**/api/pub-pal", (route) => route.request().method() === "GET"
-      ? route.fulfill({ json: { under18: false, adultOnFile: true, pal: {
-          id: "pal-e2e", ownerId: ACCOUNTS.A.id, name: "Ada", adultAttestedAt: "2026-01-01T00:00:00.000Z",
-          appearance: {}, personality: {}, voice: {}, muted: false, hidden: false, proposalPreferences: {},
-          masteryPoints: 0, createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z",
-        } } })
-      : route.fallback());
-    await seedSignedIn(page, "A");
 
     await page.goto("/map");
     await expectMobileMapShellReady(page, 45_000);
-    await expect(page.getByRole("button", { name: "Plan a pub crawl" })).toBeVisible();
     await expect(page.locator(".mapLoading")).toBeHidden({ timeout: 45_000 });
-    await expect(page.locator(".palSummon")).toBeVisible({ timeout: 15_000 });
-    // The Pal pill is the door to the Pal here, so the edge door stands down,
-    // and the floating create action left with the five-tab dock (1 Nov 2026).
-    await expect(page.locator(".mobileMapPalDoor")).toBeHidden();
     await expect(page.locator(".createFab")).toHaveCount(0);
 
     const boxes = await page.evaluate(() => {
@@ -210,14 +171,13 @@ test.describe("mobile map tile paint", () => {
         };
       };
       return [
-        read(".mobilePlanActivation", "plan activation"),
-        read(".palSummon", "Pub Pal pill"),
+        read(".exploreMapDock", "Explore dock"),
         read(".mobileMapLocateFab", "locate FAB"),
       ].filter(Boolean);
     });
 
     expect(boxes.map((box) => box!.name)).toEqual(
-      expect.arrayContaining(["plan activation", "Pub Pal pill", "locate FAB"]),
+      expect.arrayContaining(["Explore dock", "locate FAB"]),
     );
 
     for (const box of boxes) {
@@ -247,8 +207,7 @@ test.describe("mobile map tile paint", () => {
       const owner = await page.evaluate((point) => {
         const hit = document.elementFromPoint(point.x, point.y);
         if (!hit) return "nothing";
-        if (hit.closest(".mobilePlanActivation")) return "plan activation";
-        if (hit.closest(".palSummon")) return "Pub Pal pill";
+        if (hit.closest(".exploreMapDock")) return "Explore dock";
         if (hit.closest(".mobileMapLocateFab")) return "locate FAB";
         return hit.className || hit.tagName;
       }, centre);

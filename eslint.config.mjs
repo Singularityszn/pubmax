@@ -4,6 +4,8 @@ import tsParser from "@typescript-eslint/parser";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTypescript from "eslint-config-next/typescript";
 
+import { ENV_COVERAGE_FENCE_CONFIG } from "./lib/envCoverageLint.mjs";
+import { LINE_COUNT_BASELINE } from "./lib/lineCountBaseline.mjs";
 import { ACCOUNT_SURFACE_FENCE_CONFIG } from "./lib/accountSurfaceLint.mjs";
 import { AVATAR_EXCLUSION_FENCE_CONFIG, avatarExclusionFiles } from "./lib/avatarExclusionLint.mjs";
 import { OPERATOR_FACTS_FENCE_CONFIG } from "./lib/operatorFactsLint.mjs";
@@ -73,7 +75,33 @@ const PRICE_SOURCE_HREF_SYNTAX = [
   {
     selector:
       "JSXAttribute[name.name='href'] > JSXExpressionContainer :matches(JSXExpressionContainer > MemberExpression, ChainExpression > MemberExpression):matches([object.name='publisher'], [object.property.name='publisher'], [object.property.name='sourcedPrice'], [object.property.name='listed'])",
-    message: "Render a price publisher link with components/venue/PriceSourceName, or check it with safePriceSourceHref.",
+    message: "Check a price publisher link with safePriceSourceHref.",
+  },
+];
+
+// A typed-route call given a Route value names its type argument, so tsc
+// skips inferring it against every route. The inference cost about 2 s a call
+// and ran the full typecheck out of memory. A literal href keeps inference.
+const TYPED_ROUTE_SYNTAX = [
+  {
+    selector:
+      "JSXOpeningElement[name.name='Link']:not([typeArguments]) > JSXAttribute[name.name='href'] > JSXExpressionContainer > :not(Literal, TemplateLiteral, ObjectExpression)",
+    message: "Write <Link<string> href={route}>: the href is already a Route.",
+  },
+  {
+    selector:
+      "CallExpression:not([typeArguments])[callee.property.name=/^(push|replace|prefetch)$/][callee.object.name=/[Rr]outer$/] > .arguments:first-child:not(Literal, TemplateLiteral)",
+    message: "Write router.push<string>(route): the href is already a Route.",
+  },
+  {
+    selector:
+      "CallExpression:not([typeArguments])[callee.name=/^(redirect|permanentRedirect)$/] > .arguments:first-child:not(Literal, TemplateLiteral)",
+    message: "Write redirect<string>(route): the href is already a Route.",
+  },
+  {
+    selector:
+      "CallExpression:not([typeArguments])[callee.name=/^warm(Nav|Map)Route$/] > .arguments:nth-child(2):not(Literal, TemplateLiteral)",
+    message: "Write warmNavRoute<string>(router, route): the href is already a Route.",
   },
 ];
 
@@ -90,6 +118,7 @@ const eslintConfig = [
       "node_modules/**",
       "coverage/**",
       "public/data/**",
+      "types/database.ts",
       // Copied from the pinned MapLibre and ElevenLabs packages by `npm run dev` and `npm run build`.
       "public/vendor/maplibre/**",
       "public/vendor/elevenlabs/**",
@@ -103,6 +132,14 @@ const eslintConfig = [
   },
   ...nextVitals,
   ...nextTypescript,
+  {
+    files: ["**/*.{js,jsx,mjs,cjs,ts,tsx}"],
+    rules: { "max-lines": ["error", { max: 800 }] },
+  },
+  ...Object.entries(LINE_COUNT_BASELINE).map(([file, max]) => ({
+    files: [file.replace(/[\[\]*?{}!()]/g, "\\$&")],
+    rules: { "max-lines": ["error", { max }] },
+  })),
   {
     // eslint-plugin-react still auto-detects React via the removed ESLint 10
     // RuleContext.getFilename() API (jsx-eslint/eslint-plugin-react#3977). Pin
@@ -138,8 +175,7 @@ const eslintConfig = [
     // edit leaves behind when it lifts a statement out and does not read the
     // line back. Both are errors because warnings do not fail lint.
     // docs/CI_RUNBOOK.md owns the merge requirements.
-    // The matching export-list debris (`export { a, b,  }`) has no core rule,
-    // so __tests__/handWrittenSourceFence.test.ts scans for it instead.
+    // The matching export-list debris (`export { a, b,  }`) has no core rule.
     rules: {
       "no-empty": ["error", { allowEmptyCatch: true }],
       "no-extra-semi": "error",
@@ -156,13 +192,13 @@ const eslintConfig = [
       "proxy.ts",
     ],
     rules: {
-      "no-restricted-syntax": ["error", ...RETIRED_FLAG_SYNTAX],
+      "no-restricted-syntax": ["error", ...RETIRED_FLAG_SYNTAX, ...TYPED_ROUTE_SYNTAX],
     },
   },
   {
     files: ["app/**/*.{jsx,tsx}", "components/**/*.{jsx,tsx}"],
     rules: {
-      "no-restricted-syntax": ["error", ...RETIRED_FLAG_SYNTAX, ...PRICE_SOURCE_HREF_SYNTAX],
+      "no-restricted-syntax": ["error", ...RETIRED_FLAG_SYNTAX, ...TYPED_ROUTE_SYNTAX, ...PRICE_SOURCE_HREF_SYNTAX],
     },
   },
   {
@@ -174,6 +210,7 @@ const eslintConfig = [
       "no-restricted-syntax": [
         "error",
         ...RETIRED_FLAG_SYNTAX,
+        ...TYPED_ROUTE_SYNTAX,
         {
           selector:
             "CallExpression:matches([callee.name='join'], [callee.property.name='join'])[arguments.0.callee.property.name='cwd'] > .arguments:not(:first-child):not(Literal)",
@@ -182,8 +219,14 @@ const eslintConfig = [
       ],
     },
   },
+  {
+    // Schema-generated output grows with migrations, not hand-written module complexity.
+    files: ["types/database.ts"],
+    rules: { "max-lines": "off" },
+  },
   // The client router cache is only safe while no page reads the request's
   // credential and nothing calls router.refresh(). See lib/routerCacheFence.mjs.
+  ...ENV_COVERAGE_FENCE_CONFIG,
   ...ROUTER_CACHE_FENCE_CONFIG,
   ...AVATAR_EXCLUSION_FENCE_CONFIG,
   // One writer module per persisted lifecycle. See lib/statusWriterFence.mjs.

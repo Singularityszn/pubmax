@@ -1,13 +1,5 @@
 "use client";
 
-// Client plumbing for the board reader: the account-bound read, and the
-// confirmed rows sent one by one through the EXISTING community price write.
-//
-// The write is `postCommunityContribution`, the same call the venue sheet's
-// price card makes, so every confirmed row takes that route's identity gate,
-// bill check, rate limits, store and corroboration. The board photo is each
-// row's bill. Nothing here writes a price any other way.
-
 import { accountBoundFetch, type AccountAuthSnapshot } from "@/lib/accountBoundFetch";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import {
@@ -18,15 +10,15 @@ import {
   type BoardReadProposal,
 } from "@/lib/boardRead";
 import { validateCommunityPrice } from "@/lib/communityPrice";
-import { postCommunityContribution } from "@/lib/communityContributionClient";
+import type { BoardRowDraft } from "@/lib/menuScan";
+import type { MenuCheckReceipt } from "@/lib/menuCheck";
 import {
   readContributionGateStatus,
   type ContributionGateStatus,
 } from "@/lib/contributionGateStatus";
-import { discardBody } from "@/lib/responseBody";
 
 const READ_FAILED = "The Pal could not read that board. Try again.";
-const WRITE_FAILED = "Could not log that price right now.";
+const WRITE_FAILED = "Could not save the menu. Try again.";
 
 export type BoardReadResult =
   | ({ ok: true; photoSha256: string } & BoardRead)
@@ -82,77 +74,42 @@ export async function readBoard(
   return { ok: false, kind: "error", error: errorMessageFrom(body, READ_FAILED) };
 }
 
-/** One card as the drinker left it: their price and measure, ticked or not. */
-export type BoardRowDraft = BoardReadProposal & {
-  /** The price as typed, in pounds ("4.80"). */
-  priceGbp: string;
-  ticked: boolean;
-};
 
-export type BoardRowOutcome =
-  | { id: string; status: "logged" }
-  | { id: string; status: "refused"; error: string };
-
-export type BoardConfirmResult =
-  | { ok: true; outcomes: BoardRowOutcome[] }
-  | { ok: false; status: ContributionGateStatus; error: string; outcomes: BoardRowOutcome[] };
 
 export function boardRowDraft(proposal: BoardReadProposal): BoardRowDraft {
   return { ...proposal, priceGbp: boardPriceGbp(proposal.pricePence), ticked: true };
 }
 
-/**
- * Send each TICKED row, in order, through the community price write with the
- * board photo as its bill. One at a time on purpose: the write's own rate
- * limits count each one, and a gate answer (sign in again, finish your
- * profile) stops the rest rather than repeating the same refusal.
- */
 export async function confirmBoardRows(
-  auth: AccountAuthSnapshot,
-  venueId: string,
-  rows: readonly BoardRowDraft[],
-  bill: File,
-  post: typeof postCommunityContribution = postCommunityContribution,
-): Promise<BoardConfirmResult> {
-  const outcomes: BoardRowOutcome[] = [];
-  for (const row of rows) {
-    if (!row.ticked) continue;
-    const checked = validateCommunityPrice({
-      venueId,
-      drinkCategory: row.category,
-      priceGbp: row.priceGbp,
+  auth: AccountAuthSnapshot, venueId: string, rows: readonly BoardRowDraft[], photo: File, requestId: string,
+): Promise<
+  | { ok: true; receipt: MenuCheckReceipt }
+  | { ok: false; error: string; status?: ContributionGateStatus }
+> {
+  const lines = [];
+  for (const row of rows.filter((item) => item.ticked)) {
+    const price = validateCommunityPrice({ venueId, drinkCategory: row.category, priceGbp: row.priceGbp });
+    if (!price.ok) return { ok: false, error: price.error };
+    if (!row.name.trim()) return { ok: false, error: "Name each selected drink." };
+    lines.push({
+      name: row.name, category: row.category, measure: row.measure, measureLabel: row.measureLabel,
+      pricePence: Math.round(price.value.priceGbp * 100),
     });
-    if (!checked.ok) {
-      outcomes.push({ id: row.id, status: "refused", error: checked.error });
-      continue;
-    }
-    let res: Response;
-    try {
-      res = await post(
-        auth,
-        {
-          venueId,
-          drinkCategory: checked.value.drinkCategory,
-          priceGbp: checked.value.priceGbp,
-          measure: row.measure,
-          ...(row.measure === "other" && row.measureLabel ? { measureLabel: row.measureLabel } : {}),
-        },
-        { receiptPhoto: bill },
-      );
-    } catch {
-      outcomes.push({ id: row.id, status: "refused", error: offlineOrMessage(WRITE_FAILED) });
-      continue;
-    }
-    if (res.ok) {
-      discardBody(res);
-      outcomes.push({ id: row.id, status: "logged" });
-      continue;
-    }
-    const body = (await res.json().catch(() => ({}))) as ErrorBody;
-    const error = errorMessageFrom(body, WRITE_FAILED);
-    const status = readContributionGateStatus(body.status);
-    if (status) return { ok: false, status, error, outcomes };
-    outcomes.push({ id: row.id, status: "refused", error });
   }
-  return { ok: true, outcomes };
+  const form = new FormData();
+  form.set("kind", "menu-check");
+  form.set("venueId", venueId);
+  form.set("rows", JSON.stringify(lines));
+  form.set("menu_photo", photo);
+  form.set("clientRequestId", requestId);
+  try {
+    const response = await accountBoundFetch(auth, "/api/price-submit", { method: "POST", body: form });
+    const body = await response.json();
+    if (response.ok && typeof body.id === "string" && typeof body.checkedAt === "string" && Number.isFinite(Date.parse(body.checkedAt))) {
+      return { ok: true, receipt: { id: body.id, checkedAt: body.checkedAt } };
+    }
+    return { ok: false, status: readContributionGateStatus(body.status) ?? undefined, error: errorMessageFrom(body, WRITE_FAILED) };
+  } catch {
+    return { ok: false, error: offlineOrMessage(WRITE_FAILED) };
+  }
 }

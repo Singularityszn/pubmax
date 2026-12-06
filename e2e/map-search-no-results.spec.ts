@@ -49,7 +49,7 @@ async function openMapSearch(page: Page, width: number) {
   });
   await page.locator(".mapLoading").waitFor({ state: "hidden", timeout: 45_000 }).catch(() => {});
   const search = page
-    .locator('#mapSearchInput, #mobileMapSearchInput, input[type="search"][aria-label="Search pubs"]')
+    .locator("#mapSearchInput, #mobileMapSearchInput")
     .first();
   if (width < 768) {
     // The phone top bar paints its search toggle from server HTML, so a lone
@@ -59,11 +59,29 @@ async function openMapSearch(page: Page, width: number) {
       if (!(await search.isVisible())) await open.click();
       await expect(search).toBeVisible({ timeout: 1_000 });
     }).toPass({ timeout: 20_000 });
+    await expect(page.getByRole("button", { name: "Search pubs or areas", exact: true })).not.toBeVisible();
   }
   await expect(search).toBeVisible({ timeout: 20_000 });
   await search.click();
   return search;
 }
+
+test("opening London search works without the hydrated map", async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS[0]);
+  await page.route(/\/_next\/static\/chunks\/.*\.js(?:\?|$)/, (route) => route.abort());
+
+  await page.goto("/map", { waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: "Search pubs or areas", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Search London pubs" });
+  const search = dialog.getByRole("searchbox");
+
+  await expect(search).toBeFocused();
+  await search.fill("Ice Wharf");
+  await expect(dialog.getByRole("link", { name: /Ice Wharf/i })).toHaveAttribute(
+    "href",
+    /^\/map\?sel=venue-[a-z0-9]+$/,
+  );
+});
 
 for (const viewport of VIEWPORTS) {
   test(`${viewport.name} miss stays visible, announces once, stays private, and keeps keyboard recovery`, async ({ page }) => {

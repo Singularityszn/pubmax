@@ -1,3 +1,4 @@
+import { cleanupPerfAccounts } from "./helpers/perfRealAuth";
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
@@ -69,6 +70,8 @@ const budgets = PERFORMANCE_BUDGETS;
 // measured runs, the median, and a spread warning when the samples sat further
 // apart than the tracked width. Re-running the whole sweep is not a second
 // opinion, it is a second draw.
+test.afterEach(async () => { await cleanupPerfAccounts(); });
+
 test.describe.configure({ retries: 0 });
 
 // The whole sweep in one test: the server is shared, so the routes must be

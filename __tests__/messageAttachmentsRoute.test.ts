@@ -74,6 +74,7 @@ import {
 } from "@/app/api/messages/[id]/route";
 import { GET as GET_PHOTO } from "@/app/api/messages/[id]/photo/[messageId]/route";
 import { messagePhotoServingKey, messagePhotoStagingKey } from "@/lib/messageAttachments";
+import { changeGroupDetails, readGroupPhoto } from "@/lib/messageGroupDetails.server";
 import type { MessagePhotoStorage } from "@/lib/messagePhotoMedia.server";
 import {
   __setMessagePhotoRouteDepsForTest,
@@ -81,10 +82,9 @@ import {
 import {
   __setMessagePhotoServeRouteDepsForTest,
 } from "@/lib/messagePhotoServeRoute.server";
-import { __resetMemoryMessages } from "@/lib/messagesStore";
+import { __resetMemoryMessages, memoryMessagesStore } from "@/lib/messagesStore";
 import { __resetMemoryProfiles, __seedMemoryOwnedProfile } from "@/lib/profileStore";
 // Messaging asks the one adult gate, so every seeded account has answered it.
-import { memoryAdultSelfAssertionStore } from "@/lib/adultSelfAssertionStore";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import { treatEveryoneAsMates } from "@/__tests__/helpers/messageMates";
 
@@ -153,12 +153,10 @@ function memoryStorage(): MessagePhotoStorage & {
 }
 
 function deps(
-  decision: "approved" | "needs_review" = "approved",
   storage = memoryStorage(),
 ): ReturnType<typeof memoryStorage> {
   __setMessagePhotoRouteDepsForTest({
     storage,
-    moderation: () => ({ moderate: async () => ({ decision }) }),
   });
   // The serve route reads the SAME fake bucket, so the journey under test runs
   // upload and read over one store rather than a stubbed download.
@@ -233,7 +231,7 @@ beforeEach(() => {
   // A conversation is opened WITH somebody, so every handle here has to exist
   // and be owned by the account that signs in as it.
   for (const handle of ["ken", "sam", "mallory"]) {
-    __seedMemoryOwnedProfile(handle, `user-${handle}`); void memoryAdultSelfAssertionStore.record(`user-${handle}`);
+    __seedMemoryOwnedProfile(handle, `user-${handle}`);
   }
 });
 
@@ -305,55 +303,70 @@ describe("sending a photo", () => {
     expect(stored!.includes(Buffer.from("FAKE-GPS-LAT", "binary"))).toBe(false);
   });
 
-  it("leaves nothing behind when the scan REFUSES, and says so", async () => {
-    const id = await openConversation();
-    const storage = deps("needs_review");
-    asUser("user-ken");
-
-    const res = await postPhoto(id, await jpeg(), { handle: "ken", body: "look at this" });
-    expect(res.status).toBe(400);
-    expect((await res.json()).code).toBe("PHOTO_REFUSED");
-    expect(storage.keys()).toEqual([]);
-
-    const thread = await (await getThread(id, "ken")).json();
-    expect(thread.messages).toEqual([]);
-  });
-
-  it("still sends when the scan could not RUN (the scan is advisory)", async () => {
+  it("stores nothing for a conversation the sender is not in", async () => {
     const id = await openConversation();
     const storage = deps();
-    __setMessagePhotoRouteDepsForTest({
-      storage,
-      moderation: () => {
-        throw new Error("no provider key");
-      },
-    });
-    asUser("user-ken");
-
-    const res = await postPhoto(id, await jpeg(), { handle: "ken", body: "" });
-    expect(res.status).toBe(201);
-    expect(storage.keys()).toHaveLength(1);
-  });
-
-  it("spends no scan on a conversation the sender is not in", async () => {
-    const id = await openConversation();
-    const storage = deps();
-    let scans = 0;
-    __setMessagePhotoRouteDepsForTest({
-      storage,
-      moderation: () => ({
-        moderate: async () => {
-          scans += 1;
-          return { decision: "approved" as const };
-        },
-      }),
-    });
     asUser("user-mallory");
 
     const res = await postPhoto(id, await jpeg(), { handle: "mallory", body: "" });
     expect(res.status).toBe(404);
-    expect(scans).toBe(0);
     expect(storage.keys()).toEqual([]);
+  });
+});
+
+describe("group chat details", () => {
+  async function openGroup() {
+    const opened = await memoryMessagesStore.openGroupConversation("ken", ["ken", "sam", "mallory"], "Friday");
+    if (opened.status !== "opened") throw new Error("Could not open the group");
+    return opened.conversationId;
+  }
+
+  it("returns the new title to members and refuses a rename after leaving", async () => {
+    const id = await openGroup();
+    asUser("user-sam");
+    expect((await postJson(id, { action: "rename-group", handle: "sam", title: " Saturday " })).status).toBe(200);
+    const thread = await getThread(id, "sam");
+    expect(await thread.json()).toMatchObject({
+      conversation: { title: "Saturday" },
+      messages: [{ groupEvent: true, body: "@sam renamed the group to “Saturday”." }],
+    });
+    await memoryMessagesStore.leaveGroupConversation(id, "sam");
+    expect((await postJson(id, { action: "rename-group", handle: "sam", title: "Sunday" })).status).toBe(404);
+    expect((await getThread(id, "sam")).status).toBe(404);
+  });
+
+  it("keeps refused photos private and serves only the current square photo to live members", async () => {
+    const id = await openGroup();
+    const storage = memoryStorage();
+    const store = memoryMessagesStore;
+    const upload = { conversationId: id, store, handle: "sam", userId: "user-sam", body: { action: "set-group-photo" }, photo: await jpegWithFakeGps() };
+    const download = async (key: string) => {
+      const result = await storage.readBack(key);
+      return result.ok ? result.image : null;
+    };
+    const routeDeps = { storage };
+    expect((await changeGroupDetails(upload, routeDeps)).status).toBe(200);
+    const first = (await store.membership(id))?.photoGeneration;
+    if (!first) throw new Error("Missing group photo generation");
+    const reader = { conversationId: id, store, handle: "ken" };
+    const served = await readGroupPhoto(reader, first, download);
+    expect(served.status).toBe(200);
+    expect(served.headers.get("cache-control")).toBe("private, no-store");
+    const metadata = await sharp(Buffer.from(await served.arrayBuffer())).metadata();
+    expect(metadata).toMatchObject({ width: 512, height: 512 });
+    expect(metadata.exif).toBeUndefined();
+    expect((await readGroupPhoto({ ...reader, handle: "stranger" }, first, download)).status).toBe(404);
+
+    expect((await changeGroupDetails(upload, routeDeps)).status).toBe(200);
+    const replacement = (await store.membership(id))?.photoGeneration;
+    if (!replacement) throw new Error("Missing replacement group photo");
+    expect(replacement).not.toBe(first);
+    expect((await readGroupPhoto(reader, first, download)).status).toBe(404);
+    await store.leaveGroupConversation(id, "ken");
+    expect((await readGroupPhoto(reader, replacement, download)).status).toBe(404);
+    expect((await changeGroupDetails({ ...upload, body: { action: "remove-group-photo" }, photo: null }, routeDeps)).status).toBe(200);
+    expect((await store.membership(id))?.photoGeneration).toBeUndefined();
+    expect((await store.listMessages(id, "sam"))?.at(-1)?.body).toBe("@sam removed the group photo.");
   });
 });
 

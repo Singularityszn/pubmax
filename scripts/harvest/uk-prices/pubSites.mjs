@@ -3,7 +3,7 @@
 // testable without starting a crawl.
 
 import { isHarvestableOperatorUrl } from "../../../lib/harvest/sourcePolicy.ts";
-import { isLikelyMenuUrl } from "../../../lib/harvest/ukPriceCrawl.ts";
+import { isLikelyMenuUrl, pageMayPriceThisPub } from "../../../lib/harvest/ukPriceCrawl.ts";
 
 /**
  * A social or listing page is not a pub's own site: it is a third party with its
@@ -38,6 +38,39 @@ export function permittedPubSite(website) {
   const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
   if (THIRD_PARTY_SITE_HOSTS.test(host)) return null;
   return { url, host, origin: parsed.origin };
+}
+
+/** Seed menu tags when the snapshot assigns that site to exactly one pub. */
+export function seedOsmMenuTags(hosts, chunks) {
+  const tags = new Map();
+  for (const { elements } of chunks) {
+    for (const element of elements ?? []) {
+      const menu = element.tags?.["website:menu"];
+      if (element.tags?.amenity !== "pub" || typeof menu !== "string" || !menu.trim()) continue;
+      const id = `${element.type}/${element.id}`;
+      const values = tags.get(id) ?? new Set();
+      values.add(menu.trim());
+      tags.set(id, values);
+    }
+  }
+
+  const seededHosts = new Set();
+  for (const entry of hosts) {
+    if (entry.pubs.length !== 1) continue;
+    const [pub] = entry.pubs;
+    const menus = tags.get(pub.osmId);
+    if (menus?.size !== 1) continue;
+    const [menu] = menus;
+    if (!/^https?:\/\//i.test(menu)) continue;
+    const site = permittedPubSite(menu);
+    if (site?.host !== entry.host || !pageMayPriceThisPub(site.url, pub, 1)) continue;
+    const url = new URL(site.url);
+    url.hash = "";
+    if (url.href === new URL(entry.origin).href) continue;
+    entry.osmMenuUrl = url.href;
+    seededHosts.add(entry.host);
+  }
+  return { taggedPubs: tags.size, seededHosts };
 }
 
 /**

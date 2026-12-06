@@ -1,11 +1,11 @@
 import Link from "next/link";
-import PriceSourceName from "@/components/venue/PriceSourceName";
+
 import { useEffect, useState } from "react";
 
 import PriceBadge from "@/components/PriceBadge";
 import OpenTableCard from "@/components/social/OpenTableCard";
 import Kicker from "@/components/ui/kicker";
-import { formatObservedDate } from "@/lib/dataFreshness";
+
 import type { FeaturedOpenTableResult } from "@/lib/featuredOpenTable.server";
 import { formatGbp } from "@/lib/formatGbp";
 import type { SocialAlternatives } from "@/lib/socialAlternatives";
@@ -46,11 +46,13 @@ export default function SocialLondonEmpty({
   }, []);
   return (
     <div className="socialLondonEmpty">
-      {crawlRead === "preview" ? null : openTable?.status === "upcoming" ? <OpenTableCard table={openTable.table} /> : crawlRead !== "empty" ? (
+      {crawlRead === "preview" ? null : openTable?.status === "upcoming" ? <OpenTableCard table={openTable.table} /> : (
         <section className="socialOpenTable" aria-labelledby="social-open-table">
           <Kicker>Open crawls</Kicker>
           <h2 id="social-open-table">Find a crawl to join</h2>
-          <p>Meet other pub-goers on a night out.</p>
+          <p>{crawlRead === "empty"
+            ? "No open crawls this week. Browse a route or start your own."
+            : "Meet other pub-goers on a night out."}</p>
           {crawlRead === "unavailable" ? (
             <p className="socialAlternativeMeta">We couldn&apos;t check open crawls just now.</p>
           ) : null}
@@ -59,20 +61,17 @@ export default function SocialLondonEmpty({
           ) : null}
           <Link className="socialOpenTableAction" prefetch={false} href="/crawls">Explore open crawls</Link>
         </section>
-      ) : null}
+      )}
       <section aria-labelledby="social-empty-prices">
         <h2 id="social-empty-prices">Latest pint prices we hold</h2>
         {alternatives.prices.length ? <ul className="socialAlternativeList">
           {alternatives.prices.map((price) => <li key={price.venueId}>
-            <Link prefetch={false} href={price.href}>{price.name}</Link>
+            <Link<string> prefetch={false} href={price.href}>{price.name}</Link>
             <span className="socialAlternativeMeta">
               {price.drink}, {price.serving}{" · "}
               <PriceBadge variant="current" band={null}>{formatGbp(price.priceGbp)}</PriceBadge>
             </span>
-            <span className="socialAlternativeSource">
-              Listed by <PriceSourceName label={price.publisher.label} url={price.publisher.url} />
-              {", read "}<time dateTime={price.observedOn}>{formatObservedDate(new Date(`${price.observedOn}T12:00:00Z`))}</time>.
-            </span>
+
           </li>)}
         </ul> : <p className="socialAlternativeMeta">
           {alternatives.priceRead === "unavailable"

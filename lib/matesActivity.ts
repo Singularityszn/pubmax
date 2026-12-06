@@ -19,6 +19,7 @@ export type MatesActivityPint = {
   /** The price as the mate logged it, or null for a drop with no price. */
   priceGbp: number | null;
   priceEvidence?: PriceEvidence;
+  verifiedContributor?: true;
   /** When the drop was logged (ISO). */
   loggedAt: string;
 };
@@ -33,17 +34,6 @@ export type MatesActivityChallenge = {
 
 export type MatesActivityItem = MatesActivityPint | MatesActivityChallenge;
 export type MatesActivityAnswer = { items: MatesActivityItem[] };
-
-const BILL_LINE: Record<PriceEvidence, string> = {
-  receipt: "Checked against the bill",
-  unchecked: "Not checked yet",
-};
-
-/** What the price's own record says about it, or null when it says nothing. */
-export function matesActivityBillLine(item: Pick<MatesActivityPint, "priceGbp" | "priceEvidence">): string | null {
-  if (item.priceGbp === null || !item.priceEvidence) return null;
-  return BILL_LINE[item.priceEvidence];
-}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -89,6 +79,7 @@ export function parseMatesActivity(body: unknown): MatesActivityItem[] | null {
       ...(typeof row.measureLabel === "string" && row.measureLabel ? { measureLabel: row.measureLabel } : {}),
       priceGbp: row.priceGbp as number | null,
       ...(priceEvidence ? { priceEvidence } : {}),
+      ...(row.verifiedContributor === true ? { verifiedContributor: true } : {}),
       loggedAt: row.loggedAt,
     });
   }

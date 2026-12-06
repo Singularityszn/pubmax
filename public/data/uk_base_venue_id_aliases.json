@@ -153,6 +153,12 @@
       "lat": 51.36327,
       "lng": -2.03103
     },
+    "venue-uk-n1946864088": {
+      "name": "The Heartlands Club",
+      "area": "United Kingdom",
+      "lat": 52.49993,
+      "lng": -1.86219
+    },
     "venue-uk-n3724522895": {
       "name": "The Horseshoe",
       "area": "81, George Street, Ayr, KA8 0AQ",
@@ -200,6 +206,12 @@
       "area": "56, Main Street, Derby, DE65 6LP",
       "lat": 52.8849,
       "lng": -1.59995
+    },
+    "venue-uk-w76209793": {
+      "name": "New Aston Social Club",
+      "area": "Aston Hall Road, Birmingham, B6 7JU",
+      "lat": 52.50703,
+      "lng": -1.87567
     }
   }
 }

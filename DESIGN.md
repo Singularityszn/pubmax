@@ -187,7 +187,7 @@ Tactile and decisive — Plan actions read louder than chrome.
 ### Inputs / Fields
 
 - **Style:** Raised surface, soft line border, 8px radius.
-- **Focus:** Coral accent ring (`--brass`).
+- **Focus:** Use the [shared focus guidance](docs/DESIGN_SYSTEM.md#tabs).
 
 ### Navigation
 

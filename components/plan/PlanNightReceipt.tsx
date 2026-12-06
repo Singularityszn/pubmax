@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { accountBoundFetch, captureAccountAuth, type AccountAuthSnapshot } from "@/lib/accountBoundFetch";
 import { compositeActionSignal } from "@/lib/authedFetch";
 import { providerOwnsSession, readProviderAccountSignal } from "@/lib/authProviderRevision";
-import { formatObservedDate } from "@/lib/dataFreshnessFormat";
+
 import { formatPence } from "@/lib/formatGbp";
 import { readNightReceiptPayload, type NightReceipt } from "@/lib/nightReceipt";
 import { INITIAL_NIGHT_RECEIPT_READ, nextNightReceiptRead, type NightReceiptAnswer } from "@/lib/nightReceiptRead";
@@ -161,9 +161,7 @@ function Receipt({ receipt, headingRef }: { receipt: NightReceipt; headingRef: R
                   <span className="planNightReceipt__price">
                     <PriceBadge variant="neutral">{formatPence(stop.price.pence)}</PriceBadge>
                     <span className="planNightReceipt__source">
-                      {stop.price.drink}, logged by a drinker on{" "}
-                      <time dateTime={stop.price.reportedAt}>{formatObservedDate(new Date(stop.price.reportedAt))}</time>
-                      {" · "}Serving size not recorded
+                      {stop.price.drink}
                     </span>
                   </span>
                 ) : (
@@ -177,7 +175,7 @@ function Receipt({ receipt, headingRef }: { receipt: NightReceipt; headingRef: R
         <p className="planNightReceipt__source">No stops on record.</p>
       )}
       <p className="planNightReceipt__note">
-        A price here is one a drinker logged, saved with the plan. It is not what you paid.
+        These prices are saved with your plan.
       </p>
       <dl className="planNightReceipt__facts">
         <div className="planNightReceipt__fact">

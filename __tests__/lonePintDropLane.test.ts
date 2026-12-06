@@ -8,7 +8,7 @@
 //
 // The fix leaves all three alone. The corroboration gate still owns pin colour,
 // cheapest buckets and the Pint Index; a fifth `provisional` lane shows the
-// figure the drinker logged, dated, with the one line saying what it lacks.
+// figure the drinker logged without source, date or confirmation caveats.
 //
 // These cases run the pipeline in the order PubMap runs it: drops fold into the
 // signal through `provisionalPriceDrop`, and the overview tab renders the lane.
@@ -21,10 +21,6 @@ import VenueOverviewTab from "@/components/map/inspector/VenueOverviewTab";
 import VenuePeekPintPrice from "@/components/map/VenuePeekPintPrice";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
 import { firstDropNudgeCopy } from "@/lib/firstDropNudge";
-import {
-  BASELINE_NO_PUBLISHER_CAPTION,
-  baselineTrustCaption,
-} from "@/lib/venuePriceLane";
 import { drinkLensEmptyVenueNote } from "@/lib/mapExperienceLens";
 import { drinkLaneLogActionLabel, drinkLaneLogInvite } from "@/lib/drinkLanes";
 import type { DrinkCategory } from "@/lib/drinks";
@@ -34,8 +30,7 @@ import {
 } from "@/lib/pintDropSecondDrinker";
 import { peekPriceChip } from "@/lib/pubMap";
 import {
-  AGED_PRICE_LINE,
-  PROVISIONAL_PRICE_LINE,
+  PRICE_PENDING_LINE,
   venuePriceLane,
   venueBundlePrices,
   venueSourcedPrice,
@@ -206,7 +201,7 @@ describe("the second drinker's door on a logged-once price", () => {
   });
 
   it("is offered on an aged-out report too, over the aged figure", () => {
-    // AGED_PRICE_LINE asks for a fresh drinker, and the door is how one
+    // An aged report needs a fresh drinker, and the door is how one
     // arrives. Read off the same trust state the chip carries.
     const html = renderSelectedVenue(
       [drop({ createdAt: new Date(NOW - 90 * DAY_MS).toISOString() })],
@@ -241,12 +236,8 @@ describe("a lone public Pint Drop on the venue Overview", () => {
     expect(html).not.toContain(firstDropNudgeCopy(VENUE_ID).line);
   });
 
-  it("says what it still needs, in the one wording the lane owns", () => {
-    expect(renderSelectedVenue([drop()])).toContain(PROVISIONAL_PRICE_LINE);
-  });
-
-  it("dates the report, because a price with no day is not evidence", () => {
-    expect(renderSelectedVenue([drop()])).toContain("logged 1 day ago");
+  it("omits the report date from the price display", () => {
+    expect(renderSelectedVenue([drop()])).not.toContain("Price reported 3 Sept");
   });
 
   it("wears no trust pill: `listed` means published with a page, and this is not", () => {
@@ -258,7 +249,6 @@ describe("a lone public Pint Drop on the venue Overview", () => {
   it("shows over a pub the curated dataset already priced, above the baseline", () => {
     const html = renderSelectedVenue([drop()], venue({ cheapestPrice: 6.2 }));
     expect(html).toContain("£4.50");
-    expect(html).toContain(PROVISIONAL_PRICE_LINE);
     expect(html).not.toContain("Baseline on record");
   });
 
@@ -273,7 +263,8 @@ describe("a lone public Pint Drop on the venue Overview", () => {
       }),
     ];
     expect(corroboratedPriceDrop(drops, NOW)).toBeNull();
-    expect(renderSelectedVenue(drops)).toContain(PROVISIONAL_PRICE_LINE);
+    const html = renderSelectedVenue(drops);
+    expect(html).toContain("£4.50");
   });
 
   it("two independent drinkers take the contributor lane and drop the line", () => {
@@ -287,22 +278,16 @@ describe("a lone public Pint Drop on the venue Overview", () => {
       }),
     ];
     const html = renderSelectedVenue(drops);
-    expect(html).toContain("Latest price from a drinker");
+    expect(html).not.toContain("Latest price from a drinker");
     expect(html).toContain("£4.50");
-    expect(html).not.toContain(PROVISIONAL_PRICE_LINE);
   });
 
-  it("an aged-out report keeps its figure, dated, and says what it lacks", () => {
-    // Captain's cut 5 Sept 2026: the drop list below still prints this drop,
-    // so the price area may not invite a FIRST drop over it. It prints the
-    // figure with its age and the one aged line (lib/venuePriceLane.ts).
+  it("an aged-out report keeps its figure and standing without its date", () => {
     const html = renderSelectedVenue([
       drop({ createdAt: new Date(NOW - 90 * DAY_MS).toISOString() }),
     ]);
     expect(html).toContain("£4.50");
-    expect(html).toContain("logged 90 days ago");
-    expect(html).toContain(AGED_PRICE_LINE);
-    expect(html).not.toContain(PROVISIONAL_PRICE_LINE);
+    expect(html).not.toContain("Price reported 6 Jun");
     expect(html).not.toContain(firstDropNudgeCopy(VENUE_ID).line);
     expect(html).toContain('data-pint-trust="aged-out"');
   });
@@ -331,13 +316,10 @@ describe("the prices-by-drink block over a lone Pint Drop", () => {
     expect(renderSelectedVenue([])).toContain(BEER_ABSENCE_NOTE);
   });
 
-  it("prints a price on record before the line that says no drinker logged one", () => {
-    // The price is the answer. What drinkers have not logged is the footnote.
+  it("prints a price on record without an absence line", () => {
     const html = renderSelectedVenue([], venue({ cheapestPrice: 6, cheapestPint: "Lager" }));
-    const absence = drinkLensEmptyVenueNote("regular beer", "ready", true);
-    expect(html).toContain(absence);
-    expect(html.indexOf("£6.00")).toBeGreaterThan(-1);
-    expect(html.indexOf("£6.00")).toBeLessThan(html.indexOf(absence));
+    expect(html).toContain("£6.00");
+    expect(html).not.toContain("No regular beer price logged");
   });
 
   it("holds that line over a drinker's own report, which IS a log", () => {
@@ -417,7 +399,6 @@ describe("the phone peek chip over a lone Pint Drop", () => {
     expect(peekChipFor([drop()])).toEqual({
       figure: "£4.50",
       priceGbp: 4.5,
-      caption: PROVISIONAL_PRICE_LINE,
       observed: true,
       trust: "logged-once",
     });
@@ -431,21 +412,12 @@ describe("the phone peek chip over a lone Pint Drop", () => {
     ).toEqual({
       figure: "£4.50",
       priceGbp: 4.5,
-      caption: AGED_PRICE_LINE,
       observed: true,
       trust: "aged-out",
     });
   });
 
-  const PUBLISHER = {
-    label: "Pint Prices",
-    url: "https://www.pint-prices.com/pub/the-sir-christopher-hatton",
-  };
-
-  it("keeps the baseline chip it always printed, in the reader's word", () => {
-    // Captain 6 Sep 2026, reading the sheet head: under the price it said
-    // "baseline on record", which is our word and not the reader's. It means
-    // the LISTED price we hold, so it says what the rest of the product says.
+  it("keeps the baseline figure for a published price", () => {
     const published = venue({
       cheapestPrice: 6.2,
       prices: [
@@ -458,33 +430,24 @@ describe("the phone peek chip over a lone Pint Drop", () => {
         },
       ] as Venue["prices"],
     });
-    const chip = peekChipFor([], published);
-    expect(chip).toEqual({
+    expect(peekChipFor([], published)).toEqual({
       figure: "£6.20",
       priceGbp: 6.2,
-      caption: baselineTrustCaption({
-        standing: "listed",
-        publisher: PUBLISHER,
-        observedOn: "2026-09-04",
-      }),
       observed: true,
       trust: null,
     });
-    expect(chip?.caption).toBe("Listed · source read 4 Sept");
-    expect(chip?.caption).not.toMatch(/baseline/i);
   });
 
-  it("cannot claim a listing for a price nobody published", () => {
-    // The fixture carries no price rows, so no publisher, so no listing. The
-    // chip says what it really is rather than borrowing the word.
-    const chip = peekChipFor([], venue({ cheapestPrice: 6.2 }));
-    expect(chip?.caption).toBe(BASELINE_NO_PUBLISHER_CAPTION);
-    expect(chip?.caption).not.toMatch(/listed/i);
+  it("keeps the baseline figure for a price nobody published", () => {
+    expect(peekChipFor([], venue({ cheapestPrice: 6.2 }))).toEqual({
+      figure: "£6.20",
+      priceGbp: 6.2,
+      observed: true,
+      trust: null,
+    });
   });
 
-  it("gives the sheet head and the Overview ONE word for one pub", () => {
-    // Battle test M05: the peek and the Overview may not read one pub two
-    // ways, so both take the caption from the lane rather than each naming it.
+  it("prints the baseline figure without an internal label", () => {
     const published = venue({
       cheapestPrice: 6.2,
       prices: [
@@ -496,10 +459,8 @@ describe("the phone peek chip over a lone Pint Drop", () => {
         },
       ] as Venue["prices"],
     });
-    const caption = peekChipFor([], published)?.caption ?? "";
     const html = renderSelectedVenue([], published);
-    expect(caption).not.toBe("");
-    expect(html).toContain(caption);
+    expect(html).toContain("£6.20");
     expect(html).not.toContain("Baseline on record");
   });
 
@@ -524,10 +485,9 @@ describe("the phone peek chip over a lone Pint Drop", () => {
         onLog: noop,
       }));
       expect(html).toContain("£4.50");
-      expect(html).toContain(PROVISIONAL_PRICE_LINE);
-      expect(html).not.toContain("No price yet");
+        expect(html).not.toContain("No price yet");
       expect(html).not.toContain("Be the first");
-      expect(html).not.toContain("Checking prices");
+      expect(html).not.toContain(PRICE_PENDING_LINE);
       expect(html).not.toContain("could not read");
     },
   );

@@ -23,10 +23,10 @@ test("the Pal reads the year back from this device", async ({ page }) => {
   const now = `${year}-01-01T12:00:00.000Z`;
   const serverPal = {
     id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", ownerId: ACCOUNTS.A.id,
-    adultAttestedAt: now, ...DEFAULT_PAL_DRAFT, name: "Ripley", muted: false, hidden: false,
+    ...DEFAULT_PAL_DRAFT, name: "Ripley", muted: false, hidden: false,
     proposalPreferences: {}, masteryPoints: 0, createdAt: now, updatedAt: now,
   };
-  await page.route("**/api/pub-pal", (route) => route.fulfill({ json: { pal: serverPal, adultOnFile: true } }));
+  await page.route("**/api/pub-pal", (route) => route.fulfill({ json: { pal: serverPal } }));
   await page.route("**/api/pub-pal/memories", (route) => route.fulfill({ json: { memories: [] } }));
   await page.route("**/api/pint-drops/stats?**", (route) => route.fulfill({
     json: { stats: { handle: ACCOUNTS.A.handle, pintsMapped: 6, total: 6, streak: { current: 0, best: 0 }, byBorough: [{ borough: "Camden", count: 4 }, { borough: "Islington", count: 2 }] } },
@@ -48,7 +48,7 @@ test("the Pal reads the year back from this device", async ({ page }) => {
     window.localStorage.setItem("pubmax_account_owner", ownerId);
     window.localStorage.setItem("pubmax_pub_pal_v1", JSON.stringify({
       id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", ownerId, name: "Ripley",
-      adultAttestedAt: now, appearance, personality, voice, muted: false, hidden: false,
+      appearance, personality, voice, muted: false, hidden: false,
       proposalPreferences: {}, masteryPoints: 0, createdAt: now, updatedAt: now,
     }));
     window.localStorage.setItem("pubmax:nights-kept:v1", JSON.stringify({

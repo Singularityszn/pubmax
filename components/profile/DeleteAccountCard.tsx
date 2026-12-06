@@ -84,7 +84,7 @@ export default function DeleteAccountCard(): React.JSX.Element | null {
       // artifacts even if the sign-out itself stumbles. Land on the front door
       // either way rather than on a profile for an account that has left.
       try {
-        await signOut("account");
+        await signOut("deleted-account");
       } finally {
         router.replace("/");
       }

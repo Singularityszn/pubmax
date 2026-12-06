@@ -23,10 +23,13 @@ import {
 } from "@/lib/drinks";
 import { cleanVenueId } from "@/lib/cleanVenueId";
 import { DAY_MS } from "@/lib/dayMs";
+import { reportedPriceDate } from "@/lib/trustPill";
 import { formatGbp } from "@/lib/formatGbp";
 import { londonDayKey } from "@/lib/pintContributions";
 import { priceBandBucket, type PriceBandArea } from "@/lib/priceBand";
 import { PRICE_AUTHORITY_MAX_AGE_MS } from "@/lib/priceAuthorityWindow";
+import type { Venue } from "@/lib/venues";
+import { venueHasRecordedPint, type ZonePintIndex } from "@/lib/zones";
 
 /**
  * Plausible-price envelope for a UK drink, in GBP. Below the floor is a
@@ -99,6 +102,12 @@ export type CommunityPrice = {
   submittedAt: number;
   /** Always "community" - the provenance lane this price lives in. */
   source: "community";
+  /** Set by the server only when this observation belongs to an account. */
+  accountVerified?: true;
+  /** Set only on the client's optimistic entry until the server answers for it. */
+  pending?: true;
+  /** On a pending entry: the confirmed row it covers, which the map keeps reading. */
+  confirmed?: CommunityPrice;
   /**
    * How many INDEPENDENT submitters agree with this figure, counting the one
    * who logged it - so a lone report is 1. Derived on the read path from the
@@ -373,10 +382,8 @@ export function bestCorroboratedRow<T extends CommunityPriceAgreementRow>(
 }
 
 /**
- * THE gate. A community price drives the map - pin colour, list rows, cheapest
- * buckets - only when it is both corroborated and inside the age window. The
- * pub's own sheet deliberately does NOT consult this: it shows every submission,
- * dated, and explains its standing with `communityTrustNote` below.
+ * A corroborated community price drives the map inside the age window.
+ * `mapPintOf` also admits an account report for a venue with no recorded price.
  */
 export function drivesMap(
   price: Pick<CommunityPrice, "corroborations" | "submittedAt">,
@@ -405,6 +412,48 @@ export function mapCandidateOf(price: CommunityPrice): CommunityPrice {
     source: "community",
     corroborations: candidate.corroborations,
   };
+}
+
+export type RecordedPriceFields = Pick<
+  Venue,
+  "id" | "cheapestPrice" | "priceSource" | "priceObservedAt" | "hasRecordedPrice" | "fairPint" | "oldListedPrice"
+>;
+
+/**
+ * True when the venue is known to have no recorded, listed or contributed
+ * price, only an estimate. An unknown bundle read answers false.
+ */
+export function canReplaceEstimate(
+  venue: RecordedPriceFields,
+  contributorPrice: number | null | undefined,
+  zoneIndex?: Pick<ZonePintIndex, "recordedPintVenueIds"> | null,
+): boolean {
+  return venue.cheapestPrice === null && venueHasRecordedPint(venue, zoneIndex) === false &&
+    !venue.priceSource && !venue.priceObservedAt && !venue.fairPint && !venue.oldListedPrice && contributorPrice == null;
+}
+
+/** An in-window pint report that the server tied to a signed-in account. */
+export function isAccountPint(
+  price: Pick<CommunityPrice, "drinkCategory" | "accountVerified" | "submittedAt">,
+  now: number = Date.now(),
+): boolean {
+  return price.drinkCategory === "beer" && price.accountVerified === true && isWithinMaxAge(price, now);
+}
+
+/**
+ * The pint figure the map paints from a venue's freshest beer row, or null.
+ * A corroborated candidate always wins. Otherwise the freshest account report
+ * paints, but only where the venue has nothing but an estimate.
+ */
+export function mapPintOf(
+  price: CommunityPrice,
+  replacesEstimate: () => boolean,
+  now: number = Date.now(),
+): CommunityPrice | null {
+  if (price.drinkCategory !== "beer") return null;
+  const candidate = mapCandidateOf(price);
+  if (drivesMap(candidate, now)) return candidate;
+  return isAccountPint(price, now) && replacesEstimate() ? price : null;
 }
 
 /**
@@ -442,6 +491,14 @@ export function freshestPintPrice(
   return freshestCommunityPrice(rows?.filter((row) => row.drinkCategory === "beer"));
 }
 
+/** The beer row the map reads: a pending entry stands aside for the confirmed row it covers. */
+export function confirmedPintPrice(
+  rows: readonly CommunityPrice[] | undefined,
+): CommunityPrice | null {
+  const pint = freshestPintPrice(rows);
+  return pint?.pending ? (pint.confirmed ?? null) : pint;
+}
+
 /**
  * The freshest pint per venue, as one map - what the map's pins carry.
  *
@@ -457,7 +514,7 @@ export function freshestPintByVenue(
 ): Map<string, CommunityPrice> {
   const freshest = new Map<string, CommunityPrice>();
   for (const [venueId, rows] of byVenueId) {
-    const top = freshestPintPrice(rows);
+    const top = confirmedPintPrice(rows);
     if (top) freshest.set(venueId, top);
   }
   if (previous && previous.size === freshest.size) {
@@ -505,18 +562,24 @@ export function priceBucket(price: number | null, area?: PriceBandArea): number 
  *   - the category's map candidate is NOT already driving the map. A pub whose
  *     confirmed £4.20 is on the pin is not provisional just because someone has
  *     since logged a lone disagreeing figure - the map is stamped, and the
- *     sheet is where that disagreement is read.
+ *     sheet is where that disagreement is read;
+ *   - the report is not an account pint at a venue that takes one, because
+ *     `mapPintOf` paints that report as the pin's price;
+ *   - the server has answered for it. Until then its account and count are
+ *     unknown, so it can neither paint nor mark.
  */
 export function marksMapProvisionally(
   price: Pick<
     CommunityPrice,
-    "drinkCategory" | "corroborations" | "submittedAt" | "mapCandidate"
+    "drinkCategory" | "corroborations" | "submittedAt" | "mapCandidate" | "accountVerified" | "pending"
   >,
   now: number = Date.now(),
+  replacesEstimate: () => boolean = () => false,
 ): boolean {
-  if (price.drinkCategory !== "beer") return false;
+  if (price.drinkCategory !== "beer" || price.pending) return false;
   if (!isWithinMaxAge(price, now)) return false;
-  return !mapCandidateDrivesMap(price, now);
+  if (mapCandidateDrivesMap(price, now)) return false;
+  return !(isAccountPint(price, now) && replacesEstimate());
 }
 
 /**
@@ -527,7 +590,8 @@ export function marksMapProvisionally(
  *   - only beer can restamp (pins and list rows are pint-priced surfaces);
  *   - the figure must BE the category's map candidate, not merely corroborated
  *     (a corroborated £4.20 stays on the map while your £9.00 waits);
- *   - the candidate must pass both map gates; and
+ *   - the candidate must pass both map gates, or be the freshest account
+ *     report on a venue with only an estimate (`mapPintOf`); and
  *   - a Pint Drop we know is newer outranks it in the merge, so it outranks
  *     the claim here too. An unknown drop age reads as "no newer drop", the
  *     same reading mergeCommunityPriceSignals takes.
@@ -536,12 +600,11 @@ export function paintsMap(
   price: CommunityPrice,
   pintDropAt?: number | null,
   now: number = Date.now(),
+  replacesEstimate = false,
 ): boolean {
-  if (price.drinkCategory !== "beer") return false;
-  const candidate = mapCandidateOf(price);
-  if (pennies(candidate.priceGbp) !== pennies(price.priceGbp)) return false;
-  if (!drivesMap(candidate, now)) return false;
-  if (typeof pintDropAt === "number" && pintDropAt > candidate.submittedAt) return false;
+  const painted = mapPintOf(price, () => replacesEstimate, now);
+  if (!painted || pennies(painted.priceGbp) !== pennies(price.priceGbp)) return false;
+  if (typeof pintDropAt === "number" && pintDropAt > painted.submittedAt) return false;
   return true;
 }
 
@@ -564,88 +627,33 @@ export type CommunityPriceMapReach = "paint" | "mark" | "page";
 
 /**
  * The pre-submit promise about a category's REACH, kept per category and per
- * surface so the note can never promise more than the pin behind it can pay:
- * beer restamps the default pint map on a curated pin; other map-lens drinks
- * colour the map only under their own drink lens once corroborated; submit-only
- * non-lens categories (today: `other`) stay on the pub's page.
+ * surface so the note can never promise more than the pin behind it can pay.
+ * A map-lens drink on a curated pin adds no sentence; a base pin, a pinless
+ * surface and submit-only non-lens categories (today: `other`) say the price
+ * stays on the pub's page.
  */
 export function communityReachNote(
   category: DrinkCategory,
   reach: CommunityPriceMapReach = "paint",
 ): string {
   if (category === "beer") {
-    if (reach === "paint") {
-      return "It moves the map once a second drinker reports a similar price.";
-    }
+    if (reach === "paint") return "";
     if (reach === "mark") {
-      return "It marks this pub's pin straight away. A second drinker reporting a similar price confirms the figure here.";
+      return "It marks this pub's pin straight away.";
     }
     return "It stays on this pub's page.";
   }
   if (isMapLensDrinkCategory(category)) {
-    // A curated pin can wear this category under its drink lens. A base pin
-    // never earns colour (and the UK base layer is suspended while a lens owns
-    // the map), and a pinless surface has nowhere to paint, so both stay page-only.
-    if (reach === "paint") {
-      const lens = CATEGORY_META[category].label.toLocaleLowerCase("en-GB");
-      return `It colours the map under the ${lens} lens once a second drinker reports a similar price.`;
-    }
-    return "It stays on this pub's page.";
+    return reach === "paint" ? "" : "It stays on this pub's page.";
   }
   return "The map prices pints, so it stays on this pub's page.";
 }
 
 /**
- * The sheet's honest one-liner about a price that is showing but not driving
- * the map, or "" when it needs no explanation. Sentence case per the
- * caps-are-stamps rule (DESIGN.md) - this is prose, not a stamp. Per-category
- * for the same honesty reason as `communityReachNote`: a wine or cocktail row
- * must not imply a map move that no amount of confirmation can deliver.
- *
- * `reach` is the surface's answer to "what can this pub's pin actually do with
- * a community price?". Curated map pins use the default. A base pin passes
- * "mark", so the note may name the mark it really draws but never the pin
- * colour it can never draw; a surface with no pin passes "page".
- */
-export function communityTrustNote(
-  price: Pick<
-    CommunityPrice,
-    "corroborations" | "submittedAt" | "drinkCategory" | "mapCandidate"
-  >,
-  now: number = Date.now(),
-  reach: CommunityPriceMapReach = "paint",
-): string {
-  const beer = price.drinkCategory === "beer";
-  const paints = beer && reach === "paint";
-  const marks = beer && reach !== "page";
-  if (!isWithinMaxAge(price, now)) {
-    // Only a pin that paints has a price on record to hand the map back to.
-    return paints
-      ? "Over 30 days old, so the map is back on the price on record."
-      : "Over 30 days old. This records that night, not tonight's price.";
-  }
-  if (!isCorroborated(price)) {
-    // A pint report that has earned the provisional mark says where that mark
-    // is, because the reader can go and look at it. One that has NOT - because
-    // a corroborated figure is already painting the pin - must not claim it.
-    if (!marks || !marksMapProvisionally(price, now)) {
-      return paints
-        ? "Awaiting confirmation. The map stays on the confirmed price until a second drinker reports a similar one."
-        : "Awaiting confirmation. A second report can back it up.";
-    }
-    return paints
-      ? "Marked on the map as unconfirmed. It moves the map once a second drinker reports a similar price."
-      : "Marked on the map as unconfirmed. A second drinker reporting a similar price confirms the figure here.";
-  }
-  return "";
-}
-
-/**
- * The provisional mark in one short line, for surfaces with no room for the
- * sheet's full standing note (the map hover card). Same fact, same voice.
+ * The provisional mark in one short line, for the map hover card.
  */
 export const COMMUNITY_PROVISIONAL_SHORT_NOTE =
-  "One report so far. It needs a second to move the map.";
+  "A Pint Drop at this pub.";
 
 /**
  * The dated half of the restamp: "today" / "yesterday" / "3 Jul". Deliberately
@@ -676,6 +684,6 @@ export function formatPriceDay(submittedAt: number, now: number = Date.now()): s
  * can never word the same fact differently.
  */
 export function communityStampLabel(submittedAt: number, now: number = Date.now()): string {
-  const day = formatPriceDay(submittedAt, now);
-  return day ? `${day} · community` : "community";
+  const reported = reportedPriceDate(submittedAt, now);
+  return reported ? `${reported} · community` : "community";
 }

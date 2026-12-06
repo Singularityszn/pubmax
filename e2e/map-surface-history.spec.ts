@@ -336,10 +336,10 @@ test.describe("one Map surface history owner", () => {
       }
       const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
       await expect(sheet).toBeVisible();
-      const plan = page.locator(".mobileTabBar").getByRole("link", { name: "Plan", exact: true });
-      await plan.click();
-      await expect(page).toHaveURL(/\/plan(?:\?|$)/);
-      await expect(page.locator(".mobileTabBar").getByRole("link", { name: "Plan", exact: true })).toHaveAttribute("aria-current", "page");
+      const tonight = page.locator(".mobileTabBar").getByRole("link", { name: "Vibes", exact: true });
+      await tonight.click();
+      await expect(page).toHaveURL(/\/tonight(?:\?|$)/);
+      await expect(page.locator(".mobileTabBar").getByRole("link", { name: "Vibes", exact: true })).toHaveAttribute("aria-current", "page");
       await page.goBack();
       await expect(page).toHaveURL(/\/map(?:\?|$)/);
       await expect(page.locator(".mobileSheetPortal")).toHaveCount(0);
@@ -352,7 +352,7 @@ test.describe("one Map surface history owner", () => {
       await expectMobileMapShellReady(page, 60_000);
       await expect(page.locator(".mobileSheetPortal")).toHaveCount(0);
       await page.goForward();
-      await expect(page).toHaveURL(/\/plan(?:\?|$)/);
+      await expect(page).toHaveURL(/\/tonight(?:\?|$)/);
     });
   }
 
@@ -364,7 +364,7 @@ test.describe("one Map surface history owner", () => {
     await expect(page.locator('.mobileSheetPortal[data-sheet-kind="venue"]')).toBeVisible();
     // Both clicks precede popstate, so the second tab replaces the pending destination.
     await page.locator(".mobileTabBar").evaluate(bar => {
-      (bar.querySelector('a[href="/plan"]') as HTMLElement).click();
+      (bar.querySelector('a[href="/tonight"]') as HTMLElement).click();
       (bar.querySelector('a[href="/social"]') as HTMLElement).click();
     });
     await expect(page).toHaveURL(/\/social(?:\?|$)/);
@@ -391,8 +391,8 @@ test.describe("one Map surface history owner", () => {
       await expect(page.locator(".mobileSheetPortal")).toHaveCount(0);
       await expect.poll(() => page.evaluate(() => window.history.state?.pubmaxMapSurface?.aboveRoot)).toBe(0);
       await page.screenshot({ path: info.outputPath("root-before-tab.png") });
-      await page.locator(".mobileTabBar").getByRole("link", { name: "Plan", exact: true }).click();
-      await expect(page).toHaveURL(/\/plan(?:\?|$)/);
+      await page.locator(".mobileTabBar").getByRole("link", { name: "Vibes", exact: true }).click();
+      await expect(page).toHaveURL(/\/tonight(?:\?|$)/);
       await page.goBack();
       await expectMobileMapShellReady(page);
       await expect(page.locator(".mobileSheetPortal")).toHaveCount(0);
@@ -519,6 +519,28 @@ test.describe("one Map surface history owner", () => {
     await expect(heldStops).toHaveCount(stopIds.length);
     await heldStops.first().getByRole("button").first().click({ noWaitAfter: true });
     await expectSoleDrawer(page, "venue");
+  });
+
+  test("the visible venue sheet handle supports both a tap and a drag", async ({ page }) => {
+    await prepareMap(page, PHONE);
+    await openMap(page, "/map?sel=venue-xjf3n0");
+    const sheet = page.locator(".mobileSharedSheet");
+    const expand = sheet.getByRole("button", { name: "Expand sheet" });
+    const collapse = sheet.getByRole("button", { name: "Collapse sheet" });
+    await expand.click();
+    await collapse.click();
+    await expect(sheet).toHaveAttribute("data-sheet-motion", "idle");
+    const grip = await sheet.locator(".mobileSharedSheetGrab").boundingBox();
+    if (!grip) throw new Error("Venue sheet grab handle is missing");
+    const x = grip.x + grip.width / 2;
+    const y = grip.y + grip.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y - 180, { steps: 8 });
+    await expect(sheet).toHaveAttribute("data-sheet-motion", "dragging");
+    await page.mouse.up();
+    await expect(collapse).toBeVisible();
+    await expect(sheet).toHaveAttribute("data-sheet-motion", "idle");
   });
 
   test("phone fling-dismiss leaves venue sheet for Map", async ({ page }) => {

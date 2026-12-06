@@ -20,6 +20,7 @@ import { displayHandle } from "@/lib/handleDisplay";
 import { clampOgText } from "@/lib/ogCardText";
 import { loadOpenCrawlShareCard } from "@/lib/openCrawlShareCard.server";
 import {
+  formatOpenCrawlShareSpendBand,
   openCrawlShareAreaLine,
   openCrawlShareDescription,
   openCrawlSharePlacesLine,
@@ -41,13 +42,25 @@ const CARD: OpenCrawlShareCard = {
 };
 
 describe("open crawl link preview words", () => {
+  it.each([
+    { minGbp: 4.5, maxGbp: 6.2, expected: "£4.50–£6.20 per pint" },
+    { minGbp: 4.5, maxGbp: 4.5, expected: "£4.50 per pint" },
+  ])("formats a crawl price band without its internal evidence: $expected", ({ minGbp, maxGbp, expected }) => {
+    expect(formatOpenCrawlShareSpendBand({
+      minGbp,
+      maxGbp,
+      observedOn: "2026-11-03",
+      sourceKind: "listed",
+    })).toBe(expected);
+  });
+
   it("titles the link with the night and the host's public handle", () => {
     expect(openCrawlShareTitle(CARD)).toBe("Thursday in Soho · open crawl hosted by @scouthost");
   });
 
   it("describes day, time, area, meeting pub, places left and price band", () => {
     expect(openCrawlShareDescription(CARD)).toBe(
-      "Thu 12 Nov, 19:00 in Piccadilly & Soho. Meet at The Blue Posts. 5 places left. £4.50–£6.20 per pint, listed prices seen 3 Nov 2026.",
+      "Thu 12 Nov, 19:00 in Piccadilly & Soho. Meet at The Blue Posts. 5 places left. £4.50–£6.20 per pint.",
     );
   });
 
@@ -121,7 +134,8 @@ describe("open crawl share image text", () => {
     expect(lines).toContain("Meet at The Blue Posts");
     expect(lines).toContain("Thu 12 Nov, 19:00");
     expect(lines).toContain("5 places left");
-    expect(lines).toContain("£4.50–£6.20 per pint, listed prices seen 3 Nov 2026");
+    expect(lines).toContain("£4.50–£6.20 per pint");
+    expect(lines.join(" ")).not.toMatch(/seen|3 Nov 2026|2026-11-03/);
   });
 
   it("dates the band in page, Open Graph and Twitter descriptions", async () => {
@@ -138,7 +152,8 @@ describe("open crawl share image text", () => {
       searchParams: Promise.resolve({}),
     });
     for (const description of [metadata.description, metadata.openGraph?.description, metadata.twitter?.description]) {
-      expect(description).toContain("£4.50–£6.20 per pint, listed prices seen 3 Nov 2026");
+      expect(description).toContain("£4.50–£6.20 per pint");
+      expect(description).not.toMatch(/seen|3 Nov 2026|2026-11-03/);
     }
   });
 

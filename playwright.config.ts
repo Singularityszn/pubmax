@@ -1,5 +1,7 @@
 import { randomBytes } from "node:crypto";
-import { isAbsolute, resolve } from "node:path";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { isAbsolute, join, resolve } from "node:path";
 import { loadEnvConfig } from "@next/env";
 import { defineConfig, devices } from "@playwright/test";
 
@@ -31,6 +33,16 @@ const DISPOSABLE_DEV_SERVER = DISPOSABLE_PLAN_DB && process.env.PW_DEV_SERVER ==
 const DISPOSABLE_SUPABASE_URL = process.env.PW_DISPOSABLE_SUPABASE_URL;
 const DISPOSABLE_SERVICE_ROLE_KEY = process.env.PW_DISPOSABLE_SERVICE_ROLE_KEY;
 const DISPOSABLE_PLAN_AUTH = process.env.PW_DISPOSABLE_PLAN_AUTH === "1";
+const DISPOSABLE_PERF_AB = process.env.PUBMAX_PERF_AB === "1" && [
+  process.env.PUBMAX_PERF_AB_BRANCH_URL, process.env.PUBMAX_PERF_AB_BASE_URL,
+].every((value) => {
+  if (!value) return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" && ["localhost", "127.0.0.1"].includes(url.hostname) &&
+      url.pathname === "/" && !url.search && !url.hash && !url.username && !url.password;
+  } catch { return false; }
+});
 const DISPOSABLE_PUBLISHABLE_KEY = process.env.PW_DISPOSABLE_PUBLISHABLE_KEY;
 if (DISPOSABLE_PLAN_AUTH && (!DISPOSABLE_PLAN_DB || !DISPOSABLE_PUBLISHABLE_KEY)) {
   throw new Error("Real Plan authentication requires the disposable database and its public key.");
@@ -39,7 +51,7 @@ if (DISPOSABLE_PLAN_DB) {
   const url = DISPOSABLE_SUPABASE_URL && new URL(DISPOSABLE_SUPABASE_URL);
   if (!url || url.protocol !== "http:" || url.hostname !== "127.0.0.1" ||
     url.pathname !== "/" || url.search || url.hash || url.username || url.password ||
-    !DISPOSABLE_SERVICE_ROLE_KEY || !SKIP_KEYLESS_WEBSERVER || SKIP_WEBSERVER ||
+    !DISPOSABLE_SERVICE_ROLE_KEY || !SKIP_KEYLESS_WEBSERVER || (SKIP_WEBSERVER && !DISPOSABLE_PERF_AB) ||
     process.env.PW_SCREENSHOTS || process.env.PUBMAX_E2E_LOGIN === "1") {
     throw new Error("Disposable Plan browser needs loopback PostgREST, a private service key, and its owned Playwright server only.");
   }
@@ -74,9 +86,21 @@ const E2E_TRACKED_OUTPUTS_ALLOWLIST =
 // trusted Plan claims never use that storage escape hatch. Give each Playwright
 // invocation a fresh process-only signing key shared by its build/start shell.
 // webServer.env keeps both values out of the command string and process argv.
+// Playwright loads this config again in each worker. A worker reuses its run's
+// key, so the cookies it signs verify on the server that run started.
+function workerRunKey(): string | undefined {
+  return process.env.TEST_WORKER_INDEX === undefined ? undefined : process.env.PUBMAX_E2E_SOCIAL_SIGNING_SECRET;
+}
 const E2E_PLAN_SIGNING_SECRET = DISPOSABLE_PLAN_AUTH
   ? process.env.PW_DISPOSABLE_PLAN_SIGNING_SECRET ?? ""
-  : randomBytes(32).toString("base64url");
+  : process.env.PW_E2E_SOCIAL_SIGNING_SECRET ?? workerRunKey() ?? randomBytes(32).toString("base64url");
+process.env.PUBMAX_E2E_SOCIAL_SIGNING_SECRET = E2E_PLAN_SIGNING_SECRET; // gitleaks:allow
+const inheritedProfileDirectory = process.env.PUBMAX_E2E_SOCIAL_PROFILE_DIR;
+const E2E_SOCIAL_PROFILE_DIR = inheritedProfileDirectory ?? mkdtempSync(join(tmpdir(), "pubmax-social-profile-"));
+process.env.PUBMAX_E2E_SOCIAL_PROFILE_DIR = E2E_SOCIAL_PROFILE_DIR;
+if (!inheritedProfileDirectory) {
+  process.once("exit", () => rmSync(E2E_SOCIAL_PROFILE_DIR, { recursive: true, force: true }));
+}
 if (DISPOSABLE_PLAN_AUTH && Buffer.byteLength(E2E_PLAN_SIGNING_SECRET, "utf8") < 32) {
   throw new Error("Disposable Plan authentication requires one run-owned signing key.");
 }
@@ -162,6 +186,8 @@ export const E2E_SERVER_ENV = {
   PUBMAX_E2E_RATE_LIMIT_MAX: E2E_RATE_LIMIT_MAX,
   PUBMAX_E2E_LOGIN: "0",
   PUBMAX_E2E_KEYLESS: DISPOSABLE_PLAN_DB ? "0" : "1",
+  PUBMAX_E2E_SOCIAL_FIXTURE: DISPOSABLE_PLAN_DB ? "0" : "1",
+  PUBMAX_E2E_SOCIAL_PROFILE_DIR: E2E_SOCIAL_PROFILE_DIR,
   // Auth regressions may opt into the real public Supabase project.
   // Keep these as pass-throughs: browser tests must not fake auth over
   // the wire, and ordinary keyless runs remain network-independent.
@@ -276,12 +302,12 @@ export default defineConfig({
     ...(DISPOSABLE_PLAN_SHORTLIST ? [
       {
         name: "webkit-shortlist",
-        testMatch: ["**/plan-shortlist.spec.ts", "**/plan-shortlist-disposable.spec.ts"],
+        testMatch: ["**/plan-shortlist-journey-disposable.spec.ts", "**/plan-shortlist-disposable.spec.ts"],
         use: { ...devices["iPhone 13"], viewport: { width: 390, height: 844 }, serviceWorkers: "block" as const },
       },
       {
         name: "chromium-shortlist",
-        testMatch: ["**/plan-shortlist.spec.ts", "**/plan-shortlist-disposable.spec.ts"],
+        testMatch: ["**/plan-shortlist-journey-disposable.spec.ts", "**/plan-shortlist-disposable.spec.ts"],
         use: { ...devices["Pixel 7"], serviceWorkers: "block" as const },
       },
     ] : []),
@@ -296,8 +322,9 @@ export default defineConfig({
         // The production smoke suite drives a deployed site, never this
         // build. playwright.prod-smoke.config.ts owns it.
         "**/prod-smoke/**",
+        "**/reliability/**",
         "**/screenshots.spec.ts",
-        ...(DISPOSABLE_PLAN_DB ? [] : ["**/plan-selected-drink-disposable.spec.ts", "**/plan-shortlist-disposable.spec.ts"]),
+        ...(DISPOSABLE_PLAN_DB ? [] : ["**/plan-selected-drink-disposable.spec.ts", "**/plan-shortlist-disposable.spec.ts", "**/plan-shortlist-journey-disposable.spec.ts"]),
         "**/price-contribution-auth.spec.ts",
         "**/price-contribution-entry.spec.ts",
         // Keyless-shape composer submit: runs only against the keyless build,
@@ -305,6 +332,7 @@ export default defineConfig({
         "**/spill-composer-keyless.spec.ts",
         "**/ui-ux-battle-test-keyless.spec.ts",
         "**/map-gl.spec.ts",
+        "**/map-price-zoom.spec.ts",
         "**/christmas-walk.spec.ts",
         "**/map-gestures.spec.ts",
         "**/map-short-walk-framing.spec.ts",
@@ -385,8 +413,8 @@ export default defineConfig({
     ...(WEBKIT_MESSAGES
       ? [{
           name: "webkit-messages",
-          testMatch: ["**/messages-thread.spec.ts"],
-          grep: /thread keyboard geometry|keyboard up/,
+          testMatch: ["**/messages-thread.spec.ts", "**/messages-group-details.spec.ts"],
+          grep: /thread keyboard geometry|keyboard up|edits group details/,
           use: { ...devices["iPhone 14"], serviceWorkers: "block" as const },
         }]
       : []),
@@ -459,6 +487,7 @@ export default defineConfig({
       // a real WebGL2 context (SwiftShader), so both run here.
       testMatch: [
         "**/map-gl.spec.ts",
+        "**/map-price-zoom.spec.ts",
         "**/christmas-walk.spec.ts",
         // A plain map that stays mounted draws the walk a locked plan links to.
         "**/map-crawl-spa-handoff.spec.ts",
@@ -592,7 +621,7 @@ export default defineConfig({
         // fresh process-only signing key via env so it stays out of the command argv.
         env: CHROMIUM_SERVER_ENV,
         url: BASE_URL,
-        reuseExistingServer: !DISPOSABLE_PLAN_DB && !process.env.CI && !SCREENSHOT_RUN,
+        reuseExistingServer: false,
         // Production build can take a while cold; give it room in CI.
         timeout: DISPOSABLE_PLAN_SHORTLIST ? 1_200_000 : 600_000,
         stdout: "pipe",
@@ -605,7 +634,7 @@ export default defineConfig({
             command: buildThenStart(`npm run start -- --port ${KEYLESS_PORT}`),
             env: KEYLESS_SERVER_ENV,
             url: KEYLESS_BASE_URL,
-            reuseExistingServer: !process.env.CI,
+            reuseExistingServer: false,
             timeout: 600_000,
             stdout: "pipe" as const,
             stderr: "pipe" as const,

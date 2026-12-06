@@ -153,9 +153,9 @@ async function servingKey(
   if (!state.objectKey && !state.generation && !state.moderationState) {
     return { refusal: "image_absent" };
   }
+  if (state.generation && state.generation !== generation) return { refusal: "generation_mismatch" };
   if (state.moderationState !== "approved") return { refusal: "moderation_not_approved" };
   if (!state.objectKey || !state.generation) return { refusal: "object_key_unexpected" };
-  if (state.generation !== generation) return { refusal: "generation_mismatch" };
   if (!isProfileImageServingKey(slot, profile.id, generation, state.objectKey)) {
     return { refusal: "object_key_unexpected" };
   }
@@ -217,14 +217,6 @@ export async function handleProfileImageServe(
 
   const resolved = await servingKey(profile, slot, gen);
   let objectKey = "objectKey" in resolved ? resolved.objectKey : null;
-  // The row holds ONE generation, and a cover rotation holds up to five. So a
-  // generation the row does not name is asked of the list before it is refused.
-  // ONLY those two refusals may ask: every other one is a DECISION about this
-  // profile's images rather than a fact about which generation was asked for,
-  // and a decision must be terminal. A moderator hide used to fall through to
-  // the rotation - whose own row the admin lane never touches - and the hidden
-  // bytes kept serving 200. `moderation_not_approved` is checked BEFORE the
-  // generation, so refusing here takes covers 2-5 down with cover 1.
   if (!objectKey && deps.extraServingKey && "refusal" in resolved && mayAskRotation(resolved.refusal)) {
     objectKey = await deps.extraServingKey(id, gen);
   }
@@ -244,12 +236,20 @@ export async function handleProfileImageServe(
     return notFound(slot, "object_unreadable", { profileId: id, generation: gen });
   }
 
+  return profileImageResponse(downloaded,
+    slot === "cover" ? PROFILE_COVER_SERVE_CACHE_CONTROL : PROFILE_IMAGE_SERVE_CACHE_CONTROL,
+  );
+}
+
+export function profileImageResponse(
+  downloaded: NonNullable<Awaited<ReturnType<typeof downloadProfileImageObject>>>,
+  cacheControl: string,
+): Response {
   return new Response(new Uint8Array(downloaded.bytes), {
     status: 200,
     headers: {
       "Content-Type": downloaded.contentType,
-      "Cache-Control":
-        slot === "cover" ? PROFILE_COVER_SERVE_CACHE_CONTROL : PROFILE_IMAGE_SERVE_CACHE_CONTROL,
+      "Cache-Control": cacheControl,
     },
   });
 }

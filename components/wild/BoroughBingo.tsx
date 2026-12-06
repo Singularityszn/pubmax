@@ -30,7 +30,7 @@ export default function BoroughBingo({ been }: { been: readonly BeenVenue[] }) {
       <ul className="boroughBingoPreviewGrid">
         {squares.map((square) => (
           <li key={square.borough} className={`boroughBingoPreviewSquare boroughBingoPreviewSquare--${square.kind}`}>
-            {square.kind === "visited" ? <Link prefetch={false} href={venueMapUrl(square.venueId)}>{square.borough}<span>{square.venueName || "View pub"}</span></Link> : <><span>{square.borough}</span>{square.kind === "free" ? <small>Free square</small> : null}</>}
+            {square.kind === "visited" ? <Link<string> prefetch={false} href={venueMapUrl(square.venueId)}>{square.borough}<span>{square.venueName || "View pub"}</span></Link> : <><span>{square.borough}</span>{square.kind === "free" ? <small>Free square</small> : null}</>}
           </li>
         ))}
       </ul>

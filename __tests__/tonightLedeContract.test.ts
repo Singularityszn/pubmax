@@ -181,7 +181,7 @@ describe("tonight lede contract", () => {
     );
 
     expect(lede).toBe(
-      "Pub quizzes from sourced listings. Open a listed venue on the map.",
+      "Pub quizzes. Open a listed venue on the map.",
     );
     expect(lede).not.toContain("deals");
     expect(lede).not.toContain("events");

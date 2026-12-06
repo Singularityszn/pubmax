@@ -2,8 +2,8 @@
 
 import { useClientReady } from "@/lib/useClientReady";
 
-// SiteNav "More" overflow. Secondary destinations that are
-// not in the primary Map/Tonight/Plan/Social/You row. Social is a primary tab
+// SiteNav "More" overflow. navigationModel.ts owns primary destinations.
+// Social is a primary tab
 // (captain, 16 Oct 2026), so it is never repeated here.
 // Link and action items share one implementation. Esc closes; ArrowUp/Down
 // move focus.
@@ -40,7 +40,7 @@ import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import { usePublicWallContent } from "@/lib/usePublicWallContent";
 import { FOCUS_TRAP_EXEMPT_ATTRIBUTE } from "@/lib/useFocusTrap";
 
-export const SITE_NAV_MORE_LINKS: readonly SiteNavMoreLinkItem[] = [
+const SITE_NAV_MORE_LINKS: readonly SiteNavMoreLinkItem[] = [
   { href: "/wall", label: "Photos", description: "Pints, pubs and London in photos" },
   { href: "/near", label: "Near", description: "Find priced pubs close to you" },
   { href: "/guides", label: "Guides", description: "Pub of the week, short guides and famous pubs" },
@@ -282,7 +282,7 @@ export default function SiteNavMore({
               if (item.href) {
                 const active = navPathMatches(pathname, item.match ?? [item.href]);
                 return (
-                <Link
+                <Link<string>
                   // Share a Moment's href is recomputed once the client is
                   // ready; keying by it would remount the focused item and
                   // drop the press it was about to take. Identity is the item.
@@ -307,7 +307,7 @@ export default function SiteNavMore({
                   onNavigate={(event) => {
                     if (!includeUtilities || item.label !== "Share a Moment") return;
                     event.preventDefault();
-                    router.push(momentHref(returnToFromLocation(window.location, pathname)));
+                    router.push<string>(momentHref(returnToFromLocation(window.location, pathname)));
                   }}
                 >
                   {contents}

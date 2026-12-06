@@ -21,6 +21,7 @@
 import { PROFILE_IMAGE_SLOT_SPECS } from "@/lib/profileImageSlots";
 import { regularNightBoardObjectPrefix } from "@/lib/regularNightReports";
 import { venueSubmissionObjectPrefix } from "@/lib/venueSubmissions";
+import { socialVideoDerivedKeys, socialVideoSourceUploadId } from "@/lib/socialPostVideos";
 
 /** The Storage API removes at most this many objects in one call. */
 export const STORAGE_REMOVE_BATCH = 1000;
@@ -66,6 +67,7 @@ export function ownedObjectFolders(input: {
 }): string[] {
   const folders: string[] = [];
   if (input.profileId) {
+    folders.push(`social-video/${input.profileId}/videos`);
     for (const slot of Object.values(PROFILE_IMAGE_SLOT_SPECS)) {
       folders.push(`${slot.prefix}/${input.profileId}`);
     }
@@ -103,6 +105,15 @@ export function ownedObjectKeysFromRows(
     const trimmed = typeof key === "string" ? key.trim() : "";
     if (!trimmed) continue;
     out.add(trimmed);
+    if (/^social-video\/[a-f0-9-]{36}\/(?:[a-f0-9-]{36}\/)?clip\.mp4$/.test(trimmed)) {
+      out.add(trimmed.replace(/clip\.mp4$/, "poster.jpg"));
+    }
+    const videoUploadId = socialVideoSourceUploadId(trimmed);
+    if (videoUploadId) {
+      const { clip, poster } = socialVideoDerivedKeys(videoUploadId);
+      out.add(clip);
+      out.add(poster);
+    }
     const twin = stagingTwinOf(trimmed);
     if (twin) out.add(twin);
   }

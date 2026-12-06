@@ -46,6 +46,7 @@ const LEGACY_CONVERSATION = "d3000000-0000-4000-8000-000000000224";
 const LEGACY_MESSAGE = "d2000000-0000-4000-8000-000000000224";
 const UNFLAGGED = "f3000000-0000-4000-8000-000000000223";
 const PHOTO_POST = "f4000000-0000-4000-8000-000000000224";
+const VIDEO_POST = "f4000000-0000-4000-8000-000000000225";
 const MEDIA = "f5000000-0000-4000-8000-000000000224";
 const COMMENT = "fc000000-0000-4000-8000-000000000224";
 const OTHER_COMMENT = "fc100000-0000-4000-8000-000000000224";
@@ -100,7 +101,7 @@ function seed(): void {
     update public.private_social_accounts set ownership_state='active' where id='${TARGET_ACCOUNT}';
     update public.messages set flagged_at=null, flagged_by=null where id='${UNFLAGGED}';
     update public.messages set flagged_at=now()-interval '1 hour', flagged_by='reporter' where id='${FLAGGED}';
-    update public.social_posts set body='' where id='${PHOTO_POST}';
+    update public.social_posts set body='' where id in ('${PHOTO_POST}','${VIDEO_POST}');
   `);
 }
 
@@ -129,12 +130,14 @@ beforeAll(async () => {
       values ('${MEDIA}','${GENERATION}','${TARGET_PROFILE}','${PHOTO_KEY}',repeat('a',64),800,1000,100,'approved');
     insert into public.social_posts(id,author_profile_id,author_handle,kind,visibility,body,comment_policy,moderation_state,photo_media_id,photo_alt_text,moderated_at)
       values ('${PHOTO_POST}','${TARGET_PROFILE}','targetted','standard','friends','','open','approved','${MEDIA}','Reported photo',now());
+    insert into public.social_posts(id,author_profile_id,author_handle,kind,visibility,body,comment_policy,moderation_state,has_video,moderated_at)
+      values ('${VIDEO_POST}','${TARGET_PROFILE}','targetted','standard','friends','','open','approved',true,now());
     insert into public.follows(follower_id,followee_id) values
       ('${REPORTER_PROFILE}','${TARGET_PROFILE}'),('${TARGET_PROFILE}','${REPORTER_PROFILE}');
     insert into public.social_video_uploads(id,owner_profile_id,object_key,content_type,declared_bytes,claimed_post_id)
-      values ('${VIDEO_UPLOAD}','${TARGET_PROFILE}','${VIDEO_KEY}','video/mp4',100,'${PHOTO_POST}');
+      values ('${VIDEO_UPLOAD}','${TARGET_PROFILE}','${VIDEO_KEY}','video/mp4',100,'${VIDEO_POST}');
     insert into public.social_post_videos(post_id,author_profile_id,upload_id,object_key,content_type,byte_size,review_state,reviewed_at)
-      values ('${PHOTO_POST}','${TARGET_PROFILE}','${VIDEO_UPLOAD}','${VIDEO_KEY}','video/mp4',100,'approved',now());
+      values ('${VIDEO_POST}','${TARGET_PROFILE}','${VIDEO_UPLOAD}','${VIDEO_KEY}','video/mp4',100,'approved',now());
     insert into public.social_comments(id,post_id,author_profile_id,author_handle,body,moderation_state,idempotency_key_hash,payload_digest) values
       ('${COMMENT}','${PHOTO_POST}','${TARGET_PROFILE}','targetted','${REPORTED_TEXT}','approved',repeat('c',64),repeat('c',64)),
       ('${OTHER_COMMENT}','${PHOTO_POST}','${TARGET_PROFILE}','targetted','Unreported comment','approved',repeat('d',64),repeat('d',64));
@@ -222,21 +225,24 @@ describe.skipIf(skipReason !== null)("0224 social safety moderation applied to P
     ]);
   });
 
-  it("reads only the open report's private post, including full text and its media, and audits each view", () => {
-    const reportId = scalar(`select id from public.report_social_content('${REPORTER_PROFILE}','post','${PHOTO_POST}','harassment')`);
+  it.each([
+    ["photo", PHOTO_POST, PHOTO_KEY],
+    ["video", VIDEO_POST, VIDEO_KEY],
+  ] as const)("reads only the open report's private %s post, including full text and its media, and audits each view", (kind, postId, objectKey) => {
+    const reportId = scalar(`select id from public.report_social_content('${REPORTER_PROFILE}','post','${postId}','harassment')`);
     const call = `select public.read_reported_content_evidence_admin('${STAFF}','${reportId}')`;
-    const media = [{ kind: "photo", objectKey: PHOTO_KEY }, { kind: "video", objectKey: VIDEO_KEY }];
-    expect(json(call)).toEqual({ reportId, kind: "post", contentId: PHOTO_POST, body: "", media });
-    db().sql(`update public.social_posts set body=repeat('Reported full text. ',40) where id='${PHOTO_POST}'`);
-    expect(json(call)).toEqual({ reportId, kind: "post", contentId: PHOTO_POST, body: "Reported full text. ".repeat(40), media });
+    const media = [{ kind, objectKey }];
+    expect(json(call)).toEqual({ reportId, kind: "post", contentId: postId, body: "", media });
+    db().sql(`update public.social_posts set body=repeat('Reported full text. ',40) where id='${postId}'`);
+    expect(json(call)).toEqual({ reportId, kind: "post", contentId: postId, body: "Reported full text. ".repeat(40), media });
     const rows = json(`select jsonb_agg(jsonb_build_object('report',report_id,'kind',content_kind,'content',content_id,'staff',staff_role_id,'name',staff_display_name,'timed',viewed_at is not null)) from public.social_report_evidence_audit`);
-    expect(rows).toEqual(Array.from({ length: 2 }, () => ({ report: reportId, kind: "post", content: PHOTO_POST, staff: STAFF, name: "Carol", timed: true })));
+    expect(rows).toEqual(Array.from({ length: 2 }, () => ({ report: reportId, kind: "post", content: postId, staff: STAFF, name: "Carol", timed: true })));
     expect(json(`select public.read_reported_content_evidence_admin('${STAFF}','${POST}')`)).toBeNull();
-    expect(json(`select public.read_reported_content_evidence_admin('${STAFF}','${PHOTO_POST}')`)).toBeNull();
+    expect(json(`select public.read_reported_content_evidence_admin('${STAFF}','${postId}')`)).toBeNull();
     const personReport = scalar(`select id from public.report_social_content('${REPORTER_PROFILE}','profile','${TARGET_PROFILE}','harassment')`);
     expect(json(`select public.read_reported_content_evidence_admin('${STAFF}','${personReport}')`)).toBeNull();
     db().sql(`update public.social_content_reports set state='reviewing' where id='${reportId}'`);
-    expect(json(call)).toMatchObject({ reportId, kind: "post", contentId: PHOTO_POST });
+    expect(json(call)).toMatchObject({ reportId, kind: "post", contentId: postId });
     scalar(`select public.resolve_social_report_admin('${STAFF}','${reportId}')`);
     expect(json(call)).toBeNull();
     expect(scalar(`select count(*) from public.social_report_evidence_audit`)).toBe("3");
@@ -296,7 +302,6 @@ describe.skipIf(skipReason !== null)("0224 social safety moderation applied to P
           { kind: "photo", objectKey: `social-extra/${second}/image.jpg` },
           { kind: "photo", objectKey: `social-extra/${third}/image.jpg` },
           { kind: "photo", objectKey: `social-extra/${fourth}/image.jpg` },
-          { kind: "video", objectKey: VIDEO_KEY },
         ],
       });
       expect(json(`select public.read_reported_content_evidence_admin('${STAFF}','${POST}')`)).toBeNull();

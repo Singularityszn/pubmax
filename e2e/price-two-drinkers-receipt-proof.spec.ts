@@ -1,3 +1,4 @@
+import { openVenueSecondaryActions } from "./helpers/venueActions";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { RECEIPT_OPTIONAL_LINE } from "@/lib/pintDropReceipt";
@@ -154,13 +155,14 @@ for (const viewport of VIEWPORTS) {
 
     await page.goto(`/map?sel=${HATTON}`);
     const inspector = await openVenueSheet(page);
+    if (viewport.width <= 640) await inspector.getByText("Price details", { exact: true }).click();
     // The Overview's price area. From 641px the action card (VenueActionCard)
     // at the top of the sheet repeats the price with its trust state; it says
     // the same split and is read on its own after this one.
     const priceArea = inspector.locator('[data-pint-trust="disputed"]:not(.venueActionCard *)');
     await expect(priceArea).toBeVisible({ timeout: 30_000 });
-    // The words the captain asked for, and the line that may never stand here.
-    await expect(priceArea).toContainText("Two drinkers, two prices: £4.50 and £4.70");
+    // Both prices as one range, and the line that may never stand here.
+    await expect(priceArea.locator(".priceBadge").first()).toHaveText("£4.50-£4.70");
     await expect(priceArea).not.toContainText("Logged once");
     await expect(priceArea).toContainText("Which did you pay?");
     if (viewport.width > 640) {
@@ -172,7 +174,7 @@ for (const viewport of VIEWPORTS) {
     await shoot(priceArea, `${PROOF}/split-overview-${viewport.name}.png`);
   });
 
-  test(`${viewport.name}px: the composer asks for the bill, then the pint`, async ({ page }) => {
+  test(`${viewport.name}px: the composer accepts a price with or without a bill`, async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await quietPage(page);
@@ -183,19 +185,20 @@ for (const viewport of VIEWPORTS) {
 
     await page.goto(`/map?sel=${HATTON}`);
     const inspector = await openVenueSheet(page);
-    const door = inspector.locator('[data-price-door="log"]');
+    if (viewport.width <= 640) await openVenueSecondaryActions(page.locator('.mobileSheetPortal[data-sheet-kind="venue"]'));
+    const door = viewport.width <= 640
+      ? page.getByRole("button", { name: /^Log a price at / })
+      : inspector.locator('[data-price-door="log"]');
     await expect(door).toHaveCount(1, { timeout: 30_000 });
     await door.click();
     const submit = inspector.locator(".venuePriceSubmit");
     await expect(submit).toBeVisible();
     await submit.getByRole("textbox", { name: /Price of a beer at/ }).fill("4.50");
 
-    // Before: the bill is asked for and Log it will not go.
-    await expect(submit.getByRole("button", { name: "Log it" })).toBeDisabled();
+    await expect(submit.getByRole("button", { name: "Log it" })).toBeEnabled();
     await submit.scrollIntoViewIfNeeded();
     await shoot(submit, `${PROOF}/composer-no-bill-${viewport.name}.png`);
 
-    // After: the bill is in, Log it is live, and the pint photo is offered.
     await attachBill(submit);
     await expect(submit.getByRole("button", { name: "Log it" })).toBeEnabled();
     await expect(submit.getByTestId("pint-photo-btn")).toBeVisible();

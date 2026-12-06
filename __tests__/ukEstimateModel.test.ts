@@ -4,7 +4,7 @@ import { collectRows } from "../scripts/build_uk_price_bundle.mjs";
 import { CITIES } from "../scripts/fetch_city_osm_pubs.mjs";
 import { buildUkEstimateModel } from "../scripts/lib/ukEstimateModel.mjs";
 import { indexUkBeerEstimates } from "../scripts/lib/ukEstimateProjection.mjs";
-import { isSampledPintEstimate, sampledPintEstimateNote } from "../lib/sampledPintEstimate";
+import { isSampledPintEstimate } from "../lib/sampledPintEstimate";
 
 describe("UK estimate model", () => {
   it("offers sampled estimates to every eligible curated-city pub, including pubs absent from the UK snapshot", async () => {
@@ -33,10 +33,23 @@ describe("UK estimate model", () => {
     { id: "b", lat: 53.481, lng: -2.241, priceGbp: 6, locality: "Manchester", postcode: "M1 1AB" },
     { id: "c", lat: 53.482, lng: -2.242, priceGbp: 7, locality: "Manchester", postcode: "M1 1AC" },
   ] as const;
-  it("uses the median of three nearby pubs", () => {
-    expect(buildUkEstimateModel(samples)({ id: "target", lat: 53.48, lng: -2.24 })).toEqual({
-      priceGbp: 6, basis: "nearby", sampleSize: 3, detail: 2,
+  const walk = [5, 6, 7, 8, 9].map((priceGbp, index) => ({ id: `w${index}`, lat: 53.481 + index * 0.001, lng: -2.24, priceGbp }));
+  it("uses the median of five pubs within 800 m, never the pub's own spot", () => {
+    const self = { id: "curated-twin", lat: 53.48, lng: -2.2401, priceGbp: 2 };
+    expect(buildUkEstimateModel([self, ...walk])({ id: "target", lat: 53.48, lng: -2.24 })).toEqual({
+      priceGbp: 7, basis: "nearby", sampleSize: 5, detail: 0.8,
     });
+  });
+  it("widens to 2 km when fewer than five pubs are within 800 m", () => {
+    const wider = walk.map((sample, index) => ({ ...sample, lat: sample.lat + (index ? 0.012 : 0) }));
+    expect(buildUkEstimateModel(wider)({ id: "target", lat: 53.48, lng: -2.24 })).toEqual({
+      priceGbp: 7, basis: "nearby", sampleSize: 5, detail: 2,
+    });
+  });
+  it.each(["nearby:0.8", "nearby:2"])("carries %s through the bundle projection", (basis) => {
+    const input = { venueId: "local", category: "beer", standing: "estimate", priceGbp: 6, basis, sampleSize: 3, observedAt: "2026-11-21T00:00:00Z" };
+    expect(indexUkBeerEstimates([input]).get("local")).toMatchObject({ basis: "nearby", detail: Number(basis.slice(7)) });
+    expect(isSampledPintEstimate({ ...input, computedAt: input.observedAt })).toBe(true);
   });
   it("uses a stated locality after the nearby sample falls short", () => {
     expect(buildUkEstimateModel(samples)({ id: "target", lat: 53.55, lng: -2.3, locality: "Manchester" })).toEqual({
@@ -68,15 +81,11 @@ describe("UK estimate model", () => {
     const model = buildUkEstimateModel([...samples, samples[0], { ...samples[0], id: "invalid", priceGbp: 99 }]);
     expect(model({ id: "a", lat: 49.9, lng: -6.3 })).toBeNull();
   });
-  it.each([
-    ["nearest_region:M", "Estimate from 3 pubs in the nearest sampled postcode area, M."],
-    ["uk_median:UK", "UK average from 3 pubs."],
-  ])("carries %s through the bundle projection and sheet explanation", (basis, note) => {
+  it.each(["nearest_region:M", "uk_median:UK"])("carries %s through the bundle projection", (basis) => {
     const input = { venueId: "remote", category: "beer", standing: "estimate", priceGbp: 6, basis, sampleSize: 3, observedAt: "2026-11-21T00:00:00Z" };
     const projected = indexUkBeerEstimates([input]).get("remote");
     expect(projected).toMatchObject({ priceGbp: 6, sampleSize: 3, computedAt: input.observedAt });
     const estimate = { ...input, computedAt: input.observedAt };
     expect(isSampledPintEstimate(estimate)).toBe(true);
-    expect(sampledPintEstimateNote(estimate)).toBe(note);
   });
 });

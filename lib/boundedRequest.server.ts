@@ -2,7 +2,7 @@ import "server-only";
 
 export class RequestBodyTooLargeError extends Error {}
 
-export async function boundedBody(request: Request, maxBytes: number): Promise<Uint8Array> {
+export async function boundedBody(request: Pick<Request, "headers" | "body">, maxBytes: number): Promise<Uint8Array<ArrayBuffer>> {
   const declared = Number(request.headers.get("Content-Length"));
   if (Number.isFinite(declared) && declared > maxBytes) throw new RequestBodyTooLargeError();
   const reader = request.body?.getReader();
@@ -28,6 +28,13 @@ export async function boundedText(request: Request, maxBytes: number): Promise<s
 
 export async function boundedJson(request: Request, maxBytes = 64 * 1024): Promise<unknown> {
   return JSON.parse(await boundedText(request, maxBytes));
+}
+
+export function requireJsonObject(value: unknown): Record<string, unknown> {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    throw new SyntaxError("Expected a JSON object.");
+  }
+  return value as Record<string, unknown>;
 }
 
 export async function boundedFormData(request: Request, maxBytes: number): Promise<FormData> {

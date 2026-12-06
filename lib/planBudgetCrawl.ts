@@ -21,8 +21,9 @@
 // Pure and browser-safe.
 
 import { formatGbp } from "@/lib/formatGbp";
-import { matchingPlanPintPriceEvidence, type PlanPintPriceEvidence } from "@/lib/planPintPrice";
+import { matchingPlanPintPriceEvidence, planStopListedPintFallback, type PlanPintPriceEvidence } from "@/lib/planPintPrice";
 import { planPriceLimits } from "@/lib/planPriceLimits";
+import type { PlanVenueOption } from "@/lib/planVenueOptions";
 
 /** The chip's budget: £20 a person, for one pint at each stop. */
 export const PLAN_BUDGET_CRAWL_PENCE = 2_000;
@@ -53,25 +54,45 @@ export type PlanBudgetLedgerStop = {
   pintPriceEvidence?: PlanPintPriceEvidence;
 };
 
-type PlanBudgetLedgerRow = {
-  position: number;
+/** A stop as the composer holds it, before the ledger reads it. */
+export type PlanBudgetLedgerSourceStop = {
+  venueId: string;
   venueName: string;
-  /** "£4.80", or null when this stop has no listed figure. */
-  price: string | null;
-  pintPriceEvidence: PlanPintPriceEvidence | null;
-  /** The running total after this stop, or null once a stop has no figure. */
-  runningTotal: string | null;
+  estimatedPintPricePence?: number | null;
+  priceKind?: "listed" | "estimated";
+  pintPriceEvidence?: PlanPintPriceEvidence;
+  selectedDrinkPriceEvidence?: unknown;
 };
 
+/**
+ * The stops the ledger counts. A stop that carries no figure borrows the
+ * venue's one listed pint under the same rule the card's price stamp uses, so
+ * a pub never reads priced on its card and unpriced in the total.
+ */
+export function planBudgetLedgerStops<T extends PlanBudgetLedgerSourceStop>(
+  stops: readonly T[],
+  venues: ReadonlyMap<string, PlanVenueOption>,
+  zoneEstimateShown: (stop: T) => boolean,
+): PlanBudgetLedgerStop[] {
+  return stops.map((stop) => {
+    const listed = planStopListedPintFallback(stop, venues.get(stop.venueId), zoneEstimateShown(stop));
+    return {
+      venueId: stop.venueId,
+      venueName: stop.venueName,
+      pricePence: stop.estimatedPintPricePence ?? listed?.pence ?? null,
+      priceKind: stop.priceKind ?? (listed ? "listed" : undefined),
+      pintPriceEvidence: stop.pintPriceEvidence ?? listed ?? undefined,
+    };
+  });
+}
+
 export type PlanBudgetLedger = {
-  rows: PlanBudgetLedgerRow[];
   limit: string;
   /** Sum of listed prices, or null when a stop has no listed price. */
   totalPence: number | null;
   /** True or false against the limit, null with no total. */
   fits: boolean | null;
   allPintServingsKnown: boolean;
-  /** The one summary line under the rows. */
   summary: string;
 };
 
@@ -81,32 +102,26 @@ function listedPence(stop: PlanBudgetLedgerStop): number | null {
   return typeof pence === "number" && Number.isSafeInteger(pence) && pence > 0 ? pence : null;
 }
 
-/** The running ledger for a route under a per-person budget. */
+/** The ledger for a route under a per-person budget. */
 export function planBudgetLedger(
   stops: readonly PlanBudgetLedgerStop[],
   limitPence: number,
 ): PlanBudgetLedger {
-  let running: number | null = 0;
-  const rows = stops.map((stop, index): PlanBudgetLedgerRow => {
+  let totalPence: number | null = 0;
+  let allPintServingsKnown = stops.length > 0;
+  for (const stop of stops) {
     const pence = listedPence(stop);
-    running = running === null || pence === null ? null : running + pence;
-    return {
-      position: index + 1,
-      venueName: stop.venueName,
-      price: pence === null ? null : formatGbp(pence / 100),
-      pintPriceEvidence: matchingPlanPintPriceEvidence(stop.venueId, pence, stop.priceKind, stop.pintPriceEvidence),
-      runningTotal: running === null ? null : formatGbp(running / 100),
-    };
-  });
-  const totalPence: number | null = running;
+    totalPence = totalPence === null || pence === null ? null : totalPence + pence;
+    const evidence = matchingPlanPintPriceEvidence(stop.venueId, pence, stop.priceKind, stop.pintPriceEvidence);
+    if (evidence?.serving !== "pint") allPintServingsKnown = false;
+  }
   const limit = formatGbp(limitPence / 100);
   const fits = totalPence === null ? null : totalPence <= limitPence;
-  const allPintServingsKnown = rows.length > 0 && rows.every((row) => row.pintPriceEvidence?.serving === "pint");
   const basis = allPintServingsKnown ? "for one pint at each stop" : "in listed prices";
   const summary = totalPence === null
     ? `No total yet: a stop has no listed pint price, so we cannot say it fits ${limit}.`
     : `${formatGbp(totalPence / 100)} ${basis}, ${fits ? "inside" : "over"} your ${limit}.`;
-  return { rows, limit, totalPence, fits, allPintServingsKnown, summary };
+  return { limit, totalPence, fits, allPintServingsKnown, summary };
 }
 
 /** One stop of the cheapest route the generator could find, for a refusal. */

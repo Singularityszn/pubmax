@@ -10,8 +10,7 @@
 // stations are recorded as their LOWER zone (see that file's _provenance).
 //
 // Run indirectly by scripts/build_slim_index.mjs. Kept plain-JS + dependency
-// free so the slim build has no import friction; __tests__/stationZones.test.ts
-// exercises the same functions the build calls.
+// free so the slim build has no import friction.
 
 import { readFile } from "node:fs/promises";
 import path from "node:path";

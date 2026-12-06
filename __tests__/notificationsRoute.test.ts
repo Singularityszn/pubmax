@@ -26,6 +26,8 @@ vi.mock("@/lib/authServer", async (importOriginal) => {
 });
 
 import { GET, POST } from "@/app/api/notifications/route";
+import { __resetMemoryFollows, followStore } from "@/lib/followStore";
+import { __resetMemoryIdentityHandles, identityHandleStore } from "@/lib/identityHandleStore";
 import * as pintDrops from "@/lib/pintDrops";
 import { __resetMemoryNotifications, notificationsStore } from "@/lib/notificationsStore";
 import { __resetVenueCorrections, memoryVenueCorrectionsStore } from "@/lib/venueCorrectionsStore";
@@ -35,7 +37,9 @@ import {
   __seedMemoryLegacyProfile,
   __seedMemoryOwnedProfile,
   __tombstoneMemoryProfile,
+  memoryProfileStore,
 } from "@/lib/profileStore";
+import { clearSocialMemoryBlocks, setSocialMemoryBlock } from "@/lib/socialBlockMemory";
 
 const URL_BASE = "http://localhost/api/notifications";
 const originalSocialLaunch = process.env.PUBMAX_SOCIAL_FRIENDS_LAUNCH;
@@ -57,6 +61,9 @@ beforeEach(() => {
   authState.userId = null;
   __resetMemoryNotifications();
   __resetMemoryProfiles();
+  __resetMemoryFollows();
+  __resetMemoryIdentityHandles();
+  clearSocialMemoryBlocks();
   __resetVenueCorrections();
   __resetVenueSubmissions();
 });
@@ -71,6 +78,85 @@ afterEach(() => {
 });
 
 describe("GET /api/notifications", () => {
+  it.each([
+    { renamed: false, mutual: false },
+    { renamed: false, mutual: true },
+    { renamed: true, mutual: false },
+    { renamed: true, mutual: true },
+  ])("keeps a deleted follower's event without actions ($renamed, $mutual)", async ({ renamed, mutual }) => {
+    await memoryProfileStore.createOwned("ken", "user-ken");
+    await memoryProfileStore.createOwned("sam", "user-sam");
+    await followStore().follow("sam", "ken");
+    await notificationsStore().emit({ recipientHandle: "ken", actorHandle: "sam", kind: "follow" });
+    if (renamed) expect(await identityHandleStore().rename("user-sam", "sam2")).toMatchObject({ ok: true });
+    const handle = renamed ? "sam2" : "sam";
+    if (mutual) await followStore().follow("ken", handle);
+    authState.userId = "user-ken";
+
+    const before = await (await get("handle=ken")).json();
+    expect(before.notifications[0].followRelation).toBe(mutual ? "mates" : "follows_you");
+    expect(__tombstoneMemoryProfile(handle)).not.toBeNull();
+
+    const after = await (await get("handle=ken")).json();
+    expect(after).toMatchObject({ unread: 1, notifications: [{ actorHandle: handle, kind: "follow" }] });
+    expect(after.notifications).toHaveLength(1);
+    expect(after.notifications[0]).not.toHaveProperty("followRelation");
+    const marked = await (await post({ handle: "ken" })).json();
+    expect(marked).toMatchObject({ unread: 0, notifications: [{ actorHandle: handle, read: true }] });
+    expect(marked.notifications[0]).not.toHaveProperty("followRelation");
+    expect((await followStore().edgesWith("ken", [handle])).followers.has(handle)).toBe(true);
+  });
+
+  it.each([true, false])("keeps renamed followers actionable and hides both block directions (%s)", async (incoming) => {
+    const ken = await memoryProfileStore.createOwned("ken", "user-ken");
+    const sam = await memoryProfileStore.createOwned("sam", "user-sam");
+    await followStore().follow("sam", "ken");
+    await notificationsStore().emit({ recipientHandle: "ken", actorHandle: "sam", kind: "follow" });
+    expect(await identityHandleStore().rename("user-sam", "sam2")).toMatchObject({ ok: true });
+    authState.userId = "user-ken";
+
+    const inbox = async () => (await get("handle=ken")).json();
+    expect(await inbox()).toMatchObject({ unread: 1, notifications: [{ actorHandle: "sam2", followRelation: "follows_you" }] });
+
+    await followStore().follow("ken", "sam2");
+    expect(await inbox()).toMatchObject({ notifications: [{ actorHandle: "sam2", followRelation: "mates" }] });
+    expect(await (await post({ handle: "ken" })).json()).toMatchObject({
+      unread: 0, notifications: [{ actorHandle: "sam2", followRelation: "mates", read: true }],
+    });
+
+    await notificationsStore().emit({ recipientHandle: "ken", actorHandle: "sam2", kind: "follow" });
+    const repeated = (await inbox()).notifications;
+    expect(repeated).toHaveLength(2);
+    expect(repeated.every((item: { actorHandle: string }) => item.actorHandle === "sam2")).toBe(true);
+    expect(repeated.filter((item: { followRelation?: string }) => item.followRelation === "mates")).toHaveLength(1);
+
+    await followStore().unfollow("sam2", "ken");
+    expect((await inbox()).notifications.every((item: { followRelation?: string }) => item.followRelation === undefined)).toBe(true);
+
+    setSocialMemoryBlock(incoming ? sam.id : ken.id, incoming ? ken.id : sam.id, true);
+    expect(await inbox()).toMatchObject({ unread: 0, notifications: [] });
+  });
+
+  it("shows the current relationship on the latest follow and hides it across a block", async () => {
+    const ken = await memoryProfileStore.createOwned("ken", "user-ken");
+    const sam = await memoryProfileStore.createOwned("sam", "user-sam");
+    await followStore().follow("sam", "ken");
+    await notificationsStore().emit({ recipientHandle: "ken", actorHandle: "sam", kind: "follow" });
+    authState.userId = "user-ken";
+
+    const inbox = async () => (await get("handle=ken")).json();
+    expect(await inbox()).toMatchObject({ unread: 1, notifications: [{ followRelation: "follows_you" }] });
+
+    await followStore().follow("ken", "sam");
+    expect(await inbox()).toMatchObject({ notifications: [{ followRelation: "mates" }] });
+
+    await followStore().unfollow("sam", "ken");
+    expect((await inbox()).notifications[0]).not.toHaveProperty("followRelation");
+
+    setSocialMemoryBlock(sam.id, ken.id, true);
+    expect(await inbox()).toMatchObject({ unread: 0, notifications: [] });
+  });
+
   it("blocks Social notification reads and marks during emergency rollback", async () => {
     process.env.PUBMAX_SOCIAL_FRIENDS_LAUNCH = "0";
 

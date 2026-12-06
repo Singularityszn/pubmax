@@ -2,7 +2,7 @@
    tokens from components/zones/zonePintIndex.css (#328): a priced/awarded honour
    is the pub's own heritage metal (amber brass), never a loud coral alert. The
    accolade text carries the meaning; the plaque is the frame. Theme-aware via
-   the shared tokens; 44px touch target; calm ease-out on hover. */
+   the shared tokens. */
 
 .venueAwardPlaque {
   display: flex;
@@ -11,22 +11,12 @@
   width: 100%;
   min-height: 44px;
   margin: 12px 0;
-  padding: 10px 12px;
+  padding: 8px 12px 0;
   border-radius: var(--radius-sm);
   border: 1px solid var(--price-plaque-border);
   background: var(--price-plaque-surface);
   color: var(--accent-price-ink);
   box-shadow: var(--price-plaque-shine);
-  text-decoration: none;
-  transition:
-    transform var(--duration-fast) var(--ease-out),
-    box-shadow var(--duration-base) var(--ease-out);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .venueAwardPlaque:hover {
-    transform: translateY(-1px);
-  }
 }
 
 .venueAwardIcon {

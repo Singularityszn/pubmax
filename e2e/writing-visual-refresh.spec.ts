@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 
 import { expect, test } from "@playwright/test";
 
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { holdLondonEvening } from "./helpers/themeClock";
 
 
@@ -21,6 +22,9 @@ for (const width of [390, 768, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await page.emulateMedia({ colorScheme: theme });
       await page.addInitScript((value) => localStorage.setItem("pubmax-theme", value), theme);
+      // Discover needs a claimed account.
+      await installAuthDoubles(page);
+      await seedSignedIn(page, "A");
       await page.goto("/social?tab=discover");
       const coverage = page.locator(".nightAreaCoverage");
       await expect(coverage.getByText("Browse pubs", { exact: true }).first()).toBeVisible();
@@ -71,9 +75,9 @@ for (const width of [320, 390]) {
             rects: text.map((rect) => ({ left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom })),
           };
         }));
-        expect(labels.map((label) => label.text)).toEqual(["Explore", "Tonight", "Plan", "Social", "You"]);
-        expect(labels.find((label) => label.text === "Tonight")?.href).toBe("/tonight");
-        expect(labels.find((label) => label.text === "Explore")?.href).toMatch(/^\/map/);
+        expect(labels.map((label) => label.text)).toEqual(["Explore", "Vibes", "Social"]);
+        expect(labels.find((label) => label.text === "Vibes")?.href).toBe("/tonight");
+        expect(labels.find((label) => label.text === "Explore")?.href).toBe("/map#explore");
         for (const label of labels) {
           expect(label.name).toBeTruthy();
           expect(label.fontSize).toBeCloseTo(baselineFont * scale, 1);

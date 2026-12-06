@@ -2,9 +2,11 @@ import { assertServerEnv } from "@/lib/serverEnv";
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { log } from "@/lib/log";
-import { readMatesBoard } from "@/lib/matesBoard.server";
+import { readCrewMatesBoard, readMatesBoard } from "@/lib/matesBoard.server";
 import { isLimited } from "@/lib/pintDrops";
 import { requireVerifiedSocialActor } from "@/lib/socialAccessServer";
+import { isSocialCrewId, socialCrewNotFoundResponse } from "@/lib/socialCrewHttp";
+import { SocialCrewStoreError } from "@/lib/socialCrewStoreError";
 import { hashActor } from "@/lib/supabase";
 
 assertServerEnv();
@@ -32,9 +34,14 @@ export async function GET(request: Request): Promise<Response> {
     });
   }
   try {
-    const answer = await readMatesBoard(access.actor);
+    const crewIds = new URL(request.url).searchParams.getAll("crew");
+    const [crewId] = crewIds;
+    if (crewIds.length > 1 || (crewId !== undefined && !isSocialCrewId(crewId))) return socialCrewNotFoundResponse();
+    const answer = crewId ? await readCrewMatesBoard(access.actor, crewId) : await readMatesBoard(access.actor);
+    if (!answer) return socialCrewNotFoundResponse();
     return jsonNoStore(answer, { headers: NO_STORE });
   } catch (err) {
+    if (err instanceof SocialCrewStoreError && err.code === "NOT_FOUND") return socialCrewNotFoundResponse();
     log("error", "mates_board.read_failed", {
       route: "GET /api/social/mates-board",
       error: err instanceof Error ? err.message : String(err),

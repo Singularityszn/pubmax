@@ -1,12 +1,8 @@
 import "server-only";
 
-// Pint Drop storage layer. ONE interface (PintDropStore), TWO implementations:
-// process-memory (wrapping lib/pintDrops.ts, dev/demo only) and Supabase
-// (pint_drops table + Storage). The API route picks an implementation at a
-// single point and talks to the interface only (M4 / PRD P2.7). Every Supabase
-// function assumes admin access exists — if getSupabaseAdmin() is null we
-// throw, we don't silently no-op, so the route can 503 deliberately.
+// Both storage backends implement PintDropStore. A durable write failure must reach the route.
 
+import { instantInWindow, type ReadWindow } from "@/lib/londonMonthWindow";
 import { createHash, randomUUID } from "node:crypto";
 import sharp from "sharp";
 
@@ -50,6 +46,7 @@ import {
   type PintDropConfirmation,
 } from "@/lib/pintDropConfirmation";
 import { confirmationPairPresent } from "@/lib/pintDropConfirmationRecord";
+import { menuPricesFrom } from "@/lib/menuCheck";
 import { cleanPriceEvidence, priceEvidenceFor } from "@/lib/pintDropReceipt";
 import {
   authorRetiredAtFromRow,
@@ -199,11 +196,11 @@ type PintDropCreateOptions = {
   readonly communityPrice?: { actor: string; submittedAt: number };
 };
 
-type OwnDropContribution = Pick<PintDrop, "venueId" | "createdAt" | "priceGbp" | "priceEvidence" | "confirmation">;
+type OwnDropContribution = Pick<PintDrop, "id" | "venueId" | "createdAt" | "priceGbp" | "priceEvidence" | "confirmation" | "drink" | "measure">;
 
 function ownDropContribution(drop: PintDrop): OwnDropContribution {
-  const { venueId, createdAt, priceGbp, priceEvidence, confirmation } = drop;
-  return { venueId, createdAt, priceGbp, priceEvidence, confirmation };
+  const { id, venueId, createdAt, priceGbp, priceEvidence, confirmation, drink, measure } = drop;
+  return { id, venueId, createdAt, priceGbp, priceEvidence, confirmation, drink, measure };
 }
 
 /** The one seam the API route talks to. Both implementations below. */
@@ -267,13 +264,10 @@ export type PintDropStore = {
     cityId?: CityId | null,
     venueId?: string,
   ): Promise<string[]>;
-  /**
-   * Every venue the author has a visible drop at, their anonymous drops
-   * included. The author's own read only, for "somewhere new".
-   */
+  /** Owner-only venue history includes anonymous drops for "somewhere new". */
   listOwnVenueIds(authorHandle: string, cityId?: CityId | null): Promise<string[]>;
   cheapestOwnPublicPint(authorHandle: string): Promise<BeenCardDrop | null>;
-  listOwnContributions(authorHandle: string): Promise<OwnDropContribution[]>;
+  listOwnContributions(authorHandle: string, window?: ReadWindow): Promise<OwnDropContribution[]>;
   latestOwnDrink(authorHandle: string): Promise<string | null>;
   /**
    * The LEGACY (family/heirloom) lane for one venue — the ledger-only capability
@@ -429,6 +423,7 @@ function toRow(drop: PersistableDrop, capDay: string | null = null) {
     measure: cleanDrinkMeasure(drop.measure),
     measure_label: drop.measureLabel ?? null,
     price_gbp: drop.priceGbp,
+    ...(drop.menuPrices ? { menu_prices: drop.menuPrices } : {}),
     // What stands behind the figure (migration 0218, lib/pintDropReceipt.ts).
     // Stamped by create() from what arrived, never carried in from a client.
     price_evidence: drop.priceEvidence ?? null,
@@ -517,7 +512,7 @@ export function pintDropReportCountFromRow(row: Record<string, unknown>): number
   return value === null || value === undefined ? undefined : Number(value);
 }
 
-function fromRow(row: Record<string, unknown>): PersistableDrop {
+export function pintDropFromRow(row: Record<string, unknown>): PersistableDrop {
   return {
     id: String(row.id),
     venueId: String(row.venue_id),
@@ -532,6 +527,7 @@ function fromRow(row: Record<string, unknown>): PersistableDrop {
     // Absent on a cluster without 0218 and on every row written before it,
     // which read exactly as they always have (lib/pintDropReceipt.ts).
     priceEvidence: cleanPriceEvidence(row.price_evidence),
+    menuPrices: menuPricesFrom(String(row.venue_id), row.menu_prices) ?? undefined,
     passedDownNote: String(row.passed_down_note ?? ""),
     era: String(row.era ?? ""),
     // Re-filter on the way out too (defence in depth): a hand-edited or legacy
@@ -717,6 +713,7 @@ export function toDTO(
     venuePhotoUrl: visible ? (photoUrls?.venue ?? null) : null,
     receiptPhotoUrl: visible ? (photoUrls?.receipt ?? null) : null,
   };
+  if (visible && drop.menuPrices) dto.menuPrices = drop.menuPrices;
   if (drop.measureLabel) dto.measureLabel = drop.measureLabel;
   // PUBLIC, like the measure and for the same reason: the browser's own drop
   // lanes (lib/venues.ts) hold an unchecked price away from the pin's mark and
@@ -917,7 +914,7 @@ async function cheapestPublicAuthorPint(
 async function durableCreatedDrop(id: string): Promise<PersistableDrop | undefined> {
   const { data, error } = await admin().from(TABLE).select("*").eq("id", id).maybeSingle();
   if (error) throw new Error(error.message);
-  return data ? fromRow(data) : undefined;
+  return data ? pintDropFromRow(data) : undefined;
 }
 
 export class OneTapPriceSupersededError extends Error {
@@ -1059,11 +1056,11 @@ export const memoryPintDropStore: PintDropStore = {
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
     return latest?.drink.trim() || null;
   },
-  async listOwnContributions(authorHandle) {
+  async listOwnContributions(authorHandle, window) {
     const author = await resolveAuthor(authorHandle, (h) => memoryIdentityHandleStore.wornHandles(h));
     if (!author) return [];
     return asAuthorDrops(listAllStoredPintDrops(), author)
-      .filter((drop) => drop.status === "visible" && visibilityOf(drop) !== "legacy")
+      .filter((drop) => drop.status === "visible" && visibilityOf(drop) !== "legacy" && instantInWindow(drop.createdAt, window))
       .map(ownDropContribution);
   },
   async listOwnVenueIds(authorHandle, cityId) {
@@ -1276,9 +1273,7 @@ function withEarnedEvidence(drop: PintDrop): PintDrop {
  * An UNCHECKED price this store cannot mark as unchecked (migration 0218 not
  * yet applied). Refused rather than saved, because a row with no evidence
  * column reads as a billed one, so saving it would give a typed price the pin's
- * mark: decision 9 reversed by a retry. The route answers exactly what it
- * answered before the decision (a bill is asked for), and the refusal ends the
- * moment the captain applies the migration.
+ * mark. The route reports a storage outage until the column is available.
  */
 export class UncheckedPriceNotStorableError extends Error {
   readonly code = "PINT_DROP_UNCHECKED_PRICE_NOT_STORABLE";
@@ -1289,7 +1284,7 @@ export class UncheckedPriceNotStorableError extends Error {
 }
 
 /** The one question a caller asks about that refusal. */
-export function isUncheckedPriceNotStorableError(
+function isUncheckedPriceNotStorableError(
   error: unknown,
 ): error is UncheckedPriceNotStorableError {
   return error instanceof UncheckedPriceNotStorableError;
@@ -1442,7 +1437,7 @@ async function createPairedDrop(
   if (!data.created) await deletePhotos(uploaded);
   resetCommunityPriceCategoryIndexMemo();
   return {
-    ...await toDTOWithPhotos(fromRow(data.drop)),
+    ...await toDTOWithPhotos(pintDropFromRow(data.drop)),
     created: data.created,
     communityPrice: data.price as CommunityPrice,
   };
@@ -1502,7 +1497,7 @@ async function durableAuthorVenueIds(
     }
     if (error) throw new Error(error.message);
     const page = data ?? [];
-    const rows = page.map(fromRow)
+    const rows = page.map(pintDropFromRow)
       .filter((drop) => venueId || dropMatchesCityScope(drop.venueId, cityId));
     for (const id of await attributedAuthorVenueIds(rows, author, ownRead ? { handle: author.current } : viewer, ownRead)) visited.add(id);
     if (page.length < MAX_PUBLIC_DROPS) break;
@@ -1531,7 +1526,7 @@ export const supabasePintDropStore: PintDropStore = {
       const { data, error, count } = await query;
       if (error) throw new Error(error.message);
       if (!Array.isArray(data) || count === null || count < data.length) throw new Error("Incomplete public price read.");
-      const rows = data.map(fromRow);
+      const rows = data.map(pintDropFromRow);
       for (const drop of await dropWithdrawnFromViewer(rows.filter((drop) => drop.provenance !== "demo" && isPubliclyReadableDrop(drop)))) {
         if (typeof drop.priceGbp !== "number" || !Number.isFinite(drop.priceGbp) || !storedIds.includes(drop.venueId)) {
           throw new Error("Invalid public price row.");
@@ -1852,7 +1847,7 @@ export const supabasePintDropStore: PintDropStore = {
     // Legacy is already excluded above; public + anonymous always pass, friends
     // gate on the viewer's follow graph. Unscoped reads also city-scope organic
     // rows by venue id prefix (venue-mcr- ↔ Manchester).
-    const organic = (data ?? []).map(fromRow);
+    const organic = (data ?? []).map(pintDropFromRow);
     const permitted = (author ? asAuthorDrops(organic, author) : organic)
       .concat(seeds)
       .filter((d) => venueId || dropMatchesCityScope(d.venueId, cityId))
@@ -1883,7 +1878,7 @@ export const supabasePintDropStore: PintDropStore = {
     if (error) throw new Error(error.message);
     return data?.[0]?.drink?.trim() || null;
   },
-  async listOwnContributions(authorHandle) {
+  async listOwnContributions(authorHandle, window) {
     const author = await resolveAuthor(authorHandle, (h) => supabaseIdentityHandleStore.wornHandles(h));
     if (!author) return [];
     const records: OwnDropContribution[] = [];
@@ -1893,11 +1888,12 @@ export const supabasePintDropStore: PintDropStore = {
         .eq("status", "visible")
         .in("handle", wornHandleList(author))
         .order("id", { ascending: true }).limit(MAX_PUBLIC_DROPS);
+      if (window) query = query.gte("created_at", window.from).lt("created_at", window.until);
       if (afterId) query = query.gt("id", afterId);
       const { data, error } = await query;
       if (error) throw new Error(error.message);
       if (!data?.length) break;
-      records.push(...data.map(fromRow)
+      records.push(...data.map(pintDropFromRow)
         .filter((drop) => visibilityOf(drop) !== "legacy")
         .map(ownDropContribution));
       const nextId = data[data.length - 1]!.id;
@@ -1926,7 +1922,7 @@ export const supabasePintDropStore: PintDropStore = {
       .order("created_at", { ascending: false })
       .limit(1);
     if (error) throw new Error(error.message);
-    const rows = (data ?? []).map(fromRow).concat(demoContentEnabled() ? demoPintDrops : []);
+    const rows = (data ?? []).map(pintDropFromRow).concat(demoContentEnabled() ? demoPintDrops : []);
     return cheapestPublicAuthorPint(rows, author);
   },
 
@@ -1946,7 +1942,7 @@ export const supabasePintDropStore: PintDropStore = {
       .limit(MAX_PUBLIC_DROPS);
     const { data, error } = await query;
     if (error) throw new Error(error.message);
-    const published = await dropWithdrawnAuthors((data ?? []).map(fromRow), (d) => d.handle);
+    const published = await dropWithdrawnAuthors((data ?? []).map(pintDropFromRow), (d) => d.handle);
     const rows = newestFirstCapped(published);
     return toDTOsWithBatchedPhotos(rows);
   },
@@ -1983,7 +1979,7 @@ export const supabasePintDropStore: PintDropStore = {
     };
     const { data, error } = await reviewQuery();
     if (error) throw new Error(error.message);
-    return toModeratorDTOsWithBatchedPhotos((data ?? []).map(fromRow));
+    return toModeratorDTOsWithBatchedPhotos((data ?? []).map(pintDropFromRow));
   },
 
   async listForModerationByIds(ids) {
@@ -1994,7 +1990,7 @@ export const supabasePintDropStore: PintDropStore = {
       .in("id", [...ids])
       .limit(MAX_PUBLIC_DROPS);
     if (error) throw new Error(error.message);
-    const byId = new Map((data ?? []).map((row) => [String(row.id), fromRow(row)]));
+    const byId = new Map((data ?? []).map((row) => [String(row.id), pintDropFromRow(row)]));
     return toModeratorDTOsWithBatchedPhotos(
       ids.flatMap((id) => {
         const hit = byId.get(id);
@@ -2035,7 +2031,7 @@ export const supabasePintDropStore: PintDropStore = {
       .order("created_at", { ascending: false })
       .limit(MAX_PUBLIC_DROPS);
     if (error) throw new Error(error.message);
-    return newestFirstCapped((data ?? []).map(fromRow));
+    return newestFirstCapped((data ?? []).map(pintDropFromRow));
   },
 
   /**
@@ -2079,7 +2075,7 @@ export const supabasePintDropStore: PintDropStore = {
     if ((data ?? []).length >= limit) {
       throw new Error(`The confirmed Pint Drop read reached its cap of ${limit}`);
     }
-    return publicConfirmedDrops((data ?? []).map(fromRow), now);
+    return publicConfirmedDrops((data ?? []).map(pintDropFromRow), now);
   },
 
   async listConfirmedVenueIds(venueIds, now = Date.now()) {
@@ -2096,7 +2092,7 @@ export const supabasePintDropStore: PintDropStore = {
       .gte("confirmed_at", liveSince);
     if (error) throw new Error(error.message);
     return new Set(
-      publicConfirmedDrops((data ?? []).map(fromRow), now).flatMap((drop) => {
+      publicConfirmedDrops((data ?? []).map(pintDropFromRow), now).flatMap((drop) => {
         const requested = requestedOf.get(drop.venueId);
         return requested ? [requested] : [];
       }),

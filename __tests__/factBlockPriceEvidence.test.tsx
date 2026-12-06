@@ -44,44 +44,45 @@ function documentFor(pubs: PricedPubLike[]) {
 }
 
 describe("fact prices keep their own evidence and population", () => {
-  it("excludes the actual bundled bottles without dropping legacy unknown evidence", async () => {
+  it("excludes bundled bottles and prices without their own source and read date", async () => {
     const pubs = await loadPintPriceLandingVenues();
-    expect(pubs).toHaveLength(2165);
+    expect(pubs).toHaveLength(2163);
     expect(pubs.some((pub) => pub.id === "venue-1fabngq")).toBe(false);
     const bbar = pubs.find((row) => row.name === "Bbar")!;
     expect(bbar.cheapestPrice).toBeNull();
     expect(listedDrinkCoverage([bbar], [])).toMatchObject({ total: 1, pricedPubs: 0, counts: { beer: 0 } });
     const stats = pintFactStats(pubs, "London", "london");
-    expect(stats.pubCount).toBe(931);
-    expect(stats.totalPubCount).toBe(2165);
-    expect(stats.undatedCount).toBe(63);
+    expect(stats.pubCount).toBe(867);
+    expect(stats.totalPubCount).toBe(2163);
+    expect(stats.undatedCount).toBe(0);
+    expect(stats.publisherCount).toBe(stats.pubCount);
     expect(stats.minPubName).toBe("J.J. Moon's");
     expect(stats.maxPubName).toBe("Baccarat Bar");
   });
 
-  it("renders one worked average and explicit source/day coverage", () => {
+  it("renders the worked average without source coverage text", () => {
     const { stats, document } = documentFor(mixedPubs());
     expect(stats).toMatchObject({ averageGbp: 6, pubCount: 3, totalPubCount: 6,
       undatedCount: 1, publisherCount: 2 });
     const rows = [...document.querySelectorAll(".factStatTable tr")];
     expect(rows.find((row) => row.textContent?.includes("Average pint"))?.textContent).toContain("£6.00");
     expect(document.querySelector(".factBlockProse")?.textContent).toContain("across 3 tracked pubs");
-    expect(document.querySelector(".factBlock")?.textContent).toContain("2 of 3 prices name a publisher. 2 of 3 record a full read day.");
+    expect(document.querySelector(".factBlock")?.textContent).not.toContain("2 of 3 prices name a publisher. 2 of 3 record a full read day.");
     expect(document.querySelector(".factBlock")?.textContent).not.toContain("£20.00");
     expect(document.querySelector(".factBlock")?.textContent).not.toContain("£1.00");
   });
 
-  it("links each extreme to its own pint, serving, publisher and full day", () => {
+  it("keeps each extreme with its own pint and serving without attribution", () => {
     const { document } = documentFor(mixedPubs());
     const rows = [...document.querySelectorAll(".factStatTable tr")];
     const cheap = rows.find((row) => row.textContent?.includes("Cheapest pint"))!;
     const dear = rows.find((row) => row.textContent?.includes("Dearest tracked pint"))!;
     expect(cheap.textContent).toContain("Cheap lager · Pint");
-    expect(cheap.querySelector("a")?.href).toBe("https://cheap.example/menu");
-    expect(cheap.querySelector("time")?.dateTime).toBe("2026-07-03");
+    expect(cheap.querySelector("a")).toBeNull();
+    expect(cheap.querySelector("time")).toBeNull();
     expect(dear.textContent).toContain("Dear lager · Pint");
-    expect(dear.querySelector("a")?.href).toBe("https://dear.example/menu");
-    expect(dear.querySelector("time")?.dateTime).toBe("2026-10-02");
+    expect(dear.querySelector("a")).toBeNull();
+    expect(dear.querySelector("time")).toBeNull();
   });
 
   it("does not borrow a later equal-price row's publisher or day", () => {
@@ -92,28 +93,28 @@ describe("fact prices keep their own evidence and population", () => {
     const { stats, document } = documentFor([first]);
     expect(stats).toMatchObject({ averageGbp: 3, pubCount: 1, publisherCount: 0,
       undatedCount: 1, oldestObservedAt: null, minGbp: null, maxGbp: null });
-    expect(document.querySelector(".factBlock")?.textContent).toContain("0 of 1 price name a publisher. 0 of 1 record a full read day.");
+    expect(document.querySelector(".factBlock")?.textContent).not.toContain("0 of 1 price name a publisher. 0 of 1 record a full read day.");
     expect(document.querySelector(".factBlock a")).toBeNull();
   });
 
-  it("keeps the visible FAQ and parsed JSON-LD identical, with separate extreme days", () => {
+  it("keeps the visible FAQ and parsed JSON-LD identical without attribution", () => {
     const { document } = documentFor(mixedPubs());
     const ld = JSON.parse(document.querySelector('script[type="application/ld+json"]')!.textContent!);
     const answers = [...document.querySelectorAll(".faqAnswer")].map((node) => node.textContent);
     expect(ld.mainEntity.map((item: { acceptedAnswer: { text: string } }) => item.acceptedAnswer.text)).toEqual(answers);
     const range = answers.find((answer) => answer?.includes("range from"));
     expect(range).toContain("Cheap lager");
-    expect(range).toContain("cheap.example");
-    expect(range).toContain("3 July 2026");
+    expect(range).not.toContain("cheap.example");
+    expect(range).not.toContain("3 July 2026");
     expect(range).toContain("Dear lager");
-    expect(range).toContain("dear.example");
-    expect(range).toContain("2 October 2026");
+    expect(range).not.toContain("dear.example");
+    expect(range).not.toContain("2 October 2026");
   });
 
   it("states an unknown drink and serving without inventing them for a qualified flat price", () => {
     const { document } = documentFor([{ name: "Flat", cheapestPrice: 5,
       priceSource: "Pub menu", priceObservedAt: "2026-10-02" }]);
     expect(document.querySelector(".factStatTable")?.textContent).toContain("Pint name unavailable · Serving size not recorded");
-    expect(document.querySelector(".factStatTable")?.textContent).toContain("Pub menu. Link unavailable.");
+    expect(document.querySelector(".factStatTable")?.textContent).not.toContain("Pub menu. Link unavailable.");
   });
 });

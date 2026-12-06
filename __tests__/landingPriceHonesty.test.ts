@@ -37,18 +37,12 @@ const card: LandingPubCardData = {
   publisher: { label: "Pub menu", url: "https://example.com/menu" },
   observedOn: "2026-10-02",
   standing: "listed",
-  then: {
-    priceGbp: 3.5,
-    observedOn: "2013-07-14",
-    source: { label: "Earlier menu", url: "https://example.com/earlier" },
-  },
-  movementLine: null,
   mapHref: "/map?sel=venue-test",
 };
 
 function renderCard(overrides: Partial<LandingPubCardData> = {}) {
   return new JSDOM(renderToStaticMarkup(createElement(LandingHero, {
-    card: { ...card, ...overrides }, archive: {}, rail: [],
+    card: { ...card, ...overrides }, rail: [],
   }))).window.document;
 }
 
@@ -71,10 +65,10 @@ describe("landing price honesty", () => {
     }
   });
 
-  it("explains missing sources and drinker dates once, in the FAQ", () => {
-    expect(faqText).toContain("Each price names its publisher when recorded, or says one is missing");
-    expect(faqText).toContain("drinker reports show their date");
-    expect(faqText.match(/publisher when recorded/g)).toHaveLength(1);
+  it("omits promises of visible attribution from the FAQ", () => {
+    expect(faqText).not.toContain("Each price names its publisher when recorded, or says one is missing");
+    expect(faqText).not.toContain("drinker reports show their date");
+    expect(faqText).not.toContain("publisher when recorded");
     expect(landing.querySelector("footer")?.textContent).toContain("Free to use. No pub can pay to rank higher.");
   });
 
@@ -93,14 +87,14 @@ describe("landing price honesty", () => {
     expect(badge?.textContent).toBe(price);
     expect(badge?.classList.contains(`priceBand-${band}`)).toBe(true);
     const publisher = rendered.querySelector<HTMLAnchorElement>('.lpPubCard a[href="https://example.com/menu"]');
-    expect(publisher?.textContent).toBe("Pub menu");
-    expect(publisher?.parentElement?.textContent).toContain("Listed by Pub menu, source read 2 October 2026.");
+    expect(publisher).toBeNull();
+    expect(rendered.body.textContent).not.toContain("source read");
     expect(rendered.body.textContent).not.toContain("Publisher not recorded");
   });
 
-  it("prints the missing publisher and date honestly", () => {
+  it("omits missing-publisher and missing-date text", () => {
     const rendered = renderCard({ publisher: null, observedOn: null });
-    expect(rendered.body.textContent).toContain("Publisher not recorded, read day not recorded.");
+    expect(rendered.body.textContent).not.toContain("Publisher not recorded, read day not recorded.");
     expect(rendered.body.textContent).not.toContain("Listed by");
     expect(rendered.body.textContent).not.toContain("collected");
     expect(rendered.querySelector('a[href="https://example.com/menu"]')).toBeNull();

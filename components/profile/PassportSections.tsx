@@ -83,7 +83,7 @@ function PassportBeenList({
         <h2 id="passport-been-title" className="passportSectionTitle">
           {PASSPORT_COPY.beenTitle}
         </h2>
-        {mapHref ? <Link prefetch={false} href={mapHref}>{PASSPORT_COPY.showOnMap}</Link> : null}
+        {mapHref ? <Link<string> prefetch={false} href={mapHref}>{PASSPORT_COPY.showOnMap}</Link> : null}
       </div>
       {isOwner && handle ? <BeenCardShare handle={handle} count={been.venues.length} /> : null}
       {been.venues.length === 0 ? (
@@ -94,7 +94,7 @@ function PassportBeenList({
         <ul className="passportList">
           {shown.map((venue) => (
             <li key={venue.venueId} className="passportRow">
-              <Link prefetch={false} href={venueMapUrl(venue.venueId)} className="passportRowName">
+              <Link<string> prefetch={false} href={venueMapUrl(venue.venueId)} className="passportRowName">
                 {venue.venueName || "A London pub"}
               </Link>
               <span className="passportRowMeta">
@@ -291,7 +291,7 @@ function RankedSection({ account, handle }: { account: string; handle: string })
           {entries.map((entry) => (
             <li key={entry.venueId} className="passportRow">
               <span className="passportPlace">{entry.place}</span>
-              <Link prefetch={false} href={venueMapUrl(entry.venueId)} className="passportRowName">
+              <Link<string> prefetch={false} href={venueMapUrl(entry.venueId)} className="passportRowName">
                 {entry.venueName || "A London pub"}
               </Link>
             </li>
@@ -313,7 +313,7 @@ function RankedSection({ account, handle }: { account: string; handle: string })
 }
 
 /** The taste card. Renders nothing when no fact is stored. */
-export function PassportTasteCard({ facts }: { facts: readonly TasteFact[] }): React.JSX.Element | null {
+function PassportTasteCard({ facts }: { facts: readonly TasteFact[] }): React.JSX.Element | null {
   if (!facts.length) return null;
   return (
     <section id="passport-taste" className="passportSection" aria-labelledby="passport-taste-title">
@@ -350,7 +350,7 @@ function OverlapRow({ title, venues }: { title: string; venues: readonly Passpor
       <ul className="passportList">
         {venues.map((venue) => (
           <li key={venue.venueId} className="passportRow">
-            <Link prefetch={false} href={venueMapUrl(venue.venueId)} className="passportRowName">
+            <Link<string> prefetch={false} href={venueMapUrl(venue.venueId)} className="passportRowName">
               {venue.venueName || "A London pub"}
             </Link>
           </li>
@@ -376,7 +376,7 @@ function CompareColumn({ title, venues }: { title: string; venues: readonly Pass
         <ul className="passportList">
           {shown.map((venue) => (
             <li key={venue.venueId} className="passportRow">
-              <Link prefetch={false} href={venueMapUrl(venue.venueId)} className="passportRowName">
+              <Link<string> prefetch={false} href={venueMapUrl(venue.venueId)} className="passportRowName">
                 {venue.venueName || "A London pub"}
               </Link>
             </li>
@@ -416,7 +416,7 @@ function PassportBeenCompare({ been }: { been: BeenCompare<ComparedVenue> }): Re
 }
 
 /** The overlap rows. An empty row is left out; nothing to show is nothing. */
-export function PassportOverlapRows({ overlap }: { overlap: PassportOverlapRead }): React.JSX.Element | null {
+function PassportOverlapRows({ overlap }: { overlap: PassportOverlapRead }): React.JSX.Element | null {
   const been = overlap.been ?? null;
   if (!overlap.topFive.length && !overlap.wantToTry.length && !been) return null;
   return (

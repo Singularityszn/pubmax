@@ -260,6 +260,45 @@ describe("buildNearDrinkLanes (the server half)", () => {
     expect(lanes["alcohol-free"].map((row) => row[4])).toEqual(["Lucky Saint", "Free Damm"]);
   });
 
+  it("lists a drink once when the reviewed publish and the menu read state the same price", () => {
+    const reviewed = {
+      venueKey: "the crown|1 high st|51.50000|-0.12000",
+      drinkName: "0% Mojito",
+      category: "alcohol-free",
+      priceGbp: 11,
+      source: { label: "The Crown", url: "https://www.thecrown.co.uk/drinks", licence: "Published menu price facts" },
+      observedAt: "2026-10-16T12:00:00.000Z",
+      lane: "publisher",
+    } as DrinkPriceUpdate;
+    const unsizedWine = (drinkName: string, priceGbp: number) =>
+      ({ ...reviewed, drinkName, category: "wine", priceGbp }) as DrinkPriceUpdate;
+    const lanes = buildNearDrinkLanes([venue], [
+      reviewed,
+      unsizedWine("Xanadu Estate Chardonnay", 31),
+      unsizedWine("Malbec", 9.7),
+      unsizedWine("Pinot Noir", 30),
+    ], new Map([["venue-crown", [
+      bundle({ category: "alcohol-free", drinkLabel: "0% Mojito", priceGbp: 11 }),
+      bundle({ category: "alcohol-free", drinkLabel: "Lucky Saint", priceGbp: 5.3 }),
+      bundle({ category: "alcohol-free", drinkLabel: "Lucky Saint", priceGbp: 6.7 }),
+      bundle({ drinkLabel: "Xanadu Estate Chardonnay", priceGbp: 31, servingSize: "bottle" }),
+      bundle({ drinkLabel: "Malbec", priceGbp: 9.7, servingSize: "175ml" }),
+      bundle({ drinkLabel: "Pinot Noir", priceGbp: 52, servingSize: "bottle" }),
+    ]]]));
+    expect(lanes["alcohol-free"].map((row) => [row[4], row[1], row[2]])).toEqual([
+      ["0% Mojito", 11, "2026-10-17"],
+      ["Lucky Saint", 5.3, "2026-10-17"],
+      ["Lucky Saint", 6.7, "2026-10-17"],
+    ]);
+    expect(lanes.wine.map((row) => [row[4], row[1], row[5]])).toEqual([
+      ["Malbec", 9.7, "175ml"],
+      ["Malbec", 9.7, null],
+      ["Pinot Noir", 30, null],
+      ["Xanadu Estate Chardonnay", 31, "bottle"],
+      ["Pinot Noir", 52, "bottle"],
+    ]);
+  });
+
   it("retains Coke candidates and compares only the same stated measure", () => {
     const lanes = buildNearDrinkLanes([venue], [], new Map([["venue-crown", [
       bundle({ category: "soft-drink", drinkLabel: "Diet Coke", priceGbp: 3, servingSize: "175ml" }),
@@ -291,13 +330,13 @@ describe("the chip row renders", () => {
     coffee: [] as NearDrinkRow[],
   };
 
-  it("opens on Pint with the listed pint, its source and day, and the walk", () => {
+  it("opens on Pint with the price and walk without attribution", () => {
     const html = renderToStaticMarkup(<NearCheapestAnything centre={here} venues={venues} lanes={lanes} />);
     expect(html).toContain("Drink prices nearby");
     expect(html).toMatch(/aria-pressed="true"[^>]*>Pint</);
     expect(html).toContain("Cheapest pint within 15 minutes");
     expect(html).toContain("£5.00");
-    expect(html).toContain("On record · Pint Prices · read 2 Oct");
+    expect(html).not.toContain("On record · Pint Prices · read 2 Oct");
     expect(html).toContain("min walk");
   });
 

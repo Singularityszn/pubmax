@@ -13,6 +13,11 @@ Comparison suggestions apply the catalogue's eligibility rules before the result
 They exclude retired venues, non-pub kinds, names that indicate restricted access,
 and venues outside the curated London catalogue.
 
+New searches wait for a 100 ms pause in typing.
+The form reuses recent successful suggestions for the same search text, ignoring
+leading and trailing spaces. This in-memory cache holds up to 20 searches and
+clears on account changes or when the form remounts.
+
 ## Read contract
 
 `GET /api/pub-comparison?venues=<comma-separated IDs>` returns public pub labels,

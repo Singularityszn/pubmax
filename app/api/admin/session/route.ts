@@ -10,6 +10,7 @@ import {
 } from "@/lib/adminAuth";
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
+import { requireJsonObject } from "@/lib/boundedRequest.server";
 import { isLimited } from "@/lib/pintDrops";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashIp } from "@/lib/supabase";
@@ -66,7 +67,7 @@ export async function POST(request: Request): Promise<Response> {
 
   let body: Record<string, unknown>;
   try {
-    body = (await request.json()) as Record<string, unknown>;
+    body = requireJsonObject(await request.json());
   } catch {
     return publicApiError("Invalid JSON.", "INVALID_REQUEST", 400);
   }

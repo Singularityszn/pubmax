@@ -113,5 +113,9 @@ describe("supabasePintDropStore withdrawal", () => {
     ];
 
     await expect(supabaseDutyCensusStore.count()).resolves.toBe(2);
+    const observations = await supabaseDutyCensusStore.observations(Date.parse("2027-02-01T12:00:00Z"));
+    expect(observations.map((drop) => drop.id)).not.toContain("anon");
+    expect(observations.map((drop) => drop.id)).not.toContain("named");
+    expect(observations.map((drop) => drop.id)).toContain("bob");
   });
 });

@@ -133,27 +133,20 @@ describe("Pal hops on the map", () => {
 
   it("renders nothing while the wild switch is off", async () => {
     localStorage.removeItem(WILD_MODE_STORAGE_KEY);
-    await render(createElement(PalHopGate, { cityId: "london", placement: "edge" }));
+    await render(createElement(PalHopGate, { cityId: "london" }));
     expect(container.innerHTML).toBe("");
   });
 
-  it("is a round button named Find the cheapest on the phone map edge", async () => {
-    await render(createElement(PalHop, { cityId: "london", placement: "edge" }));
-    const launcher = container.querySelector("button");
-    expect(launcher?.getAttribute("aria-label")).toBe("Find the cheapest");
-    expect(launcher?.className).toContain("palHopLauncher--edge");
-  });
-
-  it("lands on the cheapest priced pub on screen and says the price, the beer, the pub and who listed it when", async () => {
+  it("lands on the cheapest priced pub on screen and says the price, the beer, the pub without price attribution", async () => {
     const shown: string[] = [];
-    await render(createElement(PalHop, { cityId: "london", placement: "edge", onShowVenue: (id: string) => shown.push(id) }));
+    await render(createElement(PalHop, { cityId: "london", onShowVenue: (id: string) => shown.push(id) }));
     await tapLauncher();
     const text = bubble()?.textContent ?? "";
     expect(text).toContain("Cheapest pint on screen");
     expect(bubble()!.querySelector(".price-plaque")?.textContent).toBe("£4.20");
     expect(text).toContain("A pint of Camden Hells");
     expect(text).toContain("at The B");
-    expect(text).toContain("On record · Pint Prices · read 2 Oct");
+    expect(bubble()!.innerHTML).not.toMatch(/Pint Prices|read 2 Oct|2026-10-02|Publisher not recorded/);
     // The pub drawn off screen at £2.50 is not "on screen".
     expect(text).not.toContain("£2.50");
     // The bubble keeps to the robin, which keeps to the pub's pin.
@@ -168,30 +161,10 @@ describe("Pal hops on the map", () => {
     expect(shown).toEqual(["venue-b"]);
   });
 
-  it("agrees with the map's own bottom card, and calls a figure people logged since people-logged", async () => {
-    const peek = {
-      status: "answer" as const,
-      answer: {
-        venueId: "venue-a", name: "The A", priceGbp: 3.9, priceLabel: "£3.90", anchor: null,
-        lineLabel: null, figureLabel: "£3.90", isPub: true, walkMinutes: null,
-      },
-    };
-    await render(createElement(PalHop, { cityId: "london", placement: "edge", peek }));
-    await tapLauncher();
-    const text = bubble()?.textContent ?? "";
-    expect(text).toContain("at The A");
-    expect(bubble()!.querySelector(".price-plaque")?.textContent).toBe("£3.90");
-    expect(text).toContain("People-logged price · Date not known");
-    expect(text).not.toContain("Pint Prices");
-    // The record's beer is at another price, so no beer is named.
-    expect(text).toContain("A pint");
-    expect(text).not.toContain("Camden Hells");
-  });
-
   it("says when no priced pub is on screen without offering an area with unknown price coverage", async () => {
     slim.rows = [pub("venue-d", null, -0.122, 51.507)];
     const href = window.location.href;
-    await render(createElement(PalHop, { cityId: "london", placement: "edge" }));
+    await render(createElement(PalHop, { cityId: "london" }));
     await tapLauncher();
     const text = bubble()?.textContent ?? "";
     expect(text).toContain("No listed pint price on screen here.");
@@ -204,7 +177,7 @@ describe("Pal hops on the map", () => {
   });
 
   it("hunts pints only, and says so while the map shows another drink", async () => {
-    await render(createElement(PalHop, { cityId: "london", placement: "edge", drinkLaneSelected: true }));
+    await render(createElement(PalHop, { cityId: "london", drinkLaneSelected: true }));
     await tapLauncher();
     expect(bubble()?.textContent).toContain("I only hunt pints.");
     expect(bubble()?.querySelector(".price-plaque")).toBeNull();
@@ -213,7 +186,7 @@ describe("Pal hops on the map", () => {
   it("says it could not read the prices rather than guessing", async () => {
     slim.rows = [];
     slim.status = "unavailable";
-    await render(createElement(PalHop, { cityId: "london", placement: "edge" }));
+    await render(createElement(PalHop, { cityId: "london" }));
     await tapLauncher();
     expect(bubble()?.textContent).toContain("I could not read the prices on screen just now.");
   });

@@ -1,56 +1,3 @@
-// Browser-safe LEAF. THE BILL THAT COMES WITH A PRICE, AND WHAT A PRICE
-// WITHOUT ONE IS.
-//
-// Captain 7 Sept 2026: "whenever a person is submitting a new price, they have
-// to take a picture of the bill." And at 17:20: "the bill photo should be
-// mandatory, along with the picture of the pint or something, just to make it
-// more fun."
-//
-// Captain decision 9, 1 Nov 2026 (docs/plans/LAUNCH_PLAN_2026-11-01.md): a
-// typed price WITHOUT a bill is accepted at the Pint Drop door. It saves, it
-// shows on the pub's own sheet as "Logged by @handle, not checked" with its
-// date, and it does not colour the pin until a second, independent drinker
-// agrees with it. ADR 0010 carries the dated amendment.
-//
-// So at that door the bill is no longer the price of entry. It is EVIDENCE,
-// and this module owns what the evidence is called (`PRICE_EVIDENCE`, the
-// closed set migration 0218 mirrors in a CHECK), how a write earns it
-// (`priceEvidenceFor`, asked by the store's create path), and what we
-// say about both.
-//
-// Captain 5 Nov 2026: a photo attached is not a bill read. Every priced write
-// now lands `unchecked`, bill or not, and the bill check (lib/billCheck.ts,
-// run in the background by lib/billCheck.server.ts) reads the photo. Only a
-// bill that shows the submitted price earns `receipt`. A bill that shows other
-// prices stays `unchecked` and goes to the moderation queue; a bill nobody
-// could read stays `unchecked` too, exactly like a price sent without one.
-//
-// FOUR rules ride with it.
-//
-// (1) ONLY A PRICE IS OFFERED A BILL. A Pint Drop can be a note, a bit of lore
-//     or a photo of the pub. Those claim nothing a reader has to check, so
-//     they are asked for nothing and carry no evidence at all.
-// (2) AT THE PINT DROP DOOR A PRICE WITHOUT ONE IS UNCHECKED, NEVER REFUSED.
-//     It is still a verified account's price (the route's verified-actor gate,
-//     daily cap and rate limits are unchanged), so it still carries an
-//     authority key and a second drinker can still agree with it. What it may
-//     not do ALONE is mark the pin, paint a band, enter a cheapest claim or
-//     the Pint Index (lib/venues.ts asks `isUncheckedPrice`). The one-tap
-//     community price door and the Round diary still refuse a price without
-//     the bill (`priceNeedsReceipt`), because the community price row they
-//     write has no evidence column to say "unchecked" with.
-// (3) THE PINT PHOTO STAYS OPTIONAL AND STAYS CHEERFUL. It is offered right
-//     after the bill, in one line, and it is never a condition of anything.
-// (4) THE ANONYMOUS PATH IS UNTOUCHED (captain's 4 Sep ruling). A receipt is
-//     evidence about the PRICE, never a second identity: an anonymous drop
-//     carrying one is still one account, and nothing here reads an account.
-//
-// The photo rules are not new. `UPLOAD_PHOTO_MAX_BYTES` is the wire's own
-// figure (lib/uploadBodyLimit.ts) and the server still sniffs the leading
-// bytes and strips the metadata on the way to Storage (`uploadPhoto`,
-// lib/pintDropsStore.ts). This is the browser's half of the same rule, quoted
-// from the same constants rather than typed again beside a picker.
-
 import { UPLOAD_PHOTO_MAX_BYTES, UPLOAD_PHOTO_MAX_LABEL } from "@/lib/uploadBodyLimit";
 
 /** The three the upload path can strip, normalise and serve. */
@@ -58,6 +5,10 @@ const PHOTO_ACCEPT_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 
 /** The `accept` attribute both composers hand their file input. */
 export const PHOTO_ACCEPT = PHOTO_ACCEPT_TYPES.join(",");
+
+export function readAwardedPricePoints(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : undefined;
+}
 
 /**
  * Is this write a NEW PRICE, and therefore offered a bill?
@@ -69,18 +20,6 @@ export function isPricedWrite(priceGbp: unknown): boolean {
   if (typeof priceGbp === "number") return Number.isFinite(priceGbp);
   if (typeof priceGbp !== "string") return false;
   return priceGbp.trim() !== "";
-}
-
-/**
- * Is this write a new price at a door that still REFUSES one without a bill?
- *
- * The one-tap community price door (`POST /api/price-submit`) and the Round
- * diary (`POST /api/rounds/<code>`) write a community price row, and that row
- * has no evidence column, so they keep the bill rule of 7 Sept 2026. The Pint
- * Drop door does not ask this (decision 9): it asks `priceEvidenceFor`.
- */
-export function priceNeedsReceipt(priceGbp: unknown): boolean {
-  return isPricedWrite(priceGbp);
 }
 
 /**
@@ -152,14 +91,7 @@ export function photoRefusal(file: File): string | null {
   return null;
 }
 
-/**
- * THE ONE LINE a missing bill is asked for in, at a door that still refuses a
- * price without one (`priceNeedsReceipt`). It says what to do and why in the
- * same breath, because a rule a drinker cannot see the point of is a rule they
- * route around.
- */
-export const RECEIPT_REQUIRED_LINE =
-  "Add a photo of the bill, so another drinker can check this price.";
+export const OPTIONAL_BILL_LINE = "A photo of the bill is optional.";
 
 /**
  * The ONE LINE the Pint Drop composer offers the bill in, now that it is
@@ -178,7 +110,7 @@ export const RECEIPT_OPTIONAL_LINE =
  * expectation once, so a pin that does not change is not read as a fault.
  */
 export const UNCHECKED_RECEIPT_LINE =
-  "Not checked yet, so it counts on the map once a second drinker agrees.";
+  "Price saved.";
 
 /** The button that opens the bill picker, before one has been chosen. */
 export const RECEIPT_PHOTO_ACTION = "Photo of the bill";
@@ -187,7 +119,7 @@ export const RECEIPT_PHOTO_ACTION = "Photo of the bill";
 export const RECEIPT_PHOTO_LABEL = "Receipt";
 
 /** The optional second photo, offered right after the bill. One line, playful. */
-export const PINT_PHOTO_FUN_LINE = "Now the pint itself, if you fancy.";
+export const PINT_PHOTO_FUN_LINE = "A photo of your pint, if you fancy.";
 
 /** The button beside that line. */
 export const PINT_PHOTO_ACTION = "Photo of your pint";

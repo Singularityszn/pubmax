@@ -19,7 +19,7 @@ export function mapPriceTrustBeats(): readonly MapPriceTrustBeat[] {
       id: "trusted",
       title: "Coloured pin",
       detail:
-        "The shade is the pub's pint band, from a listed or logged price on record. A drinker-logged price only colours the pin once a second drinker reports a similar price inside the age window.",
+        "The shade is the pub's pint band, from a listed or logged price on record. At a pub with no other price, one signed-in drinker's price colours the pin. Where a price is listed, a logged price needs a second drinker to report a similar price.",
     },
     {
       id: "provisional",
@@ -30,11 +30,14 @@ export function mapPriceTrustBeats(): readonly MapPriceTrustBeat[] {
       id: "unknown",
       title: "Grey pin",
       detail:
-        "No trusted pint price on the map yet. The pub may still have a dated row on its sheet.",
+        "No pint price on the map yet. Open the pub to add one.",
     },
   ] as const;
 }
 
 /** One-liner for an unpriced pub sheet (no community row to hang trust on). */
-export const UNPRICED_VENUE_TRUST_LINE =
-  "Grey on the map means no trusted pint price yet. Log tonight's price and a second drinker can move it.";
+export function unpricedVenueTrustLine(replacesEstimate: boolean): string {
+  return replacesEstimate
+    ? "Grey on the map means no trusted pint price yet. Log tonight's price and it goes on the map."
+    : "Grey on the map means no trusted pint price yet. Log tonight's price and a second drinker can move it.";
+}

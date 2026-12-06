@@ -1,20 +1,5 @@
 // @vitest-environment jsdom
 
-// THE VENUE SHEET'S ACTION CARD (launch plan 1 Nov 2026, section 5): one card
-// that stays in view while the Overview scrolls, holding the pub's best honest
-// price with its trust words and date, the walk, the ONE plan door, "Ask for a
-// table" and Share.
-//
-// Three things are pinned here, on the sheet as the map composes it (the card
-// with its first row built the way components/PubMap.tsx builds it, beside
-// the real Overview):
-//   1. The card prints the SHEET'S OWN price and date: the figure and the date
-//      the Overview's price block prints for the same lane, for every lane a
-//      drinker's log can take, because both read one lane and one formatter.
-//   2. Exactly ONE coral action: the card's plan door. The card's other
-//      commands are ghosts.
-//   3. No action appears twice on the sheet: the card's actions left the body.
-
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -67,14 +52,15 @@ vi.mock("@/components/auth/authContext", () => ({
 import VenueActionCard from "@/components/map/inspector/VenueActionCard";
 import TableRequestDialog from "@/components/map/inspector/TableRequestDialog";
 dynamicDialog.component = TableRequestDialog as React.ComponentType<never>;
+import { VenueActionFavoritePintPrice } from "@/components/map/inspector/VenueActionSummary";
 import VenueActionSummary from "@/components/map/inspector/VenueActionSummary";
 import VenueOverviewTab from "@/components/map/inspector/VenueOverviewTab";
-import { venueActionDoors } from "@/components/map/inspector/venueActionDoors";
+import VenuePeekPlanDoor from "@/components/map/inspector/VenuePeekPlanDoor";
+import { phoneVenuePlanDoor } from "@/lib/venuePlanDoor";
 import VenuePeekPintPrice from "@/components/map/VenuePeekPintPrice";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
 import {
   ACTION_CARD_CORAL_CLASS,
-  venueActionCardPriceDate,
   venueActionCardWalk,
   venueActionCardWalkMinutes,
 } from "@/lib/venueActionCard";
@@ -88,6 +74,7 @@ import {
   venueBundlePrices,
   venuePriceLane,
   venueSourcedPrice,
+  venueOldListedPrice,
 } from "@/lib/venuePriceLane";
 import { mergeVenueDrops, type SummaryDrop, type Venue } from "@/lib/venues";
 import { defined } from "@/__tests__/helpers/defined";
@@ -436,18 +423,6 @@ function renderSheet(
     lanes.aged,
     lanes.disputed,
   );
-  const doors = venueActionDoors({
-    venueId: pub.id,
-    venueName: pub.name,
-    isPub: true,
-    mode: options.mode ?? "suggest",
-    builtIds: options.builtIds ?? [],
-    drops,
-    communityPrices: [],
-    onLog: noop,
-    onAcceptStop1: noop,
-    onToggleStop: noop,
-  });
   const summary = createElement(VenueActionSummary, {
     label: `${pub.name} summary`,
     walkMinutes: venueActionCardWalkMinutes(options.userLocation ?? null, pub),
@@ -460,15 +435,26 @@ function renderSheet(
       detailLoading: false,
       priceReadStatus: "ready",
       dropReadStatus: "ready",
-      onLog: doors.logFirst ? undefined : noop,
-      dated: venueActionCardPriceDate(lane, pub),
+      oldPriceGbp: venueOldListedPrice(pub, venueBundlePrices(pub))?.priceGbp ?? null,
     }),
-    planDoor: doors.coral,
+    planDoor: createElement(VenuePeekPlanDoor, {
+      door: phoneVenuePlanDoor({
+        venueId: pub.id,
+        isPub: true,
+        canAcceptStop1: true,
+        mode: options.mode ?? "suggest",
+        builtIds: options.builtIds ?? [],
+      }),
+      venueId: pub.id,
+      venueName: pub.name,
+      onAcceptStop1: noop,
+      onToggleStop: noop,
+    }),
   });
   const card = createElement(VenueActionCard, {
     venue: pub,
     summary,
-    planDoor: doors.ghost,
+    onLogPrice: noop,
     shareVenue: async () => {},
     currentShareFeedback: null,
   });
@@ -521,7 +507,7 @@ function actionName(element: Element): string {
   return (element.getAttribute("aria-label") ?? element.textContent ?? "").replace(/\s+/g, " ").trim();
 }
 
-describe("the card prints the sheet's own price and date", () => {
+describe("the card prints the sheet's own price without attribution", () => {
   it.each(Object.keys(DROPS) as PintTrustState[])("for a %s pint", (state) => {
     const view = renderSheet(defined(DROPS[state])());
     const card = cardOf(view);
@@ -532,15 +518,13 @@ describe("the card prints the sheet's own price and date", () => {
     expect(cardFigure).toBeTruthy();
     expect(blockFigure).toContain(cardFigure ?? "missing");
 
-    const cardDate = card.querySelector("[data-price-dated]")?.textContent?.trim();
-    expect(cardDate).toMatch(/^logged \d+ days? ago$/);
-    const blockSmalls = [...block.querySelectorAll("small")].map((small) => small.textContent?.trim());
-    expect(blockSmalls).toContain(cardDate);
+    expect(card.querySelector("[data-price-dated], [data-price-source]")).toBeNull();
+    expect(block.textContent).not.toMatch(/Price reported|Logged by|Listed by/);
+    expect(block.querySelector(".priceBadge")?.textContent?.includes("may have changed")).toBe(false);
   });
 
-  it("prints the trust words the price carries, and the walk only when it is known", () => {
+  it("keeps unchecked prices unbanded and shows the walk when known", () => {
     const unchecked = cardOf(renderSheet(defined(DROPS.unchecked)()));
-    expect(unchecked.textContent).toMatch(/not checked/i);
     // An unchecked figure wears no band, on the card as in the block.
     expect(unchecked.querySelector(".priceBadge")?.className).not.toMatch(/priceBand--/);
 
@@ -611,7 +595,7 @@ describe("one coral action", () => {
       expect(card.querySelector(`.${ACTION_CARD_CORAL_CLASS}`)?.hasAttribute("data-plan-door")).toBe(true);
       // Secondary actions stay ghosts.
       const ghosts = [...card.querySelectorAll('[role="group"][aria-label="More actions for The Action Arms"] button')];
-      expect(ghosts.map(actionName)).toEqual(["Ask for a table at The Action Arms", "Summon mates to The Action Arms", "Share The Action Arms"]);
+      expect(ghosts.map(actionName)).toEqual(["Log a price at The Action Arms", "Ask for a table at The Action Arms", "Summon mates to The Action Arms"]);
       for (const ghost of ghosts) expect(ghost.className).toBe("venueSheetStickyGhost");
     }
   });
@@ -619,20 +603,12 @@ describe("one coral action", () => {
   it.each([
     ["no drinker price", () => []],
     ["a drinker price past the window", () => defined(DROPS["aged-out"])()],
-  ] as const)("with %s, the one painted door is Log what you paid and the plan door is a ghost", (_label, drops) => {
-    for (const [mode, builtIds, plan] of [
-      ["suggest", [], "Make it Stop 1: The Action Arms"],
-      ["build", ["venue-other"], "Plan stop"],
-    ] as const) {
+  ] as const)("with %s, the crawl remains the primary action", (_label, drops) => {
+    for (const [mode, builtIds] of [["suggest", []], ["build", ["venue-other"]]] as const) {
       const view = renderSheet(drops(), { mode, builtIds: [...builtIds] });
-      const card = cardOf(view);
-      const coral = [...view.querySelectorAll(`.${ACTION_CARD_CORAL_CLASS}`)];
-      expect(coral.map(actionName)).toEqual(["Log what you paid at The Action Arms"]);
-      const ghosts = [...card.querySelectorAll('[role="group"][aria-label="More actions for The Action Arms"] button')];
-      expect(ghosts.map(actionName)).toEqual([plan, "Ask for a table at The Action Arms", "Summon mates to The Action Arms", "Share The Action Arms"]);
-      for (const ghost of ghosts) expect(ghost.className).toBe("venueSheetStickyGhost");
-      // The coral already asks, so the price cell says and does not ask again.
-      expect(card.querySelector(".mobileVenuePeekDrop")).toBeNull();
+      const coral = view.querySelectorAll(`.${ACTION_CARD_CORAL_CLASS}`);
+      expect(coral).toHaveLength(1);
+      expect(coral[0]?.hasAttribute("data-plan-door")).toBe(true);
     }
   });
 
@@ -672,23 +648,22 @@ describe("no action appears twice on the sheet", () => {
   });
 });
 
-describe("the peek dates a published price as a source read", () => {
-  const now = new Date("2026-07-06T12:00:00.000Z");
-  const read = "2026-07-03T12:00:00.000Z";
-  const pub = { latestContributorAt: null };
-  it.each([
-    ["sourced", { lane: "sourced", cheapestPrice: 4.7, sourcedPrice: { provenance: "sourced", sourceLabel: "Pub menu", sourceUrl: "https://example.com/menu", observedAt: read } }],
-    ["listed", { lane: "listed", listed: { priceGbp: 4.7, sourceUrl: "https://example.com/menu", observedAt: read } }],
-  ])("%s", (_name, lane) => {
-    expect(venueActionCardPriceDate(lane as Parameters<typeof venueActionCardPriceDate>[0], pub, now)).toBe("source read 3 days ago");
-  });
 
-  it("dates an expired listing as an old price under an estimate or no price, and nowhere else", () => {
-    const today = new Date("2026-11-23T12:00:00.000Z");
-    const expired = { ...pub, cheapestPrice: null, oldListedPrice: { priceGbp: 5.85, observedAt: "2026-04-11", publisher: "Guinndex" } };
-    const estimate = { lane: "estimate" as const, estimate: { priceGbp: 5.5, basis: "postcode_area:LL", sampleSize: 26, computedAt: "2026-11-23" } };
-    expect(venueActionCardPriceDate(estimate, expired, today)).toBe("Old price £5.85 in April, may have changed. Listed by Guinndex.");
-    expect(venueActionCardPriceDate(null, expired, today)).toBe("Old price £5.85 in April, may have changed. Listed by Guinndex.");
-    expect(venueActionCardPriceDate(estimate, pub, today)).toBeNull();
-  });
+it("prints the favourite pint the same whether or not its read day is known", () => {
+  const render = (age: number | null) => {
+    const pub = venue({ cheapestPrice: 4.7, cheapestPint: "Guinness", prices: [{
+      pint_name: "Guinness", measure: "pint", price_gbp: 4.7,
+      pub_url: "https://example.com/price", scraped_at_values: age === null ? "" : daysAgo(age),
+    }] as Venue["prices"] });
+    const view = document.createElement("div");
+    view.innerHTML = renderToStaticMarkup(createElement(VenueActionFavoritePintPrice, {
+      venue: pub, beer: { id: "guinness", label: "Guinness" }, checking: false,
+    }));
+    return view;
+  };
+  const dated = render(1);
+  expect(dated.textContent).toContain("£4.70");
+  expect(dated.textContent?.includes("may have changed")).toBe(false);
+  expect(dated.innerHTML).not.toMatch(/example.com|Read date|Logged by|<time/);
+  expect(render(null).innerHTML).toBe(dated.innerHTML);
 });

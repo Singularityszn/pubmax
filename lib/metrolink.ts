@@ -13,6 +13,7 @@ import path from "path";
 
 import { clockMinutes } from "@/lib/clock";
 import { haversineKm } from "@/lib/haversine";
+import { londonWallClockDate } from "@/lib/londonWallTime";
 import type { LastRideResult } from "@/lib/lastRide";
 import {
   computeLastPintDecision,
@@ -67,7 +68,7 @@ function stationsPath(): string {
 }
 
 /** Load and memoize the bundled Metrolink station seed. */
-export function loadMetrolinkStations(): MetrolinkStation[] {
+function loadMetrolinkStations(): MetrolinkStation[] {
   if (cachedStations) return cachedStations;
   try {
     const raw = readFileSync(stationsPath(), "utf8");
@@ -85,11 +86,6 @@ export function loadMetrolinkStations(): MetrolinkStation[] {
     cachedStations = [];
   }
   return cachedStations;
-}
-
-/** Test helper — reset memoized stations between cases. */
-export function resetMetrolinkStationsCache(): void {
-  cachedStations = null;
 }
 
 /** Nearest Metrolink stop to a point, or null when the seed is empty. */
@@ -138,7 +134,7 @@ const TYPICAL_LAST_BY_DAY: Record<DayType, TypicalLast> = {
 };
 
 /** Typical last-tram clock for a day-type (shared across lines in v1). */
-export function typicalLastTramForDayType(dayType: DayType): TypicalLast {
+function typicalLastTramForDayType(dayType: DayType): TypicalLast {
   return TYPICAL_LAST_BY_DAY[dayType];
 }
 
@@ -175,27 +171,6 @@ function departuresForStation(station: MetrolinkStation, dayType: DayType): Next
     times: [clock],
     live: false,
   }));
-}
-
-/** "Now" in Europe/London — same approach as the TfL last-train route. */
-function manchesterNow(base: Date = new Date()): Date {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Europe/London",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(base);
-  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "0";
-  return new Date(
-    Number(get("year")),
-    Number(get("month")) - 1,
-    Number(get("day")),
-    Number(get("hour")),
-    Number(get("minute")),
-  );
 }
 
 export type ComputeMetrolinkLastRideInput = {
@@ -250,7 +225,7 @@ export function computeMetrolinkLastRide(
     };
   }
 
-  const now = manchesterNow(nowInput ?? new Date());
+  const now = londonWallClockDate(nowInput ?? new Date());
   const dayType = serviceDayTypeForDate(now);
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
   const trains = trainsForStation(nearest, dayType);

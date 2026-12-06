@@ -18,10 +18,8 @@ import {
   type SocialViewerPhase,
 } from "@/components/social/SocialViewerState";
 
-// Two kinds of tag land here, and both are proposals the person tagged
-// decides. "photo" is a Social post photo tag. "with" is a Pint Drop's "With"
-// handle tag (lib/pintDropWithTags.ts): until it is approved the drop says
-// "with 1 person", and a decline or a withdrawal takes it off the drop. A
+// Tags follow the publication and removal contract in
+// docs/WRITE_SURFACE_CERTIFICATION.md. "photo" is a Social post photo tag. A
 // "with" tag can also sit on a diary entry (0207), which only its owner reads.
 
 type PhotoProposal = {
@@ -29,7 +27,7 @@ type PhotoProposal = {
   id: string;
   postId: string;
   mediaId: string | null;
-  authorHandle: string;
+  authorHandle: string | null;
   state: "proposed" | "approved";
   visibility: SocialPostVisibility;
   photoAltText: string | null;
@@ -37,7 +35,7 @@ type PhotoProposal = {
   audienceAtApproval: {
     visibility: SocialPostVisibility;
     revision: number;
-    shownAt: string;
+    shownAt: string | null;
   } | null;
 };
 type WithProposal = {
@@ -53,7 +51,7 @@ type WithProposal = {
 };
 type Proposal = PhotoProposal | WithProposal;
 type Lane = "proposed" | "approved";
-type LaneKey = `${SocialTagKind}:${Lane}`;
+type LaneKey = `${SocialTagKind}:approved`;
 type LaneState = {
   items: Proposal[];
   nextCursor: string | null;
@@ -69,10 +67,6 @@ const EMPTY_LANE: LaneState = {
   error: null,
   retryCursor: null,
 };
-const LANE_LABEL: Record<Lane, string> = {
-  proposed: "Tags to review",
-  approved: "Approved tags",
-};
 const KIND_LABEL: Record<SocialTagKind, string> = {
   photo: "Photo tags",
   with: "Pint Drop tags",
@@ -82,11 +76,10 @@ const AUDIENCE_LABEL: Record<SocialPostVisibility, string> = {
   friends: "Friends audience",
   public: "Public audience",
 };
-const LANE_KEYS: readonly LaneKey[] = ["photo:proposed", "photo:approved", "with:proposed", "with:approved"];
+const LANE_KEYS: readonly LaneKey[] = ["photo:approved", "with:approved"];
 
 function laneLabel(key: LaneKey): string {
-  const [kind, lane] = key.split(":") as [SocialTagKind, Lane];
-  return kind === "photo" ? LANE_LABEL[lane] : `${KIND_LABEL[kind]}: ${LANE_LABEL[lane].toLowerCase()}`;
+  return KIND_LABEL[key.startsWith("with:") ? "with" : "photo"];
 }
 
 function mergeProposals(current: Proposal[], incoming: Proposal[]): Proposal[] {
@@ -104,9 +97,7 @@ export default function SocialTagInbox() {
   const viewerPhase: SocialViewerPhase =
     !identityResolved ? "unresolved" : user ? "resolved" : "signed-out";
   const [lanes, setLanes] = useState<Record<LaneKey, LaneState>>({
-    "photo:proposed": EMPTY_LANE,
     "photo:approved": EMPTY_LANE,
-    "with:proposed": EMPTY_LANE,
     "with:approved": EMPTY_LANE,
   });
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -175,21 +166,12 @@ export default function SocialTagInbox() {
     void Promise.resolve().then(loadAll);
   }, [loadAll, viewerPhase]);
 
-  async function act(
-    item: Proposal,
-    action: "approve" | "decline" | "withdraw",
-  ) {
+  async function withdraw(item: Proposal) {
     setBusyId(item.id);
     setError(null);
     const body = isWith(item)
-      ? { kind: "with", proposalId: item.id, action }
-      : {
-          proposalId: item.id,
-          action,
-          ...(action === "approve"
-            ? { expectedAudienceRevision: item.reviewRevision }
-            : {}),
-        };
+      ? { kind: "with", proposalId: item.id, action: "withdraw" }
+      : { proposalId: item.id, action: "withdraw" };
     try {
       const response = await authedActionFetch("/api/social/tags", {
         method: "POST",
@@ -198,12 +180,7 @@ export default function SocialTagInbox() {
       }, { requiresIdentity: true });
       if (!response.ok) {
         discardBody(response);
-        if (action === "approve") {
-          setError(isWith(item) ? "That tag changed. Review it again." : "Photo tag changed. Review it again.");
-          await loadAll();
-        } else {
-          setError("Couldn't save that tag choice.");
-        }
+        setError("Couldn't save that tag choice.");
         return;
       }
       await loadAll();
@@ -228,7 +205,7 @@ export default function SocialTagInbox() {
         <SocialViewerState
           phase={viewerPhase}
           loadingLabel="Loading tags"
-          inviteMessage="Review who tagged you."
+          inviteMessage="See who tagged you."
         />
       </section>
     );
@@ -240,7 +217,6 @@ export default function SocialTagInbox() {
       {error ? <p role="alert">{error}</p> : null}
       {LANE_KEYS.map((key) => {
         const state = lanes[key];
-        const lane = key.split(":")[1] as Lane;
         if (state.items.length === 0 && !state.error) return null;
         const label = laneLabel(key);
         return (
@@ -261,7 +237,7 @@ export default function SocialTagInbox() {
                       {item.venueName && item.venueId ? (
                         <>
                           Says you were with them at{" "}
-                          <Link href={venueMapUrl(item.venueId)} prefetch={false}>
+                          <Link<string> href={venueMapUrl(item.venueId)} prefetch={false}>
                             {item.venueName}
                           </Link>
                           .
@@ -274,20 +250,16 @@ export default function SocialTagInbox() {
                     </p>
                     <p>
                       {item.subject === "diary"
-                        ? lane === "proposed"
-                          ? "Until you approve, their diary says “with 1 person”. Only they can read it."
-                          : "Your handle shows in their diary. Only they can read it."
-                        : lane === "proposed"
-                          ? "Until you approve, the drop says “with 1 person”."
-                          : "Your handle shows on their drop."}
+                        ? "Your handle shows in their diary. Only they can read it."
+                        : "Your handle shows on their drop."}
                     </p>
                   </>
                 ) : (
                   <>
-                    <strong>@{item.authorHandle}</strong>
+                    <strong>{item.authorHandle ? `@${item.authorHandle}` : "a PUBMAXXER"}</strong>
                     {item.mediaId && item.photoAltText ? (
                       <figure>
-                        {/* eslint-disable-next-line @next/next/no-img-element -- private consent-review delivery route. */}
+                        {/* eslint-disable-next-line @next/next/no-img-element -- private tag-photo delivery route. */}
                         <img
                           src={`/api/social/media/${item.mediaId}`}
                           alt={item.photoAltText}
@@ -304,32 +276,13 @@ export default function SocialTagInbox() {
                   </>
                 )}
                 <div>
-                  {lane === "proposed" ? (
-                    <>
-                      <button
-                        type="button"
-                        disabled={busyId === item.id}
-                        onClick={() => void act(item, "approve")}
-                      >
-                        Approve
-                      </button>
-                      <button
-                        type="button"
-                        disabled={busyId === item.id}
-                        onClick={() => void act(item, "decline")}
-                      >
-                        Decline
-                      </button>
-                    </>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={busyId === item.id}
-                      onClick={() => void act(item, "withdraw")}
-                    >
-                      Withdraw
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    disabled={busyId === item.id}
+                    onClick={() => void withdraw(item)}
+                  >
+                    Remove tag
+                  </button>
                 </div>
               </article>
             ))}

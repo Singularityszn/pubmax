@@ -32,7 +32,7 @@ export type PrimaryNavItem =
  * "Browse route packs". So it lights Plan, and a crawl story at
  * /crawls/<slug> lights Plan the way a shared plan at /plan/<id> does.
  */
-export const SOCIAL_NAV_MATCH: readonly string[] = [
+const SOCIAL_NAV_MATCH: readonly string[] = [
   "/social",
   "/discover",
   "/drinks",
@@ -44,18 +44,8 @@ export const SOCIAL_NAV_MATCH: readonly string[] = [
 const PLAN_NAV_MATCH: readonly string[] = ["/plan", "/crawls"];
 
 /**
- * The durable destinations in the PUBMAXX shell, and the ONE vocabulary for
- * every bar that names them: the phone dock, the desktop SiteNav and the
- * landing bar all render this list, so their labels cannot drift apart again.
- *
- * The phone dock is five tabs and nothing else (Explore, Tonight, Plan,
- * Social, You), by the captain's call (1 Nov 2026, launch plan decision 13).
- * The Pub Pal's door left the dock for the phone top bar (PalNavButton.tsx),
- * and the floating create button is gone: Post a moment, Log a price and
- * Start a plan each live on the surface they belong to. Spoons, the published
- * value ranking, is a desktop door only (`desktopOnly`), by the captain's call
- * (1 Nov 2026); on a phone it is a row in the header's More menu. Moment
- * remains a compose action, never a destination.
+ * The desktop and landing destinations. The phone dock shares the route
+ * keys and opens Explore on the map.
  *
  * Two former tabs left primary navigation. Out IS Tonight now: /out 308s to
  * /tonight at the edge (proxy.ts), and Tonight carries the Tomorrow and Weekend
@@ -94,10 +84,13 @@ export const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
   { key: "you", href: "/u/you" as Route, label: "You", match: ["/u"] },
 ] as const;
 
-/** The phone dock's destinations: every primary item except the desktop-only ones. */
-export const PHONE_NAV_ITEMS: readonly PrimaryNavItem[] = PRIMARY_NAV_ITEMS.filter(
-  (item) => !item.desktopOnly,
-);
+export const PHONE_NAV_ITEMS: readonly PrimaryNavDoor[] = PRIMARY_NAV_ITEMS
+  .filter((item) => !item.desktopOnly && item.key !== "you" && item.key !== "plan")
+  .map((item) => {
+    if (item.key === "map") return { ...item, href: "/map#explore", match: ["/nearby", "/near", ...item.match] };
+    if (item.key === "now") return { ...item, label: "Vibes", match: [...item.match, ...PLAN_NAV_MATCH] };
+    return item;
+  });
 
 /** The desktop-only doors, which a phone opens from More instead of the dock. */
 export const DESKTOP_ONLY_NAV_ITEMS: readonly DesktopOnlyNavDoor[] = PRIMARY_NAV_ITEMS.filter(
@@ -113,7 +106,7 @@ export function primaryNavLabel(item: { key: string; label: string }, socialLabe
   return item.key === "social" ? socialLabel : item.label;
 }
 
-export const MOMENT_NAV_ACTION = {
+const MOMENT_NAV_ACTION = {
   key: "moment",
   href: "/moment",
   label: "Moment",

@@ -10,6 +10,7 @@ import ShareBar from "@/components/share/ShareBar";
 import Screen from "@/components/ui/screen";
 import { computeChaosScore } from "@/lib/chaosScore";
 import type { DurableStory } from "@/lib/crawlStoryStore";
+
 import { formatGbp } from "@/lib/formatGbp";
 import { buildCrawlShareText } from "@/lib/shareArtifacts";
 
@@ -112,7 +113,7 @@ export default function CrawlStoryPoster({
         titleId="storyHeading"
         lede={story.summary || undefined}
         primary={
-          <Link prefetch={false} href={crawlMapHref(story)}>
+          <Link<string> prefetch={false} href={crawlMapHref(story)}>
             Start this crawl
           </Link>
         }
@@ -151,9 +152,10 @@ export default function CrawlStoryPoster({
                   {stop.venueName}
                 </a>
                 {stop.note ? <p className="storyStopNote">{stop.note}</p> : null}
+
               </div>
               <span className="storyStopPrice">
-                {typeof stop.priceGbp === "number" ? formatGbp(stop.priceGbp) : "–"}
+                {typeof stop.priceGbp === "number" ? formatGbp(stop.priceGbp) : "Price unknown"}
               </span>
             </li>
           ))}

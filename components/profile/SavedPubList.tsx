@@ -102,7 +102,7 @@ export default function SavedPubList({
               <div className="savedList" key={listType}>
                 <h3 className="savedListName">
                   {owner ? (
-                    <Link
+                    <Link<string>
                       className="savedListNameLink"
                       href={savedListPath(owner, listType)}
                     >
@@ -119,7 +119,7 @@ export default function SavedPubList({
                 <ul className="savedListItems">
                   {venues.map((venue) => (
                     <li className="savedItem" key={`${venue.venueId}:${listType}`}>
-                      <Link className="savedItemVenue" href={venue.venueMapUrl}>
+                      <Link<string> className="savedItemVenue" href={venue.venueMapUrl}>
                         {venue.venueName}
                       </Link>
                       {venue.note ? <span className="savedItemNote">{venue.note}</span> : null}
@@ -148,10 +148,10 @@ function FollowedLists({ lists }: { lists: FollowedSavedListDTO[] }) {
         {lists.map((list) => (
           <article className="followedList" key={`${list.ownerHandle}:${list.listType}`}>
             <div className="followedListTop">
-              <Link className="followedListName" href={list.listUrl}>
+              <Link<string> className="followedListName" href={list.listUrl}>
                 {list.listType}
               </Link>
-              <Link className="followedListAuthor" href={list.ownerProfileUrl}>
+              <Link<string> className="followedListAuthor" href={list.ownerProfileUrl}>
                 By @{list.ownerHandle}
               </Link>
             </div>

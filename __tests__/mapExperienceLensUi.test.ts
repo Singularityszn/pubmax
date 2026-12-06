@@ -170,7 +170,12 @@ describe("MapExperienceLens", () => {
     const container = document.createElement("div");
     const root = createRoot(container);
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 503 })));
+    // The base sheet's listed-price and menu read answers: nothing listed here.
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => String(url).startsWith("/api/harvest-overlay?")
+      ? new Response(JSON.stringify({ listedPriceStatus: "empty" }), { status: 200 })
+      : new Response("{}", { status: 503 })));
+    const sheetContainer = document.createElement("div");
+    const sheetRoot = createRoot(sheetContainer);
     try {
       for (const status of [undefined, "idle", "loading", "degraded", "ready"] as const) {
         await act(async () => root.render(overview(status)));
@@ -182,16 +187,17 @@ describe("MapExperienceLens", () => {
           expect(text).not.toContain(emptyNote);
           expect(text).toContain(status === "degraded"
             ? "We could not read this pub's regular alcohol-free or soft drink prices just now."
-            : "Checking regular alcohol-free or soft drink prices logged here.");
+            : "Loading…");
         }
-        const sheet = renderToStaticMarkup(createElement(UnverifiedPubSheet, {
+        await act(async () => sheetRoot.render(createElement(UnverifiedPubSheet, {
           pub: {
             id: venueId, name: "The Read Arms", lat: 51.52, lng: -0.11,
             address: "", curatedVenueId: "", kind: "pub",
           },
           communityPrices: prices(status),
           experienceLens: "no-alcohol",
-        }));
+        })));
+        const sheet = sheetContainer.innerHTML;
         if (status === "ready") expect(sheet).toContain(emptyNote);
         else expect(sheet).not.toContain(emptyNote);
         if (status === "degraded") {
@@ -200,8 +206,8 @@ describe("MapExperienceLens", () => {
       }
       // Beer needs both reads. The no-alcohol view does not depend on Pint Drops.
       for (const [priceStatus, dropStatus, expected] of [
-        ["ready", "idle", "Checking regular beer prices logged here."],
-        ["loading", "ready", "Checking regular beer prices logged here."],
+        ["ready", "idle", "Loading…"],
+        ["loading", "ready", "Loading…"],
         ["ready", "unavailable", "We could not read this pub's regular beer prices just now."],
         ["degraded", "ready", "We could not read this pub's regular beer prices just now."],
         ["ready", "ready", "No regular beer price logged here yet."],
@@ -231,7 +237,7 @@ describe("MapExperienceLens", () => {
         });
         expect(loadVenue).toHaveBeenCalledWith(venueId);
         expect(container.querySelector(".venueDrinkPrices")?.textContent)
-          .toContain("Checking regular alcohol-free or soft drink prices logged here.");
+          .toContain("Loading…");
         expect(container.querySelector(".venueDrinkPrices")?.textContent).not.toContain(emptyNote);
       }
       const mixedRows: CommunityPrice[] = (["beer", "coffee", "soft-drink"] as const).map((drinkCategory, index) => ({
@@ -260,6 +266,7 @@ describe("MapExperienceLens", () => {
         .toContain("No regular beer price logged here yet.");
     } finally {
       await act(async () => root.unmount());
+      await act(async () => sheetRoot.unmount());
       vi.unstubAllGlobals();
     }
   });

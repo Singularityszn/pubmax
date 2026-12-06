@@ -252,7 +252,10 @@ describe("successful photo handoff", () => {
     createUrl.mockReturnValueOnce("blob:local").mockReturnValue("blob:stored");
     state.request.mockImplementation((url: string, init?: RequestInit) => {
       if (url.includes("/photo/")) return new Promise<Response>(resolve => { release = resolve; });
-      if (init?.method === "POST") return Promise.resolve(Response.json({ message: stored }));
+      if (init?.method === "POST") {
+        state.messages = [stored];
+        return Promise.resolve(Response.json({ message: stored }));
+      }
       return Promise.resolve(Response.json({ messages: state.messages }));
     });
   });

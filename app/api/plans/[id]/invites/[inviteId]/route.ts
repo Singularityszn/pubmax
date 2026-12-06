@@ -1,3 +1,4 @@
+import { requireJsonObject } from "@/lib/boundedRequest.server";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { clientIp, hashIp } from "@/lib/supabase";
 import { isLimited } from "@/lib/pintDrops";
@@ -18,7 +19,12 @@ export async function DELETE(request: Request, context: Context): Promise<Respon
   const { id, inviteId } = await context.params;
   if (!isPlanId(id)) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   let body: Record<string, unknown> = {};
-  try { body = await request.json() as Record<string, unknown>; } catch { /* DELETE may use headers only. */ }
+  try {
+    const text = await request.text();
+    if (text.trim()) body = requireJsonObject(JSON.parse(text));
+  } catch {
+    return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
+  }
   const result = await planCollaborationStore().revokeInvite(id, planMemberCapability(request, body.memberToken), inviteId, collaborationIdempotencyKey(request, body));
   if (!result.ok) return collaborationErrorResponse(result.error);
   return jsonNoStore(result);

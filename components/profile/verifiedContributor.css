@@ -1,0 +1,62 @@
+.verifiedContributor {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  font-size: var(--text-sm);
+}
+
+.verifiedContributorMark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border: 1px solid var(--badge-border);
+  border-radius: var(--radius-pill);
+  background: var(--badge-surface);
+  color: var(--badge-ink);
+  font-weight: 650;
+}
+
+.verifiedContributorMark svg {
+  flex: none;
+}
+
+.verifiedContributorProfile {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  margin-block-start: 12px;
+}
+
+.verifiedContributorActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+}
+
+.verifiedContributorActions :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.verifiedContributorAuthor {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+}
+
+.verifiedContributorDropMark {
+  display: block;
+  margin-block-start: 4px;
+}

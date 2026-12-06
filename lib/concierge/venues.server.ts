@@ -5,6 +5,7 @@ import path from "node:path";
 
 import { getCity, type CityId } from "@/lib/cities";
 import type { ConciergeVenue } from "@/lib/concierge/rank";
+import type { FairPintEvidence } from "@/lib/fairPint";
 import { listedPriceExpiresAt } from "@/lib/priceTier";
 import { rowsFromSlimPayload, withCurrentListing } from "@/lib/slimPayload";
 import { slimVenueNameFields } from "@/lib/venueDisplay";
@@ -58,8 +59,10 @@ function features(hints: Record<string, unknown>): Pick<ConciergeVenue, "feature
   };
 }
 
-function pintEvidence(row: SlimRow): Pick<ConciergeVenue, "priceSource" | "priceObservedAt" | "anchorLabel" | "cheapestPint" | "measure"> {
+function pintEvidence(row: SlimRow): Pick<ConciergeVenue, "hasRecordedPrice" | "fairPint" | "priceSource" | "priceObservedAt" | "anchorLabel" | "cheapestPint" | "measure"> {
   return {
+    ...(typeof row.hasRecordedPrice === "boolean" ? { hasRecordedPrice: row.hasRecordedPrice } : {}),
+    ...(Array.isArray(row.fairPint) && row.fairPint.length === 3 ? { fairPint: row.fairPint as unknown as FairPintEvidence } : {}),
     ...(typeof row.priceSource === "string" ? { priceSource: row.priceSource } : {}),
     ...(typeof row.priceObservedAt === "string" ? { priceObservedAt: row.priceObservedAt } : {}),
     ...(typeof row.anchorLabel === "string" ? { anchorLabel: row.anchorLabel } : {}),

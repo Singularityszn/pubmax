@@ -12,7 +12,6 @@ import {
   regularNightsForWeekday,
   regularNightsLead,
   regularNightsWeekday,
-  regularNightSourceLine,
   regularNightTimeLabel,
 } from "@/lib/regularNights";
 
@@ -45,7 +44,6 @@ describe("regularNightsForWeekday over the committed files", () => {
     const quiz = answer.nights.filter((night) => night.kind === "quiz");
     expect(quiz.length).toBeGreaterThan(0);
     expect(new Set(quiz.map((night) => night.source.label))).toEqual(new Set(["Question One"]));
-    expect(regularNightSourceLine(quiz[0]!)).toBe("per Question One, read 18 July 2026");
     // Earliest start first.
     const times = answer.nights.map((night) => night.time ?? "99:99");
     expect([...times].sort()).toEqual(times);

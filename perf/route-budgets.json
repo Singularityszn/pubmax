@@ -42,13 +42,23 @@
   },
   "routes": [
     {
-      "path": "/tools",
-      "readySelector": "main.pubToolsPage",
-      "why": "The public comparison form loads no map or voice SDK. Initial ceilings match the existing planner family. These are provisional ceilings pending the first isolated production measurement, not measured results.",
+      "path": "/guinness-index",
+      "readySelector": "main.drinkBrandLanding",
+      "why": "The linked Guinness index. Three local production samples at 390px with the tracked throttling method had medians of 75 ms server time, 809 KB decoded JavaScript, 18 requests and 236 ms LCP. The browser used local Chrome and SwiftShader.",
       "serverRenderMs": 150,
-      "jsDecodedKB": 1170,
-      "requests": 48,
-      "lcpMs": 400
+      "jsDecodedKB": 900,
+      "requests": 25,
+      "lcpMs": 350
+    },
+    {
+      "path": "/tools",
+      "readySelector": "main",
+      "why": "This address redirects to /plan#compare-pubs and serves no document.",
+      "serverRenderMs": 150,
+      "jsDecodedKB": 0,
+      "requests": 1,
+      "lcpMs": 0,
+      "redirectsTo": "/plan"
     },
     {
       "path": "/",
@@ -71,7 +81,7 @@
     },
     {
       "path": "/map",
-      "readySelector": ".mobileMapTopbar",
+      "readySelector": ".exploreMapDock",
       "settledSelectorHidden": ".mapLoading",
       "why": "The product. Its data loads client side, so the document is a shell and must stay one. This route is why the throttled rig exists: on its first full sweep it asked for 331 requests before it was interactive, against 148 before the map camera work landed. MapLibre reports its own maxBounds as the visible bounds until the camera settles, so a cold open briefly said it was looking at the whole United Kingdom and the shard ring took it literally, fetching all 244 London cells twice. boundsNameNowhere (lib/slimShards.ts) refuses a read from bounds that name no place, and the figure is now 125. The ceiling stays at 160 rather than ratcheting to the median, because the widest sample in that run was 147.",
       "serverRenderMs": 150,
@@ -92,8 +102,9 @@
     },
     {
       "path": "/today",
-      "readySelector": "main",
-      "why": "The morning brief, composed on the server from bundled data. Its server figure is the loosest here because it is the one route that really composes something.",
+      "readySelector": "[data-testid=\"today-screen\"]",
+      "account": "claimed",
+      "why": "The morning brief, composed on the server from bundled data. Its server figure is the loosest here because it is the one route that really composes something. It is account-only, so it is measured signed in.",
       "serverRenderMs": 150,
       "jsDecodedKB": 1060,
       "requests": 52,
@@ -108,8 +119,9 @@
     },
     {
       "path": "/tonight",
-      "readySelector": "main",
-      "why": "The fastest route we have. It is the shape every other route is held against.",
+      "readySelector": "[data-testid=\"tonight-screen\"]",
+      "account": "claimed",
+      "why": "The fastest route we have. It is the shape every other route is held against. It is account-only, so it is measured signed in.",
       "serverRenderMs": 150,
       "jsDecodedKB": 1080,
       "requests": 56,
@@ -145,12 +157,13 @@
     },
     {
       "path": "/webmcp",
-      "readySelector": ".webmcpShell",
-      "why": "The Agent Night Board. It is unlinked and noindex, so nobody arrives here by browsing, but it is a route a judge and an agent both open and it must not become the place heavy work hides. Seeded from the 2026-09-03 sweep on this branch: 13 ms server render, 863 KB decoded, 37 requests, 184 ms LCP. The board fetches nothing on mount, so those figures are the shell; every read here answers a person or agent action afterwards. Ceilings are set in family with /about and /pubs, which measure about 830 KB against 1200 KB, rather than at the measured figure, because a request count measured on one box is not comparable to CI's. CI is the oracle: take these DOWN at the next sweep, never up.",
+      "readySelector": "main",
+      "why": "This address redirects to /pal and serves no document.",
       "serverRenderMs": 150,
-      "jsDecodedKB": 1000,
-      "requests": 44,
-      "lcpMs": 400
+      "jsDecodedKB": 0,
+      "requests": 1,
+      "lcpMs": 0,
+      "redirectsTo": "/pal"
     },
     {
       "path": "/near",
@@ -422,12 +435,22 @@
     },
     {
       "path": "/dog-of-the-week",
-      "readySelector": "main.dogOfTheWeekMain",
-      "why": "Dog of the week, the photo wall's newest approved Dog photo, a page people are sent to. Added 30 October 2026 before any sweep had measured it: the ceilings are the /contributors row's, the nearest page in shape (a request-time store read under SiteNav and one Screen). Measured above the seed on 30 October 2026: LCP 452/376/296/316/328 ms (median 328, worst 452 against the 400 ms ceiling); ceiling held, cause to be found. Measured 30 October 2026 keyless in a Linux container on a production build of this branch at b67983ad, through e2e/performance-budget.spec.ts under this file's method (Chromium 153 build 1243 standing in for CI's 1248; other agents' builds shared the box), so the page measured is the keyless empty state. The median of the first three LCP samples (376 ms) sat within 10 percent of the ceiling, so the run took its two resamples, five samples after one warm-up; the 156 ms span of those three sat under the 250 ms LCP spread floor, so the spread rule did not fire: server render 26/35/27/20/29 ms, 776 KB decoded JS and 32 requests on every sample. This file's margin (worst LCP sample plus 25 percent, 565 ms) would raise the LCP ceiling, so the whole row stays at its seed; /contributors read LCP 348 to 564 ms on the same box against the same 400 ms. The macOS CI sweep is the oracle and decides this row at the next one.",
+      "readySelector": "main",
+      "why": "This address redirects to the photo wall and serves no document.",
       "serverRenderMs": 150,
-      "jsDecodedKB": 960,
-      "requests": 43,
-      "lcpMs": 400
+      "jsDecodedKB": 0,
+      "requests": 1,
+      "lcpMs": 0,
+      "redirectsTo": "/wall"
+    },
+    {
+      "path": "/wall",
+      "readySelector": "main.wallPage",
+      "why": "The photo wall is the destination for the retired dog page. The 1 December 2026 local production sweep measured 75 ms server render, 895 KB decoded JS and 29 requests. LCP samples were 244, 148 and 148 ms. These ceilings use the 150 ms server floor and the sweep margins.",
+      "serverRenderMs": 150,
+      "jsDecodedKB": 1030,
+      "requests": 34,
+      "lcpMs": 305
     },
     {
       "path": "/we-are-out",
@@ -476,12 +499,13 @@
     },
     {
       "path": "/press",
-      "readySelector": "main.legalPage",
-      "why": "Press and citations, the page a writer is sent to for a quotable London pint figure (docs/growth/BACKLINK_PLAYBOOK.md). It is the legal shell plus SiteNav and reads the Pint Index snapshot and its dated editions, the same reads /pint-index makes. Seeded 30 October 2026 unmeasured, in family with /how-we-estimate and /credits: the CI sweep is the oracle and these ceilings come down at the next one.",
+      "readySelector": "main",
+      "why": "This address redirects to /pint-index and serves no document.",
       "serverRenderMs": 150,
-      "jsDecodedKB": 910,
-      "requests": 37,
-      "lcpMs": 500
+      "jsDecodedKB": 0,
+      "requests": 1,
+      "lcpMs": 0,
+      "redirectsTo": "/pint-index"
     },
     {
       "path": "/pub-crawl-cost",
@@ -614,12 +638,13 @@
     },
     {
       "path": "/pint-index/2026-06",
-      "readySelector": "main.pintIndexPage",
-      "why": "One frozen Pint Index edition, measuring the /pint-index/{month} family. A published month never changes again, so this row measures the archive shell rather than a moving figure. Seeded 7 September 2026: 21 ms, 884 KB, 40 requests, 608 ms LCP (samples 552/608/608).",
+      "readySelector": "main",
+      "why": "This address redirects to /pint-index and serves no document.",
       "serverRenderMs": 150,
-      "jsDecodedKB": 1050,
-      "requests": 46,
-      "lcpMs": 800
+      "jsDecodedKB": 0,
+      "requests": 1,
+      "lcpMs": 0,
+      "redirectsTo": "/pint-index"
     },
     {
       "path": "/account/delete",

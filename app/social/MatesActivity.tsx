@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import PriceBadge from "@/components/PriceBadge";
+import VerifiedContributorMark from "@/components/profile/VerifiedContributorMark";
 import { Button } from "@/components/ui/button";
 import EmptyState from "@/components/ui/empty-state";
 import { RowList, RowListItem } from "@/components/ui/row-list";
@@ -13,7 +14,6 @@ import { formatGbp } from "@/lib/formatGbp";
 import { MATES_BOARD_COPY } from "@/lib/matesBoard";
 import { CHALLENGE_COPY } from "@/lib/challenges";
 import {
-  matesActivityBillLine,
   parseMatesActivity,
   type MatesActivityPint,
   type MatesActivityItem,
@@ -31,18 +31,16 @@ type State =
   | { status: "error" };
 
 function PintRow({ item, now }: { item: MatesActivityPint; now: Date }) {
-  const bill = matesActivityBillLine(item);
   return (
     <RowListItem
       href={item.venueMapUrl as Route}
       title={item.venueName}
       meta={
         <>
-          @{item.handle} logged {matesPriceDrink(item)}{" "}
+          @{item.handle}{item.verifiedContributor ? <> <VerifiedContributorMark /></> : null} logged {matesPriceDrink(item)}{" "}
           <time dateTime={item.loggedAt}>{matesPriceDay(item.loggedAt, now)}</time>
         </>
       }
-      detail={bill ? <p className="matesActivityBill">{bill}</p> : undefined}
       trailing={item.priceGbp !== null ? <PriceBadge variant="neutral">{formatGbp(item.priceGbp)}</PriceBadge> : undefined}
     />
   );
@@ -90,7 +88,7 @@ export default function MatesActivity() {
       <header>
         <h2 id="mates-activity-title">Your mates&apos; pints and challenges</h2>
         <p className="matesActivityLine">
-          Pints logged and challenges finished, newest first. Each price is as your mate logged it.
+          Pints logged and challenges finished, newest first.
         </p>
         <Link prefetch={false} href="/social/leaderboard" className="matesActivityBoard">
           {MATES_BOARD_COPY.door}

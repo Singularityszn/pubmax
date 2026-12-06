@@ -36,7 +36,7 @@ async function searchFixture(page: Page, loaded: FixtureVenue[], indexed: Fixtur
     localStorage.setItem("pubmax-tour-v1-done", "1");
     localStorage.setItem("pubmax_onboarding_dismissed", "1");
     sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
-    sessionStorage.setItem("pubmax.surface.v1:map-search-index:v6", JSON.stringify({
+    sessionStorage.setItem("pubmax.surface.v1:map-search-index:v8", JSON.stringify({
       storedAt: Date.now(), value: { cities, venues: indexed.map((venue) => ({
         ...venue, cityId: "london", venueKind: venue.venueKind ?? "pub",
       })) },

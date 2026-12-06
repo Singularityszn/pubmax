@@ -4,7 +4,9 @@ import { publicApiError } from "@/lib/apiError";
 import { boundedJson } from "@/lib/boundedRequest.server";
 import { isLimited } from "@/lib/pintDrops";
 import { requireVerifiedSocialActor } from "@/lib/socialAccessServer";
-import { SOCIAL_CREW_HOST_CAPABILITY_HEADER } from "@/lib/socialCrew";
+import { CLASSIC_PLAN_INVITE_TOKEN_PATTERN } from "@/lib/planCrewInviteUrl";
+import { SOCIAL_CREW_HOST_CAPABILITY_HEADER, type SocialCrewPreviewDTO } from "@/lib/socialCrew";
+import { isCrewId } from "@/lib/socialCrewId";
 import { SocialCrewStoreError } from "@/lib/socialCrewStore";
 import type { SocialPostActor } from "@/lib/socialPostStore";
 import { hashActor } from "@/lib/supabase";
@@ -12,7 +14,6 @@ import { hashActor } from "@/lib/supabase";
 const SOCIAL_CREW_BODY_MAX_BYTES = 8 * 1024;
 const SOCIAL_CREW_WRITE_LIMIT = 30;
 const SOCIAL_CREW_WRITE_WINDOW_MS = 60_000;
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 type SocialCrewActorResult =
   | { ok: true; actor: SocialPostActor }
@@ -154,8 +155,24 @@ export function socialCrewHostCapability(request: Request): string | null {
   return capability && capability.length <= 512 && !/\s/.test(capability) ? capability : null;
 }
 
-export function isSocialCrewId(value: unknown): value is string {
-  return typeof value === "string" && UUID_RE.test(value);
+export const isSocialCrewId = isCrewId;
+
+export function crawlAccessFromUrl(request: Request) {
+  const params = new URL(request.url).searchParams;
+  const share = params.get("share");
+  const invitationId = params.get("invitation");
+  return {
+    ...(share && CLASSIC_PLAN_INVITE_TOKEN_PATTERN.test(share) ? { share } : {}),
+    ...(isSocialCrewId(invitationId) ? { invitationId } : {}),
+  };
+}
+
+export function crawlAdmissionPreview(admission: Omit<SocialCrewPreviewDTO, "kind" | "nightArea">): SocialCrewPreviewDTO {
+  return {
+    kind: "preview", nightArea: null, title: admission.title, hostHandle: admission.hostHandle,
+    phase: admission.phase, startsAt: admission.startsAt, joinRequestState: admission.joinRequestState,
+    acceptsRequests: admission.acceptsRequests, stopVenueName: admission.stopVenueName,
+  };
 }
 
 export function socialCrewErrorResponse(error: unknown): Response {
@@ -163,7 +180,10 @@ export function socialCrewErrorResponse(error: unknown): Response {
     if (error.code === "INVALID") return socialCrewInvalidResponse();
     if (error.code === "NOT_FOUND") return socialCrewNotFoundResponse();
     if (error.code === "CONFLICT") {
-      return publicApiError("Social Crew changed before this request.", "SOCIAL_CREW_CONFLICT", 409, {
+      const message = error.reason === "requests_closed" ? "Requests are closed."
+        : error.reason === "full" ? "This crawl is full."
+          : error.reason === "too_many_going" ? error.message : "Social Crew changed before this request.";
+      return publicApiError(message, "SOCIAL_CREW_CONFLICT", 409, {
         headers: { "Cache-Control": "private, no-store" },
         ...(error.reason ? { details: { reason: error.reason } } : {}),
       });

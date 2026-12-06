@@ -116,6 +116,13 @@ describe("receiptShareFromSavedDrop", () => {
     expect(share?.receipt.drinker).toBe(ANON_HANDLE_LABEL);
   });
 
+  it.each([true, false, undefined, "true"])("carries only a public server badge to the saved receipt (%s)", (verifiedContributor) => {
+    expect(receiptShareFromSavedDrop({ ...saved, verifiedContributor }, "The Hatton")?.verifiedContributor)
+      .toBe(verifiedContributor === true ? true : undefined);
+    expect(receiptShareFromSavedDrop({ ...saved, visibility: "anonymous", verifiedContributor }, "The Hatton"))
+      .not.toHaveProperty("verifiedContributor");
+  });
+
   it("offers nothing a stranger's link could not open", () => {
     expect(receiptShareFromSavedDrop({ ...saved, visibility: "friends" }, "x")).toBeNull();
     expect(receiptShareFromSavedDrop({ ...saved, visibility: "legacy" }, "x")).toBeNull();
@@ -152,27 +159,27 @@ describe("formatReceiptItem", () => {
 });
 
 describe("buildReceiptShareText", () => {
-  it("carries the drink, the pub, the price and the day", () => {
+  it("carries the drink, pub and price without the report date", () => {
     expect(buildReceiptShareText(buildPintReceipt(drop))).toBe(
-      "Pint of Guinness at The Sir Christopher Hatton, £4.70, Tue 10 Nov 2026. A pint receipt on PUBMAXX.",
+      "Pint of Guinness at The Sir Christopher Hatton, £4.70. A pint receipt on PUBMAXX.",
     );
   });
 
   it("names the measure when no drink was named", () => {
     expect(buildReceiptShareText(buildPintReceipt({ ...drop, drink: "" }))).toBe(
-      "A pint at The Sir Christopher Hatton, £4.70, Tue 10 Nov 2026. A pint receipt on PUBMAXX.",
+      "A pint at The Sir Christopher Hatton, £4.70. A pint receipt on PUBMAXX.",
     );
   });
 
   it("keeps a half's price attached to the half", () => {
     expect(buildReceiptShareText(buildPintReceipt({ ...drop, measure: "half", priceGbp: 2.35 }))).toBe(
-      "Half of Guinness at The Sir Christopher Hatton, £2.35, Tue 10 Nov 2026. A pint receipt on PUBMAXX.",
+      "Half of Guinness at The Sir Christopher Hatton, £2.35. A pint receipt on PUBMAXX.",
     );
   });
 
   it("keeps a named wine's glass size", () => {
     expect(buildReceiptShareText(buildPintReceipt({ ...drop, drink: "Merlot", measure: "175ml" }))).toBe(
-      "Merlot, 175 ml at The Sir Christopher Hatton, £4.70, Tue 10 Nov 2026. A pint receipt on PUBMAXX.",
+      "Merlot, 175 ml at The Sir Christopher Hatton, £4.70. A pint receipt on PUBMAXX.",
     );
   });
 });
@@ -180,7 +187,7 @@ describe("buildReceiptShareText", () => {
 describe("buildPersonalReceiptShareText", () => {
   it("uses personal wording for the author's post-save share", () => {
     expect(buildPersonalReceiptShareText(buildPintReceipt(drop))).toBe(
-      "Pint of Guinness at The Sir Christopher Hatton, £4.70, Tue 10 Nov 2026. My receipt on PUBMAXX.",
+      "Pint of Guinness at The Sir Christopher Hatton, £4.70. My receipt on PUBMAXX.",
     );
   });
 });
@@ -204,7 +211,7 @@ describe("shareReceipt", () => {
     expect(outcome).toBe("shared");
     expect(shareFn).toHaveBeenCalledWith({
       title: "My receipt from The Sir Christopher Hatton",
-      text: "Pint of Guinness at The Sir Christopher Hatton, £4.70, Tue 10 Nov 2026. My receipt on PUBMAXX.",
+      text: "Pint of Guinness at The Sir Christopher Hatton, £4.70. My receipt on PUBMAXX.",
       url: "https://pubmaxxing.com/p/drop-1",
     });
     expect(track).toHaveBeenCalledWith("content_shared", { channel: "native", surface: "receipt" });
@@ -220,7 +227,7 @@ describe("shareReceipt", () => {
     });
     expect(outcome).toBe("copied");
     expect(writeText).toHaveBeenCalledWith(
-      "Pint of Guinness at The Sir Christopher Hatton, £4.70, Tue 10 Nov 2026. My receipt on PUBMAXX. https://pubmaxxing.com/p/drop-1",
+      "Pint of Guinness at The Sir Christopher Hatton, £4.70. My receipt on PUBMAXX. https://pubmaxxing.com/p/drop-1",
     );
   });
 });

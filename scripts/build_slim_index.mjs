@@ -1,22 +1,11 @@
-// Build the SLIM venue index the map needs to render pins + labels + price
-// colour + neighbourhood, WITHOUT shipping the ~6 MB raw price dataset to every visitor.
-//
-// The map only needs, per venue: a stable id (to deep-link + fetch heavy detail
-// on open), name, lat/lng, the cheapest numeric price (for the label + colour),
-// and a borough plus any existing locality. This script groups the raw rows the SAME way
-// lib/venues.ts#groupVenuePrices does — same FNV-1a stable id, same grouping
-// key — so every slim id is byte-identical to the "venue-…" id the rest of the
-// app links by. The heavy detail (all prices, amenities, curation) is fetched
-// lazily per-id via /api/venue/[id].
-//
-// Run once at build/refresh:  node scripts/build_slim_index.mjs
-//
 // The grouping/id logic below is a plain-JS MIRROR of lib/venues.ts (importing
 // TS from a .mjs is awkward); __tests__/venuesSlim.test.ts asserts a sample of
 // the ids this produces equals stableVenueIdFromKey(venueGroupingKey(...)) from
 // the real TS, so the mirror can never silently drift.
 
 import { mkdir, readdir, readFile, unlink, writeFile } from "node:fs/promises";
+import { buildClock } from "./lib/buildClock.mjs";
+import { typeRelativePriceBands } from "./lib/typeRelativePriceBands.mjs";
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -36,7 +25,7 @@ import {
   spatialShardFile,
 } from "./lib/slimShards.mjs";
 import { loadStationZones, nearestStationZone } from "./lib/stationZones.mjs";
-import { isCurrentFamousVenue } from "./lib/currentFamousVenue.mjs";
+import { canonicalFamousRows, isCurrentFamousVenue } from "./lib/currentFamousVenue.mjs";
 import { nightOutPlaceRowValidationErrors } from "../lib/nightOutPlaceContract.mjs";
 import { legacyCheapestPriceEvidence, legacyCheapestPriceReadDay } from "../lib/legacyPriceEvidence.mjs";
 import { isComparablePintServing } from "../lib/comparablePint.mjs";
@@ -48,6 +37,7 @@ import { readPlacesEnrichmentPacks } from "./lib/placesEnrichmentStamp.mjs";
 import { UK_OSM_PUBS_FILE } from "../lib/ukOsmPubsFile.mjs";
 
 const { parseUkPriceBundleRows } = await tsImport("../lib/ukPriceBundle.ts", import.meta.url);
+const { LONDON_NEARBY_PRICES_FILE, londonNearbyPriceRows } = await tsImport("../lib/nearbyPricePack.ts", import.meta.url);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -93,32 +83,6 @@ const LON_MAX = 0.3;
 
 function inLondon(lat, lng) {
   return lat >= LAT_MIN && lat <= LAT_MAX && lng >= LON_MIN && lng <= LON_MAX;
-}
-
-function typeRelativePriceBands(rows) {
-  const bands = new Map();
-  for (const kind of ["bar", "food", "restaurant"]) {
-    const ranked = rows
-      .filter((row) => row.kind === kind)
-      .slice()
-      .sort(
-        (a, b) => a.anchor.price - b.anchor.price || a.id.localeCompare(b.id),
-      );
-    const lowCutoff = ranked[Math.ceil(ranked.length / 3) - 1]?.anchor.price;
-    const midCutoff =
-      ranked[Math.ceil((ranked.length * 2) / 3) - 1]?.anchor.price;
-    for (const row of ranked) {
-      bands.set(
-        row.id,
-        row.anchor.price <= lowCutoff
-          ? 0
-          : row.anchor.price <= midCutoff
-            ? 1
-            : 2,
-      );
-    }
-  }
-  return bands;
 }
 
 function famousVenueFilterHints(row) {
@@ -197,7 +161,7 @@ function shippedFamousVenueIds(payload) {
  * data/famous_venues/removed.json, fails before a shorter index is written.
  * A shipped seed row whose anchor was removed is withheld, not a failure.
  */
-function famousRowsForRebuild(seedRows, { lastSlim, removedIds, refreshAt }) {
+function famousRowsForRebuild(seedRows, { lastSlim, removedIds, refreshAt, aliases = {} }) {
   let at = refreshAt;
   if (!at) {
     const stampedAt = Date.parse(lastSlim?.generatedAt);
@@ -220,13 +184,13 @@ function famousRowsForRebuild(seedRows, { lastSlim, removedIds, refreshAt }) {
     }
   }
   const kept = assertCurrentFamousVenueRows(seedRows, builtAt);
-  const keptIds = new Set(kept.map((row) => row.id));
+  const keptIds = new Set(kept.map((row) => aliases[row.id] ?? row.id));
   const seedById = new Map(seedRows.map((row) => [row.id, row]));
   const allowedRemovals = new Set(removedIds);
   const lapsed = [];
   const removed = [];
   for (const id of shippedFamousVenueIds(lastSlim)) {
-    if (keptIds.has(id)) continue;
+    if (keptIds.has(aliases[id] ?? id)) continue;
     const seedRow = seedById.get(id);
     // A curator who removes a row's anchor withholds it on purpose.
     if (seedRow) {
@@ -839,7 +803,21 @@ export function bundleSlimHints(bundle) {
   return { softDrinkSubtypes, recordedPintVenueIds };
 }
 
-function slimBundlePriceCoverage(slim, recordedPintVenueIds) {
+// An unpriced pub carries the median of recorded prices around it when the
+// bundle has one, so its pin shows a local figure ahead of the zone median.
+export function applySlimLocalEstimates(slim, bundle) {
+  if (!Array.isArray(bundle)) return;
+  const local = new Map();
+  for (const row of parseUkPriceBundleRows(bundle)) {
+    if (row.standing === "estimate" && row.category === "beer" && row.basis?.startsWith("nearby:")) local.set(row.venueId, row);
+  }
+  for (const venue of slim) {
+    const row = venue.cheapestPrice === null && venue.kind !== "bar" ? local.get(venue.id) : null;
+    if (row) venue.estimate = { priceGbp: row.priceGbp, basis: row.basis, sampleSize: row.sampleSize, computedAt: row.observedAt };
+  }
+}
+
+export function slimBundlePriceCoverage(slim, recordedPintVenueIds) {
   if (recordedPintVenueIds === null) return {};
   return {
     bundlePricesChecked: true,
@@ -903,6 +881,8 @@ export function priceDatasetDigestFor(slim, detailText, selectionSources) {
 }
 
 async function main() {
+  const now = buildClock();
+  const priceNow = now.getTime();
   const rawText = await readFile(RAW_PATH, "utf8");
   const rows = JSON.parse(rawText);
   if (!Array.isArray(rows)) {
@@ -912,7 +892,7 @@ async function main() {
   const { groupVenuePrices } = await tsImport("../lib/venues.ts", import.meta.url);
   const { canonicalPintPriceInput } = await tsImport("../lib/canonicalPintPriceInput.ts", import.meta.url);
   const canonical = new Map(groupVenuePrices(rows).map((venue) =>
-    [venue.id, canonicalPintPriceInput(venue, Date.now())]));
+    [venue.id, canonicalPintPriceInput(venue, priceNow)]));
   const scrapedIds = await readScrapedIds();
   const bundleRows = await readBundleRows();
   const { softDrinkSubtypes, recordedPintVenueIds } = bundleSlimHints(bundleRows);
@@ -943,11 +923,14 @@ async function main() {
   } catch (error) {
     if (error?.code !== "ENOENT") throw error;
   }
-  const { builtAt, rows: famousRows } = famousRowsForRebuild(famousSeedRows, {
+  const venueAliases = JSON.parse(await readFile(path.join(ROOT, "public/data/venue_id_aliases.json"), "utf8")).aliases;
+  const { builtAt, rows: admittedFamousRows } = famousRowsForRebuild(famousSeedRows, {
     lastSlim,
     removedIds: JSON.parse(await readFile(FAMOUS_VENUE_REMOVED_PATH, "utf8")),
-    refreshAt: process.argv.includes("--refresh") ? new Date() : null,
+    refreshAt: process.argv.includes("--refresh") ? now : null,
+    aliases: venueAliases,
   });
+  const famousRows = canonicalFamousRows(admittedFamousRows, venueAliases);
   const famousPriceBands = typeRelativePriceBands(famousRows);
 
   const slim = [];
@@ -1062,14 +1045,15 @@ async function main() {
       1,
     );
   }
-  applySlimListingPrices(slim, bundleRows ?? []);
+  applySlimListingPrices(slim, bundleRows ?? [], priceNow);
+  applySlimLocalEstimates(slim, bundleRows);
   const featureHints = buildVenueFeatureHints(
     slim,
     JSON.parse(await readFile(path.join(ROOT, UK_OSM_PUBS_FILE), "utf8")).pubs,
     JSON.parse(await readFile(path.join(ROOT, "data/osm/facts/london_pub_facts.json"), "utf8")).rows,
     Object.values(readPlacesEnrichmentPacks(ROOT)).flatMap((pack) => pack.venues),
     JSON.parse(await readFile(path.join(ROOT, "data/amenities/london_pub_website_hours_dogs.json"), "utf8")).rows,
-    JSON.parse(await readFile(path.join(ROOT, "public/data/venue_id_aliases.json"), "utf8")).aliases,
+    venueAliases,
   );
   for (const venue of slim) {
     // Omit the legacy false sport bit to fit dated source tuples within the
@@ -1084,7 +1068,7 @@ async function main() {
   // Bind the generated ordered details and actual slim selections, plus the
   // detail reader's selection rules, rather than guessing their inputs.
   const selectionSources = await Promise.all(
-    ["lib/venues.ts", "lib/priceRowEligibility.mjs", "lib/legacyPriceEvidence.mjs", "lib/comparablePint.mjs", "lib/priceReadDay.mjs"]
+    ["lib/venues.ts", "lib/priceRowEligibility.mjs", "lib/legacyPriceEvidence.mjs", "lib/comparablePint.mjs", "lib/nonDrinkMenuItem.mjs", "lib/priceReadDay.mjs"]
       .map((file) => readFile(path.join(ROOT, file))),
   );
   const priceDatasetDigest = priceDatasetDigestFor(slim, detailText, selectionSources);
@@ -1101,11 +1085,8 @@ async function main() {
   });
   const detailIndexText = JSON.stringify(detailIndex);
   await mkdir(GENERATED_DIR, { recursive: true });
-  // The monolithic index stays the canonical artifact server-side name
-  // resolution (lib/venueIndex.ts), the OG coverage image, and the by-id
-  // consumers (crawls, rounds) read — they need ALL venues by id, not a
-  // viewport. The sharded files below are the CLIENT MAP first-paint
-  // optimization derived from the same rows.
+  // The full index serves name resolution, the OG image and by-id consumers.
+  // Nearby and the map use subsets of those same rows.
   await writeFile(DETAIL_ROWS_PATH, detailText);
   await writeFile(DETAIL_INDEX_PATH, detailIndexText);
   // --details-only writes just the two gitignored detail files, so CI can
@@ -1116,6 +1097,7 @@ async function main() {
     return;
   }
   await writeFile(SLIM_PATH, slimText);
+  await writeFile(path.join(DATA_DIR, LONDON_NEARBY_PRICES_FILE), JSON.stringify({ ...buildShardPayload(londonNearbyPriceRows(slim, priceNow)), d: priceDatasetDigest }));
 
   // --- spatially shard the slim index for the map's first paint --------------
   const cells = classifySpatialShards(slim, SPATIAL_GRID);
@@ -1233,6 +1215,7 @@ async function main() {
 export {
   assertCurrentFamousVenueRows,
   famousRowsForRebuild,
+  canonicalFamousRows,
   buildDrinkHints,
   buildCurationHints,
   typeRelativePriceBands,

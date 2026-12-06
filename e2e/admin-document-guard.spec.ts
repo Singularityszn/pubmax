@@ -19,7 +19,7 @@ for (const width of [390, 1280]) {
       } else {
         await link.click();
       }
-      await expect(page).toHaveURL(/\/map(?:\?|$)/);
+      await expect(page).toHaveURL(/\/map(?:[?#]|$)/);
       await expect(page.getByRole("heading", { name: "Moderator sign-in" })).toHaveCount(0);
       await expect(page.getByRole("tablist", { name: "Admin sections" })).toHaveCount(0);
       expect((await request.get("/admin")).status()).toBe(401);

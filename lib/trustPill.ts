@@ -8,14 +8,12 @@
 // London was re-collected) and the two drifted apart within a day of each other
 // shipping. The hold is over and the vocabulary is one.
 //
-// Colour never carries the standing at all: every standing prints a word, the
-// confirmed standing prints the day too, and the only colour the pill wears is
-// the price band of its figure (captain's law 2026-09-05, lib/priceBand.ts).
+// Colour follows the price band alone (lib/priceBand.ts). Components decide
+// whether to display a standing label under docs/VOICE.md.
 
 import {
   priceStandingLabel,
   type PriceStanding,
-  type PriceStandingDecision,
 } from "@/lib/priceTier";
 
 const LONDON_DAY = new Intl.DateTimeFormat("en-GB", {
@@ -47,6 +45,12 @@ export function formatTrustDay(atMs: number, nowMs: number = Date.now()): string
   return sept(LONDON_DAY.format(at));
 }
 
+export function reportedPriceDate(value: string | number | null | undefined, now = Date.now()): string | null {
+  if (value == null) return null;
+  const at = typeof value === "number" ? value : Date.parse(value);
+  return Number.isFinite(at) ? `Price reported ${formatTrustDay(at, now)}` : null;
+}
+
 /** "3 Sept 2026" in London time, always with the year: for text frozen once it is made. */
 export function formatTrustDate(atMs: number): string {
   return sept(LONDON_DATE.format(new Date(atMs)));
@@ -60,8 +64,8 @@ export function formatTrustDate(atMs: number): string {
  *
  * The word comes from `priceStandingLabel`, so a standing renamed there is
  * renamed here, and a fifth standing added there cannot silently print nothing.
- * The day is only ever printed on `confirmed`, because a listed price shows its
- * source date beside it and a modelled figure has no observation to date.
+ * Only `confirmed` accepts an optional day. A modelled figure has no
+ * observation to date. The caller controls whether the label is displayed.
  */
 export function trustPillLabel(standing: PriceStanding, confirmedAtMs?: number | null): string {
   const word = priceStandingLabel(standing);
@@ -71,13 +75,3 @@ export function trustPillLabel(standing: PriceStanding, confirmedAtMs?: number |
   return word;
 }
 
-/**
- * The day a decision was confirmed, in epoch ms, or null. A decision that is
- * not `confirmed` has no confirmation day, so it answers null rather than
- * dating itself off whatever `asOf` happens to carry.
- */
-export function confirmedAtMsOf(decision: PriceStandingDecision): number | null {
-  if (decision.standing !== "confirmed" || !decision.asOf) return null;
-  const ms = Date.parse(decision.asOf);
-  return Number.isFinite(ms) ? ms : null;
-}

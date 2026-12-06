@@ -21,6 +21,7 @@
 
 .pubPage__inner {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   width: 100%;
   max-width: 760px;
@@ -136,7 +137,25 @@
   transition: border-color var(--duration-fast) var(--ease-out);
 }
 
-.pubPage__action:nth-child(odd of .pubPage__action):nth-last-child(1 of .pubPage__action) {
+.pubPage__actions--details > :is(.pubPage__action:not(.pubPage__action--visit), .saveToListToggle) {
+  justify-content: flex-start;
+  padding-inline: var(--space-2);
+  border-color: transparent;
+  background: transparent;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pubPage__actions--details > :is(.pubPage__action:not(.pubPage__action--visit), .saveToListToggle):not([aria-disabled="true"]):hover {
+    border-color: transparent;
+    background: var(--panel);
+  }
+}
+
+.pubPage__actions > :nth-child(odd of .pubPage__action, .saveToListToggle):nth-last-child(1 of .pubPage__action, .saveToListToggle),
+.pubPage__actions > .saveToList {
   grid-column: 1 / -1;
 }
 
@@ -150,6 +169,10 @@
   .pubPage__actions {
     display: flex;
     flex-wrap: wrap;
+  }
+
+  .pubPage__actions > .saveToList {
+    flex-basis: 100%;
   }
 }
 
@@ -185,6 +208,16 @@
 .pubPage__section h2 {
   margin: 0;
   font-size: var(--text-md);
+}
+
+.pubPage .venuePriceThen .vptClause {
+  white-space: normal;
+}
+
+.pubPage__socialPosts {
+  min-inline-size: 0;
+  gap: var(--space-6);
+  padding-block-start: var(--space-6);
 }
 
 /* A link inside a section reads in ink with an underline, never the user
@@ -253,6 +286,15 @@
   color: inherit;
   text-decoration: underline;
   text-underline-offset: 0.15em;
+}
+
+.pubPage__drinks {
+  min-width: 0;
+}
+
+.pubPage__drinks .pubPage__priceSource a {
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 /* The rest of the list is one whole-line door, not a word inside a sentence:

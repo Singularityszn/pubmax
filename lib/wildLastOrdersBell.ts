@@ -11,8 +11,8 @@
 // one. Nothing here guesses an hour.
 
 import { haversineKm } from "@/lib/haversine";
-import { londonCivilTime, londonWallClockInstant, minutesUntilClose } from "@/lib/lastOrders";
-import type { LastOrdersPub } from "@/lib/lastOrdersList";
+import { londonCivilTime, londonWallClockInstant } from "@/lib/lastOrders";
+import { lastOrdersClosingAnswer, type LastOrdersPub } from "@/lib/lastOrdersList";
 import { walkMinutesFromKm } from "@/lib/walkMinutes";
 
 /** The bell rings when the hours leave this many minutes or fewer. */
@@ -95,7 +95,7 @@ export function lastOrdersBell(input: {
 }): LastOrdersBellAnswer | null {
   const row = findBellPub(input.pubs, input.pub);
   if (!row) return null;
-  const answer = minutesUntilClose(row.openingHours, input.now);
+  const answer = lastOrdersClosingAnswer(row, input.now);
   if (answer.state !== "open" || answer.minutesLeft > BELL_MINUTES) return null;
 
   const closeMinute = closeMinuteOfDay(answer.closesAt);
@@ -107,7 +107,7 @@ export function lastOrdersBell(input: {
     if (other.venueId === row.venueId) continue;
     const walkMinutes = walkMinutesFromKm(haversineKm([row.lng, row.lat], [other.lng, other.lat]));
     if (walkMinutes > NEARBY_WALK_MINUTES) continue;
-    const theirs = minutesUntilClose(other.openingHours, input.now);
+    const theirs = lastOrdersClosingAnswer(other, input.now);
     let left: number;
     let closesAt: string | null;
     if (theirs.state === "open-all-night") {

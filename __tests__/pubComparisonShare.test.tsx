@@ -42,7 +42,7 @@ describe("comparison sign-in door", () => {
 
     state.actor = { user: null, handle: null, accountRevision: 1, providerAuthState: "signed-out" };
     await render();
-    expect(container.querySelector('a[href="/login?from=%2Ftools"]')?.textContent).toBe("Sign in");
+    expect(container.querySelector('a[href="/login?from=%2Fplan%23compare-pubs"]')?.textContent).toBe("Sign in");
   });
 
   it("never invites a signed-in reader to sign in", async () => {

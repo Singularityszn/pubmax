@@ -19,6 +19,7 @@
 // Pure leaf: no I/O, no Date.now(). Every time-sensitive function takes `now`.
 
 import { londonDayKey } from "@/lib/pintContributions";
+import { londonWeekOfDay } from "@/lib/londonWeek";
 import { splitWithInput, type DiaryWithTag, type PintDropWithSummary } from "@/lib/pintDropWithTags";
 import { parseRating, type RatingValue } from "@/lib/ratings";
 import { cleanText } from "@/lib/textClean";
@@ -28,7 +29,7 @@ export const MAX_DIARY_REVIEW = 280;
 export const MAX_DIARY_USUAL_DRINK = 40;
 /**
  * "With": the free-text names of people who are not on PUBMAXX. A handle is
- * never kept here; it is a consented tag (lib/pintDropWithTags.ts, 0207).
+ * never kept here; structured tags enforce removal and blocks (lib/pintDropWithTags.ts).
  */
 const MAX_DIARY_WITH_NAMES = 120;
 const MAX_DIARY_VENUE_ID = 64;
@@ -111,6 +112,10 @@ export function latestDiaryVisitedOn(now: Date = new Date()): string {
 export function resolveDiaryVisitedOn(value: unknown, now: Date = new Date()): string | null {
   const today = latestDiaryVisitedOn(now);
   if (value === undefined || value === null || value === "") return today;
+  return storedVisitDay(value, today);
+}
+
+function storedVisitDay(value: unknown, today: string): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
   if (!DATE_ONLY.test(trimmed)) return null;
@@ -122,6 +127,39 @@ export function resolveDiaryVisitedOn(value: unknown, now: Date = new Date()): s
   if (trimmed > today) return null;
   if (trimmed < DIARY_EARLIEST_VISITED_ON) return null;
   return trimmed;
+}
+
+type DiaryVisitStreak = { weeks: number; firstVisit: string; lastVisit: string };
+
+export function longestDiaryVisitStreak(
+  entries: readonly Pick<DiaryEntry, "visitedOn">[],
+  today: string,
+): DiaryVisitStreak | null {
+  const days = new Set<string>();
+  for (const entry of entries) {
+    const day = storedVisitDay(entry.visitedOn, today);
+    if (day) days.add(day);
+  }
+
+  let longest: DiaryVisitStreak | null = null;
+  let previousWeek: number | undefined;
+  let firstVisit = "";
+  let weeks = 0;
+  for (const day of [...days].sort()) {
+    const week = londonWeekOfDay(day);
+    if (week !== previousWeek) {
+      if (previousWeek === undefined || week !== previousWeek + 1) {
+        firstVisit = day;
+        weeks = 0;
+      }
+      weeks++;
+      previousWeek = week;
+    }
+    if (weeks >= 2 && weeks >= (longest?.weeks ?? 0)) {
+      longest = { weeks, firstVisit, lastVisit: day };
+    }
+  }
+  return longest;
 }
 
 /**
@@ -175,7 +213,7 @@ function validateDiaryUsualDrink(
 
 /**
  * The free-text names of a "With" field. Every `@token` is taken out, whether
- * or not it names an account, because a handle prints only after consent.
+ * or not it names an account, so removal and block checks control handle visibility.
  * Names past the cap are refused rather than cut.
  */
 function validateDiaryWithNames(

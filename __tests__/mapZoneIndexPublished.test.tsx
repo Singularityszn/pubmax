@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, createElement, isValidElement, type ReactElement } from "react";
 import { createRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // F08 of the public QA pass: the map's Filters sheet rolled the fare-zone
@@ -20,7 +21,9 @@ vi.mock("@/components/map/fairpint/FairPintMap", () => ({
   },
 }));
 vi.mock("@/components/pintindex/PintIndexMapArrival", () => ({ default: () => null }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 
+import CityMapPage from "@/app/map/[city]/page";
 import MapArrivalPage from "@/app/map/arrival/page";
 import MapPage from "@/app/map/page";
 import PubMaxingShell from "@/components/PubMaxingShell";
@@ -29,6 +32,20 @@ import { loadZonePintIndex } from "@/lib/zonePintIndex.server";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 afterEach(() => vi.unstubAllGlobals());
+
+it.each([
+  "drink=beer&crawl=london-christmas-walk",
+  "cocktails=1&crawl=london-christmas-walk",
+  "crawl=london-christmas-walk&drink=beer",
+  "crawl=london-christmas-walk&cocktails=1",
+])("suppresses the walk preview for drink arrival %s", async (search) => {
+  const page = await MapArrivalPage({
+    searchParams: Promise.resolve(Object.fromEntries(new URLSearchParams(search))),
+  });
+  const host = document.createElement("div");
+  host.innerHTML = renderToString(page);
+  expect(host.querySelector('section[aria-label="Walk preview"]')).toBeNull();
+});
 
 function shellProps(page: ReactElement): Record<string, unknown> {
   const children = (page.props as { children?: unknown }).children;
@@ -52,6 +69,12 @@ describe("the map's fare-zone medians are the published ones", () => {
   it("the per-request arrival twin hands the shell the same roll-up", async () => {
     const published = await loadZonePintIndex();
     const page = await MapArrivalPage({ searchParams: Promise.resolve({ band: "cheap" }) });
+    expect(shellProps(page as ReactElement).zonePintIndex).toEqual(published);
+  });
+
+  it("/map/london hands the shell the same roll-up as /map", async () => {
+    const published = await loadZonePintIndex();
+    const page = await CityMapPage({ params: Promise.resolve({ city: "london" }) });
     expect(shellProps(page as ReactElement).zonePintIndex).toEqual(published);
   });
 

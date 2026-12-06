@@ -115,3 +115,48 @@ describe("memoryPushTokenStore", () => {
     expect(row).not.toHaveProperty("planId");
   });
 });
+
+describe("Plan device ownership", () => {
+  it("keeps a later detach when an earlier bind arrives late", async () => {
+    const store = memoryPushTokenStore;
+    await store.writePlanOwner({ token: "fake-device", platform: "ios" }, null, 2);
+    await store.writePlanOwner({ token: "fake-device", platform: "ios" }, "fake-user-a", 1, undefined, undefined, 0);
+    expect(await store.accountTargets(["fake-user-a"])).toEqual([]);
+    await store.writePlanOwner({ token: "fake-device", platform: "ios" }, "fake-user-b", 3, undefined, undefined, 1);
+    expect(await store.accountTargets(["fake-user-a"])).toEqual([]);
+    expect(await store.accountTargets(["fake-user-b"])).toEqual([{ token: "fake-device", platform: "ios" }]);
+  });
+});
+
+it("rejects a stale session generation even when its write sequence is newer", async () => {
+  const device = { token: "fake-device", platform: "ios" as const };
+  expect(await memoryPushTokenStore.writePlanOwner(device, "fake-a", 1, "fake-session", undefined, 0)).toEqual({ applied: true, generation: 0 });
+  expect(await memoryPushTokenStore.writePlanOwner(device, null, 2, undefined, "fake-a")).toEqual({ applied: true, generation: 1 });
+  expect(await memoryPushTokenStore.writePlanOwner(device, "fake-a", 3, "fake-session", undefined, 0)).toEqual({ applied: false, generation: null });
+  expect(await memoryPushTokenStore.accountTargets(["fake-a"])).toEqual([]);
+});
+
+it("lets the verified current session detach when a stale tab replaced the local binding", async () => {
+  const device = { token: "fake-device", platform: "ios" as const };
+  expect(await memoryPushTokenStore.writePlanOwner(device, "fake-b", 1, "fake-session-b", undefined, 0)).toMatchObject({ applied: true });
+  expect(await memoryPushTokenStore.writePlanOwner(device, null, 2, undefined, "fake-a", undefined, "fake-session-a", "fake-b", "fake-session-b")).toEqual({ applied: true, generation: 1 });
+  expect(await memoryPushTokenStore.accountTargets(["fake-b"])).toEqual([]);
+});
+
+it("invalidates delivery without deleting the Plan ownership ordering history", async () => {
+  const device = { token: "expired-device", platform: "ios" as const };
+  await memoryPushTokenStore.save(device);
+  await memoryPushTokenStore.writePlanOwner(device, "fake-a", 5, "session-a", undefined, 0);
+  await memoryPushTokenStore.invalidate(device.token);
+  expect(await memoryPushTokenStore.accountTargets(["fake-a"])).toEqual([]);
+  expect(await memoryPushTokenStore.list()).toEqual([]);
+  expect(await memoryPushTokenStore.writePlanOwner(device, "fake-a", 4, "session-a", undefined, 0)).toMatchObject({ applied: false });
+});
+
+it("keeps Plan eligibility when a public subscription is removed", async () => {
+  const device = { token: "shared-device", platform: "ios" as const };
+  await memoryPushTokenStore.save(device);
+  await memoryPushTokenStore.writePlanOwner(device, "fake-a", 1, "session-a", undefined, 0);
+  await memoryPushTokenStore.delete(device.token);
+  expect(await memoryPushTokenStore.accountTargets(["fake-a"])).toEqual([device]);
+});

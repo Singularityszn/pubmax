@@ -6,7 +6,10 @@ import SiteNav from "@/components/nav/SiteNav";
 
 import CrawlStoryCopyButton from "@/components/crawl/CrawlStoryCopyButton";
 import CommentThread from "@/components/pintdrop/CommentThread";
+import MenuPriceList from "@/components/board/MenuPriceList";
+
 import PintReceiptPaper from "@/components/pintdrop/PintReceiptPaper";
+import VerifiedContributorMark from "@/components/profile/VerifiedContributorMark";
 import ShareBar from "@/components/share/ShareBar";
 import { resolveViewerContextFromRequest } from "@/lib/pintDropViewer";
 import { getPintDropById, type PublicDrop } from "@/lib/pintDropLookup";
@@ -53,13 +56,6 @@ function receiptTitle(receipt: PintReceipt): string {
   return `${receipt.drinker}'s ${item} at ${receipt.venueName}${receipt.price ? `, ${receipt.price}` : ""}`;
 }
 
-function receiptDescription(receipt: PintReceipt): string {
-  const what = formatReceiptItem(receipt);
-  const price = receipt.price ? ` for ${receipt.price}` : "";
-  const day = receipt.loggedOn ? `, logged ${receipt.loggedOn}` : "";
-  return `${what} at ${receipt.venueName}${price}${day}. A pint receipt on PUBMAXX.`;
-}
-
 export async function generateMetadata({ params, searchParams }: PageProps): Promise<Metadata> {
   const { id } = await params;
   const drop = await getPintDropById(id, await resolveViewer(searchParams));
@@ -72,8 +68,10 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   }
 
   const receipt = buildPintReceipt(drop);
-  const title = receiptTitle(receipt);
-  const description = [receiptDescription(receipt), drop.note].filter(Boolean).join(" ");
+  const title = drop.menuPrices ? `Menu prices at ${drop.venueName}` : receiptTitle(receipt);
+  const description = drop.menuPrices
+    ? `${drop.menuPrices.length} drink prices.`
+    : [buildReceiptShareText(receipt), drop.note].filter(Boolean).join(" ");
 
   // opengraph-image.tsx sits beside this route, so Next auto-attaches it; we
   // still name the canonical url + card type here for a complete lockup.
@@ -117,7 +115,7 @@ function NotOnTheWall() {
 
 export default async function PintDropPermalink({ params, searchParams }: PageProps) {
   const { id } = await params;
-  const drop = await getPintDropById(id, await resolveViewer(searchParams));
+  const drop = await getPintDropById(id, await resolveViewer(searchParams), true);
 
   if (!drop) return <NotOnTheWall />;
 
@@ -127,8 +125,8 @@ export default async function PintDropPermalink({ params, searchParams }: PagePr
 function ReceiptCard({ drop, id }: { drop: PublicDrop; id: string }) {
   const receipt = buildPintReceipt(drop);
   const photoUrl = drop.pintPhotoUrl || drop.venuePhotoUrl;
-  const shareTitle = receiptTitle(receipt);
-  const shareText = buildReceiptShareText(receipt);
+  const shareTitle = drop.menuPrices ? `Menu prices at ${drop.venueName}` : receiptTitle(receipt);
+  const shareText = drop.menuPrices ? shareTitle : buildReceiptShareText(receipt);
   const hasExtras = Boolean(drop.note || drop.era || drop.vibeTags.length);
 
   return (
@@ -137,8 +135,20 @@ function ReceiptCard({ drop, id }: { drop: PublicDrop; id: string }) {
     <main id="main" className="permalink">
       <div className="permalink__mat">
         <div className="permalink__counter">
-          <PintReceiptPaper
+          {drop.menuPrices ? <article className="pintReceipt pintReceipt--full">
+            <h1 className="pintReceipt__venue">{drop.venueName}</h1>
+            <p className="verifiedContributorAuthor">
+              {receipt.drinker}
+              {drop.verifiedContributor ? <VerifiedContributorMark /> : null}
+            </p>
+            <MenuPriceList prices={drop.menuPrices} />
+            {photoUrl ? <details><summary>View menu photo</summary>
+              <Image src={photoUrl} alt={`Drinks menu at ${drop.venueName}`} width={720} height={540}
+                className="permalink__menuPhoto" unoptimized />
+            </details> : null}
+          </article> : <PintReceiptPaper
             receipt={receipt}
+            verifiedContributor={drop.verifiedContributor}
             media={
               photoUrl ? (
                 <Image
@@ -168,12 +178,12 @@ function ReceiptCard({ drop, id }: { drop: PublicDrop; id: string }) {
                 </>
               ) : null
             }
-          />
+          />}
         </div>
 
         <div className="permalink__actions">
           <CrawlStoryCopyButton className="permalink__primary" />
-          <Link className="permalink__ghost" href={drop.venueMapUrl}>
+          <Link<string> className="permalink__ghost" href={drop.venueMapUrl}>
             Open the pub on the map
           </Link>
           <Link className="permalink__ghost" href={`/pubs/${encodeURIComponent(drop.venueId)}#ledger`}>

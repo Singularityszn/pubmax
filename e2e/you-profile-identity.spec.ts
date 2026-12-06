@@ -88,7 +88,7 @@ for (const mode of [
       const expectSecondaryAvatar = async (name: string) => {
         await expect(trigger).toHaveAttribute("aria-label", `Account options for ${name}`);
         await expect(trigger.locator("img")).toHaveCount(0);
-        await expect(trigger.locator(".authAvatarFallback")).toHaveText("KM");
+        await expect(trigger.locator(".authAvatarFallback")).toHaveAttribute("data-initials", "KM");
         await openMenu();
         await expect(menu.locator(".authAccountName")).toHaveText(name);
         await expect(menu.locator(".authAccountHandle")).toHaveText(`@${ACCOUNTS.B.handle}`);
@@ -175,7 +175,7 @@ for (const mode of [
         await expect(you).toHaveAttribute("href", "/u/you");
         await expect(async () => {
           await you.tap();
-          await expect(page.getByRole("heading", { name: "Claim your @handle.", exact: true }))
+          await expect(page.getByRole("heading", { name: "Your profile", exact: true }))
             .toBeVisible({ timeout: 1_000 });
         }).toPass({ timeout: 20_000 });
         await expect(page).toHaveURL(/\/u\/you$/);

@@ -53,7 +53,7 @@ function tracingIncludes(): Record<string, string[]> {
       "--input-type=module",
       "-e",
       "const m = await import(process.argv[1]);" +
-        "console.log(JSON.stringify(m.default.outputFileTracingIncludes ?? null));",
+        "console.log(JSON.stringify(m.default('phase-production-build').outputFileTracingIncludes ?? null));",
       join(root, "next.config.mjs"),
     ],
     { cwd: root, encoding: "utf8" },
@@ -76,6 +76,27 @@ afterEach(() => {
 });
 
 describe("runtime data-pack tracing", () => {
+  it("loads production server configuration without the source directories", () => {
+    const out = execFileSync(process.execPath, ["--input-type=module", "-e", `
+      import fs from "node:fs";
+      import { syncBuiltinESMExports } from "node:module";
+      import path from "node:path";
+      import loadConfig from "next/dist/server/config.js";
+      import { PHASE_PRODUCTION_SERVER } from "next/constants.js";
+      const readDirectory = fs.readdirSync;
+      fs.readdirSync = function (directory, ...options) {
+        if (["app", "components", "lib"].some(name => path.resolve(directory) === path.join(process.cwd(), name))) {
+          throw new Error("Source directories are unavailable at runtime");
+        }
+        return readDirectory.call(this, directory, ...options);
+      };
+      syncBuiltinESMExports();
+      const config = await loadConfig.default(PHASE_PRODUCTION_SERVER, process.cwd());
+      console.log(JSON.stringify({ distDir: config.distDir, poweredByHeader: config.poweredByHeader }));
+    `], { cwd: root, encoding: "utf8" });
+    expect(JSON.parse(out)).toEqual({ distDir: ".next", poweredByHeader: false });
+  });
+
   it("derives route globs by following local imports from App Router entries", () => {
     temporaryRoots.push(mkdtempSync(join(tmpdir(), "venue-index-tracing-")));
 
@@ -178,6 +199,21 @@ describe("runtime data-pack tracing", () => {
     for (const file of osmPack?.files ?? []) {
       expect(includes["/api/wanted"]).not.toContain(file);
       expect(includes["/api/harvest-overlay"]).toContain(file);
+    }
+  });
+
+  it("ships the UK base manifest and shards to every base-pub reader", () => {
+    const routes = discoverRuntimeReaderRouteGlobs(root, "lib/ukBaseIndex.ts");
+    expect(routes).toEqual(expect.arrayContaining(["/pubs/\\[id\\]", "/api/uk-base/\\[id\\]"]));
+
+    const includes = tracingIncludes();
+    for (const route of routes) {
+      expect(includes[route], `${route} must ship the UK base pack`).toEqual(
+        expect.arrayContaining([
+          "./public/data/uk_base/manifest.json",
+          "./public/data/uk_base/packs/**/*.json",
+        ]),
+      );
     }
   });
 

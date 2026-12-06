@@ -30,8 +30,7 @@ import { describe, expect, it } from "vitest";
 // nothing to state in the source, and a new surface lands outside any list of
 // inspected files.
 //
-// PENDING_GUARD is the documented backlog, in the shape
-// __tests__/templatePatterns.test.ts already uses: every row names a file that
+// PENDING_GUARD is the documented backlog: every row names a file that
 // still carries an unguarded heavy link. The list may only SHRINK - a row whose
 // file is now clean fails too, so nobody leaves a door propped open by
 // accident, and a file outside the list may never grow one.
@@ -69,6 +68,7 @@ const HEAVY_HREF_HELPERS: ReadonlySet<string> = new Set([
   "buildCrawlMapHref",
   "drinkSubtypePricedMapHref",
   "cityAwareMapPath",
+  "cityMapShareUrl",
   "curatedCrawlMapHref",
   "exploreHref",
   "hungryCuisineHref",
@@ -154,7 +154,6 @@ const PENDING_GUARD: ReadonlyArray<{ file: string }> = [
   { file: "components/profile/PintPassport.tsx" },
   { file: "components/profile/SavedListDetail.tsx" },
   { file: "components/profile/SavedPubList.tsx" },
-  { file: "components/pubpal/PubPalSummon.tsx" },
   { file: "components/pubpal/PubPalVoice.tsx" },
   { file: "components/social/ConfirmFollow.tsx" },
   { file: "components/social/PublicCrewRouteClient.tsx" },
@@ -355,6 +354,12 @@ describe("a heavy-route Link is never prefetched on sight", () => {
       "app/plan/[id]/page.tsx",
       "app/rounds/page.tsx",
       "app/tonight/TonightListingsNotice.tsx",
+      // #3552: the /map mount points whose prefetches dropped unused chunk
+      // hints into the live document - the city menu's per-city /map links
+      // and the Pal chip's /pal door.
+      "components/map/CitySwitcher.tsx",
+      "components/mobile/MobileMapShell.tsx",
+      "components/pubpal/PubPalSummon.tsx",
     ]) {
       expect(guarded.has(file), `${file} carries an unguarded heavy link`).toBe(false);
     }

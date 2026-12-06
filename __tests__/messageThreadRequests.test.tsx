@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 
 // The thread's REQUEST BUDGET, counted. Opening a thread is ONE gated read;
-// sending a message is ONE write with the outbox bubble already on screen, and
-// no read follows it: the POST's own answer is the stored row. It used to be a
-// POST and then a full GET, with the bubble waiting on the second.
+// sending a message is ONE write with the outbox bubble already on screen.
+// The POST's stored row appears before the following read fills sequence gaps.
 
+import type { MessageDTO } from "@/lib/messages";
 import { clearSurfaceCache } from "@/lib/surfaceDataCache";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -15,18 +15,9 @@ const authState = vi.hoisted(() => ({
 }));
 const selection = vi.hoisted(() => ({ value: "first", label: "First label" }));
 const photoSelection = vi.hoisted(() => ({ file: null as File | null, files: null as File[] | null, prepare: vi.fn() }));
-type ThreadRow = {
-  id: string;
-  conversationId: string;
-  senderHandle: string;
-  body: string;
-  createdAt: string;
-  read: boolean;
-  flagged: boolean;
-};
 
-const ONE_ROW: ThreadRow[] = [
-  { id: "m1", conversationId: "c1", senderHandle: "sam", body: "hi", createdAt: "2026-09-05T10:00:00Z", read: true, flagged: false },
+const ONE_ROW: MessageDTO[] = [
+  { id: "m1", conversationId: "c1", senderHandle: "sam", body: "hi", createdAt: "2026-09-05T10:00:00Z", read: true, flagged: false, visibilitySequence: "1" },
 ];
 
 const fetchLog = vi.hoisted(() => ({
@@ -130,6 +121,7 @@ vi.mock("@/lib/authedFetch", async (importOriginal) => {
         return Promise.resolve(
           Response.json({
             messages: fetchLog.threadRows,
+            hasOlderMessages: false,
             ...(fetchLog.threadConversation
               ? { conversation: fetchLog.threadConversation }
               : {}),
@@ -288,7 +280,7 @@ describe("message thread request budget", () => {
     expect(revoke).not.toHaveBeenCalled();
     if (outcome === "partial-batch") expect(container.querySelectorAll(".composerPendingThumb")).toHaveLength(1);
     await act(async () => { window.dispatchEvent(new Event("focus")); });
-    await act(async () => { fetchLog.pendingReads[1]!.resolve(Response.json({ messages: ONE_ROW })); });
+    await act(async () => { fetchLog.pendingReads.at(-1)!.resolve(Response.json({ messages: ONE_ROW })); });
     expect(container.querySelectorAll("[data-stored-photo]")).toHaveLength(0);
     expect(revoke).toHaveBeenCalledWith("blob:retained-0");
   });
@@ -359,9 +351,10 @@ describe("message thread request budget", () => {
     expect(container.querySelectorAll(".messageRow")).toHaveLength(1);
   });
 
-  it("draws the outbox bubble BEFORE the POST answers, and refetches nothing after it", async () => {
+  it("draws the outbox before the POST answers and keeps the stored row while refreshing", async () => {
     fetchLog.holdPosts = true;
     await mount();
+    fetchLog.holdReads = true;
     await typeAndSend("Yo");
 
     // The bubble is up while the request is still in flight, and the composer
@@ -387,7 +380,7 @@ describe("message thread request budget", () => {
     expect(defined(after[1]).hasAttribute("data-sending")).toBe(false);
     expect(defined(after[1]).textContent).toContain("Yo");
     expect(fetchLog.calls.filter((c) => c.method === "POST")).toHaveLength(1);
-    expect(fetchLog.calls.filter((c) => c.method === "GET")).toHaveLength(1);
+    expect(fetchLog.calls.filter((c) => c.method === "GET")).toHaveLength(2);
   });
 
   it("takes the bubble back on a failed send, hands the words back to the composer, and reads nothing", async () => {

@@ -977,7 +977,7 @@ describe("mergeVenueDrops", () => {
     expect(defined(merged).hasStory).toBe(false);
   });
 
-  it("a corroborated drop priced above the baseline keeps the baseline drink label", () => {
+  it("a corroborated drop priced above a baseline that shows no evidence supersedes it (#3550)", () => {
     const venue = plainVenue();
     expect(venue.cheapestPrice).toBe(6);
     expect(venue.cheapestPint).toBe("Lager");
@@ -1006,8 +1006,8 @@ describe("mergeVenueDrops", () => {
       NOW,
     );
 
-    expect(defined(merged).cheapestPrice).toBe(6);
-    expect(defined(merged).cheapestPint).toBe("Lager");
+    expect(defined(merged).cheapestPrice).toBe(7.5);
+    expect(defined(merged).cheapestPint).toBe("Guinness");
     expect(defined(merged).latestContributorPrice).toBe(7.5);
   });
 

@@ -109,17 +109,18 @@ describe("summon price", () => {
       readDay: "2026-11-09",
     });
     expect(summonText("The Lamb", "20:00", selectSummonPrice(venue, NOW))).toBe(
-      `Come to The Lamb at 8pm? Pint Prices listed Amstel (pint) at £5.50, read 9 November 2026. Source: ${SOURCE}`,
+      `Come to The Lamb at 8pm? Amstel (pint): £5.50.`,
     );
   });
 
-  it("puts the PUBMAXX link before the publisher's page in a priced share", () => {
+  it("shares the price and PUBMAXX link without publisher evidence", () => {
     const map = "https://pubmaxxing.com/map?sel=pub-lamb&meet=20%3A00";
     const shared = summonShareText("The Lamb", "20:00", selectSummonPrice(pub(row()), NOW), map);
     expect(shared).toBe(
-      `Come to The Lamb at 8pm? It's on the PUBMAXX map: ${map} Pint Prices listed Amstel (pint) at £5.50, read 9 November 2026. Source: ${SOURCE}`,
+      `Come to The Lamb at 8pm? It's on the PUBMAXX map: ${map} Amstel (pint): £5.50.`,
     );
-    expect(shared.indexOf(map)).toBeLessThan(shared.indexOf(SOURCE));
+    expect(shared).not.toContain(SOURCE);
+    expect(shared).not.toMatch(/Pint Prices|read 9 November/);
   });
 
   it("keeps the price-free invite when no price is given", () => {
@@ -132,7 +133,7 @@ describe("summon price", () => {
     const evidence = selectSummonPrice(pub(row({ price_gbp: 4.5, price_text: statement })), NOW);
     expect(evidence).toMatchObject({ amountGbp: 4.5, priceText: statement, statement });
     expect(summonText("The Lamb", "20:00", evidence)).toBe(
-      `Come to The Lamb at 8pm? Pint Prices listed Amstel (pint) as "${statement}", read 9 November 2026. Source: ${SOURCE}`,
+      `Come to The Lamb at 8pm? Amstel (pint): ${statement}.`,
     );
   });
 

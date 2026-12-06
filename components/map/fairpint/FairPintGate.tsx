@@ -14,15 +14,20 @@ import {
   subscribeMapFirstVisitArrival,
 } from "@/lib/mapFirstVisitArrival";
 
-export default function FairPintGate(props: ComponentProps<typeof FairPintFlow>) {
+export default function FairPintGate({
+  requested,
+  ...props
+}: ComponentProps<typeof FairPintFlow> & { requested: boolean }) {
   const eligible = useSyncExternalStore(
     subscribeMapFirstVisitArrival,
     () =>
+      !window.matchMedia?.("(max-width: 640px)").matches &&
+      location.hash !== "#explore" &&
       !earlyFairPintClosed() &&
       !earlyFairPintDragging() &&
       !fairPintSearchSuppresses(location.search) && shouldShowMapFirstVisitArrival({ pinsRevealed: true, search: "" }),
     () => false,
   );
   const active = useSyncExternalStore(subscribeFairPintActive, fairPintActive, () => false);
-  return !earlyFairPintDragging() && (eligible || active) ? <FairPintFlow {...props} /> : null;
+  return !earlyFairPintDragging() && (requested || (!props.mobile && (eligible || active))) ? <FairPintFlow {...props} /> : null;
 }

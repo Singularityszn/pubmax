@@ -1,3 +1,4 @@
+import { isFiniteNumber } from "@/lib/finiteNumber";
 // Permissible-source DRINK price refresh layer (E2 of docs/PRD_ALL_DRINKS.md).
 //
 // This mirrors lib/priceUpdates.ts exactly, but targets a per-drink row on the
@@ -21,7 +22,7 @@
 import type { Provenance } from "@/lib/curation";
 import { demoDrinksEnabled } from "@/lib/demoContent";
 import { isHttpUrl } from "@/lib/httpUrl";
-import { isFiniteNumber, isNonEmptyString, isValidObservedAt } from "@/lib/priceUpdateRowShape";
+import { isNonEmptyString, isValidObservedAt } from "@/lib/priceUpdateRowShape";
 import {
   alcoholTypeForDrink,
   isDemoDrinkSource,
@@ -225,9 +226,12 @@ export function applyDrinkPriceUpdatesToMenu(
     (update) => keySet.has(update.venueKey),
   );
   if (scoped.length === 0) return existingDrinks;
-  const byKey = new Map(
-    scoped.map((update) => [rowKey(venueKey, update.drinkName, update.category, update.servingSize), update] as const),
-  );
+  const byKey = new Map<string, DrinkPriceUpdate>();
+  for (const update of scoped) {
+    const key = rowKey(venueKey, update.drinkName, update.category, update.servingSize);
+    const current = byKey.get(key);
+    if (!current || Date.parse(update.observedAt) > Date.parse(current.observedAt)) byKey.set(key, update);
+  }
   const used = new Set<string>();
 
   const merged = existingDrinks.map((drink) => {
@@ -252,10 +256,15 @@ export function applyDrinkPriceUpdatesToMenu(
     };
   });
 
+  const appended = new Map<string, DrinkPriceUpdate>();
   for (const update of scoped) {
     const key = rowKey(venueKey, update.drinkName, update.category, update.servingSize);
-    if (!used.has(key)) merged.push(drinkFromPriceUpdate(update));
+    if (used.has(key)) continue;
+    const appendKey = update.servingSize?.trim().toLowerCase() === "unknown" ? `${key}|${update.priceGbp}` : key;
+    const held = appended.get(appendKey);
+    if (!held || Date.parse(update.observedAt) > Date.parse(held.observedAt)) appended.set(appendKey, update);
   }
+  merged.push(...[...appended.values()].map(drinkFromPriceUpdate));
   return merged;
 }
 

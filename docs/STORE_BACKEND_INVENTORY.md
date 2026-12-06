@@ -11,9 +11,7 @@ The beacon and presentation route tests exercise their HTTP handlers.
 ## Backend selection
 
 The [canonical inventory](#canonical-inventory) lists the current stores.
-`__tests__/storeBackendInventory.test.ts` checks its store names and inline
-backend references against the source. Classifications describe the backend
-selection in each store.
+Classifications describe the backend selection in each store.
 
 `lib/storeBackend.ts` owns the narrow backend seam. `createDualBackendStore`
 only curries `selectStore(memory, supabase)` into a zero-argument getter. It
@@ -36,14 +34,11 @@ moderation, and cache policy stay in each store.
 
 ## Canonical inventory
 
-Every row below maps to one current `lib/*Store.ts` file. The test
-`__tests__/storeBackendInventory.test.ts` compares these names with the
-directory, so a new store or a removed store cannot leave this document
-silently stale.
+Every row below maps to one `lib/*Store.ts` file. Check the directory and source
+when updating this inventory.
 
 | Store | Classification | Notes |
 |---|---|---|
-| adultSelfAssertionStore | factory-ready | Account assertion read and record; see [the adult policy](rules/lib-identity-accounts-and-sessions.md#everybody-who-joins-is-taken-to-be-an-adult-on-one-recorded-tap). |
 | analyticsReceiptStore | legacy-exception | Inline Supabase configuration checks; needs one selector seam. |
 | areaDemandStore | factory-ready | Demand signal with shared backend selection. |
 | billCheckStore | factory-ready | Observation verdicts and moderation. See the [bill check rule](rules/lib-prices-trust-and-drinks.md#a-bill-earns-receipt-only-when-it-shows-the-price). |
@@ -51,6 +46,7 @@ silently stale.
 | commentsStore | factory-eligible, policy-heavy | Comment moderation and report flow. |
 | communityPriceStore | factory-eligible, policy-heavy | Moderation, corroboration, venue signals, and Round source ownership. |
 | contributorLeaderboardStore | legacy-exception | Inline Supabase configuration check; durable aggregate read. |
+| crawlAdmissionStore | not dual-backend | Admission RPC adapter injected by `socialCrewStore`, with no memory implementation. |
 | crawlStoryStore | legacy-exception | Multiple inline Supabase configuration checks. |
 | dealPriceStore | factory-eligible, policy-heavy | Shared selector with alias-aware ownership and revision-checked moderation. See the [timed-deal contract](rules/lib-prices-trust-and-drinks.md#timed-deal-prices). |
 | diaryStore | factory-ready | Owner-scoped private Diary entries with shared backend selection. |
@@ -74,7 +70,7 @@ silently stale.
 | paydayPintStore | factory-eligible, policy-heavy | Shared backend selection for confirmation requests, consent withdrawal, active subscribers, and weekly delivery claims. |
 | pendingPlanRecapStore | factory-ready | Small pending-plan recap store. |
 | pintDropsStore | legacy-exception | Inline Supabase configuration branch around Pint Drop and Storage work. |
-| pintDropWithTagsStore | legacy-exception | "With" handle tags on a Pint Drop: proposal, consent, withdrawal and block refusal. Inline Supabase configuration checks around the drop read and the block check. |
+| pintDropWithTagsStore | legacy-exception | "With" handle tags on a Pint Drop. See the [tag contract](WRITE_SURFACE_CERTIFICATION.md#appapisocialtagswith---verified-pint-drop-with-tags). Inline Supabase configuration checks around the drop read and the block check. |
 | planCollaborationStore | factory-ready | Shared selector with `globalThis` memory state. |
 | planBeaconStore | factory-eligible, policy-heavy | Private, expiring arrival signs with live membership and route checks. |
 | planPresentationStore | factory-eligible, policy-heavy | Host-controlled mystery settings with private member reads and route revision checks. |
@@ -102,10 +98,10 @@ silently stale.
 | socialCrewStore | not dual-backend | Supabase-only Crew RPCs and open-crawl arrival operations. |
 | socialInteractionStore | factory-eligible, policy-heavy | Social relationship, block, and interaction policy. |
 | socialPostConsentStore | not dual-backend | Supabase-only RPC store. |
-| socialPostExtraPhotoStore | factory-eligible, policy-heavy | Photos 2 to 4: owner and first-photo checks, per-photo moderation. |
+| socialPostExtraPhotoStore | factory-eligible, policy-heavy | Photos 2 to 4: owner and first-photo checks. See the [image rules](rules/lib-images-uploads-and-photo-walls.md#social-image-checks). |
 | socialPostReviewStore | factory-eligible, policy-heavy | Own-post, named-venue and half-step score policy. |
-| socialPostStore | factory-eligible, policy-heavy | Moderation, visibility, consent, and relationship policy. |
-| socialPostVideoStore | factory-eligible, policy-heavy | Upload intents, held-until-watched review and signed playback. |
+| socialPostStore | factory-eligible, policy-heavy | Publication, visibility, tag state and relationship policy. |
+| socialPostVideoStore | factory-eligible, policy-heavy | Upload intents, immediate publication and signed playback. |
 | socialPubRankingStore | factory-eligible, policy-heavy | Adjacent-neighbour placement and stale-list refusal (0186). |
 | socialSafetyModerationStore | not dual-backend | Service-role RPCs for moderator report queues, reported-content and flagged-message evidence, reviews and audited suspension decisions. No memory implementation. |
 | stepOutNudgeStore | factory-ready | Nudge preference and send-stamp rows with shared backend selection. |
@@ -131,7 +127,7 @@ The following stores intentionally stay outside the factory-ready path:
   `pubPalStore`, and `savedPubsStore`. Each needs a separate selector
   refactor before a factory wrapper can preserve its behavior. Owner: the
   next issue #727 store wave.
-- **not dual-backend:** `importNotesStore`, `openCrawlArrivalStore`, `socialCrewStore`,
+- **not dual-backend:** `crawlAdmissionStore`, `importNotesStore`, `openCrawlArrivalStore`, `socialCrewStore`,
   `socialPostConsentStore`, `socialSafetyModerationStore`, and `whatsOnStore`. Their storage premise is not
   memory-or-Supabase. Owner: not applicable for this factory.
 - **policy-heavy:** `commentsStore`, `communityPriceStore`, `dealPriceStore`,
@@ -150,7 +146,7 @@ The following stores intentionally stay outside the factory-ready path:
 
 Every production file with an inline `selectStore` or `isSupabaseConfigured` branch is listed here. This includes non-store modules such as `lib/messageAuth.ts`. The test compares this list with repository search results.
 
-`lib/openCrawlInvite.server.ts` checks Supabase inline because keyless development holds no crews, so the open-crawl lookup returns none without Supabase.
+`lib/openCrawlInvite.server.ts` checks Supabase inline because keyless development holds no crews, so its crawl lookups return none without Supabase.
 
 <!-- inline-backend-references:start -->
 ```json
@@ -158,6 +154,7 @@ Every production file with an inline `selectStore` or `isSupabaseConfigured` bra
   "inlineBackendReferences": [
     "app/add/[handle]/page.tsx",
     "app/api/account/route.ts",
+    "app/api/admin/profile-avatars/route.ts",
     "app/api/ask/route.ts",
     "app/api/auth/handle-password/route.ts",
     "app/api/check-ins/route.ts",
@@ -176,6 +173,7 @@ Every production file with an inline `selectStore` or `isSupabaseConfigured` bra
     "app/api/pub-pal/voice-token/route.ts",
     "app/api/saved-pubs/list-follows/route.ts",
     "app/api/saved-pubs/route.ts",
+    "app/api/social/crews/[crewId]/public/route.ts",
     "app/api/starter-packs/[slug]/follow/route.ts",
     "app/api/starter-packs/route.ts",
     "app/bar-tab/[id]/opengraph-image.tsx",
@@ -191,11 +189,11 @@ Every production file with an inline `selectStore` or `isSupabaseConfigured` bra
     "lib/contributorLeaderboardStore.ts",
     "lib/crawlStoryStore.ts",
     "lib/creatorListDiscoveryRoute.server.ts",
-    "lib/crewFriendEdges.ts",
     "lib/crewJoinNotice.server.ts",
     "lib/dealPriceStore.ts",
     "lib/dutyCensusStore.server.ts",
     "lib/emailProvider.ts",
+    "lib/followActivity.server.ts",
     "lib/followStore.ts",
     "lib/followWrite.server.ts",
     "lib/freshnessStoreOverlay.ts",
@@ -233,6 +231,7 @@ Every production file with an inline `selectStore` or `isSupabaseConfigured` bra
     "lib/planGroupPrefsStore.ts",
     "lib/planInviteRsvpStore.ts",
     "lib/planLiveLocationStore.ts",
+    "lib/planPoints.server.ts",
     "lib/planPresentationStore.ts",
     "lib/planShortlistStore.ts",
     "lib/planStore.ts",
@@ -240,6 +239,7 @@ Every production file with an inline `selectStore` or `isSupabaseConfigured` bra
     "lib/priceAlertSnapshotJob.server.ts",
     "lib/priceAlertStore.ts",
     "lib/privateIdentityStore.ts",
+    "lib/profileCoverCleanup.server.ts",
     "lib/profileCoverPhotoRoute.server.ts",
     "lib/profileCoverPhotoStore.ts",
     "lib/profileImageMedia.server.ts",
@@ -255,12 +255,14 @@ Every production file with an inline `selectStore` or `isSupabaseConfigured` bra
     "lib/regularNightReportMedia.server.ts",
     "lib/roundPriceBudget.ts",
     "lib/roundsStore.ts",
+    "lib/savedPlans.server.ts",
     "lib/savedPubsStore.ts",
     "lib/serverEnv.ts",
     "lib/socialConnectionStore.ts",
     "lib/socialInteractionStore.ts",
     "lib/socialMutual.server.ts",
     "lib/socialOAuth.ts",
+    "lib/socialPostConsentStore.ts",
     "lib/socialPostCreateRequest.server.ts",
     "lib/socialPostExtraPhotoStore.ts",
     "lib/socialPostMedia.server.ts",
@@ -268,10 +270,12 @@ Every production file with an inline `selectStore` or `isSupabaseConfigured` bra
     "lib/socialPostStore.ts",
     "lib/socialPostVideoStore.ts",
     "lib/socialPubRankingStore.ts",
+    "lib/socialStoryStore.server.ts",
     "lib/stepOutNudgeDispatch.server.ts",
     "lib/stepOutNudgeSelect.server.ts",
     "lib/storeBackend.ts",
     "lib/supabase.ts",
+    "lib/tonightPubActivity.server.ts",
     "lib/trustedSigningKey.server.ts",
     "lib/uploadedImage.server.ts",
     "lib/venueOperatorsStore.ts",
@@ -279,6 +283,7 @@ Every production file with an inline `selectStore` or `isSupabaseConfigured` bra
     "lib/venuePhotoServe.server.ts",
     "lib/venuePhotoStore.ts",
     "lib/venueSubmissionMedia.server.ts",
+    "lib/verifiedContributorStore.server.ts",
     "lib/visitReportsStore.ts",
     "lib/wantedPromotion.server.ts",
     "lib/weatherRecommendationStore.ts",
@@ -299,7 +304,7 @@ zero-argument selector before and after the factory wrapper, and its memory
 and Supabase implementations keep their existing fail-soft behavior.
 
 The current branch also has `createDualBackendStore` in
-`adultSelfAssertionStore`, `billCheckStore`, `diaryStore`, `feedFreshnessStore`,
+`billCheckStore`, `diaryStore`, `feedFreshnessStore`,
 `harvestOverlayStore`, `kitchenReportsStore`, `leagueStore`, `occupancyStore`, `operatorFactsStore`, `priceTrustEventStore`,
 `pubPalToolTurnStore`, `regularNightReportsStore`, `stepOutNudgeStore`, `tableRequestsStore`, `venueCorrectionsStore`, `venueSubmissionStore`,
 `walkRouteStore` and `wantedStore`. This inventory records that current state; it does not require

@@ -11,19 +11,8 @@ import "../legal.css";
 
 // /privacy - the public privacy notice. Server component, zero client JS.
 //
-// HOUSE RULE, same as every other surface: this page describes what the code
-// actually does, and nothing else. Every claim below is checkable in the repo -
-// the first-visit consent prompt (components/AnalyticsConsentPrompt.tsx), the
-// later control (components/profile/PubmaxxAccountHub.tsx), the event
-// registry and its gates (lib/analyticsEvents.ts, app/api/events/route.ts),
-// the browser SDK config (lib/posthogClient.ts), the first-party ingest proxy
-// (app/ingest/[...path]/route.ts), the hashed-actor derivation (lib/supabase.ts
-// hashIp/hashActor) used for price-report abuse controls, the account-derived
-// Visit Report and Recommendation identity in their API routes, their row
-// shapes and migrations, and the sign-in paths in
-// components/auth/AuthProvider.tsx. If one of those changes, this page
-// changes in the same commit. Do NOT add practices we don't have, certifications
-// we don't hold, or a DPO we haven't appointed.
+// Describe only practices the app implements. Update this notice with those
+// practices. Do not claim certifications or a DPO we have not appointed.
 
 const PAGE_TITLE = "Privacy";
 const PAGE_DESCRIPTION =
@@ -39,7 +28,7 @@ export const metadata: Metadata = {
     description: PAGE_DESCRIPTION,
     url: "https://pubmaxxing.com/privacy",
     siteName: metadataSiteName(),
-    type: "website",
+    type: "website", images: [{ url: "/og.png?v=20260715-coral", width: 1200, height: 630, alt: "PUBMAXX nightlife map and planner" }],
   },
 };
 
@@ -131,22 +120,21 @@ export default function PrivacyPage() {
           if you sign in with a text code. We use the phone number only to send
           sign-in codes. It is never shown to anybody. You must choose one public handle, which is linked to your
           authenticated account and is the only identity shown with contributions.
-          You need a handle to finish signup. Date of birth is optional.
-          Full name, gender and sex are optional. We collect and store date
-          of birth, full name, gender and sex as private details for existing
-          account tools.
-          Social adult access does not use full name, gender or sex. They are never shown on prices,
+          You need a handle to finish signup. Full name, gender, sex and date of birth are optional private details.
+          You can add, change or clear your date of birth in your private account details.
+          Your date of birth stays private and never limits or changes what you
+          can do in PUBMAXX.
+          We do not show these details on prices,
           reports, signals, Recommendations, leaderboards or the public
           contributor record.
         </p>
         <p className="legalBody">
-          We keep date of birth until you delete your profile. Full name, gender
-          and sex stay until you edit or clear them, or delete your profile.
+          These details stay until you change them or delete your profile.
           Deleting your profile removes these private identity fields and clears its
           editable public details. That action keeps your authentication account,
           public handle and handle-keyed contribution history. You can
           ask us to delete other account data. The Age and access section below
-          explains how we use age answers.
+          explains why we never ask your age.
         </p>
         <p className="legalBody">
           Social uses a private product account tied to your Supabase sign-in
@@ -154,24 +142,15 @@ export default function PrivacyPage() {
           handle or anything typed into a form.
         </p>
         <p className="legalBody">
-          Full Social access is for signed-in accounts with a claimed handle and
-          an 18+ answer. The date of birth you gave at onboarding decides when
-          it is present. A date of birth is optional at onboarding. Where an
-          account recorded none, one self-assertion can answer the access
-          question. Social is live by default and may return
-          to preview during an emergency rollback. We do not run a separate hosted
-          age check. None of that private data appears on your profile as an age or
-          verification badge.
+          Full Social access needs a signed-in account and a claimed handle.
+          Social is live by default and may return to preview during an emergency
+          rollback.
         </p>
         <p className="legalBody">
           Your public profile may also contain a display name, home city and
           short bio. A profile picture is an optional upload you choose: we
           store the normalised JPEG under our own private storage (not a
-          hotlinked URL), strip embedded metadata before it is saved, and scan
-          a short-lived signed copy before the picture is publicly addressable. If the check
-          refuses the picture, we refuse the upload and keep your previous
-          picture (or none). If the check cannot run or gives no usable
-          decision, the upload can proceed without scan approval. Readers may
+          hotlinked URL) and strip embedded metadata before it is saved. Readers may
           report a profile picture; a report joins a private review queue and
           does not hide the picture on its own. A named staff member must hide or restore it, and that
           decision keeps a private audit record. Hiding stops public delivery
@@ -180,11 +159,6 @@ export default function PrivacyPage() {
           file from our storage. If you connect an external social profile (X,
           Instagram, TikTok) we store the account details you connected and any
           provider tokens encrypted at rest.
-        </p>
-        <p className="legalBody">
-          Profile pictures, primary and gallery covers, private-message photos,
-          venue photos and drink-wall photos use an advisory OpenAI moderation check.
-          When OpenAI is not set up, an AI model performs the check.
         </p>
 
         <h3 className="legalH3">If you use an invite link</h3>
@@ -213,12 +187,12 @@ export default function PrivacyPage() {
         </p>
         <p className="legalBody">
           A Plan can also publish a separate public invite link. Anyone with
-          that link can RSVP with a display name (Going or Maybe) and leave a
-          closed set of emoji reactions, without creating an account. We store
-          the display name you type, your RSVP choice, your reaction choices,
-          and a salted hash of a browser device id so the same device can update
-          its own RSVP instead of stacking duplicates. We do not store the raw
-          device id. Anyone who has the link can see the guest list and reaction
+          that link can see the crawl. To RSVP (Going or Maybe) or leave one of
+          a closed set of emoji reactions, you sign in and choose a handle, and
+          your reply shows under that handle. We store your handle, your RSVP
+          choice, your reaction choices, and a salted hash of your account id,
+          so one account keeps one reply per Plan on every device instead of
+          stacking duplicates. Anyone who has the link can see the guest list and reaction
           counts on that invite page. The Plan host can remove an RSVP from the
           list. Closing or deleting the Plan removes those invite RSVPs and
           reactions with it.
@@ -235,53 +209,43 @@ export default function PrivacyPage() {
         <p id="presence" className="legalBody">
           An &ldquo;I&rsquo;m here&rdquo; tap records your handle, selected pub
           and time. A check-in stops appearing after two hours.
-          Readers must be signed in, have a claimed handle and pass the adult
-          check. They can see their own check-ins and those of mutual follows,
+          Readers must be signed in and have a claimed handle. They can see their own check-ins and those of mutual follows,
           where both people follow each other. A block in either direction
           hides the other person&rsquo;s check-ins. The app never tracks your
           location in the background.
         </p>
         <p className="legalBody">
-          We store Social post text in a private moderation queue, then send
-          it to OpenAI for omni moderation. A post stays held from every Social
-          feed and direct read until OpenAI returns a decision. If OpenAI is
-          unavailable or returns no usable decision, the post stays held. No
-          account ID, public handle, area or exact venue is included in that
-          moderation request. Social photos are normalised to JPEG, resized and
-          stripped of embedded metadata before private storage. OpenAI receives
-          a short-lived signed copy with the post text for moderation. Photo
-          tags appear only after the tagged person approves them and can be
-          withdrawn later. The browser keeps unfinished text and selected photo
-          data on this device until you post or clear the draft.
+          We resize Social photos, convert them to JPEG and strip embedded
+          metadata. Social photos, videos, text, captions, comments and tags
+          publish without automated content screening. A person tagged in a photo can remove the
+          tag. The browser keeps drafts on this device until you post or clear them.
         </p>
         <p className="legalBody">
           You can hide your name on a public Social post. Other people then see
           &ldquo;a PUBMAXXER&rdquo; instead of your handle, with no picture and
           no link to your profile. We still store your account and handle with
           the post. Moderators can see them, and a report on the post reaches
-          your account. A post with your name hidden cannot name a pub or tag
-          anybody.
+          your account. A post with your name hidden can name a pub and tag
+          people without showing your handle.
         </p>
         <p className="legalBody">
           Failed or interrupted Social photo uploads can stay temporarily in
           private server storage so an exact retry cannot damage another upload. They become
-          eligible for deletion after 24 hours. A daily scheduled cleanup
+          eligible for deletion after 24 hours. A scheduled cleanup
           removes them. Storage or database outages can delay that cleanup.
         </p>
         <p className="legalBody">
           Cheers, comments, private saves, reposts and quote posts are tied to
           your stable Social profile. Saves are private and have no public
-          count. Comments and quote-post text enter the same kind of private
-          queue, go to OpenAI for omni moderation, and stay held until a usable
-          decision returns. In-app notifications store the people and source
-          records involved, not a copy of protected post or comment text.
+          count. In-app notifications store the people and source records.
+          They do not store protected post or comment text.
         </p>
         <p className="legalBody">
           Blocks remove interactions from both people&rsquo;s Social reads.
           Feature requests keep an append-only staff status and response
           history. Reports from readers join a private review queue and do not hide content.
-          A named staff member must hide or restore a comment or quote,
-          and that decision keeps a private audit record.
+          Staff can remove reported illegal content. We keep a private record
+          of the decision.
         </p>
         <p className="legalBody">
           Social edits keep revision numbers, changed-field names and content
@@ -562,8 +526,7 @@ export default function PrivacyPage() {
         <p className="legalBody">
           Pub locations, opening hours, heritage facts, scraped and sourced
           prices, and the weather all come from public data. None of it&rsquo;s
-          personal data, and our server makes the requests for it, not your
-          browser.
+          personal data. Our server requests this data. Your browser loads landmark photos directly from Wikimedia Commons.
         </p>
       </section>
 
@@ -574,28 +537,28 @@ export default function PrivacyPage() {
           store its visibility, owner, and roster. Visibility is private,
           friends-only, or open. Roster data includes each member&rsquo;s account,
           role, join time and current state.
-          The owner, and active members who remain Mutual with the owner, can
+          The owner, and active members without a block between them and the owner, can
           read the full roster and Crew-bound Plan, including its stops, night
-          details, actions and ending.
+          details, actions and ending. An active member does not need a mutual follow with the owner.
         </p>
         <p className="legalBody">
-          A private Crew is readable only by the owner and active members who
-          remain Mutual with the owner. Friends visibility lets current Mutuals
-          of the owner read a limited preview with the Planned Night title,
+          Private Crews appear as Unlisted. A current invite link reveals a private or friends-only Crew preview without an account.
+          This preview can show the title, phase, start time, host handle and meeting pub name.
+          A named invitee can also read a limited preview after sign-in while their invitation remains pending and unexpired.
+          Friends visibility lets current Mutuals of the owner read a limited preview with the Planned Night title,
           phase, area, start time and their own Join Request state. That preview
-          does not show the roster or Crew-bound Plan details. A block in either
+          does not show the roster or full Crew-bound Plan. Eligible signed-in readers can request a place when the host accepts requests.
+          A shared link does not grant membership. A block between the reader and owner in either
           direction closes the read. While a plan is open, anyone can see its
           title, your handle as host, its meeting pub or place, and its start
           day and time. Its page and shared link previews can also show the
           meeting area, places left and a listed pint price range. Unavailable
           details are omitted. The price range is per pint, not a total for the
-          night. It shows the oldest observation date across the priced stops
-          and labels the source as listed prices. The range never names a publisher
-          or a remaining stop. Public discovery can also show how many people
-          are in the plan. The roster and remaining stops stay behind the member read.
+          night. The range never names a publisher or a remaining stop. Public
+          discovery can also show how many people are in the plan. The roster and remaining stops stay behind the member read.
           For a one-pub night, the public page can show aggregate counts of
           people who said yes and members marked here. It can also name the
-          listed pint, its price, its publisher and the source-read date.
+          listed pint and its price.
           These extra facts appear on the public page, not in shared image previews.
           Close the plan and it drops out of the public list.
         </p>
@@ -631,7 +594,7 @@ export default function PrivacyPage() {
           without who recorded them or why.
         </p>
         <p className="legalBody">
-          Private see-again lets active adults who the host marked as attending
+          Private see-again lets active members who the host marked as attending
           choose to reconnect as friends after the same night. Both people must
           still hold an accepted place. A choice does not follow anyone or change
           who can message you. Only a mutual choice appears to those two people,
@@ -797,25 +760,11 @@ export default function PrivacyPage() {
             </dd>
           </div>
           <div className="legalRow">
-            <dt>Yoti</dt>
-            <dd>
-              No current PUBMAXX access flow. A future stronger assurance tier
-              would need a separate provider review. PUBMAXX does not currently
-              send data to Yoti or receive a result from it.
-            </dd>
-          </div>
-          <div className="legalRow">
             <dt>OpenAI</dt>
             <dd>
-              Social post text goes to OpenAI for omni moderation after the
-              post enters our moderation queue. It stays held until OpenAI
-              returns a decision. We don&rsquo;t send the Social account ID,
-              handle, area or venue with that text. Normalised Social photos go
-              to OpenAI through short-lived signed links for the same moderation
-              decision. Profile pictures, primary and gallery covers, private-message
-              photos, venue photos and drink-wall photos use an advisory OpenAI
-              moderation check. When OpenAI is not set up, an AI model performs
-              that check. A Social post stays held until a usable decision returns.
+              We do not send Social photos, videos, text, captions, comments or
+              tags to OpenAI for content screening.
+              We do not send uploaded photos to OpenAI for content screening.
             </dd>
           </div>
           <div className="legalRow">
@@ -893,8 +842,8 @@ export default function PrivacyPage() {
             <dt>Board photos</dt>
             <dd>
               Photos you send for a board price check are read by an AI model.
-              We do not keep the photo from that read. Each price you then confirm is logged like any
-              other price you log, with the photo as its bill.
+              We discard the photo after the read. If you confirm the prices, we publish the menu photo,
+              the drinks and their servings under your handle with the date you checked them.
             </dd>
           </div>
           <div className="legalRow">
@@ -964,8 +913,7 @@ export default function PrivacyPage() {
               and the free text a planning ask carries. Traces go to{" "}
               <code>otlp.arize.com</code> in the United States. Email addresses
               and @handles are replaced before a trace leaves our server;
-              nothing else in the text is. The moderation calls named above
-              send Arize no text and no picture. A trace carries no IP address,
+              nothing else in the text is. A trace carries no IP address,
               no account ID and no handle of its own, and nothing is sent at
               all unless both Arize keys are set on the deployment.
             </dd>
@@ -980,7 +928,8 @@ export default function PrivacyPage() {
               email uses the recipient&rsquo;s account email address, the handle
               of the person who acted, the crawl title and a link to the crawl.
               We only send these emails when email delivery is set up. If you choose
-              the weekly payday pint email, Resend receives your email address,
+              to request a table, Resend sends your request and contact details
+              to the pub so it can reply to you. If you choose the weekly payday pint email, Resend receives your email address,
               chosen station and the message. Signup requires email confirmation,
               and each email has an unsubscribe link. If you turn public notifications on,
               PUBMAXX stores your browser&rsquo;s push subscription, the endpoint
@@ -988,21 +937,32 @@ export default function PrivacyPage() {
               subscription itself belongs to your own browser&rsquo;s push service.
               We keep that stored row until the push service reports it dead or
               you ask us to remove it.
-              Message alerts are separate and off by default. If you enable
-              them, we link your browser subscription to your account and
-              sign-in session. We store your alert and preview preferences,
+              If you add a device for Plan alerts, we link its push token to your account and sign-in session. Eligible devices with message alerts can
+              also receive host RSVP, Plan start-change and Crew alerts unless you
+              turn off Plan alerts for your account. We store that account preference.
+              Your device stores the binding and session ordering records.
+              Removing the device from Plan alerts or leaving the account detaches its Plan binding.
+              We retain a hash of its token, account and session IDs, and ordering numbers to
+              reject delayed requests. Plan decision IDs are kept to prevent duplicate alerts.
+              Plan start-change alerts show the host&rsquo;s name or the Plan name. Phone host RSVP alerts show the Plan name you typed on the lock screen. Crew alerts
+              show the sender&rsquo;s name. To stop a repeated start-change alert, we keep a hash of the start pub and
+              time from the last start-change alert we tried for each Plan. Deleting your account removes its Plan device bindings and session records.
+              Message and new-follower alerts share one opt-in and are off by default. Browser follower alerts open
+              Activity for Follow back. Phone follower alerts show the follower&rsquo;s name or handle and open their profile. If you enable
+              alerts, we link your browser subscription or phone device token
+              to your account and sign-in session. We store your alert and preview preferences,
               muted chats, the chat open on that device and when it was last
               seen, and message IDs used to prevent duplicate alerts.
-              Your browser also keeps the device binding and pending requests
-              to detach it. Previews are off by default. You can choose to show
+              Your device also keeps the device binding and pending requests
+              to detach it. Browser previews are off by default. You can choose to show
               the sender and a short preview while PubMaxxing is open in the
-              background. Closed-app alerts show no message text. An already
-              displayed preview can remain after a message is unsent.
+              background. Phone alerts show the sender&rsquo;s name or handle on the lock screen, with no message text.
+              Closed-app browser alerts show no message text. A displayed preview can remain after a message is unsent.
               In the inbox, open Message notifications and choose Turn off
-              alerts on all devices to stop message alerts for your account.
+              alerts on all devices to stop message and new-follower alerts for your account.
               When you sign out or switch accounts, we try to detach the device
               and close its message notifications. Failed detach requests wait
-              for another connection. A generic alert already on its way can
+              for another connection. An alert already on its way can
               still appear. Public alerts keep their browser subscription.
               We remove invalid message subscriptions when delivery reports
               them, and revoked session bindings when delivery targets are read.
@@ -1030,15 +990,15 @@ export default function PrivacyPage() {
             <dd>
               If you allow notifications in the iPhone or Android app, your
               phone gives the app a device token, and we store that token with
-              the platform name. The token carries no account, handle or email.
+              the platform name. Public alert tokens carry no account, handle or email.
               To deliver a notification, our server sends the token with the
               notification title and text to the Apple Push Notification
               service at <code>api.push.apple.com</code> (or{" "}
               <code>api.sandbox.push.apple.com</code> for development builds),
               or to Firebase Cloud Messaging at <code>fcm.googleapis.com</code>.
               We keep the token until Apple or Google reports it invalid, for
-              example after you delete the app. Because the token carries no
-              account, we cannot find it from an account or email request.
+              example after you delete the app. A public alert token carries no account,
+              so we cannot find it from an account or email request.
             </dd>
           </div>
           <div className="legalRow">
@@ -1108,9 +1068,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Social account records:</strong>{" "}the private product account
-            link stays with the Social account until deletion. The date of birth
-            used for the 18+ gate stays in your private identity record until you
-            delete your profile.
+            link stays with the Social account until deletion. Your private date of birth stays until you clear it or delete your profile.
           </li>
           <li>
             <strong>Social Crews:</strong>{" "}the Crew, membership history,
@@ -1182,9 +1140,9 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Rate-limit records:</strong>{" "}durable limiter rows are
-            keyed to salted hashes, never raw IP addresses. Each row expires at
-            the end of its limiter window and is deleted the next time the
-            durable limiter runs. The longest current window is seven days.
+            keyed to salted hashes for IP addresses. Some keys also contain an
+            account ID or handle. Each row expires at the end of its limiter window. A separate cleanup job deletes expired rows in bounded batches.
+            Locked rows or a backlog can delay deletion. The longest current window is seven days.
           </li>
           <li>
             <strong>Area requests:</strong>{" "}the area demand signal stays so we
@@ -1238,14 +1196,14 @@ export default function PrivacyPage() {
           consent whenever you like, in the app, without asking us.
         </p>
         <p className="legalBody">
-          A portable copy you can take yourself, without asking us: open the You
-          tab, go to Account settings and choose Download your data. It is one
+          A portable copy you can take yourself, without asking us: open your
+          avatar on Nearby, go to Account settings and choose Download your data. It is one
           JSON file of your memories and Moments, the prices and Pint Drops
           you logged, and the messages you sent.
         </p>
         <p className="legalBody">
-          Deletion you can do yourself, without asking us: open the You tab, go
-          to Account settings and choose Delete account. It happens immediately.{" "}
+          Deletion you can do yourself, without asking us: open your avatar on
+          Nearby, go to Account settings and choose Delete account. It happens immediately.{" "}
           <Link href="/account/delete" className="legalLink">
             What deletion removes and what it keeps
           </Link>{" "}
@@ -1276,16 +1234,14 @@ export default function PrivacyPage() {
       <section className="legalSection" aria-labelledby="age">
         <h2 id="age" className="legalH2">Age and access</h2>
         <p className="legalBody">
-          The public map can be read without an age check. Price submissions and
-          posting to pub photo walls require a signed-in account, a claimed handle and an 18+ answer.
-          Public pub photos can be read without an age check or account.
+          We do not check your age, and your date of birth never changes your access. The public map and public pub photos can be
+          read without an account. Price submissions and posting to pub photo
+          walls require a signed-in account and a claimed handle.
           Social is live by default and may return to preview during an
-          emergency rollback. Full access needs a signed-in account, a claimed
-          handle and an 18+ answer. The date of birth you gave at onboarding
-          decides when it is present. A date of birth is optional at onboarding.
-          Where an account recorded none, one self-assertion can answer the
-          access question. We do not run a separate hosted age check.
-          Pubs remain responsible for deciding who they serve.
+          emergency rollback. Full Social access needs a signed-in account
+          and a claimed handle.
+          Checking age is the venue&rsquo;s job. Pubs check age at the bar and
+          decide who they serve.
         </p>
       </section>
 

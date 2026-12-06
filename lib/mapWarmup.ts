@@ -31,8 +31,6 @@ export type MapCanvasWarmDeps = {
 };
 
 export const MAP_INTENT_WARM_PATHS = [
-  // Intent warmup can prepare the core before navigation. The document's own
-  // first-paint warmup uses only the manifest and opening cells.
   "/data/venues_slim.manifest.json",
   "/data/venues_slim.core.json",
   "/data/london_pois.json",
@@ -76,9 +74,12 @@ function mapWarmPathsFor(href: string): { venueIndex: string[]; overlays: string
 }
 
 /** Slim (+ optional POI/transit) paths to warm for a map href. */
-export function warmPathsForMapHref(href: string): readonly string[] {
+export function warmPathsForMapHref(
+  href: string,
+  { includeOverlays = true }: { includeOverlays?: boolean } = {},
+): readonly string[] {
   const { venueIndex, overlays } = mapWarmPathsFor(href);
-  return [...venueIndex.map(venueWarmRequestPath), ...overlays];
+  return [...venueIndex.map(venueWarmRequestPath), ...(includeOverlays ? overlays : [])];
 }
 
 export function shouldWarmMapIntent(nav: unknown): boolean {
@@ -123,9 +124,8 @@ export function warmMapIntentData({
 }
 
 /**
- * Loads the large MapLibre canvas chunk during idle time on connections that
- * have not asked us to conserve data. State lives outside this helper so a
- * failed chunk request can be retried by a later map intent.
+ * Loads the MapLibre canvas chunk with the caller's schedule on eligible connections.
+ * State lives outside this helper so a later map intent can retry a failed chunk request.
  */
 export function scheduleMapCanvasWarmup({
   navigator: nav,
@@ -225,6 +225,7 @@ export function warmNavRoute<T extends string>(
   if (seen.has(prefetchHref) && previous && now < previous.at) return;
   const expiry = { at: now + ROUTE_WARM_TTL_MS };
   try {
+    // eslint-disable-next-line no-restricted-syntax -- MapRoutePrefetcher.prefetch is not generic
     router.prefetch(prefetchHref, {
       onInvalidate: () => {
         if (expiries.get(prefetchHref) !== expiry) return;
@@ -273,23 +274,27 @@ export function warmMapRoute<T extends string>(
   href: Route<T> = "/map",
   seen: Set<string> = warmedRoutes,
 ): void {
-  warmNavRoute(router, href, seen);
+  warmNavRoute<T>(router, href, seen);
 }
 
 /**
  * Arriving ON the map: warm only the MapLibre canvas module.
  *
- * The map loader owns its foreground manifest and shard requests. Data and
- * service-worker warmup wait until first pins are visible, so cold navigation
- * keeps the same request path as main. The deferred overlays (POIs, transit)
- * stay out of this foreground path.
+ * See docs/rules/lib-venues-areas-listings-and-nights.md for the data warming contract.
  */
 export function warmMapFirstPaint(): void {
   if (typeof window === "undefined") return;
   scheduleMapCanvasWarmup({
     navigator: typeof navigator !== "undefined" ? navigator : undefined,
-    // No idle wait: this IS the foreground work.
-    schedule: (callback) => callback(),
+    schedule: (callback) => {
+      const { mapPreview, mapGround } = document.documentElement.dataset;
+      if (mapPreview === "on" && mapGround === "on") {
+        // Let the document's opening prices paint before MapLibre adds its CSS and JS.
+        window.requestAnimationFrame(() => window.requestAnimationFrame(callback));
+      } else {
+        callback();
+      }
+    },
     load: () => import("@/components/PubMapCanvas"),
     state: mapCanvasWarmState,
   });

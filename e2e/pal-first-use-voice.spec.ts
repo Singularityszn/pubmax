@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/ownClientIp";
 
 import { VIBE_CHIPS } from "../lib/vibeChips";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
@@ -33,15 +33,15 @@ for (const width of [390, 1440]) {
     }));
     expect(body.answer).toContain("£7.20");
     expect(body.answer).toContain("Serving size not recorded.");
-    expect(body.answer).toContain("Price observed 2026-09-21.");
+    expect(body.answer).not.toContain("Price observed");
     expect(body.proposals).toMatchObject([{ kind: "open_venue", label: "Open Sherlock Holmes", venueId: expect.any(String) }]);
     await expect(page.getByText(body.answer, { exact: true })).toBeVisible();
     const publishedCard = page.locator(".palChatCard").filter({ hasText: "Organic Pinot Grigio, Riff, Italy" });
     await expect(publishedCard).toHaveCount(1);
     await expect(publishedCard).toContainText("£7.20");
     await expect(publishedCard).toContainText("Serving size not recorded.");
-    await expect(publishedCard).toContainText("Price observed 2026-09-21.");
-    await expect(publishedCard.locator('a[href="https://www.greeneking.co.uk/pubs/greater-london/sherlock-holmes/menu"]')).toBeVisible();
+    await expect(publishedCard).not.toContainText("Price observed");
+    await expect(publishedCard.locator('a[href="https://www.greeneking.co.uk/pubs/greater-london/sherlock-holmes/menu"]')).toHaveCount(0);
     const venueLink = publishedCard.locator(`a.palChatCardMain[href="/map?sel=${body.proposals[0].venueId}"]`);
     await expect(venueLink).toBeVisible();
     await venueLink.click();
@@ -53,12 +53,13 @@ for (const width of [390, 1440]) {
     }).toPass({ timeout: 20_000 });
     const panel = page.locator("#venuePanel-menu");
     await panel.locator('[data-menu-door="wine"]').click();
-    const row = panel.locator(".drinkRow").filter({ has: page.getByText("Organic Pinot Grigio, Riff, Italy", { exact: true }) });
+    const row = panel.locator(".drinkRow").filter({ has: page.getByRole("button", { name: "Organic Pinot Grigio, Riff, Italy", exact: true }) });
     await expect(row).toHaveCount(1);
     await expect(row.locator(".drinkPrice")).toHaveText("£7.20");
     await expect(row.locator(".drinkServing")).toHaveCount(0);
-    await expect(row.locator(".drinkProvChip")).toHaveAttribute("href", "https://www.greeneking.co.uk/pubs/greater-london/sherlock-holmes/menu");
-    await expect(row.locator("time")).toHaveAttribute("datetime", "2026-09-21T18:41:07.759Z");
+    await expect(row.locator(".drinkProvChip")).toHaveCount(0);
+    await expect(row.locator("time")).toHaveCount(0);
+    await expect(row).not.toContainText("2026-09-21");
   });
 }
 
@@ -227,11 +228,8 @@ test("the phone voice choice survives Back and reload without unused character c
   await page.goto("/pal");
   await expect(async () => {
     await page.getByRole("button", { name: "Meet your Pub Pal", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Before you start", exact: true })).toBeVisible({ timeout: 1_000 });
+    await expect(page.getByRole("heading", { name: "Choose your Pub Pal", exact: true })).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: 20_000 });
-  await page.getByRole("checkbox", { name: /18 or over/ }).check();
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Choose your Pub Pal", exact: true })).toBeVisible();
   await page.getByRole("textbox", { name: /^Name/ }).fill("Beacon");
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Choose its look", exact: true })).toBeVisible();

@@ -16,13 +16,19 @@ vi.mock("next/link", () => ({
   },
 }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/messages", useRouter: () => ({ prefetch: vi.fn() }) }));
-vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => state.auth }));
+vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => ({ ...state.auth, identityResolved: true }) }));
+vi.mock("@/components/auth/useViewerSession", () => ({
+  useViewerSession: () => ({ signedIn: Boolean(state.auth.user), unresolved: false }),
+}));
+vi.mock("@/components/nav/SiteNav", () => ({ default: () => createElement(NotificationBell) }));
+vi.mock("@/components/profile/NextBadgeChips", () => ({ default: () => null }));
 vi.mock("@/lib/useSocialFriendsLaunch", () => ({ useSocialFriendsLaunch: () => true }));
 vi.mock("@/lib/authedFetch", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/authedFetch")>(), authedActionFetch: (url: string, init: RequestInit) => state.fetch(url, init) }));
 
 import { invalidateMessagesInbox } from "@/lib/messagesInboxClient";
 import MessagesLink from "@/components/nav/MessagesLink";
 import NotificationBell from "@/components/nav/NotificationBell";
+import ActivityClient from "@/app/activity/ActivityClient";
 
 let root: Root;
 let host: HTMLDivElement;
@@ -174,4 +180,77 @@ it("recovers the messages badge on focus after a stalled shared read expires", a
   expect(host.querySelector("a")?.getAttribute("aria-label")).toBe("Messages, 4 unread");
   await act(async () => { finish(Response.json({ conversations: [{ unread: 99 }] })); });
   expect(host.querySelector("a")?.getAttribute("aria-label")).toBe("Messages, 4 unread");
+});
+
+describe("mounted Activity invitation inbox", () => {
+  const invitation = {
+    crewId: "10000000-0000-4000-8000-000000000001",
+    invitationId: "10000000-0000-4000-8000-000000000002",
+    title: "Friday in Camden",
+    hostHandle: "sam",
+  };
+
+  function inbox(invitations = [invitation]) {
+    state.fetch.mockImplementation(async () => Response.json({ notifications: [], crewInvitations: invitations }));
+  }
+
+  // The app-wide setup dialog is a strict modal and the one place a signed-in
+  // account claims its handle, so a door on this page would sit inert behind it.
+  it("leaves a handle claim to the setup dialog, then opens the feed for the new handle", async () => {
+    state.auth.handle = "";
+    inbox();
+    await mount(ActivityClient);
+    expect(host.querySelector(".emptyState")).not.toBeNull();
+    expect(host.querySelector(".emptyStateAction")).toBeNull();
+    expect(state.fetch.mock.calls.some(([url]) => url.startsWith("/api/notifications"))).toBe(false);
+
+    state.auth = { ...state.auth, handle: "ken" };
+    await mount(ActivityClient);
+    expect(state.fetch.mock.calls.map(([url]) => url)).toContain("/api/notifications?handle=ken");
+    expect(host.querySelector(".activityInvitations .activityVerb")?.textContent).toBe(invitation.title);
+  });
+
+  function clickBell() {
+    const bell = host.querySelector<HTMLAnchorElement>(".siteNavBell")!;
+    bell.addEventListener("click", (event) => event.preventDefault(), { once: true });
+    bell.click();
+  }
+
+  it("adds and removes invitations when the existing bell poll refreshes", async () => {
+    inbox([]);
+    await mount(ActivityClient);
+    expect(host.querySelector(".activityInvitations")).toBeNull();
+
+    inbox();
+    await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+    expect(host.querySelector(".activityInvitations a")?.getAttribute("href"))
+      .toBe(`/social/crews/${invitation.crewId}?invitation=${invitation.invitationId}`);
+
+    inbox([]);
+    await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+    expect(host.querySelector(".activityInvitations")).toBeNull();
+    expect(host.querySelector(".siteNavBellBadge")).toBeNull();
+  });
+
+  it("refreshes invitations when the bell opens the current Activity page", async () => {
+    inbox([]);
+    await mount(ActivityClient);
+    inbox();
+    await act(async () => clickBell());
+    expect(host.querySelector(".activityInvitations .activityVerb")?.textContent).toBe(invitation.title);
+  });
+
+  it("discards a pending refresh when the account changes", async () => {
+    inbox([]);
+    await mount(ActivityClient);
+    let finish!: (response: Response) => void;
+    state.fetch.mockImplementationOnce(() => new Promise<Response>((resolve) => { finish = resolve; }));
+    await act(async () => clickBell());
+
+    state.auth = { user: { id: "user-bob" }, handle: "bob", accountRevision: 2 };
+    inbox([]);
+    await mount(ActivityClient);
+    await act(async () => { finish(Response.json({ crewInvitations: [invitation] })); });
+    expect(host.querySelector(".activityInvitations")).toBeNull();
+  });
 });

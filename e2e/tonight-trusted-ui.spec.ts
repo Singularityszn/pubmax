@@ -2,6 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { expect, test, type Locator, type Page, type Request } from "@playwright/test";
+import { TONIGHT_SOURCE_EXPLANATION } from "./helpers/tonightSourceCopy";
+
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 
 // Explicit Venue acceptance, the spine's single fetch and honest freshness.
 // The grouping half of this surface is e2e/tonight-trusted-ui-grouping.spec.ts.
@@ -27,7 +30,7 @@ const ROWS = [
 
 type WhatsOnBody = { sourceFreshnessKind?: string; sourceObservedAt?: string | null };
 
-async function mockWhatsOn(page: Page, body: WhatsOnBody = {}) {
+async function mockWhatsOn(page: Page, body: WhatsOnBody = {}, rows = ROWS) {
   await page.route("**/api/out?**", (route) =>
     route.fulfill({
       status: 200,
@@ -47,7 +50,7 @@ async function mockWhatsOn(page: Page, body: WhatsOnBody = {}) {
       status: 200,
       contentType: "application/json",
       body: JSON.stringify({
-        rows: ROWS,
+        rows,
         servedAt: new Date().toISOString(),
         sourceObservedAt: body.sourceObservedAt ?? "2026-07-20T12:00:00.000Z",
         sourceFreshnessKind: body.sourceFreshnessKind ?? "provider-observed",
@@ -117,6 +120,12 @@ async function shoot(page: Page, name: string) {
 }
 
 test.describe("Tonight trusted UI", () => {
+  // Before each test's own init scripts, so a test's stored consent answer wins.
+  test.beforeEach(async ({ page }) => {
+    await installAuthDoubles(page);
+    await seedSignedIn(page, "A");
+  });
+
   test("keeps a Venue for tonight only after the explicit action", async ({ page }) => {
     await mockWhatsOn(page);
     await openTonight(page);
@@ -157,6 +166,37 @@ test.describe("Tonight trusted UI", () => {
     });
     expect(stored?.source).toBe("tonight");
     expect(stored?.acceptedVenueId).toBe("venue-xjf3n0");
+    expect(stored?.startsAt).toBeNull();
+  });
+
+  test("keeps a timed event's pub and London start in Plan", async ({ page }) => {
+    const now = new Date();
+    const startsAt = new Date(now.getTime() + 60 * 60_000);
+    const londonStart = new Intl.DateTimeFormat("sv-SE", {
+      timeZone: "Europe/London",
+      dateStyle: "short",
+      timeStyle: "short",
+    }).format(startsAt).replace(" ", "T");
+    await page.clock.setFixedTime(now);
+    await mockWhatsOn(page, {}, [{
+      id: "plan-event",
+      venueId: "venue-xjf3n0",
+      placeName: "Arnos Arms",
+      kind: "music",
+      startsAt: startsAt.toISOString(),
+      title: "Live jazz",
+      source: { label: "Pub listing", url: "https://example.com/jazz" },
+      observedAt: TEST_ROW_OBSERVED_AT,
+      confidence: "confirmed",
+    }]);
+    await openTonight(page);
+
+    await page.getByRole("button", { name: "Keep Arnos Arms for tonight" }).click();
+    await expect(page).toHaveURL(/\/map\?[^#]*accept=1[^#]*src=tonight/);
+    await page.getByRole("button", { name: "Add to crawl: Arnos Arms" }).click();
+    await expect(page).toHaveURL(/\/plan$/);
+    await expect(page.locator(".planStop__name").first()).toHaveText("Arnos Arms");
+    await expect(page.locator("#plan-time")).toHaveValue(londonStart);
   });
 
   test("storage denial stays on Tonight and emits no acceptance events", async ({ page }) => {
@@ -236,19 +276,8 @@ test.describe("Tonight trusted UI", () => {
   test("renders honest unknown freshness, never request time", async ({ page }) => {
     await mockWhatsOn(page, { sourceFreshnessKind: "unknown", sourceObservedAt: null });
     await openTonight(page);
-    // An undatable source leaves the interpunct chain and states the fact in
-    // its own sentence, so the header stops reading like debug output. Anchored
-    // on the line's own data attribute, not on that sentence.
-    await expect(page.locator('[data-tonight-provenance="whats-on"]')).toHaveAttribute("data-tonight-dated", "no");
-    await expect(page.locator('[data-tonight-provenance="undated-whats-on"]')).toBeVisible();
-    // 24 Jul is the mocked servedAt. The hyped pubs pack carries its own real
-    // credit dates (one of them is 24 Jul), so only a stamp outside that
-    // section is the request time leaking.
-    const checkedServedDay = page.getByText(/Checked 24 Jul/i);
-    const hypedCredits = page.locator(".tonightHyped").getByText(/Checked 24 Jul/i);
-    await expect
-      .poll(async () => (await checkedServedDay.count()) - (await hypedCredits.count()))
-      .toBe(0);
+    await expect(page.locator("body")).not.toContainText(TONIGHT_SOURCE_EXPLANATION);
+    await expect(page.getByText(/Checked 24 Jul/i)).toHaveCount(0);
   });
 });
 
@@ -258,11 +287,13 @@ test.describe("Discover secondary lanes still self-fetch", () => {
     await mockWhatsOn(page);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.addInitScript(() => window.localStorage.setItem("pubmax-tour-v1-done", "1"));
+    // Discover needs a claimed account.
+    await installAuthDoubles(page);
+    await seedSignedIn(page, "A");
     const response = await page.goto("/discover");
     expect(response?.status()).toBe(200);
-    await page.waitForTimeout(800);
     // On Discover the lanes have no host rows, so they self-fetch by kind.
-    expect(urls.some((u) => u.includes("kind=deal"))).toBe(true);
+    await expect.poll(() => urls.some((u) => u.includes("kind=deal"))).toBe(true);
   });
 });
 
@@ -277,6 +308,8 @@ test("no floating control sits on pub recommendation text", async ({ page }) => 
     sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
   });
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
   await mockWhatsOn(page);
   for (const width of [390, 320, 430]) {
     await page.setViewportSize({ width, height: 626 });

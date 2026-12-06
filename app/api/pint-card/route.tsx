@@ -11,18 +11,18 @@ import {
   priceStamp,
 } from "@/lib/ogBrand";
 import { clampOgText } from "@/lib/ogCardText";
-import { pintShareSourceLine } from "@/lib/pintShare";
+
 import { resolvePintShare } from "@/lib/pintShare.server";
 
 // The pint share card: the preview behind "Share this pint" (lib/pintShare.ts).
-// One pub, its listed pint, its area and who listed it when. A route rather
+// One pub, its listed pint and its area. A route rather
 // than an `opengraph-image` file because the card belongs to a `/map` query
 // (`?sel=<id>&card=pint`) and an opengraph-image cannot read searchParams.
 //
 // The query names the pub and nothing else. The figure, the publisher and the
 // day are read from the venue dataset (`resolvePintShare`), and a pub whose
-// pint lacks any of the three is drawn with NO figure at all, never a figure
-// without its source line. An unknown id draws the plain map poster.
+// pint lacks any of the three is drawn with NO figure at all. The evidence
+// stays internal. An unknown id draws the plain map poster.
 //
 // runtime = "nodejs": the venue packs and the Space Grotesk fonts are read
 // from the filesystem.
@@ -49,11 +49,7 @@ export async function GET(request: Request) {
     collapseBeforeFilter: true,
   });
   const figure = share ? priceStamp(share.priceGbp) : null;
-  const sourceLine = share && figure
-    ? clampOgText(pintShareSourceLine(share), 64, "", { collapseWhitespace: true })
-    : "";
-  // The figure and its source line are drawn together or not at all.
-  const showFigure = Boolean(figure && sourceLine);
+  const showFigure = Boolean(figure);
   const nameSize = name.length > 26 ? 58 : name.length > 18 ? 70 : 84;
 
   return new ImageResponse(
@@ -146,7 +142,7 @@ export async function GET(request: Request) {
                   letterSpacing: 0.5,
                 }}
               >
-                {`Cheapest pint on record, ${sourceLine}`}
+                Cheapest pint on record
               </div>
             </div>
           ) : (
@@ -158,7 +154,7 @@ export async function GET(request: Request) {
                 marginTop: 30,
               }}
             >
-              Listed pint prices across London, each with its source.
+              Listed pint prices across London.
             </div>
           )}
         </div>

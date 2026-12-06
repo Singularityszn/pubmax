@@ -13,7 +13,6 @@ import { venueMapUrl } from "@/lib/venueIndex";
 import { pintFactStats, faqItems, faqPageJsonLd } from "@/lib/pintFacts";
 import {
   formatMonthYear,
-  formatObservedDate,
   PINT_DATASET_OBSERVED_AT,
 } from "@/lib/dataFreshness";
 import { formatPrice, type Venue } from "@/lib/venues";
@@ -309,7 +308,7 @@ export default async function BoroughPage({ params }: PageProps) {
             <ul className="boroughChipList" aria-label={`Story pubs in ${name}`}>
               {storyPubs.slice(0, STORY_CHIP_CAP).map((pub) => (
                 <li key={pub.id}>
-                  <Link prefetch={false} href={venueMapUrl(pub.id)} className="boroughChip">
+                  <Link<string> prefetch={false} href={venueMapUrl(pub.id)} className="boroughChip">
                     {pub.name}
                   </Link>
                 </li>
@@ -387,8 +386,6 @@ export default async function BoroughPage({ params }: PageProps) {
 
         <FactBlock
           stats={factStats}
-          monthYear={formatMonthYear(observedAt)}
-          observedDate={formatObservedDate(observedAt)}
           headingId="boroughFactHeading"
           title={`Pint prices in ${name}, by the numbers`}
         />
@@ -408,11 +405,11 @@ export default async function BoroughPage({ params }: PageProps) {
           </p>
           <ul className="factLinksList">
             <li>
-              <Link prefetch={false} href={boroughBrowseMapUrl(name)}>{name} on the map</Link>
+              <Link<string> prefetch={false} href={boroughBrowseMapUrl(name)}>{name} on the map</Link>
             </li>
             {neighbourhoodLinks.map((link) => (
               <li key={link.href}>
-                <Link prefetch={false} href={link.href}>{link.label}</Link>
+                <Link<string> prefetch={false} href={link.href}>{link.label}</Link>
               </li>
             ))}
             <li>

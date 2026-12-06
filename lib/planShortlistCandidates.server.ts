@@ -13,7 +13,10 @@ import { lookupVenueDetail } from "@/lib/venueDetailIndex";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import { venueListedPint } from "@/lib/venueListedPint";
 
+import { matchScreenings } from "@/lib/sport/matchDay.server";
+
 type ShortlistFilters = {
+  fixture: string | null;
   area: NonNullable<ReturnType<typeof tryGetNightArea>>;
   mood: (typeof PLAN_SHORTLIST_MOODS)[number];
   pintLimit: number | null;
@@ -28,14 +31,18 @@ export function shortlistFilters(values: URLSearchParams): ShortlistFilters | nu
   const pintLimit = price ? Number(price) : null;
   if (pintLimit !== null && (!/^\d+(?:\.\d{1,2})?$/.test(price!) || pintLimit <= 0 || pintLimit > 100)) return null;
   const anchor = values.get("anchor");
-  return { area, mood, pintLimit, anchor: anchor && anchor.length <= 120 ? canonicalBundledVenueId(anchor) : null };
+  const fixture = values.get("fixture");
+  if (fixture !== null && !/^[a-f0-9]{64}$/.test(fixture)) return null;
+  return { area, fixture, mood, pintLimit, anchor: anchor && anchor.length <= 120 ? canonicalBundledVenueId(anchor) : null };
 }
 
-export async function shortlistCandidates({ area, mood, pintLimit, anchor }: ShortlistFilters): Promise<ShortlistOption[]> {
+export async function shortlistCandidates({ area, mood, pintLimit, anchor, fixture }: ShortlistFilters): Promise<ShortlistOption[]> {
   const now = Date.now();
+  const match = fixture ? await matchScreenings(fixture) : null;
+  if (match && !match.confirmations.size) return [];
   const venues = (await loadConciergeVenues(DEFAULT_CITY_ID, now)).filter((venue) => !venue.promoted && isPublicRankablePub(venue));
-  const pinned = venues.find((venue) => venue.id === anchor);
-  const local = venues.filter((venue) => planAreaContains(area, venue) && venue.id !== pinned?.id);
+  const pinned = match ? undefined : venues.find((venue) => venue.id === anchor);
+  const local = venues.filter((venue) => planAreaContains(area, venue) && venue.id !== pinned?.id && (!match || match.confirmations.has(venue.id)));
   const rank = (pool: typeof venues) => rankConciergeVenues(pool, {
     mood: [mood], groupSize: 1, ...(pintLimit === null ? {} : { maxPintPrice: pintLimit }),
   }, { limit: 6, now });
@@ -54,6 +61,7 @@ export async function shortlistCandidates({ area, mood, pintLimit, anchor }: Sho
       lat: venue.lat,
       lng: venue.lng,
       listedPint,
+      ...(match?.fixture ? { screening: { fixture: match.fixture, confirmedAt: match.confirmations.get(venue.id)! } } : {}),
       reasons: [
         venue.id === pinned?.id ? "Starting pub" : `In the ${area.name} search area`,
         ...reasons.filter((reason) => !reason.includes("within budget")),

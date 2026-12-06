@@ -6,8 +6,8 @@
 // client JS. Fails soft to an empty map — a missing file renders the sheet
 // exactly as it did before this layer existed, never an error.
 //
-// This module is the ONLY runtime path to historical prices, and it feeds the
-// venue sheet alone. See the hard rule at the top of lib/priceHistory.ts.
+// The venue sheet uses this browser loader. The pub page reads its own rows
+// on the server. Both follow the rule at the top of lib/priceHistory.ts.
 
 import {
   groupPriceHistoryByVenue,

@@ -106,3 +106,24 @@ it("builds only exact identity records and a freshness stamp dated by the oldest
     expect(readdirSync(output)).not.toContain("node-2.json");
   } finally { rmSync(fixture, { recursive: true, force: true }); }
 });
+
+it("keeps policy-refused HTTP observations and marks HTTPS as unverified", () => {
+  const root = process.cwd();
+  mkdirSync(path.join(root, "test-results"), { recursive: true });
+  const fixture = mkdtempSync(path.join(root, "test-results/places-website-"));
+  const observedAt = "2026-01-01T00:00:00Z";
+  const websiteUri = { value: "http://127.0.0.1/", source: "google_places", observedAt };
+  try {
+    mkdirSync(path.join(fixture, "data"));
+    writeFileSync(path.join(fixture, "data/places_enrichment.json"), JSON.stringify({ version: 1, venues: [
+      { venueId: "venue-osm-n1", googlePlaceId: "fake-place-one", observedAt, websiteUri },
+      { venueId: "venue-osm-n2", googlePlaceId: "fake-place-two", observedAt, websiteUri: { ...websiteUri, value: "http://pub.example/" } },
+    ] }));
+    execFileSync(process.execPath, ["--import", path.join(root, "node_modules/tsx/dist/loader.mjs"), path.join(root, "scripts/build_places_enrichment.mjs")], { cwd: fixture });
+    const output = path.join(fixture, "data/generated/places_enrichment");
+    const refused = JSON.parse(readFileSync(path.join(output, "node-1.json"), "utf8"))[0];
+    const permitted = JSON.parse(readFileSync(path.join(output, "node-2.json"), "utf8"))[0];
+    expect(refused.websiteUri).toEqual({ ...websiteUri, httpsVerification: "unverified", httpsVerificationReason: "source-policy-refused" });
+    expect(permitted.websiteUri).toEqual({ ...websiteUri, value: "http://pub.example/" });
+  } finally { rmSync(fixture, { recursive: true, force: true }); }
+});

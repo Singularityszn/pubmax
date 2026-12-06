@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { paymentProfileLink, roundTransfers } from "@/lib/roundSettlement";
+import { splitRoundTab } from "@/lib/splitRoundTab";
 
 import {
   ROUND_CODE_ALPHABET,
@@ -298,5 +300,71 @@ describe("roundTurn - buying rotation", () => {
       currentHandle: null,
       lastPayerHandle: null,
     });
+  });
+});
+
+describe("the group tab", () => {
+  const first = "2026-01-01T18:00:00Z";
+  const later = "2026-01-01T19:00:00Z";
+  const members = [
+    { handle: "fake_fox", joinedAt: first },
+    { handle: "fake_owl", joinedAt: first },
+    { handle: "fake_wren", joinedAt: later },
+  ];
+  const firstRound = { id: "test-1", payerHandle: "fake_fox", totalPence: 1235, recordedAt: first };
+  const nextRound = { id: "test-2", payerHandle: "fake_owl", totalPence: 900, recordedAt: later };
+
+  it("credits the buyer and splits only among people who had joined when the round was logged", () => {
+    expect(splitRoundTab(members, [firstRound, nextRound])).toEqual({
+      totalPence: 2135,
+      people: [
+        { handle: "fake_fox", paidPence: 1235, sharePence: 918, roundsBought: 1 },
+        { handle: "fake_owl", paidPence: 900, sharePence: 917, roundsBought: 1 },
+        { handle: "fake_wren", paidPence: 0, sharePence: 300, roundsBought: 0 },
+      ],
+    });
+  });
+
+  it("shares spare pennies across repeated rounds regardless of the order rows arrive", () => {
+    const group = members.slice(0, 2).reverse();
+    const rounds = [firstRound, { ...firstRound, id: "test-2", recordedAt: later }];
+    const tab = splitRoundTab(group, rounds.reverse());
+    expect(tab?.people).toEqual([
+      { handle: "fake_fox", paidPence: 2470, sharePence: 1235, roundsBought: 2 },
+      { handle: "fake_owl", paidPence: 0, sharePence: 1235, roundsBought: 0 },
+    ]);
+  });
+
+  it("withholds a split when the recorded buyer cannot be matched to the group at the time", () => {
+    expect(splitRoundTab(members, [{ ...firstRound, payerHandle: "fake_missing" }])).toBeNull();
+    expect(splitRoundTab(members, [{ ...firstRound, payerHandle: "fake_wren" }])).toBeNull();
+  });
+});
+
+describe("settling a closed group tab", () => {
+  it("matches each unpaid penny to one recipient when several people bought rounds", () => {
+    const people = [
+      { handle: "fake_fox", paidPence: 1499, sharePence: 1000 },
+      { handle: "fake_owl", paidPence: 500, sharePence: 1000 },
+      { handle: "fake_wren", paidPence: 2001, sharePence: 1000 },
+      { handle: "fake_yak", paidPence: 0, sharePence: 1000 },
+      { handle: "fake_cat", paidPence: 1000, sharePence: 1000 },
+    ];
+    expect(roundTransfers(people)).toEqual([
+      { from: "fake_owl", to: "fake_fox", amountPence: 499 },
+      { from: "fake_owl", to: "fake_wren", amountPence: 1 },
+      { from: "fake_yak", to: "fake_wren", amountPence: 1000 },
+    ]);
+    expect(roundTransfers(people.map(p => ({ ...p, paidPence: p.sharePence })))).toEqual([]);
+  });
+
+  it("accepts personal payment profiles and refuses preset amounts or other destinations", () => {
+    expect(paymentProfileLink(" https://monzo.me/fakefox/ ")).toBe("https://monzo.me/fakefox");
+    expect(paymentProfileLink("https://revolut.me/fake.owl")).toBe("https://revolut.me/fake.owl");
+    for (const link of [
+      "http://monzo.me/fake", "https://monzo.me.example/fake", "https://monzo.me@other.example/fake",
+      "https://revolut.me/fake/500", "https://monzo.me/fake?amount=100", "https://revolut.me/..",
+      "https://monzo.me/", "https://revolut.me/fake#other",
+    ]) expect(paymentProfileLink(link)).toBeNull();
   });
 });

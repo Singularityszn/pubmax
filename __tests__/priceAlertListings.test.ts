@@ -60,8 +60,7 @@ describe("listed price alerts", () => {
     ];
     await dispatchListedPriceAlerts([event, { ...event, id: "another" }], recipients, { claim, settle: vi.fn(), send }, new Map([[event.id, "2026-11-20T13:01:00Z"], ["another", "2026-11-20T13:01:00Z"]]));
     expect(send).toHaveBeenCalledTimes(1);
-    expect(send.mock.calls[0]?.[1].body).toContain("Example menu");
-    expect(send.mock.calls[0]?.[1].body.match(/Example menu/g)).toHaveLength(1);
+    expect(send.mock.calls[0]?.[1].body).toBe("£4.50 at Example Arms.");
     expect(claim).toHaveBeenCalledTimes(1);
   });
 
@@ -84,7 +83,7 @@ describe("listed price alerts", () => {
     const send = vi.fn().mockResolvedValue("delivered");
     await dispatchListedPriceAlerts([event], await store.listAll(), { claim: store.claim, settle: store.settle, send }, new Map([[event.id, "2026-11-21T15:00:00Z"]]));
     expect(send).toHaveBeenCalledOnce();
-    expect(send.mock.calls[0]?.[1].body).toContain("20 Nov 2026");
+    expect(send.mock.calls[0]?.[1].body).toBe("£4.50 at Example Arms.");
     expect(await store.listAll()).toEqual([]);
   });
 

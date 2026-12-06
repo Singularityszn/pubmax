@@ -15,35 +15,20 @@ export function easeInOutCubic(t: number): number {
 
 type Position = [number, number];
 
-function lineOf(collection: GeoJSON.FeatureCollection): GeoJSON.Feature<GeoJSON.LineString> | null {
-  for (const feature of collection.features) {
-    if (feature.geometry.type === "LineString" && feature.geometry.coordinates.length >= 2) {
-      return feature as GeoJSON.Feature<GeoJSON.LineString>;
-    }
-  }
-  return null;
+function linesOf(collection: GeoJSON.FeatureCollection): GeoJSON.Feature<GeoJSON.LineString>[] {
+  return collection.features.filter((feature): feature is GeoJSON.Feature<GeoJSON.LineString> =>
+    feature.geometry.type === "LineString" && feature.geometry.coordinates.length >= 2);
 }
 
-/** The first `progress` of the line, by length. 1 returns the collection untouched. */
-export function partialRouteLine(
-  collection: GeoJSON.FeatureCollection,
-  progress: number,
-): GeoJSON.FeatureCollection {
-  const line = lineOf(collection);
-  if (!line || progress >= 1) return collection;
-  const coordinates = line.geometry.coordinates as Position[];
-  if (progress <= 0) return { type: "FeatureCollection", features: [] };
-
+function cumulativeKm(coordinates: Position[]): number[] {
   const lengths: number[] = [0];
   for (let index = 1; index < coordinates.length; index += 1) {
-    const previous = coordinates[index - 1]!;
-    const here = coordinates[index]!;
-    lengths.push(lengths[index - 1]! + haversineKm(previous, here));
+    lengths.push(lengths[index - 1]! + haversineKm(coordinates[index - 1]!, coordinates[index]!));
   }
-  const total = lengths[lengths.length - 1]!;
-  if (total <= 0) return collection;
-  const target = total * progress;
+  return lengths;
+}
 
+function cutLine(coordinates: Position[], lengths: number[], target: number): Position[] {
   const kept: Position[] = [coordinates[0]!];
   for (let index = 1; index < coordinates.length; index += 1) {
     const end = lengths[index]!;
@@ -61,8 +46,35 @@ export function partialRouteLine(
     ]);
     break;
   }
-  return {
-    type: "FeatureCollection",
-    features: [{ ...line, geometry: { type: "LineString", coordinates: kept } }],
-  };
+  return kept;
+}
+
+/** The first `progress` of the route, by length, across its segments in travel order. 1 returns the collection untouched. */
+export function partialRouteLine(
+  collection: GeoJSON.FeatureCollection,
+  progress: number,
+): GeoJSON.FeatureCollection {
+  const lines = linesOf(collection);
+  if (lines.length === 0 || progress >= 1) return collection;
+  if (progress <= 0) return { type: "FeatureCollection", features: [] };
+
+  const lengths = lines.map((line) => cumulativeKm(line.geometry.coordinates as Position[]));
+  const total = lengths.reduce((sum, line) => sum + line[line.length - 1]!, 0);
+  if (total <= 0) return collection;
+  let remaining = total * progress;
+
+  const features: GeoJSON.Feature<GeoJSON.LineString>[] = [];
+  for (const [index, line] of lines.entries()) {
+    const lineLengths = lengths[index]!;
+    const length = lineLengths[lineLengths.length - 1]!;
+    if (length <= remaining) {
+      features.push(line);
+      remaining -= length;
+      continue;
+    }
+    const coordinates = cutLine(line.geometry.coordinates as Position[], lineLengths, remaining);
+    features.push({ ...line, geometry: { type: "LineString", coordinates } });
+    break;
+  }
+  return { type: "FeatureCollection", features };
 }

@@ -31,6 +31,7 @@ export const metadata: Metadata = {
     url: "https://pubmaxxing.com/terms",
     siteName: metadataSiteName(),
     type: "website",
+    images: [{ url: "/og.png?v=20260715-coral", width: 1200, height: 630, alt: "PUBMAXX nightlife map and planner" }],
   },
 };
 
@@ -67,12 +68,10 @@ export default function TermsPage() {
         <p className="legalBody">
           A map of pubs with prices on it, plus tools to plan a night with your
           mates. Prices come from three places: baseline records, prices logged
-          by people standing in the pub, and old prices read out of dated,
-          sourced archives. Baseline prices show their publisher when one is
-          recorded and say when none is. That last lot is history. It is what a
-          pint cost years ago, never a price for tonight, and it never moves the
-          map. Heritage facts are cited, never invented. Nothing here is a
-          booking service, and we&rsquo;re not the pub. We don&rsquo;t sell you
+          by people standing in the pub, and old prices read out of dated
+          archives. That last lot is history. It is what a pint cost years ago,
+          never a price for tonight, and it never moves the map. Heritage facts
+          are cited, never invented. Nothing here is a booking service, and we&rsquo;re not the pub. We don&rsquo;t sell you
           drinks, take payment, or hold a table for you.
         </p>
       </section>
@@ -80,15 +79,15 @@ export default function TermsPage() {
       <section className="legalSection" aria-labelledby="age">
         <h2 id="age" className="legalH2">Age and alcohol</h2>
         <p className="legalBody">
-          The public map can be read without an age check. Price submissions and
-          posting to pub photo walls require a signed-in account, a claimed handle and an 18+ answer.
-          Public pub photos can be read without an age check or account.
+          PUBMAXX does not ask your age and does not check it. The public map
+          and public pub photos can be read without an account. Price
+          submissions and posting to pub photo walls require a signed-in
+          account and a claimed handle.
           Social is live by default and may return to preview during an
-          emergency rollback. Full access needs a signed-in account, a claimed
-          handle and an 18+ answer. The date of birth you gave at onboarding
-          decides when it is present; otherwise, one recorded self-assertion can
-          answer the access question. We do not run a separate hosted age check.
-          Pubs decide who they serve. Nothing in the app is designed to encourage
+          emergency rollback. Full Social access needs a signed-in account
+          and a claimed handle.
+          Checking age is the venue&rsquo;s job. Pubs check age at the bar and
+          decide who they serve. Nothing in the app is designed to encourage
           you to drink more. Know your limits, and know the facts at{" "}
           <a
             href="https://www.drinkaware.co.uk"
@@ -115,14 +114,11 @@ export default function TermsPage() {
           the closed product events described in our privacy notice. PostHog
           deletes analytics events 12 months after collection and pseudonymous
           person and device records 12 months after their last activity. You need
-          a handle to finish signup. Date of birth is optional.
-          Full name, gender and sex are optional. We collect and store date
-          of birth, full name, gender and sex as private details for existing
-          account tools.
-          Social adult access does not use full name, gender or sex.
-          Date of birth stays until you delete your profile.
-          Full name, gender and sex stay until you edit or clear them, or
-          delete your profile. Deleting your profile removes these private identity fields and clears
+          a handle to finish signup. Full name, gender, sex and date of birth are optional private details.
+          You can add, change or clear your date of birth in your private account details.
+          Your date of birth stays private and never limits or changes what you
+          can do in PUBMAXX.
+          Deleting your profile removes these private identity fields and clears
           its editable public details, while keeping your
           authentication account, public handle and handle-keyed contribution
           history. Only your handle is public.
@@ -130,12 +126,8 @@ export default function TermsPage() {
           and stable profile. PUBMAXX doesn&rsquo;t use your email or handle to join
           accounts.
           Social content returns to preview during an emergency rollback. Full
-          access also needs a claimed handle and an 18+ answer. The date of birth
-          you gave at onboarding decides when it is present; otherwise, one
-          recorded self-assertion can answer the access question. We do not run a
-          separate hosted age check. Your date of birth,
-          documents and verification status aren&rsquo;t public profile fields or
-          badges.
+          access needs a signed-in account and a claimed handle. Any stored
+          date of birth and documents stay private.
           You can hide your name on a public Social post. Other people won&rsquo;t
           see your handle, but we still know the post is yours, and the house
           rules, reports and moderation apply exactly as they do to any post.
@@ -154,9 +146,13 @@ export default function TermsPage() {
           owner chooses one visibility setting: private, friends-only, or open.
           The <Link href="/privacy#crews" className="legalLink">Social Crews privacy notice</Link>{" "}
           lists the details that anyone can see while a plan is open. Close
-          the plan and it drops out of the public list. Active members
-          who remain Mutual with the owner can read the roster and Crew-bound
-          Plan. A private Crew stays with the owner and those active members.
+          the plan and it drops out of the public list. The owner, and active
+          members without a block between them and the owner, can read the full
+          roster and Crew-bound Plan. An active member does not need a mutual
+          follow with the owner. A current invite link gives a limited private
+          or friends-only Crew preview without an account. A named invitee can
+          also read a limited preview after sign-in while their invitation
+          remains pending and unexpired.
           Friends visibility gives the owner&rsquo;s current Mutuals a limited
           preview, not the roster or full Plan.
         </p>
@@ -181,25 +177,16 @@ export default function TermsPage() {
       <section className="legalSection" aria-labelledby="posts">
         <h2 id="posts" className="legalH2">What you post</h2>
         <p className="legalBody">
-          Social post text goes to OpenAI for omni moderation after we store
-          it. The post stays held from feeds and direct reads until OpenAI
-          returns a decision. If that check is unavailable or gives no usable
-          decision, the post remains held. We resize Social photos, strip their
-          embedded metadata, keep them private, and send them with the post
-          text to OpenAI for moderation. Profile pictures, primary and gallery
-          covers, private-message photos, venue photos and drink-wall photos use
-          an advisory OpenAI moderation check. When OpenAI is not set up, an AI
-          model performs the check. If the check refuses a profile picture,
-          we refuse the upload and keep your previous picture. If the
-          check cannot run or gives no usable decision, the upload can proceed
-          without scan approval. Readers may report a profile picture; only a
+          Social photos, videos, text, captions, comments and tags publish without
+          automated content screening. Other uploaded photos also publish without
+          automated content screening. Readers may report a profile picture; only a
           named staff member may hide or restore it, and hiding never deletes
-          the stored file. Photo tags need the tagged person&rsquo;s approval
-          and can be withdrawn. Signed photo delivery links are short lived.
+          the stored file. The person tagged in a photo can remove the tag.
+          Staff can remove reported illegal content. Signed photo links expire.
         </p>
         <p className="legalBody">
-          Comments and quote posts also stay held until an OpenAI moderation
-          decision. Post authors choose who may comment and can lock comments
+          Comments and quote posts publish as soon as you send them. Post
+          authors choose who may comment and can lock comments
           later. Saves are private. Reposts and quotes never make their source
           visible to someone who cannot read it. Feature requests keep staff
           status and response history without becoming a vote. Social feeds
@@ -308,10 +295,7 @@ export default function TermsPage() {
       <section className="legalSection" aria-labelledby="prices">
         <h2 id="prices" className="legalH2">How to read prices</h2>
         <p className="legalBody">
-          A current price names and links its publisher when its record does.
-          When no publisher is recorded for a price, we say so beside it.
-          Prices logged by people carry the day they were seen. Other current
-          prices share the date for their dataset. Pubs change prices, run happy
+          A price shows the figure only. Pubs change prices, run happy
           hours, charge differently on a match day, and make mistakes. People
           logging prices can make mistakes too. A figure here is a good steer,
           not a quote, and the pub is under no obligation to honour it.
@@ -319,9 +303,9 @@ export default function TermsPage() {
         </p>
         <p className="legalBody">
           All of that is about the price a pub is charging now. Where we show
-          what a pint used to cost, that figure is a dated record of the past,
-          taken from a source we name and link. It says nothing about tonight,
-          and we never let it stand in for the current price.
+          what a pint used to cost, that figure is a dated record of the past.
+          It says nothing about tonight, and we never let it stand in for the
+          current price.
         </p>
         <p className="legalBody">
           Opening hours, transport times, heritage facts and weather come from

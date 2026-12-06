@@ -18,10 +18,12 @@ import {
   type PalNightChoice,
 } from "@/lib/palNightQuestion";
 import { useOwnedActivePlan } from "@/components/night/useOwnedActivePlan";
+import { useAuth } from "@/components/auth/authContext";
+import { finishPlanActionShare } from "@/lib/planSignIn";
 import { planInviteShareUrl } from "@/lib/planCrewInviteUrl";
 import { ensurePlanInviteToken } from "@/lib/planInviteTokenClient";
 import { planPalRouteHandoffHref } from "@/lib/planOccasion";
-import { safeLocalStorage } from "@/lib/safeStorage";
+import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 import { shareNightObject } from "@/lib/shareSheet";
 import "./palNightQuestion.css";
 
@@ -109,6 +111,7 @@ function useTonightsCrew(): Crew | null {
  * tools, and it never shares a bare `/plan/{id}`, which cannot join.
  */
 function PalNightCrew({ crew, palName }: { crew: Crew; palName: string }) {
+  const { user } = useAuth();
   const [sent, setSent] = useState<Sent>("idle");
 
   const invitePage = `/plan/${crew.planId}#share` as Route;
@@ -121,7 +124,7 @@ function PalNightCrew({ crew, palName }: { crew: Crew; palName: string }) {
   }
   if (crew.invite === "none") {
     return (
-      <Link className="palNightQuestionOpen" href={invitePage}>
+      <Link<string> className="palNightQuestionOpen" href={invitePage}>
         Who&apos;s coming?
       </Link>
     );
@@ -129,6 +132,7 @@ function PalNightCrew({ crew, palName }: { crew: Crew; palName: string }) {
   const inviteUrl = crew.invite.url;
   const share = async () => {
     const outcome = await shareNightObject({ title: "Tonight", text: palNightInviteText(palName), url: inviteUrl });
+    if (outcome === "shared" || outcome === "whatsapp") finishPlanActionShare(safeSessionStorage(), user?.id, crew.planId);
     // A WhatsApp fallback only opens a draft, so it is ready to send, not sent.
     setSent(outcome === "failed" ? "failed" : outcome === "cancelled" ? "idle" : outcome === "whatsapp" ? "whatsapp" : "sent");
   };
@@ -141,7 +145,7 @@ function PalNightCrew({ crew, palName }: { crew: Crew; palName: string }) {
       {sent === "whatsapp" ? <p className="palNightQuestionNote" role="status">Ready in WhatsApp. Send it, then they tap Going.</p> : null}
       {sent === "failed" ? (
         <p className="palNightQuestionNote" role="status">
-          That didn&apos;t send. <Link href={invitePage}>Send it from the plan</Link>
+          That didn&apos;t send. <Link<string> href={invitePage}>Send it from the plan</Link>
         </p>
       ) : null}
     </>
@@ -192,7 +196,7 @@ export default function PalNightQuestion({ muted, palName }: { muted: boolean; p
         <p className="palNightQuestionLine" role="status">{asked.answer.reply}</p>
         <div className="palNightQuestionActions">
           {/* Once tonight's plan is saved, the door goes to it, never to a fresh one. */}
-          <Link
+          <Link<string>
             className="palNightQuestionOpen"
             href={crew ? (`/plan/${crew.planId}` as Route) : planPalRouteHandoffHref(asked.answer.plan)}
           >
@@ -214,7 +218,7 @@ export default function PalNightQuestion({ muted, palName }: { muted: boolean; p
       <ul className="palChoiceList palNightQuestionChoices">
         {PAL_NIGHT_CHOICES.map((choice) => (
           <li key={choice.id}>
-            <Link className="palChoice" href={planPalRouteHandoffHref(choice.plan)} onClick={() => choose(choice)}>
+            <Link<string> className="palChoice" href={planPalRouteHandoffHref(choice.plan)} onClick={() => choose(choice)}>
               <span>{choice.label}</span>
               <small>{choice.hint}</small>
               <ArrowRight size={16} aria-hidden="true" />

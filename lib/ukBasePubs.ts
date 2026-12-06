@@ -41,8 +41,12 @@ import { spoonsValuePinFor, type SpoonsValuePinLane } from "@/lib/spoonsValue";
 import { discardBody } from "@/lib/responseBody";
 import { offlineCache } from "@/lib/offlineCache";
 import { isVerifiedClosedPub, omitVerifiedClosedPubs } from "@/lib/verifiedClosedPubs";
-import { priceStandingFor, priceStandingFigure } from "@/lib/priceTier";
+import { listedPriceExpired, priceStandingFor, priceStandingFigure } from "@/lib/priceTier";
+import { priceBandAreaForVenue, priceBandBucket } from "@/lib/priceBand";
+import { formatPence } from "@/lib/formatGbp";
+import { isUkBaseListedPint } from "@/lib/ukBaseListedPrice.mjs";
 import type { PublicPricePresence } from "@/lib/publicPricePresence";
+import { MAP_DATA_REVISION } from "@/lib/mapDataRevision";
 
 export const UK_BASE_MANIFEST_PATH = "/data/uk_base/manifest.json";
 export const UK_BASE_SHARD_VERSION = 1;
@@ -96,6 +100,7 @@ export type UkBasePub = {
   lng: number;
   curatedVenueId: string;
   kind: UkBaseVenueKind;
+  listedPint?: [pence: number, observedAt: string];
   estimate?: { priceGbp: number; basis: "nearby" | "locality" | "postcode_area" | "nearest_region" | "uk_median" | "regional_baseline" | "chain_menu"; sampleSize: number; detail: string | number; computedAt: string };
 };
 
@@ -124,7 +129,7 @@ export function parseUkBaseEstimate(value: unknown): UkBasePub["estimate"] {
   if (typeof priceGbp !== "number" || !Number.isFinite(priceGbp) || priceGbp < 2 || priceGbp > 12 ||
     typeof sampleSize !== "number" || !Number.isInteger(sampleSize) || sampleSize < 3 ||
     typeof computedAt !== "string" || !Number.isFinite(Date.parse(computedAt)) ||
-    !((basis === "nearby" && detail === 2) ||
+    !((basis === "nearby" && (detail === 0.8 || detail === 2)) ||
       ((basis === "locality" || basis === "postcode_area" || basis === "nearest_region" || basis === "uk_median" || basis === "regional_baseline" || basis === "chain_menu") && typeof detail === "string" && detail.trim().length > 0))) return undefined;
   return { priceGbp, basis, sampleSize, detail, computedAt };
 }
@@ -154,6 +159,7 @@ function isShardRow(value: unknown): value is ShardRow {
 export function parseUkBaseShard(value: unknown): UkBasePub[] {
   if (typeof value !== "object" || value === null) return [];
   const rows = (value as Record<string, unknown>).pubs;
+  const listedPints = (value as Record<string, unknown>).listedPints;
   const computedAt = (value as Record<string, unknown>).estimateComputedAt;
   const estimates = (value as Record<string, unknown>).estimates;
   const bases = (value as Record<string, unknown>).estimateBases;
@@ -161,6 +167,8 @@ export function parseUkBaseShard(value: unknown): UkBasePub[] {
   const pubs: UkBasePub[] = [];
   for (const [index, row] of rows.entries()) {
     if (!isShardRow(row)) continue;
+    const listedPint = listedPints && typeof listedPints === "object"
+      ? (listedPints as Record<string, unknown>)[row[0]] : null;
     const unnamed = row[1].length === 0;
     const encoded = Array.isArray(estimates) && estimates.length === rows.length ? estimates[index] : undefined;
     const estimate = Array.isArray(encoded) && (encoded.length === 4 || encoded.length === 5) &&
@@ -178,6 +186,7 @@ export function parseUkBaseShard(value: unknown): UkBasePub[] {
       curatedVenueId: row[5],
       kind: row[6] === "bar" ? "bar" : "pub",
       ...(estimate ? { estimate } : {}),
+      ...(isUkBaseListedPint(listedPint) ? { listedPint } : {}),
     });
   }
   return pubs;
@@ -420,7 +429,10 @@ export function createUkBaseLoader(options?: {
   async function fetchManifest(): Promise<ShardManifest | null> {
     try {
       if (fairPintDrawPending()) await waitForFairPintDraw();
-      const response = await fetch(UK_BASE_MANIFEST_PATH, { priority: "low" });
+      const requestPath = MAP_DATA_REVISION === "local"
+        ? UK_BASE_MANIFEST_PATH
+        : `${UK_BASE_MANIFEST_PATH}?v=${encodeURIComponent(MAP_DATA_REVISION)}`;
+      const response = await fetch(requestPath, { priority: "low" });
       if (!response.ok) {
         discardBody(response);
         throw new Error(`HTTP ${response.status}`);
@@ -593,12 +605,14 @@ export function ukBasePubsToGeoJSON(
   spoonsValue: SpoonsValuePinLane | null = null,
   presence: ReadonlyMap<string, PublicPricePresence> | null = null,
 ): GeoJSON.FeatureCollection {
+  const now = Date.now();
   return {
     type: "FeatureCollection",
     features: pubs.map((pub) => {
       const spoons = spoonsValue ? spoonsValuePinFor(spoonsValue, pub.id) : null;
       const estimate = pub.estimate;
-      const estimateLabel = estimate && !spoonsValue && !provisionalVenueIds?.has(pub.id) && presence?.get(pub.id) === "absent"
+      const listed = spoonsValue ? null : activeUkBaseListedPint(pub, now);
+      const estimateLabel = estimate && !listed && !spoonsValue && !provisionalVenueIds?.has(pub.id) && presence?.get(pub.id) === "absent"
         ? priceStandingFigure(priceStandingFor({ estimate })) : null;
       return {
         type: "Feature" as const,
@@ -617,6 +631,11 @@ export function ukBasePubsToGeoJSON(
           ...(pub.unnamed ? { unnamed: true } : {}),
           ...(estimate ? { estimatePrice: estimate.priceGbp, estimateBasis: estimate.basis, estimateSample: estimate.sampleSize, estimateDetail: estimate.detail, estimateComputedAt: estimate.computedAt } : {}),
           ...(estimateLabel ? { estimateLabel } : {}),
+          ...(listed ? {
+            listedPriceGbp: listed[0] / 100,
+            listedPriceLabel: formatPence(listed[0]),
+            listedPriceBucket: priceBandBucket(listed[0] / 100, priceBandAreaForVenue(pub.id)),
+          } : {}),
           ...(spoons && spoons.label
             ? { spoonsBucket: spoons.bucket, spoonsLabel: spoons.label }
             : {}),
@@ -627,14 +646,26 @@ export function ukBasePubsToGeoJSON(
   };
 }
 
+export function activeUkBaseListedPint(pub: UkBasePub, now = Date.now()) {
+  const pint = pub.listedPint;
+  return pint && Date.parse(pint[1]) <= now && !listedPriceExpired(pint[1], now) ? pint : null;
+}
+
 export function ukBasePubsForDrawableVenues(
   pubs: UkBasePub[],
   drawableVenueIds: ReadonlySet<string>,
+  maxPrice: number | null = null,
+  showListedPints = true,
 ): UkBasePub[] {
-  return pubs.filter(
-    (pub) =>
-      !pub.curatedVenueId || !drawableVenueIds.has(pub.curatedVenueId),
-  );
+  const now = Date.now();
+  const maxPence = maxPrice === null ? null : Math.round(maxPrice * 100);
+  const drawable = pubs.filter((pub) => {
+    if (pub.curatedVenueId && drawableVenueIds.has(pub.curatedVenueId)) return false;
+    if (!showListedPints || maxPence === null) return true;
+    const pint = activeUkBaseListedPint(pub, now);
+    return !pint || pint[0] <= maxPence;
+  });
+  return showListedPints ? drawable : drawable.map((pub) => pub.listedPint ? { ...pub, listedPint: undefined } : pub);
 }
 
 /** Recover a base pub from a rendered `uk-base-point` feature. Null if it isn't one. */

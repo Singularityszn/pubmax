@@ -1,0 +1,194 @@
+.exploreMapDock,
+.exploreMapEdge {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  :is(body, body:has(.analyticsConsentPrompt)) .appShell .mapStage:has(.exploreMapDock) {
+    --explore-dock-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + var(--analytics-consent-reserve, 0px) + 4px);
+    --explore-dock-top: calc(var(--explore-dock-bottom) + var(--explore-dock-height, 120px));
+    --mobile-map-credit-bottom: calc(var(--explore-dock-top) + var(--explore-pin-height, 0px) + 4px);
+    --float-stack-top-plan: calc(var(--explore-dock-top) + 10px + var(--explore-edge-height, var(--map-corner-locate-size)));
+  }
+
+  :is(body, body:has(.analyticsConsentPrompt)) .appShell .mapStage:has(.exploreMapDock) .maplibregl-ctrl-bottom-right {
+    bottom: var(--mobile-map-credit-bottom);
+  }
+
+  .mapStage:has(.exploreMapDock) .mapFallback {
+    padding-top: max(24px, env(safe-area-inset-top, 0px));
+    padding-bottom: calc(var(--explore-dock-top) + 18px);
+    scroll-padding-bottom: calc(var(--explore-dock-top) + 18px);
+  }
+
+  .exploreMapDock:not([hidden]) {
+    position: fixed;
+    inset: auto 0 var(--explore-dock-bottom) 0;
+    z-index: var(--z-map-toolbar);
+    display: grid;
+    gap: 8px;
+    padding: 10px max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    background: var(--paper);
+    box-shadow: var(--topbar-shadow);
+  }
+
+  .exploreMapSearch {
+    display: flex;
+    min-width: 0;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-sm);
+    background: var(--panel-raised);
+    color: var(--color-text-muted);
+  }
+
+  .exploreMapSearch > button,
+  .exploreFilter,
+  .explorePinOpen,
+  .explorePinClose {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: var(--control-height);
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  .exploreMapSearch > button:first-child {
+    flex: 1;
+    min-width: 0;
+    padding: 0 12px;
+    text-align: start;
+  }
+
+  .exploreMapSearch span,
+  .exploreFilter > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .exploreMapSearch > .exploreMapClear,
+  .explorePinClose {
+    flex: 0 0 var(--control-height);
+    justify-content: center;
+  }
+
+  .exploreMapFilterRow {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .exploreMapFilters {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    align-items: center;
+    gap: 4px;
+    padding-inline-end: 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to left, transparent, #000 16px);
+  }
+
+  .exploreFilter > span {
+    max-width: 52vw;
+  }
+
+  .exploreMapDock .mobileMapNearMeAlert {
+    position: static;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .exploreMapNotice:empty { display: none; }
+
+  .exploreMapNotice :is(.ukPlaceArrival, .cityPubsOnlyNote) {
+    position: static;
+    inset: auto;
+    width: auto;
+    max-width: none;
+    padding: 0;
+    transform: none;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+  .exploreSearchTop {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .exploreFilter {
+    flex: 0 0 auto;
+    min-width: var(--control-height);
+    justify-content: center;
+    gap: 4px;
+    padding: 0 8px;
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-pill);
+    font-size: var(--text-sm);
+    font-weight: 650;
+    white-space: nowrap;
+  }
+
+  .exploreMapEdge {
+    position: fixed;
+    inset: auto max(16px, env(safe-area-inset-right)) calc(var(--explore-dock-top) + 10px) max(16px, env(safe-area-inset-left));
+    z-index: var(--z-map-toolbar);
+    display: grid;
+    justify-items: end;
+    gap: 10px;
+    pointer-events: none;
+  }
+
+  .exploreMapEdge > * { pointer-events: auto; }
+
+  .explorePinCard {
+    grid-row: 2;
+    display: flex;
+    width: 100%;
+    background: var(--panel-raised);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--topbar-shadow);
+  }
+
+  .explorePinOpen {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 12px;
+    text-align: start;
+  }
+
+  .explorePinOpen > span:first-child { flex: 1; min-width: 0; }
+  .explorePinOpen strong,
+  .explorePinOpen small { display: block; overflow-wrap: anywhere; }
+  .explorePinOpen small { color: var(--color-text-muted); }
+  .explorePinPrice { font-variant-numeric: tabular-nums; font-weight: 750; white-space: nowrap; }
+
+  .exploreMapDock button:focus-visible,
+  .exploreMapEdge button:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+  }
+
+  .mapStage:has(.exploreMapDock) .mapHeroCard,
+  body:has(.exploreMapDock) .palSummon {
+    display: none;
+  }
+
+  body:has(.appShell:is(.detail-open, .plan-open, .story-open)) :is(.exploreMapDock, .exploreMapEdge),
+  body:has(.mobileSheetPortal:not([data-sheet-exiting="true"])) :is(.exploreMapDock, .exploreMapEdge) {
+    visibility: hidden;
+  }
+}

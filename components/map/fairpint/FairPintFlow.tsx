@@ -20,7 +20,7 @@ const loadPlanner = retryablePlannerImport(() => import("./FairPintPlanner"));
 const selectionHaptic = () => {
   void import("@/lib/nativeHaptics").then(({ haptic }) => haptic("selection-kept")).catch(() => {});
 };
-const mapSearchControl = () => [...document.querySelectorAll<HTMLElement>('[aria-label="Search the map"], .mapToolbar input')]
+const mapSearchControl = () => [...document.querySelectorAll<HTMLElement>('.exploreMapSearchTrigger, .mapToolbar input')]
   .find((element) => element.getClientRects().length > 0) ?? null;
 const resultReturnFocus = () => document.querySelector<HTMLElement>(".fairPintCard:not([data-fair-prelude]) input.fairPintRange") ?? mapSearchControl();
 
@@ -90,11 +90,13 @@ export default function FairPintFlow({
   readerPosition = null,
   venueDataReady = false,
   standDown = false,
+  onDismiss,
 }: {
   priceReader: typeof fairPence;
   readerPosition?: MapReaderPosition | null;
   venueDataReady?: boolean;
   standDown?: boolean;
+  onDismiss?: () => void;
   mobile: boolean;
   cityId: CityId;
   bounds: MapBounds;
@@ -246,12 +248,13 @@ export default function FairPintFlow({
     };
   };
   if (!area) return null;
-  const render = (plan?: ReturnType<typeof useFairPintPlan>) => {
-  const close = () => {
+  const close = (returnToSearch = false) => {
     setFairPintSession(false);
+    onDismiss?.();
     dismissMapFirstVisitArrival(undefined, Date.now(), true);
-    if (!plan || plan.state.phase === "dial") mapSearchControl()?.focus({ preventScroll: true });
+    if (returnToSearch) mapSearchControl()?.focus({ preventScroll: true });
   };
+  const render = (plan?: ReturnType<typeof useFairPintPlan>) => {
   return (
     <>
       <FairPintCard
@@ -316,7 +319,7 @@ export default function FairPintFlow({
             setPlannerAttempt((held) => held + 1);
           } else setAttempt((held) => held + 1);
         }}
-        onClose={close}
+        onClose={() => close(!plan || plan.state.phase === "dial")}
         onDraw={(pence) => {
           if (plan?.retrying) return;
           setFairPintSession(true, pence, true);
@@ -335,7 +338,7 @@ export default function FairPintFlow({
       <Planner
         cityId={cityId} area={area.slug} initialArea={firstDraw.area} pence={firstDraw.pence} onGenerated={activateRoute}
         resultProps={{ typedName, onName: setTypedName, mobile, venues: data.rows, returnFocus: resultReturnFocus,
-          onClose: () => { setFairPintSession(false); dismissMapFirstVisitArrival(undefined, Date.now(), true); },
+          onClose: () => close(),
           onBack: () => setReturnToCard(true) }}
       >
         {render}

@@ -30,7 +30,7 @@ function useIntentWarm(): (href: Route) => void {
   const router = useRouter();
   return useCallback(
     (href: Route) => {
-      warmNavRoute(router, href, warmed);
+      warmNavRoute<string>(router, href, warmed);
     },
     [router],
   );
@@ -54,7 +54,7 @@ export default function IntentLink({
     if (target) warm(target);
   };
   return (
-    <Link
+    <Link<string>
       href={href}
       prefetch={false}
       onPointerEnter={(event) => {

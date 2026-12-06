@@ -20,13 +20,10 @@ import {
   parseOccupancyLevel,
   splitTonightRowsByNow,
   tonightNowLine,
-  venueDrinkRowNote,
-  venueDrinkRowReachesMap,
   venueDrinksAnswerLine,
   venueDrinksEmptyLine,
 } from "@/lib/ask/conciergeTools";
 import { askToolDefinitions } from "@/lib/ask/tools";
-import type { CommunityPrice } from "@/lib/communityPrice";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 
 function row(overrides: Partial<WhatsOnRow>): WhatsOnRow {
@@ -62,24 +59,24 @@ describe("cheapest_pint_near policy", () => {
         { kind: "venue", venueId: "v1", name: "The Lamb", area: "Camden" },
         "walkable",
       ),
-    ).toBe("Cheapest listed pints near The Lamb");
+    ).toBe("Cheapest pints near The Lamb");
     expect(
       cheapestNearHeadline(
         { kind: "venue", venueId: "v1", name: "The Lamb", area: "Camden" },
         "widened",
       ),
-    ).toBe("Nearest listed pints to The Lamb");
+    ).toBe("Nearest pints to The Lamb");
     expect(cheapestNearHeadline({ kind: "area", area: "Camden" }, "walkable")).toBe(
-      "Cheapest listed pints in Camden",
+      "Cheapest pints in Camden",
     );
   });
 
   it("separates an empty area from a read that failed", () => {
     const anchor = { kind: "area", area: "Camden" } as const;
-    expect(cheapestNearEmptyLine(anchor, "ready")).toContain("No listed pint prices");
+    expect(cheapestNearEmptyLine(anchor, "ready")).toContain("No pint prices");
     const failed = cheapestNearEmptyLine(anchor, "unavailable");
     expect(failed).toContain("couldn't read");
-    expect(failed).not.toContain("No listed pint prices");
+    expect(failed).not.toContain("No pint prices");
   });
 
   it("asks for an anchor rather than guessing at one", () => {
@@ -191,25 +188,10 @@ describe("tonight_now policy", () => {
   });
 });
 
-const DRINK_NOW = Date.parse("2026-08-15T20:30:00.000Z");
-const DAY = 86_400_000;
-
-function price(overrides: Partial<CommunityPrice> = {}): CommunityPrice {
-  return {
-    venueId: "v1",
-    drinkCategory: "beer",
-    priceGbp: 5.4,
-    submittedAt: DRINK_NOW - DAY,
-    source: "community",
-    corroborations: 2,
-    ...overrides,
-  } as CommunityPrice;
-}
-
 describe("venue_drinks policy", () => {
   it("separates an unlogged pub from a read that failed", () => {
-    expect(venueDrinksEmptyLine("The Lamb", "ready")).toContain("No drink prices logged");
-    expect(venueDrinksEmptyLine("The Lamb", "unavailable")).toContain("couldn't read");
+    expect(venueDrinksEmptyLine("The Lamb", "ready")).toContain("No drink prices recorded");
+    expect(venueDrinksEmptyLine("The Lamb", "unavailable")).toContain("could not be read");
   });
 
   it("names a failed read even when a figure is still on record", () => {
@@ -221,149 +203,11 @@ describe("venue_drinks policy", () => {
       figures: 1,
       read: "unavailable",
     });
-    expect(degraded).toContain("couldn't read what people have logged");
+    expect(degraded).toContain("Some drink prices could not be read");
     expect(degraded).toContain("1 drink figure on record");
     expect(
       venueDrinksAnswerLine({ venueName: "The Lamb", figures: 0, read: "unavailable" }),
     ).toBe(venueDrinksEmptyLine("The Lamb", "unavailable"));
-  });
-
-  it("says how far a figure reaches, per row", () => {
-    expect(
-      venueDrinkRowNote({
-        label: "Beer",
-        day: "12 Aug",
-        category: "beer",
-        price: price({ priceGbp: 5.4, corroborations: 2 }),
-        pintDropAt: null,
-        now: DRINK_NOW,
-      }),
-    ).toContain("reaches the map");
-    expect(
-      venueDrinkRowNote({
-        label: "Wine",
-        day: "12 Aug",
-        category: "wine",
-        price: price({ drinkCategory: "wine", priceGbp: 8, corroborations: 1 }),
-        pintDropAt: null,
-        now: DRINK_NOW,
-      }),
-    ).toContain("stays on this pub's page");
-  });
-
-  it("promises no map reach to a category the map has no lens for", () => {
-    const note = venueDrinkRowNote({
-      label: "Other",
-      day: "12 Aug",
-      category: "other",
-      price: price({ drinkCategory: "other", priceGbp: 5.4, corroborations: 2 }),
-      pintDropAt: null,
-      now: DRINK_NOW,
-    });
-    expect(note).toContain("two people agree");
-    expect(note).not.toContain("map");
-    expect(note).toContain("stays on this pub's page");
-  });
-
-  it("gives the map promise to the candidate figure, not the freshest row", () => {
-    const fresherSmallerCluster = price({
-      priceGbp: 9,
-      corroborations: 2,
-      submittedAt: DRINK_NOW - DAY,
-      mapCandidate: {
-        priceGbp: 4.2,
-        corroborations: 3,
-        submittedAt: DRINK_NOW - 4 * DAY,
-      },
-    });
-    expect(
-      venueDrinkRowReachesMap({
-        category: "beer",
-        price: fresherSmallerCluster,
-        pintDropAt: null,
-        now: DRINK_NOW,
-      }),
-    ).toBe(false);
-    const note = venueDrinkRowNote({
-      label: "Beer",
-      day: "14 Aug",
-      category: "beer",
-      price: fresherSmallerCluster,
-      pintDropAt: null,
-      now: DRINK_NOW,
-    });
-    expect(note).toContain("two people agree");
-    expect(note).not.toContain("reaches the map");
-
-    const candidateRow = price({
-      priceGbp: 4.2,
-      corroborations: 3,
-      submittedAt: DRINK_NOW - 4 * DAY,
-      mapCandidate: {
-        priceGbp: 4.2,
-        corroborations: 3,
-        submittedAt: DRINK_NOW - 4 * DAY,
-      },
-    });
-    expect(
-      venueDrinkRowReachesMap({
-        category: "beer",
-        price: candidateRow,
-        pintDropAt: null,
-        now: DRINK_NOW,
-      }),
-    ).toBe(true);
-    expect(
-      venueDrinkRowNote({
-        label: "Beer",
-        day: "11 Aug",
-        category: "beer",
-        price: candidateRow,
-        pintDropAt: null,
-        now: DRINK_NOW,
-      }),
-    ).toContain("reaches the map");
-  });
-
-  it("gives up the map promise to a newer Pint Drop, and to an unknown one", () => {
-    const row = price({ priceGbp: 4.2, corroborations: 3, submittedAt: DRINK_NOW - 4 * DAY });
-    expect(
-      venueDrinkRowReachesMap({
-        category: "beer",
-        price: row,
-        pintDropAt: DRINK_NOW - 2 * DAY,
-        now: DRINK_NOW,
-      }),
-    ).toBe(false);
-    expect(
-      venueDrinkRowNote({
-        label: "Beer",
-        day: "11 Aug",
-        category: "beer",
-        price: row,
-        pintDropAt: DRINK_NOW - 2 * DAY,
-        now: DRINK_NOW,
-      }),
-    ).not.toContain("reaches the map");
-
-    expect(
-      venueDrinkRowReachesMap({
-        category: "beer",
-        price: row,
-        pintDropAt: undefined,
-        now: DRINK_NOW,
-      }),
-    ).toBe(false);
-    const unchecked = venueDrinkRowNote({
-      label: "Beer",
-      day: "11 Aug",
-      category: "beer",
-      price: row,
-      pintDropAt: undefined,
-      now: DRINK_NOW,
-    });
-    expect(unchecked).toContain("two people agree on this figure");
-    expect(unchecked).not.toContain("map");
   });
 });
 

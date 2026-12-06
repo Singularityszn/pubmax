@@ -34,7 +34,7 @@ import {
 // instant (servedAt, deliberately NOT surfaced here) from when the SOURCE was
 // observed. "unknown" means we have no real source time — the UI must say so,
 // never present request time as freshness.
-export type TonightFreshnessKind = "provider-observed" | "dataset-generated" | "unknown";
+type TonightFreshnessKind = "provider-observed" | "dataset-generated" | "unknown";
 
 type ApiResponse = {
   rows?: unknown;

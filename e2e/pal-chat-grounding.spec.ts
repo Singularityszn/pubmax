@@ -27,7 +27,7 @@ for (const width of [390, 1440]) {
     const card = page.locator(".palChatCard").filter({ hasText: "Shakespeares Head" });
     await expect(card).toBeVisible({ timeout: 20_000 });
     await expect(card).toContainText(SHAKESPEARES_HEAD.priceLabel);
-    await expect(card).toContainText(`${SHAKESPEARES_HEAD.source}. Source read ${SHAKESPEARES_HEAD.readDay}.`);
+    await expect(card).not.toContainText(`${SHAKESPEARES_HEAD.source}. Source read ${SHAKESPEARES_HEAD.readDay}.`);
   });
 }
 

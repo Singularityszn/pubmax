@@ -715,25 +715,21 @@ test.describe("map keyboard and screen-reader venue path", () => {
       await page.goto(`/map?sel=${ARNOS_ARMS_ID}&mode=build${crawlQuery}`);
       const portal = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
       const planDoor = portal.getByRole("button", {
-        name: crawlInProgress ? "Plan stop" : "Make it Stop 1: Arnos Arms",
+        name: crawlInProgress ? "Add to crawl" : "Add to crawl: Arnos Arms",
         exact: true,
       });
-      const priceDoor = portal.locator("[data-price-door]");
       const logDoor = portal.locator(".venueActionCard [data-log-door]");
       const actions = await openVenueSecondaryActions(portal);
-      const share = actions.getByRole("button", { name: "Share Arnos Arms", exact: true });
+      const share = portal.getByRole("button", { name: "Share Arnos Arms", exact: true });
       await expect(planDoor).toBeVisible();
       await expect(logDoor).toBeVisible();
-      await expect(priceDoor).toHaveCount(1);
       await expect(actions.getByRole("button")).toHaveText([
-        crawlInProgress ? "Plan stop" : "Make it Stop 1", "Ask for a table", "Summon mates", "Share",
+        "Log a price", "Ask for a table", "Summon mates",
       ]);
-      // Without a fresh drinker price, logging spends the card's one coral.
       for (const theme of ["light", "dark"] as const) {
-        await applyTheme(page, theme, [logDoor, planDoor, priceDoor, share]);
-        await expectLockedCoralContrast(logDoor);
-        await expectReadableGhostContrast(planDoor);
-        await expectReadableGhostContrast(priceDoor);
+        await applyTheme(page, theme, [logDoor, planDoor, share]);
+        await expectLockedCoralContrast(planDoor);
+        await expectReadableGhostContrast(logDoor);
         await expectReadableGhostContrast(share);
       }
     }

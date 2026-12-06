@@ -71,6 +71,49 @@ function jwt(secret, sub, role = "authenticated") {
   return `${header}.${payload}.${signature}`;
 }
 
+const REST_BOOT_ATTEMPTS = 5;
+
+/**
+ * Starts PostgREST on a fresh port, again on a new port if it loses the bind.
+ * Readiness counts only while this process is alive, so a stranger that took
+ * the port can never answer for it.
+ */
+async function bootPostgrest({ postgrest, env }) {
+  for (let boot = 0; ; boot += 1) {
+    const restPort = await pickPort();
+    const restLogs = [];
+    const restProc = spawn(postgrest, [], {
+      stdio: ["ignore", "pipe", "pipe"],
+      env: { ...env, PGRST_SERVER_PORT: String(restPort) },
+    });
+    restProc.stdout?.on("data", (chunk) => restLogs.push(chunk.toString()));
+    restProc.stderr?.on("data", (chunk) => restLogs.push(chunk.toString()));
+    const closed = new Promise((resolve) => restProc.once("close", () => resolve()));
+    const exited = () => restProc.exitCode !== null || restProc.signalCode !== null;
+
+    const restBaseUrl = `http://127.0.0.1:${restPort}`;
+    for (let i = 0; i < 100 && !exited(); i++) {
+      try {
+        const response = await fetch(restBaseUrl);
+        if (response.ok && !exited()) return { restProc, restLogs, restBaseUrl };
+      } catch {
+        /* wait for listener and schema cache */
+      }
+      await sleep(100);
+    }
+    if (!exited()) {
+      restProc.kill("SIGKILL");
+      await closed;
+      throw new Error(`PostgREST failed to start:\n${restLogs.join("")}`);
+    }
+    await Promise.race([closed, sleep(2_000)]);
+    if (boot + 1 < REST_BOOT_ATTEMPTS && /address (?:already )?in use/i.test(restLogs.join(""))) continue;
+    throw new Error(
+      `PostgREST exited with code ${restProc.exitCode ?? restProc.signalCode} before it was ready:\n${restLogs.join("")}`,
+    );
+  }
+}
+
 export async function startRlsSession() {
   const cluster = await startHarnessCluster({ label: "rls-session", maxConnections: 20 });
   try {
@@ -329,11 +372,9 @@ async function startRlsSessionOn(cluster) {
     );
   }
 
-  const restPort = await pickPort();
   const jwtSecret = "pubmax-rls-session-only-secret-32-bytes-minimum";
-  const restLogs = [];
-  const restProc = spawn(postgrest, [], {
-    stdio: ["ignore", "pipe", "pipe"],
+  const { restProc, restLogs, restBaseUrl } = await bootPostgrest({
+    postgrest,
     env: {
       ...process.env,
       // Homebrew PostgREST links libpq from its standalone formula. Test hosts
@@ -345,40 +386,14 @@ async function startRlsSessionOn(cluster) {
       PGRST_DB_ANON_ROLE: "anon",
       PGRST_JWT_SECRET: jwtSecret,
       PGRST_SERVER_HOST: "127.0.0.1",
-      PGRST_SERVER_PORT: String(restPort),
       PGRST_DB_CHANNEL_ENABLED: "true",
     },
   });
-  restProc.stdout?.on("data", (chunk) => restLogs.push(chunk.toString()));
-  restProc.stderr?.on("data", (chunk) => restLogs.push(chunk.toString()));
-
-  const restBaseUrl = `http://127.0.0.1:${restPort}`;
   const serviceRoleKey = jwt(
     jwtSecret,
     "00000000-0000-4000-8000-000000000000",
     "service_role",
   );
-  let restReady = false;
-  for (let i = 0; i < 100; i++) {
-    try {
-      const response = await fetch(restBaseUrl);
-      if (response.ok) {
-        restReady = true;
-        break;
-      }
-    } catch {
-      /* wait for listener and schema cache */
-    }
-    await sleep(100);
-  }
-  if (!restReady) {
-    try {
-      restProc.kill("SIGKILL");
-    } catch {
-      /* ignore */
-    }
-    throw new Error(`PostgREST failed to start:\n${restLogs.join("")}`);
-  }
 
   async function rest(path, { method = "GET", sub = null, headers = {} } = {}) {
     const upstreamPath = path.replace(/^\/rest\/v1/, "") || "/";

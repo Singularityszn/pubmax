@@ -4,11 +4,7 @@
 // and no extra state per frame.
 
 import { isSpringSettled, stepSpring, type SpringConfig } from "@/lib/springMotion";
-
-function reducedMotion(): boolean {
-  return typeof window !== "undefined"
-    && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
-}
+import { prefersReducedMotion } from "@/lib/reducedMotion";
 
 /** How long a pointer may rest before release and still be moving. */
 const RELEASE_REST_MS = 80;
@@ -41,7 +37,7 @@ export function springTo(
   write: (value: number) => void,
   done: () => void,
 ): () => void {
-  if (reducedMotion() || (from === target && velocity === 0)) {
+  if (prefersReducedMotion() || (from === target && velocity === 0)) {
     write(target);
     done();
     return () => {};

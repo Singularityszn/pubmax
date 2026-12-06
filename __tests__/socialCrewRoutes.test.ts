@@ -1,9 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-
 const lifecycle = vi.hoisted(() => ({ after: vi.fn<(task: () => Promise<void>) => void>() }));
-
 vi.mock("next/server", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/server")>()),
   after: lifecycle.after,
@@ -91,6 +89,7 @@ const state = vi.hoisted(() => ({
 const store = vi.hoisted(() => ({
   markArrival: vi.fn(),
   read: vi.fn(),
+  readAdmission: vi.fn(),
   readPublicPreview: vi.fn(),
   create: vi.fn(),
   invite: vi.fn(),
@@ -571,6 +570,7 @@ describe("Social Crew membership routes", () => {
       action: "decline",
       idempotencyKey: IDEMPOTENCY_KEY,
     });
+    expect(lifecycle.after).not.toHaveBeenCalled();
 
     const revoked = await revokeInvitation(mutationRequest(
       `http://localhost/api/social/crews/${CREW_ID}/invitations/${INVITATION_ID}`,

@@ -11,6 +11,7 @@ const h = vi.hoisted(() => ({
   canonicalOAuth: vi.fn(), getSession: vi.fn(), nativeOAuth: vi.fn(), exchange: vi.fn(), verify: vi.fn(),
   authenticate: vi.fn(), setSession: vi.fn(), signOut: vi.fn(), cancel: vi.fn(), openBrowser: vi.fn(),
   clearPersistedSession: vi.fn(async () => {}),
+  readHint: vi.fn(), redeem: vi.fn(),
   session: null as Session | null,
   bootstrapOffline: false,
   clientOffline: false,
@@ -74,8 +75,8 @@ vi.mock("@/lib/identityClient", () => ({
   resolveCanonicalIdentity: async () => null,
 }));
 vi.mock("@/lib/authSessionResumeClient", () => ({
-  redeemPersistedSession: async () => ({ status: "none" }),
-  fetchResumeHint: async () => ({ status: h.bootstrapOffline ? "unavailable" : "absent" }),
+  redeemPersistedSession: h.redeem,
+  fetchResumeHint: h.readHint,
   clearPersistedSession: h.clearPersistedSession, persistSessionForResume: async () => "stored", markResumePersisted: () => {},
   resumeAlreadyPersisted: () => true, requestResumeLink: vi.fn(),
 }));
@@ -128,6 +129,8 @@ beforeEach(async () => {
   });
   h.signOut.mockImplementation(async () => { h.session = null; h.subscriber?.("SIGNED_OUT", null); });
   h.clearPersistedSession.mockResolvedValue(undefined);
+  h.readHint.mockImplementation(async () => ({ status: h.bootstrapOffline ? "unavailable" : "absent" }));
+  h.redeem.mockResolvedValue({ status: "none" });
   container = document.createElement("div"); document.body.append(container); root = createRoot(container);
   await act(async () => { root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(Probe))); });
   expect(container.textContent).toBe("signed-out");
@@ -217,7 +220,7 @@ describe("tab-local private state across account events", () => {
     }
   });
 
-  it("clears recovered Plan inputs on provider sign-out before another account signs in", async () => {
+  it("keeps Plan inputs across session loss and clears them before another account signs in", async () => {
     await act(async () => { h.session = original; h.subscriber?.("SIGNED_IN", original); });
     const planKeys = ["pubmaxx:plan-route-draft:v1", "pubmax:plan-route-draft:v2", "pubmax:plan-intake:v1"];
     for (const key of planKeys) localStorage.setItem(key, "account-a-plan-input");
@@ -231,8 +234,7 @@ describe("tab-local private state across account events", () => {
     };
     for (const [key, value] of Object.entries(retained)) localStorage.setItem(key, value);
     await act(async () => { h.session = null; h.subscriber?.("SIGNED_OUT", null); });
-    for (const key of planKeys) expect(localStorage.getItem(key)).toBeNull();
-    expect(readRememberedPlanHostName(localStorage)).toBe("");
+    for (const key of planKeys) expect(localStorage.getItem(key)).toBe("account-a-plan-input");
     for (const [key, value] of Object.entries(retained)) expect(localStorage.getItem(key)).toBe(value);
     expect(deviceAccountOwner(localStorage)).toBe(original.user.id);
     await act(async () => { h.session = replacement; h.subscriber?.("SIGNED_IN", replacement); });
@@ -247,6 +249,87 @@ describe("tab-local private state across account events", () => {
     await act(async () => { await actions.signOut(); });
     expect(h.signOut).toHaveBeenCalledWith({ scope: "local" });
     expect(h.signOut).not.toHaveBeenCalledWith();
+  });
+
+  it("keeps the login page signed out when its earlier session read finishes", async () => {
+    h.platform = null;
+    h.session = original;
+    window.history.replaceState(null, "", "/login");
+    let finishRead!: (result: { status: "local"; session: Session }) => void;
+    vi.mocked(bootstrapAuthSession).mockReturnValueOnce(new Promise((resolve) => { finishRead = resolve; }));
+    await act(async () => {
+      root.render(createElement(AuthProvider, { key: "login", clerkIntegrationConfigured: false }, createElement(Probe)));
+    });
+    expect(container.textContent).toBe("original");
+    let signingOut!: Promise<void>;
+    await act(async () => { signingOut = actions.signOut(); });
+    expect(container.textContent).toBe("signed-out");
+    await act(async () => { finishRead({ status: "local", session: original }); await signingOut; });
+    expect(container.textContent).toBe("signed-out");
+  });
+
+  it.each([
+    ["initial", "sign out"], ["retry", "sign out"],
+    ["initial", "switch account"], ["retry", "switch account"],
+  ])("retires %s cookie redemption before %s completes", async (stage, action) => {
+    const real = await vi.importActual<typeof import("@/lib/authSessionBootstrap")>("@/lib/authSessionBootstrap");
+    h.platform = null;
+    window.history.replaceState(null, "", "/login");
+    h.readHint.mockResolvedValue({ status: "present", hint: { maskedEmail: null } });
+    let finishRedeem!: (result: { status: "restored"; session: Session }) => void;
+    h.redeem.mockImplementation(() => new Promise((resolve) => { finishRedeem = resolve; }));
+    if (stage === "initial") vi.mocked(bootstrapAuthSession).mockImplementationOnce(real.bootstrapAuthSession);
+    else h.bootstrapOffline = true;
+    await act(async () => {
+      root.render(createElement(AuthProvider, { key: "cookie", clerkIntegrationConfigured: false }, createElement(Probe)));
+    });
+    if (stage === "retry") {
+      h.bootstrapOffline = false;
+      vi.mocked(bootstrapAuthSession).mockImplementationOnce(real.bootstrapAuthSession);
+      await act(async () => { window.dispatchEvent(new Event("focus")); });
+    }
+    expect(h.redeem).toHaveBeenCalledOnce();
+    await act(async () => { h.session = original; h.subscriber?.("SIGNED_IN", original); });
+    expect(container.textContent).toBe("original");
+    let departure!: Promise<unknown>;
+    await act(async () => {
+      departure = action === "sign out" ? actions.signOut("device") : actions.switchAccount("replacement");
+    });
+    expect(h.clearPersistedSession).not.toHaveBeenCalled();
+    expect(h.switchAccount).not.toHaveBeenCalled();
+    await act(async () => {
+      finishRedeem({ status: "restored", session: original });
+      await departure;
+    });
+    expect(h.setSession).not.toHaveBeenCalled();
+    expect(container.textContent).toBe(action === "sign out" ? "signed-out" : "replacement");
+    expect(readProviderAuthState("supabase")).toBe(action === "sign out" ? "signed-out" : "authenticated");
+    if (action === "sign out") expect(h.clearPersistedSession).toHaveBeenCalledOnce();
+  });
+
+  it("hides a bootstrap installation event while sign-out waits for the SDK", async () => {
+    const real = await vi.importActual<typeof import("@/lib/authSessionBootstrap")>("@/lib/authSessionBootstrap");
+    h.platform = null;
+    window.history.replaceState(null, "", "/login");
+    h.readHint.mockResolvedValue({ status: "present", hint: { maskedEmail: null } });
+    h.redeem.mockResolvedValue({ status: "restored", session: original });
+    let finishInstall!: (result: { error: null }) => void;
+    h.setSession.mockImplementation(() => new Promise((resolve) => { finishInstall = resolve; }));
+    vi.mocked(bootstrapAuthSession).mockImplementationOnce(real.bootstrapAuthSession);
+    await act(async () => {
+      root.render(createElement(AuthProvider, { key: "installing", clerkIntegrationConfigured: false }, createElement(Probe)));
+    });
+    expect(h.setSession).toHaveBeenCalledOnce();
+    await act(async () => { h.session = original; h.subscriber?.("SIGNED_IN", original); });
+    let signingOut!: Promise<void>;
+    await act(async () => { signingOut = actions.signOut("device"); });
+    await act(async () => { h.session = original; h.subscriber?.("SIGNED_IN", original); });
+    expect(container.textContent).toBe("signed-out");
+    expect(h.clearPersistedSession).not.toHaveBeenCalled();
+    await act(async () => { finishInstall({ error: null }); await signingOut; });
+    expect(container.textContent).toBe("signed-out");
+    expect(h.session).toBeNull();
+    expect(h.clearPersistedSession).toHaveBeenCalledOnce();
   });
 
   it("clears Plan inputs before the provider and cookie sign-out requests finish", async () => {

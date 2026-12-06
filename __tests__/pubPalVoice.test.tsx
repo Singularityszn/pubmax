@@ -127,6 +127,7 @@ import {
   PAL_VOICE_START_TIMEOUT_MS,
 } from "@/lib/pubPalVoiceSession";
 import { PAL_VOICE_MAP_DELAY_MS } from "@/lib/palVoiceTranscript";
+import { voicePriceCardCases, type LiveSession } from "@/__tests__/helpers/voicePriceCardCases";
 import { defined } from "@/__tests__/helpers/defined";
 import { applyPalMapCommand, groundPalMapResult, readPalMapState } from "@/lib/palMapCommands";
 import { PAL_VOICE_MAX_SESSION_SECONDS } from "@/lib/palVoiceMetering";
@@ -1568,18 +1569,6 @@ describe("Pub Pal voice controls", () => {
   });
 });
 
-type LiveSession = {
-  onConnect?: () => void;
-  onStatusChange?: (event: { status: string }) => void;
-  onDisconnect?: (details?: unknown) => void;
-  onError?: (error: string) => void;
-  onMessage?: (message: { role: string; message: string; event_id?: number }) => void;
-  onAgentToolRequest?: (event: { tool_call_id: string; event_id: number; tool_name: string }) => void;
-  onAgentToolResponse?: (event: { tool_call_id: string; event_id: number; tool_name: string; is_error: boolean; is_called: boolean; full_tool_result: string }) => void;
-  onAgentResponseCorrection?: (event: { original_agent_response: string; corrected_agent_response: string }) => void;
-  onDebug?: (event: unknown) => void;
-};
-
 async function startLiveSession(grant: Record<string, unknown> = {}): Promise<LiveSession> {
   getUserMedia.mockResolvedValueOnce({ getTracks: () => [{ stop: vi.fn() }] });
   requests.authedActionFetch.mockResolvedValueOnce(Response.json({
@@ -1617,6 +1606,8 @@ function transcriptLines(): string[] {
 }
 
 describe("Pub Pal voice transcript", () => {
+  voicePriceCardCases(startLiveSession, () => container);
+
   it.each(["stop", "disconnect", "error"])("forgets map picks after %s while the panel stays mounted", async (ending) => {
     const session = await startLiveSession();
     groundPalMapResult(["venue-lamb"]);
@@ -1942,7 +1933,8 @@ describe("Pub Pal voice transcript", () => {
     });
     expect(container.querySelector('[aria-label="Pubs from the voice answer"] a')?.textContent).toContain("The Lamb");
     expect(readPalMapState().picks.map((pick) => pick.venueId)).toEqual(["venue-lamb"]);
-    expect(container.querySelector('[aria-label="Pubs from the voice answer"]')?.textContent).toContain("Source read 2 October 2026");
+    expect(container.querySelector('[aria-label="Pubs from the voice answer"]')?.textContent).toContain("£5.20");
+    expect(container.querySelector('[aria-label="Pubs from the voice answer"]')?.textContent).not.toContain("Source read 2 October 2026");
     await act(async () => {
       session.onMessage?.({ role: "user", message: "Thanks", event_id: 5 });
       session.onAgentToolResponse?.(result("first", 4, "Old result"));

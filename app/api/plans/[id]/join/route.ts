@@ -1,15 +1,13 @@
 import { jsonNoStore } from "@/lib/apiResponses";
-import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
+import { boundedJson, RequestBodyTooLargeError, requireJsonObject } from "@/lib/boundedRequest.server";
 import { publicApiError } from "@/lib/apiError";
-import { callerUserId } from "@/lib/authServer";
-import { formFriendEdgesForPlanJoin } from "@/lib/crewFriendEdges";
 import { cleanCrewName } from "@/lib/crew";
+import { inviteRsvpAccount } from "@/lib/planInviteRsvpAccount.server";
 import { isLimited } from "@/lib/pintDrops";
 import { isPlanId } from "@/lib/plan";
 import { planCrewCommittedToken } from "@/lib/planCrewCommitted.server";
 import { isClassicPlanInviteToken } from "@/lib/planCrewInviteUrl";
 import {
-  planMemberIdentity,
   planStateResult,
   planStore,
   resolvePlanIdByInviteToken,
@@ -20,27 +18,6 @@ import { attachPlanMemberSession } from "@/lib/planMemberCapability";
 import { PLAN_IDEMPOTENCY_ERROR, planMutationIdempotencyKey } from "@/lib/planMutationHttp";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashIp } from "@/lib/supabase";
-
-/** Best-effort friend-graph byproduct after a committed join. Never fails the join. */
-async function maybeFormCrewFriendEdges(
-  planId: string,
-  memberToken: string,
-  userId: string | null,
-): Promise<number> {
-  try {
-    if (!userId) return 0;
-    const identity = await planMemberIdentity(planId, memberToken);
-    if (!identity?.memberId) return 0;
-    const result = await formFriendEdgesForPlanJoin({
-      planId,
-      joinerUserId: userId,
-      joinerMemberId: identity.memberId,
-    });
-    return result.formed;
-  } catch {
-    return 0;
-  }
-}
 
 assertServerEnv();
 type Context = { params: Promise<{ id: string }> };
@@ -58,20 +35,17 @@ export async function POST(request: Request, context: Context): Promise<Response
   }
   let body: Record<string, unknown>;
   try {
-    body = await boundedJson(request) as Record<string, unknown>;
+    body = requireJsonObject(await boundedJson(request));
   } catch (error) {
     if (error instanceof RequestBodyTooLargeError) return publicApiError("Request body is too large.", "PAYLOAD_TOO_LARGE", 413);
     return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
   }
 
-  const name = cleanCrewName(body.name);
-  if (!name) return publicApiError("Add your name.", "PLAN_JOIN_NAME_REQUIRED", 400);
   const idempotencyKey = planMutationIdempotencyKey(request, body);
   if (!idempotencyKey) return publicApiError(PLAN_IDEMPOTENCY_ERROR.error, PLAN_IDEMPOTENCY_ERROR.code, 400);
   const lookup = await planStateResult(id);
   if (!lookup.ok) return publicApiError("Plan data is temporarily unavailable.", "PLAN_JOIN_UNAVAILABLE", 503, { retryable: true });
   if (!lookup.plan) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
-  const userId = await callerUserId(request);
   // Invite-only: a bare plan id must never join the crew or return PlanState.
   // Open join was an IDOR (know the UUID → read stops/names and stuff the crew).
   // Two invite shapes are accepted, and both grant ONE guest capability
@@ -90,6 +64,10 @@ export async function POST(request: Request, context: Context): Promise<Response
       403,
     );
   }
+  const caller = await inviteRsvpAccount(request);
+  if ("response" in caller) return caller.response;
+  const { userId } = caller.account;
+  const name = cleanCrewName(caller.account.displayName);
 
   if (isClassicPlanInviteToken(inviteToken)) {
     const resolved = await resolvePlanIdByInviteToken(inviteToken);
@@ -102,7 +80,7 @@ export async function POST(request: Request, context: Context): Promise<Response
     const result = await planStore().join(id, name, {
       collaborationAuthorized: true,
       idempotencyKey,
-      userId: userId ?? undefined,
+      userId,
     });
     if (!result.ok) {
       const status = result.error === "invalid" ? 400
@@ -110,7 +88,7 @@ export async function POST(request: Request, context: Context): Promise<Response
           : result.error === "full" || result.error === "conflict" || result.error === "account_conflict" ? 409
             : 503;
       const error = result.error === "full" ? "This Plan's crew is full."
-        : result.error === "invalid" ? "Add your name."
+        : result.error === "invalid" ? "Could not join the Plan."
           : result.error === "not_found" ? "That Plan doesn't exist."
             : result.error === "account_conflict" ? "This account is already in the Plan."
             : result.error === "conflict" ? "That request key was already used for a different join."
@@ -127,11 +105,6 @@ export async function POST(request: Request, context: Context): Promise<Response
         { retryable: result.error === "error" },
       );
     }
-    const friendEdgesFormed = await maybeFormCrewFriendEdges(
-      id,
-      result.memberToken,
-      userId,
-    );
     return attachPlanMemberSession(
       jsonNoStore(
         {
@@ -140,7 +113,6 @@ export async function POST(request: Request, context: Context): Promise<Response
           role: result.role,
           collaborationAuthorized: result.collaborationAuthorized,
           crewCommitted: crewCommittedToken(result.plan),
-          friendEdgesFormed,
         },
         { status: 200 },
       ),
@@ -155,7 +127,7 @@ export async function POST(request: Request, context: Context): Promise<Response
     inviteToken,
     name,
     new Date(),
-    { idempotencyKey, userId: userId ?? undefined },
+    { idempotencyKey, userId },
   );
   if (!joined.ok) {
     if (joined.error === "account_conflict") {
@@ -170,17 +142,11 @@ export async function POST(request: Request, context: Context): Promise<Response
     }
     return collaborationErrorResponse(joined.error);
   }
-  const friendEdgesFormed = await maybeFormCrewFriendEdges(
-    id,
-    joined.memberToken,
-    userId,
-  );
   return attachPlanMemberSession(
     jsonNoStore(
       {
         ...joined,
         crewCommitted: crewCommittedToken(joined.plan),
-        friendEdgesFormed,
       },
       { status: 200 },
     ),

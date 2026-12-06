@@ -2,23 +2,23 @@ import type { Route } from "next";
 import {
   CULTURE_CRAWL_CHIP_QUERIES,
   cultureCrawlChipQuery,
-  isCultureCrawlChipId,
   type CultureCrawlChipId,
 } from "@/lib/cultureCrawl";
+import { isCultureCrawlChipId } from "@/lib/cultureCrawlIds";
+import { isSoftPlanOccasionId } from "@/lib/planOccasionIds";
 import { DESCRIBE_FIRST_CHIPS } from "@/lib/describeFirstChips";
 import { cleanText } from "@/lib/textClean";
 import { PLAN_DESCRIBE_PARAM, PLAN_OCCASION_PARAM, PLAN_QUERY_PARAM } from "@/lib/mapArrivalParams";
 export { PLAN_DESCRIBE_PARAM, PLAN_OCCASION_PARAM, PLAN_QUERY_PARAM } from "@/lib/mapArrivalParams";
 
-/** Closed occasion ids for soft-social plan deep links. */
-export const SOFT_PLAN_OCCASION_IDS = ["quiet", "af", "coffee", "chill"] as const;
-export type SoftPlanOccasionId = (typeof SOFT_PLAN_OCCASION_IDS)[number];
+import type { SoftPlanOccasionId } from "@/lib/planOccasionIds";
+export { SOFT_PLAN_OCCASION_IDS, type SoftPlanOccasionId } from "@/lib/planOccasionIds";
 
 /**
  * Each id maps to a shipped describe-first chip so the composer prefills a
  * query that already generates keyless and parses honestly.
  */
-export const SOFT_PLAN_OCCASIONS: Record<SoftPlanOccasionId, string> = {
+const SOFT_PLAN_OCCASIONS: Record<SoftPlanOccasionId, string> = {
   quiet: "Quiet in Clapham for 4, not pricey",
   af: "alcohol-free drinks in Camden for 3",
   coffee: "coffee and a catch-up in Clapham for 2",
@@ -34,10 +34,6 @@ export const TONIGHT_SOFT_PLAN_CHIPS: ReadonlyArray<{
   { id: "af", label: "Alcohol-free outing" },
   { id: "chill", label: "Chill afternoon" },
 ];
-
-function isSoftPlanOccasionId(value: unknown): value is SoftPlanOccasionId {
-  return typeof value === "string" && (SOFT_PLAN_OCCASION_IDS as readonly string[]).includes(value);
-}
 
 function resolveSoftPlanOccasionQuery(id: SoftPlanOccasionId): string {
   return SOFT_PLAN_OCCASIONS[id];
@@ -102,19 +98,7 @@ export function parsePlanDescribeFromSearch(search: string): string | null {
  * occasion into a fallback link asks this instead, and only the two closed id
  * sets answer, so nothing arbitrary from an address can be forwarded.
  */
-export function parsePlanOccasionIdFromSearch(search: string): string | null {
-  let params: URLSearchParams;
-  try {
-    params = new URLSearchParams(search);
-  } catch {
-    return null;
-  }
-  const occasion = params.get(PLAN_OCCASION_PARAM);
-  if (isSoftPlanOccasionId(occasion) || isCultureCrawlChipId(occasion)) {
-    return occasion;
-  }
-  return null;
-}
+export { parsePlanOccasionIdFromSearch } from "@/lib/planOccasionIds";
 
 /**
  * The Pub Pal handoff ask ALONE, ignoring `occasion` and `describe`.

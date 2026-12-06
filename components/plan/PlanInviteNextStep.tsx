@@ -1,10 +1,13 @@
 "use client";
 
+import Link from "next/link";
+
+import { MY_CRAWLS_PATH } from "@/lib/authorCrawlList";
 import { offlineOrMessage } from "@/lib/apiErrorMessage";
 
 // Inevitable post-plan next step: Send on WhatsApp first, Copy invite second.
 // Reuses plan_invite_sent / plan_invite_link_copied from the invite loop.
-// ShareBar stays as overflow under "More ways to share".
+// The extra share actions stay behind the options button.
 //
 // ONE LINK (launch review 3.5): WhatsApp, Copy invite link and ShareBar all
 // send the absolute /invite/{classicToken} page (lib/planCrewInviteUrl.ts).
@@ -16,8 +19,9 @@ import { offlineOrMessage } from "@/lib/apiErrorMessage";
 // control below used to leave this href pointing at the retired token.
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
+import { ResumePlanAction, usePlanActionSignIn } from "@/components/plan/PlanActionSignIn";
 import { useViewerSession } from "@/components/auth/useViewerSession";
+import { usePlanActionRecovery } from "@/components/plan/usePlanActionAccount";
 
 import PlanHostInviteLink, {
   INVITE_TOKEN_MISSING_LINE,
@@ -41,6 +45,9 @@ import {
   readPlanCapabilitySnapshot,
   restorePlanCapability,
 } from "@/lib/planSessionCapability";
+import { finishPlanActionShare } from "@/lib/planSignIn";
+import { safeSessionStorage } from "@/lib/safeStorage";
+import { useAuth } from "@/components/auth/authContext";
 import { whatsappShareHref } from "@/lib/shareArtifacts";
 import { siteOrigin } from "@/lib/siteUrl";
 
@@ -49,6 +56,7 @@ type PlanInviteNextStepProps = {
   title: string;
   text: string;
   initialVibeSlug: string | null;
+  showSavedLink?: boolean;
 };
 
 // A crew-join link leaves the site, so it carries a host: the canonical one
@@ -70,12 +78,16 @@ export default function PlanInviteNextStep({
   title,
   text,
   initialVibeSlug,
+  showSavedLink,
 }: PlanInviteNextStepProps) {
-  const requireAccount = usePlanActionAccount();
   const { signedIn } = useViewerSession();
+  const recoveringOwner = usePlanActionRecovery();
+  const { user } = useAuth();
+  const userId = user?.id;
   const [slug, setSlug] = useState(initialVibeSlug);
   const [moreOpen, setMoreOpen] = useState(false);
   const [shareError, setShareError] = useState("");
+  const { requireAccount, dialog } = usePlanActionSignIn("send", setShareError);
   const [sessionCheckedPlanId, setSessionCheckedPlanId] = useState<string | null>(null);
   const inviteEvent = planInviteTokenEvent(planId);
   const { state: inviteState, token: inviteToken } = parsePlanInviteTokenSnapshot(
@@ -98,7 +110,7 @@ export default function PlanInviteNextStep({
     () => readPlanCapabilitySnapshot(planId),
     () => "|0|",
   );
-  const { token: memberToken } = parsePlanCapabilitySnapshot(capabilitySnapshot);
+  const { token: memberToken, role } = parsePlanCapabilitySnapshot(capabilitySnapshot);
 
   useEffect(() => {
     if (memberToken) return;
@@ -136,13 +148,13 @@ export default function PlanInviteNextStep({
   // The one link: the public invite page. Bare /plan/{id} cannot join.
   const relativeUrl = planInviteSharePath(inviteToken) ?? `/plan/${planId}`;
 
-  const openWhatsApp = useCallback(() => {
+  const openWhatsApp = useCallback((resume = false) => {
     if (!requireAccount()) return;
     if (!inviteToken) return;
     setShareError("");
     const absolute = toAbsoluteUrl(relativeUrl);
     try {
-      const opened = openExternalTab(whatsappShareHref(text, absolute));
+      const opened = openExternalTab(whatsappShareHref(text, absolute), resume ? "_self" : undefined);
       if (!opened) {
         setShareError(
           offlineOrMessage("Could not open WhatsApp. Try again.")
@@ -150,12 +162,13 @@ export default function PlanInviteNextStep({
         return;
       }
       trackEvent("plan_invite_sent", { channel: "whatsapp" });
+      finishPlanActionShare(safeSessionStorage(), userId, planId);
     } catch {
       setShareError(
         offlineOrMessage("Could not open WhatsApp. Try again.")
       );
     }
-  }, [inviteToken, relativeUrl, text, requireAccount]);
+  }, [inviteToken, relativeUrl, text, requireAccount, userId, planId]);
 
   // A reader with no crew session is not the host: the WhatsApp slot, the
   // link tools and the "more" controls are theirs alone. One notice, printed
@@ -173,6 +186,13 @@ export default function PlanInviteNextStep({
 
   return (
     <div className="planInviteNext" id="share">
+      {dialog}
+      <ResumePlanAction ready={Boolean(inviteToken && memberToken)} onReturn={() => openWhatsApp(true)} />
+      {showSavedLink && signedIn && role === "host" ? (
+        <Link<string> className="planInviteNext__more" href={MY_CRAWLS_PATH} prefetch={false}>
+          Plan saved. My crawls
+        </Link>
+      ) : null}
       {inviteToken ? (
         <a
           className="planInviteNext__whatsapp"
@@ -207,9 +227,10 @@ export default function PlanInviteNextStep({
         type="button"
         className="planInviteNext__more"
         aria-expanded={moreOpen}
+        aria-label={moreOpen ? "Fewer options for sharing" : "More options for sharing"}
         onClick={() => setMoreOpen((value) => !value)}
       >
-        {moreOpen ? "Hide other ways to share" : "More ways to share"}
+        {moreOpen ? "Fewer options" : "More options"}
       </button>
       {moreOpen ? (
         <PlanInviteShareBar
@@ -218,6 +239,7 @@ export default function PlanInviteNextStep({
           text={text}
           initialVibeSlug={slug}
           inviteToken={inviteToken}
+          allowRecovery={recoveringOwner}
         />
       ) : null}
     </div>

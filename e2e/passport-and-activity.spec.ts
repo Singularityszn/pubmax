@@ -35,7 +35,7 @@ test.describe("/u/you — signed-out identity invitation (fresh context, no loca
 
     const invite = page.locator(".youIdentityIntro");
     await expect(invite).toBeVisible();
-    await expect(invite.getByRole("heading", { name: "Claim your @handle." })).toBeVisible();
+    await expect(invite.getByRole("heading", { name: "Your profile" })).toBeVisible();
 
     // One primary CTA (start identity) + one quiet secondary — no more. The
     // primary is a real door to /login: as an in-page anchor it scrolled the
@@ -139,28 +139,31 @@ test.describe("notifications — bell + activity feed", () => {
     expect(errors).toEqual([]);
   });
 
-  test("/activity renders the EmptyState when signed out (no device handle)", async ({
-    page,
-  }) => {
-    const errors = watchPageErrors(page);
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    test(`/activity gives signed-out visitors a sign-in door at ${viewport.width}px`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      const errors = watchPageErrors(page);
 
-    const response = await page.goto("/activity");
-    expect(response?.status()).toBe(200);
+      const response = await page.goto("/activity");
+      expect(response?.status()).toBe(200);
 
-    await expect(page.locator("h1")).toContainText("Activity");
+      await expect(page.locator("h1")).toContainText("Activity");
 
-    // No `pubmax_handle` in a fresh context: the page renders the "claim a
-    // handle" EmptyState rather than a populated list or a loading spinner
-    // stuck forever.
-    const empty = page.locator(".emptyState");
-    await expect(empty).toBeVisible();
-    await expect(empty.locator(".emptyStateTitle")).toContainText(/this corner is yours\. claim it\./i);
-    await expect(empty.locator(".emptyStateLine")).toContainText(/sign in and choose a handle/i);
-    // One quiet way onward, the sign-in door, so the corner is not a dead end.
-    await expect(empty.locator(".emptyStateAction :is(a, button)")).toHaveCount(1);
+      // No `pubmax_handle` in a fresh context: the page renders the signed-out
+      // EmptyState rather than a populated list or a loading spinner
+      // stuck forever.
+      const empty = page.locator(".emptyState");
+      await expect(empty).toBeVisible();
+      await expect(empty.locator(".emptyStateTitle")).toContainText("Your notifications");
+      await expect(empty.locator(".emptyStateLine")).toContainText(/sign in and choose a handle/i);
+      // One quiet way onward, the sign-in door, so the corner is not a dead end.
+      const signIn = empty.getByRole("link", { name: "Sign in", exact: true });
+      await expect(signIn).toBeVisible();
+      await expect(signIn).toHaveAttribute("href", "/login?mode=signin&from=%2Factivity");
 
-    expect(errors).toEqual([]);
-  });
+      expect(errors).toEqual([]);
+    });
+  }
 
   test("/activity with a claimed handle shows an empty state or populated list without hydration errors", async ({
     page,

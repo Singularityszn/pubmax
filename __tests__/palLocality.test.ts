@@ -153,6 +153,41 @@ describe("a place the taxonomy cannot place", () => {
     }
   });
 
+  it("never says it could not place another known city, and claims no London scope for it", () => {
+    for (const query of ["Find four pubs in Oxford", "pubs in Manchester", "Plan a pub crawl in Oxford"]) {
+      const locality = resolvePalLocality(query, REMEMBERED_SOHO);
+      expect(locality, query).toMatchObject({ scope: "london-wide", grounded: false });
+      expect(locality.unplaced, query).toBeUndefined();
+      expect(locality.askedLondon, query).toBeUndefined();
+    }
+    expect(resolvePalLocality("pubs in Fictionham and Oxford", null).unplaced).toBe("Fictionham and Oxford");
+  });
+
+  it.each(["pubs near Oxford Circus and in Bristol", "pubs in Brixton and in Bristol", "pubs in London and in Bristol"])(
+    "prioritizes the other-city limitation for %s", (query) => {
+      for (const tools of [["search_venues"], ["propose_plan"], ["search_venues", "propose_plan"]]) {
+        expect(resolvePalLocality(query, REMEMBERED_SOHO, tools, 0)).toEqual({
+          scope: "london-wide", area: null, label: "London", grounded: false,
+        });
+      }
+    },
+  );
+
+  it("preserves the original locality when cards are returned for a London venue", () => {
+    expect(resolvePalLocality("Find pubs near The Oxford Arms", null, ["search_venues"], 1)).toEqual({
+      scope: "london-wide", area: null, label: "London", grounded: false, unplaced: "The Oxford Arms",
+    });
+  });
+
+  it("keeps unplaced cities when any tool lacks the city guard", () => {
+    expect(resolvePalLocality("pub quiz in Oxford", null, ["whats_on"]).unplaced).toBe("Oxford");
+    expect(resolvePalLocality("Find four pubs in Oxford", null, ["search_venues"]).unplaced).toBeUndefined();
+    expect(resolvePalLocality("Find four pubs in Oxford", null, ["propose_plan"]).unplaced).toBeUndefined();
+    for (const tools of [[], ["search_venues", "whats_on"], ["venue_hours"]]) {
+      expect(resolvePalLocality("Find four pubs in Oxford", null, tools).unplaced).toBe("Oxford");
+    }
+  });
+
   it("does not apply to an area the taxonomy does place", () => {
     expect(resolvePalLocality("pubs in Brixton", null).unplaced).toBeUndefined();
     expect(resolvePalLocality("pubs in Brixton", REMEMBERED_SOHO).unplaced).toBeUndefined();

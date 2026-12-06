@@ -275,8 +275,8 @@ function fakeResponse(type: FakeResponse["type"], ok = true, cacheControl?: stri
   return response;
 }
 
-const TILE_URL =
-  "https://tiles.openfreemap.org/planet/revision/11/1023/680.pbf";
+const TILE_URL = "https://tiles.openfreemap.org/planet/revision/11/1023/680.pbf";
+const LONDON_VENUE_PACK_PATHS = ["/data/venues_slim.json", "/data/nearby_london_prices.json"];
 
 describe("service worker map cache", () => {
   it("activates over a pre-fix worker without leaving it in control", async () => {
@@ -358,7 +358,7 @@ describe("service worker map cache", () => {
     expect(response).toMatchObject({ status: 0, type: "error" });
   });
 
-  it("does not serve a stale cached London monolith", async () => {
+  it.each(LONDON_VENUE_PACK_PATHS)("does not serve a stale cached London pack at %s", async (path) => {
     const monolith = fakeResponse("cors");
     monolith.json?.mockResolvedValue({ revision: "previous", rows: [] });
     const { listeners } = workerHarness({
@@ -368,7 +368,7 @@ describe("service worker map cache", () => {
     const event = dispatchFetch(
       listeners.get("fetch")!,
       new Request(
-        "https://pubmaxxing.com/data/venues_slim.json?v=test",
+        `https://pubmaxxing.com${path}?v=test`,
       ),
     );
 
@@ -376,7 +376,7 @@ describe("service worker map cache", () => {
     expect(response).toMatchObject({ status: 0, type: "error" });
   });
 
-  it("does not let a previous worker serve its London monolith to a new deployment", async () => {
+  it.each(LONDON_VENUE_PACK_PATHS)("does not let a previous worker serve %s to a new deployment", async (path) => {
     const monolith = fakeResponse("cors");
     monolith.json?.mockResolvedValue({ revision: "previous", rows: [] });
     const { listeners, put } = workerHarness({
@@ -386,7 +386,7 @@ describe("service worker map cache", () => {
     });
     const event = dispatchFetch(
       listeners.get("fetch")!,
-      new Request("https://pubmaxxing.com/data/venues_slim.json?v=target"),
+      new Request(`https://pubmaxxing.com${path}?v=target`),
     );
 
     const response = await event.response;
@@ -395,7 +395,7 @@ describe("service worker map cache", () => {
     expect(put).not.toHaveBeenCalled();
   });
 
-  it("serves a matching cached London monolith while offline", async () => {
+  it.each(LONDON_VENUE_PACK_PATHS)("serves a matching cached London pack at %s while offline", async (path) => {
     const monolith = fakeResponse("cors");
     monolith.json?.mockResolvedValue({ revision: "test", rows: [] });
     const { listeners } = workerHarness({
@@ -404,7 +404,7 @@ describe("service worker map cache", () => {
     });
     const event = dispatchFetch(
       listeners.get("fetch")!,
-      new Request("https://pubmaxxing.com/data/venues_slim.json?v=test"),
+      new Request(`https://pubmaxxing.com${path}?v=test`),
     );
 
     await expect(event.response).resolves.toBe(monolith);
@@ -428,7 +428,7 @@ describe("service worker map cache", () => {
     expect(response).toMatchObject({ status: 0, type: "error" });
   });
 
-  it("passes a stale network London monolith to the page without caching it", async () => {
+  it.each(LONDON_VENUE_PACK_PATHS)("passes a stale network London pack at %s without caching it", async (path) => {
     // The page, not the worker, decides about a skewed pack (lib/slimShards.ts):
     // an error here left every worker-controlled visit with no pins at all.
     const monolith = fakeResponse("cors");
@@ -436,7 +436,7 @@ describe("service worker map cache", () => {
     const { listeners, put } = workerHarness({ response: monolith });
     const event = dispatchFetch(
       listeners.get("fetch")!,
-      new Request("https://pubmaxxing.com/data/venues_slim.json?v=test"),
+      new Request(`https://pubmaxxing.com${path}?v=test`),
     );
 
     await expect(event.response).resolves.toBe(monolith);
@@ -444,13 +444,13 @@ describe("service worker map cache", () => {
     expect(put).not.toHaveBeenCalled();
   });
 
-  it("returns and caches a current network London monolith", async () => {
+  it.each(LONDON_VENUE_PACK_PATHS)("returns and caches a current network London pack at %s", async (path) => {
     const monolith = fakeResponse("cors");
     monolith.json?.mockResolvedValue({ revision: "test", rows: [] });
     const { listeners, put } = workerHarness({ response: monolith });
     const event = dispatchFetch(
       listeners.get("fetch")!,
-      new Request("https://pubmaxxing.com/data/venues_slim.json?v=test"),
+      new Request(`https://pubmaxxing.com${path}?v=test`),
     );
 
     await expect(event.response).resolves.toBe(monolith);
@@ -554,7 +554,7 @@ describe("service worker map cache", () => {
     expect(response).toMatchObject({ status: 0, type: "error" });
   });
 
-  it("does not serve an unversioned cached venue shard", async () => {
+  it.each(["/data/venues_slim.core.json", "/data/nearby_london_prices.json"])("does not serve an unversioned cached venue pack at %s", async (path) => {
     const shard = {
       ok: true,
       type: "cors" as const,
@@ -568,7 +568,7 @@ describe("service worker map cache", () => {
     });
     const event = dispatchFetch(
       listeners.get("fetch")!,
-      new Request("https://pubmaxxing.com/data/venues_slim.core.json"),
+      new Request(`https://pubmaxxing.com${path}`),
     );
 
     const response = await event.response;
@@ -595,7 +595,7 @@ describe("service worker map cache", () => {
     await expect(event.response).resolves.toBe(shard);
   });
 
-  it("serves an unversioned cached venue shard for local builds", async () => {
+  it.each(["/data/venues_slim.core.json", "/data/nearby_london_prices.json"])("serves an unversioned cached venue pack at %s for local builds", async (path) => {
     const shard = {
       ok: true,
       type: "cors" as const,
@@ -610,7 +610,7 @@ describe("service worker map cache", () => {
     });
     const event = dispatchFetch(
       listeners.get("fetch")!,
-      new Request("https://pubmaxxing.com/data/venues_slim.core.json"),
+      new Request(`https://pubmaxxing.com${path}`),
     );
 
     await expect(event.response).resolves.toBe(shard);
@@ -1178,6 +1178,24 @@ describe("service worker map cache", () => {
 
     await expect(event.response).resolves.toBe(networkResponse);
     expect(put).toHaveBeenCalledOnce();
+  });
+
+  it("serves a cached immutable Next asset without a network request", async () => {
+    const cached = fakeResponse("cors");
+    const { listeners, doFetch } = workerHarness({ cached, response: fakeResponse("cors") });
+    const event = dispatchFetch(listeners.get("fetch")!, new Request("https://pubmaxxing.com/_next/static/chunks/fake.js"));
+    await expect(event.response).resolves.toBe(cached);
+    expect(doFetch).not.toHaveBeenCalled();
+  });
+
+  it("does not scan the cache after every immutable Next asset write", async () => {
+    const { listeners, cache } = workerHarness({ response: fakeResponse("cors") });
+    for (const name of ["first", "second"]) {
+      const event = dispatchFetch(listeners.get("fetch")!, new Request(`https://pubmaxxing.com/_next/static/chunks/${name}.js`));
+      await event.response;
+      await Promise.all(event.lifetime);
+    }
+    expect(cache.keys).toHaveBeenCalledTimes(1);
   });
 
   it("returns a successful tile when cache trimming rejects", async () => {

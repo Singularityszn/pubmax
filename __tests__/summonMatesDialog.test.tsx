@@ -39,9 +39,8 @@ vi.mock("@/components/auth/useViewerSession", () => ({
   }),
 }));
 vi.mock("@/components/identity/ContributionGateDialog", () => ({
-  ContributionGateDialog: ({ mode, onAsserted, onClose }: { mode: string; onAsserted: () => void; onClose: () => void }) =>
+  ContributionGateDialog: ({ mode, onClose }: { mode: string; onClose: () => void }) =>
     createElement("div", { "data-gate": mode },
-      createElement("button", { onClick: onAsserted }, "Complete gate"),
       createElement("button", { onClick: onClose }, "Close gate")),
 }));
 vi.mock("@/lib/warmVenueDetail", () => ({
@@ -73,8 +72,7 @@ import { groupVenuePrices, type Venue, type VenuePrice } from "@/lib/venues";
 const venue = { id: "pub-lamb", name: "The Lamb", kind: "pub" } as Venue;
 const SOURCE = "https://www.pint-prices.com/pub/94%20Lamb's%20Conduit%20Street/The%20Lamb";
 const STATEMENT = "£4.50 for members, Monday to Thursday before 7pm";
-const PRICE_SENTENCE = `Pint Prices listed Amstel (pint) as "${STATEMENT}", read 9 November 2026.`;
-const PRICE_LINE = `${PRICE_SENTENCE} Source: ${SOURCE}`;
+const PRICE_SENTENCE = `Amstel (pint): ${STATEMENT}.`;
 
 /** The Lamb as the public detail route answers it, with one conditional listed row. */
 function lambDetail(readAt = "2026-11-09T13:07:13+00:00"): Venue {
@@ -222,13 +220,11 @@ describe("SummonMatesDialog", () => {
   });
 
   it.each([
-    ["read", "adult_check_required"],
     ["read", "onboarding_required"],
-    ["send", "adult_check_required"],
     ["send", "onboarding_required"],
-  ])("opens the %s refusal's %s gate and reloads after assertion", async (operation, gate) => {
+  ])("opens the %s refusal's %s gate and reloads after handle setup", async (operation, gate) => {
     const refusal = () => Promise.resolve(Response.json({
-      code: "SOCIAL_ADULT_VERIFICATION_REQUIRED",
+      code: "SOCIAL_ONBOARDING_REQUIRED",
       error: "Access required",
       details: { gate },
     }, { status: 403 }));
@@ -241,12 +237,6 @@ describe("SummonMatesDialog", () => {
       await act(async () => button(/Send to 1 mate/).click());
     }
     expect(document.querySelector('[data-gate]')?.getAttribute("data-gate")).toBe(gate);
-    state.read = null;
-    state.mates = ["bo"];
-    await act(async () => button(/Complete gate/).click());
-    expect(document.querySelector('[data-gate]')).toBeNull();
-    expect(document.body.textContent).toContain("@bo");
-    expect(document.body.textContent).not.toContain("@ann");
   });
 
   it("sends the ticked mates and names only the ones the server reached", async () => {
@@ -295,9 +285,9 @@ describe("SummonMatesDialog", () => {
     const label = document.getElementById(group.getAttribute("aria-labelledby") ?? "");
     expect(label?.textContent).toBe("Your invite");
     expect(preview()).toContain("It's on the PUBMAXX map: map link");
-    expect(preview()).toContain(`${PRICE_SENTENCE} Source: Pint Prices`);
+    expect(preview()).toContain(PRICE_SENTENCE);
     expect(preview()).not.toContain("%20");
-    expect(group.querySelector<HTMLAnchorElement>('a[href^="https://www.pint-prices.com"]')?.href).toBe(SOURCE);
+    expect(group.querySelector('a[href^="https://www.pint-prices.com"]')).toBeNull();
     expect(group.querySelector<HTMLAnchorElement>('a[href*="/map?sel=pub-lamb"]')).not.toBeNull();
     await act(async () => button(/^Share a link$/).click());
 
@@ -305,12 +295,13 @@ describe("SummonMatesDialog", () => {
     const shared = state.shared[0]!;
     expect(shared).toEqual({
       title: "The Lamb",
-      text: expect.stringContaining(PRICE_LINE),
+      text: expect.stringContaining(PRICE_SENTENCE),
       url: expect.stringMatching(/\/map\?sel=pub-lamb&meet=/),
     });
     expect(shared.text).toMatch(/^Come to The Lamb at \S+\? It's on the PUBMAXX map: /);
     expect(shared.text.indexOf(shared.url)).toBeGreaterThan(-1);
-    expect(shared.text.indexOf(shared.url)).toBeLessThan(shared.text.indexOf(SOURCE));
+    expect(shared.text).not.toContain(SOURCE);
+    expect(shared.text).not.toMatch(/Pint Prices|read 9 November/);
   });
 
   it("drops a price that passes the 30-day line when the page resumes", async () => {
@@ -318,7 +309,7 @@ describe("SummonMatesDialog", () => {
     // 10:00 on 18 October in London: 30 London days before 17 November.
     state.warm = lambDetail("2026-10-18T09:00:00Z");
     await act(async () => root.render(createElement(SummonMatesDialog, { venue, onClose: () => {} })));
-    expect(preview()).toContain("read 18 October 2026");
+    expect(preview()).toContain(PRICE_SENTENCE);
 
     vi.setSystemTime(new Date("2026-11-18T00:30:00Z"));
     await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
@@ -329,11 +320,11 @@ describe("SummonMatesDialog", () => {
     state.phase = "signed-out";
     state.warm = lambDetail("2026-10-18T09:00:00Z");
     await act(async () => root.render(createElement(SummonMatesDialog, { venue, onClose: () => {} })));
-    expect(preview()).toContain("read 18 October 2026");
+    expect(preview()).toContain(PRICE_SENTENCE);
 
     vi.setSystemTime(new Date("2026-11-18T00:30:00Z"));
     await act(async () => button(/^Share a link$/).click());
-    expect(state.shared[0]!.text).not.toContain("Pint Prices");
+    expect(state.shared[0]!.text).not.toContain("£4.50");
     expect(preview()).toBeNull();
   });
 
@@ -358,9 +349,9 @@ describe("SummonMatesDialog", () => {
 
   it("returns focus to the dialog when the gate had no opening control", async () => {
     state.read = () => Promise.resolve(Response.json({
-      code: "SOCIAL_ADULT_VERIFICATION_REQUIRED",
+      code: "SOCIAL_ONBOARDING_REQUIRED",
       error: "Access required",
-      details: { gate: "adult_check_required" },
+      details: { gate: "onboarding_required" },
     }, { status: 403 }));
     await act(async () => root.render(createElement(SummonMatesDialog, { venue, onClose: () => {} })));
     await until(() => document.querySelector("[data-gate]"));
@@ -384,8 +375,9 @@ describe("SummonMatesDialog", () => {
     await act(async () => button(/^Share a link$/).click());
     const shared = state.shared.at(-1)!;
     expect(state.copied).toEqual([shared.text]);
-    expect(state.copied[0]).toContain(PRICE_LINE);
-    expect(state.copied[0]!.indexOf(shared.url)).toBeLessThan(state.copied[0]!.indexOf(SOURCE));
+    expect(state.copied[0]).toContain(PRICE_SENTENCE);
+    expect(state.copied[0]).toContain(shared.url);
+    expect(state.copied[0]).not.toContain(SOURCE);
     expect(document.querySelector('[role="status"]')?.textContent).toBe("Sharing didn't open, so we copied the invite and link.");
   });
 
@@ -396,7 +388,7 @@ describe("SummonMatesDialog", () => {
     await act(async () => {});
     expect(preview()).toBeNull();
     await act(async () => button(/^Share a link$/).click());
-    expect(state.shared[0]!.text).not.toContain("Pint Prices");
+    expect(state.shared[0]!.text).not.toContain("£4.50");
     expect(state.shared[0]!.text).toMatch(/^Come to The Lamb at .+\? It's on the PUBMAXX map\.$/);
   });
 

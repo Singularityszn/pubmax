@@ -1,3 +1,4 @@
+import { openMobileMapLayers } from "./helpers/mobileMapShell";
 import AxeBuilder from "@axe-core/playwright";
 
 import { test, expect } from "@playwright/test";
@@ -73,15 +74,13 @@ test("/map surfaces an honest fallback with a detail line when WebGL is disabled
   // The map-edge column (Near me and the Pal's door above it) stays on the
   // right edge over the fallback card. Check the settled price text itself,
   // since the row centre can remain tappable under an overlap.
-  await expect(page.locator(".mobileMapChrome")).toBeVisible();
-  await expect(page.locator(".mapPeek")).toBeVisible();
-  await expect(page.locator(".mobileMapPalDoor")).toBeVisible();
+  await expect(page.locator(".exploreMapDock")).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   for (const row of await page.locator(".mapFallbackVenue").all()) {
     await row.scrollIntoViewIfNeeded();
     // The fixed answer card must not hide any part of a scrolled venue row.
     const rowBox = (await row.boundingBox())!;
-    const peekBox = (await page.locator(".mapPeek").boundingBox())!;
+    const peekBox = (await page.locator(".exploreMapDock").boundingBox())!;
     expect(rowBox.y + rowBox.height, await row.innerText()).toBeLessThanOrEqual(peekBox.y);
     const coveredPrices = await row.evaluate((button) => {
       const meta = button.querySelector(".mapFallbackVenueMeta");
@@ -132,11 +131,10 @@ test("no-WebGL List offers the pub directory instead of endless loading", async 
   await page.goto("/map");
   await expect(page.locator(".mapFallback")).toBeVisible({ timeout: 20_000 });
   await expect(page.locator(".mapFallbackVenue").first()).toBeVisible({ timeout: 15_000 });
-  await expect(page.locator(".mapPeek")).toContainText("Map unavailable");
-  await expect(page.locator(".mapPeek")).not.toContainText("Counting them up…");
-  await expect(page.locator(".mapPeek")).not.toContainText("Cheapest in this view");
+  await expect(page.locator(".exploreMapDock")).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("fallback-settled.png") });
-  await page.locator(".mapPeekList").click();
+  const layers = await openMobileMapLayers(page);
+  await layers.getByRole("button", { name: "List view of venues on the map" }).click();
   const list = page.locator('.mobileSheetPortal[data-sheet-kind="venue-list"]');
   await expect(list).toBeVisible();
   await expect(list).not.toContainText("Counting them up…");

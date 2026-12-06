@@ -252,14 +252,12 @@ it("refuses the same URL when a public profile becomes private", async () => {
 });
 
 it.each(["pending", "needs_review", "hidden"] as const)(
-  "keeps the profile-level %s decision terminal for all cover generations",
+  "holds the profile-level %s cover while serving an approved rotation",
   async (moderationState) => {
     currentProfile.coverModerationState = moderationState;
-    for (const generation of [GENERATION, ROTATION_GENERATION]) {
-      expect((await serve("owner-token", generation)).status).toBe(404);
-    }
-    expect(downloadObject).not.toHaveBeenCalled();
-    expect(api.paths).not.toContain("/rest/v1/profile_cover_photos");
+    expect((await serve("owner-token", GENERATION)).status).toBe(404);
+    expect((await serve("owner-token", ROTATION_GENERATION)).status).toBe(200);
+    expect(downloadObject).toHaveBeenCalledTimes(1);
   },
 );
 

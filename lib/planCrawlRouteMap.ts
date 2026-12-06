@@ -8,6 +8,7 @@ export type PlanCrawlRouteStop = {
   venueId: string;
   venueName: string;
   position: number;
+  location?: { lat: number; lng: number; area: string };
 };
 
 export type ResolvedPlanCrawlRoute = {

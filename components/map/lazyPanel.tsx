@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 
 import "./lazyPanel.css";
 
-// Keep a failed search import inside its panel so the map remains usable.
+// Keep a failed import inside its panel so the map remains usable.
 // A fresh lazy component clears React's rejected promise. The bundler can keep
 // the failed chunk cached, so a ChunkLoadError after an explicit retry reloads
 // the document. The initial attempt never reloads, which prevents a reload loop.
@@ -23,6 +23,8 @@ import "./lazyPanel.css";
 type Loader<P> = () => Promise<{ default: ComponentType<P> }>;
 
 export const SEARCH_CHUNK_RELOAD_KEY = "pubmax:search-chunk-reload";
+
+export const MAP_CONTROLS_CHUNK_RELOAD_KEY = "pubmax:map-controls-chunk-reload";
 
 type BoundaryProps = { fallback: ReactNode; onFailed: (error: Error) => void; children: ReactNode };
 type BoundaryState = { failed: boolean };
@@ -47,9 +49,13 @@ class PanelBoundary extends Component<BoundaryProps, BoundaryState> {
 export function lazyPanel<P extends object>(
   load: Loader<P>,
   failedLabel: string,
+  loading: ReactNode = null,
+  reloadKey?: string,
 ): ComponentType<P> {
   const loadPanel: Loader<P> = () => load().then((panel) => {
-    try { sessionStorage.removeItem(SEARCH_CHUNK_RELOAD_KEY); } catch { /* Storage may be unavailable. */ }
+    if (reloadKey) {
+      try { sessionStorage.removeItem(reloadKey); } catch { /* Storage may be unavailable. */ }
+    }
     return panel;
   });
   let current = lazy(loadPanel);
@@ -68,9 +74,9 @@ export function lazyPanel<P extends object>(
         onFailed={(error) => {
           reload();
           if (attempt === 0 || error.name !== "ChunkLoadError") return;
-          try {
-            sessionStorage.setItem(SEARCH_CHUNK_RELOAD_KEY, location.href);
-          } catch {}
+          if (reloadKey) {
+            try { sessionStorage.setItem(reloadKey, location.href); } catch {}
+          }
           location.reload();
         }}
         fallback={
@@ -82,7 +88,7 @@ export function lazyPanel<P extends object>(
           </div>
         }
       >
-        <Suspense fallback={null}>
+        <Suspense fallback={loading}>
           <Panel {...(props as P & object)} />
         </Suspense>
       </PanelBoundary>

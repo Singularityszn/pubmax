@@ -477,7 +477,7 @@ for (const width of [390, 320]) {
     await expect(fullCredit).toContainText("OpenMapTiles");
     await expect(fullCredit).toContainText("Data from OpenStreetMap");
 
-    await expect(page.getByRole("button", { name: "Plan a pub crawl" })).toBeVisible();
+    await expect(page.locator(".exploreMapDock")).toBeVisible();
     const geometry = await page.evaluate(() => {
       const attributionElement = document.querySelector<HTMLElement>(
         ".maplibregl-ctrl-attrib",
@@ -485,11 +485,7 @@ for (const width of [390, 320]) {
       const inner = document.querySelector<HTMLElement>(
         ".maplibregl-ctrl-attrib-inner",
       );
-      // The foot of the map: the bottom card, or the plan door alone while the
-      // card is not up.
-      const foot =
-        document.querySelector<HTMLElement>(".mapPeek") ??
-        document.querySelector<HTMLElement>(".mobilePlanActivation");
+      const foot = document.querySelector<HTMLElement>(".exploreMapDock");
       if (!attributionElement || !inner || !foot) return null;
       const attributionRect = attributionElement.getBoundingClientRect();
       const style = getComputedStyle(inner);
@@ -529,10 +525,6 @@ for (const width of [390, 320]) {
     await installDeterministicMapBasemap(page);
     const response = await page.goto("/map");
     expect(response?.status()).toBe(200);
-    await expect(page.getByRole("button", { name: "Plan a pub crawl" })).toBeVisible({
-      timeout: 45_000,
-    });
-
     await (await mobileMapShellControl(page, "more")).click();
     const credits = page.locator(".mobileMapCredits");
     await expect(credits).toBeVisible({ timeout: 20_000 });
@@ -694,7 +686,7 @@ test("390px More map controls credits the active CARTO fallback", async ({ page 
   await installDeterministicMapBasemap(page);
   await page.route(/^https:\/\/tiles\.openfreemap\.org\/styles\//, (route) => route.abort("failed"));
   await page.goto("/map");
-  await expect(page.getByRole("button", { name: "Plan a pub crawl" })).toBeVisible({ timeout: 45_000 });
+  await expectMobileMapShellReady(page, 45_000);
   await (await mobileMapShellControl(page, "more")).click();
   const credits = page.locator(".mobileMapCredits");
   await expect(credits).toContainText("CARTO", { timeout: 20_000 });

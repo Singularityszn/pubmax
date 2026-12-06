@@ -8,7 +8,7 @@ import {
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-import { answerClaimedHandleReads } from "./helpers/authDoubles";
+import { answerClaimedHandleReads, signInForPlanner } from "./helpers/authDoubles";
 import { expectLayoutSettled } from "./helpers/layoutSettled";
 import { expectStreamedPageSettled } from "./helpers/streamedPage";
 
@@ -75,7 +75,6 @@ const ROUTES = [
   { source: "app/p/[id]/page.tsx", path: "/p/layout-audit-missing" },
   { source: "app/pal/chat/page.tsx", path: "/pal/chat" },
   { source: "app/pal/page.tsx", path: "/pal" },
-  { source: "app/pint-index/[month]/page.tsx", path: "/pint-index/2026-06" },
   { source: "app/pint-index/page.tsx", path: "/pint-index" },
   { source: "app/places/page.tsx", path: "/places" },
   { source: "app/plan/[id]/page.tsx", path: "/plan/layout-audit-missing" },
@@ -419,11 +418,7 @@ async function assertMapFirstVisitPhoneNoticeLayout(
 
   const notice = await panel(page, "analytics notice", ".analyticsConsentPrompt");
   const credit = await panel(page, "map credit", ".maplibregl-ctrl-bottom-right");
-  const planAction = await panel(
-    page,
-    "Plan a pub crawl",
-    ".mobilePlanActivation",
-  );
+  const dock = await panel(page, "Explore controls", ".exploreMapDock");
 
   const overlap =
     notice && credit
@@ -443,13 +438,13 @@ async function assertMapFirstVisitPhoneNoticeLayout(
     `notice ${notice?.top}-${notice?.bottom}px; credit ${credit?.top}-${credit?.bottom}px; overlap ${overlap}px`,
   );
 
-  const planOverlap =
-    notice && planAction
+  const dockOverlap =
+    notice && dock
       ? round(
           Math.max(
             0,
-            Math.min(notice.bottom, planAction.bottom) -
-              Math.max(notice.top, planAction.top),
+            Math.min(notice.bottom, dock.bottom) -
+              Math.max(notice.top, dock.top),
           ),
         )
       : Number.NaN;
@@ -457,13 +452,9 @@ async function assertMapFirstVisitPhoneNoticeLayout(
     assertions,
     surface,
     viewport.width,
-    "analytics notice leaves primary map action clear",
-    !notice ||
-      !planAction ||
-      (Number.isFinite(planOverlap) && planOverlap === 0),
-    !planAction
-      ? "plan action hidden while consent paints"
-      : `notice ${notice?.top}-${notice?.bottom}px; action ${planAction?.top}-${planAction?.bottom}px; overlap ${planOverlap}px`,
+    "analytics notice leaves Explore controls clear",
+    Boolean(notice && dock) && Number.isFinite(dockOverlap) && dockOverlap === 0,
+    `notice ${notice?.top}-${notice?.bottom}px; controls ${dock?.top}-${dock?.bottom}px; overlap ${dockOverlap}px`,
   );
 
   const noticeShare = notice
@@ -523,22 +514,11 @@ async function measureSurfaceAssertions(
     );
   }
 
-  if (surface === "map-first-visit") {
+  if (surface === "map-first-visit" && viewport.width > 640) {
     // Venue-type chips live in the Filters popover
     // (components/map/MapVenueKindFilter.tsx). The bars that share an edge
     // are the nav and the toolbar.
-    // On a phone the foot of the map is the bottom card once the first-visit ask
-    // is answered, with the plan door inside it. The door alone stands there
-    // only while the ask is up.
-    const names =
-      viewport.width <= 640
-        ? [
-            "mobile map topbar",
-            panels.some((candidate) => candidate.name === "bottom card")
-              ? "bottom card"
-              : "Plan a pub crawl",
-          ]
-        : ["desktop map navigation", "desktop map toolbar"];
+    const names = ["desktop map navigation", "desktop map toolbar"];
     const stack = names
       .map((name) => panels.find((candidate) => candidate.name === name))
       .filter((candidate): candidate is PanelMeasurement => Boolean(candidate));
@@ -546,10 +526,7 @@ async function measureSurfaceAssertions(
     // and the nav spans the window above both columns. The toolbar is centred
     // on the map lane with the nav's own gutter, so the two share their RIGHT
     // edge and the toolbar's gap from the list equals the nav's gutter.
-    const splitList =
-      viewport.width > 640
-        ? panels.find((candidate) => candidate.name === "desktop split list")
-        : undefined;
+    const splitList = panels.find((candidate) => candidate.name === "desktop split list");
     if (splitList && stack.length === names.length) {
       const [nav, toolbar] = stack;
       assertMeasured(
@@ -583,12 +560,10 @@ async function measureSurfaceAssertions(
   }
 
   if (surface === "map-first-visit" && viewport.width === 390) {
-    const topbar = panels.find(
-      (candidate) => candidate.name === "mobile map topbar",
+    const controls = panels.find(
+      (candidate) => candidate.name === "Explore controls",
     );
-    // The phone map chrome is ONE bar (design judgement 2026-08-01, finding
-    // 2.3), so the whole stack is the bar's own height, not a three-row band.
-    const chromeHeight = topbar ? round(topbar.bottom - topbar.top) : Number.NaN;
+    const chromeHeight = controls ? round(controls.bottom - controls.top) : Number.NaN;
     assertMeasured(
       assertions,
       surface,
@@ -596,20 +571,6 @@ async function measureSurfaceAssertions(
       "phone chrome stays within 164px",
       Number.isFinite(chromeHeight) && chromeHeight <= 164,
       `${chromeHeight}px`,
-    );
-    const barMetrics = await page
-      .locator(".mobileMapTopbar")
-      .evaluate((element) => ({
-        clientWidth: element.clientWidth,
-        scrollWidth: element.scrollWidth,
-      }));
-    assertMeasured(
-      assertions,
-      surface,
-      viewport.width,
-      "phone controls stay in one uncut row",
-      barMetrics.scrollWidth <= barMetrics.clientWidth,
-      `scroll ${barMetrics.scrollWidth}px; client ${barMetrics.clientWidth}px; bar ${topbar?.left}-${topbar?.right}px`,
     );
   }
 
@@ -772,11 +733,11 @@ async function captureSurface(
   }
 
   const rows = [
-    await row(page, "mobile map topbar", ".mobileMapTopbar > a, .mobileMapTopbar > button"),
+    await row(page, "Explore filters", ".exploreMapFilterRow .exploreFilter"),
     await row(
       page,
       "map edge controls",
-      ".mobileMapUtilityCorner > button",
+      ".exploreMapEdge > button",
       "tap-floor",
     ),
     await row(page, "Tonight Arc controls", ".tonightArcRow > button"),
@@ -808,10 +769,8 @@ async function captureSurface(
 
   const panelCandidates = await Promise.all([
     panel(page, "mobile map chrome", ".mobileMapChrome"),
-    panel(page, "mobile map topbar", ".mobileMapTopbar"),
+    panel(page, "Explore controls", ".exploreMapDock"),
     panel(page, "Tonight Arc panel", ".tonightArcChips"),
-    panel(page, "Plan a pub crawl", ".mobilePlanActivation"),
-    panel(page, "bottom card", ".mapPeek"),
     panel(page, "analytics notice", ".analyticsConsentPrompt"),
     panel(page, "desktop map navigation", ".siteNavBarFloating"),
     panel(page, "desktop map toolbar", ".mapToolbar"),
@@ -1088,6 +1047,7 @@ test("capture UI consistency evidence", async ({ browser }) => {
     ]) {
       const context = await browser.newContext();
       const page = await context.newPage();
+      if (spec.surface === "plan") await signInForPlanner(page);
       surfaces.push(
         await captureSurface(
           page,

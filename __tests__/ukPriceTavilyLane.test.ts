@@ -4,7 +4,6 @@ import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 import { defined } from "@/__tests__/helpers/defined";
-import { readVenueDrinkPrices } from "@/lib/harvest/ukPriceCrawl";
 import {
   createCreditBudget,
   discoveredSiteFor,
@@ -12,84 +11,12 @@ import {
   permittedTavilySite,
   siteLinksFromPage,
   tavilyOutcomeNeedsRetry,
-  type CreditBudget,
   type SnapshotPub,
-  type TavilyLaneDeps,
-  type TavilyLaneTarget,
 } from "../scripts/harvest/uk-prices/tavilyLane.mjs";
 import { buildQueue, persistTavilyRows } from "../scripts/harvest/uk-prices/tavily.mjs";
 import { fetchTinyfishPage } from "../scripts/lib/localRefreshProviders.mjs";
 import { permittedPubSite } from "../scripts/harvest/uk-prices/pubSites.mjs";
-
-const MENU = [
-  "# Drinks",
-  "## On draught",
-  "- Camden Hells, pint £6.20",
-  "- Guinness, pint £6.40",
-  "## Wine",
-  "- House Merlot 175ml £7.50",
-  "## Soft drinks",
-  "- Coca-Cola 330ml £3.20",
-  "- Fever-Tree Lemonade 200ml £2.90",
-].join("\n");
-
-const HOME = "# The Feathers\n\nWelcome. [Our drinks](/drinks) [Find us](/contact)\n\nOpen every day.";
-
-const UNPRICED_MENU = [
-  "# Our drinks list",
-  "Our bar serves a changing selection of draught beers, bottled beers, wines, spirits and soft drinks.",
-  "Ask the bar team about the current selection and the price of each serving before you order.",
-  "Draught beers include Guinness, Camden Hells, Peroni and locally brewed pale ales.",
-  "Our wine selection includes Merlot, Pinot Grigio, Sauvignon Blanc and sparkling wines by the bottle.",
-  "Alcohol-free choices include lemonade, cola, ginger beer, tonic water, fruit juices and sparkling water.",
-].join("\n");
-
-const SITE = "https://thefeathers.co.uk/";
-
-const PUB: SnapshotPub = {
-  osmId: "node/1",
-  name: "The Feathers",
-  postcode: "SE1 9AA",
-  address: "12, Union Street, SE1 9AA",
-  lat: 51.5,
-  lng: -0.1,
-  website: SITE,
-};
-
-type Page = { url: string; markdown: string };
-
-function fakeDeps(pages: Record<string, string>, overrides: Record<string, unknown> = {}) {
-  const extract = vi.fn(async (urls: string[]) => {
-    const read: Page[] = [];
-    const failed: Array<{ url: string; error: string }> = [];
-    for (const url of urls) {
-      if (url in pages) read.push({ url, markdown: pages[url] ?? "" });
-      else failed.push({ url, error: "not found" });
-    }
-    return { pages: read, failed, credits: 0 };
-  });
-  return {
-    robots: vi.fn(async () => ({ allowed: true, robots: "rules-file", evidence: "" })),
-    extract,
-    search: vi.fn(async () => ({ results: [], credits: 1 })),
-    render: null as null | ((url: string) => Promise<{ markdown: string; links: string[]; finalUrl: string }>),
-    renderBudget: { take: () => true },
-    readPrices: async (markdown: string) => ({ reading: readVenueDrinkPrices(markdown, "text") }),
-    ...overrides,
-  };
-}
-
-const target = (pub: SnapshotPub = PUB, extra: Partial<TavilyLaneTarget> = {}): TavilyLaneTarget => ({
-  pub,
-  venueId: "venue-uk-n1",
-  siteUrl: pub.website ?? null,
-  pubsOnHost: 1,
-  ...extra,
-});
-
-async function first(targets: TavilyLaneTarget[], deps: TavilyLaneDeps, budget: CreditBudget) {
-  return defined((await harvestPubBatch(targets, deps, budget))[0]);
-}
+import { fakeDeps, first, HOME, MENU, PUB, SITE, target, UNPRICED_MENU } from "./helpers/tavilyLaneFixtures";
 
 describe("the Tavily price lane", () => {
   it("reads every drink a pub's own drinks page states, as listed rows with their page", async () => {
@@ -215,6 +142,22 @@ describe("finding a pub's drinks page", () => {
 });
 
 describe("spending the per-pub page cap", () => {
+  it("lets drinks links found on the home page outrank fresh food seeds", async () => {
+    const site = "https://pub-fixture.example.com/";
+    const food = ["sunday-menu", "dessert-menu", "food-menu"].map((name) => new URL(`/menus/${name}`, site).href);
+    const drinks = new URL("/menus/drinks", site).href;
+    const deps = fakeDeps({ [site]: "Welcome", [drinks]: MENU }, {
+      siteLinks: async (url: string) => siteLinksFromPage({
+        ok: true, finalUrl: url,
+        body: url === site ? `<a href="${drinks}">Drinks</a>` : "",
+      }),
+    });
+    const outcome = await first([target({ ...PUB, website: site }, { seedUrls: food })], deps, createCreditBudget(10));
+
+    expect(outcome.rows).toHaveLength(5);
+    expect(outcome.pendingUrls[0]).toBe(food[2]);
+  });
+
   it("reads markdown drinks links before food links already queued from HTML", async () => {
     const food = ["sunday-menu", "dessert-menu", "food-menu"].map((name) => new URL(`/menus/${name}`, SITE).href);
     const drinks = new URL("/menus/drinks", SITE).href;
@@ -299,6 +242,30 @@ describe("menu URL identity across discovery and saved progress", () => {
   const menu = new URL("/menus", SITE).href;
   const decorated = `${menu}?modal=booking&scroll-to=bar&scrollto=bar&utm_source=contact&utm_campaign_id=1&fbclid=1&gclid=1&ref=home`;
   const wine = `${menu}?section=wine`;
+
+  it.each([
+    ["html", "&"],
+    ["html-escaped", "&amp;"],
+    ["html-decimal", "&#38;"],
+    ["html-hex", "&#x26;"],
+    ["restored", "&"],
+  ])("reads a %s drinks link with newsletter tracking removed", async (via, separator) => {
+    const site = "https://pub-fixture.example.com/";
+    const drinks = "https://menus.pub-fixture.example.com/drinks?section=beer";
+    const tracked = `${drinks}&utm_source=newsletter`;
+    const deps = fakeDeps({ [site]: "Welcome", [drinks]: MENU }, {
+      siteLinks: async (url: string) => siteLinksFromPage({
+        ok: true, finalUrl: url,
+        body: via !== "restored" && url === site ? `<a href="${tracked.replace("&", separator)}">Drinks</a>` : "",
+      }),
+    });
+    const outcome = await first([target({ ...PUB, website: site }, {
+      pendingUrls: via === "restored" ? [tracked] : [],
+    })], deps, createCreditBudget(10));
+
+    expect(outcome.rows).toHaveLength(5);
+    expect(outcome.completedUrls).toContain(drinks);
+  });
 
   it.each(["discovery", "site-search", "restored"])("reads each %s page once and retains content parameters", async (via) => {
     const urls = [decorated, menu, wine];

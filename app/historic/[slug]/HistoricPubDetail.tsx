@@ -1,5 +1,5 @@
 import type { Route } from "next";
-import PriceSourceName from "@/components/venue/PriceSourceName";
+
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 
@@ -64,9 +64,8 @@ function collectedDay(isoDay: string): string {
 // THE PRICE COMES FIRST AFTER THE NAME. The figure the app already lists for
 // this pub (the map pin's figure), the drink it is for, and who listed it on
 // which day, in the landing answer card's words. A pub we hold no price for
-// says so and offers the way to log one; a pub the map cannot open gets the
-// words alone, because a log door naming a pub the map would drop is a promise
-// it cannot keep.
+// says so. A Pint Drop link needs a venue the page allows readers to open on
+// the map, because the map must select that venue to log the price.
 function HistoricListedPint({
   venueId,
   listedPint,
@@ -82,7 +81,7 @@ function HistoricListedPint({
           {venueId ? (
             <>
               {" "}
-              <Link prefetch={false} href={pintDropDoorHref(venueId)} className="hdPriceLog">
+              <Link<string> prefetch={false} href={pintDropDoorHref(venueId)} className="hdPriceLog">
                 {LANDING_RECEIPT_LABEL}
               </Link>
             </>
@@ -104,17 +103,7 @@ function HistoricListedPint({
           {listedPint.pintName ? displayDrinkName(listedPint.pintName) : "Cheapest pint"}
         </span>
       </p>
-      <p className="hdPriceSource">
-        {listedPint.publisher ? (
-          <>
-            Listed by{" "}
-            <PriceSourceName label={listedPint.publisher.label} url={listedPint.publisher.url} />
-          </>
-        ) : (
-          "Publisher not recorded"
-        )}
-        {listedPint.observedOn ? `, collected ${collectedDay(listedPint.observedOn)}` : ""}.
-      </p>
+
     </section>
   );
 }
@@ -122,8 +111,12 @@ function HistoricListedPint({
 export default function HistoricPubDetail({
   pub,
   listedPint,
+  isMeetupPilot = false,
+  meetupPub,
 }: {
   pub: HistoricPub;
+  isMeetupPilot?: boolean;
+  meetupPub?: { name: string; href: string; source: string; observedOn: string } | null;
   /**
    * The pint the app lists for this pub. Null when it holds none, so the page
    * says so; absent when the caller read no prices, so the page claims nothing.
@@ -136,8 +129,9 @@ export default function HistoricPubDetail({
   const dateLabel = pub.dateLabel ?? pub.era;
   const grade = listedBadge(pub.listed);
   const status = venueStatusBadge(pub.venueStatus);
+  const actionVenueId = isMeetupPilot ? null : pub.venueId;
   const boroughSlug = pub.borough ? slugifyBorough(pub.borough) : null;
-  const mapHref: Route | null = pub.venueId ? `/map?sel=${pub.venueId}` : null;
+  const mapHref: Route | null = actionVenueId ? `/map?sel=${actionVenueId}` : null;
   const canonical = `/historic/${pub.slug}`;
   const shareText = buildHistoricPubShareText({ name: pub.name, hook: pub.hook });
   // The intro is the pub's own cited hook, so the record leaves it out and only
@@ -164,20 +158,35 @@ export default function HistoricPubDetail({
         titleId="hdHeading"
         lede={lede}
         primary={
-          mapHref ? (
-            <Link prefetch={false} href={mapHref}>Open on the map</Link>
-          ) : (
-            <Link prefetch={false} href="/map">Open the map</Link>
+          isMeetupPilot ? undefined : (
+            <Link<string> prefetch={false} href={mapHref ?? "/map"}>
+              {mapHref ? "Open on the map" : "Open the map"}
+            </Link>
           )
         }
         secondary={
-          pub.venueId ? (
-            <Link href={planNightHref(pub.venueId)}>Plan a night here</Link>
+          actionVenueId ? (
+            <Link<string> href={planNightHref(actionVenueId)}>Plan a night here</Link>
           ) : undefined
         }
       >
         {listedPint !== undefined ? (
-          <HistoricListedPint venueId={pub.venueId} listedPint={listedPint} />
+          <HistoricListedPint venueId={actionVenueId} listedPint={listedPint} />
+        ) : null}
+
+        {meetupPub ? (
+          <section className="hdMeetup" aria-labelledby="hdMeetupHeading">
+            <h2 id="hdMeetupHeading" className="listingSectionTitle">Meet at a separate pub</h2>
+            <p>
+              {pub.name} is a former venue. The nearby pub below is a separate, currently listed place.
+            </p>
+            <p>
+              <Link<string> href={meetupPub.href as Route}>{meetupPub.name}</Link>
+            </p>
+            <p className="hdMeetupSource">
+              Pub record listed by {meetupPub.source}, collected {collectedDay(meetupPub.observedOn)}.
+            </p>
+          </section>
         ) : null}
 
         {photo ? (
@@ -295,7 +304,7 @@ export default function HistoricPubDetail({
         </section>
 
         <section className="hdActions" aria-label="Explore this pub">
-          {mapHref ? (
+          {pub.venueId ? (
             <div className="hdActionRow">
               <Link prefetch={false} className="hdAction" href="/pal/chat">
                 <PubPalMascot size={14} circular lazy />

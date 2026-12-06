@@ -1,0 +1,43 @@
+.youAvatarLink {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: var(--radius-pill);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.youAvatarLink:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+
+.youAvatarLinkFace {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+/* The site bar keeps its account menu on wider screens; a phone opens You. */
+.siteNavYouAvatar {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .siteNavYouAvatar {
+    display: grid;
+  }
+
+  .siteNavActions:has(.siteNavYouAvatar) .authUserNav {
+    display: none;
+  }
+}

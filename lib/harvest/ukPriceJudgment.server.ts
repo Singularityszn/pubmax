@@ -258,6 +258,11 @@ export async function readVenueDrinkPricesJudged(
 
   for (const batch of batches) {
     const verbatimBatch = batch.filter((raw) => {
+      const admission = layout.prices.get(raw.at)?.admission;
+      if (admission?.kind === "refused" && admission.drop === "food-word-nearby") {
+        drops.push(keylessDecisions.get(raw.at)?.drop ?? admission.drop);
+        return false;
+      }
       if (!text.includes(raw.verbatim)) {
         drops.push("not-verbatim-on-page");
         return false;
@@ -292,6 +297,10 @@ export async function readVenueDrinkPricesJudged(
       const servingDrop = outcome.kept?.category === "beer" ? pintServingDrop(text, evidence) : null;
       if (servingDrop) {
         drops.push(servingDrop);
+        continue;
+      }
+      if (outcome.kept?.category === "beer" && keylessDecisions.get(raw.at)?.kept?.category !== "beer") {
+        drops.push("no-category-word-nearby");
         continue;
       }
       if (outcome.kept) {

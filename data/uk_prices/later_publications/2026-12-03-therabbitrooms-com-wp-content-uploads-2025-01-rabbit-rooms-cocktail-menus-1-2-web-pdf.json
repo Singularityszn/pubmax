@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "sourceUrl": "https://therabbitrooms.com/wp-content/uploads/2025/01/Rabbit-Rooms-Cocktail-Menus-1.2-Web.pdf",
+  "observedAt": "2026-12-03T01:54:49.868Z",
+  "evidence": "GUINNESS 0.0 £4.90GUINNESS 0.0 £4.90\nERDINGER N/A £4.70ERDINGER N/A £4.70\nWEST COAST COOLER £5.25WEST COAST COOLER £5.25",
+  "evidenceReadAt": "2026-12-03T01:54:49.868Z",
+  "reader": "Firecrawl read the pub's own published drinks list. A model transcribed each drink name, printed serving and printed price, and a mechanical check confirmed that every price and drink name appears in the quoted page text below. Food, offers, happy hour, flights, carafes, pitchers and add-ons were left out. Each serving is printed beside its price or as the column heading above it, and that heading is kept with the quote. A price whose serving the page does not print was left out. The page is on the pub's own website, its robots.txt allows the read, and the site terms do not restrict automated collection.",
+  "rows": [
+    {"host":"therabbitrooms.com","venueId":"venue-uk-n791840004","osmId":"node/791840004","name":"The Rabbit Rooms","postcode":"BT20 5ED","lat":54.66467,"lng":-5.6673491,"category":"alcohol-free","priceGbp":4.9,"drinkLabel":"Guinness 0.0","sourceUrl":"https://therabbitrooms.com/wp-content/uploads/2025/01/Rabbit-Rooms-Cocktail-Menus-1.2-Web.pdf","observedAt":"2026-12-03T01:54:49.868Z","pubsOnHost":1,"linesOnPage":3},
+    {"host":"therabbitrooms.com","venueId":"venue-uk-n791840004","osmId":"node/791840004","name":"The Rabbit Rooms","postcode":"BT20 5ED","lat":54.66467,"lng":-5.6673491,"category":"alcohol-free","priceGbp":4.7,"drinkLabel":"Erdinger N/A","sourceUrl":"https://therabbitrooms.com/wp-content/uploads/2025/01/Rabbit-Rooms-Cocktail-Menus-1.2-Web.pdf","observedAt":"2026-12-03T01:54:49.868Z","pubsOnHost":1,"linesOnPage":3},
+    {"host":"therabbitrooms.com","venueId":"venue-uk-n791840004","osmId":"node/791840004","name":"The Rabbit Rooms","postcode":"BT20 5ED","lat":54.66467,"lng":-5.6673491,"category":"other","priceGbp":5.25,"drinkLabel":"West Coast Cooler","sourceUrl":"https://therabbitrooms.com/wp-content/uploads/2025/01/Rabbit-Rooms-Cocktail-Menus-1.2-Web.pdf","observedAt":"2026-12-03T01:54:49.868Z","pubsOnHost":1,"linesOnPage":3}
+  ]
+}

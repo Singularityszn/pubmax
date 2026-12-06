@@ -28,7 +28,7 @@ async function show(cheapest: ReturnType<typeof tonightCheapestAnswer>) {
 }
 
 describe("Tonight's selected pint evidence", () => {
-  it("shows the chosen city's drink, serving, publisher link and full read day", async () => {
+  it("shows the chosen city's drink, serving and price without attribution", async () => {
     const cheapest = tonightCheapestAnswer({ origin: null, patch: null, nearby: [], cityRows: [{
       venueId: "selected", name: "Selected Arms", borough: "Soho", priceGbp: 4.5, chain: null,
       drinkLabel: "House Lager", servingSize: "Pint", publisher: { label: "The menu", url: "https://example.org/menu" }, observedAt: "2026-10-02T12:00:00Z",
@@ -36,12 +36,12 @@ describe("Tonight's selected pint evidence", () => {
     const card = await show(cheapest);
     expect(card.textContent).toContain("House Lager");
     expect(card.textContent).toContain("Pint");
-    expect(card.textContent).toContain("The menu");
-    expect(card.querySelector('a[href="https://example.org/menu"]')?.textContent).toBe("The menu");
-    expect(card.textContent).toContain("2 Oct 2026");
+    expect(card.textContent).not.toContain("The menu");
+    expect(card.querySelector('a[href="https://example.org/menu"]')).toBeNull();
+    expect(card.textContent).not.toContain("2 Oct 2026");
   });
 
-  it("states unavailable evidence for a nearby selected row without borrowing city facts", async () => {
+  it("keeps unavailable drink facts without borrowing city facts or showing attribution", async () => {
     const cheapest = tonightCheapestAnswer({ origin: { lat: 51.51, lng: -0.13 }, patch: null,
       nearby: [{ id: "near", name: "Near Arms", lat: 51.51, lng: -0.13, cheapestPrice: 4.5, priceSource: "Near source", priceObservedAt: "2026-07-03" }],
       cityRows: [{ venueId: "city", name: "City Arms", borough: "Soho", priceGbp: 4.5, chain: null,
@@ -50,21 +50,21 @@ describe("Tonight's selected pint evidence", () => {
     const card = await show(cheapest);
     expect(card.textContent).toContain("Drink unavailable");
     expect(card.textContent).toContain("Serving unavailable");
-    expect(card.textContent).toContain("Publisher not recorded");
+    expect(card.textContent).not.toContain("Publisher not recorded");
     expect(card.textContent).not.toContain("Near source");
-    expect(card.textContent).toContain("Read date not recorded");
+    expect(card.textContent).not.toContain("Read date not recorded");
     expect(card.textContent).not.toContain("3 Jul 2026");
     expect(card.textContent).not.toContain("Other menu");
     expect(card.textContent).not.toContain("Other lager");
   });
 
-  it("states missing publisher and date on a legacy city row", async () => {
+  it("omits publisher and date on a legacy city row", async () => {
     const cheapest = tonightCheapestAnswer({ origin: null, patch: null, nearby: [], cityRows: [{
       venueId: "city", name: "City Arms", borough: "Soho", priceGbp: 4.5, chain: null,
     }] });
     const card = await show(cheapest);
-    expect(card.textContent).toContain("Publisher not recorded");
-    expect(card.textContent).toContain("Read date not recorded");
+    expect(card.textContent).not.toContain("Publisher not recorded");
+    expect(card.textContent).not.toContain("Read date not recorded");
   });
 
   it("does not link an unsafe publisher URL", async () => {
@@ -73,7 +73,7 @@ describe("Tonight's selected pint evidence", () => {
       publisher: { label: "Menu", url: "javascript:alert(1)" },
     }] });
     const card = await show(cheapest);
-    expect(card.textContent).toContain("Menu. Link unavailable.");
+    expect(card.textContent).not.toContain("Menu. Link unavailable.");
     expect(card.querySelector('a[href^="javascript:"]')).toBeNull();
   });
 
@@ -94,8 +94,8 @@ describe("Tonight's selected pint evidence", () => {
       const evidence = useTonightPintEvidence("near", digest, 4.5);
       return createElement("span", null, evidence ? JSON.stringify(evidence) : "waiting");
     }
-    await act(async () => { root.render(createElement(Probe)); await new Promise((resolve) => setTimeout(resolve, 20)); });
-    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
+    await act(async () => { root.render(createElement(Probe)); });
+    await act(async () => { await vi.dynamicImportSettled(); });
     expect(container.textContent).toContain("First lager");
     expect(container.textContent).toContain("https://first.example/menu");
     expect(container.textContent).toContain("2026-07-03");

@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { ChevronDown, ExternalLink } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 
 import PlacePhoto from "@/components/listing/PlacePhoto";
 import type { PlacePhoto as PlacePhotoData } from "@/components/listing/placePhotoRules";
 import { PintPriceBadge } from "@/components/PriceBadge";
 import { RowList } from "@/components/ui/row-list";
-import { formatObservedDate, formatObservedDayShort } from "@/lib/dataFreshnessFormat";
+
 import {
   hypedPubCredit,
   hypedPubMapHref,
@@ -15,37 +15,9 @@ import {
   HYPED_PUBS_VISIBLE,
   type HypedPub,
 } from "@/lib/hypedPubs";
-import { checkedLabel } from "@/lib/whatsOnBadges";
 
 import TonightHypedReasonFold from "./TonightHypedReasonFold";
 
-/**
- * Pubs Londoners keep recommending, and the first thing Tonight says.
- *
- * Every row carries its own credit because every row IS a claim about what
- * somebody said: the publisher, the day we read them, and the link, so a reader
- * who doubts the line can go and read it themselves. The heading never calls
- * it tonight's talk, because the credit is dated and the date is not tonight.
- *
- * Pubs the map can open come first. A pub we have not got on the map yet
- * still shows, after them, and says so, rather than being dropped for the
- * failing of our own index.
- *
- * ONE LIST, NOT A SHELF OF CARDS (taste plan, 18 Oct 2026). Each pub is a row
- * of the shared RowList shape (components/ui/row-list.tsx): the name is the
- * row's one link onto the map, so the whole row is the tap target and no
- * coral "Open on map" repeats down the page; the area sits under it, the
- * listed pint with its day takes the trailing cell, and "Why this pub" folds
- * the reason and its credit under the name. The fold sits above the row's
- * link layer, so opening it never opens the map. The rows are written out
- * rather than through `RowListItem` because a row carries a test id and a
- * disclosure the primitive has no slot for.
- *
- * A pub we hold a photograph OF (matched by venue id on the server,
- * components/listing/placePhotoRules.ts) shows it inside that fold, under its
- * reason, with its credit. Folded, the lazy image is never fetched, and a pub
- * with no photograph of its own gets none, never a stand-in.
- */
 export default function TonightHypedPubs({
   rows = [],
   selectableVenueIds,
@@ -141,7 +113,7 @@ function HypedRow({
     >
       <span className="rowListBody">
         {mapHref ? (
-          <Link
+          <Link<string>
             prefetch={false}
             href={mapHref}
             className="rowListTitle rowListTitleLink tonightHypedName"
@@ -161,21 +133,11 @@ function HypedRow({
           )}
         </span>
         <TonightHypedReasonFold>
-          <p className="tonightHypedWhy">{row.whyLine}</p>
-          {credit ? (
-            <p className="tonightHypedCredit">
-              <a
-                className="tonightHypedSource"
-                href={credit.url}
-                target="_blank"
-                rel="noreferrer noopener"
-              >
-                {credit.label}
-                <ExternalLink size={14} aria-hidden="true" />
-              </a>
-              <span className="tonightHypedChecked">{checkedLabel(credit.observedAt)}</span>
-            </p>
-          ) : null}
+          <p className="tonightHypedWhy">
+            {credit ? (
+              <a href={credit.url} target="_blank" rel="noreferrer noopener">{row.whyLine}</a>
+            ) : row.whyLine}
+          </p>
           {photo ? (
             <PlacePhoto
               className="tonightHypedPhoto"
@@ -191,15 +153,7 @@ function HypedRow({
         <span className="rowListTrailing tonightHypedPrice" data-testid="tonight-hyped-price">
           <span className="tonightHypedSr">Cheapest listed pint </span>
           <PintPriceBadge priceGbp={pint.priceGbp} venueId={row.venueId} />
-          <span className="tonightHypedListed">
-            {"listed "}
-            <time
-              dateTime={pint.observedAt}
-              title={formatObservedDate(new Date(pint.observedAt))}
-            >
-              {formatObservedDayShort(new Date(pint.observedAt))}
-            </time>
-          </span>
+
         </span>
       ) : null}
     </li>

@@ -63,6 +63,7 @@ async function openVenueFromMap(
   }
   if (!target) throw new Error("painted map marks did not yield a venue pin");
   await page.mouse.click(target.x, target.y);
+  await page.locator(".explorePinOpen").click();
   await inspector.waitFor({ state: "attached", timeout: 20_000 });
   return { inspector };
 }

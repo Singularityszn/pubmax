@@ -83,7 +83,7 @@ export default function ShareToWanted({ sharedPaste }: Props) {
         saved ? (
           <Link href="/u/you#wanted">See your pubs to try</Link>
         ) : signedOutDoor ? (
-          <Link href={SHARE_TARGET_SIGN_IN_HREF}>Sign in</Link>
+          <Link<string> href={SHARE_TARGET_SIGN_IN_HREF}>Sign in</Link>
         ) : undefined
       }
       secondary={

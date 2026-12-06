@@ -18,13 +18,15 @@
 // "use client" component — import lib/planInvite.ts / lib/reactions.ts
 // instead for the browser-safe constants and DTO shapes.
 
-import { admin, isForeignKeyViolation, isUniqueViolation, selectStore } from "@/lib/storeBackend";
+import { admin, isForeignKeyViolation, isMissingDatabaseFunction, isUniqueViolation, selectStore } from "@/lib/storeBackend";
 import { cleanCrewName } from "@/lib/crew";
-import { GUEST_LIST_DISPLAY_CAP, isRsvpStatus, RSVP_PLAN_CEILING, type PlanInviteGuest, type PlanInviteRsvpSummary, type RsvpStatus } from "@/lib/planInvite";
+import { GUEST_LIST_DISPLAY_CAP, isPublicRsvpStatus, RSVP_PLAN_CEILING, type PlanInviteGuest, type PlanInviteRsvpSummary, type RsvpStatus } from "@/lib/planInvite";
 import {
   grantMemoryPlanCollaboration,
   hashPlanMemberToken,
   joinMemoryPlanInviteRsvpMember,
+  memoryPlanCrewUserIds,
+  planAccountMemberToken,
   planIdempotencyDigest,
   planIdempotentUuid,
   planRequestDigest,
@@ -83,7 +85,7 @@ type RsvpRow = { id: string; display_name: string; status: RsvpStatus; created_a
 
 function summarizeRsvpRows(rows: RsvpRow[]): PlanInviteRsvpSummary {
   const guests = rows
-    .filter((row): row is RsvpRow & { status: RsvpStatus } => isRsvpStatus(row.status))
+    .filter((row): row is RsvpRow & { status: PlanInviteGuest["status"] } => isPublicRsvpStatus(row.status))
     .sort((a, b) => b.created_at.localeCompare(a.created_at))
     .map((row): PlanInviteGuest => ({ id: row.id, displayName: row.display_name, status: row.status }));
   // Counts tally every row before the display cap, so "N going" always
@@ -107,6 +109,7 @@ type ExistingPlanInviteMembership = {
 type PlanInviteRsvpUpsertResult = {
   summary: PlanInviteRsvpSummary;
   isUpdate: boolean;
+  statusChanged: boolean;
   membership: PlanInviteMembershipCapability | null;
 };
 
@@ -117,7 +120,7 @@ export type PlanInviteRsvpStore = {
    * a brand-new guest, sourced from the existence check the write already
    * makes rather than a second query.
    */
-  upsert(planId: string, submitterHash: string, displayName: string, status: RsvpStatus, existingMembership?: ExistingPlanInviteMembership): Promise<PlanInviteRsvpUpsertResult>;
+  upsert(planId: string, submitterHash: string, displayName: string, status: RsvpStatus, existingMembership?: ExistingPlanInviteMembership, userId?: string): Promise<PlanInviteRsvpUpsertResult>;
   /** Current RSVP summary for a plan's invite page. */
   summarize(planId: string): Promise<PlanInviteRsvpSummary>;
   /** Host-only removal of one guest's RSVP row. No-op if already gone. */
@@ -149,28 +152,33 @@ async function grantInviteSeatCollaboration(planId: string, memberId: string): P
 }
 
 export const supabaseRsvpStore: PlanInviteRsvpStore = {
-  async upsert(planId, submitterHash, displayName, status, existingMembership) {
+  async upsert(planId, submitterHash, displayName, status, existingMembership, userId) {
     if (existingMembership?.identity.role === "host") throw new PlanHostCannotRsvpError(planId);
     const membershipKey = `invite-rsvp:${submitterHash}`;
-    const memberToken = planIdempotencyDigest(`plan-join-token:${planId}`, membershipKey);
+    const memberToken = userId ? planAccountMemberToken(planId, userId) : planIdempotencyDigest(`plan-join-token:${planId}`, membershipKey);
     const memberId = planIdempotentUuid(`plan-join-member:${planId}`, membershipKey);
-    const { data, error } = await admin().rpc(
-      "upsert_plan_invite_rsvp_membership_atomic",
-      {
-        p_plan_id: planId,
-        p_submitter_hash: submitterHash,
-        p_display_name: displayName,
-        p_status: status,
-        p_member_id: memberId,
-        p_existing_member_id: existingMembership?.identity.memberId ?? null,
-        p_member_name: cleanCrewName(displayName),
-        p_member_token_hash: hashPlanMemberToken(memberToken),
-        p_member_join_key_hash: planIdempotencyDigest(`plan-join-key:${planId}`, membershipKey),
-        p_member_request_hash: planRequestDigest({ inviteRsvpSubmitterHash: submitterHash }),
-        p_joined_at: new Date().toISOString(),
-        p_rsvp_ceiling: RSVP_PLAN_CEILING,
-      },
-    );
+    const input = {
+      p_plan_id: planId,
+      p_submitter_hash: submitterHash,
+      p_display_name: displayName,
+      p_status: status,
+      p_member_id: memberId,
+      p_existing_member_id: existingMembership?.identity.memberId ?? null,
+      p_member_name: cleanCrewName(displayName),
+      p_member_token_hash: hashPlanMemberToken(memberToken),
+      p_member_join_key_hash: planIdempotencyDigest(`plan-join-key:${planId}`, membershipKey),
+      p_member_request_hash: planRequestDigest({ inviteRsvpSubmitterHash: submitterHash }),
+      p_joined_at: new Date().toISOString(),
+      p_rsvp_ceiling: RSVP_PLAN_CEILING,
+    };
+    const client = admin();
+    let { data, error } = await client.rpc(userId ? "save_plan_account_invite_reply" : "save_plan_invite_rsvp_reply", {
+      ...input,
+      ...(userId ? { p_user_id: userId } : {}),
+    });
+    if (!userId && isMissingDatabaseFunction(error)) {
+      ({ data, error } = await client.rpc("upsert_plan_invite_rsvp_membership_atomic", input));
+    }
     if (error) {
       if (isForeignKeyViolation(error)) throw new UnknownPlanError(planId);
       throw new Error(error.message);
@@ -191,10 +199,11 @@ export const supabaseRsvpStore: PlanInviteRsvpStore = {
     return {
       summary,
       isUpdate: result.is_update === true,
+      statusChanged: result.status_changed === true,
       membership: status === "going"
         ? existingMembership
           ? {
-              memberToken: existingMembership.memberToken,
+              memberToken: userId ? memberToken : existingMembership.memberToken,
               role: existingMembership.identity.role,
               collaborationAuthorized,
             }
@@ -226,7 +235,7 @@ export const supabaseRsvpStore: PlanInviteRsvpStore = {
 // production build can bundle this module into separate server chunks per
 // route/page, each getting its own top-level state unless it is anchored here.
 type InviteRsvpMemoryState = {
-  rsvps: Map<string, Map<string, { id: string; displayName: string; status: RsvpStatus; createdAt: string; memberId?: string }>>;
+  rsvps: Map<string, Map<string, MemoryRsvpRow>>;
 };
 const inviteRsvpMemoryGlobal = globalThis as typeof globalThis & {
   __pubmaxPlanInviteRsvpMemory?: InviteRsvpMemoryState;
@@ -237,55 +246,88 @@ const inviteRsvpMemory = inviteRsvpMemoryGlobal.__pubmaxPlanInviteRsvpMemory ??=
 inviteRsvpMemory.rsvps ??= new Map();
 const memoryRsvps = inviteRsvpMemory.rsvps;
 
+type MemoryRsvpRow = { id: string; displayName: string; status: RsvpStatus; createdAt: string; memberId?: string };
+type MemoryRsvpJoin = Extract<Awaited<ReturnType<typeof joinMemoryPlanInviteRsvpMember>>, { ok: true }>;
+
+function memoryRsvpMembershipMismatch(
+  planId: string,
+  existing: MemoryRsvpRow | undefined,
+  existingMembership: ExistingPlanInviteMembership | undefined,
+  accountMemberId: string | undefined,
+  userId: string | undefined,
+): boolean {
+  if (!existingMembership) return false;
+  if (!existing) return !userId || existingMembership.memberToken !== planAccountMemberToken(planId, userId);
+  return existing.memberId !== existingMembership.identity.memberId
+    && !(accountMemberId === existingMembership.identity.memberId && !existing.memberId);
+}
+
+function throwMemoryRsvpJoinError(planId: string, error: string): never {
+  if (error === "not_found") throw new UnknownPlanError(planId);
+  if (error === "full") throw new PlanCrewFullError(planId);
+  throw new Error(`Could not create RSVP membership: ${error}`);
+}
+
+function memoryRsvpMembership(
+  planId: string,
+  existingMembership: ExistingPlanInviteMembership | undefined,
+  joinedMembership: MemoryRsvpJoin,
+): PlanInviteRsvpUpsertResult["membership"] {
+  if (existingMembership) {
+    return {
+      memberToken: existingMembership.memberToken,
+      role: existingMembership.identity.role,
+      collaborationAuthorized: existingMembership.identity.collaborationAuthorized
+        || grantMemoryPlanCollaboration(planId, existingMembership.memberToken),
+    };
+  }
+  return {
+    memberToken: joinedMembership.memberToken,
+    role: "guest",
+    collaborationAuthorized: joinedMembership.ok && joinedMembership.collaborationAuthorized,
+  };
+}
+
 const memoryRsvpStore: PlanInviteRsvpStore = {
-  async upsert(planId, submitterHash, displayName, status, existingMembership) {
+  async upsert(planId, submitterHash, displayName, status, existingMembership, userId) {
     if (existingMembership?.identity.role === "host") throw new PlanHostCannotRsvpError(planId);
     const byPlan = memoryRsvps.get(planId) ?? new Map();
+    memoryRsvps.set(planId, byPlan);
     const existing = byPlan.get(submitterHash);
-    if (existingMembership && (!existing || existing.memberId !== existingMembership.identity.memberId)) {
+    const accountMemberId = userId
+      ? memoryPlanCrewUserIds(planId).find((member) => member.userId === userId)?.memberId
+      : undefined;
+    if (memoryRsvpMembershipMismatch(planId, existing, existingMembership, accountMemberId, userId)) {
       throw new PlanInviteMembershipMismatchError(planId);
     }
     if (!existing && byPlan.size >= RSVP_PLAN_CEILING) throw new RsvpCapExceededError(planId);
     const membershipKey = `invite-rsvp:${submitterHash}`;
     const joinedMembership = status === "going" && !existingMembership
-      ? await joinMemoryPlanInviteRsvpMember(planId, displayName, membershipKey)
+      ? await joinMemoryPlanInviteRsvpMember(planId, displayName, membershipKey, userId)
       : null;
-    if (joinedMembership && !joinedMembership.ok) {
-      if (joinedMembership.error === "not_found") throw new UnknownPlanError(planId);
-      if (joinedMembership.error === "full") throw new PlanCrewFullError(planId);
-      throw new Error(`Could not create RSVP membership: ${joinedMembership.error}`);
-    }
-    if (status === "maybe" && existing?.memberId) {
-      if (!removeMemoryPlanInviteRsvpMember(planId, existing.memberId)) {
+    if (joinedMembership && !joinedMembership.ok) throwMemoryRsvpJoinError(planId, joinedMembership.error);
+    const departingMemberId = accountMemberId ?? existing?.memberId ?? existingMembership?.identity.memberId;
+    if (status !== "going" && departingMemberId) {
+      if (!removeMemoryPlanInviteRsvpMember(planId, departingMemberId)) {
         throw new Error("Refused to remove the host membership from an RSVP");
       }
     }
+    const previous = byPlan.get(submitterHash);
     byPlan.set(submitterHash, {
-      id: existing?.id ?? crypto.randomUUID(),
+      id: previous?.id ?? crypto.randomUUID(),
       displayName,
       status,
-      createdAt: existing?.createdAt ?? new Date().toISOString(),
-      memberId: existingMembership?.identity.memberId ?? (joinedMembership?.ok ? joinedMembership.memberId : undefined),
+      createdAt: previous?.createdAt ?? new Date().toISOString(),
+      memberId: status === "going"
+        ? existingMembership?.identity.memberId ?? (joinedMembership?.ok ? joinedMembership.memberId : undefined)
+        : undefined,
     });
-    memoryRsvps.set(planId, byPlan);
     const summary = await memoryRsvpStore.summarize(planId);
     return {
       summary,
-      isUpdate: Boolean(existing),
-      membership: status === "going"
-        ? existingMembership
-          ? {
-              memberToken: existingMembership.memberToken,
-              role: existingMembership.identity.role,
-              collaborationAuthorized: existingMembership.identity.collaborationAuthorized
-                || grantMemoryPlanCollaboration(planId, existingMembership.memberToken),
-            }
-          : {
-              memberToken: joinedMembership!.memberToken,
-              role: "guest",
-              collaborationAuthorized: joinedMembership!.ok && joinedMembership!.collaborationAuthorized,
-            }
-        : null,
+      isUpdate: Boolean(previous),
+      statusChanged: previous?.status !== status,
+      membership: status === "going" ? memoryRsvpMembership(planId, existingMembership, joinedMembership!) : null,
     };
   },
   async summarize(planId) {

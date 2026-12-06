@@ -6,14 +6,68 @@ found beside everything else this tree holds.
 
 ```
 npm run harvest:uk-prices            # document lane: read what a page SERVES
+npm run harvest:uk-prices -- --osm-menu-tags --hosts 12 --pages 12
 npm run harvest:uk-prices-rendered   # rendered lane: read what a page SHOWS
 npm run harvest:uk-prices-ocr        # scan lane:     read what a pub PHOTOGRAPHED
 npm run harvest:uk-prices-tavily     # Tavily lane:   find the site, read it through Tavily
 npm run build:uk-price-bundle        # bundle every lane into one dataset
+npm run build:slim                   # refresh the London map index
+npm run build:city-slim              # refresh the other city map indexes
+npm run build:uk-base                # refresh the UK base map shards
 npm run validate-data                # refuse a row nobody could check
 ```
 
+The price bundle and slim index use the current time unless `SOURCE_DATE_EPOCH`
+sets a Unix timestamp in seconds. For `validate-data` rebuilds, an unset
+`SOURCE_DATE_EPOCH` uses the committed price manifest's `sourceDateEpoch` when
+available. Validation also uses the committed slim manifest's revision when no
+data revision is set in the environment.
+
 `npm run tavily:nightly` is a separate pass. It queues Listed evidence for a curator and does not write this bundle. The command and the two ways to schedule it are in [`docs/TAVILY_NIGHTLY_PASS.md`](./TAVILY_NIGHTLY_PASS.md).
+
+The OSM menu-tag pass reads each pub's `website:menu` tag from the committed OSM chunks.
+It checks the tag against the same pub's website in the national snapshot.
+It reads a single menu per eligible host and checks robots and policy before each request.
+Use `--dry-run` to retain the current ledger and print the run counts.
+The pass uses its own host checkpoint and report. Verified prices enter the existing UK price bundle build.
+
+## London coverage dry run
+
+`npm run harvest:london-price-coverage` checks a roster of 100 London venues.
+It reads the committed OSM snapshot, published base IDs, borough boundaries, and existing UK prices.
+Selection starts with the least-covered boroughs and includes shared-host and independent sites.
+The roster requires an official website and address. It is not an inventory of every London venue.
+
+Both output and host-exclusion paths are required:
+
+```bash
+npm run harvest:london-price-coverage -- --out data-harvest/london-coverage --exclude-hosts data-harvest/excluded-hosts.txt --judgment-budget 0
+```
+
+The exclusion file contains one lowercase hostname per line, without the `www.` prefix. It can be empty.
+The output directory must be outside `public/`.
+The command writes `roster.json`, `dry-run.json`, and `gap-report.json` there.
+Each output records the candidate commit and run start time.
+The command does not update the crawl ledger, public bundles, or database.
+
+The collector checks venue names and addresses before retaining prices.
+It reads served HTML, plain text, and PDF text layers. It does not render pages or use OCR.
+The [source permission rules](rules/scripts-harvest-and-source-permission.md) still apply.
+The collector checks linked terms URLs on the landing page before extraction and stops when those terms prohibit collection or cannot be read.
+Requests use a per-host delay, increased by the largest numeric `Crawl-delay` found in that host's robots file.
+Wetherspoon app and QR ordering remain an `app-only` outcome.
+
+Without `TYPESAFE_API_KEY`, the collector uses deterministic extraction and identity checks only.
+With the key, `--judgment-budget` defaults to 20 model calls and accepts values from 0 to 30.
+Set it to 0 to disable model calls even when the key is present.
+
+The gap report separates priced-menu coverage from standard comparable-pint coverage.
+It counts food, drinks, and deals separately, with outcomes grouped by borough and source host.
+It also distinguishes newly priced venues, previously priced venues, and quotes without an exact match in the existing bundle.
+A quote without an exact match is a candidate, not proof of a newly published price.
+Source age uses a stated observation date when available. The page check time remains separate.
+The observation contract and comparison filter live in `lib/harvest/londonPriceCoverage.ts`.
+Collection does not establish permission to republish another dataset.
 
 ## The boundary, before anything else
 
@@ -138,6 +192,8 @@ Remove `--dry-run` to write the replay. The date must select the complete final
 sequence of recorded publications. Replay refuses a changed preceding ledger prefix.
 Replay also refuses unrecorded ledger rows before any evidence write, including in
 dry runs. Record the crawl before replaying its captures.
+If replay changes the ledger, rebuild the UK price bundle and run the recorder
+again without `--replay-saved` to audit the rebuilt bundle.
 
 Each candidate JSONL row supplies `sourceUrl` and `drinkLabel` as search terms.
 Prices come from saved text under recognised drinks headings, with explicit servings
@@ -332,8 +388,10 @@ an existing outcome for another read. `--london` and `--city` cannot be combined
    It follows menu links from served HTML, Tavily markdown and rendered pages,
    including links on menu landing pages. If no menu is queued or completed,
    one Tavily search inside the site asks which page states prices.
+   The lane decodes HTML character references before resolving link URLs.
    The page queue removes `modal`, `scroll-to`, `scrollto`, `utm_*`, `fbclid`,
-   `gclid`, and `ref` query parameters before matching queued or completed URLs.
+   `gclid`, and `ref` query parameters before menu eligibility checks and
+   matching queued or completed URLs.
    Content parameters, such as `section=wine`, remain.
 5. Tavily flattens a PDF's columns. So a PDF is read through its text layer
    (`lib/harvest/pdfText.ts`), never through Tavily.
@@ -352,6 +410,8 @@ an existing outcome for another read. `--london` and `--city` cannot be combined
    the shared `renderLooksEmpty` check can also keep it pending.
    Each run admits at most three menu or seed pages per pub,
    in addition to start and contact pages.
+   A fresh queue reads its start page before menu or seed pages.
+   The next round ranks seeds together with links discovered on the start page.
    At each read round, fresh queued URLs rank drinks pages before mixed menus and food pages.
    The ranking uses the path and retained query values.
    Saved pending order takes precedence when selecting menu and seed pages.

@@ -17,8 +17,9 @@ import { buildCrawlMapHref } from "@/lib/crawlUrl";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { discardBody } from "@/lib/responseBody";
 import { isValidWhatsOnRow, type WhatsOnKind, type WhatsOnRow } from "@/lib/whatsOn";
-import { checkedLabel } from "@/lib/whatsOnBadges";
 import { stopEventChips, type StopEventChip } from "@/lib/planWhatsOn";
+import { SourceCredit } from "@/components/out/SourceCredit";
+import { FootballDataCredit } from "@/components/out/FootballDataCredit";
 import { cleanSelectedDrinkPriceEvidence, selectedDrinkPriceDescription, type SelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
 
 type RouteStop = { venueId: string; venueName: string; position: number; selectedDrinkPriceEvidence?: SelectedDrinkPriceEvidence };
@@ -125,7 +126,7 @@ export default function PlanRoute({
       ) : null}
       {walkRouteHref ? (
         <Button asChild variant="secondary" className="planRoute__walk">
-          <Link href={walkRouteHref}>
+          <Link<string> href={walkRouteHref}>
             See the walking route
             <ArrowUpRight size={20} aria-hidden="true" />
           </Link>
@@ -148,7 +149,7 @@ export default function PlanRoute({
                   <MysteryStopTitle venueId={stop.venueId} name={stop.venueName} position={stop.position} alreadyVisited={visitedPositions.includes(stop.position)} />
                   {priceLine ? <small className="planRoute__selectedDrinkPrice">{priceLine}</small> : null}
                   <StopEventBadge event={events.get(stop.venueId)} />
-                  <Link href={walkRouteHref
+                  <Link<string> href={walkRouteHref
                     ? `${walkRouteHref}&sel=${encodeURIComponent(stop.venueId)}` as Route
                     : venueMapUrl(stop.venueId)}>Open on the map</Link>
                   <StopGetIn state={state} signal={signal} />
@@ -165,20 +166,15 @@ export default function PlanRoute({
 function StopEventBadge({ event }: { event: StopEventChip | undefined }) {
   if (!event) return null;
   const Icon = KIND_ICON[event.kind];
-  const provenance = `${CONFIDENCE_LABEL[event.confidence]} · ${event.sourceLabel} · ${checkedLabel(event.observedAt).toLowerCase()}`;
   return (
-    <span className="planRoute__event" data-kind={event.kind} title={provenance}>
-      <Icon size={14} aria-hidden="true" />
-      {event.label}
-      <a
-        className="planRoute__eventSource"
-        href={event.sourceUrl}
-        target="_blank"
-        rel="noreferrer noopener"
-      >
-        source
-      </a>
-    </span>
+    <>
+      <span className="planRoute__event" data-kind={event.kind} title={CONFIDENCE_LABEL[event.confidence]}>
+        <Icon size={14} aria-hidden="true" />
+        {event.label}
+      </span>
+      <SourceCredit source={event.source} />
+      <FootballDataCredit rowId={event.rowId} />
+    </>
   );
 }
 

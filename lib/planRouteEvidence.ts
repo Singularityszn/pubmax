@@ -5,6 +5,11 @@ import { DAY_MS } from "@/lib/dayMs";
 const LONDON_TIME_ZONE = "Europe/London";
 export const OPENING_EVIDENCE_FRESH_DAYS = 30;
 
+export function openingHoursAreFresh(observedAt: string | null | undefined, now: number): boolean {
+  const age = observedAt ? now - Date.parse(observedAt) : NaN;
+  return age >= 0 && age <= OPENING_EVIDENCE_FRESH_DAYS * DAY_MS;
+}
+
 export type EvidenceSource = {
   label: string;
   url: string;
@@ -207,10 +212,7 @@ export function hasCurrentAttributableOpeningSchedule(
     || !/^https?:\/\//.test(source.url)
     || typeof source.observedAt !== "string"
   ) return false;
-  const observedAt = Date.parse(source.observedAt);
-  if (!Number.isFinite(observedAt)) return false;
-  const ageDays = (now - observedAt) / DAY_MS;
-  return ageDays >= 0 && ageDays <= OPENING_EVIDENCE_FRESH_DAYS;
+  return openingHoursAreFresh(source.observedAt, now);
 }
 
 export function assessOpeningSchedule(

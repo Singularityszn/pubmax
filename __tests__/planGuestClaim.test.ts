@@ -7,6 +7,7 @@ const auth = vi.hoisted(() => ({
 const database = vi.hoisted(() => ({
   configured: false,
   rpc: vi.fn(),
+  tables: {} as Record<string, Record<string, unknown>[]>,
 }));
 const isLimitedMock = vi.hoisted(() => vi.fn(async (...args: [
   localKey: string,
@@ -20,13 +21,30 @@ const isLimitedMock = vi.hoisted(() => vi.fn(async (...args: [
 }));
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/planInviteRsvpAccount.server", async (original) => (await import("./helpers/inviteRsvpAccount")).signedInPlanSaves(await original<typeof import("@/lib/planInviteRsvpAccount.server")>()));
 vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/lib/supabase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/supabase")>();
   return {
     ...actual,
     isSupabaseConfigured: () => database.configured,
-    requireSupabaseAdmin: () => ({ rpc: database.rpc }),
+    requireSupabaseAdmin: () => ({
+      rpc: database.rpc,
+      from: (table: string) => {
+        const filters: [string, unknown][] = [];
+        const query = {
+          select: () => query,
+          eq: (column: string, value: unknown) => (filters.push([column, value]), query),
+          is: (column: string, value: unknown) => (filters.push([column, value]), query),
+          maybeSingle: async () => ({
+            data: (database.tables[table] ?? []).find((row) =>
+              filters.every(([column, value]) => (row[column] ?? null) === value)) ?? null,
+            error: null,
+          }),
+        };
+        return query;
+      },
+    }),
   };
 });
 vi.mock("@/lib/pintDrops", async (importOriginal) => {
@@ -54,9 +72,10 @@ import {
   __listMemoryPlanMemberUserIds,
   __resetMemoryPlans,
   __setMemoryPlanOwnerUserId,
+  hashPlanMemberToken,
   memoryPlanStore,
 } from "@/lib/planStore";
-import { claimPlanMembership, linkPlanMemberUser } from "@/lib/planCrewIdentity";
+import { claimPlanMembership } from "@/lib/planCrewIdentity";
 import type { PlanState } from "@/lib/plan";
 
 const PLAN_URL = "http://localhost/api/plans";
@@ -133,6 +152,7 @@ beforeEach(() => {
   auth.userId = "11111111-1111-4111-8111-111111111111";
   database.configured = false;
   database.rpc.mockReset();
+  database.tables = {};
   isLimitedMock.mockReset().mockResolvedValue(false);
 });
 
@@ -339,9 +359,36 @@ describe("guest Plan account claim", () => {
     expect(secondMember).toBeDefined();
 
     expect(
-      await linkPlanMemberUser(guest.id, secondMember!.id, auth.userId),
-    ).toBe(false);
+      await claimPlanMembership(guest.id, secondMember!.id, auth.userId),
+    ).toBe("conflict");
     expect(__listMemoryPlanMemberUserIds(guest.id)).toHaveLength(1);
+  });
+
+  it("claims a Going seat on a Plan an open crawl now carries, from the Plan's own cookie", async () => {
+    const planId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const guestSeat = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+    database.configured = true;
+    database.tables = {
+      plans: [{ id: planId, social_owner_account_id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd" }],
+      plan_crew_members: [
+        { id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee", plan_id: planId, token_hash: hashPlanMemberToken("host-token") },
+        { id: guestSeat, plan_id: planId, token_hash: hashPlanMemberToken("guest-token") },
+      ],
+    };
+    database.rpc.mockResolvedValue({ data: "claimed", error: null });
+    auth.status = "verified";
+
+    const response = await claim(planId, `pubmax_plan_member_${planId}=guest-token`);
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ claimed: true, role: "guest" });
+    expect(database.rpc).toHaveBeenCalledWith("claim_plan_membership", {
+      p_plan_id: planId, p_member_id: guestSeat, p_user_id: auth.userId,
+    });
+
+    database.rpc.mockClear();
+    expect((await claim(planId, `pubmax_plan_member_${planId}=stranger-token`)).status).toBe(403);
+    expect(database.rpc).not.toHaveBeenCalled();
   });
 
   it("logs a durable claim failure before returning the retryable outcome", async () => {

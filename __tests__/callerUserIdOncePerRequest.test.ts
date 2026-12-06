@@ -27,15 +27,11 @@ import { POST as postCheckIn } from "@/app/api/check-ins/route";
 import { POST as postRoundAction } from "@/app/api/rounds/[code]/route";
 import { POST as postRound } from "@/app/api/rounds/route";
 import { POST as postSavedPub } from "@/app/api/saved-pubs/route";
-import {
-  __resetMemoryAdultSelfAssertions,
-  memoryAdultSelfAssertionStore,
-} from "@/lib/adultSelfAssertionStore";
 import { callerUserId } from "@/lib/authServer";
 import { __resetMemoryCheckIns } from "@/lib/checkInStore";
 import { __resetCommunityPrices } from "@/lib/communityPriceStore";
 import { __resetMemoryIdentityHandles } from "@/lib/identityHandleStore";
-import { __resetPintDrops } from "@/lib/pintDrops";
+import { __resetPintDrops, listVisiblePintDrops } from "@/lib/pintDrops";
 import {
   __resetMemoryPrivateIdentities,
   memoryPrivateIdentityStore,
@@ -101,7 +97,6 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
-  __resetMemoryAdultSelfAssertions();
   __resetMemoryCheckIns();
   __resetCommunityPrices();
   __resetMemoryIdentityHandles();
@@ -118,7 +113,6 @@ describe("one auth.getUser per Request", () => {
     authState.getUser.mockImplementation(async (token: string) =>
       verifiedUser(token === "token-save" ? "user-save" : "user-checkin"),
     );
-    await memoryAdultSelfAssertionStore.record("user-checkin");
 
     const checkIn = await postCheckIn(
       bearer(CHECK_INS, "token-checkin", { handle: "q2checkin", areaSlug: "shoreditch" }),
@@ -140,13 +134,12 @@ describe("one auth.getUser per Request", () => {
     expect(authState.getUser).toHaveBeenCalledWith("token-save");
   });
 
-  it("verifies a signed-in priced Round spend once", async () => {
+  it("verifies each request once when saving a private Round spend and explicitly sharing its price", async () => {
     authState.getUser.mockResolvedValue(verifiedUser("user-round"));
     await expect(
       memoryPrivateIdentityStore.completeOnboarding({
         userId: "user-round",
         handle: "q2round",
-        dateOfBirth: "1990-01-01",
       }),
     ).resolves.toMatchObject({ ok: true });
     const created = await postRound(
@@ -179,9 +172,21 @@ describe("one auth.getUser per Request", () => {
       ctx,
     );
     expect(spend.status).toBe(200);
-    expect(
-      ((await spend.json()) as RoundState).spends[0]?.items[0],
-    ).toMatchObject({ promotionStatus: "promoted" });
+    const diary = ((await spend.json()) as RoundState).spends[0]!;
+    expect(diary.items[0]).toMatchObject({ promotionStatus: "diary_only" });
+    expect(listVisiblePintDrops(pubId)).toHaveLength(0);
+    expect(authState.getUser).toHaveBeenCalledTimes(1);
+    expect(authState.getUser).toHaveBeenCalledWith("token-round");
+
+    authState.getUser.mockClear();
+    const shared = await postRoundAction(
+      bearer(roundUrl, "token-round", {
+        action: "sharePrice", handle: "q2round", spendId: diary.id, lineIndex: 0, measure: "pint",
+      }),
+      ctx,
+    );
+    expect(shared.status).toBe(200);
+    expect(listVisiblePintDrops(pubId)).toMatchObject([{ drink: "Guinness", priceGbp: 6.2 }]);
     expect(authState.getUser).toHaveBeenCalledTimes(1);
     expect(authState.getUser).toHaveBeenCalledWith("token-round");
   });

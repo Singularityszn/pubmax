@@ -36,7 +36,7 @@ export function SocialViewerState({
   if (phase === "signed-out") {
     return (
       <p className="socialIdentityInvite">
-        {inviteMessage} <Link href={SOCIAL_SIGN_IN_HREF}>Sign in</Link>
+        {inviteMessage} <Link<string> href={SOCIAL_SIGN_IN_HREF}>Sign in</Link>
       </p>
     );
   }

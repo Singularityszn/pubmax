@@ -118,7 +118,7 @@ describe("the handle and password sign-in form", () => {
     await openForm();
     await signIn("karan", "Pubmaxx1!");
 
-    expect(setSession).toHaveBeenCalledExactlyOnceWith({ access_token: "a", refresh_token: "r" });
+    await vi.waitFor(() => expect(setSession).toHaveBeenCalledExactlyOnceWith({ access_token: "a", refresh_token: "r" }));
     expect(field("username")?.value).toBe("karan");
     expect(field("password")?.value).toBe("Pubmaxx1!");
   });

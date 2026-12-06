@@ -1,3 +1,4 @@
+import type { MenuPrice } from "@/lib/menuCheck";
 import type { PintDropRating } from "@/lib/pintDropRating";
 // InstaPint feed model — a pure, testable normalizer + cursor pagination over
 // the public Pint Drops API. The /feed page fetches `/api/pint-drops`, maps each
@@ -22,6 +23,8 @@ import { statedDrinkMeasure, type DrinkMeasure } from "@/lib/drinkMeasure";
 // so this module has no server coupling — the fields are exactly the public
 // InstaPint payload documented on the route.
 export type PintDropDTO = {
+  verifiedContributor?: true;
+  menuPrices?: MenuPrice[];
   id: string;
   handle: string;
   priceGbp: number | null;
@@ -70,6 +73,8 @@ export type OptimisticSpillState = {
 type FeedItemType = "pint_drop" | "crawl_story" | "cheap_pint" | "check_in";
 
 export type FeedItem = {
+  verifiedContributor?: true;
+  menuPriceCount?: number;
   type: FeedItemType;
   id: string;
   createdAt: string;
@@ -164,6 +169,8 @@ export function normalizePintDrop(dto: PintDropDTO): FeedItem {
       : buildVenueMapUrl(dto.venueId);
   const item: FeedItem = {
     type: "pint_drop",
+    ...(dto.verifiedContributor === true ? { verifiedContributor: true } : {}),
+    ...(dto.menuPrices?.length ? { menuPriceCount: dto.menuPrices.length } : {}),
     id: dto.id,
     createdAt: dto.createdAt,
     handle: dto.handle,
@@ -379,6 +386,8 @@ export function applyFeedFilter(
 // tile leads with its hero image; a `receipt` tile is a mini typographic card
 // for a text-only drop, so the grid is never a gap. Both link to /p/[id].
 export type BarTabTile = {
+  verifiedContributor?: true;
+  menuPriceCount?: number;
   id: string;
   kind: "photo" | "receipt";
   photoUrl: string | null;
@@ -412,6 +421,7 @@ export function buildBarTab(items: FeedItem[]): BarTab {
     const photoUrl = item.photoUrls[0] ?? null;
     return {
       id: item.id,
+      ...(item.menuPriceCount ? { menuPriceCount: item.menuPriceCount } : {}),
       kind: photoUrl ? "photo" : "receipt",
       photoUrl,
       priceGbp: item.priceGbp,
@@ -419,6 +429,7 @@ export function buildBarTab(items: FeedItem[]): BarTab {
       measureLabel: item.measureLabel,
       drink: item.drink,
       handle: item.handle,
+      ...(item.verifiedContributor ? { verifiedContributor: true } : {}),
       note: item.caption,
       createdAt: item.createdAt,
     };

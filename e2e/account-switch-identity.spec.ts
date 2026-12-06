@@ -35,7 +35,7 @@ for (const width of [390, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       const stub = await installAuthDoubles(page);
       await seedSignedIn(page, "A");
-      await page.goto("/today");
+      await page.goto("/nearby");
       await expect.poll(async () => (await readDeviceIdentity(page)).handle).toBe(ACCOUNTS.A.handle);
       await stub.signedInAs("B");
       stub.setServerHandle(null);
@@ -116,17 +116,12 @@ async function openSwitcher(page: Page): Promise<void> {
 
 
 
-function youLink(page: Page) {
-  // A Next transition can retain the outgoing layout briefly. Read current
-  // visible navigation, not the first link in that transient tree.
-  return page
-    .locator('nav[aria-label="Primary"]:visible')
-    .getByRole("link", { name: "You", exact: true })
-    .last();
+async function youLink(page: Page) {
+  return page.locator(".nearbyHeader").getByRole("link", { name: "You", exact: true });
 }
 
 async function expectYouDestination(page: Page, handle: string): Promise<void> {
-  await youLink(page).click();
+  await (await youLink(page)).click();
   await expect(page).toHaveURL(new RegExp(`/u/${handle}$`));
 }
 
@@ -141,7 +136,7 @@ test.describe("account switch on one device", () => {
     const stub = await installAuthDoubles(page, { realResumeCookie: true });
     await seedSignedIn(page, "A");
 
-    await page.goto("/today");
+    await page.goto("/nearby");
     await expectStreamedPageSettled(page);
     await expect
       .poll(async () => (await readDeviceIdentity(page)).handle, { timeout: 10_000 })
@@ -158,7 +153,7 @@ test.describe("account switch on one device", () => {
     // The founder's flow: sign out, then sign up as a second account in the
     // same browser. A's device artifacts must not survive B's arrival.
     await stub.signedInAs("B");
-    await page.goto("/today");
+    await page.goto("/nearby");
     await page.waitForLoadState("domcontentloaded");
     await expectStreamedPageSettled(page);
 
@@ -168,21 +163,11 @@ test.describe("account switch on one device", () => {
     await expectYouDestination(page, ACCOUNTS.B.handle);
     await page.screenshot({ path: `${SHOTS}/3-switched-to-b.png` });
 
-    // Every surface that NAMES the viewer, not only the ones that route them.
-    // The Today greeting read the device handle straight from storage and kept
-    // saying "Good afternoon, karan" over the second account's whole visit.
-    await page.goto("/today");
+    // The account surface must name B, not the previous account.
+    await page.goto("/nearby");
     await expectStreamedPageSettled(page);
-    // `.first()`: the outgoing tree can still be mounted for a beat after a
-    // navigation, and this assertion is about the WORDS in the greeting.
-    await expect(page.getByTestId("today-greeting").first()).toBeVisible();
-    // A word boundary, because "karansznx" contains "karan": the point is that
-    // the greeting names B, not that the letters never appear.
-    await expect
-      .poll(async () => page.getByTestId("today-greeting").first().innerText(), {
-        timeout: 10_000,
-      })
-      .not.toMatch(new RegExp(`\\b${ACCOUNTS.A.handle}\\b`));
+    const you = await youLink(page);
+    await expect(you).toHaveAttribute("href", `/u/${ACCOUNTS.B.handle}`);
 
     // B's durable resume cookie replaced A's.
     await expect
@@ -197,7 +182,7 @@ test.describe("account switch on one device", () => {
   }) => {
     const stub = await installAuthDoubles(page);
     await seedSignedIn(page, "A");
-    await page.goto("/today");
+    await page.goto("/nearby");
     await expectStreamedPageSettled(page);
     await expect
       .poll(async () => (await readDeviceIdentity(page)).handle, { timeout: 10_000 })
@@ -208,14 +193,21 @@ test.describe("account switch on one device", () => {
     // silently skipped.
     await stub.signedInAs("B");
     stub.setServerHandle(null);
-    await page.goto("/today");
+    await page.goto("/nearby");
     await page.waitForLoadState("domcontentloaded");
     await expectStreamedPageSettled(page);
 
     await expect
       .poll(async () => (await readDeviceIdentity(page)).handle, { timeout: 10_000 })
       .toBeNull();
-    await expect(youLink(page)).toHaveAttribute("href", "/u/you");
+    const avatar = page.locator(".nearbyHeader").getByRole("link", { name: "You", exact: true, includeHidden: true });
+    await expect(avatar).toHaveAttribute("href", "/u/you");
+    await page.goto("/today");
+    const claim = page.getByRole("heading", { name: "Create your handle" })
+      .or(page.getByRole("dialog", { name: "Let's get you in", exact: true }));
+    await expect(claim.first()).toBeVisible();
+    await expect(page.getByText(`@${ACCOUNTS.A.handle}`, { exact: true })).toHaveCount(0);
+    await expect(page.getByText(ACCOUNTS.A.name, { exact: true })).toHaveCount(0);
     await page.screenshot({ path: `${SHOTS}/5-unclaimed-b.png` });
   });
 });
@@ -228,11 +220,7 @@ test.describe("account switch on a desktop viewport", () => {
     const stub = await installAuthDoubles(page, { realResumeCookie: true });
     await seedSignedIn(page, "A");
 
-    // /social rather than /today: a Today card holds `opacity` below 1 while its
-    // reveal animation runs, which makes that card a stacking context painting
-    // over the nav popover. That is a real defect on /today and its own repair;
-    // it is not the identity contract this spec is about.
-    await page.goto("/social");
+    await page.goto("/nearby");
     await page.waitForLoadState("domcontentloaded");
     await expectStreamedPageSettled(page);
     // The canonical read lands and owns the device handle.
@@ -268,14 +256,14 @@ test.describe("account switch on a desktop viewport", () => {
   test("the desktop account menu follows the live session", async ({ page }) => {
     const stub = await installAuthDoubles(page);
     await seedSignedIn(page, "A");
-    await page.goto("/today");
+    await page.goto("/nearby");
     await expectStreamedPageSettled(page);
     await expect
       .poll(async () => (await readDeviceIdentity(page)).handle, { timeout: 10_000 })
       .toBe(ACCOUNTS.A.handle);
 
     await stub.signedInAs("B");
-    await page.goto("/today");
+    await page.goto("/nearby");
     await page.waitForLoadState("domcontentloaded");
     await expectStreamedPageSettled(page);
 
@@ -314,7 +302,7 @@ test.describe("switching between two accounts on one device", () => {
     page,
   }) => {
     const stub = await installAuthDoubles(page);
-    await seedBothAccounts(page, stub, "/social");
+    await seedBothAccounts(page, stub, "/nearby");
 
     const remembered = await readDeviceAccounts(page);
     expect(remembered.map((row) => row.handle).sort()).toEqual([
@@ -341,7 +329,7 @@ test.describe("switching between two accounts on one device", () => {
   }) => {
     // Asserts the durable resume cookie, so it takes the real route.
     const stub = await installAuthDoubles(page, { realResumeCookie: true });
-    await seedBothAccounts(page, stub, "/social");
+    await seedBothAccounts(page, stub, "/nearby");
 
     await openAccountMenu(page);
     await openSwitcher(page);
@@ -400,7 +388,7 @@ test.describe("switching between two accounts on one device", () => {
     // load, so the stub is told who owns the device now; without that the next
     // navigation would sign B straight back in and prove nothing.
     await stub.signedInAs("A");
-    await page.goto("/social");
+    await page.goto("/nearby");
     await page.waitForLoadState("domcontentloaded");
     await expectStreamedPageSettled(page);
     await expect
@@ -419,7 +407,7 @@ test.describe("switching between two accounts on one device", () => {
     page,
   }) => {
     const stub = await installAuthDoubles(page);
-    await seedBothAccounts(page, stub, "/social");
+    await seedBothAccounts(page, stub, "/nearby");
 
     // A's stored refresh token is dead, which GoTrue answers as a 4xx. The token
     // is retired and the row stays: "we cannot let you back in silently" is a
@@ -470,7 +458,7 @@ test.describe("switching between two accounts on one device", () => {
   }) => {
     // Asserts the durable resume cookie, so it takes the real route.
     const stub = await installAuthDoubles(page, { realResumeCookie: true });
-    await seedBothAccounts(page, stub, "/social");
+    await seedBothAccounts(page, stub, "/nearby");
 
     await openAccountMenu(page);
     await page
@@ -499,7 +487,7 @@ test.describe("switching between two accounts on one device", () => {
   test("signing out of all accounts empties the device", async ({ page }) => {
     // Asserts the durable resume cookie, so it takes the real route.
     const stub = await installAuthDoubles(page, { realResumeCookie: true });
-    await seedBothAccounts(page, stub, "/social");
+    await seedBothAccounts(page, stub, "/nearby");
     await stub.signedInAs(null);
 
     await openAccountMenu(page);
@@ -520,7 +508,7 @@ test.describe("switching between two accounts on one device", () => {
 
   test("Add account opens the ordinary sign-in page with its form", async ({ page }) => {
     const stub = await installAuthDoubles(page);
-    await seedBothAccounts(page, stub, "/social");
+    await seedBothAccounts(page, stub, "/nearby");
 
     await openAccountMenu(page);
     await openSwitcher(page);
@@ -541,7 +529,7 @@ test.describe("switching accounts on a phone", () => {
   // carries the same controls. File-level `test.use` already sets 390px.
   test("the signed-in card on /login is the same switcher", async ({ page }) => {
     const stub = await installAuthDoubles(page);
-    await seedBothAccounts(page, stub, "/today");
+    await seedBothAccounts(page, stub, "/nearby");
 
     await page.goto("/login");
     await expect(page.getByRole("heading", { name: "You are signed in" })).toBeVisible();
@@ -576,7 +564,7 @@ test.describe("switching accounts on a phone", () => {
   test("the way out is scoped on a phone too", async ({ page }) => {
     // Asserts the durable resume cookie, so it takes the real route.
     const stub = await installAuthDoubles(page, { realResumeCookie: true });
-    await seedBothAccounts(page, stub, "/today");
+    await seedBothAccounts(page, stub, "/nearby");
     await page.goto("/login");
 
     await expect(

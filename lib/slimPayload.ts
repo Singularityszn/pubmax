@@ -21,7 +21,7 @@ export function withCurrentListing(value: unknown, now: number): unknown {
   return {
     ...out,
     cheapestPrice: null,
-    oldListedPrice: { priceGbp: row.cheapestPrice, observedAt: row.priceObservedAt, publisher: source || null },
+    oldListedPrice: { priceGbp: row.cheapestPrice, observedAt: row.priceObservedAt, publisher: source || null, ...(typeof row.cheapestPint === "string" && { drinkLabel: row.cheapestPint }), ...(typeof row.measure === "string" && { measure: row.measure }) },
   };
 }
 
@@ -41,7 +41,7 @@ export function rowsFromSlimPayload(value: unknown, now: number | null = Date.no
   const current = (row: unknown) => (now === null ? row : withCurrentListing(row, now));
   if (Array.isArray(value)) return value.map(current);
   if (typeof value !== "object" || value === null) return null;
-  const metadata = value as { rows?: unknown; ft?: unknown; fu?: unknown };
+  const metadata = value as { rows?: unknown; ft?: unknown; fu?: unknown; et?: unknown };
   const rows = metadata.rows;
   if (!Array.isArray(rows)) return null;
   const recordedIds = recordedPintVenueIdsFromSlimPayload(value);

@@ -206,14 +206,14 @@ describe("the card", () => {
     poolSize: 12,
   };
 
-  it("says it is random, and prints the price with its source and day, the walk and the line", () => {
+  it("prints the random price, walk and heritage line without price attribution", () => {
     const html = renderToStaticMarkup(
       <PintRouletteCard pick={pick} origin={{ lat: 0, lng: 0, fromReader: true }} cap={5} onSpinAgain={() => {}} />,
     );
     expect(html).toContain("Picked at random from one of 12 pubs with a listed pint at £5.00 or less within 15 minutes&#x27; walk.");
     expect(html).toContain("The Harp");
     expect(html).toContain("£4.80");
-    expect(html).toContain("On record · Pint Prices · read 2 Oct");
+    expect(html).not.toContain("On record · Pint Prices · read 2 Oct");
     expect(html).toContain("7 min walk");
     expect(html).toContain("Grade II listed.");
     expect(html).toContain("Spin again");

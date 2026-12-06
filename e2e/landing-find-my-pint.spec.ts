@@ -39,11 +39,11 @@ async function openLanding(page: Page, viewport: { width: number; height: number
     window.localStorage.setItem("pubmax-tour-v1-done", "1");
     window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
   });
-  const response = await page.goto("/");
+  const response = await page.goto("/?home=1");
   expect(response?.status()).toBe(200);
   await expect(
     page.getByRole("heading", {
-      name: "Plan the night. See the pint prices.",
+      name: "Find your next pub",
       exact: true,
     }),
   ).toBeVisible();
@@ -71,7 +71,7 @@ for (const signedIn of [false, true]) {
   test(`Plan entry works ${signedIn ? "signed in" : "signed out"}`, async ({ page }) => {
     await installAuthDoubles(page);
     if (signedIn) await seedSignedIn(page, "A");
-    await page.goto("/");
+    await page.goto("/?home=1");
 
     const primary = page.locator(".lpHero [data-primary-action] a");
     const destination = "/plan";
@@ -155,7 +155,7 @@ test.describe("landing hierarchy", () => {
           },
         });
       });
-      await page.goto("/");
+      await page.goto("/?home=1");
 
       const near = page.locator(".lpHero .screenSecondary").getByRole("link", { name: LANDING_NEAR_NAME });
       await expect(near).toHaveAttribute("href", LANDING_NEAR_HREF);
@@ -171,29 +171,20 @@ test.describe("landing hierarchy", () => {
     });
   }
 
-  // The first answer says what it is worth in pounds (nearSavingLine,
-  // lib/nearMeAnswer.ts): against the nearest pub with a listed price, with
-  // that pub's own price and its publisher and read day, so the sum and its
-  // source can be checked. A reader who already
-  // allowed location gets it on the landing card with no tap, and /near
-  // prints the same line. Soho has a dearer doorstep pub in the shipped data.
-  test("an allowed location answers with the saving in pounds, on the card and on /near", async ({ page, context }) => {
+  // The comparison and its price evidence follow a deliberate location request.
+  test("shows a nearby saving after the visitor asks for nearby pints", async ({ page, context }) => {
     await context.grantPermissions(["geolocation"]);
     await context.setGeolocation({ latitude: 51.5136, longitude: -0.134 });
     await openLanding(page, { width: 390, height: 844 });
+    await page.getByRole("link", { name: LANDING_NEAR_NAME }).click();
 
     const saving = /^.+ is £\d+\.\d{2} a pint less than .+, the nearest pub with a listed price \(£\d+\.\d{2}, (right here|\d+\.\d km)\)\.$/;
-    await expect(page.getByTestId("landing-saving-line")).toHaveText(saving, { timeout: 20_000 });
-    // The doorstep pub's price carries its own publisher and read day, or
-    // says why it cannot, like every printed price.
-    await expect(page.getByTestId("landing-saving-source")).toHaveText(
-      /^.+: (Listed by .+|Publisher could not be checked|Publisher not recorded)(, source read .+|, read day not recorded)\.$/,
-      { timeout: 20_000 },
-    );
-
-    await page.goto("/near?locate=1");
     await expect(page.getByTestId("near-saving-line")).toHaveText(saving, { timeout: 20_000 });
-    await expect(page.getByTestId("near-saving-source")).toHaveText(/^.+: On record · (?!Checking).+$/, { timeout: 20_000 });
+    await expect(page.getByTestId("near-saving-source")).toHaveCount(0);
+
+    await page.goBack();
+    await expect(page.getByTestId("landing-saving-line")).toHaveText(saving);
+    await expect(page.getByTestId("landing-saving-source")).toHaveCount(0);
   });
 
   test("shows a sourced pub card and keeps the map door separate", async ({ page }) => {
@@ -202,10 +193,9 @@ test.describe("landing hierarchy", () => {
     await expect(card).toBeVisible();
     await expect(card.locator(".lpPubName a")).toHaveAttribute("href", /\/map\?sel=/);
     await expect(card.locator(".priceBadge").first()).toContainText(/£\d+\.\d\d/);
-    await expect(card.locator(".lpPubSource")).toContainText(/source read \d+ \w+ \d{4}\./);
-    await expect(card.locator(".lpStanding")).toContainText("Listed");
-    await expect(card.locator(".lpPubThen")).toContainText(/£\d+\.\d\d in \w+ \d{4}\./);
-    await expect(card.locator(".lpPubThenSource a")).toHaveAttribute("href", /^https?:\/\//);
+    await expect(card.locator(".lpPubSource")).toHaveCount(0);
+    await expect(card.locator(".lpStanding")).toHaveCount(0);
+    await expect(card.getByText("Earlier prices", { exact: true })).toHaveCount(0);
 
     const mapLink = page.locator(".lpHero .screenSecondary a").first();
     await expect(mapLink).toHaveText(LANDING_MAP_NAME);
@@ -318,10 +308,11 @@ test.describe("landing hierarchy", () => {
     });
   }
 
-  test("reads heading, line, primary, quiet row and pub card at 390px", async ({ page }) => {
+  test("reads heading, primary, quiet row and pub card at 390px", async ({ page }) => {
     await openLanding(page, { width: 390, height: 844 });
+    await expect(page.locator(".lpHero .screenLede")).toHaveCount(0);
     const tops = await page.evaluate(() =>
-      ["#hero-title", ".lpHero .screenLede", ".lpHero [data-primary-action]", ".lpHero .screenSecondary", ".lpHero .lpPubCard"].map(
+      ["#hero-title", ".lpHero [data-primary-action]", ".lpHero .screenSecondary", ".lpHero .lpPubCard"].map(
         (selector) => document.querySelector(selector)?.getBoundingClientRect().top ?? Number.NaN,
       ),
     );
@@ -340,7 +331,6 @@ async function prepareClearanceLanding(page: Page, theme: "light" | "dark", with
     id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
     ownerId: ACCOUNTS.A.id,
     name: "Ripley",
-    adultAttestedAt: now,
     muted: false,
     hidden: false,
     proposalPreferences: {},
@@ -350,7 +340,7 @@ async function prepareClearanceLanding(page: Page, theme: "light" | "dark", with
   };
   if (withPal) {
     await installAuthDoubles(page);
-    await page.route("**/api/pub-pal", (route) => route.fulfill({ json: { pal, adultOnFile: true } }));
+    await page.route("**/api/pub-pal", (route) => route.fulfill({ json: { pal } }));
     await page.route("**/api/pub-pal/memories", (route) => route.fulfill({ json: { memories: [] } }));
   }
   await page.addInitScript(({ theme, withPal, pal }) => {
@@ -407,7 +397,7 @@ for (const textSize of [16, 32]) {
 test(`homepage quiet actions remain clickable on a narrow phone with ${textSize}px text`, async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await prepareClearanceLanding(page, "dark", false);
-  await page.goto("/");
+  await page.goto("/?home=1");
   await expect(page.locator(".lpHero [data-primary-action]").getByRole("link", { name: LANDING_PRIMARY_NAME })).toBeVisible();
   await expect(page.getByRole("button", { name: "Create", exact: true })).toHaveCount(0);
   await page.evaluate((size) => { document.documentElement.style.fontSize = `${size}px`; }, textSize);
@@ -438,7 +428,7 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
       test(`homepage action clears floating controls at ${viewport.width}px, ${theme}, ${withPal ? "saved Pal" : "no saved Pal"}`, async ({ page }) => {
         await page.setViewportSize(withPal ? { width: 1440, height: 900 } : viewport);
         await prepareClearanceLanding(page, theme, withPal);
-        await page.goto("/");
+        await page.goto("/?home=1");
         if (withPal) {
           await expect(page.getByRole("link", { name: "Summon Ripley, your Pub Pal", exact: true })).toBeVisible();
           await page.setViewportSize(viewport);
@@ -465,7 +455,7 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
 test("desktop homepage retains the saved Pal shortcut beside the primary action", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await prepareClearanceLanding(page, "dark", true);
-  await page.goto("/");
+  await page.goto("/?home=1");
   const primary = page.locator(".lpHero [data-primary-action]").getByRole("link", { name: LANDING_PRIMARY_NAME });
   const summon = page.getByRole("link", { name: "Summon Ripley, your Pub Pal", exact: true });
   await expect(primary).toBeVisible();
@@ -483,7 +473,7 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width: 1440, height: 900 });
     await prepareClearanceLanding(page, "dark", true);
-    await page.goto("/");
+    await page.goto("/?home=1");
     await expect(page.getByRole("link", { name: "Summon Ripley, your Pub Pal", exact: true })).toBeVisible();
     await page.setViewportSize(viewport);
 
@@ -498,9 +488,10 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
       .toBeCloseTo(normalFontSize * 2, 1);
 
     // Larger text may move the action below the first screen. It must remain
-    // reachable and readable when the reader scrolls to it.
-    await primary.evaluate((link) => link.scrollIntoView({ block: "center", behavior: "instant" }));
+    // reachable and readable when the reader scrolls away and back to it.
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    await primary.evaluate((link) => link.scrollIntoView({ block: "center", behavior: "instant" }));
     await expect(page.locator(".createFabRoot")).toHaveCount(0);
     await expectLandingPrimaryClear(page, viewport);
 

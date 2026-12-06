@@ -1,6 +1,5 @@
 import { comparableVenuePint, type ComparablePintVenue } from "@/lib/comparableVenuePint";
 import { haversineKm } from "@/lib/haversine";
-import { nearPriceTrustLabel } from "@/lib/nearPriceTrust";
 import { WALK_KMH } from "@/lib/routeLegs";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import type { VenueKind } from "@/lib/venues";
@@ -14,10 +13,8 @@ import { walkMinutesFromKm } from "@/lib/walkMinutes";
 //
 // THREE RULES ride with it.
 //
-// 1. A TARGET IS A PRICED PUB, AND ITS LABEL IS ITS OWN ROW'S. The bar is the
-//    one /near uses (a public pub with a finite listed price), and the source
-//    line is the /near card's own words (`nearPriceTrustLabel`), read off the
-//    slim index's `priceSource` and `priceObservedAt`. No price is made here.
+// 1. A TARGET IS A PRICED PUB. `comparableVenuePint` qualifies the
+//    recorded pint price. No price is made here.
 // 2. NOTHING LEAVES THE PHONE. These functions take a point and return a
 //    point's answer. The page reads the slim index, which is the same public
 //    file for every reader, so no request ever carries where somebody stands.
@@ -41,9 +38,9 @@ const MAX_COMPASS_TARGETS = 8;
  * wide on purpose: a phone compass wanders by ten degrees or more indoors, and
  * a needle that never settles never says yes.
  */
-export const ALIGNED_ENTER_DEGREES = 12;
+const ALIGNED_ENTER_DEGREES = 12;
 /** The needle leaves the aligned state only past this, so it does not flicker. */
-export const ALIGNED_LEAVE_DEGREES = 20;
+const ALIGNED_LEAVE_DEGREES = 20;
 
 /** The minimal venue shape the compass needs. `SlimVenue` satisfies it. */
 export type CompassVenue = ComparablePintVenue & {
@@ -68,8 +65,6 @@ export type CompassTarget = {
   lng: number;
   /** Always finite and positive: a target exists only for a priced pub. */
   price: number;
-  /** The /near card's own source line for this row. */
-  priceLabel: string;
   distanceKm: number;
   walkMinutes: number;
   /** Degrees clockwise from true north, from the origin to the pub. */
@@ -84,13 +79,13 @@ export type CompassAnswer = {
 };
 
 /** The radius a walk of this many minutes covers, at the shared pace. */
-export function walkRadiusKm(minutes: number): number {
+function walkRadiusKm(minutes: number): number {
   if (!Number.isFinite(minutes) || minutes <= 0) return 0;
   return (minutes / 60) * WALK_KMH;
 }
 
 /** Any angle as degrees in [0, 360). */
-export function normaliseDegrees(degrees: number): number {
+function normaliseDegrees(degrees: number): number {
   if (!Number.isFinite(degrees)) return 0;
   const turned = degrees % 360;
   return turned < 0 ? turned + 360 : turned + 0;
@@ -104,7 +99,7 @@ const toDegrees = (radians: number) => (radians * 180) / Math.PI;
  * clockwise from true north. At walking distance it is the straight line a
  * person would point along.
  */
-export function bearingDegrees(from: CompassPoint, to: CompassPoint): number {
+function bearingDegrees(from: CompassPoint, to: CompassPoint): number {
   const lat1 = toRadians(from.lat);
   const lat2 = toRadians(to.lat);
   const dLng = toRadians(to.lng - from.lng);
@@ -116,7 +111,7 @@ export function bearingDegrees(from: CompassPoint, to: CompassPoint): number {
 }
 
 /** Straight-line kilometres between two points. */
-export function distanceKm(from: CompassPoint, to: CompassPoint): number {
+function distanceKm(from: CompassPoint, to: CompassPoint): number {
   return haversineKm([from.lng, from.lat], [to.lng, to.lat]);
 }
 
@@ -133,7 +128,7 @@ export function relativeBearing(bearing: number, heading: number): number {
  * Whether the needle counts as lined up, with a gap between the way in and the
  * way out so a wobbling hand does not flick the state on and off.
  */
-export function isAligned(relative: number, wasAligned: boolean): boolean {
+function isAligned(relative: number, wasAligned: boolean): boolean {
   const off = Math.abs(relative);
   return wasAligned ? off <= ALIGNED_LEAVE_DEGREES : off <= ALIGNED_ENTER_DEGREES;
 }
@@ -180,7 +175,7 @@ const COMPASS_POINTS = [
 ] as const;
 
 /** The eight-wind name for a bearing, for a phone with no compass. */
-export function compassPointName(bearing: number): (typeof COMPASS_POINTS)[number] {
+function compassPointName(bearing: number): (typeof COMPASS_POINTS)[number] {
   const index = Math.round(normaliseDegrees(bearing) / 45) % COMPASS_POINTS.length;
   return COMPASS_POINTS[index] ?? "north";
 }
@@ -238,14 +233,6 @@ function qualifies(venue: CompassVenue): boolean {
   );
 }
 
-/** The /near card's source line for this pub's cheapest listed price. */
-export function compassPriceLabel(venue: Pick<CompassVenue, "priceSource" | "priceObservedAt">): string {
-  const source = venue.priceSource?.trim() || null;
-  return source
-    ? nearPriceTrustLabel("named", source, venue.priceObservedAt ?? null)
-    : nearPriceTrustLabel("unrecorded", null, venue.priceObservedAt ?? null);
-}
-
 function targetsWithin(
   origin: CompassPoint,
   venues: readonly CompassVenue[],
@@ -264,7 +251,6 @@ function targetsWithin(
       lat: venue.lat,
       lng: venue.lng,
       price: priceOf(venue) as number,
-      priceLabel: compassPriceLabel(venue),
       distanceKm: km,
       walkMinutes: walkMinutesFromKm(km),
       bearing: bearingDegrees(origin, venue),

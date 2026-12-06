@@ -8,7 +8,6 @@ import { useContributionGate } from "@/components/identity/ContributionGateDialo
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
 import { trackEvent } from "@/lib/analytics";
 import {
-  formatPriceDay,
   validateCommunityPrice,
 } from "@/lib/communityPrice";
 import {
@@ -20,7 +19,7 @@ import {
 import {
   PHOTO_ACCEPT,
   RECEIPT_PHOTO_ACTION,
-  RECEIPT_REQUIRED_LINE,
+  OPTIONAL_BILL_LINE,
   photoRefusal,
 } from "@/lib/pintDropReceipt";
 import { formatPrice } from "@/lib/venues";
@@ -80,15 +79,13 @@ export default function LondonFoodPlaceSheet({
       </div>
 
       <p className="londonRestaurantLead" data-food-place-standing={standing.kind}>
-        {standing.kind === "agreed"
-          ? `Coke Zero or Diet Coke: ${formatPrice(standing.priceGbp)}. ${standing.corroborations} drinkers agree, latest ${formatPriceDay(standing.submittedAt)}.`
-          : standing.kind === "logged-once"
-            ? `Coke Zero or Diet Coke: ${formatPrice(standing.priceGbp)}, logged once ${formatPriceDay(standing.submittedAt)}. A second drinker can confirm it.`
-            : readStatus === "degraded"
-              ? "We could not check the prices logged here just now."
-              : readStatus === "ready"
-                ? "Nobody has logged a Coke Zero or Diet Coke price here yet."
-                : "Checking the prices logged here."}
+        {standing.kind === "agreed" || standing.kind === "logged-once"
+          ? `Coke Zero or Diet Coke: ${formatPrice(standing.priceGbp)}.`
+          : readStatus === "degraded"
+            ? "Prices are unavailable just now."
+            : readStatus === "ready"
+              ? "Nobody has logged a Coke Zero or Diet Coke price here yet."
+              : "Loading…"}
       </p>
 
       <FoodPlacePriceLog
@@ -103,8 +100,7 @@ export default function LondonFoodPlaceSheet({
         <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
           OpenStreetMap contributors
         </a>
-        , ODbL. McDonald&rsquo;s publishes no prices for its restaurants, so every
-        figure here is one somebody paid. <DataCreditsLink />
+        , ODbL. <DataCreditsLink />
       </p>
     </div>
   );
@@ -165,10 +161,6 @@ function FoodPlacePriceLog({
 
   async function logPrice() {
     if (!validation.ok) return;
-    if (!receipt) {
-      setError(RECEIPT_REQUIRED_LINE);
-      return;
-    }
     if (logInFlight.current) return;
     logInFlight.current = true;
     setError(null);
@@ -244,7 +236,7 @@ function FoodPlacePriceLog({
           type="button"
           className="vpsubLog"
           onClick={() => void logPrice()}
-          disabled={submitting || !validation.ok || !receipt}
+          disabled={submitting || !validation.ok}
         >
           {submitting ? "Logging…" : "Log it"}
         </button>
@@ -269,7 +261,7 @@ function FoodPlacePriceLog({
           {receipt ? "Change the bill" : RECEIPT_PHOTO_ACTION}
         </button>
       </div>
-      {receipt ? null : <p className="vpsubPhotoWhy">{RECEIPT_REQUIRED_LINE}</p>}
+      {receipt ? null : <p className="vpsubPhotoWhy">{OPTIONAL_BILL_LINE}</p>}
 
       {visibleError ? (
         <p id={`foodPlaceLogError-${place.id}`} className="vpsubError" role="alert">
@@ -281,14 +273,11 @@ function FoodPlacePriceLog({
         <p className="vpsubStamp" role="status">
           <Check size={14} aria-hidden="true" className="vpsubStampTick" />
           <strong className="vpsubStampPrice">{formatPrice(loggedPrice)}</strong>
-          <span className="vpsubStampMeta">Logged. A second drinker can confirm it.</span>
+          <span className="vpsubStampMeta">Logged.</span>
         </p>
       ) : (
         <p className="vpsubNote">
-          Your price shows here straight away, dated and under your public handle,
-          and on the Lucia 🐐 list as one report until a second drinker logs a
-          similar price. It never reaches a pub&rsquo;s price, a pin or the Pint
-          Index.
+          Add a Coke Zero or Diet Coke price for this McDonald&rsquo;s.
         </p>
       )}
       {contributionGateDialog}

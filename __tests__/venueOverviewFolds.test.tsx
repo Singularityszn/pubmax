@@ -2,7 +2,7 @@
 
 import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import VenueOverviewTab from "@/components/map/inspector/VenueOverviewTab";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
@@ -202,4 +202,32 @@ describe("the rendered Overview", () => {
     // The tonight fold follows the price fold directly: no block sits between.
     expect(host.querySelector("#venueFold-price")?.nextElementSibling?.id).toBe("venueFold-tonight");
   });
+});
+
+
+it.each(["contributor", "sourced", "listed", "baseline"] as const)("prints the %s summary the same whatever its age", (lane) => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-10-20T12:00:00Z"));
+  try {
+    const classes: (string | undefined)[] = [];
+    for (const observedAt of ["2026-10-19", ""]) {
+      const input = props();
+      Object.assign(input.venue, { cheapestPrice: 4.7, cheapestPint: "Guinness", prices: [], priceSource: "Evidence publisher", priceObservedAt: observedAt });
+      if (lane === "contributor") {
+        input.latestContributorPrice = 4.7;
+        input.venue.latestContributorAt = observedAt;
+      } else if (lane === "sourced") {
+        Object.assign(input.venue, { sourcedPrice: { provenance: "sourced", sourceLabel: "Evidence publisher", sourceUrl: "https://example.com/price", observedAt } });
+      } else if (lane === "listed") {
+        Object.assign(input.venue, { bundlePrices: { listed: { priceGbp: 4.7, sourceUrl: "https://example.com/price", publisher: "Evidence publisher", observedAt } } });
+      }
+      const host = render(input);
+      const badge = host.querySelector(".contributorPrice .priceBadge");
+      expect(badge?.textContent).toContain("£4.70");
+      classes.push(badge?.className);
+      expect(badge?.textContent?.includes("may have changed")).toBe(false);
+      expect(host.querySelector(".contributorPrice")?.textContent).not.toMatch(/Evidence publisher|2026-10-19/);
+    }
+    expect(classes[1]).toBe(classes[0]);
+  } finally { vi.useRealTimers(); }
 });

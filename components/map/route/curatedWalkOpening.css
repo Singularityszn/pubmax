@@ -1,0 +1,72 @@
+.curatedWalkOpening {
+  position: fixed;
+  inset: 0;
+  z-index: 21;
+  display: grid;
+  place-items: safe center;
+  overflow: auto;
+  padding: var(--space-4) var(--space-4) max(5rem, env(safe-area-inset-bottom, 0px));
+  background: var(--paper);
+  color: var(--ink);
+}
+
+[data-theme="dark"] .curatedWalkOpening {
+  background: var(--ink-deep);
+  color: var(--color-on-inverse);
+}
+
+body:has(.curatedWalkOpening) :is(.mapSkeleton, .mapLoading) {
+  visibility: hidden;
+}
+
+body:not(:has(.mapSkeleton, .mapLoading)) .curatedWalkOpening {
+  display: none;
+}
+
+.curatedWalkOpeningContent {
+  width: min(100%, 28rem);
+}
+
+.curatedWalkOpening h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.curatedWalkOpening .curatedWalkPreview {
+  display: block;
+  width: min(100%, 15rem);
+  margin: var(--space-3) auto;
+  color: var(--route-line);
+}
+
+.curatedWalkOpening .routeThumbnailNumber {
+  fill: var(--paper);
+}
+
+.curatedWalkStart {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.curatedWalkStart a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+}
+
+.curatedWalkOpening a {
+  color: inherit;
+  text-underline-offset: 0.15em;
+}
+
+.curatedWalkOpening summary {
+  align-content: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.curatedWalkOpening .curatedWalkCredit {
+  font-size: var(--text-xs);
+}

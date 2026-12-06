@@ -38,10 +38,10 @@ type IndexRow = {
 let rows: IndexRow[] | null = null;
 let reported = false;
 
-function matchTier(hay: string, query: string): number | null {
+function matchTier(hay: string, query: string, wordPrefix: string | null): number | null {
   if (!hay) return null;
   if (hay === query) return 0;
-  if (hay.startsWith(query) || hay.split(" ").some((word) => word.startsWith(query))) {
+  if (hay.startsWith(query) || (wordPrefix !== null && hay.includes(wordPrefix))) {
     return 1;
   }
   if (query.length >= 2 && hay.includes(query)) return 2;
@@ -135,10 +135,11 @@ export function searchUkNationalPubs(
   const index = getRows();
   if (!index) return { status: "degraded", hits: [] };
 
+  const wordPrefix = query.includes(" ") ? null : ` ${query}`;
   const scored: { tier: number; row: IndexRow }[] = [];
   for (const row of index) {
     if (closedOsmRefs.has(row.osmRef)) continue;
-    const tier = matchTier(row.search, query);
+    const tier = matchTier(row.search, query, wordPrefix);
     if (tier === null) continue;
     scored.push({ tier, row });
   }

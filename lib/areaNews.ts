@@ -77,20 +77,6 @@ export const KIND_LABEL: Record<AreaNewsKind, string> = {
   gap: "Gap",
 };
 
-const AREA_NEWS_DATE = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  timeZone: "UTC",
-});
-
-/** "16 July 2026" from an ISO date, or the raw string if it can't be parsed.
- *  Pure and client-safe. */
-export function formatAreaNewsDate(iso: string): string {
-  const parsed = new Date(`${iso}T00:00:00Z`);
-  return Number.isNaN(parsed.getTime()) ? iso : AREA_NEWS_DATE.format(parsed);
-}
-
 // Real Greater London borough slugs, mapped to their display names. A dataset
 // entry whose `area` is one of these needs no further lookup — it IS a borough.
 const BOROUGH_SLUG_TO_NAME = new Map<string, string>(

@@ -35,8 +35,7 @@ describe("Tonight selected-detail exemption behaviour", () => {
 
   async function render(props: Parameters<typeof Probe>[0] = {}) {
     await act(async () => root.render(createElement(Probe, props)));
-    await vi.waitFor(async () => {
-      await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+    await vi.waitFor(() => {
       expect(container.querySelector('[data-testid="tonight-answer-cheapest"]')?.textContent)
         .toContain(props.located === false ? "City Arms" : "Near Arms");
     });
@@ -56,8 +55,8 @@ describe("Tonight selected-detail exemption behaviour", () => {
     expect(card?.textContent).toContain("Near Arms");
     expect(card?.textContent).toContain("Drink unavailable");
     expect(card?.textContent).toContain("Serving unavailable");
-    expect(card?.textContent).toContain("Publisher not recorded");
-    expect(card?.textContent).toContain("Read date not recorded");
+    expect(card?.textContent).not.toContain("Publisher not recorded");
+    expect(card?.textContent).not.toContain("Read date not recorded");
     expect(card?.textContent).not.toContain("Slim lager");
     expect(card?.textContent).not.toContain("Slim menu");
     expect(card?.querySelector("time")).toBeNull();
@@ -106,11 +105,11 @@ describe("Tonight selected-detail exemption behaviour", () => {
     expectUnavailable();
     expect(detailRequests).toEqual(["/api/venue/near"]);
     await act(async () => { reply(detail()); });
-    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+    await vi.waitFor(() => expect(container.textContent).toContain("Selected lager"));
     const card = container.querySelector('[data-testid="tonight-answer-cheapest"]');
     expect(card?.textContent).toContain("Selected lager");
-    expect(card?.textContent).toContain("3 Jul 2026");
-    expect(card?.querySelector('a[href="https://selected.example/menu"]')).not.toBeNull();
+    expect(card?.textContent).not.toContain("3 Jul 2026");
+    expect(card?.querySelector('a[href="https://selected.example/menu"]')).toBeNull();
     expect(card?.textContent).not.toContain("Other lager");
   });
 
@@ -133,8 +132,8 @@ describe("Tonight selected-detail exemption behaviour", () => {
     ] } })); });
     await vi.waitFor(() => {
       expect(container.textContent).toContain("PAULANER");
-      expect(container.textContent).toContain("Pint Prices");
-      expect(container.textContent).toContain("9 Nov 2026");
+      expect(container.textContent).not.toContain("Pint Prices");
+      expect(container.textContent).not.toContain("9 Nov 2026");
       expect(container.textContent).toContain("Serving not recorded");
     });
   });
@@ -157,9 +156,9 @@ describe("Tonight selected-detail exemption behaviour", () => {
     expect(signal?.aborted).toBe(true);
     await act(async () => { reply(detail()); });
     expect(container.textContent).toContain("City lager");
-    expect(container.textContent).toContain("4 Jul 2026");
+    expect(container.textContent).not.toContain("4 Jul 2026");
     expect(container.textContent).not.toContain("Selected lager");
-    expect(container.querySelector('a[href="https://city.example/menu"]')).not.toBeNull();
+    expect(container.querySelector('a[href="https://city.example/menu"]')).toBeNull();
   });
 
   it("cancels the selected read on unmount", async () => {

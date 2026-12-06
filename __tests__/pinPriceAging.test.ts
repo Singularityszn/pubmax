@@ -3,19 +3,16 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import VenuePeekPintPrice, { PEEK_AGING_SUFFIX, peekPriceAging } from "@/components/map/VenuePeekPintPrice";
+import VenuePeekPintPrice from "@/components/map/VenuePeekPintPrice";
 import type { VenuePriceLane } from "@/lib/venuePriceLane";
 
 import { pricePillFilter } from "@/components/map/canvas/filters";
-import { pinPriceAging, pubsToGeoJSON } from "@/components/map/canvas/geojson";
+import { pubsToGeoJSON } from "@/components/map/canvas/geojson";
 import type { VenueSignal } from "@/components/map/canvas/types";
-import { AGING_ICON_KEY_SUFFIX, VENUE_PIN_ICON_KEYS } from "@/lib/mapIcons";
 import type { Venue } from "@/lib/venues";
 
-// Owner decision 16 Oct 2026: an aging price must look aging, never fresh, on
-// the windows the Price Standings own (lib/priceTier.ts): 30 days for a
-// drinker's log, 365 for a published price. The pin's colour still carries the
-// band alone; the aging pin wears a broken rim and is never a clean pill.
+// Captain's decision: a price shows no staleness mark. An old figure renders
+// exactly as a fresh one does, on the pin, the pill and the phone peek.
 
 const NOW = Date.parse("2026-10-16T12:00:00Z");
 const DAY = 24 * 60 * 60 * 1000;
@@ -68,12 +65,12 @@ const signal = (over: Partial<VenueSignal> = {}): VenueSignal => ({
   ...over,
 }) as VenueSignal;
 
-function pinFor(venue: Venue, signals?: VenueSignal, lens = false) {
+function pinFor(venue: Venue, signals?: VenueSignal, lens = false, favoritePint: string | null = null) {
   const map = new Map<string, VenueSignal>(signals ? [[venue.id, signals]] : []);
   const fc = pubsToGeoJSON(
     [venue],
     map,
-    null,
+    favoritePint,
     null,
     null,
     null,
@@ -85,57 +82,27 @@ function pinFor(venue: Venue, signals?: VenueSignal, lens = false) {
   return fc.features[0]!.properties as Record<string, unknown>;
 }
 
-describe("a pin's printed price ages on its standing's window", () => {
-  it("leaves a listed price read inside a year fresh, with a clean glass", () => {
-    const props = pinFor(makeVenue({ cheapestPrice: 4.85, priceObservedAt: isoDay(14) }));
-    expect(props.priceLabel).toBe("£4.85");
-    expect(props.aging).toBeUndefined();
-    expect(String(props.icon)).not.toContain(AGING_ICON_KEY_SUFFIX);
-  });
-
-  it("marks a listed price read over a year ago as aging, and keeps its band", () => {
+describe("a pin's printed price looks the same however old it is", () => {
+  it("draws a listed price read over a year ago exactly like a fresh one", () => {
     const fresh = pinFor(makeVenue({ cheapestPrice: 4.85, priceObservedAt: isoDay(14) }));
     const old = pinFor(makeVenue({ cheapestPrice: 4.85, priceObservedAt: isoDay(400) }));
-    expect(old.aging).toBe(true);
-    expect(old.priceLabel).toBe("£4.85");
-    // Same band, same colour: only the rim changes.
-    expect(old.bucket).toBe(fresh.bucket);
-    expect(old.icon).toBe(`${String(fresh.icon)}${AGING_ICON_KEY_SUFFIX}`);
+    const undated = pinFor(makeVenue({ cheapestPrice: 4.85 }));
+    expect(old).toEqual(fresh);
+    expect(undated).toEqual(fresh);
   });
 
-  it("never lets a price with no read date look fresh", () => {
-    expect(pinFor(makeVenue({ cheapestPrice: 4.85 })).aging).toBe(true);
-  });
-
-  it("ages a drinker's log on the 30-day clock", () => {
+  it("draws a drinker's log past 30 days exactly like a recent one", () => {
     const venue = makeVenue({ cheapestPrice: 6.2, priceObservedAt: isoDay(2) });
     const recent = pinFor(venue, signal({ latestContributorPrice: 4.5, latestContributorAt: NOW - 2 * DAY }));
-    const stale = pinFor(venue, signal({ latestContributorPrice: 4.5, latestContributorAt: NOW - 40 * DAY }));
+    const old = pinFor(venue, signal({ latestContributorPrice: 4.5, latestContributorAt: NOW - 40 * DAY }));
     expect(recent.priceLabel).toBe("£4.50");
-    expect(recent.aging).toBeUndefined();
-    expect(stale.priceLabel).toBe("£4.50");
-    expect(stale.aging).toBe(true);
+    expect(old).toEqual(recent);
   });
 
-  it("says nothing about age on a silent pin or under a lens that owns the figure", () => {
-    expect(pinFor(makeVenue({ cheapestPrice: null })).aging).toBeUndefined();
-    expect(pinFor(makeVenue({ cheapestPrice: 4.85 }), undefined, true).aging).toBeUndefined();
-    expect(
-      pinPriceAging({ venue: {}, signals: undefined, sourcedPrice: 4.85, ownsFigure: false, now: NOW }),
-    ).toBeNull();
-  });
-
-  it("keeps an aging pub off the clean price pill, so its broken rim shows", () => {
+  it("puts an old price on the price pill like any other", () => {
     const filter = featureFilter(pricePillFilter(""), "pubs-price-pill.filter").filter;
-    const pill = (properties: Record<string, unknown>) =>
-      filter({ zoom: 16 }, { type: 1, properties } as never);
-    expect(pill({ id: "a", priceLabel: "£4.85" })).toBe(true);
-    expect(pill({ id: "a", priceLabel: "£4.85", aging: true })).toBe(false);
-  });
-
-  it("registers a broken-rim glass for every glass the map can draw", () => {
-    const plain = VENUE_PIN_ICON_KEYS.filter((key) => !key.endsWith(AGING_ICON_KEY_SUFFIX));
-    for (const key of plain) expect(VENUE_PIN_ICON_KEYS).toContain(`${key}${AGING_ICON_KEY_SUFFIX}`);
+    const old = pinFor(makeVenue({ cheapestPrice: 4.85, priceObservedAt: isoDay(400) }));
+    expect(filter({ zoom: 16 }, { type: 1, properties: old } as never)).toBe(true);
   });
 });
 
@@ -147,12 +114,13 @@ describe("the phone peek's price chip", () => {
     publisher: null,
     observedOn,
   });
-  const render = (lane: VenuePriceLane) =>
+  const render = (lane: VenuePriceLane, compact = false) =>
     renderToStaticMarkup(
       createElement(VenuePeekPintPrice, {
         venueId: "venue-x",
         isPub: true,
         lane,
+        compact,
         bundle: {},
         pintTrust: null,
         detailLoading: false,
@@ -162,18 +130,19 @@ describe("the phone peek's price chip", () => {
       }),
     );
 
-  it("breaks the chip's edge and says so when the price on record has no read date", () => {
-    expect(peekPriceAging(baseline(null))).toBe(true);
-    const html = render(baseline(null));
-    expect(html).toContain("priceBadge--aging");
-    expect(html).toContain(PEEK_AGING_SUFFIX.trim());
+  it.each([false, true])("renders an old or undated price exactly like a recent one in compact=%s", (compact) => {
+    const recent = render(baseline(new Date(Date.now() - 20 * DAY).toISOString().slice(0, 10)), compact);
+    expect(recent).toContain("£4.55");
+    expect(render(baseline(new Date(Date.now() - 400 * DAY).toISOString().slice(0, 10)), compact)).toBe(recent);
+    expect(render(baseline(null), compact)).toBe(recent);
   });
 
-  it("leaves a price read this year clean", () => {
-    const fresh = new Date(Date.now() - 20 * DAY).toISOString().slice(0, 10);
-    expect(peekPriceAging(baseline(fresh))).toBe(false);
-    const html = render(baseline(fresh));
-    expect(html).not.toContain("priceBadge--aging");
-    expect(html).not.toContain(PEEK_AGING_SUFFIX.trim());
+  it.each([false, true])("prints an aged Pint Drop with no date, name or hedge in compact=%s", (compact) => {
+    const date = new Date(Date.now() - 40 * DAY).toISOString();
+    const aged = render({ lane: "aged", agedPrice: 4.5, observedAt: date }, compact);
+    expect(aged).toContain("£4.50");
+    expect(aged).not.toContain("may have changed");
+    expect(aged).not.toContain(date);
+    expect(aged).not.toContain("Logged by");
   });
 });

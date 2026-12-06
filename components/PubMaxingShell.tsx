@@ -1,12 +1,12 @@
 "use client";
 
-import FairPintMapLoader from "@/components/map/fairpint/FairPintMapLoader";
+import FairPintMapLoader, { warmFairPintMap } from "@/components/map/fairpint/FairPintMapLoader";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
 import CityPubsOnlyNoteMount from "@/components/map/CityPubsOnlyNote";
 import MapLoadingSkeleton from "@/components/map/MapLoadingSkeleton";
 import { MapPricesReadContext } from "@/components/map/mapPricesReadContext";
-import { warmCityMapFirstPaint, warmMapFirstPaint } from "@/lib/mapWarmup";
+import { shouldWarmMapIntent, warmCityMapFirstPaint, warmMapFirstPaint } from "@/lib/mapWarmup";
 import { resolveMapDisplayName } from "@/lib/mapDisplayName";
 import type { CityId } from "@/lib/cities";
 import { DEFAULT_CITY_ID, getCity } from "@/lib/cities";
@@ -20,6 +20,8 @@ import type { ZonePintIndex } from "@/lib/zones";
 // and each crosses the wire once.
 import "@/lib/venues";
 import "@/lib/ukBasePubs";
+import "@/components/mobile/mobileMapShell.css";
+import "@/components/mobile/exploreMapDock.css";
 
 // next/dynamic hands its loading component no props, so the city the shell is
 // about reaches the held skeleton through context instead. The placeholder
@@ -35,12 +37,12 @@ function DynamicMapSkeleton() {
   );
 }
 
-// Cold /map (London prerendered document only): start the MapLibre canvas
-// chunk as soon as this module evaluates, instead of waiting for useEffect.
+// Start the map code while React hydrates. Fair Pint keeps its drag handoff.
 if (typeof window !== "undefined") {
   const path = window.location.pathname;
   if (path === "/map" || path === "/map/") {
     warmMapFirstPaint();
+    if (shouldWarmMapIntent(window.navigator)) warmFairPintMap();
   }
 }
 
@@ -87,8 +89,8 @@ type PubMaxingShellProps = {
   /** The published fare-zone medians (`loadZonePintIndex`), so every surface prints one figure per zone. */
   zonePintIndex?: ZonePintIndex | null;
   /**
-   * The bundled London pint snapshot's date line (`mapPricesReadLineFor`), built by the
-   * page on the server. Both loading screens print it; null prints nothing.
+   * The city's price caption, built by the page on the server.
+   * Both loading screens print it; null prints nothing.
    */
   pricesReadLine?: string | null;
 };

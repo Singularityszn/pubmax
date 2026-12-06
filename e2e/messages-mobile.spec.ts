@@ -57,7 +57,7 @@ test.describe("messages mobile surface", () => {
     // paragraph rather than a heading (components/ui/empty-state.tsx).
     await expect(
       page.locator(".messagesInboxPane .emptyStateTitle", {
-        hasText: /your conversations show here|nobody in here yet/i,
+        hasText: "Chat with friends.",
       }),
     ).toBeVisible();
 

@@ -18,7 +18,7 @@ export default function NotOnTheBoard() {
         title="This pub isn't on the map"
         titleId="board-title"
       >
-        <Link prefetch={false} href={"/map" as Route}>Back to the map</Link>
+        <Link<string> prefetch={false} href={"/map" as Route}>Back to the map</Link>
       </Screen>
     </main>
   );

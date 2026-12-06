@@ -8,7 +8,7 @@
 // Recording and saved-text replay have different ledger and evidence rules.
 // docs/UK_PRICE_HARVEST.md#record-or-replay-captured-prices owns those contracts.
 import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
@@ -17,10 +17,13 @@ import { harvestRedirectLanding, isHarvestableOperatorUrl } from "../../../lib/h
 import { loadCuratedUkBaseOwners, parseSiteHarvestLedgerText, siteHarvestLedgerCollectKey } from "../../../lib/siteHarvestLedgerCore.ts";
 import { categoryFor, findUkPriceCandidates, hasFoodWords, readVenueDrinkPrices } from "../../../lib/harvest/ukPriceCrawl.ts";
 import { COFFEE_PILOT_NAMED_DRINKS } from "../../../lib/coffeePricePilot.ts";
+import { addSiteHarvestRows, basePubs, curatedOwners, osmPubIdentities, siteHarvestOwners } from "../../build_uk_price_bundle.mjs";
+import { bundleRowSupersedes, isCategoryQuarantined, isValidUkPriceBundleRow, ukPriceBundleCollectKey } from "../../../lib/ukPriceBundle.ts";
 import { readPdfText } from "../../../lib/harvest/pdfText.ts";
 
 const ROOT = process.cwd();
 const LEDGER_PATH = path.join(ROOT, "data/uk_prices/site_harvest.jsonl");
+const LIVE_LEDGER_PATH = path.join(ROOT, "data-harvest/uk_prices/rows.jsonl");
 const REPORT_PATH = path.join(ROOT, "data/uk_prices/site_harvest_reconciliation.json");
 const BUNDLE_ROWS = path.join(ROOT, "public/data/uk_prices/rows.json");
 const EVIDENCE_DIR = "data/uk_prices/later_publications";
@@ -293,12 +296,18 @@ export function readCapturedSectionPrices(text, candidateNames = [], omissions) 
       });
     }
     dropped.sort((a, b) => a.at - b.at);
-    for (const { at, ...entry } of dropped) omissions.push(entry);
+    for (const { priceGbp, verbatim, section, reason } of dropped) {
+      omissions.push({ priceGbp, verbatim, section, reason });
+    }
   }
   return rows;
 }
 
 function replaySavedPublications(report, lines, date) {
+  const hasLiveLedger = existsSync(LIVE_LEDGER_PATH);
+  if (hasLiveLedger && readFileSync(LIVE_LEDGER_PATH, "utf8").trimEnd() !== lines.join("\n")) {
+    throw new Error("live and published ledgers differ; refusing saved replay");
+  }
   const candidates = readFileSync(option("--candidates", ""), "utf8").trim().split("\n").map((line) => JSON.parse(line));
   const publications = report.laterPublications.filter((item) => item.sourceObservedAt.startsWith(date));
   const first = report.laterPublications.indexOf(publications[0]);
@@ -317,6 +326,7 @@ function replaySavedPublications(report, lines, date) {
   const owners = loadCuratedUkBaseOwners();
   const seen = new Set(parseSiteHarvestLedgerText(`${lines.join("\n")}\n`).map((row) => siteHarvestLedgerCollectKey(row, owners)));
   const bundle = JSON.parse(readFileSync(BUNDLE_ROWS, "utf8"));
+  const evidenceWrites = [];
   for (const publication of publications) {
     const file = path.join(ROOT, publication.sourceEvidencePath);
     const saved = JSON.parse(readFileSync(file, "utf8"));
@@ -364,11 +374,18 @@ function replaySavedPublications(report, lines, date) {
     publication.addedRows = saved.rows.length;
     publication.currentLedger = ledgerState(ordered);
     publication.currentBundle = { rowCount: bundle.length, siteHarvestRows: bundle.filter((row) => row.lane === "site-harvest").length };
-    if (!DRY_RUN) writeFileSync(file, evidenceText);
+    evidenceWrites.push([file, evidenceText]);
     console.log(`${publication.sourceUrl}: ${saved.rows.length} rows, ${readings.length} saved-text readings, ${omissions.length} priced omission(s)`);
   }
+  if (ordered.join("\n") === lines.join("\n")) {
+    reconcileRecordedBundle(report, ordered);
+  } else {
+    console.log("saved replay staged: rebuild the UK price bundle, then record its reconciliation");
+  }
   if (!DRY_RUN) {
+    for (const [file, text] of evidenceWrites) writeFileSync(file, text);
     writeFileSync(LEDGER_PATH, `${ordered.join("\n")}\n`);
+    if (hasLiveLedger) writeFileSync(LIVE_LEDGER_PATH, `${ordered.join("\n")}\n`);
     writeFileSync(REPORT_PATH, `${JSON.stringify(report, null, 2)}\n`);
   }
 }
@@ -424,6 +441,75 @@ export async function readEvidence(url, rows, robots, fetchImpl = fetch) {
   return { evidence: "re-read: no recorded figure is on the page now", evidenceUrl, readAt };
 }
 
+function reconcileRecordedBundle(report, head) {
+  const bundleText = readFileSync(BUNDLE_ROWS, "utf8");
+  const bundle = JSON.parse(bundleText);
+  const siteRows = bundle.filter((row) => row.lane === "site-harvest");
+  const ledger = parseSiteHarvestLedgerText(`${head.join("\n")}\n`);
+  const pubs = basePubs();
+  const owners = siteHarvestOwners(ledger, pubs, curatedOwners(pubs));
+  const aliasPath = path.join(ROOT, "public/data/venue_id_aliases.json");
+  const aliases = existsSync(aliasPath) ? JSON.parse(readFileSync(aliasPath, "utf8")).aliases ?? {} : {};
+  const identity = (row) => JSON.stringify(Object.fromEntries(Object.entries(row).sort(([a], [b]) => a.localeCompare(b))));
+  const selected = new Map();
+  const snapshotPath = path.join(ROOT, "data/osm/uk/uk_osm_pubs.json");
+  const snapshot = existsSync(snapshotPath) ? JSON.parse(readFileSync(snapshotPath, "utf8")) : [];
+  const boundariesPath = path.join(ROOT, "data/london_boroughs_simplified.json");
+  const reportDrops = {};
+  addSiteHarvestRows(ledger, {
+    owners, servedRefs: new Set(pubs.map((pub) => pub.ref)), venueAliases: aliases,
+    boundaries: existsSync(boundariesPath) ? JSON.parse(readFileSync(boundariesPath, "utf8")) : null,
+    pubIdentities: osmPubIdentities(Array.isArray(snapshot) ? snapshot : snapshot.pubs ?? []),
+    report: reportDrops,
+    push: (row) => {
+      if (isCategoryQuarantined(row) || !isValidUkPriceBundleRow(row)) return;
+      const key = ukPriceBundleCollectKey(row);
+      if (bundleRowSupersedes(row, selected.get(key))) selected.set(key, row);
+    },
+  });
+  const ledgerIdentities = new Set([...selected.values()].map(identity));
+  for (const row of siteRows) {
+    if (!ledgerIdentities.delete(identity(row))) {
+      throw new Error("site-harvest bundle contains a row without a matching ledger identity");
+    }
+  }
+  if (ledgerIdentities.size > 0) {
+    throw new Error("site-harvest bundle is missing a selected ledger identity");
+  }
+  const currentBundle = { rowCount: bundle.length, siteHarvestRows: siteRows.length };
+  const currentLedger = ledgerState(head);
+  const publicationCount = report.laterPublications.length;
+  const withdrawalCount = (report.bundleWithdrawals ?? []).length;
+  const reconciliation = report.bundleReconciliations?.at(-1);
+  const withdrawal = report.bundleWithdrawals?.at(-1);
+  const isCurrentReconciliation = reconciliation?.afterLaterPublications === publicationCount
+    && reconciliation?.afterBundleWithdrawals === withdrawalCount;
+  const previousBundle = isCurrentReconciliation
+    ? reconciliation.currentBundle
+    : withdrawal?.afterLaterPublications === publicationCount
+      ? withdrawal.currentBundle
+      : report.laterPublications.at(-1)?.currentBundle ?? report.postReconciliationPublication.currentBundle;
+  if (!isCurrentReconciliation || previousBundle?.rowCount !== currentBundle.rowCount || previousBundle?.siteHarvestRows !== currentBundle.siteHarvestRows
+    || (isCurrentReconciliation && (reconciliation.bundleSha256 !== sha256(bundleText)
+      || reconciliation.currentLedger?.sha256 !== currentLedger.sha256))) {
+    const entry = {
+      afterLaterPublications: publicationCount,
+      afterBundleWithdrawals: withdrawalCount,
+      currentLedger,
+      previousBundle,
+      currentBundle,
+      bundleSha256: sha256(bundleText),
+    };
+    console.log(`bundle reconciliation: ${previousBundle?.siteHarvestRows ?? "unknown"} -> ${currentBundle.siteHarvestRows} site-harvest rows`);
+    if (!DRY_RUN) {
+      (report.bundleReconciliations ??= []).push(entry);
+    }
+    return;
+  }
+  console.log("later publications: nothing unrecorded");
+  return;
+}
+
 async function main() {
   const report = JSON.parse(readFileSync(REPORT_PATH, "utf8"));
   const lines = readFileSync(LEDGER_PATH, "utf8").trimEnd().split("\n");
@@ -439,7 +525,8 @@ async function main() {
   }
   const tail = lines.slice(recorded);
   if (tail.length === 0) {
-    console.log("later publications: nothing unrecorded");
+    reconcileRecordedBundle(report, head);
+    if (!DRY_RUN) writeFileSync(REPORT_PATH, `${JSON.stringify(report, null, 2)}\n`);
     return;
   }
 
@@ -460,6 +547,7 @@ async function main() {
   };
   const ordered = [...head];
   const publications = [];
+  const evidenceWrites = [];
   for (const group of groups.values()) {
     ordered.push(...group.lines);
     const rows = parseSiteHarvestLedgerText(`${group.lines.join("\n")}\n`);
@@ -480,7 +568,7 @@ async function main() {
       null,
       2,
     )}\n`;
-    if (!DRY_RUN) writeFileSync(path.join(ROOT, evidencePath), evidenceText);
+    evidenceWrites.push([path.join(ROOT, evidencePath), evidenceText]);
     publications.push({
       sourceEvidencePath: evidencePath,
       sourceEvidenceSha256: sha256(evidenceText),
@@ -494,9 +582,11 @@ async function main() {
   }
 
   console.log(`later publications: ${publications.length} page(s), ${tail.length} row(s)`);
-  if (DRY_RUN) return;
-  writeFileSync(LEDGER_PATH, `${ordered.join("\n")}\n`);
   report.laterPublications.push(...publications);
+  reconcileRecordedBundle(report, ordered);
+  if (DRY_RUN) return;
+  for (const [file, text] of evidenceWrites) writeFileSync(file, text);
+  writeFileSync(LEDGER_PATH, `${ordered.join("\n")}\n`);
   writeFileSync(REPORT_PATH, `${JSON.stringify(report, null, 2)}\n`);
 }
 

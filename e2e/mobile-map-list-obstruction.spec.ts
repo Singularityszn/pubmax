@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { expectMobileMapShellReady, mobileMapShellControl } from "./helpers/mobileMapShell";
+import { expectMobileMapShellReady, mobileMapShellControl, openPlanFromMobileMap } from "./helpers/mobileMapShell";
 
 const MOBILE_VIEWPORTS = [
   { width: 390, height: 844 },
@@ -124,29 +124,19 @@ for (const viewport of MOBILE_VIEWPORTS) {
     ).toBeVisible();
   });
 
-  test(`planner action yields to venue list and returns at ${viewport.width}px`, async ({
+  test(`Plan stays reachable after the venue list closes at ${viewport.width}px`, async ({
     page,
   }) => {
     test.setTimeout(120_000);
     await loadMobileMap(page, viewport);
-    await expect(
-      page.getByRole("button", { name: "Plan a pub crawl" }),
-    ).toBeVisible();
     await openVenueList(page);
-    await expect(
-      page.getByRole("button", { name: "Plan a pub crawl" }),
-    ).toHaveCount(0);
     // Opened from Map controls, the list offers Back, so its close names the map
     // it returns to (components/map/MapVenueList.tsx).
     await page
       .getByRole("button", { name: "Close and return to the London map" })
       .click();
     await expect(page.locator('.mobileSheetPortal[data-sheet-kind="venue-list"]')).toHaveCount(0);
-    const plannerAction = page.getByRole("button", {
-      name: "Plan a pub crawl",
-    });
-    await expect(plannerAction).toBeVisible();
-    await plannerAction.click();
+    await openPlanFromMobileMap(page);
     await expect(
       page.locator('.mobileSheetPortal[data-sheet-kind="planner"]'),
     ).toBeVisible();

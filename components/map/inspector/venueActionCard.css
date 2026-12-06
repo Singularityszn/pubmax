@@ -1,34 +1,12 @@
-/* THE VENUE SHEET'S ACTION CARD (VenueActionCard.tsx; launch plan 1 Nov 2026,
-   section 5). One card at every width: the price with its date, the walk and
-   the ONE coral door on the first row, "Ask for a table" and Share under it.
-
-   On a phone it is the portal sheet's footer (a flex child below the scroll
-   body), so it is always in view and sits above the safe area the portal
-   already reserves. From 641px it is the sticky top of the drawer, under the
-   drawer's own head, so it stays in view while the Overview scrolls. A screen
-   500px tall or less scrolls it with the Overview instead. Primary
-   and secondary actions follow the action-card rule in
-   docs/rules/components-venue-plan-and-message-surfaces.md. */
-
 .venueActionCard {
   display: grid;
   gap: 8px;
 }
 
-/* Below 1024px the first row's frame is the size container that its wrap
-   rules read (venueLogDoor.css and mobileMapShell.css). Only the phone used to
-   declare it, so from 641px the row never wrapped: it pushed the card past
-   the drawer's gutter and, with a notch, into the safe area. From 1024px the
-   split list's own container shapes the card (mapSplitList.css). */
-@media (max-width: 1023px) {
-  .venueActionCard .mobileVenuePeekFrame {
-    container: venue-peek / inline-size;
-  }
+.venueActionCard .mobileVenuePeekFrame {
+  container: venue-peek / inline-size;
 }
 
-/* The old command bar's row, now the card's second row. It keeps the bar's
-   class and its toolbar name, and drops the bar's own pinning, rule and scrim:
-   the card is the thing that is pinned. */
 .venueActionCard .venueActionCardActions {
   position: static;
   margin: 0;
@@ -38,135 +16,38 @@
   container: venue-actions / inline-size;
 }
 
-/* The publisher line holds a 24px tap box in its own flow, as a plain label
-   or as the link. The box never reaches over the date line above it, and the
-   line does not grow when the index's plain label becomes the link. */
-.venueActionCard .venuePeekSource {
+.venueActionCardActions .venueActionMoreToggle {
+  flex: 0 0 auto;
+}
+
+.venueActionSecondaryActions:not([hidden]) {
   display: flex;
-  align-items: center;
-  min-height: 24px;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  gap: calc(var(--space-3) / 2);
 }
 
-.venueActionCard .venuePeekSource .priceSourceLink {
-  min-height: 24px;
+.venueActionSecondaryActions > .venueSheetStickyGhost {
+  flex: 1 1 calc(50% - 3px);
+  min-width: 0;
 }
 
-.venueActionMoreToggle {
-  display: none;
-}
-
-.venueActionSecondaryActions {
-  display: contents;
-}
-
-/* TWO GHOSTS THAT CANNOT SHARE A ROW ARE EACH THE SIZE OF THEIR LABEL, as a
-   lone ghost is (venueSheet.css `:only-of-type`). At 320px with 1.5x text
-   "Ask for a table" and Share wrap, and `flex: 1 1 0` stretched each into an
-   edge-to-edge slab that read as the sheet's primary. The two labels need
-   about 8.25em + 91px side by side (measured at 1x to 2x text: the em part is
-   the words, the px part the padding, icon and gap), so this query starts a
-   little before that, and a row that still fits only loses its stretch. */
-@container venue-actions (max-width: calc(9em + 96px)) {
+@container venue-actions (max-width: 19em) {
   .venueActionCardActions .venueSheetStickyGhost {
-    flex: 0 0 auto;
-    padding-inline: var(--control-pad-x);
-  }
-}
-
-/* THREE GHOSTS SHARE ONE ROW BY SHARE GIVING UP ITS WORD. When the coral asks
-   for a price, the plan door joins the row as a ghost. On a phone the three
-   labels need more than the row, and a wrap would stack a lone ghost on a
-   third line of the footer. Share keeps its icon and its accessible name
-   ("Share <pub>") and drops the visible word, so the two longer labels keep
-   theirs. The query is in em, so it follows the reader's text size. */
-@container venue-actions (max-width: calc(22em + 96px)) {
-  .venueActionCardActions:has(.venueActionSecondaryActions > [data-plan-door]) [data-venue-share] {
-    flex: 0 0 auto;
-    min-width: var(--control-height);
-  }
-
-  .venueActionCardActions:has(.venueActionSecondaryActions > [data-plan-door]) [data-venue-share] > span {
-    display: none;
-  }
-}
-
-/* On the narrowest phones even that is too wide, and Share fell to a line of
-   its own. The two labels break between words instead, inside their own
-   ghosts, so the row stays one row. Their icons go: a wrapped label keeps the
-   width of the line it could not fill, which parked the icon far from the
-   words. */
-@container venue-actions (max-width: calc(18em + 60px)) {
-  .venueActionCardActions:has(.venueActionSecondaryActions > [data-plan-door]) .venueSheetStickyGhost {
-    padding-inline: 8px;
-    line-height: 1.15;
     white-space: normal;
     text-wrap: balance;
   }
 
-  .venueActionCardActions:has(.venueActionSecondaryActions > [data-plan-door]) .venueSheetStickyGhost:not(.venueActionMoreToggle):not([data-venue-share]) > svg {
-    display: none;
-  }
-}
-
-/* A PUB ALSO OFFERS "SUMMON MATES", SO ITS ROW CARRIES ONE MORE GHOST.
-   Measured at 390px with 1x text: "Ask for a table", "Summon mates" and the
-   Share icon need about 340px of a 356px row, and Share's word would need 36px
-   more. The queries are in em plus the px of padding, icons and gaps, so they
-   follow the reader's text size. */
-@container venue-actions (max-width: calc(18em + 140px)) {
-  .venueActionCardActions:has(.venueActionSecondaryActions > [data-venue-summon]) [data-venue-share] {
-    flex: 0 0 auto;
+  .venueActionCardActions .venueActionMoreToggle {
     min-width: var(--control-height);
+    padding-inline: 0;
   }
 
-  .venueActionCardActions:has(.venueActionSecondaryActions > [data-venue-summon]) [data-venue-share] > span {
+  .venueActionMoreToggle > span {
     display: none;
   }
 }
 
-/* Large text: the two labels break between words inside their own ghosts,
-   as the plan door's row does, so Share never falls to a line of its own. */
-@container venue-actions (max-width: calc(15em + 142px)) {
-  .venueActionCardActions:has(.venueActionSecondaryActions > [data-venue-summon]):not(:has(.venueActionSecondaryActions > [data-plan-door])) .venueSheetStickyGhost {
-    padding-inline: 8px;
-    line-height: 1.15;
-    white-space: normal;
-    text-wrap: balance;
-  }
-
-  .venueActionCardActions:has(.venueActionSecondaryActions > [data-venue-summon]):not(:has(.venueActionSecondaryActions > [data-plan-door])) .venueSheetStickyGhost:not(.venueActionMoreToggle):not([data-venue-share]) > svg {
-    display: none;
-  }
-}
-
-/* GHOSTS ARE ROWS OF TWO. When the coral asks for a price, the plan
-   door joins a pub's row and four commands cannot share one line on a phone
-   or in the drawer. Each ghost takes half the wrapping row (the row's gap is
-   6px), so none reads as the primary. Share is always the last ghost: after
-   an odd count it stands alone and keeps its half, never the whole row.
-   Share has half a row here, so it keeps its word. */
-@container venue-actions (max-width: calc(25em + 190px)) {
-  .venueActionCardActions:has(.venueActionSecondaryActions > [data-plan-door]):has(.venueActionSecondaryActions > [data-venue-summon]) .venueActionSecondaryActions > .venueSheetStickyGhost {
-    flex: 1 1 calc(50% - 3px);
-    min-width: 0;
-  }
-
-  .venueActionCardActions:has(.venueActionSecondaryActions > [data-plan-door]):has(.venueActionSecondaryActions > [data-venue-summon]) .venueActionSecondaryActions > [data-venue-share]:nth-child(odd) {
-    flex-grow: 0;
-  }
-
-  .venueActionCardActions:has(.venueActionSecondaryActions > [data-plan-door]):has(.venueActionSecondaryActions > [data-venue-summon]) [data-venue-share] > span {
-    display: inline;
-  }
-}
-
-/* THE PRICE NEVER YIELDS ITS WORDS TO THE WALK, WHICHEVER DOOR THE ROW
-   CARRIES. The plan door's narrow row (mobileMapShell.css) let the price
-   column shrink to 0 and only on a phone. In the drawer at 844x390 with notch
-   insets and large text, the price kept 18px and its source line ran under
-   "Turn on location for walk times". In the card, below 17.5em at every
-   width, the plan door takes its own line and the price floors at its own
-   words, as the log door does at 22em (venueLogDoor.css). */
 @container venue-peek (max-width: 17.5em) {
   .venueActionCard .mobileVenuePeekSummary:has(> .mobileVenuePeekPlanDoor) {
     grid-template-columns: minmax(min-content, auto) minmax(min-content, 1fr);
@@ -201,112 +82,16 @@
 
 /* ── Phone: the sheet footer ─────────────────────────────────────────────── */
 @media (max-width: 640px) {
-  /* The price column floors at its own words, so at large text the source
-     line wraps inside it instead of running under "Near me". */
-  .venueActionCard .mobileVenuePeekSummary:has(> .venueLogDoor) {
-    grid-template-columns: minmax(min-content, auto) minmax(min-content, 1fr);
-  }
-
-  .venueActionCard .mobileVenuePeekSummary > .venueLogDoor {
-    grid-column: 1 / -1;
-    width: calc(100% - 96px);
-    justify-self: start;
-  }
-
-  /* MORE IS ITS ICON AT LARGE TEXT. It rides over the door's row, and its
-     word grew past the 96px the door leaves it. iOS grows glyphs but not em
-     lengths, so no em width can reserve the word. The icon is a fixed 44px
-     square, and the toggle keeps its name ("More actions for <pub>"). */
-  html[data-text-scale="large"] .venueActionCard .mobileVenuePeekSummary > .venueLogDoor {
-    width: calc(100% - var(--control-height) - var(--space-2));
-  }
-
-  html[data-text-scale="large"] .mobileSharedSheetFooter .venueActionCard .venueActionMoreToggle {
-    min-width: var(--control-height);
-    padding-inline: 0;
-  }
-
-  html[data-text-scale="large"] .mobileSharedSheetFooter .venueActionCard .venueActionMoreToggle > span {
-    display: none;
-  }
-
-  html[data-text-scale="large"] .mobileSharedSheetFooter .venueActionCard .venueActionMoreToggle > svg {
-    width: 24px;
-    height: 24px;
-  }
-
-  /* A wrapped source line keeps its date whole ("9 Nov", not "9" and "Nov"). */
-  .venueActionCard .mobileVenuePeekSummary small {
-    text-wrap: pretty;
-  }
-
-  /* "Over an hour" is the longest walk phrase. Held to one line it ran past
-     the card's edge at 320px with large text, so it wraps. "Near me" and a
-     figure stay whole. */
-  .venueActionCard .mobileVenuePeekSummary .mobileVenuePeekNearMe.isFar {
-    white-space: normal;
-    text-wrap: balance;
-  }
-
-  @container venue-peek (max-width: 18em) {
-    .venueActionCard .mobileVenuePeekSummary:has(> .venueLogDoor) {
-      row-gap: var(--space-1);
-    }
-  }
-
-  .mobileSharedSheetFooter .venueActionCard .venueActionCardActions .venueActionMoreToggle {
-    display: inline-flex;
-    flex: 0 0 auto;
-    margin-inline-start: auto;
-    pointer-events: auto;
-  }
-
-  .mobileSharedSheetFooter .venueActionCard:has(.mobileVenuePeekSummary > .venueLogDoor) {
-    position: relative;
-  }
-
-  .mobileSharedSheetFooter .venueActionCard:has(.mobileVenuePeekSummary > .venueLogDoor) .venueActionCardActions:not(:has(.venueActionSecondaryActions.isOpen)) {
-    position: absolute;
-    inset-inline: var(--space-4);
-    pointer-events: none;
-    bottom: var(--space-3);
-    margin: 0;
-  }
-
-  .mobileSharedSheetFooter .venueActionCard .venueActionCardActions .venueActionSecondaryActions {
-    display: none;
-    flex: 1 0 100%;
-    gap: calc(var(--space-3) / 2);
-  }
-
-  .mobileSharedSheetFooter .venueActionCard .venueActionCardActions .venueActionSecondaryActions.isOpen {
-    display: flex;
-    flex-wrap: wrap;
-  }
-
-  .mobileSharedSheetFooter .venueActionCard .venueActionCardActions .venueActionSecondaryActions.isOpen .venueSheetStickyGhost {
-    flex: 1 1 calc(50% - 3px);
-    min-width: 0;
-  }
-
-  .mobileSharedSheetFooter .venueActionCard .venueActionCardActions .venueActionSecondaryActions.isOpen > [data-venue-share]:nth-child(odd) {
-    flex-grow: 0;
-  }
-
   .mobileSharedSheetFooter .venueActionCard {
     padding: 10px 16px 12px;
     border-top: 1px solid var(--line);
     background: var(--color-surface-raised);
   }
 
-  /* While the sheet's chunk is out (LazyVenueInspector), the card holds the
-     More row's height, so it does not grow when the actions land. */
+  /* While the sheet's chunk is out (LazyVenueInspector), the card reserves
+     the action row's height. */
   .mobileSharedSheetFooter .venueActionCardPendingActions {
     min-height: var(--control-height);
-  }
-
-  .mobileSharedSheetFooter .venueActionCard:has(.mobileVenuePeekSummary > .venueLogDoor) .venueActionCardPendingActions {
-    display: none;
   }
 
   .mobileSharedSheetFooter .venueActionCard .venueSheetStickyBar {
@@ -315,12 +100,38 @@
     background: none;
   }
 
+  .mobileSharedSheetFooter .venueActionCardActions > .venueSheetStickyGhost:not([aria-expanded="true"]) {
+    border-color: transparent;
+    background: transparent;
+  }
+
   /* The row keeps the peek's grid and type; it loses the rules and the
      margin it needed when it sat in the body above the photo. */
   .mobileSharedSheetFooter .venueActionCard .mobileVenuePeekSummary {
     margin: 0;
     padding: 0;
     border: 0;
+  }
+
+  .mobileSharedSheetFooter .venueActionCard .mobileVenuePeekSummary[data-compact-price] {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-2);
+  }
+
+  .mobileVenuePeekSummary[data-compact-price] .priceBadge {
+    font-size: var(--text-lg);
+  }
+
+  .mobileVenuePeekSummary[data-compact-price] .venueCompactPrice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-2);
+  }
+
+  .mobileVenuePeekSummary[data-compact-price] .venuePeekSource {
+    margin: 0;
+    line-height: 1.5;
   }
 }
 
@@ -339,21 +150,9 @@
     row-gap: 0;
   }
 
-  .mobileSharedSheetFooter .venueActionCard:has(.mobileVenuePeekSummary > .venueLogDoor) .venueActionCardActions:not(:has(.venueActionSecondaryActions.isOpen)) {
-    bottom: calc(var(--space-3) / 2);
-  }
 }
 
-/* ── 641px and wider: the sticky top of the drawer ───────────────────────── */
 @media (min-width: 641px) {
-  .venueActionCard .venueActionCardActions .venueActionMoreToggle {
-    display: none;
-  }
-
-  .venueActionCard .venueActionCardActions .venueActionSecondaryActions {
-    display: contents;
-  }
-
   .mapDrawer.right .venueActionCard {
     margin: 0 0 4px;
     padding: 10px 0 12px;

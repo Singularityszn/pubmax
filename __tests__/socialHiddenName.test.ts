@@ -45,10 +45,10 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
 
 import {
   HIDDEN_NAME_AUTHOR_LABEL,
-  HIDDEN_NAME_NO_PUB_MESSAGE,
   HIDDEN_NAME_PUBLIC_ONLY_MESSAGE,
   hiddenNamePostRefusal,
 } from "@/lib/socialHiddenName";
+import { profileStore } from "@/lib/profileStore";
 import { parseSocialCreateSubmission } from "@/lib/socialPostSubmission";
 import { socialPostRequestDigest } from "@/lib/socialPostIdempotency.server";
 import {
@@ -117,14 +117,14 @@ describe("the hidden-name shape rule", () => {
     expect(hiddenNamePostRefusal({ nameHidden: false, visibility: "friends", venueId: "venue-1" })).toBeNull();
   });
 
-  it("holds a hidden-name post to public and no pub", () => {
+  it("holds a hidden-name post to public while allowing a pub", () => {
     expect(hiddenNamePostRefusal({ nameHidden: true, visibility: "public", venueId: null })).toBeNull();
     expect(hiddenNamePostRefusal({ nameHidden: true, visibility: "friends", venueId: null }))
       .toBe(HIDDEN_NAME_PUBLIC_ONLY_MESSAGE);
     expect(hiddenNamePostRefusal({ nameHidden: true, visibility: "private", venueId: null }))
       .toBe(HIDDEN_NAME_PUBLIC_ONLY_MESSAGE);
     expect(hiddenNamePostRefusal({ nameHidden: true, visibility: "public", venueId: "venue-1" }))
-      .toBe(HIDDEN_NAME_NO_PUB_MESSAGE);
+      .toBeNull();
   });
 });
 
@@ -136,19 +136,19 @@ describe("creating a hidden-name post", () => {
       .toMatchObject({ ok: false });
   });
 
-  it("refuses a friends-only or pub-naming hidden-name post at the boundary", () => {
+  it("refuses friends-only and accepts pub-naming hidden-name posts", () => {
     expect(validateSocialPostCreate({ kind: "standard", visibility: "friends", body: "x", commentPolicy: "open", nameHidden: true }))
       .toEqual({ ok: false, code: "INVALID_POST", error: HIDDEN_NAME_PUBLIC_ONLY_MESSAGE });
     expect(validateSocialPostCreate({ kind: "standard", visibility: "public", body: "x", venueId: "venue-1", commentPolicy: "open", nameHidden: true }))
-      .toEqual({ ok: false, code: "INVALID_POST", error: HIDDEN_NAME_NO_PUB_MESSAGE });
+      .toMatchObject({ ok: true, value: { venueId: "venue-1" } });
   });
 
-  it("refuses photo tags, because a tag shows the tagged person the author", () => {
+  it("accepts photo tags on a hidden-name post", () => {
     const submission = parseSocialCreateSubmission({
       kind: "standard", visibility: "public", body: "x", commentPolicy: "open",
       nameHidden: true, photoAltText: "A pint", tagHandles: ["bob"],
     }, true);
-    expect(submission).toMatchObject({ ok: false, code: "INVALID_TAGS" });
+    expect(submission).toMatchObject({ ok: true, tagHandles: ["bob"] });
   });
 
   it("refuses a pub score, which needs a named pub", () => {
@@ -201,7 +201,6 @@ describe("hidden-name posts in the memory store", () => {
     const store = storeWhereBobFollowsAlice();
     const hidden = await store.create(alice, fields());
     await store.create(alice, fields({ body: "Named words", nameHidden: false }));
-    await store.processModerationQueue({ moderate: async () => ({ decision: "approved" }) });
 
     const following = await store.feed(bob, { lane: "following" });
     expect(following.posts.map((post) => post.body)).toEqual(["Named words"]);
@@ -226,16 +225,15 @@ describe("hidden-name posts in the memory store", () => {
     });
   });
 
-  it("refuses tags on create and keeps the post public with no pub on edit", async () => {
+  it("accepts tags and pub edits while keeping the post public", async () => {
     const store = storeWhereBobFollowsAlice();
+    await profileStore().createOwned("bob", "bob-user");
     await expect(store.create(alice, fields(), { tagHandles: ["bob"] }))
-      .rejects.toMatchObject({ code: "INVALID_POST" });
+      .resolves.toMatchObject({ nameHidden: true });
     const post = await store.create(alice, fields());
     await expect(store.edit(post.id, alice, 0, { visibility: "friends" }, false))
       .rejects.toMatchObject({ code: "INVALID_POST", message: HIDDEN_NAME_PUBLIC_ONLY_MESSAGE });
-    await expect(store.edit(post.id, alice, 0, { venueId: "venue-1" }, false))
-      .rejects.toMatchObject({ code: "INVALID_POST", message: HIDDEN_NAME_NO_PUB_MESSAGE });
-    const edited = await store.edit(post.id, alice, 0, { body: "Changed words" }, true);
+    const edited = await store.edit(post.id, alice, 0, { body: "Changed words", venueId: "venue-1" }, true, { tagHandles: ["bob"] });
     expect(edited).toMatchObject({ body: "Changed words", nameHidden: true });
   });
 

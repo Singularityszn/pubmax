@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-10-13T10:19:25.911Z",
+  "generatedAt": "2026-12-01T03:12:06.812Z",
   "updates": [
     {
       "venueKey": "prospect of whitby|57 wapping wall, e1w 3sh|51.50710|-0.05113",
@@ -962,234 +962,6 @@
     },
     {
       "venueKey": "crown (covent garden)|43 monmouth street, wc2h 9dd|51.51400|-0.12687",
-      "drinkName": "Margarita",
-      "category": "cocktail",
-      "priceGbp": 10.5,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "crown (covent garden)|43 monmouth street, wc2h 9dd|51.51400|-0.12687",
-      "drinkName": "Spicy Margarita",
-      "category": "cocktail",
-      "priceGbp": 10.5,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "crown (covent garden)|43 monmouth street, wc2h 9dd|51.51400|-0.12687",
-      "drinkName": "Mojito",
-      "category": "cocktail",
-      "priceGbp": 10.5,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "crown (covent garden)|43 monmouth street, wc2h 9dd|51.51400|-0.12687",
-      "drinkName": "Espresso Martini",
-      "category": "cocktail",
-      "priceGbp": 10.5,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "crown (covent garden)|43 monmouth street, wc2h 9dd|51.51400|-0.12687",
-      "drinkName": "Passionfruit Martini",
-      "category": "cocktail",
-      "priceGbp": 10.5,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "crown (covent garden)|43 monmouth street, wc2h 9dd|51.51400|-0.12687",
-      "drinkName": "Bloody Mary",
-      "category": "cocktail",
-      "priceGbp": 10.5,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "crown (covent garden)|43 monmouth street, wc2h 9dd|51.51400|-0.12687",
-      "drinkName": "Old Fashioned",
-      "category": "cocktail",
-      "priceGbp": 10.5,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "crown (covent garden)|43 monmouth street, wc2h 9dd|51.51400|-0.12687",
-      "drinkName": "Negroni",
-      "category": "cocktail",
-      "priceGbp": 10.5,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "crown (covent garden)|43 monmouth street, wc2h 9dd|51.51400|-0.12687",
-      "drinkName": "Rum Mule",
-      "category": "cocktail",
-      "priceGbp": 10.5,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "crown (covent garden)|43 monmouth street, wc2h 9dd|51.51400|-0.12687",
-      "drinkName": "Lillet Rosé Spritz",
-      "category": "cocktail",
-      "priceGbp": 11,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "crown (covent garden)|43 monmouth street, wc2h 9dd|51.51400|-0.12687",
-      "drinkName": "Aperol Spritz",
-      "category": "cocktail",
-      "priceGbp": 11,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "crown (covent garden)|43 monmouth street, wc2h 9dd|51.51400|-0.12687",
-      "drinkName": "St Germain Hugo Spritz",
-      "category": "cocktail",
-      "priceGbp": 11,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "crown (covent garden)|43 monmouth street, wc2h 9dd|51.51400|-0.12687",
-      "drinkName": "Limoncello Spritz",
-      "category": "cocktail",
-      "priceGbp": 11,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "crown (covent garden)|43 monmouth street, wc2h 9dd|51.51400|-0.12687",
-      "drinkName": "Sarti Passionfruit Spritz",
-      "category": "cocktail",
-      "priceGbp": 11,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "crown (covent garden)|43 monmouth street, wc2h 9dd|51.51400|-0.12687",
-      "drinkName": "0% Mojito",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "crown (covent garden)|43 monmouth street, wc2h 9dd|51.51400|-0.12687",
-      "drinkName": "0% Espresso Martini",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "crown (covent garden)|43 monmouth street, wc2h 9dd|51.51400|-0.12687",
-      "drinkName": "0% Passionfruit Martini",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "crown (covent garden)|43 monmouth street, wc2h 9dd|51.51400|-0.12687",
-      "drinkName": "0% Bloody Mary",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "crown (covent garden)|43 monmouth street, wc2h 9dd|51.51400|-0.12687",
-      "drinkName": "0% Rum Mule",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "crown (covent garden)|43 monmouth street, wc2h 9dd|51.51400|-0.12687",
       "drinkName": "Warner's 0% Pink Berry Spritz",
       "category": "cocktail",
       "priceGbp": 9,
@@ -1634,66 +1406,6 @@
     },
     {
       "venueKey": "three tuns|1 portman mews south, w1h 6hp|51.51450|-0.15597",
-      "drinkName": "0% Mojito",
-      "category": "cocktail",
-      "priceGbp": 11,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/three-tuns/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "three tuns|1 portman mews south, w1h 6hp|51.51450|-0.15597",
-      "drinkName": "0% Espresso Martini",
-      "category": "cocktail",
-      "priceGbp": 11,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/three-tuns/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "three tuns|1 portman mews south, w1h 6hp|51.51450|-0.15597",
-      "drinkName": "0% Passionfruit Martini",
-      "category": "cocktail",
-      "priceGbp": 11,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/three-tuns/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "three tuns|1 portman mews south, w1h 6hp|51.51450|-0.15597",
-      "drinkName": "0% Bloody Mary",
-      "category": "cocktail",
-      "priceGbp": 11,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/three-tuns/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "three tuns|1 portman mews south, w1h 6hp|51.51450|-0.15597",
-      "drinkName": "0% Rum Mule",
-      "category": "cocktail",
-      "priceGbp": 11,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/three-tuns/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "three tuns|1 portman mews south, w1h 6hp|51.51450|-0.15597",
       "drinkName": "Warner's 0% Pink Berry Spritz",
       "category": "cocktail",
       "priceGbp": 11,
@@ -2105,66 +1817,6 @@
       "drinkName": "Sarti Passionfruit Spritz",
       "category": "cocktail",
       "priceGbp": 13,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/plumbers-arms/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "plumbers arms (belgravia)|14 lower belgravia street, sw1w 0ln|51.49650|-0.14757",
-      "drinkName": "0% Mojito",
-      "category": "cocktail",
-      "priceGbp": 11,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/plumbers-arms/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "plumbers arms (belgravia)|14 lower belgravia street, sw1w 0ln|51.49650|-0.14757",
-      "drinkName": "0% Espresso Martini",
-      "category": "cocktail",
-      "priceGbp": 11,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/plumbers-arms/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "plumbers arms (belgravia)|14 lower belgravia street, sw1w 0ln|51.49650|-0.14757",
-      "drinkName": "0% Passionfruit Martini",
-      "category": "cocktail",
-      "priceGbp": 11,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/plumbers-arms/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "plumbers arms (belgravia)|14 lower belgravia street, sw1w 0ln|51.49650|-0.14757",
-      "drinkName": "0% Bloody Mary",
-      "category": "cocktail",
-      "priceGbp": 11,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/plumbers-arms/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "plumbers arms (belgravia)|14 lower belgravia street, sw1w 0ln|51.49650|-0.14757",
-      "drinkName": "0% Rum Mule",
-      "category": "cocktail",
-      "priceGbp": 11,
       "source": {
         "label": "Greene King — official menu",
         "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
@@ -2714,66 +2366,6 @@
     },
     {
       "venueKey": "anchor|34 park street, se1 9ef|51.50720|-0.09294",
-      "drinkName": "0% Mojito",
-      "category": "cocktail",
-      "priceGbp": 11,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/anchor-bankside/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "anchor|34 park street, se1 9ef|51.50720|-0.09294",
-      "drinkName": "0% Espresso Martini",
-      "category": "cocktail",
-      "priceGbp": 11,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/anchor-bankside/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "anchor|34 park street, se1 9ef|51.50720|-0.09294",
-      "drinkName": "0% Passionfruit Martini",
-      "category": "cocktail",
-      "priceGbp": 11,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/anchor-bankside/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "anchor|34 park street, se1 9ef|51.50720|-0.09294",
-      "drinkName": "0% Bloody Mary",
-      "category": "cocktail",
-      "priceGbp": 11,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/anchor-bankside/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "anchor|34 park street, se1 9ef|51.50720|-0.09294",
-      "drinkName": "0% Rum Mule",
-      "category": "cocktail",
-      "priceGbp": 11,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/anchor-bankside/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "anchor|34 park street, se1 9ef|51.50720|-0.09294",
       "drinkName": "Warner's 0% Pink Berry Spritz",
       "category": "cocktail",
       "priceGbp": 11,
@@ -3314,66 +2906,6 @@
     },
     {
       "venueKey": "prospect of whitby|57 wapping wall, e1w 3sh|51.50710|-0.05113",
-      "drinkName": "0% Mojito",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/prospect-of-whitby/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "prospect of whitby|57 wapping wall, e1w 3sh|51.50710|-0.05113",
-      "drinkName": "0% Espresso Martini",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/prospect-of-whitby/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "prospect of whitby|57 wapping wall, e1w 3sh|51.50710|-0.05113",
-      "drinkName": "0% Passionfruit Martini",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/prospect-of-whitby/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "prospect of whitby|57 wapping wall, e1w 3sh|51.50710|-0.05113",
-      "drinkName": "0% Bloody Mary",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/prospect-of-whitby/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "prospect of whitby|57 wapping wall, e1w 3sh|51.50710|-0.05113",
-      "drinkName": "0% Rum Mule",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/prospect-of-whitby/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "prospect of whitby|57 wapping wall, e1w 3sh|51.50710|-0.05113",
       "drinkName": "Warner's 0% Pink Berry Spritz",
       "category": "cocktail",
       "priceGbp": 9,
@@ -3809,66 +3341,6 @@
       "drinkName": "Sarti Passionfruit Spritz",
       "category": "cocktail",
       "priceGbp": 11,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/bag-o-nails/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "bag o'nails (victoria)|6 buckingham palace road, sw1w 0pp|51.49810|-0.14415",
-      "drinkName": "0% Mojito",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/bag-o-nails/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "bag o'nails (victoria)|6 buckingham palace road, sw1w 0pp|51.49810|-0.14415",
-      "drinkName": "0% Espresso Martini",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/bag-o-nails/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "bag o'nails (victoria)|6 buckingham palace road, sw1w 0pp|51.49810|-0.14415",
-      "drinkName": "0% Passionfruit Martini",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/bag-o-nails/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "bag o'nails (victoria)|6 buckingham palace road, sw1w 0pp|51.49810|-0.14415",
-      "drinkName": "0% Bloody Mary",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/bag-o-nails/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "bag o'nails (victoria)|6 buckingham palace road, sw1w 0pp|51.49810|-0.14415",
-      "drinkName": "0% Rum Mule",
-      "category": "cocktail",
-      "priceGbp": 9,
       "source": {
         "label": "Greene King — official menu",
         "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
@@ -4970,66 +4442,6 @@
     },
     {
       "venueKey": "goat tavern|3a kensington high street, w8 5np|51.50220|-0.18761",
-      "drinkName": "0% Mojito",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/goat-tavern/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "goat tavern|3a kensington high street, w8 5np|51.50220|-0.18761",
-      "drinkName": "0% Espresso Martini",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/goat-tavern/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "goat tavern|3a kensington high street, w8 5np|51.50220|-0.18761",
-      "drinkName": "0% Passionfruit Martini",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/goat-tavern/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "goat tavern|3a kensington high street, w8 5np|51.50220|-0.18761",
-      "drinkName": "0% Bloody Mary",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/goat-tavern/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "goat tavern|3a kensington high street, w8 5np|51.50220|-0.18761",
-      "drinkName": "0% Rum Mule",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/goat-tavern/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "goat tavern|3a kensington high street, w8 5np|51.50220|-0.18761",
       "drinkName": "Warner's 0% Pink Berry Spritz",
       "category": "cocktail",
       "priceGbp": 9,
@@ -5489,66 +4901,6 @@
       "drinkName": "Sarti Passionfruit Spritz",
       "category": "cocktail",
       "priceGbp": 11,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/museum-tavern/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "museum tavern|49 great russell street, wc1b 3ba|51.51820|-0.12592",
-      "drinkName": "0% Mojito",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/museum-tavern/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "museum tavern|49 great russell street, wc1b 3ba|51.51820|-0.12592",
-      "drinkName": "0% Espresso Martini",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/museum-tavern/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "museum tavern|49 great russell street, wc1b 3ba|51.51820|-0.12592",
-      "drinkName": "0% Passionfruit Martini",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/museum-tavern/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "museum tavern|49 great russell street, wc1b 3ba|51.51820|-0.12592",
-      "drinkName": "0% Bloody Mary",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/museum-tavern/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "museum tavern|49 great russell street, wc1b 3ba|51.51820|-0.12592",
-      "drinkName": "0% Rum Mule",
-      "category": "cocktail",
-      "priceGbp": 9,
       "source": {
         "label": "Greene King — official menu",
         "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
@@ -6506,66 +5858,6 @@
     },
     {
       "venueKey": "punch & judy|40 the market, wc2e 8rf|51.51210|-0.12297",
-      "drinkName": "0% Mojito",
-      "category": "cocktail",
-      "priceGbp": 11,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/punch-and-judy/menu"
-      },
-      "observedAt": "2026-09-21T18:41:07.759Z"
-    },
-    {
-      "venueKey": "punch & judy|40 the market, wc2e 8rf|51.51210|-0.12297",
-      "drinkName": "0% Espresso Martini",
-      "category": "cocktail",
-      "priceGbp": 11,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/punch-and-judy/menu"
-      },
-      "observedAt": "2026-09-21T18:41:07.759Z"
-    },
-    {
-      "venueKey": "punch & judy|40 the market, wc2e 8rf|51.51210|-0.12297",
-      "drinkName": "0% Passionfruit Martini",
-      "category": "cocktail",
-      "priceGbp": 11,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/punch-and-judy/menu"
-      },
-      "observedAt": "2026-09-21T18:41:07.759Z"
-    },
-    {
-      "venueKey": "punch & judy|40 the market, wc2e 8rf|51.51210|-0.12297",
-      "drinkName": "0% Bloody Mary",
-      "category": "cocktail",
-      "priceGbp": 11,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/punch-and-judy/menu"
-      },
-      "observedAt": "2026-09-21T18:41:07.759Z"
-    },
-    {
-      "venueKey": "punch & judy|40 the market, wc2e 8rf|51.51210|-0.12297",
-      "drinkName": "0% Rum Mule",
-      "category": "cocktail",
-      "priceGbp": 11,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/punch-and-judy/menu"
-      },
-      "observedAt": "2026-09-21T18:41:07.759Z"
-    },
-    {
-      "venueKey": "punch & judy|40 the market, wc2e 8rf|51.51210|-0.12297",
       "drinkName": "Warner's 0% Pink Berry Spritz",
       "category": "cocktail",
       "priceGbp": 11,
@@ -7058,66 +6350,6 @@
     },
     {
       "venueKey": "rising sun|46 tottenham court road, w1t 2ed|51.51920|-0.13309",
-      "drinkName": "0% Mojito",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/rising-sun/menu"
-      },
-      "observedAt": "2026-09-21T18:41:07.759Z"
-    },
-    {
-      "venueKey": "rising sun|46 tottenham court road, w1t 2ed|51.51920|-0.13309",
-      "drinkName": "0% Espresso Martini",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/rising-sun/menu"
-      },
-      "observedAt": "2026-09-21T18:41:07.759Z"
-    },
-    {
-      "venueKey": "rising sun|46 tottenham court road, w1t 2ed|51.51920|-0.13309",
-      "drinkName": "0% Passionfruit Martini",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/rising-sun/menu"
-      },
-      "observedAt": "2026-09-21T18:41:07.759Z"
-    },
-    {
-      "venueKey": "rising sun|46 tottenham court road, w1t 2ed|51.51920|-0.13309",
-      "drinkName": "0% Bloody Mary",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/rising-sun/menu"
-      },
-      "observedAt": "2026-09-21T18:41:07.759Z"
-    },
-    {
-      "venueKey": "rising sun|46 tottenham court road, w1t 2ed|51.51920|-0.13309",
-      "drinkName": "0% Rum Mule",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/rising-sun/menu"
-      },
-      "observedAt": "2026-09-21T18:41:07.759Z"
-    },
-    {
-      "venueKey": "rising sun|46 tottenham court road, w1t 2ed|51.51920|-0.13309",
       "drinkName": "Warner's 0% Pink Berry Spritz",
       "category": "cocktail",
       "priceGbp": 9,
@@ -7589,66 +6821,6 @@
       "drinkName": "Sarti Passionfruit Spritz",
       "category": "cocktail",
       "priceGbp": 11,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/rutland-arms/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "the rutland arms|15 lower mall, london w6 9dj|51.48970|-0.23110",
-      "drinkName": "0% Mojito",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/rutland-arms/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "the rutland arms|15 lower mall, london w6 9dj|51.48970|-0.23110",
-      "drinkName": "0% Espresso Martini",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/rutland-arms/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "the rutland arms|15 lower mall, london w6 9dj|51.48970|-0.23110",
-      "drinkName": "0% Passionfruit Martini",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/rutland-arms/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "the rutland arms|15 lower mall, london w6 9dj|51.48970|-0.23110",
-      "drinkName": "0% Bloody Mary",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/rutland-arms/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "the rutland arms|15 lower mall, london w6 9dj|51.48970|-0.23110",
-      "drinkName": "0% Rum Mule",
-      "category": "cocktail",
-      "priceGbp": 9,
       "source": {
         "label": "Greene King — official menu",
         "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
@@ -8210,66 +7382,6 @@
     },
     {
       "venueKey": "salisbury|90 st martins lane, wc2n 4ap|51.51090|-0.12723",
-      "drinkName": "0% Mojito",
-      "category": "cocktail",
-      "priceGbp": 11,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/salisbury/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "salisbury|90 st martins lane, wc2n 4ap|51.51090|-0.12723",
-      "drinkName": "0% Espresso Martini",
-      "category": "cocktail",
-      "priceGbp": 11,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/salisbury/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "salisbury|90 st martins lane, wc2n 4ap|51.51090|-0.12723",
-      "drinkName": "0% Passionfruit Martini",
-      "category": "cocktail",
-      "priceGbp": 11,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/salisbury/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "salisbury|90 st martins lane, wc2n 4ap|51.51090|-0.12723",
-      "drinkName": "0% Bloody Mary",
-      "category": "cocktail",
-      "priceGbp": 11,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/salisbury/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "salisbury|90 st martins lane, wc2n 4ap|51.51090|-0.12723",
-      "drinkName": "0% Rum Mule",
-      "category": "cocktail",
-      "priceGbp": 11,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/salisbury/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "salisbury|90 st martins lane, wc2n 4ap|51.51090|-0.12723",
       "drinkName": "Warner's 0% Pink Berry Spritz",
       "category": "cocktail",
       "priceGbp": 11,
@@ -8750,66 +7862,6 @@
     },
     {
       "venueKey": "sawyers arms|8-9 london street, w2 1hl|51.51550|-0.17463",
-      "drinkName": "0% Mojito",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/sawyers-arms/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "sawyers arms|8-9 london street, w2 1hl|51.51550|-0.17463",
-      "drinkName": "0% Espresso Martini",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/sawyers-arms/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "sawyers arms|8-9 london street, w2 1hl|51.51550|-0.17463",
-      "drinkName": "0% Passionfruit Martini",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/sawyers-arms/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "sawyers arms|8-9 london street, w2 1hl|51.51550|-0.17463",
-      "drinkName": "0% Bloody Mary",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/sawyers-arms/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "sawyers arms|8-9 london street, w2 1hl|51.51550|-0.17463",
-      "drinkName": "0% Rum Mule",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/sawyers-arms/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "sawyers arms|8-9 london street, w2 1hl|51.51550|-0.17463",
       "drinkName": "Warner's 0% Pink Berry Spritz",
       "category": "cocktail",
       "priceGbp": 9,
@@ -9113,234 +8165,6 @@
       "drinkName": "Dom Perignon Vintage Champagne, France",
       "category": "wine",
       "priceGbp": 300,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "shakespeares head (soho)|29 great malborough street, w1f 7hz|51.51370|-0.13956",
-      "drinkName": "Margarita",
-      "category": "cocktail",
-      "priceGbp": 10.5,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "shakespeares head (soho)|29 great malborough street, w1f 7hz|51.51370|-0.13956",
-      "drinkName": "Spicy Margarita",
-      "category": "cocktail",
-      "priceGbp": 10.5,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "shakespeares head (soho)|29 great malborough street, w1f 7hz|51.51370|-0.13956",
-      "drinkName": "Mojito",
-      "category": "cocktail",
-      "priceGbp": 10.5,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "shakespeares head (soho)|29 great malborough street, w1f 7hz|51.51370|-0.13956",
-      "drinkName": "Espresso Martini",
-      "category": "cocktail",
-      "priceGbp": 10.5,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "shakespeares head (soho)|29 great malborough street, w1f 7hz|51.51370|-0.13956",
-      "drinkName": "Passionfruit Martini",
-      "category": "cocktail",
-      "priceGbp": 10.5,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "shakespeares head (soho)|29 great malborough street, w1f 7hz|51.51370|-0.13956",
-      "drinkName": "Bloody Mary",
-      "category": "cocktail",
-      "priceGbp": 10.5,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "shakespeares head (soho)|29 great malborough street, w1f 7hz|51.51370|-0.13956",
-      "drinkName": "Old Fashioned",
-      "category": "cocktail",
-      "priceGbp": 10.5,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "shakespeares head (soho)|29 great malborough street, w1f 7hz|51.51370|-0.13956",
-      "drinkName": "Negroni",
-      "category": "cocktail",
-      "priceGbp": 10.5,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "shakespeares head (soho)|29 great malborough street, w1f 7hz|51.51370|-0.13956",
-      "drinkName": "Rum Mule",
-      "category": "cocktail",
-      "priceGbp": 10.5,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "shakespeares head (soho)|29 great malborough street, w1f 7hz|51.51370|-0.13956",
-      "drinkName": "Lillet Rosé Spritz",
-      "category": "cocktail",
-      "priceGbp": 11,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "shakespeares head (soho)|29 great malborough street, w1f 7hz|51.51370|-0.13956",
-      "drinkName": "Aperol Spritz",
-      "category": "cocktail",
-      "priceGbp": 11,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "shakespeares head (soho)|29 great malborough street, w1f 7hz|51.51370|-0.13956",
-      "drinkName": "St Germain Hugo Spritz",
-      "category": "cocktail",
-      "priceGbp": 11,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "shakespeares head (soho)|29 great malborough street, w1f 7hz|51.51370|-0.13956",
-      "drinkName": "Limoncello Spritz",
-      "category": "cocktail",
-      "priceGbp": 11,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "shakespeares head (soho)|29 great malborough street, w1f 7hz|51.51370|-0.13956",
-      "drinkName": "Sarti Passionfruit Spritz",
-      "category": "cocktail",
-      "priceGbp": 11,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "shakespeares head (soho)|29 great malborough street, w1f 7hz|51.51370|-0.13956",
-      "drinkName": "0% Mojito",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "shakespeares head (soho)|29 great malborough street, w1f 7hz|51.51370|-0.13956",
-      "drinkName": "0% Espresso Martini",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "shakespeares head (soho)|29 great malborough street, w1f 7hz|51.51370|-0.13956",
-      "drinkName": "0% Passionfruit Martini",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "shakespeares head (soho)|29 great malborough street, w1f 7hz|51.51370|-0.13956",
-      "drinkName": "0% Bloody Mary",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "shakespeares head (soho)|29 great malborough street, w1f 7hz|51.51370|-0.13956",
-      "drinkName": "0% Rum Mule",
-      "category": "cocktail",
-      "priceGbp": 9,
       "source": {
         "label": "Greene King — official menu",
         "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
@@ -10346,66 +9170,6 @@
     },
     {
       "venueKey": "swan|7 cosmo place, wc1n 3ap|51.52120|-0.12289",
-      "drinkName": "0% Mojito",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/swan/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "swan|7 cosmo place, wc1n 3ap|51.52120|-0.12289",
-      "drinkName": "0% Espresso Martini",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/swan/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "swan|7 cosmo place, wc1n 3ap|51.52120|-0.12289",
-      "drinkName": "0% Passionfruit Martini",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/swan/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "swan|7 cosmo place, wc1n 3ap|51.52120|-0.12289",
-      "drinkName": "0% Bloody Mary",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/swan/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "swan|7 cosmo place, wc1n 3ap|51.52120|-0.12289",
-      "drinkName": "0% Rum Mule",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/swan/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "swan|7 cosmo place, wc1n 3ap|51.52120|-0.12289",
       "drinkName": "Warner's 0% Pink Berry Spritz",
       "category": "cocktail",
       "priceGbp": 9,
@@ -10841,66 +9605,6 @@
       "drinkName": "Sarti Passionfruit Spritz",
       "category": "cocktail",
       "priceGbp": 11,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/tabard/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "tabard|2 bath road, w4 1lw|51.49580|-0.25434",
-      "drinkName": "0% Mojito",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/tabard/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "tabard|2 bath road, w4 1lw|51.49580|-0.25434",
-      "drinkName": "0% Espresso Martini",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/tabard/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "tabard|2 bath road, w4 1lw|51.49580|-0.25434",
-      "drinkName": "0% Passionfruit Martini",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/tabard/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "tabard|2 bath road, w4 1lw|51.49580|-0.25434",
-      "drinkName": "0% Bloody Mary",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/tabard/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "tabard|2 bath road, w4 1lw|51.49580|-0.25434",
-      "drinkName": "0% Rum Mule",
-      "category": "cocktail",
-      "priceGbp": 9,
       "source": {
         "label": "Greene King — official menu",
         "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
@@ -11402,66 +10106,6 @@
     },
     {
       "venueKey": "two chairmen|39 dartmouth street, sw1h 9bp|51.50060|-0.13164",
-      "drinkName": "0% Mojito",
-      "category": "cocktail",
-      "priceGbp": 11,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/two-chairmen/menu"
-      },
-      "observedAt": "2026-09-21T18:41:07.759Z"
-    },
-    {
-      "venueKey": "two chairmen|39 dartmouth street, sw1h 9bp|51.50060|-0.13164",
-      "drinkName": "0% Espresso Martini",
-      "category": "cocktail",
-      "priceGbp": 11,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/two-chairmen/menu"
-      },
-      "observedAt": "2026-09-21T18:41:07.759Z"
-    },
-    {
-      "venueKey": "two chairmen|39 dartmouth street, sw1h 9bp|51.50060|-0.13164",
-      "drinkName": "0% Passionfruit Martini",
-      "category": "cocktail",
-      "priceGbp": 11,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/two-chairmen/menu"
-      },
-      "observedAt": "2026-09-21T18:41:07.759Z"
-    },
-    {
-      "venueKey": "two chairmen|39 dartmouth street, sw1h 9bp|51.50060|-0.13164",
-      "drinkName": "0% Bloody Mary",
-      "category": "cocktail",
-      "priceGbp": 11,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/two-chairmen/menu"
-      },
-      "observedAt": "2026-09-21T18:41:07.759Z"
-    },
-    {
-      "venueKey": "two chairmen|39 dartmouth street, sw1h 9bp|51.50060|-0.13164",
-      "drinkName": "0% Rum Mule",
-      "category": "cocktail",
-      "priceGbp": 11,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/two-chairmen/menu"
-      },
-      "observedAt": "2026-09-21T18:41:07.759Z"
-    },
-    {
-      "venueKey": "two chairmen|39 dartmouth street, sw1h 9bp|51.50060|-0.13164",
       "drinkName": "Warner's 0% Pink Berry Spritz",
       "category": "cocktail",
       "priceGbp": 11,
@@ -11933,66 +10577,6 @@
       "drinkName": "Sarti Passionfruit Spritz",
       "category": "cocktail",
       "priceGbp": 11,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/ye-olde-cock-tavern/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "ye olde cock tavern|22 fleet street, ec4y 1aa|51.51370|-0.11049",
-      "drinkName": "0% Mojito",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/ye-olde-cock-tavern/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "ye olde cock tavern|22 fleet street, ec4y 1aa|51.51370|-0.11049",
-      "drinkName": "0% Espresso Martini",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/ye-olde-cock-tavern/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "ye olde cock tavern|22 fleet street, ec4y 1aa|51.51370|-0.11049",
-      "drinkName": "0% Passionfruit Martini",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/ye-olde-cock-tavern/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "ye olde cock tavern|22 fleet street, ec4y 1aa|51.51370|-0.11049",
-      "drinkName": "0% Bloody Mary",
-      "category": "cocktail",
-      "priceGbp": 9,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/greater-london/ye-olde-cock-tavern/menu"
-      },
-      "observedAt": "2026-07-11T13:06:21.340Z"
-    },
-    {
-      "venueKey": "ye olde cock tavern|22 fleet street, ec4y 1aa|51.51370|-0.11049",
-      "drinkName": "0% Rum Mule",
-      "category": "cocktail",
-      "priceGbp": 9,
       "source": {
         "label": "Greene King — official menu",
         "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
@@ -13082,66 +11666,6 @@
     },
     {
       "venueKey": "the druids head|3, market place, kingston upon thames, kt1 1jt|51.40931|-0.30645",
-      "drinkName": "0% Mojito",
-      "category": "cocktail",
-      "priceGbp": 8,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/surrey/druids-head/menu"
-      },
-      "observedAt": "2026-07-18T11:03:58.034Z"
-    },
-    {
-      "venueKey": "the druids head|3, market place, kingston upon thames, kt1 1jt|51.40931|-0.30645",
-      "drinkName": "0% Espresso Martini",
-      "category": "cocktail",
-      "priceGbp": 8,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/surrey/druids-head/menu"
-      },
-      "observedAt": "2026-07-18T11:03:58.034Z"
-    },
-    {
-      "venueKey": "the druids head|3, market place, kingston upon thames, kt1 1jt|51.40931|-0.30645",
-      "drinkName": "0% Passionfruit Martini",
-      "category": "cocktail",
-      "priceGbp": 8,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/surrey/druids-head/menu"
-      },
-      "observedAt": "2026-07-18T11:03:58.034Z"
-    },
-    {
-      "venueKey": "the druids head|3, market place, kingston upon thames, kt1 1jt|51.40931|-0.30645",
-      "drinkName": "0% Bloody Mary",
-      "category": "cocktail",
-      "priceGbp": 8,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/surrey/druids-head/menu"
-      },
-      "observedAt": "2026-07-18T11:03:58.034Z"
-    },
-    {
-      "venueKey": "the druids head|3, market place, kingston upon thames, kt1 1jt|51.40931|-0.30645",
-      "drinkName": "0% Rum Mule",
-      "category": "cocktail",
-      "priceGbp": 8,
-      "source": {
-        "label": "Greene King — official menu",
-        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-        "url": "https://www.greeneking.co.uk/pubs/surrey/druids-head/menu"
-      },
-      "observedAt": "2026-07-18T11:03:58.034Z"
-    },
-    {
-      "venueKey": "the druids head|3, market place, kingston upon thames, kt1 1jt|51.40931|-0.30645",
       "drinkName": "Warner's 0% Pink Berry Spritz",
       "category": "cocktail",
       "priceGbp": 8,
@@ -13757,19 +12281,6 @@
     },
     {
       "venueKey": "bundobust|6, mill hill, leeds, ls1 5dq|53.79548|-1.54556",
-      "drinkName": "NIMBU PANI RADLER",
-      "category": "beer",
-      "priceGbp": 3.25,
-      "servingSize": "pint",
-      "source": {
-        "label": "Bundobust - official site",
-        "url": "https://bundobust.com/wp-content/uploads/2026/04/Bundobust-Drinks-Menu-MARCH-2026-DIGITAL-1.pdf",
-        "licence": "All rights reserved - first-party publisher of its own pub menu; read-only, attributed price fact."
-      },
-      "observedAt": "2026-07-26T07:12:24.229Z"
-    },
-    {
-      "venueKey": "bundobust|6, mill hill, leeds, ls1 5dq|53.79548|-1.54556",
       "drinkName": "Rotating Cask Collaboration",
       "category": "beer",
       "priceGbp": 5,
@@ -14105,6 +12616,1482 @@
       "observedAt": "2026-10-13T10:19:25.911Z",
       "lane": "publisher",
       "itemId": "drink-item-4e47cd3cdc62f81c"
+    },
+    {
+      "venueKey": "punch & judy|40 the market, wc2e 8rf|51.51210|-0.12297",
+      "drinkName": "0% Mojito",
+      "category": "alcohol-free",
+      "priceGbp": 11,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/punch-and-judy/menu"
+      },
+      "observedAt": "2026-12-01T03:12:03.705Z"
+    },
+    {
+      "venueKey": "punch & judy|40 the market, wc2e 8rf|51.51210|-0.12297",
+      "drinkName": "0% Espresso Martini",
+      "category": "alcohol-free",
+      "priceGbp": 11,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/punch-and-judy/menu"
+      },
+      "observedAt": "2026-12-01T03:12:03.705Z"
+    },
+    {
+      "venueKey": "punch & judy|40 the market, wc2e 8rf|51.51210|-0.12297",
+      "drinkName": "0% Passionfruit Martini",
+      "category": "alcohol-free",
+      "priceGbp": 11,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/punch-and-judy/menu"
+      },
+      "observedAt": "2026-12-01T03:12:03.705Z"
+    },
+    {
+      "venueKey": "punch & judy|40 the market, wc2e 8rf|51.51210|-0.12297",
+      "drinkName": "0% Bloody Mary",
+      "category": "alcohol-free",
+      "priceGbp": 11,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/punch-and-judy/menu"
+      },
+      "observedAt": "2026-12-01T03:12:03.705Z"
+    },
+    {
+      "venueKey": "punch & judy|40 the market, wc2e 8rf|51.51210|-0.12297",
+      "drinkName": "0% Rum Mule",
+      "category": "alcohol-free",
+      "priceGbp": 11,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/punch-and-judy/menu"
+      },
+      "observedAt": "2026-12-01T03:12:03.705Z"
+    },
+    {
+      "venueKey": "the druids head|3, market place, kingston upon thames, kt1 1jt|51.40931|-0.30645",
+      "drinkName": "0% Mojito",
+      "category": "alcohol-free",
+      "priceGbp": 8,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/surrey/druids-head/menu"
+      },
+      "observedAt": "2026-12-01T03:11:51.563Z"
+    },
+    {
+      "venueKey": "the druids head|3, market place, kingston upon thames, kt1 1jt|51.40931|-0.30645",
+      "drinkName": "0% Espresso Martini",
+      "category": "alcohol-free",
+      "priceGbp": 8,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/surrey/druids-head/menu"
+      },
+      "observedAt": "2026-12-01T03:11:51.563Z"
+    },
+    {
+      "venueKey": "the druids head|3, market place, kingston upon thames, kt1 1jt|51.40931|-0.30645",
+      "drinkName": "0% Passionfruit Martini",
+      "category": "alcohol-free",
+      "priceGbp": 8,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/surrey/druids-head/menu"
+      },
+      "observedAt": "2026-12-01T03:11:51.563Z"
+    },
+    {
+      "venueKey": "the druids head|3, market place, kingston upon thames, kt1 1jt|51.40931|-0.30645",
+      "drinkName": "0% Bloody Mary",
+      "category": "alcohol-free",
+      "priceGbp": 8,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/surrey/druids-head/menu"
+      },
+      "observedAt": "2026-12-01T03:11:51.563Z"
+    },
+    {
+      "venueKey": "the druids head|3, market place, kingston upon thames, kt1 1jt|51.40931|-0.30645",
+      "drinkName": "0% Rum Mule",
+      "category": "alcohol-free",
+      "priceGbp": 8,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/surrey/druids-head/menu"
+      },
+      "observedAt": "2026-12-01T03:11:51.563Z"
+    },
+    {
+      "venueKey": "bag o'nails (victoria)|6 buckingham palace road, sw1w 0pp|51.49810|-0.14415",
+      "drinkName": "0% Mojito",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/bag-o-nails/menu"
+      },
+      "observedAt": "2026-12-01T03:11:48.713Z"
+    },
+    {
+      "venueKey": "bag o'nails (victoria)|6 buckingham palace road, sw1w 0pp|51.49810|-0.14415",
+      "drinkName": "0% Espresso Martini",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/bag-o-nails/menu"
+      },
+      "observedAt": "2026-12-01T03:11:48.713Z"
+    },
+    {
+      "venueKey": "bag o'nails (victoria)|6 buckingham palace road, sw1w 0pp|51.49810|-0.14415",
+      "drinkName": "0% Passionfruit Martini",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/bag-o-nails/menu"
+      },
+      "observedAt": "2026-12-01T03:11:48.713Z"
+    },
+    {
+      "venueKey": "bag o'nails (victoria)|6 buckingham palace road, sw1w 0pp|51.49810|-0.14415",
+      "drinkName": "0% Bloody Mary",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/bag-o-nails/menu"
+      },
+      "observedAt": "2026-12-01T03:11:48.713Z"
+    },
+    {
+      "venueKey": "bag o'nails (victoria)|6 buckingham palace road, sw1w 0pp|51.49810|-0.14415",
+      "drinkName": "0% Rum Mule",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/bag-o-nails/menu"
+      },
+      "observedAt": "2026-12-01T03:11:48.713Z"
+    },
+    {
+      "venueKey": "prospect of whitby|57 wapping wall, e1w 3sh|51.50710|-0.05113",
+      "drinkName": "0% Mojito",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/prospect-of-whitby/menu"
+      },
+      "observedAt": "2026-12-01T03:11:16.919Z"
+    },
+    {
+      "venueKey": "prospect of whitby|57 wapping wall, e1w 3sh|51.50710|-0.05113",
+      "drinkName": "0% Espresso Martini",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/prospect-of-whitby/menu"
+      },
+      "observedAt": "2026-12-01T03:11:16.919Z"
+    },
+    {
+      "venueKey": "prospect of whitby|57 wapping wall, e1w 3sh|51.50710|-0.05113",
+      "drinkName": "0% Passionfruit Martini",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/prospect-of-whitby/menu"
+      },
+      "observedAt": "2026-12-01T03:11:16.919Z"
+    },
+    {
+      "venueKey": "prospect of whitby|57 wapping wall, e1w 3sh|51.50710|-0.05113",
+      "drinkName": "0% Bloody Mary",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/prospect-of-whitby/menu"
+      },
+      "observedAt": "2026-12-01T03:11:16.919Z"
+    },
+    {
+      "venueKey": "prospect of whitby|57 wapping wall, e1w 3sh|51.50710|-0.05113",
+      "drinkName": "0% Rum Mule",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/prospect-of-whitby/menu"
+      },
+      "observedAt": "2026-12-01T03:11:16.919Z"
+    },
+    {
+      "venueKey": "the rutland arms|15 lower mall, london w6 9dj|51.48970|-0.23110",
+      "drinkName": "0% Mojito",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/rutland-arms/menu"
+      },
+      "observedAt": "2026-12-01T03:11:31.232Z"
+    },
+    {
+      "venueKey": "the rutland arms|15 lower mall, london w6 9dj|51.48970|-0.23110",
+      "drinkName": "0% Espresso Martini",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/rutland-arms/menu"
+      },
+      "observedAt": "2026-12-01T03:11:31.232Z"
+    },
+    {
+      "venueKey": "the rutland arms|15 lower mall, london w6 9dj|51.48970|-0.23110",
+      "drinkName": "0% Passionfruit Martini",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/rutland-arms/menu"
+      },
+      "observedAt": "2026-12-01T03:11:31.232Z"
+    },
+    {
+      "venueKey": "the rutland arms|15 lower mall, london w6 9dj|51.48970|-0.23110",
+      "drinkName": "0% Bloody Mary",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/rutland-arms/menu"
+      },
+      "observedAt": "2026-12-01T03:11:31.232Z"
+    },
+    {
+      "venueKey": "the rutland arms|15 lower mall, london w6 9dj|51.48970|-0.23110",
+      "drinkName": "0% Rum Mule",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/rutland-arms/menu"
+      },
+      "observedAt": "2026-12-01T03:11:31.232Z"
+    },
+    {
+      "venueKey": "crown (covent garden)|43 monmouth street, wc2h 9dd|51.51400|-0.12687",
+      "drinkName": "0% Mojito",
+      "category": "alcohol-free",
+      "priceGbp": 11,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu"
+      },
+      "observedAt": "2026-12-01T03:11:22.521Z"
+    },
+    {
+      "venueKey": "crown (covent garden)|43 monmouth street, wc2h 9dd|51.51400|-0.12687",
+      "drinkName": "0% Espresso Martini",
+      "category": "alcohol-free",
+      "priceGbp": 11,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu"
+      },
+      "observedAt": "2026-12-01T03:11:22.521Z"
+    },
+    {
+      "venueKey": "crown (covent garden)|43 monmouth street, wc2h 9dd|51.51400|-0.12687",
+      "drinkName": "0% Passionfruit Martini",
+      "category": "alcohol-free",
+      "priceGbp": 11,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu"
+      },
+      "observedAt": "2026-12-01T03:11:22.521Z"
+    },
+    {
+      "venueKey": "crown (covent garden)|43 monmouth street, wc2h 9dd|51.51400|-0.12687",
+      "drinkName": "0% Bloody Mary",
+      "category": "alcohol-free",
+      "priceGbp": 11,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu"
+      },
+      "observedAt": "2026-12-01T03:11:22.521Z"
+    },
+    {
+      "venueKey": "crown (covent garden)|43 monmouth street, wc2h 9dd|51.51400|-0.12687",
+      "drinkName": "0% Rum Mule",
+      "category": "alcohol-free",
+      "priceGbp": 11,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu"
+      },
+      "observedAt": "2026-12-01T03:11:22.521Z"
+    },
+    {
+      "venueKey": "plumbers arms (belgravia)|14 lower belgravia street, sw1w 0ln|51.49650|-0.14757",
+      "drinkName": "0% Mojito",
+      "category": "alcohol-free",
+      "priceGbp": 11,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/plumbers-arms/menu"
+      },
+      "observedAt": "2026-12-01T03:11:57.818Z"
+    },
+    {
+      "venueKey": "plumbers arms (belgravia)|14 lower belgravia street, sw1w 0ln|51.49650|-0.14757",
+      "drinkName": "0% Espresso Martini",
+      "category": "alcohol-free",
+      "priceGbp": 11,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/plumbers-arms/menu"
+      },
+      "observedAt": "2026-12-01T03:11:57.818Z"
+    },
+    {
+      "venueKey": "plumbers arms (belgravia)|14 lower belgravia street, sw1w 0ln|51.49650|-0.14757",
+      "drinkName": "0% Passionfruit Martini",
+      "category": "alcohol-free",
+      "priceGbp": 11,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/plumbers-arms/menu"
+      },
+      "observedAt": "2026-12-01T03:11:57.818Z"
+    },
+    {
+      "venueKey": "plumbers arms (belgravia)|14 lower belgravia street, sw1w 0ln|51.49650|-0.14757",
+      "drinkName": "0% Bloody Mary",
+      "category": "alcohol-free",
+      "priceGbp": 11,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/plumbers-arms/menu"
+      },
+      "observedAt": "2026-12-01T03:11:57.818Z"
+    },
+    {
+      "venueKey": "plumbers arms (belgravia)|14 lower belgravia street, sw1w 0ln|51.49650|-0.14757",
+      "drinkName": "0% Rum Mule",
+      "category": "alcohol-free",
+      "priceGbp": 11,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/plumbers-arms/menu"
+      },
+      "observedAt": "2026-12-01T03:11:57.818Z"
+    },
+    {
+      "venueKey": "ye olde cock tavern|22 fleet street, ec4y 1aa|51.51370|-0.11049",
+      "drinkName": "0% Mojito",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/ye-olde-cock-tavern/menu"
+      },
+      "observedAt": "2026-12-01T03:11:39.882Z"
+    },
+    {
+      "venueKey": "ye olde cock tavern|22 fleet street, ec4y 1aa|51.51370|-0.11049",
+      "drinkName": "0% Espresso Martini",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/ye-olde-cock-tavern/menu"
+      },
+      "observedAt": "2026-12-01T03:11:39.882Z"
+    },
+    {
+      "venueKey": "ye olde cock tavern|22 fleet street, ec4y 1aa|51.51370|-0.11049",
+      "drinkName": "0% Passionfruit Martini",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/ye-olde-cock-tavern/menu"
+      },
+      "observedAt": "2026-12-01T03:11:39.882Z"
+    },
+    {
+      "venueKey": "ye olde cock tavern|22 fleet street, ec4y 1aa|51.51370|-0.11049",
+      "drinkName": "0% Bloody Mary",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/ye-olde-cock-tavern/menu"
+      },
+      "observedAt": "2026-12-01T03:11:39.882Z"
+    },
+    {
+      "venueKey": "ye olde cock tavern|22 fleet street, ec4y 1aa|51.51370|-0.11049",
+      "drinkName": "0% Rum Mule",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/ye-olde-cock-tavern/menu"
+      },
+      "observedAt": "2026-12-01T03:11:39.882Z"
+    },
+    {
+      "venueKey": "swan|7 cosmo place, wc1n 3ap|51.52120|-0.12289",
+      "drinkName": "0% Mojito",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/swan/menu"
+      },
+      "observedAt": "2026-12-01T03:11:25.391Z"
+    },
+    {
+      "venueKey": "swan|7 cosmo place, wc1n 3ap|51.52120|-0.12289",
+      "drinkName": "0% Espresso Martini",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/swan/menu"
+      },
+      "observedAt": "2026-12-01T03:11:25.391Z"
+    },
+    {
+      "venueKey": "swan|7 cosmo place, wc1n 3ap|51.52120|-0.12289",
+      "drinkName": "0% Passionfruit Martini",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/swan/menu"
+      },
+      "observedAt": "2026-12-01T03:11:25.391Z"
+    },
+    {
+      "venueKey": "swan|7 cosmo place, wc1n 3ap|51.52120|-0.12289",
+      "drinkName": "0% Bloody Mary",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/swan/menu"
+      },
+      "observedAt": "2026-12-01T03:11:25.391Z"
+    },
+    {
+      "venueKey": "swan|7 cosmo place, wc1n 3ap|51.52120|-0.12289",
+      "drinkName": "0% Rum Mule",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/swan/menu"
+      },
+      "observedAt": "2026-12-01T03:11:25.391Z"
+    },
+    {
+      "venueKey": "goat tavern|3a kensington high street, w8 5np|51.50220|-0.18761",
+      "drinkName": "0% Mojito",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/goat-tavern/menu"
+      },
+      "observedAt": "2026-12-01T03:11:19.703Z"
+    },
+    {
+      "venueKey": "goat tavern|3a kensington high street, w8 5np|51.50220|-0.18761",
+      "drinkName": "0% Espresso Martini",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/goat-tavern/menu"
+      },
+      "observedAt": "2026-12-01T03:11:19.703Z"
+    },
+    {
+      "venueKey": "goat tavern|3a kensington high street, w8 5np|51.50220|-0.18761",
+      "drinkName": "0% Passionfruit Martini",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/goat-tavern/menu"
+      },
+      "observedAt": "2026-12-01T03:11:19.703Z"
+    },
+    {
+      "venueKey": "goat tavern|3a kensington high street, w8 5np|51.50220|-0.18761",
+      "drinkName": "0% Bloody Mary",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/goat-tavern/menu"
+      },
+      "observedAt": "2026-12-01T03:11:19.703Z"
+    },
+    {
+      "venueKey": "goat tavern|3a kensington high street, w8 5np|51.50220|-0.18761",
+      "drinkName": "0% Rum Mule",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/goat-tavern/menu"
+      },
+      "observedAt": "2026-12-01T03:11:19.703Z"
+    },
+    {
+      "venueKey": "sawyers arms|8-9 london street, w2 1hl|51.51550|-0.17463",
+      "drinkName": "0% Mojito",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/sawyers-arms/menu"
+      },
+      "observedAt": "2026-12-01T03:12:00.721Z"
+    },
+    {
+      "venueKey": "sawyers arms|8-9 london street, w2 1hl|51.51550|-0.17463",
+      "drinkName": "0% Espresso Martini",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/sawyers-arms/menu"
+      },
+      "observedAt": "2026-12-01T03:12:00.721Z"
+    },
+    {
+      "venueKey": "sawyers arms|8-9 london street, w2 1hl|51.51550|-0.17463",
+      "drinkName": "0% Passionfruit Martini",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/sawyers-arms/menu"
+      },
+      "observedAt": "2026-12-01T03:12:00.721Z"
+    },
+    {
+      "venueKey": "sawyers arms|8-9 london street, w2 1hl|51.51550|-0.17463",
+      "drinkName": "0% Bloody Mary",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/sawyers-arms/menu"
+      },
+      "observedAt": "2026-12-01T03:12:00.721Z"
+    },
+    {
+      "venueKey": "sawyers arms|8-9 london street, w2 1hl|51.51550|-0.17463",
+      "drinkName": "0% Rum Mule",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/sawyers-arms/menu"
+      },
+      "observedAt": "2026-12-01T03:12:00.721Z"
+    },
+    {
+      "venueKey": "shakespeares head (soho)|29 great malborough street, w1f 7hz|51.51370|-0.13956",
+      "drinkName": "0% Mojito",
+      "category": "alcohol-free",
+      "priceGbp": 11,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu"
+      },
+      "observedAt": "2026-12-01T03:11:28.408Z"
+    },
+    {
+      "venueKey": "shakespeares head (soho)|29 great malborough street, w1f 7hz|51.51370|-0.13956",
+      "drinkName": "0% Espresso Martini",
+      "category": "alcohol-free",
+      "priceGbp": 11,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu"
+      },
+      "observedAt": "2026-12-01T03:11:28.408Z"
+    },
+    {
+      "venueKey": "shakespeares head (soho)|29 great malborough street, w1f 7hz|51.51370|-0.13956",
+      "drinkName": "0% Passionfruit Martini",
+      "category": "alcohol-free",
+      "priceGbp": 11,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu"
+      },
+      "observedAt": "2026-12-01T03:11:28.408Z"
+    },
+    {
+      "venueKey": "shakespeares head (soho)|29 great malborough street, w1f 7hz|51.51370|-0.13956",
+      "drinkName": "0% Bloody Mary",
+      "category": "alcohol-free",
+      "priceGbp": 11,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu"
+      },
+      "observedAt": "2026-12-01T03:11:28.408Z"
+    },
+    {
+      "venueKey": "shakespeares head (soho)|29 great malborough street, w1f 7hz|51.51370|-0.13956",
+      "drinkName": "0% Rum Mule",
+      "category": "alcohol-free",
+      "priceGbp": 11,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu"
+      },
+      "observedAt": "2026-12-01T03:11:28.408Z"
+    },
+    {
+      "venueKey": "museum tavern|49 great russell street, wc1b 3ba|51.51820|-0.12592",
+      "drinkName": "0% Mojito",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/museum-tavern/menu"
+      },
+      "observedAt": "2026-12-01T03:11:42.734Z"
+    },
+    {
+      "venueKey": "museum tavern|49 great russell street, wc1b 3ba|51.51820|-0.12592",
+      "drinkName": "0% Espresso Martini",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/museum-tavern/menu"
+      },
+      "observedAt": "2026-12-01T03:11:42.734Z"
+    },
+    {
+      "venueKey": "museum tavern|49 great russell street, wc1b 3ba|51.51820|-0.12592",
+      "drinkName": "0% Passionfruit Martini",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/museum-tavern/menu"
+      },
+      "observedAt": "2026-12-01T03:11:42.734Z"
+    },
+    {
+      "venueKey": "museum tavern|49 great russell street, wc1b 3ba|51.51820|-0.12592",
+      "drinkName": "0% Bloody Mary",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/museum-tavern/menu"
+      },
+      "observedAt": "2026-12-01T03:11:42.734Z"
+    },
+    {
+      "venueKey": "museum tavern|49 great russell street, wc1b 3ba|51.51820|-0.12592",
+      "drinkName": "0% Rum Mule",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/museum-tavern/menu"
+      },
+      "observedAt": "2026-12-01T03:11:42.734Z"
+    },
+    {
+      "venueKey": "anchor|34 park street, se1 9ef|51.50720|-0.09294",
+      "drinkName": "0% Mojito",
+      "category": "alcohol-free",
+      "priceGbp": 11,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/anchor-bankside/menu"
+      },
+      "observedAt": "2026-12-01T03:12:06.812Z"
+    },
+    {
+      "venueKey": "anchor|34 park street, se1 9ef|51.50720|-0.09294",
+      "drinkName": "0% Espresso Martini",
+      "category": "alcohol-free",
+      "priceGbp": 11,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/anchor-bankside/menu"
+      },
+      "observedAt": "2026-12-01T03:12:06.812Z"
+    },
+    {
+      "venueKey": "anchor|34 park street, se1 9ef|51.50720|-0.09294",
+      "drinkName": "0% Passionfruit Martini",
+      "category": "alcohol-free",
+      "priceGbp": 11,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/anchor-bankside/menu"
+      },
+      "observedAt": "2026-12-01T03:12:06.812Z"
+    },
+    {
+      "venueKey": "anchor|34 park street, se1 9ef|51.50720|-0.09294",
+      "drinkName": "0% Bloody Mary",
+      "category": "alcohol-free",
+      "priceGbp": 11,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/anchor-bankside/menu"
+      },
+      "observedAt": "2026-12-01T03:12:06.812Z"
+    },
+    {
+      "venueKey": "anchor|34 park street, se1 9ef|51.50720|-0.09294",
+      "drinkName": "0% Rum Mule",
+      "category": "alcohol-free",
+      "priceGbp": 11,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/anchor-bankside/menu"
+      },
+      "observedAt": "2026-12-01T03:12:06.812Z"
+    },
+    {
+      "venueKey": "rising sun|46 tottenham court road, w1t 2ed|51.51920|-0.13309",
+      "drinkName": "0% Mojito",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/rising-sun/menu"
+      },
+      "observedAt": "2026-12-01T03:11:34.090Z"
+    },
+    {
+      "venueKey": "rising sun|46 tottenham court road, w1t 2ed|51.51920|-0.13309",
+      "drinkName": "0% Espresso Martini",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/rising-sun/menu"
+      },
+      "observedAt": "2026-12-01T03:11:34.090Z"
+    },
+    {
+      "venueKey": "rising sun|46 tottenham court road, w1t 2ed|51.51920|-0.13309",
+      "drinkName": "0% Passionfruit Martini",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/rising-sun/menu"
+      },
+      "observedAt": "2026-12-01T03:11:34.090Z"
+    },
+    {
+      "venueKey": "rising sun|46 tottenham court road, w1t 2ed|51.51920|-0.13309",
+      "drinkName": "0% Bloody Mary",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/rising-sun/menu"
+      },
+      "observedAt": "2026-12-01T03:11:34.090Z"
+    },
+    {
+      "venueKey": "rising sun|46 tottenham court road, w1t 2ed|51.51920|-0.13309",
+      "drinkName": "0% Rum Mule",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/rising-sun/menu"
+      },
+      "observedAt": "2026-12-01T03:11:34.090Z"
+    },
+    {
+      "venueKey": "three tuns|1 portman mews south, w1h 6hp|51.51450|-0.15597",
+      "drinkName": "0% Mojito",
+      "category": "alcohol-free",
+      "priceGbp": 11,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/three-tuns/menu"
+      },
+      "observedAt": "2026-12-01T03:11:54.986Z"
+    },
+    {
+      "venueKey": "three tuns|1 portman mews south, w1h 6hp|51.51450|-0.15597",
+      "drinkName": "0% Espresso Martini",
+      "category": "alcohol-free",
+      "priceGbp": 11,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/three-tuns/menu"
+      },
+      "observedAt": "2026-12-01T03:11:54.986Z"
+    },
+    {
+      "venueKey": "three tuns|1 portman mews south, w1h 6hp|51.51450|-0.15597",
+      "drinkName": "0% Passionfruit Martini",
+      "category": "alcohol-free",
+      "priceGbp": 11,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/three-tuns/menu"
+      },
+      "observedAt": "2026-12-01T03:11:54.986Z"
+    },
+    {
+      "venueKey": "three tuns|1 portman mews south, w1h 6hp|51.51450|-0.15597",
+      "drinkName": "0% Bloody Mary",
+      "category": "alcohol-free",
+      "priceGbp": 11,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/three-tuns/menu"
+      },
+      "observedAt": "2026-12-01T03:11:54.986Z"
+    },
+    {
+      "venueKey": "three tuns|1 portman mews south, w1h 6hp|51.51450|-0.15597",
+      "drinkName": "0% Rum Mule",
+      "category": "alcohol-free",
+      "priceGbp": 11,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/three-tuns/menu"
+      },
+      "observedAt": "2026-12-01T03:11:54.986Z"
+    },
+    {
+      "venueKey": "salisbury|90 st martins lane, wc2n 4ap|51.51090|-0.12723",
+      "drinkName": "0% Mojito",
+      "category": "alcohol-free",
+      "priceGbp": 11,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/salisbury/menu"
+      },
+      "observedAt": "2026-12-01T03:11:14.116Z"
+    },
+    {
+      "venueKey": "salisbury|90 st martins lane, wc2n 4ap|51.51090|-0.12723",
+      "drinkName": "0% Espresso Martini",
+      "category": "alcohol-free",
+      "priceGbp": 11,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/salisbury/menu"
+      },
+      "observedAt": "2026-12-01T03:11:14.116Z"
+    },
+    {
+      "venueKey": "salisbury|90 st martins lane, wc2n 4ap|51.51090|-0.12723",
+      "drinkName": "0% Passionfruit Martini",
+      "category": "alcohol-free",
+      "priceGbp": 11,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/salisbury/menu"
+      },
+      "observedAt": "2026-12-01T03:11:14.116Z"
+    },
+    {
+      "venueKey": "salisbury|90 st martins lane, wc2n 4ap|51.51090|-0.12723",
+      "drinkName": "0% Bloody Mary",
+      "category": "alcohol-free",
+      "priceGbp": 11,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/salisbury/menu"
+      },
+      "observedAt": "2026-12-01T03:11:14.116Z"
+    },
+    {
+      "venueKey": "salisbury|90 st martins lane, wc2n 4ap|51.51090|-0.12723",
+      "drinkName": "0% Rum Mule",
+      "category": "alcohol-free",
+      "priceGbp": 11,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/salisbury/menu"
+      },
+      "observedAt": "2026-12-01T03:11:14.116Z"
+    },
+    {
+      "venueKey": "tabard|2 bath road, w4 1lw|51.49580|-0.25434",
+      "drinkName": "0% Mojito",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/tabard/menu"
+      },
+      "observedAt": "2026-12-01T03:11:45.687Z"
+    },
+    {
+      "venueKey": "tabard|2 bath road, w4 1lw|51.49580|-0.25434",
+      "drinkName": "0% Espresso Martini",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/tabard/menu"
+      },
+      "observedAt": "2026-12-01T03:11:45.687Z"
+    },
+    {
+      "venueKey": "tabard|2 bath road, w4 1lw|51.49580|-0.25434",
+      "drinkName": "0% Passionfruit Martini",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/tabard/menu"
+      },
+      "observedAt": "2026-12-01T03:11:45.687Z"
+    },
+    {
+      "venueKey": "tabard|2 bath road, w4 1lw|51.49580|-0.25434",
+      "drinkName": "0% Bloody Mary",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/tabard/menu"
+      },
+      "observedAt": "2026-12-01T03:11:45.687Z"
+    },
+    {
+      "venueKey": "tabard|2 bath road, w4 1lw|51.49580|-0.25434",
+      "drinkName": "0% Rum Mule",
+      "category": "alcohol-free",
+      "priceGbp": 9,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/tabard/menu"
+      },
+      "observedAt": "2026-12-01T03:11:45.687Z"
+    },
+    {
+      "venueKey": "two chairmen|39 dartmouth street, sw1h 9bp|51.50060|-0.13164",
+      "drinkName": "0% Mojito",
+      "category": "alcohol-free",
+      "priceGbp": 11,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/two-chairmen/menu"
+      },
+      "observedAt": "2026-12-01T03:11:36.984Z"
+    },
+    {
+      "venueKey": "two chairmen|39 dartmouth street, sw1h 9bp|51.50060|-0.13164",
+      "drinkName": "0% Espresso Martini",
+      "category": "alcohol-free",
+      "priceGbp": 11,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/two-chairmen/menu"
+      },
+      "observedAt": "2026-12-01T03:11:36.984Z"
+    },
+    {
+      "venueKey": "two chairmen|39 dartmouth street, sw1h 9bp|51.50060|-0.13164",
+      "drinkName": "0% Passionfruit Martini",
+      "category": "alcohol-free",
+      "priceGbp": 11,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/two-chairmen/menu"
+      },
+      "observedAt": "2026-12-01T03:11:36.984Z"
+    },
+    {
+      "venueKey": "two chairmen|39 dartmouth street, sw1h 9bp|51.50060|-0.13164",
+      "drinkName": "0% Bloody Mary",
+      "category": "alcohol-free",
+      "priceGbp": 11,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/two-chairmen/menu"
+      },
+      "observedAt": "2026-12-01T03:11:36.984Z"
+    },
+    {
+      "venueKey": "two chairmen|39 dartmouth street, sw1h 9bp|51.50060|-0.13164",
+      "drinkName": "0% Rum Mule",
+      "category": "alcohol-free",
+      "priceGbp": 11,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/two-chairmen/menu"
+      },
+      "observedAt": "2026-12-01T03:11:36.984Z"
+    },
+    {
+      "venueKey": "crown (covent garden)|43 monmouth street, wc2h 9dd|51.51400|-0.12687",
+      "drinkName": "Margarita",
+      "category": "cocktail",
+      "priceGbp": 12.5,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu"
+      },
+      "observedAt": "2026-12-01T03:11:22.521Z"
+    },
+    {
+      "venueKey": "crown (covent garden)|43 monmouth street, wc2h 9dd|51.51400|-0.12687",
+      "drinkName": "Spicy Margarita",
+      "category": "cocktail",
+      "priceGbp": 12.5,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu"
+      },
+      "observedAt": "2026-12-01T03:11:22.521Z"
+    },
+    {
+      "venueKey": "crown (covent garden)|43 monmouth street, wc2h 9dd|51.51400|-0.12687",
+      "drinkName": "Mojito",
+      "category": "cocktail",
+      "priceGbp": 12.5,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu"
+      },
+      "observedAt": "2026-12-01T03:11:22.521Z"
+    },
+    {
+      "venueKey": "crown (covent garden)|43 monmouth street, wc2h 9dd|51.51400|-0.12687",
+      "drinkName": "Espresso Martini",
+      "category": "cocktail",
+      "priceGbp": 12.5,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu"
+      },
+      "observedAt": "2026-12-01T03:11:22.521Z"
+    },
+    {
+      "venueKey": "crown (covent garden)|43 monmouth street, wc2h 9dd|51.51400|-0.12687",
+      "drinkName": "Passionfruit Martini",
+      "category": "cocktail",
+      "priceGbp": 12.5,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu"
+      },
+      "observedAt": "2026-12-01T03:11:22.521Z"
+    },
+    {
+      "venueKey": "crown (covent garden)|43 monmouth street, wc2h 9dd|51.51400|-0.12687",
+      "drinkName": "Bloody Mary",
+      "category": "cocktail",
+      "priceGbp": 12.5,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu"
+      },
+      "observedAt": "2026-12-01T03:11:22.521Z"
+    },
+    {
+      "venueKey": "crown (covent garden)|43 monmouth street, wc2h 9dd|51.51400|-0.12687",
+      "drinkName": "Old Fashioned",
+      "category": "cocktail",
+      "priceGbp": 12.5,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu"
+      },
+      "observedAt": "2026-12-01T03:11:22.521Z"
+    },
+    {
+      "venueKey": "crown (covent garden)|43 monmouth street, wc2h 9dd|51.51400|-0.12687",
+      "drinkName": "Negroni",
+      "category": "cocktail",
+      "priceGbp": 12.5,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu"
+      },
+      "observedAt": "2026-12-01T03:11:22.521Z"
+    },
+    {
+      "venueKey": "crown (covent garden)|43 monmouth street, wc2h 9dd|51.51400|-0.12687",
+      "drinkName": "Rum Mule",
+      "category": "cocktail",
+      "priceGbp": 12.5,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu"
+      },
+      "observedAt": "2026-12-01T03:11:22.521Z"
+    },
+    {
+      "venueKey": "crown (covent garden)|43 monmouth street, wc2h 9dd|51.51400|-0.12687",
+      "drinkName": "Lillet Rosé Spritz",
+      "category": "cocktail",
+      "priceGbp": 13,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu"
+      },
+      "observedAt": "2026-12-01T03:11:22.521Z"
+    },
+    {
+      "venueKey": "crown (covent garden)|43 monmouth street, wc2h 9dd|51.51400|-0.12687",
+      "drinkName": "Aperol Spritz",
+      "category": "cocktail",
+      "priceGbp": 13,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu"
+      },
+      "observedAt": "2026-12-01T03:11:22.521Z"
+    },
+    {
+      "venueKey": "crown (covent garden)|43 monmouth street, wc2h 9dd|51.51400|-0.12687",
+      "drinkName": "St Germain Hugo Spritz",
+      "category": "cocktail",
+      "priceGbp": 13,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu"
+      },
+      "observedAt": "2026-12-01T03:11:22.521Z"
+    },
+    {
+      "venueKey": "crown (covent garden)|43 monmouth street, wc2h 9dd|51.51400|-0.12687",
+      "drinkName": "Limoncello Spritz",
+      "category": "cocktail",
+      "priceGbp": 13,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu"
+      },
+      "observedAt": "2026-12-01T03:11:22.521Z"
+    },
+    {
+      "venueKey": "crown (covent garden)|43 monmouth street, wc2h 9dd|51.51400|-0.12687",
+      "drinkName": "Sarti Passionfruit Spritz",
+      "category": "cocktail",
+      "priceGbp": 13,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu"
+      },
+      "observedAt": "2026-12-01T03:11:22.521Z"
+    },
+    {
+      "venueKey": "shakespeares head (soho)|29 great malborough street, w1f 7hz|51.51370|-0.13956",
+      "drinkName": "Margarita",
+      "category": "cocktail",
+      "priceGbp": 12.5,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu"
+      },
+      "observedAt": "2026-12-01T03:11:28.408Z"
+    },
+    {
+      "venueKey": "shakespeares head (soho)|29 great malborough street, w1f 7hz|51.51370|-0.13956",
+      "drinkName": "Spicy Margarita",
+      "category": "cocktail",
+      "priceGbp": 12.5,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu"
+      },
+      "observedAt": "2026-12-01T03:11:28.408Z"
+    },
+    {
+      "venueKey": "shakespeares head (soho)|29 great malborough street, w1f 7hz|51.51370|-0.13956",
+      "drinkName": "Mojito",
+      "category": "cocktail",
+      "priceGbp": 12.5,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu"
+      },
+      "observedAt": "2026-12-01T03:11:28.408Z"
+    },
+    {
+      "venueKey": "shakespeares head (soho)|29 great malborough street, w1f 7hz|51.51370|-0.13956",
+      "drinkName": "Espresso Martini",
+      "category": "cocktail",
+      "priceGbp": 12.5,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu"
+      },
+      "observedAt": "2026-12-01T03:11:28.408Z"
+    },
+    {
+      "venueKey": "shakespeares head (soho)|29 great malborough street, w1f 7hz|51.51370|-0.13956",
+      "drinkName": "Passionfruit Martini",
+      "category": "cocktail",
+      "priceGbp": 12.5,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu"
+      },
+      "observedAt": "2026-12-01T03:11:28.408Z"
+    },
+    {
+      "venueKey": "shakespeares head (soho)|29 great malborough street, w1f 7hz|51.51370|-0.13956",
+      "drinkName": "Bloody Mary",
+      "category": "cocktail",
+      "priceGbp": 12.5,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu"
+      },
+      "observedAt": "2026-12-01T03:11:28.408Z"
+    },
+    {
+      "venueKey": "shakespeares head (soho)|29 great malborough street, w1f 7hz|51.51370|-0.13956",
+      "drinkName": "Old Fashioned",
+      "category": "cocktail",
+      "priceGbp": 12.5,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu"
+      },
+      "observedAt": "2026-12-01T03:11:28.408Z"
+    },
+    {
+      "venueKey": "shakespeares head (soho)|29 great malborough street, w1f 7hz|51.51370|-0.13956",
+      "drinkName": "Negroni",
+      "category": "cocktail",
+      "priceGbp": 12.5,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu"
+      },
+      "observedAt": "2026-12-01T03:11:28.408Z"
+    },
+    {
+      "venueKey": "shakespeares head (soho)|29 great malborough street, w1f 7hz|51.51370|-0.13956",
+      "drinkName": "Rum Mule",
+      "category": "cocktail",
+      "priceGbp": 12.5,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu"
+      },
+      "observedAt": "2026-12-01T03:11:28.408Z"
+    },
+    {
+      "venueKey": "shakespeares head (soho)|29 great malborough street, w1f 7hz|51.51370|-0.13956",
+      "drinkName": "Lillet Rosé Spritz",
+      "category": "cocktail",
+      "priceGbp": 13,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu"
+      },
+      "observedAt": "2026-12-01T03:11:28.408Z"
+    },
+    {
+      "venueKey": "shakespeares head (soho)|29 great malborough street, w1f 7hz|51.51370|-0.13956",
+      "drinkName": "Aperol Spritz",
+      "category": "cocktail",
+      "priceGbp": 13,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu"
+      },
+      "observedAt": "2026-12-01T03:11:28.408Z"
+    },
+    {
+      "venueKey": "shakespeares head (soho)|29 great malborough street, w1f 7hz|51.51370|-0.13956",
+      "drinkName": "St Germain Hugo Spritz",
+      "category": "cocktail",
+      "priceGbp": 13,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu"
+      },
+      "observedAt": "2026-12-01T03:11:28.408Z"
+    },
+    {
+      "venueKey": "shakespeares head (soho)|29 great malborough street, w1f 7hz|51.51370|-0.13956",
+      "drinkName": "Limoncello Spritz",
+      "category": "cocktail",
+      "priceGbp": 13,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu"
+      },
+      "observedAt": "2026-12-01T03:11:28.408Z"
+    },
+    {
+      "venueKey": "shakespeares head (soho)|29 great malborough street, w1f 7hz|51.51370|-0.13956",
+      "drinkName": "Sarti Passionfruit Spritz",
+      "category": "cocktail",
+      "priceGbp": 13,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu"
+      },
+      "observedAt": "2026-12-01T03:11:28.408Z"
     }
   ],
   "reviewedImports": [

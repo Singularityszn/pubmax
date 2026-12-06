@@ -68,15 +68,6 @@ export function softDrinksWaterChipSubtypes(
   return [...launch, ...rest];
 }
 
-/** True when this chip should appear selected for the active subtype lens. */
-export function softDrinksWaterChipSelected(
-  chipSubtypeId: string,
-  activeSubtypeId: string,
-): boolean {
-  if (chipSubtypeId === activeSubtypeId) return true;
-  return drinkSubtypeFamilyParentId(activeSubtypeId) === chipSubtypeId;
-}
-
 export type ObservedSubtypePrice = {
   drinkLabel: string;
   priceGbp: number;

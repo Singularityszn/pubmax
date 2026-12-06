@@ -11,18 +11,17 @@
 // Private and friends crews remain relationship-bound at the database. Open
 // crews have a separate account-free preview and still require verified Social
 // authority before somebody can ask to join.
-//
-// There is no read of invitations addressed to you. An invitation is reachable
-// only through the link its host sends (crewId + invitationId), the same way a
-// plan invite already travels in lib/planCrewInviteUrl.ts.
 
 import type { Route } from "next";
+import { parseCrewChat } from "@/lib/crewChatLink";
+import { isCrewId } from "@/lib/socialCrewId";
 import type {
   SocialCrewListItemDTO,
   SocialCrewListPageDTO,
   SocialCrewJoinRequestQueueDTO,
   SocialCrewMemberDTO,
   SocialCrewPageDTO,
+  SocialCrewPreviewDTO,
   SocialCrewPhase,
   SocialCrewReadDTO,
   SocialCrewPublicPreviewDTO,
@@ -33,12 +32,14 @@ import {
   isSocialCrewRole,
   isSocialCrewVisibility,
   parseSocialCrewJoinRequestQueue,
+  parseCrawlAdmissionSettings,
 } from "@/lib/socialCrew";
 import type { OpenPlanPlaceKind } from "@/lib/openSocialCrew";
 import { parseStillTrueField } from "@/lib/openCrawl";
 import { isOpenCrawlShareSpendBand, type OpenCrawlShareArea } from "@/lib/openCrawlShareCard";
 
 export { CREW_EMPTY_COPY, CREW_WHAT_IT_IS } from "@/lib/socialCrewsCopy";
+export { isCrewId } from "@/lib/socialCrewId";
 
 /**
  * The cap on the name a drinker types when starting a crew. Narrower than the
@@ -47,14 +48,6 @@ export { CREW_EMPTY_COPY, CREW_WHAT_IT_IS } from "@/lib/socialCrewsCopy";
  * the row into three lines.
  */
 export const CREW_NAME_MAX = 30;
-
-/** Ids are UUIDs everywhere in the crew API (isSocialCrewId in socialCrewHttp). */
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-export function isCrewId(value: unknown): value is string {
-  return typeof value === "string" && UUID_RE.test(value);
-}
 
 /** Collapse whitespace and cap; empty means the drinker gave no name. */
 export function cleanCrewName(value: unknown): string {
@@ -92,9 +85,9 @@ export const CREW_ROLE_LABEL: Record<SocialCrewRole, string> = {
 };
 
 export const CREW_VISIBILITY_LABEL: Record<SocialCrewVisibility, string> = {
-  private: "Invite only",
-  friends: "Your lot can ask to join",
-  open: "Anyone can ask to join",
+  private: "Unlisted",
+  friends: "Friends",
+  open: "Public",
 };
 
 /** Only a host or co-host may invite, set a role, or remove somebody. */
@@ -118,19 +111,15 @@ export const CREW_OWNER_LEAVE_NOTE =
 export const CREW_MUTUALS_ONLY_NOTE =
   "You can only bring in mates who follow you back.";
 
-/** The one honest sentence about how somebody joins. */
 export const CREW_INVITE_LINK_NOTE =
-  "Send this link to your mate. It only works for them.";
+  "Your mate can reply in Activity. You can also send this link. It only works for them.";
 
 
 export const CREW_LIST_UNAVAILABLE_COPY =
   "Couldn't load your crews. That's us, not you.";
 
 /**
- * The link a host sends. It carries the invitation id because there is no read
- * that tells an invitee they were invited; `accept_social_crew_invitation_atomic`
- * still refuses anybody who is not the named target, so the link is a pointer,
- * never authority.
+ * The link for a named invitation. The database checks the recipient account.
  */
 export function crewInvitePath(crewId: string, invitationId: string): Route {
   return `/social/crews/${encodeURIComponent(crewId)}?invitation=${encodeURIComponent(invitationId)}` as Route;
@@ -143,6 +132,10 @@ export function crewInviteUrl(
 ): string {
   const path = crewInvitePath(crewId, invitationId);
   return origin ? `${origin.replace(/\/$/, "")}${path}` : path;
+}
+
+export function crewBoardPath(crewId: string): Route {
+  return `/social/leaderboard?crew=${encodeURIComponent(crewId)}`;
 }
 
 export function crewPath(crewId: string): Route {
@@ -220,37 +213,41 @@ function parseMember(value: unknown): SocialCrewMemberDTO | null {
   };
 }
 
+function parseCrewPreview(value: Record<string, unknown>): SocialCrewPreviewDTO | null {
+  if (
+    typeof value.title !== "string" ||
+    !isPhase(value.phase) ||
+    (value.nightArea !== null && typeof value.nightArea !== "string") ||
+    typeof value.startsAt !== "string" ||
+    (value.joinRequestState !== "none" &&
+      value.joinRequestState !== "pending" &&
+      value.joinRequestState !== "declined")
+  ) {
+    return null;
+  }
+  return {
+    kind: "preview",
+    title: value.title,
+    phase: value.phase,
+    nightArea: value.nightArea as string | null,
+    startsAt: value.startsAt,
+    joinRequestState: value.joinRequestState,
+    ...(typeof value.acceptsRequests === "boolean" ? { acceptsRequests: value.acceptsRequests } : {}),
+    ...(typeof value.canDecideInvitation === "boolean" ? { canDecideInvitation: value.canDecideInvitation } : {}),
+    ...(typeof value.hostHandle === "string" ? { hostHandle: value.hostHandle } : {}),
+    ...(value.stopVenueId === null || typeof value.stopVenueId === "string"
+      ? { stopVenueId: value.stopVenueId }
+      : {}),
+    ...(value.stopVenueName === null || typeof value.stopVenueName === "string"
+      ? { stopVenueName: value.stopVenueName }
+      : {}),
+    ...(Number.isInteger(value.memberCount) ? { memberCount: Number(value.memberCount) } : {}),
+  };
+}
+
 export function parseCrewRead(value: unknown): SocialCrewReadDTO | null {
   if (!isRecord(value)) return null;
-  if (value.kind === "preview") {
-    if (
-      typeof value.title !== "string" ||
-      !isPhase(value.phase) ||
-      (value.nightArea !== null && typeof value.nightArea !== "string") ||
-      typeof value.startsAt !== "string" ||
-      (value.joinRequestState !== "none" &&
-        value.joinRequestState !== "pending" &&
-        value.joinRequestState !== "declined")
-    ) {
-      return null;
-    }
-    return {
-      kind: "preview",
-      title: value.title,
-      phase: value.phase,
-      nightArea: value.nightArea as string | null,
-      startsAt: value.startsAt,
-      joinRequestState: value.joinRequestState,
-      ...(typeof value.hostHandle === "string" ? { hostHandle: value.hostHandle } : {}),
-      ...(value.stopVenueId === null || typeof value.stopVenueId === "string"
-        ? { stopVenueId: value.stopVenueId }
-        : {}),
-      ...(value.stopVenueName === null || typeof value.stopVenueName === "string"
-        ? { stopVenueName: value.stopVenueName }
-        : {}),
-      ...(Number.isInteger(value.memberCount) ? { memberCount: Number(value.memberCount) } : {}),
-    };
-  }
+  if (value.kind === "preview") return parseCrewPreview(value);
   if (value.kind !== "member") return null;
   if (
     !isCrewId(value.crewId) ||
@@ -280,6 +277,8 @@ export function parseCrewRead(value: unknown): SocialCrewReadDTO | null {
     ...(value as unknown as SocialCrewPageDTO),
     kind: "member",
     members,
+    chat: parseCrewChat(value.chat),
+    admission: parseCrawlAdmissionSettings(value.admission) ?? undefined,
   };
 }
 
@@ -330,12 +329,13 @@ const PUBLIC_CREW_PREVIEW_KEYS = [
 export function parsePublicCrewPreview(value: unknown): SocialCrewPublicPreviewDTO | null {
   if (!isRecord(value)) return null;
   const keys = Object.keys(value);
-  const allowed = new Set<string>([...PUBLIC_CREW_PREVIEW_KEYS, "stillTrue"]);
+  const allowed = new Set<string>([...PUBLIC_CREW_PREVIEW_KEYS, "stillTrue", "acceptsRequests"]);
   const stillTrue = parseStillTrueField("stillTrue" in value ? value.stillTrue : null);
   if (
     !stillTrue.ok ||
     keys.some((key) => !allowed.has(key)) ||
     !PUBLIC_CREW_PREVIEW_KEYS.every((key) => keys.includes(key)) ||
+    ("acceptsRequests" in value && typeof value.acceptsRequests !== "boolean") ||
     value.kind !== "public" ||
     !isCrewId(value.crewId) ||
     typeof value.title !== "string" ||
@@ -375,6 +375,7 @@ export function parsePublicCrewPreview(value: unknown): SocialCrewPublicPreviewD
           sourceKind: value.spendBand.sourceKind,
         },
     ...(stillTrue.facts ? { stillTrue: stillTrue.facts } : {}),
+    ...(typeof value.acceptsRequests === "boolean" ? { acceptsRequests: value.acceptsRequests } : {}),
   };
 }
 

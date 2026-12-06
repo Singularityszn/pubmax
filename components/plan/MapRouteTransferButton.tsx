@@ -40,14 +40,14 @@ export function MapRouteTransferButton({
   if (!response) {
     return (
       <Button asChild size="large" variant="secondary" className="w-full">
-        <Link href={PLAN_HREF}>{PLAN_LABEL}</Link>
+        <Link<string> href={PLAN_HREF}>{PLAN_LABEL}</Link>
       </Button>
     );
   }
 
   return (
     <Button asChild size="large" variant="secondary" className="w-full">
-      <Link href={PLAN_HREF} onClick={() => carryRouteToPlan(response)}>{PLAN_LABEL}</Link>
+      <Link<string> href={PLAN_HREF} onClick={() => carryRouteToPlan(response)}>{PLAN_LABEL}</Link>
     </Button>
   );
 }

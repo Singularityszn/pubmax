@@ -26,7 +26,6 @@ import {
   splitTonightRowsByNow,
   tonightNowLine,
   VENUE_DRINKS_NO_VENUE,
-  venueDrinkRowNote,
   venueDrinksAnswerLine,
   type CheapestNearAnchor,
   type FindDeskEmptyReason,
@@ -41,7 +40,6 @@ import type {
 import { communityCategoryEvidence, listedPintEvidence } from "@/lib/ask/toolContract";
 import { askCardSources, type AskCard, type AskProposal, type AskSource } from "@/lib/ask/types";
 import {
-  communityStampLabel,
   drivesMap,
   type CommunityPrice,
 } from "@/lib/communityPrice";
@@ -453,19 +451,21 @@ function venueDrinkAnswerHint({
   menuReadAllowed: boolean;
   menu: Awaited<ReturnType<typeof publishedMenuCards>>;
 }): string {
-  const status = readDegraded ? "unavailable" : "ready";
+  const readUnavailable = readDegraded || menu.unavailable || !menuReadAllowed;
+  const status = readUnavailable ? "unavailable" : "ready";
+  const priceCount = figures + (includeListedPint && venue.cheapestPrice != null ? 1 : 0) + menu.cards.length;
   const categoryName = drinkCategory ? categoryLabel(drinkCategory).toLocaleLowerCase("en-GB") : null;
   return categoryName
     ? [
-        readDegraded ? `I couldn't read people-logged ${categoryName} prices at ${venue.name}.` : null,
-        figures > 0
-          ? `${venue.name}: ${figures} people-logged ${categoryName} ${figures === 1 ? "figure" : "figures"}.`
-          : readDegraded ? null : `No people-logged ${categoryName} prices recorded at ${venue.name} yet.`,
-        includeListedPint && venue.cheapestPrice != null ? `Listed pint: ${formatGbp(venue.cheapestPrice)}.` : null,
-        !menuReadAllowed ? "Name the pub's area to read its published menu prices." : menu.cards.length ? publishedMenuAnswer(menu.cards) : menu.unavailable
-          ? "Published menu prices could not be read." : "No accepted published drink prices match this category.",
+        readUnavailable ? `Some ${categoryName} prices could not be read at ${venue.name}.` : null,
+        priceCount > 0
+          ? `${venue.name}: ${priceCount} ${categoryName} ${priceCount === 1 ? "price" : "prices"}.`
+          : readUnavailable ? null : `No ${categoryName} prices recorded at ${venue.name} yet.`,
+        includeListedPint && venue.cheapestPrice != null ? `Pint: ${formatGbp(venue.cheapestPrice)}.` : null,
+        !menuReadAllowed ? "Name the pub's area to read its menu prices." : menu.cards.length ? publishedMenuAnswer(menu.cards) : menu.unavailable
+          ? "Menu item prices could not be read." : "No matching menu item prices.",
       ].filter(Boolean).join(" ")
-    : [venueDrinksAnswerLine({ venueName: venue.name, figures: figures + (includeListedPint && venue.cheapestPrice != null ? 1 : 0), read: status }), publishedMenuAnswer(menu.cards)].filter(Boolean).join(" ");
+    : [venueDrinksAnswerLine({ venueName: venue.name, figures: priceCount, read: status }), publishedMenuAnswer(menu.cards)].filter(Boolean).join(" ");
 }
 
 export async function toolVenueDrinks(
@@ -529,14 +529,7 @@ export async function toolVenueDrinks(
     venueId: venue.id,
     title: `${row.label} at ${venue.name}`,
     place: venue.area,
-    note: venueDrinkRowNote({
-      label: row.label,
-      day: communityStampLabel(row.price.submittedAt, now),
-      category: row.category,
-      price: row.price,
-      pintDropAt: undefined,
-      now,
-    }),
+    note: "",
     price: row.price.priceGbp,
     provenance: PEOPLE_LOGGED,
   }));
@@ -546,9 +539,9 @@ export async function toolVenueDrinks(
     cards.push({
       key: `${venue.id}:listed`,
       venueId: venue.id,
-      title: `${venue.name} listed pint`,
+      title: `${venue.name} pint`,
       place: venue.area,
-      note: "Current recorded pint on the listed index.",
+      note: "",
       price: venue.cheapestPrice,
       provenance: listedProvenance,
     });

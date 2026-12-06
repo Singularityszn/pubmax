@@ -125,19 +125,21 @@ export function routeSummaryLine(
 ): string {
   const totals = routeTotals(stops, measured);
   const drinks = routeHasKnownPintServings(stops) ? "pints" : "drinks";
-  const estimate = stops.some((stop) => stop.priceKind === "estimated") ? "Estimated " : "";
+  let price = totals.pricePence === null ? null : `${formatPence(totals.pricePence)} each for ${drinks}`;
+  if (price === null) {
+    const listed = stops.flatMap(({ estimatedPintPricePence: pence, priceKind }) =>
+      priceKind === "listed" && typeof pence === "number" && Number.isSafeInteger(pence) && pence > 0 ? [pence] : []);
+    if (listed.length) {
+      const missing = stops.length - listed.length;
+      price = `${formatPence(listed.reduce((sum, pence) => sum + pence, 0))} known + ${missing} unpriced ${missing === 1 ? "stop" : "stops"}`;
+    }
+  }
   return [
     startInput ? routeStartLabel(startInput) : null,
     stopCountLabel(stops.length),
-    totals.pricePence === null ? null : `${estimate}${formatPence(totals.pricePence)} each for ${drinks}`,
+    price,
     totals.walkMinutes === null ? null : walkLabel(totals.walkMinutes),
   ].filter((part): part is string => part !== null).join(" · ");
-}
-
-export function priceKindLabel(kind: RouteViewStop["priceKind"]): string | null {
-  if (kind === "listed") return "Listed pint price";
-  if (kind === "estimated") return "Estimated pint price";
-  return null;
 }
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];

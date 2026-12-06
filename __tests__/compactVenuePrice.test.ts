@@ -5,14 +5,12 @@ import { describe, expect, it } from "vitest";
 import CompactVenuePrice from "@/components/map/CompactVenuePrice";
 
 describe("CompactVenuePrice", () => {
-  it("shows non-pub anchor label, price, observed month, and source", () => {
+  it("shows a non-pub anchor's label and price without its source", () => {
     const html = renderToStaticMarkup(
       createElement(CompactVenuePrice, {
         priceLabel: "£18.00",
         anchor: {
           label: "House cocktail",
-          observedLabel: "Jul 2025",
-          sourceLabel: "bar.example",
           sourceUrl: "https://www.bar.example/menu",
         },
       }),
@@ -20,8 +18,7 @@ describe("CompactVenuePrice", () => {
 
     expect(html).toContain("House cocktail");
     expect(html).toContain("£18.00");
-    expect(html).toContain("Jul 2025");
-    expect(html).toContain("bar.example");
+    expect(html).not.toContain("bar.example");
   });
 
   it("keeps pub price presentation compact", () => {

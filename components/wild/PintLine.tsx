@@ -19,7 +19,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import { Button } from "@/components/ui/button";
 import { formatPence } from "@/lib/formatGbp";
 import { priceBandClass } from "@/lib/priceBand";
-import { prefersReducedMotion } from "@/lib/wildMode";
+import { prefersReducedMotion } from "@/lib/reducedMotion";
 import {
   PINT_LINE_GEOMETRY,
   PINT_LINE_TYPE,
@@ -29,14 +29,10 @@ import {
   type PintLineStopInput,
 } from "@/lib/wildPintLine";
 import {
-  crawlPriceListing,
   crawlRound,
-  listedDaysText,
   missingStopsText,
-  sourcesText,
   stopsText,
   toPence,
-  unsourcedText,
   type WildCrawl,
 } from "@/lib/wildPintLineCrawl";
 
@@ -313,9 +309,6 @@ export default function PintLine({ crawl, presentation = false, onDrawn }: { cra
   // keeps "every stop" off the poster.
   const round = crawlRound(stops, 1, crawl.plannedStops);
   const listedUnpriced = round.unpricedStops - round.missingStops;
-  const listing = crawlPriceListing(stops);
-  const listedDays = listedDaysText(listing);
-  const listedBy = sourcesText(listing.sources);
   const first = stops[0]?.name;
   const last = stops[stops.length - 1]?.name;
   const drawingTitle =
@@ -324,9 +317,6 @@ export default function PintLine({ crawl, presentation = false, onDrawn }: { cra
       : `${crawl.name} as a line.`;
   const g = PINT_LINE_GEOMETRY;
 
-  // Shares the page and one line of what is on it: the same figures the poster
-  // prints, with the day they were listed. The wild switch stays this
-  // browser's own, so it is taken off the link.
   const share = async () => {
     const url = new URL(window.location.href);
     url.searchParams.delete("wild");
@@ -334,9 +324,7 @@ export default function PintLine({ crawl, presentation = false, onDrawn }: { cra
     if (crawl.totalMinutes !== null) parts.push(`about ${crawl.totalMinutes} min on foot`);
     if (round.pricedStops > 0) {
       parts.push(
-        `${formatPence(round.pintEachStopPence)} subtotal for a pint at ${round.unpricedStops > 0 ? "each priced" : "every"} stop${
-          listedDays ? ` (prices listed ${listedDays})` : ""
-        }`,
+        `${formatPence(round.pintEachStopPence)} subtotal for a pint at ${round.unpricedStops > 0 ? "each priced" : "every"} stop`,
       );
     }
     const text = `${parts.join(", ")}.`;
@@ -499,20 +487,10 @@ export default function PintLine({ crawl, presentation = false, onDrawn }: { cra
       </div>
 
       <p className="pintLine__note">
-        {round.pricedStops > 0 ? (
-          <>
-            Pints listed{listedBy ? ` by ${listedBy}` : ""}
-            {listedDays ? (
-              <>, read {listedDays}</>
-            ) : null}
-            .{" "}
-          </>
-        ) : null}
         {listedUnpriced > 0
           ? `${listedUnpriced} ${listedUnpriced === 1 ? "stop has" : "stops have"} no listed price. `
           : null}
         {round.missingStops > 0 ? `${missingStopsText(round.missingStops)} ` : null}
-        {listing.unsourced > 0 ? `${unsourcedText(listing.unsourced)} ` : null}
         {crawl.totalMinutes !== null
           ? "Walk times are straight-line estimates, so allow for the streets."
           : "We cannot place every stop, so there is no walking total."}

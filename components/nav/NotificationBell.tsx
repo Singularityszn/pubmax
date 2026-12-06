@@ -11,6 +11,7 @@ import { authedActionFetch } from "@/lib/authedFetch";
 import { readMapFixOutcomes, readMapFixSeenAt, unseenMapFixCount } from "@/lib/mapFixOutcomes";
 import { discardBody } from "@/lib/responseBody";
 import { normalizeHandle } from "@/lib/profiles";
+import { ACTIVITY_REFRESH_EVENT } from "@/lib/notifications";
 import { safeLocalStorage } from "@/lib/safeStorage";
 import { subscribeVisiblePolling } from "@/lib/visiblePolling";
 import { useSocialFriendsLaunch } from "@/lib/useSocialFriendsLaunch";
@@ -31,6 +32,7 @@ export default function NotificationBell(): React.JSX.Element | null {
     userId: string;
     handle: string;
     count: number;
+    invites: number;
   } | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -48,9 +50,12 @@ export default function NotificationBell(): React.JSX.Element | null {
   }, [authHandle, socialFriendsLaunchEnabled]);
 
   const effectiveHandle = normalizeHandle(authHandle ?? "") || handle.trim();
-  const unread = unreadResult?.userId === user?.id && unreadResult?.handle === effectiveHandle
-    ? unreadResult.count
-    : 0;
+  const ownUnread = unreadResult?.userId === user?.id && unreadResult?.handle === effectiveHandle
+    ? unreadResult
+    : null;
+  const unread = ownUnread?.count ?? 0;
+  const invites = ownUnread?.invites ?? 0;
+  const total = unread + invites;
 
   const refresh = useCallback(async () => {
     if (document.visibilityState === "hidden") return;
@@ -73,14 +78,16 @@ export default function NotificationBell(): React.JSX.Element | null {
         discardBody(res);
         return;
       }
-      const body = (await res.json()) as { unread?: number; mapFixes?: unknown; mapFixesComplete?: unknown };
+      const body = (await res.json()) as { unread?: number; mapFixes?: unknown; mapFixesComplete?: unknown; crewInvitations?: unknown };
       if (controller.signal.aborted || abortRef.current !== controller) return;
       const unreadFixes = unseenMapFixCount(readMapFixOutcomes(body.mapFixes, body.mapFixesComplete).outcomes, readMapFixSeenAt(user.id));
       setUnreadResult({
         userId: user.id,
         handle: h,
         count: (typeof body.unread === "number" ? body.unread : 0) + unreadFixes,
+        invites: Array.isArray(body.crewInvitations) ? body.crewInvitations.length : 0,
       });
+      window.dispatchEvent(new Event(ACTIVITY_REFRESH_EVENT));
     } catch {
       // Aborted / offline — leave the badge as-is; the nav never breaks on this.
     } finally {
@@ -104,11 +111,12 @@ export default function NotificationBell(): React.JSX.Element | null {
   // the header. It appears once a session exists.
   if (!user) return null;
 
-  const label = !socialFriendsLaunchEnabled
-    ? "Social preview"
-    : unread > 0
-      ? `Activity: ${unread} unread`
-      : "Activity";
+  const counts = [
+    ...(unread ? [`${unread} unread`] : []),
+    ...(invites ? [`${invites} crawl ${invites === 1 ? "invitation" : "invitations"}`] : []),
+  ];
+  const label = !socialFriendsLaunchEnabled ? "Social preview"
+    : counts.length ? `Activity: ${counts.join(", ")}` : "Activity";
 
   return (
     <Link
@@ -121,6 +129,7 @@ export default function NotificationBell(): React.JSX.Element | null {
       className="siteNavBell navPendingLink"
       aria-label={label}
       title={label}
+      onClick={() => window.dispatchEvent(new Event(ACTIVITY_REFRESH_EVENT))}
       onPointerDown={() => {
         try {
           router.prefetch("/activity");
@@ -130,12 +139,11 @@ export default function NotificationBell(): React.JSX.Element | null {
       }}
     >
       <Bell size={20} aria-hidden="true" />
-      {socialFriendsLaunchEnabled && unread > 0 ? (
-        // key={unread} remounts the badge whenever the count changes, so the
-        // CSS pop-in (siteNav.css .siteNavBellBadge) replays as a bump —
-        // no separate "did it change" animation state to track.
-        <span key={unread} className="siteNavBellBadge" aria-hidden="true">
-          {unread > 99 ? "99+" : unread}
+      {socialFriendsLaunchEnabled && total > 0 ? (
+        // Remounting on total changes replays the CSS pop-in without
+        // separate animation state (siteNav.css .siteNavBellBadge).
+        <span key={total} className="siteNavBellBadge" aria-hidden="true">
+          {total > 99 ? "99+" : total}
         </span>
       ) : null}
       <NavPendingIndicator />

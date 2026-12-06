@@ -15,17 +15,14 @@
   overscroll-behavior: contain;
 }
 @media (max-width: 640px) {
-  body:has(> .mobileSheetPortal:not([data-sheet-exiting])) .fairPintCard:not(.fairPintResult) {
+  body:has(> .mobileSheetPortal:not([data-sheet-exiting]), .explorePinCard) .fairPintCard:not(.fairPintResult) {
     visibility: hidden;
   }
 }
 body:has(.fairPintCard:not([hidden]), #fair-pint-lock-form) .mapToolbar .planBtn {
   display: none;
 }
-body:has(.fairPintCard:not([hidden])) .mobilePlanActivation {
-  visibility: hidden;
-}
-body:has(#fair-pint-lock-form, .fairPintResultFallback) :is(.mobilePlanActivation, .mobileMapUtilityCorner, .mappedRouteChip, .palSummon) {
+body:has(#fair-pint-lock-form, .fairPintResultFallback) :is(.mappedRouteChip, .palSummon) {
   visibility: hidden;
 }
 /* The card is an ask over the map, so the map keeps the screen: the question

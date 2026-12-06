@@ -17,7 +17,7 @@ import { useEffect, useState } from "react";
 import { CloudSun } from "lucide-react";
 
 import type { TonightConditionsSummary } from "@/lib/tonightConditions";
-import { NO_WEATHER_READING_LINE, shortDrinkVerdict } from "@/lib/conditionsFormat";
+import { NO_WEATHER_READING_LINE, STALE_WEATHER_LINE, shortDrinkVerdict } from "@/lib/conditionsFormat";
 import { loadSurfaceJson, SURFACE_JUST_READ_MS } from "@/lib/surfaceDataCache";
 
 import "./conditionsChip.css";
@@ -54,7 +54,7 @@ export default function ConditionsChip() {
     );
   }
 
-  const trailer = summary.stale ? `${summary.checkedLabel}.` : summary.drinkLine;
+  const trailer = summary.stale ? STALE_WEATHER_LINE : summary.drinkLine;
   const verdict = summary.stale ? trailer : shortDrinkVerdict(summary.drinkLine);
   const full = [`${summary.dateLabel}.`, summary.factsLine, trailer].filter(Boolean).join(" ");
 

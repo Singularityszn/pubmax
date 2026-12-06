@@ -1,11 +1,12 @@
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, expect, it, vi } from "vitest";
 import { rowsFromSlimPayload } from "@/lib/slimPayload";
 import { isFairPint } from "@/lib/fairPintPricing";
 import { createSlimShardLoader } from "@/lib/slimShards";
 import { getNightArea } from "@/lib/nightAreas";
+import { nearbyPints } from "@/lib/nearbyPints";
 import type { SlimVenue } from "@/lib/venuesSlim";
 
 const root = path.resolve(__dirname, "..");
@@ -17,20 +18,51 @@ it("builds full-revision cells within the fixed budgets and reads every venue lo
   try {
     mkdirSync(path.join(staging, "scripts"));
     mkdirSync(path.join(staging, "data"));
+    mkdirSync(path.join(staging, "data/famous_venues"));
     mkdirSync(path.join(staging, "public/data"), { recursive: true });
     copyFileSync(path.join(root, "scripts/build_slim_index.mjs"), path.join(staging, "scripts/build_slim_index.mjs"));
     // Inputs are read-only links. All generated outputs belong to this isolated build.
     for (const file of ["lib", "node_modules", "scripts/lib"]) {
       symlinkSync(path.join(root, file), path.join(staging, file));
     }
-    for (const file of ["famous_venues", "osm", "amenities", "places_enrichment.json", "places_enrichment_uk_cities.json", "places_enrichment_london_extras.json", "places_enrichment_uk_cities_extras.json"]) {
+    for (const file of ["osm", "amenities", "places_enrichment.json", "places_enrichment_uk_cities.json", "places_enrichment_london_extras.json", "places_enrichment_uk_cities_extras.json"]) {
       symlinkSync(path.join(root, "data", file), path.join(staging, "data", file));
     }
-    for (const file of ["pint_prices_app_dataset.json", "venue_menu_enrichment.json", "venue_id_aliases.json", "uk_prices"]) {
+    for (const file of ["venue_menu_enrichment.json", "venue_id_aliases.json", "uk_prices"]) {
       symlinkSync(path.join(root, "public/data", file), path.join(staging, "public/data", file));
     }
-    copyFileSync(path.join(root, "public/data/venues_slim.json"), path.join(staging, "public/data/venues_slim.json"));
-    execFileSync(process.execPath, ["scripts/build_slim_index.mjs"], {
+    const famousObservedOn = "2026-11-22";
+    const priceNow = Date.parse("2026-12-01T12:00:00Z");
+    const observedOn = "2026-12-01";
+    for (const file of ["bars.json", "late_food.json", "restaurants.json"]) {
+      const seed = JSON.parse(readFileSync(path.join(root, "data/famous_venues", file), "utf8")) as Record<string, unknown>[];
+      writeFileSync(path.join(staging, "data/famous_venues", file), JSON.stringify(seed.map((row) => ({
+        ...row,
+        observedAt: famousObservedOn,
+        expiresAt: "2026-12-22",
+      }))));
+    }
+    copyFileSync(path.join(root, "data/famous_venues/removed.json"), path.join(staging, "data/famous_venues/removed.json"));
+    writeFileSync(path.join(staging, "scripts/clock.mjs"),
+      `import { mock } from "node:test";\nmock.timers.enable({ apis: ["Date"], now: ${priceNow} });\n`);
+    const raw = JSON.parse(readFileSync(path.join(root, "public/data/pint_prices_app_dataset.json"), "utf8"));
+    raw.push({
+      ...raw[0],
+      app_price_id: "nearby-clock-fixture",
+      pub_name: "Nearby Clock Test Pub",
+      address: "1 Test Street, London",
+      pub_url: "https://www.pint-prices.com/pub/1%20Test%20Street/Nearby%20Clock%20Test%20Pub",
+      latitude: 51.51,
+      longitude: -0.13,
+      price_gbp: 2.5,
+      pint_name: "Cask Ale",
+      measure: "pint",
+      scraped_at_values: observedOn,
+    });
+    writeFileSync(path.join(staging, "public/data/pint_prices_app_dataset.json"), JSON.stringify(raw));
+    const lastSlim = JSON.parse(readFileSync(path.join(root, "public/data/venues_slim.json"), "utf8"));
+    writeFileSync(path.join(staging, "public/data/venues_slim.json"), JSON.stringify({ ...lastSlim, generatedAt: famousObservedOn }));
+    execFileSync(process.execPath, ["--import", "./scripts/clock.mjs", "scripts/build_slim_index.mjs"], {
       cwd: staging,
       env: { ...process.env, TSX_TSCONFIG_PATH: path.join(root, "tsconfig.json"), NEXT_PUBLIC_SW_VERSION: revision, DEPLOYMENT_VERSION: revision, GITHUB_SHA: revision },
       stdio: "pipe",
@@ -40,6 +72,27 @@ it("builds full-revision cells within the fixed budgets and reads every venue lo
     const manifest = JSON.parse(manifestText);
     const canonical = JSON.parse(text("/data/venues_slim.json"));
     const expected = canonical.rows as SlimVenue[];
+    const nearbyPack = JSON.parse(text("/data/nearby_london_prices.json"));
+    const nearbyRows = rowsFromSlimPayload(nearbyPack, priceNow) as SlimVenue[];
+    const fresh = expected.find((row) => row.name === "Nearby Clock Test Pub")!;
+    expect(fresh).toMatchObject({ cheapestPrice: 2.5, priceSource: "Pint Prices", priceObservedAt: observedOn });
+    expect(canonical.generatedAt).toBe("2026-11-22T00:00:00.000Z");
+    expect(Date.parse(observedOn)).toBeGreaterThan(Date.parse(canonical.generatedAt));
+    expect(nearbyRows).toContainEqual(fresh);
+    const freshOrigin = { lat: 51.51, lng: -0.13 };
+    expect(nearbyPints(nearbyRows, freshOrigin, { query: "Nearby Clock Test Pub", now: priceNow }))
+      .toEqual([expect.objectContaining({ id: fresh.id, price: 2.5, observedOn, source: "Pint Prices" })]);
+    for (const origin of [freshOrigin, { lat: 51.54, lng: -0.14 }]) {
+      for (const query of ["", "camden", "Nearby Clock Test Pub"]) {
+        for (const maxPrice of [3, 6, Infinity]) {
+          const options = { query, maxPrice, now: priceNow };
+          expect(nearbyPints(nearbyRows, origin, options)).toEqual(nearbyPints(expected, origin, options));
+        }
+      }
+    }
+    const expiredOptions = { query: "Nearby Clock Test Pub", now: priceNow + 181 * 86_400_000 };
+    expect(nearbyPints(nearbyRows, freshOrigin, expiredOptions)).toEqual([]);
+    expect(nearbyPints(expected, freshOrigin, expiredOptions)).toEqual([]);
     const expectedById = new Map(expected.map((row) => [row.id, row]));
     let bytes = Buffer.byteLength(manifestText);
     const decoded: SlimVenue[] = [];

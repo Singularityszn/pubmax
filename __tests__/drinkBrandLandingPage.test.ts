@@ -82,7 +82,7 @@ describe("governed drink brand landing page", () => {
     expect(drinkBrandLandingPageModule.revalidate).toBe(3600);
   });
 
-  it("renders the immediate answer, both destinations, date, and twenty ranked rows", async () => {
+  it("renders the answer, both destinations and twenty rows without attribution", async () => {
     const page = await DrinkBrandLandingPage({
       params: Promise.resolve({ slug: "guinness" }),
     });
@@ -108,7 +108,7 @@ describe("governed drink brand landing page", () => {
     // Derived from the bundle's own collection stamp, so a re-collection moves
     // one value rather than every page test that prints the date.
     const collectedLine = `Collected ${formatObservedDate(PINT_DATASET_OBSERVED_AT)}.`;
-    expect(html.split(collectedLine)).toHaveLength(2);
+    expect(html).not.toContain(collectedLine);
     expect(html.match(/<ol class="drinkBrandDirectory__list" role="list"/g)).toHaveLength(1);
     expect(
       html.match(/<li class="[^"]*\bdrinkBrandDirectory__row\b[^"]*"/g),
@@ -127,8 +127,8 @@ describe("governed drink brand landing page", () => {
     // dropped (lib/venueDisplay.ts#displayVenueName).
     expect(html).toContain('"name":"J.J. Moon\'s"');
     expect(html).not.toContain("J.J. Moon's - JD Wetherspoon");
-    expect(html).toContain("Pint Prices");
-    expect(html).toContain("href=\"https://www.pint-prices.com/pub/");
+    expect(html).not.toContain("Pint Prices");
+    expect(html).not.toContain("href=\"https://www.pint-prices.com/pub/");
     expect(html.match(/href="\/pubs\/[^"#]+#ledger"/g)).toHaveLength(20);
 
     const areaLandings = await loadDrinkBrandAreaLandings();
@@ -143,7 +143,7 @@ describe("governed drink brand landing page", () => {
     expect(html).not.toMatch(/href="\/area\/[^"/]+"/);
   });
 
-  it("keeps missing publisher provenance explicit without inventing a source link", () => {
+  it("omits missing-publisher text and source links", () => {
     const model: DrinkBrandLanding = {
       slug: "guinness",
       brandLabel: "Guinness",
@@ -169,13 +169,12 @@ describe("governed drink brand landing page", () => {
       }),
     );
 
-    // Once in the hero, once beside rank 1's own figure in the list.
-    expect(html.match(/Publisher not recorded/g)).toHaveLength(2);
+    expect(html).not.toContain("Publisher not recorded");
     expect(html).not.toContain('target="_blank"');
     expect(html).not.toContain('href="http');
   });
 
-  it("links the hero price to the exact publisher carried by its first row", () => {
+  it("keeps the hero price without its publisher link", () => {
     const model: DrinkBrandLanding = {
       slug: "guinness",
       brandLabel: "Guinness",
@@ -205,19 +204,18 @@ describe("governed drink brand landing page", () => {
     );
 
     expect(html).toContain("From £3.09");
-    expect(html).toMatch(
+    expect(html).not.toMatch(
       /class="[^"]*\bdrinkBrandDirectory__fromPublisher\b[^"]*"/,
     );
-    expect(html).toContain(
+    expect(html).not.toContain(
       '>Publisher: Exact Publisher</a>',
     );
-    // The hero states it for the "From" figure, the row states it for its own.
-    expect(html.match(/href="https:\/\/publisher\.example\/price-1"/g)).toHaveLength(2);
-    expect(html.match(/drinkBrandDirectory__fromPublisher/g)).toHaveLength(1);
-    expect(html.match(/drinkBrandDirectory__publisher\b/g)).toHaveLength(1);
+    expect(html.match(/href="https:\/\/publisher\.example\/price-1"/g)).toBeNull();
+    expect(html.match(/drinkBrandDirectory__fromPublisher/g)).toBeNull();
+    expect(html.match(/drinkBrandDirectory__publisher\b/g)).toBeNull();
   });
 
-  it("states every rank's own publisher beside its own figure", () => {
+  it("omits publisher attribution at every rank", () => {
     const model: DrinkBrandLanding = {
       slug: "guinness",
       brandLabel: "Guinness",
@@ -267,17 +265,12 @@ describe("governed drink brand landing page", () => {
       }),
     );
 
-    // The hero states rank 1's publisher for the "From" figure, and rank 1's
-    // own row states it again beside the figure a scrolled reader is looking
-    // at: the list is where the cheapest price is read (docs/VOICE.md).
-    expect(html.match(/href="https:\/\/publisher\.example\/price-1"/g)).toHaveLength(2);
-    expect(html.match(/drinkBrandDirectory__fromPublisher/g)).toHaveLength(1);
-    // Every rank states its own record: a named publisher, and the plain
-    // refusal when the record names none.
-    expect(html.match(/drinkBrandDirectory__publisher\b/g)).toHaveLength(3);
-    expect(html).toContain('>Second Publisher</a>');
-    expect(html.match(/href="https:\/\/publisher\.example\/price-2"/g)).toHaveLength(1);
-    expect(html.match(/Publisher not recorded/g)).toHaveLength(1);
+    expect(html.match(/href="https:\/\/publisher\.example\/price-1"/g)).toBeNull();
+    expect(html.match(/drinkBrandDirectory__fromPublisher/g)).toBeNull();
+    expect(html.match(/drinkBrandDirectory__publisher\b/g)).toBeNull();
+    expect(html).not.toContain('>Second Publisher</a>');
+    expect(html.match(/href="https:\/\/publisher\.example\/price-2"/g)).toBeNull();
+    expect(html).not.toContain("Publisher not recorded");
   });
 
   it("arms the composer for a pub the map can open, and names none when it cannot", () => {
@@ -382,17 +375,17 @@ describe("governed drink brand landing page", () => {
     ).resolves.toMatchObject({
       title: "Cheapest Guinness pints in London",
       description:
-        "344 London pubs with listed Guinness pints from £3.09. Publisher: Pint Prices.",
+        "344 London pubs with listed Guinness pints from £3.09.",
       alternates: { canonical: "/drink/guinness" },
       openGraph: {
         type: "website",
         url: "/drink/guinness",
         description:
-          "344 London pubs with listed Guinness pints from £3.09. Publisher: Pint Prices.",
+          "344 London pubs with listed Guinness pints from £3.09.",
       },
       twitter: {
         description:
-          "344 London pubs with listed Guinness pints from £3.09. Publisher: Pint Prices.",
+          "344 London pubs with listed Guinness pints from £3.09.",
       },
     });
 
@@ -437,7 +430,7 @@ describe("governed drink brand landing page", () => {
     ).rejects.toThrow(/NEXT_HTTP_ERROR_FALLBACK;404/);
   });
 
-  it("names the exact first-row publisher beside the Open Graph price", async () => {
+  it("omits publisher attribution beside the Open Graph price", async () => {
     const response = await DrinkBrandLandingImage({
       params: Promise.resolve({ slug: "guinness" }),
     });
@@ -446,7 +439,7 @@ describe("governed drink brand landing page", () => {
     );
 
     expect(html).toContain("£3.09");
-    expect(html).toContain("Publisher: Pint Prices");
+    expect(html).not.toContain("Publisher: Pint Prices");
     expect(html).not.toContain("PUBMAXX pint evidence");
   });
 });

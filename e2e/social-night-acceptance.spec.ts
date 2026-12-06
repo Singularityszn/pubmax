@@ -141,11 +141,11 @@ test("inbox distinguishes delayed, failed, degraded and empty reads with recover
   await expect(page.getByText("Some unread counts couldn't be checked. Your conversations are in All.")).toBeVisible();
   await expect(page.getByText("You're up to date.", { exact: false })).toHaveCount(0);
   await page.screenshot({ path: info.outputPath("inbox-degraded-unread.png") });
-  await page.getByRole("button", { name: "Show all conversations" }).click();
+  await page.getByRole("button", { name: "Show all chats" }).click();
   await expect(page.locator(".conversationLink")).toHaveCount(1);
   mode = "empty";
   await page.reload();
-  await expect(page.getByText("Your messages start here.", { exact: true })).toBeVisible();
+  await expect(page.getByText("No messages yet.", { exact: true })).toBeVisible();
   await page.screenshot({ path: info.outputPath("inbox-empty.png") });
 });
 
@@ -277,7 +277,7 @@ test("inbox search matches names, handles and group titles and combines with the
   await page.getByRole("button", { name: "Groups", exact: true }).click();
   await search.fill("Maisie");
   await expect(rows).toHaveCount(0);
-  await expect(page.getByText("No conversations match your search.")).toBeVisible();
+  await expect(page.getByText("No matching chats.")).toBeVisible();
   await page.getByRole("button", { name: "Clear search", exact: true }).click();
   await expect(rows).toHaveCount(1);
   await expect(rows).toHaveAttribute("href", "/messages/friday");

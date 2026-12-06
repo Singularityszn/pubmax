@@ -1,5 +1,5 @@
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
-import { createPasswordRecoveryAuth } from "@/lib/authClient";
+import { createIsolatedAuth } from "@/lib/authClient";
 import { checkPassword, passwordUpdateErrorMessage } from "@/lib/passwordPolicy";
 
 type RecoveryAuth = Pick<SupabaseClient["auth"], "verifyOtp" | "updateUser" | "signOut" | "getSession">;
@@ -10,7 +10,7 @@ type RecoveryResult =
   | { status: "retry"; passwordSaved: boolean; message: string; field?: "password" };
 
 export async function createPasswordRecoveryFinisher(tokenHash: string) {
-  const auth = await createPasswordRecoveryAuth();
+  const auth = await createIsolatedAuth();
   if (!auth) throw new Error("Password recovery is unavailable. Try again shortly.");
   return Object.assign(passwordRecoveryFinisher(auth, tokenHash), { dispose: () => auth.dispose() });
 }

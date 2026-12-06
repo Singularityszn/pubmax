@@ -30,9 +30,6 @@ type LateFoodDietary = "vegan" | "vegetarian" | "gluten-free";
 export type LateFoodConfidence = "high" | "medium" | "low";
 export const MAX_LATE_FOOD_HANDOFFS = 3;
 
-/** Honest link label for an operator-published menu URL on a food ending surface. */
-export const LATE_FOOD_OPERATOR_MENU_LINK_LABEL = "Opens operator menu";
-
 /** Map deep link: food view around the route's last stop (not a delivery handoff). */
 export function lateFoodNearMapUrl(
   lastStopVenueId: string,

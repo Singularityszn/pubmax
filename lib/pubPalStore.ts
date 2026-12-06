@@ -53,7 +53,7 @@ function proposalPreferences(value: unknown, fallback: PalProposalPreferences = 
 
 function palFromRow(row: Record<string, unknown>): PubPal {
   const appearance = row.appearance as PubPal["appearance"];
-  return { id: String(row.id), ownerId: String(row.owner_id), name: String(row.name), adultAttestedAt: String(row.adult_attested_at), appearance: { ...appearance, species: compatiblePalSpecies(appearance?.species) ?? "robin" }, personality: row.personality as PubPal["personality"], voice: row.voice as PubPal["voice"], muted: Boolean(row.muted), hidden: Boolean(row.hidden), crewVisible: row.crew_visible === true, proposalPreferences: proposalPreferences(row.proposal_preferences), masteryPoints: Number(row.mastery_points ?? 0), createdAt: String(row.created_at), updatedAt: String(row.updated_at) };
+  return { id: String(row.id), ownerId: String(row.owner_id), name: String(row.name), appearance: { ...appearance, species: compatiblePalSpecies(appearance?.species) ?? "robin" }, personality: row.personality as PubPal["personality"], voice: row.voice as PubPal["voice"], muted: Boolean(row.muted), hidden: Boolean(row.hidden), crewVisible: row.crew_visible === true, proposalPreferences: proposalPreferences(row.proposal_preferences), masteryPoints: Number(row.mastery_points ?? 0), createdAt: String(row.created_at), updatedAt: String(row.updated_at) };
 }
 
 function memoryFromRow(row: Record<string, unknown>): PubPalMemory {
@@ -88,10 +88,10 @@ export async function createPubPalResult(ownerId: string, raw: unknown): Promise
   const now = new Date().toISOString();
   const controls = raw as Record<string, unknown>;
   const preferences = proposalPreferences(controls.proposalPreferences);
-  const pal: PubPal = { id: randomUUID(), ownerId, name: draft.name, adultAttestedAt: now, appearance: draft.appearance, personality: draft.personality, voice: draft.voice, muted: controls.muted === true, hidden: controls.hidden === true, crewVisible: false, proposalPreferences: preferences, masteryPoints: 0, createdAt: now, updatedAt: now };
+  const pal: PubPal = { id: randomUUID(), ownerId, name: draft.name, appearance: draft.appearance, personality: draft.personality, voice: draft.voice, muted: controls.muted === true, hidden: controls.hidden === true, crewVisible: false, proposalPreferences: preferences, masteryPoints: 0, createdAt: now, updatedAt: now };
   if (!isSupabaseConfigured()) { pals.set(ownerId, pal); return { ok: true, value: pal }; }
   try {
-    const { data, error } = await admin().from("pub_pals").insert({ id: pal.id, owner_id: ownerId, name: pal.name, adult_attested_at: now, appearance: pal.appearance, personality: pal.personality, voice: pal.voice, muted: pal.muted, hidden: pal.hidden, proposal_preferences: pal.proposalPreferences }).select("*").single();
+    const { data, error } = await admin().from("pub_pals").insert({ id: pal.id, owner_id: ownerId, name: pal.name, appearance: pal.appearance, personality: pal.personality, voice: pal.voice, muted: pal.muted, hidden: pal.hidden, proposal_preferences: pal.proposalPreferences }).select("*").single();
     return error || !data ? { ok: false, error: "error" } : { ok: true, value: palFromRow(data as Record<string, unknown>) };
   } catch {
     return { ok: false, error: "error" };

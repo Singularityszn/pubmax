@@ -33,6 +33,7 @@ import { getCity } from "@/lib/cities";
 import { trackEvent } from "@/lib/analytics";
 import { subscribePromptBudget } from "@/lib/promptBudget";
 import "./firstRunTour.css";
+import { prefersReducedMotion } from "@/lib/reducedMotion";
 
 /** Fallback finalize delay so we unmount even if animationend never fires. */
 const EXIT_MS = 260;
@@ -48,13 +49,13 @@ const STEPS: readonly TourStep[] = [
   {
     eyebrow: "The map",
     title: ORIENTATION_LEGEND_TITLE,
-    body: "Pin colour is the listed pint band. Grey means nobody has logged a price the map can trust yet.",
+    body: "Pin colour is the pint price band. Grey means there is no pint price on the map yet.",
     legend: true,
   },
   {
     eyebrow: "Log a pint",
     title: "Paid for a pint? Log it",
-    body: "Open a pub and log what you paid. A bill that matches your price puts a mark on the pin. The price itself shows once a second drinker agrees.",
+    body: "Open a pub and log what you paid. A bill that matches your price puts a mark on the pin. At a pub with no other price, yours goes on the map. Where a price is listed, it shows once a second drinker agrees.",
   },
   {
     eyebrow: "Been here",
@@ -69,15 +70,6 @@ const STEPS: readonly TourStep[] = [
 ];
 
 const LAST_STEP = STEPS.length - 1;
-
-function prefersReducedMotion(): boolean {
-  if (typeof window === "undefined" || !window.matchMedia) return false;
-  try {
-    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  } catch {
-    return false;
-  }
-}
 
 export default function FirstRunTour(): React.JSX.Element | null {
   const pathname = usePathname() ?? "";

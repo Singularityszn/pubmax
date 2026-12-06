@@ -81,7 +81,7 @@ The timed-deal cells use real routes, PostgreSQL and PostgREST in the core suite
 | invited participant (bob) | holds a pending Crew invitation, then a seat, then is removed |
 | unrelated user (dave) | a signed-in account with no relationship to anything here |
 | blocked user (carol) | a mutual follower of the owner whom the owner has blocked |
-| guest (device RSVP) | a Plan seat with a capability token and no account behind it |
+| legacy guest (device RSVP) | a Plan seat with a capability token and no account behind it |
 | capability | a Plan member token or invite token, which is not an identity |
 | staff (moderator) | the `ADMIN_TOKEN` credential through a header or admin session, never account ownership |
 
@@ -102,10 +102,11 @@ the honest refusal for that route (401, 403, 400 or 409) and no change.
 | --- | --- | --- | --- | --- |
 | Public venue evidence (`/api/venue/[id]`, visible drops and prices) | allowed | allowed | allowed | n/a |
 | Read A's Plan (`GET /api/plans/[id]`, getin, recap) | preview only | preview only | preview only with a bare account bearer | host or guest member token: member state |
+| List the account's crawls (`GET /api/plans`) | denied (401) | B's hosted and joined non-terminal Plans only | A's hosted and joined non-terminal Plans only | n/a: a member token lists nothing |
 | Read A's Plan at the table (`plans`, `plan_stops`, `plan_crew_members`) | denied | no rows | own rows | seat bound to an account: rows while the seat is live |
 | The seat token column (`plan_crew_members.token_hash`) | denied | denied | denied | denied |
 | Edit A's Plan (`PATCH` stops, invite rotate, presence) | denied | denied | denied with a bare bearer | saving the route, deciding a proposal, rotating the link, removing an RSVP and completing the night: host token only (403 for a guest); vote, propose, add a need and check in: host or guest member token |
-| Shortlist invite and votes | current, unexpired invite link required | same as anonymous | same as anonymous | one vote per browser identity, confirmed links refuse votes |
+| Shortlist invite and votes | invite preview only, vote API denied | current invite and claimed handle required | same as user B | one vote per account, confirmed links refuse votes |
 | Shortlist confirmation and organiser view | denied | denied | denied with a bare bearer | live host token only. Browser roles cannot read or write shortlist rows |
 | Plan writes at the table | denied | denied | denied | denied |
 | Plan beacon and mystery reads (`GET /api/plans/[id]/beacon`, `presentation`) | denied | denied with a bare bearer | denied with a bare bearer | live collaboration-authorised member token only |
@@ -116,7 +117,9 @@ the honest refusal for that route (401, 403, 400 or 409) and no change.
 | Crew live location tables or RPC (`plan_live_locations`, `plan_live_location_stops`, `plan_live_location`) | denied | denied | denied | browser roles denied, service-mediated route only |
 | Read A's crew Pals (`GET /api/plans/[id]/pals`, "Crew Pals") | preview only | preview only | preview only with a bare account bearer | host or guest member token: the Pals of the OTHER members whose owners set `pub_pals.crew_visible` and did not hide them, by Pal name and look only, never an account id, seat id or handle |
 | Another member's Pal at the table (`pub_pals`, including `crew_visible`) | denied | no rows | own row only | n/a |
-| Invite acceptance (`POST /api/plans/[id]/join`, a Going RSVP at `POST /api/invite/[token]/rsvp`) | invite required: a bare plan id is 403 `PLAN_INVITE_REQUIRED` | one seat per account, spent invite refused | n/a | the host's current invite token: ONE guest capability, a seat that may vote, propose, add a need and check in, never edit; a rotated token lets nobody new in |
+| Invite acceptance (`POST /api/plans/[id]/join`, a Going RSVP at `POST /api/invite/[token]/rsvp`) | denied: sign-in and a handle are required | one seat per account, spent invite refused | n/a | the host's current invite token: ONE guest capability, a seat that may vote, propose, add a need and check in, never edit; a rotated token lets nobody new in |
+| Decline a public Plan invite | denied: sign-in and a handle are required | may change the reply bound to their seat | n/a | a decline revokes the guest seat. The public list omits declined replies. Only the service role can read the RSVP table or call the write function. |
+| Plan RSVP host push | n/a | n/a | n/a | a reply that becomes Going (new, or changed from Maybe or Declined) sends one alert per Plan in three minutes to the account linked to the host seat, on its browser and phone Plan alert registrations with active sessions, and on its message alert devices unless the account turned Plan alerts off. A phone alert shows only the Plan name. Maybe and Declined replies, including Going changed to either, send nothing. |
 | Removed member | n/a | preview at the route and no rows at the table, immediately | n/a | revoked token: preview, presence and live location refused, and their shared position deleted |
 | Unfurler (`/api/plan-card`) | PNG from the preview only | same | same | same |
 | List Night Memories (`GET /api/night-memories`) | 401 | own only | own only | n/a |
@@ -132,12 +135,13 @@ the honest refusal for that route (401, 403, 400 or 409) and no change.
 | A's upload object (`storage.objects` and the bucket paths) | invisible | invisible | invisible; only a server-minted signed URL serves it | n/a |
 | Read latest logged drink (`GET /api/pint-drops?ownLatestDrink=1`) | 401 | own drink only | own drink only | n/a |
 | Read timed deals (`GET /api/deal-prices?venueId=…`) | visible, unexpired deals only | same | same | n/a |
-| Submit or correct a timed deal (`POST /api/deal-prices`) | 401 | verified adult contributor, own actor only | verified adult contributor, own actor only | a Plan token is 401 |
+| Submit or correct a timed deal (`POST /api/deal-prices`) | 401 | verified contributor, own actor only | verified contributor, own actor only | a Plan token is 401 |
 | Report a timed deal (`POST /api/deal-prices`, `action: report`) | allowed | same | same | no account authority required |
 | Review timed deals (`GET /api/admin/deal-prices`) | 403 | 403 | 403, including the contributor | `ADMIN_TOKEN` only |
 | Hide, restore or keep a timed deal (`POST /api/admin/deal-prices`) | 403 | 403 | 403, including the contributor | `ADMIN_TOKEN` and current revision required. Stale and missing rows both return 409 without a change. |
 | Timed-deal tables (`deal_prices`, `deal_price_reports`, 0254) | no reads or writes | no reads or writes | no reads or writes | service role only, with RLS enabled |
 | Timed-deal RPCs (`report_deal_price`, `moderate_deal_price`, `list_deals_for_review`) | denied | denied | denied | service role only. `PUBLIC` has no execute grant. |
+| Price snapshot archive (`price_snapshots`, `price_snapshot_rows`, 0307) | no reads or writes | no reads or writes | no reads or writes | service role reads, inserts and deletes only, with RLS enabled. No role updates a stored snapshot. |
 | Log a price (`POST /api/price-submit`, `POST /api/pint-drops`) | 401 | allowed under own actor | allowed under own actor | n/a |
 | Confirmation | 401, no row; anon and authenticated inserts refused at the table | a matching figure confirms and `pintTrust` becomes `confirmed` | a different figure does not confirm and `pintTrust` stays `disputed` | n/a |
 | Edit own price observation | n/a | newer-wins under own actor | newer-wins under own actor | n/a |
@@ -145,9 +149,12 @@ the honest refusal for that route (401, 403, 400 or 409) and no change.
 | Hidden rows and `actor` or `hidden_at` columns at the table | denied | denied | denied | n/a |
 | Pint Drop and structured visit rows at the table, including an anonymous author's handle and moderator notes | denied | denied | denied | n/a |
 | `community_prices.contributor_handle` at the table | denied | denied | denied | n/a |
+| Price award ledger and write records at the table | denied | denied | denied | denied. Price and moderation triggers write the ledger. |
+| Price award RPCs (`read_price_points`, `price_points_earned`) | denied | denied | denied | service role only |
 | Read Social reports or flagged DMs, resolve a report, review a DM, suspend or reinstate (`/api/admin/social-safety`) | 403 | 403 | 403 | Both an admin credential (`ADMIN_TOKEN` header or admin session) and an active moderator staff role are required. Suspension and reinstatement require a reason. Each state change writes its audit row in the same transaction. |
 | View a flagged DM attachment (`POST /api/admin/social-safety`, `view_message_evidence`) | 403 | 403 | 403 | Moderator access only. Reported content remains available after an unsend. Each read covers one flagged message and records an audit row. Photo URLs expire after 180 seconds. |
 | View reported content (`POST /api/admin/social-safety`, `view_report_evidence`) | 403 | 403 | 403 | Moderator access only. Only the post, comment or quote named by an open report is available. Evidence includes its full text and, for posts, the primary photo, every carousel photo and video. Parent threads and other items by the author are excluded. Every read writes an audit row. Media URLs expire after 180 seconds. |
+| Remove reported Social content (`POST /api/admin/social-safety`, `remove_reported_content`) | 403 | 403 | 403 | An active named moderator can hide the post, comment or quote named by an open report. The same transaction records the decision and closes the report. |
 | `social_report_evidence_audit` at the table | denied | denied | denied | RLS on with no policy or browser grant; service role can only select and insert |
 | `message_flag_reviews`, `message_flag_evidence_audit`, `social_account_moderation_audit` at the table | denied | denied | denied | RLS is on with no policy or browser grant. The service role can only select and insert. |
 | Moderator confirm, restore, review lanes, hide a price | 403 | 403 | 403 | `ADMIN_TOKEN` only |
@@ -155,6 +162,9 @@ the honest refusal for that route (401, 403, 400 or 409) and no change.
 | Export account data (`GET /api/account/export`) | 401 | own account only, whatever the query names | own account only | not an identity: 401 |
 | Read A's PUBLIC profile card (`GET /api/profiles/[handle]`) | allowed | allowed | allowed | n/a |
 | Read A's PRIVATE profile card | limited card | full for a mate, limited for anybody else | full: she owns it | n/a |
+| Read A's points breakdown (`GET /api/profiles/[handle]/points`) | 403 | 403 | own breakdown only | n/a |
+| Read pub-tagged Social media (`GET /api/social/posts?venue=…`) | 401 | readable media only when the exact pub tag is visible to the reader | same restrictions | verified Social access required |
+| Call `read_social_venue_posts` directly | denied | denied | denied | service role only ([0290](../../supabase/migrations/20261202001100_0290_social_venue_media.sql)). The function applies post audience, exact-venue access, blocks, mutes and media approval. |
 | Set who can see A's profile (`PATCH` `visibility`) | denied | 403, and the stored choice does not move | allowed | n/a |
 | A's `profiles` row at the table, the choice included | denied | no rows | own row, without the reporter's text, the reporter hashes or the moderator's note (0265) | n/a |
 | Write A's `profiles` row at the table (handle, founding number, avatar moderation, report count, moderator note, or delete) | denied | denied | denied | n/a |
@@ -188,11 +198,19 @@ no side effect, as above.
 | Cell | anonymous | unrelated | blocked | invited (pending) | member | removed member | owner |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Raise a Crew over a Plan (`POST /api/social/crews`) | denied | denied, Plan untouched | n/a | n/a | n/a | n/a | host seat only |
-| Read a Crew (`GET /api/social/crews/[crewId]`) | denied | denied | denied | denied | allowed | denied, immediately | allowed |
+| Read an unlisted Crew (`GET /api/social/crews/[crewId]`) | denied | preview with the current share token | denied | preview for the named invitee | active membership, no mutual follow required | denied, immediately | allowed |
+| Read pending Crew invitations (`GET /api/notifications`) | no invitation data | no invitation data | no invitation data | own eligible invitations with verified Social access, including with a pending or declined join request | no invitation for a Crew already joined | no invitation data | no invitation for own Crew |
+| Preview a crawl (`GET .../public`) | public crawl or current share token | same as anonymous | denied | same as anonymous | same as anonymous | denied | allowed |
+| Request to join (`POST .../join-requests`) | denied | allowed if requests are open and the crawl is visible | denied | allowed if requests are open | already a member | denied | already the host |
+| Read and decide on join requests (`GET .../join-requests`, `PATCH .../join-requests/[id]`) | denied | denied | denied | denied | co-host only | denied | allowed |
+| Set join request intake and capacity (`PATCH /api/social/crews/[crewId]`) | denied | denied | denied | denied | denied | denied | current authority revision required |
 | Set own open-crawl arrival (`POST .../arrival`) | denied | denied | denied | denied | own seat during the night only | denied | own seat only, excluded from guest receipts |
-| Invite to a Crew | denied | denied | may not be invited | denied | denied | denied | allowed |
+| Invite to a Crew | denied | denied | may not be invited | denied | co-host only | denied | allowed |
 | Spend an invitation (`PATCH .../invitations/[id]`) | denied | denied, invitation stays pending | denied | allowed, once | n/a | spent invitation is not a way back | n/a |
 | Change a Crew's visibility, remove a member | denied | denied | denied | denied | denied | denied | allowed |
+| Read the group chat link (`GET /api/social/crews/[crewId]`) | denied | denied | denied | denied | active Crew members, including co-hosts | denied immediately | allowed |
+| Set or remove the group chat link (`PATCH /api/social/crews/[crewId]`) | denied | denied | denied | denied | denied | denied | current link revision required for changes |
+| Group chat link RPCs at the database | denied | denied | denied | denied | denied | denied | Only the service role can call the read and write functions. |
 | Crew tables and Crew RPCs at the table | denied | denied | denied | denied | denied | denied | denied |
 | Removal correction ledger (`social_crew_removal_corrections`, 0245) and direct correction RPC | denied | denied | denied | denied | denied | denied | denied. The service role may call the correction and select/insert the append-only ledger, but may not update/delete it. |
 | Departure sweep (`release_departed_social_crew_places`, 0246) called directly | denied | denied | denied | denied | denied | denied | denied. Only the service role runs the sweep. No API role may call the internal per-crew step. |
@@ -202,7 +220,7 @@ no side effect, as above.
 | Report an attendance mark (`POST .../attendance/report`) | denied | denied | own current unexpired mark while still active | denied | own current unexpired mark | denied | own current mark only, if one exists |
 | `social_crew_attendance`, `social_crew_attendance_reports` at the table | denied | denied | denied | denied | denied | denied | denied, including direct service-role access |
 | Attendance RPCs called directly by a browser role | denied | denied | denied | denied | denied | denied | denied |
-| Private see-again (`GET .../see-again`) | 401 | 404, same as unknown Crew | neutral, no outcome | 404 | own choices and same-context mutual only, with active adult accounts and current host attendance | 404 | 404, no host reader |
+| Private see-again (`GET .../see-again`) | 401 | 404, same as unknown Crew | neutral, no outcome | 404 | own choices and same-context mutual only, with active accounts and current host attendance | 404 | 404, no host reader |
 | Private friendship choice (`POST .../see-again`) | 401 | neutral acknowledgement, no write | same neutral acknowledgement | same | explicit friendship consent, guarded window and pair transaction | same neutral acknowledgement | same neutral acknowledgement, no host choice |
 | See-again tables (`social_crew_see_again_pairs`, `social_crew_see_again_choices`) | denied | denied | denied | denied | denied | denied | denied, including direct service-role access |
 | See-again RPCs called directly | denied | denied | denied | denied | denied | denied | denied. Only the service role calls the guarded read/write, own export and bounded expiry functions. No moderator choice reader exists. |
@@ -210,16 +228,23 @@ no side effect, as above.
 | Read a conversation (`GET /api/messages/[id]`) | 401 | own empty thread; naming a participant is refused | same as unrelated | n/a | n/a | n/a | allowed to both participants |
 | Send into a conversation | denied | denied, thread does not grow | denied | n/a | n/a | n/a | allowed |
 | Message alert preferences (`/api/message-notifications`) | 401 | own preferences only | own preferences only | n/a | own preferences only | n/a | A thread mute requires current membership. An asserted user id never selects the owner. |
-| Release a message device (`DELETE /api/message-notifications`) | denied without the complete subscription secret and binding session id | same | same | device secret and binding session id only | same | same | Possession releases only the exact stored token and session binding. It returns no account data. |
-| Resolve a notification preview (`PUT /api/message-notifications`) | no preview | live verified device session and exact subscription secret | same | current device binding only | same | same | The auth.sessions row, device session, recipient and delivery claim must match. Current consent, membership, message state, blocks and mutes are checked again. Transport payloads contain no private preview text. |
+| Plan alert settings (`GET /api/push-tokens`, `PATCH /api/push-tokens` with `{ optOut }`) | 401 | own setting only | own setting only | n/a | own setting only | n/a | A verified bearer with a session id is required. The server derives the account. An asserted user id never selects the owner. The answer holds the opt-out only. |
+| Release a message device (`DELETE /api/message-notifications`) | denied without the complete device secret and binding session id | same | same | device secret and binding session id only | same | same | A browser subscription or platform-prefixed native token releases only its exact stored session binding. It returns no account data. |
+| Resolve a notification preview (`PUT /api/message-notifications`) | no preview | live verified device session and exact subscription secret | same | current device binding only | same | same | Browser subscriptions only. Native tokens are refused. The auth.sessions row, device session, recipient and delivery claim must match. Current consent, membership, message state, blocks and mutes are checked again. Transport payloads contain no private preview text. |
 | `message_notification_preferences`, `message_push_subscriptions`, `message_notification_mutes`, `message_notification_claims` at the table | denied | denied | denied | n/a | denied | denied | Service role only. Consent starts disabled. Account deletion removes subscriptions, preferences, mutes and claims. |
+| Follower delivery targets (`new_follower_push_targets`, 0293) at the database | denied | denied | denied | n/a | denied | denied | Service role only. Delivery rules are in the [push runbook](../WEB_PUSH.md#follower-alerts). |
+| Plan and Crew push targets (`account_push_targets`, `claim_plan_start_alert`, `plan_start_alerts`, 0298) at the database | denied | denied | denied | n/a | denied | denied | Service role only. Delivery rules are in the [push runbook](../WEB_PUSH.md#plan-alerts). |
 | Price alert preferences (`/api/price-alert`) | 401 | own preference only | own preference only | n/a | own preference only | n/a | The server derives the account. The response never includes the subscription secret. |
 | `price_alert_preferences`, `price_alert_claims`, `price_alert_listing_seen`, `price_alert_snapshot_jobs` and the price alert RPCs at the database | denied | denied | denied | n/a | denied | denied | Service role only. Account deletion removes preferences and claims. |
 | `conversations`, `messages` at the table | denied | no rows | no rows | n/a | n/a | n/a | Participant rows, SELECT only. Browser reads exclude unsent message rows (0230). No browser role reads who reported a message (`messages.flagged_by`, 0257). |
 | Unsend a message (`action: "unsend"`) | denied | denied, message unchanged | denied | n/a | sender only | denied | Sender only. Other participants are refused. |
 | Delete a chat for yourself (`action: "delete"`) | denied | denied, no mark written | denied | n/a | own inbox only | denied | allowed, for the caller's own inbox only |
 | Leave a group (`action: "leave"`) | denied | denied | denied | n/a | allowed | repeated leave succeeds without restoring membership | Allowed. Direct conversations cannot be left. |
-| `conversation_deletions` and `delete_conversation_for_viewer` at the database | denied | denied | denied | n/a | denied | denied | Denied. Service role only. |
+| Change group details or read a group photo (`/api/messages/[id]`) | denied | no group details | no group details | n/a | allowed while a member | no group details | Live members only. Writes require an eligible account. The photo reader serves only the current generation. |
+| Group photo generation and details events at the table | denied | no rows | no rows | n/a | read only | no rows | Live members may read. Only the service role can call `update_group_chat_details`. |
+| `conversation_deletions`, `record_conversation_message_page` and `delete_conversation_through_message` at the database | denied | denied | denied | n/a | denied | denied | Denied. Service role only. |
+| `pubmax_private.message_visibility_counters` and `pubmax_private.conversation_message_reads` at the table | denied | denied | denied | n/a | denied | denied | Denied, including direct service-role access. Security-definer functions manage these tables. |
+| Legacy `delete_conversation_for_viewer` at the database after migration `0277` | denied | denied | denied | n/a | denied | denied | Denied, including service-role execution. |
 | A message photo (`GET .../photo/[messageId]`) | denied | denied | denied | n/a | n/a | n/a | Participant only. Unsent photos are refused. |
 | A reported message's attachment | gone from the thread and from the serving door, for its own participants |||||||
 | Photo tag inbox (`GET /api/social/tags`) | 401 | own lane only | own lane only | n/a | n/a | n/a | own lane only |
@@ -240,7 +265,7 @@ no side effect, as above.
 | Write a saved-pub list (`POST /api/saved-pubs`) | 403 on a claimed handle, 404 on a handle with no profile row (no row is minted) | writes to their OWN list, never the named one ||||| allowed |
 | Carry the first-run "Been here" taps (`POST /api/saved-pubs` with `action: "carryBeenHere"`) | 401, after the 403 and 404 above | adds to their OWN "Been here" list, never the named one; adds only, never toggles, never another list ||||| adds to their own "Been here" list |
 | `saved_pubs` at the table | denied | no rows, and a write is refused at the grant (0172) ||||| own rows, SELECT only; a write is refused at the grant |
-| A device RSVP (capability, no account) | reads the Plan it is a seat on; may not collaborate; names nobody at the inbox, the Wanted list, the export or deletion |||||||
+| A legacy device RSVP (capability, no account) | reads the Plan it is a seat on; may not collaborate; names nobody at the inbox, the Wanted list, the export or deletion |||||||
 
 ## Nearby Been proof (migration 0240)
 
@@ -377,6 +402,24 @@ A Social mute (`social_mutes`, migration `0188`) is narrower still: it moves onl
 the muter's own post lanes, and no browser role holds the table or its two
 functions (`__tests__/socialMutesMigrationEffective.test.ts`).
 
+### Social comments
+
+Only the service role can read the comment rows or execute the comment RPCs.
+The route requires a verified Social account. The post audience and blocks
+govern comment reads and replies. A reply also requires a visible, approved
+root comment on the same post. A comment's author can remove it. Removing a
+root also hides its replies. See `__tests__/socialCommentThreadsMigrationEffective.test.ts`.
+
+### Social stories
+
+Only the service role can read or change the story and activity tables or call
+their functions. Story routes require a verified Social account. A follower or
+current crew mate can read a public profile's approved stories. A private profile
+requires a mutual follow. Blocks, the viewer's mutes and hides, and expiry also
+apply to media requests. Only the author reads the viewer list or deletes a story.
+Only moderators review reported stories. The story reply uses the
+existing messaging gates. See `__tests__/socialStoriesMigrationEffective.test.ts`.
+
 ## The URL allow-list
 
 `__tests__/harvestUrlAllowList.test.ts` owns the other half of F07, the half
@@ -437,10 +480,10 @@ The service role writes after the API checks the account and resolves the pub ID
 Account deletion cascades to these drafts. The account export includes the owner's drafts.
 Migration 0195 and its rollback leave existing plans and pub records unchanged.
 
-Private see-again uses the existing verified adult Social route gate. SQL checks both
+Private see-again uses the [Social account gate](../rules/lib-identity-accounts-and-sessions.md#everybody-who-joins-is-taken-to-be-an-adult-on-one-recorded-tap). SQL checks both
 accounts again under the Crew, auth, participant-account and stable unordered pair
 locks. The participant roster is alphabetical. Reads recheck current membership,
-attendance revision, adult evidence, blocks, mutes, account access and expiry.
+attendance revision, blocks, mutes, account access and expiry.
 Writes never return mutual results. Only the two eligible people can read a mutual
 outcome. Hosts and moderators have no choice reader. Social freeze denies new
 choices while authorised reads, withdrawal, reporting and deletion remain open.

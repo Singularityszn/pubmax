@@ -822,7 +822,7 @@ export default function NightMemoryStudio({ userId, memoriesRevision }: { userId
 
           {workspace.story.status === "published" ? (
             <p className="memoryStoryReview__recap">
-              <Link href={storyRecapHref(workspace.story.id)}>Open the recap page</Link>
+              <Link<string> href={storyRecapHref(workspace.story.id)}>Open the recap page</Link>
             </p>
           ) : null}
 

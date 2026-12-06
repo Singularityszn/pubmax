@@ -41,7 +41,7 @@ export default function HistoricFilters({
     const query = queryFor(next);
     startTransition(() => {
       setSelection(next);
-      router.push(samePathWithQuery(pathname, query));
+      router.push<string>(samePathWithQuery(pathname, query));
     });
   }
 

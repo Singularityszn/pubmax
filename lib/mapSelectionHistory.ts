@@ -1,3 +1,5 @@
+import { PINT_DROP_SERVING_PARAMS } from "@/lib/pintDropServing";
+
 // Selection-history sentinel model (trusted-handoff §4.6).
 //
 // The Map owns a single history sentinel so Back has an exact contract:
@@ -26,7 +28,7 @@ export type PubmaxSelectionHistory = {
 // A clean Map entry removes them.
 // Everything else (pubs, mode, plan, log, style, band, …) is owned passthrough
 // and is preserved on every rewrite.
-const SELECTION_PARAMS = ["sel", "accept", "src", "at", "table", "meet"] as const;
+const SELECTION_PARAMS = ["sel", "accept", "src", "at", "table", "meet", ...PINT_DROP_SERVING_PARAMS] as const;
 const ACCEPTANCE_PARAMS = ["accept", "src"] as const;
 
 /**
@@ -136,6 +138,9 @@ export function browseSelectionUrl(
   for (const key of ACCEPTANCE_PARAMS) params.delete(key);
   params.delete("table");
   params.delete("meet");
+  if (params.get("sel") !== venueId) {
+    for (const key of PINT_DROP_SERVING_PARAMS) params.delete(key);
+  }
   params.set("sel", venueId);
   if (hint) params.set(SELECTION_HINT_PARAM, hint);
   else params.delete(SELECTION_HINT_PARAM);

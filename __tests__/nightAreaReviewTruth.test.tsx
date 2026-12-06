@@ -69,8 +69,7 @@ describe("unverified Night Area reviews", () => {
     expect(rememberedOneTapArea({ kind: "patch", id: "clapham" })).toBeNull();
     expect(oneTapMessage("out-of-range")).toContain("Type an area instead.");
     const markup = renderToStaticMarkup(createElement(NightAreaCoverage));
-    expect(markup).not.toContain("Last checked 13 Jul 2026");
+    expect(markup).not.toMatch(/Last checked|Not checked yet|review through/);
     expect(markup).not.toContain("Enough checked information to plan a crawl.");
-    expect(markup).toContain("Not checked yet.");
   });
 });

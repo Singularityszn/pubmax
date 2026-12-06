@@ -12,6 +12,7 @@ import type { TonightOutAnswer } from "@/lib/tonightOutListings";
 import { matchVenueId, type WhatsOnKindObservedAt, type WhatsOnRow } from "@/lib/whatsOn";
 import { mapThingsToDoToRows } from "@/lib/whatsOnCitymcp";
 import type { LoadWhatsOnResult } from "@/lib/whatsOnStore";
+import { TONIGHT_SOURCE_EXPLANATION } from "../e2e/helpers/tonightSourceCopy";
 
 vi.mock("@/components/map/useWhatsOnTonight", () => ({ useWhatsOnTonight: vi.fn() }));
 vi.mock("@/components/out/useOutListings", () => ({ useOutListings: vi.fn() }));
@@ -71,25 +72,19 @@ describe.each(["initial", "browser"] as const)("Tonight exclusions in the %s rea
     { state: "unavailable matching", body: { ...readyBody, venueMatch: "unavailable" }, failed: false, pending: false },
     { state: "pending", body: null, failed: false, pending: true },
   ] satisfies (TonightOutAnswer & { state: string })[])(
-    "explains known exclusions during an Out $state without successful-feed credits",
+    "hides stale listings during an Out $state without source explanations",
     (out) => {
       for (const observedAt of [cask.observedAt, ""]) {
         const doc = documentFor(path, [{ ...cask, observedAt }], out);
-        expect(doc.querySelector('[data-tonight-provenance="excluded-whats-on"]')?.textContent)
-          .toBe(observedAt
-            ? "1 pub listing hidden: its source check is older than 24 hours."
-            : "1 pub listing hidden: its source check date is not recorded.");
-        expect(doc.querySelector('[data-tonight-provenance="whats-on"]')).toBeNull();
-        expect(doc.querySelector('[data-tonight-provenance="out"]')).toBeNull();
+        expect(doc.body.textContent).not.toMatch(TONIGHT_SOURCE_EXPLANATION);
         expect(doc.querySelector(".tonightPrimary")?.getAttribute("data-status"))
           .toBe(out.pending ? "idle" : "error");
         expect(doc.body.textContent).not.toContain("Bluegrass");
-        expect(doc.body.textContent).not.toContain("The pub listings source check date is not recorded.");
       }
     },
   );
 
-  it("keeps a displayed unknown source date beside stale Cask and a dated Out read", () => {
+  it("shows the eligible deal without stale Cask or source explanations", () => {
     const deals = mapThingsToDoToRows({
       window: "tonight", opportunities: [{
         title: "Sunday food offer", kind: "food_drink", startsAt: cask.startsAt,
@@ -99,12 +94,8 @@ describe.each(["initial", "browser"] as const)("Tonight exclusions in the %s rea
     }, { now: NOW }).map((row) => matchVenueId(row, () => "venue-the-dove"));
     const doc = documentFor(path, [cask, ...deals], { body: readyBody, failed: false, pending: false });
     expect(doc.body.textContent).toContain("Sunday food offer");
-    expect(doc.querySelector('[data-tonight-provenance="undated-whats-on"]')?.textContent)
-      .toContain("The pub listings source check date is not recorded.");
-    expect(doc.querySelector('[data-tonight-provenance="excluded-whats-on"]')?.textContent)
-      .toBe("1 pub listing hidden: its source check is older than 24 hours.");
-    expect(doc.querySelector('[data-tonight-provenance="out"]')?.textContent)
-      .toBe("No pub-matched events via Ticketmaster · Checked 25 Oct");
+    expect(doc.body.textContent).not.toContain("Bluegrass");
+    expect(doc.body.textContent).not.toMatch(TONIGHT_SOURCE_EXPLANATION);
   });
 
   it("keeps accepted duplicate versions visible without a hidden-listing claim", () => {
@@ -112,9 +103,7 @@ describe.each(["initial", "browser"] as const)("Tonight exclusions in the %s rea
     for (const rows of [[cask, fresh], [fresh, cask]]) {
       const doc = documentFor(path, rows, { body: null, failed: true, pending: false }, { music: FRESH });
       expect(doc.body.textContent).toContain("Bluegrass");
-      expect(doc.querySelector('[data-tonight-provenance="excluded-whats-on"]')).toBeNull();
-      expect(doc.querySelector('[data-tonight-provenance="whats-on"]')?.textContent)
-        .toBe("1 listing · Checked 25 Oct · via what’s-on");
+      expect(doc.body.textContent).not.toMatch(TONIGHT_SOURCE_EXPLANATION);
     }
   });
 });

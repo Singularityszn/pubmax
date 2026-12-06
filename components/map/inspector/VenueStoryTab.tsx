@@ -20,11 +20,16 @@ import { nearestLandmarks, type Landmark } from "@/lib/landmarks";
 import { curatedCrawlsForBand, placeStoryMapHref, type CuratedCrawl } from "@/lib/curatedCrawls";
 import type { CityId } from "@/lib/cities";
 import type { TabKey } from "@/lib/venueInspectorTabs";
-import VisitReportPanel from "@/components/visits/VisitReportPanel";
+import { lazyPanel } from "@/components/map/lazyPanel";
 import {
   isPubVenueKind,
   venueKindNoun,
 } from "@/lib/venueKindFilters";
+
+const VisitReportPanel = lazyPanel(
+  () => import("@/components/visits/VisitReportPanel"),
+  "Visit notes did not open. Check your signal.",
+);
 
 export default function VenueStoryTab({
   venue,
@@ -78,22 +83,22 @@ export default function VenueStoryTab({
   // the pure sanitiser; nothing here is ever invented. Fail-soft on any error
   // (never throws, never blocks the tab), and an AbortController both cancels
   // the in-flight fetch and guards against a stale venue's facts on venue switch.
-  const [heritageFacts, setHeritageFacts] = useState<HeritageFact[]>([]);
+  const [heritage, setHeritage] = useState<{
+    status: "loading" | "ready" | "degraded";
+    facts: HeritageFact[];
+  }>({ status: "loading", facts: [] });
+  const heritageFacts = heritage.facts;
   // Which pub the held facts are ABOUT. Adopted during render, so the wait
   // before the next pub's read never shows the previous pub's facts.
   const [heritageFor, setHeritageFor] = useState(venue.id);
   if (heritageFor !== venue.id) {
     setHeritageFor(venue.id);
-    setHeritageFacts([]);
+    setHeritage({ status: "loading", facts: [] });
   }
   const heritageReady = useStaggeredRead(3, venue.id);
   useEffect(() => {
     if (!heritageReady) return;
     const controller = new AbortController();
-    // Reset first so the previous venue's facts never flash on the new one.
-    void Promise.resolve().then(() => {
-      if (!controller.signal.aborted) setHeritageFacts([]);
-    });
     (async () => {
       try {
         const res = await fetch(
@@ -104,16 +109,17 @@ export default function VenueStoryTab({
         );
         if (!res.ok) {
           discardBody(res);
-          return;
+          throw new Error("Heritage read failed");
         }
-        const body = (await res.json()) as { facts?: unknown };
+        const body = (await res.json()) as { status?: unknown; facts?: unknown };
         const facts = sanitizeHeritageFacts(body.facts);
-        if (facts.length === 0) return;
-        void Promise.resolve().then(() => {
-          if (!controller.signal.aborted) setHeritageFacts(facts);
+        if (controller.signal.aborted) return;
+        setHeritage((current) => {
+          const status = body.status === "ready" && Array.isArray(body.facts) ? "ready" : "degraded";
+          return { status, facts: status === "ready" ? facts : sanitizeHeritageFacts([...current.facts, ...facts]) };
         });
       } catch {
-        /* fail-soft: nothing on record */
+        if (!controller.signal.aborted) setHeritage((current) => ({ ...current, status: "degraded" }));
       }
     })();
     return () => controller.abort();
@@ -204,13 +210,20 @@ export default function VenueStoryTab({
             </a>
           ) : null}
         </div>
-      ) : heritageFacts.length === 0 ? (
+      ) : heritageFacts.length === 0 && heritage.status === "ready" ? (
         <p className="description muted">
           {isPubVenueKind(venue.kind)
             ? // The Pint Drop door is on the Prices tab, not below this line, so
               // the sentence names the tab (launch UX micro-fix 6).
               `No heritage note for ${venue.name} yet. Know a story passed down about it? Open the Prices tab and log it with a Pint Drop.`
             : `No sourced story has been added for this ${venueNoun}.`}
+        </p>
+      ) : null}
+      {heritage.status !== "ready" ? (
+        <p className="description muted" role="status">
+          {heritage.status === "degraded"
+            ? "We couldn't check all the heritage notes. Please try again."
+            : `Checking heritage notes for this ${venueNoun}.`}
         </p>
       ) : null}
       {claims.length > 0 ? (
@@ -259,7 +272,7 @@ export default function VenueStoryTab({
                   <h4 className="placeStoryTitle">{band.title}</h4>
                   <p className="placeStoryCopy">{band.copy}</p>
                   <div className="placeStoryActions">
-                    <Link
+                    <Link<string>
                       className="placeStoryWalk"
                       href={placeStoryMapHref(
                         band.id,

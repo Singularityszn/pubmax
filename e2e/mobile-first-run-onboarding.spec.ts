@@ -13,6 +13,7 @@ import {
   markDocument,
 } from "./helpers/nativePushJourney";
 import { pinLondonEvening } from "./helpers/planFirstPint";
+import { signInForPlanner } from "./helpers/authDoubles";
 
 const VIEWPORT = { width: 390, height: 844 };
 
@@ -60,7 +61,7 @@ async function expectPushAskOnNextRoute(page: Page): Promise<void> {
   await page.keyboard.press("Escape");
   await expect(page.getByRole("heading", { name: "Plan a pub crawl" })).toBeHidden();
   await markDocument(page);
-  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Tonight" }).click();
+  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Vibes" }).click();
   await expect(page).toHaveURL(/\/tonight$/);
   expect(await isMarkedDocument(page)).toBe(true);
   await expect(ask).toBeVisible();
@@ -95,6 +96,8 @@ for (const theme of ["light", "dark"] as const) {
     await expect(page.getByRole("dialog", { name: NATIVE_PUSH_PROMPT_COPY.title })).toHaveCount(0);
     await expectTouchTarget(page.getByRole("button", { name: "Use London" }));
     await expectTouchTarget(page.getByRole("button", { name: "Skip" }));
+    await expect(page.getByRole("button", { name: "Use London" })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole("button", { name: "Skip" })).toBeInViewport({ ratio: 1 });
     await expectNoHorizontalOverflow(page);
     await saveShot(page, `london-${theme}-390`);
 
@@ -121,6 +124,8 @@ test("native first run with analytics decided hands one useful Plan to the conte
   // This case owns push eligibility. An unanswered analytics choice correctly
   // spends the one-prompt budget and is covered by the consent journeys.
   await page.addInitScript((key) => localStorage.setItem(key, "denied"), ANALYTICS_CONSENT_STORAGE_KEY);
+  // "Plan my night" lands on the planner, which opens for an account with a handle.
+  await signInForPlanner(page);
   // Establish the app origin on an ordinary deep link before clearing state.
   // addInitScript runs for every document, so cleanup there would erase the
   // first-run marker on the second boot.
@@ -159,9 +164,9 @@ test("native first run with analytics decided hands one useful Plan to the conte
   )).toBe("1");
   await expectPushAskOnNextRoute(page);
 
-  // A completed native first run returns to Home on the next normal launch.
+  // A completed native first run opens Explore on the next launch.
   await relaunchNativeShell(page);
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/map#explore$/);
   await expect(page.getByRole("dialog", { name: NATIVE_PUSH_PROMPT_COPY.title })).toHaveCount(0);
 });
 
@@ -224,8 +229,9 @@ test("Skip releases onboarding budget for the next Plan but never prompts on reb
   )).toBeNull();
 
   await page.goto("/map?plan=1");
-  await expect(page.getByRole("heading", { name: "Plan a pub crawl" })).toBeVisible({ timeout: 30_000 });
-  await page.getByRole("button", { name: "Make a plan" }).click();
+  const planner = page.getByRole("dialog", { name: "Plan a pub crawl", exact: true });
+  await planner.getByRole("combobox", { name: "Area", exact: true }).selectOption({ label: "Clapham" });
+  await planner.getByRole("button", { name: "Make a plan" }).click();
   // The plan has to land before Escape: closing the planner mid-generation
   // drops the qualifying action, so no ask is armed for the next route.
   await expect.poll(() => page.evaluate(
@@ -234,6 +240,6 @@ test("Skip releases onboarding budget for the next Plan but never prompts on reb
   await expectPushAskOnNextRoute(page);
 
   await relaunchNativeShell(page);
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/map#explore$/);
   await expect(page.getByRole("dialog", { name: NATIVE_PUSH_PROMPT_COPY.title })).toHaveCount(0);
 });

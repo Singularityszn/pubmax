@@ -1,6 +1,6 @@
 name: CI
 
-# GitHub-hosted ubuntu-latest. Playwright jobs live in e2e.yml,
+# Hosted Ubuntu with a self-hosted option for the merge queue. Playwright jobs live in e2e.yml,
 # performance.yml and prod-smoke.yml; __tests__/ciRunnerIsolation.test.ts
 # lists the ones on the pubmax-mac self-hosted pool. Effective RLS stays in
 # rls-session.yml so this workflow stays lean. Job timeout-minutes are the
@@ -84,17 +84,29 @@ jobs:
         env:
           REVIEW_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           REVIEW_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          REVIEW_TARGET_REF: ${{ github.event.pull_request.base.ref }}
         # A merged commit on main cannot be rewritten, so only a pull request
         # reads its CI-step fix commits.
         run: |
           args=(--base "$REVIEW_BASE_SHA" --head "$REVIEW_HEAD_SHA")
-          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then args+=(--ci-commits); fi
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then args+=(--ci-commits --target "refs/remotes/origin/$REVIEW_TARGET_REF"); fi
           node scripts/check_review_scope.mjs "${args[@]}"
+
+      # Reports test growth as a job summary and a warning. It never fails the job.
+      - name: Report test growth
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/ci/test-delta.mjs --base "$BASE_SHA" --head "$HEAD_SHA"
 
   lint-and-types:
     name: Lint and typecheck
     needs: [queue-proof]
     if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
+    # GitHub-hosted for every event: the pubmax-linux Mac runner kills it for
+    # memory (exit 137). See docs/CI_RUNBOOK.md, "Runners".
     runs-on: ubuntu-latest
     timeout-minutes: 31
     steps:
@@ -112,8 +124,7 @@ jobs:
       # public/data/**) makes it "docs" or "data"; anything else, an empty diff
       # and every event other than a pull request is "code" and runs in full.
       # The job always runs and reports, so a required check never waits on a
-      # job that was skipped. Every copy of this step is identical
-      # (__tests__/ciChangeScope.test.ts).
+      # job that was skipped. Every copy of this step is identical.
       - name: Classify the change
         id: scope
         env:
@@ -176,6 +187,8 @@ jobs:
     name: Typecheck (TypeScript 6)
     needs: [queue-proof]
     if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
+    # GitHub-hosted for every event: the pubmax-linux Mac runner kills it for
+    # memory (exit 137). See docs/CI_RUNBOOK.md, "Runners".
     runs-on: ubuntu-latest
     timeout-minutes: 16
     steps:
@@ -193,8 +206,7 @@ jobs:
       # public/data/**) makes it "docs" or "data"; anything else, an empty diff
       # and every event other than a pull request is "code" and runs in full.
       # The job always runs and reports, so a required check never waits on a
-      # job that was skipped. Every copy of this step is identical
-      # (__tests__/ciChangeScope.test.ts).
+      # job that was skipped. Every copy of this step is identical.
       - name: Classify the change
         id: scope
         env:
@@ -237,7 +249,7 @@ jobs:
       - name: Typecheck (TypeScript 6)
         if: steps.scope.outputs.scope != 'docs'
         env:
-          NODE_OPTIONS: "--max-old-space-size=6144"
+          NODE_OPTIONS: "--max-old-space-size=8192"
         run: node node_modules/typescript/bin/tsc --noEmit
 
   # The production build starts beside lint (captain, 2 Nov 2026): it reads
@@ -245,6 +257,8 @@ jobs:
   # slowest chain a pull request waits for. docs/plans/CI_SPEED_PLAN.md.
   production-build:
     name: Production build
+    # GitHub-hosted for every event: the pubmax-linux Mac runner kills it for
+    # memory (exit 137). See docs/CI_RUNBOOK.md, "Runners".
     runs-on: ubuntu-latest
     timeout-minutes: 28
     steps:
@@ -262,8 +276,7 @@ jobs:
       # public/data/**) makes it "docs" or "data"; anything else, an empty diff
       # and every event other than a pull request is "code" and runs in full.
       # The job always runs and reports, so a required check never waits on a
-      # job that was skipped. Every copy of this step is identical
-      # (__tests__/ciChangeScope.test.ts).
+      # job that was skipped. Every copy of this step is identical.
       - name: Classify the change
         id: scope
         env:
@@ -352,7 +365,9 @@ jobs:
     name: Unit tests (${{ matrix.shard }}/3)
     needs: [queue-proof]
     if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
-    runs-on: ubuntu-latest
+    runs-on: >-
+      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
+      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
     timeout-minutes: 22
     strategy:
       fail-fast: false
@@ -373,8 +388,7 @@ jobs:
       # public/data/**) makes it "docs" or "data"; anything else, an empty diff
       # and every event other than a pull request is "code" and runs in full.
       # The job always runs and reports, so a required check never waits on a
-      # job that was skipped. Every copy of this step is identical
-      # (__tests__/ciChangeScope.test.ts).
+      # job that was skipped. Every copy of this step is identical.
       - name: Classify the change
         id: scope
         env:
@@ -411,6 +425,7 @@ jobs:
         run: |
           npm run build:slim
           npx vitest run __tests__/fairPint.test.ts
+          git restore --worktree -- public/data
 
       # Postgres/PostgREST proofs live in rls-session.yml, the one job that
       # installs a cluster. `--without-postgres` excludes exactly the suites
@@ -474,7 +489,9 @@ jobs:
     name: Coverage
     needs: [unit-tests]
     if: ${{ !cancelled() && needs.unit-tests.result == 'success' }}
-    runs-on: ubuntu-latest
+    runs-on: >-
+      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
+      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -491,8 +508,7 @@ jobs:
       # public/data/**) makes it "docs" or "data"; anything else, an empty diff
       # and every event other than a pull request is "code" and runs in full.
       # The job always runs and reports, so a required check never waits on a
-      # job that was skipped. Every copy of this step is identical
-      # (__tests__/ciChangeScope.test.ts).
+      # job that was skipped. Every copy of this step is identical.
       - name: Classify the change
         id: scope
         env:
@@ -548,7 +564,9 @@ jobs:
     name: Data validation
     needs: [queue-proof]
     if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
-    runs-on: ubuntu-latest
+    runs-on: >-
+      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
+      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:
       - name: Checkout
@@ -574,18 +592,56 @@ jobs:
           PUBMAX_VERIFY_COMMITTED_DATA: "1"
         run: npm run validate-data
 
+  reliability-smoke:
+    name: Local Supabase dogfood smoke
+    needs: [queue-proof]
+    if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DOCKER_HOST: unix:///var/run/docker.sock
+      CI: "1"
+      # The required Typecheck job checks the same commit.
+      PUBMAX_CI_SKIP_BUILD_TYPECHECK: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/pubmax-job-local-caches
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: |
+          npm ci
+          npm run deps:install-scripts
+      - uses: ./.github/actions/pubmax-playwright-browsers
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run local production journeys and API contracts
+        run: npm exec --yes --package=supabase@3.5.0 -- node scripts/e2e/run-disposable-plan-auth.mjs --reliability
+      - name: Upload failure evidence
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reliability-smoke-${{ github.run_id }}
+          path: test-results/reliability
+          retention-days: 7
+
   # THE REQUIRED CHECK (docs/CI_RUNBOOK.md, "The required checks and the merge
   # queue"). The main ruleset requires this one check by name, not each job,
   # so a job can be added, split or resharded with no settings change. It needs
-  # every other job in this workflow (__tests__/ciSummaryCheck.test.ts) and is
+  # every other job in this workflow and is
   # red when any of them failed or was cancelled. `always()` makes it report
   # even then: a summary that was skipped would count as passed. A job skipped
   # by its own `if` (Review scope outside a pull request or a main push) passes.
   check:
     name: CI check
     if: ${{ always() }}
-    needs: [queue-proof, review-scope, lint-and-types, typecheck-ts6, production-build, unit-tests, coverage, validate-data]
-    runs-on: ubuntu-latest
+    needs: [queue-proof, review-scope, lint-and-types, typecheck-ts6, production-build, unit-tests, coverage, validate-data, reliability-smoke]
+    runs-on: >-
+      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
+      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
       - name: Fail when a needed job failed or was cancelled

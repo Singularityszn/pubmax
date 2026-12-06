@@ -9,13 +9,10 @@
 
 import { describe, expect, it } from "vitest";
 
-import { groupTonightListings } from "@/lib/tonightListGrouping";
 import {
   filterTonightPubSurfaceRows,
   isTonightCheckedRow,
   tonightLedeComposition,
-  tonightProvenanceCredits,
-  tonightWhatsOnObservedAt,
   type TonightOutAnswer,
 } from "@/lib/tonightOutListings";
 import type { WhatsOnRow } from "@/lib/whatsOn";
@@ -73,32 +70,6 @@ describe("Tonight listings follow their source-age policy", () => {
     // Both reads answered and nothing current is left: the honest quiet night,
     // never an error and never a ready page over stale rows.
     expect(composed.listingsStatus).toBe("empty");
-  });
-
-  it("does not date the emptied night to the stale read either", () => {
-    const observedAt = tonightWhatsOnObservedAt({
-      renderedGroups: [],
-      outEvents: [],
-      kindObservedAt: { sport: WOLFPACK.observedAt },
-      now: NOW,
-    });
-    expect(observedAt).toBeNull();
-    const credits = tonightProvenanceCredits({
-      whatsOnRows: [],
-      renderedGroups: groupTonightListings([], null),
-      out: {
-        body: {
-          status: "degraded",
-          venueMatch: "ready",
-          events: [],
-        },
-        failed: false,
-        pending: false,
-      },
-      whatsOnChecked: null,
-    });
-    expect(credits.whatsOn).not.toMatch(/listing/);
-    expect(credits.whatsOn).not.toMatch(/7 Oct/);
   });
 
   it("keeps the same fixtures once the pubs' pages were read this morning", () => {

@@ -119,7 +119,7 @@ export default function PalYearShare({
               Share the card
             </Button>
             {chosen ? (
-              <Link prefetch={false} href={yearSharePath(chosen) as Route} target="_blank" rel="noopener">
+              <Link<string> prefetch={false} href={yearSharePath(chosen) as Route} target="_blank" rel="noopener">
                 See the card
               </Link>
             ) : null}

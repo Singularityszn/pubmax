@@ -1,7 +1,7 @@
 .ukPlaceArrival {
   position: absolute;
   z-index: var(--z-map-toolbar);
-  top: calc(var(--map-top-clearance, 0px) + 62px);
+  top: calc(var(--map-top-clearance, 0px) + var(--map-toolbar-resting-height, 181px) + 12px);
   left: 50%;
   display: grid;
   grid-template-columns: 22px minmax(0, 1fr) 44px;
@@ -69,7 +69,7 @@
 }
 
 .ukPlaceArrivalDismiss:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 1px;
 }
 

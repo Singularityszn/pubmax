@@ -38,6 +38,18 @@ vi.mock("@/lib/accountPublicAccess.server", async (importOriginal) => {
   };
 });
 
+const coverRead = vi.hoisted(() => ({ fails: false }));
+vi.mock("@/lib/profileCoverPhotoStore", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/profileCoverPhotoStore")>();
+  return {
+    ...actual,
+    publicCoverUrls: async (profileId: string) => {
+      if (coverRead.fails) throw new Error("cover read unavailable");
+      return actual.publicCoverUrls(profileId);
+    },
+  };
+});
+
 import { GET as getFollowers } from "@/app/api/profiles/[handle]/followers/route";
 import { GET as getFollowing } from "@/app/api/profiles/[handle]/following/route";
 import { GET as getLot } from "@/app/api/profiles/[handle]/lot/route";
@@ -131,6 +143,7 @@ beforeEach(async () => {
   authState.userId = null;
   authState.lookups = 0;
   withdrawalRead.fails = false;
+  coverRead.fails = false;
   __resetMemoryIdentityHandles();
   delete process.env.PUBMAX_SOCIAL_FRIENDS_LAUNCH;
   delete process.env.SUPABASE_URL;
@@ -201,6 +214,12 @@ describe("public handle parity", () => {
     };
     expect(body.profile?.handle).toBe("suspendedbob");
     expect(body.projection).toBe("full");
+  });
+
+  it("answers a suspended handle like an unknown handle when its card read fails", async () => {
+    const unknown = await answered(await profile(UNKNOWN));
+    coverRead.fails = true;
+    expect(await answered(await profile("suspendedbob"))).toEqual(unknown);
   });
 
   it("answers another account's profile read for a suspended handle like an unknown handle", async () => {

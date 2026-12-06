@@ -2,6 +2,7 @@ import { tapMapLogPrice } from "./helpers/mobileMapShell";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { LANDING_PRIMARY_NAME, LANDING_NEAR_NAME, LANDING_MAP_NAME } from "./helpers/landingHero";
 
 const MOBILE = { width: 390, height: 844 };
@@ -68,18 +69,25 @@ async function expectNoHorizontalOverflow(page: Page, width = MOBILE.width): Pro
 // crawl (decision 2). The contract is the same one, measured on the RENDERED
 // box at the four phone widths the shell is held to elsewhere, because a link
 // that exists and is 0x0 is what the old nav was.
-test.describe("Plan a crawl is one tap from the mobile home", () => {
+test.describe("Plan a crawl opens from Tonight on a phone", () => {
+  // Vibes needs a claimed account.
+  test.beforeEach(async ({ page }) => {
+    await installAuthDoubles(page);
+    await seedSignedIn(page, "A");
+  });
+
   for (const { width, height } of [
     { width: 320, height: 844 },
     { width: 360, height: 800 },
     { width: 390, height: 844 },
-    { width: 430, height: 932 },
+    { width: 440, height: 894 },
   ]) {
     test(`reaches Plan above the fold at ${width}x${height}`, async ({ page }) => {
       await page.setViewportSize({ width, height });
-      await page.goto("/");
+      await page.goto("/?home=1");
 
-      const plan = page.getByRole("navigation", { name: "Primary", exact: true }).getByRole("link", { name: "Plan", exact: true });
+      await page.getByRole("navigation", { name: "Primary", exact: true }).getByRole("link", { name: "Vibes", exact: true }).click();
+      const plan = page.getByRole("link", { name: "Plan a crawl", exact: true });
       await expect(plan, `Plan door at ${width}px`).toBeVisible();
       await expect(plan).toHaveAttribute("href", "/plan");
 
@@ -116,7 +124,7 @@ test.describe("mobile landing entry", () => {
 
   test("answers after one homepage tap", async ({ page, context }) => {
     await context.setGeolocation({ latitude: 51.5137, longitude: -0.132 });
-    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.goto("/?home=1", { waitUntil: "domcontentloaded" });
     await context.grantPermissions(["geolocation"], {
       origin: new URL(page.url()).origin,
     });
@@ -195,12 +203,12 @@ test.describe("mobile landing entry", () => {
 
   test("keeps the first-run entry path primary and unclipped", async ({ page }, testInfo) => {
     const errors = pageErrors(page);
-    const response = await page.goto("/");
+    const response = await page.goto("/?home=1");
     expect(response?.status()).toBe(200);
 
     await expect(
       page.getByRole("heading", {
-        name: "Plan the night. See the pint prices.",
+        name: "Find your next pub",
         exact: true,
       }),
     ).toBeVisible();
@@ -255,7 +263,7 @@ test.describe("mobile landing entry", () => {
 
   test("keeps root landing chrome aligned in dark mode", async ({ page }, testInfo) => {
     await page.addInitScript(() => window.localStorage.setItem("pubmax-theme", "dark"));
-    await page.goto("/");
+    await page.goto("/?home=1");
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     // Count the PAINTED bar. The layout streams the tab bar as a pending
     // Suspense boundary, its server copy parked in a hidden `S:` chunk until
@@ -280,7 +288,7 @@ test.describe("mobile landing entry", () => {
     test.slow();
     await page.emulateMedia({ reducedMotion: "reduce" });
     await installDeterministicMapBasemap(page);
-    await page.goto("/");
+    await page.goto("/?home=1");
 
     const nearLink = page.locator(".lpHero .screenSecondary").getByRole("link", { name: LANDING_NEAR_NAME });
     // /near writes the answered patch back to the URL once it settles
@@ -290,7 +298,7 @@ test.describe("mobile landing entry", () => {
       if (await nearLink.isVisible()) await nearLink.click();
       await expect(page).toHaveURL(/\/near\?locate=1(?:&patch=[^&]+)?$/, { timeout: 2_000 });
     }).toPass({ timeout: 30_000 });
-    await page.goto("/");
+    await page.goto("/?home=1");
 
     // The map offers a price door that asks which pub first.
     const mapLink = page.locator(".lpHero .screenSecondary a").first();
@@ -323,7 +331,7 @@ test.describe("mobile landing entry", () => {
       await expect(priceInput).toBeVisible();
     }).toPass({ timeout: 30_000 });
     await expect(priceInput).toHaveValue("");
-    await page.goto("/");
+    await page.goto("/?home=1");
 
     await page.getByRole("navigation", { name: "Footer", exact: true }).getByRole("link", { name: "The map", exact: true }).click();
     await expect(page).toHaveURL(/\/map$/);
@@ -338,7 +346,7 @@ test("reserves app-tab clearance before hydration", async ({ browser, baseURL })
   });
   try {
     const page = await context.newPage();
-    await page.goto("/");
+    await page.goto("/?home=1");
 
     await expect(page.locator(".mobileTabBarClearance")).toHaveCount(1);
     const bodyPaddingBottom = await page.evaluate(() =>
@@ -352,7 +360,7 @@ test("reserves app-tab clearance before hydration", async ({ browser, baseURL })
 
 test("keeps desktop root free of mobile navigation", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto("/?home=1");
 
   await expect(page.locator(".mobileTabBar").filter({ visible: true })).toBeHidden();
   await expectTappable(
@@ -364,7 +372,7 @@ test("keeps desktop root free of mobile navigation", async ({ page }) => {
 
 test("keeps the one real pub card inside the phone's width with room to read", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await page.goto("/?home=1");
 
   const card = page.locator(".lpHero .lpPubCard");
   await expect(card).toBeVisible();

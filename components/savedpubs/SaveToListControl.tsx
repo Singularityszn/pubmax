@@ -20,6 +20,7 @@ import {
   isListTypeEligibleForVenue,
 } from "@/lib/savedListPolicy";
 import type { VenueKind } from "@/lib/venues";
+import { isPubVenueKind } from "@/lib/venueKindFilters";
 
 import "./saveToList.css";
 import { authedActionFetch, authedFetch } from "@/lib/authedFetch";
@@ -367,6 +368,7 @@ export default function SaveToListControl({
         <NearbyVisitCheckIn
           key={`${accountKey}:${venueId}`}
           venueId={venueId}
+          pubName={isPubVenueKind(venueKind) ? venueName ?? "this pub" : undefined}
           handle={handle}
           disabled={busy || !ready}
           onStart={beginNearbyCheckIn}

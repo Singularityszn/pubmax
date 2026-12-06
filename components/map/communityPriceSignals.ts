@@ -1,10 +1,12 @@
 import {
-  drivesMap,
-  mapCandidateOf,
+  canReplaceEstimate,
+  mapPintOf,
   marksMapProvisionally,
   type CommunityPrice,
+  type RecordedPriceFields,
 } from "@/lib/communityPrice";
 import type { VenueSignal } from "./canvas/types";
+import type { ZonePintIndex } from "@/lib/zones";
 
 // The one seam that turns a submitted price into a restamped map.
 //
@@ -19,22 +21,24 @@ import type { VenueSignal } from "./canvas/types";
 // a logged price is not a Pint Drop, and it must not light the "has drops" halo
 // or pass the has-drops filter.
 //
-// AND IT IS THE TRUST GATE. Because this is the only door onto the map, it is
-// also where a community figure has to earn the map: `drivesMap` (see
-// lib/communityPrice.ts) requires a second independent submitter agreeing about
-// the same drink, and drops the price back to the scraped baseline once it is
-// over 30 days old. Captain decision 2026-07-26, closing review findings F1
-// (product half) and F4.
-//
-// A gated price is not deleted, it is simply not merged - the venue sheet reads
-// `communityPrices.byVenueId` directly and still shows every submission, dated,
-// with `communityTrustNote` saying where it stands. That split is the whole
-// design: the pub's own page is a record of what people reported; the map is a
-// claim about tonight's prices, and only a corroborated, recent figure gets to
-// make it.
+// The figure comes from `mapPintOf` (lib/communityPrice.ts): a fresh
+// corroborated price, or the freshest account report where the venue has only
+// an estimate. The sheet, the receipt and Pal ask the same function.
 
 /** The venue-signal fields this merge reads; usePintDrops supplies them all. */
 export type PricedVenueSignal = VenueSignal;
+
+function estimateReplacer(
+  venues: readonly RecordedPriceFields[],
+  zoneIndex?: Pick<ZonePintIndex, "recordedPintVenueIds"> | null,
+): (venueId: string, signal: PricedVenueSignal | undefined) => boolean {
+  let venueById: Map<string, RecordedPriceFields> | null = null;
+  return (venueId, signal) => {
+    venueById ??= new Map(venues.map((venue) => [venue.id, venue]));
+    const venue = venueById.get(venueId);
+    return venue !== undefined && canReplaceEstimate(venue, signal?.latestContributorPrice, zoneIndex);
+  };
+}
 
 /**
  * Merge community-submitted prices into the venue-signal map used for pin
@@ -49,8 +53,11 @@ export function mergeCommunityPriceSignals<S extends PricedVenueSignal>(
   signals: Map<string, S>,
   communityPrices: Map<string, CommunityPrice>,
   now: number = Date.now(),
+  venues: readonly RecordedPriceFields[] = [],
+  zoneIndex?: Pick<ZonePintIndex, "recordedPintVenueIds"> | null,
 ): Map<string, S> {
   if (communityPrices.size === 0) return signals;
+  const replacesEstimate = estimateReplacer(venues, zoneIndex);
   let merged: Map<string, S> | null = null;
   for (const [venueId, price] of communityPrices) {
     // Defence in depth. The normal caller already supplies its beer-only
@@ -61,11 +68,9 @@ export function mergeCommunityPriceSignals<S extends PricedVenueSignal>(
     // (mapCandidateOf), not the freshest report - so a lone fresh disagreement
     // can neither repaint the map nor un-paint a corroborated price. The sheet
     // keeps showing the freshest row for itself, standing note and all.
-    const candidate = mapCandidateOf(price);
-    // The trust gate, before anything else: uncorroborated or stale prices
-    // never reach a pin, a list row or a cheapest bucket.
-    if (!drivesMap(candidate, now)) continue;
     const existing = (merged ?? signals).get(venueId);
+    const candidate = mapPintOf(price, () => replacesEstimate(venueId, existing), now);
+    if (!candidate) continue;
     const dropAt = existing?.latestContributorAt;
     // Only step aside for a Pint Drop we KNOW is newer. An unknown drop age
     // yields to the submission, which is the observation we can date.
@@ -118,17 +123,21 @@ export function provisionalVenueIdsFromKey(key: string): ReadonlySet<string> {
  * `VenueSignal`, so no price, list row or cheapest bucket can move through it -
  * it produces ids, and the pin layer turns those into a badge and nothing else.
  *
- * Reads the SAME freshest-pint-per-venue map the merge reads, so the two can
- * never disagree about which report they are talking about.
+ * Reads the SAME freshest-pint-per-venue map and estimate inputs the merge
+ * reads, so a report the merge paints as the pin's price is never also marked.
  */
 export function provisionalCommunityPriceVenueIds(
   communityPrices: Map<string, CommunityPrice>,
   now: number = Date.now(),
+  signals: ReadonlyMap<string, PricedVenueSignal> = new Map(),
+  venues: readonly RecordedPriceFields[] = [],
+  zoneIndex?: Pick<ZonePintIndex, "recordedPintVenueIds"> | null,
 ): ReadonlySet<string> {
   if (communityPrices.size === 0) return NO_PROVISIONAL_VENUES;
+  const replacesEstimate = estimateReplacer(venues, zoneIndex);
   let pending: Set<string> | null = null;
   for (const [venueId, price] of communityPrices) {
-    if (!marksMapProvisionally(price, now)) continue;
+    if (!marksMapProvisionally(price, now, () => replacesEstimate(venueId, signals.get(venueId)))) continue;
     pending ??= new Set<string>();
     pending.add(venueId);
   }

@@ -45,6 +45,8 @@
 // Reads and reader reports remain keyless. New contributions require configured
 // authentication plus a completed account profile.
 
+import { submitMenuCheck } from "@/lib/menuCheck.server";
+import { communityWriteIsLimited } from "@/lib/communityWriteLimit.server";
 import { publicApiError, publicApiErrorFromStatus } from "@/lib/apiError";
 import { billReaderKeyed, scheduleBillCheck } from "@/lib/billCheck.server";
 import { jsonNoStore } from "@/lib/apiResponses";
@@ -57,6 +59,7 @@ import {
 } from "@/lib/communityPrice";
 import { resolveContributionIdentity } from "@/lib/contributionIdentity.server";
 import { validateCommunityVenueSignal } from "@/lib/communityVenueSignals";
+import { parseCityId } from "@/lib/cities";
 import { isDrinkCategory, type DrinkCategory } from "@/lib/drinks";
 import {
   cleanDrinkMeasure,
@@ -65,6 +68,7 @@ import {
   measureIsPint,
   type DrinkMeasure,
 } from "@/lib/drinkMeasure";
+import { readCityCommunityPriceCategoryIndex } from "@/lib/cityCommunityPriceIndex.server";
 import {
   readCommunityPriceCategoryIndex,
   readCommunityPrices,
@@ -79,12 +83,12 @@ import {
 import {
   writeOneTapPintDrop,
 } from "@/lib/oneTapPintDrop.server";
+import { readEarnedPricePoints } from "@/lib/pricePoints.server";
 import { readVenuePintTrust, runSecondReporterPass } from "@/lib/pintDropConfirm.server";
 import type { PintDropConfirmationOutcome } from "@/lib/pintDropSecondDrinker";
 import { pintDropAuthorityKey } from "@/lib/pintDropAuthority.server";
 import type { PintTrustState } from "@/lib/pintTrust";
 import { qualifyCheapPintForOwnerActor } from "@/lib/cheapPintPingQualify.server";
-import { RECEIPT_REQUIRED_LINE, priceNeedsReceipt } from "@/lib/pintDropReceipt";
 import { receiptPhotoRefusal } from "@/lib/receiptPhoto.server";
 import { parsePriceSubmitPostBody } from "@/lib/priceSubmitPostBody.server";
 import { type PintDropPhotos } from "@/lib/pintDropsStore";
@@ -125,16 +129,6 @@ const PROVISIONAL_BASE_READ_WINDOW_MS = 60_000;
 
 function resolvePubVenueId(venueId: string): Promise<VenueWriteTarget> {
   return resolveWritableVenueId(venueId, { pubsOnly: true });
-}
-
-async function communityWriteIsLimited(
-  actor: string,
-  venueId: string,
-): Promise<boolean> {
-  const actorLimitKey = `price-submit-actor:${actor}`;
-  if (await isLimited(actorLimitKey, actorLimitKey, 30, 3_600_000)) return true;
-  const venueLimitKey = `price-submit:${actor}:${venueId}`;
-  return isLimited(venueLimitKey, venueLimitKey);
 }
 
 async function reportObservation(request: Request, body: Record<string, unknown>): Promise<Response> {
@@ -181,6 +175,10 @@ export async function POST(request: Request): Promise<Response> {
   const contributor = await resolveContributionIdentity(request);
   if (!contributor.ok) {
     return jsonNoStore(contributor.body, { status: contributor.httpStatus });
+  }
+
+  if (body.kind === "menu-check") {
+    return submitMenuCheck(body, parsedBody.menuPhoto ?? null, contributor);
   }
 
   if (readString(body.kind) === "venue-signal") {
@@ -248,17 +246,6 @@ export async function POST(request: Request): Promise<Response> {
   }
   const submission = { ...result.value, venueId: resolved.venueId };
 
-  // A NEW PRICE COMES WITH THE BILL (captain 7 Sept 2026). Asked BEFORE the
-  // rate limits and before anything is written, so a refusal spends no budget
-  // and leaves nothing behind. The rule and its one line belong to
-  // lib/pintDropReceipt.ts; this route only asks.
-  if (priceNeedsReceipt(submission.priceGbp) && !pintDropPhotos.receipt) {
-    return publicApiError(RECEIPT_REQUIRED_LINE, "RECEIPT_REQUIRED", 400);
-  }
-  // ...and the bill has to BE a photo. Only a beer price pairs a Pint Drop,
-  // whose upload sniffs the bytes; every other category stops at its community
-  // price, so without this any non-empty file satisfied the rule above. Same
-  // refusal and same 400 the drop's own photo check answers with.
   const receiptRefusal = await receiptPhotoRefusal(pintDropPhotos.receipt);
   if (receiptRefusal) {
     return publicApiError(receiptRefusal, "INVALID_REQUEST", 400);
@@ -375,7 +362,13 @@ export async function POST(request: Request): Promise<Response> {
   // own map transiently un-paint an already-corroborated figure until the next
   // read. Only when the read-back really produced a row, though - a degraded
   // or empty read stays candidate-less rather than inventing one.
-  const categoryRow = (await readCommunityPrices(submission.venueId)).find(
+  const [categoryRows, pointsEarned] = await Promise.all([
+    readCommunityPrices(submission.venueId),
+    pairedDropId && pairedDropCreated && contributor.actor.startsWith("profile:")
+      ? readEarnedPricePoints(pairedDropId, { profileId: contributor.actor.slice("profile:".length) })
+      : 0,
+  ]);
+  const categoryRow = categoryRows.find(
     (row) => row.drinkCategory === price.drinkCategory,
   );
   return jsonNoStore(
@@ -390,6 +383,7 @@ export async function POST(request: Request): Promise<Response> {
       ...(confirmationOutcome ? { confirmationOutcome } : {}),
       ...(pintTrust ? { pintTrust } : {}),
       ...(billCheck ? { billCheck } : {}),
+      ...(pointsEarned > 0 ? { pointsEarned } : {}),
       price: submittedPriceRecord(price, categoryRow, observation),
     },
     { status: 201 },
@@ -438,8 +432,7 @@ function scheduleCommunityPriceBillCheck(input: {
 
 /**
  * Hand this door's bill to the background bill check (captain 5 Nov 2026), or
- * nothing on a keyless deployment. Every price here arrived with its bill
- * (`priceNeedsReceipt` above), so the bill is read against the rows it names:
+ * nothing when no bill can be read. Check the photo against the rows it names:
  * the community price, the paired Pint Drop, or both. A match grants the drop
  * `receipt`; a mismatch goes to the moderation queue.
  */
@@ -575,10 +568,32 @@ async function nonPintPriceResponse(input: {
       // No community price exists for this figure, and saying so explicitly is
       // what stops a client inferring one from an omitted field.
       price: null,
+      reportedAt: drop.drop.createdAt,
       measure: input.measure,
       measureName: drinkMeasureName(input.measure, input.measureLabel),
     },
     { status: 201 },
+  );
+}
+
+async function drinkCategoryIndexResponse(
+  drinkCategory: DrinkCategory,
+  city: string | null,
+): Promise<Response> {
+  const cityId = parseCityId(city);
+  if (city !== null && !cityId) {
+    return publicApiError("Pick a city on the map.", "INVALID_REQUEST", 400);
+  }
+  const result = cityId
+    ? await readCityCommunityPriceCategoryIndex([drinkCategory], cityId)
+    : await readCommunityPriceCategoryIndex([drinkCategory]);
+  return jsonNoStore(
+    {
+      prices: result.prices,
+      truncated: result.truncated,
+      ...(result.degraded ? { degraded: true } : {}),
+    },
+    { status: 200 },
   );
 }
 
@@ -672,15 +687,7 @@ export async function GET(request: Request): Promise<Response> {
     }
     const drinkCategory = searchParams.get("drinkCategory");
     if (isDrinkCategory(drinkCategory)) {
-      const result = await readCommunityPriceCategoryIndex([drinkCategory]);
-      return jsonNoStore(
-        {
-          prices: result.prices,
-          truncated: result.truncated,
-          ...(result.degraded ? { degraded: true } : {}),
-        },
-        { status: 200 },
-      );
+      return await drinkCategoryIndexResponse(drinkCategory, searchParams.get("city"));
     }
     const venueId = (searchParams.get("venueId") ?? "").trim();
     if (!venueId) return jsonNoStore({ prices: [] }, { status: 200 });

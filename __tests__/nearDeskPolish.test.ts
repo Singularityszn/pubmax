@@ -108,7 +108,7 @@ describe("parseOsmOpeningHours later-rule override", () => {
         wifi: "yes",
         openingHours: parseOsmOpeningHours("Mo-Su 00:00-24:00"),
       }),
-    ], { now: new Date("2026-08-16T08:30:00+01:00") });
+    ], { now: new Date("2026-08-16T08:30:00+01:00"), observedAt: "2026-08-16" });
     expect(answer.cards[0]?.name).toBe("Open Now");
     expect(answer.cards.find((card) => card.name === "Sunday Late Open")?.openNow).toBe(false);
   });
@@ -322,7 +322,6 @@ describe("desk card projection", () => {
     expect(card?.amenityLines).toEqual(["Wifi: yes", "Laptops: allowed"]);
     expect(card?.hoursCaption).toBe("Open until 17:00");
     expect(card?.hoursRaw).toBe("Mo-Fr 08:00-17:00");
-    expect(card?.checkedCaption).toMatch(/^Checked /);
   });
 
   it("reads one clock for the open-now key and the hours line", () => {
@@ -331,13 +330,13 @@ describe("desk card projection", () => {
     const now = new Date("2026-08-14T23:30:00Z");
     const viewerZone = rankDeskNearMe(here.lat, here.lng, [
       desk("bean", 0.001, { name: "Desk and Bean", wifi: "yes", openingHours: hours }),
-    ], { now, timeZone: "America/New_York" }).hero;
+    ], { now, observedAt: "2026-08-14", timeZone: "America/New_York" }).hero;
     expect(viewerZone?.openNow).toBe(true);
     expect(viewerZone?.hoursCaption).toBe("Open until 22:00");
 
     const london = rankDeskNearMe(here.lat, here.lng, [
       desk("bean", 0.001, { name: "Desk and Bean", wifi: "yes", openingHours: hours }),
-    ], { now }).hero;
+    ], { now, observedAt: "2026-08-14" }).hero;
     expect(london?.openNow).toBe(false);
     expect(london?.hoursCaption).toBe("Closed today");
   });

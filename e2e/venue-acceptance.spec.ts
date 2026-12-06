@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { openVenueSecondaryActions } from "./helpers/venueActions";
 
 import { proofShotPath } from "./helpers/proofShot";
+import { signInForPlanner } from "./helpers/authDoubles";
 
 const VENUE_ID = "venue-xjf3n0";
 const VENUE_NAME = "Arnos Arms";
@@ -31,15 +32,14 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("390px Map acceptance persists before Plan receives Stop 1", async ({ page }, testInfo) => {
+  await signInForPlanner(page);
   await page.goto(`/map?sel=${VENUE_ID}`);
   const portal = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
-  await openVenueSecondaryActions(portal);
-  // The plan door stays in the card when logging takes the first row.
   const accept = portal
     .locator(".venueActionCard")
-    .getByRole("button", { name: `Make it Stop 1: ${VENUE_NAME}` });
+    .getByRole("button", { name: `Add to crawl: ${VENUE_NAME}` });
   await expect(accept).toBeVisible({ timeout: 30_000 });
-  await expect(portal.getByRole("button", { name: `Make it Stop 1: ${VENUE_NAME}` })).toHaveCount(1);
+  await expect(portal.getByRole("button", { name: `Add to crawl: ${VENUE_NAME}` })).toHaveCount(1);
 
   const [box, overflow] = await Promise.all([
     accept.boundingBox(),
@@ -98,15 +98,15 @@ for (const width of [320, 390] as const) {
         }, textScale);
         expect(rootFontPx).toBeCloseTo(16 * textScale);
       }).toPass({ timeout: 10_000 });
-      const share = toolbar.getByRole("button", { name: `Share ${VENUE_NAME}` });
+      const share = portal.getByRole("button", { name: `Share ${VENUE_NAME}` });
       await expect(share).toBeVisible();
-      await expect(toolbar.getByRole("button")).toHaveText(["Make it Stop 1", "Ask for a table", "Summon mates", "Share"]);
+      await expect(toolbar.getByRole("button")).toHaveText(["Log a price", "Ask for a table", "Summon mates"]);
       await expect(portal.locator(".venueActionCard [data-log-door]")).toBeVisible();
 
       const door = portal
         .locator(".venueActionCard")
-        .getByRole("button", { name: `Make it Stop 1: ${VENUE_NAME}` });
-      await expect(door).toHaveText("Make it Stop 1");
+        .getByRole("button", { name: `Add to crawl: ${VENUE_NAME}` });
+      await expect(door).toHaveText("Add to crawl");
       await page.evaluate(() => document.fonts.ready);
 
       const geometry = await page.evaluate(() => {
@@ -117,15 +117,14 @@ for (const width of [320, 390] as const) {
         const portalRoot = document.querySelector('.mobileSheetPortal[data-sheet-kind="venue"]')!;
         const row = portalRoot.querySelector(".mobileVenuePeekSummary")!;
         const door = portalRoot.querySelector(".venueActionCard [data-plan-door]")!;
-        const primary = row.querySelector("[data-log-door]")!;
         const label = document.createRange();
         label.selectNodeContents(door);
         const bar = portalRoot.querySelector(".venueSheetStickyBar")!;
         const share = bar.querySelector('button[aria-label^="Share"]')!;
         const summon = bar.querySelector("[data-venue-summon]")!;
-        const [price, walk] = Array.from(row.querySelectorAll(":scope > span, :scope > .mobileVenuePeekDrop"));
+        const price = row.querySelector(":scope > span")!;
         return {
-          cells: [box(price), box(walk), box(primary)],
+          price: box(price),
           door: box(door),
           label: box(label),
           labelClipped: door.scrollWidth > door.clientWidth + 1,
@@ -145,13 +144,7 @@ for (const width of [320, 390] as const) {
       expect(geometry.door.right).toBeLessThanOrEqual(geometry.bar.right + 0.5);
       expect(geometry.door.right).toBeLessThanOrEqual(width);
       expect(geometry.door.height).toBeGreaterThanOrEqual(44);
-      // The price, walk and logging primary must not overlap at large text sizes.
-      const [price, walk, doorCell] = geometry.cells;
-      const apart = (a: typeof price, b: typeof price) =>
-        a.right <= b.left + 0.5 || b.right <= a.left + 0.5 || a.bottom <= b.top + 0.5 || b.bottom <= a.top + 0.5;
-      expect(apart(price, walk), "price and walk").toBe(true);
-      expect(apart(walk, doorCell), "walk and door").toBe(true);
-      expect(apart(price, doorCell), "price and door").toBe(true);
+      expect(geometry.price.bottom).toBeLessThanOrEqual(geometry.door.top + 0.5);
       // Share is a thumb target, never the whole width of the card, even when
       // it stands alone on the last line.
       expect(geometry.share.height).toBeGreaterThanOrEqual(44);
@@ -197,10 +190,10 @@ test("1440px accepted arrival keeps receipt, focus, and Near provenance", async 
   }, [INTENT_KEY, VENUE_ID] as const);
 
   await page.goto(`/map?sel=${VENUE_ID}&accept=1&src=near`);
-  await expect(page.getByText("Kept for tonight. Make it Stop 1 when you are ready.")).toBeVisible({
+  await expect(page.getByText("Kept for tonight. Add it to your crawl when you are ready.")).toBeVisible({
     timeout: 30_000,
   });
-  const accept = page.getByRole("button", { name: `Make it Stop 1: ${VENUE_NAME}` });
+  const accept = page.getByRole("button", { name: `Add to crawl: ${VENUE_NAME}` });
   await expect(accept).toBeVisible();
   await accept.focus();
   await expect(accept).toBeFocused();
@@ -234,8 +227,7 @@ test("storage denial stays on Venue and emits no acceptance events", async ({ pa
 
   await page.goto(`/map?sel=${VENUE_ID}`);
   const portal = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
-  await openVenueSecondaryActions(portal);
-  await portal.getByRole("button", { name: `Make it Stop 1: ${VENUE_NAME}` }).click();
+  await portal.getByRole("button", { name: `Add to crawl: ${VENUE_NAME}` }).click();
 
   await expect(page).toHaveURL(new RegExp(`/map\\?sel=${VENUE_ID}$`));
   await expect(portal.getByRole("alert")).toHaveText(

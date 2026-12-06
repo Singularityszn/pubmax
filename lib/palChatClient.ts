@@ -82,6 +82,7 @@ export function palChatResultFromBody(body: unknown): PalChatResult {
         title: typeof item.title === "string" ? item.title : "Result",
         place: typeof item.place === "string" ? item.place : "",
         note: typeof item.note === "string" ? item.note : "",
+        ...(item.priceContext === true ? { priceContext: true } : {}),
         ...(item.menuEvidence && typeof item.menuEvidence === "object" ? { menuEvidence: item.menuEvidence as AskMenuEvidence } : {}),
         ...cardTiming(item),
         price:

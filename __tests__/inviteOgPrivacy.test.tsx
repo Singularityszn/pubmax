@@ -9,7 +9,9 @@ vi.mock("@/lib/planStore", () => ({
   planStateResult: store.state,
   readMemoryPlanShortlist: () => null,
 }));
-vi.mock("@/lib/venueDetailIndex", () => ({ lookupVenueDetail: async () => { throw new Error("Link previews must not load venue details"); } }));
+const reads = vi.hoisted(() => ({ venue: vi.fn(), rsvps: vi.fn() }));
+vi.mock("@/lib/venueDetailIndex", () => ({ lookupVenueDetail: reads.venue }));
+vi.mock("@/lib/planInviteRsvpStore", () => ({ rsvpStore: () => ({ summarize: reads.rsvps }) }));
 vi.mock("@/lib/openCrawlInvite.server", () => ({ openCrawlCrewIdForPlan: async () => ({ ok: true, crewId: null }) }));
 vi.mock("@/components/plan/PlanInviteRsvp", () => ({ default: () => null }));
 vi.mock("@/components/plan/InvitePageView", () => ({ default: () => null }));
@@ -22,8 +24,8 @@ import { generateMetadata } from "@/app/invite/[token]/page";
 const plan: PlanState = {
   plan: { id: "plan-1", title: "Secret celebration", startTime: "2026-07-18T19:00:00.000Z", createdAt: "2026-07-15T12:00:00.000Z", routeRevision: 1, status: "ready" },
   stops: [
-    { venueId: "secret-id-one", venueName: "Hidden Arms", position: 0 },
     { venueId: "secret-id-two", venueName: "Secret Tap", position: 1 },
+    { venueId: "secret-id-one", venueName: "Hidden Arms", position: 0 },
   ],
   crew: [{ id: "member-1", name: "Private Host", status: "in", joinedAt: "2026-07-15T12:00:00.000Z", updatedAt: "2026-07-15T12:00:00.000Z" }],
   context: { nightArea: "shoreditch", daypart: "evening", partyType: "friends", groupSize: 4, budget: "standard", budgetLimitPence: null, zeroProof: false, wetherspoonsPreferred: false, atmosphere: [], foodNeeds: [], accessibility: [], transportConstraints: [] },
@@ -38,21 +40,35 @@ async function imageText() {
 beforeEach(() => {
   store.resolve.mockReset().mockResolvedValue({ ok: true, planId: plan.plan.id });
   store.state.mockReset().mockResolvedValue({ ok: true, plan });
+  reads.venue.mockReset().mockImplementation(async (id: string) => {
+    const price = id === "secret-id-one" ? 5 : 6.5;
+    return { status: "found", venue: {
+      address: "", longitude: -0.12, latitude: 51.5,
+      cheapestPrice: price, cheapestPint: "House ale",
+      prices: [{ price_gbp: price, pint_name: "House ale", source: "Private price publisher" }],
+    } };
+  });
+  reads.rsvps.mockReset().mockResolvedValue({
+    counts: { going: 2, maybe: 1 },
+    guests: [{ name: "Private Guest", status: "going" }],
+  });
 });
 
 describe("invite share image privacy", () => {
-  it("shows only the broad invitation details from a saved plan", async () => {
+  it("shows the meeting pub, London date and time and price range, but no attendance a chat app would freeze", async () => {
     const output = await imageText();
-    for (const secret of ["Secret celebration", "Private Host", "Hidden Arms", "Secret Tap", "secret-id-one", "secret-id-two", "£6.50", "£13.00"]) expect(output).not.toContain(secret);
-    for (const visible of ["Shoreditch", "20:00", "2 stops", "Join the crew to see the route"]) expect(output).toContain(visible);
+    for (const secret of ["Secret celebration", "Private Host", "Private Guest", "Secret Tap", "secret-id-one", "secret-id-two", "Private price publisher"]) expect(output).not.toContain(secret);
+    for (const visible of ["Hidden Arms", "18 Jul", "20:00", "£5.00–£6.50 per pint"]) expect(output).toContain(visible);
+    expect(output).not.toContain("Going");
   });
 
-  it("uses safe labels when the area and start time are unavailable", async () => {
+  it("withholds unknown prices", async () => {
     store.state.mockResolvedValue({ ok: true, plan: { ...plan, context: null, plan: { ...plan.plan, startTime: "invalid" } } });
+    reads.venue.mockResolvedValueOnce({ status: "absent" });
     const output = await imageText();
-    expect(output).toContain("You’re invited");
+    expect(output).toContain("Hidden Arms");
     expect(output).toContain("Time to be confirmed");
-    expect(output).toContain("2 stops");
+    expect(output).not.toContain("£");
   });
 
   it.each(["invalid token", "store error", "unsupported plan"])('shows the generic poster for %s', async (reason) => {
@@ -67,11 +83,11 @@ describe("invite share image privacy", () => {
 });
 
 describe("invite link metadata privacy", () => {
-  it("limits document, Open Graph and Twitter metadata to the private preview", async () => {
+  it("uses the image facts in Open Graph and Twitter metadata", async () => {
     const metadata = await generateMetadata({ params: Promise.resolve({ token: "valid-token" }) });
     const preview = {
-      title: "Shoreditch",
-      description: "2 stops · First pint 20:00. Join the crew to see the route",
+      title: "Hidden Arms",
+      description: "Sat 18 Jul, 20:00 · £5.00–£6.50 per pint",
     };
     expect(metadata).toEqual({
       ...preview,
@@ -79,17 +95,17 @@ describe("invite link metadata privacy", () => {
       openGraph: { ...preview, type: "website", url: "/invite/valid-token" },
       twitter: { ...preview, card: "summary_large_image" },
     });
-    for (const secret of ["Secret celebration", "Private Host", "Hidden Arms", "Secret Tap", "secret-id-one", "secret-id-two", "£"]) {
+    for (const secret of ["Secret celebration", "Private Host", "Private Guest", "Secret Tap", "secret-id-one", "secret-id-two", "Private price publisher"]) {
       expect(JSON.stringify(metadata)).not.toContain(secret);
     }
   });
 
   it("uses safe metadata labels when the area and start time are unavailable", async () => {
-    store.state.mockResolvedValue({ ok: true, plan: { ...plan, context: null, plan: { ...plan.plan, startTime: "invalid" } } });
+    store.state.mockResolvedValue({ ok: true, plan: { ...plan, context: null, stops: [], plan: { ...plan.plan, startTime: "invalid" } } });
     const metadata = await generateMetadata({ params: Promise.resolve({ token: "valid-token" }) });
     const preview = {
       title: "You’re invited",
-      description: "2 stops · First pint Time to be confirmed. Join the crew to see the route",
+      description: "Time to be confirmed",
     };
     expect(metadata).toMatchObject({
       ...preview,

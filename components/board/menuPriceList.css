@@ -1,0 +1,12 @@
+.menuCheckPrices { margin: var(--space-3) 0; padding: 0; list-style: none; }
+.menuCheckPrices li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+  border-bottom: 1px solid var(--line-soft);
+  overflow-wrap: anywhere;
+}
+.menuCheckPrices small { display: block; color: var(--muted); }
+.menuCheckPrices strong { font-variant-numeric: tabular-nums; white-space: nowrap; }

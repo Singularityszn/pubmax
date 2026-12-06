@@ -2,20 +2,69 @@
 
 import type { Route } from "next";
 import Link from "next/link";
-import { Volume2, VolumeX, X } from "lucide-react";
+import { Play, Volume2, VolumeX, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import ReviewStars from "@/components/social/ReviewStars";
 import { profilePath } from "@/lib/appLink";
+import { prefersReducedMotion } from "@/lib/reducedMotion";
 import { HIDDEN_NAME_AUTHOR_LABEL } from "@/lib/socialHiddenName";
+import type { SocialPostVideo } from "@/lib/socialPostVideos";
 import type { SocialPostDTO } from "@/lib/socialPosts";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 
+function ReelPlayback({ video, active, muted }: { video: SocialPostVideo; active: boolean; muted: boolean }) {
+  const elementRef = useRef<HTMLVideoElement>(null);
+  const pausedByViewer = useRef(false);
+  const [playing, setPlaying] = useState(false);
+
+  useEffect(() => {
+    const element = elementRef.current;
+    if (!element) return;
+    if (!active) element.pause();
+    else if (!pausedByViewer.current && !prefersReducedMotion()) void element.play().catch(() => {});
+  }, [active]);
+
+  function toggle() {
+    const element = elementRef.current;
+    if (!element || !active) return;
+    pausedByViewer.current = !element.paused;
+    if (pausedByViewer.current) element.pause();
+    else void element.play().catch(() => {});
+  }
+
+  return (
+    <>
+      <video
+        ref={elementRef}
+        src={video.url}
+        poster={video.posterUrl}
+        muted={muted}
+        loop
+        playsInline
+        preload={active ? "auto" : "none"}
+        onPlaying={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onError={() => setPlaying(false)}
+      />
+      <button
+        type="button"
+        className="reels__playback"
+        aria-label={playing ? "Pause video" : "Play video"}
+        tabIndex={active ? 0 : -1}
+        onClick={toggle}
+      >
+        {!playing && active ? <Play aria-hidden="true" size={24} /> : null}
+      </button>
+    </>
+  );
+}
+
 /**
- * Reels: every video post on the page, full screen, one per swipe. The one in
- * view plays; the rest wait. Sound starts off and one tap turns it on for
- * the whole stack. Escape or the close button hands focus back.
+ * Only the active reel may play. Reduced motion disables automatic playback,
+ * and a viewer's pause survives a swipe away and back. Sound starts off.
+ * Escape or the close button returns focus to the opener.
  */
 export default function ReelsViewer({
   posts,
@@ -31,6 +80,7 @@ export default function ReelsViewer({
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const [muted, setMuted] = useState(true);
+  const [activePostId, setActivePostId] = useState<string | null>(startPostId);
   useDismissOnEscape(true, onClose, dialogRef);
 
   useEffect(() => {
@@ -48,15 +98,19 @@ export default function ReelsViewer({
   useEffect(() => {
     const container = dialogRef.current;
     if (!container || typeof IntersectionObserver === "undefined") return;
-    const videos = [...container.querySelectorAll("video")];
+    const slides = [...container.querySelectorAll<HTMLElement>(".reels__slide")];
     const observer = new IntersectionObserver((entries) => {
+      const visible = entries.find((entry) => entry.isIntersecting && entry.intersectionRatio >= 0.7);
+      if (visible) {
+        setActivePostId((visible.target as HTMLElement).dataset.postId ?? null);
+        return;
+      }
       for (const entry of entries) {
-        const element = entry.target as HTMLVideoElement;
-        if (entry.isIntersecting && entry.intersectionRatio >= 0.7) void element.play().catch(() => {});
-        else element.pause();
+        const postId = (entry.target as HTMLElement).dataset.postId;
+        setActivePostId((active) => active === postId ? null : active);
       }
     }, { root: container.querySelector(".reels__track"), threshold: [0, 0.7, 1] });
-    for (const element of videos) observer.observe(element);
+    for (const slide of slides) observer.observe(slide);
     return () => observer.disconnect();
   }, [posts]);
 
@@ -74,17 +128,17 @@ export default function ReelsViewer({
       </div>
       <div className="reels__track">
         {posts.map((post) => post.video ? (
-          <section key={post.id} id={`reel-${post.id}`} className="reels__slide" aria-label={`Reel by ${post.author.handle ? `@${post.author.handle}` : HIDDEN_NAME_AUTHOR_LABEL}`}>
-            <video src={post.video.url} muted={muted} loop playsInline preload="metadata" aria-label={post.body ? `Video: ${post.body}` : "Video"} />
+          <section key={post.id} id={`reel-${post.id}`} data-post-id={post.id} className="reels__slide" aria-label={`Reel by ${post.author.handle ? `@${post.author.handle}` : HIDDEN_NAME_AUTHOR_LABEL}`}>
+            <ReelPlayback video={post.video} active={post.id === activePostId} muted={muted} />
             <div className="reels__caption">
               {post.author.handle ? (
-                <Link prefetch={false} href={profilePath(post.author.handle)} className="reels__handle">@{post.author.handle}</Link>
+                <Link<string> prefetch={false} href={profilePath(post.author.handle)} className="reels__handle">@{post.author.handle}</Link>
               ) : (
                 <span className="reels__handle">{HIDDEN_NAME_AUTHOR_LABEL}</span>
               )}
               {post.venueProjected && post.venueId ? (
                 <p className="reels__place">
-                  <Link prefetch={false} href={`/pubs/${encodeURIComponent(post.venueId)}` as Route}>{post.venueName ?? "Open venue"}</Link>
+                  <Link<string> prefetch={false} href={`/pubs/${encodeURIComponent(post.venueId)}` as Route}>{post.venueName ?? "Open venue"}</Link>
                   {post.review ? <ReviewStars rating={post.review.rating} size={14} /> : null}
                 </p>
               ) : null}

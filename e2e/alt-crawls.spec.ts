@@ -1,3 +1,4 @@
+import { openPlanFromMobileMap } from "./helpers/mobileMapShell";
 import { test, expect, type Page } from "@playwright/test";
 
 // Alt crawl styles + calendar export (issue #31). Two low-risk, broad-appeal
@@ -44,7 +45,7 @@ test.describe("alt crawl styles + calendar export", () => {
     await expect(page.locator(".mapLoading")).toBeHidden({ timeout: 45_000 });
     const planner = page.locator('.mobileSheetPortal[data-sheet-kind="planner"]');
     if ((await planner.count()) === 0) {
-      await page.locator(".mobilePlanActivation").click();
+      await openPlanFromMobileMap(page);
     }
     await expect(planner).toBeVisible();
     await expect(page.locator(".mobileSheetPortal:visible")).toHaveCount(1);

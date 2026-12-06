@@ -1,10 +1,10 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page, type Locator } from "@playwright/test";
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { storeThemeChoice } from "./helpers/themeClock";
+import { mockReadyEmptyOut, mockTonightSpine, openQuietNight } from "./helpers/tonightFixtures";
+import { TONIGHT_SOURCE_EXPLANATION } from "./helpers/tonightSourceCopy";
 
-// First-class /tonight screen E2E. WebGL-agnostic. Fed by the PRIMARY What's-On
-// spine (/api/whats-on) — same source as the map Tonight lane. Tolerant of a
-// quiet upstream: always assert mount + heading; only exercise filter → map
-// deep-link when rows actually returned.
+// /tonight uses the same What's-On spine as the map Tonight lane.
 
 function watchPageErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -16,33 +16,20 @@ function futureListingStart(now = Date.now()) {
   return new Date(now + 2 * 60 * 60_000).toISOString();
 }
 
-async function mockReadyEmptyOut(page: Page) {
-  await page.route("**/api/out?**", (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({
-        status: "ready",
-        events: [],
-        openPlans: [],
-        attribution: [],
-        observedAt: {},
-        providers: [],
-      }),
-    }),
-  );
-}
-
 async function expectNoEventsWithPubSuggestions(page: Page) {
   await expect(page.getByTestId("tonight-hyped-row").first()).toBeVisible();
   await expect(page.locator(".tonightStatus").filter({ hasText: "No confirmed events listed tonight." })).toBeVisible();
   await expect(page.getByText(/having a quiet one tonight/i)).toHaveCount(0);
 }
 
-test.beforeEach(async ({ page }) => {
+// Vibes needs a claimed account. A test tagged @signed-out stays a stranger.
+test.beforeEach(async ({ page }, testInfo) => {
   await page.addInitScript(() => {
     window.localStorage.setItem("pubmax-tour-v1-done", "1");
   });
+  if (testInfo.tags.includes("@signed-out")) return;
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
 });
 
 test("the /tonight screen mounts with an honest header and provenance", async ({
@@ -107,11 +94,7 @@ test("unknown source freshness never displays request time as checked", async ({
   );
 
   await page.goto("/tonight");
-  // The source cannot be dated, so the What's-On line carries no dated segment
-  // and the plain sentence prints under that lane alone. Anchored on the line,
-  // not on its wording.
-  await expect(page.locator('[data-tonight-provenance="whats-on"]')).toHaveAttribute("data-tonight-dated", "no");
-  await expect(page.locator('[data-tonight-provenance="undated-whats-on"]')).toBeVisible();
+  await expect(page.locator("body")).not.toContainText(TONIGHT_SOURCE_EXPLANATION);
   await expect(page.getByText(/Checked 15 Jul/i)).toHaveCount(0);
 });
 
@@ -287,18 +270,14 @@ test("a failed listings request can be retried", async ({ page }) => {
     "empty",
   );
   await expectNoEventsWithPubSuggestions(page);
-  await expect(page.locator('[data-tonight-provenance="whats-on"]')).toHaveText(
-    /^No pub-matched events · /,
-  );
+  await expect(page.locator("body")).not.toContainText(TONIGHT_SOURCE_EXPLANATION);
   expect(requests).toBe(2);
 });
 
 // First-run chrome leads with the loop (find, plan, go), never with Moment. A
-// stranger on the phone home screen meets this dock first. Social is a main tab
-// by the captain's call (16 Oct 2026) and is the one tab that may ask a
-// stranger to sign in (its head door over a read-only London lane, captain
-// decision 7 of 1 Nov 2026); every other tab answers without asking.
-test("the first-run dock leads with the loop and only Social may ask a stranger to sign in", async ({
+// stranger on the phone home screen meets this dock first. Explore opens
+// without sign-in. Vibes and Social ask a stranger to sign in and claim a handle.
+test("the first-run dock leads with the loop and only Vibes and Social ask a stranger to sign in", { tag: "@signed-out" }, async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -306,35 +285,45 @@ test("the first-run dock leads with the loop and only Social may ask a stranger 
 
   const dock = page.getByRole("navigation", { name: "Primary" });
   const tabs = dock.getByRole("link");
-  // Five tabs and nothing else (captain, 1 Nov 2026): the Pal's door is in the
-  // top bar now.
-  await expect(tabs).toHaveText(["Explore", "Tonight", "Plan", "Social", "You"]);
+  await expect(tabs).toHaveText(["Explore", "Vibes", "Social"]);
   await expect(dock.locator('a[href^="/moment"]')).toHaveCount(0);
   await expect(dock.locator('a[href="/pal"]')).toHaveCount(0);
 
   const hrefs = await tabs.evaluateAll((links) =>
     links.map((link) => link.getAttribute("href") ?? ""),
   );
-  expect(hrefs).toHaveLength(5);
-  for (const href of hrefs.filter((candidate) => !candidate.startsWith("/social"))) {
-    const response = await page.goto(href, { waitUntil: "domcontentloaded" });
-    expect(response?.status(), `${href} answers`).toBeLessThan(400);
-    await expect(page.getByRole("navigation", { name: "Primary" })).toBeVisible();
-    await expect(page.getByText(/sign in to use/i), `${href} is not gated`).toHaveCount(0);
-  }
+  expect(hrefs).toHaveLength(3);
+  const [explore, vibes] = hrefs;
+  await page.goto(explore!, { waitUntil: "domcontentloaded" });
+  await expect(page).toHaveURL(new URL(explore!, page.url()).href);
+  await expect(page.getByRole("navigation", { name: "Primary" })).toBeVisible();
+  await expect(page.getByText(/sign in to use/i), `${explore} is not gated`).toHaveCount(0);
+
+  await page.goto(vibes!, { waitUntil: "domcontentloaded" });
+  await expect(page.getByRole("heading", { name: "Sign in to use Vibes", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Sign in", exact: true }))
+    .toHaveAttribute("href", "/login?mode=signin&from=%2Ftonight");
+  await expect(page.locator("#main").getByRole("link", { name: "Explore", exact: true })).toHaveAttribute("href", "/map");
+  await expect(page.getByTestId("tonight-screen")).toHaveCount(0);
 });
 
-test("mobile keeps Tonight as a root tab that opens /tonight", async ({
-  page,
-}) => {
+test("a claimed account opens Vibes", async ({ page }) => {
+  await page.goto("/tonight");
+  await expect(page.getByTestId("tonight-screen")).toBeVisible();
+  await expect(page.getByText(/sign in to use/i)).toHaveCount(0);
+});
+
+test("mobile keeps Tonight as a root tab that opens /tonight", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-10-26T20:00:00Z"));
   await page.setViewportSize({ width: 390, height: 844 });
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
   await page.goto("/discover");
 
   const primaryNav = page.getByRole("navigation", { name: "Primary" });
-  await expect(primaryNav.getByRole("link", { name: "Tonight", exact: true })).toBeVisible();
-  await expect(primaryNav.getByRole("link", { name: "Tonight", exact: true })).toHaveAttribute("href", "/tonight");
-  await primaryNav.getByRole("link", { name: "Tonight", exact: true }).click();
+  await expect(primaryNav.getByRole("link", { name: "Vibes", exact: true })).toBeVisible();
+  await expect(primaryNav.getByRole("link", { name: "Vibes", exact: true })).toHaveAttribute("href", "/tonight");
+  await primaryNav.getByRole("link", { name: "Vibes", exact: true }).click();
   await expect(page).toHaveURL(/\/tonight$/);
   await expect(page.getByTestId("tonight-screen")).toBeVisible();
 });
@@ -449,17 +438,15 @@ test("scopes the empty answer to events when the whole feed is Ticketmaster", as
     "empty",
   );
   await expect(page.getByTestId("tonight-hyped-row").first()).toBeVisible();
-  await expect(page.locator(".tonightStatus")).toContainText("1 sourced live music listing below.");
-  await expect(page.locator('[data-tonight-provenance="whats-on"]')).toHaveText(
-    /^1 listing · via what’s-on/,
-  );
+  await expect(page.locator(".tonightStatus")).toContainText("1 live music listing below.");
+  await expect(page.locator("body")).not.toContainText(TONIGHT_SOURCE_EXPLANATION);
   await expect(page.locator(".tonightList")).toHaveCount(0);
   const music = page.locator('[aria-labelledby="music-tonight-title"]');
   await expect(music).toBeVisible();
   await expect(music.locator(".dealsTonightCard")).toHaveCount(1);
   await expect(music.getByText("Day Fever - London", { exact: true })).toBeVisible();
-  await expect(music.getByText("Ticketmaster · sourced", { exact: true })).toBeVisible();
-  await expect(music.locator(".dealsTonightChecked")).toHaveText("No date on this yet");
+  await expect(music.locator(".outSourceCredit")).toContainText("Ticketmaster");
+  await expect(music).not.toContainText(TONIGHT_SOURCE_EXPLANATION);
 
   // No Ticketmaster title reaches the first screen, whatever kind it arrived as.
   for (const title of [
@@ -642,22 +629,6 @@ function independentQuiz(now = Date.now()) {
   };
 }
 
-async function mockTonightSpine(page: Page, rows: unknown[]) {
-  await page.route("**/api/whats-on?**", (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({
-        servedAt: new Date().toISOString(),
-        rows,
-        asOf: "2026-08-16T12:00:00.000Z",
-        sourceObservedAt: "2026-08-16T12:00:00.000Z",
-        sourceFreshnessKind: "dataset-generated",
-      }),
-    }),
-  );
-}
-
 test("the first screen leads with the pub, not a JDW deal or a Ticketmaster event", async ({
   page,
 }) => {
@@ -766,17 +737,6 @@ test("an ended chain deal does not advertise chain listings below", async ({ pag
 // 360px rail holding one 81px weather card and then 3,800px of nothing. From
 // 1100px the rail carries the quiet-night blocks a reader turns to after the
 // lede, and a phone keeps the one column in DOM order.
-async function openQuietNight(page: Page) {
-  await mockTonightSpine(page, []);
-  await mockReadyEmptyOut(page);
-  await page.goto("/tonight");
-  await expect(page.getByTestId("listings-skeleton")).toHaveCount(0, { timeout: 10_000 });
-  await expect(page.getByTestId("tonight-screen")).toHaveAttribute(
-    "data-listings-status",
-    "empty",
-  );
-}
-
 test("desktop Tonight seats the quiet-night blocks in the rail beside the lede", async ({
   page,
 }) => {
@@ -1013,26 +973,17 @@ test("the cheapest listed pints carry one row per chain and name it", async ({ p
   }
 });
 
+async function expectInternalPriceAttribution(surface: Locator) {
+  await expect(surface.locator("time, a[href^='http']")).toHaveCount(0);
+  await expect(surface).not.toContainText(/listed by|publisher|read day|checked \d/i);
+}
+
 async function firstPintEvidence(page: Page) {
   const row = page.getByTestId("tonight-cheap-pints").locator(".tonightCheapPintsBeltList > li").first();
-  const parts = await row.locator(".rowListMeta").evaluate((meta) => {
-    const nodes = Array.from(meta.childNodes);
-    return nodes.slice(nodes.findIndex((node) => node.nodeName === "BR") + 1)
-      .map((node) => node.textContent ?? "").join("").split(" · ").map((part) => part.trim());
-  });
-  expect(parts).toHaveLength(4);
-  const source = row.locator(".rowListMeta a");
-  const day = row.locator("time");
   return {
     name: await row.locator(".rowListTitle").innerText(),
     pubHref: await row.locator(".rowListTitle").getAttribute("href"),
     price: await row.locator(".price-plaque").textContent(),
-    drink: parts[0],
-    serving: parts[1],
-    publisher: await source.textContent(),
-    sourceHref: await source.getAttribute("href"),
-    day: await day.textContent(),
-    dateTime: await day.getAttribute("datetime"),
   };
 }
 
@@ -1054,31 +1005,24 @@ for (const width of [599, 600, 641]) {
       await expect(toggle).toHaveAttribute("aria-pressed", "true");
       await expect(mat.locator(".beerMatBack")).toBeVisible();
       await expect(mat.locator(".beerMatFront")).toBeHidden();
-      await expect(mat.locator(".beerMatBack time")).toBeVisible();
       const back = mat.locator(".beerMatBack");
       await expect(back.locator(".price-plaque")).toHaveText(selected.price!);
-      await expect(back.locator(".beerMatDrink")).toHaveText(selected.drink!);
-      await expect(back.locator(".beerMatSource").first()).toHaveText(selected.serving!);
-      await expect(back.locator(".beerMatSource a")).toHaveText(selected.publisher!);
-      await expect(back.locator(".beerMatSource a")).toHaveAttribute("href", selected.sourceHref!);
-      await expect(back.locator("time")).toHaveText(selected.day!);
-      await expect(back.locator("time")).toHaveAttribute("datetime", selected.dateTime!);
-      await back.locator(".beerMatSource a").click({ trial: true });
+      await expect(toggle).toHaveAccessibleName(new RegExp(selected.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+      await expect(back.locator(".beerMatDrink")).not.toBeEmpty();
+      await expect(back.locator(".beerMatSource")).toHaveText(/pint|568\s?ml/i);
+      await expectInternalPriceAttribution(mat);
+      await expect(back.locator(".beerMatLog")).toHaveAttribute("href", `${selected.pubHref}&log=1`);
+      await back.locator(".beerMatLog").click({ trial: true });
       expect(await mat.locator(".beerMatSpin").evaluate((el) => getComputedStyle(el).transform)).toBe("none");
     } else {
       const belt = area.locator(".pintBelt[data-ready]");
       await expect(belt).toBeVisible();
       await expect(belt.locator(".pintBeltMat").first()).toHaveAttribute("href", selected.pubHref!);
       await expect(belt.locator(".price-plaque").first()).toHaveText(selected.price!);
-      const evidence = belt.locator(".pintBeltEvidence li").first();
-      await expect(evidence).toContainText(selected.drink!);
-      await expect(evidence).toContainText(selected.serving!);
-      await expect(evidence.locator("a")).toHaveText(selected.publisher!);
-      await expect(evidence.locator("a")).toHaveAttribute("href", selected.sourceHref!);
-      await expect(evidence.locator("time")).toBeVisible();
-      await expect(evidence.locator("time")).toHaveText(selected.day!);
-      await expect(evidence.locator("time")).toHaveAttribute("datetime", selected.dateTime!);
-      await evidence.locator("a").click({ trial: true });
+      const link = belt.locator("a.pintBeltMat").first();
+      await expect(link.locator(".pintBeltMatName")).toHaveText(selected.name);
+      await link.click({ trial: true });
+      await expectInternalPriceAttribution(belt);
       await expect(area.locator(".beerMats")).toHaveCount(0);
     }
   });
@@ -1111,22 +1055,12 @@ for (const width of [390, 599, 600, 641]) {
         await expect(row.locator(".rowListTitle")).toHaveText(selected.name);
         await expect(row.locator(".rowListTitle")).toHaveAttribute("href", selected.pubHref!);
         await expect(row.locator(".price-plaque")).toHaveText(selected.price!);
-        await expect(row).toContainText(selected.drink!);
-        await expect(row).toContainText(selected.serving!);
-        await expect(row.locator(".rowListMeta a")).toHaveText(selected.publisher!);
-        await expect(row.locator(".rowListMeta a")).toHaveAttribute("href", selected.sourceHref!);
-        await expect(row.locator("time")).toHaveText(selected.day!);
-        await expect(row.locator("time")).toHaveAttribute("datetime", selected.dateTime!);
-        await row.locator(".rowListTitle").click({ trial: true });
-        const sources = list.locator(".rowListMeta a");
-        expect(await sources.count()).toBeGreaterThan(0);
-        for (const source of await sources.all()) {
-          await source.scrollIntoViewIfNeeded();
-          const box = await source.boundingBox();
-          expect(box, "fallback publisher link has a rendered hit target").not.toBeNull();
-          expect(box!.width, "fallback publisher link is at least 44px wide").toBeGreaterThanOrEqual(44);
-          expect(box!.height, "fallback publisher link is at least 44px tall").toBeGreaterThanOrEqual(44);
-          await source.click({ trial: true });
+        await expectInternalPriceAttribution(list);
+        const venues = list.locator(".rowListTitle");
+        expect(await venues.count()).toBeGreaterThan(0);
+        for (const venue of await venues.all()) {
+          await venue.scrollIntoViewIfNeeded();
+          await venue.click({ trial: true });
         }
       };
       await expectUsableList();
@@ -1197,9 +1131,7 @@ for (const width of [390, 600]) {
         await expect(back.locator(".price-plaque")).toBeVisible();
         await expect(back.locator(".beerMatDrink")).not.toBeEmpty();
         await expect(back.locator(".beerMatSource").first()).not.toBeEmpty();
-        await expect(back.locator(".beerMatSource time")).toHaveText(/\d{1,2} \w+ \d{4}/);
-        await expect(back.locator(".beerMatSource a")).not.toBeEmpty();
-        await back.locator(".beerMatSource a").click({ trial: true });
+        await expectInternalPriceAttribution(mat);
         await back.locator(".beerMatLog").click({ trial: true });
         const clipped = await back.evaluate((element) => {
           const outer = element.getBoundingClientRect();
@@ -1212,15 +1144,28 @@ for (const width of [390, 600]) {
         expect(clipped).toEqual([]);
       } else {
         const belt = area.locator(".pintBelt[data-ready]");
-        await expect(belt).toBeVisible();
-        await expect(belt.locator(".pintBeltMat .price-plaque").first()).toBeVisible();
-        const evidence = belt.locator(".pintBeltEvidence li").first();
-        await expect(evidence).toContainText(/pint|568\s?ml/i);
-        await expect(evidence.locator("time")).toHaveText(/\d{1,2} \w+ \d{4}/);
-        await expect(evidence.locator("a")).not.toBeEmpty();
-        await evidence.locator("a").click({ trial: true });
-        await belt.locator("a.pintBeltMat").first().click({ trial: true });
-        expect(await evidence.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+        await expect(belt).toHaveCount(1);
+        await expect(belt).toBeHidden();
+        const list = area.locator(".tonightCheapPintsBeltList");
+        const row = list.locator("li").first();
+        const title = row.locator(".rowListTitle");
+        await expect(list).toBeVisible();
+        await expect(title).not.toBeEmpty();
+        await expect(row.locator(".price-plaque")).toBeVisible();
+        await expect(row.locator(".rowListMeta")).not.toBeEmpty();
+        await expectInternalPriceAttribution(list);
+        await title.click({ trial: true });
+        const clipped = await row.evaluate((element) => {
+          const outer = element.getBoundingClientRect();
+          return Array.from(element.querySelectorAll(".rowListTitle, .rowListMeta, .price-plaque"))
+            .filter((child) => {
+              const box = child.getBoundingClientRect();
+              return box.left < outer.left - 1 || box.right > outer.right + 1
+                || box.top < outer.top - 1 || box.bottom > outer.bottom + 1
+                || child.scrollWidth > child.clientWidth + 1;
+            }).map((child) => child.className);
+        });
+        expect(clipped, "the list keeps the venue, price and area readable at 200% text").toEqual([]);
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true);
       await area.screenshot({ path: testInfo.outputPath(`pint-evidence-${width}-${theme}-200-percent.png`) });
@@ -1244,8 +1189,9 @@ test("the pint mat turns by keyboard with normal motion", async ({ page }, testI
   await expect.poll(() => mat.locator(".beerMatSpin").evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m11)).toBeLessThan(-0.99);
   const back = mat.locator(".beerMatBack");
   await expect(back.locator(".price-plaque")).toBeVisible();
-  await expect(back.locator(".beerMatSource a")).toBeVisible();
-  await expect(back.locator("time")).toBeVisible();
+  await expect(back.locator(".beerMatDrink")).not.toBeEmpty();
+  await expectInternalPriceAttribution(mat);
+  await back.locator(".beerMatLog").click({ trial: true });
   await mat.screenshot({ path: testInfo.outputPath("mat-390.png") });
   await page.screenshot({ path: testInfo.outputPath("tonight-390.png") });
 });

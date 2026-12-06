@@ -1,6 +1,7 @@
 import { mkdir } from "node:fs/promises";
 
 import { expect, test } from "@playwright/test";
+import { signInForPlanner } from "./helpers/authDoubles";
 
 // Pub Pal V0.1 on a phone, keyless.
 //
@@ -83,7 +84,7 @@ test.describe("Pub Pal concierge at 390px", () => {
 
     const answer = page.locator(".palChatRow--pal").last();
     await expect(answer.locator(".palChatBubble").first()).toContainText(
-      /Cheapest listed pints in Camden/i,
+      /Cheapest pints in Camden/i,
     );
     await expect(answer.locator(".palChatBubble").first()).not.toContainText(
       "Name a listed pub or a London area",
@@ -130,6 +131,7 @@ test.describe("Pub Pal concierge at 390px", () => {
       window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
       window.localStorage.setItem("pubmax:identityNudge:dismissedAt:v1", String(Date.now()));
     });
+    await signInForPlanner(page);
     await page.goto("/pal/chat");
     const ask = "Plan a crawl in Soho for 4";
     await askOnPhone(page, ask);
@@ -178,9 +180,6 @@ test.describe("Pub Pal concierge at 390px", () => {
       expect((await meet.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
       await meet.click();
 
-      await expect(page.getByRole("heading", { name: "Before you start" })).toBeVisible();
-      await page.getByRole("checkbox", { name: /18 or over/ }).check();
-      await page.getByRole("button", { name: /Continue/ }).click();
       await expect(page.getByRole("heading", { name: "Choose your Pub Pal" })).toBeVisible();
 
       const species = page.getByRole("button", { name: /^Greyhound/ });

@@ -15,7 +15,7 @@ import { mapHrefForCity } from "@/lib/cityPreference";
 import { haptic } from "@/lib/nativeHaptics";
 import { formatNearDistance } from "@/lib/nearMeAnswer";
 import { nearMeLocationMessage } from "@/lib/nearMeLocation";
-import { NEAR_PRICE_TRUST_CAPTION } from "@/lib/nearPriceTrust";
+
 import { NIGHT_PATCHES, type NightPatch } from "@/lib/nightPatches";
 import {
   COMPASS_WALK_MINUTES,
@@ -182,7 +182,7 @@ function AnswerNotes({
       {answer && answer.targets.length === 0 ? (
         <p className="pcNote" role="status">
           No listed pint price within a {answer.minutes} min walk.{" "}
-          <Link href={mapHrefForCity(DEFAULT_CITY_ID)} prefetch={false} className="pcTextLink">
+          <Link<string> href={mapHrefForCity(DEFAULT_CITY_ID)} prefetch={false} className="pcTextLink">
             Open the map
           </Link>
         </p>
@@ -251,7 +251,6 @@ function TargetCard({
           ) : null}
         </span>
       </div>
-      <p className="pcTrust">{target.priceLabel}</p>
       {roughFixM !== null ? (
         <p className="pcHint">
           Your location is rough, about <span className="pcFigure">{Math.round(roughFixM)}</span> m, so the
@@ -276,7 +275,7 @@ function TargetCard({
           <ChevronRight size={16} aria-hidden="true" />
         </Button>
       </div>
-      <Link href={venueMapUrl(target.id)} prefetch={false} className="pcTextLink">
+      <Link<string> href={venueMapUrl(target.id)} prefetch={false} className="pcTextLink">
         Open on the map
       </Link>
     </article>
@@ -439,7 +438,7 @@ function CompassAnswerView({
           onStep={step}
         />
       ) : null}
-      {targets.length > 0 ? <p className="pcCaption">{NEAR_PRICE_TRUST_CAPTION}</p> : null}
+
     </section>
   );
 }

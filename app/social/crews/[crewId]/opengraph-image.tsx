@@ -1,8 +1,8 @@
+import { formatPlanInviteSpendBand } from "@/lib/shareArtifacts";
 import { ImageResponse } from "next/og";
 
 import { displayHandle } from "@/lib/handleDisplay";
 import {
-  formatOpenCrawlShareSpendBand,
   openCrawlShareAreaLine,
   openCrawlShareDay,
   openCrawlSharePlacesLine,
@@ -77,7 +77,7 @@ function Card({ card }: { card: OpenCrawlShareCard }) {
   const time = openCrawlShareTime(card.startsAt);
   const area = openCrawlShareAreaLine(card.area);
   const places = openCrawlSharePlacesLine(card.placesLeft);
-  const band = card.spendBand ? formatOpenCrawlShareSpendBand(card.spendBand) : null;
+  const band = card.spendBand ? formatPlanInviteSpendBand(card.spendBand) : null;
   return (
     <CardShell>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}>

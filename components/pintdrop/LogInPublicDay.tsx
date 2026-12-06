@@ -13,7 +13,6 @@ import {
   LOG_IN_PUBLIC_FEED_HREF,
   LOG_IN_PUBLIC_HREF,
   logInPublicDayLabel,
-  logInPublicTime,
   pickLogInPublicDrops,
   type LogInPublicDrop,
 } from "@/lib/logInPublicDrops";
@@ -34,11 +33,7 @@ function DropRow({ drop }: { drop: LogInPublicDrop }) {
     <RowListItem
       href={drop.venueMapUrl}
       title={drop.venueName}
-      meta={
-        <>
-          {serving}, logged at <time dateTime={drop.createdAt}>{logInPublicTime(drop.createdAt)}</time>
-        </>
-      }
+      meta={serving}
       trailing={<PriceBadge variant="current">{formatGbp(drop.priceGbp)}</PriceBadge>}
     />
   );
@@ -88,7 +83,7 @@ export default function LogInPublicDay({ day, className }: { day: string; classN
           Pint prices logged today, <time dateTime={day}>{dayLabel}</time>
         </h2>
         <p className="logInPublicLine">
-          What drinkers paid in London today, newest first. Each price is as the drinker logged it.
+          What drinkers paid in London today, newest first.
         </p>
       </header>
 
@@ -126,7 +121,7 @@ export default function LogInPublicDay({ day, className }: { day: string; classN
 
       <div className="logInPublicAction">
         <Button asChild variant="secondary">
-          <Link prefetch={false} href={LOG_IN_PUBLIC_HREF}>Log a pint</Link>
+          <Link<string> prefetch={false} href={LOG_IN_PUBLIC_HREF}>Log a pint</Link>
         </Button>
       </div>
     </section>

@@ -1,5 +1,6 @@
+import { JSDOM } from "jsdom";
 import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderToReadableStream, renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import VenueGettingHomeTab from "@/components/map/inspector/VenueGettingHomeTab";
@@ -244,11 +245,11 @@ describe("VenueGettingHomeTab Safe Night", () => {
     expect(html).not.toContain("Share this pin");
   });
 
-  it("honours a Getting Home dismiss across remounts", () => {
+  it("honours a Getting Home dismiss across remounts", async () => {
     installWindow();
     writeSafeNightDismissed(SAFE_NIGHT_GETTING_HOME_SCOPE);
 
-    const html = renderToStaticMarkup(
+    const stream = await renderToReadableStream(
       createElement(VenueGettingHomeTab, {
         venue: venue("pub"),
         openRequest: true,
@@ -256,9 +257,11 @@ describe("VenueGettingHomeTab Safe Night", () => {
         onDecision: () => {},
       }),
     );
+    await stream.allReady;
+    const document = new JSDOM(await new Response(stream).text()).window.document;
 
-    expect(html).not.toContain("Look after each other");
-    expect(html).toContain("Checking live trains");
-    expect(html).toContain("Buses nearby");
+    expect(document.querySelector('[aria-label="Look after each other"]')).toBeNull();
+    expect(document.body.textContent).toContain("Checking live trains");
+    expect(document.body.textContent).toContain("Buses nearby");
   });
 });

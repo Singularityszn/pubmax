@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "sourceUrl": "https://ruddyduckpeakirk.co.uk/drinks-menu.html",
+  "observedAt": "2026-12-03T01:56:49.851Z",
+  "evidence": "**Prosecco Spumante** £23.00By the glass 200ml£8.00\n## Wines (75cl) **Nua Prossecco** £26.00",
+  "evidenceReadAt": "2026-12-03T01:56:49.851Z",
+  "reader": "Firecrawl read the pub's own published drinks list. A model transcribed each drink name, printed serving and printed price, and a mechanical check confirmed that every price and drink name appears in the quoted page text below. Food, offers, happy hour, flights, carafes, pitchers and add-ons were left out. Each serving is printed beside its price or as the column heading above it, and that heading is kept with the quote. A price whose serving the page does not print was left out. The page is on the pub's own website, its robots.txt allows the read, and the site terms do not restrict automated collection.",
+  "rows": [
+    {"host":"ruddyduckpeakirk.co.uk","venueId":"venue-uk-n13075426501","osmId":"node/13075426501","name":"The Ruddy Duck","postcode":"PE6 7NF","lat":52.6441046,"lng":-0.2735899,"category":"wine","priceGbp":8,"drinkLabel":"Prosecco Spumante","servingSize":"200ml","sourceUrl":"https://ruddyduckpeakirk.co.uk/drinks-menu.html","observedAt":"2026-12-03T01:56:49.851Z","pubsOnHost":1,"linesOnPage":2},
+    {"host":"ruddyduckpeakirk.co.uk","venueId":"venue-uk-n13075426501","osmId":"node/13075426501","name":"The Ruddy Duck","postcode":"PE6 7NF","lat":52.6441046,"lng":-0.2735899,"category":"wine","priceGbp":26,"drinkLabel":"Nua Prossecco","servingSize":"bottle","sourceUrl":"https://ruddyduckpeakirk.co.uk/drinks-menu.html","observedAt":"2026-12-03T01:56:49.851Z","pubsOnHost":1,"linesOnPage":2}
+  ]
+}

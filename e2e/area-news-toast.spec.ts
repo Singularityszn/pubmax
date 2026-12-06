@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
+import { openMobileMapLayers } from "./helpers/mobileMapShell";
 import { uiUxChromiumProjectUse } from "../scripts/lib/uiUxBattleTestBrowser.mjs";
 
 test.use(uiUxChromiumProjectUse(process.env.UI_UX_BROWSER_CHANNEL));
@@ -97,7 +98,7 @@ for (const theme of ["light", "dark"] as const) {
         await expect(banner).toBeVisible();
       }
       const edit = width === 390
-        ? page.getByRole("button", { name: "Edit active 2-stop plan" })
+        ? (await openMobileMapLayers(page)).getByRole("button", { name: "Edit active 2-stop plan" })
         : page.locator(".mappedRouteChip").getByRole("button", { name: "Edit stops", exact: true });
       await expect(edit).toBeVisible({ timeout: 45_000 });
       await expect(async () => {
@@ -199,7 +200,9 @@ for (const theme of ["light", "dark"] as const) {
     await expect(choose).toHaveAttribute("aria-label", /Map area: Near me/i);
     await page.locator(".cityStatusBannerLink").click();
     await expect(page.locator(".cityStatusSignalRowHeadline")).toHaveText("Bermondsey fire");
-    await expect(page.locator(".cityStatusSignalRowSource a")).toHaveAttribute("href", "https://example.com/bermondsey-fire");
+    const publisher = page.locator(".cityStatusSignalSheet").getByRole("link", { name: "example.com", exact: true });
+    await expect(publisher).toBeVisible();
+    await expect(publisher).toHaveAttribute("href", "https://example.com/bermondsey-fire");
     await page.keyboard.press("Escape");
     await choose.click();
     await page.getByRole("button", { name: "This area", exact: true }).click();

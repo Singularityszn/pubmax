@@ -55,7 +55,7 @@ export default function PubsFilters({
   function navigate(nextFilter: PubsFilterKey, nextZone: ZoneSelection): void {
     const query = queryFor(nextFilter, nextZone);
     startTransition(() => {
-      router.push(samePathWithQuery(pathname, query));
+      router.push<string>(samePathWithQuery(pathname, query));
     });
   }
 

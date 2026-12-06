@@ -2,15 +2,14 @@ import { expect, type Locator, type Page, type TestInfo } from "@playwright/test
 
 import { installAuthDoubles } from "./authDoubles";
 import { installDeterministicMapBasemap } from "./mapNetworkFixtures";
-import { expectMobileMapShellReady } from "./mobileMapShell";
+import { mobileMapShellControl } from "./mobileMapShell";
 
 export function drinkSheet(page: Page): Locator {
   return page.locator('.mobileSheetPortal[data-sheet-kind="drink"]');
 }
 
 async function openDrink(page: Page): Promise<Locator> {
-  await expectMobileMapShellReady(page);
-  const chip = page.locator(".mobileMapChipRow").getByRole("button", { name: /Drink shown on the map/ });
+  const chip = await mobileMapShellControl(page, "drink");
   await chip.tap();
   const sheet = drinkSheet(page);
   await expect(sheet).toBeVisible();
@@ -88,7 +87,6 @@ export async function clickRankingAndCheckRecordedCosts(page: Page, documentStar
   await row.screenshot({ path: testInfo.outputPath("spoons-recorded-cost-source-date.png") });
   // Return through Explore, the Drink chip and "See the ranking", as a phone reader does.
   await nav.getByRole("link", { name: "Explore", exact: true }).tap();
-  await expectMobileMapShellReady(page);
   const again = await openDrink(page);
   await again.getByRole("link", { name: "See the ranking", exact: true }).tap();
   await expect(page).toHaveURL(/\/spoons-value$/);

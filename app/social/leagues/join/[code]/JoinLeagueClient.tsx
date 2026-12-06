@@ -36,7 +36,7 @@ function JoinAction({ code, unresolved }: { code: string; unresolved: boolean })
     setBusy(false);
     const id = reply.kind === "ok" && reply.body && typeof reply.body === "object" ? (reply.body as { id?: unknown }).id : null;
     if (typeof id === "string") {
-      router.replace(`/social/leagues/${encodeURIComponent(id)}` as Route);
+      router.replace<string>(`/social/leagues/${encodeURIComponent(id)}` as Route);
       return;
     }
     setProblem(
@@ -89,7 +89,7 @@ export default function JoinLeagueClient({ code: raw }: { code: string }): React
               {signedOut ? (
                 <div className="leaguesActions">
                   <Button asChild data-primary-action="">
-                    <Link prefetch={false} href={signIn as Route}>Sign in to join</Link>
+                    <Link<string> prefetch={false} href={signIn as Route}>Sign in to join</Link>
                   </Button>
                 </div>
               ) : (

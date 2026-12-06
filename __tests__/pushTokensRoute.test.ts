@@ -22,14 +22,20 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/supabase")>();
   return { ...actual, isSupabaseConfigured: () => false };
 });
+const identity = vi.hoisted(() => ({ resolve: undefined as undefined | ((value: string) => void) }));
+vi.mock("@/lib/authServer", async (original) => {
+  const actual = await original<typeof import("@/lib/authServer")>();
+  return { ...actual, callerUserId: (request: Request) => request.headers.get("x-slow") ? new Promise<string>(resolve => { identity.resolve = resolve; }) : Promise.resolve(request.headers.get("x-user") ?? "11111111-1111-4111-8111-111111111111") };
+});
 vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/lib/pintDrops", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/pintDrops")>();
   return { ...actual, isLimited: isLimitedMock };
 });
 
-import { DELETE, POST } from "@/app/api/push-tokens/route";
-import { __listMemoryPushTokens, __resetMemoryPushTokens } from "@/lib/pushTokenStore";
+import { DELETE, GET, PATCH, POST } from "@/app/api/push-tokens/route";
+import { memoryMessageNotificationStore } from "@/lib/messageNotificationStore";
+import { __listMemoryPushTokens, __resetMemoryPushTokens, memoryPushTokenStore } from "@/lib/pushTokenStore";
 import { encodeWebPushSubscription } from "@/lib/webPushSubscription";
 
 const URL_BASE = "http://localhost/api/push-tokens";
@@ -54,7 +60,7 @@ function uncheckedWebToken(endpoint: string): string {
 
 beforeEach(() => {
   __resetMemoryPushTokens();
-  isLimitedMock.mockClear();
+  isLimitedMock.mockReset();
   isLimitedMock.mockResolvedValue(false);
 });
 
@@ -64,6 +70,18 @@ describe("POST /api/push-tokens", () => {
     const request = new Request(URL_BASE, { method, body: "{" });
     expect((await (method === "POST" ? POST : DELETE)(request)).status).toBe(429);
     expect(request.bodyUsed).toBe(false);
+  });
+
+  it("limits the Plan alert settings read per address", async () => {
+    isLimitedMock.mockResolvedValueOnce(true);
+    expect((await GET(new Request(URL_BASE))).status).toBe(429);
+    expect(isLimitedMock.mock.calls[0]?.[0]).toMatch(/^push-tokens-settings:/);
+  });
+
+  it.each(["{not json", "null", "[]", "\"optOut\""])("400s a malformed PATCH body %s in the flat public envelope", async (body) => {
+    const res = await PATCH(new Request(URL_BASE, { method: "PATCH", body, headers: { "content-type": "application/json" } }));
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "Malformed request body.", code: "MALFORMED_REQUEST", retryable: false });
   });
 
   it.each(["POST", "DELETE"] as const)("rejects an oversized %s body", async (method) => {
@@ -235,4 +253,86 @@ describe("POST /api/push-tokens", () => {
     await post({ token: "", platform: "ios" });
     expect(isLimitedMock.mock.calls.map(([key]) => key)).toEqual([expect.stringMatching(/^push-tokens-admission:/)]);
   });
+});
+
+
+describe("Plan push ordering", () => {
+  it("returns the authorised generation when another tab of the same session opts in", async () => {
+    const user = "11111111-1111-4111-8111-111111111111";
+    const session = "22222222-2222-4222-8222-222222222222";
+    const payload = Buffer.from(JSON.stringify({ sub: user, session_id: session })).toString("base64url");
+    const headers = { "content-type": "application/json", authorization: `Bearer fake.${payload}.fake` };
+    const device = { token: "fake-device", platform: "ios" };
+    expect((await post({ ...device, planUpdates: true, sequence: 1, generation: 0 }, headers)).status).toBe(200);
+    expect((await PATCH(new Request(URL_BASE, { method: "PATCH", headers, body: JSON.stringify({ ...device, expectedUserId: user, expectedSessionId: session, sequence: 2 }) }))).status).toBe(200);
+    const renewed = await post({ ...device, planUpdates: true, sequence: 3, generation: 0 }, headers);
+    expect(renewed.status).toBe(200);
+    expect(await renewed.json()).toEqual({ ok: true, generation: 1 });
+    expect(await memoryPushTokenStore.accountTargets([user])).toEqual([device]);
+    expect(__listMemoryPushTokens()).toEqual([]);
+  });
+
+  it("does not restore an account whose POST authenticates after its PATCH", async () => {
+    const user = "11111111-1111-4111-8111-111111111111";
+    const session = "22222222-2222-4222-8222-222222222222";
+    const payload = Buffer.from(JSON.stringify({ sub: user, session_id: session })).toString("base64url");
+    const headers = { "content-type": "application/json", authorization: `Bearer fake.${payload}.fake` };
+    const device = { token: "fake-device", platform: "ios" };
+    const delayed = POST(new Request(URL_BASE, { method: "POST", headers: { ...headers, "x-slow": "1" }, body: JSON.stringify({ ...device, planUpdates: true, sequence: 4, generation: 0 }) }));
+    await vi.waitFor(() => expect(identity.resolve).toBeTypeOf("function"));
+    const detach = await PATCH(new Request(URL_BASE, { method: "PATCH", headers, body: JSON.stringify({ ...device, expectedUserId: user, expectedSessionId: session, sequence: 2 }) }));
+    expect(detach.status).toBe(200);
+    const other = "33333333-3333-4333-8333-333333333333";
+    const otherSession = "44444444-4444-4444-8444-444444444444";
+    const otherPayload = Buffer.from(JSON.stringify({ sub: other, session_id: otherSession })).toString("base64url");
+    const next = await POST(new Request(URL_BASE, { method: "POST", headers: { ...headers, "x-user": other, authorization: `Bearer fake.${otherPayload}.fake` }, body: JSON.stringify({ ...device, planUpdates: true, sequence: 3, generation: 1 }) }));
+    expect(next.status).toBe(200);
+    identity.resolve!(user);
+    expect((await delayed).status).toBe(409);
+    const staleReload = await POST(new Request(URL_BASE, { method: "POST", headers, body: JSON.stringify({ ...device, planUpdates: true, sequence: 5, generation: 1 }) }));
+    expect(staleReload.status).toBe(409);
+    expect(await memoryPushTokenStore.accountTargets([user])).toEqual([]);
+    expect(await memoryPushTokenStore.accountTargets([other])).toEqual([device]);
+    expect(__listMemoryPushTokens()).toEqual([]);
+  });
+
+});
+
+it("lets a message-only account turn Plan alerts off", async () => {
+  const user = "77777777-7777-4777-8777-777777777777";
+  const session = "88888888-8888-4888-8888-888888888888";
+  const payload = Buffer.from(JSON.stringify({ sub: user, session_id: session })).toString("base64url");
+  const headers = { "content-type": "application/json", "x-user": user, authorization: `Bearer fake.${payload}.fake` };
+  await memoryMessageNotificationStore.savePreferences(user, { enabled: true, preview: false });
+  await memoryMessageNotificationStore.saveToken(user, "ios:abcd", session, 1);
+  const followerFailure = vi.spyOn(memoryMessageNotificationStore, "followerTargets").mockRejectedValueOnce(new Error("unavailable"));
+  try {
+    const response = await GET(new Request(URL_BASE, { headers }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ off: false });
+  } finally {
+    followerFailure.mockRestore();
+  }
+  expect((await PATCH(new Request(URL_BASE, { method: "PATCH", headers, body: JSON.stringify({ optOut: true }) }))).status).toBe(200);
+  expect(await memoryMessageNotificationStore.planAlertsOff(user)).toBe(true);
+});
+
+it("keeps consent independent of device registration and removal", async () => {
+  const user = "99999999-9999-4999-8999-999999999999";
+  const session = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const payload = Buffer.from(JSON.stringify({ sub: user, session_id: session })).toString("base64url");
+  const headers = { "content-type": "application/json", "x-user": user, authorization: `Bearer fake.${payload}.fake` };
+  const patch = (body: object) => PATCH(new Request(URL_BASE, { method: "PATCH", headers, body: JSON.stringify(body) }));
+  expect((await patch({ optOut: true })).status).toBe(200);
+  const device = { token: "consent-device", platform: "ios" };
+  expect((await post({ ...device, planUpdates: true, sequence: 1, generation: 0, optIn: true }, headers)).status).toBe(200);
+  expect(await memoryMessageNotificationStore.planAlertsOff(user)).toBe(true);
+  expect((await patch({ ...device, sequence: 2, expectedUserId: user, expectedSessionId: session, optOut: true })).status).toBe(200);
+  expect(await memoryMessageNotificationStore.planAlertsOff(user)).toBe(true);
+  expect((await patch({ optOut: false })).status).toBe(200);
+  expect(await memoryMessageNotificationStore.planAlertsOff(user)).toBe(false);
+  const failure = vi.spyOn(memoryMessageNotificationStore, "setPlanAlertsOff").mockRejectedValueOnce(new Error("unavailable"));
+  try { expect((await patch({ optOut: true })).status).toBe(503); }
+  finally { failure.mockRestore(); }
+  expect(await memoryMessageNotificationStore.planAlertsOff(user)).toBe(false);
 });

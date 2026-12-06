@@ -1,7 +1,6 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
-import PriceSourceName from "@/components/venue/PriceSourceName";
 
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import type { PlanState, PlanStopDTO } from "@/lib/plan";
@@ -14,6 +13,9 @@ import { formatInviteExpiry, invitePrivacyBlurb } from "@/lib/planInviteUi";
 import MatchGroupPrefs from "@/components/plan/MatchGroupPrefs";
 import SlidingDoors from "@/components/plan/SlidingDoors";
 import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
+import { useAuth } from "@/components/auth/authContext";
+import { finishPlanActionShare } from "@/lib/planSignIn";
+import { safeSessionStorage } from "@/lib/safeStorage";
 
 type CollaborationState = {
   memberId: string;
@@ -54,6 +56,7 @@ export default function PlanCollaborationPanel(props: Props) {
 
 function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, routeRevision, canPropose, onProposalCreated, planState, ownerKey }: Props) {
   const requireAccount = usePlanActionAccount();
+  const { user } = useAuth();
   const [state, setState] = useState<CollaborationState>({ memberId: "", invites: [], constraints: [], proposals: [], votes: [] });
   const [kind, setKind] = useState<PlanConstraintKind>("other");
   const [priority, setPriority] = useState<PlanConstraint["priority"]>("preference");
@@ -141,6 +144,7 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
       try {
         if (!navigator.clipboard?.writeText) throw new Error("clipboard unavailable");
         await navigator.clipboard.writeText(url);
+        finishPlanActionShare(safeSessionStorage(), user?.id, planId);
         setStatus("Private one-use invite copied. It expires when the plan ends, or sooner.");
       } catch {
         setStatus(
@@ -345,7 +349,7 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
         <div className="planCollab__inputRow"><input type="text" maxLength={180} value={constraintValue} onChange={(event) => setConstraintValue(event.target.value)} placeholder="e.g. step-free entrance" aria-label="Describe this crew need" /><button disabled={pending === "constraint" || !constraintValue.trim()}>Add</button></div>
       </form>
 
-      {state.constraints.length ? <ul className="planCollab__constraints">{state.constraints.map((constraint) => <li key={constraint.id}><span>{constraint.value}{constraint.evidence ? <span className="planCollab__provenance">{constraint.evidence.sources.map((source) => <span key={source.venueId}><PriceSourceName label={source.publisher} url={source.sourceUrl} /> · {source.venueId}</span>)}</span> : null}</span><small>{constraint.evidence ? "sources for this proposal" : constraint.priority} · {constraint.kind.replace("_", " ")}</small></li>)}</ul> : null}
+      {state.constraints.length ? <ul className="planCollab__constraints">{state.constraints.map((constraint) => <li key={constraint.id}><span>{constraint.value}</span><small>{constraint.priority} · {constraint.kind.replace("_", " ")}</small></li>)}</ul> : null}
 
       {isHost && pendingProposals.length > 0 && state.constraints.some((constraint) => constraint.priority === "required") ? (
         <form className="planCollab__form" onSubmit={resolveConstraint}>

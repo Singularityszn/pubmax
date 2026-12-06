@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { openHeaderThemeControl } from "./helpers/headerThemeControl";
+import { signInForPlanner } from "./helpers/authDoubles";
 
 test.use({ viewport: { width: 1309, height: 900 }, storageState: { cookies: [], origins: [] } });
 
@@ -23,7 +25,7 @@ async function delayScripts(page: Page) {
 }
 
 for (const control of [
-  { path: "/plan", name: "Import a pub list", result: "Import a pub list" },
+  { path: "/plan", name: "Import pub list", result: "Import a pub list", planner: true },
   { path: "/plan", name: "More pages", result: "More pages" },
   { path: "/pal", name: "Meet your Pub Pal", result: "pal-setup" },
   { path: "/near", name: "Soho →", result: "near-patch" },
@@ -31,19 +33,30 @@ for (const control of [
   { path: "/tonight", name: "Tomorrow", result: "later-listings" },
 ]) {
   test(`${control.name} cannot silently drop a click while scripts load`, async ({ page }) => {
+    // Vibes opens only for a claimed account. Sign in before scripts are held.
+    if (control.path === "/tonight" || control.path === "/today") {
+      await installAuthDoubles(page);
+      await seedSignedIn(page, "A");
+    }
     const release = await delayScripts(page);
+    if (control.planner) await signInForPlanner(page);
     try {
       await page.goto(control.path, { waitUntil: "commit" });
       const trigger = page.getByRole("button", { name: control.name, exact: true });
-      await expect(trigger).toBeVisible();
-      await expect(trigger).toBeDisabled();
+      if (control.planner) {
+        await expect(page.locator(".planAccountGate[aria-busy='true']")).toBeAttached();
+        await expect(trigger).toHaveCount(0);
+      } else {
+        await expect(trigger).toBeVisible();
+        await expect(trigger).toBeDisabled();
+      }
       release();
       await expect(trigger).toBeEnabled();
       await trigger.click();
       if (control.name === "More pages") {
         await expect(page.getByRole("menu", { name: control.result, exact: true })).toBeVisible();
       } else if (control.result === "pal-setup") {
-        await expect(page.getByRole("checkbox", { name: /18 or over/ })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Choose your Pub Pal" })).toBeVisible();
       } else if (control.result === "near-patch") {
         await expect(page.getByRole("heading", { name: "Cheapest listed around Soho" })).toBeVisible();
       } else if (control.result === "train-area") {

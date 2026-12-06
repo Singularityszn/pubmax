@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import VerifiedContributorMark from "@/components/profile/VerifiedContributorMark";
 import StarRating from "@/components/ratings/StarRating";
 
 import type { PintReceipt } from "@/lib/pintReceipt";
@@ -20,6 +21,7 @@ type Props = {
   /** Printed after the totals: the drinker's note and tags. */
   extras?: ReactNode;
   className?: string;
+  verifiedContributor?: boolean;
 };
 
 export default function PintReceiptPaper({
@@ -28,6 +30,7 @@ export default function PintReceiptPaper({
   media,
   extras,
   className,
+  verifiedContributor,
 }: Props) {
   const full = variant === "full";
   return (
@@ -43,12 +46,6 @@ export default function PintReceiptPaper({
         ) : (
           <p className="pintReceipt__venue">{receipt.venueName}</p>
         )}
-        {receipt.loggedOn ? (
-          <p className="pintReceipt__row pintReceipt__row--center">
-            <span>Logged</span>
-            <time className="pintReceipt__figure">{receipt.loggedOn}</time>
-          </p>
-        ) : null}
       </header>
 
       {media ? <div className="pintReceipt__media">{media}</div> : null}
@@ -85,14 +82,11 @@ export default function PintReceiptPaper({
         ) : null}
         <div className="pintReceipt__row">
           <dt>Drinker</dt>
-          <dd>{receipt.drinker}</dd>
+          <dd className={verifiedContributor ? "verifiedContributorAuthor" : undefined}>
+            {receipt.drinker}
+            {verifiedContributor ? <VerifiedContributorMark /> : null}
+          </dd>
         </div>
-        {receipt.bill ? (
-          <div className="pintReceipt__row">
-            <dt>Price</dt>
-            <dd>{receipt.bill}</dd>
-          </div>
-        ) : null}
       </dl>
 
       {extras ? (
@@ -104,7 +98,6 @@ export default function PintReceiptPaper({
 
       {full ? (
         <footer className="pintReceipt__foot">
-          <p>Logged by a drinker, not by the pub.</p>
           <p>Cheers. pubmaxxing.com</p>
         </footer>
       ) : null}

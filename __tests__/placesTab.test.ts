@@ -1,4 +1,3 @@
-import type { Route } from "next";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -219,7 +218,7 @@ describe("Places capability copy", () => {
         getCityCapabilityProfile(city.id).prices.explanation,
       );
     }
-    expect(placesPricesLine("manchester")).toBe("Price coverage varies by place and source.");
+    expect(placesPricesLine("manchester")).toBe("Price coverage varies by place.");
   });
 
   it("every row's price claim matches the one capability profile", () => {
@@ -228,7 +227,7 @@ describe("Places capability copy", () => {
       expect(row.pricesListed).toBe(profile.prices.availability === "available");
       expect(row.pricesAsOf).toBe(profile.prices.asOf);
       if (row.cityId !== "london") {
-        expect(row.pricesLine).toBe("Price coverage varies by place and source.");
+        expect(row.pricesLine).toBe("Price coverage varies by place.");
       }
     }
   });
@@ -309,9 +308,6 @@ describe("Places sets the one city Map and Near follow", () => {
     expect(readPreferredCity()).toBe("manchester");
     expect(window.localStorage.getItem(STORAGE_KEY)).toBe("manchester");
     expect(preferredCityMapHref()).toBe("/map/manchester");
-    expect(buildTabs("/u/you" as Route, preferredCityMapHref()).find(
-      (tab) => tab.label === "Explore",
-    )?.href).toBe("/map/manchester");
   });
 
   it("Near reads the same stored city Places wrote", () => {
@@ -362,9 +358,7 @@ describe("Places sets the one city Map and Near follow", () => {
 
 describe("Places is a setting, not a tab", () => {
   it("is in neither the phone tab row nor the desktop nav model", () => {
-    // Captain, 1 Nov 2026: the phone row is Explore (the map), Tonight, Plan,
-    // Social, You; Spoons joins the desktop model only. The picker is reached
-    // from the map's city chip and the footer's "Pick your city".
+    // Open the picker from the map city chip or the footer.
     expect(PRIMARY_NAV_ITEMS.map((item) => item.key)).toEqual([
       "map",
       "now",
@@ -375,10 +369,8 @@ describe("Places is a setting, not a tab", () => {
     ]);
     expect(buildTabs().map((tab) => tab.label)).toEqual([
       "Explore",
-      "Tonight",
-      "Plan",
+      "Vibes",
       "Social",
-      "You",
     ]);
     expect(primaryNavKeyForPath("/places")).toBeUndefined();
   });
@@ -577,7 +569,7 @@ describe("Places screen", () => {
     // beside that door. No city search field, no one-row city list, and no
     // other city named. This does not claim that other cities have no prices.
     expect(list).toContain("London first.");
-    expect(list).toContain("Price coverage varies by place and source.");
+    expect(list).toContain("Price coverage varies by place.");
     expect(list).not.toContain("the one city with listed pint prices");
     expect(list).not.toContain("without prices yet");
     expect(list).toMatch(/href="\/places\?city=london"[^>]*>Open London<\/a>/);
@@ -595,7 +587,7 @@ describe("Places screen", () => {
     );
     expect(panel).toContain(PLACES_SET_CITY_LABEL);
     expect(panel.match(/data-primary-action/g)?.length).toBe(1);
-    expect(panel).toContain("Price coverage varies by place and source.");
+    expect(panel).toContain("Price coverage varies by place.");
     expect(panel).toContain("Where to drink in Manchester");
   });
 
@@ -606,7 +598,7 @@ describe("Places screen", () => {
       if (city.id === "london") continue;
       const panel = renderToStaticMarkup(createElement(PlacesClient, { cityId: city.id }));
       expect(panel, city.id).toContain("Pint price coverage</h2>");
-      expect(panel, city.id).toContain("Price coverage varies by place and source.");
+      expect(panel, city.id).toContain("Price coverage varies by place.");
       expect(panel, city.id).not.toContain("No pint prices here yet");
       expect(panel, city.id).not.toContain("haven&#x27;t yet collected pint prices");
     }
@@ -619,7 +611,7 @@ describe("Places screen", () => {
       );
       expect(london).toContain("Clapham");
       expect(london).toContain("Listed pint prices</h2>");
-      expect(london).toContain("London pint prices are available with visible collection dates.");
+      expect(london).toContain("London pint prices are available.");
       expect(london).toContain("Where to drink in London");
       expect(london).toMatch(/<a[^>]*href="\/map\?area=piccadilly-soho"[^>]*>Piccadilly &amp; Soho<\/a>/);
 

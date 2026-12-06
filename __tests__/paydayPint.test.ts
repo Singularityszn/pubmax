@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { paydayStationsWithPints, selectPaydayPints } from "@/lib/paydayPint";
+import { paydayPintEmail, renderPaydayPint, paydayStationsWithPints, selectPaydayPints } from "@/lib/paydayPint";
 
 describe("payday pints", () => {
   it("selects attributed, dated prices near the chosen station", () => {
@@ -46,4 +46,16 @@ it("includes a working unsubscribe destination in both email formats", async () 
   expect(message.html).toContain("Unsubscribe</a>");
   expect(message.text).toContain("https://pubmaxxing.com/api/payday-pint/unsubscribe?token=example");
   expect(message.headers["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click");
+});
+
+
+it("keeps price evidence internal in email and preview output", () => {
+  const station = { name: "Bank", lat: 51.5, lng: -0.1 };
+  const pints = [{ id: "near", name: "Nearby", pricePence: 450, sourceUrl: "https://publisher.example/menu", observedAt: "2026-11-01" }];
+  const message = paydayPintEmail(station, pints, { to: "person@example.test", unsubscribeUrl: "https://pubmaxxing.com/unsubscribe", postalAddress: "Example sender" });
+  for (const output of [renderPaydayPint(station, pints), message.html, message.text]) {
+    expect(output).toContain("Nearby");
+    expect(output).toContain("£4.50");
+    expect(output).not.toMatch(/publisher\.example|2026-11-01|Source:|Source read|Prices may have changed|Listed pint prices/);
+  }
 });

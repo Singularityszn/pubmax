@@ -25,6 +25,7 @@ import { useOwnPal } from "@/components/pal/useOwnPal";
 import { palLeadLine, palLeadPath, planWalkAfterLead } from "@/lib/palLead";
 import { palFirstLegLabel, palPerchSpeechForPin, palWalkLine } from "@/lib/palMapLines";
 import { crewPalLook, type CrewPal } from "@/lib/crewPals";
+import type { WalkRouteResponse } from "@/lib/walkRoute";
 import { palWalkPathFrom, palWalkStopsFromKey } from "@/components/map/canvas/palWalk";
 import {
   Crosshair,
@@ -294,6 +295,7 @@ type PubMapCanvasProps = {
    */
   nationalBrowse?: boolean;
   route: MapRouteStop[];
+  walkRouting?: WalkRouteResponse | null;
   walk?: CuratedWalk;
   walkPanelOpen?: boolean;
   selectedRouteStopId?: string;
@@ -313,7 +315,7 @@ type PubMapCanvasProps = {
   selectedVenueId: string;
   selectedVenueRequestToken: number;
   closeVenueRequestToken?: number;
-  onVenueClick: (id: string) => void;
+  onVenueClick: (id: string, price?: string | null) => void;
   /**
    * The reader put a finger or a cursor on the map. Not a camera move: a tap on
    * open water is still somebody looking at the map rather than at the chrome,
@@ -325,7 +327,7 @@ type PubMapCanvasProps = {
    * Handed up whole (it exists nowhere else in the app) so PubMap can open the
    * unverified sheet without a lookup. Absent = base taps do nothing.
    */
-  onUkBasePubClick?: (pub: UkBasePub) => void;
+  onUkBasePubClick?: (pub: UkBasePub, fromPin?: boolean) => void;
   onUkBasePubsChange?: (pubs: UkBasePub[]) => void;
   onUkBaseStatusChange?: (status: UkBaseStreamStatus) => void;
   /**
@@ -389,9 +391,9 @@ type PubMapCanvasProps = {
   provisionalVenueIds?: ReadonlySet<string> | null;
   /** Dedicated no-alcohol or food figures, separate from pint signals. */
   lensPrices?: ReadonlyMap<string, MapLensPrice> | null;
-  /** Modelled standings for pins with no recorded price (lib/zonePriceEstimate.ts). */
   priceStandings?: ReadonlyMap<string, PriceStandingDecision> | null;
   ukBaseSuspended?: boolean;
+  maxUkBasePrice?: number | null;
   /**
    * A non-null lane means the Spoons value lens owns the map: the pins in the
    * ranking wear a value band and print the units the best £10 round holds.
@@ -784,7 +786,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     venues,
     filteredVenueCount,
     venueDataReady,
-    route, walk, walkPanelOpen = false, selectedRouteStopId,
+    route, walk, walkRouting, walkPanelOpen = false, selectedRouteStopId,
     routeRequestToken,
     routePending,
     crewPals,
@@ -814,6 +816,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     lensPrices,
     priceStandings,
     ukBaseSuspended,
+    maxUkBasePrice,
     spoonsValue,
     lensNoun,
     lensIndexStatus,
@@ -1133,7 +1136,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
   const [activePoi, setActivePoi] = useState<{ name: string; category: PoiCategory } | null>(null);
 
   const onVenueClickRef = useRef(onVenueClick);
-  const onUkBasePubClickRef = useRef<((pub: UkBasePub) => void) | undefined>(undefined);
+  const onUkBasePubClickRef = useRef<((pub: UkBasePub, fromPin?: boolean) => void) | undefined>(undefined);
   const onUkBaseRestoreFailedRef = useRef(onUkBaseRestoreFailed);
   // The last base pub a tap resolved, so the selection camera has coordinates
   // for a pin that exists in no venue list. Keyed by id: a stale entry can
@@ -1171,9 +1174,9 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
   useEffect(() => {
     onVenueClickRef.current = onVenueClick;
     onUkBasePubClickRef.current = onUkBasePubClick
-      ? (pub) => {
+      ? (pub, fromPin) => {
           ukBaseSelectionRef.current = { id: pub.id, center: [pub.lng, pub.lat] };
-          onUkBasePubClick(pub);
+          onUkBasePubClick(pub, fromPin);
         }
       : undefined;
     onUkBaseRestoreFailedRef.current = onUkBaseRestoreFailed;
@@ -1261,7 +1264,6 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     type: "FeatureCollection",
     features: [],
   });
-  const routeLineKeyRef = useRef<string | null>(null);
   const routeStopsRef = useRef<GeoJSON.FeatureCollection>({
     type: "FeatureCollection",
     features: [],
@@ -1271,13 +1273,6 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     type: "FeatureCollection",
     features: [],
   });
-  // The street router's answer for the stops it was asked about, so a later
-  // render of the same stops keeps the street line instead of the estimate.
-  const routedLineRef = useRef<{
-    key: string;
-    line: GeoJSON.FeatureCollection;
-    legTimes: GeoJSON.FeatureCollection;
-  } | null>(null);
   const tonightDataRef = useRef<GeoJSON.FeatureCollection>(
     opportunitiesToGeoJSON([]),
   );
@@ -1712,8 +1707,8 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
         style: MAP_STYLES[themeRef.current], transformStyle: guardBasemapShieldFilters,
         ...mapViewRef.current,
         maxBounds: maxBoundsRef.current,
-        // A 3x phone draws at 2x: a third of the canvas pixels gone, and the
-        // pins still sharp (webgl.ts).
+        // Place new price symbols on the first tile frame to avoid a gap on zoom.
+        fadeDuration: 0,
         pixelRatio: mapPixelRatio(),
         // ODbL credit for the pub layers we draw ourselves. Set on the map, not
         // on a source, so it survives every style swap (theme toggle, fallback
@@ -4088,11 +4083,10 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     ukBaseOverviewDataRef,
     drawableVenueIds,
     provisionalVenueIds, venueSignals, showEstimates: priceStandings != null,
+    maxListedPrice: maxUkBasePrice,
+    drinkCategory, favoritePint,
     spoonsValue,
     suspended: lensPrices !== null || ukBaseSuspended === true,
-    // HELD is not SUSPENDED: a suspended layer is emptied and answers so, while
-    // a held one has simply not been asked for yet and starts the moment the
-    // priced pins are on screen.
     held: secondaryStreamsHeld,
     scopeKey: cityId,
     restoreId: ukBaseRestore?.id ?? null,
@@ -4272,14 +4266,10 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
   // Route + selection ring → sources/filter.
   const routeCoordKey = route.map((v) => `${v.longitude},${v.latitude}`).join(";");
   useEffect(() => {
-    const routed = routedLineRef.current?.key === routeCoordKey ? routedLineRef.current : null;
-    // Selection and venue-data refreshes retain the routed road line.
-    if (routeLineKeyRef.current !== routeCoordKey) {
-      routeLineKeyRef.current = routeCoordKey;
-      routeLineRef.current = walk ? curatedWalkLine(walk) : routed?.line ?? routeToLine(route);
-    }
+    routeLineRef.current = walk ? curatedWalkLine(walk) : walkRouting?.line ?? routeToLine(route);
     routeStopsRef.current = routeToStops(route, Boolean(walk));
-    routeLegTimesRef.current = walk ? { type: "FeatureCollection", features: [] } : routed?.legTimes ?? routeToLegTimes(route);
+    routeLegTimesRef.current = walk ? { type: "FeatureCollection", features: [] }
+      : walkRouting?.legs ? routeLegTimes(walkRouting.legs) : routeToLegTimes(route);
     selectedIdRef.current = selectedVenueId;
     // A parent re-render hands over a new `route` array for the same stops;
     // only a real change of stops or selection is news worth moving for.
@@ -4404,56 +4394,12 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       applyMapFocusMute(map, selectedIdRef.current ? "selection"
         : route.length >= 2 ? "route" : "browse", selectionMuteStoreRef.current);
     });
-  }, [route, routeCoordKey, selectedVenueId, mapReady, applyToMap, applyRouteData, walk]);
+  }, [route, selectedVenueId, mapReady, applyToMap, applyRouteData, walk, walkRouting]);
 
-  // Pub-crawl road upgrade. Fixed walks retain their stored path.
-  // The effect above paints the straight line
-  // instantly (routeToLine, drawn dashed as "approximate"); the endpoint
-  // upgrades the same ordered stops to real walking roads.
-  // On an "ors" success we swap routeLineRef to the road LineString and repaint
-  // (buildRoute draws it solid); on any failure the straight dashed line simply
-  // stays. Debounced via an AbortController so rapid stop edits collapse to the
-  // last route (mirrors the hover-detail fetch above). `routeCoordKey` is the
-  // ordered `lng,lat;lng,lat` wire format /api/walk-route decodes (parseStops),
-  // and re-fires only when the stop coordinates actually change.
   useEffect(() => {
-    if (!mapReady || walk) return;
-    if (routeCoordKey.split(";").length < 2) return;
-    const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 8000);
-    fetch(`/api/walk-route?stops=${encodeURIComponent(routeCoordKey)}`, {
-      signal: controller.signal,
-    })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((body: { line?: GeoJSON.FeatureCollection; source?: string; legs?: unknown } | null) => {
-        if (controller.signal.aborted || routeLineKeyRef.current !== routeCoordKey) return;
-        // Only upgrade when the server actually routed roads; a "straight"
-        // response is the same geometry we already painted, so leave it dashed.
-        if (!body || body.source !== "ors" || !body.line?.features?.length) return;
-        routeLineRef.current = body.line;
-        // The routed legs' own lengths and middles; a leg the router could not
-        // draw keeps its straight-line estimate, marked as one.
-        if (Array.isArray(body.legs)) routeLegTimesRef.current = routeLegTimes(body.legs);
-        routedLineRef.current = { key: routeCoordKey, line: body.line, legTimes: routeLegTimesRef.current };
-        applyRouteData();
-        // A pavement bend can extend beyond the stops. Fit the upgraded line
-        // only while the reader has not taken the camera during this request.
-        if (!selectedIdRef.current) fitOwnedRoute();
-        const stops = palWalkStopsFromKey(routeCoordKey);
-        walkPals({ key: routeCoordKey, stops, path: palWalkPathFrom(body.line), road: true });
-      })
-      .catch((error) => {
-        if (error instanceof DOMException && error.name === "AbortError") return;
-        // fail-soft: keep the instant straight line.
-      })
-      .finally(() => {
-        window.clearTimeout(timeout);
-      });
-    return () => {
-      window.clearTimeout(timeout);
-      controller.abort();
-    };
-  }, [routeCoordKey, mapReady, applyRouteData, walkPals, fitOwnedRoute, walk]);
+    if (mapReady && walkRouting?.line.features.some((feature) => feature.properties?.source === "ors")
+      && !selectedIdRef.current) fitOwnedRoute();
+  }, [mapReady, fitOwnedRoute, walkRouting]);
 
   // The Pal walks a crawl route of two or more stops (the road line takes over
   // above once routed), and goes to a stop the reader taps; with no crawl it
@@ -4486,8 +4432,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     if (!mapReady) return;
     const stops = palWalkStopsFromKey(routeCoordKey);
     if (stops.length > 1) {
-      const routed = routedLineRef.current?.key === routeCoordKey ? routedLineRef.current.line : null;
-      walkPals({ key: routeCoordKey, stops, path: routed ? palWalkPathFrom(routed) : stops, road: routed !== null });
+      walkPals({ key: routeCoordKey, stops, path: walkRouting ? palWalkPathFrom(walkRouting.line) : stops, road: walkRouting?.line.features.some((feature) => feature.properties?.source === "ors") });
       const stop = selectedVenueId ? routeIds.split(",").indexOf(selectedVenueId) : -1;
       const visitKey = `${routeCoordKey}|${selectedVenueId}`;
       if (stop >= 0 && visitKey !== palVisitKeyRef.current && !palLeadKeyRef.current) palMarkerRef.current?.visit(stop);
@@ -4510,7 +4455,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     const speech = palPerchSpeechForPin(palSpokePerchRef.current, venue?.id ?? null, pin?.properties);
     palSpokePerchRef.current = speech.spoken;
     if (speech.say !== undefined) palMarkerRef.current?.say(speech.say);
-  }, [routeCoordKey, routeIds, selectedVenueId, venues, venueSignals, favoritePint, drinkCategory, lensPrices, spoonsValue, mapReady, walkPals, ownPal]);
+  }, [routeCoordKey, routeIds, selectedVenueId, venues, venueSignals, favoritePint, drinkCategory, lensPrices, spoonsValue, mapReady, walkPals, ownPal, walkRouting]);
 
   // Tonight's next stop: the reader's Pal waits beside it and, tapped there,
   // opens it the way a tapped route stop does.
@@ -4946,7 +4891,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
               `Tap for full ${hoverCopy.detailLabel}`
             )}
           </span>
-          <span className="venueHoverProvenance">{hoverCopy.provenance}</span>
+          {hoverCopy.availabilityNote ? <span className="venueHoverProvenance">{hoverCopy.availabilityNote}</span> : null}
           {/* The badge on the pin, said in words. Its dot is the same colour
               as the one the map is drawing, so the card explains a mark the
               reader can see rather than introducing a new one. */}

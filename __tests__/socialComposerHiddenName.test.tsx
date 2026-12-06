@@ -125,7 +125,7 @@ function labels(): string[] {
 }
 
 describe("Social composer hidden-name switch", () => {
-  it("sends a public, pub-free post with the name hidden", async () => {
+  it("shows the pub and person tag fields with the name hidden", async () => {
     transport.authedActionJson.mockResolvedValueOnce({
       response: json({ post: { ...POST, nameHidden: true, visibility: "public" } }, 201),
       body: { post: { ...POST, nameHidden: true, visibility: "public" } },
@@ -139,7 +139,8 @@ describe("Social composer hidden-name switch", () => {
       hiddenNameSwitch().click();
     });
     expect(hiddenNameSwitch().checked).toBe(true);
-    expect(labels().some((text) => text.startsWith("Venue"))).toBe(false);
+    expect(labels().some((text) => text.startsWith("Venue"))).toBe(true);
+    expect(labels().some((text) => text.startsWith("Person tags"))).toBe(true);
     const visibility = [...host.ownerDocument.body.querySelectorAll("select")].find((select) =>
       select.closest("label")?.textContent?.startsWith("Visibility"));
     expect(visibility?.value).toBe("public");
@@ -178,6 +179,26 @@ describe("Social composer hidden-name switch", () => {
     expect(JSON.parse(init.body)).not.toHaveProperty("nameHidden");
   });
 
+  it("saves an audience change for an existing captionless Outbox video", async () => {
+    const post: SocialPostDTO = { ...POST, body: "", video: {
+      url: `/api/social/videos/${POST.id}`, contentType: "video/mp4", durationSeconds: 1, reviewState: "held",
+    } };
+    transport.authedActionJson.mockResolvedValueOnce({ response: json({ post }), body: { post } });
+    await mount({ post });
+    await act(async () => button(host, "Edit post").click());
+    const visibility = [...document.querySelectorAll("select")].find((select) =>
+      select.closest("label")?.textContent?.startsWith("Visibility"));
+    if (!visibility) throw new Error("Visibility field missing");
+    await act(async () => {
+      visibility.value = "private";
+      visibility.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    expect(button(host, "Save").disabled).toBe(false);
+    await act(async () => button(host, "Save").click());
+    const [, init] = transport.authedActionJson.mock.calls[0] as [string, { body: string }];
+    expect(JSON.parse(init.body)).toMatchObject({ body: "", visibility: "private" });
+  });
+
   it("shows the choice on an edit and offers no way to change it", async () => {
     await mount({ post: { ...POST, nameHidden: true, visibility: "public" } });
     await act(async () => {
@@ -185,6 +206,6 @@ describe("Social composer hidden-name switch", () => {
     });
     expect(host.ownerDocument.body.textContent).toContain(HIDDEN_NAME_OWN_LINE);
     expect(labels().some((text) => text.includes(HIDDEN_NAME_TOGGLE_LABEL))).toBe(false);
-    expect(labels().some((text) => text.startsWith("Venue"))).toBe(false);
+    expect(labels().some((text) => text.startsWith("Venue"))).toBe(true);
   });
 });

@@ -19,6 +19,7 @@ export type Bridge = {
   onRoute: (area: NightAreaSlug | null, ids: string[], rows: SlimVenue[]) => void;
 };
 export const MapConnection = createContext<(value: Bridge | null) => void>(() => {});
+export const OpenFairPint = createContext<(() => void) | null>(null);
 
 export function FairPintMapBridge(props: Bridge) {
   const publish = useContext(MapConnection);

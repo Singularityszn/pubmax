@@ -25,7 +25,10 @@ beforeEach(() => {
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "fixture-key");
   edge.verified = true; edge.read = null; edge.failure = false; edge.writes = 0;
 });
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
 describe("private see-again routes", () => {
   it("refuses anonymous reads and writes without exposing any private data", async () => {
     edge.verified = false;
@@ -63,10 +66,17 @@ describe("private see-again routes", () => {
   });
   it("authenticates expiry and makes sweep failure observable without private details", async () => {
     vi.stubEnv("CRON_SECRET", "private-fixture-cron-secret");
+    vi.stubEnv("PUBMAX_ALERT_WEBHOOK_URL", "https://alert.example.invalid/see-again");
+    const delivered: string[] = [];
+    vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+      delivered.push(JSON.parse(String(init.body)).text);
+      return new Response(null, { status: 204 });
+    });
     const anonymous = await expire(new Request("http://localhost/api/cron/expire-see-again"));
     expect(anonymous.status).toBe(401);
     const signed = () => new Request("http://localhost/api/cron/expire-see-again", { headers: { Authorization: "Bearer private-fixture-cron-secret" } });
     expect(await (await expire(signed())).json()).toEqual({ ok: true, deleted: 3 });
+    expect(delivered).toEqual([]);
     edge.failure = true;
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const failed = await expire(signed());
@@ -74,5 +84,7 @@ describe("private see-again routes", () => {
     expect(await failed.json()).toMatchObject({ code: "SEE_AGAIN_EXPIRY_FAILED" });
     expect(log).toHaveBeenCalled();
     log.mockRestore();
+    expect(delivered).toEqual([expect.stringContaining("Private record expiry failed")]);
+    expect(delivered[0]).not.toContain("Private failure details");
   });
 });

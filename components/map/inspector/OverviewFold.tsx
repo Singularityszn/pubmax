@@ -4,8 +4,8 @@ import { overviewFold, type OverviewFoldKey } from "@/lib/venueOverviewFolds";
 
 /**
  * One of the Overview's five folds (lib/venueOverviewFolds.ts). The label, the
- * hint and whether it opens on first render come from the table, never from a
- * caller, so the order and the words have one home.
+ * hint and default state come from the table. The compact phone version uses
+ * short labels and starts closed because the price is already in the footer.
  *
  * The body stays mounted while the fold is shut, exactly as the old "Details
  * and practical info" disclosure kept its rows mounted: a block's own read and
@@ -22,15 +22,17 @@ export default function OverviewFold({
   foldKey,
   present = true,
   openOnMount = false,
+  compact = false,
   children,
 }: {
   foldKey: OverviewFoldKey;
   present?: boolean;
   openOnMount?: boolean;
+  compact?: boolean;
   children: ReactNode;
 }) {
   const fold = overviewFold(foldKey);
-  const [open, setOpen] = useState(fold.defaultOpen || openOnMount);
+  const [open, setOpen] = useState(openOnMount || (!compact && fold.defaultOpen));
   if (!present) return null;
   return (
     <details
@@ -41,8 +43,8 @@ export default function OverviewFold({
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
       <summary className="venueOverviewFoldSummary">
-        <span className="venueOverviewFoldLabel">{fold.label}</span>
-        <span className="venueOverviewFoldHint">{fold.hint}</span>
+        <span className="venueOverviewFoldLabel">{compact && foldKey === "price" ? "Price details" : fold.label}</span>
+        {!compact ? <span className="venueOverviewFoldHint">{fold.hint}</span> : null}
       </summary>
       <div className="venueOverviewFoldBody">{children}</div>
     </details>

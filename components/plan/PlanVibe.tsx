@@ -2,6 +2,10 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
+import { usePlanActionSignIn } from "@/components/plan/PlanActionSignIn";
+import { useAuth } from "@/components/auth/authContext";
+import { finishPlanActionShare } from "@/lib/planSignIn";
+import { safeSessionStorage } from "@/lib/safeStorage";
 
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import ShareBar from "@/components/share/ShareBar";
@@ -170,25 +174,33 @@ export default function PlanVibe({ planId, initialTally }: { planId: string; ini
  * The invite ShareBar. One link (launch review 3.5): it shares the same public
  * invite page Send on WhatsApp and Copy invite link carry, so every guest meets
  * one door and one capability. The invite page draws its own share card, so
- * the plan page's ?vibe= stamp no longer rides this link. `planId` and
- * `initialVibeSlug` stay in the props so callers do not have to move.
+ * the plan page's ?vibe= stamp no longer rides this link.
  */
-export function PlanInviteShareBar({ title, text, inviteToken }: {
+export function PlanInviteShareBar({ planId, title, text, inviteToken, allowRecovery = false }: {
   planId: string;
   title: string;
   text: string;
   initialVibeSlug: string | null;
   /** Classic multi-use invite — required so ShareBar guests can join the crew. */
   inviteToken: string | null;
+  allowRecovery?: boolean;
 }) {
-  const requireAccount = usePlanActionAccount();
+  const requireAccount = usePlanActionAccount(undefined, undefined, allowRecovery);
+  const [signInError, setSignInError] = useState("");
+  const { requireAccount: requireSendAccount, dialog } = usePlanActionSignIn("send", setSignInError, allowRecovery);
+  const { user } = useAuth();
   // Without an invite token, omit the bar rather than share a bare plan UUID
   // that can no longer join after invite-only enforcement.
   const url = planInviteSharePath(inviteToken);
   if (!url) return null;
-  return <div onClickCapture={(event) => {
-    if (requireAccount()) return;
+  return <>{dialog}{signInError ? <p role="alert">{signInError}</p> : null}<div onClickCapture={(event) => {
+    const target = event.target as Element;
+    const isWhatsApp = Boolean(target.closest('a[aria-label="Share on WhatsApp"]'));
+    if ((isWhatsApp ? requireSendAccount : requireAccount)()) return;
     event.preventDefault();
     event.stopPropagation();
-  }}><ShareBar url={url} title={title} text={text} /></div>;
+  }}><ShareBar url={url} title={title} text={text} onShare={(channel) => {
+    trackEvent("plan_invite_sent", { channel });
+    finishPlanActionShare(safeSessionStorage(), user?.id, planId);
+  }} /></div></>;
 }

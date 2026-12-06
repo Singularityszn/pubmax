@@ -26,7 +26,7 @@ export default function MessageVenueCard({
   }
   const price = messageVenuePriceLine(card.priceGbp);
   return (
-    <Link href={card.mapUrl} className="messageVenueCard" aria-label={messageVenueCardLabel(card)}>
+    <Link<string> href={card.mapUrl} className="messageVenueCard" aria-label={messageVenueCardLabel(card)}>
       <span className="messageVenueCardName">{card.name}</span>
       {card.area ? <span className="messageVenueCardArea">{card.area}</span> : null}
       {price ? <span className="messageVenueCardPrice">{price}</span> : null}

@@ -10,7 +10,7 @@
 
 - **Price** — every real observed pint price in London, colour-coded (cheap → mid → expensive).
 - **Setting** — by the water, gardens, the right room, a walkable route shape.
-- **Story** — pub heritage (era, listed status, who drank here), sourced editorial picks, and **Pint Drops** (community photos + the price you paid + a "passed-down note"), each carrying visible **provenance** so history and legend never blur.
+- **Story** — pub heritage (era, listed status, who drank here), sourced editorial picks, and **Pint Drops** (community photos + the price you paid + a "passed-down note"), with distinct origins so history and legend never blur.
 
 The [README](../README.md#features) owns the product overview and The Landlord behaviour.
 See its [stack](../README.md#stack) for runtime choices.
@@ -69,7 +69,7 @@ PubMaxxing is a **thin, deterministic pipeline** with a small server seam. The d
 
 **Four ideas run through everything:**
 
-1. **Provenance never flattens.** Sourced editorial, community contributions, anecdotes, and demo seeds stay visibly distinct — the badge *is* the product's trust signal.
+1. **Provenance never flattens.** Sourced editorial, community contributions, anecdotes, and demo seeds retain distinct origins. The [price copy rule](VOICE.md#the-mission-said-plainly) owns price attribution display.
 2. **Seams light up with keys, honest fallbacks without.** No Supabase → in-memory + production-503; no Claude key → Ask answers from its deterministic tools and a bill stays unchecked; the app never *pretends* to have data or durability it doesn't.
 3. **Content-hashed stable ids.** A venue's id is an FNV hash of its name+address+coords, not an array index — so seeds and curated crawls survive dataset reordering.
 4. **One write path, one URL write path, one map lifecycle.** Single seams keep the invariants enforceable.
@@ -195,11 +195,8 @@ transit, and Tonight overlays for idle time or the next frame. `setMapReady(true
 still follows scene construction; the parent loading chrome waits for the
 tile-paint gate.
 
-**Cold `/map` warm path.** [`app/map/page.tsx`](../app/map/page.tsx) owns the
-London route's script loading strategy. [`public/map-first-paint-init.js`](../public/map-first-paint-init.js)
-owns the warming conditions and requests. [`lib/mapEarlyWarm.ts`](../lib/mapEarlyWarm.ts)
-lets the venue loaders reuse those promises. The London shell also warms the
-MapLibre chunk before its effect mounts.
+**Cold `/map` warm path.** The [venue loading contract](rules/lib-venues-areas-listings-and-nights.md)
+owns document preloads, deferred warming and revision handling.
 
 **Two pub layers, separate contracts.** The curated `pubs` source owns the
 price-aware map data. The [base delivery contract](../public/data/uk_base/README.md)
@@ -268,7 +265,15 @@ The backend is deliberately small and seam-first: **one write path** for Pint Dr
 
 **The Landlord.** [`retrieveHeritageWithStatus`](../lib/heritage.ts) reads the generated historic index by venue ID. It also reads listed-building records, Wikidata history packs, and cited harvest lore through their venue identity lookups. It no longer reads the raw heritage cache or the name-keyed `pub_heritage` table directly. A name-only request reads historic facts only when the complete venue index contains exactly one matching name. The [historic publication rules](rules/scripts-builders-and-publishers.md#the-historic-directory-publishes-through-three-gates-and-each-one-refuses-rather) govern the generated index. The [feature guide](../README.md#features) owns typed-question behaviour.
 
-[`answerHeritage`](../lib/heritage.ts) removes repeated answer facts before it reads them back. Fact deduplication ignores Unicode composition, case, extra whitespace, and trailing sentence punctuation. Citation collection uses all retrieved rows, so removing repeated text preserves distinct source references. No model is called: the answer is the stored facts, word for word, or `NO_STORY_LINE`, so a date always keeps its event and no age is ever calculated.
+[`answerHeritage`](../lib/heritage.ts) removes repeated answer facts before it reads them back. Fact deduplication ignores Unicode composition, case, extra whitespace, and trailing sentence punctuation. Citation collection uses all retrieved rows, so removing repeated text preserves distinct source references. No model is called. Dates stay attached to their recorded events, without calculated ages.
+
+`retrieveHeritageWithStatus` returns `{ status, facts }`. The status is `ready`
+only when the required reads succeed. A failed read produces `degraded`, while
+preserving facts from successful reads. `GET /api/heritage` returns that shape
+and uses `no-store` for degraded responses. Heritage answers and the Story tab
+show an availability notice after a failed read. Only a successful empty read
+can claim that no story is recorded. The Story tab also distinguishes loading
+and keeps verified facts when a refresh fails.
 
 ### Security posture
 
@@ -344,7 +349,7 @@ Five state atoms: `mode`, `filters`, `builtIds`, `selectedVenueId`, `rows`. A se
 
 ### Design system
 
-Tokens in `globals.css` (`:root`, light) overridden in `theme.css` (dark): `--ink`/`--paper`/`--panel` families, semantic accents `--pint`/`--amber`/`--brick`/`--river`, and **one brass accent** `--brass` (tuned to WCAG AA on paper). Serif for headlines, Inter for UI. **Provenance chips** (`Sourced`/`Contributor`/`Anecdote`/`Demo`/`Baseline`/`Needs Source`) are the visual half of the honesty contract. `prefers-reduced-motion` respected app-wide; the landing's reveal only hides content behind `(prefers-reduced-motion: no-preference) and (scripting: enabled)` — so reduced-motion *and* no-JS visitors get static, fully-visible content.
+Tokens in `globals.css` (`:root`, light) overridden in `theme.css` (dark): `--ink`/`--paper`/`--panel` families, semantic accents `--pint`/`--amber`/`--brick`/`--river`, and **one brass accent** `--brass` (tuned to WCAG AA on paper). Serif for headlines, Inter for UI. Non-price provenance chips distinguish the origins of claims. Price attribution follows the [price copy rule](VOICE.md#the-mission-said-plainly). `prefers-reduced-motion` respected app-wide; the landing's reveal only hides content behind `(prefers-reduced-motion: no-preference) and (scripting: enabled)` — so reduced-motion *and* no-JS visitors get static, fully-visible content.
 
 ### Testing & delivery
 
@@ -380,7 +385,7 @@ A successful deployment build does not prove the full local gate passed.
 | **Map** | WebGL fallback; idempotent scene assembly; crash-proof RAF; clean teardown | Depends on remote OpenMapTiles-compatible style shapes for 3-D buildings |
 | **Writes** | Single path; server validation + DB CHECKs; orphan-free photos; production-503 (never lies about durability) | Two backends not unified — fix behaviour in both |
 | **Abuse** | Durable atomic rate-limit RPC; salted-hashed IP; constant-time admin gate | Fails **open** on a Supabase outage; `x-forwarded-for` trust relies on Vercel edge |
-| **The Landlord** | See the [heritage retrieval contract](#heritage-retrieval-and-answers) | No facts produces the recorded refusal |
+| **The Landlord** | See the [heritage retrieval contract](#heritage-retrieval-and-answers) | Empty and failed reads have different meanings |
 | **Moderation** | Report ≠ hide (threshold 2); atomic increment; token-gated `/admin` | Public bucket serves hidden objects to kept URLs (needs private bucket for real takedowns) |
 | **Frontend** | Hydration-safe theme; single URL write path; reduced-motion + no-JS safe | `set-state-in-effect` is an ERROR — follow the established patterns |
 | **CI/CD** | See the [common command reference](../README.md) and [CI runbook](CI_RUNBOOK.md) | A deployment build does not prove the local gate passed. |

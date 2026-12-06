@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { firstDropNudgeCopy } from "@/lib/firstDropNudge";
-import { UNPRICED_VENUE_TRUST_LINE } from "@/lib/mapPriceTrust";
+import { unpricedVenueTrustLine } from "@/lib/mapPriceTrust";
 
 /**
  * Unpriced-pub nudge: the honest empty-price line and its trust line. The ONE
@@ -11,9 +11,12 @@ import { UNPRICED_VENUE_TRUST_LINE } from "@/lib/mapPriceTrust";
  */
 export default function FirstDropNudge({
   venueId,
+  replacesEstimate,
   children,
 }: {
   venueId: string;
+  /** `canReplaceEstimate` for this venue, the same input the map merge uses. */
+  replacesEstimate: boolean;
   /** The one price door. */
   children?: ReactNode;
 }) {
@@ -22,7 +25,7 @@ export default function FirstDropNudge({
   return (
     <div className="firstDropNudge" role="note">
       <p className="firstDropNudgeLine">{copy.line}</p>
-      <p className="firstDropNudgeTrust">{UNPRICED_VENUE_TRUST_LINE}</p>
+      <p className="firstDropNudgeTrust">{unpricedVenueTrustLine(replacesEstimate)}</p>
       {children}
     </div>
   );

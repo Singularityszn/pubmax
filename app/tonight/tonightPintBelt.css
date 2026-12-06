@@ -1,8 +1,8 @@
 /* TonightCheapPints mounts the belt from 600px and phone mats below it.
 
    The list steps back only for a belt that is READY, measured and with its
-   mats placed. Until then (no script, a slow script, a failed chunk) the list
-   is the answer at every width, so the section is never an empty box. */
+   mats placed. The list also stays visible at large text sizes, where a
+   fixed-size mat cannot hold the venue name, price and area. */
 .pintBelt {
   --pint-belt-track: var(--color-surface-panel);
   --pint-belt-mat: var(--panel-raised);
@@ -17,12 +17,12 @@ html[data-theme="dark"] .pintBelt {
   --pint-belt-mat: var(--panel-overlay);
 }
 
-.pintBelt[data-ready] {
+:root:not([data-text-scale="large"]) .pintBelt[data-ready] {
   display: grid;
   gap: var(--space-1);
 }
 
-.tonightCheapPintsAnswer:has(> .pintBelt[data-ready]) > .tonightCheapPintsBeltList {
+:root:not([data-text-scale="large"]) .tonightCheapPintsAnswer:has(> .pintBelt[data-ready]) > .tonightCheapPintsBeltList {
   display: none;
 }
 

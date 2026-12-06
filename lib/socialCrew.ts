@@ -10,6 +10,7 @@ import type { OutOpenPlanMeetingPoint } from "@/lib/out";
 import type { OpenCrawlDetails, StillTruePublicFacts } from "@/lib/openCrawl";
 import type { OpenCrawlShareArea, OpenCrawlShareSpendBand } from "@/lib/openCrawlShareCard";
 import { PLAN_STOP_MAX } from "@/lib/plan";
+import type { CrewChat } from "@/lib/crewChatLink";
 
 const SOCIAL_CREW_ROLES = ["owner", "cohost", "member"] as const;
 export type SocialCrewRole = (typeof SOCIAL_CREW_ROLES)[number];
@@ -107,6 +108,23 @@ export type SocialCrewPlanDTO = {
   ending: CrawlEnding | null;
 };
 
+export type CrawlAdmissionSettings = {
+  acceptsRequests: boolean;
+  capacity: number;
+  shareToken?: string;
+};
+
+export function parseCrawlAdmissionSettings(value: unknown): CrawlAdmissionSettings | null {
+  if (!socialCrewRecord(value) || typeof value.acceptsRequests !== "boolean" ||
+    typeof value.capacity !== "number" || !Number.isInteger(value.capacity) || value.capacity < 4 || value.capacity > 20) return null;
+  return {
+    acceptsRequests: value.acceptsRequests,
+    capacity: value.capacity,
+    ...(typeof value.shareToken === "string" && CLASSIC_PLAN_INVITE_TOKEN_PATTERN.test(value.shareToken)
+      ? { shareToken: value.shareToken } : {}),
+  };
+}
+
 export type SocialCrewPreviewDTO = {
   kind: "preview";
   title: string;
@@ -118,6 +136,15 @@ export type SocialCrewPreviewDTO = {
   stopVenueId?: string | null;
   stopVenueName?: string | null;
   memberCount?: number;
+  acceptsRequests?: boolean;
+  canDecideInvitation?: boolean;
+};
+
+export type CrewInvitationInboxItem = {
+  crewId: string;
+  invitationId: string;
+  title: string;
+  hostHandle: string;
 };
 
 export type SocialCrewPageDTO = {
@@ -129,9 +156,13 @@ export type SocialCrewPageDTO = {
   nightArea: string | null;
   startsAt: string;
   authorityRevision: number;
+  chat?: CrewChat;
+  admission?: CrawlAdmissionSettings;
   viewer: { memberId: string; role: SocialCrewRole };
   owner: { memberId: string; handle: string };
   members: SocialCrewMemberDTO[];
+  occupiedPlaces?: number;
+  inviteGuests?: { id: string; name: string }[];
   plan: SocialCrewPlanDTO;
   /**
    * An open crawl's capacity, meeting pub and the host's line (0208). Absent
@@ -173,6 +204,7 @@ export type SocialCrewPublicPreviewDTO = {
   placesLeft: number | null;
   /** Min-max listed pint price over the stops, or null. Never the stops themselves. */
   spendBand: OpenCrawlShareSpendBand | null;
+  acceptsRequests?: boolean;
   /**
    * A one-pub night. Absent or null on a crawl with any other shape.
    * Unavailable counts stay null. lib/openCrawl.ts owns their definitions.
@@ -395,3 +427,4 @@ export function socialCrewPhase(status: PlannedNightStatus): SocialCrewPhase {
     }
   }
 }
+import { CLASSIC_PLAN_INVITE_TOKEN_PATTERN } from "@/lib/planCrewInviteUrl";

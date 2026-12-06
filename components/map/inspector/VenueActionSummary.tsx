@@ -1,6 +1,47 @@
 import type { ReactNode } from "react";
 
+import PriceBadge from "@/components/PriceBadge";
+import { favoritePintPriceEvidence, type Beer } from "@/lib/beers";
+import { drinkLensUnknownRowLabel, type CategoryPriceIndexStatus, type MapLensPrice } from "@/lib/mapExperienceLens";
+import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import type { VenueActionCardWalk } from "@/lib/venueActionCard";
+import { formatPrice, type Venue } from "@/lib/venues";
+
+export function VenueActionLensPrice({ venueId, price, noun, status, compact = false }: {
+  venueId: string;
+  price: MapLensPrice | null;
+  noun: string | null;
+  status: CategoryPriceIndexStatus;
+  compact?: boolean;
+}) {
+  return (
+    <span className={compact && price ? "venueCompactPrice" : undefined}>
+      {price ? (
+        <PriceBadge band={price.category === "beer" ? priceBand(price.priceGbp, priceBandAreaForVenue(venueId)) : null}>
+          {formatPrice(price.priceGbp)}
+        </PriceBadge>
+      ) : <strong>Unknown</strong>}
+      {!compact || !price ? <small>{price?.categoryLabel ?? drinkLensUnknownRowLabel(noun?.toLowerCase() ?? "this view", status)}</small> : null}
+    </span>
+  );
+}
+
+export function VenueActionFavoritePintPrice({ venue, beer, checking, compact = false }: {
+  venue: Venue;
+  beer: Beer;
+  checking: boolean;
+  compact?: boolean;
+}) {
+  const price = favoritePintPriceEvidence(venue, beer.id);
+  if (!price) return <span><small>{checking ? "Loading…" : `${beer.label} price unavailable`}</small></span>;
+  return (
+    <span className={compact ? "venueCompactPrice" : undefined}>
+      <PriceBadge band={priceBand(price.priceGbp, priceBandAreaForVenue(venue.id))}>
+        {formatPrice(price.priceGbp)}
+      </PriceBadge>
+    </span>
+  );
+}
 
 /**
  * The action card's first row: the price, the walk and the ONE coral door
@@ -18,6 +59,7 @@ export default function VenueActionSummary({
   price,
   walkMinutes,
   planDoor,
+  compact = false,
 }: {
   /** The row's accessible name, the sheet labels' own summary line. */
   label: string;
@@ -25,12 +67,13 @@ export default function VenueActionSummary({
   /** Whole minutes on foot; "far" or "rough" for a shown position that gives no figure; null with no location. */
   walkMinutes: VenueActionCardWalk;
   planDoor: ReactNode;
+  compact?: boolean;
 }) {
   return (
     <div className="mobileVenuePeekFrame">
-      <div className="mobileVenuePeekSummary" aria-label={label}>
+      <div className="mobileVenuePeekSummary" aria-label={label} data-compact-price={compact || undefined}>
         {price}
-        <span>
+        {!compact ? <span>
           <strong
             className={
               typeof walkMinutes === "number"
@@ -43,7 +86,7 @@ export default function VenueActionSummary({
             {typeof walkMinutes === "number" ? `${walkMinutes} min` : walkMinutes === "far" ? "Over an hour" : "Near me"}
           </strong>
           <small>{walkMinutes === "rough" ? "Location too rough for walk times" : walkMinutes !== null ? "walk" : "Turn on location for walk times"}</small>
-        </span>
+        </span> : null}
         {planDoor}
       </div>
     </div>

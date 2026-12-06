@@ -5,6 +5,8 @@ import { readPalChatThread, savePalChatThread, clearPalChatThread, palChatMapAns
 import { clearSurfaceCache, SURFACE_CACHE_NAMESPACE, writeSurfaceSnapshot } from "@/lib/surfaceDataCache";
 import { refineRoutedAskQuery } from "@/lib/ask/router";
 import { resolvePalLocality } from "@/lib/palLocality";
+import { palCardHasPriceAttribution } from "@/lib/palChat";
+import { palChatResultFromBody } from "@/lib/palChatClient";
 import type { AskTurn } from "@/lib/ask/types";
 
 const NOW = Date.parse("2026-10-20T00:00:00Z");
@@ -32,6 +34,39 @@ describe("the current Pal conversation in a tab", () => {
     clearPalChatThread("owner-a");
     await save;
     expect(await readPalChatThread("owner-a")).toBeNull();
+  });
+  it.each(["directory", "citymcp"] as const)("keeps unavailable %s price attribution hidden after reopening", async (kind) => {
+    const held = entries();
+    const reply = held[1]!;
+    if (reply.kind !== "answer") throw new Error("Expected an answer");
+    const answer = palChatResultFromBody({ answer: "Prices are unavailable.", cards: [
+      { ...reply.answer.cards[0], price: null, priceContext: true, note: "Prices are unavailable.", provenance: { kind, label: "Publisher, read 2 October 2026", url: "https://example.com/price" } },
+      { key: "hours", title: "Opening hours", price: null, note: "Opens at noon.", provenance: { kind: "directory", label: "Pub website", url: "https://example.com/hours" } },
+      { key: "event", title: "Quiz", price: null, note: "Quiz tonight.", provenance: { kind: "whats-on", label: "Event organiser", url: "https://example.com/event" } },
+    ] });
+    if (answer.status === "error") throw new Error("Expected an answer");
+    reply.answer = answer;
+    await savePalChatThread("owner-a", held, "conv_returntest1", NOW, transcript);
+    const restored = (await readPalChatThread("owner-a"))!.entries[1]!;
+    if (restored.kind !== "answer") throw new Error("Expected a restored answer");
+    for (const result of [answer, restored.answer]) {
+      expect(result.cards[0]).toMatchObject({ price: null, priceContext: true, note: "Prices are unavailable." });
+      expect(result.cards.map(palCardHasPriceAttribution)).toEqual([true, false, false]);
+      expect(result.cards[1]?.provenance).toEqual({ kind: "directory", label: "Pub website", url: "https://example.com/hours" });
+      expect(result.cards[2]?.provenance).toEqual({ kind: "whats-on", label: "Event organiser", url: "https://example.com/event" });
+    }
+  });
+  it.each([undefined, false, "true", 1])("does not treat saved priceContext=%s as a price card", async (priceContext) => {
+    const held = entries();
+    const reply = held[1]!;
+    if (reply.kind !== "answer") throw new Error("Expected an answer");
+    writeSurfaceSnapshot("/pal/chat#current-thread-v2/owner-a", {
+      version: 2, entries: [{ ...reply, answer: { ...reply.answer, cards: [{ ...reply.answer.cards[0], price: null, priceContext }] } }], turns: [],
+    });
+    const restored = (await readPalChatThread("owner-a"))!.entries[0]!;
+    if (restored.kind !== "answer") throw new Error("Expected a restored answer");
+    expect(restored.answer.cards[0]?.priceContext).toBeUndefined();
+    expect(palCardHasPriceAttribution(restored.answer.cards[0]!)).toBe(false);
   });
   it("restores sourced facts and the context for the next question", async () => {
     await savePalChatThread("owner-a", entries(), "conv_returntest1", NOW, transcript);

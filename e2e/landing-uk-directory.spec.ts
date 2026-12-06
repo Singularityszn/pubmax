@@ -221,23 +221,17 @@ test.describe("clicked UK directory arrivals", () => {
           ukRequests.filter((path) => !path.endsWith("places.json") && path !== "/data/uk_base/overview.json"),
         ).toEqual([]);
         if (viewport.width === 320) {
-          const peek = page.locator(".mapPeek");
           await expectLayoutSettled(ukNote);
-          await expectLayoutSettled(peek);
           const geometry = await ukNote.evaluate((element) => {
             const body = element.querySelector(".ukPlaceArrivalCopy > span");
-            const card = document.querySelector(".mapPeek");
-            if (!body || !card) throw new Error("National note body or peek card missing");
+            if (!body) throw new Error("National note body missing");
             const range = document.createRange();
             range.selectNodeContents(body);
-            const cardRect = card.getBoundingClientRect();
             return {
-              note: element.getBoundingClientRect().toJSON(), peek: cardRect.toJSON(),
+              note: element.getBoundingClientRect().toJSON(),
               lines: [...range.getClientRects()].filter(rect => rect.width > 0 && rect.height > 0).map(rect => ({
                 ...rect.toJSON(),
                 uncovered: body.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)),
-                overlapsPeek: rect.left < cardRect.right && rect.right > cardRect.left
-                  && rect.top < cardRect.bottom && rect.bottom > cardRect.top,
                 inViewport: rect.left >= 0 && rect.right <= innerWidth && rect.top >= 0 && rect.bottom <= innerHeight,
               })),
             };
@@ -246,8 +240,8 @@ test.describe("clicked UK directory arrivals", () => {
             body: JSON.stringify(geometry, null, 2), contentType: "application/json",
           });
           expect(geometry.lines.length).toBeGreaterThan(0);
-          expect(geometry.lines.every(line => line.inViewport && line.uncovered && !line.overlapsPeek),
-            "every line of national coverage copy remains visible above the map card").toBe(true);
+          expect(geometry.lines.every(line => line.inViewport && line.uncovered),
+            "every line of national coverage copy remains visible").toBe(true);
         }
         if (viewport.width <= 640) {
           const credit = page.locator(".maplibregl-ctrl-attrib");

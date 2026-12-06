@@ -28,8 +28,7 @@
  * whole of that policy: the reason vocabulary, the readiness ceiling, and every
  * word either state prints. It performs no I/O and touches no map, in the shape
  * of lib/mapTileFailure.ts and lib/mapDataPackFailure.ts, so the decision stays
- * testable without a renderer. `__tests__/mapCanvasAvailability.test.ts` pins
- * the policy, including the construction handoff.
+ * testable without a renderer.
  */
 
 /**

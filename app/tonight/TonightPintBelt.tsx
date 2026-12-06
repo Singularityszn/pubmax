@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import PriceSourceName from "@/components/venue/PriceSourceName";
+
 import { Pause, Play } from "lucide-react";
 import {
   useCallback,
@@ -31,7 +31,6 @@ const DRAG_SLOP = 6;
 /** Momentum left after each 16ms frame of a flick. */
 const FRICTION = 0.94;
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
-const READ_DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/London" });
 
 function subscribeReducedMotion(onChange: () => void): () => void {
   if (typeof window.matchMedia !== "function") return () => {};
@@ -257,7 +256,7 @@ export default function TonightPintBelt({ rows }: { rows: readonly TonightCheapP
           </svg>
         ) : null}
         {rows.map((row, index) => (
-          <Link
+          <Link<string>
             key={row.venueId}
             ref={(node) => {
               matRefs.current[index] = node;
@@ -277,16 +276,7 @@ export default function TonightPintBelt({ rows }: { rows: readonly TonightCheapP
           </Link>
         ))}
       </div>
-      <ul className="pintBeltEvidence" aria-label="Pint sources">
-        {rows.map((row) => {
-          const date = row.observedAt ? new Date(row.observedAt) : null;
-          return <li key={row.venueId}>
-            {row.name}: {row.drinkLabel || "Drink not recorded"} · {row.servingSize || "Serving not recorded"} ·{" "}
-            <PriceSourceName label={row.publisher?.label} url={row.publisher?.url} /> ·{" "}
-            {date && Number.isFinite(date.getTime()) ? <time dateTime={row.observedAt ?? undefined}>{READ_DAY.format(date)}</time> : "Read date not recorded"}
-          </li>;
-        })}
-      </ul>
+
       <IconButton
         variant="ghost"
         className="pintBeltPause"

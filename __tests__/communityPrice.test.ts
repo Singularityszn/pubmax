@@ -1,3 +1,4 @@
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -20,7 +21,6 @@ import {
   type CommunityPrice,
 } from "@/lib/communityPrice";
 import {
-  CATEGORY_META,
   isMapLensDrinkCategory,
   MAP_LENS_DRINK_CATEGORIES,
 } from "@/lib/drinks";
@@ -157,7 +157,7 @@ describe("price day stamps", () => {
   });
 
   it("pairs the day with its source for the restamp caption", () => {
-    expect(communityStampLabel(now, now)).toBe("today · community");
+    expect(communityStampLabel(now, now)).toBe("Price reported 25 Jul · community");
   });
 
   it("is honest-empty for a non-finite timestamp", () => {
@@ -318,22 +318,19 @@ describe("paintsMap", () => {
     expect(paintsMap(beer({ corroborations: 1 }), null, now)).toBe(false);
     expect(paintsMap(beer({ submittedAt: now - 31 * 86_400_000 }), null, now)).toBe(false);
   });
+
+  it("claims the map for a lone account report only where it replaces an estimate", () => {
+    const account = beer({ corroborations: 1, accountVerified: true });
+    expect(paintsMap(account, null, now, true)).toBe(true);
+    expect(paintsMap(account, null, now, false)).toBe(false);
+    expect(paintsMap(beer({ corroborations: 1 }), null, now, true)).toBe(false);
+  });
 });
 
 describe("communityReachNote", () => {
-  it("promises the default pint map only for beer", () => {
-    expect(communityReachNote("beer")).toMatch(/moves the map/i);
-  });
-
-  it("promises a drink-lens colour for map-lens categories other than beer", () => {
+  it("adds no reach sentence for a map-lens drink on a curated pin", () => {
     for (const category of MAP_LENS_DRINK_CATEGORIES) {
-      if (category === "beer") continue;
-      const note = communityReachNote(category);
-      const lens = CATEGORY_META[category].label.toLocaleLowerCase("en-GB");
-      expect(note).toMatch(/colours the map/i);
-      expect(note).toContain(`${lens} lens`);
-      expect(note).not.toMatch(/moves the map/i);
-      expect(note).not.toMatch(/pub's page/i);
+      expect(communityReachNote(category, "paint")).toBe("");
     }
   });
 
@@ -360,5 +357,31 @@ describe("communityReachNote", () => {
       expect(communityReachNote(category, "mark")).not.toMatch(/colours the map/i);
       expect(communityReachNote(category, "mark")).toMatch(/pub's page/i);
     }
+  });
+});
+
+describe("generated submitted prices", () => {
+  it("keeps whole-pence prices unchanged across keypad formats", () => {
+    fc.assert(fc.property(
+      fc.integer({ min: COMMUNITY_PRICE_MIN_GBP * 100, max: COMMUNITY_PRICE_MAX_GBP * 100 }),
+      fc.constantFrom("number", "decimal", "comma", "currency"),
+      (pence, format) => {
+        const decimal = (pence / 100).toFixed(2);
+        const priceGbp = format === "number" ? pence / 100
+          : format === "comma" ? decimal.replace(".", ",")
+          : format === "currency" ? ` £${decimal} ` : decimal;
+        expect(validateCommunityPrice({ venueId: "venue-16pnwmm", drinkCategory: "beer", priceGbp }))
+          .toEqual({ ok: true, value: { venueId: "venue-16pnwmm", drinkCategory: "beer", priceGbp: pence / 100 } });
+      },
+    ), { seed: 20261203, numRuns: 1000 });
+  });
+
+  it("rejects nonnumeric JSON prices without coercing them into money", () => {
+    fc.assert(fc.property(
+      fc.oneof(fc.constant(null), fc.boolean(), fc.array(fc.jsonValue()), fc.dictionary(fc.string(), fc.jsonValue())),
+      (priceGbp) => {
+        expect(validateCommunityPrice({ venueId: "venue-16pnwmm", drinkCategory: "beer", priceGbp }).ok).toBe(false);
+      },
+    ), { seed: 20261203, numRuns: 1000 });
   });
 });

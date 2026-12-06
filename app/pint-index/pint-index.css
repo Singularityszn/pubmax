@@ -293,3 +293,50 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.dutyArea {
+  margin-block: var(--space-5);
+}
+
+.dutyArea h3, .dutyPair h4 {
+  margin: 0;
+  font: 650 var(--text-md) / var(--leading-snug) var(--font-display);
+}
+
+.dutyPairs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  gap: var(--space-3);
+}
+
+.dutyPair {
+  min-width: 0;
+  max-width: 38rem;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--panel-raised);
+  overflow-wrap: anywhere;
+}
+
+.dutyPairMeasure, .dutyPairPrices dt {
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+}
+
+.dutyPairMeasure { margin: var(--space-1) 0; }
+
+.dutyPairPrices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-block: var(--space-3) var(--space-1);
+}
+
+.dutyPairPrices > div {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+}
+
+.dutyPairPrices dd { margin: 0; }
+.dutyPairPrices strong { display: block; font: 650 var(--text-xl) / 1.3 var(--font-data); }

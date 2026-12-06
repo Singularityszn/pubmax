@@ -73,6 +73,8 @@ resolve it. Selection, contribution intent, place context, and the
 hash stay with the landed entry, so a closed venue is not reopened by a stale
 write. This also applies when reopening an earlier sheet produced a trail of
 the same length.
+Before it pushes a new sheet entry, `useMapSurfaceNavigation` calls the same
+callback so the new entry inherits current crawl state.
 
 `plan=1` opens the planner on arrival. Otherwise, a seeded build mode or a
 `mode` parameter opens it, except for drink-shape, curated-crawl, and borough
@@ -188,7 +190,7 @@ could-not-check notice, so a reload asks again (`ukBaseRestoreFor` and
 
 The [fair-pint arrival policy](rules/components-sheets-chrome-and-navigation.md#fair-pint-arrival)
 owns London's replacement card. The
-[location card policy](rules/components-sheets-chrome-and-navigation.md#the-phone-map-rests-on-three-layers-and-the-bottom-card-is-the-answer)
+[location card policy](rules/components-sheets-chrome-and-navigation.md#the-phone-map-rests-on-one-explore-dock-and-a-pin-tap-answers-with-one-card)
 owns `MapArrivalCard` elsewhere, including its timing, location conditions, and dismissal window.
 
 `searchSuppressesMapFirstVisitArrival` (`lib/mapFirstVisitArrival.ts`) holds

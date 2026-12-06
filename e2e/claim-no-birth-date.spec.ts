@@ -2,22 +2,17 @@ import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { addSessionHint } from "./helpers/authDoubles";
 import { attachBill, readPriceSubmission } from "./helpers/priceBill";
 
 /**
- * ONE RULE (captain, 5 Sep 2026), the whole way through on a phone. A new
- * member claims a handle with NO date of birth, meets the age door on the
- * price they typed, taps once, and the price lands.
- *
- * The claim card used to hold `Claim handle` disabled until a birth date was
- * typed, and `PATCH /api/identity/onboarding` refused a blank one, so the
- * account state the recorded adult tap was written for could not be reached
- * from the product at all. This spec walks that state.
+ * The whole way through on a phone. A new member claims a handle with NO date
+ * of birth, logs a price, and the price lands with no age question on the way.
  *
  * The keyless e2e server verifies no bearer, so the identity and price writes
  * are answered by route doubles in the shape the server answers
- * (`__tests__/identityOnboardingRoute` and `__tests__/contributionAgeAnswer`
- * pin the server's own reading). What is proved here is the browser half.
+ * (`__tests__/identityOnboardingRoute` and `__tests__/priceSubmitRoute` pin the
+ * server's own reading). What is proved here is the browser half.
  */
 
 const VENUE_ID = "venue-16pnwmm";
@@ -46,6 +41,7 @@ type Boundary = {
 };
 
 async function seedSignedInSession(page: Page): Promise<void> {
+  await addSessionHint(page, String(test.info().project.use.baseURL));
   await page.addInitScript(
     ({ authStorageKey, userId }) => {
       window.localStorage.setItem(
@@ -73,15 +69,14 @@ async function seedSignedInSession(page: Page): Promise<void> {
 }
 
 /**
- * The account this spec walks: signed in, no handle, no date of birth and no
- * recorded tap. `claimed` and `tapped` move as the browser really writes them,
- * so every later read answers what the server would answer next.
+ * The account this spec walks: signed in, no handle and no date of birth.
+ * `claimed` moves as the browser really writes it, so every later read answers
+ * what the server would answer next.
  */
 async function installUndatedBoundary(page: Page): Promise<Boundary> {
   await seedSignedInSession(page);
   const boundary: Boundary = { claims: [], prices: [] };
   let claimed = false;
-  let tapped = false;
 
   await page.route("https://pubmaxx-e2e.supabase.co/**", (route) =>
     route.fulfill({
@@ -133,14 +128,6 @@ async function installUndatedBoundary(page: Page): Promise<Boundary> {
       body: JSON.stringify({ handle: claimed ? HANDLE : null }),
     }),
   );
-  await page.route("**/api/identity/adult-assertion**", (route) => {
-    tapped = true;
-    return route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ assertedAt: new Date().toISOString() }),
-    });
-  });
   await page.route("**/api/price-submit**", async (route) => {
     if (route.request().method() !== "POST") {
       await route.fulfill({
@@ -152,19 +139,6 @@ async function installUndatedBoundary(page: Page): Promise<Boundary> {
     }
     const body = readPriceSubmission(route.request()) as Record<string, unknown>;
     boundary.prices.push(body);
-    if (!tapped) {
-      // The gate asks for the age answer alone, and never for a birth date.
-      await route.fulfill({
-        status: 409,
-        contentType: "application/json",
-        body: JSON.stringify({
-          status: "adult_check_required",
-          code: "ADULT_CHECK_REQUIRED",
-          error: "Confirm you are 18 or over before contributing.",
-        }),
-      });
-      return;
-    }
     await route.fulfill({
       status: 201,
       contentType: "application/json",
@@ -215,14 +189,14 @@ async function openVenueSheet(page: Page): Promise<Locator> {
   return sheet;
 }
 
-/** Type tonight's price and send it, retrying the door's first tap. */
+/** Type tonight's price and send it through the price correction door. */
 async function typeAndLog(sheet: Locator, price: string): Promise<void> {
-  const door = sheet.locator('[data-price-door="log"]');
+  await sheet.getByText("Price details", { exact: true }).click();
+  await sheet.getByRole("button", { name: /^That's wrong: tell us about/ }).click();
+  await sheet.getByLabel("Price has changed").check();
+  await sheet.getByRole("button", { name: "Log the new price" }).click();
   const submit = sheet.locator(".venuePriceSubmit");
-  await expect(async () => {
-    await door.click();
-    await expect(submit).toBeVisible({ timeout: 1_500 });
-  }).toPass({ timeout: 20_000 });
+  await expect(submit).toBeVisible();
   await submit.getByRole("textbox").fill(price);
   await attachBill(submit);
   await submit.getByRole("button", { name: "Log it" }).click();
@@ -240,22 +214,15 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("the claim card calls a date of birth optional and claims without one", async ({
+test("the claim card asks no date of birth and claims without one", async ({
   page,
 }) => {
   const boundary = await installUndatedBoundary(page);
   await page.goto("/today");
   const card = await claimWithNoBirthDate(page);
 
-  // Two optional fields, said in the same words, and no browser-side demand
-  // for the date either.
-  await expect(card.getByText("Name Optional", { exact: true })).toBeVisible();
-  await expect(
-    card.getByText("Date of birth Optional", { exact: true }),
-  ).toBeVisible();
-  const dateField = card.getByLabel("Date of birth");
-  await expect(dateField).toHaveValue("");
-  await expect(dateField).not.toHaveAttribute("required", /.*/);
+  // The handle is the one field. There is no age question.
+  await expect(card.getByLabel("Date of birth")).toHaveCount(0);
 
   const claim = card.getByRole("button", { name: "Claim handle" });
   await expect(claim).toBeEnabled();
@@ -266,7 +233,7 @@ test("the claim card calls a date of birth optional and claims without one", asy
   expect(boundary.claims).toEqual([{ handle: HANDLE }]);
 });
 
-test("a member with no birth date reaches their first price on one tap", async ({
+test("a member with no birth date logs their first price with no age door", async ({
   page,
 }) => {
   const boundary = await installUndatedBoundary(page);
@@ -279,21 +246,13 @@ test("a member with no birth date reaches their first price on one tap", async (
   const sheet = await openVenueSheet(page);
   await typeAndLog(sheet, "4.40");
 
-  const gate = page.locator(".contributionGate");
-  await expect(gate).toBeVisible({ timeout: 20_000 });
-  await expect(gate.getByRole("heading")).toHaveText("Confirm your age");
-  // The door that stands between a new member and their first price asks for
-  // one tap, and asks nothing about a birth date.
-  await expect(gate).not.toContainText(/date of birth/i);
-  await expect(gate.locator('input[type="date"]')).toHaveCount(0);
-  await gate.getByRole("button", { name: /18 or over/ }).click();
-
-  await expect(gate).toHaveCount(0, { timeout: 20_000 });
   await expect(sheet.locator(".vpsubStampPrice").first()).toHaveText("£4.40", {
     timeout: 20_000,
   });
-  // The resumed write is the SAME price, never one the drinker retyped.
-  expect(boundary.prices.map((body) => body.priceGbp)).toEqual([4.4, 4.4]);
+  // No door stood between a new member and their first price.
+  await expect(page.locator(".contributionGate")).toHaveCount(0);
+  await expect(page.getByText(/18 or over|Confirm your age/)).toHaveCount(0);
+  expect(boundary.prices.map((body) => body.priceGbp)).toEqual([4.4]);
 });
 
 test("the claim card is one readable card at every width", async ({ page }) => {

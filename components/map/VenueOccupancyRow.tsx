@@ -174,7 +174,7 @@ export default function VenueOccupancyRow({
         </div>
       ) : viewerSession.signedOut ? (
         <p className="venueOccupancySignIn">
-          <Link href={occupancySignInHref(venueId)}>{compactEmpty ? "Sign in to report how busy it is" : "Sign in to report"}</Link>
+          <Link<string> href={occupancySignInHref(venueId)}>{compactEmpty ? "Sign in to report how busy it is" : "Sign in to report"}</Link>
         </p>
       ) : null}
       {reading?.id && reading.now ? (

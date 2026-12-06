@@ -21,12 +21,12 @@ export default function Pagination({ page, totalPages, label, hrefForPage, onPag
   return (
     <nav className="listingPagination" aria-label={label}>
       {page > 1 ? (hrefForPage
-        ? <Link className="listingPageButton" href={hrefForPage(page - 1)}>Previous</Link>
+        ? <Link<string> className="listingPageButton" href={hrefForPage(page - 1)}>Previous</Link>
         : <button type="button" className="listingPageButton" onClick={() => changePage(page - 1)}>Previous</button>
       ) : <span />}
       <span>Page {page} of {totalPages}</span>
       {page < totalPages ? (hrefForPage
-        ? <Link className="listingPageButton" href={hrefForPage(page + 1)}>Next</Link>
+        ? <Link<string> className="listingPageButton" href={hrefForPage(page + 1)}>Next</Link>
         : <button type="button" className="listingPageButton" onClick={() => changePage(page + 1)}>Next</button>
       ) : <span />}
     </nav>

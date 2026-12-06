@@ -26,18 +26,17 @@ import { palGenomeFor } from "@/lib/palGenome";
 import { parseCityId } from "@/lib/cities";
 import { readPalVoiceHost, requestPalVoiceStart, resumePalVoiceStart, subscribePalVoiceHost } from "@/lib/palVoiceHost";
 import { usePalVoiceAvailability } from "./usePalVoiceAvailability";
-import { usePalVoiceEligibility } from "./usePalVoiceEligibility";
 import { playPalVoiceSound } from "./palVoiceSounds";
 
 /** How long the chip celebrates a moment before it goes back to its offer. */
-export const PAL_SUMMON_CHEER_MS = 6_000;
+const PAL_SUMMON_CHEER_MS = 6_000;
 
 export function shouldShowPubPalSummon(pathname: string): boolean {
   return pathname === "/" || pathname === "/map" || pathname.startsWith("/map/") || pathname === "/plan" || pathname.startsWith("/plan/");
 }
 
 /** What the chip says while it celebrates: what happened, never a score. */
-export function palSummonCheerLine(moment: PalMoment): string {
+function palSummonCheerLine(moment: PalMoment): string {
   if (moment.kind === "price-added") return "Thanks for the price";
   if (moment.kind === "night-finished") return "That's the night";
   return moment.stops > 1 ? `Walked all ${moment.stops} stops` : "Walked it";
@@ -62,7 +61,7 @@ function SignInPalChip({ pathname }: { pathname: string }) {
   const href = `/login?${new URLSearchParams({ mode: "signin", from: pathname }).toString()}` as Route;
   return (
     <div className="palSummon palSummonSignIn">
-      <Link href={href} onClick={() => trackEvent("pub_pal_summoned", { surface: "map" })}>
+      <Link<string> href={href} prefetch={false} onClick={() => trackEvent("pub_pal_summoned", { surface: "map" })}>
         <strong>Sign in to talk to your Pal</strong>
       </Link>
       <IconButton variant="ghost" aria-label="Close" onClick={close}><X size={16} aria-hidden="true" /></IconButton>
@@ -128,7 +127,7 @@ function OwnedPubPalSummon({ ownerId, pathname }: { ownerId: string; pathname: s
     return <MapPalTalk ownerId={ownerId} pal={pal} genome={genome} cheer={cheer !== null}
       line={palSummonOutsideLondon(pathname) ? "Talks about London for now" : line} />;
   }
-  return <Link className={cheer ? "palSummon isCheering" : "palSummon"} data-pal-state={pal.muted ? "sleeping" : undefined} href="/pal" aria-label={`Summon ${pal.name}, your Pub Pal`} onClick={() => trackEvent("pub_pal_summoned", { surface: pathname === "/" ? "home" : pathname.startsWith("/map") ? "map" : "plan" })}><PubPalAvatar appearance={pal.appearance} name={pal.name} compact genome={genome}/><span><strong>{pal.name}</strong><small role="status">{line}</small></span></Link>;
+  return <Link className={cheer ? "palSummon isCheering" : "palSummon"} data-pal-state={pal.muted ? "sleeping" : undefined} href="/pal" prefetch={false} aria-label={`Summon ${pal.name}, your Pub Pal`} onClick={() => trackEvent("pub_pal_summoned", { surface: pathname === "/" ? "home" : pathname.startsWith("/map") ? "map" : "plan" })}><PubPalAvatar appearance={pal.appearance} name={pal.name} compact genome={genome}/><span><strong>{pal.name}</strong><small role="status">{line}</small></span></Link>;
 }
 
 const PAL_SUMMON_WARMING_LINE = "Warming up voice";
@@ -142,9 +141,8 @@ const noVoiceTap = () => null;
 
 /**
  * On the map, a tap starts voice where the person is, and the call draws as
- * the voice bar. The chip shows only once the server says the account may
- * have voice (no under-18 date of birth), and a tap never leaves the map
- * while the deployment's voice answer is still coming. An unavailable
+ * the voice bar. A tap never leaves the map while the deployment's voice
+ * answer is still coming. An unavailable
  * answer, a failed probe, or a timeout keeps the link to the Pal page.
  */
 function MapPalTalk({ ownerId, pal, genome, cheer, line }: {
@@ -155,21 +153,19 @@ function MapPalTalk({ ownerId, pal, genome, cheer, line }: {
   line: string;
 }) {
   const availability = usePalVoiceAvailability();
-  const eligibility = usePalVoiceEligibility(ownerId);
   // Until the voice bar draws, the chip says the tap was taken, or that it failed.
   const tap = useSyncExternalStore(subscribePalVoiceHost, readVoiceTap, noVoiceTap);
   useEffect(() => {
-    if (eligibility === "eligible" && availability === "available") {
+    if (availability === "available") {
       resumePalVoiceStart(ownerId, { palName: pal.name, appearance: pal.appearance, genome });
     }
-  }, [eligibility, availability, ownerId, pal.name, pal.appearance, genome]);
-  if (eligibility !== "eligible") return null;
+  }, [availability, ownerId, pal.name, pal.appearance, genome]);
   const said = tap === "failed" ? PAL_SUMMON_LOAD_FAILED_LINE : tap === ownerId ? PAL_SUMMON_WARMING_LINE : line;
   const face = <PubPalAvatar appearance={pal.appearance} name={pal.name} compact genome={genome}/>;
   const words = <span><strong>{pal.name}</strong><small role="status">{said}</small></span>;
   const className = cheer ? "palSummon isCheering" : "palSummon";
   if (availability === "unavailable") {
-    return <Link className={className} href="/pal" aria-label={`Summon ${pal.name}, your Pub Pal`}
+    return <Link className={className} href="/pal" prefetch={false} aria-label={`Summon ${pal.name}, your Pub Pal`}
       onClick={() => trackEvent("pub_pal_summoned", { surface: "map" })}>{face}{words}</Link>;
   }
   return <button type="button" className={className} aria-label={`Talk to ${pal.name}, your Pub Pal`}

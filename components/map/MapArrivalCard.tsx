@@ -74,7 +74,7 @@ export default function MapArrivalCard({
     onDismiss?.();
   };
 
-  useDismissOnEscape(true, dismiss, cardRef);
+  useDismissOnEscape(true, dismiss, cardRef, false, false, true);
 
   return (
     <aside

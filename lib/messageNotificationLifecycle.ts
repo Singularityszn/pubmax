@@ -1,4 +1,7 @@
-import { decodeWebPushSubscription, encodeWebPushSubscription } from "@/lib/webPushSubscription";
+import { encodeWebPushSubscription } from "@/lib/webPushSubscription";
+import { messagePushTokenKey, readNativeMessagePushToken } from "@/lib/messagePushToken";
+import { nativePlatform } from "@/lib/nativePlatform";
+import { clearDeliveredNativeMessagePush, registerNativePushWithPermissionRequest } from "@/lib/nativePush";
 import { waitForWebPushWork } from "@/lib/webPush";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 
@@ -9,10 +12,12 @@ let lastSequence = 0;
 const RELEASE_KEY = "pubmax:pending-message-detach";
 const BOUND_KEY = "pubmax:message-device-binding";
 const SEQUENCE_KEY = "pubmax:message-push-sequence";
+const NATIVE_TOKEN_KEY = "pubmax:native-message-push-token";
+const bindingStorage = () => nativePlatform() ? safeLocalStorage() : safeSessionStorage();
 function isBinding(value: unknown): value is Binding {
   if (!value || typeof value !== "object") return false;
   const binding = value as Binding;
-  return typeof binding.token === "string" && Boolean(decodeWebPushSubscription(binding.token)) && typeof binding.sessionId === "string" && /^[a-f0-9-]{36}$/i.test(binding.sessionId);
+  return typeof binding.token === "string" && Boolean(messagePushTokenKey(binding.token)) && typeof binding.sessionId === "string" && /^[a-f0-9-]{36}$/i.test(binding.sessionId);
 }
 export function messagePushDepartureRevision(): number { return bindingState.revision; }
 /** Orders this device's binding writes for the server. The order never falls, even when the clock is corrected. */
@@ -42,7 +47,7 @@ function applyBindingEvent(event: MessagePushBindingEvent): void {
       case "persist-binding": {
         let saved = false;
         try {
-          const storage = safeSessionStorage();
+          const storage = bindingStorage();
           if (storage) {
             if (bindingState.phase === "bound") storage.setItem(BOUND_KEY, JSON.stringify(bindingState.binding));
             else storage.removeItem(BOUND_KEY);
@@ -85,14 +90,15 @@ function loadReleases(): void {
 }
 function readBoundBinding(): Binding | null | undefined {
   try {
-    const storage = safeSessionStorage();
+    const storage = bindingStorage();
     if (!storage) return;
     const stored: unknown = JSON.parse(storage.getItem(BOUND_KEY) ?? "null");
     return isBinding(stored) ? stored : null;
   } catch { /* Retain the last in-memory binding. */ }
 }
 export function recordMessagePushBinding(token: string, sessionId: string | null, revision = bindingState.revision, sequence = nextMessagePushSequence()): boolean {
-  applyBindingEvent({ type: "binding-recorded", token, sessionId, revision, sequence, storedReleases: readReleases() });
+  const previous = nativePlatform() ? readBoundBinding() : undefined;
+  applyBindingEvent({ type: "binding-recorded", token, sessionId, revision, sequence, storedReleases: readReleases(), replacedBinding: previous?.token !== token ? previous : undefined });
   return bindingState.phase === "bound" && bindingState.revision === revision && bindingState.binding.token === token && bindingState.binding.sessionId === sessionId;
 }
 export async function flushMessagePushReleases(signal?: AbortSignal, currentToken?: string): Promise<void> {
@@ -119,7 +125,31 @@ export async function flushMessagePushReleases(signal?: AbortSignal, currentToke
 }
 
 export const MESSAGE_PUSH_DEPARTURE = "pubmax:message-push-departure";
+export async function registerNativeMessagePush(
+  requestPermission: boolean,
+  signal: AbortSignal,
+): Promise<string | null> {
+  const platform = nativePlatform();
+  const storage = safeLocalStorage();
+  if (!platform || !storage || signal.aborted) return null;
+  if (!requestPermission && !await currentMessagePushToken(signal)) return null;
+  let token: string | null = null;
+  const registered = await waitForWebPushWork(registerNativePushWithPermissionRequest(requestPermission, async (value) => {
+    const candidate = `${platform}:${platform === "ios" ? value.toLowerCase() : value}`;
+    if (signal.aborted || !readNativeMessagePushToken(candidate)) return false;
+    storage.setItem(NATIVE_TOKEN_KEY, candidate);
+    token = candidate;
+    return true;
+  }), signal);
+  return registered ? token : null;
+}
+
 export async function currentMessagePushToken(signal: AbortSignal = AbortSignal.timeout(3_000)): Promise<string | null> {
+  const platform = nativePlatform();
+  if (platform) {
+    const token = safeLocalStorage()?.getItem(NATIVE_TOKEN_KEY);
+    return token && readNativeMessagePushToken(token)?.platform === platform ? token : null;
+  }
   if (!("serviceWorker" in navigator)) return null;
   const registration = await waitForWebPushWork(navigator.serviceWorker.getRegistration(), signal);
   if (!registration?.pushManager) return null;
@@ -127,7 +157,7 @@ export async function currentMessagePushToken(signal: AbortSignal = AbortSignal.
   return subscription ? encodeWebPushSubscription(subscription.toJSON()) : null;
 }
 export async function messagePushFingerprint(token: string, signal?: AbortSignal): Promise<string> {
-  const endpoint = decodeWebPushSubscription(token)?.endpoint;
+  const endpoint = messagePushTokenKey(token);
   if (!endpoint) throw new Error("Invalid message subscription.");
   const bytes = await waitForWebPushWork(crypto.subtle.digest("SHA-256", new TextEncoder().encode(endpoint)), signal);
   return Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -141,6 +171,10 @@ export async function releaseMessagePush(): Promise<void> {
   const deadline = new Promise<void>((resolve) => { timer = setTimeout(() => { controller.abort(); resolve(); }, 3_000); });
   const work = queueMessagePushOperation(async () => {
     if (controller.signal.aborted) return;
+    if (nativePlatform()) {
+      await Promise.allSettled([flushMessagePushReleases(controller.signal), waitForWebPushWork(clearDeliveredNativeMessagePush(controller.signal), controller.signal)]);
+      return;
+    }
     const registration = await waitForWebPushWork(navigator.serviceWorker?.getRegistration() ?? Promise.resolve(undefined), controller.signal);
     if (controller.signal.aborted) return;
     const barrier = registration?.active && new URL(registration.active.scriptURL).searchParams.get("message-previews") === "1"

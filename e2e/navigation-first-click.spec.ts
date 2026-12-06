@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { stubSocialAuthProviders } from "./helpers/authDoubles";
+import { installAuthDoubles, seedSignedIn, stubSocialAuthProviders } from "./helpers/authDoubles";
 import type { OutResponse } from "@/lib/out/types";
 
 test.use({ serviceWorkers: "block" });
@@ -18,7 +18,13 @@ for (const width of [390, 1440]) {
       const entryLinks = groups.join(", ");
       await page.setViewportSize({ width, height: 900 });
       await page.clock.setFixedTime(new Date("2026-10-27T12:00:00Z"));
-      await stubSocialAuthProviders(page);
+      if (route === "/tonight" || route === "/today") {
+        // Vibes needs a claimed account. The doubles also answer the provider read.
+        await installAuthDoubles(page);
+        await seedSignedIn(page, "A");
+      } else {
+        await stubSocialAuthProviders(page);
+      }
       await page.addInitScript(() => {
         localStorage.setItem("pubmaxx:analytics-consent:v1", "denied");
         sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
@@ -120,8 +126,10 @@ for (const viewport of [
 
     const nav = page.getByRole("navigation", { name: viewport.navigation, exact: true });
     // The live day href confirms that this navigation hydrated before the single click.
-    await expect(nav.locator('a[href="/today"]')).toBeVisible();
-    const plan = nav.getByRole("link", { name: "Plan", exact: true });
+    if (viewport.navigation !== "Primary") await expect(nav.locator('a[href="/today"]')).toBeVisible();
+    const planLabel = viewport.navigation === "Primary" ? "Tonight" : "Plan";
+    const destination = viewport.navigation === "Primary" ? "/tonight" : "/plan";
+    const plan = nav.getByRole("link", { name: planLabel, exact: true });
     await expect(plan).toBeVisible();
     const initialBox = await plan.boundingBox();
     const initialHistoryLength = await page.evaluate(() => history.length);
@@ -129,7 +137,7 @@ for (const viewport of [
     const routeHeld = new Promise<void>((resolve) => { releaseRoute = resolve; });
     let sawRoute!: () => void;
     const routeRequested = new Promise<void>((resolve) => { sawRoute = resolve; });
-    await page.route((url) => url.pathname === "/plan", async (route) => {
+    await page.route((url) => url.pathname === destination, async (route) => {
       if (route.request().headers().rsc !== "1") {
         await route.fallback();
         return;
@@ -144,16 +152,16 @@ for (const viewport of [
       await routeRequested;
       const feedback = plan.getByRole("progressbar", { name: "Opening page" });
       await expect(feedback).toBeVisible({ timeout: 1_000 });
-      await expect(plan).toHaveAccessibleName("Plan");
+      await expect(plan).toHaveAccessibleName(planLabel);
       await expect(page).toHaveURL(/\/u\/you$/);
       await expect.poll(() => plan.boundingBox()).toEqual(initialBox);
     } finally {
       releaseRoute();
     }
 
-    await expect(page).toHaveURL(/\/plan$/);
+    await expect(page).toHaveURL(new RegExp(destination + "$"));
     await expect(nav.getByRole("progressbar", { name: "Opening page" })).toHaveCount(0);
-    await expect(plan).toHaveAccessibleName("Plan");
+    await expect(plan).toHaveAccessibleName(planLabel);
     expect(await page.evaluate(() => history.length)).toBe(initialHistoryLength + 1);
   });
 }

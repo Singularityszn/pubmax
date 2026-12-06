@@ -42,6 +42,13 @@ afterEach(() => {
 });
 
 describe("social connection APIs", () => {
+  it.each([{ body: null }, { body: [] }, { body: "text" }, { body: 1 }, { body: true }])("rejects non-object JSON: $body", async ({ body }) => {
+    authState.userId = "owner-1";
+    const input = new Request("http://localhost/api/social-connections/instagram", {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+    });
+    expect((await connect(input, instagramParams)).status).toBe(400);
+  });
   it("limits the address before reading a connection request", async () => {
     authState.userId = "owner-1";
     const limit = vi.spyOn(pintDrops, "isLimited").mockResolvedValueOnce(true);

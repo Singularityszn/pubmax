@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
   await page.setViewportSize(MOBILE);
 });
 
-test("mobile top-bar search filters suggestions, keeps pins, and clears only the query", async ({
+test("Explore search filters suggestions, keeps pins, and clears only the query", async ({
   page,
 }) => {
   test.setTimeout(90_000);
@@ -54,7 +54,8 @@ test("mobile top-bar search filters suggestions, keeps pins, and clears only the
   await expect(page.getByTestId("map-search-no-results")).toBeVisible();
 
   await expect(page.locator(".citySuggestBanner, .mapToolbarSearchStatus")).toHaveCount(0);
-  await expect(page.locator(".mobileMapChrome > :visible")).toHaveCount(2);
+  await expect(page.locator(".mobileMapChrome > :visible")).toHaveCount(1);
+  await expect(page.locator(".exploreMapDock")).toBeHidden();
 
   const clear = page.getByRole("button", { name: "Clear search" });
   const clearBox = await clear.boundingBox();

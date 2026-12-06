@@ -71,8 +71,7 @@
      paper rather than glow off it. Clears AA on every step of the light
      elevation ladder (5.6:1 on --paper, 4.8:1 on the recessed well), so the
      same token still carries destructive text. Read by the map at
-     documentElement (mapColor.css price buckets, mapKey.css legend swatch);
-     __tests__/mapPinBandContrast.test.ts holds the two tokens apart. */
+     documentElement (mapColor.css price buckets, mapKey.css legend swatch). */
   --brick: #b8323c; /* expensive / destructive (price job, not Plan CTA) */
   --brass: #ff5a5f; /* Plan CTA primary — Candle Coral (legacy name kept) */
   --brass-bright: #ff7a55; /* louder warm hover for Plan hierarchy */
@@ -88,7 +87,7 @@
      under candlelight rather than as a price. Clears AA on every step of the
      light ladder: 5.27:1 on --paper, 5.59:1 on --panel-raised, 4.78:1 on the
      recessed --panel. It is INK: a coral FILL still takes --brass with
-     --color-on-accent over it. __tests__/accentInkContrast.test.ts holds the ratios. */
+     --color-on-accent over it. */
   --brass-ink: #b43b1d;
   --river: #2864d8; /* tube blue / by-water + heritage — Field Guide semantic */
   --river-bright: #29b6f6;
@@ -187,8 +186,7 @@
      of inventing a percentage. The paired SURFACE keeps whatever tint it chose:
      only the ink moves. Each clears 4.5:1 over the worst pair in the tree (a
      20 per cent tint on the recessed panel in light, on the overlay in dark) in
-     both themes, measured in __tests__/accentInkContrast.test.ts, which also
-     sweeps every stylesheet for a hue put back on a tint of itself. They are a
+     both themes. They are a
      SEPARATE ROW from the price-band inks and a badge may not borrow one of
      those, but three of them land within a few units of their band's ink
      because they ARE the same hue deepened the same way: what stops a chain
@@ -219,8 +217,7 @@
      chosen segment say so in ink: a quiet ink tint, an ink edge and the page's
      own ink, never coral. Coral FILL is spent on the one primary action per
      screen and the floating create disc (docs/DESIGN_SYSTEM.md "Coral is
-     spent twice"); a selection painted in it read as a second primary.
-     __tests__/visualDiscipline.test.ts holds the selection rules to these. */
+     spent twice"); a selection painted in it read as a second primary. */
   --state-selected-surface: color-mix(in srgb, var(--ink) 9%, var(--panel-raised));
   --state-selected-border: color-mix(in srgb, var(--ink) 55%, var(--line));
   --state-selected-ink: var(--ink);
@@ -235,8 +232,7 @@
      They are literal and theme-independent by design: the contrast promise is
      made against the PHOTOGRAPH under the scrim, not against the page, so one
      pair is provable where a theme-following pair would be two promises with
-     only one of them proved. __tests__/landingImagery.test.ts spends the
-     arithmetic on the worst pixel a photograph could ever carry. */
+     only one of them proved. */
   --landing-photo-ink: #fbf9f6;
   --landing-photo-ink-soft: #e4dfd8;
 
@@ -280,10 +276,10 @@
   /* — Type scale: a deliberate step system (~1.22 ratio) rather than ad-hoc
        rem values. Existing components keep their own literal sizes (unchanged
        per-component); new work should reach for these.
-       --text-2xs is defined ONCE here (0.68rem). The only redefinitions are the
+       --text-2xs is defined ONCE here (0.75rem). The only redefinitions are the
        scoped html[data-native-shell] and html[data-legacy="1"] a11y bumps
        below — never a second root value. */
-  --text-2xs: 0.68rem;
+  --text-2xs: 0.75rem;
   --text-xs: 0.76rem;
   --text-sm: 0.85rem;
   --text-base: 1rem;
@@ -295,8 +291,7 @@
   /* — Breakpoints: five named widths, and no others (lib/breakpoints.ts,
        docs/DESIGN_SYSTEM.md > Breakpoints). A custom property cannot sit in a
        media query and this build has no @custom-media, so each stylesheet
-       writes the figure; __tests__/breakpoints.test.ts holds every @media
-       width in app/ and components/ to this table.
+       writes the figure from this table.
          phoneSmall  max-width: 360px   / min-width: 361px
          phone       max-width: 640px   / min-width: 641px   (the tab bar)
          tablet      max-width: 900px   / min-width: 901px
@@ -460,11 +455,11 @@
   --z-map-toolbar: 560;      /* mapToolbar, citySwitcher */
   --z-night-card: 640;       /* nightCard fixed sheet — above map chrome, below planning drawer (650) and tab bar (700) */
   --z-nav: 650;              /* planning-open drawer lift */
-  --z-tabbar: 1350;          /* mobile bottom tab bar (above map sheets, below modals) */
+  --z-tabbar: 1350;          /* mobile bottom tab bar. Stacking rules: docs/DESIGN_SYSTEM.md */
   --z-float-action: 1290;    /* floating create action — BELOW the map sheet portal (1300), so an open sheet is never painted over */
-  --z-modal: 1200;           /* siteNav floating rails, full-screen overlays */
+  --z-modal: 1365;           /* full-screen overlays */
   --z-overlay-top: 1300;     /* map onboarding — topmost transient overlay */
-  --z-context-prompt: 1320;  /* contextual push cards, above map sheets and below the primary dock */
+  --z-context-prompt: 1320;  /* contextual prompt layer. Permission cards: docs/DESIGN_SYSTEM.md */
   --z-splash: 1400;          /* aperture splash - pre-paint full-viewport takeover, above everything */
 
   /* — Spill (always-dark) palette: the "spilling right now" / spill-composer
@@ -621,15 +616,6 @@ html:not([data-theme="dark"]) body {
   box-shadow: none;
 }
 
-/* AN AGING PRICE LOOKS AGING, NEVER FRESH (owner decision 16 Oct 2026): the
-   plaque keeps its band, and its edge breaks, the same broken rim an aging pin
-   wears on the map. The line beside it says why (`priceAgeNote`,
-   lib/priceTier.ts), so the shape is never the only thing saying it. */
-.priceBadge.priceBadge--aging {
-  border-style: dashed;
-  border-width: 1.5px;
-}
-
 /* THE ONE CLASS FAMILY a band paints with (`priceBandClass` in
    lib/priceBand.ts). Each class sets the element's own hue and ink, and the
    plaque tint under it, so PriceBadge, a bare figure and the trust pill all
@@ -698,8 +684,7 @@ select {
      styles cannot make one mobile form behave differently from another.
      `!important` is load-bearing: this selector has zero specificity, so a
      single component rule would otherwise win and that one surface would zoom
-     again. Restored after #1049 deleted it; __tests__/iosFormZoomFloor.test.ts
-     is the fence. */
+     again. Restored after #1049 deleted it. */
   font-size: max(16px, 1em) !important;
 }
 
@@ -713,7 +698,7 @@ button {
 }
 
 :where(button, a, input, textarea, select, [tabindex]):focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
 }
@@ -1152,7 +1137,7 @@ h3 {
 }
 
 .featuredCrawl:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
 }
 
@@ -1995,7 +1980,7 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
 }
 
 .mapOnboardingCrawl:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
 }
 
@@ -2418,7 +2403,7 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
   }
 }
 .mapSoftRetryBtn:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
 }
 
@@ -2471,7 +2456,7 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
 }
 
 .mapSearchEmptyAction:focus-visible {
-  outline: 2px solid var(--color-accent-strong);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
 }
 
@@ -2619,7 +2604,7 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
 }
 
 .mapFallbackDisclosureToggle:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
 }
 
@@ -2666,7 +2651,7 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
 }
 
 .mapFallbackRetry:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
 }
 
@@ -3016,7 +3001,7 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
 }
 
 .nearbyBtn:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
 }
 
@@ -3502,7 +3487,7 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
 }
 
 .priceDoor:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
 }
 
@@ -3539,18 +3524,6 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
      line above it, and it would push the first figure away from the second. */
   margin-left: 0;
   font-variant-numeric: tabular-nums;
-}
-
-/* The line and the door share one row where the row can hold both, the way
-   the eyebrow and the plaque share the block's first row: the claim on the
-   left, the thing to do about it on the right. The standing line ("Logged
-   once, needs a second drinker") and the provenance note ("Dataset price
-   from...") both take this seat. Where the row cannot hold both (a 390 phone)
-   the door wraps under the line and keeps the left edge, the thumb side every
-   other action on this sheet starts from. */
-.contributorPrice .communityPriceStanding:has(+ .priceDoor),
-.contributorPrice .communityPriceNote:has(+ .priceDoor) {
-  flex: 1 1 auto;
 }
 
 .contributorPrice .priceDoor,
@@ -3676,7 +3649,7 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
 }
 
 .landlordForm input:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 1px;
   border-color: var(--brass);
 }
@@ -4056,21 +4029,15 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
 .routeStopDirections {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  margin: 2px 0 0 41px;
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
-  border: 1px solid color-mix(in srgb, var(--line) 70%, var(--river) 30%);
-  color: var(--river);
+  gap: var(--space-1);
+  min-block-size: var(--control-height);
+  margin-inline-start: 41px;
+  color: var(--ink);
   font-size: var(--text-xs);
   font-weight: 700;
-  text-decoration: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
   width: fit-content;
-}
-@media (hover: hover) and (pointer: fine) {
-  .routeStopDirections:hover {
-    background: color-mix(in srgb, var(--river) 10%, transparent);
-  }
 }
 
 /* Keyboard route-building path: filtered venue list with Add/Remove controls. */
@@ -4738,10 +4705,10 @@ body:has(.maplibregl-canvas) .analyticsConsentPrompt {
   }
 
   .analyticsConsentPrompt p {
-    /* The smaller step on the near tie (0.72rem sat between 2xs and xs), so
-       the sentence keeps the card one 56px row at 320 wide. */
+    /* The 2xs step is 12px, so three lines must stay inside the 44px row:
+       at 1.2 they are 43.2px and the card stays 56px. */
     font-size: var(--text-2xs);
-    line-height: 1.25;
+    line-height: 1.2;
   }
 
   /* NOTHING here clamps the sentence. A clamp on the card cuts the two buttons
@@ -4787,8 +4754,7 @@ body:has(.maplibregl-canvas) .analyticsConsentPrompt {
 
    NOT the sentence's own size: a consent notice is the one place on the phone
    where the words may not be shrunk to make room for the chrome asking about
-   them, and NOT the copy, whose 64-character bound
-   __tests__/analyticsConsentRow.test.ts holds against this measurement. */
+   them, and NOT the copy, which keeps its 64-character bound. */
 @media (max-width: 360px) {
   .analyticsConsentPrompt {
     gap: 6px;
@@ -4842,7 +4808,7 @@ body:has(.maplibregl-canvas) .analyticsConsentPrompt {
 
 .dropComposer input:focus-visible,
 .dropComposer textarea:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 1px;
   border-color: var(--brass);
 }
@@ -4947,7 +4913,7 @@ body:has(.maplibregl-canvas) .analyticsConsentPrompt {
 }
 
 .composerMsgLink:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
 }
@@ -5010,7 +4976,7 @@ body:has(.maplibregl-canvas) .analyticsConsentPrompt {
 }
 
 .vibeChip:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 1px;
 }
 
@@ -5065,7 +5031,7 @@ body:has(.maplibregl-canvas) .analyticsConsentPrompt {
 }
 
 .logDropBtn:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
 }
 
@@ -5113,7 +5079,7 @@ body:has(.maplibregl-canvas) .analyticsConsentPrompt {
 .bandActiveCard a:focus-visible,
 .venuePickerList button:focus-visible,
 .routeList li > button:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
 }
 
@@ -5381,7 +5347,7 @@ button:disabled {
   }
 
   .mapDrawer.springDrawer.right.open[data-spring-axis="vertical"] {
-    z-index: calc(var(--z-modal) + 1);
+    z-index: calc(var(--z-overlay-top) + 1);
   }
 
   .plannerMapButton {
@@ -5475,14 +5441,9 @@ button:disabled {
     --map-bottom-chip-row: calc(var(--mobile-tab-clearance) + 78px);
   }
 
-  /* The plan-activation bar is a fixed member of the phone's bottom stack and
-     publishes its own height and berth (components/nav/mobileNav.css). This
-     notice used to clear the tab bar alone, so its Retry sat UNDER that bar:
-     measured at 390, the button's own centre point was owned by
-     BUTTON.mobilePlanActivation, and the control the copy tells a reader to tap
-     was not tappable. Read the plan member's published top edge rather than
-     restating a number: it is the bottom card's top while the card is up, and
-     the bare bar's top otherwise. */
+  /* Retry parks above the phone's bottom stack, whose top edge the Explore
+     dock publishes with its Near me column (components/mobile/exploreMapDock.css).
+     Below that edge the dock owns Retry's centre point and swallows the tap. */
   .mapSoftRetry {
     bottom: calc(var(--float-stack-top-plan) + 10px);
   }
@@ -5822,7 +5783,7 @@ html[data-legacy="1"] .storyChaos {
      widens it and adds an offset so keyboard focus never gets lost in the
      bigger type. */
 html[data-legacy="1"] :where(button, a, input, textarea, select, [tabindex]):focus-visible {
-  outline: 3px solid var(--brass);
+  outline: 3px solid var(--brass-ink);
   outline-offset: 3px;
 }
 

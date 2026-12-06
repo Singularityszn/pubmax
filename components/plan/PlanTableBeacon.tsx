@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { venuePriceContributionUrl } from "@/lib/venueMapUrl";
 import type { Route } from "next";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type RefObject } from "react";
 import { createPortal } from "react-dom";
@@ -246,8 +247,9 @@ function TableBeaconMember({ planId, memberToken }: Pick<Props, "planId" | "memb
             </form>
           ) : null}
           <div className="tableBeacon__links">
-            <Link href={`/map?sel=${encodeURIComponent(view.current.venueId)}` as Route}>Meet us at {view.current.venueName}</Link>
-            {view.next ? <Link href={`/map?sel=${encodeURIComponent(view.next.venueId)}` as Route}>Meet us next at {view.next.venueName}</Link> : null}
+            <Link<string> href={`/map?sel=${encodeURIComponent(view.current.venueId)}` as Route}>Meet us at {view.current.venueName}</Link>
+            <Link<string> href={venuePriceContributionUrl(view.current.venueId)}>Log a price here</Link>
+            {view.next ? <Link<string> href={`/map?sel=${encodeURIComponent(view.next.venueId)}` as Route}>Meet us next at {view.next.venueName}</Link> : null}
           </div>
           {fullscreen && beacon ? <FullscreenSign beacon={beacon} pubName={view.current.venueName} onClose={closeSign} returnFocusRef={opener} /> : null}
         </>

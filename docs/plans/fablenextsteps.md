@@ -1,6 +1,6 @@
 # PUBMAXX Fable Next Steps
 
-> **For agentic workers:** Read `AGENTS.md`, every repository `CONTEXT.md`, `docs/VOICE.md`, and this document before work. Use test-driven development for each defect or feature. Use no more than two concurrent agents on the 8 GB development Mac.
+> **For agentic workers:** Read `AGENTS.md`, every repository `CONTEXT.md`, `docs/VOICE.md`, and this document before work. Follow the [test keep rule](../rules/tests-harness-and-fences.md#what-to-keep). Use no more than two concurrent agents on the 8 GB development Mac.
 
 **Goal:** Preserve the PUBMAXX work completed through 24 August 2026 and define one MECE path from the live London MVP to a trusted, repeatable group-night product.
 
@@ -19,7 +19,7 @@
 - A first price report can mark a venue. It cannot colour a pin until a second independent, fresh report corroborates it.
 - Estimates can never become verified prices, Pint Index observations, history, or publisher claims.
 - No account is required to browse, view the Map, inspect a draft Plan, or view a public Open Crew preview.
-- A verified account and adult assertion are required for Social host and join actions.
+- Social host and join actions use the [Social account rules](../rules/lib-identity-accounts-and-sessions.md#everybody-who-joins-is-taken-to-be-an-adult-on-one-recorded-tap).
 - Social is live by default. Set `PUBMAX_SOCIAL_FRIENDS_LAUNCH=0` only for a full emergency rollback; Social then stays in static preview and its reads and writes are unavailable.
 - Do not add LangChain, LangGraph, Langfuse, Sentry, or Depot without evidence that PostHog, Vercel, Supabase, and the existing trace adapter leave a measured gap.
 - Do not add a database table unless a named task requires it and an existing table or event cannot carry the contract safely.
@@ -242,7 +242,7 @@ Production evidence:
 
 Status: **LIVE BY DEFAULT, ROLLBACK-GATED**
 
-- Verified Social access boundary and adult assertion.
+- The [Social account rules](../rules/lib-identity-accounts-and-sessions.md#everybody-who-joins-is-taken-to-be-an-adult-on-one-recorded-tap) govern access.
 - Social Posts, media, privacy, moderation, interactions, reports, and audit tables.
 - Open Crew visibility selection.
 - Open Crew host join-request queue with accept and decline.
@@ -372,7 +372,6 @@ Any new P0 is one of:
 | Out can be empty | Weak answer for “what is on” | Honest empty state | Repair current event supply and venue matching |
 | Price baseline is old | Lower price usefulness | 3 July 2026 baseline | Re-collect prices or keep exact date on every surface |
 | GitHub Actions cannot run | Reduced merge confidence | Jobs fail before logs | Owner repairs billing or runner allocation |
-| One old Social moderation job remains | Queue health not clean | 1 pending job | Resolve or remove through moderator workflow, never direct deletion |
 
 ### 4.3 P2 quality and growth gaps
 

@@ -80,7 +80,7 @@ export const dynamic = "force-static";
 export const revalidate = 3600;
 
 export default async function Home() {
-  const [{ card, archive, rail }, hunt] = await Promise.all([
+  const [{ card, rail }, hunt] = await Promise.all([
     loadLandingHeroData(),
     loadCheapestHunt(),
   ]);
@@ -99,7 +99,6 @@ export default async function Home() {
       <AppEntryRoute />
       <LandingPage
         card={card}
-        archive={archive}
         rail={rail}
         socialFriendsLaunchEnabled={socialFriendsLaunchEnabled}
         huntCities={<LandingHuntCities hunt={hunt} />}

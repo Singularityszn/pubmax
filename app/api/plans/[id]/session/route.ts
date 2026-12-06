@@ -4,6 +4,7 @@ import { isLimited } from "@/lib/pintDrops";
 import { publicApiError } from "@/lib/apiError";
 import { verifyCallerAuth } from "@/lib/authServer";
 import { isPlanId } from "@/lib/plan";
+import { crawlPlanSeatId } from "@/lib/openCrawlInvite.server";
 import {
   claimPlanMembership,
   planAccountRecoveryToken,
@@ -188,7 +189,18 @@ export async function PUT(request: Request, context: Context): Promise<Response>
       { retryable: true },
     );
   }
-  if (!member.identity) {
+  const seat = member.identity
+    ? { ok: true as const, memberId: member.identity.memberId }
+    : await crawlPlanSeatId(id, token);
+  if (!seat.ok) {
+    return publicApiError(
+      "Plan data is temporarily unavailable.",
+      "PLAN_ACCOUNT_CLAIM_UNAVAILABLE",
+      503,
+      { retryable: true },
+    );
+  }
+  if (!seat.memberId) {
     return publicApiError(
       "That Plan session is no longer active.",
       "PLAN_ACCOUNT_CLAIM_FORBIDDEN",
@@ -197,7 +209,7 @@ export async function PUT(request: Request, context: Context): Promise<Response>
   }
   const outcome = await claimPlanMembership(
     id,
-    member.identity.memberId,
+    seat.memberId,
     auth.identity.id,
   );
   if (outcome === "error") {
@@ -220,6 +232,6 @@ export async function PUT(request: Request, context: Context): Promise<Response>
   }
   return jsonNoStore({
     claimed: outcome === "claimed",
-    role: member.identity.role,
+    role: member.identity?.role ?? "guest",
   });
 }

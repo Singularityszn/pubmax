@@ -170,9 +170,7 @@ describe.skipIf(skipReason !== null)("0225 open crawl share card applied to Post
 
   it("rolls back to no function, and the forward file applies again", () => {
     db().applyFile(ROLLBACK);
-    expect(
-      db().sql(`select count(*) from pg_proc where proname='read_social_crew_share_card'`).split("\n").pop(),
-    ).toBe("0");
+    expect(db().sql("select to_regprocedure('public.read_social_crew_share_card(uuid)') is null")).toBe("t");
     db().applyFile(FORWARD);
     expect(shareCard()).toMatchObject({ capacity: 8, memberCount: 2 });
   });

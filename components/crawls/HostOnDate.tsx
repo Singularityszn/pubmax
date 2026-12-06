@@ -95,7 +95,7 @@ export default function HostOnDate({
       if (typeof created?.memberToken === "string") {
         writePlanCapability(planId, { token: created.memberToken, collaborationAuthorized: true, role: "host" });
       }
-      router.push(`/plan/${planId}` as Route);
+      router.push<string>(`/plan/${planId}` as Route);
     } catch {
       setProblem(offlineOrMessage("Couldn't set this night up."));
     } finally {
@@ -108,7 +108,7 @@ export default function HostOnDate({
   const content = viewer.signedOut ? (
     <p className="hostOnDate__line" data-testid="host-on-date-signed-out">
       {HOST_ON_DATE_SIGNED_OUT_LINE}{" "}
-      <Link href={`/login?mode=signin&from=${encodeURIComponent(returnPath)}` as Route}>Sign in</Link>
+      <Link<string> href={`/login?mode=signin&from=${encodeURIComponent(returnPath)}` as Route}>Sign in</Link>
     </p>
   ) : !handle ? (
     <p className="hostOnDate__line">

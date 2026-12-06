@@ -186,13 +186,13 @@ describe("the dry round under the stops", () => {
     expect(host.querySelector("li")?.textContent).toContain("Pint £6.10");
   });
 
-  it("prints the alcohol-free price beside the pint at every stop, each with its source", () => {
+  it("prints the alcohol-free price beside the pint price", () => {
     const rows = [...renderLedger().querySelectorAll("li")].map((row) => row.textContent);
     expect(rows[0]).toBe(
-      "1. The AAlcohol-free £4.90 Lucky Saint · BottleOn record · a.example · read 21 SeptPint £6.10 On record · Pint Prices · read 2 Oct",
+      "1. The AAlcohol-free £4.90 Lucky Saint · BottlePint £6.10",
     );
     expect(rows[1]).toBe(
-      "2. The BAlcohol-free £4.20 Becks Blue · Size not statedOn record · Publisher not recordedPint No listed pint price",
+      "2. The BAlcohol-free £4.20 Becks Blue · Size not statedPint No listed pint price",
     );
     // A pub added by hand that lists none says so, rather than borrowing a figure.
     expect(rows[2]).toBe("3. The CNo listed alcohol-free price for this pub.");

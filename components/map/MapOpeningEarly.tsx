@@ -1,3 +1,4 @@
+import PriceBadge from "@/components/PriceBadge";
 import type { CSSProperties } from "react";
 import { MAP_OPENING_PREVIEW_CAMERA } from "@/lib/mapOpeningPreview";
 import { PHONE_OPENING_OFFSET_Y } from "@/lib/phoneOpeningFrame";
@@ -23,7 +24,6 @@ html[data-map-preview-discs="off"] .mapEarly { display:none !important; }
 .mapEarlyPlane { position:absolute; left:50%; top:calc(50% + var(--offset-y)); width:0; height:0; transform:rotateX(var(--pitch)) rotateZ(calc(-1 * var(--map-preview-bearing, 0deg))); transform-style:preserve-3d; }
 .mapEarlyButton { position:absolute; left:-32px; top:-32px; width:64px; height:64px; padding:0; border:0; border-radius:50%; background:transparent; color:var(--ink); pointer-events:auto; transform:translate3d(var(--x),var(--y),0) rotateZ(var(--map-preview-bearing, 0deg)) rotateX(calc(-1 * var(--pitch))); }
 .mapEarlyFigure { display:grid; place-items:center; width:fit-content; min-width:44px; aspect-ratio:1; margin:auto; padding:4px; border:2px solid; border-radius:50%; background:var(--paper); font-size:12px; font-weight:700; }
-.mapEarlyButton[data-aging="true"] .mapEarlyFigure { border-style:dashed; }
 .mapEarlyButton:focus-visible { outline:3px solid var(--coral); outline-offset:0; }
 .mapEarlyNote { position:absolute; left:12px; top:12px; padding:6px 10px; border-radius:8px; background:var(--paper); color:var(--ink); font-size:12px; }
 .mapEarlyDetail { position:fixed; inset:auto 12px 90px; width:auto; max-width:440px; max-height:65vh; overflow:auto; margin:0 auto; box-sizing:border-box; padding:18px; border:1px solid var(--line); border-radius:14px; background:var(--paper); color:var(--ink); }
@@ -46,7 +46,6 @@ export default function MapOpeningEarly({ venues }: { venues: readonly EarlyVenu
               type="button"
               className="mapEarlyButton"
               data-venue-id={venue.id}
-              data-aging={venue.aging}
               popoverTarget={`early-venue-${index}`}
               aria-label={`${venue.name}, ${venue.figure}. Show price details`}
               style={{ "--x": `${venue.x}px`, "--y": `${venue.y}px` } as CSSProperties}
@@ -59,9 +58,7 @@ export default function MapOpeningEarly({ venues }: { venues: readonly EarlyVenu
       {venues.map((venue, index) => (
         <div key={venue.id} id={`early-venue-${index}`} className="mapEarlyDetail" data-venue-id={venue.id} popover="auto" role="dialog" aria-labelledby={`early-venue-title-${index}`}>
           <h2 id={`early-venue-title-${index}`}>{venue.name}</h2>
-          <p><strong>{venue.figure}</strong> · {venue.drink}</p>
-          <p>Listed by {venue.source} · <time dateTime={venue.date}>{venue.date}</time></p>
-          {venue.aging ? <p>{venue.ageNote}</p> : null}
+          <p><PriceBadge>{venue.figure}</PriceBadge> · {venue.drink}</p>
           <a href={venueMapUrl(venue.id)}>Open full details</a>
         </div>
       ))}

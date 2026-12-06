@@ -1,6 +1,7 @@
 # PRD: Friends-only social launch + uploaded profile pictures
 
-> Status: APPROVED direction (captain, 2026-08-08): three locked decisions below.
+> Status: Implementation record of the approved 2026-08-08 direction.
+> The [product vision](../factory/vision.md) supersedes its product-policy decisions.
 > Executor: Cursor. One PR per work package unless a package notes a split.
 > Sibling PRDs: `PUBPAL_CONNECTIONS_PRD.md`, `UI_UX_FIX_PRD.md`,
 > `SOCIAL_NIGHT_OS_VISION_PRD.md` (next social waves after this launch floor).
@@ -15,15 +16,14 @@ PUBMAXX is a D2C app for everyone, London-first. Instagram and TikTok glue
 people to screens and pull them apart; we exist to put real people in real
 places together - pubs, plans, crews, community. This wave gives the Social
 Loop its two missing pieces: a face (uploaded, scanned, owned) and friends
-(mutuals, formed as a byproduct of planning a night together). Every package
+(mutuals, formed by an explicit Follow from each side). Every package
 serves one test: does this help a real person get out, meet people, and get
 home safe? Trust is the product: honest prices, honest copy, no invented
 anything - and no unscanned face wearing a "moderated" label.
 
 ## Panel verdict
 
-- Builder: the machinery mostly exists. The OpenAI omni-moderation adapter
-  (`lib/socialPostModeration.ts:13`), a complete image-upload chain
+- Builder: the machinery mostly exists. A complete image-upload chain
   (`lib/socialPostMedia.server.ts`, migration 0074), the EXIF stripper
   (`lib/imageSafety.ts`), and the mutual-follow friend primitive
   (`lib/followStore.ts:47`) all ship today. The wave is re-plumbing, not
@@ -52,12 +52,10 @@ is ported to serve the Supabase-identity stack; the Clerk+Yoti beta
 machinery is not enabled. This closes both panel hold keys
 (`social-launch-identity-authority`, `social-stack-choice`).
 
-### D2 - Age assurance: recorded 18+ answer
+### D2 - Social account access
 
-Social requires an 18+ answer. An existing date of birth decides the answer;
-when it is absent, one recorded self-assertion can answer it. The unwired Yoti
-promise on `/terms` and `/privacy` is removed honestly in the same PR that
-opens the gate. Yoti may return later as a stronger assurance tier.
+The original age requirement is superseded by the
+[Social account rules](../rules/lib-identity-accounts-and-sessions.md#everybody-who-joins-is-taken-to-be-an-adult-on-one-recorded-tap).
 
 ### D3 - Friends definition: unify on mutuals
 
@@ -67,9 +65,7 @@ account see nothing personal.
 
 ### Earlier same-day locked context
 
-- Social launches friends-only for eligible signed-in users: a Supabase session,
-  claimed handle, and 18+ answer are required. It is live by default;
-  `PUBMAX_SOCIAL_FRIENDS_LAUNCH=0` is the explicit emergency rollback.
+- The [Social account rules](../rules/lib-identity-accounts-and-sessions.md#everybody-who-joins-is-taken-to-be-an-adult-on-one-recorded-tap) own access and emergency rollback.
 - Profile pictures: user-uploaded, public on profile.
 - Moderation uses owned storage bytes, never hotlinked URLs.
   A report/takedown lane remains available.
@@ -83,15 +79,13 @@ Builder sizing: S/M/L. Sequencing is in its own section below.
 
 ### WP1 - Open the gate: friends-only social for all signed-in users (L)
 
-**Goal:** every signed-in Supabase account with a claimed handle and an 18+
-answer reaches `verified` Social access; the whole surface returns to preview
-only when `PUBMAX_SOCIAL_FRIENDS_LAUNCH=0`.
+**Goal:** use the [Social account rules](../rules/lib-identity-accounts-and-sessions.md#everybody-who-joins-is-taken-to-be-an-adult-on-one-recorded-tap) for protected access and rollback.
 
 **Files to touch:**
 - `lib/socialAccess.ts` - replace the beta+Yoti decision branch
   (`lib/socialAccess.ts:47-75`) with: flag off -> `preview`; no Supabase
   session -> `sign_in_required`; suspended -> `suspended`; no claimed
-  handle or no adult answer -> the honest blocking state; else `verified`.
+  handle -> `onboarding_required`; else `verified`.
 - `lib/socialAccessServer.ts` - fix the module-scope env read at
   `lib/socialAccessServer.ts:205-208` to a call-time read per the
   `lib/opsFreeze.ts:10-12` doctrine (pre-existing defect; fix it
@@ -105,8 +99,7 @@ only when `PUBMAX_SOCIAL_FRIENDS_LAUNCH=0`.
 - `app/page.tsx` + `components/landing/LandingPage.tsx`,
   `app/we-are-out/page.tsx` + `WeAreOutClient.tsx` - the honesty ternaries
   read the new flag.
-- `app/terms/page.tsx` + `app/privacy/page.tsx` - replace the Yoti promise
-  with the self-asserted 18+ posture (D2) in this same PR.
+- `app/terms/page.tsx` + `app/privacy/page.tsx` - describe the current account rules without promising Yoti or an age check.
 - SQL: new migration for the auto-provision RPC (SQL only; see deploy notes).
 
 **New files:** the migration; `lib/socialLaunch.ts` only if the decision
@@ -121,9 +114,8 @@ auto-provision.
 
 **Demo gate:** with `PUBMAX_SOCIAL_FRIENDS_LAUNCH=0`, `/social` shows the
 preview state and every CTA says Open Memories. With the live default, a fresh
-Supabase sign-in + handle claim + 18+ answer lands in `verified` and sees the
-friends-only feed; an under-18 answer is refused honestly; mutual-follow
-visibility is spot-checked with two accounts.
+Supabase sign-in and handle claim reach `verified` without an age answer.
+Check mutual-follow visibility with two accounts.
 
 ### WP2 - Avatar upload pipeline (server) with inline pre-publish moderation (L)
 
@@ -149,10 +141,8 @@ deleted when the account dies.
   512-pixel box. Key `avatars/{profileId}/{generation}/image.jpg`
   with a CHECK-pinned prefix (precedent: migration 0074:27-28). UUID and
   generation keys only, never user-influenced filenames.
-- `lib/profileAvatarModeration.ts` - thin reuse of the
-  `OpenAISocialPostModerationAdapter` call shape, image-only input. Its
-  verdicts are read through the advisory policy in
-  `lib/uploadedImageScan.server.ts`.
+- `lib/profileAvatarModeration.ts` - the [owned-image scan rules](../rules/lib-images-uploads-and-photo-walls.md#the-safety-scan-on-an-owned-image-is-advisory-and-the-moderator-lane-is-the-net)
+  own provider input and advisory verdict handling.
 - `app/api/profiles/[handle]/avatar/route.ts` - `export async function POST`
   multipart + `DELETE`; `gateHandleAction` ownership (Supabase JWT, same
   gate as the existing PATCH); `isLimited` per-actor with
@@ -177,8 +167,7 @@ deletion is invoked on tombstone.
 **Tests:** new `__tests__/profileAvatarRoute.test.ts` (refusal on flagged,
 advisory skip on outage, EXIF strip asserted via `lib/imageSafety` fixtures,
 ownership, rate limit, tombstone deletion); new
-`__tests__/profileAvatarModeration.test.ts` mirroring
-`__tests__/socialPostModeration.test.ts` including the no-identifier
+`__tests__/profileAvatarModeration.test.ts` including the no-identifier
 assertion; re-run `__tests__/profilesRoutePrivacy.test.ts` to confirm no
 new substring leaks. The error-contract sweep enrols the route
 automatically.
@@ -268,25 +257,17 @@ same branch train.
   (`lib/adminAuth.ts:43-56`); GET reported/hidden lanes; POST hide/restore;
   hide flips serving to 404.
 
-**Moderation-outage operator alert (skeptic ADD, in this package):** owned-image
-scans are advisory, so a provider outage is recorded as a scan skip and the
-report/hide lane remains the safety net. The Social-post queue can still strand
-posts `pending` on outage. Add an operator lane: the freshness/notify pattern
-(`lib/freshnessNotify.ts`) or a cron check that reports a growing `pending`
-backlog and repeated moderation failures as their own named finding. An outage
-must never read as "nothing to review".
+**Scan failure policy:** the [owned-image scan rules](../rules/lib-images-uploads-and-photo-walls.md#the-safety-scan-on-an-owned-image-is-advisory-and-the-moderator-lane-is-the-net) and [Social image rules](../rules/lib-images-uploads-and-photo-walls.md#social-image-checks) supersede the original backlog-alert requirement.
 
 **Tests:** new moderation-route test copying
 `__tests__/communityPriceModeration.test.ts` shape (flag queues; only a
 moderator hides; hide reversible; reporter identity never in the moderator
 DTO); extend the `__tests__/legalPages.test.ts:135-145` block with
-profile-picture assertions on both pages; alert-lane unit test (stranded
-`pending` -> reported).
+profile-picture assertions on both pages.
 
 **Demo gate:** reader flags an avatar - nothing changes publicly. Moderator
 hides - initials within a cache window, row survives with provenance.
-Restore works from the hidden lane. Simulated moderation outage - operator
-lane reports it.
+Restore works from the hidden lane. A simulated owned-image scan outage records a scan skip.
 
 ### WP5 - Launch-state verification + demo dress rehearsal (S-M)
 
@@ -309,8 +290,8 @@ default proves the launch path, and `PUBMAX_SOCIAL_FRIENDS_LAUNCH=0` proves
 the rollback preview.
 
 **Demo gate (the captain demo script):** rollback state equals the safe preview.
-Live default = sign in, claim handle, answer the adult check, upload avatar,
-join a plan crew and gain a mutual, friends-only post visible to the mutual
+Live default = sign in, claim handle, upload avatar,
+join a plan crew, follow each other by hand to form a mutual, friends-only post visible to the mutual
 and invisible to a third account, with a flagged upload refused live.
 
 ### WP6 - One friends definition: unify on mutuals (D3) (M) - EARLY
@@ -343,38 +324,31 @@ B's friends-only drops. B follows back; A sees them.
 **Goal:** answer the skeptic's first SEV1. Production has 0 follow edges
 and 2 claimed accounts; a mutual-only feed without a friend-forming step
 demos as an empty room. The minimum viable loop is the one the repo already
-has: plans and invite links. The friend graph is a byproduct of planning a
-night together, not a vanity prerequisite.
+has: plans and invite links. A plan brings people together, and each person
+then chooses whom to follow.
 
 **Scope:**
-1. **Mutual edges from plan-crew join.** When a signed-in, handle-claimed
-   account joins a plan crew, create the mutual follow edges between the
-   joiner and the host (and offer, not force, edges to other members).
-   Consent stays visible: the join surface says plainly that joining
-   connects you with the host. Uses the existing crew membership seams
-   (migration 0075 `social_relationship_between_profiles`, blocked-first)
-   and the public invite fix (#939, migration 0081).
+1. **No follows from plan-crew join.** Joining a plan crew never creates a
+   follow. A follow comes only from the explicit Follow action.
 2. **Handle search.** A minimal find-a-friend surface: search claimed
    handles, open `/u/[handle]`, follow from there. Today the only follow
    affordance is the profile page itself with no way to find it.
 3. **Invite links.** Surface the existing invite-link path in the social
    shell so a user can pull a friend in with one link.
 
-**Files to touch:** crew join path (`lib/socialCrewHttp.ts` and the crew
-routes), `lib/followStore.ts` (edge creation honouring blocks),
-`app/social/SocialPageClient.tsx` (search + invite entry points),
-`app/invite/[token]/page.tsx` consent copy. New search route obeys
+**Files to touch:** `app/social/SocialPageClient.tsx` (search + invite
+entry points).
+New search route obeys
 `isLimited` + `publicApiError`.
 
 **New files:** search API route + component as needed.
 
-**Tests:** crew-join creates the mutual pair exactly once, never across a
-block, never for unclaimed handles; search returns claimed handles only;
+**Tests:** crew-join creates no follow in either direction; search returns claimed handles only;
 rate-limited; error contract sweep passes.
 
 **Demo gate:** a fresh account joins a plan crew via an invite link and
-immediately shares a mutual with the host; the friends feed is no longer
-empty; search finds a handle and follow works from it.
+no follow forms; the guest and the host find each other by handle search and
+each taps Follow; the friends feed is no longer empty.
 
 ## Anti-goals (law, from the skeptic's CUT list + standing contracts)
 
@@ -403,13 +377,9 @@ empty; search finds a handle and follow works from it.
 
 ## Guardrails (law, verbatim into every package)
 
-1. **Privacy/egress:** Strip EXIF (including GPS) with `lib/imageSafety.ts`
-   BEFORE bytes reach storage, and send OpenAI only a short-lived signed
-   image URL - never the handle, profile id, account id, or any user text
-   alongside it (`__tests__/socialPostModeration.test.ts:53-54` is the
-   fence to copy).
+1. **Privacy and egress:** The [image rules](../rules/lib-images-uploads-and-photo-walls.md) own metadata removal and provider input.
 2. **Moderation failure policy:** Social posts follow the
-   [held-content policy](../CRON_PLANE_RUNBOOK.md#failure-posture-never-fake-success).
+   [Social image rules](../rules/lib-images-uploads-and-photo-walls.md#social-image-checks).
    Avatars, covers and wall photos follow the
    [owned-image scan policy](../rules/lib-images-uploads-and-photo-walls.md#the-safety-scan-on-an-owned-image-is-advisory-and-the-moderator-lane-is-the-net).
 3. **Honest copy and honest fallbacks:** During the explicit rollback, no
@@ -417,10 +387,7 @@ empty; search finds a handle and follow works from it.
    fences must keep passing), and a missing or hidden avatar
    always renders the initials fallback - never a broken image, never a
    placeholder that implies the user chose it.
-4. **Age gate:** Social requires a signed-in account, claimed handle, and 18+
-   answer. An existing date of birth decides when present; otherwise one
-   recorded self-assertion can answer the question. The legal pages describe
-   this current policy and do not promise a hosted Yoti check.
+4. **Account access:** The [Social account rules](../rules/lib-identity-accounts-and-sessions.md#everybody-who-joins-is-taken-to-be-an-adult-on-one-recorded-tap) own eligibility. The legal pages must describe that policy.
 
 ## Sequencing
 
@@ -443,10 +410,7 @@ empty; search finds a handle and follow works from it.
 
 - Follow the [migration apply policy](../../supabase/AGENTS.md#traps).
   Never run a migration against production from a work branch.
-- **`OPENAI_API_KEY`:** already listed in `.env.example`; the captain adds
-  it to Vercel env for Social post moderation. Owned-image uploads remain
-  available without a scanner, with one logged scan skip; a real negative
-  verdict still refuses.
+- **`OPENAI_API_KEY`:** see the [deployment environment reference](../DEPLOYMENT.md#environment-variables).
 - **`PUBMAX_SOCIAL_FRIENDS_LAUNCH`:** the launch switch, registered in
   `lib/trustedHandoffFlags.server.ts` with `ownerLane`, `removalCondition`
   and `offBehavior`. Unset, empty, `1`, or `true` keeps Social live; `0`

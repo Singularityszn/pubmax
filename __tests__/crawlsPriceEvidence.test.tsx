@@ -62,7 +62,7 @@ afterEach(async () => {
 });
 
 describe("crawl catalogue price evidence", () => {
-  it("keeps each featured and compact endpoint with its own serving, source and full day", async () => {
+  it("keeps each featured and compact endpoint with its own serving and no attribution", async () => {
     await act(async () => root.render(createElement(CrawlsPageClient, { pack: "quiet-table" })));
     const featured = host.querySelector("#pint-park-view");
     expect(featured?.textContent).toContain("£2.99-£6.65");
@@ -73,11 +73,11 @@ describe("crawl catalogue price evidence", () => {
     expect(endpoints?.children[0]?.textContent).toContain("£2.99");
     expect(endpoints?.children[0]?.textContent).toContain("Kings Arms lager");
     expect(endpoints?.children[0]?.textContent).toContain("Pint");
-    expect(endpoints?.children[0]?.textContent).toContain("Low directory. Source read 2 October 2025.");
+    expect(endpoints?.children[0]?.textContent).not.toContain("Low directory. Source read 2 October 2025.");
     expect(endpoints?.children[0]?.textContent).not.toContain("Equal-price source");
     expect(endpoints?.children[1]?.textContent).toContain("The Counting House lager");
     expect(endpoints?.children[1]?.textContent).toContain("£6.65");
-    expect(endpoints?.children[1]?.textContent).toContain("High menu. Source read 11 September 2025.");
+    expect(endpoints?.children[1]?.textContent).not.toContain("High menu. Source read 11 September 2025.");
     expect(featured?.textContent).not.toContain("£1.00");
     expect(featured?.textContent).not.toContain("£99.00");
   });
@@ -89,8 +89,8 @@ describe("crawl catalogue price evidence", () => {
     expect(soho?.textContent).toContain("£4.20-£5.90");
     expect(soho?.textContent).toContain("2 of 5 stops");
     expect(soho?.textContent).toContain("The Nellie Dean lager");
-    expect(soho?.textContent).toContain("Soho low menu. Source read 3 August 2025.");
-    expect(soho?.textContent).toContain("Soho high menu. Source read 4 July 2025.");
+    expect(soho?.textContent).not.toContain("Soho low menu. Source read 3 August 2025.");
+    expect(soho?.textContent).not.toContain("Soho high menu. Source read 4 July 2025.");
     expect(soho?.querySelector('ul[aria-label="Price range endpoints"]')?.closest("a")).toBeNull();
     expect(new URL(sohoLink!.getAttribute("href")!, "https://pubmaxxing.com").searchParams.get("pubs"))
       .toBe("venue-1ufn31x,venue-1t8siin,venue-xiesdn,venue-phqazo,venue-15i2wst");
@@ -99,7 +99,7 @@ describe("crawl catalogue price evidence", () => {
     expect(leicester?.textContent).toContain("£3.50");
     expect(leicester?.textContent).toContain("Imperial lager");
     expect(leicester?.textContent).toContain("Pint");
-    expect(leicester?.textContent).toContain("Leicester menu. Source read 5 June 2025.");
+    expect(leicester?.textContent).not.toContain("Leicester menu. Source read 5 June 2025.");
     expect(leicester?.textContent).toContain("1 of 5 stops");
     expect(host.querySelector("a a")).toBeNull();
     expect(reads.mock.calls.filter(([url]) => String(url) === "/data/venues_slim.json")).toHaveLength(1);
@@ -115,7 +115,7 @@ describe("crawl catalogue price evidence", () => {
     expect(low?.textContent).not.toContain("lager");
     expect(low?.textContent).not.toContain("Pint ·");
     expect(featured?.textContent).not.toContain("not recorded");
-    expect(low?.textContent).toContain("Low directory. Source read 2 October 2025.");
+    expect(low?.textContent).not.toContain("Low directory. Source read 2 October 2025.");
     expect(featured?.querySelectorAll('ul[aria-label="Price range endpoints"] > li')).toHaveLength(2);
   });
 
@@ -157,7 +157,7 @@ describe("crawl catalogue price evidence", () => {
   });
 
   it.each(["2026-07-04", "2026-07-03T23:15:00Z"])(
-    "shows the selected London day before UTC midnight for %s",
+    "omits attribution around UTC midnight for %s",
     async (day) => {
       vi.useFakeTimers({ toFake: ["Date"] });
       vi.setSystemTime(new Date("2026-07-03T23:30:00Z"));
@@ -166,11 +166,11 @@ describe("crawl catalogue price evidence", () => {
         : { ...row, priceObservedAt: day });
       await act(async () => root.render(createElement(CrawlsPageClient, { pack: "quiet-table" })));
       const featured = host.querySelector("#pint-park-view");
-      expect(featured?.textContent).toContain("Low directory. Source read 4 July 2026.");
-      expect(featured?.textContent).toContain("High menu. Source read 4 July 2026.");
+      expect(featured?.textContent).not.toContain("Low directory. Source read 4 July 2026.");
+      expect(featured?.textContent).not.toContain("High menu. Source read 4 July 2026.");
       const soho = host.querySelector('a[aria-label="Plan the Soho small plates crawl on the map"]')?.closest("li");
-      expect(soho?.textContent).toContain("Soho low menu. Source read 4 July 2026.");
-      expect(soho?.textContent).toContain("Soho high menu. Source read 4 July 2026.");
+      expect(soho?.textContent).not.toContain("Soho low menu. Source read 4 July 2026.");
+      expect(soho?.textContent).not.toContain("Soho high menu. Source read 4 July 2026.");
       expect(host.textContent).not.toContain("Source read date unknown");
     },
   );

@@ -19,8 +19,11 @@ import OutTonightToggle from "@/components/profile/OutTonightToggle";
 import PintPassport from "@/components/profile/PintPassport";
 import ChallengesCard from "@/components/profile/ChallengesCard";
 import PointsCard from "@/components/profile/PointsCard";
+import { usePassportRead } from "@/components/profile/PassportData";
+import { discoveryBadges, type PointsBreakdown } from "@/lib/points";
 import ProfileEditor from "@/components/profile/ProfileEditor";
 import ProfileHeader from "@/components/profile/ProfileHeader";
+import { useProfilePostCount } from "@/components/profile/useProfilePostCount";
 import ProfileSectionNav from "@/components/profile/ProfileSectionNav";
 import SocialLinksEditor from "@/components/profile/SocialLinksEditor";
 import type { PublicSocialLink } from "@/lib/socialConnections";
@@ -45,7 +48,6 @@ import { isLimitedProfileProjection } from "@/lib/profileVisibility";
 import {
   AUTHOR_CRAWL_LIST_DEFAULT_LIMIT,
   AUTHOR_CRAWL_LIST_MAX_LIMIT,
-  ownUnlistedCrawlsLabel,
 } from "@/lib/authorCrawlList";
 import { syncDeviceHandle } from "@/lib/identityClient";
 import { isPubmaxxHandleImpersonationBlock } from "@/lib/pubmaxxIdentity";
@@ -86,6 +88,7 @@ import {
 import { currentMode, modeEnablesLegacy } from "@/lib/viewMode";
 
 import UnclaimedProfile from "../UnclaimedProfile";
+import { ProfileCrawls, ownCrawlsRead, useProfileCrawlCount } from "./ProfileCrawls";
 
 import "./profile.css";
 
@@ -152,14 +155,6 @@ type ProfileGeographyRead = {
   areas: string[];
 };
 
-function profileGeographyForRead(
-  read: ProfileGeographyRead | null,
-  key: string,
-): Pick<ProfileGeographyRead, "drops" | "areas"> {
-  if (read?.key === key) return read;
-  return { drops: [], areas: [] };
-}
-
 const BADGE_EVENT_IDS = BADGE_EVENTS.map((event) => event.id);
 const BADGE_EVENT_OPT_IN_CHANGED = "pubmax-badge-event-opt-ins-changed";
 
@@ -220,11 +215,11 @@ function isEventActive(event: (typeof BADGE_EVENTS)[number], now: string): boole
 const YOU_SENTINEL = "you";
 
 /**
- * The You tab's one sign-in door, in the shape /social and /messages already
+ * The account page's one sign-in door, in the shape /social and /messages already
  * use. `from` returns the reader here once the session lands, so signing in
- * from the account tab does not park them on the front page.
+ * from the account page does not park them on the front page.
  */
-export const YOU_SIGN_IN_HREF = "/login?mode=signin&from=%2Fu%2Fyou";
+const YOU_SIGN_IN_HREF = "/login?mode=signin&from=%2Fu%2Fyou";
 
 export type ProfileSurface =
   | "missing"
@@ -356,14 +351,6 @@ export function profileSocialDataForLaunch(
     : { socialLinks: [], counts: null, following: false, followsViewer: false };
 }
 
-/** What a handle gets you, said once and plainly. Every line is a real feature. */
-const YOU_SIGNED_OUT_PERKS: readonly string[] = [
-  "Save pubs and keep a list of ones to try.",
-  "Log prices under your own name.",
-  "Keep private memories of your nights.",
-  "Get one weekly nudge, if you want it.",
-];
-
 export function YouSignedOutSurface({
   nightMemoriesInvite,
 }: {
@@ -373,17 +360,8 @@ export function YouSignedOutSurface({
     <section className="youIdentityIntro" aria-labelledby="you-title">
       <div className="youIdentityAvatar" aria-hidden="true">PXX</div>
       <div>
-        <p className="profileSectionKicker">You</p>
-        <h1 id="you-title">Claim your @handle.</h1>
-        <p>It&rsquo;s free. With a handle you can:</p>
-        {/* What a handle gets you, in plain words. This page used to explain
-            Wanted, Step Out and Night Memories one panel at a time to someone
-            who had none of them; this list is the whole pitch now. */}
-        <ul className="youIdentityPerks">
-          {YOU_SIGNED_OUT_PERKS.map((perk) => (
-            <li key={perk}>{perk}</li>
-          ))}
-        </ul>
+        <h1 id="you-title">Your profile</h1>
+        <p>Save pubs and share plans with friends.</p>
         {nightMemoriesInvite ? (
           <p className="youMemoriesInvite" role="status">
             Memories need a handle. Claim yours to keep them.
@@ -400,8 +378,8 @@ export function YouSignedOutSurface({
           (`.siteNavBar .authUser:not(.authUserNav)`). This is the door /social and /messages
           already open. */}
       <div className="youIdentityActions">
-        <Link href={YOU_SIGN_IN_HREF} data-primary-action="">Claim your @handle</Link>
-        <Link prefetch={false} href="/pal">Meet your Pub Pal</Link>
+        <Link<string> href={YOU_SIGN_IN_HREF} data-primary-action="">Claim your @handle</Link>
+        <Link prefetch={false} href="/pal">Pub Pal</Link>
       </div>
     </section>
   );
@@ -426,7 +404,6 @@ function useDocumentComplete(): boolean {
   );
 }
 
-/** Social posts sit beside Moments under the same launch gate as /social. */
 function profilePostsVisible(launchEnabled: boolean, signedOut: boolean, handle: string): boolean {
   return launchEnabled && !signedOut && Boolean(handle) && handle !== YOU_SENTINEL;
 }
@@ -451,6 +428,7 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
   const editRequested = useSearchParams().get("edit") === "1";
   const documentComplete = useDocumentComplete();
   const { accountRevision, user, identityResolved, identityUnavailable, retryIdentity, loading: sessionLoading, signOut } = useAuth();
+  const { count: postCount, receiveCount: receivePostCount } = useProfilePostCount(routeHandle);
   const viewerSession = useViewerSession();
   const socialFriendsLaunchEnabled = useSocialFriendsLaunch();
   const storedBadgeEventOptInRaw = useSyncExternalStore(
@@ -470,7 +448,8 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
   const geographyUserId = user?.id ?? "";
   const geographyReadKey = `${accountRevision}:${geographyUserId}:${routeHandle}:${geographyIdentityReady}`;
   const [geographyRead, setGeographyRead] = useState<ProfileGeographyRead | null>(null);
-  const { drops, areas: passportAreas } = profileGeographyForRead(geographyRead, geographyReadKey);
+  const { drops, areas: passportAreas } = geographyRead?.key === geographyReadKey
+    ? geographyRead : { drops: [], areas: [] };
   const [state, setState] = useState<LoadState>("loading");
   const [pintsReadAttempt, setPintsReadAttempt] = useState(0);
   const [profileReadAttempt, setProfileReadAttempt] = useState(0);
@@ -591,10 +570,8 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
   // The owner's own published total — public PLUS unlisted — for the passport's
   // story-posts stat. Only the verified owner is answered, so it stays null for
   // everybody else and the public number stands in.
+  const [ownCrawlsReadKey, setOwnCrawlsReadKey] = useState<string | null>(null);
   const [ownStoryCount, setOwnStoryCount] = useState<number | null>(null);
-  // The unlisted crawls behind the difference between that tally and the public
-  // Crawls figure. They are ROWS, not a second number: an owner who is told they
-  // have two more than the page lists needs a way to reach those two.
   const [ownUnlistedCrawls, setOwnUnlistedCrawls] = useState<
     Array<{ slug: string; title: string; stops: number | null }>
   >([]);
@@ -616,11 +593,14 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
   const publicCrawlsKey = `${routeHandle}:${crawlLimit}`;
   const ownCrawlsKey = `${followKey}:${unlistedLimit}`;
   const publicCrawlsUnavailable = failedPublicCrawls === publicCrawlsKey;
-  const ownCrawlsUnavailable = viewerHandle === routeHandle && failedOwnCrawls === ownCrawlsKey;
+  const ownCrawls = ownCrawlsRead({
+    viewerHandle, routeHandle, followKey,
+    readKey: ownCrawlsReadKey, failed: failedOwnCrawls === ownCrawlsKey, count: ownStoryCount,
+  });
   const [nightMemoriesInvite, setNightMemoriesInvite] = useState(false);
 
   useEffect(() => {
-    if (!geographyIdentityReady) return;
+    if (!geographyIdentityReady || isYouRoute) return;
     const controller = new AbortController();
     const requestRevision = accountRevision;
 
@@ -678,14 +658,14 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
 
     void load();
     return () => controller.abort();
-  }, [accountRevision, geographyIdentityReady, geographyReadKey, geographyUserId, routeHandle, pintsReadAttempt]);
+  }, [accountRevision, geographyIdentityReady, geographyReadKey, geographyUserId, isYouRoute, routeHandle, pintsReadAttempt]);
 
   // A carry of the first-run Been here taps moves this account's lists, so the
   // saved read below asks again when it lands (lib/beenHere.ts).
   const beenHereMoves = useSyncExternalStore(subscribeBeenHere, beenHereRevision, () => 0);
 
   useEffect(() => {
-    if (sessionLoading) return;
+    if (sessionLoading || isYouRoute) return;
     const controller = new AbortController();
     async function loadSaved() {
       const durable = routeHandle
@@ -698,10 +678,10 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
     }
     void loadSaved();
     return () => controller.abort();
-  }, [accountRevision, routeHandle, sessionLoading, beenHereMoves, profileReadAttempt]);
+  }, [accountRevision, isYouRoute, routeHandle, sessionLoading, beenHereMoves, profileReadAttempt]);
 
   useEffect(() => {
-    if (!socialFriendsLaunchEnabled || sessionLoading) return;
+    if (!socialFriendsLaunchEnabled || sessionLoading || isYouRoute) return;
     const controller = new AbortController();
     async function loadFollowedLists() {
       const lists = routeHandle
@@ -713,7 +693,7 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
     }
     void loadFollowedLists();
     return () => controller.abort();
-  }, [accountRevision, routeHandle, sessionLoading, socialFriendsLaunchEnabled, profileReadAttempt]);
+  }, [accountRevision, isYouRoute, routeHandle, sessionLoading, socialFriendsLaunchEnabled, profileReadAttempt]);
 
   useEffect(() => {
     // /u/you is the sentinel (not a real handle) — it has no stories to count, and
@@ -760,6 +740,7 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
     const controller = new AbortController();
     async function loadOwnStoryCount() {
       if (!viewerOwnsThisProfile || routeHandle === YOU_SENTINEL) {
+        setOwnCrawlsReadKey(null);
         setFailedOwnCrawls(null);
         setOwnStoryCount(null);
         setOwnUnlistedCrawls([]);
@@ -782,6 +763,7 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
           }
         | null : null;
       if (controller.signal.aborted) return;
+      setOwnCrawlsReadKey(followKey);
       const own = body?.ownCount;
       setFailedOwnCrawls(body?.status === "unavailable" || typeof own !== "number" || !Array.isArray(body?.unlisted) || typeof body.unlistedTotal !== "number" ? ownCrawlsKey : null);
       setOwnStoryCount(typeof own === "number" && Number.isFinite(own) ? own : null);
@@ -796,7 +778,7 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
     }
     void loadOwnStoryCount();
     return () => controller.abort();
-  }, [routeHandle, unlistedLimit, viewerHandle, ownCrawlsKey, profileReadAttempt]);
+  }, [routeHandle, unlistedLimit, viewerHandle, ownCrawlsKey, followKey, profileReadAttempt]);
 
   // Preserve the hash, such as #night-memories from the landing CTA, so the
   // destination can honour it.
@@ -805,7 +787,7 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
     if (viewerHandle && viewerHandle !== YOU_SENTINEL) {
       const returnTo = accountClaimReturnToFromUrl(window.location.href);
       if (returnTo) {
-        router.replace(returnTo);
+        router.replace<string>(returnTo);
         return;
       }
       const hash = window.location.hash;
@@ -841,7 +823,7 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
   // Fetch the durable profile row + follow counts + whether the viewer follows
   // this handle.
   useEffect(() => {
-    if (!routeHandle) return;
+    if (!routeHandle || isYouRoute) return;
     const controller = new AbortController();
     const requestRevision = accountRevision;
     async function loadProfile() {
@@ -979,6 +961,19 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
   const stats = profileStats(drops as ProfileDrop[]);
   const isOwnProfile = viewerHandle !== "" && viewerHandle === routeHandle;
   const identityReadyForSurface = identityResolved && !viewerSession.unresolved;
+  const { savedPlans, count: profileCrawlCount } = useProfileCrawlCount({
+    viewer: {
+      ready: identityReadyForSurface, signedIn: Boolean(user), ownsProfile: isOwnProfile,
+      handle: viewerHandle, key: followKey,
+    },
+    youRoute: isYouRoute,
+    ownStoryCount: ownCrawls.count,
+    publicStoryCount: storyCount,
+    retry: profileReadAttempt,
+  });
+  const points = usePassportRead<PointsBreakdown>(
+    "points", routeHandle, isOwnProfile && identityReadyForSurface,
+  );
   const isAnonymous = identityReadyForSurface && viewerSession.signedOut;
   // A stranger may only adopt a handle NOBODY owns. The offer used to ride on
   // `isAnonymous` alone, so a signed-out visitor met "Claim this handle" under
@@ -1024,17 +1019,16 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
       : [];
 
   // Pint Passport geography covers the complete visible author history. The
-  // other drop statistics use the bounded timeline and the crawl-story count from
-  // /api/crawls?author= (storyCount above). A durable crawl story IS the posted
-  // crawl AND the story post — both passport inputs draw from the one authored-
-  // story number per buildPassport's semantics. On the anonymous /u/you
-  // first-run route, the passport reads as own and shows the "start yours" CTA.
+  // other drop statistics use the bounded timeline. Crawls is the header's
+  // number: the owner's saved Plans plus their stories, a visitor's public
+  // stories. On the anonymous /u/you first-run route, the passport reads as
+  // own and shows the "start yours" CTA.
   const passport = buildPassport(drops as ProfileDrop[], {
     areas: passportAreas,
-    crawls: storyCount,
+    crawls: profileCrawlCount,
     // Story posts are what this author PUBLISHED, so the owner's own number
     // counts their unlisted crawls too. Everybody else sees the public one.
-    storyPosts: ownCrawlsUnavailable ? null : ownStoryCount ?? storyCount,
+    storyPosts: ownCrawls.unavailable ? null : ownCrawls.count ?? storyCount,
     badgeEvents: buildProfileBadgeEventOptions({
       isOwnPassport: passportIsOwn,
       legacyMode,
@@ -1121,22 +1115,19 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
     return () => window.cancelAnimationFrame(frame);
   }, [isOwnProfile, editRequested]);
 
-  // A stored row changed under an OPEN editor: a photo went up, a cover moved,
-  // one came down. The header repaints from the reply without a refetch and the
-  // editor stays exactly where it is.
-  //
-  // THE DEFECT THIS SPLIT FIXES: this and `handleSaved` were one callback, so
-  // every image write also ran `setEditing(false)`. Choosing a profile photo on
-  // a phone threw the owner out to the read-only profile, and somebody there to
-  // change five things had to re-open the editor after the first.
+  // Apply image changes and keep the editor open.
   function handleProfileChanged(next: PublicProfile) {
-    setStored(next);
+    setStored((current) => current?.id === next.id && current.verifiedContributor && next.visibility === "public"
+      ? { ...next, verifiedContributor: true }
+      : next);
+    points.retry();
   }
 
   // The FORM was saved, which is the end of an editing session: apply the row,
   // return to view mode, and say so.
   function handleSaved(saved: PublicProfile) {
-    setStored(saved);
+    handleProfileChanged(saved);
+    if (saved.visibility !== stored?.visibility) setProfileReadAttempt((attempt) => attempt + 1);
     setEditing(false);
     setSavedNotice(true);
   }
@@ -1325,8 +1316,9 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
           profile={profile}
           stats={stats}
           pintStatsUnavailable
+          sectionLinks={{ timeline: false, crawls: hasCrawlsSection(), memories: false }}
           socialLinks={visibleSocialData.socialLinks}
-          crawls={storyCount}
+          crawls={profileCrawlCount}
           memories={stats.memoriesPosted}
           drops={drops}
           followers={visibleSocialData.counts?.followers}
@@ -1341,6 +1333,7 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
             setPintsReadAttempt((attempt) => attempt + 1);
           }}
         />
+        {crawlsSection()}
       </div>
     );
   }
@@ -1428,7 +1421,11 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
   }
 
   function hasCrawlsSection() {
-    return !youSignedOut && (publicCrawlsUnavailable || ownCrawlsUnavailable || authoredCrawls.length > 0 || ownUnlistedCrawls.length > 0);
+    return !youSignedOut && (
+      savedPlans.unavailable || (savedPlans.total ?? 0) > 0 || savedPlans.offset > 0
+      || publicCrawlsUnavailable || ownCrawls.unavailable || authoredCrawls.length > 0
+      || (ownCrawls.current && ownUnlistedCrawls.length > 0)
+    );
   }
 
   function timelineSection() {
@@ -1458,101 +1455,20 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
     );
   }
 
-  // The destination behind the Crawls tile. It prints only when this handle has
-  // published one, so an empty section never sits under a zero - or when the
-  // owner has an unlisted crawl, which lives nowhere else at all.
   function crawlsSection() {
-    return hasCrawlsSection() ? (
-        <section
-          id="crawl-stories"
-          className="profileDropsSection"
-          aria-labelledby="crawlStoriesHeading"
-        >
-          <h2 id="crawlStoriesHeading" className="profileSectionHeading">
-            Crawls
-          </h2>
-          {publicCrawlsUnavailable ? readFailure("public crawls") : null}
-          {ownCrawlsUnavailable ? readFailure("your unlisted crawls") : null}
-          <ul className="profileCrawlList">
-            {authoredCrawls.map((crawl) => (
-              <li key={crawl.slug} className="profileCrawlRow">
-                <Link href={`/crawls/${encodeURIComponent(crawl.slug)}`}>
-                  {crawl.title}
-                </Link>
-                {typeof crawl.stops === "number" ? (
-                  <span className="profileCrawlStops">
-                    {crawl.stops} {crawl.stops === 1 ? "stop" : "stops"}
-                  </span>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-          {/* The tile counts every public crawl, so a page that
-              shows fewer has to SAY so rather than reading as the
-              whole set. One step widens the page to the ceiling;
-              past that the remainder is named plainly. */}
-          {crawlsHaveMore ? (
-            crawlLimit < AUTHOR_CRAWL_LIST_MAX_LIMIT ? (
-              <button
-                type="button"
-                className="profileCrawlMore"
-                onClick={() => setWidenedCrawlPage(routeHandle)}
-              >
-                Show more crawls
-              </button>
-            ) : typeof storyCount === "number" ? (
-              <p className="profileEmpty">
-                And {storyCount - authoredCrawls.length} more.
-              </p>
-            ) : null
-          ) : null}
-          {/* The owner's own unlisted crawls, and the ONE line that
-              says why their published tally is larger than the
-              public figure above it. A count with no way through
-              would be a dead end wearing a number, so the line
-              opens the rows it counts. Nobody but the verified
-              owner is ever answered with them. */}
-          {ownUnlistedCrawls.length > 0 ? (
-            <details className="profileCrawlUnlisted">
-              <summary>{ownUnlistedCrawlsLabel(ownUnlistedTotal)}</summary>
-              <ul className="profileCrawlList">
-                {ownUnlistedCrawls.map((crawl) => (
-                  <li key={crawl.slug} className="profileCrawlRow">
-                    <Link href={`/crawls/${encodeURIComponent(crawl.slug)}`}>
-                      {crawl.title}
-                    </Link>
-                    {typeof crawl.stops === "number" ? (
-                      <span className="profileCrawlStops">
-                        {crawl.stops} {crawl.stops === 1 ? "stop" : "stops"}
-                      </span>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-              {/* The line above names every unlisted crawl, so a
-                  page holding fewer has to open the rest rather
-                  than leaving the difference unreachable. One step
-                  widens to the ceiling, then the remainder is named
-                  the way the public lane names its own. */}
-              {unlistedHaveMore ? (
-                unlistedLimit < AUTHOR_CRAWL_LIST_MAX_LIMIT ? (
-                  <button
-                    type="button"
-                    className="profileCrawlMore"
-                    onClick={() => setWidenedUnlistedPage(routeHandle)}
-                  >
-                    Show more unlisted crawls
-                  </button>
-                ) : typeof ownUnlistedTotal === "number" ? (
-                  <p className="profileEmpty">
-                    And {ownUnlistedTotal - ownUnlistedCrawls.length} more.
-                  </p>
-                ) : null
-              ) : null}
-            </details>
-          ) : null}
-        </section>
-      ) : null;
+    if (!hasCrawlsSection()) return null;
+    return <ProfileCrawls
+      saved={savedPlans}
+      authored={{
+        rows: authoredCrawls, total: storyCount, hasMore: crawlsHaveMore, unavailable: publicCrawlsUnavailable,
+        widen: crawlLimit < AUTHOR_CRAWL_LIST_MAX_LIMIT ? () => setWidenedCrawlPage(routeHandle) : null,
+      }}
+      unlisted={ownCrawls.current ? {
+        rows: ownUnlistedCrawls, total: ownUnlistedTotal, hasMore: unlistedHaveMore, unavailable: ownCrawls.unavailable,
+        widen: unlistedLimit < AUTHOR_CRAWL_LIST_MAX_LIMIT ? () => setWidenedUnlistedPage(routeHandle) : null,
+      } : null}
+      retry={() => setProfileReadAttempt((attempt) => attempt + 1)}
+    />;
   }
 
   const showProfilePosts = profilePostsVisible(socialFriendsLaunchEnabled, youSignedOut, routeHandle);
@@ -1575,7 +1491,6 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
 
         {timelineSection()}
 
-        {/* Social posts sit beside Moments and use the same launch gate as /social. */}
         {postsSection()}
 
         {crawlsSection()}
@@ -1636,14 +1551,15 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
               handle={routeHandle}
               displayName={profile.displayName}
               data={passport}
+              discovery={points.body ? discoveryBadges(points.body.lines, passportAreas) : []}
               isOwn={passportIsOwn}
               hero
             />
           </div>
         ) : null}
 
-        {isOwnProfile ? <PointsCard handle={routeHandle} /> : null}
-        {isOwnProfile ? <ChallengesCard handle={routeHandle} /> : null}
+        {isOwnProfile ? <PointsCard read={points} /> : null}
+        {isOwnProfile ? <ChallengesCard read={points} /> : null}
 
         {isOwnProfile ? (
           <YourContributionsCard
@@ -1713,12 +1629,15 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
                 stats={stats}
                 sectionLinks={{ timeline: hasTimelineSection(), crawls: hasCrawlsSection(), memories: Boolean(user) && (isOwnProfile || isYouRoute) }}
                 socialLinks={visibleSocialData.socialLinks}
-                crawls={storyCount}
+                crawls={profileCrawlCount}
                 memories={stats.memoriesPosted}
                 drops={drops}
                 followers={visibleSocialData.counts?.followers}
                 following={visibleSocialData.counts?.following}
+                posts={showProfilePosts && projection === "full" ? postCount : undefined}
                 actions={headerActions}
+                verifiedContributor={stored?.handle === routeHandle && stored.visibility === "public" && stored.verifiedContributor}
+                showContributorShare={isOwnProfile && identityReadyForSurface}
               />
               <PassportCover handle={routeHandle} />
             </div>
@@ -1761,7 +1680,7 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
 
   function postsSection() {
     if (!showProfilePosts || !routeHandle) return null;
-    return <ProfilePostsSection authorHandle={routeHandle} isOwn={isOwnProfile} />;
+    return <ProfilePostsSection authorHandle={routeHandle} isOwn={isOwnProfile} onCountChange={receivePostCount} />;
   }
 
   function surfaceBody() {

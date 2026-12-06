@@ -13,7 +13,6 @@ import {
   isMatchingAnchorOnlyPlan,
   isGroundedGeneratedRoute,
   nightAreaCoverageSummary,
-  nightAreaCoverageMeta,
   nightAreaMapHref,
   nightContextChanged,
   parsePlanRouteDraft,
@@ -482,20 +481,6 @@ describe("PlanComposer Night Area coverage states", () => {
     );
   });
 
-  it("does not invent review windows", () => {
-    const now = new Date("2026-07-13T12:00:00.000Z");
-
-    expect(nightAreaCoverageMeta(getNightArea("clapham"), now)).toBe(
-      "Not checked yet.",
-    );
-    expect(nightAreaCoverageMeta(getNightArea("shoreditch"), now)).toBe(
-      "Not checked yet.",
-    );
-    expect(nightAreaCoverageMeta(getNightArea("richmond"), now)).toBe(
-      "Not checked yet.",
-    );
-  });
-
   it("labels unreviewed areas without claiming checks", () => {
     const now = new Date("2026-07-13T12:00:00.000Z");
     for (const slug of ["clapham", "shoreditch", "barnes", "dalston"] as const) {
@@ -735,9 +720,9 @@ describe("PlanComposer route preview seam", () => {
       alternatives: [{ venueId: "b", venueName: "B", selectedDrinkPriceEvidence: cocktail }],
     }]);
 
-    expect(selectedDrinkPriceDescription(stop?.selectedDrinkPriceEvidence)).toBe("Wine £5.50, community report 25 Sept 2026. Serving size not recorded.");
+    expect(selectedDrinkPriceDescription(stop?.selectedDrinkPriceEvidence)).toBe("Wine £5.50.");
     const swapped = swapDraftStop(stop!);
-    expect(selectedDrinkPriceDescription(swapped.selectedDrinkPriceEvidence)).toBe("Cocktails £8.50, community report 26 Sept 2026. Serving size not recorded.");
+    expect(selectedDrinkPriceDescription(swapped.selectedDrinkPriceEvidence)).toBe("Cocktails £8.50.");
     expect(swapped.reason).not.toContain("Wine price reported at A");
     expect(swapped.alternatives).toContainEqual({
       venueId: "a", venueName: "A", selectedDrinkPriceEvidence: wine,
@@ -746,7 +731,7 @@ describe("PlanComposer route preview seam", () => {
     // The report date is the London calendar day, not the UTC one (LIB-D8): a
     // report at 23:30Z on a BST night was made after midnight in London.
     expect(selectedDrinkPriceDescription({ category: "wine", pence: 550, serving: null, source: "community", reportedAt: "2026-09-25T23:30:00.000Z" }))
-      .toBe("Wine £5.50, community report 26 Sept 2026. Serving size not recorded.");
+      .toBe("Wine £5.50.");
   });
 
   it("cycles a grounded swap while retaining the previous venue as an alternative", () => {

@@ -28,6 +28,7 @@ import { defined } from "@/__tests__/helpers/defined";
 const FRONT_DOOR_CEILING_MS = 1500;
 /** The Core Web Vitals good boundary: no route may be worse than good. */
 const GOOD_LCP_MS = 2500;
+const FRONT_DOOR_BUDGET = defined(PERFORMANCE_BUDGETS.routes.find((route) => route.path === "/"));
 
 describe("lcpMs is a budgeted metric", () => {
   it("rides the same list as the levers, so one sweep measures all four", () => {
@@ -101,7 +102,7 @@ describe("lcpMs is a budgeted metric", () => {
   });
 
   it("fails a route that paints past its ceiling", () => {
-    const route = defined(PERFORMANCE_BUDGETS.routes[0]);
+    const route = FRONT_DOOR_BUDGET;
     const measured = new Map<string, RouteMeasurement>([
       [
         route.path,
@@ -118,7 +119,7 @@ describe("lcpMs is a budgeted metric", () => {
   });
 
   it("passes a route that paints exactly on its ceiling", () => {
-    const route = defined(PERFORMANCE_BUDGETS.routes[0]);
+    const route = FRONT_DOOR_BUDGET;
     const measured = new Map<string, RouteMeasurement>([
       [
         route.path,
@@ -194,7 +195,7 @@ describe("/pal is budgeted at all", () => {
 // ceiling comes down because a person decided it should, with the measurement
 // in front of them.
 describe("the ratchet warning", () => {
-  const route = defined(PERFORMANCE_BUDGETS.routes[0]);
+  const route = FRONT_DOOR_BUDGET;
 
   function measurement(over: Partial<RouteMeasurement> = {}): RouteMeasurement {
     return {

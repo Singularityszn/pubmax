@@ -153,6 +153,15 @@ export function computeZonePintIndex(venues: readonly ZonePricedVenue[]): ZonePi
   return { rows, ranked, dearest, cheapest, taxGbp };
 }
 
+/** Whether the price bundle records a pint for this venue, or undefined when no read can tell. */
+export function venueHasRecordedPint(
+  venue: { id: string; hasRecordedPrice?: boolean },
+  index?: Pick<ZonePintIndex, "recordedPintVenueIds"> | null,
+): boolean | undefined {
+  if (venue.hasRecordedPrice === true) return true;
+  return index?.recordedPintVenueIds?.includes(venue.id) ?? venue.hasRecordedPrice;
+}
+
 /** The published fare-zone medians when the page was handed them, else a roll-up of the venues loaded so far. */
 export function publishedOrLoadedZoneIndex(
   published: ZonePintIndex | null | undefined,

@@ -14,7 +14,7 @@ vi.mock("@/lib/messageNotifications.server", async (importOriginal) => ({ ...awa
 vi.mock("@/lib/pintDrops", () => ({ isLimited: async (key: string) => key.startsWith("message-notification-preview-ip:") ? state.ipLimited : state.limited }));
 vi.mock("@/lib/messageNotificationStore", async importOriginal => {
   const actual = await importOriginal<typeof import("@/lib/messageNotificationStore")>();
-  return { ...actual, messageNotificationStore: () => ({ preferences: async () => state.prefs, muted: async () => state.muted, savePreferences, setMuted, presence: async (...args: Parameters<typeof actual.memoryMessageNotificationStore.presence>) => {
+  return { ...actual, messageNotificationStore: () => ({ ...actual.memoryMessageNotificationStore, preferences: async () => state.prefs, muted: async () => state.muted, savePreferences, setMuted, presence: async (...args: Parameters<typeof actual.memoryMessageNotificationStore.presence>) => {
     presence(...args);
     return actual.memoryMessageNotificationStore.presence(...args);
   }, startPresence: actual.memoryMessageNotificationStore.startPresence, release, saveToken, sessionActive: async () => state.activeSession }) };
@@ -39,6 +39,18 @@ describe("message notification ownership", () => {
   });
   it.each([["POST", POST], ["PUT", PUT], ["DELETE", DELETE]] as const)("rejects oversized %s bodies", async (method, handler) => {
     expect((await handler(request({ token: "x".repeat(65536) }, method))).status).toBe(413);
+  });
+  it.each([`ios:${"ab".repeat(32)}`, "android:fcm:registration-token"])("binds and releases a native token without allowing web previews", async (token) => {
+    const subscribe = { action: "subscribe", token, sequence: 1, userId: "stranger" };
+    state.activeSession = false;
+    expect((await POST(request(subscribe))).status).toBe(401);
+    expect(saveToken).not.toHaveBeenCalled();
+    state.activeSession = true;
+    expect((await POST(request(subscribe))).status).toBe(200);
+    expect(saveToken).toHaveBeenCalledWith("owner", token, SESSION, 1);
+    expect((await PUT(request({ token, recipientId: THREAD, conversationId: THREAD, messageId: THREAD }, "PUT"))).status).toBe(400);
+    expect((await DELETE(request({ token, sessionId: SESSION, sequence: 2 }, "DELETE"))).status).toBe(200);
+    expect(release).toHaveBeenCalledWith(token, 2, SESSION);
   });
   it("reserves a durable floor for the exact verified session and applies its presence", async () => {
     const token = encodeWebPushSubscription({ endpoint: "https://web.push.apple.com/route-floor", keys: { p256dh: "public_key_material", auth: "secret_auth_material" } })!;

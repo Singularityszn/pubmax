@@ -1,5 +1,7 @@
+import { openVenueSecondaryActions } from "./helpers/venueActions";
 import { test, expect, type Page } from "@playwright/test";
 import { expectMobileMapShellReady, mobileMapShellControl } from "./helpers/mobileMapShell";
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { openOverviewFold } from "./helpers/overviewFolds";
 import { holdLondonAfternoon } from "./helpers/themeClock";
 
@@ -26,7 +28,7 @@ test.beforeEach(async ({ page }) => {
   await dismissMapFirstRunTour(page);
 });
 
-test("landing / serves, shows hero + Demo disclosure + a direct map link", async ({
+test("landing / serves, shows the hero and a direct map link without uncaught errors", async ({
   page,
 }) => {
   const errors = watchPageErrors(page);
@@ -37,10 +39,8 @@ test("landing / serves, shows hero + Demo disclosure + a direct map link", async
   // Hero headline (stable id in components/landing/LandingPage.tsx). Assert the
   // current product promise rather than retired campaign copy.
   await expect(page.locator("#hero-title")).toContainText(
-    "Plan the night. See the pint prices.",
+    "Find your next pub",
   );
-
-  await expect(page.getByText("Demo labels mark seeded examples.", { exact: false })).toBeVisible();
 
   // Map entry is direct. City choice remains a separate, labelled route.
   const cta = page.getByRole("navigation", { name: "Footer", exact: true })
@@ -108,26 +108,10 @@ test("/feed redirects to Social and renders its reachable boundary state (issue 
 }) => {
   const errors = watchPageErrors(page);
   await dismissMapFirstRunTour(page);
-  await page.route("**/api/social/posts?lane=london**", (route) =>
-    route.fulfill({ json: { posts: [], nextCursor: null } }),
-  );
-  const laneResponse = page.waitForResponse("**/api/social/posts?lane=london**");
   const response = await page.goto("/feed");
   expect(response?.status()).toBe(200);
-
-  // PR #765 (5adfb689) retired /feed's London-tab + Feed-lanes filter group
-  // in favour of the unified Social shell. /feed now redirects to /social.
-  // Default Chromium has no signed-in account. The exact launch copy can move,
-  // but the reachable boundary must remain honest and actionable.
-  await expect(
-    page.getByRole("heading", { name: "Plans, photos and people" }),
-  ).toBeVisible();
-  // The first view offers a crawl before any public posts.
-  await expect(page.getByRole("heading", { name: "Find a crawl to join", exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Explore open crawls", exact: true })).toHaveAttribute("href", "/crawls");
-  await expect(page.getByRole("heading", { name: "Latest pint prices we hold", exact: true })).toBeVisible();
-  await laneResponse;
-  await expect(page.locator(".socialLondonLane")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/social$/);
+  await expect(page.getByRole("heading", { name: "Sign in to use Social", exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -148,6 +132,9 @@ test("/bar-tab/[id] renders the venue Bar Tab for a real venue id (issue #36)", 
 
 test("/discover renders the cheap-pint leaderboard section", async ({ page }) => {
   const errors = watchPageErrors(page);
+  // Discover needs a claimed account.
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
   const response = await page.goto("/discover");
   expect(response?.status()).toBe(200);
   // Stable, app-owned heading (id in app/discover/page.tsx).
@@ -167,7 +154,7 @@ test("/pubs lists scraped pubs with drink card art", async ({ page }) => {
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(
-    page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Tonight", exact: true }),
+    page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Vibes", exact: true }),
   ).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -251,7 +238,7 @@ test("mobile map shell controls stay inside the coordinated chrome at 390px", as
   // The phone map chrome is ONE bar (design judgement 2026-08-01, finding 2.3).
   await expect(page.locator(".mobileMapRail")).toHaveCount(0);
 
-  for (const selector of [".mobileMapTopbar"]) {
+  for (const selector of [".exploreMapDock"]) {
     const control = page.locator(selector);
     await expect(control).toBeVisible();
     const box = await control.evaluate((element) => {
@@ -338,35 +325,41 @@ test("mobile venue sheet (GH #17): opens at the peek snap with the grab handle v
 
   const mobileNav = page.locator(".mobileTabBar").filter({ visible: true });
   const tablist = page.getByRole("tablist", { name: "Venue detail sections" });
-  const goldenThreadPrice = page.locator(".vpsPriceValue").first();
   await expect(mobileNav).toBeVisible();
   await expect(tablist).toBeVisible();
-  await expect(goldenThreadPrice).toHaveText("£5.50");
+  await expect(
+    sheet.getByRole("group", { name: "Arnos Arms, price and actions", exact: true })
+      .getByText("£5.50", { exact: true }),
+  ).toBeVisible();
 
   await closeButton.click({ trial: true });
-  const [navBox, closeBox, tabsBox, horizontalOverflow, goldenThreadPriceStyle] = await Promise.all([
+  const [navBox, closeBox, tabsBox, horizontalOverflow] = await Promise.all([
     mobileNav.boundingBox(),
     closeButton.boundingBox(),
     tablist.boundingBox(),
     page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
-    goldenThreadPrice.evaluate((node) => {
-      const style = window.getComputedStyle(node);
-      return {
-        fontFamily: style.fontFamily,
-        letterSpacing: style.letterSpacing,
-      };
-    }),
   ]);
   expect(navBox).not.toBeNull();
   expect(closeBox).not.toBeNull();
   expect(tabsBox).not.toBeNull();
-  expect(goldenThreadPriceStyle.fontFamily).toContain("Inter");
-  expect(goldenThreadPriceStyle.letterSpacing).not.toBe("normal");
   expect(horizontalOverflow).toBeLessThanOrEqual(1);
   expect(navBox!.x).toBeGreaterThanOrEqual(0);
   expect(navBox!.x + navBox!.width).toBeLessThanOrEqual(390);
   expect(closeBox!.y + closeBox!.height).toBeLessThan(navBox!.y);
   expect(tabsBox!.y + tabsBox!.height).toBeLessThan(navBox!.y);
+
+  const pricesTab = tablist.getByRole("tab", { name: "Prices", exact: true });
+  await pricesTab.click();
+  await expect(pricesTab).toHaveAttribute("aria-selected", "true");
+  const goldenThreadPrice = sheet.locator("#venuePanel-pints .vpsPriceValue").first();
+  await expect(goldenThreadPrice).toBeVisible();
+  await expect(goldenThreadPrice).toHaveText("£5.50");
+  const goldenThreadPriceStyle = await goldenThreadPrice.evaluate((node) => {
+    const style = window.getComputedStyle(node);
+    return { fontFamily: style.fontFamily, letterSpacing: style.letterSpacing };
+  });
+  expect(goldenThreadPriceStyle.fontFamily).toContain("Inter");
+  expect(goldenThreadPriceStyle.letterSpacing).not.toBe("normal");
 
   await closeButton.click();
   await expect(sheet).toHaveCount(0);
@@ -425,22 +418,25 @@ test("mobile venue sheet reaches Train, holds no price action in the strip, and 
   await expect(sheet).toHaveClass(/sheet-half/);
   await expect(stickyActions).toBeInViewport();
 
-  // The strip holds actions, not price doors. #1517 folded its "Add price"
-  // into the Overview's one door (lib/pintTrust.ts, `overviewPriceDoor`), so a
-  // price action here would be the second painted primary that rule removed.
+  // Prices owns the price action while this tab is open. Neither the
+  // secondary strip nor the footer summary may duplicate that action.
   await expect(
     stickyActions.getByRole("button", { name: /price/i }),
   ).toHaveCount(0);
+  await expect(sheetFooter.getByRole("button", { name: /price/i })).toHaveCount(0);
 
-  // The price path is the Overview's ONE door, whichever kind the pub's trust
-  // state names, and there is exactly one of it on the sheet.
+  // Overview offers one price action in the footer. Prices owns its action
+  // within the tab instead, so the footer must not duplicate it there.
   await expect(async () => {
     await overviewTab.click();
     await expect(overviewTab).toHaveAttribute("aria-selected", "true", { timeout: 2_000 });
     await expect(portal.locator("#venuePanel-overview")).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 20_000 });
-  const priceDoor = portal.locator("[data-price-door]");
+  await openVenueSecondaryActions(sheetFooter);
+  const priceDoor = sheetFooter.getByRole("button", { name: "Log a price at Arnos Arms", exact: true });
   await expect(priceDoor).toHaveCount(1);
+  await expect(priceDoor).toBeInViewport();
+  await expect(portal.getByRole("button", { name: /price/i })).toHaveCount(1);
 
   // Anonymous sessions have always been routed to sign-in before the price
   // form (runPriceContributionRequest in lib/priceContributionIntent.ts,

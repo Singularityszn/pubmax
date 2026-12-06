@@ -3,6 +3,8 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { SITE_ORGANIZATION_ID } from "@/lib/siteJsonLd";
 
+import DutyComparisons, { DutyCard, dutyCardCopy, dutyCardKey } from "@/components/census/DutyComparisons";
+import { loadDutyAreas } from "@/lib/dutyComparison.server";
 import SiteNav from "@/components/nav/SiteNav";
 import JsonLd from "@/components/seo/JsonLd";
 import NationalPintBenchmarks from "@/components/pintindex/NationalPintBenchmarks";
@@ -32,7 +34,7 @@ import "./pint-index.css";
 const SITE_URL = "https://pubmaxxing.com";
 const PAGE_TITLE = "London pint prices by borough and fare zone";
 const PAGE_DESCRIPTION =
-  "Compare London’s listed pint prices by fare zone. The borough league uses only prices with a public source and date.";
+  "Compare London pint prices by borough and fare zone.";
 
 // LIVE IS NOT THE SAME AS INDEXED (captain decision D10). This route always
 // serves a validated snapshot, including its valid empty state. The borough, About
@@ -42,7 +44,25 @@ const PAGE_DESCRIPTION =
 // and index a month with nothing behind it. `pintIndexMeetsAdmissionFloor`
 // (lib/pintIndexArchive.ts) is the one rule, read here over the live snapshot, and
 // `follow` stays on so the dated editions - real citations - are still reached.
-export async function generateMetadata(): Promise<Metadata> {
+type PageProps = { searchParams?: Promise<{ duty?: string | string[] }> };
+
+async function sharedDutyPair(key: string | string[]) {
+  const areas = await loadDutyAreas();
+  return areas.flatMap((area) => area.pairs).find((pair) => dutyCardKey(pair) === key);
+}
+
+export async function generateMetadata({ searchParams }: PageProps): Promise<Metadata> {
+  const duty = (await searchParams)?.duty;
+  if (duty !== undefined) {
+    const pair = await sharedDutyPair(duty);
+    if (!pair) return { title: "Comparison unavailable", robots: { index: false } };
+    const { title, description, url } = dutyCardCopy(pair);
+    return {
+      title, description, alternates: { canonical: url }, robots: { index: false, follow: true },
+      openGraph: { title, description, type: "article", url, images: [] },
+      twitter: { card: "summary", title, description, images: [] },
+    };
+  }
   const snapshot = await loadPublicPintIndexSnapshotOrThrow();
   const promoted = pintIndexMeetsAdmissionFloor(snapshot);
   return {
@@ -86,7 +106,7 @@ function datasetJsonLd(snapshot: PintIndexSnapshot, boroughCount: number, pubCou
     isAccessibleForFree: true,
     dateModified: snapshot.generatedAt,
     temporalCoverage: `${snapshot.observationWindow.start}/${snapshot.observationWindow.end}`,
-    measurementTechnique: "Confirmed Pint Drops, official pub or brewery sources, and licensed open datasets with price dates, assigned to London boroughs from map boundaries.",
+    measurementTechnique: "Pint prices assigned to London boroughs from map boundaries.",
     variableMeasured: "Pint price in GBP, grouped by London borough",
     distribution: [{
       "@type": "DataDownload",
@@ -96,13 +116,27 @@ function datasetJsonLd(snapshot: PintIndexSnapshot, boroughCount: number, pubCou
   };
 }
 
-export default async function PintIndexPage() {
-  const [snapshot, zoneIndex, editions, venues, hunt] = await Promise.all([
+export default async function PintIndexPage({ searchParams }: PageProps) {
+  const duty = (await searchParams)?.duty;
+  if (duty !== undefined) {
+    const pair = await sharedDutyPair(duty);
+    return (
+      <main id="main" className="pintIndexPage listingShell">
+        <SiteNav />
+        <PintIndexScreen title={pair ? "February duty comparison" : "Comparison unavailable"}>
+          {pair ? <DutyCard pair={pair} /> : null}
+          <Link className="listingLink" href="/pint-index#duty-comparisons">Back to the Pint Index</Link>
+        </PintIndexScreen>
+      </main>
+    );
+  }
+  const [snapshot, zoneIndex, editions, venues, hunt, dutyAreas] = await Promise.all([
     loadPublicPintIndexSnapshotOrThrow(),
     loadZonePintIndex(),
     loadPintIndexArchive(),
     loadGroupedVenues(),
     loadLondonHuntPints(),
+    loadDutyAreas(),
   ]);
   // The ONE priced-pub count (lib/pricedPubCount.ts), the same read /about makes.
   const pricedPubs = await loadPricedPubCount(venues);
@@ -111,7 +145,6 @@ export default async function PintIndexPage() {
   const summary = indexSummary(rows);
   const jsonLd = datasetJsonLd(snapshot, summary.boroughCount, summary.pubCount);
   const nonce = jsonLd ? (await headers()).get("x-nonce") ?? undefined : undefined;
-  const window = snapshot.observationWindow;
   // The month currently filling, and the day it closes and gets its own dated
   // page. Read at render time on purpose: this is the one live claim on the
   // page, and it must move with the calendar rather than harden into a stale
@@ -125,10 +158,7 @@ export default async function PintIndexPage() {
   const dearestPint = summary.dearestPint;
 
   const ledeZones = zoneLede(zoneIndex);
-  const ledeWindow = window
-    ? `Prices seen: ${formatPintIndexDate(window.start)} to ${formatPintIndexDate(window.end)}.`
-    : null;
-  const lede = [ledeZones, ledeWindow].filter(Boolean).join(" ") || undefined;
+  const lede = ledeZones || undefined;
 
   // London's own figures come first, then the reader's own patch, then the
   // league and its history; the national yardstick follows them, because it is
@@ -155,6 +185,7 @@ export default async function PintIndexPage() {
           </dl>
         ) : null}
 
+        <DutyComparisons areas={dutyAreas} />
         <ListedDrinkCoverage coverage={pricedPubs.coverage} status={pricedPubs.status} />
 
         <section className="pintIndexSection" aria-labelledby="zoneHeading">
@@ -213,12 +244,6 @@ export default async function PintIndexPage() {
         {national.length > 0 ? (
           <section className="pintIndexSection" aria-labelledby="nationalHeading">
             <h2 id="nationalHeading" className="listingSectionTitle">Against the national figures</h2>
-            <p className="listingSectionDek">
-              None of these figures are ours. They are here so the prices on this
-              page have something to sit against, and each one names who counted
-              it, when, and exactly what they counted. A national cask ale is not
-              a London pint.
-            </p>
             <NationalPintBenchmarks rows={national} headingId="nationalHeading" />
           </section>
         ) : null}
@@ -226,24 +251,14 @@ export default async function PintIndexPage() {
         <section className="pintIndexSection" aria-labelledby="editionsHeading">
           <h2 id="editionsHeading" className="listingSectionTitle">Dated editions</h2>
           <p className="listingSectionDek">
-            This page moves as prices land, which is no use to anyone quoting it.
-            So every closed month also gets its own page, frozen the day it goes
-            up. {pintIndexMonthLabel(openMonth)} closes on{" "}
-            {formatPintIndexDate(pintIndexMonthCloseDay(openMonth))} and gets
-            one next. Eligible prices dated before then can enter it.
+            {pintIndexMonthLabel(openMonth)} closes on {formatPintIndexDate(pintIndexMonthCloseDay(openMonth))}.
           </p>
           <PintIndexEditions editions={editions} />
         </section>
 
         <section className="pintIndexSection" aria-labelledby="methodHeading">
-          <h2 id="methodHeading" className="listingSectionTitle">Method and sources</h2>
-          <div className="pintIndexProse">
-            <p>Only prices with a public source and date are published. Older map-only prices stay out.</p>
-            <p><strong>What counts.</strong> Community submissions, a pub or brewery&rsquo;s own published material, and properly licensed open data may enter the public Index only with a public source URL and price date.</p>
-            <p><strong>Boroughs.</strong> We place coordinates inside versioned Greater London boundary shapes. A point outside every shape gets no borough. We never assign it to an arbitrary nearby one.</p>
-            <p><strong>What stays out.</strong> The map may still use an older price baseline. Those rows stay out of this public Index, its CSV and its structured data.</p>
-            <p><strong>Dates.</strong> Price dates come from the source record. We never present build time or file modification time as when a price was seen.</p>
-          </div>
+          <h2 id="methodHeading" className="listingSectionTitle">How the rankings work</h2>
+          <p className="listingSectionDek">Each pub belongs to the London borough that contains its location.</p>
         </section>
 
         <p className="pintIndexFootnote">

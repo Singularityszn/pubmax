@@ -17,6 +17,7 @@ import { deviceAccountOwner, readDeviceAccountSessionRevision } from "@/lib/devi
 import { trackEvent } from "@/lib/analytics";
 import { markPubmaxTiming } from "@/lib/performanceMarks";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
+import { pintDropServingFromSearch, type PintDropServing } from "@/lib/pintDropServing";
 import type { PintDropsState } from "@/components/map/usePintDrops";
 
 type UseVenueDraftArgs = {
@@ -60,6 +61,7 @@ export function useVenueDraft({
 }: UseVenueDraftArgs): boolean {
   const revision = readDeviceAccountSessionRevision();
   const seededDrink = useRef<string | null>(null);
+  const seededServing = useRef<PintDropServing | null>(null);
   const [draftReadyVenueId, setDraftReadyVenueId] = useState<string | null>(null);
   if (draftReadyVenueId !== null && draftReadyVenueId !== venueId) {
     // React adjust-state-during-render pattern: block stale shared composer
@@ -72,14 +74,17 @@ export function useVenueDraft({
   useEffect(() => {
     let active = true;
     async function hydrateVenueDraft() {
-      const draft = (accountId ? takePintDropSignInHandoff(safeLocalStorage(), venueId, new URLSearchParams(window.location.search).get(PINT_DROP_SIGN_IN_RETURN_PARAM)) : null)
+      const params = new URLSearchParams(window.location.search);
+      const draft = (accountId ? takePintDropSignInHandoff(safeLocalStorage(), venueId, params.get(PINT_DROP_SIGN_IN_RETURN_PARAM)) : null)
         ?? readPintDropDraft(safeSessionStorage(), venueId);
       if (!active) return;
       resetComposer();
       const ownedAccount = accountId && deviceAccountOwner(safeLocalStorage()) === accountId ? accountId : null;
-      const lastDrink = draft ? null : readLastLoggedDrink(safeLocalStorage(), ownedAccount);
+      const serving = pintDropServingFromSearch(params, venueId);
+      const lastDrink = draft || serving ? null : readLastLoggedDrink(safeLocalStorage(), ownedAccount);
       seededDrink.current = lastDrink;
-      const seeded = seededPintDropDraftForm(draft?.form ?? null, priceSeed, lastDrink);
+      seededServing.current = draft ? null : serving;
+      const seeded = seededPintDropDraftForm(draft?.form ?? null, priceSeed, lastDrink, serving);
       if (draft) {
         writePintDropDraft(safeSessionStorage(), venueId, draft);
         if (seeded) setDropForm(seeded);
@@ -90,7 +95,7 @@ export function useVenueDraft({
         setDropForm(seeded);
       }
       setDraftReadyVenueId(venueId);
-      if (!draft && !lastDrink && ownedAccount) {
+      if (!draft && !serving && !lastDrink && ownedAccount) {
         const accountRevision = readProviderAccountRevision();
         const expectedDrink = seeded?.drink ?? "";
         void authedActionFetch("/api/pint-drops?ownLatestDrink=1", {}, { requiresIdentity: true })
@@ -122,10 +127,13 @@ export function useVenueDraft({
       vibeTags,
       updatedAt: new Date().toISOString(),
     }, transientVoiceNoteBaseline);
+    const serving = seededServing.current;
+    const unchangedServing = serving && draft.form.drink === serving.drink
+      && draft.form.measure === serving.measure && draft.form.measureLabel === serving.measureLabel;
     const withoutSeed = { ...draft, form: { ...draft.form, drink: "" } };
+    const uneditedSeed = unchangedServing || (seededDrink.current !== null && draft.form.drink === seededDrink.current);
     writePintDropDraft(safeSessionStorage(), venueId,
-      seededDrink.current !== null && draft.form.drink === seededDrink.current && isEmptyPintDropDraft(withoutSeed)
-        ? withoutSeed : draft);
+      uneditedSeed && isEmptyPintDropDraft(withoutSeed) ? withoutSeed : draft);
 
   }, [revision, venueId, draftReadyVenueId, dropForm, transientVoiceNoteBaseline, visibility, vibeTags]);
 

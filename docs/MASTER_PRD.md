@@ -1,6 +1,6 @@
 # PUBMAXX Master Product Requirements Document
 
-**Status:** Canonical product and delivery contract
+**Status:** Delivery contract, subject to the [product vision](factory/vision.md)
 
 **Version:** 1.0
 
@@ -9,7 +9,9 @@
 **Target:** Mobile-web v1 in August 2026, followed by the complete gated programme
 **Vocabulary authority:** [`CONTEXT.md`](../CONTEXT.md)
 
-This document is the sole roadmap for PUBMAXX. Older PRDs remain useful evidence,
+The [product vision](factory/vision.md) owns product direction, launch scope and access policy.
+It takes precedence over this document and its appendices.
+This document records delivery requirements within that direction. Older PRDs remain useful evidence,
 history, or specialist appendices only as classified in the crosswalk below. When
 an older document conflicts with this one, this document wins. `CONTEXT.md`
 continues to own canonical language and domain definitions; accepted ADRs continue
@@ -47,7 +49,7 @@ evidence limitations behind confident copy.
   cyberpunk characters.
 - Pub Pal is optional, account-owned, interruptible, and subordinate to the shared
   factual, recommendation, moderation, and safety engines.
-- There are no streaks or freezes. The [Points definition](../CONTEXT.md) governs points and levels.
+- A private Diary visit streak counts consecutive Monday-to-Sunday weeks with a dated visit. Repeat visits to the same pub count. Visit streaks earn no points and have no freezes. The [Points definition](../CONTEXT.md) governs points and levels.
 - PUBMAXX identity remains canonical. X, Instagram, and TikTok are optional
   integrations, never identity authorities.
 - The [persistence decision](#persistence) governs backend authority and migration scope.
@@ -395,11 +397,9 @@ The full release matrix includes:
 | `grok_prd.md` | Execution rationale | Reasoning behind Firstmate backlog items; not a second queue |
 | `IOS_APP_PRD.md` | Authoritative appendix | iPhone-app build/activation contract; native shell over this PRD's web product |
 | `FIRST_PRINCIPLES_MAP_SOCIAL_PRD.md` | Absorbed | Map/social first-principles framing |
-| `MASTER_FEATURES_ROADMAP_PRD.md` | Superseded | Feature inventory reconciled into waves |
 | `NEXT_WAVE_FEATURES_AND_DESIGN_PRD_2026-07-08.md` | Absorbed | Mobile and provenance principles |
 | `PRD_ALL_DRINKS.md` | Authoritative appendix | Drink-family domain expansion; no taxonomy fork |
 | `PRD_CANONICAL.md` | Superseded | Earlier engineering baseline; this PRD wins |
-| `PRD_CURRENT_STATE_AND_COMPLETION_2026-07-08.md` | Superseded snapshot | Completed-work evidence only |
 | `PRD_CYCLE_TRUST_TONIGHT.md` | Authoritative appendix | Trust/Tonight data governance and shipped work |
 | `PRD_ENDGAME_TRUST_SOCIAL_ROADMAP_2026-07-07.md` | Absorbed | Security/social backlog |
 | `PRD_FOR_FABLE.md` | Authoritative appendix | Visual review evidence and design bar |
@@ -408,28 +408,21 @@ The full release matrix includes:
 | `PRD_MEMORY_TIMELINE_SOCIAL_UX_WAVE_2026-07-09.md` | Absorbed | Timeline, messages, and performance |
 | `PRD_MOBILE_FIRST_NEXT_WAVE_2026-07-08.md` | Absorbed | One-handed mobile journey requirements |
 | `PRD_MOMENT_TO_STORY.md` | Authoritative appendix | Consent and publication journey contract |
-| `PRD_NEXT_FEATURE_WAVE_2026-07-09.md` | Superseded | Remaining items reclassified by current waves |
-| `PRD_NEXT_FEATURE_WAVE_L_2026-07-09.md` | Superseded | Remaining items reclassified by current waves |
 | `PRD_NEXT_WAVE.md` | Absorbed | Salvage and flagship lane evidence |
-| `PRD_NEXT_WAVE_2026-07-07.md` | Superseded | QA findings carried into Wave 1 |
 | `PRD_OUTER_LONDON_COVERAGE.md` | Authoritative appendix | Coverage gates and evidence policy |
 | `PRD_PLACE_DRINK_FOOD_NEXT_WAVE_2026-07-08.md` | Absorbed | Food/place context and admin boundaries |
 | `PRD_PUBMAXX_UNIFIED_PRODUCT_2026-07-15.md` | Absorbed | Current identity, navigation, memory, and Pal contract |
 | `PRD_SEARCH_GROWTH_2026-07-16.md` | Authoritative appendix | SEO/GEO integrity and search roadmap |
 | `PRD_SORT_MY_NIGHT_V1.md` | Authoritative appendix | Keyless wedge and Plan flagship thesis |
 | `PRD_STICKINESS_MEMORY_WAVE_2026-07-08.md` | Absorbed | Memories and return loop, excluding streaks |
-| `PRD_UI_NEXT.md` | Superseded | Design evidence retained; roadmap replaced |
 | `PRD_UK_MULTI_CITY_MAPS_2026-07-09.md` | Absorbed | Nine-city foundation and dossiers |
 | `PRD_WHATS_ON.md` | Authoritative appendix | Shipped data governance; remainder in Tonight wave |
-| `PRD_WORKTREE_COMPLETION_AND_REVIEW_2026-07-07.md` | Superseded snapshot | Historical worktree/review evidence |
 | `PRD_YOU_PUB_PAL_SOCIAL_PROFILE_2026-07-15.md` | Authoritative appendix | Owned profile and Pal implementation seam |
-| `prd/fable-implement-prd.md` | Superseded history | Cycles 1-14 decision log and PR queue; the live programme moved to `UNIVERSAL_DAY0_PRD.md` |
 | `prd/PUBPAL_CONNECTIONS_PRD.md` | Authoritative appendix | PubPal voice, get-home ride handoff, and food-ending connection packages |
-| `prd/SOCIAL_LAUNCH_PRD.md` | Authoritative appendix | Friends-only social launch and uploaded, pre-publish-moderated profile pictures; captain decisions D1-D3 locked |
+| `prd/SOCIAL_LAUNCH_PRD.md` | Implementation record | Social launch history; current photo publication rules live in `rules/lib-images-uploads-and-photo-walls.md` |
 | `prd/SOCIAL_NIGHT_OS_VISION_PRD.md` | Draft vision appendix | Post-launch social Night OS: Wanted + reel paste import, taste personality, friends-only Tonight snaps, Night Stories, kudos; sits on Social Launch floor |
 | `prd/UK_MAP_COVERAGE_AND_SEARCH_PRD.md` | Draft execution appendix | National UK pub search, intent classifier, Wikidata notable pubs, London bar densification roadmap; never merge base into slim |
 | `prd/UI_UX_FIX_PRD.md` | Authoritative appendix | Screenshot-audited UI/UX fix wave with mission preamble; one PR per numbered item |
-| `PUBMAXXING_ULTIMATE_PRD_2026-07-07.md` | Superseded | Vision and personas reconciled here |
 | `SECURITY_AND_RELIABILITY_PRD_2026-07-07.md` | Authoritative appendix | Threat model and control catalogue |
 | `TASTEFUL_EVOLUTION_PRD_2026-07-08.md` | Absorbed | Density, belonging, and interaction taste |
 | `THE_SPILL_FIRST_PRINCIPLES_PRD.md` | Superseded terminology | Social intent retained under Moment/Memory/Story |

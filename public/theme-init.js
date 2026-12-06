@@ -14,115 +14,74 @@
 // ---------------------------------------------------------------------------
 // THE SHELL'S ENTRY DECISION, FIRST, BEFORE ANY OF THE THEME WORK BELOW.
 //
-// New binaries open the static /app-entry document, which runs this script
-// without the React layout or landing assets. Older binaries open the root.
-// The script also stays in the root head to decide those launches before
-// hydration. The earlier React-only rewrite paid two costs on every launch:
-//
-//   1. The first screen of the app is a page the reader never asked for, and
-//      then loses. Its hero photograph, its price card and its rails are all
-//      fetched and rendered for over a second of screen time.
-//   2. Landing then Tonight is TWO routes, and reaching a second route is one
-//      of the answers lib/consentAnswerMoment.ts waits for before it lets the
-//      analytics consent card in. So the shell's own rewrite told the card the
-//      product had answered, and the card arrived on the first screen a new
-//      person ever saw - the exact thing that module exists to prevent.
-//
-// WHY IT LIVES HERE RATHER THAN IN A FILE OF ITS OWN. It shipped as
-// public/native-entry-init.js and every web route paid a request for a script
-// that is a no-op in every browser; the perf gate on PR 1632 measured
-// /discover and /drinks at 57 requests against a budget of 56.
-// public/map-first-paint-init.js is the house answer to a script only one
-// surface needs, loaded by that surface's own page, but this decision has to
-// land before the browser does any work on the document and a page-level script
-// is already too late. The root layout inlines these bytes, so every web route
-// keeps one render-blocking decision without another script request.
-//
-// Native first-run launches open onboarding. Returning launches open the
-// public homepage. The installed PWA launch policy belongs to entryDecision.ts
-// and is unchanged by this native-only script.
-//
-// A missing city or an unfinished step can establish first-run eligibility
-// without duplicating the enabled-city table. At the root, a stored city with
-// no completion mark is left to AppEntryRoute. The static /app-entry document
-// opens the root, where that same React gate validates the stored city.
-// No launch marks first-run complete or changes a stored city.
-//
-// __tests__/nativeShellEntry.test.ts executes these bytes before React loads.
-// ---------------------------------------------------------------------------
+// New native binaries open /app-entry. Older binaries and installed PWAs
+// open the root. Both documents pass the enabled cities on this script tag,
+// so the initial map can use the stored city without loading React first.
+// __tests__/nativeShellEntry.test.ts executes this decision before React loads.
 (function () {
-  var appEntry = window.location.pathname === "/app-entry";
-  var routed = false;
-  try {
-    var capacitor = window.Capacitor;
-    if (
-      !capacitor ||
-      typeof capacitor.isNativePlatform !== "function" ||
-      capacitor.isNativePlatform() !== true
-    ) {
-      return;
-    }
-    // Rule 1 of decideEntry: a deep link is an explicit destination and is
-    // never rewritten. /app-entry is a launch document, not a deep link.
-    if (window.location.pathname !== "/" && !appEntry) return;
+  function readEntryCity(local) {
+    var storedCity = local.getItem("pubmax:preferredCity:v1")?.trim().toLowerCase();
+    if (!storedCity) return null;
+    var enabledCities = window.document?.currentScript?.dataset.entryCities;
+    // A cached document may still use the script tag from a previous release.
+    if (!enabledCities) return undefined;
+    return enabledCities.split(" ").includes(storedCity) ? storedCity : null;
+  }
 
-    // Keep callback inputs for AuthProvider. Match readAuthCallbackAttempt at root.
-    var callbackHash = new URLSearchParams((window.location.hash || "").slice(1));
-    var callbackQuery = new URLSearchParams(window.location.search || "");
-    if (
-      callbackQuery.get("_authCallback") === "1" ||
-      (callbackHash.get("access_token") && callbackHash.get("refresh_token"))
-    ) return;
-
-    var session = window.sessionStorage;
-    var local = window.localStorage;
-    if (!session || !local) return;
-
-    // Rule 3: the cold-start decision has already run this session, so this is
-    // an in-app tap on the wordmark and it stays on the landing page.
-    if (!appEntry && session.getItem("pubmax:entryDecision:consumed:v1") === "1") return;
-
-    // Earlier releases stamped the routed mark when routing STARTED. It means
-    // finished only beside the tour mark those releases wrote on Skip or Plan my
-    // night. Alone it is a journey that started at the first step and resumes.
+  function startNativeFirstRun(local, session, city) {
+    // Older releases used the routed mark when a journey began and the tour
+    // mark when it finished. The routed mark alone still means resume.
     var legacyRouted = local.getItem("pubmax:nativeFirstRun:routed:v1") === "1";
     var tourSeen =
       local.getItem("pubmax-tour-v2-done") === "1" ||
       local.getItem("pubmax-tour-v1-done") === "1";
-    if (local.getItem("pubmax:nativeFirstRun:done:v2") !== "1" && !(legacyRouted && tourSeen)) {
-      var unfinishedStep = local.getItem("pubmax:nativeFirstRun:step:v1");
-      if (unfinishedStep !== null || legacyRouted || local.getItem("pubmax:preferredCity:v1") === null) {
-        // Rule 2. The onboarding route is guarded by a session handoff, so the
-        // same eligibility AppEntryRoute would have issued is issued here. The
-        // unfinished step is durable before navigating. Only an explicit
-        // Skip or Plan my night marks the journey complete.
-        session.setItem("pubmax:nativeFirstRun:handoff:v1", String(Date.now()));
-        if (unfinishedStep === null) local.setItem("pubmax:nativeFirstRun:step:v1", "london");
-        session.setItem("pubmax:entryDecision:consumed:v1", "1");
-        routed = true;
-        window.location.replace("/onboarding");
-        return;
-      }
-      // At the root, AppEntryRoute validates a stored city. The static
-      // document opens the root so the same React gate can decide.
-      if (!appEntry) return;
+    if (local.getItem("pubmax:nativeFirstRun:done:v2") === "1" || (legacyRouted && tourSeen)) return false;
+    var unfinishedStep = local.getItem("pubmax:nativeFirstRun:step:v1");
+    if (unfinishedStep === null && !legacyRouted && city !== null) return false;
+    session.setItem("pubmax:nativeFirstRun:handoff:v1", String(Date.now()));
+    if (unfinishedStep === null) local.setItem("pubmax:nativeFirstRun:step:v1", "london");
+    return true;
+  }
+
+  var pathname = window.location.pathname;
+  var appEntry = pathname === "/app-entry";
+  if (pathname !== "/" && !appEntry) return;
+  var suffix = (window.location.search || "") + (window.location.hash || "");
+  var destination;
+  try {
+    // The root owns explicit links and auth callbacks, including their fragments.
+    if (suffix) return;
+    var capacitor = window.Capacitor;
+    var native = capacitor?.isNativePlatform?.() === true;
+    if (appEntry && !native) return;
+    var standalone = !native && (
+      window.navigator?.standalone === true || window.matchMedia?.("(display-mode: standalone)")?.matches
+    );
+    if (!native && !standalone) {
+      if (window.matchMedia?.("(max-width: 640px)")?.matches) destination = "/map#explore";
+      return;
     }
 
-    // A returning native launch opens Home. Stamp before leaving the static
-    // entry document, so the root pre-paint pass keeps that destination.
-    session.setItem("pubmax:entryDecision:consumed:v1", "1");
-    if (appEntry) {
-      routed = true;
-      window.location.replace("/");
+    var session = window.sessionStorage;
+    var local = window.localStorage;
+    if (!session || !local) return;
+    if (!appEntry && session.getItem("pubmax:entryDecision:consumed:v1") === "1") return;
+
+    var city = readEntryCity(local);
+    if (native && startNativeFirstRun(local, session, city)) {
+      session.setItem("pubmax:entryDecision:consumed:v1", "1");
+      destination = "/onboarding";
+      return;
     }
+    if (city === undefined) return;
+
+    session.removeItem("pubmax:nativeFirstRun:handoff:v1");
+    session.setItem("pubmax:entryDecision:consumed:v1", "1");
+    destination = (city && city !== "london" ? "/map/" + city : "/map") + "#explore";
   } catch {
-    // No bridge, no storage, or a WebView that refuses one of them. The React
-    // path in components/native/AppEntryRoute.tsx is still mounted and still
-    // takes the same decision, one paint later.
+    // The root's React fallback can decide when the bridge or storage fails.
   } finally {
-    // A static document has no React fallback. Let the root decide any launch
-    // this script could not.
-    if (appEntry && !routed) window.location.replace("/");
+    if (destination || appEntry) window.location.replace(destination || "/" + suffix);
   }
 })();
 
@@ -140,8 +99,7 @@
     if (t !== "light" && t !== "dark") {
       // With no choice, London's night (21:30 to 03:59) is dark, then the OS
       // decides. The same rule and the same two numbers as
-      // lib/themePreference.ts (isNightThemeTime); __tests__/themeNight.test.tsx
-      // runs these bytes against it.
+      // lib/themePreference.ts (isNightThemeTime).
       var night = false;
       try {
         var parts = new Intl.DateTimeFormat("en-GB", {
@@ -206,8 +164,8 @@
 // breaking "Explore" and "Tonight" inside the word (design review, 6 Nov 2026),
 // and the consent card, Social head, profile grids and day chips take their
 // large-text layout. The root font is the reader's default, because no
-// stylesheet sets it. 1.3 is LARGE_TEXT_SCALE_FLOOR, held to it by
-// __tests__/webTextScale.test.ts. The shell publishes its own scale.
+// stylesheet sets it. 1.3 is LARGE_TEXT_SCALE_FLOOR. The shell publishes its
+// own scale.
 (function () {
   try {
     var capacitor = window.Capacitor;

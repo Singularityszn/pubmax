@@ -1,9 +1,5 @@
 // @vitest-environment jsdom
 
-// The board reader page (components/board/BoardReader.tsx): proposals render
-// as cards, and only the rows the drinker leaves ticked are written, one each,
-// through the existing community price write with the board photo as the bill.
-
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -12,7 +8,7 @@ const seams = vi.hoisted(() => ({
   native: false,
   pick: vi.fn(),
   boundFetch: vi.fn(),
-  post: vi.fn(),
+
   viewer: { phase: "signed-in", signedIn: true, signedOut: false, unresolved: false },
 }));
 
@@ -30,20 +26,16 @@ vi.mock("@/components/auth/useViewerSession", () => ({
 vi.mock("@/lib/accountBoundFetch", () => ({
   accountBoundFetch: seams.boundFetch,
 }));
-vi.mock("@/lib/communityContributionClient", () => ({
-  postCommunityContribution: seams.post,
-}));
+vi.mock("@/components/auth/authContext", () => ({ useAuth: () => ({ user: { id: "fake-account" } }) }));
 vi.mock("@/lib/nativePlatform", () => ({ isNativeApp: () => seams.native }));
 vi.mock("@/lib/nativeCamera", () => ({ pickNativePhoto: seams.pick }));
 vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => ({ session: null, loading: false }) }));
 vi.mock("@/components/map/VenuePriceThen", () => ({ default: () => null }));
 
 import BoardReader from "@/components/board/BoardReader";
-import LiveBoardReader from "@/app/pubs/[id]/LiveBoardReader";
 import BarTabSection from "@/app/pubs/[id]/BarTabSection";
-import { LedgerLiveProvider, LedgerPriceRecord } from "@/components/ledger/LedgerLive";
-import { ledgerPublishedPrice } from "@/lib/ledgerPublishedPrice";
-import { BOARD_READ_FOOD_LINE, BOARD_READ_KEYLESS_LINE } from "@/lib/boardRead";
+import { LedgerLiveProvider } from "@/components/ledger/LedgerLive";
+import { BOARD_READ_KEYLESS_LINE } from "@/lib/boardRead";
 
 const READ_ANSWER = {
   venueId: "venue-eltcmh",
@@ -91,7 +83,7 @@ beforeEach(() => {
   seams.native = false;
   seams.pick.mockReset();
   seams.boundFetch.mockReset();
-  seams.post.mockReset();
+  vi.stubGlobal("URL", class extends URL { static createObjectURL() { return "blob:fake-menu"; } static revokeObjectURL() {} });
   seams.viewer = { phase: "signed-in", signedIn: true, signedOut: false, unresolved: false };
   container = document.createElement("div");
   document.body.appendChild(container);
@@ -105,22 +97,33 @@ afterEach(() => {
 });
 
 describe("BoardReader", () => {
-  it("shows the reporter and date on both kinds of Bar Tab price", async () => {
-    const tile = { priceGbp: 2.5, measure: "half", drink: "Lager", handle: "a PUBMAXXER", note: "", createdAt: "2026-11-23T12:00:00Z" };
+  it.each(["pint", "half"] as const)("keeps %s Bar Tab prices and authors without price dates", async (measure) => {
+    const tile = { priceGbp: 2.5, measure, drink: "Lager", handle: "a PUBMAXXER", note: "", createdAt: "2026-11-23T12:00:00Z" };
     vi.stubGlobal("fetch", vi.fn(async () => Response.json({
       pintPrice: null, publicPricePresence: "absent", claims: [], entries: [], familyEntries: [],
-      barTab: { tileCount: 2, photoCount: 1, cheapestGbp: null, tiles: [
+      barTab: { tileCount: 4, photoCount: 1, cheapestGbp: null, tiles: [
         { ...tile, id: "photo", kind: "photo", photoUrl: "/photo.jpg" },
         { ...tile, id: "receipt", kind: "receipt", photoUrl: null },
+        { ...tile, id: "menu", kind: "receipt", priceGbp: null, menuPriceCount: 2, photoUrl: null },
+        { ...tile, id: "memory", kind: "receipt", priceGbp: null, photoUrl: null },
       ] },
     })));
     await act(async () => root.render(<LedgerLiveProvider venueId="venue-eltcmh"><BarTabSection venueId="venue-eltcmh" venueName="The Blackfriar" /></LedgerLiveProvider>));
     for (const id of ["photo", "receipt"]) {
-      const text = container.querySelector(`a[href="/p/${id}"]`)?.textContent;
+      const row = container.querySelector(`a[href="/p/${id}"]`);
+      const text = row?.textContent;
       expect(text).toContain("a PUBMAXXER");
-      expect(text).toContain("23 Nov 2026");
-      expect(text).toContain("Half");
+      expect(text).toContain("£2.50");
+      expect(text).not.toContain("23 Nov 2026");
+      expect(text).not.toContain("Price reported");
+      expect(row?.querySelector("time")).toBeNull();
+      if (measure === "half") expect(text).toContain("Half");
     }
+    const menu = container.querySelector('a[href="/p/menu"]');
+    expect(menu?.textContent).toContain("2 drink prices");
+    expect(menu?.textContent).not.toContain("Menu checked");
+    expect(menu?.querySelector("time")).toBeNull();
+    expect(container.querySelector('a[href="/p/memory"] time')?.textContent).toBe("23 Nov 2026");
   });
   it("shows an unavailable tab instead of an empty claim when the live read fails", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("store unavailable")));
@@ -149,90 +152,41 @@ describe("BoardReader", () => {
     expect(container.querySelector("#tab")?.textContent).toContain("No pints on the tab yet");
   });
 
-  it.each(["all", "partial", "gate", "none"] as const)("updates venue sections for a %s confirmation result", async (result) => {
-    let saved = false;
-    seams.boundFetch.mockResolvedValue(new Response(JSON.stringify(READ_ANSWER), { status: 200 }));
-    seams.post.mockImplementation(async () => {
-      if (result === "all" || (result !== "none" && !saved)) {
-        saved = true;
-        return Response.json({ ok: true }, { status: 201 });
-      }
-      return Response.json({ error: "Not saved", ...(result === "gate" ? { status: "sign_in_required" } : {}) }, { status: result === "gate" ? 401 : 500 });
-    });
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({
-      pintPrice: saved ? {
-        dropId: "board-pint", drink: "Guinness", measure: "pint", priceGbp: 6.2,
-        createdAt: "2026-11-23T12:00:00Z", handle: "a PUBMAXXER", state: "logged-once", split: null,
-      } : null,
-      publicPricePresence: saved ? "present" : "absent", claims: [], entries: [], familyEntries: [],
-      barTab: {
-        tileCount: saved ? 1 : 0, photoCount: 0, cheapestGbp: saved ? 6.2 : null,
-        tiles: saved ? [{ id: "board-pint", kind: "receipt", photoUrl: null, priceGbp: 6.2,
-          drink: "Guinness", handle: "a PUBMAXXER", note: "", createdAt: "2026-11-23T12:00:00Z" }] : [],
-      },
-    })));
-    const venue = { id: "venue-eltcmh", cheapestPrice: null, cheapestPint: "", prices: [], sourcedPrice: null };
-    const tab = <BarTabSection venueId={venue.id} venueName="The Blackfriar" />;
-    await act(async () => root.render(
-      <LedgerLiveProvider venueId={venue.id}>
-        <LedgerPriceRecord venue={venue} bundle={{}} publishedPrice={ledgerPublishedPrice(venue, {})} />
-        {tab}
-        <LiveBoardReader venueId={venue.id} venueName="The Blackfriar" />
-      </LedgerLiveProvider>,
-    ));
-    expect(container.textContent).toContain("No pint price is on record yet");
+  it("sends the selected drinks with one photo and refreshes the venue on success", async () => {
+    const reload = vi.fn();
+    seams.boundFetch.mockResolvedValueOnce(Response.json(READ_ANSWER))
+      .mockResolvedValueOnce(Response.json({ error: "Could not save. Try again." }, { status: 503 }))
+      .mockResolvedValueOnce(Response.json({ id: "fake-menu-record", checkedAt: "2026-11-23T12:00:00Z" }, { status: 201 }));
+    await act(async () => root.render(<BoardReader venueId="venue-eltcmh" venueName="Test Pub" onLogged={reload} />));
     await choosePhoto(boardPhoto());
     await click("board-read");
-    await click("board-confirm");
-
-    if (result === "none") {
-      expect(container.textContent).toContain("No pint price is on record yet");
-    } else {
-      expect(container.querySelector('a[href="/p/board-pint"]')).not.toBeNull();
-      expect(container.querySelector(".priceBadge")?.textContent).toBe("£6.20");
-      expect(container.textContent).not.toContain("No pint price is on record yet");
-      expect(container.querySelector('#tab a[href="/p/board-pint"]')?.textContent).toContain("£6.20");
-      expect(container.querySelector("#tab")?.textContent).not.toContain("No pints on the tab yet.");
-    }
-    expect(container.querySelectorAll(".boardReaderDone")).toHaveLength(result === "all" ? 3 : result === "none" ? 0 : 1);
-  });
-
-  it("writes only the confirmed rows, each through the price write with the board photo as its bill", async () => {
-    seams.boundFetch.mockResolvedValue(new Response(JSON.stringify(READ_ANSWER), { status: 200 }));
-    seams.post.mockImplementation(async () => new Response(JSON.stringify({ ok: true }), { status: 201 }));
-    await render();
-    const photo = boardPhoto();
-    await choosePhoto(photo);
-    await click("board-read");
-
-    // The read went to the board reader, never to the price write.
-    expect(seams.boundFetch).toHaveBeenCalledTimes(1);
-    expect(seams.boundFetch.mock.calls[0]?.[1]).toBe("/api/board-reads");
-    expect(seams.post).not.toHaveBeenCalled();
-
     const cards = container.querySelectorAll("[data-testid='board-row']");
     expect(cards).toHaveLength(3);
-    expect(container.textContent).toContain(BOARD_READ_FOOD_LINE);
-
-    // Untick the half.
-    const tick = cards[1]?.querySelector<HTMLInputElement>("input[type='checkbox']");
-    if (!tick) throw new Error("no tick box");
-    await act(async () => {
-      tick.click();
-    });
+    const tick = cards[1]!.querySelector<HTMLInputElement>("input[type=checkbox]")!;
+    await act(async () => tick.click());
     await click("board-confirm");
-
-    expect(seams.post).toHaveBeenCalledTimes(2);
-    const sent = seams.post.mock.calls.map(([, payload, options]) => ({ payload, options }));
-    expect(sent.map(({ payload }) => payload)).toEqual([
-      { venueId: "venue-eltcmh", drinkCategory: "beer", priceGbp: 6.2, measure: "pint" },
-      { venueId: "venue-eltcmh", drinkCategory: "wine", priceGbp: 7.5, measure: "other", measureLabel: "175ml" },
-    ]);
-    for (const { options } of sent) expect(options.receiptPhoto).toBe(photo);
-    expect(container.textContent).toContain("2 prices logged at The Blackfriar");
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain("Try again");
+    expect(reload).not.toHaveBeenCalled();
+    await click("board-confirm");
+    const attempts = seams.boundFetch.mock.calls.slice(1);
+    expect(attempts).toHaveLength(2);
+    for (const [, path, init] of attempts) {
+      expect(path).toBe("/api/price-submit");
+      expect(JSON.parse(init.body.get("rows"))).toEqual([
+        { name: "Guinness", category: "beer", measure: "pint", measureLabel: "", pricePence: 620 },
+        { name: "House red", category: "wine", measure: "other", measureLabel: "175ml", pricePence: 750 },
+      ]);
+      expect(init.body.get("menu_photo").name).toBe("board.jpg");
+      expect(init.body.has("receipt_photo")).toBe(false);
+    }
+    expect(attempts[0]![2].body.get("clientRequestId")).toBe(attempts[1]![2].body.get("clientRequestId"));
+    expect(container.querySelector('a[href="/p/fake-menu-record"]')).not.toBeNull();
+    expect(container.textContent).toContain("Menu checked");
+    expect(container.textContent).not.toContain("23 Nov 2026");
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 
-  it("writes nothing when the drinker unticks every row", async () => {
+  it("keeps the menu unsaved when the drinker unticks every row", async () => {
     seams.boundFetch.mockResolvedValue(new Response(JSON.stringify(READ_ANSWER), { status: 200 }));
     await render();
     await choosePhoto(boardPhoto());
@@ -243,7 +197,7 @@ describe("BoardReader", () => {
       });
     }
     expect(container.querySelector("[data-testid='board-confirm']")).toBeNull();
-    expect(seams.post).not.toHaveBeenCalled();
+    expect(seams.boundFetch.mock.calls.some(([, path]) => path === "/api/price-submit")).toBe(false);
   });
 
   it("says the one keyless line and offers nothing else", async () => {
@@ -280,6 +234,6 @@ describe("BoardReader native picker recovery", () => {
     expect(container.querySelector('[role="alert"]')?.textContent ?? "").toBe(outcome === "cancelled" ? "" : message);
     expect(container.querySelector('[data-testid="board-read"]')).toBeNull();
     expect(seams.boundFetch).not.toHaveBeenCalled();
-    expect(seams.post).not.toHaveBeenCalled();
+    expect(seams.boundFetch.mock.calls.some(([, path]) => path === "/api/price-submit")).toBe(false);
   });
 });

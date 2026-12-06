@@ -10,6 +10,7 @@ import {
   profileImageSlotSpec,
   profileImageStagingKey,
   type ProfileImageSlot,
+  type StoredProfileImageSlot,
 } from "@/lib/profileImageSlots";
 import {
   isSupabaseConfigured,
@@ -29,12 +30,14 @@ import {
 } from "@/lib/uploadedImage.server";
 
 export const PROFILE_IMAGE_MAX_BYTES = UPLOADED_IMAGE_MAX_BYTES;
+export const PROFILE_IMAGE_RATE_LIMIT = 10;
+export const PROFILE_IMAGE_RATE_WINDOW_MS = 60 * 60 * 1000;
 export const PROFILE_IMAGE_SIGNED_TTL_SECONDS = 180;
 
 export type PreparedProfileImage = PreparedImage;
 
 export type UploadedProfileImage = PreparedProfileImage & {
-  slot: ProfileImageSlot;
+  slot: StoredProfileImageSlot;
   profileId: string;
   generation: string;
   stagingKey: string;
@@ -75,12 +78,13 @@ export class ProfileImageError extends Error {
  */
 export async function prepareProfileImage(
   file: File,
-  slot: ProfileImageSlot,
+  slot: StoredProfileImageSlot,
 ): Promise<PreparedProfileImage> {
   const spec = profileImageSlotSpec(slot);
   return prepareUploadedImage(file, {
     outputWidth: spec.outputWidth,
     outputHeight: spec.outputHeight,
+    ...(slot === "group-photo" ? { fit: "cover" as const } : {}),
     noun: spec.noun,
     maxBytes: PROFILE_IMAGE_MAX_BYTES,
     fail: (code, message) => new ProfileImageError(code, message),
@@ -134,7 +138,7 @@ export const supabaseProfileImageStorage: ProfileImageStorage = {
 };
 
 export async function stagePreparedProfileImage(
-  slot: ProfileImageSlot,
+  slot: StoredProfileImageSlot,
   profileId: string,
   prepared: PreparedProfileImage,
   storage: ProfileImageStorage = supabaseProfileImageStorage,
@@ -210,12 +214,6 @@ export async function discardStagedProfileImage(
   await storage.remove([staged.stagingKey]);
 }
 
-export async function signProfileImageObject(
-  objectKey: string,
-  storage: ProfileImageStorage = supabaseProfileImageStorage,
-): Promise<string | null> {
-  return storage.sign(objectKey, PROFILE_IMAGE_SIGNED_TTL_SECONDS);
-}
 
 export type DownloadedProfileImage = DownloadedUploadedImage;
 
@@ -237,8 +235,12 @@ export async function purgeProfileImageObjects(
   storage: ProfileImageStorage = supabaseProfileImageStorage,
   knownKeys: string[] = [],
 ): Promise<string[]> {
+  const evidence = slot === "cover"
+    ? await (await import("@/lib/profileCoverCleanup.server")).detachCoversForPurge(profileId)
+    : [];
   const listed = storage.listImageKeys ? await storage.listImageKeys(slot, profileId) : [];
-  const keys = Array.from(new Set([...knownKeys, ...listed].filter(Boolean)));
+  const retained = new Set(evidence);
+  const keys = Array.from(new Set([...knownKeys, ...listed].filter((key) => Boolean(key) && !retained.has(key))));
   if (keys.length === 0) return [];
   await storage.remove(keys);
   return keys;

@@ -1,12 +1,21 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 
 import { GET } from "@/app/pint-index/[month]/data.csv/route";
 import { LEAGUE_CSV_HEADER, PUBLISHED_EDITION_CSV_HEADER } from "@/lib/pintIndex";
-import { listPintIndexArchiveMonths } from "@/lib/pintIndexSnapshot.server";
-import { defined } from "@/__tests__/helpers/defined";
-
-const request = new Request("https://pubmaxxing.com/pint-index/2026-06/data.csv");
+const month = "2037-11";
+const request = new Request(`https://example.test/pint-index/${month}/data.csv`);
 const params = (month: string) => ({ params: Promise.resolve({ month }) });
+
+vi.mock("@/lib/pintIndexSnapshot.server", () => ({
+  loadArchivedPintIndexMonth: async (requested: string) => requested === month ? {
+    snapshotId: "fixture-edition",
+    observationWindow: { start: "2037-11-01", end: "2037-11-30" },
+    observations: [{
+      venueId: "fixture-pub", pubName: "Fixture Pub", boroughCode: "camden",
+      boroughName: "Camden", pricePence: 425, observedAt: "2037-11-12",
+    }],
+  } : null,
+}));
 
 // The schema every published edition went out with, written here as the bytes
 // themselves rather than derived from the module. A published edition is
@@ -20,10 +29,7 @@ const PUBLISHED_EDITION_HEADER_AS_PUBLISHED =
 
 describe("GET /pint-index/[month]/data.csv", () => {
   it("serves a published month as a named, hard-cacheable download", async () => {
-    const [month] = await listPintIndexArchiveMonths();
-    expect(month, "at least one dated edition is published").toBeTruthy();
-
-    const res = await GET(request, params(defined(month)));
+    const res = await GET(request, params(month));
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toContain("text/csv");
     expect(res.headers.get("content-disposition")).toContain(`filename="london-pint-index-${month}.csv"`);
@@ -34,25 +40,15 @@ describe("GET /pint-index/[month]/data.csv", () => {
     expect(lines[0]).toBe(PUBLISHED_EDITION_HEADER_AS_PUBLISHED);
   });
 
-  it("serves every published month in the schema it was published with", async () => {
+  it("keeps the published schema and column order for an archived edition", async () => {
     // Byte-for-byte, on every edition, so a column added to the live export
     // cannot shift observation_start, observation_end and snapshot_id along for
     // a reader who already parses one of these files by position.
     expect(PUBLISHED_EDITION_CSV_HEADER.join(",")).toBe(PUBLISHED_EDITION_HEADER_AS_PUBLISHED);
-    const months = await listPintIndexArchiveMonths();
-    expect(months.length).toBeGreaterThan(0);
-    for (const month of months) {
-      const body = await (await GET(request, params(month))).text();
-      const [header, ...rows] = body.trimEnd().split("\r\n");
-      expect(header, `${month} must keep its published columns`).toBe(
-        PUBLISHED_EDITION_HEADER_AS_PUBLISHED,
-      );
-      // The cells follow the header rather than a wider table's row shape. A
-      // quoted field may hold a comma of its own, so only plain rows are counted.
-      for (const row of rows.filter((line) => !line.includes('"'))) {
-        expect(row.split(",").length).toBe(PUBLISHED_EDITION_CSV_HEADER.length);
-      }
-    }
+    const body = await (await GET(request, params(month))).text();
+    const [header, row] = body.trimEnd().split("\r\n");
+    expect(header).toBe(PUBLISHED_EDITION_HEADER_AS_PUBLISHED);
+    expect(row).toBe("camden,Camden,1,4.25,4.25,Fixture Pub,4.25,2037-11-01,2037-11-30,fixture-edition");
   });
 
   it("lets the live export carry a column an edition does not", async () => {

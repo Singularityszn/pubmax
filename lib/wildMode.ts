@@ -46,7 +46,7 @@ export function writeWildMode(on: boolean): void {
  * Reads `?wild=1` or `?wild=0` from a query string and stores the answer.
  * Returns the stored state, or null when the query does not mention the switch.
  */
-export function adoptWildModeParam(search: string): boolean | null {
+function adoptWildModeParam(search: string): boolean | null {
   let value: string | null = null;
   try {
     value = new URLSearchParams(search).get(WILD_MODE_PARAM);
@@ -80,7 +80,7 @@ function paramName(piece: string): string {
  * left exactly as written, or null when the query does not mention the switch.
  * "?sel=a&wild=1" gives "?sel=a"; "?wild=1" gives "".
  */
-export function searchWithoutWildModeParam(search: string): string | null {
+function searchWithoutWildModeParam(search: string): string | null {
   const query = search.startsWith("?") ? search.slice(1) : search;
   if (!query) return null;
   const pieces = query.split("&");
@@ -123,13 +123,4 @@ export function subscribeWildMode(onChange: () => void): () => void {
     listeners.delete(onChange);
     if (typeof window !== "undefined") window.removeEventListener("storage", onStorage);
   };
-}
-
-/** True when the reader asked for reduced motion; false on the server. */
-export function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
 }

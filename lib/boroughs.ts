@@ -73,7 +73,7 @@ const CANONICAL_BY_SLUG = new Map(
  * borough is null, never remapped by guesswork. Deliberately NO
  * visibleBoroughs fallback — that field holds neighbourhood labels and junk.
  */
-export function canonicalBorough(venue: Venue): string | null {
+export function canonicalBorough(venue: Pick<Venue, "primaryBorough">): string | null {
   const raw = venue.primaryBorough?.trim();
   if (!raw) return null;
   const stripped = raw.replace(/^(?:royal|london)\s+borough\s+of\s+/i, "");

@@ -8,9 +8,12 @@ import {
   buildRouteLegs,
   type RoutePace,
 } from "@/lib/routeLegs";
+import { upgradeRouteSummary } from "@/lib/planRouteTotalsClient";
+import type { WalkLegDistance } from "@/lib/walkRoute";
 import type { CrawlJourneyLegSummary } from "@/components/map/useCrawlJourneys";
 import { styleLabels, type CrawlMode } from "@/components/map/ControlRail";
 import SaveCrawlStory from "@/components/crawl/SaveCrawlStory";
+import { selectedCrawlPriceEvidence } from "@/lib/crawlPriceEvidence";
 import {
   altStyleStopNoun,
   type AltCrawlStyle,
@@ -32,8 +35,6 @@ import VenuePicker from "@/components/map/route/VenuePicker";
 import { useRoutePois } from "@/components/map/route/useRoutePois";
 import { useCrawlProgress } from "@/components/map/route/useCrawlProgress";
 import "@/components/map/routePanel.css";
-import CuratedWalkPanel from "@/components/map/route/CuratedWalkPanel";
-import type { ZonePintIndex } from "@/lib/zones";
 
 type VenueSignals = Map<
   string,
@@ -56,13 +57,13 @@ type RoutePanelProps = {
   filteredVenues: Venue[];
   builtIds: string[];
   activeVenueId: string | undefined;
-  selectedWalkStopToken?: number;
   venueSignals: VenueSignals;
   crawlBlurb?: string;
   crawlName?: string;
   crawlId?: string;
   curatedCrawls: readonly CuratedCrawl[];
   routeMapped: boolean;
+  walkingLegs?: readonly WalkLegDistance[];
   /**
    * Print the stops straight under the head, ahead of the metrics and the
    * actions. The phone planner sets this while a crawl is being BUILT, so the
@@ -78,12 +79,6 @@ type RoutePanelProps = {
   onToggleStop: (id: string) => void;
   onReverseRoute?: () => void;
   children?: React.ReactNode;
-  controls?: React.ReactNode;
-  foot?: React.ReactNode;
-  titleInSheet?: boolean;
-  onClearWalk?: () => void;
-  /** Zone medians, so a walk's unpriced pub can print its marked estimate. */
-  zoneIndex?: ZonePintIndex | null;
   /** City display name for map-route chrome (defaults to London). */
   cityDisplayName?: string;
   /** Active map city — drives share / log deep-links off London. */
@@ -98,13 +93,7 @@ type RoutePanelProps = {
   journeyTotalMinutes?: number | null;
 };
 
-export default function RoutePanelWithWalk(props: RoutePanelProps) {
-  const crawl = props.curatedCrawls.find((entry) => entry.id === props.crawlId);
-  if (crawl?.walk) return <CuratedWalkPanel crawl={crawl} walk={crawl.walk} venues={props.filteredVenues} venueSignals={props.venueSignals} zoneIndex={props.zoneIndex} mapped={props.routeMapped} onMap={props.onMapRoute} onHide={props.onHideRoute} onSelectStop={props.onSelectVenue} selectedStopId={props.activeVenueId} selectedStopToken={props.selectedWalkStopToken} titleInSheet={props.titleInSheet} onClear={props.onClearWalk} />;
-  return <>{props.controls}<RoutePanel {...props} />{props.foot}</>;
-}
-
-function RoutePanel({
+export default function RoutePanel({
   mode,
   crawlStyle,
   altStyle,
@@ -123,6 +112,7 @@ function RoutePanel({
   crawlId,
   curatedCrawls,
   routeMapped,
+  walkingLegs,
   stopsFirst = false,
   originDistanceKm,
   onMapRoute,
@@ -150,11 +140,12 @@ function RoutePanel({
   const routeHeritageCount = route.filter((venue) => venue.hasStory).length;
   const routeWriterCount = route.filter((venue) => venue.curation.writerPick).length;
 
-  // Walking (or running) legs between stops (story 25) — pure math from
-  // lib/routeLegs, honestly labelled "straight-line" throughout.
   const [pace, setPace] = useState<RoutePace>("walk");
   const paceLabel = pace === "run" ? "Running" : "Walking";
-  const legSummary = useMemo(() => buildRouteLegs(route, pace), [route, pace]);
+  const legSummary = useMemo(() => {
+    const straight = buildRouteLegs(route, pace);
+    return walkingLegs ? upgradeRouteSummary(straight, walkingLegs) : straight;
+  }, [route, pace, walkingLegs]);
 
   // "On the way" POI threading (story 26): garden/market/historic/viewpoint
   // POIs within ~250m of a leg. Loaded independently of the map canvas — a
@@ -249,7 +240,6 @@ function RoutePanel({
 
       <RouteMetrics
         summaryTotal={drinkPresentation || pricedStopCount === 0 ? null : summary.total}
-        summaryDistance={summary.distance}
         legSummary={legSummary}
         pace={pace}
         journeyTotalMinutes={journeyTotalMinutes}
@@ -297,11 +287,15 @@ function RoutePanel({
 
       {route.length >= 2 && !drinkPresentation ? (
         <SaveCrawlStory
-          stops={route.map((venue) => ({
-            venueId: venue.id,
-            name: venue.name,
-            priceGbp: venue.cheapestPrice,
-          }))}
+          stops={route.map((venue) => {
+            const priceGbp = venue.cheapestPrice;
+            return {
+              venueId: venue.id,
+              name: venue.name,
+              priceGbp,
+              priceEvidence: selectedCrawlPriceEvidence(venue, priceGbp),
+            };
+          })}
           defaultTitle={crawlTitle}
         />
       ) : null}

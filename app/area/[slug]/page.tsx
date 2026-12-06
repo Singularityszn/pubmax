@@ -2,10 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 
-import PricedLandingRows, {
-  PricedLandingPublisher,
-  formatPricedLandingCollectedDate,
-} from "@/components/drinks/PricedLandingRows";
+import PricedLandingRows from "@/components/drinks/PricedLandingRows";
 import SiteNav from "@/components/nav/SiteNav";
 import Screen from "@/components/ui/screen";
 import JsonLd from "@/components/seo/JsonLd";
@@ -15,7 +12,6 @@ import { loadDrinkBrandAreaLandings } from "@/lib/drinkBrandAreaLanding.server";
 import { mapAreaHref } from "@/lib/mapAreaArrival";
 import { getNightAreasForCity, type NightArea } from "@/lib/nightAreas";
 import {
-  formatPricedLandingPublisherStatus,
   pricedLandingCountLabel,
 } from "@/lib/pricedLanding";
 import { slugifyVenueName } from "@/lib/venuePermalinkSlug";
@@ -61,12 +57,6 @@ export function generateStaticParams(): Array<{ slug: string }> {
   return [...slugs].map((slug) => ({ slug }));
 }
 
-function sourceReadLabel(observedAt: string | null | undefined): string {
-  return observedAt
-    ? `Source read ${formatPricedLandingCollectedDate(observedAt)}`
-    : "Source read date unknown";
-}
-
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const landing = await loadAreaLanding(slug);
@@ -74,7 +64,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   const firstRow = landing.rows[0];
   const title = `Cheapest pints in ${landing.areaName}`;
-  const description = `${landing.totalPricedVenues} ${landing.areaName} pubs with listed pint prices, from ${formatPrice(firstRow.priceGbp)}. ${sourceReadLabel(firstRow.observedAt)}. ${formatPricedLandingPublisherStatus(firstRow.publisher)}.`;
+  const description = `${landing.totalPricedVenues} ${landing.areaName} pubs with listed pint prices, from ${formatPrice(firstRow.priceGbp)}.`;
   const canonical = areaLandingRoute(landing.areaSlug);
   return {
     title,
@@ -95,6 +85,7 @@ export default async function AreaPage({ params }: PageProps) {
     // the last good copy; a redirect would be cached for the whole ISR window.
     if ((await loadAreaLandings()).length === 0) throw new Error("venue dataset unavailable");
     const canonical = await loadAreaLanding(area.slug);
+    // eslint-disable-next-line no-restricted-syntax -- a literal dynamic route needs RouteType inference
     permanentRedirect(canonical ? areaLandingRoute(area.slug) : mapAreaHref(area));
   }
 
@@ -114,19 +105,13 @@ export default async function AreaPage({ params }: PageProps) {
         answer={<>
           <p className="drinkBrandDirectory__from">
             <strong>From {formatPrice(firstRow.priceGbp)}</strong>
-            <PricedLandingPublisher className="drinkBrandDirectory__fromPublisher" row={firstRow} variant="hero" />
-            <span className="drinkBrandDirectory__fromPublisher">{sourceReadLabel(firstRow.observedAt)}</span>
+
           </p>
           <p className="drinkBrandDirectory__summary">
             {landing.totalPricedVenues} pubs with listed pint prices.
-            {landing.collectedAt &&
-            formatPricedLandingCollectedDate(landing.collectedAt) !==
-              (firstRow.observedAt ? formatPricedLandingCollectedDate(firstRow.observedAt) : null)
-              ? ` Oldest source read shown here: ${formatPricedLandingCollectedDate(landing.collectedAt)}.`
-              : null}
           </p>
         </>}
-        primary={<Link prefetch={false} href={mapAreaHref(area)}>Open {landing.areaName} on the map</Link>}
+        primary={<Link<string> prefetch={false} href={mapAreaHref(area)}>Open {landing.areaName} on the map</Link>}
       >
         <section className="drinkBrandDirectory__prices" aria-labelledby="area-price-heading">
           <div className="drinkBrandDirectory__sectionHead">

@@ -70,6 +70,19 @@ function button(text: string): HTMLButtonElement {
   return match;
 }
 
+it("shows the mapped walk's distance and time when the planner reopens", async () => {
+  const routeProps = {
+    route: [duke, dove],
+    routeMapped: true,
+    walkingLegs: [{ fromIndex: 0, toIndex: 1, distanceKm: 1.2, source: "ors" as const }],
+  };
+  await render(routeProps);
+  expect(container.querySelector(".routePaceTotal")?.textContent).toBe("15 min walk total · 1.2 km, walking route");
+  expect(container.querySelector(".routeLeg")?.textContent).toContain("15 min walk · 1.2 km, walking route");
+  expect(container.querySelector(".routeMapPrompt")?.textContent).toContain("1.2 km");
+  expect(container.querySelector(".routeMetrics")?.textContent).toContain("1.2 km");
+});
+
 describe("planner city catalogue", () => {
   it.each(["london", "manchester"] as const)("keeps completion actions open when the %s catalogue arrives late", async (cityId) => {
     const crawl: CuratedCrawl = {
@@ -203,11 +216,11 @@ describe("Beer round total price coverage", () => {
     expect(total?.querySelector("small")?.textContent).toBe("round total");
   });
 
-  it("keeps the estimated round label when every stop has a price", async () => {
+  it("shows the round total when every stop has a price", async () => {
     await render({ route: [duke, dove] });
     const total = container.querySelector(".routeMetrics > div");
     expect(total?.querySelector("span")?.textContent).toBe("£12.30");
-    expect(total?.querySelector("small")?.textContent).toBe("estimated round");
+    expect(total?.querySelector("small")?.textContent).toBe("round total");
   });
 });
 
@@ -223,11 +236,12 @@ describe("selected-drink hand-built Plan", () => {
     expect(container.querySelector(".venuePickerList")?.textContent).not.toContain("£6.15");
   });
 
-  it("keeps a matching report's source, day and unknown serving without summing it", async () => {
+  it("shows the selected drink price without summing it", async () => {
     await render({ drinkSelection: wine, drinkPrices: new Map([[duke.id, wineQuote]]), drinkPriceStatus: "ready" });
-    expect(container.querySelector(".routeList")?.textContent).toContain("Wine £5.50, community report 25 Sept 2026. Serving size not recorded.");
+    expect(container.querySelector(".routeList")?.textContent).toContain("Wine £5.50.");
     expect(container.querySelector(".routeMetrics")?.textContent).toContain("Not recorded");
-    expect(container.querySelector(".venuePickerList")?.textContent).toContain("Serving size not recorded.");
+    expect(container.querySelector(".venuePickerList")?.textContent).toContain("Wine £5.50.");
+    expect(container.textContent).not.toContain("Serving size not recorded");
   });
 
   it.each([
@@ -313,7 +327,7 @@ describe("selected-drink hand-built Plan", () => {
     expect(container.querySelectorAll(".routeList li")).toHaveLength(2);
     await render({ drinkSelection: { drinkCategory: "", drinkSubtype: "", drinkBrand: "" }, route: [duke, dove] });
     expect(container.querySelector('[role="radio"][aria-checked="true"]')?.textContent).toBe("Pint");
-    expect(container.querySelector(".routeList")?.textContent).toContain("£6.15 · AMSTEL");
+    expect(Array.from(container.querySelectorAll(".routeList button p"), (line) => line.textContent)).toEqual(["£6.15", "£6.15"]);
     expect(container.querySelector(".routeMetrics")?.textContent).toContain("£12.30");
   });
 

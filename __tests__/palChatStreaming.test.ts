@@ -294,9 +294,9 @@ describe("first-open summaries carry their own receipts", () => {
     expect(tonight?.querySelector('a[href="/tonight"]')).not.toBeNull();
     expect(price?.textContent).toContain("Lowest listed price among nearby pubs around central London");
     expect(price?.textContent).toContain("£2.95 at The Cheapside Arms");
-    expect(price?.textContent).toContain("Pint Prices");
-    expect(price?.textContent).toContain("Source read 2 October 2026");
-    expect(price?.textContent).toContain("Serving size, offer and entry terms are not recorded");
+    expect(price?.textContent).not.toContain("Pint Prices");
+    expect(price?.textContent).not.toContain("Source read");
+    expect(price?.textContent).not.toMatch(/not recorded/i);
     expect(price?.querySelector('a[href="/map?sel=venue-p7p18j"]')).not.toBeNull();
     expect(price?.textContent).not.toContain("verified");
     expect(price?.textContent).not.toContain("student-only");

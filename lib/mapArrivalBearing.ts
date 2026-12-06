@@ -28,7 +28,7 @@ import { MAP_PIN_READY_CEILING_MS } from "@/lib/mapPinRevealEvent";
 export const MAP_ARRIVAL_BEARING_DEG = 4;
 
 /** Long enough to read as a move, short enough that nothing is withheld. */
-export const MAP_ARRIVAL_BEARING_DURATION_MS = 1_000;
+const MAP_ARRIVAL_BEARING_DURATION_MS = 1_000;
 
 /**
  * Below this, a bearing is the flat arrival rather than a rotation somebody
@@ -59,10 +59,10 @@ const MAP_ARRIVAL_BEARING_EPSILON = 0.5;
 export const ARRIVAL_BEARING_POLL_MS = 100;
 
 /** How many consecutive still polls count as a camera nobody is writing. */
-export const ARRIVAL_BEARING_STILL_POLLS = 1;
+const ARRIVAL_BEARING_STILL_POLLS = 1;
 
 /** After pin handoff, this elapsed ceiling permits a turn even if the camera never settles. */
-export const ARRIVAL_BEARING_WAIT_CEILING_MS = 6_000;
+const ARRIVAL_BEARING_WAIT_CEILING_MS = 6_000;
 
 /**
  * The longest the turn can take to be over, counted from the map being ready.

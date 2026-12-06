@@ -46,6 +46,10 @@ function Rule() {
   );
 }
 
+export function OgVerifiedContributorMark() {
+  return <div style={{ display: "flex", fontSize: 22, fontWeight: 700 }}>Verified Contributor</div>;
+}
+
 // The torn bottom edge: a row of paper teeth.
 function Teeth() {
   const count = Math.ceil(RECEIPT_WIDTH / TOOTH);
@@ -67,10 +71,12 @@ function Teeth() {
  */
 export function OgPintReceipt({
   receipt,
+  verifiedContributor,
   top,
   left,
 }: {
   receipt: PintReceipt | null;
+  verifiedContributor?: boolean;
   top: number;
   left: number;
 }) {
@@ -129,7 +135,7 @@ export function OgPintReceipt({
             <Rule />
             {receipt.price ? <Row label="Paid" value={receipt.price} strong /> : null}
             {drinker ? <Row label="Drinker" value={drinker} /> : null}
-            {receipt.bill ? <Row label="Price" value={receipt.bill} /> : null}
+            {verifiedContributor ? <OgVerifiedContributorMark /> : null}
           </div>
         ) : (
           <div style={{ display: "flex", fontSize: 24, color: PAPER_SOFT }}>

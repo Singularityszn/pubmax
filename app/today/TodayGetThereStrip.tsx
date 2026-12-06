@@ -203,7 +203,7 @@ export default function TodayGetThereStrip() {
               {index === lines.length - 1 ? (
                 <>
                   {" "}
-                  <Link href={LOCATION_POLICY_LINK.href} className="todayInlineLink">
+                  <Link<string> href={LOCATION_POLICY_LINK.href} className="todayInlineLink">
                     {LOCATION_POLICY_LINK.label}
                   </Link>
                 </>

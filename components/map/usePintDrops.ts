@@ -15,25 +15,14 @@ import type { CityId } from "@/lib/cities";
 import { unresolvedVenueLabel } from "@/lib/cityVenueIds";
 import type { PintDropDTO } from "@/lib/feed";
 import {
-  buildOptimisticSpillDrop,
-  buildOptimisticSpillRetryPayload,
-  createOptimisticSpillPhotoPreview,
-  emitOptimisticSpillChange,
-  failOptimisticSpill,
-  newOptimisticSpillClientId,
-  readOptimisticSpills,
-  reconcileOptimisticSpill,
-  revokeOptimisticSpillPhotoPreview,
-  shouldOptimisticallyAppearInFeed,
-  upsertOptimisticSpill,
-  writeOptimisticSpills,
+  buildOptimisticSpillDrop, buildOptimisticSpillRetryPayload, createOptimisticSpillPhotoPreview,
+  emitOptimisticSpillChange, failOptimisticSpill, newOptimisticSpillClientId,
+  readOptimisticSpills, reconcileOptimisticSpill, revokeOptimisticSpillPhotoPreview,
+  shouldOptimisticallyAppearInFeed, upsertOptimisticSpill, writeOptimisticSpills,
 } from "@/lib/optimisticSpillPost";
 import { startPintDropSubmission, transitionPintDropSubmission } from "@/lib/pintDropSubmission";
 import { lastTrainComposeFields } from "@/lib/lastTrainBadge";
-import {
-  filterMapPintDropEntries,
-  type MapPintDropVenue,
-} from "@/lib/mapPintDropPolicy";
+import { filterMapPintDropEntries, type MapPintDropVenue } from "@/lib/mapPintDropPolicy";
 import {
   confirmationOutcomeLine,
   parseConfirmationOutcome,
@@ -77,6 +66,7 @@ import {
   UNCHECKED_RECEIPT_LINE,
   isPricedWrite,
   isUncheckedPrice,
+  readAwardedPricePoints,
   photoRefusal,
   priceEvidenceFor,
 } from "@/lib/pintDropReceipt";
@@ -100,6 +90,7 @@ export type DropWithPhotos = PintDrop & {
   /** The bill behind this price, or null (captain 7 Sept 2026). Absent on every
    *  drop written before migration 0153, and on every drop with no price. */
   receiptPhotoUrl?: string | null;
+  verifiedContributor?: true;
   optimistic?: PintDropDTO["optimistic"];
 };
 
@@ -117,13 +108,13 @@ export type PhotoSlotName = "pint" | "venue" | "receipt";
 export type DropMsg = {
   ok: boolean;
   text: string;
+  pointsEarned?: number;
   links?: Array<{ href: Route; label: string }>;
   /** A priced drop landed, so the duty census card may follow the receipt. */
   census?: boolean;
   /** The receipt a saved public drop offers to share (lib/pintReceipt.ts). */
   receipt?: ReceiptShare | null;
   accountRevision?: number;
-  ageRecovery?: { accountRevision: number };
   retry?: { venueId: string; send: () => Promise<void> };
 };
 
@@ -250,10 +241,7 @@ function groupDropsByVenueId(drops: DropWithPhotos[]): Map<string, DropWithPhoto
 // `cityId` scopes the unscoped map-layer fetch so Manchester demo seeds colour
 // Manchester pins without leaking into the London feed.
 /**
- * The receipt under a landed drop: the line it always printed, plus the one
- * sentence the second-reporter pass earned it (lib/pintDropSecondDrinker.ts),
- * so a drinker who just repeated their own report is told so here rather than
- * left reading "needs a second drinker" over the figure they sent.
+ * Refresh the other report once the second-reporter pass confirms a price.
  */
 function rereadLaneOnMint(
   outcome: PintDropConfirmationOutcome | null,
@@ -399,14 +387,6 @@ export function usePintDrops(
     readProviderAccountRevision,
     readProviderAccountRevision,
   );
-  // The price an adult refusal held back. The adult tap finishes it as the
-  // same request, so the drinker never types the price twice.
-  const ageHeldDrop = useRef<{ accountRevision: number; finish: () => Promise<void> } | null>(null);
-  const ageAsserted = useCallback(() => {
-    const held = ageHeldDrop.current;
-    ageHeldDrop.current = null;
-    if (held?.accountRevision === readProviderAccountRevision()) void held.finish();
-  }, []);
   const pintInputRef = useRef<HTMLInputElement>(null);
   const venueInputRef = useRef<HTMLInputElement>(null);
   const receiptInputRef = useRef<HTMLInputElement>(null);
@@ -424,24 +404,40 @@ export function usePintDrops(
   // Abort in-flight city-scoped list fetches when city changes or a newer
   // refresh supersedes an older one (avoids stale London drops painting Manchester).
   const cityListAbortRef = useRef<AbortController | null>(null);
+  const [cityDropRead, setCityDropRead] = useState<{ cityId: CityId; status: "ready" | "unavailable" | "retrying" } | null>(null);
+  const cityDropStatus = cityDropRead?.cityId === cityId ? cityDropRead.status : "loading";
 
-  useEffect(() => {
+  const readCityDrops = useCallback((initial = false) => {
     cityListAbortRef.current?.abort();
     const ac = new AbortController();
     cityListAbortRef.current = ac;
     const qs = new URLSearchParams({ city: cityId });
-    fetch(`/api/pint-drops?${qs.toString()}`, { signal: ac.signal })
-      .then((response) => (response.ok ? response.json() : { drops: [] }))
+    const deadline = setTimeout(() => ac.abort(), VENUE_DROP_READ_TIMEOUT_MS);
+    fetch(`/api/pint-drops?${qs.toString()}`, {
+      signal: ac.signal, cache: "no-store",
+    })
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error("bad status"))))
       .then((data: { drops?: DropWithPhotos[] }) => {
         if (!ac.signal.aborted) {
           setDropsByVenueId(cityDropsWithVenueReads(groupDropsByVenueId(data.drops ?? []), venueDropReads.current));
+          setCityDropRead({ cityId, status: "ready" });
         }
       })
       .catch(() => {
-        if (!ac.signal.aborted) setDropsByVenueId(cityDropsWithVenueReads(new Map(), venueDropReads.current));
-      });
-    return () => ac.abort();
+        if (cityListAbortRef.current === ac) {
+          if (initial) setDropsByVenueId(cityDropsWithVenueReads(new Map(), venueDropReads.current));
+          setCityDropRead({ cityId, status: "unavailable" });
+        }
+      }).finally(() => clearTimeout(deadline));
   }, [cityId]);
+
+  useEffect(() => {
+    readCityDrops(true);
+    return () => {
+      cityListAbortRef.current?.abort();
+      cityListAbortRef.current = null;
+    };
+  }, [readCityDrops]);
 
   // The per-venue read contract, including cancellation, lives in
   // docs/rules/lib-prices-trust-and-drinks.md#london-zone-estimates.
@@ -508,6 +504,10 @@ export function usePintDrops(
     };
   }, [readVenueDrops]);
 
+  const retryCityDrops = useCallback(() => {
+    setCityDropRead({ cityId, status: "retrying" });
+    readCityDrops();
+  }, [cityId, readCityDrops]);
   // Refresh the WHOLE drops layer from the public list (city-scoped). This is
   // the same read the initial load uses — so #29 visibility filtering re-applies —
   // and re-groups by venue, which repaints every pin halo / venue signal. Live
@@ -517,25 +517,11 @@ export function usePintDrops(
   // prove a drop has left. Each open pub is re-read quietly instead, so a drop
   // moderation or a deleted account withdrew leaves its sheet on this refresh.
   const refreshAllDrops = useCallback(() => {
-    cityListAbortRef.current?.abort();
-    const ac = new AbortController();
-    cityListAbortRef.current = ac;
-    const qs = new URLSearchParams({ city: cityId });
-    fetch(`/api/pint-drops?${qs.toString()}`, { signal: ac.signal })
-      .then((response) => (response.ok ? response.json() : Promise.reject(new Error("bad status"))))
-      .then((data: { drops?: DropWithPhotos[] }) => {
-        if (!ac.signal.aborted) {
-          setDropsByVenueId(cityDropsWithVenueReads(groupDropsByVenueId(data.drops ?? []), venueDropReads.current));
-        }
-      })
-      .catch(() => {
-        // Keep the existing layer — a live refresh failure / abort is not a
-        // reason to blank the map (unlike the initial load).
-      });
+    readCityDrops();
     for (const venueId of openVenueReads.current) {
       if (!venueDropRequests.current.has(venueId)) readVenueDrops(venueId, true);
     }
-  }, [cityId, readVenueDrops]);
+  }, [readCityDrops, readVenueDrops]);
 
   // Pick a photo for one slot: pre-validate (type + size) before we ever build a
   // preview or submit, so bad files are caught client-side.
@@ -720,9 +706,9 @@ export function usePintDrops(
     // and on the map only once a second drinker agrees. Nothing is refused and
     // nothing nags; the composer's one line says what the bill buys.
     const passedDownNote = appendWithSuffix(dropForm.note, dropForm.withWho);
-    // "With" handles become tag proposals once the drop has an id; they are
+    // "With" handles become tags once the drop has an id; they are
     // never part of the note (lib/pintDropWithTags.ts). They ride the retry
-    // payload too, so a retried save still asks the people tagged.
+    // payload too, so a retried save retains the selected tags.
     const submittedWithHandles = withTagHandlesFor(dropForm.withWho, visibility);
     // Wave G1: only stamp leave-by + decision when a LIVE Last Pint verdict is
     // on screen — never attach live_data_unavailable or a missing leave-by.
@@ -869,7 +855,7 @@ export function usePintDrops(
       });
     };
 
-    const markFailed = (message: string, status?: string) => {
+    const markFailed = (message: string) => {
       if (submittedAccountRevision !== readProviderAccountRevision()) return;
       if (publishToFeed) {
         updateOptimisticFeedStorage((current) => failOptimisticSpill(current, clientRequestId, message));
@@ -879,12 +865,7 @@ export function usePintDrops(
       setDropMsg({
         ok: false,
         text: message,
-        retry: submittedRating !== null && status !== "adult_check_required"
-          ? { venueId, send } : undefined,
-        accountRevision: status === "adult_check_required" || status === "adult_check_failed"
-          ? submittedAccountRevision : undefined,
-        ageRecovery: status === "adult_check_required"
-          ? { accountRevision: submittedAccountRevision } : undefined,
+        retry: submittedRating !== null ? { venueId, send } : undefined,
       });
     };
 
@@ -900,7 +881,7 @@ export function usePintDrops(
     body.set("measureLabel", submittedMeasure.measureLabel);
     body.set("priceGbp", submittedPrice);
     // Free-text "with" names are folded into the note ("with Jo, Dan");
-    // @handles are consented tags sent after the drop saves. See
+    // @handles are structured tags sent after the drop saves. See
     // lib/spill.ts and lib/pintDropWithTags.ts.
     body.set("passedDownNote", passedDownNote);
     body.set("era", submittedEra);
@@ -936,10 +917,7 @@ export function usePintDrops(
         );
         if (answered.phase === "posting") return;
         if (answered.phase === "failed") {
-          if (data?.status === "adult_check_required") {
-            ageHeldDrop.current = { accountRevision: submittedAccountRevision, finish: finishAfterAdultTap };
-          }
-          markFailed(answered.message, data?.status);
+          markFailed(answered.message);
           return;
         }
         writeLastLoggedDrink(safeLocalStorage(), user?.id ?? null, submittedDrink);
@@ -1006,6 +984,7 @@ export function usePintDrops(
         setDropMsg({
           ok: !ratingNotSaved,
           text: ratingNotSaved ? PINT_DROP_STARS_NOT_SAVED : dropReceiptText(addedToNight, outcome, submittedPrice, dropReceiptWait(data)),
+          pointsEarned: readAwardedPricePoints(data.pointsEarned),
           retry: ratingNotSaved ? { venueId, send } : undefined,
           links,
           census: isPricedWrite(submittedPrice),
@@ -1019,17 +998,6 @@ export function usePintDrops(
         if (submittedRating !== null && submittedAccountRevision === readProviderAccountRevision() && ownsComposer()) setSubmitting(false);
         submittedAccountSignal.removeEventListener("abort", disposeAbandonedSubmission);
       }
-    };
-    // The refused row goes back to saving, then the same request goes again.
-    const finishAfterAdultTap = () => {
-      if (submittedAccountSignal.aborted) return Promise.resolve();
-      if (publishToFeed) {
-        updateOptimisticFeedStorage((current) =>
-          upsertOptimisticSpill(current, optimisticDrop, buildOptimisticSpillRetryPayload(optimisticInput)),
-        );
-      }
-      setOptimisticRow(optimisticDrop.optimistic);
-      return send();
     };
     return send();
   }
@@ -1162,10 +1130,12 @@ export function usePintDrops(
 
   return {
     dropsByVenueId: mapDropsByVenueId,
+    cityDropStatus,
     venueDropStatus,
     venueSignals,
     refreshVenueDrops,
     refreshAllDrops,
+    retryCityDrops,
     handle,
     setHandle,
     accountHandle,
@@ -1200,7 +1170,6 @@ export function usePintDrops(
     resetComposer,
     submitting,
     dropMsg: dropMsg && dropMsg.accountRevision === accountRevision ? dropMsg : null,
-    ageAsserted,
     submitDrop,
     reportDrop,
   };

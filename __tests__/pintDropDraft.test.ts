@@ -46,6 +46,15 @@ const DRAFT: PintDropDraft = {
 };
 
 describe("pint drop drafts", () => {
+  it("carries a drink and serving together without seeding the amount paid", () => {
+    const serving = { drink: "Fixture lime soda", measure: "other", measureLabel: "330 ml" } as const;
+    expect(seededPintDropDraftForm(null, null, "Guinness", serving)).toMatchObject({
+      ...serving,
+      price: "",
+    });
+    expect(seededPintDropDraftForm(DRAFT.form, null, null, serving)).toEqual(DRAFT.form);
+  });
+
   it("uses a venue-scoped storage key", () => {
     expect(pintDropDraftStorageKey("the lamb")).toBe("pubmax_pint_drop_draft:the%20lamb");
     expect(pintDropDraftStorageKey("pub/123")).toBe("pubmax_pint_drop_draft:pub%2F123");

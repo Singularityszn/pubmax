@@ -15,12 +15,12 @@ test("legacy view-mode state cannot replace the current mobile navigation", asyn
   await page.goto("/feed");
 
   const nav = page.getByRole("navigation", { name: "Primary" });
-  for (const label of ["Explore", "Tonight", "Plan", "Social", "You"]) {
+  for (const label of ["Explore", "Vibes", "Social"]) {
     await expect(nav.getByRole("link", { name: label, exact: true })).toBeVisible();
   }
   // The bar holds destinations only: five tabs and nothing else (captain,
   // 1 Nov 2026). Compose is an action, and the floating create button is gone.
-  await expect(nav.getByRole("link")).toHaveCount(5);
+  await expect(nav.getByRole("link")).toHaveCount(3);
   await expect(page.getByRole("button", { name: "Create" })).toHaveCount(0);
   await expect(page.getByRole("radio", { name: /ledger|lock-in/i })).toHaveCount(0);
 

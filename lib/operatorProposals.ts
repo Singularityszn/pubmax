@@ -52,6 +52,7 @@ const MAX_PROPOSAL_VENUE_ID = 120;
 // it is what lets Tonight show a published event on its night. `startsAt` stays
 // the operator's own words ("Thursdays, 8pm") and is never parsed into a date.
 export type OperatorProposalPayload = {
+  screening?: string;
   title?: string;
   body?: string;
   field?: string;
@@ -116,6 +117,7 @@ type RawPayload = {
   field?: unknown;
   startsAt?: unknown;
   onDate?: unknown;
+  oneDay?: unknown;
 };
 
 /** The two kinds that can be on one night. */
@@ -217,6 +219,9 @@ export function validateOperatorProposal(
   const sentDate = typeof rawPayload.onDate === "string" ? rawPayload.onDate.trim() : "";
   if (takesOnDate(type) && sentDate && !payload.onDate) {
     return { ok: false, error: "Pick a real date, or leave the date empty." };
+  }
+  if (type === "offer" && rawPayload.oneDay === true && !payload.onDate) {
+    return { ok: false, error: "Choose the day this deal runs." };
   }
 
   return {

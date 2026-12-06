@@ -57,6 +57,7 @@ export type LedgerEntry = {
   headline: string;
   note: string;
   priceLabel: string | null;
+  verifiedContributor?: true;
   era: string;
   provenance: Provenance;
 };

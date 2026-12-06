@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { expectLayoutSettled, expectPageAtRest } from "./helpers/layoutSettled";
 
 // The V0.1 phone pass for the surfaces OUTSIDE the map shell. The map already
@@ -13,10 +14,8 @@ import { expectLayoutSettled, expectPageAtRest } from "./helpers/layoutSettled";
 //   - every standalone control clears 44px tall and 24px wide;
 //   - every visible zoom-triggering form control computes to at least 16px.
 //
-// The computed-size sweep complements __tests__/iosFormZoomFloor.test.ts. That
-// static half guards the shared important floor and control selectors it can
-// identify; this rendered half also catches class-only selectors, shorthands,
-// nesting and inline styles after the browser resolves the cascade.
+// The computed-size sweep catches class-only selectors, shorthands, nesting
+// and inline styles after the browser resolves the cascade.
 //
 // WHAT COUNTS AS A STANDALONE CONTROL, and why the line is drawn there: a link
 // flowing inside a sentence is exempt from the target-size rule by WCAG's own
@@ -29,14 +28,15 @@ const WIDTHS = [360, 390, 430] as const;
 const ROUTES = ["/about", "/discover", "/pubs", "/social", "/login", "/messages"] as const;
 type LaunchRoute = (typeof ROUTES)[number];
 
+/** Discover, Social and Messages need a claimed account, so they are measured signed in. */
+const ACCOUNT_ROUTES: ReadonlySet<LaunchRoute> = new Set(["/discover", "/social", "/messages"]);
+
 const REQUIRED_TARGETS: Partial<Record<LaunchRoute, readonly string[]>> = {
   "/about": [".aboutLogoLinks .aboutLink"],
   "/discover": [".discoverBrandChip", "a.leaderboardPub"],
   "/pubs": [".pubsJumpChip"],
-  // A stranger's Find your lot no longer carries a "Sign in to invite" door
-  // (taste pass, 18 Oct 2026: the head keeps the only door), so the signed-out
-  // page's own control row is the Posts / Pubs & pints switcher, and the
-  // handle field below still holds Find your lot to its floor.
+  // The page's own control row is the Posts / Pubs & pints switcher, and the
+  // handle field below holds Find your lot to its floor.
   "/social": [".socialSwitcher a"],
   "/login": [".authSignIn.authMagicLinkButton"],
 };
@@ -126,6 +126,10 @@ test.describe("phone controls on the launch surfaces", () => {
 
   for (const route of ROUTES) {
     test(`${route} fits and stays tappable at 360/390/430`, async ({ page }) => {
+      if (ACCOUNT_ROUTES.has(route)) {
+        await installAuthDoubles(page);
+        await seedSignedIn(page, "A");
+      }
       for (const width of WIDTHS) {
         await page.setViewportSize({ width, height: 844 });
         const response = await page.goto(route, { waitUntil: "load" });
@@ -312,6 +316,9 @@ for (const hasTouch of [false, true]) {
       for (const width of WIDTHS) {
         test(`${route} keeps all three target types at 44px at ${width}px`, async ({ page }, testInfo) => {
           await page.setViewportSize({ width, height: 844 });
+          // Discover needs a claimed account.
+          await installAuthDoubles(page);
+          await seedSignedIn(page, "A");
           await page.route("**/api/pint-drops", (request) => request.fulfill({
             json: { drops: [{
               venueId: "venue-1vle947",

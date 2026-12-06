@@ -309,11 +309,7 @@ for (const viewport of VIEWPORTS) {
     await expect(activeTab).toBeVisible();
     expect((await readPaintState(activeTab)).backgroundImage).toBe("none");
     measurements.sheetActiveTab = await expectRenderedTextContrast(activeTab);
-    // Without a fresh drinker price, the card's logging door is the primary.
-    // It arrives with the venue panel rather than with the sheet, and
-    // measuring before it paints returns no colour pairs at all, which reports
-    // as "expected 0 to be greater than 0" and names the timing badly.
-    const sheetPrimary = sheet.locator(".venueActionCard [data-log-door]");
+    const sheetPrimary = sheet.locator(".venueActionCard [data-plan-door]");
     await expect(sheetPrimary).toBeVisible({ timeout: 45_000 });
     measurements.sheetPrimary = await expectRenderedTextContrast(sheetPrimary);
 
@@ -426,9 +422,10 @@ test("an opened city-status feed survives an unchanged background refresh", asyn
   await toggle.click();
   const sheet = page.getByRole("region", { name: "Live London updates for tonight" });
   await expect(sheet).toBeVisible();
-  await expect(sheet.locator(".cityStatusSignalSheetMeta")).toHaveText("CityMCP");
+  const refreshed = page.waitForResponse((response) => response.url().includes("/api/citymcp/status"));
   release();
-  await expect(sheet.locator(".cityStatusSignalSheetMeta")).toContainText("Updated");
+  await refreshed;
+  await expect(sheet).toBeVisible();
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await page.getByRole("button", { name: "Close signals list" }).click();
   await expect(sheet).toHaveCount(0);

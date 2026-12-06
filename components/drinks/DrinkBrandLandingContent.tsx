@@ -1,9 +1,6 @@
 import Link from "next/link";
 
-import PricedLandingRows, {
-  PricedLandingPublisher,
-  formatPricedLandingCollectedDate,
-} from "@/components/drinks/PricedLandingRows";
+import PricedLandingRows from "@/components/drinks/PricedLandingRows";
 import Screen from "@/components/ui/screen";
 import type { DrinkBrandLanding } from "@/lib/drinkBrandLanding";
 import {
@@ -59,24 +56,16 @@ export default function DrinkBrandLandingContent({
         lede={
           <span className="drinkBrandDirectory__from">
             <strong>From {lowestPrice}</strong>
-            <PricedLandingPublisher
-              className="drinkBrandDirectory__fromPublisher"
-              row={firstRow}
-              variant="hero"
-            />
+
           </span>
         }
-        primary={<Link prefetch={false} href={mapHref}>Open the map</Link>}
-        secondary={<Link href={contribution.href}>{contribution.label}</Link>}
+        primary={<Link<string> prefetch={false} href={mapHref}>Open the map</Link>}
+        secondary={<Link<string> href={contribution.href}>{contribution.label}</Link>}
       >
         <p className="drinkBrandDirectory__summary">
           {landing.totalPricedVenues} pubs with listed {landing.brandLabel} pints.
-          {landing.collectedAt
-            ? ` Collected ${formatPricedLandingCollectedDate(landing.collectedAt)}.`
-            : null}
-        </p>
 
-        {landing.slug === "guinness" && <p className="drinkBrandDirectory__estimate"><Link href="/guinness-index">Explore the London Guinness index</Link></p>}
+        </p>
 
         <section
           className="drinkBrandDirectory__prices"
@@ -100,7 +89,7 @@ export default function DrinkBrandLandingContent({
             <ul>
               {areaPages.map((page) => (
                 <li key={page.href}>
-                  <Link href={page.href}>{page.label}</Link>
+                  <Link<string> href={page.href}>{page.label}</Link>
                 </li>
               ))}
             </ul>

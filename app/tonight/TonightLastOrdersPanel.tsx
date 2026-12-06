@@ -18,8 +18,8 @@ import { PintPriceBadge } from "@/components/PriceBadge";
 import { Button } from "@/components/ui/button";
 import { RowList, RowListItem } from "@/components/ui/row-list";
 import { getCity } from "@/lib/cities";
-import { formatObservedDate, formatSnapshotFrom } from "@/lib/dataFreshnessFormat";
-import { oldestPintRead } from "@/lib/drinks";
+import { formatObservedDate } from "@/lib/dataFreshnessFormat";
+
 import { LOCATION_FINDING_LABEL, LOCATION_SHARE_LABEL } from "@/lib/locationDisclosure";
 import {
   LAST_ORDERS_HOURS_PATH,
@@ -204,7 +204,6 @@ export default function TonightLastOrdersPanel({
     : near?.patchLabel
       ? `Walks are from ${near.patchLabel}.`
       : "Walks are from central London. Share your location for walks from you.";
-  const priceRead = rows ? oldestPintRead(rows.flatMap((row) => (row.price ? [row.price.observedAt] : []))) : null;
 
   return (
     <section
@@ -288,7 +287,7 @@ export default function TonightLastOrdersPanel({
       )}
 
       {rows && rows.length > 0 ? (
-        <Link
+        <Link<string>
           prefetch={false}
           href={`/map?${LAST_ORDERS_MAP_PARAM}=1` as Route}
           className="lastOrdersMapLink"
@@ -303,7 +302,6 @@ export default function TonightLastOrdersPanel({
           Hours from OpenStreetMap
           {packs.hours.readOn ? `, read ${formatObservedDate(new Date(packs.hours.readOn))}` : ""}. A pub can call
           time early, and a pub with no listed hours is left off.
-          {priceRead ? ` Pint prices: ${formatSnapshotFrom(new Date(priceRead))}.` : ""}
         </p>
       ) : null}
     </section>

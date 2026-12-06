@@ -16,6 +16,7 @@ import { useSpringValue } from "@/lib/useSpringValue";
 // hands the same velocity into an interruptible spring.
 
 const SHEET_GESTURE_MAX_WIDTH = 640;
+const HANDLE_DRAG_THRESHOLD_PX = 6;
 const RUBBERBAND_CONSTANT = 0.55;
 const RELEASE_PAUSE_MS = 66;
 const VELOCITY_SMOOTHING = 0.55;
@@ -38,6 +39,8 @@ export interface SheetHeightDrag {
   onSheetDragStart: (event: React.PointerEvent<HTMLElement>) => void;
   onSheetDragMove: (event: React.PointerEvent<HTMLElement>) => void;
   onSheetDragEnd: (event: React.PointerEvent<HTMLElement>) => void;
+  onSheetDragCaptureLost: (event: React.PointerEvent<HTMLElement>) => void;
+  cancelDrag: () => void;
 }
 
 function rubberband(overshoot: number, dimension: number): number {
@@ -102,6 +105,8 @@ export function useSheetHeightDrag(onDismiss: () => void): SheetHeightDrag {
     stop,
   } = useSpringValue(0, { response: 0.34, dampingRatio: 1 });
   const dragRef = useRef<{
+    pointerId: number;
+    captureTarget: HTMLElement;
     viewportHeight: number;
     startClientY: number;
     startHeight: number;
@@ -111,6 +116,15 @@ export function useSheetHeightDrag(onDismiss: () => void): SheetHeightDrag {
     velocity: number;
     active: boolean;
   } | null>(null);
+
+  const cancelDrag = useCallback(() => {
+    const drag = dragRef.current;
+    dragRef.current = null;
+    setDragging(false);
+    if (drag?.captureTarget.hasPointerCapture(drag.pointerId)) {
+      drag.captureTarget.releasePointerCapture(drag.pointerId);
+    }
+  }, []);
 
   useEffect(() => {
     onDismissRef.current = onDismiss;
@@ -275,23 +289,23 @@ export function useSheetHeightDrag(onDismiss: () => void): SheetHeightDrag {
 
   const onSheetDragStart = useCallback(
     (event: React.PointerEvent<HTMLElement>) => {
-      if (!gestureEnabled()) return;
+      if (!gestureEnabled() || dragRef.current) return;
       const target = event.target as HTMLElement;
-      if (target.closest("button, a, input, textarea, select")) return;
+      const control = target.closest<HTMLElement>("button, a, input, textarea, select");
+      if (control && !control.classList.contains("mobileSharedSheetDetent")) return;
       const drawer = (
         event.currentTarget as HTMLElement
       ).closest<HTMLElement>(".mapDrawer");
       if (!drawer) return;
 
-      stop();
-      dismissingRef.current = false;
-      // A finger on the sheet ends the entrance: the slide is a transform and
-      // the drag is a height, so leaving the class on would move the box the
-      // reader is holding.
-      setEntering(false);
+      if (!control) {
+        dismissingRef.current = false;
+        setEntering(false);
+      }
       const startHeight = drawer.getBoundingClientRect().height;
-      jumpTo(startHeight);
       dragRef.current = {
+        pointerId: event.pointerId,
+        captureTarget: control ?? event.currentTarget,
         viewportHeight: window.innerHeight,
         startClientY: event.clientY,
         startHeight,
@@ -299,18 +313,38 @@ export function useSheetHeightDrag(onDismiss: () => void): SheetHeightDrag {
         lastY: event.clientY,
         lastTime: performance.now(),
         velocity: 0,
-        active: true,
+        active: !control,
       };
+      if (control) {
+        // Keep a short tap on the button. A drag transfers capture to the header.
+        control.setPointerCapture(event.pointerId);
+        return;
+      }
+      jumpTo(startHeight);
       event.currentTarget.setPointerCapture(event.pointerId);
       setDragging(true);
     },
-    [gestureEnabled, jumpTo, sheetSnap, stop],
+    [gestureEnabled, jumpTo, sheetSnap],
   );
 
   const onSheetDragMove = useCallback(
     (event: React.PointerEvent<HTMLElement>) => {
       const drag = dragRef.current;
-      if (!drag?.active) return;
+      if (!drag || drag.pointerId !== event.pointerId) return;
+      if (!drag.active) {
+        if (Math.abs(event.clientY - drag.startClientY) < HANDLE_DRAG_THRESHOLD_PX) return;
+        const drawer = event.currentTarget.closest<HTMLElement>(".mapDrawer");
+        if (!drawer) return;
+        drag.startHeight = drawer.getBoundingClientRect().height;
+        drag.startSnap = sheetSnapRef.current;
+        drag.viewportHeight = window.innerHeight;
+        drag.active = true;
+        dismissingRef.current = false;
+        setEntering(false);
+        drag.captureTarget = event.currentTarget;
+        event.currentTarget.setPointerCapture(event.pointerId);
+        setDragging(true);
+      }
       event.preventDefault();
       event.stopPropagation();
 
@@ -336,12 +370,9 @@ export function useSheetHeightDrag(onDismiss: () => void): SheetHeightDrag {
   const onSheetDragEnd = useCallback(
     (event: React.PointerEvent<HTMLElement>) => {
       const drag = dragRef.current;
-      dragRef.current = null;
-      if (!drag?.active) return;
-      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-        event.currentTarget.releasePointerCapture(event.pointerId);
-      }
-      setDragging(false);
+      if (!drag || drag.pointerId !== event.pointerId) return;
+      cancelDrag();
+      if (!drag.active) return;
 
       const raw =
         drag.startHeight + (drag.startClientY - event.clientY);
@@ -370,7 +401,17 @@ export function useSheetHeightDrag(onDismiss: () => void): SheetHeightDrag {
           Math.abs(velocity) >= MOMENTUM_VELOCITY_THRESHOLD ? 0.8 : 1,
       });
     },
-    [animateTo, capsForViewport, dismissWithVelocity, setRestingSnap],
+    [animateTo, cancelDrag, capsForViewport, dismissWithVelocity, setRestingSnap],
+  );
+
+  const onSheetDragCaptureLost = useCallback(
+    (event: React.PointerEvent<HTMLElement>) => {
+      const drag = dragRef.current;
+      if (!drag || drag.pointerId !== event.pointerId || drag.captureTarget.hasPointerCapture(event.pointerId)) return;
+      cancelDrag();
+      if (drag.active) settleToRest();
+    },
+    [cancelDrag, settleToRest],
   );
 
   return {
@@ -388,5 +429,7 @@ export function useSheetHeightDrag(onDismiss: () => void): SheetHeightDrag {
     onSheetDragStart,
     onSheetDragMove,
     onSheetDragEnd,
+    onSheetDragCaptureLost,
+    cancelDrag,
   };
 }

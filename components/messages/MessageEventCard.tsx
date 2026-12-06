@@ -34,7 +34,7 @@ export default function MessageEventCard({
   }
   const stops = card.routeReady ? messageEventStopLine(card.stopCount) : null;
   return (
-    <Link
+    <Link<string>
       href={card.planUrl}
       className="messageEventCard"
       aria-label={messageEventCardLabel(card)}

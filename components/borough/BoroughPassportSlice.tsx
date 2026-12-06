@@ -131,6 +131,7 @@ export default function BoroughPassportSlice({ boroughName, venueIds }: BoroughP
               or nearby.{" "}
             </>
           ) : null}
+          {/* eslint-disable-next-line no-restricted-syntax -- a literal dynamic route needs RouteType inference */}
           <Link href={handle ? `/u/${encodeURIComponent(handle)}` : "/u/you"}>
             Open full passport
           </Link>

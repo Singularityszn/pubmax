@@ -77,11 +77,9 @@
   padding-inline: 0;
 }
 
-/* The fold and the credit sit ABOVE the row's link layer
-   (.rowListTitleLink::after), so opening "Why this pub" or following a
-   source never opens the map instead. */
-.tonightHypedReason,
-.tonightHypedSource {
+/* The fold sits ABOVE the row's link layer (.rowListTitleLink::after), so
+   opening "Why this pub" never opens the map instead. */
+.tonightHypedReason {
   position: relative;
   z-index: 1;
 }
@@ -98,43 +96,18 @@
   color: var(--ink);
 }
 
+.tonightHypedWhy a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
 /* The pub's own photograph, under its reason in the fold. The fold already
    sits above the row's link layer, so a tap on the photograph or its credit
    never opens the map. */
 .tonightHypedPhoto {
   max-width: 24rem;
   margin-top: var(--space-2);
-}
-
-.tonightHypedCredit {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 var(--space-3);
-  margin: 0;
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-}
-
-/* The credit is a link a thumb has to land, so its box is 44 px tall while the
-   words stay the credit's small size (13 Sep audit D12). A link inside a
-   sentence of metadata is an ink word with an underline, never a coral one. */
-.tonightHypedSource {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: 44px;
-  color: var(--ink);
-  font-weight: 600;
-  text-decoration: underline;
-  text-decoration-color: var(--hairline-strong);
-  text-underline-offset: 3px;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .tonightHypedSource:hover {
-    text-decoration-color: currentColor;
-  }
 }
 
 /* The fold's toggle keeps a thumb-sized box without a thumb-sized gap: the
@@ -218,16 +191,6 @@
 
 /* Chain blocks
    ------------------------------------------------------------------ */
-
-.tonightChainCredit {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 var(--space-2);
-  margin: 0 0 var(--space-1);
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
-}
 
 .tonightChainRow {
   display: grid;

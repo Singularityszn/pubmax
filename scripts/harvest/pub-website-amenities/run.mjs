@@ -697,7 +697,7 @@ function restampFromEvidence() {
   );
 }
 
-async function main() {
+export async function main() {
   if (process.argv.includes("--restamp")) {
     restampFromEvidence();
     return;
@@ -1091,7 +1091,7 @@ async function main() {
   );
 }
 
-main().catch((error) => {
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main().catch((error) => {
   console.error(error instanceof Error ? error.message : "harvest failed");
   process.exit(1);
 });

@@ -11,7 +11,7 @@
  *
  * This module detects those duplicate pairs and collapses them into one venue
  * identity BEFORE grouping, so every consumer (borough, map, search, ledger,
- * detail) heals at once. Verified address corrections also run before grouping.
+ * detail) heals at once. Verified location corrections also run before grouping.
  * Their former IDs remain resolvable through the alias map.
  * It is a PURE library imported by:
  *   - scripts/canonicalize_venue_dataset.mjs (rewrites the bundled dataset)
@@ -262,10 +262,10 @@ const VERIFIED_FAR_VENUE_ALIASES = {
   "venue-1brmot5": "venue-whwqzo", // Queens Head Winchmore Hill -> The Queens Head, 41-43 Station Rd N21
 };
 const VERIFIED_FAR_MERGE_METERS = 100;
-// Deliberately NOT merged (2026-10-17): The Millers Well (venue-10paqy, E6 2JX)
-// and its OSM twin The Miller's Well (venue-1i5w333). The twin still carries
-// the Wetherspoon website for a pub the chain left in 2023, so a merge would
-// label it a Wetherspoon again. Merge once an OSM refresh drops that tag.
+// These curated records describe the same restaurant at 110 Bishopsgate.
+export const VERIFIED_FAMOUS_VENUE_ALIASES = Object.freeze({
+  "food-duck-waffle": "restaurant-duck-and-waffle",
+});
 
 // Geocoding errors can place a record too far from its pub for a normal merge.
 // A misspelt name can also prevent a match. Each entry is a verified id pair.
@@ -315,6 +315,10 @@ export const VERIFIED_MISPLACED_RECORDS = Object.freeze([
   // there. The record kept is the one at OpenStreetMap's point, or the one
   // with a street address when neither is.
   ...[
+    // The Elgin, 255 Elgin Avenue W9. The other record names the postcode.
+    ["venue-1qxsjqv", "venue-1tmmi9v"],
+    // Both records name 419-423 Barking Road E6.
+    ["venue-1i5w333", "venue-10paqy"],
     // 1 Beckton Road, E16: pint-prices.com geocode 156 m from OSM way/826625488.
     ["venue-he1oc9", "venue-d19odz"],
     // The Old Brewery, Old Royal Naval College SE10: OSM way/1095646248.
@@ -599,15 +603,42 @@ export function buildVenueGroupList(rows) {
   }));
 }
 
+const VERIFIED_LOCATIONS = {
+  "venue-7dqmn6": {
+    address: "High Street, Uxbridge, UB8 2NL",
+    source: "https://www.openstreetmap.org/node/26603929",
+  },
+  "venue-1n6ephn": {
+    address: "108A Tottenham Court Road, London, W1T 5AA",
+    latitude: 51.5229841,
+    longitude: -0.1369163,
+    primary_borough: "Camden",
+    boroughs_visible: "Camden",
+    locality: "Fitzrovia",
+    source: "https://ratings.food.gov.uk/business/424828",
+    coordinatesSource: "https://www.openstreetmap.org/way/294886275",
+  },
+  "venue-dzidk0": {
+    address: "2 Duke of York Street, London, SW1Y 6JP",
+    locality: "St James's",
+    source: "https://historicengland.org.uk/listing/the-list/list-entry/1066873",
+  },
+  "venue-1rmjqfw": {
+    address: "48 Parliament Street, London, SW1A 2NH",
+    locality: "Whitehall",
+    source: "https://www.redlionwestminster.co.uk/drink",
+  },
+};
+
 /**
- * Canonicalize a raw price-row dataset, including verified address corrections.
+ * Canonicalize a raw price-row dataset, including verified location corrections.
  *
  * @param {Array<object>} rows  raw pint_prices rows
  * @param {{maxMergeMeters?: number, fuzzyMergeMeters?: number, samePubMatch?: (a: object, b: object) => boolean}} [options]
  * @returns {{
  *   rows: Array<object>,                 // rows after identity corrections and duplicate merges
- *   aliases: Record<string,string>,      // formerVenueId -> canonicalVenueId, including address corrections
- *   clusters: Array<object>,             // duplicate merge report, excluding address-only corrections
+ *   aliases: Record<string,string>,      // formerVenueId -> canonicalVenueId, including location corrections
+ *   clusters: Array<object>,             // duplicate merge report, excluding location-only corrections
  *   stats: object,
  * }}
  */
@@ -619,11 +650,17 @@ export function canonicalizeDataset(rows, options = {}) {
   const addressAliases = {};
   rows = rows.map((row) => {
     const id = stableVenueIdFromKey(venueGroupingKey(row));
-    if (id !== "venue-7dqmn6") return row;
+    const location = VERIFIED_LOCATIONS[id];
+    if (!location) return row;
+    const { source, coordinatesSource, ...fields } = location;
     const corrected = {
       ...row,
-      address: "High Street, Uxbridge, UB8 2NL",
-      data_quality_notes: [row.data_quality_notes, "address_source=https://www.openstreetmap.org/node/26603929"]
+      ...fields,
+      data_quality_notes: [
+        row.data_quality_notes,
+        `address_source=${source}`,
+        coordinatesSource && `coordinates_source=${coordinatesSource}`,
+      ]
         .filter(Boolean).join("|"),
     };
     addressAliases[id] = stableVenueIdFromKey(venueGroupingKey(corrected));
@@ -727,7 +764,11 @@ export function canonicalizeDataset(rows, options = {}) {
   const newRows = rows.map((row, idx) => {
     const rw = rewriteByRowIdx.get(idx);
     const rewritten = rw ? { ...row, ...rw } : row;
-    const cleaned = withoutBorrowedWebsite(rewritten);
+    const withoutFormerOperator = row.pub_key === "056d728c33c8" &&
+      normalisedSite(row.website) === "jdwetherspoon.com/pubs/all-pubs/england/london/the-millers-well-east-ham"
+      ? { ...rewritten, website: "" }
+      : rewritten;
+    const cleaned = withoutBorrowedWebsite(withoutFormerOperator);
     if (cleaned !== rewritten) borrowedWebsitesCleared += 1;
     return cleaned;
   });

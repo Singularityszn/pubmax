@@ -7,12 +7,19 @@ import { PlusCircle, Quote } from "lucide-react";
 import type { Venue } from "@/lib/venues";
 import type { LastPintDecision } from "@/lib/tfl";
 import type { DropWithPhotos, PintDropsState } from "@/components/map/usePintDrops";
-import PintDropComposer from "@/components/map/PintDropComposer";
+import { lazyPanel } from "@/components/map/lazyPanel";
 import PintDropMessage from "@/components/map/PintDropMessage";
 import VenuePriceStory from "@/components/map/VenuePriceStory";
+import { DROP_READ_UNAVAILABLE_LINE } from "@/lib/firstDropNudge";
+import { PRICE_PENDING_LINE } from "@/lib/venuePriceLane";
 import type { TabKey } from "@/lib/venueInspectorTabs";
 import DutyCensusAfterLog from "@/components/census/DutyCensusAfterLog";
 import PintDropsList from "./PintDropsList";
+
+const PintDropComposer = lazyPanel(
+  () => import("@/components/map/PintDropComposer"),
+  "The price form did not open. Check your signal.",
+);
 
 export default function VenuePintsTab({
   venue,
@@ -31,15 +38,12 @@ export default function VenuePintsTab({
   onComposerOpen?: () => void;
 }) {
   const { composerOpen, setComposerOpen, dealComposerOpen, setDealComposerOpen, dropMsg, reportDrop } = pintDrops;
+  const readStatus = pintDrops.venueDropStatus.get(venue.id) ?? "idle";
+  const emptyMessage = readStatus === "ready" ? undefined
+    : readStatus === "unavailable" ? DROP_READ_UNAVAILABLE_LINE : PRICE_PENDING_LINE;
   const hasDemoDrops = drops.some((drop) => drop.provenance === "demo");
   return (
-    <div
-      role="tabpanel"
-      id="venuePanel-pints"
-      aria-labelledby="venueTab-pints"
-      className="venueTabPanel"
-      hidden={tab !== "pints"}
-    >
+    <>
       {/* Desktop docked panel (N3): price history sits beside the
           Pint Drops list in a two-column layout instead of stacking. This
           wrapper is a no-op on mobile (venueSheet.css only grids it ≥1024px);
@@ -57,6 +61,7 @@ export default function VenuePintsTab({
           <VenuePriceStory
             venue={venue}
             drops={drops}
+            emptyMessage={emptyMessage}
             onPriceChanged={() => {
               onComposerOpen?.();
               setComposerOpen(true);
@@ -88,19 +93,14 @@ export default function VenuePintsTab({
                 <PlusCircle size={16} /> Log what you paid
               </button>
               {dropMsg ? (
-                <PintDropMessage
-                  msg={dropMsg}
-                  onAgeAsserted={pintDrops.ageAsserted}
-                  block
-                />
+                <PintDropMessage msg={dropMsg} block />
               ) : null}
             </div>
           )}
           {!composerOpen && dropMsg?.ok && dropMsg.census ? <DutyCensusAfterLog /> : null}
           {drops.length === 0 ? (
-            <p className="description muted">
-              No prices logged at {venue.name} yet. Be the first. Log tonight&rsquo;s price or pass
-              down a story.
+            <p className="description muted" role="status">
+              {emptyMessage ?? "No Pint Drops here yet."}
             </p>
           ) : (
             <PintDropsList
@@ -112,6 +112,6 @@ export default function VenuePintsTab({
           )}
         </section>
       </div>
-    </div>
+    </>
   );
 }

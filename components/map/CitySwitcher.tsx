@@ -100,7 +100,7 @@ function CitySwitcherList({
         // The Pint Compass sits beside Near me, its sibling: both answer from
         // where the reader stands. A link, prefetched only on intent.
         <li role="option" aria-selected={false} className="citySwitcherCompass">
-          <Link
+          <Link<string>
             href={PINT_COMPASS_HREF}
             prefetch={false}
             className="citySwitcherLink citySwitcherLocationLink"
@@ -130,8 +130,9 @@ function CitySwitcherList({
         const selected = city.id === current.id && !outsideCurated;
         return (
           <li key={city.id} role="option" aria-selected={selected}>
-            <Link
+            <Link<string>
               href={cityMapShareUrl(city.id)}
+              prefetch={false}
               className={selected ? "citySwitcherLink isActive" : "citySwitcherLink"}
               onClick={() => {
                 writePreferredCity(city.id);
@@ -148,7 +149,7 @@ function CitySwitcherList({
         {/* National browse is a /map arrival that renders per request (the
             document twin), so a prefetch on sight is a real server render
             (__tests__/linkPrefetchFence.test.ts). */}
-        <Link
+        <Link<string>
           href={UK_NATIONAL_MAP_HREF}
           prefetch={false}
           className="citySwitcherLink citySwitcherNationalLink"
@@ -156,7 +157,7 @@ function CitySwitcherList({
         >
           {UK_NATIONAL_ENTRY_LABEL}
         </Link>
-        <Link
+        <Link<string>
           href={UK_TOWN_SEARCH_HREF}
           className="citySwitcherLink citySwitcherNationalLink"
           onClick={() => onClose?.()}

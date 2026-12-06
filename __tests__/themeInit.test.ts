@@ -43,7 +43,7 @@ describe("canonical inline theme initializer", () => {
   it("explicitly includes the canonical file in every server route trace", () => {
     const output = execFileSync(process.execPath, [
       "--input-type=module", "-e",
-      "const { default: config } = await import('./next.config.mjs'); console.log(JSON.stringify(config.outputFileTracingIncludes));",
+      "const { default: config } = await import('./next.config.mjs'); console.log(JSON.stringify(config('phase-production-build').outputFileTracingIncludes));",
     ], { cwd: process.cwd(), encoding: "utf8" });
     const includes = JSON.parse(output) as Record<string, string[]>;
     // Next's global route glob covers root and nested dynamic documents.

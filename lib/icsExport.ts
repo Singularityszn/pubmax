@@ -6,8 +6,8 @@
 // unit testable; the UI wires it to a blob download.
 //
 // Scope is deliberately RFC-5545 *basics*: CRLF line endings, TEXT escaping,
-// a stable UID, DTSTART/DTEND in UTC (…Z), and the required PRODID/VERSION.
-// It is not a full calendar library — no timezones, RRULEs or alarms.
+// a stable UID, DTSTART and optional DTEND in UTC (…Z), and required PRODID/VERSION.
+// It supports a single optional display alarm.
 
 type IcsStop = {
   name: string;
@@ -31,8 +31,10 @@ export type IcsCrawl = {
 export type IcsOptions = {
   /** Event start. Defaults to the next sensible evening (7pm) if omitted. */
   start?: Date;
-  /** Event length in minutes. Defaults to 30 min per stop, min 90. */
-  durationMinutes?: number;
+  /** Event length in minutes. Omission defaults to 30 per stop, minimum 90. Null omits the end time. */
+  durationMinutes?: number | null;
+  /** Minutes before the start to ask the calendar to display a reminder. */
+  reminderMinutes?: number;
   /** Fixed "now" for DTSTAMP — injectable so tests are deterministic. */
   now?: Date;
 };
@@ -118,18 +120,26 @@ export function defaultCrawlStart(from: Date = new Date()): Date {
   return new Date(ms);
 }
 
-// RFC 5545 §3.1: content lines SHOULD be folded to <=75 octets. We fold on a
-// conservative character count (fine for the ASCII/short-UTF-8 text here),
-// continuation lines starting with a single space.
+const utf8 = new TextEncoder();
+
+// RFC 5545 §3.1 measures folded content lines in octets, including the
+// continuation space.
 function foldLine(line: string): string {
-  if (line.length <= 75) return line;
-  const parts: string[] = [line.slice(0, 75)];
-  let rest = line.slice(75);
-  while (rest.length > 74) {
-    parts.push(" " + rest.slice(0, 74));
-    rest = rest.slice(74);
+  if (utf8.encode(line).length <= 75) return line;
+  const parts: string[] = [];
+  let part = "";
+  let partBytes = 0;
+  for (const character of line) {
+    const bytes = utf8.encode(character).length;
+    if (partBytes + bytes > 75) {
+      parts.push(part);
+      part = " ";
+      partBytes = 1;
+    }
+    part += character;
+    partBytes += bytes;
   }
-  if (rest.length) parts.push(" " + rest);
+  parts.push(part);
   return parts.join("\r\n");
 }
 
@@ -142,8 +152,12 @@ export function buildCrawlIcs(crawl: IcsCrawl, options: IcsOptions = {}): string
   const start = options.start ?? defaultCrawlStart();
   const stampSource = options.now ?? new Date();
   const perStop = 30;
-  const duration = options.durationMinutes ?? Math.max(90, crawl.stops.length * perStop);
-  const end = new Date(start.getTime() + duration * 60_000);
+  const duration = options.durationMinutes === undefined
+    ? Math.max(90, crawl.stops.length * perStop)
+    : options.durationMinutes;
+  const endLines = duration === null ? [] : [
+    `DTEND:${formatIcsUtc(new Date(start.getTime() + duration * 60_000))}`,
+  ];
 
   const noun = crawl.stopNoun ?? "stop";
   const descriptionParts: string[] = [];
@@ -167,6 +181,16 @@ export function buildCrawlIcs(crawl: IcsCrawl, options: IcsOptions = {}): string
   const locationLines = firstStop
     ? [`LOCATION:${escapeIcsText(firstStop.address ?? firstStop.name)}`]
     : [];
+  const reminder = options.reminderMinutes;
+  const alarmLines = reminder !== undefined && Number.isSafeInteger(reminder) && reminder > 0
+    ? [
+        "BEGIN:VALARM",
+        `TRIGGER:-PT${reminder}M`,
+        "ACTION:DISPLAY",
+        `DESCRIPTION:${escapeIcsText(crawl.title)}`,
+        "END:VALARM",
+      ]
+    : [];
 
   const rawLines = [
     "BEGIN:VCALENDAR",
@@ -178,10 +202,11 @@ export function buildCrawlIcs(crawl: IcsCrawl, options: IcsOptions = {}): string
     `UID:${uid}`,
     `DTSTAMP:${formatIcsUtc(stampSource)}`,
     `DTSTART:${formatIcsUtc(start)}`,
-    `DTEND:${formatIcsUtc(end)}`,
+    ...endLines,
     `SUMMARY:${escapeIcsText(crawl.title)}`,
     `DESCRIPTION:${escapeIcsText(description)}`,
     ...locationLines,
+    ...alarmLines,
     "END:VEVENT",
     "END:VCALENDAR",
   ];

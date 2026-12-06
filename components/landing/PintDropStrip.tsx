@@ -5,11 +5,11 @@ import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import { HandCoins } from "lucide-react";
 
 import PriceBadge from "@/components/PriceBadge";
+import VerifiedContributorMark from "@/components/profile/VerifiedContributorMark";
 import { formatGbp } from "@/lib/formatGbp";
 import { isComparablePintServing } from "@/lib/comparablePint.mjs";
 import { drinkMeasureName, statedDrinkMeasure, type DrinkMeasure } from "@/lib/drinkMeasure";
 import { cleanPriceEvidence, isUncheckedPrice, type PriceEvidence } from "@/lib/pintDropReceipt";
-import { uncheckedPriceLine } from "@/lib/venuePriceLane";
 import { useNewSinceLastLook } from "@/lib/seenSinceLastLook";
 import NewSinceMarker from "@/components/seen/NewSinceMarker";
 import SampleSkeleton from "@/components/ui/sample-skeleton";
@@ -29,6 +29,7 @@ import "./pintDropStrip.css";
 type PublicDrop = {
   id: string;
   handle: string;
+  verifiedContributor?: true;
   priceGbp: number | null;
   priceEvidence?: PriceEvidence;
   drink: string;
@@ -106,6 +107,7 @@ function pickDrops(raw: unknown): PublicDrop[] {
     clean.push({
       id: String(d.id ?? handle + note.slice(0, 12)),
       handle,
+      ...(d.verifiedContributor === true ? { verifiedContributor: true } : {}),
       drink: typeof d.drink === "string" ? d.drink : "",
       measure: statedDrinkMeasure(d.measure),
       measureLabel: typeof d.measureLabel === "string" ? d.measureLabel : undefined,
@@ -154,12 +156,12 @@ function DropCardBody({ drop: d, isNew, sample = false }: { drop: PublicDrop; is
           {formatPrice(d.priceGbp)}
         </PriceBadge>
       </div>
+      {d.verifiedContributor ? <VerifiedContributorMark /> : null}
       <p className="dropStripNote dropStripFact">
         {d.drink ? `${d.drink} · ` : ""}
         {d.measure ? drinkMeasureName(d.measure, d.measureLabel) : "Measure unknown"}
       </p>
       <p className="dropStripNote dropStripStory">{excerpt(d.passedDownNote)}</p>
-      <p className="dropStripNote dropStripLogged">{d.priceGbp !== null && isUncheckedPrice(d) ? uncheckedPriceLine(d.handle) : `Logged by ${d.handle}`} · {Number.isFinite(Date.parse(d.createdAt)) ? `logged ${d.createdAt.slice(0, 10)}` : "date unknown"}</p>
       <div className="dropStripMeta">
         {d.era ? (
           <span className="dropStripEra">{d.era}</span>
@@ -168,9 +170,11 @@ function DropCardBody({ drop: d, isNew, sample = false }: { drop: PublicDrop; is
             Pint Drop
           </span>
         )}
-        <span className={`provChip provChip-${d.provenance}`}>
-          {PROVENANCE_LABEL[d.provenance]}
-        </span>
+        {d.provenance === "demo" || d.priceGbp === null ? (
+          <span className={`provChip provChip-${d.provenance}`}>
+            {PROVENANCE_LABEL[d.provenance]}
+          </span>
+        ) : null}
       </div>
     </>
   );

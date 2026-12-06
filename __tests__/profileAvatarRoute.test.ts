@@ -143,48 +143,10 @@ afterEach(() => {
 });
 
 describe("profile avatar upload route", () => {
-  it("logs the staged object path when refused-photo cleanup fails", async () => {
-    const baseStorage = memoryStorage();
-    const storage = {
-      ...baseStorage,
-      remove: async () => {
-        throw new Error("cleanup unavailable");
-      },
-    };
-    __setProfileAvatarRouteDepsForTest({
-      storage,
-      moderation: () => ({
-        moderate: async () => ({ decision: "needs_review" }),
-      }),
-    });
-    authState.userId = "user-alice";
-    const output: string[] = [];
-    vi.spyOn(console, "log").mockImplementation((line) => output.push(String(line)));
-
-    const response = await POST(await multipart(await imageFile()), {
-      params: Promise.resolve({ handle: "alice" }),
-    });
-
-    expect(response.status).toBe(503);
-    const stagingPath = baseStorage.uploads.find((upload) =>
-      upload.path.endsWith("/staging.jpg"),
-    )?.path;
-    expect(stagingPath).toEqual(expect.any(String));
-    expect(output.map((line) => JSON.parse(line))).toContainEqual(
-      expect.objectContaining({
-        event: "profile_image.cleanup_failed",
-        objectPath: stagingPath,
-      }),
-    );
-  });
-
   it("promotes an approved photo to the serving key and exposes only the served URL", async () => {
     const storage = memoryStorage();
     __setProfileAvatarRouteDepsForTest({
       storage,
-      moderation: () => ({
-        moderate: async () => ({ decision: "approved" }),
-      }),
     });
     authState.userId = "user-alice";
 
@@ -214,7 +176,6 @@ describe("profile avatar upload route", () => {
   it("answers with the WHOLE public profile, founding number included", async () => {
     __setProfileAvatarRouteDepsForTest({
       storage: memoryStorage(),
-      moderation: () => ({ moderate: async () => ({ decision: "approved" }) }),
     });
     authState.userId = "user-alice";
     const params = { params: Promise.resolve({ handle: "alice" }) };
@@ -238,130 +199,10 @@ describe("profile avatar upload route", () => {
     );
   });
 
-  it("refuses a flagged photo, deletes staging, and leaves the profile unchanged", async () => {
-    const storage = memoryStorage();
-    __setProfileAvatarRouteDepsForTest({
-      storage,
-      moderation: () => ({
-        moderate: async () => ({ decision: "needs_review" }),
-      }),
-    });
-    authState.userId = "user-alice";
-
-    const response = await POST(await multipart(await imageFile()), {
-      params: Promise.resolve({ handle: "alice" }),
-    });
-    expect(response.status).toBe(400);
-    const body = await response.json();
-    expect(body.error).toMatch(/did not pass/i);
-    expect(body.code).toBe("PHOTO_REFUSED");
-    const profile = await profileStore().getByHandle("alice");
-    expect(profile?.avatarObjectKey).toBeUndefined();
-    expect(storage.uploads.every((u) => u.path.endsWith("/staging.jpg"))).toBe(true);
-    expect(storage.uploads.some((u) => u.path.endsWith("/image.jpg"))).toBe(false);
-    expect(storage.removed.flat().some((k) => k.endsWith("/staging.jpg"))).toBe(true);
-  });
-
-  // The scan is ADVISORY. A provider outage is a fact about us, not about the
-  // photo, and it used to answer 503 on every upload the site took while the
-  // provider was down. Only a real negative verdict refuses now; the moderator
-  // report/hide lane is the safety net.
-  it("stores the photo anyway on a moderation outage", async () => {
-    const storage = memoryStorage();
-    __setProfileAvatarRouteDepsForTest({
-      storage,
-      moderation: () => ({
-        moderate: async () => {
-          throw Object.assign(new Error("offline"), { retryable: true });
-        },
-      }),
-    });
-    authState.userId = "user-alice";
-
-    const response = await POST(await multipart(await imageFile()), {
-      params: Promise.resolve({ handle: "alice" }),
-    });
-    expect(response.status).toBe(200);
-    const profile = await profileStore().getByHandle("alice");
-    expect(profile?.avatarModerationState).toBe("approved");
-    expect(profile?.avatarObjectKey).toBe(
-      `avatars/${profile!.id}/${profile!.avatarGeneration}/image.jpg`,
-    );
-    expect(storage.uploads.some((u) => u.path.endsWith("/image.jpg"))).toBe(true);
-  });
-
-  it("stores the photo anyway when the moderation adapter cannot be constructed (no API key)", async () => {
-    const storage = memoryStorage();
-    const { ProfileAvatarModerationError } = await import("@/lib/profileAvatarModeration");
-    __setProfileAvatarRouteDepsForTest({
-      storage,
-      moderation: () => {
-        throw new ProfileAvatarModerationError("OpenAI moderation is not configured.", false);
-      },
-    });
-    authState.userId = "user-alice";
-
-    const response = await POST(await multipart(await imageFile()), {
-      params: Promise.resolve({ handle: "alice" }),
-    });
-    expect(response.status).toBe(200);
-    const profile = await profileStore().getByHandle("alice");
-    expect(profile?.avatarModerationState).toBe("approved");
-    expect(storage.uploads.some((u) => u.path.endsWith("/image.jpg"))).toBe(true);
-  });
-
-  // The REAL factory, with no provider key in the environment: the keyless
-  // shape the site runs in locally, and the shape prod fell into when its
-  // provider started answering errors.
-  it("stores the photo through the real adapter factory with no provider configured", async () => {
-    const { createProfileAvatarModerationAdapter } = await import(
-      "@/lib/profileAvatarModeration"
-    );
-    vi.stubEnv("OPENAI_API_KEY", "");
-    vi.stubEnv("ANTHROPIC_API_KEY", "");
-    const storage = memoryStorage();
-    __setProfileAvatarRouteDepsForTest({
-      storage,
-      moderation: createProfileAvatarModerationAdapter,
-    });
-    authState.userId = "user-alice";
-
-    const response = await POST(await multipart(await imageFile()), {
-      params: Promise.resolve({ handle: "alice" }),
-    });
-    expect(response.status).toBe(200);
-    expect((await profileStore().getByHandle("alice"))?.avatarModerationState).toBe("approved");
-    expect(storage.uploads.some((u) => u.path.endsWith("/image.jpg"))).toBe(true);
-    vi.unstubAllEnvs();
-  });
-
-  // Signing is how the scanner is handed the bytes, so a bucket that will not
-  // sign is one more scan that cannot run - not a reason to refuse the owner.
-  it("stores the photo anyway when the staged bytes cannot be signed", async () => {
-    const storage = memoryStorage();
-    __setProfileAvatarRouteDepsForTest({
-      storage: { ...storage, sign: async () => null },
-      moderation: () => {
-        throw new Error("never reached");
-      },
-    });
-    authState.userId = "user-alice";
-
-    const response = await POST(await multipart(await imageFile()), {
-      params: Promise.resolve({ handle: "alice" }),
-    });
-    expect(response.status).toBe(200);
-    expect((await profileStore().getByHandle("alice"))?.avatarModerationState).toBe("approved");
-    expect(storage.uploads.some((u) => u.path.endsWith("/image.jpg"))).toBe(true);
-  });
-
   it("strips EXIF GPS before any bytes reach storage", async () => {
     const storage = memoryStorage();
     __setProfileAvatarRouteDepsForTest({
       storage,
-      moderation: () => ({
-        moderate: async () => ({ decision: "approved" }),
-      }),
     });
     authState.userId = "user-alice";
 
@@ -383,7 +224,6 @@ describe("profile avatar upload route", () => {
     const storage = memoryStorage();
     __setProfileAvatarRouteDepsForTest({
       storage,
-      moderation: () => ({ moderate: async () => ({ decision: "approved" }) }),
     });
 
     authState.userId = null;
@@ -404,7 +244,6 @@ describe("profile avatar upload route", () => {
     const storage = memoryStorage();
     __setProfileAvatarRouteDepsForTest({
       storage,
-      moderation: () => ({ moderate: async () => ({ decision: "approved" }) }),
     });
     authState.userId = "user-alice";
     limitState.limited = true;
@@ -420,7 +259,6 @@ describe("profile avatar upload route", () => {
     const storage = memoryStorage();
     __setProfileAvatarRouteDepsForTest({
       storage,
-      moderation: () => ({ moderate: async () => ({ decision: "approved" }) }),
     });
     authState.userId = "user-alice";
 
@@ -465,7 +303,6 @@ describe("profile avatar upload route", () => {
     const storage = memoryStorage();
     __setProfileAvatarRouteDepsForTest({
       storage,
-      moderation: () => ({ moderate: async () => ({ decision: "approved" }) }),
     });
     authState.userId = "user-alice";
     await POST(await multipart(await imageFile()), {

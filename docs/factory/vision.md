@@ -1,52 +1,85 @@
-# PUBMAXX vision
+# Vision
 
-PUBMAXX is becoming the social app and night-out system for Pubmaxxers, venues,
-and the places around them. It combines consumer discovery, social planning,
-and venue tools in one ecosystem. Pubs, restaurants, and other places are not
-an advertiser layer added later. They are part of the product's centre of
-gravity.
+PUBMAXXING exists so that a group of mates can go from "fancy a pint?" to sitting in a good pub together, with the organising done for them.
+It serves people who want a night out more than they want another app: a host with a group chat, the friends who open the link, and later the people who want to meet someone new.
+It owns exactly one thing: the path from wanting to go out to being there together.
+Pubs and drinks come first; coffee, food and other places follow only when the same path works for them.
+The release test is one sentence a real host says after a real night: "I found a pub we can all get to, sent one link, and everyone knew where to go."
 
-## Start with a real place
+## One link settles the night
 
-We start in London, where a dense Venue Dataset can make a night feel alive.
-North Wales follows. We earn each new geography with enough local depth to make
-discovery, a Crawl Route, and a social night useful.
+A plan answers four questions: where, when, roughly how much, and who is in.
+The shared link answers them in the chat it was sent to, before anyone signs up, installs or allows location.
+The link always shows the current plan; a change the host confirms reaches everyone it affects, and the old link never tells a stale story.
+Anyone can ask to join a crawl, public or private, and the host decides.
+A friend request is a follow back: a mutual follow makes two people mates, and there is no second friendship system beside it.
+Friend requests, messages, RSVPs and plan changes reach a person as a notification on their phone, because a plan nobody hears about is not a plan.
+Sign-in arrives at the first action worth keeping, such as saving or sending a plan, and takes one tap.
+Everything before that moment works signed out.
 
-PUBMAXX helps people choose a night, find a venue, make a plan, bring friends
-in, and keep a Night Memory. The point is intentional social exploration: the
-life around a drink matters more than alcohol quantity.
+## The price is the price
 
-## First 100
+A price shows as a number and nothing else: no source, no date, no "last checked", no hedge, on any screen and in any loading state.
+Users can assume the price they see is the price at the bar; the product earns that assumption, it does not caveat its way out of it.
+Every price keeps its source and date internally, because that record is how the product keeps the number right, never as copy for the user.
+Where no logged or listed price exists, a modelled estimate shows as the price until a real one replaces it.
+A person who logs what they paid earns points, and their price replaces the estimate.
+Where nothing is known at all, the product shows no number rather than borrow one; a city with no prices says so.
+AI never invents a price, opening hours or a pub's history, and an answer it cannot ground fails closed.
+Nobody buys a better price, a higher rank or a recommendation, and drinkers never pay for the product.
+Revenue comes from venues, and it never touches what a drinker sees as a price or a pick.
 
-The first 100 Pubmaxxers form a culture, not a sales funnel. A friend referral
-is a mark of honour. It gives recognition and belonging. It never becomes a
-paywall, a capability grant, or a reason to restrict an honest product read.
+## Fast is the feature
 
-## Venue-first business
+Every main screen is usable in under one second on a phone, and the first priced pin is the moment that counts.
+Performance ceilings only come down; a change that raises one needs a measured reason and the captain's word.
+Speed is judged on a real phone over a real connection, signed out and signed in, never only on a desktop.
+The map stays usable while prices arrive, and a failed download always has a way to recover.
+A feature that slows the phone journey waits until it can arrive without the cost.
 
-Venues are the first revenue rail. Pubs, restaurants, and other places can get
-useful operator tools as that channel matures. Drinkers pay for nothing in the
-consumer product. Year in Pints is free forever.
+## The map first, one thumb, little text
 
-## Taste is the build bar
+The phone opens on the map, because "where could we go?" is the first question of every night.
+Planning never depends on location: a person can build a crawl by hand, pub by pub, anywhere on the map.
+Each screen has one obvious next action, reachable with one thumb.
+Less text is the default: a screen earns each word it shows, leaves white space around what matters, and never explains what a tap would show.
+A layout that is cramped, clipped, hidden behind a bar or off-centre is a defect, not a style.
+The home is never a swipe deck or an endless feed; going out comes before scrolling.
 
-PUBMAXX should feel considered, playful, clear, and good on a phone. Taste and
-UX set the build bar. A working feature is not enough when its copy, spacing,
-states, or touch behaviour make a night harder to understand.
+## Agents organise, people decide
 
-## Honesty is constitutional
+The agent does the legwork: it finds places that fit "quiet, easy for everyone to reach, under £20", builds the route, and drafts the message.
+It shows why each pick fits, and the manual path is always one tap away.
+The agent never speaks for a person without that person's confirmation, and it shows the exact words and recipients before it sends.
+A confirmation covers that message to those people; a new audience or a new message asks again.
+Organising authority never extends to anything personal: an agent never accepts an invitation, expresses interest in someone or shares where a person is.
 
-PUBMAXX does not invent prices, hours, heritage, availability, or social
-activity. Every claim names its Provenance. A Sourced fact, Contributor Pint
-Drop, Anecdote, and Community observation remain distinct. Missing data stays
-missing. Thin nights stay thin. The product earns trust by showing what it
-knows, what it does not know, and who contributed it.
+## Social belongs to the people in it
 
-This is the shape of PUBMAXX: consumer joy and venue usefulness in one London-
-first ecosystem, expanded only when the experience and the evidence are ready.
+Anyone can join PUBMAXXING; who goes to a pub is the pub's business, not the app's.
+People post, comment and tag freely, and a post goes live the moment it is sent.
+The product keeps exactly three protections: report, block, and removal of illegal content once reported.
+A protection is never a queue, a human approval step or a filter on words.
+Profiles, photos, stories and posts exist to bring people back out together; a social surface that only keeps someone scrolling at home has missed the point.
 
-## Anti-goals
+## Meeting someone new is always a choice
 
-These guide product choices. They moved here from the root `AGENTS.md`.
+Joining a crawl permits the host to coordinate that crawl, and nothing more.
+Meeting new people and dating are separate opt-in experiences, apart from planning with friends.
+A person can turn either experience off without losing their plans or their mates.
+Social and the rest of the app remain open to anyone.
+No one is introduced to anyone because of a shared RSVP; an introduction opens only when both people say yes in private.
+A person's precise live location is never shared without their explicit consent for that moment.
+The amount someone drinks never ranks, rewards or recommends anyone.
 
-- **Honest path anti-goals (London night OS first).** Do not ship a Twitter-for-pubs growth engine; the UK-wide hunt for the cheapest pint may be marketed (captain decision 3, 1 Nov 2026), but every claim shows a real price with its date, a city with no prices says so, and London stays the deep, complete city; do not add Stripe Checkout or payments theatre before venue trust density; do not build AI that fabricates prices, hours or pub lore (heritage and plan generate fail closed to grounded or scarcity answers); do not claim "we beat Stripe" in marketing or investor copy. THREE STANDING COMMITMENTS ride with these. (1) A REFERRAL IS A MARK OF HONOUR, NEVER A FEATURE: a milestone confers recognition and nothing in the product may branch on it (`lib/referrals.ts`, fence `__tests__/referralMarkLaw.test.ts`). The old capability-grant model is deleted, not switched off, in TypeScript and in SQL. (2) THE ANNUAL YEAR IN PINTS WRAP IS FREE FOREVER: it is a person's own year read back to them, so it may never sit behind a price, a tier, a referral count or an account upgrade. (3) FIRST REVENUE COMES FROM VENUES, NEVER DRINKERS: a drinker pays for nothing, and no drinker-facing paywall, membership or metered read may be built before the venue rail earns. Platform prep is ADR-only: `docs/adr/0011-venue-operator-rail.md`, `docs/adr/0012-entitlement-ledger-contract.md`. Ops checklist: `docs/growth/HORIZON0_OPS_CHECKLIST.md`. Extend `docs/plans/PLG_STRATEGY.md` waves rather than inventing a parallel roadmap.
+## Scope
+
+PUBMAXXING starts in London and earns each new city with enough real places and prices to make a night work.
+It is a planner for going out together, not a review site, not a ticketing or payments system, and not a feed that happens to have a map.
+It runs as one product on the web, iOS and Android, and a change that works on one shell is not done until it works on all three.
+Until launch, the launch path is finding a pub, planning a crawl, sharing it with friends and hearing back from them; everything else waits.
+A surface off that path is frozen, not deleted: it gets no new work and stays off the phone's main journey until the captain reopens it.
+The Year in Pints is free forever, and a referral is a mark of honour that never unlocks anything.
+
+A change aligns when it gets a group to the pub faster, makes the shared link clearer to someone who has never seen the app, makes a price easier to trust at a glance, takes a screen under one second, removes text or a step, or keeps an agent's help inside what a person confirmed.
+A change should be resisted when it adds a step between intent and the pub, puts a source, date or hedge beside a price, slows the phone journey, adds a page or a word the launch path does not need, wakes a frozen surface, puts a queue or a filter in front of what people post, introduces people who did not both say yes, or lets money touch a price or a pick.

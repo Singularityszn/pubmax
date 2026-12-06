@@ -6,6 +6,16 @@ export function permittedPubSite(
   website: unknown,
 ): { url: string; host: string; origin: string } | null;
 
+export function seedOsmMenuTags(
+  hosts: ReadonlyArray<{
+    host: string;
+    origin: string;
+    pubs: ReadonlyArray<{ osmId?: string; name?: string; website?: string }>;
+    osmMenuUrl?: string;
+  }>,
+  chunks: Iterable<{ elements?: Array<{ type: string; id: number; tags?: Record<string, string> }> }>,
+): { taggedPubs: number; seededHosts: Set<string> };
+
 export type PubSiteTarget = {
   venueId: string;
   osmId: string | null;

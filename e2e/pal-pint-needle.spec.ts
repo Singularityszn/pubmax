@@ -27,12 +27,13 @@ for (const theme of ["light", "dark"] as const) {
       window.localStorage.setItem("pubmax_account_owner", ownerId);
       window.localStorage.setItem("pubmax_pub_pal_v1", JSON.stringify({
         id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", ownerId, name: "Ripley",
-        adultAttestedAt: now, appearance, personality, voice, muted: false, hidden: false,
+        appearance, personality, voice, muted: false, hidden: false,
         proposalPreferences: {}, masteryPoints: 0, createdAt: now, updatedAt: now,
       }));
     }, { theme, ...DEFAULT_PAL_DRAFT, ownerId: ACCOUNTS.A.id });
     await page.goto(`/map?sel=${VENUE_ID}`);
 
+    await page.getByText("Price details", { exact: true }).click();
     const needle = page.getByTestId("venue-pint-needle").first();
     await expect(needle).toBeAttached({ timeout: 60_000 });
     await needle.scrollIntoViewIfNeeded();

@@ -3,7 +3,10 @@
 // app/api/notifications/route.ts. Crew membership activity is recipient-private.
 
 import { normalizeHandle } from "@/lib/profiles";
+import type { FollowRelation } from "@/lib/followRelation";
 import { cleanText } from "@/lib/textClean";
+
+export const ACTIVITY_REFRESH_EVENT = "pubmax:activity-refresh";
 
 // The event kinds a notification can carry. Kept in lockstep with the
 // notifications_kind_chk constraint (0010, widened by 0223). The two crew kinds
@@ -35,6 +38,7 @@ export type NotificationDTO = {
   subjectLabel?: string;
   createdAt: string;
   read: boolean;
+  followRelation?: FollowRelation;
 };
 
 // The write payload. Every field is re-cleaned at the store boundary; the emit

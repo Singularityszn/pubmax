@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { expectMobileMapShellReady, mobileMapShellControl } from "./helpers/mobileMapShell";
 import { ICON_SIZE } from "../lib/iconScale";
 
@@ -25,7 +26,7 @@ async function openTonightLens(page: Page, count: number) {
   const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="filters"]:visible');
   const disclosure = sheet.locator(".mobileFilterDisclosure");
   if (await disclosure.getAttribute("open") === null) await disclosure.locator(":scope > summary").click();
-  const lens = sheet.getByRole("button", { name: `Pub listings tonight: ${count} via What's-on in London`, exact: true });
+  const lens = sheet.getByRole("button", { name: `Pub listings tonight: ${count} in London`, exact: true });
   await expect(lens).toBeVisible({ timeout: 30_000 });
   return lens;
 }
@@ -45,20 +46,20 @@ test("the phone map names listing rows and keeps the label readable", async ({ p
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/map");
     await expectMobileMapShellReady(page);
-    const drink = page.locator(".mobileMapDrinkChipLabel");
+    const drink = await mobileMapShellControl(page, "drink");
     await expect(drink).toHaveText("Pints");
     const drinkBounds = await drink.evaluate((element) => ({
       width: element.clientWidth,
       contentWidth: element.scrollWidth,
     }));
     expect(drinkBounds.contentWidth, `drink label at ${width}px`).toBeLessThanOrEqual(drinkBounds.width);
-    const heights = await page.locator(".mobileMapChipRow > button").evaluateAll((buttons) =>
+    const heights = await page.locator(".exploreMapFilterRow .exploreFilter").evaluateAll((buttons) =>
       buttons.map((button) => Math.round(button.getBoundingClientRect().height)));
     expect(new Set(heights).size, `chip heights at ${width}px: ${heights.join(", ")}`).toBe(1);
     expect(heights.every((height) => height >= 44)).toBe(true);
     const lens = await openTonightLens(page, 3);
     await expect(lens.locator("strong")).toHaveText("Pub listings tonight");
-    await expect(lens.locator("small")).toHaveText("3 via What's-on in London");
+    await expect(lens.locator("small")).toHaveText("3 in London");
     for (const label of [lens.locator("strong"), lens.locator("small")]) {
       const bounds = await label.evaluate((element) => ({
         width: element.clientWidth,
@@ -100,47 +101,23 @@ test("the longest drink lanes keep a three-digit Tonight count whole on a 320px 
       const where = `${lane.drink} at ${width}px`;
       await page.goto(`/map?drink=${lane.drink}`);
       await expectMobileMapShellReady(page);
-      await expect(page.locator(".mobileMapDrinkChipLabel"), where).toHaveText(lane.label);
-      const drinkParts = await page.evaluate(() => {
-        const read = (selector: string) => {
-          const element = document.querySelector(selector);
-          if (!element) return null;
-          const rect = element.getBoundingClientRect();
-          return {
-            left: rect.left,
-            right: rect.right,
-            width: rect.width,
-            height: rect.height,
-            top: rect.top,
-            bottom: rect.bottom,
-            clientWidth: element.clientWidth,
-            scrollWidth: element.scrollWidth,
-          };
-        };
+      const control = await mobileMapShellControl(page, "drink");
+      await expect(control, where).toHaveText(lane.label);
+      const drink = await control.evaluate((element) => {
+        const rect = element.getBoundingClientRect();
         return {
-          drink: read(".mobileMapDrinkChip"),
-          drinkLabel: read(".mobileMapDrinkChipLabel"),
-          drinkIcon: read(".mobileMapDrinkChip > svg"),
-          tfl: read(".mobileMapTflButton"),
+          left: rect.left, right: rect.right, width: rect.width, height: rect.height,
+          clientWidth: element.clientWidth, scrollWidth: element.scrollWidth,
         };
       });
-      const { drink, drinkLabel, drinkIcon, tfl } = drinkParts;
-      if (!drink || !drinkLabel || !drinkIcon) {
-        throw new Error(`drink parts missing for ${where}: ${JSON.stringify(drinkParts)}`);
-      }
-      expect(drinkLabel.scrollWidth, `drink label, ${where}`).toBeLessThanOrEqual(drinkLabel.clientWidth);
-      // The glass draws at the icon scale's inline step (lib/iconScale.ts).
-      expect(Math.round(drinkIcon.width), `glass icon, ${where}`).toBe(ICON_SIZE.inline);
-      expect(Math.round(drink.height), `drink chip height, ${where}`).toBe(44);
+      expect(drink.scrollWidth, `drink label, ${where}`).toBeLessThanOrEqual(drink.clientWidth);
+      expect(drink.height, `drink chip height, ${where}`).toBeGreaterThanOrEqual(44);
       expect(drink.width, `drink chip width, ${where}`).toBeGreaterThanOrEqual(44);
       expect(drink.left, `drink chip inside the viewport, ${where}`).toBeGreaterThanOrEqual(0);
       expect(drink.right, `drink chip inside the viewport, ${where}`).toBeLessThanOrEqual(width);
-      if (tfl) {
-        expect(drink.right, `drink chip clear of TfL, ${where}`).toBeLessThanOrEqual(tfl.left);
-      }
       const lens = await openTonightLens(page, 132);
       await expect(lens.locator("strong"), where).toHaveText("Pub listings tonight");
-      await expect(lens.locator("small"), where).toHaveText("132 via What's-on in London");
+      await expect(lens.locator("small"), where).toHaveText("132 in London");
       const parts = await lens.evaluate((element) => {
         const read = (part: Element) => {
           const rect = part.getBoundingClientRect();
@@ -186,6 +163,9 @@ test("Tonight's later listings distinguish listings shown from their accepted ve
       observedAt: {}, providers: [],
     },
   }));
+  // Vibes needs a claimed account.
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
   // /out folded into /tonight: the listings live behind its Tomorrow switch.
   await page.goto("/tonight");
   const later = page.getByTestId("tonight-later");
@@ -205,6 +185,8 @@ test("Tonight's later listings make no match-count claim when venue matching is 
       observedAt: {}, providers: [],
     },
   }));
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
   await page.goto("/tonight");
   const later = page.getByTestId("tonight-later");
   await later.getByRole("button", { name: "Tomorrow", exact: true }).click();

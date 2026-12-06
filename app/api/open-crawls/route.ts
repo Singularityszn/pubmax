@@ -4,13 +4,15 @@
 // crews that carry a plan's capacity, meeting pub and the host's line, with a
 // start in the next seven days and at least one place left.
 //
-// It is the same public lane as the open plans GET /api/out already lists to
-// anybody (0110): the host's handle, the night's name, when it starts and where
+// It uses the same disclosure as the open plans GET /api/out lists:
+// the host's handle, the night's name, when it starts and where
 // to meet, plus the size and the one line. It names no member and carries no
-// stop list. Joining still goes through the crew page and its signed-in
+// stop list. Verified viewers also receive admission filtering.
+// Joining still goes through the crew page and its signed-in
 // join-request route, and the host still says yes or no.
 
 import { publicApiError } from "@/lib/apiError";
+import { visibleOpenCrawls } from "@/lib/crawlDiscovery.server";
 import { makeIpRateLimiter } from "@/lib/ipRateLimit";
 import { joinableThisWeek, openCrawlJoinWindow } from "@/lib/openCrawl";
 import { isSocialFriendsLaunchEnabled, SOCIAL_FRIENDS_LAUNCH_ENV } from "@/lib/socialLaunch";
@@ -33,7 +35,8 @@ export async function GET(request: Request): Promise<Response> {
   const now = Date.now();
   try {
     const rows = await store.listOpenCrawls(openCrawlJoinWindow(now));
-    return Response.json({ status: "ready", crawls: joinableThisWeek(rows, now) }, { headers });
+    const visible = await visibleOpenCrawls(request, rows, store);
+    return Response.json({ status: "ready", crawls: joinableThisWeek(visible, now) }, { headers });
   } catch {
     return Response.json({ status: "degraded", crawls: [] }, { headers });
   }

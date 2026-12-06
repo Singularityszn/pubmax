@@ -21,6 +21,7 @@ import { normalizeViewerHandle } from "@/lib/pintDrops";
 import type { PointsStanding } from "@/lib/points";
 import { readPointsStanding } from "@/lib/points.server";
 import { profileStore, type ProfileRecord } from "@/lib/profileStore";
+import { createSocialCrewStore } from "@/lib/socialCrewStore";
 import { isUnmutedMate, type MateViewer } from "@/lib/socialMutual.server";
 
 /** How many people's points are read at once. */
@@ -33,7 +34,7 @@ export type MatesBoardDependencies = {
   /** The handles moderation withdrew from public view. Throws when it cannot tell. */
   withdrawn(handles: readonly string[]): Promise<ReadonlySet<string>>;
   profile(handle: string): Promise<ProfileRecord | null>;
-  standing(owner: ProfileRecord): Promise<PointsStanding>;
+  standing(owner: ProfileRecord, scope: "self" | "mutual"): Promise<PointsStanding>;
 };
 
 const defaultDependencies = (): MatesBoardDependencies => ({
@@ -41,7 +42,7 @@ const defaultDependencies = (): MatesBoardDependencies => ({
   isMate: (viewer, handle) => isUnmutedMate(viewer, handle),
   withdrawn: withdrawnHandles,
   profile: (handle) => profileStore().getByHandle(handle),
-  standing: readPointsStanding,
+  standing: (owner, scope) => readPointsStanding(owner, undefined, scope),
 });
 
 /** `read` over every item, a few at a time, in order. */
@@ -62,11 +63,34 @@ export async function readMatesBoard(
   viewer: MateViewer,
   dependencies: Partial<MatesBoardDependencies> = {},
 ): Promise<MatesBoardAnswer> {
-  const deps = { ...defaultDependencies(), ...dependencies };
+  return readBoard(viewer, { ...defaultDependencies(), ...dependencies });
+}
+
+type CrewRoster = { kind: "preview" } | { kind: "member"; title: string; members: readonly { handle: string }[] };
+
+export async function readCrewMatesBoard(
+  viewer: MateViewer,
+  crewId: string,
+  dependencies: Partial<MatesBoardDependencies> & {
+    readCrew?: (id: string, viewer: MateViewer) => Promise<CrewRoster>;
+  } = {},
+): Promise<MatesBoardAnswer | null> {
+  const crew = await (dependencies.readCrew ?? createSocialCrewStore().read)(crewId, viewer);
+  if (crew.kind !== "member") return null;
+  const roster = new Set(crew.members.map((member) => normalizeViewerHandle(member.handle)));
+  const board = await readBoard(viewer, { ...defaultDependencies(), ...dependencies }, roster);
+  return { ...board, crewTitle: crew.title };
+}
+
+async function readBoard(
+  viewer: MateViewer,
+  deps: MatesBoardDependencies,
+  roster?: ReadonlySet<string>,
+): Promise<MatesBoardAnswer> {
   const self = normalizeViewerHandle(viewer.handle);
 
   const candidates = [...new Set((await deps.listMutuals(viewer.handle)).map(normalizeViewerHandle))]
-    .filter((handle) => handle && handle !== self)
+    .filter((handle) => handle && handle !== self && (!roster || roster.has(handle)))
     .sort();
   const checked = candidates.slice(0, MATES_BOARD_MAX_MATES);
   const allowed = await Promise.all(checked.map((handle) => deps.isMate(viewer, handle)));
@@ -76,7 +100,7 @@ export async function readMatesBoard(
 
   const people = (await Promise.all([self, ...mates].map((handle) => deps.profile(handle))))
     .filter((profile): profile is ProfileRecord => profile !== null);
-  const standings = await inTurns(people, (profile) => deps.standing(profile));
+  const standings = await inTurns(people, (profile) => deps.standing(profile, profile.id === viewer.profileId ? "self" : "mutual"));
 
   const rows: MatesBoardRow[] = people.map((profile, index) => {
     const standing = standings[index]!;

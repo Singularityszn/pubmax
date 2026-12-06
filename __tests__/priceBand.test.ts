@@ -114,9 +114,9 @@ describe("the band a figure wears", () => {
       "priceBand-average",
       "priceBand-expensive",
     ]);
-    expect(priceBandLegendLabel("cheap", LONDON)).toBe("£5.25 or less");
-    expect(priceBandLegendLabel("average", LONDON)).toBe("Over £5.25, up to £6.20");
-    expect(priceBandLegendLabel("expensive", LONDON)).toBe("Over £6.20");
+    expect(priceBandLegendLabel("cheap", LONDON)).toBe("£5.60 or less");
+    expect(priceBandLegendLabel("average", LONDON)).toBe("Over £5.60, up to £6.40");
+    expect(priceBandLegendLabel("expensive", LONDON)).toBe("Over £6.40");
     expect(priceBandNote("expensive", LONDON)).toContain(
       `dearest third of ${thresholdsTable.cities.london.sampleSize} priced pubs`,
     );

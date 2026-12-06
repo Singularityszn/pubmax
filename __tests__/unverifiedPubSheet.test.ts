@@ -1,6 +1,6 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import UnverifiedPubSheet, { HarvestOverlayFields } from "@/components/map/UnverifiedPubSheet";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
@@ -82,6 +82,26 @@ function renderSheet(
 // browser, in e2e/map-uk-base-layer.spec.ts.
 
 describe("UnverifiedPubSheet", () => {
+  it.each([
+    "2026-10-01T12:00:00Z",
+    "2026-12-01T12:00:00Z",
+  ])("prints the community summary plainly for %s", (observedAt) => {
+    const clock = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-02T12:00:00Z"));
+    onTestFinished(() => clock.mockRestore());
+    const html = renderSheet([{
+      venueId: pub.id,
+      drinkCategory: "beer",
+      priceGbp: 4.5,
+      submittedAt: Date.parse(observedAt),
+      source: "community",
+      corroborations: 2,
+    }]);
+    expect(html).toContain("£4.50");
+    expect(html.includes('class="sr-only"> · may have changed')).toBe(false);
+    expect(html).not.toContain(observedAt);
+    expect(html).not.toContain("Price reported");
+  });
+
   it("holds a signed-in base-pub form while its price mission loads", () => {
     const html = renderSheet([]);
 
@@ -119,11 +139,13 @@ describe("UnverifiedPubSheet", () => {
       expect(html).not.toContain("No price yet");
       expect(html).not.toContain("Nobody has logged");
     }
-    expect(frames[0]).toContain("Checking community prices");
+    expect(frames[0]).not.toContain("Checking community prices");
     expect(frames[1]).toContain("£4.60");
   });
 
-  it("renders a stored dated community price without no-price framing", () => {
+  it("renders the stored price without attribution or no-price framing", ({ onTestFinished }) => {
+    const clock = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-11-10T12:00:00Z"));
+    onTestFinished(() => clock.mockRestore());
     const html = renderToStaticMarkup(
       createElement(UnverifiedPubSheet, {
         pub,
@@ -132,7 +154,7 @@ describe("UnverifiedPubSheet", () => {
             venueId: pub.id,
             drinkCategory: "beer",
             priceGbp: 4.6,
-            submittedAt: Date.now(),
+            submittedAt: Date.parse("2026-11-09T12:00:00Z"),
             source: "community",
             corroborations: 1,
           },
@@ -141,8 +163,8 @@ describe("UnverifiedPubSheet", () => {
     );
 
     expect(html).toContain("£4.60");
-    expect(html).toContain("today · community");
-    expect(html).toContain("Logged by a PUBMAXXER");
+    expect(html).not.toContain("Price reported 9 Nov · community");
+    expect(html).not.toContain("Logged by a PUBMAXXER");
     expect(html).not.toContain("No price yet");
     expect(html).not.toContain("Nobody has logged");
   });
@@ -170,7 +192,6 @@ describe("UnverifiedPubSheet", () => {
     expect(priced).not.toContain("£5.80");
 
     const empty = renderSheet([beer], "no-alcohol");
-    expect(empty).toContain("No regular alcohol-free or soft drink price logged here yet");
     expect(empty).not.toContain("£5.80");
   });
 
@@ -197,13 +218,12 @@ describe("UnverifiedPubSheet", () => {
     expect(priced).not.toContain("£5.80");
 
     const empty = renderSheet([beer], "all", "ready", "coffee");
-    expect(empty).toContain("No regular coffee price logged here yet.");
     expect(empty).not.toContain("£5.80");
     expect(empty).not.toContain("alcohol-free or soft drink");
     expect(empty).not.toContain("Nobody has logged");
 
     const loading = renderSheet([], "all", "loading", "coffee");
-    expect(loading).toContain("Checking regular coffee prices logged here.");
+    expect(loading).toContain("Loading…");
     expect(loading).not.toContain("No regular coffee price logged here yet.");
 
     const degraded = renderSheet([], "all", "degraded", "coffee");
@@ -227,11 +247,11 @@ describe("UnverifiedPubSheet", () => {
       "food",
     );
 
-    expect(html).toContain("No sourced food price recorded here.");
+    expect(html).toContain("No food price recorded here.");
     expect(html).not.toContain("£5.80");
   });
 
-  it("names the base pin mark without promising the pin a colour", () => {
+  it("shows a base pub price without confirmation or pin colour claims", () => {
     const html = renderToStaticMarkup(
       createElement(UnverifiedPubSheet, {
         pub,
@@ -248,11 +268,9 @@ describe("UnverifiedPubSheet", () => {
       }),
     );
 
-    // The mark is real and the reader can go and look at it, so the sheet says
-    // so. The pin COLOUR is not: base features carry no band and no pin price
-    // label, so no wording here may offer one for a second report.
-    expect(html).toContain("Marked on the map as unconfirmed");
-    expect(html).toContain("confirms the figure here");
+    expect(html).toContain("£4.60");
+    expect(html).not.toContain("Marked on the map as unconfirmed");
+    expect(html).not.toContain("confirms the figure here");
     expect(html).not.toContain("moves the map");
     expect(html).not.toContain("colour");
     expect(html).not.toContain("On the map</span>");
@@ -276,7 +294,7 @@ describe("UnverifiedPubSheet", () => {
 
   it("keeps the no-alcohol empty state behind an answered read", () => {
     const pending = renderSheet([], "no-alcohol", "loading");
-    expect(pending).toContain("Checking community prices");
+    expect(pending).not.toContain("Checking community prices");
     expect(pending).not.toContain("price logged here yet");
 
     const failed = renderSheet([], "no-alcohol", "degraded");
@@ -294,7 +312,7 @@ describe("UnverifiedPubSheet", () => {
 
     expect(html).not.toContain("No price yet");
     expect(html).not.toContain("Nobody has logged");
-    expect(html).toContain("Checking community prices");
+    expect(html).not.toContain("Checking community prices");
   });
 
   it("does not claim overlay absence on first paint", () => {

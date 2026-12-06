@@ -22,10 +22,11 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
+import { GET } from "@/app/app-entry/route";
 import { readThemeInitSource } from "@/lib/themeInit.server";
 
 import {
@@ -50,6 +51,11 @@ const rootFile = (path: string) => readFileSync(join(process.cwd(), path), "utf8
 
 // Root documents inline these canonical bytes. /app-entry loads the same file.
 const ENTRY_INIT_SOURCE = rootFile("public/theme-init.js");
+let currentScript: HTMLScriptElement | null;
+beforeAll(async () => {
+  const doc = new DOMParser().parseFromString(await GET().text(), "text/html");
+  currentScript = doc.querySelector("script");
+});
 
 /** A memory Storage, so each case starts from a known device state. */
 function memoryStorage(seed: Record<string, string> = {}): Storage {
@@ -78,10 +84,15 @@ type RunResult = {
  */
 function runEntryInit(options: {
   native?: boolean;
+  phone?: boolean;
+  standalone?: boolean;
+  search?: string;
+  hash?: string;
   pathname?: string;
   session?: Record<string, string>;
   local?: Record<string, string>;
   storageUnavailable?: boolean;
+  navigatorStandalone?: boolean;
 }): RunResult {
   const replaced: string[] = [];
   const session = memoryStorage(options.session ?? {});
@@ -91,7 +102,15 @@ function runEntryInit(options: {
       options.native === false
         ? undefined
         : { isNativePlatform: () => options.native !== false },
+    matchMedia: (query: string) => ({ matches:
+      (query === "(max-width: 640px)" && options.phone === true) ||
+      (query === "(display-mode: standalone)" && options.standalone === true),
+    }),
+    document: { currentScript },
+    navigator: { standalone: options.navigatorStandalone },
     location: {
+      search: options.search,
+      hash: options.hash,
       pathname: options.pathname ?? "/",
       replace: (href: string) => void replaced.push(href),
     },
@@ -102,6 +121,19 @@ function runEntryInit(options: {
   return { replaced, session, local };
 }
 
+describe("the phone browser's pre-render entry decision", () => {
+  it("replaces a plain root visit with the London map, even without storage", () => {
+    expect(runEntryInit({ native: false, phone: true, storageUnavailable: true }).replaced).toEqual(["/map#explore"]);
+  });
+
+  it.each([
+    { phone: false }, { pathname: "/map" }, { pathname: "/nearby" },
+    { pathname: "/plan/shared" }, { search: "?home=1" }, { search: "?src=poster" }, { hash: "#referral=crew" },
+  ])("preserves explicit destinations and existing entry policies %o", (context) => {
+    expect(runEntryInit({ native: false, phone: true, ...context }).replaced).toEqual([]);
+  });
+});
+
 describe("the native shell's pre-render entry decision", () => {
   it("routes a fresh install from the lightweight entry document with a handoff", () => {
     const { replaced, session, local } = runEntryInit({ pathname: "/app-entry" });
@@ -111,58 +143,42 @@ describe("the native shell's pre-render entry decision", () => {
     expect(local.getItem(NATIVE_FIRST_RUN_STEP_KEY)).toBe("london");
   });
 
-  it("opens the homepage on a returning app-entry boot even if the session stamp survives", () => {
+  it("opens Explore on a returning app-entry boot even if the session stamp survives", () => {
     expect(runEntryInit({
       pathname: "/app-entry",
       local: { [NATIVE_FIRST_RUN_DONE_KEY]: "1" },
       session: { [SESSION_ENTRY_CONSUMED_KEY]: "1" },
-    }).replaced).toEqual(["/"]);
+    }).replaced).toEqual(["/map#explore"]);
   });
 
-  it("keeps the homepage after a returning launch passes through app-entry", () => {
-    const local = { [NATIVE_FIRST_RUN_DONE_KEY]: "1", [PREFERRED_CITY_KEY]: "manchester" };
-    const entry = runEntryInit({ pathname: "/app-entry", local });
-    expect(entry.replaced).toEqual(["/"]);
-    const home = runEntryInit({
-      pathname: entry.replaced[0],
-      local,
-      session: { [SESSION_ENTRY_CONSUMED_KEY]: entry.session.getItem(SESSION_ENTRY_CONSUMED_KEY)! },
-    });
-    expect(home.replaced).toEqual([]);
-    expect(home.local.getItem(PREFERRED_CITY_KEY)).toBe("manchester");
-    expect(home.local.getItem(NATIVE_FIRST_RUN_DONE_KEY)).toBe("1");
-    expect(home.local.getItem(NATIVE_FIRST_RUN_STEP_KEY)).toBeNull();
-  });
-
-  it("opens the homepage from app-entry for a stored city without stamping first-run", () => {
+  it.each(["/", "/app-entry"])("opens a stored city from %s without starting onboarding", (pathname) => {
     const { replaced, session, local } = runEntryInit({
-      pathname: "/app-entry", local: { [PREFERRED_CITY_KEY]: "london" },
+      pathname, local: { [PREFERRED_CITY_KEY]: " Manchester " },
     });
-    expect(replaced).toEqual(["/"]);
+    expect(replaced).toEqual(["/map/manchester#explore"]);
+    expect(local.getItem(PREFERRED_CITY_KEY)).toBe(" Manchester ");
+    expect(local.getItem(NATIVE_FIRST_RUN_DONE_KEY)).toBeNull();
+    expect(local.getItem(NATIVE_FIRST_RUN_STEP_KEY)).toBeNull();
     expect(session.getItem(SESSION_ENTRY_CONSUMED_KEY)).toBe("1");
     expect(session.getItem(NATIVE_FIRST_RUN_HANDOFF_KEY)).toBeNull();
-    expect(local.getItem(NATIVE_FIRST_RUN_DONE_KEY)).toBeNull();
   });
 
-  it("leaves a disabled or unparseable stored city to the homepage's React gate", () => {
-    // The React gate owns city validation and any required onboarding.
-    for (const stored of ["atlantis", "{not json", ""]) {
-      const { replaced, local } = runEntryInit({
-        pathname: "/app-entry", local: { [PREFERRED_CITY_KEY]: stored },
-      });
-      expect(replaced).toEqual(["/"]);
-      expect(local.getItem(NATIVE_FIRST_RUN_DONE_KEY)).toBeNull();
-    }
-  });
-
-  it("opens the homepage from app-entry for a stored city even if the session stamp survives", () => {
+  it.each(["atlantis", "../tonight", ""])("treats an invalid city %j as unset", (stored) => {
     const { replaced, local } = runEntryInit({
-      pathname: "/app-entry",
-      local: { [PREFERRED_CITY_KEY]: "london" },
-      session: { [SESSION_ENTRY_CONSUMED_KEY]: "1" },
+      pathname: "/app-entry", local: { [PREFERRED_CITY_KEY]: stored },
     });
-    expect(replaced).toEqual(["/"]);
+    expect(replaced).toEqual(["/onboarding"]);
     expect(local.getItem(NATIVE_FIRST_RUN_DONE_KEY)).toBeNull();
+    expect(runEntryInit({
+      pathname: "/app-entry",
+      local: { [PREFERRED_CITY_KEY]: stored, [NATIVE_FIRST_RUN_DONE_KEY]: "1" },
+    }).replaced).toEqual(["/map#explore"]);
+  });
+
+  it("carries auth callback inputs from app-entry to the root", () => {
+    expect(runEntryInit({
+      pathname: "/app-entry", search: "?_authCallback=1", hash: "#access_token=a&refresh_token=b",
+    }).replaced).toEqual(["/?_authCallback=1#access_token=a&refresh_token=b"]);
   });
 
   it("leaves the static document when storage or the bridge is unavailable", () => {
@@ -170,12 +186,12 @@ describe("the native shell's pre-render entry decision", () => {
     expect(runEntryInit({ pathname: "/app-entry", native: false }).replaced).toEqual(["/"]);
   });
 
-  it("keeps a post-first-run root launch on the homepage without changing device data", () => {
+  it("opens Explore on a post-first-run root launch without changing device data", () => {
     const { replaced, session, local } = runEntryInit({
       local: { [NATIVE_FIRST_RUN_DONE_KEY]: "1", [PREFERRED_CITY_KEY]: "london" },
     });
 
-    expect(replaced).toEqual([]);
+    expect(replaced).toEqual(["/map#explore"]);
     expect(local.getItem(NATIVE_FIRST_RUN_DONE_KEY)).toBe("1");
     expect(local.getItem(PREFERRED_CITY_KEY)).toBe("london");
     expect(local.getItem(NATIVE_FIRST_RUN_STEP_KEY)).toBeNull();
@@ -246,27 +262,33 @@ describe("the native shell's pre-render entry decision", () => {
     expect(local.getItem(NATIVE_FIRST_RUN_STEP_KEY)).toBe("london");
   });
 
-  it("leaves a stored city to the client, which owns the enabled-city table", () => {
-    // A STORED CITY VALUE IS THE ONE CASE A STATIC FILE MAY NOT JUDGE. Whether
-    // it counts depends on whether lib/cities.ts still has that city enabled,
-    // and forking that table here would be a second place for the city list to
-    // be wrong. The whole decision goes back to AppEntryRoute untouched.
-    const { replaced, session, local } = runEntryInit({
-      local: { [PREFERRED_CITY_KEY]: "london" },
-    });
-
-    expect(replaced).toEqual([]);
-    expect(session.getItem(SESSION_ENTRY_CONSUMED_KEY)).toBeNull();
-    expect(session.getItem(NATIVE_FIRST_RUN_HANDOFF_KEY)).toBeNull();
-    expect(local.getItem(NATIVE_FIRST_RUN_DONE_KEY)).toBeNull();
-  });
-
   it("uses the same canonical entry bytes for inline root and external app-entry boots", () => {
     // performanceBudgetGate executes the layout and checks its synchronous,
     // nonce-bound head script. These entry decisions use those exact bytes.
     expect(readThemeInitSource()).toBe(ENTRY_INIT_SOURCE);
     // The file it used to be is gone, not merely unreferenced.
     expect(existsSync(join(process.cwd(), "public/native-entry-init.js"))).toBe(false);
+  });
+});
+
+describe("the installed PWA's pre-render entry decision", () => {
+  it.each([
+    { standalone: true }, { navigatorStandalone: true },
+  ])("opens the stored city before React when %o", (display) => {
+    const launch = runEntryInit({
+      native: false, phone: true, ...display, local: { [PREFERRED_CITY_KEY]: "glasgow" },
+    });
+    expect(launch.replaced).toEqual(["/map/glasgow#explore"]);
+    expect(launch.session.getItem(SESSION_ENTRY_CONSUMED_KEY)).toBe("1");
+    expect(launch.session.getItem(NATIVE_FIRST_RUN_HANDOFF_KEY)).toBeNull();
+  });
+
+  it.each([
+    { search: "?home=1" }, { hash: "#section" }, { pathname: "/plan/shared" },
+    { session: { [SESSION_ENTRY_CONSUMED_KEY]: "1" } },
+  ])("keeps a deliberate destination %o", (url) => {
+    expect(runEntryInit({ native: false, standalone: true, phone: true, ...url }).replaced)
+      .toEqual([]);
   });
 });
 

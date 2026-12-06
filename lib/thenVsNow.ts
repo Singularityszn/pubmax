@@ -1,8 +1,10 @@
+import { isFiniteNumber } from "@/lib/finiteNumber";
 import { lastOf } from "@/lib/tuple";
 import { isWithinMaxAge } from "@/lib/communityPrice";
 import type { Provenance } from "@/lib/curation";
 import type { OptimisticSpillState } from "@/lib/feed";
-import { AGED_PRICE_LINE, heldPriceEvidence, heldPriceWord, venueSourcedPrice } from "@/lib/venuePriceLane";
+import { heldPriceWord, venueSourcedPrice } from "@/lib/venuePriceLane";
+import { heldPriceEvidence } from "@/lib/heldPriceEvidence";
 import { formatFreshness, hasPintPriceSemantics, type Venue } from "@/lib/venues";
 import { selectedVenuePintEvidence } from "@/lib/comparableVenuePint";
 import { namedLegacyPintPriceSource } from "@/lib/legacyPriceEvidence.mjs";
@@ -48,10 +50,6 @@ export type ThenVsNowItem = {
   deltaGbp: number;
   pct: number;
 };
-
-function isFiniteNumber(value: unknown): value is number {
-  return typeof value === "number" && Number.isFinite(value);
-}
 
 // The most-recent priced drop for a venue: filter to drops carrying a usable
 // price, then pick the newest by createdAt (ISO strings sort lexicographically).
@@ -266,7 +264,7 @@ export type VenuePriceStoryDrop = ThenVsNowDrop & {
   provenance: Provenance;
 };
 
-function reportedServing(drop: VenuePriceStoryDrop): string | null {
+export function reportedServing(drop: Pick<VenuePriceStoryDrop, "drink" | "measure" | "measureLabel">): string | null {
   const measure = drop.measure === undefined
     ? measureNamedInDrinkText(drop.drink ?? "") ?? "pint"
     : statedDrinkMeasure(drop.measure);
@@ -290,13 +288,17 @@ function comparableStoryPrices(baseline: VenuePriceStamp, report: VenuePriceStam
     && baselineAt !== null && reportAt !== null && baselineAt < reportAt;
 }
 
+export function isDatedPriceLog(drop: Pick<VenuePriceStoryDrop, "era" | "provenance">): boolean {
+  const era = drop.era?.trim().toLowerCase();
+  return (!era || era === "tonight") && drop.provenance === "contributor";
+}
+
 function communityPriceStamp(drop: VenuePriceStoryDrop, now: number): VenuePriceStamp | null {
   if (!isFiniteNumber(drop.priceGbp)) return null;
   const submittedAt = pintObservationTime(drop.createdAt, now);
   // Only the current log's empty era or explicit Tonight preset dates the
   // price. Other eras can describe a memory beside an unrelated price.
-  const era = drop.era?.trim().toLowerCase();
-  const priceDateKnown = (!era || era === "tonight") && drop.provenance === "contributor";
+  const priceDateKnown = isDatedPriceLog(drop);
   const isFresh = priceDateKnown && submittedAt !== null && isWithinMaxAge({ submittedAt }, now);
   const freshness = submittedAt === null ? "Log date unknown" : formatFreshness(drop.createdAt, new Date(now));
   return {
@@ -307,7 +309,7 @@ function communityPriceStamp(drop: VenuePriceStoryDrop, now: number): VenuePrice
       ? "Reported price"
       : submittedAt === null
       ? "Community report · log date unknown"
-      : isFresh ? "Community tonight" : [freshness, AGED_PRICE_LINE].join(" · "),
+      : isFresh ? "Community tonight" : freshness,
     evidence: {
       drink: drop.drink?.trim() || null,
       serving: reportedServing(drop),

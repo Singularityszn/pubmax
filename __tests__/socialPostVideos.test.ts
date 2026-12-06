@@ -1,83 +1,108 @@
-import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 
-import { createMemorySocialPostVideoStore } from "@/lib/socialPostVideoStore";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { createDurableShortVideoPost, createMemorySocialPostVideoStore, prepareSocialStoryClip, socialPostVideoStore } from "@/lib/socialPostVideoStore";
 import {
   formatSocialVideoDuration,
   parseSocialVideoDuration,
-  sniffSocialVideoType,
 } from "@/lib/socialPostVideos";
 import { parseSocialCreateSubmission } from "@/lib/socialPostSubmission";
 import { rangedVideoResponse } from "@/lib/socialVideoRange";
+import { prepareSocialVideo } from "@/lib/socialVideoPreparation.server";
+import * as videoPreparation from "@/lib/socialVideoPreparation.server";
+import { validateSocialPostCreate } from "@/lib/socialPosts";
+
+const durable = vi.hoisted(() => ({ admin: null as SupabaseClient | null }));
+vi.mock("@/lib/supabase", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/supabase")>(),
+  isSupabaseConfigured: () => durable.admin !== null,
+  requireSupabaseAdmin: () => {
+    if (!durable.admin) throw new Error("Missing test client");
+    return durable.admin;
+  },
+}));
+
+afterEach(() => {
+  durable.admin = null;
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 const UPLOAD = "33333333-3333-4333-8333-333333333333";
-const mp4 = new Uint8Array([0, 0, 0, 0x20, ...Buffer.from("ftypisom"), 0, 0, 2, 0]);
-const mov = new Uint8Array([0, 0, 0, 0x14, ...Buffer.from("ftypqt  "), 0, 0, 0, 0]);
-const webm = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 1, 2, 3, 4]);
+const fixture = (name: string) => readFileSync(new URL(`./fixtures/social-video/${name}`, import.meta.url));
+const mp4 = fixture("tagged.mp4");
+const poster = new File([fixture("poster.jpg")], "poster.jpg", { type: "image/jpeg" });
 
 describe("Social video rules", () => {
-  it("tells the container from its leading bytes, not its name", () => {
-    expect(sniffSocialVideoType(mp4)).toBe("video/mp4");
-    expect(sniffSocialVideoType(mov)).toBe("video/quicktime");
-    expect(sniffSocialVideoType(webm)).toBe("video/webm");
-    expect(sniffSocialVideoType(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]))).toBeNull();
+  it("removes location metadata from an AVC clip and rejects a long or forged clip", async () => {
+    const location = Buffer.from("loci");
+    expect(mp4.includes(location)).toBe(true);
+    const clip = await prepareSocialVideo(new Blob([mp4]));
+    expect(clip.durationSeconds).toBeCloseTo(1, 1);
+    expect(Buffer.from(clip.bytes).includes(location)).toBe(false);
+    await expect(prepareSocialVideo(new Blob([fixture("long.mp4")]))).rejects.toThrow("60 seconds");
+    await expect(prepareSocialVideo(new Blob([mp4.subarray(0, 32)]))).rejects.toThrow("H.264");
   });
 
-  it("keeps a duration inside ten minutes and prints it as m:ss", () => {
+  it("caps clips at one minute and prints the duration as m:ss", () => {
     expect(parseSocialVideoDuration(42.567)).toBe(42.57);
-    expect([0, -1, 601, Number.NaN, "42"].map(parseSocialVideoDuration)).toEqual([null, null, null, null, null]);
+    expect(parseSocialVideoDuration(60)).toBe(60);
+    expect([0, -1, 60.001, Number.NaN, "42"].map(parseSocialVideoDuration)).toEqual([null, null, null, null, null]);
     expect(formatSocialVideoDuration(6)).toBe("0:06");
     expect(formatSocialVideoDuration(185)).toBe("3:05");
   });
 
-  it("takes one video per post, with a caption, never beside a photo", () => {
+  it("takes one video per post, with an optional caption and no photo", () => {
     const base = { kind: "standard", visibility: "friends", body: "Reel night", commentPolicy: "open" };
     const parsed = parseSocialCreateSubmission({ ...base, videoUploadId: UPLOAD, videoDurationSeconds: 12 }, false);
     expect(parsed.ok && parsed.video).toEqual({ uploadId: UPLOAD, durationSeconds: 12 });
     expect(parseSocialCreateSubmission({ ...base, videoUploadId: UPLOAD, photoAltText: "x" }, true)).toMatchObject({ ok: false, code: "INVALID_VIDEO" });
-    expect(parseSocialCreateSubmission({ ...base, body: "", videoUploadId: UPLOAD }, false)).toMatchObject({ ok: false, code: "INVALID_VIDEO" });
+    expect(parseSocialCreateSubmission({ ...base, body: "", videoUploadId: UPLOAD }, false)).toMatchObject({ ok: true, post: { body: "" } });
     expect(parseSocialCreateSubmission({ ...base, videoUploadId: "not-a-uuid" }, false)).toMatchObject({ ok: false, code: "INVALID_VIDEO" });
     expect(parseSocialCreateSubmission({ ...base, videoDurationSeconds: 12 }, false)).toMatchObject({ ok: false });
-    // A stated length past ten minutes, or a nonsense one, is refused rather
-    // than quietly stored as "unknown" (Codex review on #2186).
-    expect(parseSocialCreateSubmission({ ...base, videoUploadId: UPLOAD, videoDurationSeconds: 601 }, false)).toMatchObject({ ok: false, code: "INVALID_VIDEO" });
+    expect(parseSocialCreateSubmission({ ...base, videoUploadId: UPLOAD, videoDurationSeconds: 61 }, false)).toMatchObject({ ok: false, code: "INVALID_VIDEO" });
     expect(parseSocialCreateSubmission({ ...base, videoUploadId: UPLOAD, videoDurationSeconds: "12" }, false)).toMatchObject({ ok: false, code: "INVALID_VIDEO" });
-    // No stated length is allowed: some browsers cannot read a .mov's metadata.
+    // The server measures the stored video even when the client sends no length.
     expect(parseSocialCreateSubmission({ ...base, videoUploadId: UPLOAD }, false)).toMatchObject({ ok: true });
   });
 });
 
 describe("memory Social video store", () => {
-  it("receives only the owner's bytes, binds once, and holds the video from everybody but its author", async () => {
+  it("prepares a video without screening its poster or frames", async () => {
+    const store = createMemorySocialPostVideoStore();
+    const actor = { profileId: "alice" };
+    const ticket = await store.createUpload(actor, "video/mp4", mp4.byteLength);
+    await store.receiveUpload(actor, ticket.uploadId, mp4);
+    await store.prepareClip(actor, ticket.uploadId, poster);
+  });
+
+  it("receives only the owner's bytes, binds once, and makes the video immediately readable", async () => {
     const store = createMemorySocialPostVideoStore();
     const alice = { profileId: "alice" };
     const bob = { profileId: "bob" };
     const ticket = await store.createUpload(alice, "video/mp4", mp4.byteLength);
     expect(ticket.uploadUrl).toBe(`/api/social/videos/uploads/${ticket.uploadId}`);
     expect(await store.receiveUpload(bob, ticket.uploadId, mp4)).toBe(false);
-    expect(await store.inspectUpload(alice, ticket.uploadId)).toBeNull();
+    await expect(store.prepareClip(alice, ticket.uploadId, poster)).rejects.toThrow(/not finished/);
     expect(await store.receiveUpload(alice, ticket.uploadId, new Uint8Array(mp4.byteLength + 1))).toBe(false);
     expect(await store.receiveUpload(alice, ticket.uploadId, mp4)).toBe(true);
-    expect((await store.inspectUpload(alice, ticket.uploadId))?.byteSize).toBe(mp4.byteLength);
+    expect(await store.receiveUpload(alice, ticket.uploadId, mp4)).toBe(false);
+    await expect(store.prepareClip(bob, ticket.uploadId, poster)).rejects.toThrow(/not finished/);
+    const clip = await store.prepareClip(alice, ticket.uploadId, poster);
+    expect(clip.sourceBytes).toBe(mp4.byteLength);
 
-    const video = await store.attach(alice, "post-1", ticket.uploadId, mp4.byteLength, 12);
-    expect(video).toMatchObject({ url: "/api/social/videos/post-1", reviewState: "held", durationSeconds: 12 });
-    await expect(store.attach(alice, "post-2", ticket.uploadId, 10, null)).rejects.toThrow(/expired/);
+    const video = await store.attach(alice, "post-1", ticket.uploadId, clip.sourceBytes, clip.durationSeconds);
+    expect(video).toMatchObject({ url: "/api/social/videos/post-1", posterUrl: "/api/social/videos/post-1?asset=poster", reviewState: "approved", durationSeconds: clip.durationSeconds });
+    expect(() => store.attach(alice, "post-2", ticket.uploadId, 10, null)).toThrow(/expired/);
     // A retried post that lost its answer gets the same video back (Codex review on #2186).
     expect(await store.attach(alice, "post-1", ticket.uploadId, mp4.byteLength, 12)).toMatchObject({ url: "/api/social/videos/post-1" });
-    expect((await store.inspectUpload(alice, ticket.uploadId))?.byteSize).toBe(mp4.byteLength);
+    expect((await store.prepareClip(alice, ticket.uploadId, poster)).byteSize).toBe(clip.byteSize);
 
-    expect((await store.forPosts(["post-1"], alice)).get("post-1")?.reviewState).toBe("held");
-    expect((await store.forPosts(["post-1"], bob)).size).toBe(0);
-    expect(await store.playback("post-1", bob)).toBeNull();
-    expect((await store.heldQueue(10)).map((held) => held.postId)).toEqual(["post-1"]);
-
-    expect(await store.review("post-1", "approved")).toBe(true);
     expect((await store.forPosts(["post-1"], bob)).get("post-1")?.reviewState).toBe("approved");
     expect(await store.playback("post-1", bob)).toMatchObject({ contentType: "video/mp4" });
-    expect(await store.heldQueue(10)).toEqual([]);
-    // A stale moderator tab cannot overturn the decision.
-    expect(await store.review("post-1", "rejected")).toBe(false);
-    expect((await store.forPosts(["post-1"], bob)).get("post-1")?.reviewState).toBe("approved");
+    expect(await store.poster("post-1", bob)).not.toBeNull();
   });
 
   it("sweeps uploads that expired without a post, and keeps the ones that were posted", async () => {
@@ -87,6 +112,7 @@ describe("memory Social video store", () => {
     const abandoned = await store.createUpload(dave, "video/mp4", mp4.byteLength);
     const posted = await store.createUpload(dave, "video/mp4", mp4.byteLength);
     await store.receiveUpload(dave, posted.uploadId, mp4);
+    await store.prepareClip(dave, posted.uploadId, poster);
     await store.attach(dave, "post-d", posted.uploadId, mp4.byteLength, null);
     expect(await store.sweepExpiredUploads(10)).toBe(0);
     clock += 3 * 60 * 60 * 1000;
@@ -97,8 +123,8 @@ describe("memory Social video store", () => {
 
   it("caps open intents at five per person", async () => {
     const store = createMemorySocialPostVideoStore();
-    for (let i = 0; i < 5; i += 1) await store.createUpload({ profileId: "carol" }, "video/webm", 10);
-    await expect(store.createUpload({ profileId: "carol" }, "video/webm", 10)).rejects.toThrow(/earlier video/);
+    for (let i = 0; i < 5; i += 1) await store.createUpload({ profileId: "carol" }, "video/mp4", 10);
+    await expect(store.createUpload({ profileId: "carol" }, "video/mp4", 10)).rejects.toThrow(/earlier video/);
   });
 });
 
@@ -122,5 +148,227 @@ describe("ranged video answers", () => {
     const refused = rangedVideoResponse(bytes, "video/mp4", "bytes=200-300");
     expect(refused.status).toBe(416);
     expect(refused.headers.get("content-range")).toBe("bytes */100");
+  });
+});
+
+
+describe("durable Social video boundaries", () => {
+  it("preserves both published objects when another preparation finishes later", async () => {
+    let release!: () => void;
+    const delayed = new Promise<void>((resolve) => { release = resolve; });
+    let started!: () => void;
+    const secondStarted = new Promise<void>((resolve) => { started = resolve; });
+    let calls = 0;
+    vi.spyOn(videoPreparation, "prepareSocialVideo").mockImplementation(async () => {
+      calls += 1;
+      if (calls === 2) { started(); await delayed; }
+      return { bytes: new Uint8Array([calls]).buffer, durationSeconds: 1 };
+    });
+    const stored = new Map<string, Uint8Array>();
+    const transport = vi.fn<typeof fetch>(async (input, init) => {
+      const url = String(input);
+      if (url.includes("/rest/v1/social_video_uploads")) return Response.json({
+        object_key: "source.mp4", declared_bytes: mp4.byteLength,
+        claimed_post_id: null, source_cleanup_due: false, expires_at: "2099-01-01T00:00:00Z",
+      });
+      if (init?.method === "POST" && url.includes("/object/sign/")) return Response.json({ signedURL: "/object/sign/source.mp4?token=test" });
+      if (init?.method === "POST" && url.includes("/storage/v1/object/")) {
+        const body = (init.body as FormData).get("") as Blob;
+        const bytes = new Uint8Array(await body.arrayBuffer());
+        const headers = new Headers(init.headers);
+        if (stored.has(url) && headers.get("x-upsert") !== "true") return Response.json({ message: "Duplicate" }, { status: 409 });
+        stored.set(url, bytes);
+        return Response.json({ Key: "stored" });
+      }
+      return new Response(mp4);
+    });
+    vi.stubGlobal("fetch", transport);
+    durable.admin = createClient("https://storage.test", "test-service-key", {
+      global: { fetch: transport }, auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const store = socialPostVideoStore();
+    const first = store.prepareClip({ profileId: "alice" }, UPLOAD, poster);
+    await first;
+    const second = store.prepareClip({ profileId: "alice" }, UPLOAD, poster);
+    await secondStarted;
+    const published = new Map(stored);
+    release();
+    await expect(second).resolves.toBeDefined();
+    for (const [key, value] of published) expect(stored.get(key)).toEqual(value);
+    expect(stored.size).toBe(4);
+  });
+
+  it.each(["partial upload", "failed post creation"])("retries after %s without reusing objects", async (failure) => {
+    vi.spyOn(videoPreparation, "prepareSocialVideo").mockResolvedValue({ bytes: new Uint8Array([1, 2, 3]).buffer, durationSeconds: 1 });
+    const stored = new Set<string>();
+    let failPoster = failure === "partial upload";
+    let creationAttempts = 0;
+    let publishedKey: string | null = null;
+    const transport = vi.fn<typeof fetch>(async (input, init) => {
+      const url = String(input);
+      if (url.includes("/rest/v1/rpc/create_social_short_video_post")) {
+        creationAttempts += 1;
+        if (creationAttempts === 1) return Response.json({ message: "Creation unavailable" }, { status: 500 });
+        const args = JSON.parse(String(init?.body));
+        publishedKey = args.p_clip_object_key;
+        if (![...stored].some((key) => key.endsWith(`/${publishedKey}`))) return Response.json({ message: "Missing clip" }, { status: 400 });
+        return Response.json([{ id: "published-post", clip_object_key: publishedKey }]);
+      }
+      if (url.includes("/rest/v1/social_video_uploads")) return Response.json({
+        object_key: "source.mp4", declared_bytes: mp4.byteLength,
+        claimed_post_id: null, source_cleanup_due: false, expires_at: "2099-01-01T00:00:00Z",
+      });
+      if (init?.method === "POST" && url.includes("/object/sign/")) return Response.json({ signedURL: "/object/sign/source.mp4?token=test" });
+      if (init?.method === "POST" && url.includes("/storage/v1/object/")) {
+        if (failPoster && url.endsWith("poster.jpg")) {
+          failPoster = false;
+          return Response.json({ message: "Unavailable" }, { status: 500 });
+        }
+        if (stored.has(url)) return Response.json({ message: "Duplicate" }, { status: 409 });
+        stored.add(url);
+        return Response.json({ Key: "stored" });
+      }
+      return new Response(mp4);
+    });
+    vi.stubGlobal("fetch", transport);
+    durable.admin = createClient("https://storage.test", "test-service-key", {
+      global: { fetch: transport }, auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const store = socialPostVideoStore();
+    const validation = validateSocialPostCreate({ kind: "standard", visibility: "public", body: "A video", hashtags: [], commentPolicy: "open" });
+    if (!validation.ok) throw new Error(validation.error);
+    const actor = { profileId: "alice", handle: "alice" };
+    if (failure === "partial upload") {
+      await expect(store.prepareClip({ profileId: "alice" }, UPLOAD, poster)).rejects.toThrow("Video storage is unavailable");
+    } else {
+      const first = await store.prepareClip(actor, UPLOAD, poster);
+      await expect(createDurableShortVideoPost(actor, validation.value, { uploadId: UPLOAD, ...first }, {})).rejects.toThrow();
+    }
+    const earlier = new Set(stored);
+    const retry = await store.prepareClip({ profileId: "alice" }, UPLOAD, poster);
+    expect(retry.objectKey).toBeTruthy();
+    expect([...stored].filter((key) => !earlier.has(key))).toHaveLength(2);
+    if (failure === "failed post creation") {
+      const post = await createDurableShortVideoPost(actor, validation.value, { uploadId: UPLOAD, ...retry }, {});
+      expect(post).toMatchObject({ id: "published-post", clip_object_key: retry.objectKey });
+      expect(publishedKey).toBe(retry.objectKey);
+    }
+  });
+
+  it("removes expired abandoned generations while preserving the published pair", async () => {
+    const prefix = `social-video/alice/videos/${UPLOAD}`;
+    const published = `${prefix}/published/clip.mp4`;
+    let removed: string[] = [];
+    const transport = vi.fn<typeof fetch>(async (input, init) => {
+      const url = String(input);
+      if (url.includes("/rest/v1/social_post_videos")) return Response.json([{ object_key: published }]);
+      if (url.includes("/rest/v1/social_video_uploads")) {
+        if (init?.method === "PATCH") return new Response(null, { status: 204 });
+        if (url.includes("source_cleanup_due")) return Response.json([{ id: UPLOAD, object_key: "source.mp4", owner_profile_id: "alice" }]);
+        return Response.json([]);
+      }
+      if (url.includes("/object/list/")) {
+        const body = JSON.parse(String(init?.body));
+        return Response.json(body.prefix === prefix ? [{ name: "published", id: null }, { name: "abandoned", id: null }] : []);
+      }
+      if (init?.method === "DELETE" && url.includes("/storage/v1/object/")) {
+        removed = JSON.parse(String(init.body)).prefixes;
+        return Response.json([]);
+      }
+      return new Response(null, { status: 500 });
+    });
+    vi.stubGlobal("fetch", transport);
+    durable.admin = createClient("https://storage.test", "test-service-key", {
+      global: { fetch: transport }, auth: { persistSession: false, autoRefreshToken: false },
+    });
+    await socialPostVideoStore().sweepExpiredUploads(10);
+    expect(removed).toEqual(expect.arrayContaining(["source.mp4", `${prefix}/abandoned/clip.mp4`, `${prefix}/abandoned/poster.jpg`]));
+    expect(removed).not.toContain(published);
+    expect(removed).not.toContain(`${prefix}/published/poster.jpg`);
+  });
+
+  it.each(["claimed", "unclaimed"])("batches expired %s video generations", async (kind) => {
+    const prefix = `social-video/alice/videos/${UPLOAD}`;
+    const batches: string[][] = [];
+    const transport = vi.fn<typeof fetch>(async (input, init) => {
+      const url = String(input);
+      if (url.includes("/rest/v1/social_post_videos")) return Response.json([]);
+      if (url.includes("/rest/v1/social_video_uploads")) {
+        if (init?.method === "PATCH" || init?.method === "DELETE") return new Response(null, { status: 204 });
+        const claimed = url.includes("source_cleanup_due");
+        return Response.json((kind === "claimed") === claimed ? [{ id: UPLOAD, object_key: "source.mp4", owner_profile_id: "alice" }] : []);
+      }
+      if (url.includes("/object/list/")) {
+        const body = JSON.parse(String(init?.body));
+        return Response.json(body.prefix === prefix ? Array.from({ length: 501 }, (_, i) => ({ name: `generation-${i}`, id: null })) : []);
+      }
+      if (init?.method === "DELETE" && url.includes("/storage/v1/object/")) {
+        const keys = JSON.parse(String(init.body)).prefixes as string[];
+        batches.push(keys);
+        return keys.length > 1000 ? new Response("too many", { status: 400 }) : Response.json([]);
+      }
+      return new Response(null, { status: 500 });
+    });
+    vi.stubGlobal("fetch", transport);
+    durable.admin = createClient("https://storage.test", "test-service-key", { global: { fetch: transport }, auth: { persistSession: false, autoRefreshToken: false } });
+    await socialPostVideoStore().sweepExpiredUploads(10);
+    expect(batches.length).toBeGreaterThan(1);
+    expect(batches.every((batch) => batch.length <= 1000)).toBe(true);
+    expect(batches.flat()).toContain(`${prefix}/generation-500/clip.mp4`);
+  });
+
+  it("prepares story video without screening frames", async () => {
+    const transport = vi.fn<typeof fetch>(async (input, init) => {
+      const url = String(input);
+      if (url.includes("/rest/v1/social_video_uploads")) {
+        return Response.json({ object_key: "source.mp4", declared_bytes: mp4.byteLength,
+          claimed_post_id: null, source_cleanup_due: false, expires_at: "2099-01-01T00:00:00Z" });
+      }
+      if (init?.method === "POST" && url.includes("/object/sign/")) return Response.json({ signedURL: "/object/sign/source.mp4?token=test" });
+      return new Response(mp4);
+    });
+    vi.stubGlobal("fetch", transport);
+    durable.admin = createClient("https://storage.test", "test-service-key", {
+      global: { fetch: transport }, auth: { persistSession: false, autoRefreshToken: false },
+    });
+    expect((await prepareSocialStoryClip({ profileId: "alice" }, UPLOAD)).durationSeconds).toBeCloseTo(1, 1);
+  });
+
+  it("sends validated binary bytes through the real storage client's multipart upload", async () => {
+    const validatedBytes = new Uint8Array([0, 255, 128, 254, 1]);
+    vi.spyOn(videoPreparation, "prepareSocialVideo").mockResolvedValueOnce({
+      bytes: validatedBytes.buffer, durationSeconds: 1,
+    });
+    const stored = new Map<string, { bytes: Uint8Array; contentType: string }>();
+    const transport = vi.fn<typeof fetch>(async (input, init) => {
+      const url = String(input);
+      if (url.includes("/rest/v1/social_video_uploads")) {
+        if (init?.method === "PATCH") return Response.json({ id: UPLOAD });
+        return Response.json({ object_key: "source.mp4", declared_bytes: mp4.byteLength,
+          claimed_post_id: null, expires_at: "2099-01-01T00:00:00Z" });
+      }
+      if (init?.method === "POST" && url.includes("/object/sign/")) return Response.json({ signedURL: "/object/sign/source.mp4?token=test" });
+      if (init?.method === "POST" && url.includes("/storage/v1/object/")) {
+        expect(init.body).toBeInstanceOf(FormData);
+        const form = init.body as FormData;
+        const body = form.get("");
+        expect(body).toBeInstanceOf(Blob);
+        const file = body as Blob;
+        stored.set(url.endsWith("clip.mp4") ? "clip" : "poster", {
+          bytes: new Uint8Array(await file.arrayBuffer()), contentType: file.type,
+        });
+        return Response.json({ Key: "stored" });
+      }
+      return new Response(mp4);
+    });
+    vi.stubGlobal("fetch", transport);
+    durable.admin = createClient("https://storage.test", "test-service-key", {
+      global: { fetch: transport }, auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const clip = await socialPostVideoStore().prepareClip({ profileId: "alice" }, UPLOAD, poster);
+    expect(clip.byteSize).toBe(5);
+    expect(stored.get("clip")).toEqual({ bytes: validatedBytes, contentType: "video/mp4" });
+    expect(stored.get("poster")?.contentType).toBe("image/jpeg");
+    expect([...stored.get("poster")!.bytes.subarray(0, 3)]).toEqual([255, 216, 255]);
   });
 });

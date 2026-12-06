@@ -11,7 +11,7 @@ import {
   parseFoodPriceUpdates,
   type FoodPriceUpdate,
 } from "@/lib/foodPriceUpdates";
-import { namedNonBeerBundleUpdates, type VenuePriceUpdates } from "@/lib/venuePriceUpdates";
+import { namedBundleMenuUpdates, type VenuePriceUpdates } from "@/lib/venuePriceUpdates";
 import { ukPriceBundleRowsByVenue } from "@/lib/ukPriceBundle.server";
 
 // The two observed price-update packs, read once per process and indexed by the
@@ -126,7 +126,7 @@ export async function venuePriceUpdatesFor(
   const bundle = await ukPriceBundleRowsByVenue();
   if (bundle.status === "unavailable") return null;
   for (const key of new Set(keys)) {
-    drink.push(...namedNonBeerBundleUpdates((bundle.byVenue.get(key) ?? []).filter((row) => row.lane === "site-harvest")));
+    drink.push(...namedBundleMenuUpdates((bundle.byVenue.get(key) ?? []).filter((row) => row.lane === "site-harvest")));
   }
   return { drink, food };
 }

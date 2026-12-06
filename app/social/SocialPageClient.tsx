@@ -29,7 +29,6 @@ import EmptyState from "@/components/ui/empty-state";
 import Screen from "@/components/ui/screen";
 import SampleSkeleton from "@/components/ui/sample-skeleton";
 import { Button } from "@/components/ui/button";
-import { ADULT_SELF_ASSERTION_ACTION } from "@/lib/adultGate";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { subscribeDeviceIdentity } from "@/lib/deviceAccountIdentity";
 import type { CityRivalryEntry } from "@/lib/cityRivalry";
@@ -41,7 +40,6 @@ import { normalizeHandle } from "@/lib/profiles";
 import { relativeTime } from "@/lib/relativeTime";
 import type { SocialAccessState } from "@/lib/socialAccess";
 import {
-  adultSelfAssertionLine,
   SOCIAL_SIGNED_OUT_VALUE_LINE,
   socialBoundaryCopy,
   socialInviteMessage,
@@ -67,7 +65,6 @@ import { useLogInPublicDay } from "@/lib/useLogInPublicDay";
 import "./social.css";
 import MatesActivity from "./MatesActivity";
 import PintDropRecovery from "./PintDropRecovery";
-import SocialLondonLane from "./SocialLondonLane";
 import SocialLondonEmpty from "./SocialLondonEmpty";
 import { socialLazy } from "./SocialLazy";
 import { SocialPostEditor } from "./SocialPostEditor";
@@ -87,6 +84,7 @@ const CrewsPanel = socialLazy(() => import("@/components/social/CrewsPanel"), "Y
 const PubRankingPanel = socialLazy(() => import("@/components/social/PubRankingPanel"), "Your pub ranking", <p role="status">Loading your pub ranking…</p>);
 const SocialTagInbox = socialLazy(() => import("./SocialTagInbox"), "Tags", <p role="status" className="sr-only">Loading tags…</p>);
 const SocialOutbox = socialLazy(() => import("./SocialOutbox"), "Your posts", <p role="status" className="sr-only">Loading your posts…</p>);
+const SocialStoriesRow = dynamic(() => import("@/components/social/SocialStoriesRow"), { ssr: false });
 const ReelsViewer = socialLazy(
   () => import("@/components/social/ReelsViewer"),
   "Video",
@@ -99,7 +97,7 @@ export type SocialBoundaryState = SocialBoundaryCopyState;
 const ACCESS_STATES = new Set<SocialAccessState>([
   "preview",
   "sign_in_required",
-  "age_verification_required",
+  "onboarding_required",
   "verified",
   "suspended",
 ]);
@@ -123,12 +121,6 @@ type SocialPageClientProps = {
   rivalry: CityRivalryEntry[];
   heritageCrawls: CuratedCrawl[];
   friendsLaunchEnabled?: boolean;
-  /**
-   * Whether a stranger reads the London lane (`socialLondonLaneOpen`, read by
-   * the server page). Absent means closed: a caller that does not say so gets
-   * the sign-in door, never a public read it did not ask for.
-   */
-  londonLaneOpen?: boolean;
   publicAlternatives?: SocialAlternatives;
   featuredOpenTable?: FeaturedOpenTableResult;
 };
@@ -146,9 +138,6 @@ function parseAccessState(value: unknown): SocialAccessState | null {
     : null;
 }
 
-function parseAdultPrompt(value: unknown): boolean {
-  return isRecord(value) && value.adultPrompt === true;
-}
 
 function parseDraftScope(value: unknown): string | null {
   return isRecord(value) && typeof value.draftScope === "string" && /^[A-Za-z0-9_-]{43}$/.test(value.draftScope)
@@ -236,37 +225,22 @@ async function readPostPage(href: string, signal: AbortSignal): Promise<SocialPo
 export function SocialAccessBoundary({
   state,
   onRetry,
-  adultPrompt = false,
-  onAssertAdult,
-  assertBusy = false,
-  assertError = null,
   friendsLaunchEnabled = true,
 }: {
   state: SocialBoundaryState;
   onRetry?: () => void;
-  /** The one tap is this account's way through (see `needsAdultSelfAssertion`). */
-  adultPrompt?: boolean;
-  onAssertAdult?: () => void;
-  assertBusy?: boolean;
-  assertError?: string | null;
   friendsLaunchEnabled?: boolean;
 }) {
   const boundaryCopy = socialBoundaryCopy(state, friendsLaunchEnabled);
-  const assertionLine = adultSelfAssertionLine(friendsLaunchEnabled);
   // One line and at most one quiet way onward, in the EmptyState idiom every
   // other boundary here shares. Never a dialog: arrival is not an admin form.
   // The Screen above owns the one painted action when the surface is open, so
   // nothing here is filled for sign-in: the door sits in the head, not twice.
-  const asking = state === "age_verification_required" && adultPrompt;
   const action =
     state === "sign_in_required" ? (
       friendsLaunchEnabled ? undefined : (
-        <Link href={SOCIAL_SIGN_IN_HREF}>Sign in</Link>
+        <Link<string> href={SOCIAL_SIGN_IN_HREF}>Sign in</Link>
       )
-    ) : asking && onAssertAdult ? (
-      <button type="button" onClick={onAssertAdult} disabled={assertBusy}>
-        {ADULT_SELF_ASSERTION_ACTION}
-      </button>
     ) : state === "unavailable" && onRetry ? (
       <button type="button" onClick={onRetry}>
         Retry
@@ -277,9 +251,7 @@ export function SocialAccessBoundary({
       className="socialBoundary"
       role={state === "unavailable" ? "alert" : "status"}
     >
-      <EmptyState title={asking ? assertionLine : boundaryCopy} action={action}>
-        {asking && assertError ? <span role="alert">{assertError}</span> : undefined}
-      </EmptyState>
+      <EmptyState title={boundaryCopy} action={action} />
     </section>
   );
 }
@@ -338,7 +310,7 @@ function PostsControls({
             value={areaValue}
             onChange={(event) => {
               const area = event.currentTarget.value;
-              router.push(
+              router.push<string>(
                 socialShellHref({
                   tab: "posts",
                   feed: "nearby",
@@ -425,7 +397,6 @@ function SocialPageAccountState({
   rivalry,
   heritageCrawls,
   friendsLaunchEnabled = true,
-  londonLaneOpen = false,
   publicAlternatives,
   featuredOpenTable,
 }: SocialPageClientProps) {
@@ -442,9 +413,6 @@ function SocialPageAccountState({
   const access = viewerSession.signedIn && !identityResolved && friendsLaunchEnabled
     ? "checking"
     : accessRead;
-  const [adultPrompt, setAdultPrompt] = useState(false);
-  const [assertBusy, setAssertBusy] = useState(false);
-  const [assertError, setAssertError] = useState<string | null>(null);
   const [draftScope, setDraftScope] = useState<string | null>(null);
   const [viewerHandle, setViewerHandle] = useState<string | null>(null);
   // Find your lot mounts in the door while the session resolves and in the
@@ -530,7 +498,6 @@ function SocialPageAccountState({
     if (!friendsLaunchEnabled) {
       void Promise.resolve().then(() => {
         setAccess("preview");
-        setAdultPrompt(false);
         setDraftScope(null);
         setViewerHandle(null);
       });
@@ -543,7 +510,6 @@ function SocialPageAccountState({
     if (viewerSession.phase === "signed-out") {
       void Promise.resolve().then(() => {
         setAccess("sign_in_required");
-        setAdultPrompt(false);
         setDraftScope(null);
         setViewerHandle(null);
       });
@@ -571,7 +537,6 @@ function SocialPageAccountState({
         if (!state) throw new Error("Social access malformed");
         return {
           state,
-          adultPrompt: parseAdultPrompt(body),
           draftScope: parseDraftScope(body),
           viewerHandle: parseViewerHandle(body),
         };
@@ -580,7 +545,6 @@ function SocialPageAccountState({
         if (controller.signal.aborted) return;
         answeredRevision.current = requestRevision;
         setAccess(result.state);
-        setAdultPrompt(result.adultPrompt);
         setDraftScope(result.draftScope);
         setViewerHandle(result.viewerHandle);
       })
@@ -611,28 +575,6 @@ function SocialPageAccountState({
     );
   }, [initialState.tab]);
 
-  // The one tap. It records the assertion and then re-asks the access route,
-  // which stays the only authority on what this viewer may see.
-  const assertAdult = useCallback(() => {
-    setAssertBusy(true);
-    setAssertError(null);
-    authedActionFetch("/api/identity/adult-assertion", {
-      method: "POST",
-      cache: "no-store",
-      credentials: "same-origin",
-    }, { requiresIdentity: true })
-      .then((response) => {
-        discardBody(response);
-        if (!response.ok) throw new Error("Adult assertion refused");
-        setAdultPrompt(false);
-        setAccessAttempt((value) => value + 1);
-      })
-      .catch(() => {
-        setAssertError("We could not save that just now. Try again.");
-      })
-      .finally(() => setAssertBusy(false));
-  }, []);
-
   useEffect(() => {
     backgroundController.current?.abort();
     backgroundController.current = null;
@@ -641,7 +583,7 @@ function SocialPageAccountState({
     const replaceDeepWindow = explicitFeedRefreshKey.current === feedSnapshotKey;
     explicitFeedRefreshKey.current = null;
     if (access !== "verified" || !feedHref || !feedSnapshotKey) {
-      if (["preview", "sign_in_required", "age_verification_required", "suspended"].includes(access) && feedData.current) {
+      if (["preview", "sign_in_required", "onboarding_required", "suspended"].includes(access) && feedData.current) {
         forgetSurfaceSnapshot(feedData.current.key);
       }
       feedData.current = null;
@@ -923,15 +865,6 @@ function SocialPageAccountState({
     (!feedHref || feedStatus === "ready" || feedStatus === "error");
   const checkingPosts = friendsLaunchEnabled && isPosts && viewerPhase === "resolved" && access === "checking";
   const checkingTools = checkingPosts || (showPostsControls && !showViewerCards);
-  // A signed-out reader meets the door in the body, so the packs go beside it
-  // there rather than in the narrow rail, where they left the column empty.
-  const packsBesideTheDoor =
-    friendsLaunchEnabled && isPosts && viewerPhase === "signed-out";
-  // The route's one primary action is Post (docs/design/LAUNCH_SCREENS.md).
-  // For a verified account it IS the composer: the trigger sits in the Screen's
-  // primary slot and the sheet it opens is fixed, so nothing else on the page
-  // wears the fill.
-  //
   const composeReady = showPostsControls && draftScope !== null;
   const primary: ReactElement = composeReady ? (
     <SocialComposer
@@ -946,20 +879,9 @@ function SocialPageAccountState({
   ) : identityUnavailable ? (
     <Link prefetch={false} href="/map">Open the map</Link>
   ) : viewerPhase === "signed-out" ? (
-    // AN EMERGENCY ROLLBACK TAKES THE VALUE WITH IT. Under
-    // PUBMAX_SOCIAL_FRIENDS_LAUNCH=0 the body is the invite-only preview
-    // boundary on BOTH tabs, so the public tab is not public any more and
-    // pointing the one painted action at it would send a stranger back to the
-    // wall they are already looking at. The map is the destination that holds
-    // whatever the flag says, and the preview boundary keeps its own quiet
-    // sign-in way onward underneath.
-    isPosts && friendsLaunchEnabled ? (
-      <Link prefetch={false} href={SOCIAL_SIGN_IN_HREF}>Sign in</Link>
-    ) : (
-      <Link prefetch={false} href="/map">
-        Open the map
-      </Link>
-    )
+    <Link prefetch={false} href="/map">
+      Open the map
+    </Link>
   ) : !isPosts && viewerPhase === "resolved" ? (
     <Link prefetch={false} href="/social">Post</Link>
   ) : (
@@ -1004,19 +926,9 @@ function SocialPageAccountState({
     </EmptyState>
   ) : null;
 
-  // A STRANGER ON THE POSTS TAB READS ONE COLUMN. Until the account answers,
-  // and once it has answered nobody, the posts tab under the friends launch has
-  // no feed to lay beside a rail, so the page is one reading column centred
-  // with the head: the tabs, the boundary's one line, then what a stranger can
-  // still use (who is already here, the handle search, the founders wall). It
-  // used to be a 260px rail holding all of that beside a body holding the one
-  // line, which left most of a desktop empty (taste plan, 18 Oct 2026).
+  // Until the account answers, the posts tab has no feed to lay beside a rail,
+  // so the page is one reading column centred with the head.
   const doorMode = friendsLaunchEnabled && isPosts && (viewerPhase !== "resolved" || identityUnavailable);
-  // THE LONDON LANE takes the door's slot once the session has answered
-  // nobody. Until then the slot holds its size, because a surface that routes
-  // the viewer may not guess who they are, and a signed-in reader must not
-  // meet a stranger's lane on the way to their own feed.
-  const londonLane = doorMode && londonLaneOpen && viewerPhase === "signed-out";
   const identityRecovery = identityUnavailable ? (
     <section className="socialDoorSlot" role="alert">
       <EmptyState
@@ -1044,8 +956,7 @@ function SocialPageAccountState({
       <main className={doorMode ? "socialPage socialPage--door" : "socialPage"} id="main-content">
         <Screen
           as="section"
-          kicker={surfaceName}
-          title={initialState.tab === "discover" ? "Pubs and pints" : "Plans, photos and people"}
+          title={initialState.tab === "discover" ? "Pubs and pints" : surfaceName}
           titleId="social-title"
           primary={primary}
           secondary={secondary}
@@ -1054,49 +965,23 @@ function SocialPageAccountState({
           <div className="socialDoor">
             {switcher}
             {identityRecovery}
-            {(viewerPhase === "signed-out" || identityUnavailable) && publicAlternatives ? <SocialLondonEmpty alternatives={publicAlternatives} openTable={featuredOpenTable} /> : null}
-            {londonLane ? (
-              <SocialLondonLane />
-            ) : !identityUnavailable ? (
-            /* The boundary prints its line ONCE, under the head that carries
-                the door, and says what Social holds rather than asking again.
-                The slot keeps its size while the account answers, so nothing
-                under it moves when the title appears. */
-            <section
-              className="socialDoorSlot"
-              aria-label={`${surfaceName} posts`}
-              aria-busy={viewerSession.unresolved || undefined}
-              role={viewerSession.unresolved ? undefined : "status"}
-            >
-              {/* The title stays hidden until the account answers, so it names
-                  no door it cannot yet offer. The public value line paints
-                  immediately, and both lines reserve the slot's final size. */}
-              <div aria-hidden={viewerSession.unresolved || undefined} className="socialRailContent">
-                <EmptyState
-                  title={
-                    viewerSession.unresolved
-                      ? socialLoadingLabel(friendsLaunchEnabled)
-                      : socialBoundaryCopy("sign_in_required", friendsLaunchEnabled)
-                  }
-                >
+            {publicAlternatives ? <SocialLondonEmpty alternatives={publicAlternatives} openTable={featuredOpenTable} /> : null}
+            {!identityUnavailable ? (
+            <section className="socialDoorSlot" aria-label={`${surfaceName} posts`} aria-busy>
+              <div aria-hidden className="socialRailContent">
+                <EmptyState title={socialLoadingLabel(friendsLaunchEnabled)}>
                   {SOCIAL_SIGNED_OUT_VALUE_LINE}
                 </EmptyState>
               </div>
-              {viewerSession.unresolved ? (
-                <div className="socialRailPending">
-                  <SocialViewerState
-                    phase="unresolved"
-                    loadingLabel={socialLoadingLabel(friendsLaunchEnabled)}
-                    inviteMessage={socialInviteMessage(friendsLaunchEnabled)}
-                  />
-                </div>
-              ) : null}
+              <div className="socialRailPending">
+                <SocialViewerState
+                  phase="unresolved"
+                  loadingLabel={socialLoadingLabel(friendsLaunchEnabled)}
+                  inviteMessage={socialInviteMessage(friendsLaunchEnabled)}
+                />
+              </div>
             </section>
             ) : null}
-            {/* The packs are public, so a stranger meeting the door sees who is
-                already here. Read-only: following is an account action, and a
-                button that answered 401 would be a second door. */}
-            {packsBesideTheDoor ? <StarterPacks readOnly /> : null}
             {/* ONE live copy of the search-and-invite surface on this page. */}
             <FindYourLot myHandle={viewerHandle} compact query={findLotQuery} onQueryChange={setFindLotQuery} />
             {/* The founders wall: one quiet link, no count, and no branch on the
@@ -1114,6 +999,7 @@ function SocialPageAccountState({
         <div className={isPosts ? "socialLayout" : "socialLayout socialLayout--discover"}>
           <div className="socialFeedColumn">
             {identityRecovery}
+            {showPostsControls && viewerHandle ? <SocialStoriesRow key={accountRevision} viewerHandle={viewerHandle} /> : null}
             {isPosts && publicAlternatives ? <SocialLondonEmpty alternatives={publicAlternatives} openTable={featuredOpenTable} /> : null}
             {showPostsControls ? <PostsControls state={initialState} /> : null}
             {checkingPosts && initialState.tab === "posts" ? (
@@ -1122,12 +1008,7 @@ function SocialPageAccountState({
             {showViewerCards && viewerHandle ? <PintDropRecovery handle={viewerHandle} /> : null}
             {showViewerCards ? <SocialOutbox draftScope={draftScope} submittedPost={submittedPost} onPostChanged={acceptPostEdit} /> : null}
 
-          {!friendsLaunchEnabled ? (
-            <SocialAccessBoundary
-              state="preview"
-              friendsLaunchEnabled={false}
-            />
-          ) : initialState.tab === "discover" ? (
+          {initialState.tab === "discover" ? (
             <div className="socialDiscoverBody">
               <CreatorListsLane />
               <DiscoverBody
@@ -1136,13 +1017,10 @@ function SocialPageAccountState({
                 embedded
               />
             </div>
-          ) : viewerPhase === "signed-out" ? (
-            // A stranger meets the boundary line alone: the head carries the
-            // one sign-in door, and the rail carries the packs and the search.
-            // The people directory and crews stay behind verified access.
+          ) : !friendsLaunchEnabled ? (
             <SocialAccessBoundary
-              state="sign_in_required"
-              friendsLaunchEnabled={friendsLaunchEnabled}
+              state="preview"
+              friendsLaunchEnabled={false}
             />
           ) : access === "checking" ? (
             <SampleSkeleton className="socialFeed" label={`Checking ${surfaceName} access…`}>
@@ -1159,10 +1037,6 @@ function SocialPageAccountState({
                     ? () => setAccessAttempt((value) => value + 1)
                     : undefined
                 }
-                adultPrompt={adultPrompt}
-                onAssertAdult={assertAdult}
-                assertBusy={assertBusy}
-                assertError={assertError}
               />
               <section className="socialFeedEmpty" aria-label="People on PUBMAXX">
                 {/* Browse rides with search wherever search rides: both form
@@ -1209,7 +1083,7 @@ function SocialPageAccountState({
               </p>
               {quietFeedFailure || (feedStatus === "error" && posts.length > 0) ? (
                 <p className="socialFeedInlineError" role="status">
-                  Couldn&rsquo;t refresh these posts. They show what loaded last.
+                  Couldn&rsquo;t refresh posts.
                   <Button type="button" variant="secondary" aria-disabled={refreshing || loadingMore} aria-busy={refreshing} onClick={requestExplicitFeedRefresh}>Retry</Button>
                 </p>
               ) : null}
@@ -1218,7 +1092,7 @@ function SocialPageAccountState({
               ) : feedStatus === "error" && posts.length === 0 ? (
                 <div className="socialFeedError" role="alert">
                   <EmptyState
-                    title={`${surfaceName} posts are unavailable right now.`}
+                    title="Couldn&rsquo;t load posts."
                     action={
                       <button
                         type="button"

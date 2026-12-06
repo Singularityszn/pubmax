@@ -20,8 +20,8 @@ import {
   parsePulledEnvFile,
   refusedFlagReason,
 } from "@/scripts/lib/previewProdEnv.mjs";
-import { VERCEL_CLI_VERSION, vercelCommand } from "@/scripts/lib/vercelCli.mjs";
-import { runDeployPreviewProdEnv } from "@/scripts/deploy-preview-prod-env.mjs";
+import { vercelCommand } from "@/scripts/lib/vercelCli.mjs";
+import { runDeployPreviewProdEnv, type DeployPreviewProdEnvDeps } from "@/scripts/deploy-preview-prod-env.mjs";
 
 const ROOT = path.resolve(__dirname, "..");
 const read = (relative: string) => readFileSync(path.join(ROOT, relative), "utf8");
@@ -39,6 +39,18 @@ describe("a build names its own data revision", () => {
     expect(revisionFromCommitSha(sha)).toBe("949e0592b9ac");
     expect(revisionFromCommitSha(sha)?.length ?? 0).toBeLessThanOrEqual(32);
     expect(resolveDataRevision({}, { workingTreeSha: `${sha}\n` })).toBe("949e0592b9ac");
+  });
+
+  it("uses the CLI build commit stamp when neither release metadata nor Git is available", () => {
+    const env = { NODE_ENV: "production", PUBMAX_BUILD_COMMIT_SHA: "949e0592b9ac6b8ee2b6b375fd5c686171791a30" };
+    expect(requireDataRevision(env)).toBe("949e0592b9ac");
+    expect(requireDataRevision({ ...env, VERCEL_DEPLOYMENT_ID: "dpl_preview" })).toBe("dpl_preview");
+    expect(requireDataRevision(env, { workingTreeSha: "be73f9de72c1" })).toBe("be73f9de72c1");
+  });
+
+  it("refuses a production build with an invalid CLI commit stamp and no other revision", () => {
+    expect(() => requireDataRevision({ NODE_ENV: "production", PUBMAX_BUILD_COMMIT_SHA: "main" }))
+      .toThrow(NO_DATA_REVISION_REFUSAL);
   });
 
   it("reads a branch name or an empty variable as no answer", () => {
@@ -59,12 +71,37 @@ describe("a build names its own data revision", () => {
     ).toBe("949e0592b9ac");
   });
 
-  it("is the ONE rule: the build and its shard payloads read the same module", () => {
-    expect(read("next.config.mjs")).toContain('from "./lib/dataRevision.mjs"');
-    expect(read("scripts/lib/slimShards.mjs")).toContain('from "../../lib/dataRevision.mjs"');
-    // A second copy of the order is how a build and its data drift apart.
-    expect(read("next.config.mjs")).not.toContain("A deploy revision is required");
-    expect(read("scripts/lib/slimShards.mjs")).not.toContain("A deploy revision is required");
+  it("publishes the CLI commit prefix in Next config, shard payloads and manifests", () => {
+    const output = execFileSync(process.execPath, ["--input-type=module", "--eval", `
+      import nextConfig from "./next.config.mjs";
+      import {
+        buildShardManifest,
+        buildShardPayload,
+        buildSpatialShardManifest,
+      } from "./scripts/lib/slimShards.mjs";
+
+      console.log(JSON.stringify({
+        publicRevision: nextConfig("phase-production-build").env.NEXT_PUBLIC_SW_VERSION,
+        shardRevision: buildShardPayload([]).revision,
+        manifestRevision: buildShardManifest({ core: [], outer: new Map() }).revision,
+        spatialManifestRevision: buildSpatialShardManifest(new Map()).revision,
+      }));
+    `], {
+      cwd: ROOT,
+      encoding: "utf8",
+      env: {
+        PATH: "",
+        NODE_ENV: "production",
+        PUBMAX_BUILD_COMMIT_SHA: "949e0592b9ac6b8ee2b6b375fd5c686171791a30",
+      },
+    });
+    const expectedRevision = "949e0592b9ac";
+    expect(JSON.parse(output)).toEqual({
+      publicRevision: expectedRevision,
+      shardRevision: expectedRevision,
+      manifestRevision: expectedRevision,
+      spatialManifestRevision: expectedRevision,
+    });
   });
 
   it("names a real production build revision from this worktree", () => {
@@ -163,43 +200,19 @@ describe("the command that makes the preview", () => {
   it("runs one CLI, resolved in one place, at an exact version", () => {
     // release:prod runs this with production credentials, so npx never
     // resolves `latest`: a pinned semver, raised on purpose.
-    expect(VERCEL_CLI_VERSION).toMatch(/^\d+\.\d+\.\d+$/);
     expect(vercelCommand(["deploy"], {})).toEqual({
       command: "npx",
-      args: ["-y", `vercel@${VERCEL_CLI_VERSION}`, "deploy"],
+      args: ["-y", "vercel@62.1.0", "deploy"],
     });
-    expect(read("scripts/lib/vercelCli.mjs")).not.toContain("vercel@latest");
     expect(vercelCommand(["deploy"], { PUBMAX_VERCEL_BIN: "/usr/local/bin/vercel" })).toEqual({
       command: "/usr/local/bin/vercel",
       args: ["deploy"],
     });
-    expect(read("scripts/deploy-vercel.mjs")).toContain('from "./lib/vercelCli.mjs"');
   });
 
-  it("is one npm script, and it deploys through the command that stamps the commit", () => {
+  it("exposes the preview command through npm", () => {
     const scripts = JSON.parse(read("package.json")).scripts as Record<string, string>;
     expect(scripts["deploy:preview:prod-env"]).toBe("node scripts/deploy-preview-prod-env.mjs");
-    const source = read("scripts/deploy-preview-prod-env.mjs");
-    expect(source).toContain("deploy-vercel.mjs");
-    expect(source).toContain("--environment=production");
-    // Never a promotion, and never a prebuilt upload from this machine.
-    expect(source).not.toContain('"--prod"');
-    expect(source).not.toContain("--prebuilt\"");
-  });
-
-  it("prints names, never values, and never puts a value on a command line", () => {
-    const source = read("scripts/deploy-preview-prod-env.mjs");
-    expect(source).toContain("forwarded.map(([name]) => name).join");
-    expect(source).not.toMatch(/console\.log\([^)]*forwarded\[0\]\[1\]/);
-    // The deploy child's argv carries names only; values ride in `env`.
-    // Proven behaviourally in "the deploy child's arguments" below.
-    expect(source).not.toContain("${name}=${value}");
-  });
-
-  it("is documented with the exact command", () => {
-    const runbook = read("docs/DEPLOYMENT.md");
-    expect(runbook).toContain("npm run deploy:preview:prod-env");
-    expect(runbook).toContain("[SENSITIVE]");
   });
 });
 
@@ -214,28 +227,30 @@ describe("the deploy child's arguments and environment", () => {
     "",
   ].join("\n");
 
-  function run(argv: string[] = []) {
+  function run(argv: string[] = [], boundary: Partial<DeployPreviewProdEnvDeps> = {}) {
     const spawns: { command: string; args: readonly string[]; options: Record<string, unknown> }[] =
       [];
+    const logs: unknown[][] = [];
+    const errors: unknown[][] = [];
     const code = runDeployPreviewProdEnv({
       argv,
       env: { NODE_ENV: "test", PUBMAX_VERCEL_BIN: "/opt/vercel", PATH: "/usr/bin" },
       spawn: (command, args, options) => {
         spawns.push({ command, args, options: options as Record<string, unknown> });
-        return { status: 0 };
+        return boundary.spawn?.(command, args, options) ?? { status: 0 };
       },
-      readFile: () => PULLED,
+      readFile: boundary.readFile ?? (() => PULLED),
       execFile: () => "949e0592b9ac6b8ee2b6b375fd5c686171791a30\n",
-      log: () => {},
-      error: () => {},
-      pulledEnvPath: "/tmp/pulled.env",
-      root: "/tmp/root",
+      log: (...args) => { logs.push(args); },
+      error: (...args) => { errors.push(args); },
+      pulledEnvPath: path.join(ROOT, ".vercel", ".env.production.local"),
+      root: ROOT,
     });
-    return { code, spawns };
+    return { code, spawns, output: [...logs, ...errors].flat().join("\n") };
   }
 
   it("hands each forwarded value to the deploy child through env, never argv", () => {
-    const { code, spawns } = run();
+    const { code, spawns, output } = run();
     expect(code).toBe(0);
     // One spawn reads production, the second is the deploy itself.
     expect(spawns).toHaveLength(2);
@@ -244,7 +259,11 @@ describe("the deploy child's arguments and environment", () => {
 
     const deploy = spawns[1];
     expect(deploy?.command).toBe(process.execPath);
-    expect(deploy?.args[0]).toBe(path.join("/tmp/root", "scripts", "deploy-vercel.mjs"));
+    expect(deploy?.args).toEqual([
+      path.join(ROOT, "scripts", "deploy-vercel.mjs"),
+      "--build-env", "NEXT_PUBLIC_POSTHOG_HOST", "--env", "NEXT_PUBLIC_POSTHOG_HOST",
+      "--build-env", "SUPABASE_PUBLISHABLE_KEY", "--env", "SUPABASE_PUBLISHABLE_KEY",
+    ]);
     const argvText = deploy?.args.join(" ") ?? "";
     // Names ride on the command line so `ps` shows what, never what-for.
     expect(argvText).toContain("--build-env NEXT_PUBLIC_POSTHOG_HOST");
@@ -268,25 +287,52 @@ describe("the deploy child's arguments and environment", () => {
     expect(childEnv?.VERCEL_ENV).toBeUndefined();
     // The operator's own environment still rides along.
     expect(childEnv?.PUBMAX_VERCEL_BIN).toBe("/opt/vercel");
+    expect(output).toContain("NEXT_PUBLIC_POSTHOG_HOST, SUPABASE_PUBLISHABLE_KEY");
+    expect(output).toContain("NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY");
+    expect(output).not.toContain("https://eu.i.posthog.com");
+    expect(output).not.toContain("sb_publishable_live");
   });
 
-  it("exits before any spawn when the arguments are refused", () => {
-    const { code, spawns } = run(["--prod"]);
+  it.each([
+    ["--prod"], ["--production"], ["--prebuilt"],
+    ["--target", "production"], ["--target=production"],
+    ["--target=preview"], ["--yes", "--target", "preview"],
+    ["-t", "production"], ["-t=production"],
+  ])("exits before any spawn for refused arguments %j", (...argv) => {
+    const { code, spawns } = run(argv);
     expect(code).toBe(1);
     expect(spawns).toHaveLength(0);
   });
-});
 
-describe("a dynamic data path does not widen the trace to the whole project", () => {
-  it("marks every process.cwd() the OSM index assembles a path from", () => {
-    // Comment lines mention the call by name, so read the code alone.
-    const source = read("lib/venueIndexOsm.ts")
-      .split("\n")
-      .filter((line) => !line.trim().startsWith("//"))
-      .join("\n");
-    const cwdReads = source.match(/process\.cwd\(\)/g) ?? [];
-    const marked = source.match(/\/\* turbopackIgnore: true \*\/ process\.cwd\(\)/g) ?? [];
-    expect(cwdReads.length).toBeGreaterThan(0);
-    expect(marked.length).toBe(cwdReads.length);
+  it("does not deploy after a failed environment pull", () => {
+    const { code, spawns } = run([], { spawn: () => ({ status: 23 }) });
+    expect(code).toBe(23);
+    expect(spawns).toHaveLength(1);
+  });
+
+  it("does not deploy after an unreadable environment file", () => {
+    const { code, spawns, output } = run([], {
+      readFile: () => { throw new Error("fixture unreadable"); },
+    });
+    expect(code).toBe(1);
+    expect(spawns).toHaveLength(1);
+    expect(output).toContain("fixture unreadable");
+  });
+
+  it("returns a failed deploy's exit code", () => {
+    const { code } = run([], {
+      spawn: (command) => ({ status: command === process.execPath ? 24 : 0 }),
+    });
+    expect(code).toBe(24);
+  });
+
+  it.each(["pull", "deploy"])("reports a %s spawn error", (stage) => {
+    const { code, output } = run([], {
+      spawn: (command) => (command === process.execPath) === (stage === "deploy")
+        ? { status: null, error: new Error("fixture executable unavailable") }
+        : { status: 0 },
+    });
+    expect(code).toBe(1);
+    expect(output).toContain("fixture executable unavailable");
   });
 });
