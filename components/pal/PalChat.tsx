@@ -34,6 +34,8 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import IntentLink from "@/components/nav/IntentLink";
 import SiteNav from "@/components/nav/SiteNav";
+import { useClientReady } from "@/lib/useClientReady";
+import PalSignInGate from "@/components/pal/PalSignInGate";
 import { captureAccountAuth } from "@/lib/accountBoundFetch";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { trackEvent } from "@/lib/analytics";
@@ -298,8 +300,16 @@ export function AnswerCard({
 export default function PalChat() {
   const { user } = useAuth();
   const viewer = useViewerSession();
-  const owner = user?.id ?? (viewer.signedOut ? "anonymous" : null);
-  return <PalChatBody key={user?.id ?? "anonymous"} owner={owner} />;
+  const clientReady = useClientReady();
+  if (clientReady && viewer.signedOut && !user) {
+    return (
+      <>
+        <SiteNav />
+        <PalSignInGate />
+      </>
+    );
+  }
+  return <PalChatBody key={user?.id ?? "anonymous"} owner={user?.id ?? null} />;
 }
 
 function PalChatBody({ owner }: { owner: string | null }) {
