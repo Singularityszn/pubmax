@@ -35,16 +35,17 @@ function sameFeatureCollection(a: GeoJSON.FeatureCollection, b: GeoJSON.FeatureC
   return a.features.every((feature, index) => sameFeature(feature, b.features[index]!));
 }
 
-// MapLibre bug maplibre-gl-js#8928: a setData that lands while the source's
-// tiles are still reloading can leave a tile whose query index belongs to one
-// data version and whose raw features belong to another. Taps then resolve to
-// the wrong pub, and viewport queries throw "feature index out of bounds",
-// until the source is written again. A settled write that lands while the
-// source's tiles are still loading therefore writes the same data once more
-// after they finish, and only when no newer write arrived meanwhile, so every
-// tile is rebuilt from one version. A write that lands on loaded tiles cannot
-// mix versions and is sent once. The first write is never delayed: that is the
-// first priced pin.
+// MapLibre bug maplibre-gl-js#8928: a setData that overlaps a reload of the
+// source's tiles can leave a tile whose query index belongs to one data version
+// and whose raw features belong to another. Taps then resolve to the wrong pub,
+// and viewport queries throw "feature index out of bounds", until the source is
+// written again. A layer relayout (setFilter, setLayoutProperty, a data-driven
+// paint change) also reloads the tiles, so the write cannot tell whether it is
+// safe. Every settled write is sent at once, so the first priced pin never
+// waits. Once no newer settled write has arrived for a quiet window and the
+// tiles have loaded, the newest data is written once more, so every tile is
+// rebuilt from one version. A burst of writes costs one extra reload.
+const SETTLED_QUIET_MS = 250;
 const settledGeneration = new WeakMap<maplibregl.GeoJSONSource, number>();
 
 function sourceTilesLoaded(map: maplibregl.Map, sourceId: string): boolean {
@@ -71,11 +72,12 @@ function whenSourceTilesLoaded(map: maplibregl.Map, sourceId: string): Promise<v
 async function writeSettled(map: maplibregl.Map, source: maplibregl.GeoJSONSource, data: GeoJSON.FeatureCollection) {
   const generation = (settledGeneration.get(source) ?? 0) + 1;
   settledGeneration.set(source, generation);
-  const loadedAtWrite = sourceTilesLoaded(map, source.id);
+  const isNewest = () => settledGeneration.get(source) === generation;
   await source.setData(data).catch(() => undefined);
-  if (loadedAtWrite) return;
+  await new Promise((resolve) => setTimeout(resolve, SETTLED_QUIET_MS));
+  if (!isNewest()) return;
   await whenSourceTilesLoaded(map, source.id);
-  if (settledGeneration.get(source) !== generation || !map.style || map.getSource(source.id) !== source) return;
+  if (!isNewest() || !map.style || map.getSource(source.id) !== source) return;
   await source.setData(data).catch(() => undefined);
 }
 

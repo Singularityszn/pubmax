@@ -1,15 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as maplibregl from "maplibre-gl";
 
 import { writeSourceData } from "@/components/map/canvas/sourceData";
 
-// A pubs write that lands while its tiles are loading is sent again once they
-// finish, because MapLibre (maplibre-gl-js#8928) can leave a tile indexed
-// against one data version while it holds the features of another.
-function fakeMap({ loaded }: { loaded: boolean }) {
+// MapLibre (maplibre-gl-js#8928) can leave a pubs tile indexed against one data
+// version while it holds the features of another, when a write overlaps a tile
+// reload. A run of settled writes is therefore followed by one rewrite of the
+// newest data once the writes go quiet and the tiles have loaded.
+function fakeMap() {
   const writes: GeoJSON.FeatureCollection[] = [];
   const listeners = new Map<string, Set<() => void>>();
-  let tilesLoaded = loaded;
+  let tilesLoaded = true;
   const source = {
     id: "pubs",
     setData: (data: GeoJSON.FeatureCollection) => {
@@ -18,9 +19,12 @@ function fakeMap({ loaded }: { loaded: boolean }) {
       return Promise.resolve();
     },
   };
-  const map = {
+  const map: { style?: unknown } & Record<string, unknown> = {
     style: { tileManagers: { pubs: {} } },
-    getSource: (id: string) => (id === "pubs" ? source : undefined),
+    getSource: (id: string) => {
+      if (!map.style) throw new TypeError("Cannot read properties of undefined (reading 'getSource')");
+      return id === "pubs" ? source : undefined;
+    },
     isSourceLoaded: () => tilesLoaded,
     on: (type: string, fn: () => void) => {
       if (!listeners.has(type)) listeners.set(type, new Set());
@@ -28,14 +32,19 @@ function fakeMap({ loaded }: { loaded: boolean }) {
     },
     off: (type: string, fn: () => void) => listeners.get(type)?.delete(fn),
   };
-  const finishTiles = async () => {
-    await Promise.resolve();
-    tilesLoaded = true;
-    for (const fn of [...(listeners.get("sourcedata") ?? [])]) fn();
-    await Promise.resolve();
-    await Promise.resolve();
+  const fire = async (type: string) => {
+    for (const fn of [...(listeners.get(type) ?? [])]) fn();
+    await vi.advanceTimersByTimeAsync(0);
   };
-  return { map: map as unknown as maplibregl.Map, writes, finishTiles };
+  const finishTiles = async () => {
+    tilesLoaded = true;
+    await fire("sourcedata");
+  };
+  const remove = async () => {
+    delete map.style;
+    await fire("remove");
+  };
+  return { map: map as unknown as maplibregl.Map, writes, finishTiles, remove };
 }
 
 function collection(...ids: string[]): GeoJSON.FeatureCollection {
@@ -50,33 +59,51 @@ function collection(...ids: string[]): GeoJSON.FeatureCollection {
 }
 
 describe("writeSourceData settled", () => {
-  it("writes the data again once tiles that were loading at write time have loaded", async () => {
-    const { map, writes, finishTiles } = fakeMap({ loaded: false });
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("rewrites a single write on loaded tiles once it is quiet and its tiles have loaded", async () => {
+    const { map, writes, finishTiles } = fakeMap();
     const data = collection("a", "b");
     writeSourceData(map, "pubs", data, { settled: true });
     expect(writes).toEqual([data]);
     await finishTiles();
+    await vi.advanceTimersByTimeAsync(249);
+    expect(writes).toEqual([data]);
+    await vi.advanceTimersByTimeAsync(1);
     expect(writes).toEqual([data, data]);
     await finishTiles();
+    await vi.advanceTimersByTimeAsync(1000);
     expect(writes).toHaveLength(2);
   });
 
-  it("writes once when the source's tiles were loaded at write time", async () => {
-    const { map, writes, finishTiles } = fakeMap({ loaded: true });
-    const data = collection("a", "b");
-    writeSourceData(map, "pubs", data, { settled: true });
-    await finishTiles();
-    expect(writes).toEqual([data]);
-  });
-
-  it("heals a write made during another write's reload with only the newest data", async () => {
-    const { map, writes, finishTiles } = fakeMap({ loaded: true });
+  it("sends every write in a burst at once and rewrites only the newest data once", async () => {
+    const { map, writes, finishTiles } = fakeMap();
     const first = collection("a");
     const second = collection("a", "b");
+    const third = collection("a", "b", "c");
     writeSourceData(map, "pubs", first, { settled: true });
+    await vi.advanceTimersByTimeAsync(100);
     writeSourceData(map, "pubs", second, { settled: true });
-    expect(writes).toEqual([first, second]);
+    await vi.advanceTimersByTimeAsync(100);
+    writeSourceData(map, "pubs", third, { settled: true });
+    expect(writes).toEqual([first, second, third]);
+    await vi.advanceTimersByTimeAsync(250);
+    expect(writes).toEqual([first, second, third]);
     await finishTiles();
-    expect(writes).toEqual([first, second, second]);
+    expect(writes).toEqual([first, second, third, third]);
+    await finishTiles();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(writes).toHaveLength(4);
+  });
+
+  it("does not rewrite after the map is removed while tiles are loading", async () => {
+    const { map, writes, remove } = fakeMap();
+    const data = collection("a");
+    writeSourceData(map, "pubs", data, { settled: true });
+    await vi.advanceTimersByTimeAsync(250);
+    await remove();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(writes).toEqual([data]);
   });
 });
