@@ -24,3 +24,17 @@ export function warmHeldFaces(): void {
     window.setTimeout(load, 0);
   }
 }
+
+function isMapPath(pathname: string): boolean {
+  return pathname === "/map" || pathname.startsWith("/map/");
+}
+
+/**
+ * The hold is for the cold map alone. A client navigation to any other page
+ * gives that page the faces, which it renders fresh, so no text the reader is
+ * reading moves.
+ */
+export function releaseHeldFacesOffMap(pathname: string): void {
+  if (typeof document === "undefined" || isMapPath(pathname)) return;
+  delete document.documentElement.dataset.faceHold;
+}

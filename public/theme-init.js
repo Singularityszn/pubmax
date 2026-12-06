@@ -224,9 +224,13 @@
 // block and this visit paints their matched fallbacks anyway, while their
 // bytes share the wire with the map code at the highest priority. The same
 // cold flag as the preview above holds them on those fallbacks, so nothing
-// asks for them before the pins. The page warms them after the pins.
+// asks for them before the pins. The page warms them after the pins, and
+// releases them when the reader leaves the map. The native shell is never held:
+// its document lives for days and its first run caches the faces on onboarding.
 (function () {
   try {
+    var capacitor = window.Capacitor;
+    if (capacitor && typeof capacitor.isNativePlatform === "function" && capacitor.isNativePlatform() === true) return;
     var path = window.location.pathname;
     if (path !== "/map" && path.indexOf("/map/") !== 0) return;
     if (localStorage.getItem("pubmax:first-pins-seen:v1") === "1") return;
