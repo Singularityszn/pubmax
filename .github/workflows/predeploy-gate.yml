@@ -81,7 +81,7 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-      # The same two commands as freshness.yml and `npm run release:prod`.
+      # The same two commands as the Freshness check in ci.yml and `npm run release:prod`.
       - name: Check every tracked feed
         run: |
           node scripts/check_freshness.mjs --artifacts-only

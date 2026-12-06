@@ -51,7 +51,7 @@ export type PushPayload = {
 /** Terminal disposition of a single token in a send. `invalid` tokens are
  *  pruned by the caller (APNs 410 / BadDeviceToken); `error` is retryable.
  *  Derived from the shared DeliveryStatus owner (lib/deliveryStatus.ts). */
-export type PushDeliveryStatus = DeliveryStatus;
+type PushDeliveryStatus = DeliveryStatus;
 
 export type PerTokenResult = {
   token: string;

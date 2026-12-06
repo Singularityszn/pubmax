@@ -6,7 +6,10 @@ import {
   supabaseSocialPostStore,
   type SocialPostActor,
 } from "@/lib/socialPostStore";
+import { socialPostConsentStore } from "@/lib/socialPostConsentStore";
+import { setSocialMemoryBlock } from "@/lib/socialBlockMemory";
 import { mergedEditFields } from "@/lib/socialPostWriteRules";
+import { profileStore } from "@/lib/profileStore";
 import { validateSocialPostCreate } from "@/lib/socialPosts";
 import { defined } from "@/__tests__/helpers/defined";
 
@@ -310,5 +313,97 @@ describe("Social post owner list (the account export's read)", () => {
     expect(rest.map((post) => post.body)).toEqual(["Third", "First"]);
     expect(rest.map((post) => post.id)).not.toContain(second.id);
     expect(rest.map((post) => post.id)).toContain(first.id);
+  });
+});
+
+describe("Social person tags without keys", () => {
+  it("hides anonymous authors and blocked photo details in the tag inbox", async () => {
+    const [author, friend] = await Promise.all(["privacy_author", "privacy_friend"]
+      .map((handle) => profileStore().createOwned(handle, `${handle}-user`)));
+    const poster: SocialPostActor = { accountId: "privacy-author", profileId: author!.id, handle: author!.handle };
+    const tagged: SocialPostActor = { accountId: "privacy-friend", profileId: friend!.id, handle: friend!.handle };
+    const photo = { mediaId: "11111111-1111-4111-8111-111111111111", altText: "A pub" };
+    const post = await socialPostStore().create(poster, { ...fields({ nameHidden: true }), photo }, { tagHandles: [friend!.handle] });
+    const namedPost = await socialPostStore().create(poster, fields(), { tagHandles: [friend!.handle] });
+    const inbox = async () => (await socialPostConsentStore.tagInbox(tagged, { lane: "approved", limit: 10 })).proposals.find((tag) => tag.postId === post.id);
+
+    expect((await socialPostConsentStore.tagInbox(tagged, { lane: "approved", limit: 10 })).proposals.find((tag) => tag.postId === namedPost.id))
+      .toMatchObject({ authorHandle: poster.handle });
+    expect(await inbox()).toMatchObject({ authorHandle: null, mediaId: photo.mediaId, photoAltText: photo.altText });
+    for (const [blocker, blocked] of [[poster, tagged], [tagged, poster]] as const) {
+      setSocialMemoryBlock(blocker.profileId, blocked.profileId, true);
+      try {
+        expect(await inbox()).toMatchObject({ authorHandle: null, mediaId: null, photoAltText: null });
+      } finally {
+        setSocialMemoryBlock(blocker.profileId, blocked.profileId, false);
+      }
+    }
+    expect(await inbox()).toMatchObject({ authorHandle: null, mediaId: photo.mediaId, photoAltText: photo.altText });
+  });
+
+  it("keeps the person tags a post is created and edited with, as the durable store does", async () => {
+    const [author, friend, other] = await Promise.all(["keyless_tagger", "keyless_friend", "keyless_other"]
+      .map((handle) => profileStore().createOwned(handle, `${handle}-user`)));
+    const tagger: SocialPostActor = { accountId: "account-tagger", profileId: author!.id, handle: author!.handle };
+    const tagsOn = (postId: string) => socialPostConsentStore.approvedTags(tagger, [postId]);
+
+    const post = await socialPostStore().create(tagger, fields(), { tagHandles: [friend!.handle] });
+    await expect(tagsOn(post.id)).resolves.toEqual(new Map([[post.id, [{ handle: friend!.handle }]]]));
+
+    const edited = await socialPostStore().edit(post.id, tagger, 0, {}, false, { tagHandles: [other!.handle] });
+    expect(edited.mutationVersion).toBe(1);
+    await expect(tagsOn(post.id)).resolves.toEqual(new Map([[post.id, [{ handle: other!.handle }]]]));
+
+    await expect(socialPostStore().create(tagger, fields(), { tagHandles: ["nobody_by_this_name"] }))
+      .rejects.toThrow("invalid Social tags");
+  });
+
+  it("carries unblocked tags across photo changes and removes blocked tags", async () => {
+    const [author, friend, other] = await Promise.all(["photo_tag_author", "photo_tag_friend", "photo_tag_other"]
+      .map((handle) => profileStore().createOwned(handle, `${handle}-user`)));
+    const actor = (profile: typeof author): SocialPostActor => ({ accountId: `${profile!.handle}-account`, profileId: profile!.id, handle: profile!.handle });
+    const [poster, tagged, blocked] = [actor(author), actor(friend), actor(other)];
+    const photo = { mediaId: "11111111-1111-4111-8111-111111111111", altText: "First photo" };
+    const replacement = { mediaId: "22222222-2222-4222-8222-222222222222", altText: "Replacement photo" };
+    const inbox = async (viewer: SocialPostActor, postId: string) =>
+      (await socialPostConsentStore.tagInbox(viewer, { lane: "approved", limit: 10 })).proposals.find((tag) => tag.postId === postId);
+
+    for (const [initial, next, reverseBlock] of [[null, photo, false], [photo, replacement, true], [photo, null, false]] as const) {
+      const post = await socialPostStore().create(poster, { ...fields(), photo: initial }, { tagHandles: [friend!.handle, other!.handle] });
+      setSocialMemoryBlock(reverseBlock ? blocked.profileId : poster.profileId, reverseBlock ? poster.profileId : blocked.profileId, true);
+      try {
+        await socialPostStore().edit(post.id, poster, 0, { photo: next }, true);
+        expect(await inbox(tagged, post.id)).toMatchObject({ postId: post.id, mediaId: next?.mediaId ?? null, photoAltText: next?.altText ?? null });
+        expect(await inbox(blocked, post.id)).toBeUndefined();
+      } finally {
+        setSocialMemoryBlock(reverseBlock ? blocked.profileId : poster.profileId, reverseBlock ? poster.profileId : blocked.profileId, false);
+      }
+      expect(await inbox(blocked, post.id)).toBeUndefined();
+    }
+  });
+
+  it("lets the tagged person see and withdraw a tag, and the author cancel one", async () => {
+    const [author, friend, stranger] = await Promise.all(["withdraw_author", "withdraw_friend", "withdraw_stranger"]
+      .map((handle) => profileStore().createOwned(handle, `${handle}-user`)));
+    const actor = (profile: typeof author): SocialPostActor => ({ accountId: `${profile!.handle}-account`, profileId: profile!.id, handle: profile!.handle });
+    const [poster, tagged, outsider] = [actor(author), actor(friend), actor(stranger)];
+    const inbox = async () => (await socialPostConsentStore.tagInbox(tagged, { lane: "approved", limit: 10 })).proposals;
+
+    const first = await socialPostStore().create(poster, fields(), { tagHandles: [friend!.handle] });
+    const second = await socialPostStore().create(poster, fields(), { tagHandles: [friend!.handle] });
+    const tags = await inbox();
+    expect(tags.map((tag) => tag.postId).sort()).toEqual([first.id, second.id].sort());
+    const firstTag = tags.find((tag) => tag.postId === first.id);
+    const secondTag = tags.find((tag) => tag.postId === second.id);
+    await expect(socialPostConsentStore.tagInbox(tagged, { lane: "proposed", limit: 10 })).resolves.toEqual({ proposals: [], nextCursor: null });
+
+    await expect(socialPostConsentStore.actOnTag(outsider, firstTag!.id, "withdraw")).rejects.toThrow("Tag choice was not saved.");
+    await expect(socialPostConsentStore.actOnTag(poster, firstTag!.id, "withdraw")).rejects.toThrow("Tag choice was not saved.");
+    await socialPostConsentStore.actOnTag(tagged, firstTag!.id, "withdraw");
+    await expect(socialPostConsentStore.approvedTags(poster, [first.id])).resolves.toEqual(new Map());
+
+    await expect(socialPostConsentStore.actOnTag(tagged, secondTag!.id, "cancel")).rejects.toThrow("Tag choice was not saved.");
+    await socialPostConsentStore.actOnTag(poster, secondTag!.id, "cancel");
+    await expect(inbox()).resolves.toEqual([]);
   });
 });

@@ -9,10 +9,8 @@
  *     trusted offline entries. See sw-plan-cache.js for Plan cache retirement.
  *  2. NEVER serve stale HTML for navigations. Navigations are network-first;
  *     the cache is only a fallback when the network is genuinely down, or
- *     when a shelved shell's network answer stalls past
- *     NAVIGATION_NETWORK_TIMEOUT_MS and the shelved copy is no older than
- *     that page's own revalidate window (SHELL_FRESH_FOR_MS), so it is no
- *     staler than the CDN itself may hand out.
+ *     when public/sw-shelf.js finds a shelved shell no older than its page's
+ *     own revalidate window, so it is no staler than the CDN may hand out.
  *  3. NEVER cache API responses (GET or POST). Last-train times and pint
  *     prices must be live or absent — stale data here is a lie (honesty rule).
  *     Non-GET requests are never intercepted at all.
@@ -27,6 +25,7 @@
  *   /vendor/maplibre/<version>/, /map-icons/?v=, /landing/map-opening/?v=
  *       → stale-while-revalidate, trimmed at MAX_MAP_ASSET_ENTRIES
  *   navigations
+ *       → plain /map: a fresh shelf whose build files are held, at once
  *       → navigation preload (else fetch), network-first
  *         → shelved shell after a timeout, only while within its revalidate window
  *         → route-specific offline fallback (README.md, "Offline pages")
@@ -82,11 +81,11 @@ const CACHE_FAMILIES = [
   { current: CRAWL_PUB_CACHE, prefix: CRAWL_PUB_CACHE_PREFIX },
 ];
 
-// Only new plan-cache writes depend on this versioned helper. Keep eligibility,
-// migration and cached-preview reads in this worker so an import failure cannot
-// discard valid offline previews or admit private HTML.
+// Only new plan-cache writes and early shelf answers depend on these helpers.
+// Keep eligibility, migration and cached-preview reads in this worker so an
+// import failure cannot discard valid offline previews or admit private HTML.
 try {
-  importScripts(`/sw-plan-cache.js?v=${VERSION}`);
+  importScripts(`/sw-plan-cache.js?v=${VERSION}`, `/sw-shelf.js?v=${VERSION}`);
 } catch {
   // Existing eligible previews and fixed shells remain available offline.
 }
@@ -118,21 +117,12 @@ const MAP_DOCUMENT_QUERY_KEYS = ["place", "uk", "band", "crawl", "pubs", "card"]
 // keeps only the most recent few.
 const MAX_MAP_DOCUMENT_ENTRIES = 20;
 
-// A stalled navigation (weak or captive signal) may serve its shelved shell
-// after this long, while the live answer keeps loading and refreshes the
-// shelf. Healthy CDN-held shells answer in well under a second.
-const NAVIGATION_NETWORK_TIMEOUT_MS = 4000;
-// How old a shelved shell may be and still answer a stalled navigation. Each
-// is that page's own `revalidate` (app/page.tsx, app/map/page.tsx,
-// app/tonight/page.tsx): the CDN may already hand out a copy that old, so the
-// shelf is never staler than the network would be. /tonight carries prices
-// and the London clock, so it gets five minutes, not an hour. A shell with no
-// readable Date header never answers early; it waits for the network.
-const SHELL_FRESH_FOR_MS = {
-  "/": 60 * 60 * 1000,
-  "/map": 60 * 60 * 1000,
-  "/tonight": 5 * 60 * 1000,
-};
+const shelf = self.shelf?.create({
+  caches, fetch: (url) => fetch(url), shellCache: SHELL_CACHE, assetCache: SWR_CACHE,
+  assetCacheNames: () => cacheFamilyNames(SWR_CACHE), store: cachePutBestEffort,
+  matchShelf: (url) => matchCacheFamily(SHELL_CACHE, url, { ignoreSearch: true }),
+  isTwin: isMapDocumentTwinUrl, ageMs: shelvedShellAgeMs,
+});
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -145,7 +135,7 @@ self.addEventListener("install", (event) => {
           }),
         ),
       ),
-    ).catch(() => undefined),
+    ).then(() => shelf?.holdMapAssets()).catch(() => undefined),
   );
   if (isPreFixActiveWorker()) {
     event.waitUntil(self.skipWaiting());
@@ -811,47 +801,19 @@ function shelvedShellAgeMs(response, now) {
   return Math.max(0, now - date) + (Number.isFinite(age) && age > 0 ? age * 1000 : 0);
 }
 
-// Resolves with the shelved shell if the network has not answered within
-// NAVIGATION_NETWORK_TIMEOUT_MS and the shelf is fresh enough; otherwise with
-// undefined, and the caller keeps waiting on the network.
-async function stalledShellFallback(network, url) {
-  // A twin renders per request, so no CDN copy bounds its shelf's age. A
-  // stalled twin waits for the network like a page the worker never shelves.
-  const freshForMs = url.origin === self.location.origin && !isMapDocumentTwinUrl(url)
-    ? SHELL_FRESH_FOR_MS[url.pathname]
-    : undefined;
-  if (!freshForMs) return undefined;
-  let timer;
-  const timedOut = await Promise.race([
-    network.then(() => false, () => false),
-    new Promise((resolve) => {
-      timer = setTimeout(() => resolve(true), NAVIGATION_NETWORK_TIMEOUT_MS);
-    }),
-  ]);
-  clearTimeout(timer);
-  if (!timedOut) return undefined;
-  const shelved = await matchCacheFamily(SHELL_CACHE, url.href, {
-    ignoreSearch: true,
-  });
-  if (!shelved || shelvedShellAgeMs(shelved, Date.now()) > freshForMs) {
-    return undefined;
-  }
-  return shelved;
-}
-
 async function handleNavigation(event, request, url) {
   const network = navigationNetworkResponse(event, request);
   // Registered before any await so the copy is cloned before the page reads
-  // the body, and so a live answer that lands after a stalled-shell fallback
-  // still refreshes the shelf.
+  // the body, and so a live answer that lands after a shelved answer still
+  // refreshes the shelf.
   event.waitUntil(
     network
       .then((response) => shelveNavigation(request, url, response))
       .catch(() => undefined),
   );
   try {
-    const stalled = await stalledShellFallback(network, url);
-    if (stalled) return stalled;
+    const shelved = await shelf?.earlyAnswer(url, network).catch(() => undefined);
+    if (shelved) return shelved;
     return await network;
   } catch {
     // The native entry document is never shelved, and the cached root served

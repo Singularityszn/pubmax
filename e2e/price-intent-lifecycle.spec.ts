@@ -39,7 +39,7 @@ test("a consumed price intent retires on Home and Log a price starts another con
   await expect(nearby).toBeVisible({ timeout: 45_000 });
   const price = page.getByRole("textbox", { name: /Price of a wine at/ });
   // A picker re-sort between press and release drops the tap, so only a
-  // dropped tap is retried (e2e/design-review-followups.spec.ts).
+  // dropped tap is retried.
   await expect(async () => {
     if (await nearby.isVisible()) await nearby.click({ timeout: 2_000 });
     await expect(price).toBeVisible({ timeout: 2_000 });
@@ -53,7 +53,7 @@ test("a consumed price intent retires on Home and Log a price starts another con
 
   await openMapLogAPrice(page);
   // A picker re-sort between press and release drops the tap, so only a
-  // dropped tap is retried (e2e/design-review-followups.spec.ts).
+  // dropped tap is retried.
   await expect(async () => {
     if (await nearby.isVisible()) await nearby.click({ timeout: 2_000 });
     await expect(price).toBeVisible({ timeout: 2_000 });

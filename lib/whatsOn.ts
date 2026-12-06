@@ -64,7 +64,7 @@ export type WhatsOnRow = {
   title: string;
   detail?: string;
   priceGbp?: number;
-  /** Ticketmaster / Skiddle listing image. Never a pub photo. */
+  /** Ticketmaster listing image. Never a pub photo. */
   imageUrl?: string;
   /** Provider event id. Dedupes a refresh that sees the same listing twice. */
   sourceId?: string;
@@ -73,6 +73,19 @@ export type WhatsOnRow = {
   source: WhatsOnSource;
   observedAt: string; // ISO-8601, never in the future
   confidence: WhatsOnConfidence;
+  /** The nearest priced pub to a listing that is not at a pub. Set by /api/out only. */
+  pintBefore?: WhatsOnPintBefore;
+};
+
+/** A dated, sourced pint a short walk from an event. Never a guess at the venue itself. */
+export type WhatsOnPintBefore = {
+  venueId: string;
+  name: string;
+  priceGbp: number;
+  priceSource: string;
+  /** London calendar day (YYYY-MM-DD) the price was read at its source. */
+  priceObservedAt: string;
+  walkMinutes: number;
 };
 
 export { isHttpUrl };

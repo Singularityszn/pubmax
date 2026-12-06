@@ -2,8 +2,7 @@
 
 Owner: captain. Source of truth for the event names and props: `lib/analyticsEvents.ts`.
 This file says what each event ANSWERS. It never restates a prop list the registry
-already owns, and `__tests__/analyticsTrackingPlan.test.ts` fails the build when the
-registry grows an event this file does not name.
+already owns.
 
 Issue: [#1361](https://github.com/Singularityszn/pubmax/issues/1361).
 
@@ -430,8 +429,6 @@ vocabularies. The column here is the question the event exists to answer.
 | `pwa_install_prompt_available` | The browser offered an install. |
 | `pwa_install_completed` | The install landed. |
 | `pwa_standalone_launch` | The app opened installed. |
-| `native_push_prompt_enable` | The push explainer was accepted. |
-| `native_push_prompt_later` | It was deferred. |
 | `activity_pulse` | One coarse day bucket per identity per day. The return-rate rail. |
 | `error_shown` | An error notice was put in front of a reader, on which surface, and of which kind. |
 
@@ -483,12 +480,8 @@ five London Capture district names, both `claim_*` steps, and the three
 open-plan names. A tile built on one of them read zero for ever, and that zero
 was indistinguishable from a real one.
 
-All 18 are **deleted**, and `__tests__/analyticsEmitterFence.test.ts` is what
-stops the list growing back: every name in `lib/analyticsEvents.ts` must appear
-in a file that also reaches an emitter seam (`trackEvent`, `useLoopMoment`,
-`trackMeaningfulCoreAction`, or the two server-side minting seams). A name and
-its emitter now land in the same commit, which is the rule the six loop moments
-in 5.10 already followed.
+All 18 are **deleted**. A name and its emitter land in the same commit, which
+is the rule the six loop moments in 5.10 already followed.
 
 The defence for keeping an emitter-less row was that the sanitizer must know an
 event's shape before its first event arrives. That is a promise about a surface

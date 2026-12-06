@@ -27,7 +27,7 @@ export const SHEET_SNAP_FRACTIONS = {
  * largest round share that the full sheet can still give on that phone (134px
  * of body), and every phone at default text already shows more at half.
  */
-export const SHEET_MIN_BODY_FRACTION = 0.2;
+const SHEET_MIN_BODY_FRACTION = 0.2;
 
 /**
  * The least room a half sheet keeps to read under the body's lead, as a
@@ -38,7 +38,7 @@ export const SHEET_MIN_BODY_FRACTION = 0.2;
  * shows the tab's first line there and leaves every phone at default text
  * where it was.
  */
-export const SHEET_MIN_READING_FRACTION = 0.14;
+const SHEET_MIN_READING_FRACTION = 0.14;
 
 export type SheetSnap = keyof typeof SHEET_SNAP_FRACTIONS;
 
@@ -192,7 +192,7 @@ export function deepLinkSelectionCamera({
   return { measureSheet: true, arrivalVenueId: selectedVenueId };
 }
 
-export const SHEET_SNAP_TRANSLATE_FRACTIONS = {
+const SHEET_SNAP_TRANSLATE_FRACTIONS = {
   peek: 1 - SHEET_SNAP_FRACTIONS.peek,
   half: 1 - SHEET_SNAP_FRACTIONS.half,
   full: 1 - SHEET_SNAP_FRACTIONS.full,
@@ -212,7 +212,7 @@ export const SHEET_ENTRANCE_OVERSHOOT_DAMPING = 0.75;
  */
 export const SHEET_ENTRANCE_MS = 340;
 
-export const VENUE_REVEAL_STALE_MS = 8_000;
+const VENUE_REVEAL_STALE_MS = 8_000;
 export const VENUE_REVEAL_SHORT_MS = 160;
 export const VENUE_REVEAL_CINEMA_MS = 480;
 export const VENUE_REVEAL_REDUCED_MOTION_QUERY =
@@ -237,7 +237,7 @@ export function revealForm(
 }
 
 /** translateY fraction of viewport for a snap (same units as CSS `vh`). */
-export function sheetTranslateYFraction(snap: SheetSnap): number {
+function sheetTranslateYFraction(snap: SheetSnap): number {
   return SHEET_SNAP_TRANSLATE_FRACTIONS[snap];
 }
 
@@ -246,23 +246,6 @@ export function sheetTranslateYFraction(snap: SheetSnap): number {
 // nearest-by-distance snap, in the direction of the flick — not just settle
 // wherever the finger happened to stop.
 const VELOCITY_FLICK_THRESHOLD = 0.5;
-
-export type ResolveSnapInput = {
-  /** Current open snap the drag started from. */
-  currentSnap: SheetSnap;
-  /** Viewport height in px, used to turn the vh fractions into px targets. */
-  viewportHeight: number;
-  /**
-   * Net vertical drag distance in px at release, POSITIVE = dragged down
-   * (toward closed), NEGATIVE = dragged up (toward full).
-   */
-  dragDeltaY: number;
-  /**
-   * Signed velocity in px/ms at release (same sign convention as dragDeltaY).
-   * Pass 0 for a slow/no-velocity release.
-   */
-  velocity: number;
-};
 
 export type ResolveSnapResult = {
   snap: SheetSnap;
@@ -274,57 +257,6 @@ function snapToY(snap: SheetSnap, viewportHeight: number): number {
   // Sheet is modeled as viewport-tall; translateY pushes it down so only
   // `SHEET_SNAP_FRACTIONS[snap]` of the viewport stays revealed.
   return viewportHeight * sheetTranslateYFraction(snap);
-}
-
-/**
- * Resolve a drag-release into the snap state the sheet should animate to.
- *
- * Algorithm:
- *  1. Compute the sheet's current effective Y (px from the top of viewport)
- *     as currentSnap's resting Y plus the net drag delta.
- *  2. If release velocity exceeds the flick threshold, project its natural
- *     deceleration endpoint. Strong intent can cross more than one detent.
- *  3. Resolve to whichever snap's resting Y is nearest the effective or
- *     projected Y.
- */
-export function resolveSheetSnap({
-  currentSnap,
-  viewportHeight,
-  dragDeltaY,
-  velocity,
-}: ResolveSnapInput): ResolveSnapResult {
-  if (viewportHeight <= 0) return { snap: currentSnap, dismissed: false };
-
-  const isFlick = Math.abs(velocity) >= VELOCITY_FLICK_THRESHOLD;
-
-  const effectiveY = snapToY(currentSnap, viewportHeight) + dragDeltaY;
-  const releaseY = isFlick
-    ? projectMomentum(effectiveY, velocity)
-    : effectiveY;
-
-  // Dismiss when dragged down well past peek's resting position (more than
-  // half of peek's own revealed height further down). Momentum may dismiss
-  // only when the gesture started at peek; a flick from a higher detent first
-  // lands at peek instead of skipping the final recovery point.
-  const peekY = snapToY("peek", viewportHeight);
-  const dismissThreshold = peekY + viewportHeight * SHEET_SNAP_FRACTIONS.peek * 0.5;
-  if (
-    effectiveY > dismissThreshold ||
-    (currentSnap === "peek" && releaseY > dismissThreshold)
-  ) {
-    return { snap: "peek", dismissed: true };
-  }
-
-  let nearest: SheetSnap = "peek";
-  let nearestDist = Infinity;
-  for (const snap of SHEET_SNAP_ORDER) {
-    const dist = Math.abs(snapToY(snap, viewportHeight) - releaseY);
-    if (dist < nearestDist) {
-      nearestDist = dist;
-      nearest = snap;
-    }
-  }
-  return { snap: nearest, dismissed: false };
 }
 
 /** translateY in px for a given snap + viewport height — used by the LEGACY

@@ -141,6 +141,7 @@ the honest refusal for that route (401, 403, 400 or 409) and no change.
 | Hide, restore or keep a timed deal (`POST /api/admin/deal-prices`) | 403 | 403 | 403, including the contributor | `ADMIN_TOKEN` and current revision required. Stale and missing rows both return 409 without a change. |
 | Timed-deal tables (`deal_prices`, `deal_price_reports`, 0254) | no reads or writes | no reads or writes | no reads or writes | service role only, with RLS enabled |
 | Timed-deal RPCs (`report_deal_price`, `moderate_deal_price`, `list_deals_for_review`) | denied | denied | denied | service role only. `PUBLIC` has no execute grant. |
+| Price snapshot archive (`price_snapshots`, `price_snapshot_rows`, 0307) | no reads or writes | no reads or writes | no reads or writes | service role reads, inserts and deletes only, with RLS enabled. No role updates a stored snapshot. |
 | Log a price (`POST /api/price-submit`, `POST /api/pint-drops`) | 401 | allowed under own actor | allowed under own actor | n/a |
 | Confirmation | 401, no row; anon and authenticated inserts refused at the table | a matching figure confirms and `pintTrust` becomes `confirmed` | a different figure does not confirm and `pintTrust` stays `disputed` | n/a |
 | Edit own price observation | n/a | newer-wins under own actor | newer-wins under own actor | n/a |
@@ -162,6 +163,8 @@ the honest refusal for that route (401, 403, 400 or 409) and no change.
 | Read A's PUBLIC profile card (`GET /api/profiles/[handle]`) | allowed | allowed | allowed | n/a |
 | Read A's PRIVATE profile card | limited card | full for a mate, limited for anybody else | full: she owns it | n/a |
 | Read A's points breakdown (`GET /api/profiles/[handle]/points`) | 403 | 403 | own breakdown only | n/a |
+| Read A's follow lists (`GET /api/profiles/[handle]/followers`, `following`, `lot`) | 401 | verified Social account with a claimed handle | same | n/a |
+| Read the starter packs (`GET /api/starter-packs`) | 401 | verified Social account with a claimed handle | same | n/a |
 | Read pub-tagged Social media (`GET /api/social/posts?venue=…`) | 401 | readable media only when the exact pub tag is visible to the reader | same restrictions | verified Social access required |
 | Call `read_social_venue_posts` directly | denied | denied | denied | service role only ([0290](../../supabase/migrations/20261202001100_0290_social_venue_media.sql)). The function applies post audience, exact-venue access, blocks, mutes and media approval. |
 | Set who can see A's profile (`PATCH` `visibility`) | denied | 403, and the stored choice does not move | allowed | n/a |

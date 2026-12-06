@@ -56,12 +56,13 @@ describe("the hold's ceiling", () => {
 });
 
 describe("the closed set of held lanes", () => {
-  it("names exactly the four lanes the rule holds", () => {
+  it("names exactly the five lanes the rule holds", () => {
     expect([...HELD_MAP_SECONDARY_STREAMS]).toEqual([
       "slim-shard-rings",
       "uk-base-layer",
       "ambient-poi-overlay",
       "london-restaurant-pack",
+      "basemap-sprite",
     ]);
   });
 
@@ -84,7 +85,6 @@ describe("the closed set of held lanes", () => {
   });
 
   it("holds the ambient POI read behind the same one answer", () => {
-    // The hold itself is behaviour-tested in __tests__/poisGeoJSON.test.tsx.
     expect(read("components/PubMapCanvas.tsx")).toContain(
       "usePoisGeoJSON(poisPath, cityLandmarks, secondaryStreamsHeld)",
     );

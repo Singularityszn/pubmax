@@ -22,7 +22,7 @@ describe("maplibre cold-open code split", () => {
     // (lib/mapCanvasAvailability.ts). The import stays dynamic either way,
     // which is the whole of what keeps MapLibre out of this shell chunk.
     expect(pubMap).toMatch(
-      /function loadPubMapCanvas\(\) \{\s*\n?\s*return dynamic\(\(\) => import\(["']@\/components\/PubMapCanvas["']\)/,
+      /function loadPubMapCanvas\(\) \{\s*\n?\s*return dynamic\(\(\) => import\(["']@\/components\/map\/mapCanvasEntry["']\)/,
     );
     expect(pubMap).toMatch(/pubMapCanvasForAttempt/);
     expect(pubMap).toMatch(/ssr:\s*false/);

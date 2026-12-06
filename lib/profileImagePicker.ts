@@ -41,7 +41,7 @@ export const CROP_OUTPUT_TYPE = "image/jpeg";
 export const CROP_OUTPUT_QUALITY = 0.9;
 
 /** How far past "just covers the frame" a person may zoom in. */
-export const MAX_CROP_ZOOM = 6;
+const MAX_CROP_ZOOM = 6;
 
 export type CropBox = { readonly width: number; readonly height: number };
 export type CropTransform = {
@@ -84,16 +84,16 @@ function usable(box: CropBox): boolean {
  * The smallest scale at which the photo still covers the whole frame. Below it
  * a crop would print bare background, so it is the floor for every gesture.
  */
-export function minimumCropScale(frame: CropBox, natural: CropBox): number {
+function minimumCropScale(frame: CropBox, natural: CropBox): number {
   if (!usable(frame) || !usable(natural)) return 1;
   return Math.max(frame.width / natural.width, frame.height / natural.height);
 }
 
-export function maximumCropScale(frame: CropBox, natural: CropBox): number {
+function maximumCropScale(frame: CropBox, natural: CropBox): number {
   return minimumCropScale(frame, natural) * MAX_CROP_ZOOM;
 }
 
-export function clampCropScale(
+function clampCropScale(
   scale: number,
   frame: CropBox,
   natural: CropBox,
@@ -212,7 +212,7 @@ export function cropScaleAtPosition(
 }
 
 /** The file name the crop step gives its JPEG. */
-export function croppedFileName(slot: ProfileImageSlot): string {
+function croppedFileName(slot: ProfileImageSlot): string {
   return `${slot}.jpg`;
 }
 
@@ -220,7 +220,7 @@ export function croppedFileName(slot: ProfileImageSlot): string {
  * The box the crop renders into. Named here so the cropper and its tests read
  * the slot table rather than a second copy of the numbers.
  */
-export function cropOutputBox(slot: ProfileImageSlot): CropBox {
+function cropOutputBox(slot: ProfileImageSlot): CropBox {
   return profileImageOutputBox(slot);
 }
 
@@ -249,22 +249,6 @@ export function profileImageCropTarget(slot: ProfileImageSlot): CropTarget {
   };
 }
 
-// ── Copy ────────────────────────────────────────────────────────────────────
-// Friction copy, so each line says what happened and hands the reader the next
-// move. A browser that cannot decode HEIC is the one case worth naming outright,
-// because the way out is in the Photos app rather than in this form.
-
-/**
- * The frame's accessible name. There is no VISIBLE title above it: the slot's
- * own label already says "Profile photo" or "Cover photo", and a second line
- * saying "Position your photo" under it is a subtitle repeating its label. What
- * a sighted person needs is the frame, the zoom and the two buttons; what a
- * screen-reader user needs is this sentence, which also names the keyboard.
- */
-export function cropFrameLabel(slot: ProfileImageSlot): string {
-  return cropFrameLabelFor(profileImageSlotSpec(slot).nounLower);
-}
-
 /** The same sentence, for a crop target that is not a profile slot. */
 export function cropFrameLabelFor(nounLower: string): string {
   return `Reposition your ${nounLower}. Drag it, or nudge it with the arrow keys.`;
@@ -277,13 +261,6 @@ export function cropFrameLabelFor(nounLower: string): string {
  */
 export const CROP_CONFIRM_LABEL = "Use photo";
 
-export function unreadableImageMessage(
-  slot: ProfileImageSlot,
-  likelyHeic: boolean,
-): string {
-  return unreadableImageMessageFor(profileImageSlotSpec(slot).nounLower, likelyHeic);
-}
-
 export function unreadableImageMessageFor(
   nounLower: string,
   likelyHeic: boolean,
@@ -292,10 +269,6 @@ export function unreadableImageMessageFor(
     return `This browser cannot open that ${nounLower}. Open it in Photos, share it as a JPEG, then choose it again.`;
   }
   return `Could not open that ${nounLower}. Choose another one.`;
-}
-
-export function cropFailedMessage(slot: ProfileImageSlot): string {
-  return cropFailedMessageFor(profileImageSlotSpec(slot).nounLower);
 }
 
 export function cropFailedMessageFor(nounLower: string): string {

@@ -11,7 +11,6 @@ vi.mock("@/lib/pubPalStore", async (importOriginal) => {
       id: "pal-id",
       ownerId: "pal-owner",
       name: "Morrow",
-      adultAttestedAt: new Date(0).toISOString(),
       appearance: { species: "greyhound", signalAffinity: "beer", material: "hologram", accessory: "none" },
       personality: { playfulness: 50, energy: 50, storytelling: 50, relationship: "sidekick" },
       voice: { id: "ember", pace: 50, warmth: 50, energy: 50 },

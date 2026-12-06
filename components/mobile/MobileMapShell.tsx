@@ -11,6 +11,7 @@ import { CHOOSE_AREA_OPENING_HEADING, MAP_SHEET_TITLES, type MapOverlay, type Ma
 import { DEFAULT_CITY_ID, type CityId } from "@/lib/cities";
 
 import ExploreMapDock, { ExploreFilter, type ExplorePin } from "./ExploreMapDock";
+import MapActionPill from "./MapActionPill";
 import { MobileWildNightPreviewGate } from "@/components/wild/WildNightPreviewGate";
 import { useWildMode } from "@/lib/useWildMode";
 
@@ -239,6 +240,7 @@ export default function MobileMapShell({
     <>
       <div ref={chromeRef} className="mobileMapChrome">
         {sheetsEnabled ? <MobileWildNightPreviewGate /> : null}
+        {overlay === "search" ? null : <MapActionPill />}
         {overlay === "search" ? (
           <div className="mobileMapSearchRow">
             <div className="exploreSearchTop">

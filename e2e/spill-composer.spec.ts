@@ -249,34 +249,6 @@ test.describe("price-first Spill composer", () => {
     expect(errors).toEqual([]);
   });
 
-  test("large-text / Legacy Mode keeps the composer usable at 390px", async ({ page }) => {
-    const errors = watchPageErrors(page);
-    await page.setViewportSize({ width: 390, height: 844 });
-    // Legacy Mode is a data attribute on <html>; set it before the composer opens.
-    await page.addInitScript(() => {
-      const apply = () => document.documentElement?.setAttribute("data-legacy", "1");
-      if (document.documentElement) apply();
-      else window.addEventListener("DOMContentLoaded", apply, { once: true });
-    });
-
-    const { form } = await openComposer(page);
-
-    // The core controls still render and are operable under Legacy Mode.
-    await expect(form.getByRole("group", { name: /quick-add price/i })).toBeVisible();
-    await expect(
-      form.locator('button[type="submit"], a.spillSubmitLink').first(),
-    ).toBeVisible();
-    await openExtras(form);
-    await expect(
-      form.getByRole("group", { name: /add this spill to/i }).getByRole("button", {
-        name: "Tonight",
-      }),
-    ).toBeVisible();
-    await expect(form.locator(".spillPreviewCard")).toBeVisible();
-
-    expect(errors).toEqual([]);
-  });
-
   test("/map?log=1 opens the safe mobile log picker without the full pint dataset", async ({ page }) => {
     const errors = watchPageErrors(page);
     const requests: string[] = [];

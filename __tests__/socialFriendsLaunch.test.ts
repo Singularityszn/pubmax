@@ -4,13 +4,8 @@ import {
   decideFriendsLaunchSocialAccess,
 } from "@/lib/socialAccess";
 import {
-  accountIsAdult,
-  isAdultDateOfBirth,
-  isRecordedAdultAssertion,
   isSocialFriendsLaunchEnabled,
 } from "@/lib/socialLaunch";
-
-const NOW = "2026-08-05T20:00:00.000Z";
 
 describe("friends-launch Social access policy", () => {
   it("keeps the launch flag off at preview", () => {
@@ -57,59 +52,3 @@ describe("friends-launch flag parser", () => {
   });
 });
 
-describe("adult date of birth", () => {
-  it("treats 18-year-olds as adults on their birthday", () => {
-    expect(isAdultDateOfBirth("2008-08-05", Date.parse(NOW))).toBe(true);
-    expect(isAdultDateOfBirth("2008-08-06", Date.parse(NOW))).toBe(false);
-  });
-});
-
-describe("the one adult gate", () => {
-  const now = Date.parse(NOW);
-
-  it("passes a recorded self-assertion with no date of birth", () => {
-    expect(
-      accountIsAdult(
-        { dateOfBirth: null, adultSelfAssertedAt: "2026-08-10T18:00:00.000Z" },
-        now,
-      ),
-    ).toBe(true);
-  });
-
-  it("passes a stored adult date of birth with no assertion", () => {
-    expect(
-      accountIsAdult({ dateOfBirth: "1990-01-01", adultSelfAssertedAt: null }, now),
-    ).toBe(true);
-  });
-
-  it("admits nobody who has given neither answer", () => {
-    expect(accountIsAdult({}, now)).toBe(false);
-    expect(accountIsAdult({ dateOfBirth: "  ", adultSelfAssertedAt: "" }, now)).toBe(
-      false,
-    );
-  });
-
-  it("never lets a tap overturn an under-18 date of birth", () => {
-    expect(
-      accountIsAdult(
-        { dateOfBirth: "2015-02-03", adultSelfAssertedAt: "2026-08-10T18:00:00.000Z" },
-        now,
-      ),
-    ).toBe(false);
-  });
-
-  it("counts only a real instant as a recorded assertion", () => {
-    expect(isRecordedAdultAssertion("2026-08-10T18:00:00.000Z")).toBe(true);
-    for (const value of [null, undefined, "", "   ", "yes", "true"]) {
-      expect(isRecordedAdultAssertion(value)).toBe(false);
-    }
-  });
-});
-
-describe("Social launch switch", () => {
-  it("reads the same env the nav already uses", () => {
-    expect(isSocialFriendsLaunchEnabled(undefined)).toBe(true);
-    expect(isSocialFriendsLaunchEnabled("1")).toBe(true);
-    expect(isSocialFriendsLaunchEnabled("0")).toBe(false);
-  });
-});

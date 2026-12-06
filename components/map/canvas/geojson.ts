@@ -292,6 +292,9 @@ export function pubsToGeoJSON(
   spoonsValue: SpoonsValuePinLane | null = null,
   // The clock price ages are read against. Injected so a test can hold a day.
   now: number = Date.now(),
+  // A search is a view: the pins it answers with stay bright and every other
+  // pin dims like a favourite pint's non-server. Null with no search.
+  searchMatchIds: ReadonlySet<string> | null = null,
 ): GeoJSON.FeatureCollection {
   return {
     type: "FeatureCollection",
@@ -302,7 +305,7 @@ export function pubsToGeoJSON(
       // drinks arrive through the trusted category lens below.
       const beerEvidence = favoritePint ? favoritePintPriceEvidence(venue, favoritePint) : null;
       const beerPrice = beerEvidence?.priceGbp ?? null;
-      const serves = !favoritePint || beerPrice !== null;
+      const serves = (!favoritePint || beerPrice !== null) && (!searchMatchIds || searchMatchIds.has(venue.id));
       // Band price vs sayable price — the split is pinPriceStack's contract.
       const { price, sourcedPrice } = pinPriceStack(
         venue,

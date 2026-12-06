@@ -8,7 +8,7 @@
 // moment is not merely ignored, it burns the one chance a good moment had.
 //
 // This module is therefore the ONE place the timing rule lives, in the
-// lib/nativePushPrompt.ts idiom: a pure gate function over a plain state
+// lib/webPushPrompt.ts idiom: a pure gate function over a plain state
 // record, a localStorage-backed store around it, and a dynamic-import plugin
 // seam behind the canonical isNativeApp() probe so no Capacitor-shaped module
 // lands in the web bundle.
@@ -47,7 +47,7 @@ const KEPT_ACTIONS_KEY = "pubmax:storeReview:keptActions:v1";
  * still deciding what this app is, and the platform quota is too scarce to
  * spend on that. Raising this trades reach for confidence, in one place.
  */
-export const REVIEW_PROMPT_KEPT_ACTION_FLOOR = 2;
+const REVIEW_PROMPT_KEPT_ACTION_FLOOR = 2;
 
 /**
  * The moments that count, as a closed table in the lib/nativeHaptics.ts idiom:
@@ -57,16 +57,16 @@ export const REVIEW_PROMPT_KEPT_ACTION_FLOOR = 2;
  * plan they kept - so a navigation, a launch or an error path can never become
  * one.
  */
-export const KEPT_ACTION_KINDS = ["price-logged", "plan-kept"] as const;
+const KEPT_ACTION_KINDS = ["price-logged", "plan-kept"] as const;
 
 export type KeptActionKind = (typeof KEPT_ACTION_KINDS)[number];
 
 /** Whether a value names a kept action. Guards the seam against a stringy caller. */
-export function isKeptActionKind(value: unknown): value is KeptActionKind {
+function isKeptActionKind(value: unknown): value is KeptActionKind {
   return KEPT_ACTION_KINDS.includes(value as KeptActionKind);
 }
 
-export type ReviewPromptGateState = {
+type ReviewPromptGateState = {
   /** Native shell only - always false (never ask) on web and during SSR. */
   isNative: boolean;
   /** We have already spent the one ask on this device. */
@@ -80,7 +80,7 @@ export type ReviewPromptGateState = {
  * no DOM, no plugin and no store. Every caller of this seam goes through it;
  * nothing else decides when a review is asked for.
  */
-export function shouldRequestStoreReview(state: ReviewPromptGateState): boolean {
+function shouldRequestStoreReview(state: ReviewPromptGateState): boolean {
   if (!state.isNative) return false;
   if (state.alreadyAsked) return false;
   return state.keptActionCount >= REVIEW_PROMPT_KEPT_ACTION_FLOOR;
@@ -139,7 +139,7 @@ function readInt(key: string): number {
 }
 
 /** Whether the one ask has already been spent on this device. Permanent once true. */
-export function hasAskedForStoreReview(): boolean {
+function hasAskedForStoreReview(): boolean {
   const storage = safeLocalStorage();
   if (!storage) return false;
   try {
@@ -150,7 +150,7 @@ export function hasAskedForStoreReview(): boolean {
 }
 
 /** Kept actions recorded on this device, ever. Exported for the gate and for tests. */
-export function keptActionCount(): number {
+function keptActionCount(): number {
   return readInt(KEPT_ACTIONS_KEY);
 }
 

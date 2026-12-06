@@ -3,7 +3,6 @@ import { EVENT_REFRESH_CITIES } from "@/lib/whatson/eventNormalise.mjs";
 import { eventIdentityKey } from "@/lib/whatsOnRowShape.mjs";
 import { CITIES, parseCityId, type CityId } from "@/lib/cities";
 import type { EventsProvider } from "@/lib/events/provider";
-import { createSkiddleProvider } from "@/lib/events/skiddle";
 import { createTicketmasterProvider } from "@/lib/events/ticketmaster";
 import { log } from "@/lib/log";
 import { eventIsInCity, fillEventArea } from "@/lib/out/eventArea";
@@ -11,6 +10,7 @@ import { outSourceAttribution } from "@/lib/out/attribution";
 import { canonicalOutVenueId } from "@/lib/out/venueId";
 import {
   attachOutVenues,
+  attachPintBefore,
   type OutVenueMatchIndex,
   type OutVenueMatchStatus,
 } from "@/lib/out/venueMatch";
@@ -317,10 +317,7 @@ export async function buildOutResponse(
   const city = query.city as OutCity;
   if (!isOutCityCovered(city)) return notCoveredResponse(city);
 
-  const liveProviders = opts.liveProviders ?? [
-    createTicketmasterProvider(),
-    createSkiddleProvider(),
-  ];
+  const liveProviders = opts.liveProviders ?? [createTicketmasterProvider()];
   const loadVenueMatchIndex = opts.loadVenueMatchIndex ?? loadOutVenueMatchIndex;
 
   let status: OutStatus = "ready";
@@ -410,7 +407,7 @@ export async function buildOutResponse(
     if (index) {
       verifiedVenueIds = index.venueIds;
       const attached = attachOutVenues(inWindow, index, (row) => liveRowKeys.has(dedupeKey(row)));
-      matchedRows = attached.rows;
+      matchedRows = attachPintBefore(attached.rows, index.pricedPubs, now);
       matchedAtRequest = attached.matchedAtRequest;
       unmatched = attached.unmatched;
     } else {

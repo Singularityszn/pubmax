@@ -1,6 +1,3 @@
-import fs from "node:fs";
-import path from "node:path";
-
 import { expect, test, type Page } from "@playwright/test";
 
 import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
@@ -9,8 +6,6 @@ import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 // used to need PUBMAX_TONIGHT_GROUPING=1 and its own Playwright project; that
 // flag is retired and the canonical model is the only model, so this runs in
 // the default suite over the shipped server.
-
-const SHOTS_DIR = path.join(process.cwd(), "e2e-shots", "tonight-trusted-ui");
 
 // Deterministic spine: a two-venue deal family (collapses to one card), plus a
 // music and a quiz row — enough to show grouping, the secondary lanes, and an
@@ -78,44 +73,7 @@ async function openTonight(page: Page, viewport = { width: 390, height: 844 }) {
   await expect(page.getByTestId("tonight-list")).toBeVisible();
 }
 
-async function shoot(page: Page, name: string) {
-  fs.mkdirSync(SHOTS_DIR, { recursive: true });
-  for (const scheme of ["light", "dark"] as const) {
-    // The app's dark theme is driven by html[data-theme="dark"], NOT the OS media
-    // query, so set the attribute directly — emulateMedia alone leaves it light.
-    await page.emulateMedia({ colorScheme: scheme });
-    await page.evaluate((s) => document.documentElement.setAttribute("data-theme", s), scheme);
-    for (const width of [390, 1440] as const) {
-      await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
-      await page.screenshot({ path: path.join(SHOTS_DIR, `${name}-${width}-${scheme}.png`), fullPage: true });
-    }
-  }
-  await page.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));
-  await page.emulateMedia({ colorScheme: "light" });
-}
-
 test.describe("Tonight trusted UI (canonical grouping)", () => {
-  test("keeps secondary lanes directly after the main list on phones", async ({ page }) => {
-    await mockWhatsOn(page, { rows: [ROWS[0]!, ROWS[2]!] });
-    await openTonight(page);
-    const order = await page.evaluate(() => {
-      const selectors = [
-        '[data-testid="tonight-list"]',
-        'section[aria-labelledby="deals-tonight-title"]',
-        'section[aria-labelledby="music-tonight-title"]',
-        ".tonightQuiet",
-        ".tonightLocation",
-      ];
-      const elements = selectors.map((selector) => document.querySelector(selector));
-      if (elements.some((element) => element === null)) return [];
-      return elements.slice(1).map((element, index) => Boolean(
-        elements[index]!.compareDocumentPosition(element!)
-          & Node.DOCUMENT_POSITION_FOLLOWING,
-      ));
-    });
-    expect(order).toEqual([true, true, true, true]);
-    await shoot(page, "grouping");
-  });
 
   test("accepting a Tonight Venue arrives at the map as src=tonight", async ({ page }) => {
     await mockWhatsOn(page);

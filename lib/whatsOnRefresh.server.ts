@@ -1,8 +1,8 @@
 import "server-only";
 
-// Official-API What's-On refresh for the Vercel cron. Ticketmaster and Skiddle
-// already run inside a function (lib/events/liveProvider.ts, 8s timeout, 100-row
-// cap). This module asks them for the Out window (today through the later of
+// Official-API What's-On refresh for the Vercel cron. Ticketmaster already
+// runs inside a function (lib/events/liveProvider.ts, 8s timeout, 100-row
+// cap). This module asks it for the Out window (today through the later of
 // tomorrow and this weekend), drops expired rows, and writes each feed kind to
 // the durable store. Non-event refreshers stay bounded for serverless limits.
 //
@@ -16,7 +16,6 @@ import "server-only";
 // refused, its stored rows stand, and the run is not failed for it, because a
 // refusal is a decision rather than an outage.
 
-import { createSkiddleProvider } from "@/lib/events/skiddle";
 import { createTicketmasterProvider } from "@/lib/events/ticketmaster";
 import { outDayWindow, type OutLiveProvider } from "@/lib/out/loadOut";
 import { attachOutVenues, type OutVenueMatchIndex } from "@/lib/out/venueMatch";
@@ -29,7 +28,6 @@ import {
   type WhatsOnKind,
   type WhatsOnRow,
 } from "@/lib/whatsOn";
-import { isServableWhatsOnRow } from "@/lib/whatsOnListings";
 import {
   whatsOnListingStore,
   type WhatsOnListingStore,
@@ -106,17 +104,13 @@ function preserveUnrefreshedRows(
   const refreshedProviders = new Set(
     reports.filter((report) => report.configured).map((report) => providerKey(report.name)),
   );
-  return rows.filter(
-    (row) =>
-      isServableWhatsOnRow(row) &&
-      !refreshedProviders.has(providerKey(row.source.label)),
-  );
+  return rows.filter((row) => !refreshedProviders.has(providerKey(row.source.label)));
 }
 
 function rowsByKind(rows: WhatsOnRow[]): Map<WhatsOnKind, WhatsOnRow[]> {
   const grouped = new Map<WhatsOnKind, WhatsOnRow[]>();
   for (const row of rows) {
-    if (!isWhatsOnKind(row.kind) || !isServableWhatsOnRow(row)) continue;
+    if (!isWhatsOnKind(row.kind)) continue;
     const current = grouped.get(row.kind) ?? [];
     current.push(row);
     grouped.set(row.kind, current);
@@ -211,7 +205,7 @@ function officialRefreshWindow(now: number): { startMs: number; endMs: number } 
 }
 
 function defaultProviders(): OutLiveProvider[] {
-  return [createTicketmasterProvider(), createSkiddleProvider()];
+  return [createTicketmasterProvider()];
 }
 
 export async function refreshOfficialWhatsOnListings(
@@ -255,20 +249,19 @@ export async function refreshOfficialWhatsOnListings(
             if (!Number.isFinite(row.lat) || !Number.isFinite(row.lng)) return true;
             return isGreaterLondonLatLng(row.lat as number, row.lng as number);
           });
-          const kept = cityValid.filter(isServableWhatsOnRow);
           return {
             report: {
               name: provider.name,
               configured: true,
-              rows: kept.length,
+              rows: cityValid.length,
               fetched: raw.length,
               dateValid: dateValid.length,
               cityValid: cityValid.length,
               matchStatus: "not-run",
               matched: 0,
-              unmatched: kept.length,
+              unmatched: cityValid.length,
             },
-            rows: kept,
+            rows: cityValid,
           };
         } catch (err) {
           return {
@@ -489,9 +482,7 @@ export async function refreshWhatsOnListings(
 
   for (const kind of ["quiz", "deal", "music", "sport"] as const) {
     try {
-      const rows = (await refreshers[kind]()).filter(
-        (row) => row.kind === kind && isServableWhatsOnRow(row),
-      );
+      const rows = (await refreshers[kind]()).filter((row) => row.kind === kind);
       const outcome = await store.replaceKind(kind, dedupeRows(filterNotPast(rows, now)), new Date(now).toISOString());
       if (outcome.failed) throw new Error(`${kind} durable write failed`);
       kinds.push({ name: kind, kind, rows: outcome.written });

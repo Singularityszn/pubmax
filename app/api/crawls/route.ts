@@ -75,7 +75,7 @@ function readStops(value: unknown): CreateCrawlStoryInput["stops"] {
     stops.push({
       venueId,
       ...(note ? { note } : {}),
-      // The store's own rule, so the age gate below sees exactly the prices
+      // The store's own rule, so the contribution gate sees exactly the prices
       // the store would keep: a figure it would drop is not a price submission.
       priceGbp: cleanCrawlStopPrice(record.priceGbp ?? record.price ?? record.p),
       ...(priceEvidence ? { priceEvidence } : {}),

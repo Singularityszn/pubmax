@@ -567,8 +567,73 @@ end;
 $$;
 
 
-drop function if exists public.create_social_short_video_post(uuid,text,text,text,text,text,text,text[],text,boolean,text,text,uuid,bigint,bigint,numeric);
 drop function if exists public.create_social_short_video_post(uuid,text,text,text,text,text,text,text[],text,boolean,text,text,uuid,bigint,bigint,numeric,text[]);
+
+create or replace function public.create_social_short_video_post(
+  p_author_profile_id uuid, p_author_handle text, p_kind text, p_visibility text, p_body text,
+  p_area_slug text, p_venue_id text, p_hashtags text[], p_comment_policy text, p_name_hidden boolean,
+  p_idempotency_key text, p_request_digest text, p_upload_id uuid, p_source_bytes bigint,
+  p_clip_bytes bigint, p_duration_seconds numeric
+)
+returns setof public.social_posts
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_request public.social_post_create_requests;
+  v_post public.social_posts;
+  v_upload public.social_video_uploads;
+begin
+  if p_idempotency_key is null or p_idempotency_key !~ '^[A-Za-z0-9._:-]{16,128}$'
+    or p_request_digest is null or p_request_digest !~ '^[0-9a-f]{64}$'
+  then raise exception 'invalid idempotency request'; end if;
+  perform pg_advisory_xact_lock(hashtextextended(p_author_profile_id::text || ':' || p_idempotency_key, 0));
+  select * into v_request from public.social_post_create_requests
+    where author_profile_id = p_author_profile_id and idempotency_key = p_idempotency_key;
+  if found then
+    if v_request.request_digest <> p_request_digest or not exists (
+      select 1 from public.social_post_videos
+      where post_id = v_request.post_id and upload_id = p_upload_id
+        and object_key = 'social-video/' || p_upload_id || '/clip.mp4'
+    ) then raise exception 'idempotency conflict'; end if;
+    return query select * from public.social_posts where id = v_request.post_id;
+    return;
+  end if;
+
+  if p_source_bytes is null or p_source_bytes not between 1 and 45000000
+    or p_clip_bytes is null or p_clip_bytes not between 1 and 45000000
+    or p_duration_seconds is null or p_duration_seconds not between 0.01 and 60
+  then raise exception 'invalid Social video limits'; end if;
+  select * into v_upload from public.social_video_uploads where id = p_upload_id for update;
+  if not found or v_upload.owner_profile_id <> p_author_profile_id
+    or v_upload.claimed_post_id is not null or v_upload.expires_at <= now()
+  then raise exception 'Social video upload not found'; end if;
+  if v_upload.content_type not in ('video/mp4', 'video/quicktime') then
+    raise exception 'invalid Social video type';
+  end if;
+
+  insert into public.social_posts (
+    author_profile_id, author_handle, kind, visibility, body, area_slug, venue_id, hashtags,
+    comment_policy, author_name_hidden, has_video, feature_status, moderation_state, moderated_at
+  ) values (
+    p_author_profile_id, p_author_handle, p_kind, p_visibility, p_body, p_area_slug, p_venue_id,
+    coalesce(p_hashtags, '{}'), p_comment_policy, p_name_hidden, true,
+    case when p_kind = 'feature_request' then 'submitted' else null end, 'approved', now()
+  ) returning * into v_post;
+  perform public.attach_social_post_video(
+    v_post.id, p_author_profile_id, p_upload_id, p_source_bytes, p_duration_seconds
+  );
+  update public.social_post_videos
+    set object_key = 'social-video/' || p_upload_id || '/clip.mp4',
+      content_type = 'video/mp4', byte_size = p_clip_bytes
+    where post_id = v_post.id;
+  update public.social_video_uploads set source_cleanup_due = true where id = p_upload_id;
+  insert into public.social_post_create_requests (author_profile_id, idempotency_key, request_digest, post_id)
+    values (p_author_profile_id, p_idempotency_key, p_request_digest, v_post.id);
+  return next v_post;
+end;
+$$;
 
 create function public.create_social_short_video_post(
   p_author_profile_id uuid, p_author_handle text, p_kind text, p_visibility text, p_body text,
@@ -745,7 +810,7 @@ returns boolean language plpgsql set search_path = '' as $$
 declare
   v_story public.social_stories;
 begin
-  if p_state is distinct from 'approved' then return false; end if;
+  if p_state is null or p_state not in ('approved', 'pending') then return false; end if;
   select * into v_story from public.social_stories
     where id = p_story and author_profile_id = p_author and state = 'uploading'
       and created_at > now() - interval '24 hours' for update;
@@ -799,11 +864,6 @@ end;
 $$;
 revoke all on function public.review_social_story(uuid, text, integer, text) from public, anon, authenticated;
 grant execute on function public.review_social_story(uuid, text, integer, text) to service_role;
-
-create or replace function public.review_social_story(p_story uuid, p_decision text, p_expected_revision integer)
-returns boolean language sql set search_path = '' as $$
-  select public.review_social_story(p_story, p_decision, p_expected_revision, null);
-$$;
 
 create or replace function public.read_reported_content_evidence_admin(p_staff_role_id uuid, p_report_id uuid)
 returns jsonb
@@ -1048,7 +1108,7 @@ declare
   v_generation uuid;
   stamped_at timestamptz := now();
 begin
-  if p_state is distinct from 'approved' then return false; end if;
+  if p_state is null or p_state not in ('approved', 'hidden') then return false; end if;
 
   select id, cover_generation into v_profile_id, v_generation
     from public.profiles
@@ -1066,11 +1126,14 @@ begin
          updated_at = stamped_at
    where id = v_profile_id;
 
-  update public.profile_cover_photos
+  update public.profile_cover_photos photo
      set moderation_state = p_state,
          moderated_at = stamped_at,
-         moderator_note = coalesce(nullif(btrim(p_note), ''), moderator_note)
-   where profile_id = v_profile_id and generation = v_generation;
+         moderator_note = coalesce(nullif(btrim(p_note), ''), photo.moderator_note)
+   where photo.profile_id = v_profile_id
+     and (p_state = 'hidden' or photo.generation = v_generation or not exists (
+       select 1 from public.profile_cover_illegal_evidence evidence where evidence.cover_id = photo.id
+     ));
   return true;
 end;
 $$;
@@ -1105,35 +1168,6 @@ end;
 $$;
 revoke all on function public.moderate_profile_cover_photo_across_stores(text, uuid, text, text) from public, anon, authenticated;
 grant execute on function public.moderate_profile_cover_photo_across_stores(text, uuid, text, text) to service_role;
-
-create or replace function public.moderate_social_interaction(p_actor uuid, p_kind text, p_content_id uuid, p_action text)
-returns boolean
-language plpgsql
-security definer
-set search_path = public
-as $$
-declare v_staff public.private_social_staff_roles;
-begin
-  select * into v_staff from public.private_social_staff_roles where profile_id = p_actor and active and revoked_at is null and role = 'moderator';
-  if v_staff.id is null then raise exception 'staff required'; end if;
-  if p_action not in ('hide', 'restore') then raise exception 'invalid moderation action'; end if;
-  if p_action = 'hide' then raise exception 'use reported content removal'; end if;
-  if not exists (
-    select 1 from public.social_content_reports report
-    where report.content_kind = p_kind and report.content_id = p_content_id
-      and report.state in ('queued', 'reviewing')
-  ) then raise exception 'queued report required'; end if;
-  if p_kind = 'comment' then
-    update public.social_comments set status = case when p_action = 'hide' then 'hidden' else 'visible' end, updated_at = now() where id = p_content_id and status <> 'removed';
-  elsif p_kind = 'quote' then
-    update public.social_quotes set status = case when p_action = 'hide' then 'hidden' else 'visible' end, updated_at = now() where id = p_content_id and status <> 'removed';
-  else raise exception 'invalid moderation kind'; end if;
-  if not found then raise exception 'content not found'; end if;
-  insert into public.social_moderation_actions(staff_role_id, content_kind, content_id, action)
-  values (v_staff.id, p_kind, p_content_id, p_action);
-  return true;
-end;
-$$;
 
 create function public.remove_reported_social_content_admin(p_staff_role_id uuid, p_report_id uuid, p_category text)
 returns boolean language plpgsql security definer set search_path = ''
@@ -1309,6 +1343,91 @@ begin
   order by post.created_at desc, post.id desc
   limit p_limit;
 end;
+$$;
+
+create or replace function public.read_social_report_queue_admin(p_staff_role_id uuid, p_limit integer)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare v_staff public.private_social_staff_roles;
+begin
+  if p_limit is null or p_limit < 1 or p_limit > 50 then raise exception 'invalid queue size'; end if;
+  select * into v_staff from public.private_social_staff_roles
+  where id = p_staff_role_id and active and revoked_at is null and role = 'moderator';
+  if v_staff.id is null then raise exception 'staff required'; end if;
+  return coalesce((
+    select jsonb_agg(item.row_obj order by item.urgent desc, item.created_at, item.id)
+    from (
+      select
+        report.id,
+        report.created_at,
+        report.reason in ('threat', 'doxxing', 'child_abuse_imagery', 'terrorism') as urgent,
+        jsonb_build_object(
+          'reportId', report.id,
+          'kind', report.content_kind,
+          'contentId', report.content_id,
+          'reason', report.reason,
+          'state', report.state,
+          'createdAt', to_char(report.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),
+          'reporterHandle', reporter.handle,
+          'targetProfileId', target.profile_id,
+          'targetHandle', target_profile.handle,
+          'targetAccountState', target_account.ownership_state,
+          'excerpt', target.excerpt
+        ) as row_obj
+      from public.social_content_reports report
+      join public.profiles reporter on reporter.id = report.reporter_profile_id
+      left join lateral (
+        select post.author_profile_id as profile_id, left(post.body, 280) as excerpt
+        from public.social_posts post
+        where report.content_kind = 'post' and post.id = report.content_id
+        union all
+        select comment.author_profile_id, left(comment.body, 280)
+        from public.social_comments comment
+        where report.content_kind = 'comment' and comment.id = report.content_id
+        union all
+        select quote.author_profile_id, left(quote.body, 280)
+        from public.social_quotes quote
+        where report.content_kind = 'quote' and quote.id = report.content_id
+        union all
+        select profile.id, null::text
+        from public.profiles profile
+        where report.content_kind = 'profile' and profile.id = report.content_id
+        limit 1
+      ) target on true
+      left join public.profiles target_profile on target_profile.id = target.profile_id
+      left join public.private_social_accounts target_account on target_account.profile_id = target.profile_id
+      where report.state in ('queued', 'reviewing')
+      order by report.reason in ('threat', 'doxxing', 'child_abuse_imagery', 'terrorism') desc, report.created_at, report.id
+      limit p_limit
+    ) item
+  ), '[]'::jsonb);
+end;
+$$;
+
+create or replace function public.read_social_post_extra_photo_object(p_viewer_profile_id uuid, p_media_id uuid)
+returns table(object_key text)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select photo.object_key
+  from public.social_post_extra_photos photo
+  join public.social_posts post on post.id = photo.post_id
+  where photo.media_id = p_media_id
+    and post.status = 'visible'
+    and (
+      photo.owner_profile_id = p_viewer_profile_id
+      or (
+        photo.moderation_state = 'approved'
+        and public.social_post_readable(post, p_viewer_profile_id)
+        and not public.social_interaction_blocked(p_viewer_profile_id, post.author_profile_id)
+      )
+    );
 $$;
 
 update public.social_posts post

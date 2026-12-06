@@ -10,6 +10,7 @@ import {
   type CategoryPriceIndexStatus,
   type MapExperienceLens,
 } from "@/lib/mapExperienceLens";
+import { readMapSearchView, withoutSearchDrinkWords } from "@/lib/mapSearchView";
 import type { Filters } from "@/lib/venues";
 
 // A drink LANE is one drink the map can be put under, and this module owns the
@@ -73,7 +74,7 @@ export function venueDrinkPriceView(
 }
 
 /** The map's word for the resting lane. The taxonomy still calls it "Beer". */
-export const DEFAULT_DRINK_LANE_LABEL = "Pints";
+const DEFAULT_DRINK_LANE_LABEL = "Pints";
 
 /**
  * Every lane a viewer may put the map under, in menu order. Derived from
@@ -143,6 +144,34 @@ export function applyDrinkLane(
   };
 }
 
+/**
+ * The filters a search shows. A drink word in the query borrows its lane for
+ * as long as it is there. The stored filters never change, so clearing the
+ * query gives the reader's own lane back.
+ */
+export function filtersForSearchView(filters: Filters): Filters {
+  const { drink } = readMapSearchView(filters.query);
+  return drink ? applyDrinkLane(filters, drink) : filters;
+}
+
+const LANE_FIELDS = ["drinkCategory", "drinkBrand", "drinkSubtype", "topShelfOnly", "requireCocktails"] as const;
+
+/**
+ * A control shows the search view and writes a whole view back. The lane a
+ * drink word borrowed goes back to the reader's own, so the borrowed lane is
+ * never stored. A lane the control picked itself stays, and the drink word
+ * that would hide it leaves the query.
+ */
+export function storedFiltersFromView(stored: Filters, next: Filters): Filters {
+  const view = filtersForSearchView(stored);
+  if (view === stored) return next;
+  if (LANE_FIELDS.some((field) => next[field] !== view[field])) {
+    return { ...next, query: withoutSearchDrinkWords(next.query) };
+  }
+  const { drinkCategory, drinkBrand, drinkSubtype, topShelfOnly, requireCocktails } = stored;
+  return { ...next, drinkCategory, drinkBrand, drinkSubtype, topShelfOnly, requireCocktails };
+}
+
 /** One pub's freshest community price for one drink, with its own tag. */
 export type VenueDrinkPriceRow = {
   category: DrinkCategory;
@@ -188,6 +217,27 @@ export function orderVenueDrinkPrices(
         CATEGORY_META[left.category].order - CATEGORY_META[right.category].order
       );
     });
+}
+
+// A drink nobody would order instead of a pint or a glass of wine. A pub with
+// no figure for the map's drink never answers with one of these.
+const NEVER_A_FALLBACK: ReadonlySet<DrinkCategory> = new Set(["soft-drink", "coffee", "alcohol-free", "other"]);
+
+/**
+ * The cheapest other drink a pub has a logged price for, when it has none for
+ * the lane. Its own tag and date travel with it, so it can never be read as
+ * the lane's figure.
+ */
+export function cheapestOtherDrinkPrice(
+  rows: readonly CommunityPrice[] | undefined,
+  lane: DrinkCategory,
+): VenueDrinkPriceRow | null {
+  let cheapest: VenueDrinkPriceRow | null = null;
+  for (const row of orderVenueDrinkPrices(rows, lane)) {
+    if (row.inActiveLane || NEVER_A_FALLBACK.has(row.category)) continue;
+    if (!cheapest || row.price.priceGbp < cheapest.price.priceGbp) cheapest = row;
+  }
+  return cheapest;
 }
 
 /**

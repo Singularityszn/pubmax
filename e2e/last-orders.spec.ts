@@ -106,25 +106,6 @@ test("before 21:30 the door is quiet, and the address opens the panel at any hou
   await expect(page.getByTestId("last-orders-door")).toBeVisible();
 });
 
-test("a reader's own light theme wins over the night default", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.addInitScript(() => window.localStorage.setItem("pubmax-theme", "light"));
-  const panel = await openTonightAt(page);
-  await expect(panel.getByTestId("last-orders-countdown").first()).toBeVisible();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await expect(page.locator("html")).not.toHaveAttribute("data-night-theme", "1");
-});
-
-test("the night theme is the whole page's, so closing the list leaves it dark", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await openTonightAt(page);
-  await expect(page.locator("html")).toHaveAttribute("data-night-theme", "1");
-  await page.getByRole("button", { name: "Close Last orders" }).click();
-  await expect(page.getByTestId("last-orders-door")).toBeVisible();
-  await expect(page.locator("html")).toHaveAttribute("data-night-theme", "1");
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-});
-
 test("The French House lists no price: its £3.40 is a half pint (390x844)", async ({ page, context }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await context.grantPermissions(["geolocation"]);

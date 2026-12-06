@@ -169,7 +169,7 @@ async function main() {
   const observedAt = new Date().toISOString();
 
   const { cards, detailsByUrl } = await loadQuestionOne(fromDir);
-  const venueIndex = loadCanonicalVenueIndex();
+  const venueIndex = loadCanonicalVenueIndex(ROOT);
   const { rows, dropped } = buildQuestionOneRows({ cards, detailsByUrl, observedAt, venueIndex });
   const sq = await loadSpeedQuizzingCoverage(fromDir);
 

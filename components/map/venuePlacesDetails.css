@@ -39,3 +39,8 @@
   display: block;
   margin-block: var(--space-1);
 }
+.venuePlacesDetailsCredit a {
+  color: var(--color-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

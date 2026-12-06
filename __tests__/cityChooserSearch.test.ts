@@ -41,7 +41,7 @@ describe("city chooser search model", () => {
     expect(results.map((result) => result.name)).toEqual(["Bath", "Bathford"]);
   });
 
-  it("opens an uncovered place at its real base-map coordinates with honest copy", () => {
+  it("opens an uncovered place at its real base-map coordinates with no price claim", () => {
     const [result] = buildCityChooserSearchResults(
       "Sheffield",
       listEnabledCities(),
@@ -51,8 +51,6 @@ describe("city chooser search model", () => {
     expect(result).toEqual({
       kind: "uncovered",
       name: "Sheffield",
-      description:
-        "No prices logged here yet. Open the pub map and you could be first.",
       href: "/map?place=Sheffield&lat=53.3800941&lng=-1.4789213",
       context: "S",
       lat: 53.3800941,

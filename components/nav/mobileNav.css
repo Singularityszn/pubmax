@@ -22,7 +22,7 @@
      /u/<handle>. A page that needs the number for another reason (a sticky
      foot, a min-height that should end above the chrome) reads this token,
      never --tabbar-h. Zero above the phone breakpoint, where nothing floats
-     over the foot of the page. Fence: __tests__/chromeBottomClearance.test.ts. */
+     over the foot of the page. */
   --chrome-bottom-clearance: 0px;
 
   /* THE TOP EDGE OF WHAT IS FIXED OVER THE FOOT, WITH NO GAP. A sticky foot
@@ -57,7 +57,7 @@
 
   /* Member: the Pub Pal summon pill (/, /map, /map/*, /plan, /plan/*). One
      gap above the phone map planning pill so the full-width Describe control
-     never paints over it (e2e/mobile-map-tile-paint.spec.ts). */
+     never paints over it. */
   --pal-summon-h: 52px;
   --pal-summon-bottom: calc(78px + env(safe-area-inset-bottom, 0px));
 
@@ -350,12 +350,13 @@ body:has(.mapStage):has(.analyticsConsentPrompt):has(.palSummon, .palVoiceBar) {
     margin: 0 auto;
     padding: var(--tab-inset);
     list-style: none;
-    border: 1px solid var(--hairline);
+    border: 1px solid var(--glass-edge);
     border-radius: var(--tab-rail-radius);
-    background: var(--panel-raised);
-    box-shadow:
-      0 -2px 10px color-mix(in srgb, var(--ink-deep) 6%, transparent),
-      0 10px 24px -10px color-mix(in srgb, var(--ink-deep) 32%, transparent);
+    /* Liquid glass (app/glass.css), which also owns the solid fallback. */
+    background: var(--glass-fill);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
     /* The rail does not clip, so a tab's pending indicator and focus ring are
        never cut. The gliding highlight stays inside the rounded rect by its
        own geometry (#1544): it is inset by --tab-inset, one column wide, and
@@ -365,8 +366,8 @@ body:has(.mapStage):has(.analyticsConsentPrompt):has(.palSummon, .palVoiceBar) {
     pointer-events: auto;
   }
 
-  /* The gliding well (still solid: Flat-Chrome-On-Map Rule, a neutral ink
-     recess and never glass or coral). Pressed, not painted: a shadow under its
+  /* The gliding well (solid in the glass rail: a neutral ink recess,
+     never glass or coral). Pressed, not painted: a shadow under its
      top lip and a lit lower lip read as a dent in the rail. Sized to one of
      the --tab-count equal flex columns and translated by --active-index * 100%
      of its OWN width, so it only ever animates `transform` (+ opacity to hide

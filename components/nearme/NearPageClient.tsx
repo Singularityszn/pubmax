@@ -37,7 +37,7 @@ import NearPintRoulette from "./NearPintRoulette";
 import PosterLandingNote from "./PosterLandingNote";
 import "./nearPage.css";
 
-export function resolveNearAutoLocate(
+function resolveNearAutoLocate(
   searchParams: Pick<URLSearchParams, "get">,
 ): boolean {
   return searchParams.get("locate") === "1";
@@ -54,7 +54,7 @@ export function resolveNearAutoLocate(
  * from the URL alone: the remembered mode only decides the bare `/near`, so a
  * shared link opens the same page for everyone.
  */
-export function resolveNearPageMode({
+function resolveNearPageMode({
   hydrated,
   modeParam,
   rememberedMode,

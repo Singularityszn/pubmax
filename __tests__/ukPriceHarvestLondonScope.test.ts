@@ -96,7 +96,7 @@ describe("uk price harvest London scope", () => {
           curated("Social", "https://www.facebook.com/somepub"),
           curated("Goldengrove", "https://www.jdwetherspoon.com/pubs/all-pubs/england/london/goldengrove-stratford"),
           curated("Api Spoons", "https://api.jdwetherspoon.com/pub/1"),
-          curated("Nicholson's", "https://www.nicholsonspubs.co.uk/restaurants/london/somepub"),
+          curated("Toby Carvery", "https://www.tobycarvery.co.uk/restaurants/london/somepub"),
         ],
         isHarvestableOperatorUrl,
         sourceTableHosts: ["jdwetherspoon.com"],

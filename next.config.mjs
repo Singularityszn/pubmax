@@ -1,11 +1,12 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { PHASE_PRODUCTION_BUILD } from "next/constants.js";
+import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD } from "next/constants.js";
 
 import { analyticsBuildEnv } from "./lib/analyticsAttribution.mjs";
 import { LEGACY_VENUE_ROUTES, LEGACY_VENUE_SECTION_PARAM } from "./lib/legacyVenueRoutes.mjs";
 import { resolveBuildStamp } from "./lib/buildInfo.mjs";
+import { writeDistTsconfig } from "./scripts/lib/buildTsconfig.mjs";
 import { readWorkingTreeCommitSha, requireDataRevision } from "./lib/dataRevision.mjs";
 import {
   freshnessArtifactIncludeById,
@@ -21,6 +22,7 @@ import { VENUE_ALIAS_FILES, flattenVenueAliasChains } from "./lib/venueAliasesFi
 import { writeMapLibreWorkerModules } from "./scripts/lib/maplibreWorkerModules.mjs";
 
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));
+const distDir = process.env.NEXT_DIST_DIR ?? ".next";
 
 // `next dev` serves public/ as it finds it, and a bare `next dev` skips the npm
 // step that writes the MapLibre worker there. Without the worker no map draws.
@@ -264,7 +266,7 @@ const nextConfig = {
   // These are the windows the header asks for, not a promise about age: a
   // regeneration that fails can leave older content in place for longer.
   expireTime: ISR_EXPIRE_SECONDS,
-  distDir: process.env.NEXT_DIST_DIR ?? ".next",
+  distDir,
   images: {
     qualities: [75, 78],
     // Serve AVIF first (then WebP) for every next/image. Next negotiates by
@@ -386,8 +388,7 @@ const nextConfig = {
       { source: "/drinks/:path*", destination: "/social?tab=discover", permanent: true },
       // The You surface lives at /u/you (the nav points there); the bare /you
       // path had no route and 404'd on shared links. A permanent (308) redirect
-      // sends it to the canonical profile route. __tests__/storiesRedirect.test.ts
-      // pins this alongside the /stories rules.
+      // sends it to the canonical profile route.
       { source: "/you", destination: "/u/you", permanent: true },
       // Landing still says "Our story"; keep the old paths as aliases.
       { source: "/our-story", destination: "/about", permanent: true },
@@ -550,15 +551,19 @@ const nextConfig = {
       cacheRule("/llms.txt", SHORT_EDGE_PUBLIC_ASSET_CACHE_CONTROL),
       // Declared AFTER the asset rules on purpose: a later matching rule wins,
       // so a worker can never inherit the year-long edge window above.
-      cacheRule("/:worker(sw\\.js|sw-plan-cache\\.js)", WORKER_CACHE_CONTROL),
+      cacheRule("/:worker(sw\\.js|sw-plan-cache\\.js|sw-shelf\\.js)", WORKER_CACHE_CONTROL),
       cacheRule("/offline.html", WORKER_CACHE_CONTROL),
     ];
   },
 };
 
 export default function configure(phase) {
+  const readsBuildTsconfig = phase === PHASE_PRODUCTION_BUILD || phase === PHASE_DEVELOPMENT_SERVER;
   return {
     ...nextConfig,
+    ...(readsBuildTsconfig
+      ? { typescript: { ...nextConfig.typescript, tsconfigPath: writeDistTsconfig(projectRoot, distDir, "tsconfig.build.json") } }
+      : {}),
     ...(phase === PHASE_PRODUCTION_BUILD ? { outputFileTracingIncludes: buildTracingIncludes() } : {}),
   };
 }

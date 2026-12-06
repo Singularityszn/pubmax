@@ -174,9 +174,6 @@ export const ANALYTICS_EVENTS = {
   pwa_install_prompt_available: ["platform"],
   pwa_install_completed: ["platform"],
   pwa_standalone_launch: ["platform"],
-  // Native shell (Capacitor) — contextual push pre-permission explainer.
-  native_push_prompt_enable: [],
-  native_push_prompt_later: [],
   // Wave 0.5 loop metrics. These names describe confirmed product outcomes,
   // not page views. Props stay deliberately coarse: no Plan/Memory/Story ids,
   // user content, locations, coordinates, or elapsed-time fingerprints.
@@ -424,7 +421,7 @@ export type MissionSurface = (typeof MISSION_SURFACES)[number];
 
 const MISSION_REASONS = ["provisional", "stale", "missing"] as const;
 
-export const MISSION_OUTCOMES = ["logged", "trusted", "needs_check"] as const;
+const MISSION_OUTCOMES = ["logged", "trusted", "needs_check"] as const;
 
 /**
  * Which Pint Index page the arrival happened on: the live index, or one of its
@@ -453,24 +450,24 @@ export type LandingCtaTarget = (typeof LANDING_CTA_TARGETS)[number];
  * string allow-list below, because the Wanted lane names its venue kinds the
  * same way.
  */
-export const VENUE_SHEET_LAYERS = ["curated", "uk_base"] as const;
+const VENUE_SHEET_LAYERS = ["curated", "uk_base"] as const;
 export type VenueSheetLayer = (typeof VENUE_SHEET_LAYERS)[number];
 
-export const STOP_ADDED_SURFACES = ["map", "plan", "round"] as const;
-export const ROUTE_OPENED_SURFACES = ["map", "plan"] as const;
+const STOP_ADDED_SURFACES = ["map", "plan", "round"] as const;
+const ROUTE_OPENED_SURFACES = ["map", "plan"] as const;
 /**
  * Event meaning: docs/analytics/TRACKING_PLAN.md, `plan_one_tap`.
  */
 const PLAN_ONE_TAP_OUTCOMES = ["remembered", "located", "no-location", "out-of-range", "starter"] as const;
-export const VOICE_END_REASONS = ["user", "background", "disconnect", "cap", "error"] as const;
+const VOICE_END_REASONS = ["user", "background", "disconnect", "cap", "error"] as const;
 export type VoiceEndReason = (typeof VOICE_END_REASONS)[number];
-export const CONTENT_SHARE_CHANNELS = ["copy", "native", "whatsapp", "x", "sms", "instagram", "tiktok"] as const;
-export const CONTENT_SHARE_SURFACES = ["plan", "recap", "poster", "tonight", "pint", "receipt", "been", "year", "other"] as const;
+const CONTENT_SHARE_CHANNELS = ["copy", "native", "whatsapp", "x", "sms", "instagram", "tiktok"] as const;
+const CONTENT_SHARE_SURFACES = ["plan", "recap", "poster", "tonight", "pint", "receipt", "been", "year", "other"] as const;
 export type ContentShareSurface = (typeof CONTENT_SHARE_SURFACES)[number];
-export const ERROR_SHOWN_SURFACES = [
+const ERROR_SHOWN_SURFACES = [
   "landing", "home", "map", "tonight", "plan", "you", "pal", "recap", "near", "other",
 ] as const;
-export const ERROR_SHOWN_KINDS = ["network", "auth", "validation", "server", "unknown"] as const;
+const ERROR_SHOWN_KINDS = ["network", "auth", "validation", "server", "unknown"] as const;
 
 // A completed table request: where the ask began (a Pal answer's handoff or
 // the venue sheet's own button) and how it ended (PUBMAXX emailed the pub, or
@@ -613,7 +610,7 @@ const SAFE_STRING_VALUES = new Set([
   "empty", "some-seats", "full", "fresh", "stale", "none", "venue-sheet",
   "place", "accept", "decline",
   // Out card sources. Closed set; never a free-text publisher or venue name.
-  "ticketmaster", "skiddle", "common",
+  "ticketmaster", "common",
   // Late-food hours confidence (late_food_added). The bands "0" and "1-3" and
   // the recap visibilities "public"/"unlisted" already sit above.
   "high", "medium", "low",

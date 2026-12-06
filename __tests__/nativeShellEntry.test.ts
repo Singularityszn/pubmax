@@ -49,7 +49,7 @@ import {
 
 const rootFile = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
 
-// Root documents inline these canonical bytes. /app-entry loads the same file.
+// Root documents and /app-entry inline these canonical bytes.
 const ENTRY_INIT_SOURCE = rootFile("public/theme-init.js");
 let currentScript: HTMLScriptElement | null;
 beforeAll(async () => {
@@ -262,7 +262,7 @@ describe("the native shell's pre-render entry decision", () => {
     expect(local.getItem(NATIVE_FIRST_RUN_STEP_KEY)).toBe("london");
   });
 
-  it("uses the same canonical entry bytes for inline root and external app-entry boots", () => {
+  it("uses the same canonical entry bytes for inline root and app-entry boots", () => {
     // performanceBudgetGate executes the layout and checks its synchronous,
     // nonce-bound head script. These entry decisions use those exact bytes.
     expect(readThemeInitSource()).toBe(ENTRY_INIT_SOURCE);

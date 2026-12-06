@@ -14,7 +14,7 @@ function shortMode(mode: string): string {
  * Compact one-line journey summary, e.g. `"15 min · walk → bus → walk"`.
  * Omits the duration prefix when `durationMinutes` is absent/non-finite.
  */
-export function formatJourneyModes(journey: {
+function formatJourneyModes(journey: {
   legs: { mode: string }[];
   durationMinutes?: number;
 }): string {

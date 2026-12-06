@@ -4,7 +4,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 import { browserJobExpression } from "./githubExpressions.ts";
-import { REQUIRED_CHECKS, releasePolicy } from "./workflow-release-policy.mjs";
+import { AGGREGATE_CHECKS, releasePolicy } from "./workflow-release-policy.mjs";
 import { runnerPolicy } from "./workflow-runner-policy.mjs";
 import { browserPolicy } from "./workflow-browser-policy.mjs";
 import { scopePolicy } from "./workflow-scope-policy.mjs";
@@ -12,9 +12,10 @@ import { commandPolicy } from "./workflow-command-policy.mjs";
 import { opsPolicy } from "./workflow-ops-policy.mjs";
 
 const OWN_RUN_GROUP = "${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('run-{0}', github.run_id) }}";
-const REQUIRED = Object.keys(REQUIRED_CHECKS);
+const PULL_REQUEST_WORKFLOWS = Object.keys(AGGREGATE_CHECKS);
+const LABEL_ONLY_PULL_REQUEST = ["pr-labels.yml"];
 const BROWSER_JOBS = [
-  "e2e.yml / full-suite", "e2e.yml / full-suite-gl", "e2e.yml / law-pins",
+  "ci.yml / law-pins", "e2e.yml / full-suite", "e2e.yml / full-suite-gl",
   "e2e.yml / layout-pins-1", "e2e.yml / layout-pins-2", "e2e.yml / layout-pins-3",
   "performance.yml / performance-budget", "performance.yml / ux-lane-performance", "prod-smoke.yml / smoke",
 ];
@@ -28,7 +29,7 @@ export function lintWorkflows(workflows, actions = []) {
       findings.push(`${where}: ${policy}: ${error.message}`);
     }
   };
-  for (const file of ["events-refresh.yml", "weekly-digest.yml", "uptime.yml", "tavily-london-nightly.yml"]) {
+  for (const file of ["events-refresh.yml", "uptime.yml", "tavily-london-nightly.yml"]) {
     check(file, "policy workflow exists", () => assert(workflows.some((workflow) => workflow.file === file)));
   }
   const browserJobs = [];
@@ -44,7 +45,7 @@ export function lintWorkflows(workflows, actions = []) {
       assert(!String(parsed.concurrency?.group ?? "").includes("pubmax-mac"));
       assert.equal(parsed.concurrency?.queue, undefined);
     });
-    if (triggers.includes("pull_request") && file !== "e2e.yml") {
+    if (triggers.includes("pull_request") && file !== "e2e.yml" && !LABEL_ONLY_PULL_REQUEST.includes(file)) {
       check(file, "pull requests only replace their own older heads", () => {
         assert.deepEqual(parsed.concurrency, {
           group: OWN_RUN_GROUP,
@@ -52,7 +53,18 @@ export function lintWorkflows(workflows, actions = []) {
         });
       });
     }
-    if (REQUIRED.includes(file)) {
+    if (LABEL_ONLY_PULL_REQUEST.includes(file)) {
+      check(file, "a skipped edited run never cancels a labelling run", () => {
+        assert.equal(parsed.concurrency, undefined);
+        for (const job of Object.values(parsed.jobs)) {
+          assert.deepEqual(job.concurrency, {
+            group: "${{ github.workflow }}-pr-${{ github.event.pull_request.number }}",
+            "cancel-in-progress": true,
+          });
+        }
+      });
+    }
+    if (file === "ci.yml") {
       check(file, "required checks run for pull requests and merge groups", () => {
         assert(triggers.includes("pull_request"));
         assert(triggers.includes("merge_group"));
@@ -79,14 +91,12 @@ export function lintWorkflows(workflows, actions = []) {
       });
     }
     if (file === "e2e.yml") {
-      check(file, "Browser tests starts on main pushes only", () => assert.deepEqual(parsed.on.push, { branches: ["main"] }));
+      check(file, "Browser tests starts on pull requests and dispatches only", () => assert.deepEqual(Object.keys(parsed.on).sort(), ["pull_request", "workflow_dispatch"]));
       check(file, "browser runs replace only the intended waiting run", () => {
         for (const [context, expectedGroup, cancel] of [
           [{ event: "pull_request" }, "pr-7", true],
           [{ event: "pull_request", action: "labeled", label: "layout-pins" }, "pr-7", true],
           [{ event: "pull_request", action: "labeled", label: "needs-triage" }, "run-123", false],
-          [{ event: "push" }, "main-push", false],
-          [{ event: "merge_group" }, "run-123", false],
           [{ event: "workflow_dispatch" }, "run-123", false],
         ]) {
           const group = (runId) => String(parsed.concurrency?.group ?? "").replace(/\$\{\{([\s\S]*?)\}\}/g,
@@ -102,7 +112,7 @@ export function lintWorkflows(workflows, actions = []) {
   check(".github/workflows", "pull request workflow inventory", () => {
     const actual = workflows.filter(({ parsed }) =>
       (typeof parsed?.on === "string" ? [parsed.on] : Object.keys(parsed?.on ?? {})).includes("pull_request"));
-    assert.deepEqual(actual.map(({ file }) => file).sort(), [...REQUIRED].sort());
+    assert.deepEqual(actual.map(({ file }) => file).sort(), [...PULL_REQUEST_WORKFLOWS, ...LABEL_ONLY_PULL_REQUEST].sort());
   });
   releasePolicy(workflows, check);
   runnerPolicy(workflows, actions, check);

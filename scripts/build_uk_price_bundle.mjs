@@ -22,11 +22,8 @@
 //
 // 1. THE NARROWER GOVERNANCE TABLE BINDS. A row whose source host is refused on
 //    permission by lib/harvest/sourcePolicy.ts is dropped and counted, whatever
-//    the allowlist says about it. That is what keeps the 1,914 Nicholson's rows
-//    already sitting in public/data/drink_price_updates out of this file: the
-//    estate answers robots.txt with a challenge page, so we may not read it, and
-//    a bundle that republished those rows would re-commit the contradiction the
-//    governance fence exists to stop.
+//    the allowlist says about it. REFUSED_ESTATE_HOSTS in
+//    lib/harvest/sourceRegistry.ts names the brand hosts that stay refused.
 //
 // 2. A DEMO FIXTURE IS NOT A PRICE. lib/drinks.ts already knows how to spot a
 //    seeded demo row, and one is never carried into a dataset that claims to say
@@ -109,6 +106,12 @@ const PUBLISHED_HARVEST_ROWS = path.join(
   ROOT,
   "data/uk_prices/site_harvest.jsonl",
 );
+/**
+ * Region scrape packs: rows in the site-harvest shape, each read off the pub's
+ * own menu page or its operator's menu, and matched to a venue by point and
+ * name. They join lane one beside the crawl ledger and are never copied into it.
+ */
+const REGION_HARVEST_FILES = [path.join(ROOT, "data/uk_prices/london_scrape.jsonl")];
 const GUINNDEX_ROWS = path.join(ROOT, "data/uk_prices/guinndex.json");
 const GUINNDEX_LISTING = { sourceId: GUINNDEX_SOURCE_ID, publisher: GUINNDEX_PUBLISHER };
 /** Each third party's price pack and the registry row that permits it. */
@@ -118,6 +121,7 @@ const LISTING_PACKS = [
     file: path.join(ROOT, "data/uk_prices/pubwatch.json"),
     listing: { sourceId: PUBWATCH_SOURCE_ID, publisher: PUBWATCH_PUBLISHER },
   },
+  { file: path.join(ROOT, "data/uk_prices/pubexchange.json"), listing: { sourceId: "pubexchange-uk", publisher: "The Pub Exchange" } },
 ];
 const OUT_DIR = path.join(ROOT, "public/data/uk_prices");
 
@@ -231,7 +235,26 @@ function siteHarvestRows() {
     ? HARVEST_LEDGER_ROWS
     : PUBLISHED_HARVEST_ROWS;
   if (!existsSync(file)) return { rows: [], from: null };
-  const rows = readFileSync(file, "utf8")
+  return { rows: jsonLines(file), from: path.relative(ROOT, file) };
+}
+
+/** Every region scrape pack's rows, in file order. */
+export function regionHarvestRows() {
+  return REGION_HARVEST_FILES.filter((file) => existsSync(file)).flatMap((file) => jsonLines(file));
+}
+
+/**
+ * True for a site-harvest bundle row that a region scrape pack produced. A
+ * pack read is its page at its read instant, so the ledger audit, which holds
+ * every other site-harvest row to a ledger row, can leave these out.
+ */
+export function regionHarvestBundleRowTest() {
+  const reads = new Set(regionHarvestRows().map((row) => `${row.sourceUrl}|${row.observedAt}`));
+  return (row) => row.lane === "site-harvest" && reads.has(`${row.sourceUrl}|${row.observedAt}`);
+}
+
+function jsonLines(file) {
+  return readFileSync(file, "utf8")
     .split("\n")
     .filter((line) => line.trim().length > 0)
     .map((line) => {
@@ -242,7 +265,6 @@ function siteHarvestRows() {
       }
     })
     .filter((row) => row && typeof row === "object");
-  return { rows, from: path.relative(ROOT, file) };
 }
 
 /** Every lane's rows, gathered once, with the drops counted into `report`. */
@@ -277,11 +299,13 @@ export async function collectRows(report, computedAt) {
 
   // --- lane 1: the pub's own site, read by scripts/harvest/uk-prices --------
   const harvest = siteHarvestRows();
+  const regionRows = regionHarvestRows();
+  const laneOneRows = [...harvest.rows, ...regionRows];
   const pubs = basePubs();
   const owners = curatedOwners(pubs);
   const snapshotPubs = osmSnapshotPubs();
-  addSiteHarvestRows(harvest.rows, {
-    owners: siteHarvestOwners(harvest.rows, pubs, owners),
+  addSiteHarvestRows(laneOneRows, {
+    owners: siteHarvestOwners(laneOneRows, pubs, owners),
     servedRefs: new Set(pubs.map((pub) => pub.ref)),
     push,
     report,
@@ -294,6 +318,7 @@ export async function collectRows(report, computedAt) {
       ? `site-harvest: ${harvest.rows.length} row(s) read from ${harvest.from}`
       : "site-harvest: no crawl output present, so this lane contributed nothing",
   );
+  notes.push(`site-harvest: ${regionRows.length} region scrape row(s) read`);
 
   // --- lane 2: the reviewed drink-price publish ----------------------------
   if (existsSync(DRINK_UPDATES)) {
@@ -629,8 +654,10 @@ function addEstimateRows(pubs, owners, push, report, model) {
     // London basis for. Every row is filed under the drink it was modelled for.
     let modelledAny = false;
     for (const category of ["beer", ...ESTIMATE_DRINK_CATEGORIES]) {
-      const estimate = estimateForPub(modelled, baselines, category) ??
-        (category === "beer" ? model.estimateFor({ ...pub, id: baseId ?? venueId }) : null);
+      const engine = estimateForPub(modelled, baselines, category);
+      const sampled = category === "beer" ? model.estimateFor({ ...pub, id: baseId ?? venueId }) : null;
+      // A chain's own menu is the narrowest claim. Recorded prices nearby beat any area average.
+      const estimate = engine?.basis === "chain_menu" ? engine : sampled?.basis === "nearby" ? sampled : engine ?? sampled;
       if (!estimate) continue;
       modelledAny = true;
       push({

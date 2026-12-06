@@ -35,6 +35,7 @@ import PosterLandingAnalytics from "@/components/PosterLandingAnalytics";
 import SkipLink from "@/components/a11y/SkipLink";
 import SplashAperture from "@/components/splash/SplashAperture";
 import DeploymentSkewRecovery from "@/components/DeploymentSkewRecovery";
+import FaceHoldRelease from "@/components/FaceHoldRelease";
 import NightFallGate from "@/components/wild/NightFallGate";
 import { isSocialFriendsLaunchEnabled, SOCIAL_FRIENDS_LAUNCH_ENV } from "@/lib/socialLaunch";
 import { SocialFriendsLaunchProvider } from "@/lib/useSocialFriendsLaunch";
@@ -62,7 +63,7 @@ const SPECULATION_RULES = {
     {
       source: "list",
       /* Social owns the chronological and public discovery surfaces. */
-      urls: ["/crawls", "/social", "/social?tab=discover"],
+      urls: ["/crawls", "/social?tab=discover"],
       eagerness: "moderate",
     },
     {
@@ -157,8 +158,7 @@ const dataMono = localFont({
   // stamped rule in the tree - the 550 shorthands on the landing, the legal
   // pages and the drop strip, and the 600/640/650 ones in Pub Pal chat - lands
   // on 700 already. Only an exact 500, or a target in (400, 500], could have
-  // used it, and no shipped rule asks for either. __tests__/fontWeights.test.ts
-  // is what keeps that true.
+  // used it, and no shipped rule asks for either.
 });
 
 // These two fixed Google calls expose the primary family first, followed by
@@ -172,10 +172,12 @@ const dataMono = localFont({
 // from about 300 ms, at about 2.3 s on a 4x-throttled phone. Without the pin
 // it is scored at first paint, and an interleaved A/B moved neither hydration
 // nor the requests a page starts before load.
-for (const face of [displayFace, bodySans]) {
-  if (!face.style.fontFamily.split(",").slice(1).join(",").trim()) {
+function matchedFallback(face: typeof displayFace): string {
+  const fallback = face.style.fontFamily.split(",").slice(1).join(",").trim();
+  if (!fallback) {
     throw new Error("The display and body fonts require their generated matched fallbacks.");
   }
+  return fallback;
 }
 
 // The complete generated chains, primary face then its matched fallback, set
@@ -187,6 +189,9 @@ for (const face of [displayFace, bodySans]) {
 const rootFontFamilies = {
   "--font-display": displayFace.style.fontFamily,
   "--font-body": bodySans.style.fontFamily,
+  // What a cold map visit paints instead (app/face-hold.css).
+  "--font-display-held": matchedFallback(displayFace),
+  "--font-body-held": matchedFallback(bodySans),
 };
 
 // No party accent (Bungee) webfont is loaded on any route: the vibe chips were
@@ -194,7 +199,6 @@ const rootFontFamilies = {
 // is gone from the app and no route pays for a display font nothing draws.
 // Share cards still stamp Bungee, from the vendored TTF satori reads
 // (lib/ogBrand.tsx), which no browser downloads.
-// __tests__/fontPartyContainment.test.ts keeps the token out of shipped code.
 
 export const metadata: Metadata = {
   // Single-owner production origin (lib/siteUrlConfig.mjs). Relative
@@ -481,6 +485,7 @@ export default async function RootLayout({
         </Suspense>
         <AnalyticsConsentPrompt />
         <DeploymentSkewRecovery />
+        <FaceHoldRelease />
         {/* Wild switch preview (lib/wildMode.ts): Night falls. Renders nothing
             and loads nothing more while the switch is off. */}
         <NightFallGate />

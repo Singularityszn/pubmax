@@ -1,9 +1,11 @@
-# Chain menu price harvest: permission granted, prices absent
+# Chain menu price harvest: September 2026 record
+
+This document records the September 2026 harvest decision. The [source permission rule](../rules/scripts-harvest-and-source-permission.md) owns the current estate decision.
 
 PR 2 of the captain's 3 September decision. The brief: extend the first-party
 lane to chain menus whose robots and terms permit reading, UK-wide, starting
 with Greene King and Wetherspoon, and resolve the Nicholson's contradiction by
-re-reading robots today.
+re-reading robots at that time.
 
 All three were re-read live on **3 September 2026**. The answer is that
 permission is no longer the binding constraint, and supply is.
@@ -14,7 +16,7 @@ permission is no longer the binding constraint, and supply is.
 | --- | --- | --- | --- |
 | Greene King | HTTP 200, plain rules file | **Yes** | **No** |
 | J D Wetherspoon | HTTP 200, allow-all, `Crawl-delay: 10` | **Yes** | **No** |
-| Mitchells & Butlers (Nicholson's) | **HTTP 403**, Cloudflare challenge page | **No** | Yes, and we may not read it |
+| Mitchells & Butlers (Nicholson's) | **HTTP 403**, Cloudflare challenge page | **No** | Yes, and we could not read it |
 
 ### Greene King: permitted, and the document holds no price
 
@@ -48,17 +50,16 @@ The page states its own answer in its own copy:
 It offers a PDF table menu and allergen information. The prices are in the app.
 Reading the app would need an agreement, not a crawler.
 
-### Nicholson's: still unreadable, so it stays refused
+### Nicholson's: refused at the September re-read
 
 `https://www.nicholsonspubs.co.uk/robots.txt` answers **HTTP 403** with a
 Cloudflare `Attention Required!` challenge page rather than a rules file. No
-permission can be read, so the estate stays refused, unchanged from the
-2026-08-09 verdict, exactly as the brief specified.
+permission could be read, so the estate remained refused at that time.
 
-This is the sharpest fact in the whole track: **the one chain that does publish
-per-drink prices on the web is the one chain we may not read.** That asymmetry is
+This was the sharpest fact in the whole track: **the one chain that published
+per-drink prices on the web was the one chain we could not read.** That asymmetry was
 the entire argument for asking Mitchells & Butlers for permission or a feed. It
-is the single largest available lever on price coverage.
+was the largest available lever on price coverage.
 
 ## The contradiction, settled
 
@@ -73,9 +74,8 @@ Three changes close it:
    kind, which let the two tables disagree without detection. The
    [price-source rule](../rules/scripts-harvest-and-source-permission.md#a-price-source-is-fenced-like-every-other-source-and-the-narrower-table-binds)
    owns the current registration and evidence contract.
-2. **`data/price_sources.json` marks both Nicholson's entries `permissible: false`**
-   and says why. The rows are kept rather than deleted, because a source that
-   vanishes is a gap nobody notices.
+2. **The Nicholson's entries were marked `permissible: false`** at the time.
+   The current decision is in the source permission rule.
 3. **`__tests__/priceSourceGovernance.test.ts` fails the build if they drift
    apart again.** The narrower answer binds: a source is usable only when it is
    permissible in the allowlist AND not refused on permission by `sourcePolicy`.
@@ -106,8 +106,9 @@ Three rules, and they are the design:
 2. **Permission is re-asked live.** The table records a verdict and the day it
    was checked, but a host can change its mind between runs, so `robots.txt` is
    fetched again each run through `lib/harvest/robots.ts`, once per host, and an
-   unreadable `robots.txt` is a refusal. Crawl-delay is honoured from the source
-   row, the user agent names PUBMAXX and the public contact, and a run is capped
+   unreadable `robots.txt` was a refusal under the September decision.
+   Crawl-delay is honoured from the source row, the user agent names PUBMAXX
+   and the public contact, and a run is capped
    at its own page budget.
 3. **A price must be on the page.** Every figure is verbatim-checked against the
    page text, needs a drink word within 80 characters, and is dropped on a food
@@ -139,7 +140,7 @@ harvester that yields zero is indistinguishable from a broken one.
 In order of size:
 
 1. **Ask Mitchells & Butlers for permission or a feed.** They publish the prices.
-   We cannot read them. Everything else on this list is smaller.
+   We could not read them in September. Everything else on this list is smaller.
 2. **Watch for Greene King server-rendering its menu.** Permission is already in
    hand; the only missing piece is a price in the document. Re-running the lane
    answers this in one command.
