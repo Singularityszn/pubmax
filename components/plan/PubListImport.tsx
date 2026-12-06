@@ -20,7 +20,11 @@ export default function PubListImport() {
   const triggerRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (phase === "signed-in" && safeStorageGet(safeSessionStorage(), PUB_IMPORT_REVIEW_KEY)) {
-      void Promise.resolve().then(() => setOpen(true));
+      void Promise.resolve().then(() => {
+        const more = triggerRef.current?.closest("details");
+        if (more) more.open = true;
+        setOpen(true);
+      });
     }
   }, [phase]);
   return <div className="pubImportDoor">

@@ -23,6 +23,8 @@ test("a new phone plan offers a blank crawl before pub-list import", async ({ pa
   await expect(page.getByRole("searchbox", { name: "Find a pub" })).toBeInViewport();
   await expect(page.getByRole("list", { name: "Stops, in walking order" })).toHaveCount(0);
 
+  // Import sits behind the More door, a native disclosure that needs no hydration.
+  await page.locator("details.planMore > summary").click();
   await expect(async () => {
     await importDoor.click();
     await expect(page.getByRole("dialog", { name: "Import a pub list" })).toBeVisible({ timeout: 1_000 });

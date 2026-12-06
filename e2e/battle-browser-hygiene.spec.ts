@@ -101,6 +101,7 @@ for (const width of [1280, 390]) {
     await page.goto("/plan");
     const door = page.getByRole("button", { name: "Import pub list", exact: true });
     const dialog = page.getByRole("dialog", { name: "Import a pub list" });
+    await page.locator("details.planMore > summary").click();
     await expect(async () => {
       await door.click();
       await expect(dialog.getByLabel("Paste your pub list")).toBeVisible({ timeout: 1000 });
