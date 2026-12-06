@@ -93,7 +93,7 @@ async function readMapOpeningLayers(): Promise<{ layers: MapOpeningLayers; compl
   const wantsEarly = process.env.PUBMAX_EARLY_MAP_ENABLED?.trim() !== "0" && ground !== null;
   const [discs, earlyVenues] = await Promise.all([
     loadMapOpeningPreview(),
-    wantsEarly ? loadOpeningPricedVenues() : Promise.resolve([]),
+    wantsEarly ? loadOpeningPricedVenues() : [],
   ]);
   return {
     layers: { discs, ground, earlyVenues },
