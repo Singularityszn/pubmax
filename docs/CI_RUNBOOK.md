@@ -35,8 +35,9 @@ Each check is one job where the work fits in one job (owner decision, 5 Dec
 about ten pull requests open, each job waited 8 to 22 minutes for a runner and
 then ran for 1 to 8 minutes. So small jobs ride in a larger job: `Review scope`
 and `Typecheck (TypeScript 6)` in `Production build`, `Data validation` in
-`Lint and typecheck` and `Coverage` in `CI check`. A job that needs another job
-ends with the same summary step as `CI check`. That step runs after a failed
+`Lint and typecheck` and `Coverage` in `CI check`. `RLS session check` and
+`Security CI check` need `Merge queue proof`, so each ends with the same
+summary step as `CI check`. That step runs after a failed
 step, so the job reports every result.
 
 A summary job uses `always()` to report even when a job it needs failed or
