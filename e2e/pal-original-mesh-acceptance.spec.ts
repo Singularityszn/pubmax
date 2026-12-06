@@ -6,7 +6,7 @@ test.use({ storageState: { cookies: [], origins: [] }, serviceWorkers: "block", 
 test.beforeEach(async ({ page }) => { test.setTimeout(90_000); await page.clock.install(); });
 
 test.describe("O1", () => {
-  test.use({ viewport: { width: 390, height: 844 } });
+  test.use({ viewport: { width: 1440, height: 900 } });
   test("O1: the mounted account switch retires A before B's independent Pal resolves", async ({ page }, info) => {
     const fx = await fixture(page, info.project.use.baseURL!, true); const seen = capture(page);
     await evidence(page, info, seen, fx, async () => {
