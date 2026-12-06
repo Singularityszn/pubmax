@@ -72,8 +72,7 @@ export function isParticipant(pair: HandlePair, handle: string): boolean {
  * never be written against an assumption of two.
  *
  * `handles` is normalised and holds LIVE members only: somebody who left a
- * group is not in it, and their words stay in the thread exactly as a departed
- * account's words do.
+ * group is not in it, and their words stay in the thread.
  */
 export type ConversationMembership = Readonly<{
   kind: ConversationKind;
