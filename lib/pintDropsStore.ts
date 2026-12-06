@@ -249,6 +249,7 @@ export type PintDropStore = {
     authorHandle?: string,
     cityId?: CityId | null,
   ): Promise<VisibleDropHistory>;
+  publicPricedDropsByVenue(venueIds: readonly string[]): Promise<Map<string, PintDropDTO[]>>;
   /** Complete venue identities for an attributed author's visible passport geography.
    * The timeline remains capped. This read applies the same viewer and withdrawal rules.
    */
@@ -797,6 +798,24 @@ async function requestedIdByStoredId(venueIds: Iterable<string>): Promise<Map<st
   return requestedOf;
 }
 
+async function groupPublicPricedDrops(
+  drops: PersistableDrop[],
+  requestedOf: ReadonlyMap<string, string>,
+): Promise<Map<string, PintDropDTO[]>> {
+  const byVenue = new Map<string, PintDropDTO[]>();
+  const publicPrices = drops.filter((drop) =>
+    drop.priceGbp !== null && isPubliclyReadableDrop(drop) && drop.provenance !== "demo",
+  );
+  for (const drop of await dropWithdrawnFromViewer(publicPrices)) {
+    const venueId = requestedOf.get(drop.venueId);
+    if (!venueId) continue;
+    const group = byVenue.get(venueId) ?? [];
+    group.push(toDTO(drop));
+    byVenue.set(venueId, group);
+  }
+  return byVenue;
+}
+
 /** The memory mirror of the daily cap, asked across every id the venue's drops may carry. */
 async function hasPricedDropTodayAcrossIds(
   venueId: string,
@@ -1008,6 +1027,11 @@ export const memoryPintDropStore: PintDropStore = {
   },
   async listVisible(venueId, viewer, authorHandle, cityId) {
     return (await memoryPintDropStore.listVisibleHistory(venueId, viewer, authorHandle, cityId)).drops;
+  },
+  async publicPricedDropsByVenue(venueIds) {
+    const requestedOf = await requestedIdByStoredId(venueIds);
+    const drops = [...requestedOf.keys()].flatMap((id) => listVisiblePintDrops(id));
+    return groupPublicPricedDrops(drops, requestedOf);
   },
   async listVisibleHistory(venueId, viewer, authorHandle, cityId) {
     const venueRows = venueId
@@ -1793,6 +1817,21 @@ export const supabasePintDropStore: PintDropStore = {
    *  rows in newestFirstCapped so both backends serve one read-merge path. */
   async listVisible(venueId, viewer, authorHandle, cityId) {
     return (await supabasePintDropStore.listVisibleHistory(venueId, viewer, authorHandle, cityId)).drops;
+  },
+  async publicPricedDropsByVenue(venueIds) {
+    if (venueIds.length === 0) return new Map();
+    const requestedOf = await requestedIdByStoredId(venueIds);
+    const rows = await everyIdPage((cursor) => {
+      const query = admin().from(TABLE).select("*")
+        .eq("status", "visible")
+        .in("visibility", ["public", "anonymous"])
+        .in("venue_id", [...requestedOf.keys()])
+        .not("price_gbp", "is", null)
+        .order("id", { ascending: true })
+        .limit(KEYSET_PAGE);
+      return cursor === null ? query : query.gt("id", cursor);
+    });
+    return groupPublicPricedDrops(rows.map(pintDropFromRow), requestedOf);
   },
   async listVisibleHistory(venueId, viewer, authorHandle, cityId) {
     const author = await resolveAuthor(authorHandle, (h) => supabaseIdentityHandleStore.wornHandles(h));

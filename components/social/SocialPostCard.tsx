@@ -4,6 +4,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useRef, type MouseEventHandler, type ReactNode, type Ref } from "react";
 
+import PriceBadge from "@/components/PriceBadge";
 import HandleAvatar from "@/components/profile/HandleAvatar";
 import ReviewStars from "@/components/social/ReviewStars";
 import SocialPostActions, { type SocialPostReactionActions } from "@/components/social/SocialPostActions";
@@ -11,7 +12,9 @@ import SocialPostCarousel from "@/components/social/SocialPostCarousel";
 import SocialMediaReview from "@/components/social/SocialMediaReview";
 import SocialPostVideoPlayer from "@/components/social/SocialPostVideoPlayer";
 import { profilePath } from "@/lib/appLink";
+import { formatGbp } from "@/lib/formatGbp";
 import { getNightArea } from "@/lib/nightAreas";
+import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import { relativeTime } from "@/lib/relativeTime";
 import {
   HIDDEN_NAME_AUTHOR_LABEL,
@@ -46,7 +49,7 @@ export type SocialPostCardPost = Pick<
   author: { handle: string | null; avatarUrl?: string };
 } & Partial<Pick<
   SocialPostDTO,
-  "tags" | "ownedByViewer" | "venueId" | "venueName" | "venueProjected" | "review" | "video" | "extraPhotos" | "commentPolicy" | "moderationState"
+  "tags" | "ownedByViewer" | "venueId" | "venueName" | "venueProjected" | "pintPrice" | "review" | "video" | "extraPhotos" | "commentPolicy" | "moderationState"
 >>;
 
 /** The post's media: a carousel, one photo, or a reel, edge to edge. */
@@ -135,11 +138,25 @@ function PostWhy({ lane, post, areaName }: { lane: SocialPostLane; post: SocialP
 }
 
 /** Where a post was: the pub, which opens its page, and the area. */
-function PostPlace({ venueId, venueName, areaName }: { venueId: string | null; venueName: string | null; areaName: string | null }) {
+function PostPlace({ venueId, venueName, areaName, pintPrice }: {
+  venueId: string | null;
+  venueName: string | null;
+  areaName: string | null;
+  pintPrice: SocialPostCardPost["pintPrice"];
+}) {
   if (!venueName && !areaName) return null;
   return (
     <span className="socialPostMeta__place">
-      {venueId && venueName ? <Link<string> prefetch={false} href={`/pubs/${encodeURIComponent(venueId)}` as Route}>{venueName}</Link> : null}
+      {venueId && venueName ? (
+        <Link<string> prefetch={false} href={`/pubs/${encodeURIComponent(venueId)}` as Route}>
+          <span>{venueName}</span>
+          {pintPrice ? (
+            <PriceBadge size="compact" band={pintPrice.estimated ? null : priceBand(pintPrice.priceGbp, priceBandAreaForVenue(venueId))}>
+              {formatGbp(pintPrice.priceGbp)}
+            </PriceBadge>
+          ) : null}
+        </Link>
+      ) : null}
       {venueId && venueName && areaName ? " · " : null}
       {areaName}
     </span>
@@ -199,7 +216,7 @@ export default function SocialPostCard({ post, lane, editor = null, interactive 
               {post.ownedByViewer ? HIDDEN_NAME_OWN_LINE : HIDDEN_NAME_READER_LINE}
             </span>
           ) : null}
-          <PostPlace venueId={exactVenueId} venueName={venueName} areaName={area?.name ?? null} />
+          <PostPlace venueId={exactVenueId} venueName={venueName} areaName={area?.name ?? null} pintPrice={post.pintPrice} />
         </div>
         <div className="socialPostMeta__context">
           {when ? <time dateTime={post.createdAt}>{when}</time> : null}
