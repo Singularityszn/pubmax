@@ -6,6 +6,7 @@ import {
   searchMovesCamera,
   searchPriceResults,
   searchViewMatchIds,
+  searchViewMatches,
   withoutSearchDrinkWords,
 } from "@/lib/mapSearchView";
 import type { Venue } from "@/lib/venues";
@@ -108,5 +109,20 @@ describe("searchViewMatchIds", () => {
 
   it("keeps only pubs with a dated price strictly under the cap", () => {
     expect(searchViewMatchIds(pubs, readMapSearchView("under £5"), prices)).toEqual(new Set(["four"]));
+  });
+});
+
+describe("searchViewMatches", () => {
+  const harp = pub("harp");
+  const prices = priced({ harp: 4 });
+
+  it("drops a pub the name finds but the cap rejects, so nothing opens it", () => {
+    expect(searchViewMatches([harp], readMapSearchView("the harp under £2"), prices)).toEqual([]);
+    expect(searchViewMatches([harp], readMapSearchView("the harp under £5"), prices)).toEqual([harp]);
+  });
+
+  it("keeps the matches as they are with no cap", () => {
+    const matches = [harp, pub("unpriced")];
+    expect(searchViewMatches(matches, readMapSearchView("the harp"), prices)).toBe(matches);
   });
 });

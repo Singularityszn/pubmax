@@ -1,12 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   CHEAPER_NEARBY_KM,
   cheaperNearbyFor,
+  laneEvidenceFor,
   lensCheaperEvidence,
   pintLaneEvidence,
   type CheaperNearbyEvidence,
 } from "@/lib/cheaperNearby";
+import { slimVenueToPin } from "@/lib/slimPins";
 import type { VenuePriceLane } from "@/lib/venuePriceLane";
 import type { Venue } from "@/lib/venues";
 
@@ -94,5 +96,21 @@ describe("lensCheaperEvidence", () => {
     expect(lensCheaperEvidence({ ...base, source: "community", submittedAt: Date.parse("2026-12-04T18:00:00.000Z") }, NOW)?.source)
       .toBe("drinker report");
     expect(lensCheaperEvidence({ ...base, source: "sourced-anchor" }, NOW)).toBeNull();
+  });
+});
+
+describe("laneEvidenceFor", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("reads the selected favourite pint's price, as its pin prints it, not the pub's cheapest pint", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+    const pin = slimVenueToPin({
+      id: "new-moon", name: "The New Moon", lat: 51.5, lng: -0.1, borough: "Camden",
+      cheapestPrice: 4.2, cheapestPint: "Guinness", measure: "pint", priceSource: "Guinndex", priceObservedAt: "2026-11-20",
+    });
+    expect(laneEvidenceFor(null, new Map(), null)(pin)?.priceGbp).toBe(4.2);
+    expect(laneEvidenceFor(null, new Map(), null, "guinness")(pin)).toMatchObject({ priceGbp: 4.2, source: "Guinndex" });
+    expect(laneEvidenceFor(null, new Map(), null, "carling")(pin)).toBeNull();
   });
 });
