@@ -6,7 +6,7 @@ import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD } from "next/constants
 import { analyticsBuildEnv } from "./lib/analyticsAttribution.mjs";
 import { LEGACY_VENUE_ROUTES, LEGACY_VENUE_SECTION_PARAM } from "./lib/legacyVenueRoutes.mjs";
 import { resolveBuildStamp } from "./lib/buildInfo.mjs";
-import { writeBuildTsconfig } from "./scripts/lib/buildTsconfig.mjs";
+import { writeDistTsconfig } from "./scripts/lib/buildTsconfig.mjs";
 import { readWorkingTreeCommitSha, requireDataRevision } from "./lib/dataRevision.mjs";
 import {
   freshnessArtifactIncludeById,
@@ -562,7 +562,7 @@ export default function configure(phase) {
   return {
     ...nextConfig,
     ...(readsBuildTsconfig
-      ? { typescript: { ...nextConfig.typescript, tsconfigPath: writeBuildTsconfig(projectRoot, distDir) } }
+      ? { typescript: { ...nextConfig.typescript, tsconfigPath: writeDistTsconfig(projectRoot, distDir, "tsconfig.build.json") } }
       : {}),
     ...(phase === PHASE_PRODUCTION_BUILD ? { outputFileTracingIncludes: buildTracingIncludes() } : {}),
   };
