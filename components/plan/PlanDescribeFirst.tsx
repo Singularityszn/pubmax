@@ -272,6 +272,7 @@ export default function PlanDescribeFirst({
       title={PLAN_HEADING}
       titleId="plan-describe-first-title"
       actionsAfterContent
+      primaryShape="pill"
       primary={
         <button
           type="button"

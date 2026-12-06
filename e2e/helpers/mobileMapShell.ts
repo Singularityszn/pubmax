@@ -51,7 +51,7 @@ export async function expectMobileMapShellReady(
   });
 }
 
-export type MobileMapShellControl = "search" | "area" | "price" | "filters" | "more" | "nearMe" | "drink";
+export type MobileMapShellControl = "search" | "area" | "filters" | "more" | "nearMe" | "drink";
 
 function shellControlLocator(page: Page, control: MobileMapShellControl): Locator {
   const dock = page.locator(".mapTopBar");
@@ -60,8 +60,6 @@ function shellControlLocator(page: Page, control: MobileMapShellControl): Locato
       return dock.getByRole("button", { name: /, search the map$/ });
     case "area":
       return dock.getByRole("button", { name: /^Map area:/ });
-    case "price":
-      return dock.getByRole("button", { name: /^(?:Price|≤£)/ });
     case "filters":
       return dock.getByRole("button", { name: /^Filters/ });
     case "more":

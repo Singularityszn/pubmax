@@ -1,7 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, type ReactNode } from "react";
-import { ChevronDown, ChevronRight, LocateFixed, Route, X } from "lucide-react";
+import { ChevronRight, LocateFixed, Route, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import type { PlanDoor } from "@/lib/planActivationPill";
@@ -27,7 +27,6 @@ export function ExploreFilter({
   return (
     <button type="button" className="exploreFilter" aria-expanded={expanded} aria-label={label} onClick={onClick}>
       {children}
-      <ChevronDown size={14} aria-hidden="true" />
     </button>
   );
 }
