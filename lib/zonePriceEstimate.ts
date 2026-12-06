@@ -58,6 +58,7 @@ export function zonePintIndexFromSlimPayload(payload: unknown, computedAt: strin
           zone: toFinite(row.zone),
           cheapestPrice: isComparablePintServing(row) ? toFinite(row.cheapestPrice) : null,
           kind: toSlimKind(row.kind),
+          priceSource: typeof row.priceSource === "string" ? row.priceSource : undefined,
         };
       }),
     ),
