@@ -1806,7 +1806,6 @@ describe("report_occupancy", () => {
   });
 });
 
-
 describe("venue_prices read availability", () => {
   it.each([false, true])("requires a complete community read before estimating when degraded=%s", async (degraded) => {
     state.venues = [venue({ id: "unpriced-test-pub", name: "Unpriced Arms", cheapestPrice: null, zone: 2 })];
@@ -1838,7 +1837,6 @@ describe("venue_prices read availability", () => {
       expect(result.answerHint).not.toMatch(/estimate|recorded pint|Zone 2/i);
     }
   });
-
   it("retains recorded prices when a community read fails", async () => {
     state.venues = [venue({ id: "priced-test-pub", name: "Listed Arms", cheapestPrice: 5, zone: 2 })];
     state.prices = { prices: [], degraded: true };

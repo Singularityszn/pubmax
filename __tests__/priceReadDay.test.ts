@@ -59,7 +59,7 @@ describe("the shipped map index", () => {
     let dated = 0;
     for (const shard of manifest.shards) {
       const file = join(process.cwd(), "public", shard.url.replace(/^\//, ""));
-      const rows = rowsFromSlimPayload(JSON.parse(readFileSync(file, "utf8")), null) as {
+      const rows = rowsFromSlimPayload(JSON.parse(readFileSync(file, "utf8"))) as {
         priceObservedAt?: unknown; cheapestPrice: unknown;
       }[];
       for (const row of rows) {

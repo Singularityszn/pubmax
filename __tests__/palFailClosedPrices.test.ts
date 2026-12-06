@@ -19,21 +19,9 @@ import * as ukPriceBundle from "@/lib/ukPriceBundle.server";
 
 const now = Date.parse(dataset.now);
 const index = loadPalEvalVenueIndex();
-const zoneOne = { priceGbp: (6.3 + 6.35) / 2, zone: 1, sampleSize: 416 };
-const zoneTwo = { priceGbp: 5.8, zone: 2, sampleSize: 355 };
-const zoneThree = { priceGbp: 5.8, zone: 3, sampleSize: 187 };
-const recordedZoneMedians: Record<string, typeof zoneOne> = {
-  "venue-60y3sa": zoneTwo,
-  "venue-10paqy": zoneThree,
-  "venue-1bz7oic": zoneOne,
-  "venue-gdct33": zoneOne,
-  "venue-suz5fl": zoneTwo,
-  "venue-1e8i4nw": zoneTwo,
-  "venue-1k89h7u": zoneOne,
-  "venue-jowqfg": zoneOne,
-  "venue-1cq0vng": zoneOne,
-  "venue-xwevxs": zoneTwo,
-};
+const slimRows = (JSON.parse(readFileSync(join(process.cwd(), "public/data/venues_slim.json"), "utf8")) as {
+  rows: Array<{ id: string; zone?: number; kind?: string | null; cheapestPrice?: number | null }>;
+}).rows;
 const bundleRows = JSON.parse(readFileSync(join(process.cwd(), "public/data/uk_prices/rows.json"), "utf8")) as UkPriceBundleRow[];
 
 /** The figure the pin and sheet show: the bundle's nearby median, else the fare-zone median (lib/zonePriceEstimate.ts). */
@@ -41,8 +29,14 @@ function mapEstimate(venueId: string): { priceGbp: number; basis: string; sample
   const nearby = bundleRows.find((row) => row.venueId === venueId && row.category === "beer"
     && row.standing === "estimate" && row.basis?.startsWith("nearby:"));
   if (nearby?.basis && nearby.sampleSize) return { priceGbp: nearby.priceGbp, basis: nearby.basis, sampleSize: nearby.sampleSize };
-  const zone = recordedZoneMedians[venueId]!;
-  return { priceGbp: zone.priceGbp, basis: "zone_median", sampleSize: zone.sampleSize };
+  const zone = slimRows.find((row) => row.id === venueId)?.zone;
+  const prices = slimRows.filter((row) => row.zone === zone && (row.kind == null || row.kind === "pub")
+    && typeof row.cheapestPrice === "number" && Number.isFinite(row.cheapestPrice))
+    .map((row) => row.cheapestPrice as number).sort((a, b) => a - b);
+  if (zone == null || prices.length < 10) throw new Error(`Missing zone prices for ${venueId}`);
+  const middle = Math.floor(prices.length / 2);
+  const priceGbp = prices.length % 2 ? prices[middle]! : (prices[middle - 1]! + prices[middle]!) / 2;
+  return { priceGbp, basis: "zone_median", sampleSize: prices.length };
 }
 const coronet = mapEstimate("venue-60y3sa");
 const coronetGbp = coronet.priceGbp.toFixed(2);
@@ -60,7 +54,7 @@ function reference(caseDef: typeof dataset.cases[number]): PalEvalAnswerExpectat
 }
 
 beforeEach(() => {
-  // Zone medians count only current listed prices (lib/priceTier.ts), so the eval reads at its own clock.
+  // Keep the evaluation clock stable for the remaining date-dependent behavior.
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(now);
   __resetPintDrops();
@@ -243,12 +237,12 @@ describe("Pal fail-closed price eval", () => {
     });
     expect(body.answerHint).toContain("pint £4.80");
     expect(body.cards.find((card) => card.venueId === "venue-60y3sa")).toMatchObject({
-      price: 4.8, note: "", provenance: { kind: "directory", label: "Coronet menu. Source read 10 January 2026." },
+      price: 4.8, note: "", provenance: { kind: "directory", label: "Coronet menu." },
     });
   });
 
   it("quotes the map's regional figure for a pub outside London with no fare zone", async () => {
-    const slim = rowsFromSlimPayload(JSON.parse(readFileSync(join(process.cwd(), "public/data/cities/bath/venues_slim.json"), "utf8")), null) as Array<{
+    const slim = rowsFromSlimPayload(JSON.parse(readFileSync(join(process.cwd(), "public/data/cities/bath/venues_slim.json"), "utf8"))) as Array<{
       id: string; cheapestPrice: number | null; zone?: unknown; estimate?: { priceGbp: number; basis: string; sampleSize: number };
     }>;
     const pin = slim.find((row) => row.id === "venue-bat-f4de2h");

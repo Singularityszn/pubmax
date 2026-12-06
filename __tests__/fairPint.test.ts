@@ -28,7 +28,7 @@ describe("fair pint parity", () => {
     });
     const pins = [pin("a", "Guinndex"), pin("b", "Guinndex"), pin("c", "PubWatch UK"), { ...pin("d", "Guinndex"), measure: "half" }];
     const packed = compactFairPintPayload(pins);
-    expect(rowsFromSlimPayload(packed, null)).toEqual(pins);
+    expect(rowsFromSlimPayload(packed)).toEqual(pins);
     expect(JSON.stringify(packed.rows).match(/Guinndex|Guinness|2026-12-01/g)).toHaveLength(3);
   });
   it("round trips boroughs on unpriced rows and still accepts unpacked cells", () => {
