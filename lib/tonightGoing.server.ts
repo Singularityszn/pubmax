@@ -17,8 +17,14 @@ import { loadVenueAliasResolver } from "@/lib/venueAliases";
 import { venueAreaLabel } from "@/lib/venueDisplay";
 import { getPricedVenues } from "@/lib/venuePriceIndex";
 
-/** A week of London logs is far below this. It bounds the read if that changes. */
+/** A week of logs is far below this. Past it the read gives up rather than rank a partial week. */
 const TONIGHT_GOING_LOG_READ_MAX = 5000;
+const TONIGHT_GOING_LOG_PAGE = 1000;
+
+/** The account behind a log: its per-pub authority key, else its handle for an older log that has none. */
+function drinkerOf(authorityKey: string | null | undefined, handle: string): string {
+  return authorityKey?.trim() || `handle:${handle.trim().toLowerCase()}`;
+}
 
 async function memoryLogs(since: number, now: number): Promise<TonightGoingLog[]> {
   const rows = listAllStoredPintDrops().filter((drop) => {
@@ -26,22 +32,32 @@ async function memoryLogs(since: number, now: number): Promise<TonightGoingLog[]
     return drop.status === "visible" && visibilityOf(drop) === "public" && drop.provenance === "contributor"
       && drop.priceGbp !== null && at > since && at <= now;
   });
-  return (await dropWithdrawnAuthors(rows, (drop) => drop.handle)).map(({ venueId, handle }) => ({ venueId, handle }));
+  return (await dropWithdrawnAuthors(rows, (drop) => drop.handle))
+    .map((drop) => ({ venueId: drop.venueId, drinker: drinkerOf(drop.authorityKey, drop.handle) }));
 }
 
+type LogRow = { venue_id: string; handle: string; authority_key: string | null };
+
+/** Every log of the week, page by page, or null when the read fails or cannot be complete. */
 async function durableLogs(since: number, now: number): Promise<TonightGoingLog[] | null> {
-  const { data, error } = await admin().from(PINT_DROPS_TABLE)
-    .select("venue_id,handle")
-    .eq("visibility", "public").eq("status", "visible").eq("provenance", "contributor")
-    .not("price_gbp", "is", null)
-    .gt("created_at", new Date(since).toISOString())
-    .lte("created_at", new Date(now).toISOString())
-    .order("created_at", { ascending: false })
-    .limit(TONIGHT_GOING_LOG_READ_MAX);
-  if (error || !data) return null;
-  const rows = (data as Array<{ venue_id: unknown; handle: unknown }>)
-    .filter((row): row is { venue_id: string; handle: string } => typeof row.venue_id === "string" && typeof row.handle === "string");
-  return (await dropWithdrawnAuthors(rows, (row) => row.handle)).map((row) => ({ venueId: row.venue_id, handle: row.handle }));
+  const rows: LogRow[] = [];
+  for (let offset = 0; offset < TONIGHT_GOING_LOG_READ_MAX; offset += TONIGHT_GOING_LOG_PAGE) {
+    const { data, count, error } = await admin().from(PINT_DROPS_TABLE)
+      .select("venue_id,handle,authority_key", { count: "exact" })
+      .eq("visibility", "public").eq("status", "visible").eq("provenance", "contributor")
+      .not("price_gbp", "is", null)
+      .gt("created_at", new Date(since).toISOString())
+      .lte("created_at", new Date(now).toISOString())
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
+      .range(offset, offset + TONIGHT_GOING_LOG_PAGE - 1);
+    if (error || !data || count === null || count > TONIGHT_GOING_LOG_READ_MAX) return null;
+    rows.push(...(data as LogRow[]));
+    if (rows.length >= count) break;
+    if (data.length < TONIGHT_GOING_LOG_PAGE) return null;
+  }
+  const kept = await dropWithdrawnAuthors(rows, (row) => row.handle);
+  return kept.map((row) => ({ venueId: row.venue_id, drinker: drinkerOf(row.authority_key, row.handle) }));
 }
 
 /** London pubs with a listed pint, by id, as Tonight's rows print them. */

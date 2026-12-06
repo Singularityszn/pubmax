@@ -13,7 +13,8 @@ const TONIGHT_GOING_LIMIT = 5;
 /** Fewer pubs than this with a drinker on record, and the page says so instead of ranking. */
 export const TONIGHT_GOING_MIN_PUBS = 10;
 
-export type TonightGoingLog = { venueId: string; handle: string };
+/** `drinker` is a stable account key for the log, never a handle a rename can change. */
+export type TonightGoingLog = { venueId: string; drinker: string };
 
 export type TonightGoingPubSource = {
   name: string;
@@ -33,8 +34,8 @@ export function tonightGoing(
   pubs: ReadonlyMap<string, TonightGoingPubSource>,
 ): TonightGoing {
   const drinkers = new Map<string, Set<string>>();
-  for (const { venueId, handle } of logs) {
-    const who = handle.trim().toLowerCase();
+  for (const { venueId, drinker } of logs) {
+    const who = drinker.trim();
     if (!who || !pubs.has(venueId)) continue;
     const seen = drinkers.get(venueId) ?? new Set<string>();
     seen.add(who);
