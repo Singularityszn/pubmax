@@ -8,7 +8,7 @@
 // moment is not merely ignored, it burns the one chance a good moment had.
 //
 // This module is therefore the ONE place the timing rule lives, in the
-// lib/nativePushPrompt.ts idiom: a pure gate function over a plain state
+// lib/webPushPrompt.ts idiom: a pure gate function over a plain state
 // record, a localStorage-backed store around it, and a dynamic-import plugin
 // seam behind the canonical isNativeApp() probe so no Capacitor-shaped module
 // lands in the web bundle.

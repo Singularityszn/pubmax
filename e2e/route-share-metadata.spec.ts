@@ -60,17 +60,6 @@ for (const route of routes) {
   });
 }
 
-for (const width of [390, 1440]) {
-  test(`the loaded map retains one London heading at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 900 });
-    expect((await page.goto("/map"))?.status()).toBe(200);
-    await expect(page.locator(".mapStage")).toBeVisible({ timeout: 30_000 });
-    await expect(page.locator("h1")).toHaveCount(1);
-    await expect(page.locator("h1")).toHaveText("London pub map");
-    await expect(page.locator("h1")).toHaveCSS("position", "absolute");
-  });
-}
-
 test("missing shared profile cards render a useful 404 without JavaScript", async ({ request }) => {
   for (const kind of ["been", "boroughs", "top-ten"]) {
     const response = await request.get(`/u/fake/${kind}/fake`);

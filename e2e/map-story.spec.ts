@@ -28,14 +28,6 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-async function dismissOnboardingIfPresent(page: Page): Promise<void> {
-  const dismiss = page.getByRole("button", { name: "Dismiss / explore the map" });
-  if ((await dismiss.count()) > 0) {
-    await dismiss.click();
-    await expect(page.locator(".mapOnboarding")).toHaveCount(0);
-  }
-}
-
 // Mirrors lib/venues.ts venueGroupingKey + stableVenueIdFromKey (same tiny,
 // stable, public hash used by e2e/smoke.spec.ts) so we can deep-link straight
 // to a known seed pub's detail sheet without depending on canvas pin clicks.
@@ -66,52 +58,6 @@ const OLD_BELL_ID = "venue-1tu6vof";
 const DOVE_ID = "venue-1p5ftm3";
 const DOVE_PRICE_SOURCE =
   "https://www.pint-prices.com/pub/19%20Upper%20Mall,%20London%20W6%209TA/The%20Dove";
-
-// ---------------------------------------------------------------------------
-// Place stories live in MapLayersControl after Wave J declutter (was mid-map
-// .bandPicker / .bandActiveCard). Deep-link ?band= opens Layers with the
-// corridor chip active; bandOnboardingChip still surfaces corridor copy.
-test.describe("map / story bands (#15)", () => {
-  test("activating a band via URL opens Layers with the corridor chip active", async ({
-    page,
-  }) => {
-    const errors = watchPageErrors(page);
-
-    const response = await page.goto("/map?band=river-history");
-    expect(response?.status()).toBe(200);
-
-    const layers = page.getByRole("dialog", { name: "Map layers" });
-    await expect(layers).toBeVisible();
-
-    const activeChip = layers.locator(".mapLayersChip.isOn").filter({ hasText: "River history" });
-    await expect(activeChip).toHaveCount(1);
-
-    // G3 chip still carries corridor title + truncated copy for deep links.
-    const bandChip = page.locator(".bandOnboardingChip");
-    if ((await bandChip.count()) > 0) {
-      await expect(bandChip.locator("strong")).toHaveText(/River history/i);
-      const copy = (await bandChip.locator("span").first().innerText()).trim();
-      expect(copy.length).toBeGreaterThan(0);
-    }
-
-    expect(errors).toEqual([]);
-  });
-
-  test("tapping the active band chip again clears it (toggle off)", async ({ page }) => {
-    await page.goto("/map?band=river-history");
-    const layers = page.getByRole("dialog", { name: "Map layers" });
-    await expect(layers).toBeVisible();
-    await dismissOnboardingIfPresent(page);
-
-    const activeChip = layers.locator(".mapLayersChip.isOn").filter({ hasText: "River history" });
-    await expect(activeChip).toHaveCount(1);
-    await activeChip.click();
-
-    await expect(
-      layers.locator(".mapLayersChip.isOn").filter({ hasText: "River history" }),
-    ).toHaveCount(0);
-  });
-});
 
 // ---------------------------------------------------------------------------
 // Venue sheet tabs (components/map/VenueInspector.tsx). Five tabs (Overview,

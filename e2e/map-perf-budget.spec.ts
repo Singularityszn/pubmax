@@ -24,8 +24,8 @@ const EAGER_JS_DECODED_BUDGET_KB = 3400;
 const MAP_BOOT_TIMEOUT_MS = 45_000;
 
 // A retry can turn a real budget breach into a lucky-sample pass (see
-// __tests__/performanceBudgetGate.test.ts for the incident this guards
-// against), so this sweep opts out of the shared CI retry.
+// e2e/performance-budget.spec.ts for the incident this guards against), so
+// this sweep pins its own retries to 0 whatever the shared config sets.
 test.describe.configure({ retries: 0 });
 
 test("mobile /map stays within the eager-JS budget and boots", async ({ page }) => {

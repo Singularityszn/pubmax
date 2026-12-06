@@ -1,29 +1,19 @@
 import type { WhatsOnRow } from "@/lib/whatsOn";
 
-export const OUT_CARD_SOURCES = ["ticketmaster", "skiddle", "common", "venue"] as const;
+export const OUT_CARD_SOURCES = ["ticketmaster", "common", "venue"] as const;
 export type OutCardSource = (typeof OUT_CARD_SOURCES)[number];
 
 export type OutSourceCredit = {
   label: string;
-  logoRequired: boolean;
   url: string;
 };
 
-const SKIDDLE_HOME = "https://www.skiddle.com/";
 const TICKETMASTER_HOME = "https://www.ticketmaster.co.uk/";
 const COMMON_HOME = "https://www.common-social.com/";
-
-// The Skiddle fence lives in lib/whatson/eventNormalise.mjs, which both supply
-// lanes read. It is deliberately NOT re-exported here: this module is reached
-// from app/out/OutClient.tsx ("use client"), and a re-export is not shaken out
-// of a module the bundler treats as side-effectful, so it would drag the whole
-// normaliser and the city bounds into the browser bundle for a symbol no
-// client reads.
 
 export function outCardSource(label: string): OutCardSource {
   const normalised = label.trim().toLowerCase();
   if (normalised === "ticketmaster") return "ticketmaster";
-  if (normalised === "skiddle") return "skiddle";
   if (normalised === "common") return "common";
   return "venue";
 }
@@ -35,7 +25,6 @@ export function outCardSource(label: string): OutCardSource {
 // A venue's own listing keeps its own name, which is not ours to restyle.
 const SOURCE_DISPLAY_LABELS: Record<Exclude<OutCardSource, "venue">, string> = {
   ticketmaster: "Ticketmaster",
-  skiddle: "Skiddle",
   common: "Common",
 };
 
@@ -56,7 +45,6 @@ function outSourceDisplayLabel(label: string): string {
 // there is no publisher for a host to disagree with.
 const SOURCE_HOSTS: Record<Exclude<OutCardSource, "venue">, readonly string[]> = {
   ticketmaster: ["ticketmaster.co.uk", "ticketmaster.com"],
-  skiddle: ["skiddle.com"],
   common: ["common-social.com"],
 };
 
@@ -103,9 +91,6 @@ function outSourceLinksToEventPage(url: string): boolean {
   }
   if (hostIs(parsed, "universe.com")) {
     return /^\/events\/[^/]+-tickets-[a-z0-9]+$/i.test(path);
-  }
-  if (hostIs(parsed, "skiddle.com")) {
-    return /\/e\/\d+$/u.test(path);
   }
   if (hostIs(parsed, "common-social.com")) {
     return /^\/post\/[^/]+$/i.test(path);
@@ -159,16 +144,10 @@ export function outSourceAttributionFromLabels(labels: readonly string[]): OutSo
   for (const label of labels) {
     const key = outCardSource(label);
     if (seen.has(key)) continue;
-    if (key === "skiddle") {
-      seen.set(key, { label: SOURCE_DISPLAY_LABELS.skiddle, logoRequired: true, url: SKIDDLE_HOME });
-    } else if (key === "ticketmaster") {
-      seen.set(key, {
-        label: SOURCE_DISPLAY_LABELS.ticketmaster,
-        logoRequired: false,
-        url: TICKETMASTER_HOME,
-      });
+    if (key === "ticketmaster") {
+      seen.set(key, { label: SOURCE_DISPLAY_LABELS.ticketmaster, url: TICKETMASTER_HOME });
     } else if (key === "common") {
-      seen.set(key, { label: SOURCE_DISPLAY_LABELS.common, logoRequired: false, url: COMMON_HOME });
+      seen.set(key, { label: SOURCE_DISPLAY_LABELS.common, url: COMMON_HOME });
     }
   }
   return [...seen.values()];

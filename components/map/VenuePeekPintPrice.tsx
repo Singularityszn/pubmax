@@ -5,7 +5,6 @@ import type { VenuePriceReadStatus } from "@/lib/mapExperienceLens";
 import type { PintTrustState } from "@/lib/pintTrust";
 import { priceBand, priceBandAreaForVenue, priceBandClass } from "@/lib/priceBand";
 import { peekPriceChip } from "@/lib/pubMap";
-import { formatPrice } from "@/lib/venues";
 import type { VenueDropReadStatus } from "@/lib/venueDropRead";
 import {
   PRICE_PENDING_LINE,
@@ -52,7 +51,6 @@ export default function VenuePeekPintPrice({
   priceReadStatus,
   dropReadStatus,
   onLog,
-  oldPriceGbp = null,
   compact = false,
 }: {
   venueId: string;
@@ -66,11 +64,9 @@ export default function VenuePeekPintPrice({
   /** Opens the composer from "No price yet". Absent when the card's coral is
    *  already "Log what you paid" (lib/venuePlanDoor.ts), so the cell only says. */
   onLog?: () => void;
-  /** The pub's expired listed figure (`venueOldListedPrice`), shown when no lane holds a price. */
-  oldPriceGbp?: number | null;
   compact?: boolean;
 }) {
-  const deals = useDealPrices(venueId, isPub && lane === null && oldPriceGbp === null && !detailLoading);
+  const deals = useDealPrices(venueId, isPub && lane === null && !detailLoading);
   const hasDeals = deals.deals.length > 0;
   const pricePending = isPub && venuePriceFallbackPending(
     lane,
@@ -79,8 +75,7 @@ export default function VenuePeekPintPrice({
   );
   if (pricePending) return <span role="status">{PRICE_PENDING_LINE}</span>;
 
-  const chip = peekPriceChip(lane, bundle, pintTrust);
-  const price = chip ?? (oldPriceGbp !== null ? { figure: formatPrice(oldPriceGbp), priceGbp: oldPriceGbp, observed: true, trust: null } : null);
+  const price = peekPriceChip(lane, bundle, pintTrust);
   if (isPub && !price?.observed && !firstDropNudgeMayClaimAbsence(dropReadStatus)) {
     return <span role="status"><small>{DROP_READ_UNAVAILABLE_LINE}</small></span>;
   }

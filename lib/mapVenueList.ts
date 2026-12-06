@@ -19,7 +19,7 @@ import { comparableLensPrice, selectedVenuePintEvidence } from "@/lib/comparable
 import { isComparablePintServing, isPintServingField } from "@/lib/comparablePint.mjs";
 import { measureNamedInDrinkText } from "@/lib/drinkMeasureText.mjs";
 import { priceStandingFor } from "@/lib/priceTier";
-import { venueBundlePrices, venuePriceLane, venuePriceLaneObservedGbp, venueSourcedPrice } from "@/lib/venuePriceLane";
+import { type VenuePriceLane, venueBundlePrices, venuePriceLane, venuePriceLaneObservedGbp, venueSourcedPrice } from "@/lib/venuePriceLane";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
 import type { ZonePintIndex } from "@/lib/zones";
 
@@ -171,8 +171,12 @@ function mapVenueListLensPrice(
 }
 
 export function mapVenueListPintAnchor(venue: Venue, venueSignals: MapVenueListVenueSignals | null): CompactVenueAnchor | null {
-  const lane = mapVenuePintLane(venue, venueSignals, null);
-  return lane && (lane.lane === "contributor" || lane.lane === "listed" || lane.lane === "sourced" || lane.lane === "old") ? null : compactVenueAnchor(venue);
+  return isObservedPintLane(mapVenuePintLane(venue, venueSignals, null)) ? null : compactVenueAnchor(venue);
+}
+
+/** The lanes whose own figure is the pub's pint, as the pin reads them (components/map/canvas/geojson.ts). */
+function isObservedPintLane(lane: VenuePriceLane | null): lane is Extract<VenuePriceLane, { lane: "contributor" | "listed" | "sourced" | "old" }> {
+  return lane?.lane === "contributor" || lane?.lane === "listed" || lane?.lane === "sourced" || lane?.lane === "old";
 }
 
 function mapVenuePintLane(venue: Venue, signals: MapVenueListVenueSignals | null, zoneIndex: ZonePintIndex | null) {
@@ -190,7 +194,7 @@ export function mapVenueListPintFigure(
   const price = mapVenueListPintPrice(venue, venueSignals);
   const signal = venueSignals?.get(venue.id);
   const lane = mapVenuePintLane(venue, venueSignals, zoneIndex);
-  if (lane && (lane.lane === "listed" || lane.lane === "sourced" || lane.lane === "contributor" || lane.lane === "old")) return venuePriceLaneObservedGbp(lane);
+  if (isObservedPintLane(lane)) return venuePriceLaneObservedGbp(lane);
   if (!isPubVenueKind(venue.kind)) return price;
   if (price !== null || hasPintPriceCap(maxPrice)) return price;
   if (lane && lane.lane !== "estimate") return venuePriceLaneObservedGbp(lane);
@@ -279,7 +283,8 @@ export function buildMapVenueListModel(
           const item = venueById.get(row.id);
           if (!item) return row;
           // A pub's figure wears its band; an anchor is not a pint and wears none.
-          const pint = hasPintPriceSemantics(item) && mapVenueListPintPrice(item, venueSignals) !== null
+          const pint = hasPintPriceSemantics(item) &&
+            (mapVenueListPintPrice(item, venueSignals) !== null || isObservedPintLane(mapVenuePintLane(item, venueSignals, zoneIndex)))
             ? mapVenueListPintFigure(item, venueSignals, zoneIndex, maxPrice) : null;
           return {
             ...row,

@@ -59,7 +59,6 @@ const LIB_NON_COPY_ALLOWLIST: ReadonlySet<string> = new Set([
   "lib/areaDemandStore.ts",
   "lib/commentsStore.ts",
   "lib/emailProvider.ts",
-  "lib/feedFreshnessStore.ts",
   "lib/messagesStore.ts",
   "lib/notificationsStore.ts",
   "lib/operatorProposalsStore.ts",
@@ -211,7 +210,6 @@ describe("the em-dash law (docs/VOICE.md house law)", () => {
   it("scans a real spread of surfaces (the law is not looking at an empty tree)", () => {
     expect(files.length).toBeGreaterThan(400);
     // The wholesale lib sweep is really in the net, not just app/components.
-    expect(files).toContain(join(ROOT, "lib/weeklyDigest.ts"));
     expect(files).toContain(join(ROOT, "lib/apiError.ts"));
     // The wholesale app/ .ts sweep reaches route handlers, not just page.tsx.
     expect(files).toContain(join(ROOT, "app/api/pint-drops/route.ts"));

@@ -471,14 +471,13 @@ describe("Places answers a town the city list does not hold", () => {
     const [sheffield] = placesTownResults("Sheffield", TOWNS);
 
     expect(cityChooserResultBadge(defined(didsbury).kind)).toBe("City guide");
-    expect(cityChooserResultBadge(defined(sheffield).kind)).toBe("No prices yet");
+    expect(cityChooserResultBadge(defined(sheffield).kind)).toBeNull();
   });
 
   it("tells two places of one name apart by their postcode area", () => {
     // Both Alresfords sit outside every city we ship, so both come back
-    // uncovered, with the same name, the same badge and the same sentence. The
-    // row printed those three alone, so a reader choosing between them could
-    // open a map a county away from the town they meant.
+    // uncovered with the same name. A row printing the name alone lets a reader
+    // choosing between them open a map a county away from the town they meant.
     const results = placesTownResults("Alresford", TOWNS);
     expect(results).toHaveLength(2);
 

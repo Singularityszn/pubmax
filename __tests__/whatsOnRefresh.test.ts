@@ -73,6 +73,18 @@ function memoryStore(): WhatsOnListingStore & { kinds: string[] } {
 }
 
 describe("refreshOfficialWhatsOnListings", () => {
+  it("uses Ticketmaster and Luma by default", async () => {
+    vi.stubEnv("TICKETMASTER_API_KEY", "");
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 503 })));
+    try {
+      const result = await refreshOfficialWhatsOnListings({ now: NOW, store: memoryStore() });
+      expect(result.providers.map((provider) => provider.name)).toEqual(["ticketmaster", "luma"]);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("writes live event rows to the durable store", async () => {
     const store = memoryStore();
     let fetchContext: Parameters<NonNullable<OutLiveProvider["fetchTonight"]>>[0] | undefined;
@@ -395,26 +407,6 @@ describe("refreshOfficialWhatsOnListings", () => {
       "new-ticketmaster",
       "old-other",
     ]);
-  });
-
-  it("does not preserve fenced Skiddle rows", async () => {
-    const store = memoryStore();
-    await store.replaceKind("event", [eventRow("old-skiddle", "Skiddle")], GENERATED);
-    const providers: OutLiveProvider[] = [
-      {
-        name: "ticketmaster",
-        isConfigured: () => true,
-        fetchTonight: async () => [eventRow("new-ticketmaster")],
-      },
-      {
-        name: "skiddle",
-        isConfigured: () => false,
-        fetchTonight: async () => [],
-      },
-    ];
-    const result = await refreshOfficialWhatsOnListings({ now: NOW, store, providers });
-    expect(result.ok).toBe(true);
-    expect((await store.readAll()).rows.map((row) => row.id)).toEqual(["new-ticketmaster"]);
   });
 
   it("does not invent a refresh when no provider is configured", async () => {

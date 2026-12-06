@@ -9,11 +9,9 @@ export type EventSource = { label: string; url: string };
 export declare const EVENT_REFRESH_CITIES: readonly string[];
 
 export declare const TICKETMASTER_SOURCE: EventSource;
-export declare const SKIDDLE_SOURCE: EventSource;
 export declare const LUMA_SOURCE: EventSource;
 
 export declare const TICKETMASTER_SEGMENT_KIND: Record<string, "music" | "sport" | "event">;
-export declare const SKIDDLE_EVENTCODE_KIND: Record<string, "music" | "sport" | "event">;
 
 export type WhatsOnEventKind = "music" | "sport" | "event";
 
@@ -85,11 +83,6 @@ export declare function cityGeo(city?: string): {
 
 export declare const DATE_ONLY_TIME_EVIDENCE: string;
 
-/** False while Skiddle's official logo asset is absent. */
-export declare const SKIDDLE_BRAND_ASSET_PRESENT: boolean;
-/** True while a Skiddle row may not be fetched, written or served at all. */
-export declare function skiddleLaneFenced(): boolean;
-
 export declare function toIsoInstant(value: unknown): string | null;
 export declare function statedCalendarDate(value: unknown): string | null;
 
@@ -101,16 +94,6 @@ export declare function mapTicketmasterEvent(
 ): WhatsOnEventRow | null;
 
 export declare function normaliseTicketmasterEvents(
-  payload: unknown,
-  opts?: MapEventOpts,
-): NormalisedEvents;
-
-export declare function mapSkiddleEvent(
-  event: unknown,
-  opts?: MapEventOpts,
-): WhatsOnEventRow | null;
-
-export declare function normaliseSkiddleEvents(
   payload: unknown,
   opts?: MapEventOpts,
 ): NormalisedEvents;

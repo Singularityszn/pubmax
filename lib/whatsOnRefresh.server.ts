@@ -1,8 +1,8 @@
 import "server-only";
 
 // What's-On refresh for the Vercel cron. Ticketmaster (every map city,
-// lib/events/ticketmasterUk.server.ts), Skiddle (London) and Luma (the UK
-// places Luma lists, lib/events/luma.server.ts) are asked for the Out window
+// lib/events/ticketmasterUk.server.ts) and Luma (the UK places Luma lists,
+// lib/events/luma.server.ts) are asked for the Out window
 // (today through the later of tomorrow and this weekend). Expired rows are
 // dropped, and each row is stored under the city whose box holds it.
 //
@@ -19,7 +19,6 @@ import "server-only";
 import { londonWallParts, londonWallTimeToUtcMs } from "@/lib/londonWallTime";
 import type { CityId } from "@/lib/cities";
 import { createLumaRefreshProvider, LumaRefreshError } from "@/lib/events/luma.server";
-import { createSkiddleProvider } from "@/lib/events/skiddle";
 import { createTicketmasterUkRefreshProvider } from "@/lib/events/ticketmasterUk.server";
 import { outDayWindow, type OutLiveProvider } from "@/lib/out/loadOut";
 import { attachOutVenues, type OutVenueMatchIndex } from "@/lib/out/venueMatch";
@@ -32,7 +31,6 @@ import {
   type WhatsOnKind,
   type WhatsOnRow,
 } from "@/lib/whatsOn";
-import { isServableWhatsOnRow } from "@/lib/whatsOnListings";
 import {
   whatsOnListingStore,
   type WhatsOnListingStore,
@@ -226,7 +224,6 @@ function officialRefreshWindow(now: number): RefreshWindow {
 function defaultProviders(): WhatsOnRefreshProvider[] {
   return [
     createTicketmasterUkRefreshProvider(),
-    createSkiddleProvider(),
     createLumaRefreshProvider(),
   ];
 }
@@ -274,9 +271,8 @@ async function refreshProvider(
       if (city) cityOf.set(row, city);
     }
     const cityValid = dateValid.filter((row) => cityOf.has(row));
-    const kept = cityValid.filter(isServableWhatsOnRow);
     const cities: Record<string, number> = {};
-    for (const row of kept) {
+    for (const row of cityValid) {
       const city = cityOf.get(row) ?? "london";
       cities[city] = (cities[city] ?? 0) + 1;
     }
@@ -284,16 +280,16 @@ async function refreshProvider(
       report: {
         name: provider.name,
         configured: true,
-        rows: kept.length,
+        rows: cityValid.length,
         fetched: raw.length,
         dateValid: dateValid.length,
         cityValid: cityValid.length,
         cities,
         matchStatus: "not-run",
         matched: 0,
-        unmatched: kept.length,
+        unmatched: cityValid.length,
       },
-      rows: kept,
+      rows: cityValid,
       cityOf,
       privateIds,
     };
@@ -380,7 +376,7 @@ export async function refreshOfficialWhatsOnListings(
   );
   const grouped = new Map<WhatsOnKind, WhatsOnRow[]>();
   const add = (row: WhatsOnRow) => {
-    if (!isWhatsOnKind(row.kind) || !isServableWhatsOnRow(row)) return;
+    if (!isWhatsOnKind(row.kind)) return;
     const current = grouped.get(row.kind) ?? [];
     current.push(row);
     grouped.set(row.kind, current);
@@ -528,9 +524,7 @@ export async function refreshWhatsOnListings(
 
   for (const kind of ["quiz", "deal", "music", "sport"] as const) {
     try {
-      const rows = (await refreshers[kind]()).filter(
-        (row) => row.kind === kind && isServableWhatsOnRow(row),
-      );
+      const rows = (await refreshers[kind]()).filter((row) => row.kind === kind);
       const stored = PROVIDER_LISTED_KINDS.has(kind)
         ? await store.readAll({ kind, city: "all" })
         : { rows: [] as WhatsOnRow[] };
@@ -540,8 +534,7 @@ export async function refreshWhatsOnListings(
       const providerRows = stored.rows.filter(
         (row) =>
           row.kind === kind &&
-          providerKeys.has(providerKey(row.source.label)) &&
-          isServableWhatsOnRow(row),
+          providerKeys.has(providerKey(row.source.label)),
       );
       const outcome = await store.replaceKind(
         kind,

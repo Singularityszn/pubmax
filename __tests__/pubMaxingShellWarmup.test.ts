@@ -41,12 +41,12 @@ describe("PubMaxingShell first-paint warmup", () => {
   it("warms the active city after commit and follows a city change", () => {
     renderToStaticMarkup(createElement(PubMaxingShell, { cityId: "london" }));
     lifecycle.effects[0]?.();
-    expect(warmup.warmCityMapFirstPaint).toHaveBeenCalledWith("london");
+    expect(warmup.warmCityMapFirstPaint).toHaveBeenCalledWith("london", expect.any(Function));
 
     lifecycle.effects.length = 0;
     warmup.warmCityMapFirstPaint.mockClear();
     renderToStaticMarkup(createElement(PubMaxingShell, { cityId: "manchester" }));
     lifecycle.effects[0]?.();
-    expect(warmup.warmCityMapFirstPaint).toHaveBeenCalledWith("manchester");
+    expect(warmup.warmCityMapFirstPaint).toHaveBeenCalledWith("manchester", expect.any(Function));
   });
 });

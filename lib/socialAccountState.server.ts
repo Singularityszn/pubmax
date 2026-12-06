@@ -6,7 +6,13 @@ import {
   authReadCredentialFromHeader,
   verifyAuthReadCredential,
 } from "@/lib/authReadCredential.server";
-import { __seedMemoryOwnedProfile, memoryProfileStore, profileStore } from "@/lib/profileStore";
+import { isProfileAccountWithdrawn } from "@/lib/accountPublicAccess.server";
+import {
+  __seedMemoryOwnedProfile,
+  isProfileTombstoned,
+  memoryProfileStore,
+  profileStore,
+} from "@/lib/profileStore";
 import { seedE2eClaimProfile } from "@/lib/socialE2eProfileFixture";
 import type { SocialAccountState } from "@/lib/socialAccountState";
 
@@ -21,7 +27,9 @@ export async function readSocialAccountState(): Promise<SocialAccountState> {
       seedE2eClaimProfile(userId, store === memoryProfileStore, __seedMemoryOwnedProfile);
       profile = await store.getByUserId(userId);
     }
-    return profile?.handle ? "ready" : "needs_handle";
+    if (isProfileTombstoned(profile)) return "signed_out";
+    if (!profile?.handle) return "needs_handle";
+    return (await isProfileAccountWithdrawn(profile)) ? "suspended" : "ready";
   } catch {
     return "unavailable";
   }

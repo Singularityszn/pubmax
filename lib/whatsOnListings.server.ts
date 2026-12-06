@@ -4,7 +4,7 @@ import "server-only";
 // the committed public/data/whats_on files remain the fallback. Expired rows
 // are dropped here, matching filterNotPast on the serving spine.
 
-import { isServableWhatsOnRow, preferDurableWhatsOn } from "@/lib/whatsOnListings";
+import { preferDurableWhatsOn } from "@/lib/whatsOnListings";
 import {
   rowInLanes,
   whatsOnListingStore,
@@ -65,8 +65,8 @@ export async function loadServedWhatsOnListingsWithFreshness(
   const durable = snap.failed
     ? []
     : opts.kind
-      ? snap.rows.filter((row) => row.kind === opts.kind && isServableWhatsOnRow(row))
-      : snap.rows.filter(isServableWhatsOnRow);
+      ? snap.rows.filter((row) => row.kind === opts.kind)
+      : snap.rows;
   const lanes = opts.lanes;
   const bundled = opts.bundled.filter(
     (row) => (!opts.kind || row.kind === opts.kind) && (!lanes || rowInLanes(row, lanes)),

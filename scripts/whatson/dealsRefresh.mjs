@@ -307,7 +307,7 @@ function main() {
   const allPubs = Array.isArray(wetherspoons?.pubs) ? wetherspoons.pubs : [];
   const londonPubs = filterGreaterLondonWetherspoons(allPubs);
 
-  const venueIndex = loadCanonicalVenueIndex();
+  const venueIndex = loadCanonicalVenueIndex(ROOT);
   const rows = buildWetherspoonsDealRows({
     deals: WETHERSPOONS_DEALS,
     venues: londonPubs,

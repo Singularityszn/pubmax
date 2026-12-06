@@ -4,7 +4,6 @@ import { LUMA_SOURCE, TICKETMASTER_SOURCE } from "@/lib/whatson/eventNormalise.m
 import type { WhatsOnListingLane } from "@/lib/whatsOnListingStore";
 import { CITIES, parseCityId, type CityId } from "@/lib/cities";
 import type { EventsProvider } from "@/lib/events/provider";
-import { createSkiddleProvider } from "@/lib/events/skiddle";
 import { createTicketmasterProvider } from "@/lib/events/ticketmaster";
 import { log } from "@/lib/log";
 import { eventIsInCity, fillEventArea } from "@/lib/out/eventArea";
@@ -288,9 +287,7 @@ export async function buildOutResponse(
   const city = query.city as OutCity;
 
   const liveProviders =
-    city === "london"
-      ? (opts.liveProviders ?? [createTicketmasterProvider(), createSkiddleProvider()])
-      : [];
+    city === "london" ? (opts.liveProviders ?? [createTicketmasterProvider()]) : [];
   const loadVenueMatchIndex = opts.loadVenueMatchIndex ?? loadOutVenueMatchIndex;
 
   let status: OutStatus = "ready";

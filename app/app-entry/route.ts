@@ -1,16 +1,18 @@
 import { listEnabledCityIds } from "@/lib/cities";
+import { readThemeInitSource } from "@/lib/themeInit.server";
 
 const themeEntryCityIds = listEnabledCityIds().join(" ");
+const themeInitSource = readThemeInitSource();
 
 // This document bypasses the React layout and its speculative asset fetches.
 // The shared pre-paint script owns the decision and falls back to the root
-// when the bridge or storage is unavailable.
-// Change the script URL when launch policy changes, so cached bytes cannot
-// preserve the previous destination in an unchanged native binary.
-// The refresh comes first, and a scripted replace supersedes it without
-// cancelling this document's load: Capacitor iOS treats any failed main-frame
-// load, even a cancel, as offline. It fires only when the script never runs,
-// and then hands the launch to the root.
+// when the bridge or storage is unavailable. The script is inline, so the
+// launch decides before any further request, and the CDN serves this document
+// with no function in front (proxy.ts, CDN_CACHED_DOCUMENT_PATHS).
+// The refresh comes first, so the script's own replace supersedes it. It
+// fires only when the script never runs, and then hands the launch to the
+// root. The document is constant per deploy, so it has no revalidate: an
+// hourly re-render would put a function in front of an idle launch.
 export const dynamic = "force-static";
 
 export function GET(): Response {
@@ -22,7 +24,7 @@ export function GET(): Response {
 <meta name="color-scheme" content="dark">
 <title>PUBMAXX</title>
 <meta http-equiv="refresh" content="2;url=/">
-<script src="/theme-init.js?v=entry-explore-v1" data-entry-cities="${themeEntryCityIds}"></script>
+<script data-entry-cities="${themeEntryCityIds}">${themeInitSource}</script>
 </head><body></body></html>`, {
     headers: {
       "Content-Type": "text/html; charset=utf-8",

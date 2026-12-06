@@ -6,7 +6,7 @@ import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD } from "next/constants
 import { analyticsBuildEnv } from "./lib/analyticsAttribution.mjs";
 import { LEGACY_VENUE_ROUTES, LEGACY_VENUE_SECTION_PARAM } from "./lib/legacyVenueRoutes.mjs";
 import { resolveBuildStamp } from "./lib/buildInfo.mjs";
-import { writeBuildTsconfig } from "./scripts/lib/buildTsconfig.mjs";
+import { writeDistTsconfig } from "./scripts/lib/buildTsconfig.mjs";
 import { readWorkingTreeCommitSha, requireDataRevision } from "./lib/dataRevision.mjs";
 import {
   freshnessArtifactIncludeById,
@@ -551,7 +551,7 @@ const nextConfig = {
       cacheRule("/llms.txt", SHORT_EDGE_PUBLIC_ASSET_CACHE_CONTROL),
       // Declared AFTER the asset rules on purpose: a later matching rule wins,
       // so a worker can never inherit the year-long edge window above.
-      cacheRule("/:worker(sw\\.js|sw-plan-cache\\.js)", WORKER_CACHE_CONTROL),
+      cacheRule("/:worker(sw\\.js|sw-plan-cache\\.js|sw-shelf\\.js)", WORKER_CACHE_CONTROL),
       cacheRule("/offline.html", WORKER_CACHE_CONTROL),
     ];
   },
@@ -562,7 +562,7 @@ export default function configure(phase) {
   return {
     ...nextConfig,
     ...(readsBuildTsconfig
-      ? { typescript: { ...nextConfig.typescript, tsconfigPath: writeBuildTsconfig(projectRoot, distDir) } }
+      ? { typescript: { ...nextConfig.typescript, tsconfigPath: writeDistTsconfig(projectRoot, distDir, "tsconfig.build.json") } }
       : {}),
     ...(phase === PHASE_PRODUCTION_BUILD ? { outputFileTracingIncludes: buildTracingIncludes() } : {}),
   };

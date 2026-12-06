@@ -27,7 +27,7 @@ export const SHEET_SNAP_FRACTIONS = {
  * largest round share that the full sheet can still give on that phone (134px
  * of body), and every phone at default text already shows more at half.
  */
-export const SHEET_MIN_BODY_FRACTION = 0.2;
+const SHEET_MIN_BODY_FRACTION = 0.2;
 
 /**
  * The least room a half sheet keeps to read under the body's lead, as a

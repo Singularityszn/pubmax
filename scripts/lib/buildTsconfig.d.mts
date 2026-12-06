@@ -1,1 +1,1 @@
-export function writeBuildTsconfig(projectRoot: string, distDir: string): string;
+export function writeDistTsconfig(projectRoot: string, distDir: string, baseConfig: string): string;

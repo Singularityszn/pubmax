@@ -84,7 +84,7 @@
 }
 
 /* A 44px target that reaches past its line (app/today/today.css
-   `.todayProvenanceLink`, e2e/ui-ux-battle-test.spec.ts). */
+   `.todayProvenanceLink`). */
 .hostOnDate__line a {
   display: inline-flex;
   align-items: center;

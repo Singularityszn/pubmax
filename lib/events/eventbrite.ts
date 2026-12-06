@@ -13,7 +13,7 @@
 //     change if/when the owner creates events under this Eventbrite account.
 //
 // This is the same "provenance non-negotiable, honest partial" posture as the
-// Ticketmaster/Skiddle build-time providers: no scraping, no faked discovery.
+// Ticketmaster build-time provider: no scraping, no faked discovery.
 // Every row deep-links back to its own eventbrite.com event page.
 
 import {
