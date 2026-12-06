@@ -1,4 +1,5 @@
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
+import type { PlanStopListedPint } from "@/lib/planStopDrinkPrice";
 import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 import { haversineKm } from "@/lib/haversine";
 import { isVenueKind, type VenueKind } from "@/lib/venues";
@@ -6,12 +7,7 @@ import { rowsFromSlimPayload } from "@/lib/slimPayload";
 import { normalizeSearchText } from "@/lib/textSlug";
 import { toZoneId } from "@/lib/zones";
 
-type PlanVenueListedPint = {
-  pence: number;
-  sourceUrl: string | null;
-  sourceLabel: string | null;
-  observedAt: string | null;
-};
+type PlanVenueListedPint = PlanStopListedPint;
 
 export type PlanVenueOption = {
   id: string;
@@ -29,7 +25,7 @@ export type PlanVenueOption = {
 };
 
 /** A current listing arrives expanded (lib/slimPayload.ts): the fairPint tuple is its exact observation, with the publisher kept on the row. */
-function listedPintFromRow(row: Record<string, unknown>): PlanVenueListedPint | undefined {
+export function listedPintFromRow(row: Record<string, unknown>): PlanVenueListedPint | undefined {
   const fairPint = Array.isArray(row.fairPint) ? row.fairPint : null;
   const pence = fairPint?.[0];
   if (typeof pence !== "number" || !Number.isSafeInteger(pence) || pence <= 0) return undefined;
