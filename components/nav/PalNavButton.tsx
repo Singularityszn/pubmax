@@ -28,8 +28,9 @@ import { pubPalMascotSlugFor } from "@/lib/pubPalMascot";
 // device must pass the live ownership check in useOwnPal. Provider sign-out
 // can retain the cache, so its owner stamp alone cannot authorise a portrait.
 // A stranger, a signed-out device, another account, or a person who
-// hid their Pal from shortcuts sees a drawn bird, so the door costs a stranger
-// no image request on any page. A muted Pal is shown asleep, and a
+// hid their Pal from shortcuts sees a drawn bird on the icon and desktop doors
+// and the Circuit Robin on the pill. palNav.css inlines that robin, so the
+// door costs a stranger no image request on any page. A muted Pal is shown asleep, and a
 // Pal moment (lib/palMoments.ts) makes the face hop once.
 
 const PAL_NAV_HREF = "/pal";
@@ -79,8 +80,9 @@ function usePalForNav(): { pal: PubPal | null; cheering: boolean } {
   return { pal: palForNav(pal, accountId), cheering };
 }
 
-function PalNavFace({ pal, size }: { pal: PubPal | null; size: 32 }) {
+function PalNavFace({ pal, size, mascot = false }: { pal: PubPal | null; size: 32; mascot?: boolean }) {
   if (!pal) {
+    if (mascot) return <span className="palNavFace palNavFace--mascot" aria-hidden="true" />;
     return (
       <span className="palNavFace palNavFace--bird" aria-hidden="true">
         <Bird size={20} />
@@ -174,7 +176,7 @@ export function PalPillButton({ pathname }: { pathname: string }) {
       aria-label={palNavLabel(pal)}
       aria-current={active ? "page" : undefined}
     >
-      <PalNavFace pal={pal} size={32} />
+      <PalNavFace pal={pal} size={32} mascot />
       <span className="palPillDoorWord">Pal</span>
       <NavPendingIndicator />
     </Link>

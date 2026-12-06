@@ -1,6 +1,6 @@
+import { rowsFromSlimPayload } from "@/lib/slimPayload";
 import { readFileSync, statSync } from "node:fs";
 import path from "node:path";
-
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -586,7 +586,7 @@ describe("venues_slim.json", () => {
     const cold = await loadSlimVenuesFromPathResult(url, { expectedRevision: payload.revision });
     expect.soft(cold.status).toBe("ready");
     expect.soft(cold.rows.map((row) => row.id)).toEqual(payload.rows.map((row) => row.id));
-    for (const source of payload.rows) {
+    for (const source of rowsFromSlimPayload(payload) as SlimVenue[]) {
       const loaded = cold.rows.find((row) => row.id === source.id);
       expect.soft(loaded, source.id).toMatchObject({
         id: source.id,

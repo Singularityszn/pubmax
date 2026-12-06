@@ -20,6 +20,10 @@ const VENUE_PATH = /^\/([a-z-]+)\/venue\/[a-z0-9-]+--([nwr]\d+)$/;
 /** Each committed PubWatch price pack and the site regions it reads. */
 export const PUBWATCH_PACKS = {
   london: { regions: ["london"], file: "data/uk_prices/pubwatch.json" },
+  "south-scotland-wales": {
+    regions: ["scotland"],
+    file: "data/uk_prices/pubwatch_south_scotland_wales.json",
+  },
   "north-midlands": {
     regions: ["north-west", "north-east", "yorkshire", "west-midlands", "east-midlands"],
     file: "data/uk_prices/pubwatch_north_midlands.json",
@@ -78,17 +82,38 @@ function nameWords(slug: string): string[] {
 }
 
 /**
+ * The page turns an apostrophe and an accented letter alike into a hyphen, so `o-malley` is "O'Malley" and `c-pages`
+ * is "Cépages". Both readings are tried: as printed, and with each lone letter joined to the next word.
+ */
+function pageNameReadings(slug: string): string[][] {
+  const joined = slug.replace(/-s(?=-|$)/g, "s").replace(/(^|-)([b-z])-(?=[a-z])/g, "$1$2");
+  return [nameWords(slug), nameWords(joined)];
+}
+
+function namesAgree(pageWords: readonly string[], osmWords: readonly string[]): boolean {
+  const pageJoined = pageWords.join("");
+  const osmJoined = osmWords.join("");
+  if (pageJoined === osmJoined) return true;
+  const page = new Set(pageWords.filter((word) => !COMMON_NAME_WORDS.has(word)));
+  const osm = new Set(osmWords.filter((word) => !COMMON_NAME_WORDS.has(word)));
+  const shared = [...page].filter((word) => osm.has(word)).length;
+  return shared > 0 && (shared >= 2 || shared === page.size || shared === osm.size);
+}
+
+/**
  * Whether the pub a venue path names is the pub OSM names at that reference.
  * A renamed business keeps its OSM element, so a page under the old name
- * prices a pub that is gone. The names must share one distinctive word, or
- * be the same name.
+ * prices a pub that is gone. Distinctive words must agree sufficiently.
+ * The OSM name is also read as the page writes it, each accented letter a hyphen ("Òran Mór" as `ran-m-r`).
  */
 export function pubWatchPageNamesPub(pathname: string, osmName: string): boolean {
-  const pageWords = nameWords(pathname.split("/").pop()?.split("--")[1] ?? "");
-  const osmWords = nameWords(pubNameSlug(osmName));
-  if (pageWords.join("") === osmWords.join("")) return true;
-  const distinctive = new Set(osmWords.filter((word) => !COMMON_NAME_WORDS.has(word)));
-  return pageWords.some((word) => !COMMON_NAME_WORDS.has(word) && distinctive.has(word));
+  const osmReadings = [
+    nameWords(pubNameSlug(osmName.normalize("NFKD").replace(/\p{M}/gu, ""))),
+    nameWords(pubNameSlug(osmName.normalize("NFC").replace(/[^\x00-\x7f]/g, "-"))),
+  ];
+  return pageNameReadings(pathname.split("/").pop()?.split("--")[1] ?? "").some((pageWords) =>
+    osmReadings.some((osmWords) => namesAgree(pageWords, osmWords)),
+  );
 }
 
 function isElement(node: Html.ChildNode): node is Html.Element {

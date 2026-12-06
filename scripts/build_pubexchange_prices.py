@@ -107,12 +107,10 @@ def pins():
             kind, num = p["osmId"].split("/")
             vid = "venue-uk-" + kind[0] + num
             out.append([p["lat"], p["lng"], p["name"], vid, (p.get("postcode") or "").replace(" ", "").upper()])
-    for f in glob.glob("public/data/venues_slim.cell.*.json"):
-        for r in json.load(open(f))["rows"]:
-            if r.get("cheapestPrice") is not None and r.get("priceSource") != "The Pub Exchange":
-                priced.add(r["id"])
-                recorded[r["id"]] = min(recorded.get(r["id"], 99), r["cheapestPrice"])
     for r in json.load(open("public/data/venues_slim.json"))["rows"]:
+        if r.get("cheapestPrice") is not None and r.get("priceSource") != "The Pub Exchange":
+            priced.add(r["id"])
+            recorded[r["id"]] = min(recorded.get(r["id"], 99), r["cheapestPrice"])
         pc = re.search(r"\b([a-z]{1,2}\d[a-z\d]? ?\d[a-z]{2})\b", (r.get("filterHints") or {}).get("searchText", ""))
         out.append([r["lat"], r["lng"], r.get("sourceName") or r["name"], r["id"], pc.group(1).replace(" ", "").upper() if pc else ""])
     # A trading Wetherspoon is one in the chain's own directory, never an OSM tag.

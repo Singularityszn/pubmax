@@ -1,80 +1,34 @@
 #!/usr/bin/env node
-// Bundle every UK drink price we hold into ONE dataset, each row carrying the
-// pub it is about, the drink, the figure, where it came from, the day it was
-// observed, and the standing lib/priceTier.ts gives it.
-//
-//   npm run build:uk-price-bundle
-//   npm run build:uk-price-bundle -- --dry-run
-//
-// WHY A BUNDLE. Prices reach this tree down several lanes and each lane already
-// owns its own rules. What did not exist was one place to ask "what do we hold
-// about this pub, and how good is it", so a coverage question could only be
-// answered by counting four files by hand. The bundle answers it, and answers
-// it honestly: an estimate is in the file, labelled an estimate, because a
-// coverage report that omits the modelled figures is not a coverage report.
-//
-// THIS BUILDER INVENTS NOTHING. Every row is a row a lane already produced. It
-// carries that lane's own source URL and its own observation day through
-// unchanged, and asks lib/priceTier.ts what the row is worth rather than
-// deciding for itself.
-//
-// FOUR RULES.
-//
-// 1. THE NARROWER GOVERNANCE TABLE BINDS. A row whose source host is refused on
-//    permission by lib/harvest/sourcePolicy.ts is dropped and counted, whatever
-//    the allowlist says about it. REFUSED_ESTATE_HOSTS in
-//    lib/harvest/sourceRegistry.ts names the brand hosts that stay refused.
-//
-// 2. A DEMO FIXTURE IS NOT A PRICE. lib/drinks.ts already knows how to spot a
-//    seeded demo row, and one is never carried into a dataset that claims to say
-//    what a pint costs.
-//
-// 3. A HARVESTED LISTING BEATS AN ESTIMATE FOR THE SAME PUB AND DRINK, and the
-//    thing that says so is priceStandingFor, not this file. Both rows are
-//    written; the reader asks the decider which one speaks.
-//
-// 4. EVERY ROW OWES A DAY, AND EVERY PUBLISHED ROW OWES A URL.
-//    isValidUkPriceBundleRow refuses the rest and validate-data refuses the file
-//    over it.
-//
-// 5. A PAGE THAT NAMES ANOTHER BRANCH IS NOT THIS PUB'S PRICE. The crawl gave a
-//    pub every page on a host it counted one pub on (`pubsOnHost: 1`), so a
-//    chain's Barnsley page priced its Birmingham branch. A site-harvest row
-//    whose source URL names a branch the pub never states about itself
-//    (pageNamesAnotherBranch in lib/harvest/ukPriceCrawl.ts) is dropped and
-//    counted. The ledger keeps the row as the crawl wrote it.
-//
 // The estimate engine is imported here deliberately, and this script is named in
 // lib/priceAuthorityLint.mjs for it: the bundle PRESENTS an
 // estimate as an estimate, which is exactly the exception that list exists for.
-
 import { listedMapDrinkCoverageRows } from "@/lib/listedMapDrinkCoverage";
-
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-
 import {
   bundleDrinkFieldsFromPrintedName,
   listingBundleDrinkFields,
 } from "@/lib/bundleDrinkFields";
+import { comparablePint } from "@/lib/comparablePint.mjs";
 import { isDemoDrinkProvenance } from "@/lib/drinks";
 import { GUINNDEX_PUBLISHER, GUINNDEX_SOURCE_ID } from "@/lib/harvest/guinndex";
+import { PUBWATCH_PACKS, PUBWATCH_PUBLISHER, PUBWATCH_SOURCE_ID, pubWatchPageNamesPub, pubWatchVenueRef } from "@/lib/harvest/pubwatch";
 import { CHEAPEST_PINT_PUBLISHER } from "../lib/areaEstimateSamples.mjs";
 import { CHEAPEST_PINT_SOURCE_ID } from "@/lib/harvest/cheapestPint";
-import { PUBWATCH_PACKS, PUBWATCH_PUBLISHER, PUBWATCH_SOURCE_ID } from "@/lib/harvest/pubwatch";
 import {
   harvestSource,
   isHarvestableDrinkUpdateUrl,
 } from "@/lib/harvest/sourcePolicy";
 import { pageNamesAnotherBranch } from "@/lib/harvest/ukPriceCrawl";
 import { ESTIMATE_DRINK_CATEGORIES, estimateForPub } from "@/lib/priceEstimate";
-import { isStatedLivePintBundleRow } from "@/lib/priceRowEligibility.mjs";
 import { normalizeSiteHarvestLedgerRow } from "@/lib/siteHarvestLedgerCore";
 import { estimateBaselines } from "@/lib/priceEstimateBaselines";
 import { loadUkEstimateModel } from "./lib/loadUkEstimateModel.mjs";
 import { buildClock } from "./lib/buildClock.mjs";
+import { ownReadingDays, ownReadingKey, pinnedReadingKeys, pricesAPin } from "./lib/ownReadings.mjs";
+import { allowedListingUrl, listingPredatesOperator } from "./lib/listingEligibility.mjs";
 import { CITIES } from "./fetch_city_osm_pubs.mjs";
 import {
   bundleRowSupersedes,
@@ -90,8 +44,8 @@ import {
   namesLikelySamePub,
   normalizeVenueIdentityName,
 } from "./lib/venueCanonicalization.mjs";
-
 const ROOT = process.cwd();
+const OSM_DRINK_VENUES = path.join(ROOT, "data/osm/uk/uk_osm_venues_drink.json");
 const OSM_PUBS = path.join(ROOT, "data/osm/uk/uk_osm_pubs.json");
 const OSM_UNNAMED_PUBS = path.join(ROOT, "data/osm/uk/uk_osm_unnamed_pubs.json");
 const UK_BASE_MANIFEST = path.join(ROOT, "public/data/uk_base/manifest.json");
@@ -118,10 +72,9 @@ const PUBLISHED_HARVEST_ROWS = path.join(
  */
 const REGION_HARVEST_FILES = [path.join(ROOT, "data/uk_prices/london_scrape.jsonl")];
 const GUINNDEX_ROWS = path.join(ROOT, "data/uk_prices/guinndex.json");
-const GUINNDEX_LISTING = { sourceId: GUINNDEX_SOURCE_ID, publisher: GUINNDEX_PUBLISHER };
 /** Each third party's price pack and the registry row that permits it. */
 const LISTING_PACKS = [
-  { file: GUINNDEX_ROWS, listing: GUINNDEX_LISTING },
+  { file: GUINNDEX_ROWS, listing: { sourceId: GUINNDEX_SOURCE_ID, publisher: GUINNDEX_PUBLISHER } },
   ...Object.values(PUBWATCH_PACKS).map(({ file }) => ({
     file: path.join(ROOT, file),
     listing: { sourceId: PUBWATCH_SOURCE_ID, publisher: PUBWATCH_PUBLISHER },
@@ -133,27 +86,21 @@ const LISTING_PACKS = [
   },
 ];
 const OUT_DIR = path.join(ROOT, "public/data/uk_prices");
-
 const DRY_RUN = process.argv.includes("--dry-run");
-
 const isDirectRun =
   Boolean(process.argv[1]) && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
-
 const read = (file) => JSON.parse(readFileSync(file, "utf8"));
-
 const boroughCode = (name) =>
   name
     .toLowerCase()
     .replace(/&/g, " and ")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
-
 function ukBaseVenueId(osmId) {
   if (typeof osmId !== "string") return null;
   const match = /^(node|way|relation)\/(\d+)$/.exec(osmId.trim());
   return match ? `venue-uk-${match[1][0]}${match[2]}` : null;
 }
-
 /** Every pub the shipped base shards serve, read once. */
 export function basePubs() {
   if (!existsSync(UK_BASE_MANIFEST)) return [];
@@ -337,24 +284,25 @@ export async function collectRows(report, computedAt) {
   }
 
   // --- lane 3: third parties' price listings, each under its own exception --
-  const slimRows = existsSync(LONDON_SLIM) ? read(LONDON_SLIM).rows : [];
-  const baselineDays = ownReadingDays(held.values(), curatedBaselineDays(slimRows));
-  const leftDays = operatorLeftDays();
-  for (const { file, listing } of LISTING_PACKS) {
-    if (!existsSync(file)) continue;
+  const listingPacks = LISTING_PACKS.filter(({ file }) => existsSync(file)).map(({ file, listing }) => {
     const pack = read(file);
-    const listingRows = Array.isArray(pack.rows) ? pack.rows : [];
-    addListingSiteRows(listingRows, {
-      listing,
-      owners,
-      servedRefs: new Set(pubs.map((pub) => pub.ref)),
-      venueAliases: existsSync(VENUE_ALIASES) ? read(VENUE_ALIASES).aliases ?? {} : {},
-      baselineDays,
-      leftDays,
-      push,
-      report,
-    });
-    notes.push(`listing-site: ${listingRows.length} ${listing.publisher} row(s) considered`);
+    return { listing, rows: Array.isArray(pack.rows) ? pack.rows : [] };
+  });
+  const now = Date.parse(computedAt);
+  const curated = curatedBaseline(now);
+  addListingSiteRows(listingPacks, {
+    owners,
+    servedRefs: new Set(pubs.map((pub) => pub.ref)),
+    venueAliases: existsSync(VENUE_ALIASES) ? read(VENUE_ALIASES).aliases ?? {} : {},
+    baselineDays: ownReadingDays(held.values(), curated.days),
+    pinnedKeys: pinnedReadingKeys(held.values(), curated.pinned),
+    leftDays: operatorLeftDays(),
+    pubIdentities: osmPubIdentities(read(OSM_DRINK_VENUES).venues ?? []),
+    push,
+    report,
+  });
+  for (const { listing, rows } of listingPacks) {
+    notes.push(`listing-site: ${rows.length} ${listing.publisher} row(s) considered`);
   }
 
   // --- lane 4: the modelled figures, labelled as modelled ------------------
@@ -498,32 +446,10 @@ export function addSiteHarvestRows(
   }
 }
 
-/** The key a venue's own reading of one drink category is filed under. */
-export function ownReadingKey(venueId, category) {
-  return `${venueId}|${category}`;
-}
-
 /**
- * The newest day each venue's own prices of each drink category were read:
- * the curated pint on record, or any listed row the pub's own site or a
- * reviewed publish gave. A beer row counts only when it states a live pint, so a
- * food line or a bottle filed as beer never hides a listed pint. Keyed by `ownReadingKey`.
- */
-export function ownReadingDays(heldRows, curatedDays) {
-  const days = new Map(curatedDays);
-  for (const row of heldRows) {
-    if (row.standing !== "listed" || (row.lane !== "site-harvest" && row.lane !== "drink-price-update")) continue;
-    if (row.category === "beer" && !isStatedLivePintBundleRow(row)) continue;
-    const day = typeof row.observedAt === "string" ? row.observedAt.slice(0, 10) : "";
-    const key = ownReadingKey(row.venueId, row.category);
-    if (day && !(days.get(key) >= day)) days.set(key, day);
-  }
-  return days;
-}
-
-/**
- * The last day each curated venue traded under an operator that has since left
- * it, read off the dataset's `price_superseded` markers (lib/priceRowEligibility).
+ * The day each curated venue's own pint price on record was read, and the
+ * venues whose curated pint could still price a map pin at `now`. A listing
+ * price the London index took from an earlier bundle is not the venue's own.
  */
 function operatorLeftDays() {
   if (!existsSync(VENUE_DETAILS)) {
@@ -541,22 +467,28 @@ function operatorLeftDays() {
   return days;
 }
 
-const LISTING_PUBLISHERS = new Set(LISTING_PACKS.map(({ listing }) => listing.publisher));
-
-/** The day each curated venue's own pint on record was read. A listing-given slim pint is not the pub's reading, so a second build reads the same baseline. */
-export function curatedBaselineDays(slimRows) {
+function curatedBaseline(now, slimRows) {
+  const rows = slimRows ?? (existsSync(LONDON_SLIM) ? read(LONDON_SLIM).rows : []);
+  const listingPublishers = new Set(LISTING_PACKS.map(({ listing }) => listing.publisher));
   const days = new Map();
-  for (const row of Array.isArray(slimRows) ? slimRows : []) {
-    if (LISTING_PUBLISHERS.has(row?.priceSource)) continue;
-    if (typeof row?.id === "string" && typeof row.priceObservedAt === "string") {
-      days.set(ownReadingKey(row.id, "beer"), row.priceObservedAt.slice(0, 10));
+  const pinned = new Set();
+  for (const row of Array.isArray(rows) ? rows : []) {
+    if (typeof row?.id === "string" && typeof row.priceObservedAt === "string" && !listingPublishers.has(row.priceSource)) {
+      const key = ownReadingKey(row.id, "beer");
+      days.set(key, row.priceObservedAt.slice(0, 10));
+      if (comparablePint(row, now) !== null) pinned.add(key);
     }
   }
-  return days;
+  return { days, pinned };
 }
 
+export const curatedBaselineDays = (rows) => curatedBaseline(Date.now(), rows).days;
+
+const UNSOURCED_READ_DATED = new Set(["crowdsourced", null]);
+
 /**
- * Lane three: a third party's price listing, such as the Guinndex UK.
+ * Lane three: third parties' price listings, such as the Guinndex UK, given as
+ * `{ listing, rows }` per pack.
  *
  * THE REGISTRY STILL BINDS. A row reaches the bundle only while the listing's
  * registry row allows reading and its page sits on that row's own host. A row
@@ -565,68 +497,106 @@ export function curatedBaselineDays(slimRows) {
  * prices of the same drink category were last read (`ownReadingDays`) is
  * dropped, so a listing snapshot never stands beside a fresher menu from the
  * pub itself. A newer wine read never drops an older pint.
- * A PRICE FROM A PAST OPERATOR IS HISTORY. A row read on or before the day the
- * pub's operator left it (`operatorLeftDays`) is dropped.
+ * A READ DAY ONLY FILLS A GAP. A row dated by our read of the page
+ * (`dateBasis: "read"`) waits until every pack is in, and prices the pub only
+ * when no price on record (`pinnedKeys`) or dated pack row could already price
+ * its map pin: a live pint. A bottle or an unserved line never blocks it.
+ * A read-dated row whose
+ * `priceSource` is crowdsourced or names none has no dated evidence on the
+ * page at all, so it is dropped (`droppedReadDatedUnsourced`).
  */
+function pubWatchRowRefusal(pathname, baseRef, pubIdentities) {
+  if (!baseRef || !Object.keys(PUBWATCH_PACKS).some((pack) => pubWatchVenueRef(pathname, pack) === baseRef)) return "droppedOtherBranch";
+  const osmId = baseRef.replace(/^([nwr])(\d+)$/, (_, type, id) => `${{ n: "node", w: "way", r: "relation" }[type]}/${id}`);
+  const name = pubIdentities.get(osmId)?.name;
+  if (typeof name !== "string" || !name.trim()) return "droppedUnnamed";
+  return pubWatchPageNamesPub(pathname, name) ? null : "droppedOtherBranch";
+}
+
 export function addListingSiteRows(
-  listingRows,
-  { listing = GUINNDEX_LISTING, owners, servedRefs, venueAliases = {}, baselineDays = new Map(), leftDays = new Map(), push, report },
+  packs,
+  { listing, owners, servedRefs, venueAliases = {}, baselineDays = new Map(), pinnedKeys = new Set(), pubIdentities = new Map(), leftDays = new Map(), push, report },
 ) {
-  const source = harvestSource(listing.sourceId);
-  const host = source ? new URL(source.url).host : null;
-  for (const row of listingRows) {
-    let url = null;
-    try {
-      url = new URL(row?.sourceUrl);
-    } catch {
-      url = null;
+  if (listing) packs = [{ listing, rows: packs }];
+  const priced = new Set(pinnedKeys);
+  const readDated = [];
+  for (const { listing, rows } of packs) {
+    const source = harvestSource(listing.sourceId);
+    const host = source ? new URL(source.url).host : null;
+    for (const row of rows) {
+      const url = allowedListingUrl(row, source, host, isHarvestableDrinkUpdateUrl);
+      if (!url) {
+        report.droppedRefusedHost += 1;
+        continue;
+      }
+      const baseRef =
+        typeof row.venueId === "string" && row.venueId.startsWith("venue-uk-") ? row.venueId.slice("venue-uk-".length) : null;
+      if (baseRef && servedRefs.size > 0 && !servedRefs.has(baseRef) && !owners.has(baseRef)) {
+        report.droppedUnresolvedVenue += 1;
+        continue;
+      }
+      if (listing.sourceId === PUBWATCH_SOURCE_ID) {
+        const refusal = pubWatchRowRefusal(url.pathname, baseRef, pubIdentities);
+        if (refusal) {
+          report[refusal] = (report[refusal] ?? 0) + 1;
+          continue;
+        }
+      }
+      const ownedId = (baseRef && owners.get(baseRef)) || row.venueId;
+      const venueId = venueAliases[ownedId] ?? ownedId;
+      if (typeof venueId !== "string" || venueId.length === 0) {
+        report.droppedUnresolvedVenue += 1;
+        continue;
+      }
+      if (listingPredatesOperator(row, url, leftDays.get(venueId))) {
+        report.droppedBeforeOperatorChange = (report.droppedBeforeOperatorChange ?? 0) + 1;
+        continue;
+      }
+      const category = normalizeSiteHarvestLedgerRow({ category: typeof row.category === "string" ? row.category : "beer", drinkLabel: row.drinkLabel }).category;
+      const bundleRow = {
+        venueId,
+        name: typeof row.venueName === "string" ? row.venueName : null,
+        category,
+        priceGbp: row.priceGbp,
+        lane: "listing-site",
+        standing: "listed",
+        sourceUrl: url.href,
+        publisher: listing.publisher,
+        observedAt: row.observedAt,
+        basis: null,
+        sampleSize: null,
+        ...(typeof row.servingSize === "string" ? { servingSize: row.servingSize } : {}),
+        ...listingBundleDrinkFields(row, category),
+      };
+      if (row.dateBasis === "read") {
+        readDated.push({ bundleRow, priceSource: row.priceSource });
+        continue;
+      }
+      const key = ownReadingKey(venueId, category);
+      const baselineDay = baselineDays.get(key);
+      if (baselineDay && typeof row.observedAt === "string" && baselineDay > row.observedAt.slice(0, 10)) {
+        report.droppedOlderThanOnRecord += 1;
+        continue;
+      }
+      push(bundleRow);
+      if (pricesAPin(bundleRow)) priced.add(key);
     }
-    if (!source?.access.allowed || !url || url.host !== host || !isHarvestableDrinkUpdateUrl(url.href)) {
-      report.droppedRefusedHost += 1;
+  }
+  fillUnpricedGaps(readDated, priced, push, report);
+}
+
+/** Push each named-source read-dated row whose pub and drink category no price on record could pin. */
+function fillUnpricedGaps(readDated, priced, push, report) {
+  for (const { bundleRow, priceSource } of readDated) {
+    if (UNSOURCED_READ_DATED.has(priceSource ?? null)) {
+      report.droppedReadDatedUnsourced = (report.droppedReadDatedUnsourced ?? 0) + 1;
       continue;
     }
-    // Wetherspoon left the Savoy on 8 November 2026. Its older listing is a past operator's price.
-    // https://www.swindonadvertiser.co.uk/news/26688113.swindon-wetherspoons-pub-confirms-exact-date-closure/
-    if (url.href === "https://guinndex.co.uk/pub/the-savoy-jd-wetherspoon-swindon" &&
-        typeof row.observedAt === "string" && row.observedAt.slice(0, 10) <= "2026-11-08") continue;
-    const baseRef =
-      typeof row.venueId === "string" && row.venueId.startsWith("venue-uk-") ? row.venueId.slice("venue-uk-".length) : null;
-    if (baseRef && servedRefs.size > 0 && !servedRefs.has(baseRef) && !owners.has(baseRef)) {
-      report.droppedUnresolvedVenue += 1;
+    if (priced.has(ownReadingKey(bundleRow.venueId, bundleRow.category))) {
+      report.droppedReadDatedOnPriced = (report.droppedReadDatedOnPriced ?? 0) + 1;
       continue;
     }
-    const ownedId = (baseRef && owners.get(baseRef)) || row.venueId;
-    const venueId = venueAliases[ownedId] ?? ownedId;
-    if (typeof venueId !== "string" || venueId.length === 0) {
-      report.droppedUnresolvedVenue += 1;
-      continue;
-    }
-    const leftOn = leftDays.get(venueId);
-    if (leftOn && typeof row.observedAt === "string" && row.observedAt.slice(0, 10) <= leftOn) {
-      report.droppedBeforeOperatorChange += 1;
-      continue;
-    }
-    const category = normalizeSiteHarvestLedgerRow({ category: typeof row.category === "string" ? row.category : "beer", drinkLabel: row.drinkLabel }).category;
-    const baselineDay = baselineDays.get(ownReadingKey(venueId, category));
-    if (baselineDay && typeof row.observedAt === "string" && baselineDay > row.observedAt.slice(0, 10)) {
-      report.droppedOlderThanOnRecord += 1;
-      continue;
-    }
-    push({
-      venueId,
-      name: typeof row.venueName === "string" ? row.venueName : null,
-      category,
-      priceGbp: row.priceGbp,
-      lane: "listing-site",
-      standing: "listed",
-      sourceUrl: url.href,
-      publisher: listing.publisher,
-      observedAt: row.observedAt,
-      basis: null,
-      sampleSize: null,
-      ...(typeof row.servingSize === "string" ? { servingSize: row.servingSize } : {}),
-      ...listingBundleDrinkFields(row, category),
-    });
+    push(bundleRow);
   }
 }
 
@@ -731,12 +701,15 @@ async function main() {
   const report = {
     droppedRefusedHost: 0,
     droppedOtherBranch: 0,
+    droppedUnnamed: 0,
     droppedDemoFixture: 0,
     droppedUnresolvedVenue: 0,
     droppedInvalidRow: 0,
     droppedCategoryContradiction: 0,
     droppedOlderThanOnRecord: 0,
     droppedBeforeOperatorChange: 0,
+    droppedReadDatedOnPriced: 0,
+    droppedReadDatedUnsourced: 0,
     pubsWithNoBasis: 0,
   };
   const generatedAt = buildClock().toISOString();
@@ -762,7 +735,7 @@ async function main() {
     },
     notes: [
       ...notes,
-      `dropped: ${report.droppedRefusedHost} on a host refused on permission, ${report.droppedOtherBranch} read off another branch's page, ${report.droppedDemoFixture} demo fixture(s), ${report.droppedUnresolvedVenue} with no resolvable venue, ${report.droppedInvalidRow} failing the row shape, ${report.droppedCategoryContradiction} evidenced category contradiction(s), ${report.droppedOlderThanOnRecord} listing(s) older than the price on record, ${report.droppedBeforeOperatorChange} listing(s) from before an operator change`,
+      `dropped: ${report.droppedRefusedHost} on a host refused on permission, ${report.droppedOtherBranch} read off another branch's page, ${report.droppedUnnamed} PubWatch row(s) held without an OSM name, ${report.droppedDemoFixture} demo fixture(s), ${report.droppedUnresolvedVenue} with no resolvable venue, ${report.droppedInvalidRow} failing the row shape, ${report.droppedCategoryContradiction} evidenced category contradiction(s), ${report.droppedOlderThanOnRecord} listing(s) older than the price on record, ${report.droppedBeforeOperatorChange} listing(s) from before an operator change, ${report.droppedReadDatedOnPriced} read-dated listing(s) on a pub already priced, ${report.droppedReadDatedUnsourced} read-dated listing(s) with a crowdsourced or unnamed price source`,
     ],
   };
 

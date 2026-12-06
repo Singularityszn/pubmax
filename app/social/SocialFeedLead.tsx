@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Plus } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactElement } from "react";
 
 import HandleAvatar from "@/components/profile/HandleAvatar";
 import { authedActionFetch } from "@/lib/authedFetch";
@@ -58,11 +58,12 @@ function useTonightWithMates(): TonightPlan[] {
   return plans;
 }
 
-/** The head of the Feed: rank a pub, then your mates' plans for tonight when there are any. */
-export default function SocialFeedLead() {
+/** The head of the Feed: rank a pub, the compose door beside it, then your mates' plans for tonight when there are any. */
+export default function SocialFeedLead({ compose }: { compose: ReactElement }) {
   const plans = useTonightWithMates();
   return (
     <div className="socialFeedLead">
+      <div className="socialFeedLeadRow">
       <button type="button" className="socialRankCard" onClick={askToRankAPub}>
         <span className="socialRankCardDisc" aria-hidden="true">
           <Plus size={ICON_SIZE.large} />
@@ -72,6 +73,8 @@ export default function SocialFeedLead() {
           <small>Pick which you liked more, and your list sorts itself.</small>
         </span>
       </button>
+      {compose}
+      </div>
       {plans.length ? (
         <section className="socialTonight" aria-labelledby="social-tonight-title">
           <h2 id="social-tonight-title">Tonight with your mates</h2>

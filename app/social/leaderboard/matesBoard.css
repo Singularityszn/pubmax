@@ -1,7 +1,7 @@
 /* The mates' board (app/social/leaderboard). Launch tokens only
    (docs/DESIGN_SYSTEM.md "Launch tokens"). Rows come from the RowList
-   primitive. The one coral is the Screen's Log a price; a figure is neutral
-   ink set in the data face. The reader's own row says "(You)" in its title. */
+   primitive. The one coral is the Screen's Log a price. Each row is a place, a
+   face, a name and a plain total. The reader's own row reads "You" on a tint. */
 
 .matesBoardShell {
   margin: 0 auto;
@@ -48,26 +48,56 @@
   color: var(--color-text-muted);
 }
 
-.matesBoardPlace,
-.matesBoardFigure {
-  font-family: var(--font-data);
-  font-variant-numeric: tabular-nums;
-  color: var(--color-text);
+.matesBoardRow .rowListLead {
+  gap: var(--space-3);
 }
 
 .matesBoardPlace {
   display: inline-block;
   min-inline-size: 2ch;
-  text-align: end;
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  text-align: center;
+}
+
+.matesBoardAvatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-panel);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  object-fit: cover;
+}
+
+.matesBoardRow--you {
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--surface-tint-brass);
+}
+
+.matesBoardRow--you + .rowListItem {
+  border-top-color: transparent;
+}
+
+.matesBoardRow--you .matesBoardAvatar {
+  background: var(--color-text);
+  color: var(--color-surface);
 }
 
 .matesBoardPoints {
+  color: var(--color-text);
   font-family: var(--font-body);
-  font-size: var(--text-sm);
-  color: var(--color-text-soft);
-  white-space: nowrap;
-}
-
-.matesBoardFigure {
+  font-size: var(--text-md);
+  font-variant-numeric: tabular-nums;
   font-weight: 700;
+  white-space: nowrap;
 }

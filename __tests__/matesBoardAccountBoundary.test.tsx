@@ -36,7 +36,7 @@ function json(body: unknown, status = 200): Response {
 }
 
 function board(handle: string) {
-  return { status: "ready", capped: false, rows: [{ handle, self: true, total: 120, level: 2 }] };
+  return { status: "ready", capped: false, rows: [{ handle, self: false, total: 120, level: 2 }] };
 }
 
 function deferredResponse() {

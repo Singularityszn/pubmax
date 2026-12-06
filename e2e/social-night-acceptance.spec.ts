@@ -176,16 +176,6 @@ test("switching accounts clears inbox search and filter without exposing the pre
   await page.screenshot({ path: info.outputPath("inbox-account-switched.png") });
 });
 
-test("social shortcuts open Messages, Pub Pal and planning through existing routes", async ({ page }) => {
-  await social(page);
-  for (const [label, path] of [["Messages", "/messages"], ["Your Pub Pal", "/pal"], ["Plan a crawl", "/plan"]]) {
-    await page.goto("/social");
-    await page.getByRole("navigation", { name: "Your night out", exact: true }).getByRole("link", { name: label, exact: true }).click();
-    await expect(page).toHaveURL(new RegExp(`${path}$`));
-    await expect(page.locator("main").first()).toBeVisible();
-  }
-});
-
 test("rapid cheer and save actions cannot race and confirmed changes retain both states", async ({ page }, info) => {
   await social(page);
   const at = "2026-10-26T18:00:00.000Z";

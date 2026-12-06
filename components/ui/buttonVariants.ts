@@ -8,16 +8,15 @@ export const buttonVariants = cva("uiButton", {
       ghost: "uiButton--ghost",
       danger: "uiButton--danger",
     },
-    // The full pill is the prototype's shape for an action (issue #3913).
-    shape: {
-      default: "",
-      pill: "uiButton--pill",
-    },
     size: {
       default: "",
       large: "uiButton--large",
       icon: "uiButton--icon",
     },
+    shape: {
+      default: "",
+      pill: "uiButton--pill",
+    },
   },
-  defaultVariants: { variant: "primary", shape: "default", size: "default" },
+  defaultVariants: { variant: "primary", size: "default", shape: "default" },
 });

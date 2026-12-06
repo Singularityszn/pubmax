@@ -41,7 +41,7 @@ import { buildTodayPintsIndex, type TodayPintsIndex } from "./todayPints";
 // The Tube card starts with central London, then refreshes for the viewer's
 // remembered area.
 
-// Tonight needs an account with a handle, so the document is private and unindexed.
+// Vibes needs an account with a handle, so the document is private and unindexed.
 export const metadata: Metadata = {
   title: "Today in London",
   description:

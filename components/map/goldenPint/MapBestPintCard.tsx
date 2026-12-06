@@ -1,13 +1,14 @@
 "use client";
 
 import { useMemo } from "react";
-import { ChevronRight, Star } from "lucide-react";
+import { Star } from "lucide-react";
 import type * as maplibregl from "maplibre-gl";
 
 import { drinkLaneNoun } from "@/lib/drinkLanes";
 import type { DrinkCategory } from "@/lib/drinks";
 import { mapBestPint, type GoldenPintSignals } from "@/lib/goldenPint";
 import type { MapLensPrice } from "@/lib/mapExperienceLens";
+import { priceBand, priceBandAreaForVenue, priceBandClass } from "@/lib/priceBand";
 import { useLondonDay } from "@/lib/useLondonDay";
 import { formatPrice, type Venue } from "@/lib/venues";
 import type { ZonePintIndex } from "@/lib/zones";
@@ -50,7 +51,9 @@ export default function MapBestPintCard({
   if (!best) return null;
   const noun = drink === "beer" ? "pint" : drinkLaneNoun(drink);
   const price = formatPrice(best.priceGbp);
-  const lead = best.golden ? `Today's Golden Pint · cheapest ${noun} priced today` : `Cheapest ${noun} on the map`;
+  // The figure wears its pint band (lib/priceBand.ts). Another drink has none.
+  const band = drink === "beer" ? priceBandClass(priceBand(best.priceGbp, priceBandAreaForVenue(best.venueId))) : "";
+  const lead = best.golden ? `Golden Pint · cheapest ${noun} priced today` : `Cheapest ${noun} on the map`;
   return (
     <>
       {map ? <GoldenPintRing map={map} venueId={goldenVenueId} /> : null}
@@ -59,19 +62,17 @@ export default function MapBestPintCard({
         <button
           type="button"
           className="explorePinOpen mapBestPintOpen"
-          aria-label={`${lead}: ${best.name}, ${price}. Show it on the map`}
+          aria-label={`${best.golden ? "Today's " : ""}${lead}: ${best.name}, ${price}. Show it on the map`}
           onClick={() => onOpen(best.venueId)}
         >
           <small className="mapBestPintLead">
             {best.golden ? <Star size={13} aria-hidden="true" /> : null}
             {lead}
           </small>
-          <span>
-            <strong>{best.name}</strong>
-            {best.area ? <small>{best.area}</small> : null}
+          <span className="mapBestPintWhere">
+            {best.name}{best.area ? ` · ${best.area}` : ""}
           </span>
-          <span className="explorePinPrice">{price}</span>
-          <ChevronRight size={16} aria-hidden="true" />
+          <span className={`explorePinPrice ${band}`}>{price}</span>
         </button>
       </div>
     </>

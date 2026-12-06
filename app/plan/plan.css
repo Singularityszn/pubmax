@@ -1875,12 +1875,28 @@ html[data-theme="dark"] .planCrew__join button { color: #090d0b; }
     border-top: 1px solid var(--line);
     background: var(--paper);
   }
+  /* The dock's own strip fades to clear above the pill's middle, so the page
+     under a parked bar showed through that band as half a row. The bar owns
+     the paper down to the foot of the screen, under the dock. */
+  .planComposer__lock::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
+    height: var(--chrome-bottom-edge);
+    background: var(--paper);
+    pointer-events: none;
+  }
   /* Keep the focused control clear of the lock bar. Large text always
      needs this space, even before focus enters the form. */
   .planComposer:has(:focus-visible:not([tabindex="-1"])):not(:has(.planComposer__lock :focus)) .planComposer__lock,
   html[data-text-scale="large"] .planComposer__lock {
     position: static;
     border-top: 0;
+  }
+  .planComposer:has(:focus-visible:not([tabindex="-1"])):not(:has(.planComposer__lock :focus)) .planComposer__lock::after,
+  html[data-text-scale="large"] .planComposer__lock::after {
+    content: none;
   }
 }
 

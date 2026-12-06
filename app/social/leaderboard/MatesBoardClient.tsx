@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import SiteNav from "@/components/nav/SiteNav";
+import HandleAvatar from "@/components/profile/HandleAvatar";
 import { Button } from "@/components/ui/button";
 import EmptyState from "@/components/ui/empty-state";
 import { RowList, RowListItem } from "@/components/ui/row-list";
@@ -50,12 +51,19 @@ function Board({ board }: { board: MatesBoardAnswer }) {
           <RowListItem
             key={row.handle}
             href={profilePath(row.handle)}
-            lead={<span className="matesBoardPlace">{row.place}</span>}
-            title={row.self ? `@${row.handle} (${MATES_BOARD_COPY.you})` : `@${row.handle}`}
+            className={row.self ? "matesBoardRow matesBoardRow--you" : "matesBoardRow"}
+            lead={
+              <>
+                <span className="matesBoardPlace">{row.place}</span>
+                <HandleAvatar handle={row.handle} size={36} className="matesBoardAvatar" />
+              </>
+            }
+            title={row.self ? MATES_BOARD_COPY.you : `@${row.handle}`}
             meta={`Level ${row.level}`}
             trailing={
               <span className="matesBoardPoints">
-                <span className="matesBoardFigure">{nf(row.total)}</span> {row.total === 1 ? "point" : "points"}
+                {nf(row.total)}
+                <span className="sr-only"> {row.total === 1 ? "point" : "points"}</span>
               </span>
             }
           />
