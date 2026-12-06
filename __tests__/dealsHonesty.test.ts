@@ -6,7 +6,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import DealsTonightLane from "@/components/discovery/DealsTonightLane";
-import TonightOnTonightSummary from "@/app/tonight/TonightOnTonightSummary";
 import {
   DEAL_ENDING_SOON_MS,
   dealEndsCaption,
@@ -343,57 +342,6 @@ describe("DealsTonightLane", () => {
     expect(order).toEqual(["Near soon deal", "Near late deal", "Far deal"]);
   });
 });
-
-describe("Tonight rail ending-soon row", () => {
-  function primaryDeal(overrides: Partial<WhatsOnRow> & { id: string }): WhatsOnRow {
-    return deal({
-      source: { label: "Independent pub listing", url: "https://example.com/listing" },
-      ...overrides,
-    });
-  }
-
-  function summary(rows: WhatsOnRow[]) {
-    return renderToStaticMarkup(
-      createElement(TonightOnTonightSummary, {
-        facets: laneKindFacets(rows),
-        rows,
-        totalCount: rows.length,
-        now: NOW,
-      }),
-    );
-  }
-
-  it("appears, with a real count, only when deals really are about to close", () => {
-    const html = summary([
-      primaryDeal({ id: "soon-a", endsAt: new Date(NOW + 45 * 60 * 1000).toISOString() }),
-      primaryDeal({ id: "soon-b", endsAt: new Date(NOW + 100 * 60 * 1000).toISOString() }),
-      primaryDeal({ id: "later", endsAt: new Date(NOW + 6 * HOUR).toISOString() }),
-    ]);
-    expect(html).toContain("Deals ending soon");
-    expect(html).toMatch(/Deals ending soon[\s\S]{0,60}>\s*2</);
-    expect(html).toContain('href="#tonight-list"');
-    // The count is the rows, never a saved-money figure.
-    expect(html).toContain("3 deals");
-  });
-
-  it("stays away when nothing closes inside the window", () => {
-    expect(summary([primaryDeal({ id: "later", endsAt: new Date(NOW + 6 * HOUR).toISOString() })])).not.toContain(
-      "Deals ending soon",
-    );
-  });
-
-  it("stays away when the only deal has already closed", () => {
-    const rows = [primaryDeal({ id: "closed", endsAt: new Date(NOW - 60_000).toISOString() })];
-    expect(summary(rows)).not.toContain("Deals ending soon");
-  });
-
-  it("stays away on a night with no deals at all", () => {
-    const quiz: WhatsOnRow = { ...primaryDeal({ id: "quiz" }), kind: "quiz", title: "Quiz night" };
-    expect(summary([quiz])).not.toContain("Deals ending soon");
-  });
-});
-
-// ── Honesty fences ──────────────────────────────────────────────────────────
 
 describe("deal surfaces claim only what a row can prove", () => {
   // A saving claim on a deal surface is refused by ESLint

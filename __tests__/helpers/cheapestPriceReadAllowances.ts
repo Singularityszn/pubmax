@@ -69,9 +69,6 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
   "lib/out/venueMatch.server.ts": [
     {"owner": "loadPricedPubs", "count": 2, "reason": "Carries each pub's slim pin figure, with its source and day, to the pint-before pairing, which picks the nearest pub and never ranks by price."},
   ],
-  "lib/hypedPubs.ts": [
-    {"owner": "hypedPubPriceIndex", "count": 1, "reason": "Keeps ordinary display prices for editorial picks."},
-  ],
   "lib/landingPubCard.ts": [
     {"owner": "buildLandingPubCard", "count": 4, "reason": "Filters through comparableVenuePint before choosing the landing price."},
     {"owner": "buildLandingAnchorRail", "count": 3, "reason": "Filters through comparableVenuePint before the rail price order."},
@@ -306,9 +303,6 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
   "components/pubs/PubsGallery.tsx": [
     {"owner": "PubsGallery", "count": 5, "reason": "Preserves user-selected general gallery browsing, and joins each card to its own price evidence only when the amounts match."},
   ],
-  "components/tonight/useTonightAnswerReads.ts": [
-    {"owner": "useTonightNearbyVenues", "count": 1, "reason": "Carries serving and evidence into the Tonight ranker."},
-  ],
   "components/wild/PalHop.tsx": [
     {"owner": "beerFor", "count": 2, "reason": "Names the beer for an already chosen hop without price ranking."},
   ],
@@ -323,9 +317,6 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
   ],
   "app/today/page.tsx": [
     {"owner": "pricedVenuePriceById", "count": 2, "reason": "Keeps ordinary display prices separate from qualified quiet-pick prices."},
-  ],
-  "app/tonight/page.tsx": [
-    {"owner": "TonightPage", "count": 3, "reason": "Keeps ordinary display and nearby evidence separate from qualified quiet-pick prices."},
   ],
   "scripts/build_map_search_index.ts": [
     {"owner": "main", "count": 1, "reason": "Carries pub price availability and observation day into search ranking, which checks expiry at query time."},

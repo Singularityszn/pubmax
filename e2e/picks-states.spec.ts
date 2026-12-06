@@ -138,7 +138,7 @@ test.describe("Tonight picks states", () => {
     await expect(
       page.locator(QUIET_NIGHT_SENTENCE).filter({ hasText: "No confirmed events listed tonight." }),
     ).toBeVisible();
-    await expect(page.getByTestId("tonight-hyped-row").first()).toBeVisible();
+    await expect(page.getByTestId("tonight-cheap-pints")).toBeVisible();
     await expect(
       page.locator(QUIET_NIGHT_SENTENCE).filter({ hasText: QUIET_NIGHT_FRAGMENT }),
     ).toHaveCount(0);

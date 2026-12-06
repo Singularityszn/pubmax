@@ -32,7 +32,6 @@ vi.mock("@/components/out/useOutListings", () => ({
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/app/tonight/TonightConditionsStrip", () => ({ default: () => null }));
 vi.mock("@/app/tonight/TonightGetHomeStrip", () => ({ default: () => null }));
-vi.mock("@/app/tonight/TonightShareButton", () => ({ default: () => null }));
 vi.mock("@/components/desktop/AreaNewsRail", () => ({ default: () => null }));
 vi.mock("@/components/discovery/DealsTonightLane", () => ({ default: () => null }));
 vi.mock("@/components/discovery/MusicTonightLane", () => ({ default: () => null }));
@@ -136,7 +135,7 @@ describe("the Tonight page renders no bare ticket price", () => {
     tonightRows.length = 0;
     tonightRows.push(...rows);
     return renderToStaticMarkup(
-      createElement(TonightClient, { quietPint: null }),
+      createElement(TonightClient),
     );
   }
 

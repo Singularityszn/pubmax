@@ -170,13 +170,8 @@ test.describe("mobile bottom-tab navigation", () => {
       }
       await dock.getByRole("link", { name: "Tonight" }).click();
       await expect(page).toHaveURL(/\/tonight$/);
-      const entry = page.getByRole("link", { name: width === 440 ? "Continue planning" : "Plan a crawl", exact: true });
+      const entry = page.getByRole("link", { name: width === 440 ? /^Continue planning/ : /^Plan your pub crawl/ });
       await expect(entry).toBeInViewport();
-      const events = page.getByRole("link", { name: "See events", exact: true });
-      await expect(events).toBeInViewport();
-      await events.click();
-      await expect(page).toHaveURL(/\/tonight#tonight-events$/);
-      await expect(page.locator("#tonight-events")).toBeFocused();
       await entry.click();
       await expect(page).toHaveURL(/\/plan$/);
       await expect(dock.locator('[aria-current="page"]')).toHaveText("Tonight");
