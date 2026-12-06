@@ -78,6 +78,7 @@ import {
 } from "./lib/ukBaseVenueIdAliases.mjs";
 import { mergeOsmTwins } from "./lib/ukBaseOsmTwins.mjs";
 import { cityVenueIdForPub } from "../lib/cityVenueId.mjs";
+import { priceRowReadDay } from "../lib/priceReadDay.mjs";
 import { CITIES } from "./fetch_city_osm_pubs.mjs";
 import { indexUkBeerEstimates } from "./lib/ukEstimateProjection.mjs";
 import { birminghamMemberClubOsmIds } from "./lib/birminghamMemberClubs.mjs";
@@ -492,7 +493,8 @@ async function main() {
           (venueId) => listedRows.get(venueId) ?? [],
         );
         const pint = currentBaseListedPint(prices);
-        return pint ? [[ref, [Math.round(pint.priceGbp * 100), pint.observedAt]]] : [];
+        // A plain London day, as the London index ships, keeps the layer inside its budget.
+        return pint ? [[ref, [Math.round(pint.priceGbp * 100), priceRowReadDay({ scraped_at_values: pint.observedAt })]]] : [];
       }));
       const body = JSON.stringify({
         version: UK_BASE_SHARD_VERSION,
