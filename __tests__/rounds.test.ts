@@ -357,6 +357,23 @@ describe("the group tab", () => {
     ]);
   });
 
+  it("keeps a deleted member's share of rounds before they left and gives them none after", () => {
+    const gone = "x0123456789abcdef0123";
+    const group = [
+      { handle: "ken", joinedAt: first },
+      { handle: gone, joinedAt: first, departedAt: "2026-01-01T18:30:00Z" },
+      { handle: "ale", joinedAt: first },
+    ];
+    const before = { id: "test-1", payerHandle: gone, totalPence: 1200, recordedAt: first };
+    const after = { id: "test-2", payerHandle: "ken", totalPence: 3000, recordedAt: later };
+    expect(splitRoundTab(group, [before])?.people.map(({ sharePence }) => sharePence)).toEqual([400, 400, 400]);
+    expect(splitRoundTab(group, [before, after])?.people).toEqual([
+      { handle: "ale", paidPence: 0, sharePence: 1900, roundsBought: 0 },
+      { handle: "ken", paidPence: 3000, sharePence: 1900, roundsBought: 1 },
+      { handle: gone, paidPence: 1200, sharePence: 400, roundsBought: 1 },
+    ]);
+  });
+
   it("withholds a split when the recorded buyer cannot be matched to the group at the time", () => {
     expect(splitRoundTab(members, [{ ...firstRound, payerHandle: "fake_missing" }])).toBeNull();
     expect(splitRoundTab(members, [{ ...firstRound, payerHandle: "fake_wren" }])).toBeNull();

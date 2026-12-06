@@ -484,7 +484,7 @@ function RoundBoard({
           ) : null}
         </div>
         <p className="roundStatus" role="status">
-          {closed ? "This Round has been called. It's closed." : `${members.length} out · still going`}
+          {closed ? "This Round has been called. It's closed." : `${members.filter((member) => !member.departedAt).length} out · still going`}
         </p>
         {crewLine ? (
           <p className="roundCrewHere" role="status">

@@ -177,6 +177,7 @@ function memberFromRow(row: Record<string, unknown>): RoundMemberDTO {
   return {
     handle: String(row.handle ?? ""),
     joinedAt: String(row.joined_at ?? new Date(0).toISOString()),
+    departedAt: row.departed_at != null ? String(row.departed_at) : null,
   };
 }
 
@@ -269,7 +270,7 @@ const supabaseRoundsStore: RoundsStore = {
       const round = roundFromRow(roundRow as Record<string, unknown>);
 
       const [members, { data: stopRows }, spends] = await Promise.all([
-        admin().from(MEMBERS).select("handle, joined_at", { count: "exact" }).eq("round_id", round.id).order("joined_at", { ascending: true }),
+        admin().from(MEMBERS).select("handle, joined_at, departed_at", { count: "exact" }).eq("round_id", round.id).order("joined_at", { ascending: true }),
         admin().from(STOPS).select("id, venue_id, venue_name, added_by_handle, drop_ref, created_at").eq("round_id", round.id).order("created_at", { ascending: true }),
         admin()
           .from(SPENDS)

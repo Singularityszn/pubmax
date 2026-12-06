@@ -104,6 +104,7 @@ import {
 } from "@/lib/softKeyboard";
 
 import { useMessageComposer } from "@/components/messages/useMessageComposer";
+import { isDeletedUserHandle } from "@/lib/deletedUser";
 import { messagePhotos, pendingMessageLabel } from "@/lib/messageComposer";
 
 import "@/app/messages/messages.css";
@@ -1051,6 +1052,13 @@ export default function MessageThread({
   }
 
   function renderComposer(): React.JSX.Element {
+    if (!isGroup && isDeletedUserHandle(otherHandle)) {
+      return (
+        <div className="composerDock">
+          <p className="threadEmptyLine composerClosedNote">This account was deleted.</p>
+        </div>
+      );
+    }
     return (
       <div className="composerDock">
         <MessagePhotoRecoveryNotice activeConversationId={conversationId} />

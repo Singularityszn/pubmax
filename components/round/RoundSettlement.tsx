@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { formatPence } from "@/lib/formatGbp";
 import { paymentProfileLink, roundTransfers } from "@/lib/roundSettlement";
 import { shareNightObject } from "@/lib/shareSheet";
+import { isDeletedUserHandle } from "@/lib/deletedUser";
 import { personLabel } from "@/lib/handleDisplay";
 
 type Transfers = ReturnType<typeof roundTransfers>;
@@ -17,7 +18,8 @@ export default function RoundSettlement({ transfers, viewer, signedIn, code }: {
   signedIn: boolean;
   code: string;
 }) {
-  const incoming = transfers.filter(transfer => transfer.to === viewer);
+  // A deleted user can never pay, so nobody is asked to request money from one.
+  const incoming = transfers.filter(transfer => transfer.to === viewer && !isDeletedUserHandle(transfer.from));
   return (
     <section className="roundSettlement" aria-labelledby="settle-up-heading">
       <h3 id="settle-up-heading">Settle up</h3>

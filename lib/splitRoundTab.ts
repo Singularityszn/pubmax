@@ -3,11 +3,12 @@ import type { RoundMemberDTO, RoundSpendDTO } from "@/lib/rounds";
 type BuyingTurn = Pick<RoundSpendDTO, "id" | "payerHandle" | "recordedAt" | "totalPence">;
 
 export function splitRoundTab(members: readonly RoundMemberDTO[], spends: readonly BuyingTurn[]) {
-  const roster = members.map(({ handle, joinedAt }) => ({
+  const roster = members.map(({ handle, joinedAt, departedAt }) => ({
     time: Date.parse(joinedAt),
+    left: departedAt ? Date.parse(departedAt) : Number.POSITIVE_INFINITY,
     person: { handle, paidPence: 0, sharePence: 0, roundsBought: 0 },
   }));
-  if (roster.some(member => !Number.isFinite(member.time))) return null;
+  if (roster.some(member => !Number.isFinite(member.time) || Number.isNaN(member.left))) return null;
   roster.sort((a, b) => a.time - b.time || a.person.handle.localeCompare(b.person.handle, "en"));
 
   const turns = spends.map(spend => ({ spend, time: Date.parse(spend.recordedAt) }));
@@ -16,7 +17,7 @@ export function splitRoundTab(members: readonly RoundMemberDTO[], spends: readon
   let totalPence = 0;
   let nextPenny = 0;
   for (const { spend, time } of turns) {
-    const present = roster.filter(member => member.time <= time);
+    const present = roster.filter(member => member.time <= time && time < member.left);
     const buyer = present.find(({ person }) => person.handle === spend.payerHandle);
     if (!buyer || !Number.isSafeInteger(spend.totalPence) || spend.totalPence <= 0) return null;
 

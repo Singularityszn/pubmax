@@ -98,6 +98,8 @@ export type RoundStopDTO = {
 export type RoundMemberDTO = {
   handle: string;
   joinedAt: string;
+  /** When the member's account was deleted. A spend logged after it gives them no share. */
+  departedAt?: string | null;
 };
 
 /**
