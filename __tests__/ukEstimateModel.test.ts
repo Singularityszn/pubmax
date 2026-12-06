@@ -15,7 +15,7 @@ describe("UK estimate model", () => {
     const report = {
       droppedRefusedHost: 0, droppedOtherBranch: 0, droppedDemoFixture: 0,
       droppedUnresolvedVenue: 0, droppedInvalidRow: 0, droppedCategoryContradiction: 0,
-      droppedOlderThanOnRecord: 0, pubsWithNoBasis: 0,
+      droppedOlderThanOnRecord: 0, droppedReadDatedOnPriced: 0, droppedReadDatedUnsourced: 0, pubsWithNoBasis: 0,
     };
     const { rows } = await collectRows(report, "2026-11-21T03:36:22.131Z");
     const estimates = indexUkBeerEstimates(rows);

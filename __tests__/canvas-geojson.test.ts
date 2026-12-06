@@ -88,7 +88,7 @@ describe("pin city price bands", () => {
   it.each([
     { id: "venue-1ibgcpd", bucket: 0 },
     { id: "venue-mcr-boundary", bucket: 1 },
-    { id: "venue-uk-n123", bucket: 1 },
+    { id: "venue-uk-n123", bucket: 0 },
   ])("uses the published city boundary for $id across pin lanes", ({ id, bucket }) => {
     const venue = makeVenue({ id, kind: "pub", cheapestPrice: 5.50 });
     const signals = new Map<string, VenueSignal>();
