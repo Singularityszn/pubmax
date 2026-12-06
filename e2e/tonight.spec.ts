@@ -21,7 +21,7 @@ async function expectNoEventsWithPubSuggestions(page: Page) {
   await expect(page.getByText(/having a quiet one tonight/i)).toHaveCount(0);
 }
 
-// Vibes needs a claimed account. A test tagged @signed-out stays a stranger.
+// Tonight needs a claimed account. A test tagged @signed-out stays a stranger.
 test.beforeEach(async ({ page }, testInfo) => {
   await page.addInitScript(() => {
     window.localStorage.setItem("pubmax-tour-v1-done", "1");
@@ -275,8 +275,8 @@ test("a failed listings request can be retried", async ({ page }) => {
 
 // First-run chrome leads with the loop (find, plan, go), never with Moment. A
 // stranger on the phone home screen meets this dock first. Explore opens
-// without sign-in. Vibes and Social ask a stranger to sign in and claim a handle.
-test("the first-run dock leads with the loop and only Vibes and Social ask a stranger to sign in", { tag: "@signed-out" }, async ({
+// without sign-in. Tonight and Social ask a stranger to sign in and claim a handle.
+test("the first-run dock leads with the loop and only Tonight and Social ask a stranger to sign in", { tag: "@signed-out" }, async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -284,7 +284,7 @@ test("the first-run dock leads with the loop and only Vibes and Social ask a str
 
   const dock = page.getByRole("navigation", { name: "Primary" });
   const tabs = dock.getByRole("link");
-  await expect(tabs).toHaveText(["Explore", "Vibes", "Social"]);
+  await expect(tabs).toHaveText(["Explore", "Tonight", "Social"]);
   await expect(dock.locator('a[href^="/moment"]')).toHaveCount(0);
   await expect(dock.locator('a[href="/pal"]')).toHaveCount(0);
 
@@ -299,14 +299,14 @@ test("the first-run dock leads with the loop and only Vibes and Social ask a str
   await expect(page.getByText(/sign in to use/i), `${explore} is not gated`).toHaveCount(0);
 
   await page.goto(vibes!, { waitUntil: "domcontentloaded" });
-  await expect(page.getByRole("heading", { name: "Sign in to use Vibes", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sign in to use Tonight", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Sign in", exact: true }))
     .toHaveAttribute("href", "/login?mode=signin&from=%2Ftonight");
   await expect(page.locator("#main").getByRole("link", { name: "Explore", exact: true })).toHaveAttribute("href", "/map");
   await expect(page.getByTestId("tonight-screen")).toHaveCount(0);
 });
 
-test("a claimed account opens Vibes", async ({ page }) => {
+test("a claimed account opens Tonight", async ({ page }) => {
   await page.goto("/tonight");
   await expect(page.getByTestId("tonight-screen")).toBeVisible();
   await expect(page.getByText(/sign in to use/i)).toHaveCount(0);
@@ -320,9 +320,9 @@ test("mobile keeps Tonight as a root tab that opens /tonight", async ({ page }) 
   await page.goto("/discover");
 
   const primaryNav = page.getByRole("navigation", { name: "Primary" });
-  await expect(primaryNav.getByRole("link", { name: "Vibes", exact: true })).toBeVisible();
-  await expect(primaryNav.getByRole("link", { name: "Vibes", exact: true })).toHaveAttribute("href", "/tonight");
-  await primaryNav.getByRole("link", { name: "Vibes", exact: true }).click();
+  await expect(primaryNav.getByRole("link", { name: "Tonight", exact: true })).toBeVisible();
+  await expect(primaryNav.getByRole("link", { name: "Tonight", exact: true })).toHaveAttribute("href", "/tonight");
+  await primaryNav.getByRole("link", { name: "Tonight", exact: true }).click();
   await expect(page).toHaveURL(/\/tonight$/);
   await expect(page.getByTestId("tonight-screen")).toBeVisible();
 });

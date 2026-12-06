@@ -88,7 +88,7 @@ export const PHONE_NAV_ITEMS: readonly PrimaryNavDoor[] = PRIMARY_NAV_ITEMS
   .filter((item) => !item.desktopOnly && item.key !== "you" && item.key !== "plan")
   .map((item) => {
     if (item.key === "map") return { ...item, href: "/map#explore", match: ["/nearby", "/near", ...item.match] };
-    if (item.key === "now") return { ...item, label: "Vibes", match: [...item.match, ...PLAN_NAV_MATCH] };
+    if (item.key === "now") return { ...item, match: [...item.match, ...PLAN_NAV_MATCH] };
     return item;
   });
 

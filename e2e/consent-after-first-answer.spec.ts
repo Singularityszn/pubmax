@@ -70,7 +70,7 @@ async function prepareUnanswered(
   return beacons;
 }
 
-// Vibes needs a claimed account. Call this before prepareUnanswered, so the
+// Tonight needs a claimed account. Call this before prepareUnanswered, so the
 // reader still arrives with an empty tab. The auth doubles clear the analytics
 // answer on every document, so the answer this reader gives is held across it.
 async function signInKeepingConsent(page: Page) {

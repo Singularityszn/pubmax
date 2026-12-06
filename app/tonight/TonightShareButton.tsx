@@ -5,7 +5,7 @@ import { ReadyButton } from "@/components/ui/ready-button";
 import { offlineOrMessage } from "@/lib/apiErrorMessage";
 
 // "Share tonight" affordance (Wave D · D1). Shares an invite to the /tonight
-// URL via the native share sheet, falling back to clipboard. Vibes needs an
+// URL via the native share sheet, falling back to clipboard. Tonight needs an
 // account, so a friend who opens it signs in first and the invite says so. Fires the D0 `poster_shared`
 // signal on a real share/copy. Failures stay visible, and a successful copy shows a brief
 // "Link copied" acknowledgement on the clipboard path.
