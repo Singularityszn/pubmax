@@ -1,5 +1,0 @@
-<<<<<<<< HEAD:public/data/uk_base/packs/5431b27e6f198480/58.75_-3.25.json
-{"version":1,"cell":"58.75_-3.25","estimateComputedAt":"2026-12-06T10:11:44.000Z","estimateBases":["nearest_region"],"estimates":[[400,0,15,"EH"],null],"pubs":[["w205005003","Royal Hotel","Longhope",58.79947,-3.2078,""],["n9084777523","The Noust","",58.93468,-3.14407,"","bar"]]}
-========
-{"version":1,"cell":"58.75_-3.25","estimateComputedAt":"2026-12-06T07:05:47.000Z","estimateBases":["nearest_region"],"estimates":[[400,0,15,"EH"],null],"pubs":[["w205005003","Royal Hotel","Longhope",58.79947,-3.2078,""],["n9084777523","The Noust","",58.93468,-3.14407,"","bar"]]}
->>>>>>>> origin/fm/pubmax-cheapestpint-prices:public/data/uk_base/packs/0f87c4e7810c270e/58.75_-3.25.json

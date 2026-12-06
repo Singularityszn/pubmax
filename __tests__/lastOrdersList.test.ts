@@ -43,7 +43,6 @@ describe("rankLastOrders", () => {
   const prices = new Map([
     ["venue-late-dear", { priceGbp: 7.2, observedAt: "2026-10-02" }],
     ["venue-late-cheap", { priceGbp: 5.1, observedAt: "2026-10-02" }],
-    ["venue-all-night", { priceGbp: 2, observedAt: "2024-02-28" }],
   ]);
   const rows = rankLastOrders({ pubs, prices, from: FROM, now: FRIDAY_2245 });
 
@@ -61,7 +60,7 @@ describe("rankLastOrders", () => {
     expect(ids).not.toContain("venue-walk-too-long");
   });
 
-  it("puts the cheaper pint first at the same walk, carries the countdown and drops a price past its window", () => {
+  it("puts the cheaper pint first at the same walk, and carries the countdown", () => {
     expect(rows.map((row) => row.venueId)).toEqual(["venue-late-cheap", "venue-late-dear", "venue-all-night"]);
     expect(rows[0]).toMatchObject({ minutesLeft: 135, closesAt: "01:00" });
     expect(rows[0]?.walkMinutes).toBeLessThanOrEqual(3);

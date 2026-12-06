@@ -1,5 +1,0 @@
-<<<<<<<< HEAD:public/data/uk_base/packs/5431b27e6f198480/55.00_-2.75.json
-{"version":1,"cell":"55.00_-2.75","estimateComputedAt":"2026-12-06T10:11:44.000Z","estimateBases":["postcode_area"],"estimates":[null,[383,0,6,"NE"]],"pubs":[["n9581399317","The Forest Bar & Kitchen","",55.18345,-2.53424,"","bar"],["w130770391","The Kielder Tavern","Hexham, NE48 1ER",55.23389,-2.58182,""]]}
-========
-{"version":1,"cell":"55.00_-2.75","estimateComputedAt":"2026-12-06T07:05:47.000Z","estimateBases":["postcode_area"],"estimates":[null,[383,0,6,"NE"]],"pubs":[["n9581399317","The Forest Bar & Kitchen","",55.18345,-2.53424,"","bar"],["w130770391","The Kielder Tavern","Hexham, NE48 1ER",55.23389,-2.58182,""]]}
->>>>>>>> origin/fm/pubmax-cheapestpint-prices:public/data/uk_base/packs/0f87c4e7810c270e/55.00_-2.75.json

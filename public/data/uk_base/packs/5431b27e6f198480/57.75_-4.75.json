@@ -1,5 +1,0 @@
-<<<<<<<< HEAD:public/data/uk_base/packs/5431b27e6f198480/57.75_-4.75.json
-{"version":1,"cell":"57.75_-4.75","estimateComputedAt":"2026-12-06T10:11:44.000Z","estimateBases":["nearest_region"],"estimates":[[455,0,7,"G"],[455,0,7,"G"]],"pubs":[["n2331194864","Oykel Bridge Hotel","",57.96801,-4.73242,""],["n4975443421","Achness Hotel / Pub","1, Invercassley, IV27 4BD",57.98513,-4.58374,""]]}
-========
-{"version":1,"cell":"57.75_-4.75","estimateComputedAt":"2026-12-06T07:05:47.000Z","estimateBases":["nearest_region"],"estimates":[[455,0,7,"G"],[455,0,7,"G"]],"pubs":[["n2331194864","Oykel Bridge Hotel","",57.96801,-4.73242,""],["n4975443421","Achness Hotel / Pub","1, Invercassley, IV27 4BD",57.98513,-4.58374,""]]}
->>>>>>>> origin/fm/pubmax-cheapestpint-prices:public/data/uk_base/packs/0f87c4e7810c270e/57.75_-4.75.json

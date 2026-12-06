@@ -1,17 +1,17 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-06T10:11:44.000Z",
-  "sourceDateEpoch": 1796551904,
+  "generatedAt": "2026-12-06T12:14:09.000Z",
+  "sourceDateEpoch": 1796559249,
   "rowsPath": "/data/uk_prices/rows.json",
   "counts": {
-    "rows": 65037,
+    "rows": 65036,
     "venues": 38899,
     "byStanding": {
-      "listed": 26501,
+      "listed": 26500,
       "estimate": 38536
     },
     "byLane": {
-      "listing-site": 6049,
+      "listing-site": 6048,
       "estimate": 38536,
       "site-harvest": 19286,
       "drink-price-update": 1166

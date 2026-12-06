@@ -1,5 +1,0 @@
-<<<<<<<< HEAD:public/data/uk_base/packs/5431b27e6f198480/54.75_-7.75.json
-{"version":1,"cell":"54.75_-7.75","estimateComputedAt":"2026-12-06T10:11:44.000Z","estimateBases":["nearest_region"],"estimates":[[500,0,9,"BT"],[500,0,9,"BT"]],"pubs":[["w674598369","The Prospect Bar","",54.786,-7.50372,""],["w675062404","Smugglers Inn","",54.79232,-7.54329,""]]}
-========
-{"version":1,"cell":"54.75_-7.75","estimateComputedAt":"2026-12-06T07:05:47.000Z","estimateBases":["nearest_region"],"estimates":[[500,0,9,"BT"],[500,0,9,"BT"]],"pubs":[["w674598369","The Prospect Bar","",54.786,-7.50372,""],["w675062404","Smugglers Inn","",54.79232,-7.54329,""]]}
->>>>>>>> origin/fm/pubmax-cheapestpint-prices:public/data/uk_base/packs/0f87c4e7810c270e/54.75_-7.75.json

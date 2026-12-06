@@ -1,5 +1,0 @@
-<<<<<<<< HEAD:public/data/uk_base/packs/5431b27e6f198480/50.00_-3.75.json
-{"version":1,"cell":"50.00_-3.75","estimateComputedAt":"2026-12-06T10:11:44.000Z","estimateBases":["nearest_region"],"estimates":[[605,0,4,"CF"],[605,0,4,"CF"]],"pubs":[["w167404857","The Pig's Nose","",50.21517,-3.70987,""],["w186400877","Millbrook Inn","TQ7 2RW",50.24854,-3.7196,""]]}
-========
-{"version":1,"cell":"50.00_-3.75","estimateComputedAt":"2026-12-06T07:05:47.000Z","estimateBases":["nearest_region"],"estimates":[[605,0,4,"CF"],[605,0,4,"CF"]],"pubs":[["w167404857","The Pig's Nose","",50.21517,-3.70987,""],["w186400877","Millbrook Inn","TQ7 2RW",50.24854,-3.7196,""]]}
->>>>>>>> origin/fm/pubmax-cheapestpint-prices:public/data/uk_base/packs/0f87c4e7810c270e/50.00_-3.75.json

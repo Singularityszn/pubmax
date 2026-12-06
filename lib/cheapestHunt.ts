@@ -97,7 +97,6 @@ import { answerEvidenceFor } from "@/lib/landingHero";
 import { formatSelectionHint } from "@/lib/mapSelectionHistory";
 import { namedLegacyPintPriceSource } from "@/lib/legacyPriceEvidence.mjs";
 import { listedPriceCohort } from "@/lib/pricedPubCount";
-import { listedPriceExpired } from "@/lib/priceTier";
 import {
   authoritativeBundleRows,
   BUNDLE_DEFAULT_CATEGORY,
@@ -126,9 +125,9 @@ export const HUNT_CITY_EMPTY_LINE = "No prices yet.";
 export const HUNT_CITY_EMPTY_ACTION = "Log the first one.";
 
 /**
- * What a city says when it holds published pint prices but none of them may
- * stand as the city's cheapest (`citiesWithUnnamedPints`). It is not "No
- * prices yet", because that would be untrue of the city.
+ * What a city says when it holds published pint prices but none of them names
+ * its pint, so none may stand as the city's cheapest (`huntRowNamesItsDrink`).
+ * It is not "No prices yet", because that would be untrue of the city.
  */
 export const HUNT_CITY_UNNAMED_LINE = "Prices listed.";
 export const HUNT_CITY_UNNAMED_ACTION = "Log yours.";
@@ -193,7 +192,7 @@ type HuntCityRow = {
   pint: HuntPint | null;
   /**
    * True when the city has no winner but DOES hold a published pint price that
-   * cannot win (`citiesWithUnnamedPints`), so its row may not say it has no
+   * names no pint (`citiesWithUnnamedPints`), so its row may not say it has no
    * prices.
    */
   unnamedPricesHeld: boolean;
@@ -449,22 +448,21 @@ function bundleFigures(rows: readonly UkPriceBundleRow[]): BundleFigure[] {
 export function bundleHuntPints(
   byVenue: ReadonlyMap<string, readonly UkPriceBundleRow[]>,
   placeOf: HuntPlaceResolver,
-  now: number = Date.now(),
 ): HuntPint[] {
-  return bundlePubPints(byVenue, placeOf, true, now);
+  return bundlePubPints(byVenue, placeOf, true);
 }
 
 /**
  * The map cities where the bundle holds a published, dated pint price that
- * cannot win: one that does NOT clear the headline bar, or a listing past its
- * window. Such a city is not empty, so its row may not say "No prices yet".
+ * does NOT clear the headline bar. Such a city is not empty, so its row may
+ * not say "No prices yet": it says that none of its prices names its pint.
  */
 export function citiesWithUnnamedPints(
   byVenue: ReadonlyMap<string, readonly UkPriceBundleRow[]>,
   placeOf: HuntPlaceResolver,
 ): Set<CityId> {
   const cities = new Set<CityId>();
-  for (const pint of bundlePubPints(byVenue, placeOf, false, null)) {
+  for (const pint of bundlePubPints(byVenue, placeOf, false)) {
     if (pint.cityId) cities.add(pint.cityId);
   }
   return cities;
@@ -474,15 +472,10 @@ function bundlePubPints(
   byVenue: ReadonlyMap<string, readonly UkPriceBundleRow[]>,
   placeOf: HuntPlaceResolver,
   namedOnly: boolean,
-  now: number | null,
 ): HuntPint[] {
   const pints: HuntPint[] = [];
   for (const [venueId, all] of byVenue) {
-    const pintRows = authoritativeBundleRows(all).filter(
-      (row) =>
-        isLivePintBundleRow(row) &&
-        !(now !== null && row.standing === "listed" && listedPriceExpired(row.observedAt, now)),
-    );
+    const pintRows = authoritativeBundleRows(all).filter(isLivePintBundleRow);
     if (pintRows.length === 0) continue;
     const place = placeOf(venueId, pintRows);
     if (!place) continue;
@@ -606,7 +599,7 @@ export function huntCityPints(pints: readonly HuntPint[], cityId: CityId): HuntP
  */
 export function buildCheapestHunt(
   pints: readonly HuntPint[],
-  /** Cities holding a published pint price that cannot win (`citiesWithUnnamedPints`). */
+  /** Cities holding a published pint price that names no pint (`citiesWithUnnamedPints`). */
   unnamedPriceCities: ReadonlySet<CityId> = new Set(),
 ): CheapestHunt {
   const perPub = cheapestPerPub(pints);

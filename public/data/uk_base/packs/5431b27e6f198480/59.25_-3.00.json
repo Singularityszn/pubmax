@@ -1,5 +1,0 @@
-<<<<<<<< HEAD:public/data/uk_base/packs/5431b27e6f198480/59.25_-3.00.json
-{"version":1,"cell":"59.25_-3.00","estimateComputedAt":"2026-12-06T10:11:44.000Z","estimateBases":["nearest_region"],"estimates":[[400,0,15,"EH"],[400,0,15,"EH"]],"pubs":[["w927910293","The Barn","Pierowall, Westray, KW17 2BZ",59.31453,-2.98437,""],["n4394778356","The Papay Pub","",59.34692,-2.89558,""]]}
-========
-{"version":1,"cell":"59.25_-3.00","estimateComputedAt":"2026-12-06T07:05:47.000Z","estimateBases":["nearest_region"],"estimates":[[400,0,15,"EH"],[400,0,15,"EH"]],"pubs":[["w927910293","The Barn","Pierowall, Westray, KW17 2BZ",59.31453,-2.98437,""],["n4394778356","The Papay Pub","",59.34692,-2.89558,""]]}
->>>>>>>> origin/fm/pubmax-cheapestpint-prices:public/data/uk_base/packs/0f87c4e7810c270e/59.25_-3.00.json

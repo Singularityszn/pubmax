@@ -1,5 +1,0 @@
-<<<<<<<< HEAD:public/data/uk_base/packs/5431b27e6f198480/56.75_-5.00.json
-{"version":1,"cell":"56.75_-5.00","estimateComputedAt":"2026-12-06T10:11:44.000Z","estimateBases":["nearest_region"],"estimates":[[455,0,7,"G"],[455,0,7,"G"],[455,0,7,"G"]],"pubs":[["n696560929","Stronlossit Inn","Roybridge, PH31 4AG",56.88974,-4.83681,""],["n600162610","Roy Bar","",56.89048,-4.84069,""],["n2518792632","Commando Bar","",56.89147,-4.92188,""]]}
-========
-{"version":1,"cell":"56.75_-5.00","estimateComputedAt":"2026-12-06T07:05:47.000Z","estimateBases":["nearest_region"],"estimates":[[455,0,7,"G"],[455,0,7,"G"],[455,0,7,"G"]],"pubs":[["n696560929","Stronlossit Inn","Roybridge, PH31 4AG",56.88974,-4.83681,""],["n600162610","Roy Bar","",56.89048,-4.84069,""],["n2518792632","Commando Bar","",56.89147,-4.92188,""]]}
->>>>>>>> origin/fm/pubmax-cheapestpint-prices:public/data/uk_base/packs/0f87c4e7810c270e/56.75_-5.00.json

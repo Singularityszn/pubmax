@@ -578,6 +578,10 @@ export function addListingSiteRows(
       report.droppedRefusedHost += 1;
       continue;
     }
+    // Wetherspoon left the Savoy on 8 November 2026. Its older listing is a past operator's price.
+    // https://www.swindonadvertiser.co.uk/news/26688113.swindon-wetherspoons-pub-confirms-exact-date-closure/
+    if (url.href === "https://guinndex.co.uk/pub/the-savoy-jd-wetherspoon-swindon" &&
+        typeof row.observedAt === "string" && row.observedAt.slice(0, 10) <= "2026-11-08") continue;
     const baseRef =
       typeof row.venueId === "string" && row.venueId.startsWith("venue-uk-") ? row.venueId.slice("venue-uk-".length) : null;
     if (baseRef && servedRefs.size > 0 && !servedRefs.has(baseRef) && !owners.has(baseRef)) {
