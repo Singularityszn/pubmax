@@ -106,7 +106,9 @@ describe("UK place map arrival", () => {
     const pub = (id: string, lat: number, lng: number, listedPint?: UkBasePub["listedPint"]): UkBasePub => ({
       id, name: id, address: "", lat, lng, curatedVenueId: "", kind: "pub", ...(listedPint ? { listedPint } : {}),
     });
-    const noPrices = (pubs: UkBasePub[], ids = new Set<string>()) => ukPlaceArrivalHasNoPrices(sheffield, pubs, ids);
+    const read = (ids: string[]) => new Map(ids.map((id) => [id, "ready" as const]));
+    const noPrices = (pubs: UkBasePub[], ids = new Set<string>()) =>
+      ukPlaceArrivalHasNoPrices(sheffield, pubs, ids, read(pubs.map((p) => p.id)));
     const unpriced = pub("venue-uk-n1", 53.381, -1.47);
     const priced = pub("venue-uk-n2", 53.383, -1.475, [550, "2026-11-20"]);
     const pricedFarAway = pub("venue-uk-n3", 53.4808, -2.2426, [500, "2026-11-20"]);
@@ -118,13 +120,28 @@ describe("UK place map arrival", () => {
     expect(noPrices([unpriced], new Set([pricedFarAway.id]))).toBe(true);
   });
 
+  it("does not say a place has no prices while a nearby pub's community prices are unknown", () => {
+    const sheffield = { name: "Sheffield", lat: 53.3800941, lng: -1.4789213 };
+    const pub = (id: string, curatedVenueId = ""): UkBasePub => ({
+      id, name: id, address: "", lat: 53.381, lng: -1.47, curatedVenueId, kind: "pub",
+    });
+    const a = pub("venue-uk-n1");
+    const b = pub("venue-uk-n2", "venue-curated-two");
+
+    expect(ukPlaceArrivalHasNoPrices(sheffield, [a, b], new Set(), new Map())).toBe(false);
+    expect(ukPlaceArrivalHasNoPrices(sheffield, [a, b], new Set(), new Map([[a.id, "ready"]]))).toBe(false);
+    expect(ukPlaceArrivalHasNoPrices(sheffield, [a, b], new Set(), new Map([[a.id, "ready"], [b.id, "loading"]]))).toBe(false);
+    expect(ukPlaceArrivalHasNoPrices(sheffield, [a, b], new Set(), new Map([[a.id, "ready"], [b.id, "degraded"]]))).toBe(false);
+    expect(ukPlaceArrivalHasNoPrices(sheffield, [a, b], new Set(), new Map([[a.id, "ready"], [b.curatedVenueId, "ready"]]))).toBe(true);
+  });
+
   it("hides the no-prices claim for incomplete Pint Drop history", async () => {
     const container = document.createElement("div");
     const root = createRoot(container);
     const props = {
       arrival: { name: "Sheffield", lat: 53.3800941, lng: -1.4789213 },
       drops: new Map([["distant", Array.from({ length: 500 }, () => ({ priceGbp: 5 }))]]) as never,
-      prices: new Map(), venues: [], dropsComplete: false,
+      prices: new Map(), priceReads: new Map([["pub", "ready" as const]]), venues: [], dropsComplete: false,
     };
     await act(async () => { root.render(createElement(UkPlaceArrivalBanner, props)); });
     expect(container.textContent).not.toContain("No prices logged here yet");
