@@ -3,23 +3,21 @@
 // A venue record carries three different kinds of thing and the product used to
 // publish all three as plain values: a fact the source STATED, a fact nobody
 // recorded, and a reading we DERIVED from a clock. A boolean cannot hold that
-// difference, so every blank column left the building as `false`, an unread
-// phone column left as a `tel:` candidate, and a group-fit guess left wearing
+// difference, so every blank column left the building as `false` and a
+// group-fit guess left wearing
 // the word "likely" over a pub whose opening hours are unknown.
 //
 // This module is the ONE owner of the derived view. It is a PURE LEAF: it
-// imports only other leaves (`lib/haversine`, `lib/httpUrl`), so a bundle that
+// imports only another leaf (`lib/haversine`), so a bundle that
 // needs the word "unknown" pulls no venue index behind it. Every reader that
 // PRINTS one of these facts asks here; no surface re-derives one.
 //
 // Measured on production 6 September 2026, `GET /api/venue/venue-p7p18j`:
-//   phone_number  "\u{1F310} https://www.lsesu.com/social/three-tuns/"
 //   amenities     every key false, while the source row states "" for each
 //   getIn.fit     "likely", while busyness.isOpen is "unknown", reportCount 0
 // Each of those is one of the distinctions below, published the wrong way round.
 
 import { haversineKm } from "@/lib/haversine";
-import { firstHttp, firstHttps, isHttpUrl } from "@/lib/httpUrl";
 
 /* ------------------------------------------------------------------ *
  * The distinctions, named once                                        *
@@ -76,94 +74,6 @@ export const VENUE_TRUTH_DISTINCTIONS = [
     why: "A positive answer needs the door to be known open and somebody to have looked. Anything else is a guess wearing a confident word.",
   },
 ] as const;
-
-/* ------------------------------------------------------------------ *
- * Contacts                                                            *
- * ------------------------------------------------------------------ */
-
-/**
- * The only contact fields a reader or an API caller may see. Every field is
- * null unless the raw source value PARSES as the thing its column claims to
- * be, so a website URL sitting in a phone column reaches nobody as a phone
- * number and can never become a `tel:` link.
- */
-export type VenueContactContract = {
-  /** The telephone number as a reader should see it, or null. */
-  phoneNumber: string | null;
-  /** `tel:` href built from that number, or null. Never built from anything else. */
-  phoneHref: string | null;
-  /** The venue's own site, https preferred, or null. */
-  websiteHref: string | null;
-  /** `mailto:` href, or null. */
-  emailHref: string | null;
-  /** A table-booking page, or null. Never a search link: lib/venueExternalActions owns that fallback. */
-  bookingHref: string | null;
-};
-
-export type VenueContactSource = {
-  phone?: string | null;
-  email?: string | null;
-  website?: string | null;
-  bookingLink?: string | null;
-};
-
-/** E.164 allows 15 digits; a UK local number is 7 at the short end. */
-const PHONE_MIN_DIGITS = 7;
-const PHONE_MAX_DIGITS = 15;
-
-/**
- * A telephone number, or null.
- *
- * The bar is deliberately narrow: after an optional `tel:` prefix the value may
- * hold DIGITS and the punctuation people write numbers with, and nothing else.
- * A letter, an `@`, a `/` or an emoji refuses the whole value rather than being
- * stripped out of it, because a value we had to edit to make dialable is a
- * value we did not understand.
- */
-export function parsePhoneNumber(raw: string | null | undefined): string | null {
-  const value = String(raw ?? "").trim().replace(/^tel:/i, "").trim();
-  if (!value) return null;
-  if (!/^[+()\-.\s\d]+$/.test(value)) return null;
-  const digits = value.replace(/\D/g, "");
-  if (digits.length < PHONE_MIN_DIGITS || digits.length > PHONE_MAX_DIGITS) return null;
-  // Collapse the writing style, keep a leading + because it carries the country.
-  const plus = value.trimStart().startsWith("+") ? "+" : "";
-  return `${plus}${digits}`;
-}
-
-/** An email address, or null. One `@`, no spaces, a dotted domain. */
-export function parseEmailAddress(raw: string | null | undefined): string | null {
-  const value = String(raw ?? "").trim().replace(/^mailto:/i, "").trim();
-  if (!value || /\s/.test(value)) return null;
-  if (!/^[^@]+@[^@]+\.[^@.]{2,}$/.test(value)) return null;
-  return value;
-}
-
-/**
- * The sanitized contact contract for one venue. Takes raw column values, so the
- * caller may hand it a grouped venue or a single source row without either
- * side learning the other's shape.
- */
-export function venueContactContract(source: VenueContactSource): VenueContactContract {
-  const phoneNumber = parsePhoneNumber(source.phone);
-  const email = parseEmailAddress(source.email);
-  const website = firstHttps(source.website ?? "") || firstHttp(source.website ?? "");
-  const booking = firstHttps(source.bookingLink ?? "") || firstHttp(source.bookingLink ?? "");
-  return {
-    phoneNumber,
-    phoneHref: phoneNumber ? `tel:${phoneNumber}` : null,
-    websiteHref: website || null,
-    emailHref: email ? `mailto:${email}` : null,
-    bookingHref: booking || null,
-  };
-}
-
-/** Whether a raw value is safe to publish as a contact of its own column's kind. */
-export function contactValueIsPublishable(kind: "phone" | "email" | "url", raw: string): boolean {
-  if (kind === "phone") return parsePhoneNumber(raw) !== null;
-  if (kind === "email") return parseEmailAddress(raw) !== null;
-  return isHttpUrl(raw.trim());
-}
 
 /* ------------------------------------------------------------------ *
  * Amenities                                                           *

@@ -20,7 +20,6 @@
 import { isValidEmail, normalizeEmail } from "@/lib/emailAddress";
 import { londonCalendarDate } from "@/lib/privateIdentity";
 import { cleanText } from "@/lib/textClean";
-import { parsePhoneNumber } from "@/lib/venueTruth";
 import { escapeHtml } from "@/lib/escapeHtml";
 import { parseTableRequestPartySize, TABLE_REQUEST_MIN_PARTY, TABLE_REQUEST_MAX_PARTY } from "@/lib/tableRequestPartySize";
 export { parseTableRequestPartySize, TABLE_REQUEST_MIN_PARTY, TABLE_REQUEST_MAX_PARTY } from "@/lib/tableRequestPartySize";
@@ -172,11 +171,6 @@ export const TABLE_REQUEST_FREE_LINE =
 export const TABLE_REQUEST_SENT_LINE =
   "Sent to the pub. They reply to you, not to us. A reply is not promised.";
 export const TABLE_REQUEST_NOT_SENT_LINE = "PUBMAXX did not send this.";
-export const TABLE_REQUEST_EMAIL_FALLBACK_LINE =
-  "Email the pub yourself. The message is written for you.";
-export const TABLE_REQUEST_PHONE_FALLBACK_LINE = "Ring the pub and ask. Your request is below.";
-export const TABLE_REQUEST_NO_CONTACT_LINE =
-  "We have no published email or phone for this pub, so ask at the bar.";
 export const TABLE_REQUEST_OPERATOR_HEADING = "Table requests";
 
 // ── Validation ───────────────────────────────────────────────────────────────
@@ -220,6 +214,25 @@ function parseRequestTime(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
   const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(raw.trim());
   return match ? `${match[1]}:${match[2]}` : null;
+}
+
+/** E.164 allows 15 digits; a UK local number is 7 at the short end. */
+const PHONE_MIN_DIGITS = 7;
+const PHONE_MAX_DIGITS = 15;
+
+/**
+ * The requester's phone number, or null. A letter, an `@`, a `/` or an emoji
+ * refuses the whole value rather than being stripped out of it, because a value
+ * we had to edit to make dialable is a value we did not understand.
+ */
+function parsePhoneNumber(raw: string | null): string | null {
+  const value = String(raw ?? "").trim().replace(/^tel:/i, "").trim();
+  if (!value) return null;
+  if (!/^[+()\-.\s\d]+$/.test(value)) return null;
+  const digits = value.replace(/\D/g, "");
+  if (digits.length < PHONE_MIN_DIGITS || digits.length > PHONE_MAX_DIGITS) return null;
+  const plus = value.startsWith("+") ? "+" : "";
+  return `${plus}${digits}`;
 }
 
 /** The contact the pub replies to, normalised, or null when it is not one of its kind. */
@@ -366,21 +379,6 @@ export function tableRequestOperatorEmail(
       .map((line) => `<p style="margin:0 0 12px;font-family:Arial,sans-serif;font-size:15px;line-height:1.4">${escapeHtml(line)}</p>`)
       .join(""),
   };
-}
-
-/**
- * The person's own prefilled email to the pub's published address. Built in
- * the browser from the venue record, and sent by the person, never by us.
- */
-export function tableRequestMailtoHref(
-  pubEmailHref: string,
-  venueName: string,
-  request: MessageInput,
-): string {
-  const address = pubEmailHref.replace(/^mailto:/i, "");
-  const subject = encodeURIComponent(tableRequestSubject(venueName, request));
-  const body = encodeURIComponent(tableRequestLines(venueName, request).join("\n\n"));
-  return `mailto:${address}?subject=${subject}&body=${body}`;
 }
 
 /** The days the date field offers: today through the last day a request may ask for. */

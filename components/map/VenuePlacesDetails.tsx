@@ -1,7 +1,7 @@
 import { Amenity } from "@/components/map/venueInspectorBits";
 import { PLACES_PRICE_LABELS, placesOpeningHours, usablePlacesObservation } from "@/lib/placesEnrichment";
 import { siteHoursShown } from "@/lib/venueSiteFacts";
-import { venueContacts, type Venue } from "@/lib/venues";
+import type { Venue } from "@/lib/venues";
 import "./venuePlacesDetails.css";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -22,18 +22,16 @@ const OPTION_GROUPS = [
     acceptsCreditCards: "Credit cards", acceptsDebitCards: "Debit cards", acceptsNfc: "Contactless", acceptsCashOnly: "Cash only",
   }],
 ] as const;
-const CONTACT_FIELDS = [["formattedAddress", "address"], ["nationalPhoneNumber", "phone"], ["websiteUri", "website"]] as const;
+const COPIED_FIELDS = [["formattedAddress", "address"], ["websiteUri", "website"]] as const;
 
-/** Copied hours and contacts at any age, each credited to Google Places. Stale hours give way to the pub site's (siteHoursShown). Venues without Google Places content render nothing. */
-export default function VenuePlacesDetails({ venue, links = false, websiteLink = false }: { venue: Venue; links?: boolean; websiteLink?: boolean }) {
+/** Copied hours, address and website at any age, each credited to Google Places. Stale hours give way to the pub site's (siteHoursShown). Venues without Google Places content render nothing. */
+export default function VenuePlacesDetails({ venue, websiteLink = false }: { venue: Venue; websiteLink?: boolean }) {
   const record = venue.placesContent;
   if (!record) return null;
   const now = new Date();
   const hours = siteHoursShown(venue, now) ? undefined : placesOpeningHours(record, now);
-  const contacts = venueContacts(venue);
-  const phoneHref = links ? contacts.phoneHref : null;
-  const websiteHref = links && websiteLink ? contacts.websiteHref : null;
-  const copied = CONTACT_FIELDS.flatMap(([field, label]) => {
+  const websiteHref = websiteLink && venue.website ? venue.website : null;
+  const copied = COPIED_FIELDS.flatMap(([field, label]) => {
     const observation = record[field];
     return usablePlacesObservation(observation, now) ? [label] : [];
   });
@@ -51,7 +49,7 @@ export default function VenuePlacesDetails({ venue, links = false, websiteLink =
     const shown = Object.entries(labels).flatMap(([key, label]) => observation.value[key] === true ? [label] : []);
     return shown.length ? [{ field, name, labels: shown }] : [];
   });
-  if (![hours, phoneHref, websiteHref, rating, count, price, summary].some(Boolean) && !copied.length && !amenities.length && !options.length) return null;
+  if (![hours, websiteHref, rating, count, price, summary].some(Boolean) && !copied.length && !amenities.length && !options.length) return null;
   const list = copied.length > 1 ? `${copied.slice(0, -1).join(", ")} and ${copied.at(-1)}` : copied[0];
   return (
     <div className="venuePlacesDetails">
@@ -80,9 +78,8 @@ export default function VenuePlacesDetails({ venue, links = false, websiteLink =
         </div>
         <small className="venuePlacesDetailsCredit">Google Places</small>
       </div>)}
-      {phoneHref || websiteHref ? <div className="venuePlacesDetailsLinks">
-        {phoneHref ? <a href={phoneHref}>Call {venue.name}</a> : null}
-        {websiteHref ? <a href={websiteHref} target="_blank" rel="noopener noreferrer">Pub website</a> : null}
+      {websiteHref ? <div className="venuePlacesDetailsLinks">
+        <a href={websiteHref} target="_blank" rel="noopener noreferrer">Pub website</a>
       </div> : null}
       {copied[0] && list ? <small className="venuePlacesDetailsCredit">
         {list.charAt(0).toUpperCase()}{list.slice(1)}: Google Places

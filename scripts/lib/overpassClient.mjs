@@ -13,6 +13,8 @@
 import { rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 
+import { withoutContactTags } from "./osmPubNormalizer.mjs";
+
 /**
  * Endpoints are split into two tiers because a flat rotation SPENDS attempts on
  * a mirror that is down. Probed 2026-08-16: `overpass-api.de` and the mail.ru
@@ -161,7 +163,7 @@ export async function fetchOverpass(query, { allowStale = false } = {}) {
         }
         console.warn(`  accepting stale Overpass snapshot from ${endpoint}: ${stamp}`);
       }
-      return raw;
+      return withoutContactTags(raw);
     } catch (err) {
       lastError = err instanceof Error ? err : new Error(String(err));
       if (lastError.fatal) throw lastError;

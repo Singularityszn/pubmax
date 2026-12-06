@@ -22,7 +22,7 @@ import {
 } from "@/lib/summonMates";
 import type { ShareFeedback } from "@/lib/venueShare";
 import { isPubVenue } from "@/lib/venueKindFilters";
-import { venueContacts, type Venue } from "@/lib/venues";
+import type { Venue } from "@/lib/venues";
 
 import "./venueActionCard.css";
 import VenueDirectionsButton from "./VenueDirectionsButton";
@@ -263,7 +263,7 @@ export default function VenueActionCard({
         <ContributionGateDialog
           mode={gateStatus}
           purpose="table_request"
-          tableRequest={{ venueName: venue.name, contacts: venueContacts(venue) }}
+          tableRequest={{ venueName: venue.name, bookingHref: venue.bookingLink || null, websiteHref: venue.website || null }}
           error={null}
           onClose={closeGate}
           returnTo={initialPartySize === undefined ? undefined : venueTableRequestUrl(venue.id, initialPartySize)}
