@@ -6,8 +6,9 @@ single owner on each account and no rotation record.
 
 Everything here is free. Production runs on the Supabase free plan, which keeps
 no backups and has no point-in-time recovery, so the copy this runbook restores
-from is the weekly encrypted dump that `.github/workflows/db-backup.yml` pushes
-to the private repository `Singularityszn/pubmaxx-recovery`. This repository is
+from is the weekly encrypted dump that `.github/workflows/db-backup.yml` is
+configured to push to the private repository `Singularityszn/pubmaxx-recovery`.
+Setup and a successful run are required before that copy exists. This repository is
 public. Never commit a dump here, never attach one to an Actions run, never
 paste a key into an issue or a pull request.
 
@@ -24,7 +25,7 @@ Facts to start from:
 
 ## Targets
 
-- **Recovery point objective (RPO), the most data a loss can take: 7 days.** The encrypted dump runs every Sunday at 03:30 UTC, so a loss can take everything written since the last complete run. A failed scheduled run alerts through `alert-on-failure.yml` when the webhook is configured. Manual failures do not alert. Until a run succeeds this figure grows. Photos in the `pint-drops` bucket are not in this backup yet (owner decision, 5 December 2026).
+- **Recovery point objective (RPO), the most data a loss can take: 7 days after successful weekly runs.** The encrypted dump is scheduled for every Sunday at 03:30 UTC, so a loss can take everything written since the last complete run. A failed scheduled run alerts through `alert-on-failure.yml` when the webhook is configured. Manual failures do not alert. Until the first run succeeds there is no recovery point. After a failed run, the gap grows until the next successful run. Photos in the `pint-drops` bucket are not in this backup yet (owner decision, 5 December 2026).
 - **Recovery time objective (RTO), the longest the restore may take: not measured yet.** The first restore drill sets it. Write the measured minutes in the drill log below, then write the target here. Until then there is no figure.
 
 Accepted risks. Each one is known and open today:
@@ -35,7 +36,7 @@ Accepted risks. Each one is known and open today:
 - One person on call.
 - No point-in-time recovery (PITR), because the free plan does not have it. The weekly dump is the only way back.
 
-The floor is automated. `__tests__/offPlatformBackupEffective.test.ts` builds the real schema from every migration, takes a dump with the backup script, and restores it into a fresh PostgreSQL cluster with the command in section 2. It fails when a table, a row count, a policy or a trigger does not come back, or when the restore prints an error not on its list. It does not prove a restore into Supabase, the bucket upload or the time a restore takes. The manual drill in section 1 is the real proof.
+The floor is automated. `__tests__/offPlatformBackupEffective.test.ts` builds the real schema from every migration, takes a dump with the local backup script, and restores it into a fresh PostgreSQL cluster with the command in section 2. It fails when a table, a row count, a policy or a trigger does not come back, or when the restore prints an error not on its list. It does not prove the weekly encrypted backup path, a restore into Supabase, the bucket upload or the time a restore takes. The manual drill in section 1 is the real proof.
 
 ## 1. Make the backup, and prove it restores
 
