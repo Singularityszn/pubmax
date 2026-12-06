@@ -68,9 +68,12 @@ describe("readPubWatchVenue", () => {
     ]);
   });
 
-  it("reads the OSM reference only from a London venue path", () => {
+  it("reads the OSM reference only from a venue path in the pack's own regions", () => {
     expect(pubWatchVenueRef("/london/venue/london--brewdog-paddington--n2492718707")).toBe("n2492718707");
     expect(pubWatchVenueRef("/manchester/venue/manchester--the-pub--w12")).toBeNull();
+    expect(pubWatchVenueRef("/yorkshire/venue/leeds--the-pub--w12")).toBeNull();
+    expect(pubWatchVenueRef("/yorkshire/venue/leeds--the-pub--w12", "north-midlands")).toBe("w12");
+    expect(pubWatchVenueRef("/london/venue/london--brewdog-paddington--n2492718707", "north-midlands")).toBeNull();
   });
 });
 
@@ -87,6 +90,50 @@ describe("buildPubWatchPack", () => {
     expect(pack.counts).toEqual({ pagesRead: 2, pricedPages: 1, rows: 3 });
     expect(new Set(pack.rows.map((row) => row.venueId))).toEqual(new Set(["venue-uk-w257334015"]));
     expect(pack.rows[0]?.sourceUrl).toBe("https://pubwatchuk.co.uk/london/venue/london--the-brown-bear--w257334015");
+  });
+
+  it("builds a regional pack only from pages in that pack's regions", () => {
+    const rows = pubWatchPriceRows(PAGE);
+    const readAt = "2026-12-04T10:00:00.000Z";
+    const pack = buildPubWatchPack(
+      [
+        { ref: "w12", facts: { path: "/north-west/venue/manchester--the-pub--w12", readAt, rows } },
+        { ref: "n3", facts: { path: "/london/venue/london--the-other--n3", readAt, rows } },
+      ],
+      "https://pubwatchuk.co.uk",
+      "north-midlands",
+    );
+    expect(new Set(pack.rows.map((row) => row.venueId))).toEqual(new Set(["venue-uk-w12"]));
+  });
+
+  it("skips a page whose pub name shares no distinctive word with the OSM name at its reference", () => {
+    const rows = pubWatchPriceRows(PAGE);
+    const readAt = "2026-12-04T10:00:00.000Z";
+    const page = (ref: string, slug: string) => ({ ref, facts: { path: `/yorkshire/venue/leeds--${slug}--${ref}`, readAt, rows } });
+    const pack = buildPubWatchPack(
+      [
+        page("n1", "walkabout"),
+        page("n2", "anatolia-bar-kitchen"),
+        page("n3", "the-corkscrew-wine-cheese-bar"),
+        page("n4", "the-king-s-head"),
+        page("n5", "the-plough"),
+        page("n6", "harry-s-bar"),
+        page("n7", "the-inn"),
+        page("n8", "the-white-horse"),
+      ],
+      "https://pubwatchuk.co.uk",
+      "north-midlands",
+      new Map([
+        ["n1", "Bar Home"],
+        ["n2", "Dolce & Blush Kitchen & Bar"],
+        ["n3", "Cookscrew Cheese & Wine Company"],
+        ["n4", "The Kings Head"],
+        ["n6", "Harry's Bar"],
+        ["n7", "The Inn"],
+        ["n8", "The Inn"],
+      ]),
+    );
+    expect(new Set(pack.rows.map((row) => row.venueId))).toEqual(new Set(["venue-uk-n3", "venue-uk-n4", "venue-uk-n5", "venue-uk-n6", "venue-uk-n7"]));
   });
 
   it("rechecks a committed pack through the reading rules without a cache", () => {
