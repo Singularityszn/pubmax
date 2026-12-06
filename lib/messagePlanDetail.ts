@@ -17,7 +17,7 @@ export type MessagePlanDetail = {
   stops: MessagePlanStop[];
   /** "£13.25", a round of one pint at every stop, only when the plan holds a price for every stop. */
   perHead: string | null;
-  /** The people who joined, oldest first, never the host. */
+  /** The people who joined, oldest first, without the names left out. */
   joined: string[];
 };
 
@@ -38,7 +38,8 @@ function stopPence(evidence: unknown): number | null {
   return typeof pence === "number" && Number.isSafeInteger(pence) && pence > 0 ? pence : null;
 }
 
-export function messagePlanDetail(body: unknown, hostName: string): MessagePlanDetail | null {
+/** `leaveOut` names people the reader already knows are in: the host in a chat, the reader on Tonight. */
+export function messagePlanDetail(body: unknown, leaveOut: readonly string[]): MessagePlanDetail | null {
   const state = record(body);
   const plan = record(state?.plan);
   if (!state || !plan || !Array.isArray(state.stops)) return null;
@@ -50,8 +51,7 @@ export function messagePlanDetail(body: unknown, hostName: string): MessagePlanD
     .sort((a, b) => (a.position as number) - (b.position as number))
     .map((stop) => ({ name: text(stop.venueName), pence: stopPence(stop.selectedDrinkPriceEvidence) }));
   const priced = stops.length > 0 && stops.every((stop) => stop.pence !== null);
-  const host = hostName.trim().toLocaleLowerCase("en-GB");
-  const seen = new Set<string>();
+  const seen = new Set(leaveOut.map((name) => name.trim().toLocaleLowerCase("en-GB")).filter(Boolean));
   const joined = (Array.isArray(state.crew) ? state.crew : [])
     .map(record)
     .filter((member): member is Record<string, unknown> => Boolean(member) && Boolean(text(member?.name)))
@@ -59,7 +59,7 @@ export function messagePlanDetail(body: unknown, hostName: string): MessagePlanD
     .map((member) => text(member.name))
     .filter((name) => {
       const key = name.toLocaleLowerCase("en-GB");
-      if (key === host || seen.has(key)) return false;
+      if (seen.has(key)) return false;
       seen.add(key);
       return true;
     });
@@ -69,4 +69,12 @@ export function messagePlanDetail(body: unknown, hostName: string): MessagePlanD
     perHead: priced ? formatPence(stops.reduce((sum, stop) => sum + (stop.pence ?? 0), 0)) : null,
     joined,
   };
+}
+
+/** "Sam is in", "Sam and Alex are in", "Sam, Alex and 2 more are in". Null for nobody. */
+export function planJoinedLine(names: readonly string[]): string | null {
+  if (names.length === 0) return null;
+  if (names.length === 1) return `${names[0]} is in`;
+  if (names.length === 2) return `${names[0]} and ${names[1]} are in`;
+  return `${names[0]}, ${names[1]} and ${names.length - 2} more are in`;
 }
