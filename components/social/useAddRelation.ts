@@ -3,8 +3,7 @@
 // Where the viewer and the friend on an add link already stand, so a mate is
 // never invited to add somebody they have already added.
 //
-// Both follow edges are public (`/following`, `/lot`), and `?viewer=` on the
-// public profile read only decides what a control says. A read that fails
+// `?viewer=` on the public profile read only decides what a control says. A read that fails
 // leaves the relation unknown and the add on offer: the write is idempotent,
 // so a wrong offer costs nothing.
 

@@ -39,6 +39,7 @@ export async function assertPlanAlertSettingsPrivate({ request, truth }: Doors, 
   expect((await read()).status).toBe(401);
   expect((await read(owner.bearer)).status).toBe(401);
   expect((await write({ optOut: true })).status).toBe(401);
+  expect((await write({ optOut: true }, owner.bearer)).status).toBe(401);
   expect(stored()).toBe("0");
   expect((await write({ optOut: true }, owner.sessionBearer)).status).toBe(200);
   expect(await (await read(owner.sessionBearer)).json()).toEqual({ off: true });

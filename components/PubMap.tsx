@@ -7,6 +7,8 @@ import { useNearMeRequests, type PendingNearMeRequest } from "@/components/map/p
 import { useTypedSearchCamera } from "@/components/map/pubmap/useTypedSearchCamera";
 
 import { useMapPinVenues } from "@/components/map/pubmap/useMapPinVenues";
+import { useMapSearchView } from "@/components/map/pubmap/useMapSearchView";
+import { useSearchViewFilters } from "@/components/map/pubmap/useSearchViewFilters";
 
 import { warmMapEngine } from "@/lib/mapEngineWarm";
 import { resetMapRefinements } from "@/lib/mapFilterReset";
@@ -202,7 +204,7 @@ const DrinkShapeChips = dynamic(() => import("@/components/map/DrinkShapeChips")
 // sheet sits at its resting height from its first frame. It is the venue
 // sheet's skeleton reservation (`.venueSheetSkeleton`), without the shimmer.
 // Outside the phone sheet (the desktop Layers popover) it is not drawn.
-// The area sheets use it too. Pins: e2e/quality-floor.spec.ts, e2e/map-search-area-filter.spec.ts.
+// The area sheets use it too.
 function MoreSheetPanelReserve() {
   return <div className="mobileSheetPanelReserve" aria-hidden="true" />;
 }
@@ -543,6 +545,7 @@ import {
   drinkLaneLabel,
   venueDrinkPriceView,
 } from "@/lib/drinkLanes";
+import { searchMovesCamera, withoutSearchDrinkWords } from "@/lib/mapSearchView";
 import {
   bandChipHasResolvedBand,
   bandChipDismissedKey,
@@ -702,6 +705,8 @@ import { VENUE_ACCEPTANCE_STORAGE_ERROR } from "@/lib/venueAcceptance";
 import VenuePeekPlanDoor from "@/components/map/inspector/VenuePeekPlanDoor";
 import { phoneVenuePlanDoor } from "@/lib/venuePlanDoor";
 import VenueActionSummary, { VenueActionFavoritePintPrice, VenueActionLensPrice } from "@/components/map/inspector/VenueActionSummary";
+import VenueCheaperNearby from "@/components/map/VenueCheaperNearby";
+import MapSearchPriceResults from "@/components/map/MapSearchPriceResults";
 import { venueActionCardWalk } from "@/lib/venueActionCard";
 import { useLastOrdersVenueIds } from "@/components/map/pubmap/useLastOrdersVenueIds";
 import { lastOrdersMapRequested } from "@/lib/lastOrdersList";
@@ -1522,11 +1527,10 @@ export default function PubMap({
   const [gettingHomeRequestId, setGettingHomeRequestId] = useState(0);
   // `/map?lastOrders=1` (the door off Tonight's Last orders) arrives with that
   // filter on, over whatever the restored session held.
-  const [filters, setFilters] = useState<Filters>(() =>
-    lastOrdersMapRequested(currentSearch())
-      ? { ...restoredSession.filters, lastOrders: true }
-      : restoredSession.filters,
+  const [storedFilters, setFilters] = useState<Filters>(() =>
+    lastOrdersMapRequested(currentSearch()) ? { ...restoredSession.filters, lastOrders: true } : restoredSession.filters,
   );
+  const { filters, setViewFilters } = useSearchViewFilters(storedFilters, setFilters);
   const { ids: lastOrdersIds, reading: lastOrdersReading, failed: lastOrdersFailed } = useLastOrdersVenueIds(
     filters.lastOrders === true,
   );
@@ -2884,24 +2888,14 @@ export default function PubMap({
   const mapResultsFailed = useMemo(() => venueIndexFailed || lastOrdersFailed, [venueIndexFailed, lastOrdersFailed]);
   const { queryVenues, pintCapMatched, resultCount: queryResultCount } = useMapQueryResults({ canvasVenues, filteredVenues, maxPrice: effectiveMapFilters.maxPrice, venueSignals, settled: mapResultsSettled, failed: mapResultsFailed });
   const experienceLensPrices = useMemo(
-    () =>
-      experienceLens === "all"
-        ? null
-        : lensPricesForVenues(
-            canvasVenues,
-            experienceLens,
-            noAlcoholLensPrices,
-          ),
+    () => (experienceLens === "all" ? null : lensPricesForVenues(canvasVenues, experienceLens, noAlcoholLensPrices)),
     [canvasVenues, experienceLens, noAlcoholLensPrices],
   );
-  const activeLensPrices = activeLensPricesFor(
-    experienceLens,
-    drinkLensPrices,
-    experienceLensPrices,
-  );
+  const activeLensPrices = activeLensPricesFor(experienceLens, drinkLensPrices, experienceLensPrices);
   const favoriteBeer = favoriteBeerForMapPrice(favoritePint, {
     drinkLens: activeLensPrices !== null, spoonsValue: Boolean(spoonsValueLane),
   });
+  const searchView = useMapSearchView({ query: filters.query, matches: filteredVenues, queryVenues, lensPrices: activeLensPrices, favoriteBeer, signals: venueSignals, zoneIndex });
   const londonRestaurantRead = useLondonRestaurants({
     selectedVenueId,
     selectedIsCafe: coffeePilot.byId.has(selectedVenueId),
@@ -3214,7 +3208,7 @@ export default function PubMap({
     useMemo(
       () => ({
         mode,
-        filters,
+        filters: storedFilters,
         builtIds,
         selectedVenueId,
         bandId: activeBandId,
@@ -3224,7 +3218,7 @@ export default function PubMap({
       }),
       [
         mode,
-        filters,
+        storedFilters,
         builtIds,
         selectedVenueId,
         activeBandId,
@@ -3653,7 +3647,7 @@ export default function PubMap({
   // clears the favourite too rather than leaving it set and inert.
   const changeDrinkLane = useCallback(
     (lane: DrinkCategory) => {
-      setFilters((current) => applyDrinkLane(current, lane));
+      setFilters((current) => applyDrinkLane({ ...current, query: withoutSearchDrinkWords(current.query) }, lane));
       if (lane !== DEFAULT_DRINK_LANE) changeFavoritePint(null);
     },
     [changeFavoritePint, setFilters],
@@ -3997,10 +3991,11 @@ export default function PubMap({
   // Arrival framing owns the initial query before the canvas is ready.
   // A keystroke releases that ownership for the typed-search move.
   const searchQueryCameraOwnedRef = useRef<string | null>(seed.filters.query.trim() || null);
-  const filteredVenuesRef = useRef(filteredVenues);
+  // Typed search opens or frames the pubs the search answers with, never one its cap rejects.
+  const filteredVenuesRef = useRef(searchView.matches);
   useEffect(() => {
-    filteredVenuesRef.current = filteredVenues;
-  }, [filteredVenues]);
+    filteredVenuesRef.current = searchView.matches;
+  }, [searchView.matches]);
   const selectTopSearchMatch = useCallback(() => {
     const top = filteredVenuesRef.current[0];
     if (top) selectVenue(top.id);
@@ -4009,7 +4004,7 @@ export default function PubMap({
   const trimmedMapQuery = filters.query.trim();
   useTypedSearchCamera({
     disabled: Boolean(ukPlaceArrival),
-    query: trimmedMapQuery,
+    query: searchMovesCamera(searchView.view) ? trimmedMapQuery : "",
     searchFieldFocused: mapSearchFieldFocused,
     searchOverlayOpen: mapOverlay === "search",
     venuesRef: filteredVenuesRef,
@@ -4627,6 +4622,7 @@ export default function PubMap({
       userLocation,
       mapCenter: mapViewport.center,
       onSelectVenue: selectVenueFromSearch,
+      priceResults: searchView.priceRows && <MapSearchPriceResults rows={searchView.priceRows} laneLabel={drinkLaneLabel(activeMapDrinkLane)} underGbp={searchView.view.underGbp} banded={activeLensPrices === null} onSelectVenue={selectVenueFromSearch} />,
       onSelectUkBasePub: selectUkBasePubFromSearch,
       onSelectPlace: selectPlaceFromSearch,
       onSelectCity: selectCityFromSearch,
@@ -5098,7 +5094,7 @@ export default function PubMap({
     writeMobileMapSession({
       viewport: camera ? mapViewport : null,
       cameraProvenance: camera?.provenance ?? null,
-      filters,
+      filters: storedFilters,
       cityId,
       nightArea: activeNightAreaSlug,
       selectedVenueId: selectedVenueId || null,
@@ -5111,7 +5107,7 @@ export default function PubMap({
             ? mapOverlay
             : null,
     });
-  }, [activeNightAreaSlug, areaFocus, cameraOwnership, cityId, detailOpen, filters, mapOverlay, mapViewport, planningOpen, poiHidden, selectedVenueId, ukPlaceArrival]);
+  }, [activeNightAreaSlug, areaFocus, cameraOwnership, cityId, detailOpen, storedFilters, mapOverlay, mapViewport, planningOpen, poiHidden, selectedVenueId, ukPlaceArrival]);
 
   const [writeMapResume] = useState(() => createMapResumeWriter());
   useEffect(() => {
@@ -5321,7 +5317,7 @@ export default function PubMap({
         mode,
         onModeChange: setMode,
         filters,
-        onFiltersChange: setFilters,
+        onFiltersChange: setViewFilters,
         filteredVenues: filteredPubVenues,
         pintCapMatches: pintCapMatched,
         builtCount: builtIds.length,
@@ -5402,7 +5398,7 @@ export default function PubMap({
         walkMinutes={venueActionCardWalk(userLocation, selectedVenue, readerPosition)}
         price={
           activeLensPrices !== null ? (
-            <VenueActionLensPrice venueId={selectedVenue.id} price={selectedLensPrice} noun={activeLensNoun} status={drinkIndexStatus} compact={phonePrice} />
+            <VenueActionLensPrice venueId={selectedVenue.id} price={selectedLensPrice} noun={activeLensNoun} status={drinkIndexStatus} compact={phonePrice} lane={mapDrinkLensCategory} communityRows={communityPrices.byVenueId.get(selectedVenue.id)} />
           ) : favoriteBeer ? (
             <VenueActionFavoritePintPrice venue={selectedVenue} beer={favoriteBeer} checking={selectedDetailStatus === "loading"} compact={phonePrice} />
           ) : (
@@ -5419,18 +5415,12 @@ export default function PubMap({
             />
           )
         }
-        planDoor={
-          <VenuePeekPlanDoor
-            door={planDoor}
-            venueId={selectedVenue.id}
-            venueName={selectedVenue.name}
-            onAcceptStop1={acceptStop1}
-            onToggleStop={toggleBuiltStop}
-          />
-        }
+        planDoor={<VenuePeekPlanDoor door={planDoor} venueId={selectedVenue.id} venueName={selectedVenue.name} onAcceptStop1={acceptStop1} onToggleStop={toggleBuiltStop} />}
       />
     );
-    return { actionSummary, phonePrice };
+    // The favourite-pint view prices one beer, and the comparison prices the cheapest pint, so it stays hidden there.
+    const cheaperNearby = experienceLens === "food" || (activeLensPrices === null && favoriteBeer) ? null : <VenueCheaperNearby venue={selectedVenue} venues={canvasVenues} lensPrices={activeLensPrices} signals={venueSignals} zoneIndex={zoneIndex} onSelectVenue={selectVenue} />;
+    return { actionSummary, phonePrice, cheaperNearby };
   }
 
   function renderVenuePanel() {
@@ -5712,7 +5702,7 @@ export default function PubMap({
         {experienceLens === "all" ? (
           <TabsContent value="prices">
             <MobilePriceChoices {...mobilePriceChoicesProps}>
-              <DrinkShapeChips filters={filters} onFiltersChange={setFilters} />
+              <DrinkShapeChips filters={filters} onFiltersChange={setViewFilters} />
               {activeMapDrinkLane === DEFAULT_DRINK_LANE ? (
                 <FavoritePintPicker value={favoritePint} onChange={changeFavoritePint} drinkBrand={filters.drinkBrand} onDrinkBrandChange={changeDrinkBrand} />
               ) : null}
@@ -5765,7 +5755,7 @@ export default function PubMap({
     return (
       <MobileMapFilters
         {...mobilePriceChoicesProps}
-        venueFeatures={{ filters, onChange: setFilters, resultCount: queryResultCount, lastOrdersFailed, venueDataFailed: venueIndexFailed }}
+        venueFeatures={{ filters, onChange: setViewFilters, resultCount: queryResultCount, lastOrdersFailed, venueDataFailed: venueIndexFailed }}
         onClearFilters={clearMobileFilters}
         refinementsActive={Object.values(filters).some((value) => value === true) || savedOnly || Boolean(filters.zone) || drinkFiltersActive || experienceLens !== "all" || hiddenVenueKindCount(venueKindVisibility, experienceLens) > 0}
         drinkControl={experienceLens === "food" ? null : <div className="mobileFilterDrink"><span>Drink</span><Button type="button" variant="secondary" onClick={() => changeMapOverlay("drink")}>{drinkLaneLabel(activeMapDrinkLane)}</Button></div>}
@@ -6104,7 +6094,7 @@ export default function PubMap({
       ? (close: () => void) => (
           <MapPriceFilterChips
             filters={filters}
-            onFiltersChange={setFilters}
+            onFiltersChange={setViewFilters}
             onPicked={close}
             matches={pintCapMatched}
           />
@@ -6344,7 +6334,8 @@ export default function PubMap({
         fitQueryOnArrival={shouldFitQueryVenuesOnArrival(arrivalSearch)}
         searchFitToken={searchFitToken}
         searchRecoveryToken={searchRecoveryToken}
-        queryVenues={queryVenues}
+        queryVenues={searchView.frameVenues}
+        searchMatchIds={searchView.matchIds}
         userLocation={userLocation}
         nearbyRequestToken={nearbyRequestToken}
         nearMePending={nearbyLoading}
@@ -6436,7 +6427,7 @@ export default function PubMap({
         drawerBesideMap={drawerSideLaneViewport}
         onTogglePlanning={togglePlanning}
         filters={filters}
-        onFiltersChange={setFilters}
+        onFiltersChange={setViewFilters}
         // Not settled while Last orders reads its hours: an empty map then is
         // a wait, not "nothing matches".
         searchSettled={mapResultsSettled}

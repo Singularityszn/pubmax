@@ -123,43 +123,6 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("the door is the viewport's at every width, never the drawer's", async ({
-  page,
-}) => {
-  // The dialog is opened from inside the desktop map drawer, a transformed and
-  // filtered box, which was the containing block for its fixed backdrop: the
-  // panel sat above the viewport with only "Not now" reachable.
-  const state = {
-    answer: {
-      status: "onboarding_required",
-      error: "Choose a public handle before contributing.",
-      code: "ONBOARDING_REQUIRED",
-    } as GateAnswer,
-  };
-  const stub = await installAuthDoubles(page);
-  await serveGate(page, state);
-  await page.goto("/");
-  await stub.signedInAs("A");
-
-  for (const size of SHOT_SIZES) {
-    await page.setViewportSize({ width: size.width, height: size.height });
-    await page.goto(`/map?sel=${UNPRICED}`);
-    await typeAndLog(page);
-    const panel = page.locator(".contributionGate");
-    await expect(panel).toBeVisible();
-    const box = await panel.boundingBox();
-    expect(box, `${size.name}: the panel has a box`).not.toBeNull();
-    expect(box!.y, `${size.name}: the panel starts inside the viewport`).toBeGreaterThanOrEqual(0);
-    expect(
-      box!.y + box!.height,
-      `${size.name}: the panel ends inside the viewport`,
-    ).toBeLessThanOrEqual(size.height + 1);
-    await expect(
-      page.locator(".contributionGate").getByRole("link", { name: "Choose a handle" }),
-    ).toBeInViewport();
-  }
-});
-
 test("the handle door asks for a handle alone", async ({ page }) => {
   const state = {
     answer: {

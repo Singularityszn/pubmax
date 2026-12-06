@@ -69,6 +69,22 @@ for (const width of [390, 1440]) {
       await page.screenshot({ path: testInfo.outputPath(`onboarding-${exit}-${width}.png`) });
     });
   }
+
+  test(`unclaimed onboarding on a gated page has a keyboard way out to Explore at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const stub = await installAuthDoubles(page);
+    await seedSignedIn(page, "B");
+    stub.setServerHandle(null);
+    await page.route("**/api/identity/{handle/current,onboarding}", (route) =>
+      route.fulfill({ json: { complete: false, handle: null } }));
+    await page.goto("/social");
+    const dialog = page.getByRole("dialog", { name: "Let's get you in", exact: true });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("link", { name: "Explore", exact: true }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/map$/);
+    await expect(dialog).toHaveCount(0);
+  });
 }
 
 
@@ -285,6 +301,22 @@ test.describe("account switch on a desktop viewport", () => {
     expect(
       hrefs.filter((href) => href.split(/[?#]/)[0] === `/u/${ACCOUNTS.A.handle}`),
     ).toEqual([]);
+
+    // Every surface that NAMES the viewer, not only the ones that route them.
+    // The Today greeting read the device handle straight from storage and kept
+    // saying "Good afternoon, karan" over the second account's whole visit.
+    await page.goto("/today");
+    await expectStreamedPageSettled(page);
+    // `.first()`: the outgoing tree can still be mounted for a beat after a
+    // navigation, and this assertion is about the WORDS in the greeting.
+    await expect(page.getByTestId("today-greeting").first()).toBeVisible();
+    // A word boundary, because "karansznx" contains "karan": the point is that
+    // the greeting names B, not that the letters never appear.
+    await expect
+      .poll(async () => page.getByTestId("today-greeting").first().innerText(), {
+        timeout: 10_000,
+      })
+      .not.toMatch(new RegExp(`\\b${ACCOUNTS.A.handle}\\b`));
   });
 });
 

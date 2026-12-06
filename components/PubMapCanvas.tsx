@@ -15,7 +15,7 @@ import "./map/mapCameraControls.css";
 
 import * as maplibregl from "maplibre-gl";
 
-import { MAPLIBRE_WORKER_URL } from "@/lib/maplibreWorkerAssets";
+import { releaseMapWorkers, startMapWorkersOnMapRoute } from "@/components/map/canvas/mapWorkers";
 import { followMapPixelRatio, mapPixelRatio, probeWebGl2 } from "@/components/map/canvas/webgl";
 import { createPalMapMarker, palPinIsCheap, type PalMapMarker } from "@/components/map/canvas/palMarker";
 import { legRouteToLines } from "@/components/map/canvas/legRouteScene";
@@ -278,11 +278,7 @@ import {
 } from "@/lib/mapOpeningPreview";
 import { holdOpeningFrame } from "@/components/map/canvas/openingFrame";
 
-
-// MapLibre 6 is ESM-only. Its worker imports a sibling shared module, which
-// Next's asset URL transform does not emit beside the worker. The copy step
-// `npm run dev` and `npm run build` start with preserves that pair under one same-origin public path.
-maplibregl.setWorkerUrl(MAPLIBRE_WORKER_URL);
+startMapWorkersOnMapRoute();
 
 type PubMapCanvasProps = {
   venues: Venue[];
@@ -513,6 +509,8 @@ type PubMapCanvasProps = {
   searchRecoveryToken?: number;
   /** Search matches to frame while surrounding venues stay on the map. */
   queryVenues?: Venue[];
+  /** The pins a search answers with. Every other pin dims. Null with no search. */
+  searchMatchIds?: ReadonlySet<string> | null;
   /** Precise location retained only in memory after explicit permission. */
   userLocation?: { lat: number; lng: number } | null;
   nearbyRequestToken?: number;
@@ -848,6 +846,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     searchFitToken,
     searchRecoveryToken,
     queryVenues = venues,
+    searchMatchIds = null,
     userLocation,
     nearbyRequestToken,
     readerPosition,
@@ -3933,6 +3932,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       }
       onMapInstanceRef.current?.(null);
       map.remove();
+      releaseMapWorkers();
       mapRef.current = null;
       styleStructureReadyRef.current = false;
       publishMapReady(false);
@@ -4015,15 +4015,8 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
   // buckets + serves flags re-derive against that beer.
   useLayoutEffect(() => {
     pubsDataRef.current = pubsToGeoJSON(
-      venues,
-      venueSignals,
-      favoritePint,
-      drinkCategory,
-      whatsOnByVenue,
-      provisionalVenueIds,
-      lensPrices,
-      priceStandings ?? null,
-      spoonsValue,
+      venues, venueSignals, favoritePint, drinkCategory, whatsOnByVenue, provisionalVenueIds,
+      lensPrices, priceStandings ?? null, spoonsValue, Date.now(), searchMatchIds,
     );
     announceOpeningFrame(mapRef.current, mapViewRef.current, pubsDataRef.current.features);
     publishRenderedState(readTokens());
@@ -4036,17 +4029,8 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     if (!map || !styleStructureReadyRef.current) return;
     writeSourceData(map, "pubs", pubsDataRef.current);
   }, [
-    venues,
-    venueSignals,
-    favoritePint,
-    drinkCategory,
-    whatsOnByVenue,
-    provisionalVenueIds,
-    lensPrices,
-    priceStandings,
-    spoonsValue,
-    publishRenderedState,
-    mapReady,
+    venues, venueSignals, favoritePint, drinkCategory, whatsOnByVenue, provisionalVenueIds,
+    lensPrices, priceStandings, spoonsValue, searchMatchIds, publishRenderedState, mapReady,
   ]);
 
   // UK base pubs → their own source, streamed per settled viewport and only

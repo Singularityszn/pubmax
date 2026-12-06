@@ -17,8 +17,7 @@
      page only needs the head's own breathing room, not a bar's clearance.
      The bar also pays the notch (components/nav/siteNav.css), so the top
      safe-area inset is never added here again: added twice, it put a blank
-     band the height of the notch between the bar and the head on an iPhone
-     (e2e/page-shell-safe-area-top.spec.ts). */
+     band the height of the notch between the bar and the head on an iPhone. */
   padding: var(--space-6) var(--page-gutter) calc(6rem + env(safe-area-inset-bottom));
   color: var(--pal-paper);
   font-family: var(--font-body);
@@ -119,7 +118,7 @@ body:has(.palExperience) {
 .palHomeCopy { position: relative; z-index: 1; min-width: 0; max-width: 35rem; }
 .palHomeCopy h1 { font-size: clamp(4rem, 8vw, 8rem); line-height: .86; overflow-wrap: anywhere; }
 /* Focus lands here once when the Pal is created (components/pal/PalExperience.tsx). It is where a keyboard reader now is, so it keeps a visible ring (focus-visible, so a pointer press never draws one). */
-.palHomeCopy h1:focus-visible { outline: 3px solid var(--color-focus, var(--brass)); outline-offset: 6px; border-radius: var(--radius-sm); }
+.palHomeCopy h1:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 6px; border-radius: var(--radius-sm); }
 .palHomeCopy > p:not(.palEyebrow) { max-width: 33rem; margin-top: 1.5rem; color: var(--pal-soft); font-size: clamp(1rem, 1.5vw, 1.18rem); line-height: 1.65; }
 
 .palPrimary {

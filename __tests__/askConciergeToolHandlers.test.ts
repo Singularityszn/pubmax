@@ -1813,7 +1813,7 @@ describe("venue_prices read availability", () => {
     const result = await runAskTool("venue_prices", { venueId: "unpriced-test-pub" }, ctx());
     expect(result.data).toMatchObject({
       communityDegraded: degraded,
-      zoneEstimate: degraded ? null : { estimateGbp: 5.8, zone: 2, sampleSize: 344 },
+      estimate: degraded ? null : { estimateGbp: 5.8, basis: "zone_median", sampleSize: 344 },
     });
     if (degraded) {
       expect(result.degraded).toBe(true);
@@ -1831,7 +1831,7 @@ describe("venue_prices read availability", () => {
     state.venues = [venue({ id: "priced-test-pub", name: "Listed Arms", cheapestPrice: 5, zone: 2 })];
     state.prices = { prices: [], degraded: true };
     const result = await runAskTool("venue_prices", { venueId: "priced-test-pub" }, ctx());
-    expect(result.data).toMatchObject({ curatedPrice: 5, zoneEstimate: null });
+    expect(result.data).toMatchObject({ curatedPrice: 5, estimate: null });
     expect(result.cards[0]?.price).toBe(5);
     expect(result.answerHint).toContain("could not be read");
     expect(result.answerHint).toContain("pint £5.00");

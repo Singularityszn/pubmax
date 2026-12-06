@@ -12,8 +12,7 @@ import { RowList, RowListItem } from "@/components/ui/row-list";
 //
 // One list, not a grid of cards with a coral link in each (taste plan, 18 Oct
 // 2026): the borough is the row's title and the whole row is its link, so
-// `.historicBoroughLink` (the 44px fence in e2e/tap-targets-sweep.spec.ts)
-// names the row.
+// `.historicBoroughLink` (a 44px row) names the row.
 
 export type HistoricBoroughLink = {
   slug: string;

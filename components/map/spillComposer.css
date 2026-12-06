@@ -258,8 +258,8 @@
   outline-offset: 1px;
 }
 
-/* THE LADDER, and its numbers are lib/priceChipLadder.ts's rather than this
-   sheet's: four across, at every width. An equal-column grid, so five chips
+/* THE LADDER: four across, at every width, and the 44px column floor is the
+   shared control height. An equal-column grid, so five chips
    read as four and one with the fifth starting the second row in the FIRST
    column, instead of a flex wrap that re-cut its rows whenever a label grew
    (it stood 4 + 1 at 390 and 3 + 2 in the desktop drawer on the same build).

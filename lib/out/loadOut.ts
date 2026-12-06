@@ -3,7 +3,6 @@ import { EVENT_REFRESH_CITIES } from "@/lib/whatson/eventNormalise.mjs";
 import { eventIdentityKey } from "@/lib/whatsOnRowShape.mjs";
 import { CITIES, parseCityId, type CityId } from "@/lib/cities";
 import type { EventsProvider } from "@/lib/events/provider";
-import { createSkiddleProvider } from "@/lib/events/skiddle";
 import { createTicketmasterProvider } from "@/lib/events/ticketmaster";
 import { log } from "@/lib/log";
 import { eventIsInCity, fillEventArea } from "@/lib/out/eventArea";
@@ -318,10 +317,7 @@ export async function buildOutResponse(
   const city = query.city as OutCity;
   if (!isOutCityCovered(city)) return notCoveredResponse(city);
 
-  const liveProviders = opts.liveProviders ?? [
-    createTicketmasterProvider(),
-    createSkiddleProvider(),
-  ];
+  const liveProviders = opts.liveProviders ?? [createTicketmasterProvider()];
   const loadVenueMatchIndex = opts.loadVenueMatchIndex ?? loadOutVenueMatchIndex;
 
   let status: OutStatus = "ready";

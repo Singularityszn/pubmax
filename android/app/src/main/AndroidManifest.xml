@@ -193,9 +193,8 @@
     <!-- Android 13 made notifications a runtime permission. Undeclared, the
          request lib/nativePush.ts makes cannot be granted and registration
          fails silently on every modern device: no dialog, no token, no error a
-         reader would ever see. Declaring it does not ask for anything - the
-         contextual explainer (lib/nativePushPrompt.ts) is still the only thing
-         that triggers the OS dialog, and only after a kept action. -->
+         reader would ever see. Declaring it does not ask for anything - only an
+         explicit opt-in to account alerts triggers the OS dialog. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- The step counter. Android 10 made this a runtime permission. The page
          asks only when a person starts counting steps for a night out

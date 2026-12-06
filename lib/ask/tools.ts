@@ -39,7 +39,7 @@ import {
   type VenueRequirement,
 } from "@/lib/concierge/requirements";
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";
-import { zonePriceEstimate } from "@/lib/zonePriceEstimate";
+import { withZoneEstimate } from "@/lib/zonePriceEstimate";
 import { loadZonePintIndex } from "@/lib/zonePintIndex.server";
 import { BUNDLE_DEFAULT_CATEGORY, bundlePricesForCategory } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
@@ -489,18 +489,18 @@ async function toolVenuePrices(
   const publicPresence = (await readPublicPricePresence([venue.id]))[venue.id] ?? "unknown";
   const pricesUnavailable = publicPresence === "unknown" || communityRead.degraded || bundleRead.status === "unavailable";
   const pintDropPriceAbsent = publicPresence === "absent" && !pricesUnavailable;
-  // Only complete public-price absence permits a fare-zone estimate.
+  // Only complete public-price absence permits an estimate: the one the pin and sheet show.
   // It is never price evidence and never the card's price.
-  const zoneEstimate = pintDropPriceAbsent
-    ? zonePriceEstimate(venue.zone, await loadZonePintIndex())
+  const estimate = pintDropPriceAbsent
+    ? withZoneEstimate(bundle, venue.zone, await loadZonePintIndex()).estimate ?? null
     : null;
 
   const curatedCard = venueCard(
     recordedVenue,
     recordedPrice !== null
       ? ""
-      : zoneEstimate
-        ? formatGbp(zoneEstimate.priceGbp)
+      : estimate
+        ? formatGbp(estimate.priceGbp)
         : pricesUnavailable
           ? "I couldn't read all recorded pint prices."
           : "No recorded pint price.",
@@ -541,8 +541,8 @@ async function toolVenuePrices(
       ? `${venue.name}: ${[...trusted.map((price) => formatGbp(price.priceGbp)), ...(recordedPrice !== null ? [formatGbp(recordedPrice)] : [])].join(", ")}.`
       : recordedPrice !== null
         ? `${venue.name}: pint ${formatGbp(recordedPrice)}.`
-        : zoneEstimate
-          ? `${venue.name}: pint ${formatGbp(zoneEstimate.priceGbp)}.`
+        : estimate
+          ? `${venue.name}: pint ${formatGbp(estimate.priceGbp)}.`
           : pricesUnavailable
             ? `${venue.name}: recorded pint prices are unavailable.`
             : `${venue.name}: no recorded pint price.`;
@@ -554,8 +554,8 @@ async function toolVenuePrices(
     data: {
       venueId: venue.id,
       curatedPrice: recordedPrice,
-      zoneEstimate: zoneEstimate
-        ? { estimateGbp: zoneEstimate.priceGbp, zone: zoneEstimate.zone, sampleSize: zoneEstimate.sampleSize }
+      estimate: estimate
+        ? { estimateGbp: estimate.priceGbp, basis: estimate.basis, sampleSize: estimate.sampleSize }
         : null,
       communityDegraded: communityRead.degraded,
       trustedCommunity: trusted.map((p) => ({

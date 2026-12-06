@@ -6,7 +6,6 @@
 import { after } from "next/server";
 
 import { BRIEFING_PUSH_URL } from "@/lib/briefingArrival";
-import { DAY_MS } from "@/lib/dayMs";
 import { messageNotificationStore } from "@/lib/messageNotificationStore";
 import { readNativeMessagePushToken } from "@/lib/messagePushToken";
 import { isLimited } from "@/lib/pintDrops";
@@ -31,17 +30,6 @@ import {
   STEP_OUT_NUDGE_THREAD_ID,
   type StepOutNudgePayload,
 } from "@/lib/stepOutNudge";
-
-/** A signal freshly promoted into the live snapshot — the broadcast payload. */
-export type NightSignalHighlight = {
-  id: string;
-  /** Notification title, e.g. the venue / area name. */
-  title: string;
-  /** Notification body, e.g. the claim text. */
-  body: string;
-  /** Night-signal entity id, for deep-linking (rides APNs custom data). */
-  entityId: string;
-};
 
 /** Reason a Plan changed. */
 type PlanUpdateReason = "proposal_accepted" | "proposal_rejected" | "getin_changed" | "start_changed";
@@ -141,33 +129,6 @@ export async function sendPushToTokens(
   };
 }
 
-/**
- * Broadcast newly-live night signals to EVERY registered device. This is the
- * one launch event that can send today: a night signal going live is public,
- * so wholesale delivery to store.list() is correct (not a privacy leak).
- */
-export async function broadcastNightSignalLive(
-  highlights: readonly NightSignalHighlight[],
-): Promise<PushDispatchSummary> {
-  const lead = highlights[0];
-  if (!lead) return { ...EMPTY_SUMMARY };
-  const targets = await pushTokenStore().list();
-  const extra = highlights.length - 1;
-  const payload: PushPayload = {
-    title: highlights.length === 1 ? "New tonight" : `${highlights.length} updates for tonight`,
-    body: extra > 0 ? `${lead.body} + ${extra} more` : lead.body,
-    threadId: "night-signals",
-    data: {
-      kind: "night_signal_live",
-      url: "/tonight",
-      entityId: lead.entityId,
-      signalId: lead.id,
-      count: String(highlights.length),
-    },
-  };
-  return sendPushToTokens(targets, payload);
-}
-
 export type DailyBriefHighlight = {
   /** Source-backed weather verdict from lib/todayBrief.ts. */
   weatherLine: string;
@@ -241,64 +202,6 @@ export async function sendPriceAlert(
     threadId: "price-alert",
     data: { kind: "price_alert", url: payload.url },
   });
-}
-
-// In-process dedup — a CHEAP FIRST CHECK ONLY, never the authority. It is
-// per-instance state (empty on every cold start and on every fresh serverless
-// instance), so on its own a single snapshot version would broadcast once PER
-// INSTANCE = duplicate pushes to every device. The durable claim below is the
-// authority; this Set only saves a redundant durable round trip on the hot path
-// within one warm instance.
-const broadcastedVersions = new Set<string>();
-
-// The durable claim: a budget-of-1 rate-limit bucket keyed on the snapshot
-// version — the same atomic mechanism every rate-limited route uses
-// (lib/pintDrops.isLimited → Supabase RPC, with an in-memory fallback when
-// Supabase is unconfigured). The first caller across ALL instances spends the
-// single unit and broadcasts; every other caller is "limited" and skips, so a
-// version broadcasts at most once globally. The window is long because a
-// snapshot version (its generatedAt) is monotonic and never recurs — the claim
-// only has to outlive the deploy generation, not forever.
-const BROADCAST_CLAIM_WINDOW_MS = 7 * DAY_MS;
-
-async function claimNightSignalBroadcast(version: string): Promise<boolean> {
-  const key = `night-signal-broadcast:${version}`;
-  // isLimited records the attempt atomically and returns false for the FIRST
-  // unit (the winning claim), true once the budget of 1 is spent. Same key for
-  // the local + durable arg, exactly like the push-tokens route. FAIL CLOSED:
-  // when the durable limiter cannot answer, the default falls back to a
-  // per-instance budget, and every warm instance would then win its own claim
-  // and broadcast. A dropped broadcast is acceptable; a duplicate is not.
-  return !(await isLimited(key, key, 1, BROADCAST_CLAIM_WINDOW_MS, { failClosed: true }));
-}
-
-/**
- * Legacy limiter-based broadcaster. The public feed no longer calls it.
- * Current operator delivery belongs to lib/nightSignalPublishJob.server.ts.
- * See docs/WEB_PUSH.md#night-signal-broadcasts for activation and outcome rules.
- *
- * AT-MOST-ONCE: the claim is consumed BEFORE the send. If the send then fails
- * (provider outage), the claim is deliberately NOT released — a dropped
- * broadcast is acceptable; a duplicate to every device is not.
- */
-export async function maybeBroadcastNightSignalLive(
-  version: string,
-  highlights: readonly NightSignalHighlight[],
-): Promise<PushDispatchSummary> {
-  if (!version || broadcastedVersions.has(version)) return { ...EMPTY_SUMMARY };
-  const won = await claimNightSignalBroadcast(version);
-  // Mark the in-process Set regardless of outcome so a LOSING instance also
-  // short-circuits its own future reads cheaply.
-  broadcastedVersions.add(version);
-  if (!won) return { ...EMPTY_SUMMARY };
-  return broadcastNightSignalLive(highlights);
-}
-
-/** Test-only: forget which snapshot versions THIS INSTANCE has seen. Does not
- *  clear the durable claim (that is the whole point — it survives an instance
- *  reset), so a post-reset call for the same version still loses the claim. */
-export function __resetNightSignalBroadcasts(): void {
-  broadcastedVersions.clear();
 }
 
 /** Browsers get the full alert copy. Phones show `native` on the lock screen,

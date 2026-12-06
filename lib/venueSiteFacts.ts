@@ -7,6 +7,7 @@
 import type { OpeningWindow, WeeklyOpeningHours } from "@/lib/busyness";
 import { DAY_MS } from "@/lib/dayMs";
 import { OPENING_EVIDENCE_FRESH_DAYS } from "@/lib/planRouteEvidence";
+import { PLACES_REFRESH_DAYS, placesOpeningHours } from "@/lib/placesEnrichment";
 import type { Venue } from "@/lib/venues";
 
 type VenueSiteDogs = { policy: "welcome" | "not-allowed"; evidence: string };
@@ -77,4 +78,15 @@ export function applyVenueSiteFacts(venue: Venue, facts: VenueSiteFacts | null |
     siteFacts: facts,
     ...(facts.hours && fresh && !venue.openingHours ? { openingHours: facts.hours.hours } : {}),
   };
+}
+
+/**
+ * The pub site's hours, when they are the hours the venue sheet shows. Google
+ * Places answers first while its hours are fresh enough to decide open state.
+ * Past that, the site's own statement replaces them, so one source owns the
+ * sheet's one Opening hours row.
+ */
+export function siteHoursShown(venue: Venue, now: Date): WeeklyOpeningHours | null {
+  const hours = venue.siteFacts?.hours?.hours;
+  return hours && !placesOpeningHours(venue.placesContent, now, PLACES_REFRESH_DAYS) ? hours : null;
 }

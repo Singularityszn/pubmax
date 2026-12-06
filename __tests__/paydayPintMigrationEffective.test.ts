@@ -3,7 +3,7 @@ import { spawn } from "node:child_process";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import { postgresPoll } from "./helpers/postgresPoll";
 import { startPostgres, type PostgresSession } from "./helpers/postgres";
-import { transitionPaydayConsent, type PaydayConsentState } from "@/lib/paydayPintConsent";
+import { transitionPaydayConsent, type PaydayConsentState } from "./helpers/paydayConsentModel";
 import { paydayConsentCases } from "./helpers/paydayConsentCases";
 
 let db: PostgresSession;

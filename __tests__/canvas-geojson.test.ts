@@ -283,13 +283,13 @@ describe("bandCorridorGeoJSON", () => {
 describe("pubsToGeoJSON", () => {
   const signals = new Map<string, VenueSignal>();
 
-  it("marks serves=false when a favoritePint returns no beer price", () => {
+  it("marks serves=false when a favoritePint returns no beer price, or a search does not answer the pub", () => {
     const venue = makeVenue({ id: "no-beer" });
-    const fc = pubsToGeoJSON([venue], signals, "some-unserved-beer");
-    const props = fc.features[0]?.properties;
+    const props = pubsToGeoJSON([venue], signals, "some-unserved-beer").features[0]?.properties;
     expect(props?.serves).toBe(false);
-    // No lens override, no beer price → bucket falls to null → 3.
-    expect(props?.bucket).toBe(priceBucket(null));
+    expect(props?.bucket).toBe(priceBucket(null)); // no lens, no beer price
+    const searched = (ids: string[]) => pubsToGeoJSON([venue], signals, null, null, null, null, null, null, null, 0, new Set(ids)).features[0]?.properties?.serves;
+    expect([searched([]), searched(["no-beer"])]).toEqual([false, true]);
   });
 
   it("falls back to venue hint categories for drinkKind without a lens", () => {
