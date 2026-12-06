@@ -7,6 +7,7 @@
 // loaded cells are never the answer, because they are only the part of the
 // city the phone has fetched.
 
+import type { Route } from "next";
 import { recentCheapestPintPrice } from "@/lib/cheapestPintFreshness";
 import type { CityId } from "@/lib/cities";
 import { haversineKm } from "@/lib/haversine";
@@ -34,7 +35,7 @@ export type CheapestPintRow = {
   /** Absent when no list holds the pub's point. Such a pub is never called near. */
   at?: [lat: number, lng: number];
   /** The hunt's own map link, present when the pub opens from it and not from its id. */
-  href?: string;
+  href?: Route;
 };
 
 export type CheapestPintPack = {

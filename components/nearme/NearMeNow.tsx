@@ -3,7 +3,6 @@
 import { ReadyButton } from "@/components/ui/ready-button";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { Route } from "next";
 import Link from "next/link";
 import PriceBadge from "@/components/PriceBadge";
 import { samePathWithQuery } from "@/lib/appLink";
@@ -745,7 +744,7 @@ export default function NearMeNow({
       if (packCity && isNationalBaseVenueId(id)) {
         void readCheapestPintPack(packCity, "all").then((pack) => {
           const href = pack?.rows.find((row) => row.id === id)?.href;
-          if (href) router.push(href as Route);
+          if (href) router.push<string>(href);
           else onSelectVenue?.(id);
         });
       } else if (onSelectVenue) onSelectVenue(id);
