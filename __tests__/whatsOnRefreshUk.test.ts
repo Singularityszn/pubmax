@@ -65,6 +65,37 @@ function memoryStore(): WhatsOnListingStore {
 }
 
 describe("UK What's-On refresh", () => {
+  it("moves provider IDs between kinds without primary key collisions", async () => {
+    const store = memoryStore();
+    const replace = store.replaceKind.bind(store);
+    store.replaceKind = async (kind, rows, generatedAt) => {
+      const existing = (await store.readAll({ city: "all" })).rows;
+      if (rows.some((row) => existing.some((old) => old.id === row.id && old.kind !== kind))) {
+        return { written: 0, failed: true };
+      }
+      return replace(kind, rows, generatedAt);
+    };
+    const first = { ...eventRow("first"), lat: 51.5392, lng: -0.1426 };
+    const second = { ...eventRow("second"), kind: "music" as const, lat: 51.5392, lng: -0.1426 };
+    await store.replaceKind("event", [first], GENERATED);
+    await store.replaceKind("music", [second], GENERATED);
+
+    const result = await refreshOfficialWhatsOnListings({
+      now: NOW,
+      store,
+      providers: [{ name: "ticketmaster", isConfigured: () => true, fetchRefresh: async () => [
+        { ...first, kind: "music" }, { ...second, kind: "event" },
+      ] }],
+      loadVenueMatchIndex: async () => buildOutVenueMatchIndex([LEXINGTON]),
+    });
+
+    expect(result.ok).toBe(true);
+    expect((await store.readAll({ city: "all" })).rows.map(({ id, kind }) => ({ id, kind }))).toEqual(expect.arrayContaining([
+      { id: "first", kind: "music" }, { id: "second", kind: "event" },
+    ]));
+    expect((await store.readAll({ city: "all" })).rows).toHaveLength(2);
+  });
+
   it("keeps a UK-wide provider's rows in the city whose box holds them", async () => {
     const store = memoryStore();
     const manchester = { ...eventRow("tm-manchester"), placeName: "Albert Hall", lat: 53.4766, lng: -2.2475 };
