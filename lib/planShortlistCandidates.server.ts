@@ -7,7 +7,6 @@ import { rankConciergeVenues } from "@/lib/concierge/rank";
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";
 import { tryGetNightArea } from "@/lib/nightAreas";
 import { planAreaContains } from "@/lib/planAreaHours";
-import { listedPriceExpiresAt } from "@/lib/priceTier";
 import { PLAN_SHORTLIST_MOODS, type ShortlistOption } from "@/lib/planShortlist";
 import { lookupVenueDetail } from "@/lib/venueDetailIndex";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
@@ -40,7 +39,7 @@ export async function shortlistCandidates({ area, mood, pintLimit, anchor, fixtu
   const now = Date.now();
   const match = fixture ? await matchScreenings(fixture) : null;
   if (match && !match.confirmations.size) return [];
-  const venues = (await loadConciergeVenues(DEFAULT_CITY_ID, now)).filter((venue) => !venue.promoted && isPublicRankablePub(venue));
+  const venues = (await loadConciergeVenues(DEFAULT_CITY_ID)).filter((venue) => !venue.promoted && isPublicRankablePub(venue));
   const pinned = match ? undefined : venues.find((venue) => venue.id === anchor);
   const local = venues.filter((venue) => planAreaContains(area, venue) && venue.id !== pinned?.id && (!match || match.confirmations.has(venue.id)));
   const rank = (pool: typeof venues) => rankConciergeVenues(pool, {
@@ -51,9 +50,8 @@ export async function shortlistCandidates({ area, mood, pintLimit, anchor, fixtu
   return Promise.all(ranked.map(async ({ venue, reasons }) => {
     const detail = await lookupVenueDetail(venue.id);
     const price = detail.status === "found" ? venueListedPint(detail.venue) : null;
-    const latestListing = listedPriceExpiresAt(price?.observedOn);
-    const listedPint = price?.publisher && latestListing !== null && latestListing >= now
-      && price.priceGbp === comparablePint(venue, now) && price.observedOn === venue.priceObservedAt?.slice(0, 10)
+    const listedPint = price?.publisher
+      && price.priceGbp === comparablePint(venue)
       && isComparablePintServing({ cheapestPint: price.pintName ?? undefined }) ? price : null;
     return {
       venueId: venue.id,

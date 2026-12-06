@@ -6,7 +6,7 @@ vi.mock("@/lib/authServer", async (original) => ({
   verifyCallerAuth: async (request: Request) => (await import("./helpers/inviteRsvpAccount")).testAccountVerification(request),
 }));
 
-const source = vi.hoisted(() => ({ available: true }));
+const source = vi.hoisted(() => ({ available: true, undated: false }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/planInviteRsvpAccount.server", async (original) => (await import("./helpers/inviteRsvpAccount")).signedInPlanSaves(await original<typeof import("@/lib/planInviteRsvpAccount.server")>()));
 vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
@@ -21,7 +21,7 @@ vi.mock("@/lib/pintDrops", async (importOriginal) => ({
 vi.mock("@/lib/concierge/venues.server", () => ({
   loadConciergeVenues: async () => source.available ? [{
     id: "venue-a", name: "Pub A", area: "Soho", lat: 51.511, lng: -0.134,
-    cheapestPrice: 5, cheapestPint: "Lager", priceSource: "Pub menu", priceObservedAt: "2026-01-01",
+    cheapestPrice: 5, cheapestPint: "Lager", priceSource: "Pub menu", ...(source.undated ? {} : { priceObservedAt: "2026-01-01" }),
     amenities: { beerGarden: false, cocktails: false, food: false, liveSports: false, liveMusic: false },
     nearWater: false, hasStory: false, canonical: true,
   }] : [],
@@ -29,7 +29,7 @@ vi.mock("@/lib/concierge/venues.server", () => ({
 vi.mock("@/lib/venueDetailIndex", () => ({
   lookupVenueDetail: async () => ({ status: "found", venue: {
     cheapestPrice: 5, cheapestPint: "Lager", prices: [{
-      price_gbp: 5, pint_name: "Lager", pub_url: "https://example.com/menu", scraped_at_values: "2026-01-01",
+      price_gbp: 5, pint_name: "Lager", pub_url: "https://example.com/menu", ...(source.undated ? {} : { scraped_at_values: "2026-01-01" }),
     }],
   } }),
 }));
@@ -69,6 +69,7 @@ beforeEach(async () => {
   __resetVenueOperators();
   __resetWhatsOnListingStore();
   source.available = true;
+  source.undated = false;
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-06-29T12:00:00Z"));
 });
@@ -243,7 +244,7 @@ afterEach(() => {
 });
 
 describe("shortlist creation recovers a lost response from submitted intent", () => {
-  it.each(["expired price", "unavailable pub"])("returns the saved Plan and organiser capability after an %s", async (change) => {
+  it.each(["old price", "unavailable pub"])("returns the saved Plan and organiser capability after an %s", async (change) => {
     const first = await create("shortlist-lost-response");
     expect(first.status).toBe(201);
     const saved = await first.json() as { planId: string };
@@ -255,8 +256,8 @@ describe("shortlist creation recovers a lost response from submitted intent", ()
     const filters = shortlistFilters(new URLSearchParams(input.shortlist.filters));
     if (!filters) throw new Error("Invalid fixture filters");
     const current = await shortlistCandidates(filters);
-    expect(current[0]?.listedPint ?? null).toBeNull();
-    if (!source.available) expect(current).toEqual([]);
+    if (source.available) expect(current[0]?.listedPint?.priceGbp).toBe(5);
+    else expect(current).toEqual([]);
 
     const replay = await create("shortlist-lost-response");
     expect(replay.status).toBe(201);
@@ -269,14 +270,23 @@ describe("shortlist creation recovers a lost response from submitted intent", ()
     expect(identity?.role).toBe("host");
 
     const visible = await readPlanShortlist(saved.planId);
-    expect(visible.status === "found" && visible.view.options[0]?.listedPint).toBeNull();
+    expect(visible.status === "found" && visible.view.options[0]?.listedPint?.priceGbp).toBe(5);
     const fresh = await create("new-shortlist-request");
     expect(fresh.status).toBe(source.available ? 201 : 409);
     if (source.available) {
       const freshBody = await fresh.json() as { planId: string };
       const freshView = await readPlanShortlist(freshBody.planId);
-      expect(freshView.status === "found" && freshView.view.options[0]?.listedPint).toBeNull();
+      expect(freshView.status === "found" && freshView.view.options[0]?.listedPint?.priceGbp).toBe(5);
     }
+  });
+
+  it("offers a listed pint when neither the pin nor the detail row records a read day", async () => {
+    source.undated = true;
+    const filters = shortlistFilters(new URLSearchParams(input.shortlist.filters));
+    if (!filters) throw new Error("Invalid fixture filters");
+    const [option] = await shortlistCandidates(filters);
+    expect(option?.listedPint).toMatchObject({ priceGbp: 5, pintName: "Lager", observedOn: null });
+    expect(option?.reasons).toContain("Listed pint meets the per-pint limit");
   });
 
   it("saves the host's title and protects it behind organiser access", async () => {

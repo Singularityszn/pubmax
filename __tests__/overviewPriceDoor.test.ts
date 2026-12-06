@@ -771,8 +771,8 @@ describe("price precedence in the rendered Overview", () => {
     { name: "listed over provisional and baseline", base: venue({ cheapestPrice: 6.2, bundlePrices: { listed, estimate } } as Partial<Venue>), drops: [drop()], figure: "£6.00", caption: "", door: "log", source: listed.sourceUrl },
     { name: "provisional over baseline", base: venue({ cheapestPrice: 6.2 }), drops: [drop()], figure: "£4.50", caption: "", door: "confirm", source: null },
     { name: "disputed over baseline", base: venue({ cheapestPrice: 6.2 }), drops: FIXTURES.disputed(), figure: "£4.50£4.70", caption: "", door: "choose", source: null },
-    { name: "baseline over aged and estimate", base: venue({ cheapestPrice: 6.2, priceSource: "Guinndex", priceObservedAt: daysAgo(1), bundlePrices: { estimate } } as Partial<Venue>), drops: FIXTURES["aged-out"](), figure: "£6.20", caption: "", door: "log", source: null },
-    { name: "aged over estimate", base: venue({ bundlePrices: { estimate } } as Partial<Venue>), drops: FIXTURES["aged-out"](), figure: "£4.50", caption: "", door: "confirm", source: null },
+    { name: "baseline over estimate", base: venue({ cheapestPrice: 6.2, priceSource: "Guinndex", priceObservedAt: daysAgo(1), bundlePrices: { estimate } } as Partial<Venue>), drops: [], figure: "£6.20", caption: "", door: "log", source: null },
+    { name: "an old report over baseline and estimate", base: venue({ cheapestPrice: 6.2, bundlePrices: { estimate } } as Partial<Venue>), drops: [drop({ createdAt: daysAgo(400) })], figure: "£4.50", caption: "", door: "confirm", source: null },
     { name: "estimate", base: venue({ bundlePrices: { estimate } } as Partial<Venue>), drops: [], figure: "£6.50", caption: "", door: "log", source: null },
   ])("prints $name without source or date text in either layout", ({ base, drops, figure, caption, door, source }) => {
     for (const phonePrice of [true, false]) {

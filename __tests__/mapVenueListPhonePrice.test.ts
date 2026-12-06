@@ -153,7 +153,9 @@ describe("phone list price evidence", () => {
     { lane: "bundle listed", pub: { ...venue({ id: "bundle-listed", prices: [] }), bundlePrices: { listed: {
       priceGbp: 6.45, sourceUrl: "https://example.com/menu", publisher: "Pub menu", observedAt: RECENT_READ,
     } } }, figure: "£6.45" },
-    { lane: "old", pub: venue({ id: "old", prices: [], oldListedPrice: { priceGbp: 4.1, observedAt: "2020-01-01", publisher: null } }), figure: "£4.10" },
+    { lane: "bundle listed years ago", pub: { ...venue({ id: "bundle-old", prices: [] }), bundlePrices: { listed: {
+      priceGbp: 4.1, sourceUrl: "https://example.com/menu", publisher: "Pub menu", observedAt: "2020-01-01",
+    } } }, figure: "£4.10" },
     { lane: "estimate", pub: venue({ id: "estimate", cheapestPrice: null, prices: [], zone: 1, publicPricePresence: "absent", hasRecordedPrice: false }), figure: "£4.50" },
   ])("prints the pin's figure and band on the phone and desktop rows for a $lane price", ({ pub, figure }) => {
     const zoneIndex = { rows: [{ zone: 1 as const, medianGbp: 4.5, pricedCount: 50, enough: true }],

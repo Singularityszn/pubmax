@@ -24,11 +24,11 @@ export async function palCommunityPrices(
   venue: RecordedPriceFields,
   { pintOnly, cityId, now }: { pintOnly: boolean; cityId: CityId; now?: number },
 ): Promise<CommunityPrice[]> {
-  const replacesEstimate = canReplaceEstimate(venue, null) && prices.some((p) => isAccountPint(p, now)) &&
+  const replacesEstimate = canReplaceEstimate(venue, null) && prices.some((p) => isAccountPint(p)) &&
     await mapDropPrice(venue.id, cityId, now) === null;
   return prices.flatMap((p) => {
     if (pintOnly && p.drinkCategory !== "beer") return [];
-    const shown = p.drinkCategory === "beer" ? mapPintOf(p, () => replacesEstimate, now) : drivesMap(p, now) ? p : null;
+    const shown = p.drinkCategory === "beer" ? mapPintOf(p, () => replacesEstimate) : drivesMap(p) ? p : null;
     return shown ? [shown] : [];
   });
 }

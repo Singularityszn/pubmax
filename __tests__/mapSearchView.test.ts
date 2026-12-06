@@ -61,7 +61,7 @@ function pub(id: string): Venue {
 function priced(prices: Record<string, number>) {
   return (venue: Venue): CheaperNearbyEvidence | null => {
     const priceGbp = prices[venue.id];
-    return priceGbp === undefined ? null : { priceGbp, source: "drinker report", dated: "logged 2 days ago" };
+    return priceGbp === undefined ? null : { priceGbp, source: "drinker report" };
   };
 }
 
@@ -69,10 +69,10 @@ describe("searchPriceResults", () => {
   const pubs = [pub("five"), pub("four"), pub("cheap"), pub("unpriced"), pub("dear")];
   const prices = priced({ five: 5, four: 4.9, cheap: 3.8, dear: 6.2 });
 
-  it("lists pubs strictly under the cap, cheapest first, each with its dated evidence", () => {
+  it("lists pubs strictly under the cap, cheapest first, each with its evidence", () => {
     const rows = searchPriceResults(pubs, readMapSearchView("under £5"), prices);
     expect(rows?.map((row) => row.venue.id)).toEqual(["cheap", "four"]);
-    expect(rows?.[0]?.evidence).toEqual({ priceGbp: 3.8, source: "drinker report", dated: "logged 2 days ago" });
+    expect(rows?.[0]?.evidence).toEqual({ priceGbp: 3.8, source: "drinker report" });
   });
 
   it("lists the cheapest priced pubs for a drink word with no cap", () => {
@@ -107,7 +107,7 @@ describe("searchViewMatchIds", () => {
     expect(searchViewMatchIds(pubs, readMapSearchView("wine"), prices)).toEqual(new Set(["five", "four", "unpriced"]));
   });
 
-  it("keeps only pubs with a dated price strictly under the cap", () => {
+  it("keeps only pubs with a price strictly under the cap", () => {
     expect(searchViewMatchIds(pubs, readMapSearchView("under £5"), prices)).toEqual(new Set(["four"]));
   });
 });

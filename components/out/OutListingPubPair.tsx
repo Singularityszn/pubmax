@@ -2,7 +2,6 @@ import Link from "next/link";
 
 import PubmaxxMark from "@/components/brand/PubmaxxMark";
 import { PintPriceBadge } from "@/components/PriceBadge";
-import { formatObservedDate } from "@/lib/dataFreshnessFormat";
 import {
   OUT_LISTING_VENUE_BADGE_LABEL,
   outListingPubPair,
@@ -29,7 +28,6 @@ export function OutListingPubPair({ row }: OutListingPubPairProps) {
   }
   if (pair.status === "pintBefore") {
     const { pub } = pair;
-    const logged = new Date(`${pub.priceObservedAt}T12:00:00Z`);
     return (
       <Link<string>
         className="outListingPubPair outListingPubPair--pintBefore pressable"
@@ -44,10 +42,7 @@ export function OutListingPubPair({ row }: OutListingPubPairProps) {
           <PintPriceBadge priceGbp={pub.priceGbp} venueId={pub.venueId} />
         </span>
         <span className="outListingPintBeforeFacts">
-          {pub.walkMinutes} min walk · {pub.priceSource} ·{" "}
-          {Number.isFinite(logged.getTime()) ? (
-            <time dateTime={pub.priceObservedAt}>logged {formatObservedDate(logged)}</time>
-          ) : null}
+          {pub.walkMinutes} min walk
         </span>
       </Link>
     );

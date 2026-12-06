@@ -138,8 +138,8 @@ export type VenueShareInput = {
   // Omitted from the message when unknown.
   cheapestPintGbp?: number | null;
   /**
-   * People-logged pint that already earns map authority (a corroborated,
-   * in-window community candidate, or a contributor figure the product
+   * People-logged pint that already earns map authority (a corroborated
+   * community candidate, or a contributor figure the product
    * already paints on the pin). An
    * uncorroborated sheet-only report must never arrive here: that would
    * share a figure as if it painted the map.

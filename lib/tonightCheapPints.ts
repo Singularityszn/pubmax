@@ -189,7 +189,6 @@ export function tonightCheapPintCandidates(
   return pints.filter((pint) => comparablePint({
     cheapestPrice: pint.priceGbp,
     priceSource: pint.publisher?.label,
-    priceObservedAt: pint.observedOn,
   }) !== null).map((pint) => {
     const venue = venues.get(pint.venueId);
     return {

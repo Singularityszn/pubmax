@@ -7,7 +7,6 @@ import { PIN_MIN_ZOOM as UK_BASE_MIN_ZOOM } from "@/components/map/canvas/buildS
 import { writeSourceData } from "@/components/map/canvas/sourceData";
 import type { SpoonsValuePinLane } from "@/lib/spoonsValue";
 import {
-  activeUkBaseListedPint,
   createUkBaseLoader,
   isUkBaseId,
   parseUkBaseEstimate,
@@ -290,7 +289,7 @@ export function useUkBaseStreaming({
     const evidence = new Map<string, string>();
     if (showEstimates && !suspended && !spoonsValue && published.scopeKey === scopeKey) {
       for (const pub of published.pubs) {
-        if (!pub.estimate || activeUkBaseListedPint(pub) || !published.visibleIds?.has(pub.id)) continue;
+        if (!pub.estimate || pub.listedPint || !published.visibleIds?.has(pub.id)) continue;
         ids.push(pub.id);
         evidence.set(pub.id, JSON.stringify([venueSignals?.get(pub.id) ?? null, Boolean(provisionalVenueIds?.has(pub.id))]));
       }
