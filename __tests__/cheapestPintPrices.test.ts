@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { cheapestPintObservedDay, cheapestPintPubPath, readCheapestPintPub } from "@/lib/harvest/cheapestPint";
+import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { buildCheapestPintPack } from "../scripts/build_cheapestpint_prices.mjs";
 import { indexCandidates, venueCandidates } from "../scripts/build_guinndex_prices.mjs";
+import { addListingSiteRows } from "../scripts/build_uk_price_bundle.mjs";
 
 const READ_AT = "2026-12-05T12:00:00.000Z";
 
@@ -72,6 +74,19 @@ describe("buildCheapestPintPack", () => {
     rows: [{ label: "Greene King IPA", price: "£3.50", age: "3 months ago", happyHour: false }],
   });
 
+  it("holds back a Wetherspoon price where the chain's directory lists no open pub", () => {
+    const spoon = page("/pub/the-half-moon---jd-wetherspoon,-e1-4aa", "The Half Moon - JD Wetherspoon", "213-223 Mile End Rd, London, E1 4AA, UK", 51.5222, -0.0453);
+    const origin = "https://www.cheapestpint.uk";
+    expect(buildCheapestPintPack([spoon], grid, origin, []).counts).toMatchObject({ matchedPubs: 0, leftWetherspoon: 1 });
+    expect(buildCheapestPintPack([spoon], grid, origin, [{ lat: 51.5221, lng: -0.0452 }]).counts).toMatchObject({ matchedPubs: 1, leftWetherspoon: 0 });
+  });
+
+  it("leaves a pub whose own menu was read to its menu", () => {
+    const own = page("/pub/the-half-moon,-e1-4aa", "The Half Moon", "213-223 Mile End Rd, London, E1 4AA, UK", 51.5222, -0.0453);
+    const pack = buildCheapestPintPack([own], grid, "https://www.cheapestpint.uk", [], new Set(["venue-uk-n1"]));
+    expect(pack.counts).toMatchObject({ matchedPubs: 0, ownMenu: 1, rows: 0 });
+  });
+
   it("matches a pub by its point, name and postcode, and holds back a pub no venue stands at", () => {
     const pack = buildCheapestPintPack(
       [
@@ -95,5 +110,31 @@ describe("buildCheapestPintPack", () => {
         observedAt: "2026-08-03",
       },
     ]);
+  });
+});
+
+describe("addListingSiteRows for Cheapest Pint", () => {
+  it("drops a price read before the pub's operator left it, and keeps a later one", () => {
+    const pushed: UkPriceBundleRow[] = [];
+    const report = { droppedRefusedHost: 0, droppedUnresolvedVenue: 0, droppedOlderThanOnRecord: 0, droppedBeforeOperatorChange: 0 };
+    const row = (observedAt: string) => ({
+      venueId: "venue-60y3sa",
+      sourceUrl: "https://www.cheapestpint.uk/pub/the-coronet,-holloway-road,-london,-uk",
+      category: "beer",
+      drinkLabel: "Carling",
+      servingSize: "Pint",
+      priceGbp: 2.78,
+      observedAt,
+    });
+    addListingSiteRows([row("2023-02-27"), row("2023-12-10"), row("2024-03-01")], {
+      listing: { sourceId: "cheapestpint-uk", publisher: "Cheapest Pint" },
+      owners: new Map(),
+      servedRefs: new Set(),
+      leftDays: new Map([["venue-60y3sa", "2023-12-10"]]),
+      push: (pushedRow) => pushed.push(pushedRow),
+      report,
+    });
+    expect(pushed.map((pushedRow) => pushedRow.observedAt)).toEqual(["2024-03-01"]);
+    expect(report.droppedBeforeOperatorChange).toBe(2);
   });
 });
