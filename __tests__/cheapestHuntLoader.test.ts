@@ -79,6 +79,7 @@ describe("Tonight's public London hunt loader", () => {
       row({ venueId: "venue-estimate", priceGbp: 0.5, standing: "estimate", lane: "estimate", basis: "test", sampleSize: 40 }),
       row({ venueId: "venue-unnamed", priceGbp: 0.5, drinkLabel: undefined, servingSize: undefined }),
       row({ venueId: "venue-undated", priceGbp: 0.5, observedAt: "not a day" }),
+      row({ venueId: "venue-impossible-day", priceGbp: 2.5, observedAt: "2026-02-30T12:00:00.000Z" }),
       row({ venueId: "venue-unpublished", priceGbp: 0.5, publisher: null }),
       row({ venueId: "venue-wrong-branch", priceGbp: 0.5, sourceUrl: "https://chain.example/locations/barnsley/" }),
     ]);

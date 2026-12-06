@@ -80,6 +80,7 @@ describe("Tonight's Wetherspoon lane reads the directory join and the SpoonMe pa
   });
 
   it("excludes the closed pub and caps the other pack pubs under one Wetherspoon row", async () => {
+    const today = "2026-12-06";
     const { venues, directoryIds, spoonMeIds, kentishUnlabelled } = await tonightInputs();
     const wetherspoonIds = tonightWetherspoonVenueIds(directoryIds, spoonMeIds);
 
@@ -90,7 +91,7 @@ describe("Tonight's Wetherspoon lane reads the directory join and the SpoonMe pa
         name: source.name,
         primaryBorough: source.primaryBorough,
         cheapestPrice: source.cheapestPrice,
-        observedAt: source.priceObservedAt,
+        observedAt: today,
         chain: tonightCheapPintChain(source, wetherspoonIds),
       };
     });
@@ -98,11 +99,11 @@ describe("Tonight's Wetherspoon lane reads the directory join and the SpoonMe pa
       if (spoonMeIds.has(candidate.id)) expect(candidate.chain).toBe("wetherspoon");
     }
 
-    const shown = tonightCheapPints(candidates, candidates.length, "2026-12-06");
+    const shown = tonightCheapPints(candidates, candidates.length, today);
     expect(shown.filter((row) => row.chain === "wetherspoon")).toHaveLength(1);
     const kentishRow = shown.find((row) => row.venueId === kentishUnlabelled.id);
     expect(kentishRow).toBeUndefined();
-    expect(tonightCheapPints([{ id: kentishUnlabelled.id, name: kentishUnlabelled.name, primaryBorough: kentishUnlabelled.primaryBorough, cheapestPrice: 2.43, observedAt: "2026-11-09", chain: "wetherspoon" }], undefined, "2026-12-06")).toEqual([]);
+    expect(tonightCheapPints([{ id: kentishUnlabelled.id, name: kentishUnlabelled.name, primaryBorough: kentishUnlabelled.primaryBorough, cheapestPrice: 2.43, observedAt: today, chain: "wetherspoon" }], undefined, today)).toEqual([]);
     for (const row of shown) {
       if (row.chain === null) {
         expect(spoonMeIds.has(row.venueId)).toBe(false);
