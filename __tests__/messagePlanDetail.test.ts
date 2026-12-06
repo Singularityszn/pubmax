@@ -1,0 +1,36 @@
+import { describe, expect, it } from "vitest";
+
+import { messagePlanDetail } from "@/lib/messagePlanDetail";
+
+const member = {
+  plan: { id: "plan-1", title: "Covent Garden crawl", startTime: "2026-12-05T19:00:00.000Z" },
+  stops: [
+    { venueId: "v2", venueName: "The Montagu Pyke", position: 2 },
+    { venueId: "v1", venueName: "The Harp", position: 1, selectedDrinkPriceEvidence: { category: "lager", pence: 590, serving: null, source: "community", reportedAt: "2026-12-01" } },
+  ],
+  crew: [
+    { id: "c2", name: "Sam", joinedAt: "2026-12-05T18:10:00.000Z" },
+    { id: "c1", name: "Karan", joinedAt: "2026-12-05T18:00:00.000Z" },
+    { id: "c3", name: "Alex", joinedAt: "2026-12-05T18:20:00.000Z" },
+  ],
+};
+
+describe("messagePlanDetail", () => {
+  it("orders the stops, shows only the prices the plan holds, and names who joined after the host", () => {
+    expect(messagePlanDetail(member, "Karan")).toEqual({
+      title: "Covent Garden crawl",
+      stops: [{ name: "The Harp", price: "£5.90" }, { name: "The Montagu Pyke", price: null }],
+      perHead: null,
+      joined: ["Sam", "Alex"],
+    });
+  });
+
+  it("adds up a head only when every stop has a price", () => {
+    const priced = { ...member, stops: member.stops.map((stop, index) => ({ ...stop, selectedDrinkPriceEvidence: { pence: [315, 590][index] } })) };
+    expect(messagePlanDetail(priced, "Karan")?.perHead).toBe("£9.05");
+  });
+
+  it("gives nothing for the anonymous preview a non-member reads", () => {
+    expect(messagePlanDetail({ visibility: "preview", hostDisplayName: "Karan", stopCount: 3 }, "Karan")).toBeNull();
+  });
+});
