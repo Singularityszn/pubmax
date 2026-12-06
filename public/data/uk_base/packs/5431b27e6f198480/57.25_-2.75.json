@@ -1,1 +1,5 @@
+<<<<<<<< HEAD:public/data/uk_base/packs/5431b27e6f198480/57.25_-2.75.json
 {"version":1,"cell":"57.25_-2.75","estimateComputedAt":"2026-12-06T10:11:44.000Z","estimateBases":["nearest_region"],"estimates":[[400,0,15,"EH"],[400,0,15,"EH"],[400,0,15,"EH"]],"pubs":[["w1087668284","","",57.30992,-2.62487,""],["n1573397399","The Commercial Hotel","17, Commerce Street, Insch, AB52 6HX",57.34283,-2.6128,""],["w1222825100","The Bognie Arms","AB54 6BP",57.49739,-2.67624,""]]}
+========
+{"version":1,"cell":"57.25_-2.75","estimateComputedAt":"2026-12-06T07:05:47.000Z","estimateBases":["nearest_region"],"estimates":[[400,0,15,"EH"],[400,0,15,"EH"],[400,0,15,"EH"]],"pubs":[["w1087668284","","",57.30992,-2.62487,""],["n1573397399","The Commercial Hotel","17, Commerce Street, Insch, AB52 6HX",57.34283,-2.6128,""],["w1222825100","The Bognie Arms","AB54 6BP",57.49739,-2.67624,""]]}
+>>>>>>>> origin/fm/pubmax-cheapestpint-prices:public/data/uk_base/packs/0f87c4e7810c270e/57.25_-2.75.json

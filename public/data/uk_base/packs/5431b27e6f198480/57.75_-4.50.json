@@ -1,1 +1,5 @@
+<<<<<<<< HEAD:public/data/uk_base/packs/5431b27e6f198480/57.75_-4.50.json
 {"version":1,"cell":"57.75_-4.50","estimateComputedAt":"2026-12-06T10:11:44.000Z","pubs":[["n6790772681","Invershin Hotel Bar","",57.92414,-4.3993,"","bar"]]}
+========
+{"version":1,"cell":"57.75_-4.50","estimateComputedAt":"2026-12-06T07:05:47.000Z","pubs":[["n6790772681","Invershin Hotel Bar","",57.92414,-4.3993,"","bar"]]}
+>>>>>>>> origin/fm/pubmax-cheapestpint-prices:public/data/uk_base/packs/0f87c4e7810c270e/57.75_-4.50.json

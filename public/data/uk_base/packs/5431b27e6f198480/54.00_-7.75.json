@@ -1,1 +1,5 @@
+<<<<<<<< HEAD:public/data/uk_base/packs/5431b27e6f198480/54.00_-7.75.json
 {"version":1,"cell":"54.00_-7.75","estimateComputedAt":"2026-12-06T10:11:44.000Z","estimateBases":["postcode_area","nearest_region"],"estimates":[[500,0,9,"BT"],[500,1,9,"BT"]],"pubs":[["n3456183099","Blakes Bar","136-141, Main Street, Derrylin, BT92 9LA",54.19275,-7.56686,""],["n2550864673","","",54.22674,-7.64916,""]]}
+========
+{"version":1,"cell":"54.00_-7.75","estimateComputedAt":"2026-12-06T07:05:47.000Z","estimateBases":["postcode_area","nearest_region"],"estimates":[[500,0,9,"BT"],[500,1,9,"BT"]],"pubs":[["n3456183099","Blakes Bar","136-141, Main Street, Derrylin, BT92 9LA",54.19275,-7.56686,""],["n2550864673","","",54.22674,-7.64916,""]]}
+>>>>>>>> origin/fm/pubmax-cheapestpint-prices:public/data/uk_base/packs/0f87c4e7810c270e/54.00_-7.75.json

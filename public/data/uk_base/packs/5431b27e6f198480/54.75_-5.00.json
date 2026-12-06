@@ -1,1 +1,5 @@
+<<<<<<<< HEAD:public/data/uk_base/packs/5431b27e6f198480/54.75_-5.00.json
 {"version":1,"cell":"54.75_-5.00","estimateComputedAt":"2026-12-06T10:11:44.000Z","estimateBases":["nearest_region"],"estimates":[[455,0,7,"G"],null],"pubs":[["w1127533399","The Crown Hotel","36, Main Street, Glenluce, DG8 0PS",54.87911,-4.80972,""],["w1194630423","The Crofters Inn","Stranraer, DG9 8QP",54.92405,-4.99079,"","bar"]]}
+========
+{"version":1,"cell":"54.75_-5.00","estimateComputedAt":"2026-12-06T07:05:47.000Z","estimateBases":["nearest_region"],"estimates":[[455,0,7,"G"],null],"pubs":[["w1127533399","The Crown Hotel","36, Main Street, Glenluce, DG8 0PS",54.87911,-4.80972,""],["w1194630423","The Crofters Inn","Stranraer, DG9 8QP",54.92405,-4.99079,"","bar"]]}
+>>>>>>>> origin/fm/pubmax-cheapestpint-prices:public/data/uk_base/packs/0f87c4e7810c270e/54.75_-5.00.json

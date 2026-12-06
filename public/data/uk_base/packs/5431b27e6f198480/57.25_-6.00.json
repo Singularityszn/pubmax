@@ -1,1 +1,5 @@
+<<<<<<<< HEAD:public/data/uk_base/packs/5431b27e6f198480/57.25_-6.00.json
 {"version":1,"cell":"57.25_-6.00","estimateComputedAt":"2026-12-06T10:11:44.000Z","estimateBases":["nearest_region"],"estimates":[[455,0,7,"G"],null],"pubs":[["n370954188","Applecross Inn","Shore Street, IV54 8LR",57.4328,-5.81578,""],["w784180420","The Junction","",57.43349,-5.81326,"","bar"]]}
+========
+{"version":1,"cell":"57.25_-6.00","estimateComputedAt":"2026-12-06T07:05:47.000Z","estimateBases":["nearest_region"],"estimates":[[455,0,7,"G"],null],"pubs":[["n370954188","Applecross Inn","Shore Street, IV54 8LR",57.4328,-5.81578,""],["w784180420","The Junction","",57.43349,-5.81326,"","bar"]]}
+>>>>>>>> origin/fm/pubmax-cheapestpint-prices:public/data/uk_base/packs/0f87c4e7810c270e/57.25_-6.00.json

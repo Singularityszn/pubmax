@@ -1,1 +1,5 @@
+<<<<<<<< HEAD:public/data/uk_base/packs/5431b27e6f198480/57.25_-3.50.json
 {"version":1,"cell":"57.25_-3.50","estimateComputedAt":"2026-12-06T10:11:44.000Z","estimateBases":["nearest_region"],"estimates":[[400,0,15,"EH"],[400,0,15,"EH"],null],"pubs":[["n3559466013","Richmond Arms Hotel","",57.25141,-3.3787,""],["w311745417","The Glenavon","The Square, Tomintoul, AB37 9ET",57.25216,-3.38018,""],["n12150590607","Cardhu Distillery Bar","",57.47124,-3.3493,"","bar"]]}
+========
+{"version":1,"cell":"57.25_-3.50","estimateComputedAt":"2026-12-06T07:05:47.000Z","estimateBases":["nearest_region"],"estimates":[[400,0,15,"EH"],[400,0,15,"EH"],null],"pubs":[["n3559466013","Richmond Arms Hotel","",57.25141,-3.3787,""],["w311745417","The Glenavon","The Square, Tomintoul, AB37 9ET",57.25216,-3.38018,""],["n12150590607","Cardhu Distillery Bar","",57.47124,-3.3493,"","bar"]]}
+>>>>>>>> origin/fm/pubmax-cheapestpint-prices:public/data/uk_base/packs/0f87c4e7810c270e/57.25_-3.50.json

@@ -1,1 +1,5 @@
+<<<<<<<< HEAD:public/data/uk_base/packs/5431b27e6f198480/57.00_-3.75.json
 {"version":1,"cell":"57.00_-3.75","estimateComputedAt":"2026-12-06T10:11:44.000Z","pubs":[["n2283299158","The Pine Marten Bar + Scran","",57.16778,-3.69729,"","bar"]]}
+========
+{"version":1,"cell":"57.00_-3.75","estimateComputedAt":"2026-12-06T07:05:47.000Z","pubs":[["n2283299158","The Pine Marten Bar + Scran","",57.16778,-3.69729,"","bar"]]}
+>>>>>>>> origin/fm/pubmax-cheapestpint-prices:public/data/uk_base/packs/0f87c4e7810c270e/57.00_-3.75.json

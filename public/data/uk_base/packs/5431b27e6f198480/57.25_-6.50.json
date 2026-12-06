@@ -1,1 +1,5 @@
+<<<<<<<< HEAD:public/data/uk_base/packs/5431b27e6f198480/57.25_-6.50.json
 {"version":1,"cell":"57.25_-6.50","estimateComputedAt":"2026-12-06T10:11:44.000Z","estimateBases":["nearest_region"],"estimates":[[455,0,7,"G"],[455,0,7,"G"]],"pubs":[["w285558439","The Old Inn","Isle of Skye, IV47 8SR",57.30184,-6.35292,""],["n494147692","Taigh Ailean Hotel","",57.32837,-6.40354,""]]}
+========
+{"version":1,"cell":"57.25_-6.50","estimateComputedAt":"2026-12-06T07:05:47.000Z","estimateBases":["nearest_region"],"estimates":[[455,0,7,"G"],[455,0,7,"G"]],"pubs":[["w285558439","The Old Inn","Isle of Skye, IV47 8SR",57.30184,-6.35292,""],["n494147692","Taigh Ailean Hotel","",57.32837,-6.40354,""]]}
+>>>>>>>> origin/fm/pubmax-cheapestpint-prices:public/data/uk_base/packs/0f87c4e7810c270e/57.25_-6.50.json

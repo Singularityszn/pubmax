@@ -1,1 +1,5 @@
+<<<<<<<< HEAD:public/data/uk_base/packs/5431b27e6f198480/57.25_-4.00.json
 {"version":1,"cell":"57.25_-4.00","estimateComputedAt":"2026-12-06T10:11:44.000Z","pubs":[["n4151466515","Cairn Hotel","Main Road, Carrbridge, PH23 3AS",57.28306,-3.81484,"","bar"]]}
+========
+{"version":1,"cell":"57.25_-4.00","estimateComputedAt":"2026-12-06T07:05:47.000Z","pubs":[["n4151466515","Cairn Hotel","Main Road, Carrbridge, PH23 3AS",57.28306,-3.81484,"","bar"]]}
+>>>>>>>> origin/fm/pubmax-cheapestpint-prices:public/data/uk_base/packs/0f87c4e7810c270e/57.25_-4.00.json

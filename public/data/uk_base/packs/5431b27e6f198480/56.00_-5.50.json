@@ -1,1 +1,5 @@
+<<<<<<<< HEAD:public/data/uk_base/packs/5431b27e6f198480/56.00_-5.50.json
 {"version":1,"cell":"56.00_-5.50","estimateComputedAt":"2026-12-06T10:11:44.000Z","estimateBases":["nearest_region"],"estimates":[[455,0,7,"G"],[455,0,7,"G"],[455,0,7,"G"]],"pubs":[["n276714813","The Argyll Inn","",56.03573,-5.43076,""],["n276713195","The Comm","",56.03654,-5.43271,""],["w267555092","Lochgair Hotel","",56.06209,-5.33891,""]]}
+========
+{"version":1,"cell":"56.00_-5.50","estimateComputedAt":"2026-12-06T07:05:47.000Z","estimateBases":["nearest_region"],"estimates":[[455,0,7,"G"],[455,0,7,"G"],[455,0,7,"G"]],"pubs":[["n276714813","The Argyll Inn","",56.03573,-5.43076,""],["n276713195","The Comm","",56.03654,-5.43271,""],["w267555092","Lochgair Hotel","",56.06209,-5.33891,""]]}
+>>>>>>>> origin/fm/pubmax-cheapestpint-prices:public/data/uk_base/packs/0f87c4e7810c270e/56.00_-5.50.json

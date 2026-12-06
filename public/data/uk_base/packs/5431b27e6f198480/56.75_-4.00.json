@@ -1,1 +1,5 @@
+<<<<<<<< HEAD:public/data/uk_base/packs/5431b27e6f198480/56.75_-4.00.json
 {"version":1,"cell":"56.75_-4.00","estimateComputedAt":"2026-12-06T10:11:44.000Z","estimateBases":["nearest_region"],"estimates":[[400,0,15,"EH"],[455,0,7,"G"]],"pubs":[["n3783290668","Bothy Bar","",56.76555,-3.84857,""],["w888670891","Struan Inn","",56.76675,-3.96274,""]]}
+========
+{"version":1,"cell":"56.75_-4.00","estimateComputedAt":"2026-12-06T07:05:47.000Z","estimateBases":["nearest_region"],"estimates":[[400,0,15,"EH"],[455,0,7,"G"]],"pubs":[["n3783290668","Bothy Bar","",56.76555,-3.84857,""],["w888670891","Struan Inn","",56.76675,-3.96274,""]]}
+>>>>>>>> origin/fm/pubmax-cheapestpint-prices:public/data/uk_base/packs/0f87c4e7810c270e/56.75_-4.00.json

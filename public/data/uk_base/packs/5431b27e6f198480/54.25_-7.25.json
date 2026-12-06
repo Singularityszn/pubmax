@@ -1,1 +1,5 @@
+<<<<<<<< HEAD:public/data/uk_base/packs/5431b27e6f198480/54.25_-7.25.json
 {"version":1,"cell":"54.25_-7.25","estimateComputedAt":"2026-12-06T10:11:44.000Z","estimateBases":["postcode_area"],"estimates":[null,[500,0,9,"BT"]],"pubs":[["n10927610205","Mckenna","BT77 0BG",54.42822,-7.13066,"","bar"],["n5446122888","Johnstons Bar & Venue","39-41, Main Street, Augher, BT77 0BG",54.42847,-7.1315,""]]}
+========
+{"version":1,"cell":"54.25_-7.25","estimateComputedAt":"2026-12-06T07:05:47.000Z","estimateBases":["postcode_area"],"estimates":[null,[500,0,9,"BT"]],"pubs":[["n10927610205","Mckenna","BT77 0BG",54.42822,-7.13066,"","bar"],["n5446122888","Johnstons Bar & Venue","39-41, Main Street, Augher, BT77 0BG",54.42847,-7.1315,""]]}
+>>>>>>>> origin/fm/pubmax-cheapestpint-prices:public/data/uk_base/packs/0f87c4e7810c270e/54.25_-7.25.json
