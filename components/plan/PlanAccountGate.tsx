@@ -35,7 +35,11 @@ function serverPlannerPath(): string {
 }
 
 /** The planner opens for an account with a handle. Everyone else gets the one step before it. */
-export default function PlanAccountGate({ children }: { children: ReactNode }) {
+export default function PlanAccountGate({ children, quiet = false }: {
+  children: ReactNode;
+  /** A second gated part of the same page: it shows nothing until the planner opens. */
+  quiet?: boolean;
+}) {
   const { user, handle, identityResolved, identityUnavailable, retryIdentity } = useAuth();
   const session = useViewerSession();
   const deviceIdentity = useSyncExternalStore(subscribeDeviceIdentity, readDeviceIdentity, noDeviceIdentity);
@@ -61,6 +65,7 @@ export default function PlanAccountGate({ children }: { children: ReactNode }) {
   if (state === "planner" && !opened) setOpened(true);
   if (state === "planner" && user?.id && openedOwner !== user.id) setOpenedOwner(user.id);
   if (state === "planner" || (state === "pending" && opened) || ((state === "sign-in" || state === "unavailable") && opened && !!openedOwner && openedOwner === deviceOwner && (!user || user.id === openedOwner))) return <>{children}</>;
+  if (quiet) return null;
   if (state === "pending") return <div className="planAccountGate" aria-busy="true" />;
   return (
     <div className="planAccountGate" role="status">

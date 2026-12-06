@@ -15,7 +15,7 @@ export default function PlanPubComparison() {
     const revealLinkedComparison = () => {
       const panel = comparison.current;
       if (!panel || window.location.hash !== "#compare-pubs") return;
-      panel.open = true;
+      for (let door: HTMLDetailsElement | null = panel; door; door = door.parentElement?.closest("details") ?? null) door.open = true;
       panel.scrollIntoView({ block: "start" });
     };
     revealLinkedComparison();

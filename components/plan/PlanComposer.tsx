@@ -4036,6 +4036,10 @@ function PlanComposerForm({
         {stops.length === 0 ? <Button type="button" variant="secondary" shape="pill" onClick={openSuggestions}>Suggest pubs</Button> : null}
       </header>
       {draftSaveNotice}
+      {/* The prototype's order: what it is called and when, then the pubs. */}
+      <section className="planOwnCrawl__details" aria-label="Crawl details">
+        {fieldsBlock}
+      </section>
       <fieldset className="planOwnCrawl__controls" disabled={submitting}>
         <PlanManualStops
           stops={stops}
@@ -4053,19 +4057,11 @@ function PlanComposerForm({
         />
       </fieldset>
       <p className="planComposer__srOnly" role="status">{routeStatus}</p>
-      {stops.length > 0 ? (
-        <>
-          {resultStrip}
-          <section className="planOwnCrawl__details" aria-labelledby="plan-own-crawl-details">
-            <h2 id="plan-own-crawl-details">Crawl details</h2>
-            {fieldsBlock}
-          </section>
-          {error ? <PlanComposerErrorNotice message={error} /> : null}
-          <Button type="submit" shape="pill" disabled={lockBusy}>
-            {submitting ? "Saving crawl…" : "Save crawl"}
-          </Button>
-        </>
-      ) : null}
+      {resultStrip}
+      {error ? <PlanComposerErrorNotice message={error} /> : null}
+      <Button type="submit" shape="pill" disabled={lockBusy || stops.length === 0}>
+        {submitting ? "Saving crawl…" : stops.length === 0 ? "Add a pub to start" : "Save crawl"}
+      </Button>
     </form>
   );
 

@@ -95,7 +95,6 @@ export default async function NewPlanPage() {
         starter={starter ? { ask: starter.ask, route: <PlanStarterRoute starter={starter} /> } : null}
         areaTimeFits={areaTimeFits}
       />
-      <PubListImport />
     </PlanAccountGate>
   );
   return (
@@ -108,7 +107,13 @@ export default async function NewPlanPage() {
       <Suspense fallback={routePlanner}>
         <PlanShortlistEntry areas={getNightAreasForCity("london").map(({ slug, name }) => ({ slug, name }))}>
           {routePlanner}
-          <PlanPubComparison />
+          {/* The rarely used doors share one disclosure, so the builder shows
+              the few controls a crawl needs (issue #3913). */}
+          <details className="planMore">
+            <summary>More</summary>
+            <PlanAccountGate quiet><PubListImport /></PlanAccountGate>
+            <PlanPubComparison />
+          </details>
         </PlanShortlistEntry>
       </Suspense>
     </main>

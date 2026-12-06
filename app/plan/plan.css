@@ -714,8 +714,7 @@
   justify-items: start;
 }
 
-.planOwnCrawl__heading h1,
-.planOwnCrawl__details h2 {
+.planOwnCrawl__heading h1 {
   margin: 0;
   line-height: 1.2;
   text-wrap: pretty;
@@ -2435,9 +2434,34 @@ html[data-text-scale="large"] .planComposer__lock[data-name-seat="true"] .planCo
   }
 }
 
-/* The import door sits outside the form, so on a result it takes the
+/* ONE DOOR FOR THE RARE ONES. Import pub list and the price comparison sat
+   under every state of the builder as two more controls. They share this
+   disclosure, drawn as the builder's quiet pill. */
+.planMore {
+  max-width: var(--content-max);
+  margin: var(--space-6) auto 0;
+}
+.planMore > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+  padding: 0 var(--control-pad-x);
+  border: 1px solid var(--control-secondary-border);
+  border-radius: var(--radius-pill);
+  background: var(--control-secondary-surface);
+  color: var(--ink);
+  font-size: var(--control-font-size);
+  font-weight: var(--control-font-weight);
+  list-style: none;
+  cursor: pointer;
+}
+.planMore > summary::-webkit-details-marker { display: none; }
+.planMore[open] > summary { margin-bottom: var(--space-2); }
+.planMore :is(.pubImportDoor, .pubToolsPage) { max-width: none; margin-inline: 0; }
+
+/* The More door sits outside the form, so on a result it takes the
    composer's width to keep its left edge. */
-.planPage--composer:has(.planComposer[data-result="true"]) .pubImportDoor {
+.planPage--composer:has(.planComposer[data-result="true"]) .planMore {
   max-width: 920px;
 }
 
@@ -2473,7 +2497,7 @@ html[data-text-scale="large"] .planComposer__lock[data-name-seat="true"] .planCo
   .planComposer[data-result="true"] > #plan-composer-error {
     grid-column: 1;
   }
-  .planPage--composer:has(.planComposer[data-result="true"]) .pubImportDoor {
+  .planPage--composer:has(.planComposer[data-result="true"]) .planMore {
     max-width: var(--content-max-wide);
   }
   .planComposer[data-result="true"] > .planRouteMiniMap,
