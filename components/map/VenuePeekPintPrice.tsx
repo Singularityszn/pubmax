@@ -75,8 +75,8 @@ export default function VenuePeekPintPrice({
    *  already "Log what you paid" (lib/venuePlanDoor.ts), so the cell only says. */
   onLog?: () => void;
   compact?: boolean;
-  /** When the drinker's price on the contributor lane was logged. */
-  contributorAt?: string | null;
+  /** When the contributor lane's figure was seen. It comes from the signal that gave the figure. */
+  contributorAt?: number | null;
 }) {
   const deals = useDealPrices(venueId, isPub && lane === null && !detailLoading);
   const hasDeals = deals.deals.length > 0;

@@ -268,7 +268,7 @@ function heldListedDay(lane: HeldPrice): string | null {
  */
 export function venuePriceLaneObservedAt(
   lane: VenuePriceLane,
-  contributorAt: string | null = null,
+  contributorAt: number | null = null,
 ): string | number | null {
   switch (lane.lane) {
     case "contributor":
