@@ -639,6 +639,7 @@ it("does not release foreign route, Plan or intent records through the older vis
   expect(readPlanningIntent({ storage: sessionStorage })).toEqual(foreign);
 
   advance(CLIENT_PROOF_LIFETIME + 4000);
+  await act(async () => { [...document.querySelectorAll<HTMLButtonElement>("button")].find((node) => node.textContent === "Add more pubs")?.click(); });
   await act(async () => action("Add another stop").click());
   await settle();
   expect(document.querySelector('button[aria-label="Remove stop 2"]')).not.toBeNull();

@@ -3,11 +3,12 @@ import Link from "next/link";
 
 import "./socialSectionTabs.css";
 
-export type SocialSection = "feed" | "board";
+export type SocialSection = "feed" | "board" | "list";
 
 const SECTIONS: { id: SocialSection; label: string; href: Route }[] = [
   { id: "feed", label: "Feed", href: "/social" },
   { id: "board", label: "Board", href: "/social/leaderboard" },
+  { id: "list", label: "My list", href: "/social/list" },
 ];
 
 /** The row across the top of Social. Each tab is its own page, so it is a nav of links. */

@@ -20,6 +20,7 @@ import {
   isGroupMember,
   type ConversationKind,
 } from "@/lib/messageGroupThread";
+import { DELETED_USER_LABEL, isDeletedUserHandle } from "@/lib/deletedUser";
 import { normalizeHandle } from "@/lib/profiles";
 import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
 import { safeSocialPostPermalink } from "@/lib/socialPostPermalink";
@@ -71,8 +72,7 @@ export function isParticipant(pair: HandlePair, handle: string): boolean {
  * never be written against an assumption of two.
  *
  * `handles` is normalised and holds LIVE members only: somebody who left a
- * group is not in it, and their words stay in the thread exactly as a departed
- * account's words do.
+ * group is not in it, and their words stay in the thread.
  */
 export type ConversationMembership = Readonly<{
   kind: ConversationKind;
@@ -204,6 +204,7 @@ export function conversationRowName(
   viewer: string,
 ): string {
   if ((conversation.kind ?? "direct") !== "group") {
+    if (isDeletedUserHandle(conversation.otherHandle)) return DELETED_USER_LABEL;
     return conversation.otherDisplayName?.trim() || `@${conversation.otherHandle}`;
   }
   return groupThreadName(
@@ -213,6 +214,12 @@ export function conversationRowName(
   );
 }
 
+export function conversationAcceptsMessages(
+  conversation: Pick<ConversationDTO, "kind" | "otherHandle">,
+): boolean {
+  return (conversation.kind ?? "direct") === "group" || !isDeletedUserHandle(conversation.otherHandle);
+}
+
 /**
  * The handle printed UNDER a name, so a person with a display name is still
  * known by the handle they are found by. Null when the name line already IS the
@@ -220,6 +227,7 @@ export function conversationRowName(
  */
 export function conversationRowHandle(conversation: ConversationDTO): string | null {
   if ((conversation.kind ?? "direct") === "group") return null;
+  if (isDeletedUserHandle(conversation.otherHandle)) return null;
   return conversation.otherDisplayName?.trim() && conversation.otherHandle
     ? `@${conversation.otherHandle}`
     : null;
@@ -326,6 +334,7 @@ export function threadHeaderPrimaryLine(
   }
   const handle = normalizeHandle(otherHandle);
   if (!handle) return null;
+  if (isDeletedUserHandle(handle)) return DELETED_USER_LABEL;
   return displayName?.trim() || `@${handle}`;
 }
 
@@ -334,7 +343,8 @@ export function threadCardHandle(
   identity: ThreadIdentity | null,
   otherHandle: string,
 ): string | null {
-  return identity?.kind === "group" ? null : otherHandle || null;
+  if (identity?.kind === "group" || isDeletedUserHandle(otherHandle)) return null;
+  return otherHandle || null;
 }
 
 /** The handle under a direct thread's name, when the name is not the handle. */
@@ -345,6 +355,7 @@ export function threadHeaderSecondaryLine(
 ): string | null {
   if (identity?.kind === "group") return null;
   const handle = normalizeHandle(otherHandle);
+  if (isDeletedUserHandle(handle)) return null;
   return handle && displayName?.trim() ? `@${handle}` : null;
 }
 

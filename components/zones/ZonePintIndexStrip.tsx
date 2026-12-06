@@ -11,8 +11,9 @@
 // map's zone picker (`onPickZone`) it stays a row of buttons, because there
 // each cell is a filter you tap.
 //
-// Honesty rules (see lib/zones.ts): every median is a real median of observed
-// cheapest pints in that zone; a zone with fewer than MIN_PRICED_VENUES priced
+// Honesty rules (see lib/zones.ts): every median is a median of observed
+// cheapest pints in that zone, ten chain pubs weighing as one independent
+// (lib/chainPubWeight.mjs); a zone with fewer than MIN_PRICED_VENUES priced
 // venues shows "not enough pints logged yet — fix that", never an invented
 // figure. Zones are the nearest-station approximation, labelled as such.
 

@@ -57,7 +57,7 @@ test("landing nav speaks the app's vocabulary and the footer keeps Social", asyn
   await openLanding(page, { width: 1440, height: 900 });
 
   const nav = page.getByRole("navigation", { name: "Site navigation" }).locator(".siteNavLinks");
-  await expect(nav.getByRole("link")).toHaveText(["Explore", "Tonight", "Plan", "Spoons", "Social", "You"]);
+  await expect(nav.getByRole("link")).toHaveText(["Explore", "Tonight", "Social"]);
   await expect(nav.locator('a[href^="/social"]')).toHaveCount(1);
   await expect(nav.locator('a[href^="/moment"]')).toHaveCount(0);
 

@@ -522,6 +522,12 @@ a.threadWith:active {
   text-wrap: balance;
 }
 
+/* A direct thread with a deleted account takes no more words. */
+.composerClosedNote {
+  padding: 0.9rem 1rem;
+  text-align: center;
+}
+
 .messageRow {
   display: flex;
 }

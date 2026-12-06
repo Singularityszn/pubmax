@@ -1,0 +1,163 @@
+/* A plan in a chat, for a member of it: the night, its stops in order with the
+   prices the plan holds, who is in, and one door to the plan. Ink in light, a
+   raised card at night, the same pair as Tonight's Your plan card. */
+.messagePlanShare {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.messagePlanCard {
+  display: grid;
+  justify-self: stretch;
+  gap: var(--space-2);
+  min-width: min(16rem, 100%);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-inverse);
+  color: var(--color-on-inverse);
+}
+
+html[data-theme="dark"] .messagePlanCard {
+  background: var(--panel-raised);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--hairline-strong);
+}
+
+.messagePlanCardWhen {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  opacity: 0.75;
+}
+
+.messagePlanCardTitle {
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: 700;
+  line-height: var(--leading-snug);
+  overflow-wrap: anywhere;
+}
+
+.messagePlanCardHead {
+  font-size: var(--text-xs);
+  opacity: 0.75;
+}
+
+.messagePlanCardStops,
+.messagePlanJoined {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.messagePlanCardStop {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.messagePlanCardRank {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, currentColor 16%, transparent);
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.messagePlanCardName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.messagePlanCardFigure,
+.messagePlanCardPrice {
+  font-family: var(--font-data);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.messagePlanJoined {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+/* The same pill as a group event row: the chat noting something, not a person. */
+.messageSystemPill {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink);
+  font-size: var(--text-sm);
+}
+
+.messagePlanCardOpen {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-top: var(--space-1);
+  border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+  border-radius: var(--control-radius);
+  color: inherit;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* Quick replies sit over the composer and scroll sideways on a phone. */
+.messageQuickReplies {
+  display: flex;
+  gap: var(--space-2);
+  padding: 0 0 var(--space-2);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.messageQuickReplies::-webkit-scrollbar {
+  display: none;
+}
+
+.messageQuickReply {
+  flex: none;
+  min-height: 40px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--panel-raised);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.messageQuickReply:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .messageQuickReply:hover:not(:disabled) {
+    border-color: var(--state-selected-border);
+  }
+}
+
+/* The card is the bubble, as a photo is: no second skin around it. */
+.messageBubble:has(> .messagePlanShare),
+html[data-theme="dark"] .messageBubble:has(> .messagePlanShare) {
+  padding: 0;
+  background: transparent;
+}

@@ -38,9 +38,6 @@ export function SpillPreviewCard({ preview, pintPhoto, visibility }: SpillPrevie
           </div>
         )}
         <div className="spillPreviewStamps">
-          <span className={`spillPreviewProv feedProv-${preview.provenance}`}>
-            {preview.provenanceLabel}
-          </span>
           <span className="spillPreviewVisibility">{VISIBILITY_COPY[visibility].label}</span>
         </div>
         {preview.priceLabel ? (

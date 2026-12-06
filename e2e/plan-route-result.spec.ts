@@ -145,6 +145,7 @@ test.describe("the Plan result is a route", () => {
 
   test("a stop added by hand is a pub finder until a pub is chosen", async ({ page }) => {
     await sortARoute(page);
+    await page.getByRole("button", { name: "Add more pubs" }).click();
     await page.getByRole("button", { name: "Add another stop" }).click();
     const finder = page.getByLabel("Find a pub for stop 4");
     await expect(finder).toBeVisible();

@@ -135,7 +135,7 @@ for (const viewport of VIEWPORTS) {
     await expect(priceArea).not.toContainText("Logged once");
     await expect(priceArea).toContainText("Which did you pay?");
     if (viewport.width > 640) {
-      const card = inspector.locator('.venueActionCard [data-pint-trust="disputed"]');
+      const card = inspector.locator('[data-venue-hero-price] [data-pint-trust="disputed"]');
       await expect(card).toBeVisible();
       await expect(card).not.toContainText("Logged once");
     }

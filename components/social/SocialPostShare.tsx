@@ -5,7 +5,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useAuth } from "@/components/auth/authContext";
 import { authedActionFetch, authedFetch } from "@/lib/authedFetch";
 import { newMessageClientId } from "@/lib/messageComposer";
-import { conversationRowName, type ConversationDTO } from "@/lib/messages";
+import { conversationAcceptsMessages, conversationRowName, type ConversationDTO } from "@/lib/messages";
 import { isNativeApp } from "@/lib/nativePlatform";
 import { shareViaNativeSheet } from "@/lib/nativeShare";
 import { discardBody } from "@/lib/responseBody";
@@ -36,7 +36,7 @@ function ShareToChat({ postId, handle }: { postId: string; handle: string }) {
         if (!response.ok) { discardBody(response); throw new Error(); }
         const result = await response.json() as { conversations?: ConversationDTO[]; status?: string };
         if (!Array.isArray(result.conversations) || result.status === "degraded") throw new Error();
-        if (!controller.signal.aborted) setConversations(result.conversations);
+        if (!controller.signal.aborted) setConversations(result.conversations.filter(conversationAcceptsMessages));
       })
       .catch(() => { if (!controller.signal.aborted) setLoadError(true); });
     return () => {

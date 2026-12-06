@@ -19,7 +19,7 @@ import { mobileSheetFocusContained, mobileSheetIsModal } from "@/lib/mobileSheet
 import { publishMapSheetClearance, releaseMapSheetClearance } from "@/lib/mapSheetClearance";
 import type { MapSheetDetent, MapSheetKind } from "@/lib/mobileShell";
 
-type SharedSheetKind = MapSheetKind | "venue-list";
+type SharedSheetKind = MapSheetKind | "venue-list" | "roulette";
 
 // The module that paints `.mobileSheetPortal` and `.mobileSharedSheet` owns the
 // stylesheet naming them. PubMap renders this sheet itself (renderPhoneSheet)

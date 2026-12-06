@@ -71,6 +71,8 @@ import { isPubVenueKind } from "@/lib/venueKindFilters";
 import { RoundSpendHistory } from "./RoundSpendHistory";
 export { RoundSpendHistory } from "./RoundSpendHistory";
 import "./round.css";
+import { isDeletedUserHandle } from "@/lib/deletedUser";
+import { personLabel } from "@/lib/handleDisplay";
 
 // How often the open Round refetches its state. Live-ness by polling — the repo
 // convention (the notifications bell polls; no websockets). The page also refetches
@@ -482,7 +484,7 @@ function RoundBoard({
           ) : null}
         </div>
         <p className="roundStatus" role="status">
-          {closed ? "This Round has been called. It's closed." : `${members.length} out · still going`}
+          {closed ? "This Round has been called. It's closed." : `${members.filter((member) => !member.departedAt).length} out · still going`}
         </p>
         {crewLine ? (
           <p className="roundCrewHere" role="status">
@@ -527,7 +529,7 @@ function RoundBoard({
                 {here ? (
                   <span className="roundHereDot" title="Here now. They tapped I'm here themselves in the last two hours." aria-label="here now" />
                 ) : null}
-                <Link href={`/u/${m.handle}`}>@{m.handle}</Link>
+                {isDeletedUserHandle(m.handle) ? <span>{personLabel(m.handle)}</span> : <Link href={`/u/${m.handle}`}>@{m.handle}</Link>}
                 {m.handle === round.createdByHandle ? <span className="roundHostTag">Host</span> : null}
               </li>
             );
@@ -589,8 +591,8 @@ function RoundMoneyGlance({
     >
       <div className="roundMoneyCell roundMoneyTurn">
         <span className="roundMoneyLabel">Up now</span>
-        <strong title={currentHandle ? `@${currentHandle}` : undefined}>
-          {currentHandle ? `@${currentHandle}` : "Nobody yet"}
+        <strong title={currentHandle ? personLabel(currentHandle) : undefined}>
+          {currentHandle ? personLabel(currentHandle) : "Nobody yet"}
         </strong>
         <small>{latestSpend ? "Next in the rotation" : "First round"}</small>
       </div>
@@ -600,7 +602,7 @@ function RoundMoneyGlance({
           <>
             <strong>{formatPrice(latestSpend.totalPence / 100)}</strong>
             <small>
-              paid by @{latestSpend.payerHandle} · {latestSpend.venueName}
+              paid by {personLabel(latestSpend.payerHandle)} · {latestSpend.venueName}
             </small>
           </>
         ) : (
@@ -947,9 +949,9 @@ function RoundSpendComposer({
               value={payerHandle}
               onChange={(event) => setPayerHandle(event.target.value)}
             >
-              {members.map((member) => (
+              {members.filter((member) => !isDeletedUserHandle(member.handle)).map((member) => (
                 <option key={member.handle} value={member.handle}>
-                  @{member.handle}
+                  {personLabel(member.handle)}
                 </option>
               ))}
             </select>
@@ -1202,7 +1204,7 @@ function RouteList({
                   {now ? <span className="roundStopNowTag">Now</span> : null}
                 </strong>
                 {/* Plain text: each handle's profile is one tap away in Who's out. */}
-                <span className="roundStopBy">added by @{stop.addedByHandle}</span>
+                <span className="roundStopBy">added by {personLabel(stop.addedByHandle)}</span>
               </div>
             </li>
           );

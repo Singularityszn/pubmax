@@ -183,17 +183,18 @@
   }
 }
 
-/* The invite stays beside the profile editor as a quiet link. */
+/* The invite is an ink fill beside the coral Edit profile: the one way to
+   bring your mates in. Ink is not coral, so the page keeps one primary. */
 .profilePage .profileInviteLink {
   min-height: var(--control-height);
   padding: 10px var(--control-pad-x);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--line);
+  border: 1px solid transparent;
   border-radius: var(--control-radius);
-  background: transparent;
-  color: var(--ink);
+  background: var(--color-text);
+  color: var(--color-surface);
   font-size: var(--text-sm);
   font-weight: 700;
   text-decoration: none;

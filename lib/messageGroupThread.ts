@@ -30,6 +30,7 @@
 //    else left in it says so (`GROUP_EMPTY_NAME`). `GROUP_LEFT_LINE` is what a
 //    leaver is told.
 
+import { DELETED_USER_LABEL, isDeletedUserHandle } from "@/lib/deletedUser";
 import { normalizeHandle } from "@/lib/handleNormalize";
 import { cleanText } from "@/lib/textClean";
 
@@ -164,7 +165,9 @@ export function groupThreadName(
     .map((handle) => normalizeHandle(handle))
     .filter((handle) => handle && handle !== me);
   if (others.length === 0) return GROUP_EMPTY_NAME;
-  const named = others.slice(0, NAMED_IN_TITLE).map((handle) => `@${handle}`);
+  const named = others
+    .slice(0, NAMED_IN_TITLE)
+    .map((handle) => (isDeletedUserHandle(handle) ? DELETED_USER_LABEL : `@${handle}`));
   const rest = others.length - named.length;
   return rest > 0 ? `${named.join(", ")} +${rest}` : named.join(", ");
 }

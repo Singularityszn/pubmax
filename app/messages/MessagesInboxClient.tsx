@@ -18,6 +18,7 @@ import { invalidateMessagesInbox } from "@/lib/messagesInboxClient";
 import { InboxLoading } from "@/components/messages/MessageLoading";
 import { MOBILE_MEDIA_QUERY } from "@/lib/breakpoints";
 import {
+  conversationAcceptsMessages,
   conversationRowHandle,
   conversationRowMatches,
   conversationRowName,
@@ -202,7 +203,7 @@ export default function MessagesInboxClient({
             onClose={() => setComposeRevision(null)}
             allowDirect
             suggestedRecipients={accountDataReady ? conversations
-              .filter((conversation) => conversation.kind !== "group")
+              .filter((conversation) => conversation.kind !== "group" && conversationAcceptsMessages(conversation))
               .map((conversation) => ({
                 handle: conversation.otherHandle,
                 displayName: conversation.otherDisplayName,
