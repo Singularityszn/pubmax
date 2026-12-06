@@ -2130,6 +2130,10 @@ function validateUkBaseManifestShape(manifest) {
   const errors = [];
   const shards = Array.isArray(manifest.shards) ? manifest.shards : [];
   if (shards.length === 0) errors.push("manifest lists no shards");
+  if (manifest.estimateComputedAt !== undefined &&
+    (typeof manifest.estimateComputedAt !== "string" || !Number.isFinite(Date.parse(manifest.estimateComputedAt)))) {
+    errors.push("manifest estimateComputedAt must be an ISO timestamp");
+  }
   const urlPrefix =
     typeof manifest.urlPrefix === "string" &&
     /^\/data\/uk_base\/packs\/[a-f0-9]{16}\/$/.test(manifest.urlPrefix)
@@ -2186,7 +2190,7 @@ function loadUkBaseCuratedVenueIds() {
   return { errors, curatedVenueIds };
 }
 
-function validateUkBaseShardBody(shard, urlPrefix, onDisk) {
+function validateUkBaseShardBody(shard, urlPrefix, onDisk, manifestEstimateComputedAt) {
   const errors = [];
   if (Object.hasOwn(shard ?? {}, "url")) {
     errors.push(`shard "${shard?.id}": repeats a derivable URL`);
@@ -2232,7 +2236,7 @@ function validateUkBaseShardBody(shard, urlPrefix, onDisk) {
       `shard "${shard.id}": ${rows.length} rows, manifest says ${shard.count}`,
     );
   }
-  if (body.estimates !== undefined) errors.push(...validateUkBaseShardEstimates(shard, body, rows.length));
+  if (body.estimates !== undefined) errors.push(...validateUkBaseShardEstimates(shard, body, rows.length, manifestEstimateComputedAt));
   if (body.listedPints !== undefined && !ukBaseListedPintsMatchShard(body.listedPints, rows)) {
     errors.push(`shard "${shard.id}": listed pints must match shard pubs and carry a valid price and date`);
   }
@@ -2241,7 +2245,7 @@ function validateUkBaseShardBody(shard, urlPrefix, onDisk) {
 
 // A shard's estimates run parallel to its pub rows, each one null or a tuple
 // of pence, basis index, sample size, detail and an optional observed date.
-function validateUkBaseShardEstimates(shard, body, rowCount) {
+function validateUkBaseShardEstimates(shard, body, rowCount, manifestEstimateComputedAt) {
   if (!Array.isArray(body.estimates) || body.estimates.length !== rowCount ||
     !Array.isArray(body.estimateBases) || !body.estimateBases.every((basis) => ["nearby", "locality", "postcode_area", "nearest_region", "uk_median", "regional_baseline", "chain_menu"].includes(basis))) {
     return [`shard "${shard.id}": estimates must align with pub rows and declare their bases`];
@@ -2249,7 +2253,11 @@ function validateUkBaseShardEstimates(shard, body, rowCount) {
   const errors = [];
   for (const [index, estimate] of body.estimates.entries()) {
     if (estimate === null) continue;
-    if (isMalformedUkBaseEstimate(estimate, body.estimateBases[estimate?.[1]], body.estimateComputedAt)) {
+    if (isMalformedUkBaseEstimate(
+      estimate,
+      body.estimateBases[estimate?.[1]],
+      body.estimateComputedAt ?? manifestEstimateComputedAt,
+    )) {
       errors.push(`shard "${shard.id}": invalid estimate at row ${index}`);
     }
   }
@@ -2404,7 +2412,7 @@ function validateUkBaseShards() {
   let pubCount = 0;
   const shardRows = [];
   for (const shard of shards) {
-    const bodyResult = validateUkBaseShardBody(shard, urlPrefix, onDisk);
+    const bodyResult = validateUkBaseShardBody(shard, urlPrefix, onDisk, manifest.estimateComputedAt);
     addUkBaseErrors(errs, bodyResult.errors);
     if (!bodyResult.rows) continue;
     shardRows.push({ id: shard.id, rows: bodyResult.rows });

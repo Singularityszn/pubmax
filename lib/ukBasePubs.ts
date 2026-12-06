@@ -123,6 +123,8 @@ type ShardRow =
   | [string, string, string, number, number, string]
   | [string, string, string, number, number, string, "bar"];
 
+type UkBaseManifest = ShardManifest & { estimateComputedAt?: string };
+
 export function parseUkBaseEstimate(value: unknown): UkBasePub["estimate"] {
   if (!value || typeof value !== "object") return undefined;
   const { priceGbp, basis, sampleSize, detail, computedAt } = value as Record<string, unknown>;
@@ -156,13 +158,17 @@ function isShardRow(value: unknown): value is ShardRow {
  * Parse a shard body into pubs, dropping malformed rows rather than letting a
  * drifted refresh poison the map (same defensiveness as lib/venuesSlim.ts).
  */
-export function parseUkBaseShard(value: unknown): UkBasePub[] {
+export function parseUkBaseShard(
+  value: unknown,
+  manifestEstimateComputedAt?: string,
+): UkBasePub[] {
   if (typeof value !== "object" || value === null) return [];
-  const rows = (value as Record<string, unknown>).pubs;
-  const listedPints = (value as Record<string, unknown>).listedPints;
-  const computedAt = (value as Record<string, unknown>).estimateComputedAt;
-  const estimates = (value as Record<string, unknown>).estimates;
-  const bases = (value as Record<string, unknown>).estimateBases;
+  const record = value as Record<string, unknown>;
+  const rows = record.pubs;
+  const listedPints = record.listedPints;
+  const computedAt = record.estimateComputedAt ?? manifestEstimateComputedAt;
+  const estimates = record.estimates;
+  const bases = record.estimateBases;
   if (!Array.isArray(rows)) return [];
   const pubs: UkBasePub[] = [];
   for (const [index, row] of rows.entries()) {
@@ -195,6 +201,7 @@ export function parseUkBaseShard(value: unknown): UkBasePub[] {
 export function parseUkBaseShardForEntry(
   value: unknown,
   entry: ShardEntry,
+  manifestEstimateComputedAt?: string,
 ): UkBasePub[] | null {
   if (typeof value !== "object" || value === null) return null;
   const record = value as Record<string, unknown>;
@@ -206,11 +213,11 @@ export function parseUkBaseShardForEntry(
   ) {
     return null;
   }
-  const pubs = parseUkBaseShard(value);
+  const pubs = parseUkBaseShard(value, manifestEstimateComputedAt);
   return pubs.length === entry.count ? pubs : null;
 }
 
-export function parseUkBaseManifest(value: unknown): ShardManifest | null {
+export function parseUkBaseManifest(value: unknown): UkBaseManifest | null {
   if (typeof value !== "object" || value === null) return null;
   const manifest = value as Record<string, unknown>;
   if (
@@ -239,7 +246,22 @@ export function parseUkBaseManifest(value: unknown): ShardManifest | null {
       url: `${manifest.urlPrefix}${shard.id}.json`,
     });
   }
-  return parseShardManifest({ ...manifest, shards });
+  if (
+    manifest.estimateComputedAt !== undefined &&
+    (typeof manifest.estimateComputedAt !== "string" ||
+      !Number.isFinite(Date.parse(manifest.estimateComputedAt)))
+  ) {
+    return null;
+  }
+  const parsed = parseShardManifest({ ...manifest, shards });
+  return parsed
+    ? {
+        ...parsed,
+        ...(typeof manifest.estimateComputedAt === "string"
+          ? { estimateComputedAt: manifest.estimateComputedAt }
+          : {}),
+      }
+    : null;
 }
 
 /**
@@ -419,7 +441,7 @@ export function createUkBaseLoader(options?: {
   /** Test seam. Production reads the committed closed-pub refs. */
   closedOsmRefs?: ReadonlySet<string>;
 }): UkBaseLoader {
-  let manifestPromise: Promise<ShardManifest | null> | null = null;
+  let manifestPromise: Promise<UkBaseManifest | null> | null = null;
   // Insertion-ordered LRU: re-reading a shard moves it to the back.
   const resident = new Map<string, UkBasePub[]>();
   // In-flight fetches, so a burst of moveends cannot stack duplicate requests.
@@ -427,7 +449,7 @@ export function createUkBaseLoader(options?: {
   // Previous settle, for pan-direction prefetch. Null until the first call.
   let lastBounds: MapBounds | null = null;
 
-  async function fetchManifest(): Promise<ShardManifest | null> {
+  async function fetchManifest(): Promise<UkBaseManifest | null> {
     try {
       if (fairPintDrawPending()) await waitForFairPintDraw();
       const requestPath = MAP_DATA_REVISION === "local"
@@ -449,7 +471,7 @@ export function createUkBaseLoader(options?: {
     }
   }
 
-  function manifest(): Promise<ShardManifest | null> {
+  function manifest(): Promise<UkBaseManifest | null> {
     if (!manifestPromise) {
       // A null resolution (offline first crossing, no IndexedDB mirror yet) is
       // NOT memoized: the next call refetches, matching how shard-body
@@ -481,7 +503,10 @@ export function createUkBaseLoader(options?: {
     }
   }
 
-  function loadShard(entry: ShardEntry): Promise<UkBaseShardRead> {
+  function loadShard(
+    entry: ShardEntry,
+    estimateComputedAt?: string,
+  ): Promise<UkBaseShardRead> {
     const cached = resident.get(entry.url);
     if (cached) {
       touch(entry.url, cached);
@@ -495,7 +520,11 @@ export function createUkBaseLoader(options?: {
     })()
       .then(async (response) => {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const pubs = parseUkBaseShardForEntry(await response.json(), entry);
+        const pubs = parseUkBaseShardForEntry(
+          await response.json(),
+          entry,
+          estimateComputedAt,
+        );
         if (!pubs) throw new Error("Invalid UK base shard");
         touch(entry.url, pubs);
         return { status: "ready" as const, pubs };
@@ -535,8 +564,8 @@ export function createUkBaseLoader(options?: {
         padBoundsForPan(bounds, pan),
       );
       const results = await Promise.all([
-        ...drawEntries.map(loadShard),
-        ...prefetchEntries.map(loadShard),
+        ...drawEntries.map((entry) => loadShard(entry, loaded.estimateComputedAt)),
+        ...prefetchEntries.map((entry) => loadShard(entry, loaded.estimateComputedAt)),
       ]);
       prune(
         new Set([
@@ -579,7 +608,7 @@ export function createUkBaseLoader(options?: {
         bboxContainsPoint(shard.bbox, hint.lat, hint.lng),
       );
       if (!entry) return null;
-      await loadShard(entry);
+      await loadShard(entry, loaded.estimateComputedAt);
       prune(new Set([entry.url]));
       return findResident(id);
     },
