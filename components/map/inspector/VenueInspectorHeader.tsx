@@ -10,6 +10,7 @@ import VenueTonightChips from "@/components/map/VenueTonightChips";
 import VenueImage from "@/components/media/VenueImage";
 import { TabButton } from "@/components/ui/tabs";
 
+import VenueDirectionsButton from "./VenueDirectionsButton";
 import VenueHeroActions from "./VenueHeroActions";
 import "./venueHero.css";
 
@@ -95,6 +96,7 @@ export default function VenueInspectorHeader({
         <div className="venueHeroName">
           <h3 tabIndex={-1}>{venue.name}</h3>
           <p className="venueHeroMeta">{`${venueKindLabel(venue.kind)} · ${venueAreaLabel(venue)}`}</p>
+          <VenueDirectionsButton venue={venue} />
         </div>
         <div className="venueHeroPrice" ref={priceSlotRef} data-venue-hero-price="" />
       </div>

@@ -25,7 +25,6 @@ import { isPubVenue } from "@/lib/venueKindFilters";
 import type { Venue } from "@/lib/venues";
 
 import "./venueActionCard.css";
-import VenueDirectionsButton from "./VenueDirectionsButton";
 
 // The form is its own chunk: most sheets never open it.
 const TableRequestDialog = dynamic(() => import("./TableRequestDialog"), { ssr: false });
@@ -162,7 +161,6 @@ export default function VenueActionCard({
         </p>
       ) : null}
       <div className="venueSheetStickyBar venueActionCardActions" role="group" aria-label="Venue actions">
-        <VenueDirectionsButton venue={venue} />
         {pub ? (
           <>
             <button

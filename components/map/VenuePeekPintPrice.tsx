@@ -10,11 +10,25 @@ import {
   PRICE_PENDING_LINE,
   venuePriceFallbackPending,
   type VenueBundlePrices,
+  venuePriceLaneObservedAt,
   type VenuePriceLane,
 } from "@/lib/venuePriceLane";
 
-function PeekPriceFigure({ venueId, price, compact }: {
+/** "3 Dec", with the year when it is not this one. */
+function headlineDay(observedAt: string | number | null): string | null {
+  if (observedAt === null) return null;
+  const date = new Date(observedAt);
+  if (Number.isNaN(date.getTime())) return null;
+  const year = date.getFullYear() === new Date().getFullYear() ? undefined : "numeric";
+  return date.toLocaleDateString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", year });
+}
+
+function PeekPriceFigure({ venueId, price, compact, noun, day }: {
   venueId: string;
+  /** What the figure buys, under it. Null off a pub. */
+  noun: string | null;
+  /** The headline's date line. Null where no day is held. */
+  day: string | null;
   price: Pick<NonNullable<ReturnType<typeof peekPriceChip>>, "figure" | "priceGbp" | "observed" | "trust">;
   compact: boolean;
 }) {
@@ -27,16 +41,11 @@ function PeekPriceFigure({ venueId, price, compact }: {
     <strong className={priceBandClass(band) || undefined} data-price-estimate="">{price.figure}</strong>
   );
   const trust = { "data-pint-trust": price.trust ?? undefined, "data-venue-id": price.trust ? venueId : undefined };
-  if (compact) {
-    return (
-      <span className="venueCompactPrice" {...trust}>
-        {figure}
-      </span>
-    );
-  }
   return (
-    <span {...trust}>
+    <span className={compact ? "venueCompactPrice" : undefined} {...trust}>
       {figure}
+      {noun ? <small>{noun}</small> : null}
+      {day ? <small data-price-day="">{day}</small> : null}
     </span>
   );
 }
@@ -52,6 +61,7 @@ export default function VenuePeekPintPrice({
   dropReadStatus,
   onLog,
   compact = false,
+  contributorAt = null,
 }: {
   venueId: string;
   isPub: boolean;
@@ -65,6 +75,8 @@ export default function VenuePeekPintPrice({
    *  already "Log what you paid" (lib/venuePlanDoor.ts), so the cell only says. */
   onLog?: () => void;
   compact?: boolean;
+  /** When the drinker's price on the contributor lane was logged. */
+  contributorAt?: string | null;
 }) {
   const deals = useDealPrices(venueId, isPub && lane === null && !detailLoading);
   const hasDeals = deals.deals.length > 0;
@@ -79,7 +91,10 @@ export default function VenuePeekPintPrice({
   if (isPub && !price?.observed && !firstDropNudgeMayClaimAbsence(dropReadStatus)) {
     return <span role="status"><small>{DROP_READ_UNAVAILABLE_LINE}</small></span>;
   }
-  if (price) return <PeekPriceFigure venueId={venueId} price={price} compact={compact} />;
+  if (price) {
+    const day = isPub && lane ? headlineDay(venuePriceLaneObservedAt(lane, contributorAt)) : null;
+    return <PeekPriceFigure venueId={venueId} price={price} compact={compact} noun={isPub ? "Pint" : null} day={day} />;
+  }
   if (!isPub) return null;
   if (deals.status !== "ready") {
     return <span role="status"><small>{deals.status === "loading" ? "Loading…" : "Deal information is unavailable right now."}</small></span>;

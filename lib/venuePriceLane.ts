@@ -262,6 +262,32 @@ function heldListedDay(lane: HeldPrice): string | null {
   return lane.listedIndex?.observedOn ?? null;
 }
 
+/**
+ * When the lane's figure was seen or read, for the pub sheet's headline: the
+ * one place a price date shows. Null when no day is held, and for an estimate.
+ */
+export function venuePriceLaneObservedAt(
+  lane: VenuePriceLane,
+  contributorAt: string | null = null,
+): string | number | null {
+  switch (lane.lane) {
+    case "contributor":
+      return contributorAt;
+    case "sourced":
+      return lane.sourcedPrice.observedAt;
+    case "listed":
+      return lane.listed.observedAt;
+    case "provisional":
+    case "disputed":
+      return lane.observedAt;
+    case "baseline":
+      return heldListedDay(lane) ?? lane.observedOn;
+    case "anchor":
+    case "estimate":
+      return null;
+  }
+}
+
 /** The one word a held price wears on every surface: "Listed", or "Price on record". */
 export function heldPriceWord(lane: HeldPrice): string {
   return heldListedDay(lane) ? trustPillLabel("listed") : "Price on record";
