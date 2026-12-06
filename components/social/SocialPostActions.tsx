@@ -149,13 +149,13 @@ export default function SocialPostActions({
         <button
           type="button"
           className="socialPostAction socialPostAction--cheer"
-          aria-label={cheerCount > 0 ? `Cheers, ${cheerCount}` : "Cheers"}
           aria-pressed={summary?.cheered ?? false}
           disabled={!summary || reactionPending}
           onClick={() => void setReaction("cheer", !summary?.cheered)}
         >
           <Heart size={20} aria-hidden="true" />
-          {cheerCount > 0 ? <span>{cheerCount}</span> : null}
+          <span className="socialPostAction__name">Cheers</span>
+          {cheerCount > 0 ? <span>{` ${cheerCount}`}</span> : null}
         </button>
         <button
           type="button"

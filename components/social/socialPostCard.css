@@ -31,6 +31,16 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The name is for a screen reader. The heart says it to the eye. */
+.socialPostAction__name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .socialPostAction--cheer::after {
   position: absolute;
   inset: -5px 0;

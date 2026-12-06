@@ -203,7 +203,7 @@ export default function SocialPostCard({ post, lane, editor = null, interactive 
           {area ? <span className="socialPostMeta__place">{area.name}</span> : null}
         </div>
         {review ? (
-          <span className="socialPostScore" role="img" aria-label={`${formatSocialReviewRating(review.rating)} out of 5`}>
+          <span className="socialPostScore" role="img" aria-label={`${post.author.handle ? `@${post.author.handle}` : HIDDEN_NAME_AUTHOR_LABEL} scored ${venueName ?? "this pub"} ${formatSocialReviewRating(review.rating)} out of 5`}>
             {formatSocialReviewRating(review.rating)}
           </span>
         ) : null}
