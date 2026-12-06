@@ -5,8 +5,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { postgresSkipReason, startPostgres, type PostgresSession } from "./helpers/postgres";
 
 const migrations = join(process.cwd(), "supabase/migrations");
-const forward = "20261206120000_0308_crawl_stop_undated_price.sql";
-const rollback = "20261206120000_0308_crawl_stop_undated_price_rollback.sql";
+const forward = "20261206120000_0309_crawl_stop_undated_price.sql";
+const rollback = "20261206120000_0309_crawl_stop_undated_price_rollback.sql";
 const story = `jsonb_build_object(
   'id', '01000000-0000-4000-8000-000000000011', 'save_key', '01000000-0000-4000-8000-000000000012',
   'title', 'Undated crawl', 'slug', 'undated-crawl', 'summary', '', 'visibility', 'public',
@@ -17,10 +17,10 @@ const undated = stop("01000000-0000-4000-8000-000000000013", '{"priceGbp":4.5,"s
 const save = (item: string) => `select public.save_crawl_story_with_prices(${story}, jsonb_build_array(${item}))`;
 const count = "select count(*) from public.crawl_stories where slug = 'undated-crawl'";
 
-describe.skipIf(postgresSkipReason() !== null)("crawl stop undated price snapshots (0308)", () => {
+describe.skipIf(postgresSkipReason() !== null)("crawl stop undated price snapshots (0309)", () => {
   let database: PostgresSession;
   beforeAll(async () => {
-    database = await startPostgres({ label: "crawl-stop-undated-price-0308" });
+    database = await startPostgres({ label: "crawl-stop-undated-price-0309" });
     database.applyFile(join(process.cwd(), "scripts/rls/session-fixture.sql"));
     for (const name of readdirSync(migrations).filter((name) => name.endsWith(".sql") && name < forward).sort()) {
       database.applyFile(join(migrations, name));

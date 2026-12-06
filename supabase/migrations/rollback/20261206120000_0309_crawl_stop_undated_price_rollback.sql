@@ -1,4 +1,4 @@
--- Rollback for 0308 (undated crawl stop price snapshots).
+-- Rollback for 0309 (undated crawl stop price snapshots).
 --
 -- COST: a saved crawl stop whose snapshot has no observedOn loses its price
 -- snapshot, so that stop shows no price on its crawl story. Dated snapshots
