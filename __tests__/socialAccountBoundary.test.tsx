@@ -332,7 +332,7 @@ describe("Social account boundary", () => {
     await vi.waitFor(async () => {
       await act(async () => { await Promise.resolve(); });
       expect(host.textContent).toContain("crew:account-a:alice");
-      expect(host.textContent).toContain(`@${A_MATES_PINT.handle} logged`);
+      expect(host.textContent).toContain(`@${A_MATES_PINT.handle} · `);
     });
 
     expect(host.textContent).toContain(A_FEED_POST.body);
@@ -359,22 +359,22 @@ describe("Social account boundary", () => {
     expect(host.textContent).not.toContain(A_FEED_POST.body);
     expect(host.textContent).not.toContain(A_OUTBOX_POST.body);
     expect(host.textContent).not.toContain(A_SUBMITTED_POST.body);
-    expect(host.textContent).not.toContain(`@${A_MATES_PINT.handle} logged`);
+    expect(host.textContent).not.toContain(`@${A_MATES_PINT.handle} · `);
 
     await vi.waitFor(async () => {
       await act(async () => { await Promise.resolve(); });
       expect(host.textContent).toContain(B_FEED_POST.body);
       expect(host.textContent).toContain("Reading your mates' pints.");
     });
-    expect(host.textContent).not.toContain(`@${A_MATES_PINT.handle} logged`);
-    expect(host.textContent).not.toContain(`@${B_MATES_PINT.handle} logged`);
+    expect(host.textContent).not.toContain(`@${A_MATES_PINT.handle} · `);
+    expect(host.textContent).not.toContain(`@${B_MATES_PINT.handle} · `);
 
     await act(async () => {
       bMatesReply.resolve(json({ items: [B_MATES_PINT] }));
     });
     await vi.waitFor(() => {
-      expect(host.textContent).toContain(`@${B_MATES_PINT.handle} logged`);
-      expect(host.textContent).not.toContain(`@${A_MATES_PINT.handle} logged`);
+      expect(host.textContent).toContain(`@${B_MATES_PINT.handle} · `);
+      expect(host.textContent).not.toContain(`@${A_MATES_PINT.handle} · `);
     });
   });
 
