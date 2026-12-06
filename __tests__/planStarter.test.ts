@@ -57,7 +57,7 @@ describe("what the page prints from a generation", () => {
   it("names the area, sums the listed pints and keeps each price's serving, publisher and day", () => {
     const view = planStarterView(PLAN_STARTER_ASK, generation(), NOW)!;
     expect(view.heading).toBe("Cheap pints in Shoreditch");
-    expect(view.summary).toBe("3 stops · £12.19 each for pints");
+    expect(view.summary).toBe("3 stops · £12.19 a head");
     expect(view.stops.map((route) => route.pintPriceEvidence)).toEqual([249, 620, 350].map((pence, index) => ({
       venueId: "abc"[index],
       pence,
