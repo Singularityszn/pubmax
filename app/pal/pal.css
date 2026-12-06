@@ -17,8 +17,7 @@
      page only needs the head's own breathing room, not a bar's clearance.
      The bar also pays the notch (components/nav/siteNav.css), so the top
      safe-area inset is never added here again: added twice, it put a blank
-     band the height of the notch between the bar and the head on an iPhone
-     (e2e/page-shell-safe-area-top.spec.ts). */
+     band the height of the notch between the bar and the head on an iPhone. */
   padding: var(--space-6) var(--page-gutter) calc(6rem + env(safe-area-inset-bottom));
   color: var(--pal-paper);
   font-family: var(--font-body);

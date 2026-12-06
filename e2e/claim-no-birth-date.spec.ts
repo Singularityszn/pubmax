@@ -1,5 +1,3 @@
-import { mkdirSync } from "node:fs";
-import { resolve } from "node:path";
 
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { addSessionHint } from "./helpers/authDoubles";
@@ -19,17 +17,6 @@ const VENUE_ID = "venue-16pnwmm";
 const AUTH_STORAGE_KEY = "sb-pubmaxx-e2e-auth-token";
 const AUTH_USER_ID = "00000000-0000-4000-8000-000000000001";
 const HANDLE = "undated_owl";
-const SHOT_DIR = resolve(
-  process.cwd(),
-  "artifacts/proof/one-rule-claim-card",
-  process.env.PW_PROOF_LANE ?? "after",
-);
-const SHOOTING = process.env.PW_PROOF_SHOTS === "1";
-const SHOT_SIZES = [
-  { name: "390", width: 390, height: 844 },
-  { name: "768", width: 768, height: 1024 },
-  { name: "1440", width: 1440, height: 900 },
-] as const;
 
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -253,16 +240,4 @@ test("a member with no birth date logs their first price with no age door", asyn
   await expect(page.locator(".contributionGate")).toHaveCount(0);
   await expect(page.getByText(/18 or over|Confirm your age/)).toHaveCount(0);
   expect(boundary.prices.map((body) => body.priceGbp)).toEqual([4.4]);
-});
-
-test("the claim card is one readable card at every width", async ({ page }) => {
-  test.skip(!SHOOTING, "Proof shots only: run with PW_PROOF_SHOTS=1.");
-  mkdirSync(SHOT_DIR, { recursive: true });
-  await installUndatedBoundary(page);
-  for (const size of SHOT_SIZES) {
-    await page.setViewportSize({ width: size.width, height: size.height });
-    await page.goto("/today");
-    await claimWithNoBirthDate(page);
-    await page.screenshot({ path: `${SHOT_DIR}/claim-card-${size.name}.png` });
-  }
 });

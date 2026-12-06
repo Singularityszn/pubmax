@@ -644,8 +644,7 @@ button.siteNavMoreItem {
    - the cluster's gap tightens, and the links lose their 2px seam.
    Between 641px and 767px the compose dot leaves as well (siteNavMoment.css,
    whose own display rule loads after this sheet); from 768px up the dot
-   stays. Every figure is read off the rendered
-   bar in e2e/mobile-button-system.spec.ts. */
+   stays. Every figure is read off the rendered bar. */
 @media (max-width: 900px) {
   .siteNavLinks {
     gap: 0;

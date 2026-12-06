@@ -425,7 +425,7 @@ counts, and the slow map specs sat together in the third shard: it ran 11 to
 whole spec list to `scripts/ci/layout-pin-shard.mjs`, which picks its share
 from `scripts/ci/layout-pin-durations.json` with the unit shards' rule (longest
 spec first, each to the lightest shard). The recorded weights assign about
-9 minutes of tests to each shard. A spec the durations list does not know
+6 minutes of tests to each shard. A spec the durations list does not know
 weighs the median.
 
 Refresh the weights from one-worker macOS Playwright JSON reports:
@@ -434,6 +434,13 @@ The updater sums each spec's result durations within each report, then takes
 the median of those report totals. A partial rerun therefore does not add
 another run's cost to a spec's weight. Only existing entries are updated.
 Specs absent from every supplied report keep their previous weights.
+
+The eight nightly Chromium shards also split by measured time. Each shard
+lists the chromium project with `playwright test --list`, and
+`scripts/ci/full-suite-shard.mjs` picks its specs from
+`scripts/ci/full-suite-durations.json` with the same rule. Refresh those
+weights with `npm run ci:layout-pin-durations -- --durations
+scripts/ci/full-suite-durations.json <report.json> [more reports...]`.
 
 The nightly full suite separates plain Chromium shards from the WebGL and
 keyless projects. The [browser workflow](../.github/workflows/e2e.yml) owns

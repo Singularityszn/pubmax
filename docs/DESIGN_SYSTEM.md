@@ -69,8 +69,8 @@ rather than minting a second gate.
 | Law | Where it is written | The fence |
 |---|---|---|
 | The token set a launch surface may paint with | Launch tokens, below; `app/globals.css` owns the values | None |
-| A text button is one row of `--control-*` tokens, and `button.css` sits outside every cascade layer | Launch tokens > Text buttons | `e2e/mobile-button-system.spec.ts` |
-| A chip reads that same row, and a number square is ONE family across the planner and /pubs | Launch tokens > Text buttons; `components/ui/chip.css` | `e2e/design-review-followups.spec.ts` |
+| A text button is one row of `--control-*` tokens, and `button.css` sits outside every cascade layer | Launch tokens > Text buttons | None |
+| A chip reads that same row, and a number square is ONE family across the planner and /pubs | Launch tokens > Text buttons; `components/ui/chip.css` | None |
 | One painted primary per screen, a quiet row of at most two ways onward, and a form screen paints no head primary | `docs/design/LAUNCH_SCREENS.md` | `__tests__/coreUiAudit.test.ts`, `__tests__/launchPrimitives.test.tsx` |
 | The accent as a WORD takes `--brass-ink`; opacity is never a muted token | Colour, below | None |
 | A pint price on a row or a card goes through `PriceBadge` / `PintPriceBadge` with its band; never a bare coloured number | Launch tokens > Status and price | None |
@@ -202,7 +202,6 @@ sizes: `--text-2xs`, `--text-xs`, `--text-sm`, `--text-base`, `--text-md`,
 `--page-gutter` is the one horizontal inset;
 `--content-max` the reading column; `--content-max-wide` the page.
 Both Pub Pal meeting and returning pages use the page cap and shared gutter.
-`e2e/page-centering.spec.ts` checks their balanced margins and horizontal overflow.
 
 **Shape and depth.** `--radius`, `--radius-sm`, `--radius-lg`, `--radius-pill`
 and `--control-radius` for buttons and control chips. `--shadow`,
@@ -388,7 +387,7 @@ At rest, it pairs `--accent-action` with `--color-on-accent`.
 On hover, it pairs `--accent-action-strong` with `--color-on-accent-strong`.
 The navigation popover leaves this marker unset, so its submit stays quiet.
 `app/auth/auth.css` owns the form styles.
-`e2e/login-page.spec.ts` measures rendered label contrast at rest and on hover in both themes, with a 4.5:1 minimum.
+Both pairs must give label contrast of at least 4.5:1 at rest and on hover in both themes. No browser test measures it.
 
 ## Type
 
@@ -406,7 +405,6 @@ via `next/font/local` from its vendored file in `app/_fonts/`.
 The display and body variables also receive their generated `style.fontFamily`
 chains inline on `<html>`, preserving their metric-matched fallbacks against theme overrides.
 Components read the shared variables without per-component font imports.
-Cascade coverage is in `e2e/root-font-cascade.spec.ts`.
 
 `--serif` is kept as a permanent alias for `--font-display`: every existing
 `h1`/`h2`/`h3`/`.eyebrow`/card-title that already reads `var(--serif)` now

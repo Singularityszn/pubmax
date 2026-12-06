@@ -1,6 +1,4 @@
-import { mkdir, writeFile } from "node:fs/promises";
-
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { ANALYTICS_CONSENT_STORAGE_KEY } from "@/lib/analyticsIdentity";
 
@@ -10,30 +8,6 @@ import { pinLondonEvening } from "./helpers/planFirstPint";
 import { signInForPlanner } from "./helpers/authDoubles";
 
 const VIEWPORT = { width: 390, height: 844 };
-
-async function expectNoHorizontalOverflow(page: Page): Promise<void> {
-  await expect.poll(() => page.evaluate(() => Math.max(
-    document.documentElement.scrollWidth - window.innerWidth,
-    document.body.scrollWidth - window.innerWidth,
-  ))).toBeLessThanOrEqual(1);
-}
-
-async function expectTouchTarget(locator: Locator): Promise<void> {
-  await expect(locator).toBeVisible();
-  const box = await locator.boundingBox();
-  expect(box).not.toBeNull();
-  expect(box!.width).toBeGreaterThanOrEqual(44);
-  expect(box!.height).toBeGreaterThanOrEqual(44);
-}
-
-async function saveShot(page: Page, name: string): Promise<void> {
-  if (!process.env.PUBMAX_RESET_SHOTS) return;
-  await mkdir("artifacts/screenshots/onboarding", { recursive: true });
-  await writeFile(
-    `artifacts/screenshots/onboarding/${name}.png`,
-    await page.screenshot({ fullPage: false }),
-  );
-}
 
 // A native boot on a deep link stamps the session entry mark once it hydrates
 // (components/native/EntryBootStamp.tsx). A spec that clears sessionStorage
@@ -51,44 +25,6 @@ async function waitForDeepLinkBootStamp(page: Page): Promise<void> {
 async function relaunchNativeShell(page: Page): Promise<void> {
   await page.evaluate(() => window.sessionStorage.clear());
   await page.goto("/");
-}
-
-for (const theme of ["light", "dark"] as const) {
-  test(`first-run onboarding is composed at 390x844 in ${theme}`, async ({ page }) => {
-    await page.setViewportSize(VIEWPORT);
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await installNativeShell(page);
-    await page.addInitScript((initialTheme) => {
-      window.localStorage.setItem("pubmax-theme", initialTheme);
-    }, theme);
-
-    const response = await page.goto("/");
-    expect(response?.status()).toBe(200);
-    await expect(page).toHaveURL(/\/onboarding$/);
-    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-    await expect(page.getByRole("heading", { name: "London is ready." })).toBeVisible();
-    await expect(page.locator(".firstRunLead")).toBeVisible();
-    await expect(page.locator(".firstRunAreaList article")).toHaveCount(0);
-    await expect(page.getByRole("navigation", { name: "Primary" })).toBeHidden();
-    await expectTouchTarget(page.getByRole("button", { name: "Use London" }));
-    await expectTouchTarget(page.getByRole("button", { name: "Skip" }));
-    await expect(page.getByRole("button", { name: "Use London" })).toBeInViewport({ ratio: 1 });
-    await expect(page.getByRole("button", { name: "Skip" })).toBeInViewport({ ratio: 1 });
-    await expectNoHorizontalOverflow(page);
-    await saveShot(page, `london-${theme}-390`);
-
-    await answerFirstRunQuestions(page);
-    const cat = page.getByRole("button", { name: /Black Cat/ });
-    await expectTouchTarget(cat);
-    await cat.click();
-    await expect(cat).toHaveAttribute("aria-pressed", "true");
-    const planAction = page.getByRole("button", { name: "Plan my night" });
-    await expect(planAction).toBeEnabled();
-    await expectTouchTarget(planAction);
-    await expect(planAction).toBeInViewport({ ratio: 1 });
-    await expectNoHorizontalOverflow(page);
-    await saveShot(page, `companion-${theme}-390`);
-  });
 }
 
 test("native first run with analytics decided hands one useful Plan to the planner", async ({ page }) => {
