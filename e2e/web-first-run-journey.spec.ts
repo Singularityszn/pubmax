@@ -111,7 +111,7 @@ async function openJourneyFromTheApp(page: Page): Promise<void> {
   await page.goto("/");
   const chip = page.getByRole("link", { name: NEAR_FIRST_RUN_CHIP_NAME, exact: true });
   if ((page.viewportSize()?.width ?? 1280) <= PHONE_MAP_ENTRY_MAX_WIDTH) {
-    // The phone map has no direct link to /near?locate=1; Near me opens a map sheet.
+    // A signed-out phone reader cannot tap through to /near?locate=1, because the dock's Vibes door renders SocialAccountGate in place of Day and Find my pint unless sendsSocialPage(account) is "ready" (app/tonight/page.tsx, app/today/page.tsx).
     await expect(page).toHaveURL(/\/map#explore$/);
     await page.goto(LANDING_PRIMARY_HREF);
     await expect(chip).toHaveAttribute("href", LANDING_FIRST_RUN_HREF, { timeout: 30_000 });
