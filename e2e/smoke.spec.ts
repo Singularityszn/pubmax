@@ -324,8 +324,7 @@ test("mobile venue sheet (GH #17): opens at the peek snap with the grab handle v
   await expect(mobileNav).toBeVisible();
   await expect(tablist).toBeVisible();
   await expect(
-    sheet.getByRole("group", { name: "Arnos Arms, price and actions", exact: true })
-      .getByText("£5.50", { exact: true }),
+    sheet.locator("[data-venue-hero-price]").getByText("£5.50", { exact: true }),
   ).toBeVisible();
 
   await closeButton.click({ trial: true });
