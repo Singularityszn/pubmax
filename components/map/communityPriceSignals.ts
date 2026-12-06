@@ -1,5 +1,6 @@
 import {
   canReplaceEstimate,
+  drivesMap,
   mapPintOf,
   marksMapProvisionally,
   type CommunityPrice,
@@ -76,6 +77,7 @@ export function mergeCommunityPriceSignals<S extends PricedVenueSignal>(
       ...(existing ?? ({ hasPintDrops: false, latestContributorPrice: null } as S)),
       latestContributorPrice: candidate.priceGbp,
       latestContributorAt: candidate.submittedAt,
+      communityCorroborated: drivesMap(candidate),
     });
   }
   return merged ?? signals;
