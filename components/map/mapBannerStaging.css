@@ -122,12 +122,30 @@ body:has(.mapConciergeAsk--open) .palSummon {
     top: calc(anchor(--map-surface-toast bottom) + 10px);
   }
 
-  /* Without anchor positioning, the lane drops by the toast's tallest
-     two-line height: its padding and border plus two lines of copy or the
-     44px button, whichever is taller. */
+  /* Without anchor positioning, the lane drops by an estimate of the toast's
+     height: its padding and border plus its copy or the 44px button, whichever
+     is taller. One line of copy is 1.4 times its size. Large text wraps the
+     copy to up to three lines, and the outside note stacks a title over a
+     body, so each of those gets its own taller estimate. */
   @supports not (anchor-name: --a) {
+    .mapStage:has(> .ukPlaceArrival) {
+      --map-toast-copy-h: max(44px, 2.8 * var(--text-base));
+    }
+
+    html[data-text-scale="large"] .mapStage:has(> .ukPlaceArrival) {
+      --map-toast-copy-h: max(44px, 4.2 * var(--text-base));
+    }
+
+    .mapStage:has(> .ukPlaceArrival[data-variant="outside"]) {
+      --map-toast-copy-h: max(44px, 1.4 * var(--text-base) + 3px + 2.8 * var(--text-xs));
+    }
+
+    html[data-text-scale="large"] .mapStage:has(> .ukPlaceArrival[data-variant="outside"]) {
+      --map-toast-copy-h: calc(2.8 * var(--text-base) + 3px + 4.2 * var(--text-xs));
+    }
+
     .mapStage:has(> .ukPlaceArrival) .tonightLane:is(.tonightLane--collapsed, .tonightLane--error:not(.tonightLane--sheet)) {
-      top: calc(var(--map-top-clearance, 0px) + var(--map-toolbar-resting-height, 60px) + 12px + 22px + max(44px, 2.8 * var(--text-base)) + 10px);
+      top: calc(var(--map-top-clearance, 0px) + var(--map-toolbar-resting-height, 60px) + 12px + 22px + var(--map-toast-copy-h) + 10px);
     }
   }
 
