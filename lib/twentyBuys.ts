@@ -45,6 +45,7 @@ export const TWENTY_BUYS_BUDGET_PENCE = BUDGET_PENCE;
 const STORAGE_KEY = "pubmax:twenty-buys";
 const listeners = new Set<() => void>();
 let on: boolean | null = null;
+let countUpPending = false;
 
 function read(): boolean {
   if (on !== null) return on;
@@ -61,6 +62,7 @@ export function twentyBuysOn(): boolean {
 }
 
 export function setTwentyBuysOn(next: boolean): void {
+  countUpPending = next && !read();
   on = next;
   try {
     if (next) window.sessionStorage.setItem(STORAGE_KEY, "1");
@@ -74,4 +76,11 @@ export function setTwentyBuysOn(next: boolean): void {
 export function subscribeTwentyBuys(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
+}
+
+/** True once after the reader switches the lens on, so the count runs up then and not on a reload. */
+export function takeTwentyBuysCountUp(): boolean {
+  const pending = countUpPending;
+  countUpPending = false;
+  return pending;
 }
