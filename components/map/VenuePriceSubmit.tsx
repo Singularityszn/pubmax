@@ -38,7 +38,7 @@ import { formatPriceGbp, QUICK_ADD_PRICES_GBP } from "@/lib/spill";
 import { mergePriceChips } from "@/lib/spillPreview";
 import type { DrinkCategory } from "@/lib/drinks";
 import { formatPrice } from "@/lib/venues";
-import VenuePriceFarAsk from "./VenuePriceFarAsk";
+import VenuePriceFarAsk, { refocusPrice } from "./VenuePriceFarAsk";
 
 import { noteCrawlBingoAction } from "@/lib/crawlBingoNightLog";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
@@ -820,7 +820,7 @@ export default function VenuePriceSubmit({
         </button>
       </div>
       {farAsked && lastPriceGbp !== null && priceValidation.ok ? (
-        <VenuePriceFarAsk lastPriceGbp={lastPriceGbp} priceGbp={priceValidation.value.priceGbp} priceInput={priceInputRef} onConfirm={() => void logPrice(true)} onFix={() => setFarAsked(false)} />
+        <VenuePriceFarAsk lastPriceGbp={lastPriceGbp} priceGbp={priceValidation.value.priceGbp} onConfirm={() => void logPrice(true)} onFix={() => { setFarAsked(false); refocusPrice(priceInputRef.current); }} />
       ) : null}
       {logged?.category === category && logged.pointsEarned ? (
         <p className="vpsubPointsToast" role="status">

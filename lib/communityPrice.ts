@@ -163,7 +163,7 @@ export function roundToPennies(priceGbp: number): number {
 }
 
 /** A new price this far from the last one for the drink at the pub is checked with the drinker first. */
-export const FAR_PRICE_RATIO = 0.4;
+const FAR_PRICE_RATIO = 0.4;
 
 /**
  * The last price for the drink here, or null. The venue's recorded pint counts
