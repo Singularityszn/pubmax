@@ -1,30 +1,31 @@
 {
   "rule": "terciles",
+  "asOf": "2026-12-06",
   "minSample": 30,
   "all": {
-    "cheapMaxGbp": 5.5,
-    "averageMaxGbp": 6.4,
-    "sampleSize": 1324
+    "cheapMaxGbp": 5.45,
+    "averageMaxGbp": 6.3,
+    "sampleSize": 1227
   },
   "cities": {
     "london": {
-      "cheapMaxGbp": 5.6,
-      "averageMaxGbp": 6.4,
-      "sampleSize": 1168
+      "cheapMaxGbp": 5.55,
+      "averageMaxGbp": 6.35,
+      "sampleSize": 1130
     }
   },
   "sampleSizes": {
-    "bath": 9,
-    "birmingham": 16,
-    "bristol": 18,
-    "cambridge": 18,
-    "durham": 3,
-    "glasgow": 18,
-    "leeds": 16,
-    "liverpool": 16,
-    "llandudno": 1,
-    "london": 1168,
-    "manchester": 27,
-    "oxford": 14
+    "bath": 5,
+    "birmingham": 15,
+    "bristol": 12,
+    "cambridge": 4,
+    "durham": 1,
+    "glasgow": 14,
+    "leeds": 12,
+    "liverpool": 17,
+    "llandudno": 2,
+    "london": 1130,
+    "manchester": 11,
+    "oxford": 4
   }
 }
