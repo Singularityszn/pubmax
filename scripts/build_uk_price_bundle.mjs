@@ -120,6 +120,7 @@ const LISTING_PACKS = [
     file: path.join(ROOT, "data/uk_prices/pubwatch.json"),
     listing: { sourceId: PUBWATCH_SOURCE_ID, publisher: PUBWATCH_PUBLISHER },
   },
+  { file: path.join(ROOT, "data/uk_prices/pubexchange.json"), listing: { sourceId: "pubexchange-uk", publisher: "The Pub Exchange" } },
 ];
 const OUT_DIR = path.join(ROOT, "public/data/uk_prices");
 
@@ -650,8 +651,10 @@ function addEstimateRows(pubs, owners, push, report, model) {
     // London basis for. Every row is filed under the drink it was modelled for.
     let modelledAny = false;
     for (const category of ["beer", ...ESTIMATE_DRINK_CATEGORIES]) {
-      const estimate = estimateForPub(modelled, baselines, category) ??
-        (category === "beer" ? model.estimateFor({ ...pub, id: baseId ?? venueId }) : null);
+      const engine = estimateForPub(modelled, baselines, category);
+      const sampled = category === "beer" ? model.estimateFor({ ...pub, id: baseId ?? venueId }) : null;
+      // A chain's own menu is the narrowest claim. Recorded prices nearby beat any area average.
+      const estimate = engine?.basis === "chain_menu" ? engine : sampled?.basis === "nearby" ? sampled : engine ?? sampled;
       if (!estimate) continue;
       modelledAny = true;
       push({

@@ -816,6 +816,20 @@ export function bundleSlimHints(bundle) {
   return { softDrinkSubtypes, recordedPintVenueIds };
 }
 
+// An unpriced pub carries the median of recorded prices around it when the
+// bundle has one, so its pin shows a local figure ahead of the zone median.
+export function applySlimLocalEstimates(slim, bundle) {
+  if (!Array.isArray(bundle)) return;
+  const local = new Map();
+  for (const row of parseUkPriceBundleRows(bundle)) {
+    if (row.standing === "estimate" && row.category === "beer" && row.basis?.startsWith("nearby:")) local.set(row.venueId, row);
+  }
+  for (const venue of slim) {
+    const row = venue.cheapestPrice === null && venue.kind !== "bar" ? local.get(venue.id) : null;
+    if (row) venue.estimate = { priceGbp: row.priceGbp, basis: row.basis, sampleSize: row.sampleSize, computedAt: row.observedAt };
+  }
+}
+
 export function slimBundlePriceCoverage(slim, recordedPintVenueIds) {
   if (recordedPintVenueIds === null) return {};
   return {
@@ -1045,6 +1059,7 @@ async function main() {
     );
   }
   applySlimListingPrices(slim, bundleRows ?? [], priceNow);
+  applySlimLocalEstimates(slim, bundleRows);
   const featureHints = buildVenueFeatureHints(
     slim,
     JSON.parse(await readFile(path.join(ROOT, UK_OSM_PUBS_FILE), "utf8")).pubs,

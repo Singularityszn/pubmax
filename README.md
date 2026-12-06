@@ -23,7 +23,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 - <a id="payday-pint-email"></a>**Payday pint email** - when signup is available, open `/payday-pint`.
 
   1. Enter your email and choose your home station.
-  2. Confirm that you are 18 or over and want the email. Select **Email me**.
+  2. Confirm that you want the email. Select **Email me**.
   3. Open the confirmation email's link and select **Confirm email**.
 
   Each weekly email lets you unsubscribe. See the [payday pint guide](docs/EMAIL_CAPTURE.md) for station eligibility, availability and delivery controls.
@@ -65,7 +65,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   <a id="handle-setup"></a>
 
-  Account setup asks a new account for an available public handle. [Plan sign-in](#plan-sign-in) requires this step before the planner opens. Select **Claim handle** or use the keyboard submit action. You can add private details later under **Private account details** in your profile.
+  Account setup asks a new account for an available public handle. [Plan sign-in](#plan-sign-in) requires this step before the planner opens. Select **Claim handle** or use the keyboard submit action. You can add private details later under **Private account details** in your profile. Your date of birth is optional. You can add, change or clear it. It stays private and never changes access.
 
   When email sign-in is available, you can select its button before you enter an address. An empty or invalid submission shows an error without sending a link.
 
@@ -124,8 +124,6 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
   The map colours London postcode districts by the visible member with proven visits to the most listed pubs there. Tap a district to read who leads it. A positive tied count means a shared lead. A district with no proven visits has no leader. If any visible member's records are incomplete, the page warns that totals may be low and withholds the map and district-lead counts. A failed London pub-list read also withholds the map.
 
   **Download your data** includes the names and creation dates of leagues you own, plus league names and your joining dates for memberships. These league records exclude invite codes and other members. Supabase-backed leagues remain unavailable until migration 0239 is applied.
-
-  In **Private account details**, you can correct your date of birth. If your stored date currently says you are under 18, you cannot change it to an adult date here. That refused save changes none of your private details. Other valid date corrections remain available. If the restriction blocks a genuine correction, contact [support](https://pubmaxxing.com/privacy#contact).
 
   On profiles, failed HTTP requests for saved venues, followed lists and crawls show a retry action. Profile-details failures show it when no cached profile is available. The profile does not show this device's saves after a failed saved-venue request. A failed pint request withholds pint statistics. Its **Retry** button stays unavailable while the request runs.
 
@@ -253,6 +251,8 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 - **London restaurants** - open **Filters**, then enable **More restaurants (unpriced)** to add unpriced OpenStreetMap restaurant pins from zoom 12. On a phone, open **More filters** to reach this choice. This optional layer starts off. **Restaurants** controls curated restaurant pins separately. A shared restaurant link opens its sheet even when the optional layer is off. See the [restaurant data contract](public/data/london_restaurants/README.md) for sources and loading rules.
 - **Pub Pal** - typed chat starts with a greeting. Ask for four pubs in Soho to get grounded choices beside a map of those pubs. Ask "Find pubs near Bank" for nearby choices with labelled walking or straight-line distances. See the [place-search limits](docs/rules/lib-saves-nudges-rounds-reports-and-pub-pal.md#pal-place-searches). Follow with "Same area, under £6 a pint" to refine the budget. Open a result and return to continue the [current conversation](docs/rules/lib-saves-nudges-rounds-reports-and-pub-pal.md). **New conversation** clears the chat without deleting approved memories.
 
+  With London selected, asking for pubs or a crawl in Oxford tells you Pal is searching London. Pal suggests switching cities when the requested city is available.
+
   <a id="pub-pal-new-picks"></a>
 
   For new picks in typed or voice chat, ask for "somewhere new", "places I haven't been" or "surprise me".
@@ -266,12 +266,8 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   `/pal` asks what kind of night you want and takes the answer there: four vibe chips and a chat box under them. A chip or a typed ask opens the chat with it sent. Setup is optional and sits beside it as **Meet your Pub Pal**.
   You can type in the chat signed out. Pal asks you to sign in when you send, and your question comes back with you.
-  Pal asks no age question. The chat, table requests and summons need no 18+ answer.
+  PubMaxxing does not check your age, including for dating, Pal chat, voice, table requests and summons.
   Creating a Pal requires sign-in. Setup starts at the Pal's form and name.
-  If your stored date of birth says you are under 18, you cannot use the chat or start voice. You can still create a Pal.
-  If the account date cannot be checked, the chat and voice are temporarily unavailable.
-  The map's voice chip stays hidden until the server confirms that the account date does not block voice.
-  A failed check keeps the voice chip hidden.
 
   For a group table request, ask "A table for 8 near Soho on Friday".
   When Pal recognises one supported group size, known pub cards offer **Ask for a table**.
@@ -422,6 +418,8 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
   If an invite link is invalid or expired, choose **Start your own plan** to open `/plan`.
 
   Classic Plan invite link previews show the meeting pub, the date and first-pint time, and the invite's listed price band per pint. The preview image and page metadata omit the other stops, the organiser's name, the custom Plan title and RSVP counts. Opening the invite shows the full route, price band and RSVP controls.
+
+  When you reopen an invite in the same browser, a notice reports a change to the meeting pub, start time, or both. The notice requires a previous visit and available browser storage. Check the current meeting details even if no notice appears.
 
   After you save a classic Plan while signed in, **Plan saved. My crawls** opens your profile's Crawls section. **My crawls** lists Plans you host or join that are not completed or abandoned, newest first. Select a crawl to open it. These Plans appear beside your crawl stories and count toward **Crawls**.
 
@@ -603,7 +601,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   See the [passport visibility and completeness rules](docs/rules/lib-saves-nudges-rounds-reports-and-pub-pal.md#the-passport-reads-what-the-reader-may-already-read-and-scores-nothing) for the sources each side includes and when comparison is withheld.
 
-- **Social** - `/social` is the canonical mobile and desktop Social shell, live by default with chronological Following, Nearby, and Across town lanes plus public pub discovery. Social posts require sign-in and a claimed handle. After setup, the app returns you to the requested page. Pub discovery remains open without an account, including during an emergency preview rollback. Full posts and private activity stay closed unless the server confirms Social access; set `PUBMAX_SOCIAL_FRIENDS_LAUNCH=0` only for an emergency preview rollback. `/feed` and `/stories` now lead to this shell; `/discover` and `/drinks` open its Discover view. Plan joins use the [host connection policy](docs/prd/SOCIAL_LAUNCH_PRD.md#wp7---friend-graph-formation-crews-search-invites-m-l). Each new follow created by a join gives the person followed a private follow entry in `/activity`. Notification storage failures can prevent delivery. Existing follows and join retries add no duplicate entry. The entry names the follower and carries no plan or membership details.
+- **Social** - `/social` is the canonical mobile and desktop Social shell, live by default with chronological Following, Nearby, and Across town lanes plus public pub discovery. Social posts require sign-in and a claimed handle. After setup, the app returns you to the requested page. Pub discovery remains open without an account, including during an emergency preview rollback. Full posts and private activity stay closed unless the server confirms Social access; set `PUBMAX_SOCIAL_FRIENDS_LAUNCH=0` only for an emergency preview rollback. `/feed` and `/stories` now lead to this shell; `/discover` and `/drinks` open its Discover view. Joining a Plan crew does not follow anyone. A follow comes only from the explicit Follow action.
 
   In Discover, choose **Plan a pub crawl** on **Tonight's crawl, sorted** to open `/plan`. Describe where you want to go and what you want to spend before generating a route.
 
@@ -934,7 +932,6 @@ Useful scripts:
 | `npm run ci:isolated` | Collision-safe keyless `ci` in a unique temporary Next dist directory; restores Next-managed tracked files |
 | `npm test` | Vitest unit suite ([PostgreSQL suite inventory](scripts/rls/postgresSuites.mjs); those suites boot throwaway PostgreSQL 16 clusters, `PUBMAX_PG_MAX_CLUSTERS` caps concurrency, and `PUBMAX_RLS_NO_PG=1` skips them) |
 | `npm run test:chatgpt-map` | Installs the pinned local MCP package and runs its Node tests; included in `verify`. Separate browser proof is described in the [setup guide](scripts/chatgpt-map/README.md) |
-| `npm run test:landing-transport` | Checks font transport ordering with synthetic HTTP fixtures. Included in `verify`. Real-font browser checks remain in [the landing spec](e2e/aperture-splash.spec.ts). |
 | `npm run test:e2e` | Playwright browser suite, including UI and accessibility guards (builds, starts, drives Chromium) |
 | `npm run test:e2e:plan-auth` | Disposable local authentication checks. See the [recovery guide](docs/testing/signed-in-review.md#disposable-plan-recovery) for requirements, configuration, and cleanup. |
 | `node scripts/e2e/run-disposable-plan-browser.mjs` | Wine and cocktail persistence and forged-hint browser checks against disposable PostgreSQL/PostgREST. Requires local PostgreSQL 16, PostgREST, and Playwright Chromium. Builds an isolated production server, applies the [fixture's migration range](scripts/e2e/disposable-plan-db.mjs) only to its temporary database, and cleans up its server, database, and build directory. Results stay in `test-results/`. |
@@ -1011,3 +1008,4 @@ time, so a change needs a fresh deployment.
 ### Walking-route refund rollout
 
 See the [walking-route refund prerequisites and rollback](docs/SOFT_LAUNCH_RUNBOOK.md#walking-route-refunds) before production rollout.
+

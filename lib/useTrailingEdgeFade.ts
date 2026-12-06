@@ -21,12 +21,11 @@ import { useEffect, useState } from "react";
  *    dim content the reader can already see, whatever the scroll position.
  *
  * The width below must stay in step with the mask in
- * components/map/venueSheet.css; __tests__/venueTabsEdgeFade.test.ts reads the
- * shipped CSS and fails when they drift.
+ * components/map/venueSheet.css.
  */
-export const TRAILING_EDGE_FADE_PX = 28;
+const TRAILING_EDGE_FADE_PX = 28;
 
-export type ScrollMetrics = {
+type ScrollMetrics = {
   scrollLeft: number;
   scrollWidth: number;
   clientWidth: number;
@@ -38,7 +37,7 @@ export type ScrollMetrics = {
  * Sub-pixel layout makes an exact comparison unreliable, so the end of the
  * scroll is anything within a pixel of it.
  */
-export function shouldFadeTrailingEdge(
+function shouldFadeTrailingEdge(
   { scrollLeft, scrollWidth, clientWidth }: ScrollMetrics,
   fadePx: number = TRAILING_EDGE_FADE_PX,
 ): boolean {

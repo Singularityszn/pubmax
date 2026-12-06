@@ -117,6 +117,7 @@ type RawPayload = {
   field?: unknown;
   startsAt?: unknown;
   onDate?: unknown;
+  oneDay?: unknown;
 };
 
 /** The two kinds that can be on one night. */
@@ -218,6 +219,9 @@ export function validateOperatorProposal(
   const sentDate = typeof rawPayload.onDate === "string" ? rawPayload.onDate.trim() : "";
   if (takesOnDate(type) && sentDate && !payload.onDate) {
     return { ok: false, error: "Pick a real date, or leave the date empty." };
+  }
+  if (type === "offer" && rawPayload.oneDay === true && !payload.onDate) {
+    return { ok: false, error: "Choose the day this deal runs." };
   }
 
   return {

@@ -138,7 +138,6 @@ const params = { params: Promise.resolve({ handle: "alice" }) };
 function approving(storage: ProfileImageStorage) {
   __setProfileCoverRouteDepsForTest({
     storage,
-    moderation: () => ({ moderate: async () => ({ decision: "approved" as const }) }),
   });
 }
 
@@ -212,56 +211,6 @@ describe("profile cover upload route", () => {
     const prepared = await prepareProfileImage(await wideImage(2400, 800), "cover");
     expect(prepared.width).toBe(1600);
     expect(prepared.height).toBe(533);
-  });
-
-  it("publishes a cover without a content check", async () => {
-    const storage = memoryStorage();
-    __setProfileCoverRouteDepsForTest({ storage, moderation: () => { throw new Error("unexpected scan"); } });
-    authState.userId = "user-alice";
-    const response = await POST(multipart(await wideImage()), params);
-    expect(response.status).toBe(200);
-    expect((await profileStore().getByHandle("alice"))?.coverObjectKey).toBeTruthy();
-  });
-
-  // A scanner we cannot reach says nothing about the photo, so it never costs
-  // an owner their own backdrop. The moderator report/hide lane is the net.
-  it("stores the cover anyway when the scan is unavailable", async () => {
-    const storage = memoryStorage();
-    __setProfileCoverRouteDepsForTest({
-      storage,
-      moderation: () => ({
-        moderate: async () => {
-          throw new Error("offline");
-        },
-      }),
-    });
-    authState.userId = "user-alice";
-
-    const response = await POST(multipart(await wideImage()), params);
-    expect(response.status).toBe(200);
-    expect(storage.uploads.some((u) => u.path.endsWith("/cover.jpg"))).toBe(true);
-    const profile = await profileStore().getByHandle("alice");
-    expect(profile?.coverModerationState).toBe("approved");
-    expect(profile?.coverObjectKey).toBe(
-      `covers/${profile!.id}/${profile!.coverGeneration}/cover.jpg`,
-    );
-  });
-
-  it("stores the cover anyway when no scan provider is configured", async () => {
-    const storage = memoryStorage();
-    const { ProfileAvatarModerationError } = await import("@/lib/profileAvatarModeration");
-    __setProfileCoverRouteDepsForTest({
-      storage,
-      moderation: () => {
-        throw new ProfileAvatarModerationError("Profile avatar moderation is not configured.", false);
-      },
-    });
-    authState.userId = "user-alice";
-
-    const response = await POST(multipart(await wideImage()), params);
-    expect(response.status).toBe(200);
-    expect(storage.uploads.some((u) => u.path.endsWith("/cover.jpg"))).toBe(true);
-    expect((await profileStore().getByHandle("alice"))?.coverModerationState).toBe("approved");
   });
 
   it("strips EXIF GPS before any cover bytes reach storage", async () => {

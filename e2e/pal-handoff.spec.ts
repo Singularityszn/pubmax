@@ -4,8 +4,7 @@ import { test, expect } from "@playwright/test";
 // no deployment ever set, so the "Use this pub" affordance and the locality
 // line were dark. The flag is retired and the handoff is the only behaviour.
 //
-// The handoff link and copy are pinned in __tests__/palChatAccept.test.ts. This
-// spec owns that the page mounts and carries the handoff build's own chrome, and,
+// This spec owns that the page mounts and carries the handoff build's own chrome, and,
 // against a stubbed `/api/pub-pal/chat` card answer, where the action sits.
 
 test("Pal chat mounts and carries the handoff way back", async ({ page }) => {

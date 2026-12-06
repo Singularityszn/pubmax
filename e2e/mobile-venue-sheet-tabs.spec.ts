@@ -1,10 +1,10 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { openVenueSecondaryActions } from "./helpers/venueActions";
 
 import { SURFACE_NAV_HOME_ICON_SIZE } from "@/components/ui/surface-nav";
 
 import { routeHygieneBadge } from "./helpers/hygieneBadge";
-import { routeLateVenueRows } from "./helpers/lateVenueRows";
+import { test } from "./helpers/lateVenueRows";
 import { openOverviewFold } from "./helpers/overviewFolds";
 import { OVERVIEW_FOLDS } from "@/lib/venueOverviewFolds";
 import { SHEET_MIN_BODY_FRACTION } from "@/lib/sheetSnap";
@@ -618,12 +618,12 @@ test("the getting-home fold and Ask are one tap from their tabs", async ({ page 
  * a finger once it is painted. The food hygiene rating lands in "The pub",
  * which is shut on arrival, so it moves nothing at all.
  */
-test("the price door stays put while the late Overview rows land", async ({ page }) => {
+test("the price door stays put while the late Overview rows land", async ({ page, lateVenueRows }) => {
   // The pin needs every late row to land. The hygiene row may not hang on the
   // live FSA service, and Arnos Arms is neither a ranked Wetherspoons nor a pub
   // with a dated history price, so it borrows real answers for both.
   await routeHygieneBadge(page);
-  await routeLateVenueRows(page, ARNOS_ARMS_ID, "Arnos Arms");
+  await lateVenueRows(ARNOS_ARMS_ID, "Arnos Arms");
   const response = await page.goto(`/map?sel=${ARNOS_ARMS_ID}&mode=build`);
   expect(response?.status()).toBe(200);
 

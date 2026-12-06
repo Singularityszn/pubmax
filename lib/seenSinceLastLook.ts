@@ -32,7 +32,7 @@ import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 
 export type SeenSurface = "tonight" | "drops";
 
-export const SEEN_MEMORY_LIMIT = 600;
+const SEEN_MEMORY_LIMIT = 600;
 export const NEW_SINCE_LABEL = "New";
 /** Read after the visible word by assistive technology. */
 export const NEW_SINCE_SR_SUFFIX = " since your last visit";
@@ -48,7 +48,7 @@ const STORAGE_KEY: Record<SeenSurface, string> = {
  * For each group of row ids, whether it is new: none of its ids is in the
  * baseline. A null baseline (no memory of this surface) marks nothing.
  */
-export function newGroups(
+function newGroups(
   groups: readonly (readonly string[])[],
   baseline: ReadonlySet<string> | null,
 ): boolean[] {
@@ -57,7 +57,7 @@ export function newGroups(
 }
 
 /** The ids to remember: this visit's first, then the older ones, deduped and capped. */
-export function mergeSeenIds(
+function mergeSeenIds(
   previous: readonly string[],
   current: readonly string[],
   limit: number = SEEN_MEMORY_LIMIT,
@@ -73,7 +73,7 @@ export function mergeSeenIds(
   return out;
 }
 
-export function parseSeenIds(raw: string | null): string[] | null {
+function parseSeenIds(raw: string | null): string[] | null {
   if (!raw) return null;
   try {
     const parsed: unknown = JSON.parse(raw);
@@ -93,7 +93,7 @@ const baselineCache = new Map<SeenSurface, ReadonlySet<string> | null>();
  * The ids this device had been shown on the surface before this session, or
  * null on a first visit. Read once per session (rule 2), then cached.
  */
-export function readSeenBaseline(surface: SeenSurface): ReadonlySet<string> | null {
+function readSeenBaseline(surface: SeenSurface): ReadonlySet<string> | null {
   if (baselineCache.has(surface)) return baselineCache.get(surface) ?? null;
   const sessionKey = `${STORAGE_KEY[surface]}:baseline`;
   const session = safeSessionStorage();
@@ -116,7 +116,7 @@ export function readSeenBaseline(surface: SeenSurface): ReadonlySet<string> | nu
 }
 
 /** Remember that these ids have now been shown on the surface. */
-export function recordSeen(surface: SeenSurface, ids: readonly string[]): void {
+function recordSeen(surface: SeenSurface, ids: readonly string[]): void {
   if (ids.length === 0) return;
   const local = safeLocalStorage();
   if (!local) return;
@@ -126,11 +126,6 @@ export function recordSeen(surface: SeenSurface, ids: readonly string[]): void {
   } catch {
     // Storage full or blocked: the markers simply do not appear next time.
   }
-}
-
-/** Test-only: forget the per-page baseline cache. */
-export function __resetSeenBaselineCache(): void {
-  baselineCache.clear();
 }
 
 // ── Hook ─────────────────────────────────────────────────────────────────────

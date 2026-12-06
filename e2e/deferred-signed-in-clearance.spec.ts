@@ -36,7 +36,7 @@ for (const theme of ["light", "dark"] as const) {
     const timestamp = "2026-10-04T12:00:00.000Z";
     const pal = {
       id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", ownerId: ACCOUNTS.A.id,
-      name, adultAttestedAt: timestamp,
+      name,
       appearance: DEFAULT_PAL_DRAFT.appearance, personality: DEFAULT_PAL_DRAFT.personality,
       voice: DEFAULT_PAL_DRAFT.voice, muted: false, hidden: false,
       proposalPreferences: { memories: false, routes: true }, masteryPoints: 0,

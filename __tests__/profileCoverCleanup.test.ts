@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
   rpc: vi.fn(),
+  from: vi.fn(),
   getById: vi.fn(),
   getByHandle: vi.fn(),
 }));
@@ -9,13 +10,13 @@ const state = vi.hoisted(() => ({
 vi.mock("@/lib/supabase", () => ({ isSupabaseConfigured: () => true }));
 vi.mock("@/lib/storeBackend", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/storeBackend")>(),
-  admin: () => ({ rpc: state.rpc }),
+  admin: () => ({ rpc: state.rpc, from: state.from }),
 }));
 vi.mock("@/lib/profileStore", () => ({
   profileStore: () => ({ getById: state.getById, getByHandle: state.getByHandle }),
 }));
 
-import { replaceOwnerCover } from "@/lib/profileCoverCleanup.server";
+import { evidenceCoverKeys, replaceOwnerCover } from "@/lib/profileCoverCleanup.server";
 import type { ProfileRecord } from "@/lib/profileStore";
 
 const profile = { id: "profile-id", handle: "old-handle" } as ProfileRecord;
@@ -48,5 +49,18 @@ describe("cover replacement", () => {
     state.rpc.mockResolvedValue({ data: null, error: null });
 
     await expect(replaceOwnerCover(profile, image)).resolves.toBeNull();
+  });
+});
+
+describe("cover evidence keys", () => {
+  const evidenceRead = (result: { data: unknown; error: unknown }) => {
+    const query = { select: () => query, eq: () => query, order: () => query, limit: async () => result };
+    state.from.mockReturnValue(query);
+  };
+
+  it("refuses when the evidence table exists but cannot be read", async () => {
+    evidenceRead({ data: null, error: { code: "57014", message: "canceling statement due to statement timeout" } });
+
+    await expect(evidenceCoverKeys("profile-id")).rejects.toThrow("statement timeout");
   });
 });

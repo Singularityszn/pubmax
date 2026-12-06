@@ -114,7 +114,7 @@ async function setup(page: Page, native = false, deferMicrophone = false, clock 
   const stamp = "2026-11-09T12:00:00.000Z";
   const pal = {
     id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", ownerId: ACCOUNTS.A.id, name: "Ripley",
-    adultAttestedAt: stamp, appearance: DEFAULT_PAL_DRAFT.appearance,
+    appearance: DEFAULT_PAL_DRAFT.appearance,
     personality: DEFAULT_PAL_DRAFT.personality, voice: DEFAULT_PAL_DRAFT.voice,
     muted: false, hidden: false, masteryPoints: 0, createdAt: stamp, updatedAt: stamp,
   };

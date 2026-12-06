@@ -301,3 +301,9 @@ export function hypedPubsMapFirst(
   }
   return [...onMap, ...offMap];
 }
+
+// The sourced pub suggestions are counted once: Tonight's credit row and its
+// empty lead must agree on whether there is anything to show beside events.
+export function hypedPubCount(rows: readonly HypedPub[] | undefined): number {
+  return rows?.length ?? 0;
+}

@@ -51,7 +51,7 @@ function isRetryable429(response: { status: number }): boolean {
 }
 
 /** A deny that the retries did not clear. Names the infrastructure, not the page. */
-export class FirewallDenyError extends Error {
+class FirewallDenyError extends Error {
   readonly url: string;
   readonly attempts: number;
 

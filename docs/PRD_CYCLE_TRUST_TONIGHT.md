@@ -1,6 +1,6 @@
 # PRD — Cycle "Trust & Tonight" (design + UI + security)
 
-Owner-grilled and locked 2026-07-12. Supersedes [PRD_UI_NEXT.md](PRD_UI_NEXT.md)
+Owner-grilled and locked 2026-07-12. Supersedes the old UI PRD
 and [PRD_WHATS_ON.md](PRD_WHATS_ON.md); this is the fleet's single routing
 source for the cycle. PR-only to main; bots + architect review; difficulty→model
 routing per house convention.
@@ -96,7 +96,7 @@ N4 feed desktop (PR #186) · N1 ⌘K palette (PR #191) · N3 venue inspector
 desktop treatment (after F2) · N2 two-pane shell (stretch, behind F1).
 
 ### Gate Z — end of cycle
-Graded screenshot re-review, same rubric/viewports as PRD_UI_NEXT's grades;
+Graded screenshot re-review, same rubric/viewports as the old UI PRD's grades;
 every Wave D defect must be invisible in the shots; grade movement recorded here.
 
 ## Sequencing
