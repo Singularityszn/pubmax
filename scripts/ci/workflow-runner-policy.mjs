@@ -12,7 +12,7 @@ const MACOS_JOBS = {
   "prod-smoke.yml / smoke": "proved on macOS, one run per deploy",
 };
 const PINNED_LINUX = {
-  "rls-session.yml / rls-session": {
+  "ci.yml / rls-session": {
     runner: "ubuntu-24.04",
     reason: "installs postgresql-16 from the Ubuntu archive, which ubuntu-26.04 does not carry",
   },
@@ -30,22 +30,13 @@ const PINNED_LINUX = {
   },
 };
 // Jobs that run on the self-hosted pubmax-linux Mac runner for merge groups.
-// Lint and typecheck, Typecheck (TypeScript 6), Production build, Effective
-// RLS and Semgrep stay on GitHub-hosted runners: under x64 emulation on the
-// Mac they run out of memory, time out, or crash (docs/CI_RUNBOOK.md).
+// Lint and typecheck, Production build, RLS session check and Security CI check
+// stay on GitHub-hosted runners: under x64 emulation on the Mac they run out
+// of memory, time out, or crash (docs/CI_RUNBOOK.md).
 const MERGE_QUEUE_LINUX_JOBS = new Set([
   "ci.yml / unit-tests",
-  "ci.yml / coverage",
-  "ci.yml / validate-data",
   "ci.yml / check",
-  "rls-session.yml / check",
-  "security-ci.yml / zizmor",
-  "security-ci.yml / osv-scanner",
-  "security-ci.yml / gitleaks",
-  "security-ci.yml / check",
-  "freshness.yml / change-scope",
-  "freshness.yml / freshness",
-  "freshness.yml / check",
+  "ci.yml / freshness",
 ]);
 export const workflowExpressions = (value) => {
   if (typeof value === "string") return [...value.matchAll(/\$\{\{([\s\S]*?)\}\}/g)].map((match) => match[1]);

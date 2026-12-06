@@ -221,7 +221,7 @@ const config: KnipConfig = {
   // with (scripts/backup-to-recovery-repo.mjs). The pub-website amenity harvest mints its
   // Vertex token with gcloud, and the Places verify jobs read an access token
   // from it (scripts/lib/googlePlacesQuota.mjs). None of them is an npm binary.
-  ignoreBinaries: ["ipcs", "ipcrm", "ps", "gcloud", "pg_dump", "pg_restore", "psql", "age"],
+  ignoreBinaries: ["ipcs", "ipcrm", "ps", "gcloud", "pg_dump", "pg_restore", "psql", "age", "osv-scanner"],
 };
 
 // This optional local MCP CLI has its own pinned package manifest and named

@@ -263,7 +263,7 @@ export default defineConfig({
   // the cap is the local rig's alone.
   workers: process.env.CI ? undefined : 2,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 1 : 0,
+  retries: 0,
   reporter: "list",
   timeout: 30_000,
   expect: { timeout: 10_000 },
