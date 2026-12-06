@@ -342,14 +342,16 @@ jobs:
   # The summary needs every pull-request job and is
   # red when any of them failed or was cancelled. `always()` makes it report
   # even then: a summary that was skipped would count as passed. A layout pin
-  # skipped by its own `if` (no screen code, a fork, a pull request without
-  # the layout-pins label) passes. The layout
+  # skipped by its own `if` (no screen code, a fork) passes. The layout
   # pins need the nightly build job, so the summary needs it too. It is skipped
   # on every event but a dispatch, and a skipped job passes.
+  # It starts only where the layout pins can run, the same events as
+  # change-scope. It is not a required check, so a pull request without the
+  # layout-pins label holds no runner for it.
   # The nightly full suite is not a pull request job, so it is not needed here.
   check:
     name: ${{ github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name != 'layout-pins' && 'Not run for label - ' || '' }}Browser tests check
-    if: ${{ (github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'layout-pins') && (always()) }}
+    if: ${{ (github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'layout-pins') && (always() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'layout-pins')))) }}
     needs: [change-scope, e2e-build, layout-pins-1, layout-pins-2, layout-pins-3]
     runs-on: ubuntu-latest
     timeout-minutes: 5
