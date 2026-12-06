@@ -18,7 +18,7 @@ import InvitePrivacyPreview from "@/components/plan/InvitePrivacyPreview";
 import RoundStarter from "@/components/round/RoundStarter";
 import { planViewModel } from "@/components/plan/planPresentation";
 import { anchorConflictMessage, routeStopsFromGenerated } from "@/components/plan/PlanComposer";
-import { parsePlanCapabilitySnapshot, planCapabilityEvent, readPlanCapabilitySnapshot, restorePlanCapability } from "@/lib/planSessionCapability";
+import { parsePlanCapabilitySnapshot, planCapabilityEvent, readPlanCapabilitySnapshot, restorePlanCapability, fetchPlanSeat } from "@/lib/planSessionCapability";
 import { clearPlanMemberProjectionRead, readPlanMemberProjection, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
 import { setActivePlanRole } from "@/lib/activePlan";
 import { isPlanPreviewProjection, type PlanPrivacyPreviewDTO } from "@/lib/planPrivacy";
@@ -178,13 +178,14 @@ export default function PlanSummary({
   const { identityResolved } = useAuth();
   // The session lane, gated the way PlanCrew gates its own: asking before
   // identity has resolved cannot spend the recovery write, so it would be a
-  // question that could never come back a member.
-  const sessionAsked = useRef(false);
+  // question that could never come back a member. An account change drops the
+  // Plan's authority, so each account asks once.
+  const sessionAsked = useRef<string | null>(null);
   useEffect(() => {
-    if (!identityResolved || sessionAsked.current) return;
-    sessionAsked.current = true;
+    if (!identityResolved || sessionAsked.current === accountKey) return;
+    sessionAsked.current = accountKey;
     void restorePlanCapability(planId).catch(() => undefined);
-  }, [identityResolved, planId]);
+  }, [accountKey, identityResolved, planId]);
   const readPlan = useCallback((isActive: () => boolean) => {
     // A previous account or capability cannot lend its pending read to this one.
     if (lastReadScope.current !== readScope) {
@@ -308,7 +309,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
         setRefreshingRoute(true);
         setLocalStops(canonicalStops);
         setLocalAuthority(null);
-        void fetch(`/api/plans/${planId}`, { cache: "no-store", headers: memberToken ? { authorization: `Bearer ${memberToken}` } : {} }).then(async (response) => {
+        void fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store", headers: memberToken ? { authorization: `Bearer ${memberToken}` } : {} }).then(async (response) => {
           if (!response.ok) { discardBody(response); throw new Error(); }
           const canonical = canonicalStateFromBody(await response.json());
           const revision = routeRevisionFromPlanState(canonical);
@@ -531,7 +532,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
 
   async function reseedFromCanonical(): Promise<boolean> {
     try {
-      const response = await fetch(`/api/plans/${planId}`, { cache: "no-store", headers: memberToken ? { authorization: `Bearer ${memberToken}` } : {} });
+      const response = await fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store", headers: memberToken ? { authorization: `Bearer ${memberToken}` } : {} });
       if (!response.ok) {
         discardBody(response);
         return false;
@@ -564,7 +565,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
     setSaving(true);
     announce("Saving the route…");
     try {
-      const response = await fetch(`/api/plans/${planId}`, {
+      const response = await fetchPlanSeat(`/api/plans/${planId}`, {
         method: "PATCH",
         headers: {
           "content-type": "application/json",

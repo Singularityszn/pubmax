@@ -34,8 +34,10 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 
 import { billFixtureFile } from "./helpers/billFixture";
 import { assertCrewChatEdits, CREW_CHAT_LINK } from "./helpers/crewChatPermissionCases";
+import { completedPlanRecap } from "./helpers/planSeatPermissionCases";
 import { assertPlanAlertSettingsPrivate, assertPriceAlertPreferencesPrivate } from "./helpers/pushAlertPermissionCases";
 import { defined } from "@/__tests__/helpers/defined";
+import { AUTH_READ_COOKIE, mintAuthReadCredential } from "@/lib/authReadCredential.server";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
@@ -214,6 +216,7 @@ function request(
     form?: FormData;
     method?: string;
     headers?: Record<string, string>;
+    readAs?: string; // the signed-in account beside a Plan seat, as its read credential cookie
   } = {},
 ): Request {
   const headers = new Headers(
@@ -223,6 +226,7 @@ function request(
   );
   if (options.bearer) headers.set("authorization", `Bearer ${options.bearer}`);
   if (options.key) headers.set("idempotency-key", options.key);
+  if (options.readAs) headers.set("cookie", `${AUTH_READ_COOKIE}=${encodeURIComponent(defined(mintAuthReadCredential(options.readAs) ?? undefined))}`);
   return new Request(`http://localhost${path}`, {
     method: options.method ?? (options.body || options.form ? "POST" : "GET"),
     headers,
@@ -679,7 +683,7 @@ describe("private Plan: read", () => {
 
   it("the host's member capability is what opens the member state", async () => {
     const response = await defined(handlers.readPlan)(
-      request(`/api/plans/${PLAN_ID}`, { bearer: HOST_TOKEN }),
+      request(`/api/plans/${PLAN_ID}`, { bearer: HOST_TOKEN, readAs: ALICE }),
       context({ id: PLAN_ID }),
     );
     expect(response.status).toBe(200);
@@ -786,7 +790,7 @@ describe("private Plan: write", () => {
     expect(truth(`select usual_drink is null from public.plan_crew_members where id = '${HOST_MEMBER_ID}'`)).toBe("true");
 
     const saved = await defined(handlers.usualDrink)(
-      request(`/api/plans/${PLAN_ID}/usual-drink`, { bearer: HOST_TOKEN, body: { usualDrink: "wine" } }),
+      request(`/api/plans/${PLAN_ID}/usual-drink`, { bearer: HOST_TOKEN, readAs: ALICE, body: { usualDrink: "wine" } }),
       context({ id: PLAN_ID }),
     );
     expect(saved.status, await saved.text()).toBe(200);
@@ -815,7 +819,7 @@ describe("private Plan: write", () => {
     const replaced = await defined(handlers.updatePlan)(
       request(`/api/plans/${PLAN_ID}`, {
         method: "PATCH",
-        bearer: HOST_TOKEN,
+        bearer: HOST_TOKEN, readAs: ALICE,
         body: { stops: REORDERED_ROUTE, expectedRouteRevision: revisionBefore },
       }),
       context({ id: PLAN_ID }),
@@ -858,7 +862,7 @@ describe("invite capability", () => {
   it("an invite token is not a member token: as a bearer it reads the preview and edits nothing", async () => {
     const created = await defined(handlers.createInvite)(
       request(`/api/plans/${PLAN_ID}/invites`, {
-        bearer: HOST_TOKEN,
+        bearer: HOST_TOKEN, readAs: ALICE,
         key: "matrix-invite-1",
         body: { expiresInMinutes: 30 },
       }),
@@ -906,7 +910,7 @@ describe("invite capability", () => {
     )).toBe("1");
 
     const member = await defined(handlers.readPlan)(
-      request(`/api/plans/${PLAN_ID}`, { bearer: guestToken }),
+      request(`/api/plans/${PLAN_ID}`, { bearer: guestToken, readAs: BOB }),
       context({ id: PLAN_ID }),
     );
     expect(member.status).toBe(200);
@@ -941,7 +945,7 @@ describe("invite capability", () => {
       select 1`);
 
     const readPals = (bearer?: string) => defined(handlers.crewPals)(
-      request(`/api/plans/${PLAN_ID}/pals`, bearer ? { bearer } : {}),
+      request(`/api/plans/${PLAN_ID}/pals`, bearer ? { bearer, readAs: bearer === guestToken ? BOB : bearer === HOST_TOKEN ? ALICE : undefined } : {}),
       context({ id: PLAN_ID }),
     );
 
@@ -991,7 +995,7 @@ describe("invite capability", () => {
 
     const fresh = await defined(handlers.createInvite)(
       request(`/api/plans/${PLAN_ID}/invites`, {
-        bearer: HOST_TOKEN,
+        bearer: HOST_TOKEN, readAs: ALICE,
         key: "matrix-invite-2",
         body: { expiresInMinutes: 30 },
       }),
@@ -1014,7 +1018,7 @@ describe("invite capability", () => {
 
   it("a guest capability may not rotate the invite link", async () => {
     const rotated = await defined(handlers.rotateInvite)(
-      request(`/api/plans/${PLAN_ID}/invite-rotate`, { bearer: guestToken, body: {} }),
+      request(`/api/plans/${PLAN_ID}/invite-rotate`, { bearer: guestToken, readAs: BOB, body: {} }),
       context({ id: PLAN_ID }),
     );
     expect(rotated.status).toBe(403);
@@ -1257,37 +1261,13 @@ describe("private Night Memory, Moment and its object", () => {
   });
 
   it("Plan recap replay excludes a contributor's unconsented Moment", async () => {
-    const { planStore } = await import("@/lib/planStore");
-    const { pendingPlanRecapFromCompletion } = await import("@/lib/planRecap");
     const memoryStore = await import("@/lib/nightMemoryStore");
     const { POST } = await import("@/app/api/plans/[id]/recap/route");
-    const store = planStore();
-    const created = await store.create({
-      title: "Private recap replay",
-      creatorName: "Alice",
-      startTime: "2026-10-28T19:00:00.000Z",
-      stops: ROUTE.map((stop, index) => ({ ...stop, venueName: `Pub ${index + 1}` })),
-    });
-    if (!created.ok) throw new Error("Plan fixture failed");
-    const planId = created.plan.plan.id;
-    const arrived = await store.addAction(planId, created.memberToken, {
-      type: "arrived", stopPosition: 0, idempotencyKey: "recap-replay-arrival",
-    });
-    expect(arrived.ok).toBe(true);
-    const completed = await store.complete(planId, created.memberToken, {
-      expectedRouteRevision: 1,
-      ending: "get_home",
-      endingSelection: {
-        kind: "get_home",
-        optionId: "transport:nearest-station",
-        evidenceSnapshot: { label: "Nearest station", confidence: "unknown" },
-      },
-    });
-    if (!completed.ok) throw new Error("Completion fixture failed");
-    const recap = pendingPlanRecapFromCompletion(completed.completion, "Private recap replay");
+    const completed = await completedPlanRecap({ title: "Private recap replay", stops: ROUTE.map((stop, index) => ({ ...stop, venueName: `Pub ${index + 1}` })) });
+    const { planId, recap } = completed;
     const save = () => POST(request(`/api/plans/${planId}/recap`, {
       bearer: BEARER_ALICE,
-      body: { memberToken: created.memberToken, recap },
+      body: { memberToken: completed.memberToken, recap },
     }), { params: Promise.resolve({ id: planId }) });
     const [initial, concurrentRetry] = await Promise.all([save(), save()]);
     expect(initial.status).toBe(201);
@@ -1329,6 +1309,15 @@ describe("private Night Memory, Moment and its object", () => {
     expect(contributorView?.moments).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: contributed.id, caption: secret, consent: "pending" }),
     ]));
+  });
+
+  it("Bob holding Alice's host seat cannot save her finished Plan as his Night Memory", async () => {
+    const { POST } = await import("@/app/api/plans/[id]/recap/route");
+    const { planId, memberToken, recap, completion } = await completedPlanRecap({ owner: ALICE, title: "Alice's own night", stops: ROUTE.map((stop, index) => ({ ...stop, venueName: `Pub ${index + 1}` })) });
+    const response = await POST(request(`/api/plans/${planId}/recap`, { bearer: BEARER_BOB, body: { memberToken, recap } }), { params: Promise.resolve({ id: planId }) });
+    expect(response.status).toBe(403);
+    expectNoDisclosure(await readJson(response), ["Alice's own night", "Pub 1"]);
+    expect(truth(`select count(*) from public.night_memories where plan_completion_id='${completion.id}'`)).toBe("0");
   });
 
   it("only the owner may describe a photo Moment", async () => {
@@ -3660,6 +3649,15 @@ describe("Open crawl: Open it up (0208)", () => {
     }
     expect(unopened()).toBe("true");
     expect(truth(`select count(*) from public.social_crews where plan_id = '${OPEN_PLAN_ID}'`)).toBe("0");
+  });
+
+  it("another account holding Alice's host seat is refused at the route and at the table, and nothing moves", async () => {
+    const response = await defined(handlers.openCrew)(crewRequest(`/api/plans/${OPEN_PLAN_ID}/open-crew`, { bearer: BEARER_DAVE, body: goodBody }), context({ id: OPEN_PLAN_ID }));
+    expect(response.status).toBe(404);
+    expectNoDisclosure(await readJson(response), ["Alice open crawl", "Venue Two"]);
+    expect(truth(`select public.open_social_crew_with_plan_atomic('${DAVE_ACCOUNT}', '${OPEN_PLAN_ID}', '${hashPlanMemberToken(OPEN_HOST_SEAT)}',
+      6, 'venue-xjf3n0', 'Three old boozers.', 'pm-open-crawl-dave', repeat('a', 64)) ->> 'code'`)).toBe("not_found");
+    expect(unopened()).toBe("true");
   });
 
   it("the host seat without an account is refused, and nothing moves", async () => {

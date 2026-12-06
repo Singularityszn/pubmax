@@ -17,7 +17,8 @@ import { planSigningUnavailableResponse } from "@/lib/planSigningHttp.server";
 import { resolvePlanProjection } from "@/lib/planPrivacyBoundary.server";
 import { canonicalPlanRoute, startStopChanged } from "@/lib/planRoute";
 import { planCollaborationStore } from "@/lib/planCollaborationStore";
-import { planInviteToken, planMemberIdentityResult, planStateResult, planStore, type PlanWriteError } from "@/lib/planStore";
+import { planInviteToken, planStateResult, planStore, type PlanWriteError } from "@/lib/planStore";
+import { checkPlanSeat, planRequestAccount, planSeatToken } from "@/lib/planSeatAccount.server";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { planAcceptedEventTokens } from "@/lib/verifiedAnalytics.server";
 import { resolvePlanSelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence.server";
@@ -77,6 +78,24 @@ function planUpdateError(error: PlanWriteError): Response {
   );
 }
 
+type ReplacementStops = { done: Response } | { stops: PlanStopDTO[] | undefined; startChanged: boolean; savedAnchor: string | null };
+
+/** Price the replacement stops against the saved Plan, and note whether the start moved. */
+async function replacementStops(
+  id: string,
+  canonicalStops: PlanStopDTO[] | null | undefined,
+  submitted: unknown,
+  nightContext: ReturnType<typeof cleanNightContext> | undefined,
+): Promise<ReplacementStops> {
+  if (!canonicalStops) return { stops: undefined, startChanged: false, savedAnchor: null };
+  const current = await planStateResult(id);
+  if (!current.ok) return { done: publicApiError("Plan data is temporarily unavailable.", "PLAN_STORE_UNAVAILABLE", 503, { retryable: true }) };
+  if (!current.plan) return { done: publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404) };
+  const stops = (await resolvePlanSelectedDrinkPriceEvidence(canonicalStops, submitted as unknown[], nightContext ?? current.plan.context))
+    .map((stop, position) => ({ ...stop, position }));
+  return { stops, startChanged: startStopChanged(current.plan.stops, canonicalStops), savedAnchor: current.plan.plan.anchorVenueId ?? null };
+}
+
 /** Emit the once-per-Plan plan_accepted tokens alongside the upgraded state. */
 function acceptedUpgradeResponse(planId: string, state: PlanState, anchored: boolean): Response {
   try {
@@ -104,8 +123,8 @@ async function safeVibeTally(id: string) {
 }
 
 /**
- * A member's own Plan invite token (Task: plan-invite-page). A real capability
- * that resolves to an active identity is enough, and it is asked separately
+ * A member's own Plan invite token (Task: plan-invite-page). A seat that acts
+ * for this request is enough, and it is asked separately
  * from resolvePlanProjection: whether a reader gets the full identity-bearing
  * PlanState (§4.10) is a different question from whether a genuine host or
  * guest may learn their own Plan's public invite link. The token itself is
@@ -113,15 +132,12 @@ async function safeVibeTally(id: string) {
  * token-scoped seam at app/invite/[token].
  */
 async function ownInviteToken(request: Request, id: string): Promise<string | null> {
-  const capabilityToken = planMemberCapability(request, undefined);
-  if (!capabilityToken) return null;
-  let identity: Awaited<ReturnType<typeof planMemberIdentityResult>>;
   try {
-    identity = await planMemberIdentityResult(id, capabilityToken);
+    const seat = await checkPlanSeat(id, planMemberCapability(request, undefined), planRequestAccount(request));
+    if (seat.status !== "seat") return null;
   } catch {
     return null;
   }
-  if (!identity.ok || !identity.identity) return null;
   const lookup = await planInviteToken(id);
   return lookup.ok ? lookup.inviteToken : null;
 }
@@ -180,23 +196,16 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
   if (body.context !== undefined && !nightContext) return publicApiError("Add valid Plan details.", "NIGHT_CONTEXT_INVALID", 400);
   if (hasStops && (!canonicalStops || !isPlanStopCount(canonicalStops.length) || expectedRouteRevision === undefined || status)) return publicApiError(`Choose ${PLAN_STOP_COUNT_RANGE_SENTENCE} different listed stops and use the latest route version.`, "PLAN_ROUTE_INVALID", 400);
   if (!hasStops && !status && !nightContext) return publicApiError("Choose what to update.", "PLAN_UPDATE_INVALID", 400);
-  let stops = canonicalStops;
-  let startChanged = false;
-  let savedAnchor: string | null = null;
-  if (canonicalStops) {
-    const current = await planStateResult(id);
-    if (!current.ok) return publicApiError("Plan data is temporarily unavailable.", "PLAN_STORE_UNAVAILABLE", 503, { retryable: true });
-    if (!current.plan) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
-    startChanged = startStopChanged(current.plan.stops, canonicalStops);
-    savedAnchor = current.plan.plan.anchorVenueId ?? null;
-    stops = (await resolvePlanSelectedDrinkPriceEvidence(canonicalStops, body.stops as unknown[], nightContext ?? current.plan.context))
-      .map((stop, position) => ({ ...stop, position }));
-  }
+  const seat = await planSeatToken(request, id, body.memberToken);
+  if ("response" in seat) return seat.response;
+  const replacement = await replacementStops(id, canonicalStops, body.stops, nightContext);
+  if ("done" in replacement) return replacement.done;
+  const { stops, startChanged, savedAnchor } = replacement;
   // Anchored upgrade (§3.3): a one-Stop draft rises to a grounded three-to-six-Stop
   // route only with a valid V2 proof over the exact new order.
   const upgrade = checkAnchoredUpgrade(stops, body.groundingProof, body.operationKey);
   if ("done" in upgrade) return upgrade.done;
-  const result = await planStore().update(id, planMemberCapability(request, body.memberToken), {
+  const result = await planStore().update(id, seat.token, {
     ...(status ? { status } : {}),
     ...(nightContext ? { context: nightContext } : {}),
     ...(stops ? { stops, expectedRouteRevision, groundedUpgrade: upgrade.groundedUpgrade || Boolean(savedAnchor && stops[0]?.venueId === savedAnchor) } : {}),

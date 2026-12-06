@@ -20,12 +20,14 @@
 
 import { admin, isForeignKeyViolation, isMissingDatabaseFunction, isUniqueViolation, selectStore } from "@/lib/storeBackend";
 import { cleanCrewName } from "@/lib/crew";
+import { planHostUserIdResult } from "@/lib/planCrewIdentity";
 import { GUEST_LIST_DISPLAY_CAP, isPublicRsvpStatus, RSVP_PLAN_CEILING, type PlanInviteGuest, type PlanInviteRsvpSummary, type RsvpStatus } from "@/lib/planInvite";
 import {
   grantMemoryPlanCollaboration,
   hashPlanMemberToken,
   joinMemoryPlanInviteRsvpMember,
   memoryPlanCrewUserIds,
+  memoryPlanHostUserId,
   planAccountMemberToken,
   planIdempotencyDigest,
   planIdempotentUuid,
@@ -68,7 +70,7 @@ export class PlanInviteMembershipMismatchError extends Error {
 }
 
 /** Host is already the canonical first member and cannot hold an RSVP row. */
-class PlanHostCannotRsvpError extends Error {
+export class PlanHostCannotRsvpError extends Error {
   constructor(planId: string) {
     super(`Host cannot RSVP for plan: ${planId}`);
     this.name = "PlanHostCannotRsvpError";
@@ -188,7 +190,13 @@ export const supabaseRsvpStore: PlanInviteRsvpStore = {
     if (outcome === "not_found") throw new UnknownPlanError(planId);
     if (outcome === "rsvp_full") throw new RsvpCapExceededError(planId);
     if (outcome === "crew_full") throw new PlanCrewFullError(planId);
-    if (outcome === "forbidden") throw new PlanInviteMembershipMismatchError(planId);
+    if (outcome === "host") throw new PlanHostCannotRsvpError(planId);
+    if (outcome === "forbidden") {
+      // Before 0306 the function answers the host's own reply as forbidden.
+      const host = userId ? await planHostUserIdResult(planId) : null;
+      if (host?.ok && host.userId === userId) throw new PlanHostCannotRsvpError(planId);
+      throw new PlanInviteMembershipMismatchError(planId);
+    }
     if (outcome !== "saved") throw new Error("Invite RSVP membership write failed");
     const seatId = typeof result.member_id === "string" ? result.member_id : null;
     const collaborationAuthorized = status === "going" && seatId
@@ -262,9 +270,11 @@ function memoryRsvpMembershipMismatch(
     && !(accountMemberId === existingMembership.identity.memberId && !existing.memberId);
 }
 
+/** The durable reply answers a seat that is not this account's as forbidden. */
 function throwMemoryRsvpJoinError(planId: string, error: string): never {
   if (error === "not_found") throw new UnknownPlanError(planId);
   if (error === "full") throw new PlanCrewFullError(planId);
+  if (error === "conflict" || error === "account_conflict") throw new PlanInviteMembershipMismatchError(planId);
   throw new Error(`Could not create RSVP membership: ${error}`);
 }
 
@@ -291,6 +301,7 @@ function memoryRsvpMembership(
 const memoryRsvpStore: PlanInviteRsvpStore = {
   async upsert(planId, submitterHash, displayName, status, existingMembership, userId) {
     if (existingMembership?.identity.role === "host") throw new PlanHostCannotRsvpError(planId);
+    if (userId && memoryPlanHostUserId(planId) === userId) throw new PlanHostCannotRsvpError(planId);
     const byPlan = memoryRsvps.get(planId) ?? new Map();
     memoryRsvps.set(planId, byPlan);
     const existing = byPlan.get(submitterHash);

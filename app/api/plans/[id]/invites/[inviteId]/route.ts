@@ -6,7 +6,7 @@ import { publicApiError } from "@/lib/apiError";
 import { isPlanId } from "@/lib/plan";
 import { collaborationErrorResponse, collaborationIdempotencyKey } from "@/lib/planCollaborationHttp";
 import { planCollaborationStore } from "@/lib/planCollaborationStore";
-import { planMemberCapability } from "@/lib/planMemberCapability";
+import { planSeatToken } from "@/lib/planSeatAccount.server";
 
 type Context = { params: Promise<{ id: string; inviteId: string }> };
 
@@ -25,7 +25,9 @@ export async function DELETE(request: Request, context: Context): Promise<Respon
   } catch {
     return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
   }
-  const result = await planCollaborationStore().revokeInvite(id, planMemberCapability(request, body.memberToken), inviteId, collaborationIdempotencyKey(request, body));
+  const seat = await planSeatToken(request, id, body.memberToken);
+  if ("response" in seat) return seat.response;
+  const result = await planCollaborationStore().revokeInvite(id, seat.token, inviteId, collaborationIdempotencyKey(request, body));
   if (!result.ok) return collaborationErrorResponse(result.error);
   return jsonNoStore(result);
 }

@@ -155,7 +155,7 @@ import {
   reconcileGeneratedNightContext,
   syncPlanIntakeAreaFromQuery,
 } from "@/lib/planComposerChipFill";
-import { writePlanCapability } from "@/lib/planSessionCapability";
+import { writePlanCapability, fetchPlanSeat } from "@/lib/planSessionCapability";
 import { planReportLine, rememberPlanReportLine } from "@/lib/planReportLine";
 import { markPalRouteActivation } from "@/lib/pubPal";
 import { recordPlanHighIntentAction } from "@/lib/nativePushPrompt";
@@ -3564,7 +3564,7 @@ function PlanComposerForm({
         const metadataPatch = createdPlanMetadataPatch(body.plan as PlanState, savedContext);
         if (metadataPatch) {
           assertComposerOwnership(ownsAcceptance(requestOwner.current));
-          const metadataResponse = await fetch(`/api/plans/${planId}`, {
+          const metadataResponse = await fetchPlanSeat(`/api/plans/${planId}`, {
             signal,
             method: "PATCH",
             headers: {
