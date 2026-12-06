@@ -141,7 +141,6 @@ This deliberately treats every API route as a candidate because client code can 
 - `app/api/crawls/[slug]/route.ts`
 - `app/api/cron/enrich-city-pubs/route.ts`
 - `app/api/cron/freshness-audit/route.ts`
-- `app/api/cron/refresh-night-signals/route.ts`
 - `app/api/cron/refresh-weather/route.ts`
 - `app/api/cron/refresh-whats-on/route.ts`
 - `app/api/email-subscribers/route.ts`
@@ -467,7 +466,6 @@ This deliberately treats every TypeScript helper as a candidate because rendered
 - `lib/nightProfileClient.ts`
 - `lib/nightProfileStore.ts`
 - `lib/nightSignalClaims.ts`
-- `lib/nightSignalIngest.server.ts`
 - `lib/nonAlcoholicDrinks.ts`
 - `lib/notifications.ts`
 - `lib/notificationsStore.ts`
@@ -857,7 +855,6 @@ section above.
 
 Not inspected:
 
-- `app/api/cron/refresh-night-signals/route.ts`
 - `app/api/email-subscribers/route.ts`
 - `app/api/notifications/route.ts`
 - `components/native/NativePushPrompt.tsx`

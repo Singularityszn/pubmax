@@ -224,11 +224,9 @@ Current staleness is not written down here - run `node scripts/check_freshness.m
 or read `GET /api/freshness`. Two things to know when reading it:
 
 - **Store-backed feeds report the store, not the committed file.** Weather,
-  What's-On, and the artifact-less `night_signal_candidates` ingestion feed
-  surface the durable store's real `observedAt` via
+  What's-On surface the durable store's real `observedAt` via
   `lib/freshnessStoreOverlay.ts`, because a serverless cron cannot rewrite a
-  committed artifact. An ingestion feed reports that a sweep RAN, never that
-  anything shipped.
+  committed artifact.
 - **A human-gated feed is `untracked`, not `stale`.** `night_signals` advances
   only on an approved publish, so it never reads as a broken weekly cron.
 - **A feed nobody writes is `retired`, not `untracked`.** `price_updates` and

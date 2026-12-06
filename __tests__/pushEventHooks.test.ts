@@ -1,8 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { send, maybeBroadcast, notice, decide, update, state } = vi.hoisted(() => ({
+const { send, notice, decide, update, state } = vi.hoisted(() => ({
   send: vi.fn(async (tokens: string[]) => tokens.map(token => ({ token, status: "sent" as const }))),
-  maybeBroadcast: vi.fn(),
   notice: vi.fn(),
   decide: vi.fn(),
   update: vi.fn(),
@@ -15,7 +14,7 @@ vi.mock("@/lib/planStore", async original => ({ ...await original<typeof import(
 vi.mock("@/lib/planCrewAlerts.server", () => ({ deferPlanEditNotice: notice }));
 vi.mock("@/lib/pushSender", async original => {
   const actual = await original<typeof import("@/lib/pushSender")>();
-  return { ...actual, fireAndForgetPush: vi.fn(actual.fireAndForgetPush), maybeBroadcastNightSignalLive: maybeBroadcast };
+  return { ...actual, fireAndForgetPush: vi.fn(actual.fireAndForgetPush) };
 });
 
 import { POST } from "@/app/api/plans/[id]/proposals/[proposalId]/decision/route";
@@ -30,7 +29,7 @@ beforeEach(async () => {
   if (!created.ok) throw new Error("Could not create the test Plan");
   planId = created.plan.plan.id;
   __setMemoryPlanOwnerUserId(planId, "fake-user");
-  __resetMemoryPushTokens(); vi.mocked(fireAndForgetPush).mockClear(); send.mockClear(); maybeBroadcast.mockClear(); notice.mockClear();
+  __resetMemoryPushTokens(); vi.mocked(fireAndForgetPush).mockClear(); send.mockClear(); notice.mockClear();
   let current = "old";
   state.mockImplementation(async () => ({ ok: true, plan: { stops: [{ venueId: current }] } }));
   update.mockResolvedValue({ ok: true, plan: { stops: [{ venueId: "new" }] } });

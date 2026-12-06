@@ -51,7 +51,6 @@ when updating this inventory.
 | crawlStoryStore | legacy-exception | Multiple inline Supabase configuration checks. |
 | dealPriceStore | factory-eligible, policy-heavy | Shared selector with alias-aware ownership and revision-checked moderation. See the [timed-deal contract](rules/lib-prices-trust-and-drinks.md#timed-deal-prices). |
 | diaryStore | factory-ready | Owner-scoped private Diary entries with shared backend selection. |
-| feedFreshnessStore | factory-ready | Pilot store; durable or memory freshness stamp. |
 | followStore | factory-ready | Directed follow graph with shared backend selection. |
 | harvestOverlayStore | factory-ready | Fold-written UK harvest overlays; one shared selector, with a `requireDurable` guard for the non-dry fold CLI. |
 | identityHandleStore | factory-eligible, policy-heavy | Handle ownership, rename, reservation, and tombstone policy. |
@@ -213,7 +212,6 @@ Every production file with an inline `selectStore` or `isSupabaseConfigured` bra
     "lib/nightMemoryStore.ts",
     "lib/nightMomentMedia.ts",
     "lib/nightProfileStore.ts",
-    "lib/nightSignalStore.server.ts",
     "lib/notificationsStore.ts",
     "lib/openCrawlInvite.server.ts",
     "lib/operatorAccountAddress.server.ts",
@@ -296,14 +294,10 @@ Every production file with an inline `selectStore` or `isSupabaseConfigured` bra
 ```
 <!-- inline-backend-references:end -->
 
-## Existing pilot
+## Stores on the factory
 
-`feedFreshnessStore` was the first low-risk pilot. Its callers use the same
-zero-argument selector before and after the factory wrapper, and its memory
-and Supabase implementations keep their existing fail-soft behavior.
-
-The current branch also has `createDualBackendStore` in
-`adultSelfAssertionStore`, `billCheckStore`, `diaryStore`, `feedFreshnessStore`,
+The current branch has `createDualBackendStore` in
+`adultSelfAssertionStore`, `billCheckStore`, `diaryStore`,
 `harvestOverlayStore`, `kitchenReportsStore`, `leagueStore`, `occupancyStore`, `operatorFactsStore`, `priceTrustEventStore`,
 `pubPalToolTurnStore`, `regularNightReportsStore`, `stepOutNudgeStore`, `tableRequestsStore`, `venueCorrectionsStore`, `venueSubmissionStore`,
 `walkRouteStore` and `wantedStore`. This inventory records that current state; it does not require

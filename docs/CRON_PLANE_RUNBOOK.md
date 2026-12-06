@@ -32,7 +32,6 @@ maxDuration against its route file.
 | `GET /api/cron/refresh-weather` | `0 */6 * * *` | 01:00·07:00·13:00·19:00 / 00:00·06:00·12:00·18:00 | Fetch Open-Meteo for every night area → durable `weather_snapshots` store | 60s |
 | `GET /api/cron/refresh-whats-on` | `30 5 * * *` and `0 15 * * *` | **06:30** and **16:00** / 05:30 and 15:00 | Refresh `whats_on_listings` through the [bounded lanes and official events](#which-keys-enable-each-job). Readers prefer eligible durable rows and fall back to eligible bundled rows | 60s |
 | `GET /api/cron/freshness-audit` | `30 6 * * *` | 07:30 / 06:30 | Read the freshness spine and report stale feeds and unresolvable feeds separately. See [failure posture](#failure-posture-never-fake-success) for alert delivery. | 30s |
-| `GET /api/cron/refresh-night-signals` | `15 5 * * *` | 06:15 / 05:15 | Exa sweep for PENDING Night Signal candidates + freshness stamp — never publishes; human review still gates the feed | 60s |
 | `GET /api/cron/enrich-city-pubs` | `15 3 * * *` | 04:15 / 03:15 | Rotating official-page discovery for the night's primary UK city (`lib/searchProvider.server.ts` selects Exa or Tavily; `lib/tavilyPubEnrichment.server.ts` owns rotation, caps, and Bristol spillover) - structured observations to logs only; a function cannot commit repository files | 120s |
 | `GET /api/cron/reconcile-price-trust` | `*/10 * * * *` | Every 10 minutes | Retry queued price-trust events and account credits, then await the [price-alert scan and retries](WEB_PUSH.md#price-alerts). Pending work and delivery failures affect the response | 30s |
 | `GET /api/cron/purge-social-media` | `*/10 * * * *` | Every 10 minutes | Remove expired stories, unused video uploads and orphaned or detached photos | 30s |
@@ -125,55 +124,11 @@ machine staleness budget, like reviewed `night_signals`, so the freshness audit
 reads `untracked` rather than `stale` until a human publishes through
 `scripts/refresh_prices.mjs`.
 
-Night Signal candidate ingestion is separately machine-scheduled. It never
-publishes: the sweep may write only PENDING rows, and a person is the only thing
-that advances one. For that reason the reviewed feed is registered as episodic
-and has no machine staleness budget.
-
-### Reviewing Night Signal candidates
-
-The sweep stores each candidate in `public.night_signal_claims` (migration 0034)
-as `review_state = 'pending'`, and its own lease and retry state in
-`public.night_signal_ingest_checkpoint` (migration 0146). The moderator door is
-`/api/admin/night-signals`, gated by the same `ADMIN_TOKEN` credential as every
-other `/api/admin` route. It replaces the git-PR staging flow of
-`scripts/ingest_night_signal_candidates.mjs`, which a serverless function cannot
-run.
-
-Read the queue, then advance one candidate:
-
-```bash
-# What is waiting, plus the sweep's deferred and terminal queries.
-curl -s -H "x-admin-token: $ADMIN_TOKEN" \
-  https://pubmaxxing.com/api/admin/night-signals?status=pending | jq
-
-# Approve one. `authority` is operations (default) or editorial.
-curl -s -X POST -H "x-admin-token: $ADMIN_TOKEN" -H 'content-type: application/json' \
-  -d '{"action":"approve","id":"<candidate id>","authority":"editorial"}' \
-  https://pubmaxxing.com/api/admin/night-signals | jq
-
-# Or refuse it. Neither decision can be taken twice: the second answers 409.
-curl -s -X POST -H "x-admin-token: $ADMIN_TOKEN" -H 'content-type: application/json' \
-  -d '{"action":"reject","id":"<candidate id>"}' \
-  https://pubmaxxing.com/api/admin/night-signals | jq
-
-# A query the attempt cap refused is requeued here, and only here.
-curl -s -X POST -H "x-admin-token: $ADMIN_TOKEN" -H 'content-type: application/json' \
-  -d '{"action":"requeue"}' https://pubmaxxing.com/api/admin/night-signals | jq
-```
-
-Four things the door will refuse, each with its own code: an unknown candidate
-(`404 NOT_FOUND`), a second decision (`409 ALREADY_REVIEWED`, naming the
-standing one), a candidate whose own `expiresAt` has passed
-(`422 CANDIDATE_EXPIRED`, because approving it would publish nothing), and
-`authority: "automated"` (`400 INVALID_REQUEST`, because this door exists to
-record that a person decided).
-
-The policy lives in `lib/nightSignalReview.ts`; the store is
-`lib/nightSignalStore.server.ts`.
-
-Snapshot push delivery is a separate authenticated action. The
-[push runbook](WEB_PUSH.md#night-signal-broadcasts) owns its command and outcome rules.
+The reviewed `night_signals` snapshot has no machine schedule. A person publishes
+it with `scripts/refresh_night_signal_claims.mjs`, and plan generation reads the
+committed `public/data/night_signals/latest.json`. For that reason the feed is
+registered as episodic and has no machine staleness budget. There is no
+candidate sweep and no review route.
 
 ---
 
@@ -244,7 +199,7 @@ would only duplicate the live path. Same for `/api/last-train` and friends
   status, and duration. A `200` with `{ ok: true, ... }` body is success.
 - **Logs**: filter Runtime Logs for the tags
   `[cron:refresh-weather]`, `[cron:refresh-whats-on]`, `[cron:freshness-audit]`,
-  `[cron:refresh-night-signals]`, `[cron:enrich-city-pubs]`.
+  `[cron:enrich-city-pubs]`.
   - Weather success: `wrote N observations at <iso> (skipped M)`.
   - What's-On success: `persisted N rows at <iso>` with per-kind counts in
     the response.

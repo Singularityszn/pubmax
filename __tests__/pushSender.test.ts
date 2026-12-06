@@ -27,13 +27,11 @@ vi.mock("@/lib/pushProvider", async (importOriginal) => {
 });
 
 import {
-  broadcastNightSignalLive,
   broadcastDailyBrief,
-  maybeBroadcastNightSignalLive,
   notifyPlanUpdate,
   notifyAccount,
   notifyHostRsvpPush,
-  __resetNightSignalBroadcasts,
+  sendPushToTokens,
 } from "@/lib/pushSender";
 import {
   memoryPushTokenStore,
@@ -42,9 +40,8 @@ import {
 } from "@/lib/pushTokenStore";
 import { encodeWebPushSubscription } from "@/lib/webPushSubscription";
 import { memoryMessageNotificationStore } from "@/lib/messageNotificationStore";
-// The durable broadcast claim uses the real in-memory limiter (Supabase is
-// unconfigured in tests) — reset its bucket state between cases so a version
-// key never leaks across tests.
+// Senders that rate-limit use the real in-memory limiter (Supabase is
+// unconfigured in tests), so reset its buckets between cases.
 import { __resetPintDrops } from "@/lib/pintDrops";
 import { memoryPlanStore, __resetMemoryPlans, __setMemoryPlanOwnerUserId, removeMemoryPlanInviteRsvpMember } from "@/lib/planStore";
 import { defined } from "@/__tests__/helpers/defined";
@@ -56,7 +53,6 @@ async function seed(...tokens: string[]): Promise<void> {
 beforeEach(() => {
   __resetMemoryPushTokens();
   __resetMemoryPlans();
-  __resetNightSignalBroadcasts();
   __resetPintDrops();
   sendMock.mockReset();
   selectPlatformMock.mockClear();
@@ -65,9 +61,9 @@ beforeEach(() => {
   );
 });
 
-const HIGHLIGHT = { id: "sig-1", title: "The Anchor", body: "Late licence tonight", entityId: "venue-anchor" };
+const PAYLOAD = { title: "Test alert", body: "A test body", data: { kind: "test" } };
 
-describe("broadcastNightSignalLive", () => {
+describe("sendPushToTokens", () => {
   it("routes iOS, Android, and web registrations by their stored platform", async () => {
     await memoryPushTokenStore.save({ token: "ios-token", platform: "ios" });
     await memoryPushTokenStore.save({ token: "android-token", platform: "android" });
@@ -78,7 +74,7 @@ describe("broadcastNightSignalLive", () => {
     })!;
     await memoryPushTokenStore.save({ token: webToken, platform: "web" });
 
-    const summary = await broadcastNightSignalLive([HIGHLIGHT]);
+    const summary = await sendPushToTokens(__listMemoryPushTokens(), PAYLOAD);
 
     expect(selectPlatformMock.mock.calls.map(([platform]) => platform)).toEqual([
       "ios",
@@ -105,7 +101,7 @@ describe("broadcastNightSignalLive", () => {
       ? { token, status: "invalid", reason: "fcm_unregistered" }
       : { token, status: "sent" }));
 
-    const summary = await broadcastNightSignalLive([HIGHLIGHT]);
+    const summary = await sendPushToTokens(__listMemoryPushTokens(), PAYLOAD);
 
     expect(summary).toMatchObject({ targeted: 2, sent: 1, pruned: 1, errors: 0 });
     expect(__listMemoryPushTokens().map((registration) => registration.token)).toEqual(["ios-good"]);
@@ -119,7 +115,7 @@ describe("broadcastNightSignalLive", () => {
       return tokens.map((token) => ({ token, status: "sent" }));
     });
 
-    const summary = await broadcastNightSignalLive([HIGHLIGHT]);
+    const summary = await sendPushToTokens(__listMemoryPushTokens(), PAYLOAD);
 
     expect(summary).toMatchObject({ targeted: 2, sent: 1, pruned: 0, errors: 1 });
     expect(summary.results).toEqual([
@@ -134,11 +130,11 @@ describe("broadcastNightSignalLive", () => {
 
   it("fans out to every registered token and summarises sends", async () => {
     await seed("tok-a", "tok-b", "tok-c");
-    const summary = await broadcastNightSignalLive([HIGHLIGHT]);
+    const summary = await sendPushToTokens(__listMemoryPushTokens(), PAYLOAD);
     expect(sendMock).toHaveBeenCalledTimes(1);
     const [tokens, payload] = defined(sendMock.mock.calls[0]);
     expect(tokens).toEqual(["tok-a", "tok-b", "tok-c"]);
-    expect(payload.data).toMatchObject({ kind: "night_signal_live", entityId: "venue-anchor" });
+    expect(payload).toEqual(PAYLOAD);
     expect(summary).toMatchObject({ targeted: 3, sent: 3, skipped: 0, pruned: 0, errors: 0 });
   });
 
@@ -149,97 +145,23 @@ describe("broadcastNightSignalLive", () => {
       { token: "stale", status: "invalid", reason: "BadDeviceToken" },
       { token: "flaky", status: "error", reason: "503" },
     ]);
-    const summary = await broadcastNightSignalLive([HIGHLIGHT]);
+    const summary = await sendPushToTokens(__listMemoryPushTokens(), PAYLOAD);
     expect(summary).toMatchObject({ targeted: 3, sent: 1, pruned: 1, errors: 1 });
     // The invalid token is removed; valid + errored tokens survive for retry.
     expect(__listMemoryPushTokens().map((t) => t.token).sort()).toEqual(["flaky", "good"]);
   });
 
-  it("does nothing when there are no highlights", async () => {
-    await seed("tok-a");
-    const summary = await broadcastNightSignalLive([]);
-    expect(sendMock).not.toHaveBeenCalled();
-    expect(summary.targeted).toBe(0);
-  });
-
   it("does nothing when there are no tokens", async () => {
-    const summary = await broadcastNightSignalLive([HIGHLIGHT]);
+    const summary = await sendPushToTokens(__listMemoryPushTokens(), PAYLOAD);
     expect(sendMock).not.toHaveBeenCalled();
     expect(summary.targeted).toBe(0);
-  });
-
-  it("builds a multi-signal title/body summary", async () => {
-    await seed("tok-a");
-    await broadcastNightSignalLive([HIGHLIGHT, { ...HIGHLIGHT, id: "sig-2" }]);
-    const [, payload] = defined(sendMock.mock.calls[0]);
-    expect(payload.title).toBe("2 updates for tonight");
-    expect(payload.body).toContain("+ 1 more");
   });
 
   it("surfaces a provider throw as an all-error summary without rejecting", async () => {
     await seed("tok-a", "tok-b");
     sendMock.mockRejectedValueOnce(new Error("network down"));
-    const summary = await broadcastNightSignalLive([HIGHLIGHT]);
+    const summary = await sendPushToTokens(__listMemoryPushTokens(), PAYLOAD);
     expect(summary).toMatchObject({ targeted: 2, sent: 0, errors: 2 });
-  });
-});
-
-describe("maybeBroadcastNightSignalLive", () => {
-  it("broadcasts once per snapshot version, then no-ops for the same version", async () => {
-    await seed("tok-a");
-    const first = await maybeBroadcastNightSignalLive("2026-07-17T00:00:00.000Z", [HIGHLIGHT]);
-    const second = await maybeBroadcastNightSignalLive("2026-07-17T00:00:00.000Z", [HIGHLIGHT]);
-    expect(sendMock).toHaveBeenCalledTimes(1);
-    expect(first.sent).toBe(1);
-    expect(second.targeted).toBe(0);
-  });
-
-  it("broadcasts again when the snapshot version changes", async () => {
-    await seed("tok-a");
-    await maybeBroadcastNightSignalLive("v1", [HIGHLIGHT]);
-    await maybeBroadcastNightSignalLive("v2", [HIGHLIGHT]);
-    expect(sendMock).toHaveBeenCalledTimes(2);
-  });
-
-  it("broadcasts exactly once across fresh instances — the durable claim, not the per-instance Set, is the authority", async () => {
-    await seed("tok-a");
-    const version = "2026-07-17T09:00:00.000Z";
-
-    // Instance A: wins the durable claim and sends.
-    const a = await maybeBroadcastNightSignalLive(version, [HIGHLIGHT]);
-
-    // Simulate a cold start / a second serverless instance: the per-instance
-    // dedup Set is empty again. If the Set were the authority this would send a
-    // duplicate — the durable claim must stop it.
-    __resetNightSignalBroadcasts();
-
-    const b = await maybeBroadcastNightSignalLive(version, [HIGHLIGHT]);
-
-    expect(sendMock).toHaveBeenCalledTimes(1);
-    expect(a.sent).toBe(1);
-    expect(b.targeted).toBe(0);
-  });
-
-  it("collapses concurrent instances of the same version to one send", async () => {
-    await seed("tok-a", "tok-b");
-    const version = "2026-07-17T10:00:00.000Z";
-
-    // Two callers race on the same version. The durable claim is atomic, so
-    // exactly one wins — regardless of scheduling.
-    const [x, y] = await Promise.all([
-      (async () => {
-        __resetNightSignalBroadcasts();
-        return maybeBroadcastNightSignalLive(version, [HIGHLIGHT]);
-      })(),
-      (async () => {
-        __resetNightSignalBroadcasts();
-        return maybeBroadcastNightSignalLive(version, [HIGHLIGHT]);
-      })(),
-    ]);
-
-    expect(sendMock).toHaveBeenCalledTimes(1);
-    const winners = [x, y].filter((s) => s.targeted > 0);
-    expect(winners).toHaveLength(1);
   });
 });
 
