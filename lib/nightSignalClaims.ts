@@ -2,10 +2,10 @@ const NIGHT_SIGNAL_SNAPSHOT_VERSION = 1 as const;
 
 const NIGHT_SIGNAL_KINDS = ["event", "price", "access", "opening", "transport"] as const;
 type NightSignalKind = (typeof NIGHT_SIGNAL_KINDS)[number];
-export type NightSignalReviewState = "pending" | "approved" | "rejected";
+type NightSignalReviewState = "pending" | "approved" | "rejected";
 type NightSignalVerification = "single_source" | "corroborated" | "manual_review";
 type NightSignalRouteEffect = "none" | "boost" | "avoid";
-export type NightSignalReviewAuthority = "operations" | "editorial" | "automated";
+type NightSignalReviewAuthority = "operations" | "editorial" | "automated";
 
 export type NightSignalEntity = {
   type: "venue" | "night_area" | "transport";

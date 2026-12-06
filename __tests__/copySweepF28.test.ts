@@ -5,8 +5,7 @@ import { outWindowNoun } from "@/lib/outListings";
 import { historicCountLine } from "@/lib/pageFilters";
 
 // Copy findings from the signed-out QA sweep (F28): lines that contradicted the
-// screen around them and a range over nothing. The offline page's face and dash
-// are measured in the browser (e2e/qa-sweep-css.spec.ts).
+// screen around them and a range over nothing.
 
 describe("the absence line beside a price nobody logged", () => {
   it("keeps the plain line when no other price is shown", () => {

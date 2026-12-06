@@ -644,10 +644,10 @@ describe("0250 private event-bound friendship reconnection", () => {
   it("rolls back under the migration role and reapplies", async () => {
     const retained = db().sql("select count(*) from public.social_crew_see_again_pairs");
     expect(Number(retained)).toBeGreaterThan(0);
-    expect(() => apply(`rollback/${migration.replace('.sql', '_rollback.sql')}`)).toThrow();
+    expect(() => apply(`rollback/${migration.replace('.sql', '_rollback.sql')}`)).toThrow(/0250 rollback destroys/);
     expect(db().sql("select count(*) from public.social_crew_see_again_pairs")).toBe(retained);
     const total = db().sql("select (select count(*) from public.social_crew_see_again_pairs)+(select count(*) from public.social_crew_see_again_choices)");
-    expect(() => apply(`rollback/${migration.replace('.sql', '_rollback.sql')}`, String(Number(total) + 1))).toThrow();
+    expect(() => apply(`rollback/${migration.replace('.sql', '_rollback.sql')}`, String(Number(total) + 1))).toThrow(/0250 rollback destroys/);
     apply(`rollback/${migration.replace('.sql', '_rollback.sql')}`, total);
     expect(db().sql("select to_regclass('public.social_crew_see_again_pairs') is null")).toBe("t");
     const host = adult(), a = adult(), b = adult(), crew = crewWith(host, [a, b]);

@@ -90,7 +90,7 @@ test("1440px canonical Bristol contribution resets an empty query into a cocktai
   await expect(page.locator(".logIntentNearbyBtn").first()).toContainText("Cocktail price unknown");
   const nearbyCocktail = page.locator(".logIntentNearbyBtn").first();
   // A picker re-sort between press and release drops the tap, so only a
-  // dropped tap is retried (e2e/design-review-followups.spec.ts).
+  // dropped tap is retried.
   await expect(async () => {
     if (await nearbyCocktail.isVisible()) await nearbyCocktail.click({ timeout: 2_000 });
     await expect(page.getByRole("textbox", { name: /Price of a cocktail at/ })).toBeVisible({ timeout: 2_000 });
@@ -152,7 +152,7 @@ test("390px price venue survives repeated ForwardBack without adding history ent
   await expect(nearby).toContainText("Wine price unknown");
   const price = page.getByRole("textbox", { name: /Price of a wine at/ });
   // A picker re-sort between press and release drops the tap, so only a
-  // dropped tap is retried (e2e/design-review-followups.spec.ts).
+  // dropped tap is retried.
   await expect(async () => {
     if (await nearby.isVisible()) await nearby.click({ timeout: 2_000 });
     await expect(price).toBeVisible({ timeout: 2_000 });

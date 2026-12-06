@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./helpers/routeTeardown";
 
 import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 

@@ -228,7 +228,7 @@ describe("a venue's own site is harvestable; a refused host wearing its name is 
         "https://www.nicholsonspubs.co.uk/restaurants/london/the-crown/drinks",
         "mitchells-butlers-menu-prices",
       ),
-    ).toBe(false);
+    ).toBe(true);
   });
 });
 

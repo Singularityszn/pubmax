@@ -85,7 +85,6 @@ const LISTED_PUB_INDEX = buildOutVenueMatchIndex([
 const ORIGINAL_SUPABASE_URL = process.env.SUPABASE_URL;
 const ORIGINAL_SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const ORIGINAL_TM = process.env.TICKETMASTER_API_KEY;
-const ORIGINAL_SK = process.env.SKIDDLE_API_KEY;
 
 function eventRow(overrides: Partial<WhatsOnRow> = {}): WhatsOnRow {
   return {
@@ -128,7 +127,6 @@ beforeEach(() => {
   delete process.env.SUPABASE_URL;
   delete process.env.SUPABASE_SERVICE_ROLE_KEY;
   delete process.env.TICKETMASTER_API_KEY;
-  delete process.env.SKIDDLE_API_KEY;
   delete process.env.PUBMAX_SOCIAL_FRIENDS_LAUNCH;
 });
 
@@ -143,8 +141,6 @@ afterEach(() => {
   }
   if (ORIGINAL_TM === undefined) delete process.env.TICKETMASTER_API_KEY;
   else process.env.TICKETMASTER_API_KEY = ORIGINAL_TM;
-  if (ORIGINAL_SK === undefined) delete process.env.SKIDDLE_API_KEY;
-  else process.env.SKIDDLE_API_KEY = ORIGINAL_SK;
 });
 
 describe("parseOutQuery", () => {
@@ -715,7 +711,6 @@ describe("GET /api/out", () => {
 describe("GET /api/out openPlans", () => {
   beforeEach(() => {
     process.env.TICKETMASTER_API_KEY = "test-key";
-    process.env.SKIDDLE_API_KEY = "test-key";
     store.listOpen.mockResolvedValue([openPlan()]);
   });
 
@@ -823,7 +818,6 @@ describe("GET /api/out city openPlans", () => {
 
   beforeEach(() => {
     process.env.TICKETMASTER_API_KEY = "test-key";
-    process.env.SKIDDLE_API_KEY = "test-key";
     store.listOpen.mockImplementation(async (input: { city: string }) => {
       if (input.city === "manchester") return [manchesterPlan];
       return [openPlan()];

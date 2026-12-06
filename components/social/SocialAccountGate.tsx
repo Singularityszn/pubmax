@@ -49,6 +49,18 @@ function reloadOnce(): boolean {
 }
 
 /**
+ * Switching accounts does not reload the page, so a suspended answer holds
+ * only for the account the browser first showed. Another account reads as one
+ * the server has not seen yet.
+ */
+function useAnswerForThisAccount(server: SocialAccountState | undefined, userId: string | null) {
+  const [suspendedUser, setSuspendedUser] = useState<string | null>(null);
+  if (server !== "suspended" || !userId) return server;
+  if (suspendedUser === null) setSuspendedUser(userId);
+  return suspendedUser === null || suspendedUser === userId ? server : "signed_out";
+}
+
+/**
  * `server` is the server's answer, and it paints first. Without one, the page
  * waits for the browser. The browser's own answer wins once it has one,
  * because the router cache can hold a page from before a sign-in or a
@@ -59,7 +71,7 @@ export default function SocialAccountGate({
   children,
   returnTo,
   surface = "social",
-  server,
+  server: sentAnswer,
 }: {
   children?: ReactNode;
   returnTo: string;
@@ -69,6 +81,7 @@ export default function SocialAccountGate({
   const { name, nav } = SURFACES[surface];
   const { signedOut, signedIn } = useViewerSession();
   const { session, handle, identityResolved, identityUnavailable, retryIdentity } = useAuth();
+  const server = useAnswerForThisAccount(sentAnswer, session?.user.id ?? null);
   const ready = signedIn && identityResolved && Boolean(handle);
   const pageSent = server === undefined || sendsSocialPage(server);
   const staleServer = ready && (server === "signed_out" || server === "needs_handle");
@@ -103,6 +116,7 @@ export default function SocialAccountGate({
   let screen: SocialAccountState | "checking" =
     server === undefined ? "checking" : sendsSocialPage(server) ? "ready" : server;
   if (signedOut) screen = "signed_out";
+  else if (server === "suspended") screen = "suspended";
   else if (signedIn && identityUnavailable) screen = "unavailable";
   else if (signedIn && identityResolved && !handle) screen = "needs_handle";
   else if (ready) screen = pageSent ? "ready" : staleServer && !stuck ? "checking" : "unavailable";
@@ -124,6 +138,8 @@ export default function SocialAccountGate({
     title = "Create your handle";
     lede = `Choose the name people will see on ${name}.`;
     primary = <Link<string> href={socialHandleClaimHref(returnTo)}>Create handle</Link>;
+  } else if (screen === "suspended") {
+    title = "This account is suspended.";
   } else if (screen === "unavailable") {
     title = "We couldn't check your account.";
     const retry = identityUnavailable ? retryIdentity : () => window.location.reload();

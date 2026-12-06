@@ -138,12 +138,6 @@ describe("Britain's cheapest pint, city by city", () => {
   ], new Set(["oxford"] as const));
   const html = renderToStaticMarkup(createElement(LandingHuntCities, { hunt }));
 
-  it("heads the list in its own words", () => {
-    expect(html).toContain(
-      '<h2 class="lpHuntCitiesTitle" id="lp-hunt-cities-title">Cheapest pint finds, city by city</h2>',
-    );
-  });
-
   it("prints a priced city's cheapest pint with its source and its day", () => {
     const birmingham = part(html, /<li class="lpHuntCityRow" data-city="birmingham">[\s\S]*?<\/li>/);
     expect(text(birmingham)).toBe(

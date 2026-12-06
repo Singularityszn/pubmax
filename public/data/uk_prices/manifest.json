@@ -1,29 +1,30 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-05T19:25:12.000Z",
-  "sourceDateEpoch": 1796498712,
+  "generatedAt": "2026-12-06T05:58:07.000Z",
+  "sourceDateEpoch": 1796536687,
   "rowsPath": "/data/uk_prices/rows.json",
   "counts": {
-    "rows": 61036,
-    "venues": 38881,
+    "rows": 64272,
+    "venues": 38883,
     "byStanding": {
-      "listed": 22500,
+      "listed": 25736,
       "estimate": 38536
     },
     "byLane": {
-      "listing-site": 5332,
+      "listing-site": 5284,
       "estimate": 38536,
-      "site-harvest": 16002,
+      "site-harvest": 19286,
       "drink-price-update": 1166
     }
   },
   "notes": [
     "site-harvest: 16985 row(s) read from data/uk_prices/site_harvest.jsonl",
+    "site-harvest: 3287 region scrape row(s) read",
     "drink-price-update: 1169 row(s) considered",
     "listing-site: 2548 Guinndex row(s) considered",
-    "listing-site: 2843 PubWatch UK row(s) considered",
+    "listing-site: 2859 PubWatch UK row(s) considered",
     "listing-site: 439 The Pub Exchange row(s) considered",
     "estimate: 38541 UK pub(s) offered to the engine, 0 with no basis",
-    "dropped: 0 on a host refused on permission, 5 read off another branch's page, 3 demo fixture(s), 59 with no resolvable venue, 0 failing the row shape, 965 evidenced category contradiction(s), 424 listing(s) older than the price on record"
+    "dropped: 0 on a host refused on permission, 5 read off another branch's page, 3 demo fixture(s), 59 with no resolvable venue, 0 failing the row shape, 968 evidenced category contradiction(s), 486 listing(s) older than the price on record"
   ]
 }

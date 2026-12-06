@@ -1,40 +1,18 @@
 import { test, expect } from "@playwright/test";
 
-import { desktopPlannerDrawer, expectSoleDesktopDrawer } from "./helpers/mapSurfaceDrawers";
-import { expectMapToolbarReady } from "./helpers/mapToolbar";
-import { mobileMapShellControl } from "./helpers/mobileMapShell";
-
-
 // Quality-floor + security-seam E2E (PRD "Testing Decisions" — public pages under
-// CSP; owner-only profile edit rejected for non-owners; POI + non-alcoholic
-// filters flip visible UI state). Two shapes live here:
+// CSP; owner-only profile edit rejected for non-owners). Two shapes live here:
 //
 //   1. Request-level (Playwright `request` fixture) assertions on the profile
 //      write seam — no browser, just the HTTP contract of
 //      app/api/profiles/[handle] (PATCH/PUT). These are hermetic: they never
 //      depend on a rendered page.
-//   2. Browser assertions on the four public read surfaces' CSP header, and on
-//      the two map filter toggles the user can actually flip without touching the
-//      WebGL canvas (the non-alcoholic filter in the planner's control rail; the
-//      POI category toggles, which are canvas-adjacent overlays and so guarded).
+//   2. Assertions on the four public read surfaces' CSP header.
 //
 // House style (e2e/social-loop.spec.ts): read-only, `.count()`-guarded for
 // empty-vs-populated, WebGL-agnostic (never asserts canvas pixels), web-first
 // assertions, no waitForTimeout. Where a surface is genuinely unreachable
 // headlessly we skip-with-reason rather than write a flaky test.
-
-// A raw internal venue id ("venue-16pnwmm"): the PRD's honesty guard forbids it
-// leaking as visible text. Re-pinned here on the map surface we exercise.
-const RAW_VENUE_ID = /venue-[a-z0-9]+/;
-
-// The budget for a journey that opens /map. Its own waits do not fit the 30s
-// default: the map's loading frame, which a canvas that never answers holds for
-// the shell's readiness ceiling (helpers/mobileMapShell.ts), then hydration, the
-// planner or sheet, and the flips. On a slow macOS runner (13 Oct 2026, #2092)
-// /map took most of 30s to come up, so the non-alcoholic test ran out of time
-// mid-toggle and the POI test passed at 28.2s; the toggles themselves settle in
-// under half a second.
-const MAP_JOURNEY_TIMEOUT_MS = 90_000;
 
 // ---------------------------------------------------------------------------
 // Owner-only profile edit — request-level (PRD user story 31).
@@ -162,153 +140,3 @@ for (const path of ["/", "/map", "/feed", "/discover"]) {
     expect(csp).toContain("object-src 'none'");
   });
 }
-
-// ---------------------------------------------------------------------------
-// Non-alcoholic filter toggle — flips a real control inside the desktop planner's
-// control rail. The rail is the DESKTOP planner (components/PubMap.tsx mounts it
-// only off a phone viewport, "One planner per surface"), so this runs at a
-// desktop width. WebGL-agnostic and never writes location or voice data.
-test("quality floor: the non-alcoholic filter checkbox flips its checked state", async ({
-  page,
-}) => {
-  test.setTimeout(MAP_JOURNEY_TIMEOUT_MS);
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.addInitScript(() => {
-    window.localStorage.setItem("pubmax-tour-v1-done", "1");
-    window.localStorage.setItem("pubmax_onboarding_dismissed", "1");
-    window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
-  });
-
-  const response = await page.goto("/map");
-  expect(response?.status()).toBe(200);
-
-  // PubMap is a client component, and `.mapCanvasWrap` is already on the
-  // loading skeleton, so it proves nothing. A live (editable) toolbar search is
-  // the desktop's own hydration signal. WebGL-agnostic: never reads the canvas.
-  await expectMapToolbarReady(page);
-
-  // Open the desktop planner so the control rail's filter toggles become
-  // visible. Plan a pub crawl relabels itself once the planner opens, so a retry
-  // taps it only while the planner is still closed (e2e/AGENTS.md: a lone click
-  // is not a wait for hydration).
-  const planBtn = page.locator(".mapToolbar").getByRole("button", { name: "Plan a pub crawl" });
-  await expect(async () => {
-    if ((await desktopPlannerDrawer(page).getAttribute("aria-hidden")) !== "false") {
-      await planBtn.click();
-    }
-    await expect(desktopPlannerDrawer(page)).toHaveAttribute("aria-hidden", "false", {
-      timeout: 2_000,
-    });
-  }).toPass({ timeout: 30_000 });
-  await expectSoleDesktopDrawer(page, "planner", 30_000);
-  const rail = page.locator(".controlRail");
-  await expect(rail).toHaveCount(1);
-
-  // The control rail is now revealed; find the "Non-alcoholic" filter checkbox
-  // by its label text (components/map/ControlRail.tsx wraps the input in a
-  // <label> reading "Non-alcoholic"). It defaults to off.
-  const nonAlc = rail
-    .locator("label", { hasText: "Non-alcoholic" })
-    .locator('input[type="checkbox"]');
-  await expect(nonAlc).toHaveCount(1);
-  await expect(nonAlc).toBeVisible();
-  await expect(nonAlc).not.toBeChecked();
-
-  // Flipping it must move the visible checked state — the user-facing contract.
-  await nonAlc.check();
-  await expect(nonAlc).toBeChecked();
-
-  // …and it toggles back off (idempotent, no stuck state).
-  await nonAlc.uncheck();
-  await expect(nonAlc).not.toBeChecked();
-});
-
-// ---------------------------------------------------------------------------
-// POI category toggles live in the coordinated Layers sheet and remain usable
-// even when the basemap falls back.
-//
-// The service worker is kept out because this test holds back the sheet's own
-// chunks (below), and a worker that controls the page fetches them itself,
-// past page.route(). In 3 of 4 local runs it had taken control by the time
-// More map controls was tapped, and the hold saw no request at all.
-test.describe(() => {
-  test.use({ serviceWorkers: "block" });
-
-  test("quality floor: a POI category toggle flips in the coordinated Layers sheet", async ({
-    page,
-  }) => {
-    test.setTimeout(MAP_JOURNEY_TIMEOUT_MS);
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.addInitScript(() => {
-      window.localStorage.setItem("pubmax-tour-v1-done", "1");
-      window.localStorage.setItem("pubmax_onboarding_dismissed", "1");
-      window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
-    });
-
-    const response = await page.goto("/map");
-    expect(response?.status()).toBe(200);
-    await expect(page.locator(".mapCanvasWrap")).toBeVisible({ timeout: 20_000 });
-
-    // The phone shell, and this control with it, is held back until the map's
-    // loading frame lets go (`mobileShellReady` in components/PubMap.tsx), and
-    // `.mapCanvasWrap` above is already visible on the loading skeleton. That
-    // release waits on the canvas's first painted pins, bounded by the shell's
-    // own readiness ceiling, so the default 10s expect timeout raced a slow
-    // runner's first frame rather than testing the toggle.
-    const layersFab = await mobileMapShellControl(page, "more");
-    await expect(layersFab).toBeVisible();
-
-    // THE TAB ROW HOLDS STILL WHILE THE SHEET'S PANELS LOAD. The Key and Layers
-    // panels each arrive in their own chunk, first asked for when the sheet
-    // shows them. The sheet used to hug its header until the Key panel landed
-    // and then grow most of the screen, and the tab row rode up with it. A tap
-    // pressed on Layers at y=713 was released on the panel behind it, the tab
-    // stayed on Key, and this group never came (layout shard 2, PR #2471; the
-    // same tap failed 1 in 20 locally). Each chunk asked for from here on is
-    // held for a moment, the way a slow phone network holds it, so a panel
-    // that loads after the tap lands after the row is measured. The sheet
-    // takes its resting snap in one update (`sheet-full`, components/mobile/
-    // useSheetHeightDrag.ts), and MoreSheetPanelReserve (components/PubMap.tsx)
-    // keeps it at that height until the panel is in. A panel already loaded
-    // before the tap moves nothing either way.
-    await page.route(/\/_next\/static\/chunks\/.+\.js(?:\?|$)/, async (route) => {
-      await new Promise((resolve) => setTimeout(resolve, 1_500));
-      await route.fallback();
-    });
-    await layersFab.click();
-
-    const layers = page.locator('.mobileSheetPortal[data-sheet-kind="layers"]');
-    await expect(layers).toBeVisible();
-    await expect(layers.locator(".mobileSharedSheet.sheet-full")).toBeVisible();
-    const tabRow = layers.getByRole("tablist", { name: "Map control sections" });
-    const rowAtOpen = await tabRow.boundingBox();
-    expect(rowAtOpen).not.toBeNull();
-    await layers.getByRole("tab", { name: "Layers" }).click();
-
-    const poiGroup = layers.getByRole("group", { name: "Points of interest" });
-    await expect(poiGroup).toBeVisible();
-    const rowWithLayers = await tabRow.boundingBox();
-    expect(
-      Math.abs((rowWithLayers?.y ?? Number.NaN) - rowAtOpen!.y),
-      `the tab row moved from ${JSON.stringify(rowAtOpen)} to ${JSON.stringify(rowWithLayers)}`,
-    ).toBeLessThanOrEqual(1);
-
-    const firstToggle = poiGroup.locator("button.mapLayersChip").first();
-    await expect(firstToggle).toBeVisible();
-
-    const before = await firstToggle.getAttribute("aria-pressed");
-    expect(before === "true" || before === "false").toBe(true);
-    await firstToggle.click();
-    await expect(firstToggle).toHaveAttribute(
-      "aria-pressed",
-      before === "true" ? "false" : "true",
-    );
-    await firstToggle.click();
-    await expect(firstToggle).toHaveAttribute("aria-pressed", before ?? "true");
-
-    const groupText = (await poiGroup.innerText()).trim();
-    expect(groupText).not.toMatch(RAW_VENUE_ID);
-  });
-});

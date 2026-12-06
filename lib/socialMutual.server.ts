@@ -30,6 +30,17 @@ export type MateViewer = MutualViewer & { accountId: string };
  * themselves, or an unavailable relationship answer is not a mate.
  */
 export async function isLiveMutual(viewer: MutualViewer, mateHandle: string): Promise<boolean> {
+  return (await liveMutualAnswer(viewer, mateHandle)) === true;
+}
+
+/** isLiveMutual, but throws when the relationship cannot be read. */
+export async function isLiveMutualOrThrow(viewer: MutualViewer, mateHandle: string): Promise<boolean> {
+  const answer = await liveMutualAnswer(viewer, mateHandle);
+  if (answer === "unavailable") throw new Error("Mate relationship unavailable");
+  return answer;
+}
+
+async function liveMutualAnswer(viewer: MutualViewer, mateHandle: string): Promise<boolean | "unavailable"> {
   const mate = await profileStore().getByHandle(mateHandle);
   if (!mate || !mate.userId || isProfileTombstoned(mate)) return false;
   if (mate.id === viewer.profileId) return false;
@@ -37,7 +48,8 @@ export async function isLiveMutual(viewer: MutualViewer, mateHandle: string): Pr
   // Keyless dev has no relationship RPC; the memory block set above is its
   // whole block list, and the follow graph already said mutual.
   if (!isSupabaseConfigured()) return true;
-  return (await socialRelationshipBetweenProfiles(viewer.profileId, mate.id)) === "mutual";
+  const relationship = await socialRelationshipBetweenProfiles(viewer.profileId, mate.id);
+  return relationship === "unavailable" ? relationship : relationship === "mutual";
 }
 
 /** True when either side has muted the other. Throws when it cannot tell. */

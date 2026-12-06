@@ -297,7 +297,7 @@ export function buildMusicResidencyRows({ residencies, observedAt, venueIndex = 
 function main() {
   const observedAt = new Date().toISOString();
 
-  const venueIndex = loadCanonicalVenueIndex();
+  const venueIndex = loadCanonicalVenueIndex(ROOT);
   const rows = buildMusicResidencyRows({ residencies: MUSIC_RESIDENCIES, observedAt, venueIndex });
 
   // Fail closed: never let a silent regression (malformed day/time, dropped

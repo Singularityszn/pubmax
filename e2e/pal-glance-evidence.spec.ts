@@ -49,7 +49,7 @@ for (const width of [390, 1440]) {
         await composer.fill("");
         await expect(ask).toBeDisabled();
         const tonight = page.getByRole("note", { name: "Tonight at a glance", exact: true });
-        const price = page.getByRole("note", { name: "Listed price nearby", exact: true });
+        const price = page.getByRole("note", { name: "Cheapest pint nearby", exact: true });
         await expect(tonight).toBeVisible();
         if (hasListings) {
           await expect(tonight.locator(".palGlanceLine")).toContainText("In our London listings tonight:");
@@ -76,7 +76,7 @@ for (const width of [390, 1440]) {
           .filter((row) => isPublicRankablePub(row) && comparablePint(row, glanceNow) !== null)
           .map((row) => ({ row, km: haversineKm([CENTRAL_PATCH.lng, CENTRAL_PATCH.lat], [row.lng, row.lat]) }));
         const line = price.locator(".palGlanceLine");
-        await expect(line).toContainText(/Lowest listed price (within 1 km|among nearby pubs)/);
+        await expect(line).toContainText(/Cheapest pint (within 1 km|among nearby pubs)/);
         const scope = await line.innerText();
         const candidates = scope.includes("within 1 km")
           ? qualifying.filter(({ km }) => km <= WALKABLE_RADIUS_KM)

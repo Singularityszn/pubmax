@@ -77,6 +77,8 @@ type VenueInspectorProps = {
    */
   actionSummary?: ReactNode;
   phonePrice?: boolean;
+  /** The closest pub with a lower figure for the map's drink (VenueCheaperNearby). */
+  cheaperNearby?: ReactNode;
   latestContributorPrice: number | null | undefined;
   /** Epoch ms of the latest Pint Drop, from the unmerged drop signal - see
    *  VenueOverviewTab, which hands it to the submit receipt. */
@@ -203,6 +205,7 @@ export default function VenueInspector({
   venue,
   actionSummary,
   phonePrice = false,
+  cheaperNearby,
   latestContributorPrice,
   latestPintDropAt,
   confirmedPrice,
@@ -541,6 +544,7 @@ export default function VenueInspector({
             : 0
         }
         zoneIndex={zoneIndex}
+        cheaperNearby={cheaperNearby}
         onLogged={onLogged}
         priceRevealMotionClass={priceRevealMotionClass}
         revealRecord={revealRecord}

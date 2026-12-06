@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { appendFileSync } from "node:fs";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/routeTeardown";
 import { createClient } from "@supabase/supabase-js";
 import { seedRealPlanHost, completeRealPlanHostOnboarding } from "./helpers/realPlanAuth";
 import { londonDateTimeInputFromIso } from "@/lib/planIntake";

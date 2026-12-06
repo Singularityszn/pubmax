@@ -75,10 +75,9 @@ export async function GET(): Promise<Response> {
     // read-only on serverless and would report a frozen stamp); every other feed
     // keeps its disk-derived stamp. Fail-soft: no store configured → empty overlay.
     const overlay = await resolveStoreObservedAt();
-    // The artifact-less night_signal_candidates cron feed declares a `{kind:"store"}`
-    // stamp in the registry: it has no committed file at
-    // all, so their stamp resolves ONLY from the durable store's real four-way read
-    // (unconfigured/unreachable/empty/ok), never from a disk fallback that does not exist.
+    // A feed that declares a `{kind:"store"}` stamp in the registry resolves ONLY
+    // from the durable store's real four-way read (unconfigured/unreachable/
+    // empty/ok), never from a disk fallback.
     stage = "durable-store-reads";
     const durableReads = await resolveDurableFeedStoreReads();
     stage = "registry-evaluation";
