@@ -52,7 +52,6 @@ The screenshot script is a scratch tool. Step 0.4 makes it a repo command.
 | Night Mode card, Plan card | `components/night/NightModeCard.tsx`, `components/plan/PlanCard.tsx` | Only with an active plan, or for a signed-in plan member |
 | Demo content on social pages | `lib/demoContent.ts` | Off unless `NEXT_PUBLIC_DEMO_CONTENT=on`, so social pages look empty |
 | Ledger large-text view | `app/globals.css`, `lib/viewMode.ts` | No control turns it on |
-| Animated Pub Pal (Remotion, Blender) | `components/pal/PalStage.tsx` | No page uses it |
 | Reviews, ranking, reels and multi-photo posts (#2186) | `app/social/`, `components/social/` | Behind the friends launch, which is paused, and behind video moderation |
 | London film on the home page | `components/landing/LandingLondonFilm.tsx` | Below the FAQ, behind a Play button |
 
