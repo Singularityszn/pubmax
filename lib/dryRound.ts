@@ -96,8 +96,8 @@ export type DryRoundAlcoholFree = {
 type DryRoundPint = {
   pence: number;
   publisher: string;
-  /** The instant the pint was read at its source. */
-  observedAt: string;
+  /** The instant the pint was read at its source, or null. */
+  observedAt: string | null;
 };
 
 export type DryRoundStopPrices = {
@@ -196,7 +196,7 @@ type PintEvidence = {
 /**
  * The wire block for the stops and their alternatives: each pub's listed
  * alcohol-free price, and its listed pint only where the pint names its
- * publisher and its day.
+ * publisher.
  */
 export function dryRoundWire(
   venueIds: readonly string[],
@@ -208,7 +208,7 @@ export function dryRoundWire(
     const alcoholFree = listed.get(venueId);
     if (!alcoholFree) continue;
     const evidence = pints.get(venueId);
-    const pint = evidence && typeof evidence.pence === "number" && evidence.pence > 0 && evidence.source?.observedAt
+    const pint = evidence && typeof evidence.pence === "number" && evidence.pence > 0 && evidence.source
       ? { pence: evidence.pence, publisher: evidence.source.label, observedAt: evidence.source.observedAt }
       : null;
     venues.push({ venueId, alcoholFree, pint });
@@ -247,8 +247,9 @@ function cleanPint(value: unknown): DryRoundPint | null {
   const row = value as Record<string, unknown>;
   const publisher = cleanText(row.publisher);
   if (!Number.isSafeInteger(row.pence) || (row.pence as number) <= 0 || (row.pence as number) > 100_000) return null;
-  if (!publisher || typeof row.observedAt !== "string" || !Number.isFinite(Date.parse(row.observedAt))) return null;
-  return { pence: row.pence as number, publisher, observedAt: row.observedAt };
+  if (!publisher) return null;
+  const observedAt = typeof row.observedAt === "string" && Number.isFinite(Date.parse(row.observedAt)) ? row.observedAt : null;
+  return { pence: row.pence as number, publisher, observedAt };
 }
 
 /** The wire block read defensively, by pub. Null when the route is not a dry round. */
