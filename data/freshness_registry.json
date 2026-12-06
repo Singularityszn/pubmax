@@ -73,8 +73,8 @@
       },
       "cadence": "human-gated approved publish; no machine schedule",
       "stalenessBudgetHours": null,
-      "refreshWorkflow": "manual approved publish via npm run refresh:night-signals -- --open-pr; Vercel candidate ingestion never publishes reviewed claims",
-      "gate": "Every claim passes human review before it ships, so this snapshot advances only on an approved publish. EXA_API_KEY arms the separate Vercel candidate-ingestion feed; it does not create a machine cadence for reviewed night_signals."
+      "refreshWorkflow": "manual approved publish via npm run refresh:night-signals -- --open-pr",
+      "gate": "Every claim passes human review before it ships, so this snapshot advances only on an approved publish by scripts/refresh_night_signal_claims.mjs. No machine job writes it."
     },
     {
       "id": "weather",
