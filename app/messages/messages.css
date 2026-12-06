@@ -257,7 +257,7 @@ html[data-theme="dark"] .messagesPage {
 }
 
 .conversationItem {
-  border-bottom: 0;
+  border-bottom: 1px solid var(--hairline);
 }
 
 .conversationItem:last-child {
@@ -268,8 +268,8 @@ html[data-theme="dark"] .messagesPage {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 0.8rem;
-  min-height: 80px;
+  gap: 0.75rem;
+  min-height: 72px;
   padding: 0.75rem calc(var(--messages-gutter) * 0.5);
   border-radius: 0;
   text-decoration: none;

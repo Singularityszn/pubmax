@@ -1,0 +1,13 @@
+/* The empty inbox: the robin, one title, one line and one door, centred. */
+.messagesInboxEmpty {
+  display: grid;
+  justify-items: center;
+  padding-top: var(--space-6);
+  color: var(--color-text);
+  text-align: center;
+}
+
+.messagesInboxEmpty .emptyState {
+  justify-items: center;
+  padding-top: var(--space-2);
+}

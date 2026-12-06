@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 
+import RobinMark from "@/components/brand/RobinMark";
 import EmptyState from "@/components/ui/empty-state";
 import Screen from "@/components/ui/screen";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -28,6 +29,7 @@ import { inboxTimeLabel } from "@/lib/messageTimeline";
 import { useInboxThreadsLoader } from "./useInboxThreadsLoader";
 
 import "./messages.css";
+import "./messagesInboxEmpty.css";
 
 // The messaging inbox (PRD E4 / Wave I2): conversations for the signed-in
 // linked actor. Bearer via authedActionFetch; unsigned viewers get a sign-in prompt.
@@ -179,6 +181,7 @@ export default function MessagesInboxClient({
     >
       {!viewerSession.signedOut && user ? (
         <>
+          {conversations.length > 0 ? <>
           <label className="messagesInboxSearch">
             <Search size={16} aria-hidden="true" />
             <input
@@ -196,6 +199,7 @@ export default function MessagesInboxClient({
               </button>
             ))}
           </div>
+          </> : null}
           {composeRevision === accountRevision ? <MessagesNewGroup
             key={`${accountRevision}:${handle}`}
             handle={handle}
@@ -237,7 +241,15 @@ export default function MessagesInboxClient({
           <EmptyState title="Couldn&rsquo;t load your conversations." action={retryButton} />
         </div>
       ) : conversations.length === 0 ? (
-        <EmptyState title="No messages yet." mascot="empty" />
+        <div className="messagesInboxEmpty" role="status">
+          <RobinMark />
+          <EmptyState
+            title="No messages yet."
+            action={<Link href="/plan" prefetch={false}>Plan a pub crawl</Link>}
+          >
+            Message a mate, or send a plan to a group chat.
+          </EmptyState>
+        </div>
       ) : (
         <>
           {failed ? (
@@ -287,9 +299,9 @@ export default function MessagesInboxClient({
                   >
                     {c.kind === "group" ? (
                       <GroupChatAvatar key={`${accountRevision}:${c.id}:${c.photoGeneration}`}
-                        conversationId={c.id} generation={c.photoGeneration} handle={handle} size={56} />
+                        conversationId={c.id} generation={c.photoGeneration} handle={handle} size={48} />
                     ) : (
-                      <MessageAvatar handle={c.otherHandle} avatarUrl={c.otherAvatarUrl} label={c.otherDisplayName} size={56} />
+                      <MessageAvatar handle={c.otherHandle} avatarUrl={c.otherAvatarUrl} label={c.otherDisplayName} size={48} />
                     )}
                     <div className="conversationBody">
                       {/* ONE naming rule for every kind (`conversationRowName`):
