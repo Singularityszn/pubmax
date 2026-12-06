@@ -738,7 +738,7 @@ describe("the Plan result", () => {
     expect(readPlanDraftEnvelope(session)?.draft.requestedStopCount).toBe(5);
     expect(readPlanDraftEnvelope(session)?.savedAt).toBe(pickerTime);
     expect(document.body.textContent).toContain("Opening and travel checks are unavailable for this restored draft.");
-    expect(document.body.textContent).toContain("This route needs a refresh");
+    await vi.waitFor(() => expect(document.body.textContent).toContain("This route needs a refresh"));
     now += 1000;
     writeAskPlanDraft({ query: "Clapham tonight", stopIds: [], stopNames: [], createdAt: new Date(now).toISOString() });
     await remountComposer();
@@ -1351,7 +1351,7 @@ describe("the Plan result", () => {
     });
     await mountComposer();
     expectDisplayedRoute(["Pub A", "Pub B"], ["venue-a", "venue-b"]);
-    expect(document.querySelector("#plan-route-stale-title")?.textContent).toBe("This route needs a refresh");
+    await vi.waitFor(() => expect(document.querySelector("#plan-route-stale-title")?.textContent).toBe("This route needs a refresh"));
     expect(document.querySelector('[aria-label="Accepted plan context"]')).toBeNull();
     expect(document.body.textContent).toContain("Opening and travel checks are unavailable for this restored draft.");
     expect(localStorage.getItem(PLAN_ROUTE_DRAFT_KEY)).toBe(originalV1);
@@ -1911,7 +1911,7 @@ describe("the Plan result", () => {
     for (let visit = 0; visit < 2; visit += 1) {
       expectDisplayedRoute(["Pub A", "Pub B"], ["venue-a", "venue-b"]);
       expect(document.querySelector<HTMLInputElement>("#plan-title")?.value).toBe(plan.title);
-      expect(document.querySelector("#plan-route-stale-title")?.textContent).toBe("This route needs a refresh");
+      await vi.waitFor(() => expect(document.querySelector("#plan-route-stale-title")?.textContent).toBe("This route needs a refresh"));
       expect(document.querySelector(".planComposer__submit")?.getAttribute("aria-disabled")).toBe("true");
       expect(document.body.textContent).toContain("Opening and travel checks are unavailable for this restored draft.");
       await act(async () => document.querySelector<HTMLFormElement>("#plan-composer")!.requestSubmit());
