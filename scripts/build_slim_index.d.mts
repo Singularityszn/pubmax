@@ -77,3 +77,8 @@ export function slimBundlePriceCoverage(
   slim: readonly { id: string; cheapestPrice: number | null }[],
   recordedPintVenueIds: ReadonlySet<string> | null,
 ): { bundlePricesChecked?: true; recordedPintVenueIds?: string[] };
+
+export function slimChainPintVenueIds(
+  slim: readonly { id: string; name: string; sourceName?: string; cheapestPrice: number | null; kind?: string }[],
+  ukOsmPubs: readonly { curatedRef?: { id?: string }; website?: string | null; operator?: string | null; brewery?: string | null }[],
+): string[];

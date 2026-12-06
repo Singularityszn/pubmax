@@ -333,6 +333,7 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
   "scripts/build_slim_index.mjs": [
     {"owner": "applySlimLocalEstimates", "count": 1, "reason": "Labels an unpriced row with a nearby-median estimate, never a recorded price."},
     {"owner": "slimBundlePriceCoverage", "count": 1, "reason": "Publishes bundle-price availability for unpriced slim rows without ranking prices."},
+    {"owner": "slimChainPintVenueIds", "count": 1, "reason": "Lists priced chain pubs so the zone median can weight them, without ranking prices."},
   ],
   "scripts/build_uk_price_bundle.mjs": [
     {"owner": "collectRows", "count": 1, "reason": "Checks only for a null city baseline before offering a labelled sampled estimate, without ranking prices or granting price authority."},
