@@ -216,7 +216,6 @@
   "__tests__/cityMapCoverage.test.ts": 9,
   "__tests__/cityNightAreas.test.ts": 120,
   "__tests__/cityPreference.test.ts": 38,
-  "__tests__/cityPubsOnlyNote.test.tsx": 24,
   "__tests__/cityRivalry.test.ts": 70,
   "__tests__/citySlimIndex.test.ts": 208,
   "__tests__/cityStatusBanner.test.ts": 14,

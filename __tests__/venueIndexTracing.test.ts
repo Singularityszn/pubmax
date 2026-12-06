@@ -300,6 +300,14 @@ describe("runtime data-pack tracing", () => {
     expect(includes["/api/image-proxy"]).toEqual(VENUE_IMAGE_HOST_TRACING_INCLUDES);
   });
 
+  it("ships the canonical venue dataset with the What's-On refresh cron", () => {
+    const includes = tracingIncludes();
+
+    expect(includes["/api/cron/refresh-whats-on"]).toContain(
+      "./public/data/pint_prices_app_dataset.json",
+    );
+  });
+
   it("ships the public Pint Index snapshot with the About page", () => {
     const includes = tracingIncludes();
 
@@ -317,7 +325,6 @@ describe("runtime data-pack tracing", () => {
     for (const route of [
       "/api/venue/\\[id\\]",
       "/api/plans/\\[id\\]/getin",
-      "/api/plans/anchor",
       "/recap/\\[storyId\\]",
     ]) {
       expect(includes[route], `${route} must ship the Oxford pack`).toContain(oxfordPack);

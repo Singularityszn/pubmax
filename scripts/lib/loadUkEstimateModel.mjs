@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { tsImport } from "tsx/esm/api";
 import { comparablePint } from "../../lib/comparablePint.mjs";
+import { setsAreaEstimates } from "../../lib/areaEstimateSamples.mjs";
 import { cityVenueIdForPub } from "../../lib/cityVenueId.mjs";
 import { CITIES } from "../fetch_city_osm_pubs.mjs";
 import { buildUkEstimateModel } from "./ukEstimateModel.mjs";
@@ -67,7 +68,7 @@ export async function loadUkEstimateModel(root, { bundleRows, computedAt }) {
   const venues = await indexEstimateVenues(read, london, uk);
   const rowsByVenue = new Map();
   for (const row of parseUkPriceBundleRows(bundleRows)) {
-    if (row.standing !== "listed" || row.category !== "beer" || !venues.has(row.venueId)) continue;
+    if (row.standing !== "listed" || row.category !== "beer" || !setsAreaEstimates(row.publisher) || !venues.has(row.venueId)) continue;
     const rows = rowsByVenue.get(row.venueId) ?? [];
     rows.push(row);
     rowsByVenue.set(row.venueId, rows);
@@ -82,7 +83,7 @@ export async function loadUkEstimateModel(root, { bundleRows, computedAt }) {
     samples.push({ ...venue, id: sampleId(venue, id), priceGbp: listed.priceGbp, observedAt: listed.observedAt });
   }
   for (const row of london.rows ?? []) {
-    if (sampledIds.has(row.id)) continue;
+    if (sampledIds.has(row.id) || !setsAreaEstimates(row.priceSource)) continue;
     const price = comparablePint(row, now);
     if (price !== null) {
       const venue = venues.get(row.id);

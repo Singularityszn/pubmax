@@ -29,15 +29,14 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
+import { CHEAPEST_PINT_PUBLISHER } from "../lib/areaEstimateSamples.mjs";
 import {
-  CHEAPEST_PINT_PUBLISHER,
   CHEAPEST_PINT_SOURCE_ID,
   cheapestPintPubPath,
   readCheapestPintPub,
 } from "@/lib/harvest/cheapestPint";
 import { harvestSource, openDataSourceUrl } from "@/lib/harvest/sourcePolicy";
 import { baseRowsFromShards, indexCandidates, matchGuinndexPub, venueCandidates } from "./build_guinndex_prices.mjs";
-import { haversineMeters } from "./lib/venueCanonicalization.mjs";
 
 const ROOT = process.cwd();
 const OUT_FILE = path.join(ROOT, "data/uk_prices/cheapestpint.json");
@@ -45,13 +44,26 @@ const CACHE_DIR = path.join(ROOT, "data-harvest/cheapestpint");
 const PUBS_FILE = path.join(CACHE_DIR, "pubs.json");
 const PAGES_DIR = path.join(CACHE_DIR, "pages");
 const LONDON_SLIM = path.join(ROOT, "public/data/venues_slim.json");
-const WETHERSPOONS = path.join(ROOT, "public/data/wetherspoons/pubs.json");
-const BUNDLE_ROWS = path.join(ROOT, "public/data/uk_prices/rows.json");
 
 /** The whole UK, as the map's first view. */
 const UK_VIEW = { lat: 54.6, lng: -3.4, span: 12 };
 /** A cluster still standing at this span is pubs on one spot; its pins are read as they are. */
 const MIN_SPAN = 0.0015;
+
+/**
+ * Pages whose prices belong to an operator that has left the pub. A UK base pub
+ * carries no `price_superseded` marker, so the page is held back here.
+ */
+const EXCLUDED_PAGES = new Map([
+  [
+    "/pub/the-savoy-(wetherspoon),-swindon,-sn1-1jl,-uk",
+    {
+      reason: "Operator left: Wetherspoon last traded on 8 Nov 2026",
+      source: "https://www.swindonadvertiser.co.uk/news/26688113.swindon-wetherspoons-pub-confirms-exact-date-closure/",
+      recordedOn: "2026-12-06",
+    },
+  ],
+]);
 
 const read = (file) => JSON.parse(readFileSync(file, "utf8"));
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -155,7 +167,7 @@ const PAGE_FACTS = () => {
       if (!row) continue;
       const spans = [...row.querySelectorAll("span")].map((node) => node.textContent.replace(/\s+/g, " ").trim());
       rows.push({
-        label: spans.find((text) => text && !/^£/.test(text)) ?? "",
+        label: spans.find((text) => /\p{L}/u.test(text) && !/^£/.test(text) && !/ ago$/.test(text)) ?? "",
         price,
         age: spans.find((text) => / ago$/.test(text)) ?? null,
         happyHour: /happy hour/i.test(row.textContent),
@@ -228,22 +240,15 @@ async function collect(log) {
 // --- building the committed file ---------------------------------------------
 
 /** The price pack the cached pages support. */
-// A page that names Wetherspoon prices the pub as a Wetherspoon. Where the
-// chain's own directory lists no open pub, that price is from before the chain
-// left, so it is not today's price.
-const WETHERSPOON_NAME = /wetherspoon/i;
-const WETHERSPOON_RADIUS_M = 120;
-
-// A pub whose own menu was read is its own authority: a listing never stands
-// beside it.
-export function buildCheapestPintPack(cached, grid, origin, openWetherspoons = [], ownMenuVenues = new Set()) {
+export function buildCheapestPintPack(cached, grid, origin) {
   const rows = [];
   const unmatched = { "no-identity": 0, "no-venue": 0, ambiguous: 0 };
-  const counts = { pagesRead: 0, pricedPages: 0, matchedPubs: 0, rows: 0, undatedRows: 0, leftWetherspoon: 0, ownMenu: 0 };
+  const counts = { pagesRead: 0, pricedPages: 0, matchedPubs: 0, rows: 0, undatedRows: 0 };
   let readAt = "";
   for (const facts of cached) {
     if (typeof facts?.path !== "string" || cheapestPintPubPath(facts.path.slice("/pub/".length)) !== facts.path) continue;
     if (typeof facts.readAt !== "string" || !Array.isArray(facts.rows)) continue;
+    if (EXCLUDED_PAGES.has(facts.path)) continue;
     counts.pagesRead += 1;
     if (facts.readAt > readAt) readAt = facts.readAt;
     const observations = readCheapestPintPub(facts.rows, facts.readAt);
@@ -253,17 +258,6 @@ export function buildCheapestPintPack(cached, grid, origin, openWetherspoons = [
     const match = matchGuinndexPub({ name: facts.name, lat: facts.lat, lng: facts.lng, formatted_address: facts.address }, grid);
     if (!match.ok) {
       unmatched[match.reason] += 1;
-      continue;
-    }
-    if (
-      WETHERSPOON_NAME.test(`${facts.name} ${facts.path}`) &&
-      !openWetherspoons.some((pub) => haversineMeters(facts.lat, facts.lng, pub.lat, pub.lng) <= WETHERSPOON_RADIUS_M)
-    ) {
-      counts.leftWetherspoon += 1;
-      continue;
-    }
-    if (ownMenuVenues.has(match.venueId)) {
-      counts.ownMenu += 1;
       continue;
     }
     counts.matchedPubs += 1;
@@ -304,18 +298,7 @@ async function main() {
   const slim = existsSync(LONDON_SLIM) ? read(LONDON_SLIM) : { rows: [] };
   const baseRows = baseRowsFromShards();
   const grid = indexCandidates(venueCandidates({ baseRows, slimRows: Array.isArray(slim.rows) ? slim.rows : [] }));
-  const openWetherspoons = (read(WETHERSPOONS).pubs ?? [])
-    .filter((pub) => (pub.statuses ?? []).includes("Open") && Number.isFinite(pub.latitude) && Number.isFinite(pub.longitude))
-    .map((pub) => ({ lat: pub.latitude, lng: pub.longitude }));
-  const ownMenuVenues = new Set(
-    (existsSync(BUNDLE_ROWS) ? read(BUNDLE_ROWS) : [])
-      .filter((row) => row.lane === "site-harvest" || row.lane === "drink-price-update")
-      .map((row) => row.venueId),
-  );
-  for (const pub of baseRows) {
-    if (typeof pub[5] === "string" && ownMenuVenues.has(pub[5])) ownMenuVenues.add(`venue-uk-${pub[0]}`);
-  }
-  const pack = buildCheapestPintPack(cached, grid, openDataSourceUrl(CHEAPEST_PINT_SOURCE_ID, "/").origin, openWetherspoons, ownMenuVenues);
+  const pack = buildCheapestPintPack(cached, grid, openDataSourceUrl(CHEAPEST_PINT_SOURCE_ID, "/").origin);
   if (pack.rows.length === 0) throw new Error("The cache supports no matched, dated price: the price pack was left unchanged");
   writeFileSync(OUT_FILE, `${JSON.stringify(pack, null, 2)}\n`);
   log(JSON.stringify(pack.counts));

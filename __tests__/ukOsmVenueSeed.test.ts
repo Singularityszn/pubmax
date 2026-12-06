@@ -20,6 +20,7 @@ import {
 import {
   normalizeOsmVenueElement,
   normalizeOsmPubElement,
+  withoutContactTags,
 } from "../scripts/lib/osmPubNormalizer.mjs";
 import {
   MAX_ATTEMPTS,
@@ -296,6 +297,22 @@ describe("UK venue normalization", () => {
       outdoorSeating: true,
       cuisine: "coffee_shop",
       smoking: { "smoking:outside": "yes" },
+    });
+    expect(venue).not.toHaveProperty("phone");
+  });
+
+  it("drops phone, email and similar contact tags from an Overpass response", () => {
+    const raw = withoutContactTags({
+      elements: [node(3, {
+        amenity: "pub", name: "The Quiet Arms", website: "https://example.test",
+        phone: "+44 20 7000 0000", "contact:email": "a@example.test", "phone:mobile": "07700 900000",
+        "source:phone": "survey", fax: "020 7000 0001", "contact:whatsapp": "+447700900000",
+        "contact:facebook": "https://facebook.example/quiet",
+      })],
+    });
+    expect(raw.elements[0]?.tags).toEqual({
+      amenity: "pub", name: "The Quiet Arms", website: "https://example.test",
+      "contact:facebook": "https://facebook.example/quiet",
     });
   });
 

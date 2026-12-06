@@ -6,14 +6,13 @@
 // page prints its own age beside it ("3 months ago"). The page prints a
 // rounded age, never a day, so the observed day is the OLDEST day that age can
 // mean: the price is never made to look newer than the page says. A row with
-// only a freshness badge, a happy-hour price or a figure outside the beer band
-// is skipped.
+// only a freshness badge, a happy-hour or day deal, a label that names no drink
+// or a figure outside the beer band is skipped.
 
 import { CATEGORY_PRICE_BANDS } from "@/lib/harvest/ukPriceCrawl";
 import { normalizeSiteHarvestLedgerRow } from "@/lib/siteHarvestLedgerCore";
 
 export const CHEAPEST_PINT_SOURCE_ID = "cheapestpint-uk";
-export const CHEAPEST_PINT_PUBLISHER = "Cheapest Pint";
 
 /** One printed price row of a pub page. */
 export type CheapestPintPriceRow = {
@@ -38,6 +37,9 @@ export function cheapestPintPubPath(id: unknown): string | null {
   if (!trimmed || trimmed.length > 300 || /[/?#\\\s]|\.\./.test(trimmed)) return null;
   return `/pub/${trimmed}`;
 }
+
+/** A label that names a day or a club is a deal on those days, not the pub's price. */
+const DEAL_LABEL = /\b(?:mon|tues|wednes|thurs|fri|satur|sun)days?\b|\bclub\b/i;
 
 const UNIT_DAYS = { minute: 0, hour: 0, day: 1, month: 31, year: 366 } as const;
 
@@ -84,7 +86,7 @@ export function readCheapestPintPub(rows: readonly CheapestPintPriceRow[], readA
     const label = row.label.replace(/\s+/g, " ").trim();
     const price = /^£(\d{1,3}(?:\.\d{1,2})?)$/.exec(row.price.trim());
     const observedAt = cheapestPintObservedDay(row.age, readAt);
-    if (!label || !price || !observedAt || row.happyHour) continue;
+    if (!/\p{L}/u.test(label) || DEAL_LABEL.test(label) || !price || !observedAt || row.happyHour) continue;
     const priceGbp = Number(price[1]);
     if (!band || priceGbp < band.minGbp || priceGbp > band.maxGbp) continue;
     const category = normalizeSiteHarvestLedgerRow({ category: "beer", drinkLabel: label }).category === "other" ? "other" : "beer";

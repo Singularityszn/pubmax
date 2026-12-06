@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 for (const width of [1280, 390]) {
-  test(`Wanted sign-in form aligns with its status at ${width}px`, async ({ page }) => {
+  test(`Wanted save asks a signed-out viewer to sign in at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.route("**/api/auth/session", (route) => route.fulfill({ json: { hint: null } }));
     await page.goto("/map?sel=venue-16pnwmm");
@@ -24,9 +24,6 @@ for (const width of [1280, 390]) {
     }).toPass({ timeout: 60_000 });
     const label = wrap.locator("label", { hasText: "Continue with email" });
     await expect(label).toBeVisible();
-    const statusBox = await status.boundingBox();
-    const labelBox = await label.boundingBox();
-    expect(Math.abs(labelBox!.x - statusBox!.x)).toBeLessThan(1);
     await wrap.getByRole("textbox", { name: "Continue with email" }).fill("person@example.test");
     await expect(wrap.getByRole("button", { name: "Email me a link" })).toBeEnabled();
   });

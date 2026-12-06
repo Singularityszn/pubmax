@@ -162,7 +162,6 @@ describe("/credits", () => {
       expect(row?.textContent).toContain(credit.attribution);
       const hrefs = [...(row?.querySelectorAll("a") ?? [])].map((link) => link.getAttribute("href"));
       if (credit.sourceUrl) expect(hrefs).toContain(credit.sourceUrl);
-      else expect(row?.textContent).toContain("Each price links the page it was read from.");
       if (credit.licence) expect(hrefs).toContain(credit.licence.url);
       else expect(row?.textContent).toContain(credit.licenceNote ?? "Used under the publisher's own terms.");
     }

@@ -247,7 +247,7 @@ function BaseListedPint({ listed, placeNoun, area }: { listed: ListedPriceInput;
         We know this {placeNoun} from OpenStreetMap.
       </p>
       <div className="contributorPrice">
-        {decision.oldListed ? <PriceBadge variant="current">{formatPrice(listed.priceGbp)}</PriceBadge> : <TrustPill decision={decision} area={area} />}
+        {decision.oldListed ? <PriceBadge variant="current" band={priceBand(listed.priceGbp, area)}>{formatPrice(listed.priceGbp)}</PriceBadge> : <TrustPill decision={decision} area={area} />}
         <ListedPriceLine listed={listed} />
       </div>
     </>
@@ -405,9 +405,9 @@ export default function UnverifiedPubSheet({
 
   return (
     <div className="unverifiedPub">
-      <div className="unverifiedPubHead">
+      <div className="unverifiedPubHead" aria-busy={readStatus === "loading" || readStatus === "idle"}>
         {tag ? (
-          <span className="unverifiedPubTag" aria-busy={readStatus === "loading" || readStatus === "idle"}>
+          <span className="unverifiedPubTag">
             <Sparkles size={14} aria-hidden="true" />
             {tag}
           </span>
@@ -480,7 +480,7 @@ export default function UnverifiedPubSheet({
 
       <PublishedBaseMenu pub={pub} drinks={menuDrinks} open={menuOpen} onToggle={() => setOpenMenuId(menuOpen ? null : pub.id)} />
       <VenueDealPrices venueId={pub.id} experienceLens={experienceLens} drinkLensCategory={drinkLensCategory} />
-      <VenuePlacesDetails venue={detailVenue} links websiteLink />
+      <VenuePlacesDetails venue={detailVenue} websiteLink />
       <VenueOsmDetails facts={detailVenue.osmFacts} />
       {overlay ? <HarvestOverlayFields overlay={detailVenue.website ? { ...overlay, website: null } : overlay} /> : null}
 

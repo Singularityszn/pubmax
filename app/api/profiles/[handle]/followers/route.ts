@@ -16,6 +16,7 @@ import { normalizeHandle } from "@/lib/profiles";
 import { handleWithdrawnFromCaller } from "@/lib/profileOwnership";
 import { followStore } from "@/lib/followStore";
 import { assertServerEnv } from "@/lib/serverEnv";
+import { requireVerifiedSocialActor } from "@/lib/socialAccessServer";
 import {
   isSocialFriendsLaunchEnabled,
   SOCIAL_FRIENDS_LAUNCH_ENV,
@@ -32,6 +33,13 @@ export async function GET(
 ): Promise<Response> {
   if (!isSocialFriendsLaunchEnabled(process.env[SOCIAL_FRIENDS_LAUNCH_ENV])) {
     return publicApiError(SOCIAL_ROLLBACK_ERROR, SOCIAL_ROLLBACK_CODE, 503);
+  }
+  const access = await requireVerifiedSocialActor(request);
+  if (!access.ok) {
+    return publicApiError(access.error, access.code, access.status, {
+      retryable: access.retryable === true,
+      headers: { "Cache-Control": "private, no-store" },
+    });
   }
   const handle = normalizeHandle((await params).handle);
   if (!handle) return jsonNoStore({ followers: [] }, { status: 200 });

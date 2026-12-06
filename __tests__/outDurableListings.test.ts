@@ -1,7 +1,7 @@
-// The durable What's-On store holds only the bounded London refresh's rows.
-// Out's baseline may read it for London alone - London listings under another
-// city's query is worse than saying nothing - and a durable read that failed
-// must report degraded instead of serving the bundled fallback as "ready".
+// The durable What's-On store keeps each row under its own city. Out's baseline
+// reads one city at a time - London listings under another city's query is
+// worse than saying nothing - and a durable read that failed must report
+// degraded instead of serving the bundled fallback as "ready".
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
@@ -62,7 +62,16 @@ beforeEach(() => {
 });
 
 describe("Out durable listings", () => {
-  it("asks the durable store for London events only", async () => {
+  it("reads events and only provider music and sport rows", async () => {
+    durable.load.mockResolvedValueOnce({ rows: [row()], providerObservedAt: null, readStatus: "ready" });
+    await loadServedOutEvents("bristol", NOW);
+    expect(durable.load.mock.calls.at(-1)?.[0].lanes).toEqual([
+      { kind: "event" },
+      { kind: "music", sources: ["Ticketmaster", "Luma"] },
+      { kind: "sport", sources: ["Ticketmaster", "Luma"] },
+    ]);
+  });
+  it("asks the durable store for London listings", async () => {
     durable.load.mockResolvedValueOnce({
       rows: [row()],
       providerObservedAt: "2026-08-27T11:07:30.691Z",
@@ -74,7 +83,7 @@ describe("Out durable listings", () => {
     expect(served.rows.map((item) => item.id)).toEqual(["tm-white-hart-jazz"]);
     expect(served.readStatus).toBe("ready");
     expect(durable.load).toHaveBeenCalledWith(
-      expect.objectContaining({ kind: "event" }),
+      expect.objectContaining({ city: "london" }),
     );
   });
 
@@ -118,11 +127,35 @@ describe("Out durable listings", () => {
     expect(body.events).toEqual([]);
   });
 
-  it("never reads London durable rows for another city", async () => {
+  it("serves another city its stored rows without asking a live provider", async () => {
+    const stored = row({ id: "tm-albert-hall", placeName: "Albert Hall", lat: 53.4766, lng: -2.2475, venueId: undefined });
+    durable.load.mockResolvedValueOnce({ rows: [stored], providerObservedAt: null, readStatus: "ready" });
+    const fetchTonight = vi.fn(async () => [row({ id: "live-1" })]);
+
+    const body = await buildOutResponse(
+      { city: "manchester", day: "today" },
+      {
+        now: NOW,
+        liveProviders: [{ name: "ticketmaster", isConfigured: () => true, fetchTonight }],
+        loadVenueMatchIndex: async () => null,
+      },
+    );
+
+    expect(fetchTonight).not.toHaveBeenCalled();
+    expect(body.status).toBe("ready");
+    expect(body.events.map((event) => event.id)).toEqual(["tm-albert-hall"]);
+  });
+
+  it("asks the durable store for the city it serves and no other", async () => {
+    durable.load.mockResolvedValueOnce({ rows: [], providerObservedAt: null, readStatus: "ready" });
+
     const served = await loadServedOutEvents("bristol", NOW);
 
     expect(served.readStatus).toBe("ready");
-    expect(durable.load).not.toHaveBeenCalled();
+    expect(durable.load).toHaveBeenCalledWith(
+      expect.objectContaining({ city: "bristol", bundled: [] }),
+    );
+    expect(durable.load.mock.calls.at(-1)?.[0]).not.toHaveProperty("kind");
   });
 });
 

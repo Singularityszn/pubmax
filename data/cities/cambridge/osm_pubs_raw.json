@@ -24,7 +24,6 @@
         "note": "Billiard room and Library",
         "opening_hours": "Mo-We 16:00-23:00; Th 12:00-23:00; Fr-Su 12:00-24:00",
         "outdoor_seating": "yes",
-        "phone": "+44 1223 483447",
         "real_ale": "4 or 5 beers"
       }
     },
@@ -101,7 +100,6 @@
         "note": "B&T signage on Windows (not Wells and Youngs) but no B&T beers currently",
         "opening_hours": "Mo-Sa 11:00-23:00",
         "outdoor_seating": "yes",
-        "phone": "+44 1223 502 632",
         "real_ale": "7 or so",
         "website": "http://theelmtreecambridge.co.uk/",
         "wheelchair": "yes",
@@ -122,14 +120,12 @@
         "amenity": "pub",
         "beer_garden": "yes",
         "cuisine": "burger",
-        "email": "bluebookings5@gmail.com",
         "fhrs:id": "1473300",
         "floor:material": "lino",
         "food": "yes",
         "name": "Cambridge Blue",
         "opening_hours": "Mo-Sa 12:00-23:00; Su 12:00-22:30",
         "outdoor_seating": "yes",
-        "phone": "+441223471680",
         "real_ale": "11 beers",
         "real_cider": "yes",
         "toilets": "yes",
@@ -322,7 +318,6 @@
         "fhrs:id": "1473075",
         "internet_access": "wlan",
         "name": "The Waterman",
-        "phone": "+44 1223 323813",
         "tourism": "guest_house",
         "website": "https://www.thewatermancambridge.com"
       }
@@ -441,13 +436,11 @@
         "check_date": "2025-07-09",
         "contact:facebook": "https://www.facebook.com/people/The-Rupert-Brooke/61563360693698/",
         "contact:instagram": "https://www.instagram.com/the.rupert.brooke",
-        "email": "info@therupertbrooke.com",
         "fhrs:id": "1754134",
         "food": "yes",
         "name": "Rupert Brooke",
         "note": "Very foody - arguably a restaurant rather than a pub",
         "opening_hours": "Mo,Th 12:00-22:30; Tu-We off; Fr-Sa 12:00-23:00; Su 12:00-21:00",
-        "phone": "+44 1223 841875",
         "real_ale": "yes",
         "website": "https://therupertbrooke.com/"
       }
@@ -467,7 +460,6 @@
         "name": "Blue Ball Inn",
         "opening_hours": "We-Sa 12:00-22:00; Su 12:00-19:00",
         "outdoor_seating": "yes",
-        "phone": "+44 1223 846004",
         "website": "https://www.blueballgrantchester.co.uk/"
       }
     },
@@ -530,7 +522,6 @@
         "payment:contactless": "yes",
         "payment:mastercard": "yes",
         "payment:visa": "yes",
-        "phone": "+44 1223 318610",
         "real_ale": "6 or so from Milton, 2 or 3 guests",
         "real_fire": "yes",
         "website": "https://www.individualpubs.co.uk/devonshire/",
@@ -629,7 +620,6 @@
         "outdoor_seating": "yes",
         "payment:cash": "no",
         "payment:credit_cards": "yes",
-        "phone": "+44 1223 855185",
         "real_ale": "5 or 6 of theirs",
         "start_date": "2013",
         "website": "https://www.thecambridgebrewhouse.com/",
@@ -918,7 +908,6 @@
         "opening_hours": "Su-Fr 12:00-14:30,17:30-23:00; Sa 12:00-23:00",
         "opening_hours:kitchen": "Su-Fr 12:00-14:00,17:30-21:00; Sa 12:00-21:00",
         "outdoor_seating": "yes",
-        "phone": "+44 1223 352999",
         "real_ale": "16 or so beers",
         "roof:levels": "1",
         "roof:shape": "gabled",
@@ -1221,7 +1210,6 @@
         "building:levels": "2",
         "fhrs:id": "1473118",
         "name": "The Golden Hind",
-        "phone": "+44 1223 420816",
         "roof:levels": "1",
         "website": "https://www.greeneking.co.uk/pubs/cambridgeshire/golden-hind",
         "wheelchair": "yes"
@@ -1250,7 +1238,6 @@
         "operator": "Milton Brewery",
         "outdoor_seating": "yes",
         "parking": "yes",
-        "phone": "+44 1223 318077",
         "real_ale": "4 of theirs, 3 guests",
         "website": "https://www.individualpubs.co.uk/haymakers/"
       }
@@ -1274,7 +1261,6 @@
         "name": "The Brook",
         "opening_hours": "Su-Tu 12:00-22:00; We-Sa 12:00-23:00",
         "outdoor_seating": "yes",
-        "phone": "+44 1223 410023",
         "source:addr:housenumber": "FHRS Open Data",
         "website": "https://thebrookpub.co.uk/",
         "wheelchair": "limited",
@@ -1390,7 +1376,6 @@
         "name": "The Emperor",
         "opening_hours:signed": "no",
         "outdoor_seating": "no",
-        "phone": "+44 1223 464633",
         "real_ale": "yes",
         "roof:levels": "1",
         "website": "http://www.theemperorcambridge.com/",
@@ -1429,7 +1414,6 @@
         "addr:street": "Silver Street",
         "amenity": "pub",
         "building": "pub",
-        "contact:phone": "+44 1223 353554",
         "fhrs:id": "1473128",
         "name": "The Anchor",
         "source": "measured ground survey / Bing",
@@ -1461,7 +1445,6 @@
         "payment:cash": "no",
         "payment:mastercard": "yes",
         "payment:visa": "yes",
-        "phone": "+44 1223 311829",
         "real_ale": "6",
         "source": "measured ground survey / Bing",
         "website": "https://www.themillpubcambridge.com/",
@@ -1487,7 +1470,6 @@
         "fhrs:id": "1472909",
         "food": "yes",
         "name": "The Seven Stars",
-        "phone": "+44 1223 360993",
         "source": "survey;Bing",
         "website": "https://www.thesevenstars.pub/"
       }
@@ -1509,7 +1491,6 @@
         "fhrs:id": "1473340",
         "name": "The Wrestlers",
         "opening_hours": "Mo-Su 12:00-15:00,17:00-23:00",
-        "phone": "+44 1223 566 554",
         "source": "survey;Bing",
         "website": "http://www.charleswellspubs.co.uk/home/pub-guide/pub/wrestlers",
         "wheelchair": "yes"
@@ -1770,7 +1751,6 @@
         "building:levels": "2",
         "fhrs:id": "1812571",
         "name": "Byron's Bear",
-        "phone": "+44 1223 776969",
         "roof:levels": "1",
         "roof:shape": "hipped",
         "website": "https://byronsbear.co.uk/"
@@ -1900,7 +1880,6 @@
         "payment:mastercard": "yes",
         "payment:visa": "yes",
         "payment:visa_debit": "yes",
-        "phone": "+44 1223 318536",
         "real_ale": "8 from Milton",
         "shop": "alcohol",
         "website": "https://www.individualpubs.co.uk/queenedith/",

@@ -242,9 +242,6 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
     {"owner": "isValidSlimVenue", "count": 1, "reason": "Validates the slim transport shape."},
     {"owner": "normalizeRows", "count": 1, "reason": "Transports ordinary prices with evidence."},
   ],
-  "lib/wildPriceGlass.ts": [
-    {"owner": "boroughMedians", "count": 1, "reason": "Computes area medians outside cheapest-answer scope."},
-  ],
   "lib/zonePriceEstimate.ts": [
     {"owner": "zonePintIndexFromSlimPayload", "count": 1, "reason": "Transports ordinary zone statistics inputs."},
   ],
@@ -338,7 +335,7 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
     {"owner": "buildLastOrdersPacks", "count": 1, "reason": "Publishes price rows only after isSourcedPint applies the shared policy."},
   ],
   "scripts/build_price_bands.mjs": [
-    {"owner": "readCityPintPrices", "count": 4, "reason": "Computes ordinary price band statistics outside cheapest-answer scope."},
+    {"owner": "cityPintPrices", "count": 4, "reason": "Computes ordinary price band statistics outside cheapest-answer scope."},
   ],
   "scripts/build_slim_index.mjs": [
     {"owner": "applySlimLocalEstimates", "count": 1, "reason": "Labels an unpriced row with a nearby-median estimate, never a recorded price."},

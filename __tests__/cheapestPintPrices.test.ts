@@ -27,7 +27,7 @@ describe("cheapestPintObservedDay", () => {
 });
 
 describe("readCheapestPintPub", () => {
-  it("takes only a pint with its own printed age, outside happy hour and inside the beer band", () => {
+  it("takes only a named pint with its own printed age, outside a happy hour or day deal and inside the beer band", () => {
     expect(
       readCheapestPintPub(
         [
@@ -36,12 +36,16 @@ describe("readCheapestPintPub", () => {
           { label: "Carling", price: "£3.00", age: "3 days ago", happyHour: true },
           { label: "Strongbow Dark Fruit", price: "£5.20", age: "9 months ago", happyHour: false },
           { label: "Tennent's", price: "£1.69", age: "3 days ago", happyHour: false },
+          { label: "+", price: "£3.60", age: "3 days ago", happyHour: false },
+          { label: "Cask Club Monday/ Tuesday", price: "£3.50", age: "3 days ago", happyHour: false },
+          { label: "Young's - Special", price: "£5.10", age: "3 days ago", happyHour: false },
         ],
         READ_AT,
       ),
     ).toEqual([
       { category: "beer", drinkLabel: "Guinness", servingSize: "Pint", priceGbp: 7.67, observedAt: "2026-09-03" },
       { category: "other", drinkLabel: "Strongbow Dark Fruit", servingSize: "Pint", priceGbp: 5.2, observedAt: "2026-01-29" },
+      { category: "beer", drinkLabel: "Young's - Special", servingSize: "Pint", priceGbp: 5.1, observedAt: "2026-12-01" },
     ]);
   });
 
@@ -74,19 +78,6 @@ describe("buildCheapestPintPack", () => {
     rows: [{ label: "Greene King IPA", price: "£3.50", age: "3 months ago", happyHour: false }],
   });
 
-  it("holds back a Wetherspoon price where the chain's directory lists no open pub", () => {
-    const spoon = page("/pub/the-half-moon---jd-wetherspoon,-e1-4aa", "The Half Moon - JD Wetherspoon", "213-223 Mile End Rd, London, E1 4AA, UK", 51.5222, -0.0453);
-    const origin = "https://www.cheapestpint.uk";
-    expect(buildCheapestPintPack([spoon], grid, origin, []).counts).toMatchObject({ matchedPubs: 0, leftWetherspoon: 1 });
-    expect(buildCheapestPintPack([spoon], grid, origin, [{ lat: 51.5221, lng: -0.0452 }]).counts).toMatchObject({ matchedPubs: 1, leftWetherspoon: 0 });
-  });
-
-  it("leaves a pub whose own menu was read to its menu", () => {
-    const own = page("/pub/the-half-moon,-e1-4aa", "The Half Moon", "213-223 Mile End Rd, London, E1 4AA, UK", 51.5222, -0.0453);
-    const pack = buildCheapestPintPack([own], grid, "https://www.cheapestpint.uk", [], new Set(["venue-uk-n1"]));
-    expect(pack.counts).toMatchObject({ matchedPubs: 0, ownMenu: 1, rows: 0 });
-  });
-
   it("matches a pub by its point, name and postcode, and holds back a pub no venue stands at", () => {
     const pack = buildCheapestPintPack(
       [
@@ -110,6 +101,16 @@ describe("buildCheapestPintPack", () => {
         observedAt: "2026-08-03",
       },
     ]);
+  });
+
+  it("holds back a page whose operator has left the pub, even when it matches a venue", () => {
+    const savoyGrid = indexCandidates(
+      venueCandidates({ baseRows: [["w186004389", "The Savoy", "Regent Street, Swindon, SN1 1JL", 51.559653, -1.782328, null]], slimRows: [] }),
+    );
+    const savoy = page("/pub/the-savoy-(wetherspoon),-swindon,-sn1-1jl,-uk", "The Savoy (Wetherspoon)", "Swindon, SN1 1JL, UK", 51.559653, -1.782328);
+    const kept = { ...savoy, path: "/pub/the-savoy,-swindon,-sn1-1jl,-uk" };
+    const pack = buildCheapestPintPack([savoy, kept], savoyGrid, "https://www.cheapestpint.uk");
+    expect(pack.rows.map((row) => row.sourceUrl)).toEqual(["https://www.cheapestpint.uk/pub/the-savoy,-swindon,-sn1-1jl,-uk"]);
   });
 });
 

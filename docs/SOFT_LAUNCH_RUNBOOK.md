@@ -19,7 +19,7 @@ own the Vercel build contract and local pre-push gate. The
 
 The captain decides runner changes.
 
-Effective RLS stays in `.github/workflows/rls-session.yml` (Postgres 16 + PostgREST 14). Keep both workflows green on every pull request.
+Effective RLS runs in the `RLS session check` job of `.github/workflows/ci.yml` (Postgres 16 + PostgREST 14). Keep the `CI` workflow green on every pull request, including its `CI check` and `RLS session check`.
 
 ### 1.2 Release to production
 
@@ -236,7 +236,7 @@ Migrations before `0065` have no rollback files at all. Treat any rollback need 
 | Supabase logs | Postgres and PostgREST request logs | Supabase dashboard → project → Logs |
 | Supabase advisors | Security and performance lint findings on the live schema | Supabase dashboard → project → Advisors |
 | PostHog | Product analytics, funnels, sign-up conversion | `https://eu.posthog.com/project/219466` |
-| RLS session tests | Effective row-level-security proof on every push | `gh run list --repo Singularityszn/pubmax --workflow=rls-session.yml` |
+| RLS session tests | Effective row-level-security proof on every push | `gh run list --repo Singularityszn/pubmax --workflow=ci.yml` |
 
 ### First 48 hours, watch for
 
@@ -547,10 +547,10 @@ Every merge to `main` after the release means a new release (8.3.3) and a new wa
 2. Hosted CI is green on that commit:
 
    ```sh
-   gh run list --repo Singularityszn/pubmax --workflow ci.yml --branch main --limit 1
-   gh run list --repo Singularityszn/pubmax --workflow rls-session.yml --branch main --limit 1
-   gh run list --repo Singularityszn/pubmax --workflow e2e.yml --branch main --limit 1
+   gh run list --repo Singularityszn/pubmax --workflow ci.yml --commit "$(git rev-parse origin/main)" --json event,conclusion,url
    ```
+
+   `CI check` must be green on that commit. Inspect the `Browser law pins` job in the run for that exact SHA. A proved main push skips that job, so inspect the green `merge_group` run for the same SHA instead. If the main push was not proved by the queue, its run must contain the successful law pins.
 
 3. The local gate passes on that commit: `npm run ci` ([`SOFT_LAUNCH_CHECKLIST.md`](SOFT_LAUNCH_CHECKLIST.md) row 1.1.1).
 4. Write down the deployment that production serves now. It is the rollback target until the launch build passes its smoke walk: `curl -sS https://pubmaxxing.com/api/version`.

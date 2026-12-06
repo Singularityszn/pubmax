@@ -69,35 +69,36 @@ describe("the two price governance tables", () => {
   });
 
   it("keeps a refused source in the table rather than deleting it, so the gap stays visible", () => {
-    const nicholsons = allPriceSources.filter((source) =>
-      hostOf(source.url)?.endsWith("nicholsonspubs.co.uk"),
+    const stonegate = allPriceSources.filter((source) =>
+      hostOf(source.url)?.endsWith("slugandlettuce.co.uk"),
     );
-    expect(nicholsons.length).toBeGreaterThan(0);
-    for (const source of nicholsons) {
+    expect(stonegate.length).toBeGreaterThan(0);
+    for (const source of stonegate) {
       expect(source.permissible).toBe(false);
       expect(source.notes ?? "").toMatch(/refused/i);
     }
   });
 
-  it("keeps refused Nicholson rows out of every published update snapshot and bundle", () => {
+  it("keeps rows from a refused host out of every published update snapshot and bundle", () => {
+    const refusedHost = (url: string | undefined) => {
+      const host = hostOf(url ?? "");
+      return host !== null && [...refusedHosts].some((denied) => host === denied || host.endsWith(`.${denied}`));
+    };
     const updatesDir = join(ROOT, "public/data/drink_price_updates");
     const updateFiles = readdirSync(updatesDir).filter((file) => file.endsWith(".json"));
     const refusedUpdateRows = updateFiles.flatMap((file) => {
       const payload = JSON.parse(readFileSync(join(updatesDir, file), "utf8")) as {
         updates?: Array<{ source?: { url?: string } }>;
       };
-      return (payload.updates ?? []).filter((row) =>
-        hostOf(row.source?.url ?? "")?.endsWith("nicholsonspubs.co.uk"),
-      );
+      return (payload.updates ?? []).filter((row) => refusedHost(row.source?.url));
     });
     const bundle = JSON.parse(
       readFileSync(join(ROOT, "public/data/uk_prices/rows.json"), "utf8"),
     ) as Array<{ sourceUrl?: string }>;
 
+    expect(refusedHosts.size).toBeGreaterThan(0);
     expect(refusedUpdateRows).toHaveLength(0);
-    expect(
-      bundle.filter((row) => hostOf(row.sourceUrl ?? "")?.endsWith("nicholsonspubs.co.uk")),
-    ).toHaveLength(0);
+    expect(bundle.filter((row) => refusedHost(row.sourceUrl))).toHaveLength(0);
   });
 
   it("gives every refusal a reason from the closed set", () => {

@@ -1,8 +1,8 @@
 // The decisions that have to land BEFORE FIRST PAINT, in the order they matter:
 // the native shell's entry route, then the theme and view flags, then the
 // landing-only aperture splash. These bytes are canonical source: the root
-// layout inlines them and carries its request nonce when present, while the
-// static /app-entry document loads this file directly under CSP `script-src 'self'`.
+// layout inlines them and carries its request nonce when present, and the
+// static /app-entry document inlines them as a CDN document.
 //
 // Everything here is a no-flash guarantee of some kind: the page never shows
 // the wrong theme, and the shell never shows a route it is about to leave. One
@@ -28,7 +28,7 @@
     return enabledCities.split(" ").includes(storedCity) ? storedCity : null;
   }
 
-  function startNativeFirstRun(local, session, city) {
+  function resumeNativeFirstRun(local, session) {
     // Older releases used the routed mark when a journey began and the tour
     // mark when it finished. The routed mark alone still means resume.
     var legacyRouted = local.getItem("pubmax:nativeFirstRun:routed:v1") === "1";
@@ -37,7 +37,7 @@
       local.getItem("pubmax-tour-v1-done") === "1";
     if (local.getItem("pubmax:nativeFirstRun:done:v2") === "1" || (legacyRouted && tourSeen)) return false;
     var unfinishedStep = local.getItem("pubmax:nativeFirstRun:step:v1");
-    if (unfinishedStep === null && !legacyRouted && city !== null) return false;
+    if (unfinishedStep === null && !legacyRouted) return false;
     session.setItem("pubmax:nativeFirstRun:handoff:v1", String(Date.now()));
     if (unfinishedStep === null) local.setItem("pubmax:nativeFirstRun:step:v1", "london");
     return true;
@@ -68,7 +68,7 @@
     if (!appEntry && session.getItem("pubmax:entryDecision:consumed:v1") === "1") return;
 
     var city = readEntryCity(local);
-    if (native && startNativeFirstRun(local, session, city)) {
+    if (native && resumeNativeFirstRun(local, session)) {
       session.setItem("pubmax:entryDecision:consumed:v1", "1");
       destination = "/onboarding";
       return;
@@ -200,12 +200,17 @@
 // document carries the discs its first frame will draw, and they may only show
 // where that first frame is the one they were drawn for: a COLD FIRST VISIT
 // (no first-pins mark, the same flag that keeps the map on its eager cell),
-// at /map with no query (a query names another view). Decided here, before paint,
+// at /map or /map/london with no query but a shared pub (`sel`). Any other key
+// names another view. A shared pub opens on the same camera and moves after
+// load, and the preview stands down at that move. Decided here, before paint,
 // so the preview never flashes on a visit it does not belong to. Keep the keys
 // in sync with lib/performanceMarks.ts (FIRST_PINS_SEEN_KEY).
 (function () {
   try {
-    if (window.location.pathname !== "/map" || window.location.search) return;
+    var path = window.location.pathname;
+    if (path !== "/map" && path !== "/map/london") return;
+    var keys = new URLSearchParams(window.location.search).keys();
+    for (var key = keys.next(); !key.done; key = keys.next()) if (key.value !== "sel") return;
     if (localStorage.getItem("pubmax:first-pins-seen:v1") === "1") return;
     document.documentElement.dataset.mapPreview = "on";
     // The picture of the opening streets under those prices covers a phone
@@ -216,5 +221,24 @@
     if (window.innerWidth <= 440 && window.innerHeight <= 960) {
       document.documentElement.dataset.mapGround = "on";
     }
+  } catch {}
+})();
+
+// The display and body faces on a cold map visit (lib/faceHold.ts). Both use
+// display: optional, so on a cold phone they land seconds after the 100 ms
+// block and this visit paints their matched fallbacks anyway, while their
+// bytes share the wire with the map code at the highest priority. The same
+// cold flag as the preview above holds them on those fallbacks, so nothing
+// asks for them before the pins. The page warms them after the pins, and
+// releases them when the reader leaves the map. The native shell is never held:
+// its document lives for days and its first run caches the faces on onboarding.
+(function () {
+  try {
+    var capacitor = window.Capacitor;
+    if (capacitor && typeof capacitor.isNativePlatform === "function" && capacitor.isNativePlatform() === true) return;
+    var path = window.location.pathname;
+    if (path !== "/map" && path.indexOf("/map/") !== 0) return;
+    if (localStorage.getItem("pubmax:first-pins-seen:v1") === "1") return;
+    document.documentElement.dataset.faceHold = "on";
   } catch {}
 })();

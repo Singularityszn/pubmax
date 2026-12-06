@@ -47,6 +47,7 @@ vi.mock("@/components/auth/useViewerSession", () => ({
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => routerState,
+  useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock("@/components/auth/SignInButton", () => ({
   default: () => createElement("button", { type: "button" }, "Continue with email"),

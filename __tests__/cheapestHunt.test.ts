@@ -135,7 +135,7 @@ const SOURCES: HuntPlaceSources = {
 const placeOf = huntPlaceResolver(SOURCES);
 
 function bundle(rows: UkPriceBundleRow[]): HuntPint[] {
-  return bundleHuntPints(byVenue(rows), placeOf);
+  return bundleHuntPints(byVenue(rows), placeOf, NOW);
 }
 
 it("carries the bundle's selected equal-price row with its own source and serving", () => {
@@ -163,7 +163,24 @@ describe("what may win a cheapest line", () => {
     expect(bundle([row({ publisher: "   ", priceGbp: 3.5 })])).toEqual([]);
     expect(bundle([row({ observedAt: "not a day", priceGbp: 3.5 })])).toEqual([]);
     expect(bundle([row({ sourceUrl: null, priceGbp: 3.5 })])).toEqual([]);
-    expect(bundle([row({ observedAt: "2024-06-01T10:00:00.000Z", priceGbp: 3.5 })])).toMatchObject([{ priceGbp: 3.5 }]);
+  });
+
+  it("never ranks a listing past its window as a current cheapest pint", () => {
+    const goodCompanion = row({
+      venueId: "venue-uk-n11739120991", name: "Good Companion", priceGbp: 2, lane: "listing-site",
+      sourceUrl: "https://www.cheapestpint.uk/pub/good-companion-borehamwood,-133-shenley-rd,-borehamwood,-wd6-1ah,-uk",
+      publisher: "Cheapest Pint", observedAt: "2024-12-03", servingSize: "Pint", drinkLabel: "Carlsberg",
+    });
+    const places = huntPlaceResolver({
+      ...SOURCES,
+      basePubs: new Map([...SOURCES.basePubs, [goodCompanion.venueId, { name: "Good Companion", address: "133 Shenley Road, Borehamwood, WD6 1AH", lat: 51.6567, lng: -0.2745 }]]),
+    });
+    const rows = byVenue([goodCompanion, row({ priceGbp: 4.2 })]);
+    const inWindow = bundleHuntPints(rows, places, Date.UTC(2025, 0, 1, 12));
+    expect(inWindow.find((pint) => pint.venueId === goodCompanion.venueId)).toMatchObject({ priceGbp: 2 });
+    const pints = bundleHuntPints(rows, places, NOW);
+    expect(pints.map((pint) => [pint.venueId, pint.priceGbp])).toEqual([["venue-uk-n1", 4.2]]);
+    expect(buildCheapestHunt(pints, citiesWithUnnamedPints(rows, places)).britain?.priceGbp).toBe(4.2);
   });
 
   it("never lets a half, a third or a bottle stand for a pint, and never scales one", () => {
@@ -316,10 +333,10 @@ describe("the headline bar: a winner names its drink", () => {
     const expired = row({ venueId: "venue-dur-13qgu6k", name: "The Bishops' Mill", priceGbp: 4.02, publisher: "Guinndex", observedAt: "2026-04-12" });
     const current = row({ venueId: "venue-dur-18i38pg", name: "Market Tavern", priceGbp: 5.85, publisher: "Guinndex", observedAt: "2026-11-11" });
     const durham = (rows: UkPriceBundleRow[]) =>
-      buildCheapestHunt(bundleHuntPints(byVenue(rows), placeOf), citiesWithUnnamedPints(byVenue(rows), placeOf))
+      buildCheapestHunt(bundleHuntPints(byVenue(rows), placeOf, NOW), citiesWithUnnamedPints(byVenue(rows), placeOf))
         .cities.find((city) => city.cityId === "durham");
-    expect(durham([expired, current])?.pint).toMatchObject({ venueId: expired.venueId, priceGbp: 4.02 });
-    expect(durham([expired])).toMatchObject({ pint: { priceGbp: 4.02 }, unnamedPricesHeld: false });
+    expect(durham([expired, current])?.pint).toMatchObject({ venueId: current.venueId, priceGbp: 5.85 });
+    expect(durham([expired])).toMatchObject({ pint: null, unnamedPricesHeld: true });
   });
 
   it("never lets a students' union bar win a city", () => {

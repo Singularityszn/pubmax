@@ -6,6 +6,7 @@
 import { haversineKm } from "@/lib/haversine";
 import { londonCivilTime, minutesUntilClose } from "@/lib/lastOrders";
 import { openingHoursAreFresh } from "@/lib/planRouteEvidence";
+import { listedPriceExpired } from "@/lib/priceTier";
 import { walkMinutesFromKm } from "@/lib/walkMinutes";
 
 export const LAST_ORDERS_HOURS_PATH = "/data/last_orders/london_hours.json";
@@ -167,13 +168,14 @@ export function rankLastOrders(input: {
     } else {
       continue;
     }
+    const price = input.prices.get(pub.venueId);
     rows.push({
       venueId: pub.venueId,
       name: pub.name,
       walkMinutes,
       minutesLeft,
       closesAt,
-      price: input.prices.get(pub.venueId) ?? null,
+      price: price && !listedPriceExpired(price.observedAt, input.now.getTime()) ? price : null,
       hoursCheckDate: pub.hoursCheckDate,
     });
   }

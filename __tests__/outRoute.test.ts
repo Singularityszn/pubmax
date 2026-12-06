@@ -54,7 +54,6 @@ import * as loadOut from "@/lib/out/loadOut";
 import {
   MAX_OUT_EVENTS,
   buildOutResponse,
-  isOutCityCovered,
   outDayWindow,
   parseOutQuery,
 } from "@/lib/out/loadOut";
@@ -85,7 +84,6 @@ const LISTED_PUB_INDEX = buildOutVenueMatchIndex([
 const ORIGINAL_SUPABASE_URL = process.env.SUPABASE_URL;
 const ORIGINAL_SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const ORIGINAL_TM = process.env.TICKETMASTER_API_KEY;
-const ORIGINAL_SK = process.env.SKIDDLE_API_KEY;
 
 function eventRow(overrides: Partial<WhatsOnRow> = {}): WhatsOnRow {
   return {
@@ -128,7 +126,6 @@ beforeEach(() => {
   delete process.env.SUPABASE_URL;
   delete process.env.SUPABASE_SERVICE_ROLE_KEY;
   delete process.env.TICKETMASTER_API_KEY;
-  delete process.env.SKIDDLE_API_KEY;
   delete process.env.PUBMAX_SOCIAL_FRIENDS_LAUNCH;
 });
 
@@ -143,8 +140,6 @@ afterEach(() => {
   }
   if (ORIGINAL_TM === undefined) delete process.env.TICKETMASTER_API_KEY;
   else process.env.TICKETMASTER_API_KEY = ORIGINAL_TM;
-  if (ORIGINAL_SK === undefined) delete process.env.SKIDDLE_API_KEY;
-  else process.env.SKIDDLE_API_KEY = ORIGINAL_SK;
 });
 
 describe("parseOutQuery", () => {
@@ -285,27 +280,23 @@ describe("buildOutResponse", () => {
     expect(JSON.stringify(body)).not.toContain("503");
   });
 
-  it("answers an uncovered city with an honest reason and never another city's rows", async () => {
+  it("serves a map city its own listings and never another city's rows", async () => {
+    const bristolRow = eventRow({
+      id: "events-tm-bristol",
+      sourceId: "bristol-1",
+      placeName: "O2 Academy Bristol",
+      lat: 51.4513,
+      lng: -2.5972,
+    });
     const body = await buildOutResponse(
       { city: "bristol", day: "today" },
       {
         now: FIXTURE_NOW.getTime(),
-        loadBaseline: () => [eventRow()],
-        liveProviders: [
-          {
-            name: "ticketmaster",
-            isConfigured: () => true,
-            fetchTonight: async () => [eventRow({ id: "live-1", sourceId: "live-1" })],
-          },
-        ],
+        loadBaseline: () => [eventRow(), bristolRow],
+        liveProviders: [],
       },
     );
-    expect(body.status).toBe("degraded");
-    expect(body.events).toEqual([]);
-    expect(body.reason).toBe("Out does not cover Bristol yet.");
-    expect(body.venueMatch).toBe("unavailable");
-    expect(isOutCityCovered("london")).toBe(true);
-    expect(isOutCityCovered("bristol")).toBe(false);
+    expect(body.events.map((event) => event.id)).toEqual(["events-tm-bristol"]);
   });
 
   it("asks a live provider for the window it will keep, and the city it was asked about", async () => {
@@ -692,16 +683,6 @@ describe("GET /api/out", () => {
     }
   });
 
-  it("holds an unsettled answer only briefly, so one blip is not pinned on the CDN", async () => {
-    // A city Out does not cover yet is the deterministic non-ready body: the
-    // answer is a fact about us at one instant, not about the day.
-    const res = await GET(new Request("http://localhost/api/out?city=bristol&day=today"));
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.status).toBe("degraded");
-    expect(res.headers.get("cache-control")).toBe(OUT_UNSETTLED_CACHE_CONTROL);
-  });
-
   it("uses the house error envelope for a bad day", async () => {
     const res = await GET(new Request("http://localhost/api/out?day=never"));
     expect(res.status).toBe(400);
@@ -715,7 +696,6 @@ describe("GET /api/out", () => {
 describe("GET /api/out openPlans", () => {
   beforeEach(() => {
     process.env.TICKETMASTER_API_KEY = "test-key";
-    process.env.SKIDDLE_API_KEY = "test-key";
     store.listOpen.mockResolvedValue([openPlan()]);
   });
 
@@ -823,7 +803,6 @@ describe("GET /api/out city openPlans", () => {
 
   beforeEach(() => {
     process.env.TICKETMASTER_API_KEY = "test-key";
-    process.env.SKIDDLE_API_KEY = "test-key";
     store.listOpen.mockImplementation(async (input: { city: string }) => {
       if (input.city === "manchester") return [manchesterPlan];
       return [openPlan()];
