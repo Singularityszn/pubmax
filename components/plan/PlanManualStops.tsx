@@ -57,9 +57,13 @@ export default function PlanManualStops({
   }
 
   function suggest(route: PlanVenueOption[]) {
+    // An accepted first pub stays first: the plan is saved against it.
+    const held = lockedFirstVenueId && stops[0]?.venueId === lockedFirstVenueId ? stops[0] : null;
     const first = nextKey();
-    onChange(route.map((pub, index) => ({ key: first + index, venueId: pub.id, venueName: pub.name, alternatives: [] })),
-      `Route suggested: ${route.map((pub) => pub.name).join(", ")}.`);
+    const picks = route.filter((pub) => pub.id !== held?.venueId)
+      .map((pub, index): DraftStop => ({ key: first + index, venueId: pub.id, venueName: pub.name, alternatives: [] }));
+    const next = held ? [held, ...picks] : picks;
+    onChange(next, `Route suggested: ${next.map((stop) => stop.venueName).join(", ")}.`);
     setReplacementKey(null);
   }
 
