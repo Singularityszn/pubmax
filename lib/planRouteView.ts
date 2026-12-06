@@ -99,16 +99,11 @@ export function routePriceTotals(amounts: readonly (number | null | undefined)[]
   return { pricePence, subtotalPence, pricedStops };
 }
 
-export function routePriceLabel(
-  totals: ReturnType<typeof routePriceTotals>,
-  stopCount: number,
-  knownPintServings: boolean,
-): string | null {
-  if (totals.pricePence !== null) {
-    return `${formatPence(totals.pricePence)} each for ${knownPintServings ? "pints" : "drinks"}`;
-  }
+/** The plan's one cost line: a full total, or what the priced stops add up to. */
+export function routePriceLabel(totals: ReturnType<typeof routePriceTotals>): string | null {
+  if (totals.pricePence !== null) return `${formatPence(totals.pricePence)} a head`;
   if (totals.subtotalPence === null) return null;
-  return `${formatPence(totals.subtotalPence)}, ${totals.pricedStops} of ${stopCount} priced`;
+  return `${formatPence(totals.subtotalPence)} for ${totals.pricedStops} priced ${totals.pricedStops === 1 ? "stop" : "stops"}`;
 }
 
 export function routeTotals(
@@ -140,7 +135,7 @@ export function routeHasKnownPintServings(stops: readonly RouteViewStop[]): bool
 }
 
 /**
- * `Fri 17 Oct, 19:00 · 3 stops · £18 each for pints · 18 min walk`, each part
+ * `Fri 17 Oct, 19:00 · 3 stops · £18 a head · 18 min walk`, each part
  * only when it is real. The night is named by its DATE and not by "tonight":
  * the composer's default steps over tonight late in the evening
  * (`defaultLondonStartInput`), so a summary that only said "3 stops" let a
@@ -155,7 +150,7 @@ export function routeSummaryLine(
   return [
     startInput ? routeStartLabel(startInput) : null,
     stopCountLabel(stops.length),
-    routePriceLabel(totals, stops.length, routeHasKnownPintServings(stops)),
+    routePriceLabel(totals),
     totals.walkMinutes === null ? null : walkLabel(totals.walkMinutes),
   ].filter((part): part is string => part !== null).join(" · ");
 }

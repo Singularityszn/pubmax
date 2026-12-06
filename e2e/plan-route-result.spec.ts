@@ -78,7 +78,7 @@ test.describe("the Plan result is a route", () => {
     // The summary leads with the night's own date and time, because the
     // composer's default steps over tonight late in the evening.
     await expect(page.getByTestId("plan-route-summary")).toHaveText(
-      /^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} [A-Z][a-z]{2}, \d{2}:\d{2} · 3 stops · £17\.40 each for pints · 9 min walk$/,
+      /^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} [A-Z][a-z]{2}, \d{2}:\d{2} · 3 stops · £17\.40 a head · 9 min walk$/,
     );
     await expect(page.getByText("One pint per person at each stop. Meal prices are not verified.", { exact: true })).toBeVisible();
     await expect(page.locator(".planStops input")).toHaveCount(0);

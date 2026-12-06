@@ -96,8 +96,11 @@ export function buildVenueIndex(venues: Venue[]): Map<string, VenueRef> {
   return index;
 }
 
-function pintEvidence(row: SlimRow): Pick<SlimVenue, "cheapestPint" | "measure" | "priceSource" | "priceObservedAt"> {
+function pintEvidence(row: SlimRow): Pick<SlimVenue, "fairPint" | "cheapestPint" | "measure" | "priceSource" | "priceObservedAt"> {
   return {
+    ...(Array.isArray(row.fairPint) && row.fairPint.length === 3
+      ? { fairPint: row.fairPint as unknown as SlimVenue["fairPint"] }
+      : {}),
     ...(typeof row.cheapestPint === "string" ? { cheapestPint: row.cheapestPint } : {}),
     ...(typeof row.measure === "string" ? { measure: row.measure } : {}),
     ...(typeof row.priceSource === "string" ? { priceSource: row.priceSource } : {}),
