@@ -69,7 +69,7 @@ test("a filtered beer map link reaches a usable mobile map", async ({ page }) =>
   const chrome = page.locator(".mobileMapChrome");
   await expect(chrome.getByRole("button", { name: "Filters: drinks active" })).toBeVisible();
   await expect(
-    chrome.getByRole("button", { name: /^Drink shown on the map: Pints\./ }),
+    chrome.getByRole("button", { name: /Drink shown on the map: Pints$/ }),
   ).toBeVisible();
   await chrome.getByRole("button", { name: "Filters: drinks active" }).click();
   const filters = page.locator('.mobileSheetPortal[data-sheet-kind="filters"]');
