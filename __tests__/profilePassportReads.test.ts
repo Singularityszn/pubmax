@@ -19,7 +19,10 @@ import {
   type PassportDeps,
   type PassportRankedRow,
 } from "@/lib/profilePassport.server";
+import * as profileStoreModule from "@/lib/profileStore";
 import type { ProfileRecord } from "@/lib/profileStore";
+import * as relationshipsModule from "@/lib/socialRelationships.server";
+import * as supabaseModule from "@/lib/supabase";
 
 vi.mock("@/lib/authServer", async (original) => {
   const actual = await original<typeof import("@/lib/authServer")>();
@@ -268,11 +271,20 @@ describe("GET overlap", () => {
     });
   });
 
-  it("answers unavailable when the live mate check fails", async () => {
-    const result = await readPassportOverlap(request(), "owner", deps("mate", "public", {
-      liveMutual: async () => { throw new Error("relationship unavailable"); },
-    }));
-    expect(result).toMatchObject(UNAVAILABLE);
+  it("answers unavailable, never a refusal, when the production live mate check cannot read the relationship", async () => {
+    const owner = row(OWNER);
+    const spies = [
+      vi.spyOn(profileStoreModule, "profileStore").mockReturnValue({ getByHandle: async () => owner } as never),
+      vi.spyOn(supabaseModule, "isSupabaseConfigured").mockReturnValue(true),
+      vi.spyOn(relationshipsModule, "socialRelationshipBetweenProfiles").mockResolvedValue("unavailable"),
+    ];
+    try {
+      const { liveMutual } = defaultPassportDeps();
+      const result = await readPassportOverlap(request(), "owner", deps("mate", "public", { liveMutual }));
+      expect(result).toMatchObject(UNAVAILABLE);
+    } finally {
+      for (const spy of spies) spy.mockRestore();
+    }
   });
 
   it("gives a mate the two name lists and nothing else", async () => {

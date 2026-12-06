@@ -44,7 +44,7 @@ import {
 } from "@/lib/profilePassport";
 import { normalizeHandle } from "@/lib/profiles";
 import { profileStore, type ProfileRecord, type ProfileStore } from "@/lib/profileStore";
-import { isLiveMutual } from "@/lib/socialMutual.server";
+import { isLiveMutualOrThrow } from "@/lib/socialMutual.server";
 import { socialPubRankingStore } from "@/lib/socialPubRankingStore";
 import { socialPubRankingEntries } from "@/lib/socialPubRankings";
 import { selectStore } from "@/lib/storeBackend";
@@ -632,7 +632,7 @@ export function defaultPassportDeps(): PassportDeps {
     verifyCaller: checkedCallerUserId,
     profiles: profileStore(),
     follows: followStore(),
-    liveMutual: (viewer, ownerHandle) => isLiveMutual({ profileId: viewer.id, handle: viewer.handle }, ownerHandle),
+    liveMutual: (viewer, ownerHandle) => isLiveMutualOrThrow({ profileId: viewer.id, handle: viewer.handle }, ownerHandle),
     withdrawn: handleWithdrawnFromCaller,
     dropViewer: (request) => resolveViewerContextFromRequest(request),
     async diary(ownerUserId) {
