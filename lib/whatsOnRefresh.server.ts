@@ -370,23 +370,9 @@ export async function refreshOfficialWhatsOnListings(
   for (const entry of providerMatch.entries) {
     if (refreshed(entry)) entry.rows.forEach(add);
   }
-  const incomingKinds = new Map([...grouped.values()].flat().map((row) => [row.id, row.kind]));
-  const movedByKind = new Map<WhatsOnKind, Set<string>>();
-  for (const row of previous.rows) {
-    const nextKind = incomingKinds.get(row.id);
-    if (nextKind && nextKind !== row.kind && isWhatsOnKind(row.kind)) {
-      const ids = movedByKind.get(row.kind) ?? new Set<string>();
-      ids.add(row.id);
-      movedByKind.set(row.kind, ids);
-    }
-  }
   const replacedKinds = new Set<WhatsOnKind>(grouped.keys());
   const privateLumaIds = new Set(providerMatch.entries.filter((entry) => providerKey(entry.report.name) === "luma").flatMap((entry) => entry.privateIds ?? []));
   for (const row of previous.rows) {
-    if (movedByKind.get(row.kind)?.has(row.id)) {
-      replacedKinds.add(row.kind);
-      continue;
-    }
     const source = providerKey(row.source.label);
     const start = row.startsAt ? Date.parse(row.startsAt) : NaN;
     const inTicketmasterWindow = source !== "ticketmaster" || (start >= ticketmasterWindow.startMs && start <= ticketmasterWindow.endMs);
@@ -405,14 +391,6 @@ export async function refreshOfficialWhatsOnListings(
   const generatedAt = new Date(now).toISOString();
   const ok = providerMatch.unavailable.size === 0 && reports.every((report) => report.error === undefined);
   let written = 0;
-  for (const [kind, ids] of movedByKind) {
-    try {
-      const outcome = await store.replaceKind(kind, previous.rows.filter((row) => row.kind === kind && !ids.has(row.id)), generatedAt);
-      if (outcome.failed) return failed();
-    } catch {
-      return failed();
-    }
-  }
   for (const [kind, kindRows] of grouped) {
     let outcome: Awaited<ReturnType<WhatsOnListingStore["replaceKind"]>>;
     try {

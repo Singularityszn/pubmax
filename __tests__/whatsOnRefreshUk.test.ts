@@ -4,6 +4,7 @@ import {
   refreshOfficialWhatsOnListings,
   refreshWhatsOnListings,
 } from "@/lib/whatsOnRefresh.server";
+import { mapTicketmasterEvent } from "@/lib/whatson/eventNormalise.mjs";
 import { whatsOnRowCity } from "@/lib/whatsOnListingStore";
 import type { WhatsOnListingStore } from "@/lib/whatsOnListingStore";
 import type { WhatsOnRow } from "@/lib/whatsOn";
@@ -65,7 +66,7 @@ function memoryStore(): WhatsOnListingStore {
 }
 
 describe("UK What's-On refresh", () => {
-  it("moves provider IDs between kinds without primary key collisions", async () => {
+  it("moves a Ticketmaster event between kinds without primary key collisions", async () => {
     const store = memoryStore();
     const replace = store.replaceKind.bind(store);
     store.replaceKind = async (kind, rows, generatedAt) => {
@@ -75,25 +76,25 @@ describe("UK What's-On refresh", () => {
       }
       return replace(kind, rows, generatedAt);
     };
-    const first = { ...eventRow("first"), lat: 51.5392, lng: -0.1426 };
-    const second = { ...eventRow("second"), kind: "music" as const, lat: 51.5392, lng: -0.1426 };
-    await store.replaceKind("event", [first], GENERATED);
-    await store.replaceKind("music", [second], GENERATED);
-
-    const result = await refreshOfficialWhatsOnListings({
-      now: NOW,
-      store,
-      providers: [{ name: "ticketmaster", isConfigured: () => true, fetchRefresh: async () => [
-        { ...first, kind: "music" }, { ...second, kind: "event" },
-      ] }],
+    const event = {
+      id: "123", name: "Show", url: "https://www.ticketmaster.co.uk/event/123",
+      dates: { start: { dateTime: "2026-08-25T19:00:00Z" } },
+      _embedded: { venues: [{ name: "Jazz Cafe", location: { latitude: "51.5392", longitude: "-0.1426" } }] },
+    };
+    const row = (segment: string) => mapTicketmasterEvent({
+      ...event, classifications: [{ segment: { name: segment } }],
+    }, { observedAt: GENERATED })!;
+    let current = row("Arts & Theatre");
+    const options = {
+      now: NOW, store,
+      providers: [{ name: "ticketmaster", isConfigured: () => true, fetchRefresh: async () => [current] }],
       loadVenueMatchIndex: async () => buildOutVenueMatchIndex([LEXINGTON]),
-    });
-
-    expect(result.ok).toBe(true);
-    expect((await store.readAll({ city: "all" })).rows.map(({ id, kind }) => ({ id, kind }))).toEqual(expect.arrayContaining([
-      { id: "first", kind: "music" }, { id: "second", kind: "event" },
-    ]));
-    expect((await store.readAll({ city: "all" })).rows).toHaveLength(2);
+    };
+    expect((await refreshOfficialWhatsOnListings(options)).ok).toBe(true);
+    expect((await store.readAll({ city: "all" })).rows.map((item) => item.kind)).toEqual(["event"]);
+    current = row("Music");
+    expect((await refreshOfficialWhatsOnListings(options)).ok).toBe(true);
+    expect((await store.readAll({ city: "all" })).rows.map((item) => item.kind)).toEqual(["music"]);
   });
 
   it("keeps a UK-wide provider's rows in the city whose box holds them", async () => {
