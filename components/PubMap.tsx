@@ -118,7 +118,7 @@ const SiteNav = dynamic(() => import("@/components/nav/SiteNav"), {
 // canvas's own fallback uses, for one reason: it is the same card.
 const MAP_SHELL_FALLBACK_VENUE_COUNT = 6;
 function loadPubMapCanvas() {
-  return dynamic(() => import("@/components/PubMapCanvas"), {
+  return dynamic(() => import("@/components/map/mapCanvasEntry"), {
     ssr: false,
     loading: () => (
       <div
