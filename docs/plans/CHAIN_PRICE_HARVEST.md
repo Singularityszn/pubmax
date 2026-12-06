@@ -16,7 +16,7 @@ permission is no longer the binding constraint, and supply is.
 | --- | --- | --- | --- |
 | Greene King | HTTP 200, plain rules file | **Yes** | **No** |
 | J D Wetherspoon | HTTP 200, allow-all, `Crawl-delay: 10` | **Yes** | **No** |
-| Mitchells & Butlers (Nicholson's) | **HTTP 403**, Cloudflare challenge page | **No** | Yes, and we may not read it |
+| Mitchells & Butlers (Nicholson's) | **HTTP 403**, Cloudflare challenge page | **No** | Yes, and we could not read it |
 
 ### Greene King: permitted, and the document holds no price
 

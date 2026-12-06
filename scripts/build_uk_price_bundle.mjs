@@ -22,11 +22,8 @@
 //
 // 1. THE NARROWER GOVERNANCE TABLE BINDS. A row whose source host is refused on
 //    permission by lib/harvest/sourcePolicy.ts is dropped and counted, whatever
-//    the allowlist says about it. That is what keeps the 1,914 Nicholson's rows
-//    already sitting in public/data/drink_price_updates out of this file: the
-//    estate answers robots.txt with a challenge page, so we may not read it, and
-//    a bundle that republished those rows would re-commit the contradiction the
-//    governance fence exists to stop.
+//    the allowlist says about it. REFUSED_ESTATE_HOSTS in
+//    lib/harvest/sourceRegistry.ts names the brand hosts that stay refused.
 //
 // 2. A DEMO FIXTURE IS NOT A PRICE. lib/drinks.ts already knows how to spot a
 //    seeded demo row, and one is never carried into a dataset that claims to say
