@@ -101,6 +101,26 @@ alter table public.round_members add column if not exists departed_at timestampt
 -- deleted moderator's role stays, revoked and with no profile.
 alter table public.private_social_staff_roles alter column profile_id drop not null;
 
+create or replace function public._lock_social_auth_user_accounts()
+returns trigger language plpgsql security definer set search_path=''
+as $$
+begin
+  -- Account deletions run one at a time. This is the first delete trigger on
+  -- auth.users, so two linked accounts deleted together cannot lock their shared
+  -- rows in opposite orders.
+  perform pg_advisory_xact_lock(pg_catalog.hashtextextended('pubmax:account_deletion', 0));
+  perform public._lock_social_participant_accounts(array(
+    select account.id from public.private_social_accounts account
+    where account.supabase_user_id=old.id
+  ));
+  -- Before the tombstone writes the account row: a Crew write locks a seat row before
+  -- it locks the account row for its receipt.
+  perform 1 from public.plans where owner_user_id=old.id order by id for update;
+  perform 1 from public.plan_crew_members where user_id=old.id for update;
+  return old;
+end;
+$$;
+
 -- The Story departure facts, one row per deleted account, in the ledger's shape.
 insert into public.deleted_account_records
   (account_user_id, deleted_at, category, source_table, source_id, row_data)
@@ -849,7 +869,8 @@ begin
      where id = any(v_member_ids);
   end if;
 
-  -- A league they own with others passes to the member who joined first after them.
+  -- A league they own with others passes to the member who joined first after them,
+  -- skipping a member whose own deletion is in flight.
   update public.leagues lg
      set owner_user_id = next_owner.user_id
     from (
@@ -857,6 +878,7 @@ begin
         from public.league_members lm
         join public.leagues l on l.id = lm.league_id
        where l.owner_user_id = old.id and lm.user_id <> old.id
+         and exists (select 1 from auth.users u where u.id = lm.user_id for key share skip locked)
        order by lm.league_id, lm.joined_at, lm.user_id
     ) next_owner
    where lg.id = next_owner.league_id;
