@@ -23,7 +23,7 @@
 export type CompassAttitude = { bearing: number; pitch: number };
 
 /** Below this, a bearing or a pitch is the designed one rather than a nudge off it. */
-export const COMPASS_SETTLED_EPSILON = 0.5;
+const COMPASS_SETTLED_EPSILON = 0.5;
 
 /** The attitude the city opens on. Absent axes rest at zero. */
 export function compassResetTarget(

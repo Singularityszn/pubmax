@@ -23,7 +23,7 @@ const E2E_AUTH_STORAGE_KEY = "sb-pubmaxx-e2e-auth-token";
 const HANDLE = "karan";
 const SHOTS = runnerShotDir("pubmax-arrival");
 
-type OnboardingBody = { complete: boolean; handle?: string; dateOfBirth?: string };
+type OnboardingBody = { complete: boolean; handle?: string };
 
 type SessionOptions = {
   /** Reproduce the state a completed sign-in leaves in the landing tab. */
@@ -201,11 +201,8 @@ test.describe("first-timer", () => {
       sheet.getByRole("heading", { name: "Let's get you in" }),
     ).toBeVisible();
     await expect(sheet.getByText("Your handle", { exact: true })).toBeVisible();
-    // ONE RULE (captain, 5 Sep 2026): the date of birth rides beside the name
-    // and wears the same Optional tag, so the handle is the one thing asked.
-    await expect(
-      sheet.getByText("Date of birth Optional", { exact: true }),
-    ).toBeVisible();
+    // The handle is the one thing asked. There is no age question.
+    await expect(sheet.getByLabel("Date of birth")).toHaveCount(0);
 
     // One claim action. Session exits remain available for the wrong account.
     await expect(sheet.getByRole("button", { name: "Claim handle", exact: true })).toHaveCount(1);

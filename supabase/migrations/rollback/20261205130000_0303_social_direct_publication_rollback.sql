@@ -437,7 +437,7 @@ drop function public.remove_reported_social_content_admin(uuid,uuid,text);
 
 drop function public.create_social_short_video_post(uuid,text,text,text,text,text,text,text[],text,boolean,text,text,uuid,bigint,bigint,numeric,text,text[]);
 
-create function public.create_social_short_video_post(
+create or replace function public.create_social_short_video_post(
   p_author_profile_id uuid, p_author_handle text, p_kind text, p_visibility text, p_body text,
   p_area_slug text, p_venue_id text, p_hashtags text[], p_comment_policy text, p_name_hidden boolean,
   p_idempotency_key text, p_request_digest text, p_upload_id uuid, p_source_bytes bigint,
@@ -473,9 +473,6 @@ begin
     or p_clip_bytes is null or p_clip_bytes not between 1 and 45000000
     or p_duration_seconds is null or p_duration_seconds not between 0.01 and 60
   then raise exception 'invalid Social video limits'; end if;
-  if cardinality(coalesce(p_hashtags, '{}')) > 10 then
-    raise exception 'invalid Social hashtags' using errcode = 'check_violation';
-  end if;
   select * into v_upload from public.social_video_uploads where id = p_upload_id for update;
   if not found or v_upload.owner_profile_id <> p_author_profile_id
     or v_upload.claimed_post_id is not null or v_upload.expires_at <= now()
@@ -820,9 +817,6 @@ begin
 end;
 $$;
 
-revoke all on function public.create_social_short_video_post(uuid,text,text,text,text,text,text,text[],text,boolean,text,text,uuid,bigint,bigint,numeric) from public, anon, authenticated;
-grant execute on function public.create_social_short_video_post(uuid,text,text,text,text,text,text,text[],text,boolean,text,text,uuid,bigint,bigint,numeric) to service_role;
-
 drop function if exists public.edit_social_post_with_tags(uuid,uuid,integer,text,text,text,text,text,text[],text,uuid,text,boolean,text[]);
 
 create or replace function public.read_social_post_tags(p_viewer uuid,p_post_id uuid)
@@ -902,5 +896,90 @@ begin
 end;
 $$;
 
+
+create or replace function public.read_social_post_extra_photo_object(p_viewer_profile_id uuid, p_media_id uuid)
+returns table(object_key text)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select photo.object_key
+  from public.social_post_extra_photos photo
+  join public.social_posts post on post.id = photo.post_id
+  where photo.media_id = p_media_id
+    and post.status <> 'removed'
+    and (
+      photo.owner_profile_id = p_viewer_profile_id
+      or (
+        photo.moderation_state = 'approved'
+        and public.social_post_readable(post, p_viewer_profile_id)
+        and not public.social_interaction_blocked(p_viewer_profile_id, post.author_profile_id)
+      )
+    );
+$$;
+
+create or replace function public.read_social_report_queue_admin(p_staff_role_id uuid, p_limit integer)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare v_staff public.private_social_staff_roles;
+begin
+  if p_limit is null or p_limit < 1 or p_limit > 50 then raise exception 'invalid queue size'; end if;
+  select * into v_staff from public.private_social_staff_roles
+  where id = p_staff_role_id and active and revoked_at is null and role = 'moderator';
+  if v_staff.id is null then raise exception 'staff required'; end if;
+  return coalesce((
+    select jsonb_agg(item.row_obj order by item.urgent desc, item.created_at, item.id)
+    from (
+      select
+        report.id,
+        report.created_at,
+        report.reason in ('threat', 'doxxing') as urgent,
+        jsonb_build_object(
+          'reportId', report.id,
+          'kind', report.content_kind,
+          'contentId', report.content_id,
+          'reason', report.reason,
+          'state', report.state,
+          'createdAt', to_char(report.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),
+          'reporterHandle', reporter.handle,
+          'targetProfileId', target.profile_id,
+          'targetHandle', target_profile.handle,
+          'targetAccountState', target_account.ownership_state,
+          'excerpt', target.excerpt
+        ) as row_obj
+      from public.social_content_reports report
+      join public.profiles reporter on reporter.id = report.reporter_profile_id
+      left join lateral (
+        select post.author_profile_id as profile_id, left(post.body, 280) as excerpt
+        from public.social_posts post
+        where report.content_kind = 'post' and post.id = report.content_id
+        union all
+        select comment.author_profile_id, left(comment.body, 280)
+        from public.social_comments comment
+        where report.content_kind = 'comment' and comment.id = report.content_id
+        union all
+        select quote.author_profile_id, left(quote.body, 280)
+        from public.social_quotes quote
+        where report.content_kind = 'quote' and quote.id = report.content_id
+        union all
+        select profile.id, null::text
+        from public.profiles profile
+        where report.content_kind = 'profile' and profile.id = report.content_id
+        limit 1
+      ) target on true
+      left join public.profiles target_profile on target_profile.id = target.profile_id
+      left join public.private_social_accounts target_account on target_account.profile_id = target.profile_id
+      where report.state in ('queued', 'reviewing')
+      order by report.reason in ('threat', 'doxxing') desc, report.created_at, report.id
+      limit p_limit
+    ) item
+  ), '[]'::jsonb);
+end;
+$$;
 
 commit;

@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Fail-open observability: when the durable Supabase limiter cannot answer,
 // isLimited() drops to the in-memory budget AND emits ONE structured WARN
@@ -134,5 +134,35 @@ describe("isLimited fail-open WARN", () => {
     expect(limited).toBe(true);
     expect(failOpenRecords(logSpy)).toHaveLength(0);
     logSpy.mockRestore();
+  });
+});
+
+describe("degraded-mode canary", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it("bounds one client to 3 a window, keeps other clients open, alerts once and lifts on recovery", async () => {
+    const { isLimited } = await loadPintDrops();
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubEnv("PUBMAX_ALERT_WEBHOOK_URL", "https://hooks.example.com/alert");
+    const fetchMock = vi.fn(async () => new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchMock);
+    rpc.mockResolvedValue({ data: null, error: { message: "connection reset" } });
+
+    const verdicts: boolean[] = [];
+    for (let i = 0; i < 5; i++) verdicts.push(await isLimited("local:alice", "durable:alice", 8, 60_000));
+    expect(verdicts).toEqual([false, false, false, true, true]);
+    expect(await isLimited("local:bob", "durable:bob", 8, 60_000)).toBe(false);
+
+    const bodies = fetchMock.mock.calls.map((call) => String((call as unknown as [string, RequestInit])[1].body));
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]).toContain("rate_limit.fail_open");
+
+    rpc.mockResolvedValue({ data: false, error: null });
+    expect(await isLimited("local:alice", "durable:alice", 8, 60_000)).toBe(false);
   });
 });

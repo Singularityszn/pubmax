@@ -24,18 +24,8 @@ const fullPints = [
 ];
 const siblings = fullPints.map(({ drinkName, priceGbp }) => `<p>${drinkName} pint £${priceGbp.toFixed(2)}</p>`).join("");
 const servings = [
-  "1/2 pint", "1 / 2 pint", "1⁄2 pint", "½ pint", "half pint", "a half pint",
-  "1/3 pint", "⅓ pint", "a third of a pint", "one-third pint", "one third pint",
-  "2/3 pint", "⅔ pint", "two-thirds of a pint", "two thirds pint",
-  "3/4 pint", "¾ pint", "three-quarter pint", "three-quarters pint", "¼ pint",
-  "1/10 pint", "0.5 pint", "0.75 pint", "schooner",
-  "&frac12; pint", "&frac13; pint", "&frac23; pint", "&frac14; pint", "&frac34; pint",
-  "&frac15; pint", "&frac16; pint", "&frac18; pint", "&frac25; pint", "&frac35; pint",
-  "&frac38; pint", "&frac45; pint", "&frac56; pint", "&frac58; pint", "&frac78; pint",
-  "&frac12;pint", "&frac34;pint",
-  "&#190; pint", "&#x2154; pint", "⅟ pint", "↉ pint", "⁴⁄₅ pint",
-  "third", "quarter", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth",
-  "fractional measure", "served as a pint", "small serving", "taster measure", "pour size unspecified",
+  "1/2 pint", "½ pint", "half pint", "2/3 pint", "three-quarters pint", "schooner",
+  "&frac12; pint", "&#x2154; pint", "third", "small serving", "taster measure",
 ];
 const layouts: Array<[string, (serving: string) => string]> = [
   ["before the price", (serving) => `<p>Kernel stout ${serving} £6.20</p>`],

@@ -20,7 +20,6 @@
 // docs/MAP_CHROME_TIERS.md.
 
 export type NearMeStatus = "idle" | "requesting" | "ready" | "error";
-export type TflStatus = "checking" | "clear" | "issues" | "unavailable";
 
 export type PrimaryChipModel = {
   label: string;
@@ -42,14 +41,6 @@ export type TonightChipModel = {
   label: typeof TONIGHT_LISTINGS_LABEL;
   count: number;
   /** Screen-reader detail, e.g. "Pub listings tonight: 3 in London" or "... near you". */
-  ariaLabel: string;
-};
-
-export type CornerUtilityModel = {
-  id: "tfl";
-  /** Compact status suffix rendered beside the icon ("?" or null). */
-  statusSuffix: string | null;
-  badge: number | null;
   ariaLabel: string;
 };
 
@@ -129,40 +120,6 @@ export function isUrgentTubeStatus(status: string | undefined): boolean {
   return (status ?? "")
     .split(",")
     .some((part) => URGENT_TUBE_STATUSES.has(part.trim().toLowerCase()));
-}
-
-/**
- * The map-edge TfL control. Its badge answers one question, whether anything
- * is urgent, so a resting map of four routine updates shows a bare glyph. The
- * full count stays in the accessible name and in the sheet it opens.
- */
-export function buildTflCorner(
-  status: TflStatus,
-  count: number,
-  urgentCount = 0,
-): CornerUtilityModel {
-  // A clear network shows the bare glyph, like a resting map of routine
-  // updates. The visible "OK" it used to carry said nothing about what was
-  // OK, and its accessible name ("TfL live: lines running well") never
-  // contained the word, so a voice user could not say what they saw
-  // (WCAG 2.5.3, label in name). "?" stays: it is a symbol, not a label.
-  const statusSuffix = status === "unavailable" ? "?" : null;
-  const urgent = status === "issues" && urgentCount > 0 ? urgentCount : 0;
-  return {
-    id: "tfl",
-    statusSuffix,
-    badge: urgent > 0 ? urgent : null,
-    ariaLabel:
-      status === "clear"
-        ? "TfL live: lines running well"
-        : status === "unavailable"
-          ? "TfL live: status unavailable"
-          : urgent > 0
-            ? `TfL live: ${urgent} ${urgent === 1 ? "line" : "lines"} badly disrupted, ${count} updates`
-            : count > 0
-              ? `TfL live: ${count} updates`
-              : "TfL live",
-  };
 }
 
 /**

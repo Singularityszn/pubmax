@@ -4,7 +4,7 @@
 
 import { normalizeHandle } from "@/lib/profiles";
 
-export const REFERRAL_FOLLOW_HANDLE_KEY = "pubmax:referral-follow-handle";
+const REFERRAL_FOLLOW_HANDLE_KEY = "pubmax:referral-follow-handle";
 
 export function storeReferralFollowHandle(handle: string): void {
   const clean = normalizeHandle(handle);

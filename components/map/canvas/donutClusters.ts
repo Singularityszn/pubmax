@@ -66,7 +66,7 @@ export function readCounts(props: GeoJSON.GeoJsonProperties): DonutCounts {
 
 // Exported for unit tests — the SVG-rebuild perf guard: markers only re-render
 // their donut when this returns false, so position-only updates stay cheap.
-export function countsEqual(a: DonutCounts, b: DonutCounts): boolean {
+function countsEqual(a: DonutCounts, b: DonutCounts): boolean {
   return a[0] === b[0] && a[1] === b[1] && a[2] === b[2] && a[3] === b[3];
 }
 

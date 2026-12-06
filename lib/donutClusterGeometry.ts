@@ -130,7 +130,7 @@ export function donutTotal(counts: DonutCounts): number {
  *  count >= 10000 → round to the nearest 1000, e.g. 12345 -> "12k"
  *  count >= 1000   → round to one decimal of a thousand, e.g. 1500 -> "1.5k"
  *  otherwise       → the exact count. */
-export function formatDonutCount(total: number): string {
+function formatDonutCount(total: number): string {
   if (total >= 10000) return `${Math.round(total / 1000)}k`;
   if (total >= 1000) return `${Math.round(total / 100) / 10}k`;
   return String(total);

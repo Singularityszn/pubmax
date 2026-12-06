@@ -1,6 +1,6 @@
 # PUBMAXX Fable Next Steps
 
-> **For agentic workers:** Read `AGENTS.md`, every repository `CONTEXT.md`, `docs/VOICE.md`, and this document before work. Use test-driven development for each defect or feature. Use no more than two concurrent agents on the 8 GB development Mac.
+> **For agentic workers:** Read `AGENTS.md`, every repository `CONTEXT.md`, `docs/VOICE.md`, and this document before work. Follow the [test keep rule](../rules/tests-harness-and-fences.md#what-to-keep). Use no more than two concurrent agents on the 8 GB development Mac.
 
 **Goal:** Preserve the PUBMAXX work completed through 24 August 2026 and define one MECE path from the live London MVP to a trusted, repeatable group-night product.
 

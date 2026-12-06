@@ -25,6 +25,7 @@ on:
   workflow_run:
     workflows:
       - API performance
+      - Database backup
       - Drink price refresh
       - Heritage data refresh
       - Freshness release gate

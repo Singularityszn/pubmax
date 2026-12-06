@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 // Morning re-entry marker: TTL + one-time + same-session-suppress logic
 // (lib/morningReentry.ts). The pure gate (shouldShowMorningCard) is tested
 // directly; the storage wrappers run against an in-memory window (Node env),
-// the same idiom as __tests__/identityNudge.test.ts / activePlan.test.ts.
+// the same idiom as __tests__/activePlan.test.ts.
 import {
   MORNING_REENTRY_TTL_MS,
   MORNING_REENTRY_VERSION,

@@ -13,11 +13,11 @@ import {
 type PrivateIdentityLoadResult =
   | {
       status: "ready";
+      dateOfBirth: string;
       fullName: string;
       sex: "" | PrivateIdentitySex;
       gender: "" | PrivateIdentityGender;
       genderSelfDescribed: string;
-      dateOfBirth: string;
     }
   | { status: "unavailable"; error: string };
 
@@ -34,11 +34,11 @@ export async function loadPrivateIdentity(
       request,
     );
     const body = (await response.json().catch(() => ({}))) as {
+      dateOfBirth?: unknown;
       fullName?: unknown;
       sex?: unknown;
       gender?: unknown;
       genderSelfDescribed?: unknown;
-      dateOfBirth?: unknown;
       error?: unknown;
     };
     if (!response.ok) {
@@ -52,6 +52,7 @@ export async function loadPrivateIdentity(
     }
     return {
       status: "ready",
+      dateOfBirth: typeof body.dateOfBirth === "string" ? body.dateOfBirth : "",
       fullName: typeof body.fullName === "string" ? body.fullName : "",
       sex:
         typeof body.sex === "string" &&
@@ -69,8 +70,6 @@ export async function loadPrivateIdentity(
         typeof body.genderSelfDescribed === "string"
           ? body.genderSelfDescribed
           : "",
-      dateOfBirth:
-        typeof body.dateOfBirth === "string" ? body.dateOfBirth : "",
     };
   } catch (error) {
     return {

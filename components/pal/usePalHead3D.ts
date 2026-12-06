@@ -41,13 +41,13 @@ function voiceModeFor(state: PalAnimationState): PalVoiceSignalMode {
  * the floor keeps it shut, and a normal word opens it most of the way. Pure,
  * so it is tested.
  */
-export function palMouthOpenness(spoken: number): number {
+function palMouthOpenness(spoken: number): number {
   if (!Number.isFinite(spoken) || spoken <= 0) return 0;
   return Math.min(1, Math.max(0, (spoken - 0.06) * 2.4));
 }
 
 /** The pose the head is heading towards this frame. Pure, so it is tested. */
-export function palHeadTarget(input: {
+function palHeadTarget(input: {
   t: number;
   pointerX: number;
   pointerY: number;
