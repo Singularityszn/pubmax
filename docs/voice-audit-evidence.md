@@ -85,7 +85,7 @@ Absolute copy is kept only when a named code or data invariant enforces it. Othe
 
 This branch is a partial voice pass. It does not establish that every user-facing string has been audited. The totals and paths below record the source tree when this audit ran, using the shown commands. They are not a current file inventory. “Inspected” records files read during this pass. “Not inspected” identifies candidates from that snapshot, without a claim that they contain rendered copy or received a review.
 
-The following 25 changed candidates were inspected during this pass but were previously misclassified as not inspected. They are now counted as inspected in each inventory where they qualify:
+The following 24 changed candidates were inspected during this pass but were previously misclassified as not inspected. They are now counted as inspected in each inventory where they qualify:
 
 - `app/activity/ActivityClient.tsx`
 - `app/borough/[slug]/page.tsx`
@@ -118,7 +118,7 @@ The earlier metadata inventory overstated its coverage. It listed 19 files, but 
 
 ### API route modules that may own verbatim errors
 
-Total: 131. Inspected: 48. Not inspected: 83.
+Total: 127. Inspected: 48. Not inspected: 79.
 
 Command:
 
@@ -210,7 +210,7 @@ This deliberately treats every API route as a candidate because client code can 
 
 ### Shared helper candidates
 
-Total: 519. Inspected: 45. Not inspected: 474.
+Total: 514. Inspected: 45. Not inspected: 469.
 
 Command:
 
@@ -832,7 +832,7 @@ The explicit navigation owner covers menu blurbs that do not use a tooltip-named
 
 ### Notification and email candidates
 
-Total: 27. Inspected: 9. Not inspected: 18.
+Total: 24. Inspected: 9. Not inspected: 15.
 
 Command:
 
