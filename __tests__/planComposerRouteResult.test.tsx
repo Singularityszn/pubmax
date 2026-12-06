@@ -16,8 +16,8 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/components/plan/usePlanActionAccount", () => ({ usePlanActionAccount: () => () => true, usePlanActionRecovery: () => false }));
 
 vi.mock("next/link", () => ({
-  default: ({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) =>
-    createElement("a", { href, className }, children),
+  default: ({ href, children, className, target, rel, "data-plan-recovery": recovery }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { "data-plan-recovery"?: string }) =>
+    createElement("a", { href, className, target, rel, "data-plan-recovery": recovery }, children),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -69,6 +69,7 @@ vi.mock("@/lib/analytics", () => ({
 
 import PlanComposer, { planComposerVenueIndexPath } from "@/components/plan/PlanComposer";
 import { registerPlanComposerSwapTest } from "./helpers/planComposerSwapTest";
+import { registerPlanComposerPriceEstimateTests } from "./helpers/planComposerPriceEstimateTest";
 import { openPlanSuggestions, settlePlanComposer as settle } from "./helpers/planComposerHarness";
 import { nightAreaSelectorGroups } from "@/lib/nightAreaPicker";
 import NearMeSavedDrink from "@/components/nearme/NearMeSavedDrink";
@@ -156,47 +157,6 @@ async function mountComposer(): Promise<void> {
     await vi.waitFor(() => expect(document.querySelector(".planStops__placeholder")).toBeNull(), { timeout: 4000 });
   }
 }
-
-describe("restored Plan price estimates", () => {
-  it.each([
-    ["unknown", "unknown"],
-    ["present", "present"],
-    ["absent", "unknown"],
-    ["unknown", "absent"],
-    ["absent", "present"],
-    ["present", "absent"],
-    ["absent", "absent"],
-  ])("checks both venues before showing a total for %s and %s", async (first, second) => {
-    const restoredStops = GENERATED.stops.map((stop) => ({
-      ...stop, priceKind: "estimated", estimatedPintPricePence: 600,
-    }));
-    localStorage.setItem(PLAN_ROUTE_DRAFT_KEY, JSON.stringify({ stops: restoredStops, nightContext: null }));
-    let resolvePresence!: (presence: Record<string, string>) => void;
-    const presenceResponse = new Promise<Record<string, string>>((resolve) => { resolvePresence = resolve; });
-    fetchMock.mockImplementation(async (input) => {
-      if (String(input).includes("scope=public-price-presence")) return Response.json({ presence: await presenceResponse });
-      return Response.json([]);
-    });
-
-    await mountComposer();
-    const summary = () => document.querySelector('[data-testid="plan-route-summary"]')?.textContent;
-    expect(summary()).toContain("2 stops");
-    expect(summary()).not.toContain("Estimated");
-    expect(summary()).not.toContain("£12");
-    expect(document.querySelector(".planStops")?.textContent).not.toContain("£6.00");
-
-    await act(async () => {
-      resolvePresence({ "venue-a": first, "venue-b": second });
-    });
-    expect(summary()).not.toContain("Estimated");
-    if (first === "absent" && second === "absent") {
-      expect(summary()).toContain("£12 each for drinks");
-      expect(document.querySelector(".planStops")?.textContent).toContain("£6.00");
-    } else {
-      expect(summary()).not.toContain("£12");
-    }
-  });
-});
 
 describe("onboarding after a kept pub", () => {
   beforeEach(() => {
@@ -451,7 +411,8 @@ describe("onboarding after a kept pub", () => {
 });
 
 describe("route failure recovery", () => {
-  it("offers the map without losing the request after a refused route", async () => {
+  it.each([["web", "_blank"], ["ios", null], ["android", null]] as const)("offers the map without losing the request on %s", async (platform, target) => {
+    vi.stubGlobal("Capacitor", { isNativePlatform: () => platform !== "web", getPlatform: () => platform });
     fetchMock.mockImplementation(async (input) => String(input).includes("/api/plans/generate")
       ? Response.json({ error: { message: "We could not verify a 3-stop route in Soho with the information available." } }, { status: 422 })
       : Response.json([]));
@@ -464,8 +425,7 @@ describe("route failure recovery", () => {
     });
     await settle();
     const map = document.querySelector<HTMLAnchorElement>('a[data-plan-recovery="map"]');
-    expect(map?.getAttribute("href")).toBe("/map");
-    expect(map?.getAttribute("target")).toBe("_blank");
+    expect([map?.getAttribute("href"), map?.getAttribute("target")]).toEqual(["/map", target]);
     expect(document.body.textContent).toContain("could not verify");
     expect(JSON.stringify(sessionStorage)).toContain("step-free");
   });
@@ -3978,3 +3938,4 @@ describe("an accepted place the venue index has no name for", () => {
 });
 
 registerPlanComposerSwapTest({ getFetchMock: () => fetchMock, generated: GENERATED, mountComposer, sortIt, settle });
+registerPlanComposerPriceEstimateTests({ getFetchMock: () => fetchMock, generated: GENERATED, mountComposer });

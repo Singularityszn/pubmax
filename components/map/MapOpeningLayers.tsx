@@ -1,0 +1,17 @@
+import MapOpeningEarly from "@/components/map/MapOpeningEarly";
+import MapOpeningPreview from "@/components/map/MapOpeningPreview";
+import type { MapOpeningLayers as Layers } from "@/lib/mapOpeningPreview.server";
+
+/**
+ * The London opening prices drawn by the document: the discs, the street
+ * picture under them, and the early price buttons on a phone.
+ * public/theme-init.js decides before paint whether this visit shows them.
+ */
+export default function MapOpeningLayers({ layers: { discs, ground, earlyVenues } }: { layers: Layers }) {
+  return (
+    <>
+      <MapOpeningPreview discs={discs} ground={ground} />
+      {earlyVenues.length > 0 ? <MapOpeningEarly venues={earlyVenues} /> : null}
+    </>
+  );
+}

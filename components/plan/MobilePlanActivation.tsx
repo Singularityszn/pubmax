@@ -1,5 +1,6 @@
 "use client";
 
+import { PlanMapRecoveryLink } from "@/components/plan/PlanMapRecoveryLink";
 import { Mic, MicOff, ShieldCheck, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { startTransition, useEffect, useRef, useState } from "react";
@@ -288,7 +289,7 @@ export function MobilePlanActivation({
         <Chip aria-pressed={zeroProof} onClick={() => setZeroProof((current) => !current)}>Alcohol-free</Chip>
       </div>
       <Button type="submit" size="large" className="w-full" disabled={loading} aria-busy={loading}>{loading ? <span className="mobilePlannerIntentPending"><PubmaxxLoadingEmber size={15} />Planning…</span> : "Make a plan"}</Button>
-      {error ? <><p className="mobilePlannerIntentError" role="alert">{error}</p><a href="/map" target="_blank" rel="noopener noreferrer">Browse pubs on the map</a></> : null}
+      {error ? <><p className="mobilePlannerIntentError" role="alert">{error}</p><PlanMapRecoveryLink /></> : null}
       {result ? (
         <div className="mobilePlannerResult" role="status">
           <div className="mobilePlannerConfidence" data-level={result.confidence.level}>

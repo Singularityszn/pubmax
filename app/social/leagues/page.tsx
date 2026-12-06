@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import SocialAccountGate from "@/components/social/SocialAccountGate";
+import { gatedSocialPage } from "@/components/social/gatedSocialPage";
 
 import LeaguesClient from "./LeaguesClient";
 
@@ -10,6 +10,6 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function LeaguesPage(): React.JSX.Element {
-  return <SocialAccountGate returnTo="/social/leagues"><LeaguesClient /></SocialAccountGate>;
+export default function LeaguesPage(): Promise<React.JSX.Element> {
+  return gatedSocialPage("/social/leagues", <LeaguesClient />);
 }

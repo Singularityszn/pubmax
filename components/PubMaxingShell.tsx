@@ -37,11 +37,14 @@ function DynamicMapSkeleton() {
   );
 }
 
+// The canvas import stays in this module: lib/mapWarmup.ts says why.
+const loadMapCanvas = () => import("@/components/map/mapCanvasEntry");
+
 // Start the map code while React hydrates. Fair Pint keeps its drag handoff.
 if (typeof window !== "undefined") {
   const path = window.location.pathname;
   if (path === "/map" || path === "/map/") {
-    warmMapFirstPaint();
+    warmMapFirstPaint(loadMapCanvas);
     if (shouldWarmMapIntent(window.navigator)) warmFairPintMap();
   }
 }
@@ -111,7 +114,7 @@ export default function PubMaxingShell({
   // shell. Starting the dynamic import inside a state initializer updates
   // Next's development style runtime while this component is still rendering.
   useEffect(() => {
-    warmCityMapFirstPaint(cityId);
+    warmCityMapFirstPaint(cityId, loadMapCanvas);
   }, [cityId]);
   // Defer the check after clicks and key presses so PubMap can write its
   // dismissal before the shell persists it.

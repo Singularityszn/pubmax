@@ -133,9 +133,9 @@ semantic names are `--color-surface-panel`, `--color-surface`,
 (dark ink on coral), `--color-on-accent-strong`, `--color-on-inverse` (cream
 on ink-deep), `--color-on-photo` (white on a scrim).
 
-**Edges.** `--line`, `--line-soft`, `--hairline`, `--hairline-strong`;
-semantic `--color-border`, `--color-border-soft`. Borders are for inputs,
-hairlines for structure (see "Edges: the de-box rule").
+**Edges.** Use `--color-border-input` for field edges. Use `--color-border`,
+`--color-border-soft`, `--hairline`, and `--hairline-strong` for structure.
+See "Edges: the de-box rule".
 
 **Accent.** One coral: `--brass` as `--color-accent` and `--accent-action`,
 `--brass-bright` as `--color-accent-strong` and `--accent-action-strong`.
@@ -363,6 +363,8 @@ should prefer the semantic name so a future palette change (e.g. retuning
 --input-placeholder       → var(--muted)
 --color-border            → var(--line)
 --color-border-soft       → var(--line-soft)
+--color-border-input      → var(--muted)
+--color-focus             → var(--brass-ink)
 ```
 
 ### Text on painted fills
@@ -586,7 +588,7 @@ than a tablist.
   every choice is a route push or a fetch passes `{ activate: false }`, so the
   arrows move focus and Enter or Space chooses. With nothing selected, the
   first tab holds the stop.
-- **Focus.** The shared outline uses `--brass-ink` for contrast. Keep it visible
+- **Focus.** The shared outline uses `--color-focus` for contrast. Keep it visible
   on selected controls. Use `outline-offset: -2px` inside a bordered group.
   A pill restates its own radius under `:focus-visible`.
 
@@ -602,14 +604,20 @@ second stamp: no tilt, no coral at rest. The well's radius is the rail's minus
 current page at 750. The [primary row rule](rules/components-sheets-chrome-and-navigation.md#the-primary-row-is-five-doors-and-the-header-carries-only-what-has-something-beh) owns dock composition and foot clearance. The [Pal door rule](rules/components-sheets-chrome-and-navigation.md#the-pub-pal-is-a-door-in-the-top-bar-and-in-more-map-controls-never-a-tab) owns the Pal's location.
 [Historical before and after captures](https://github.com/Singularityszn/pubmax/tree/9ca837207f9bca5e8bba45dc967656d9d1bc7384/docs/proof/tab-bar-pressed-rail/).
 
-### Sheet material
+### Sheet material and liquid glass
 
-Sheets and drawers use one translucent neutral material over the map, with
-layered micro-shadows and a solid fallback for reduced transparency, increased
-contrast, or missing backdrop-filter support. `app/globals.css` and
-`app/theme.css` own the material roles; map and mobile sheet styles only consume
-them. This is a functional depth cue for movable overlays, not permission to
-add decorative glass elsewhere.
+Liquid glass is the chrome's signature material (captain, 5 Dec 2026).
+`app/glass.css` owns its tokens for light and night: `--glass-fill`,
+`--glass-fill-dense` for a surface that carries a figure, `--glass-edge`,
+`--glass-highlight`, `--glass-lowlight`, `--glass-drop`, `--glass-filter`
+(a 26px blur at saturate 2) and the composed `--glass-shadow`. The top bars,
+the dock rail, the map chips and edge controls and the map's bottom card read
+them.
+Sheets and drawers keep their denser sheet material from `app/globals.css` and
+`app/theme.css` and read `--glass-filter`. Under reduced transparency, more
+contrast or no backdrop-filter, the tokens themselves turn solid, so no
+consumer restates a fallback. Content cards, prices and the coral action stay
+solid.
 
 ### Icons
 
@@ -767,8 +775,8 @@ its text should not flip dark.
   chrome, glass, or hologram depth inside the character portrait only. It must
   use one Signal affinity plus semantic surface tokens and must never become a
   page, card, button, or navigation background.
-- Don't add decorative glassmorphism. Translucency is limited to movable
-  sheets/overlays and narrow functional floating chrome.
+- Don't spend glass on content. Liquid glass is the chrome's material
+  (see Sheet material); a card, a price or a coral action stays solid.
 - Don't add a second tilted/stamped signature element — restraint is the
   point.
 - Don't hardcode a hex value in a component that already has a token for that

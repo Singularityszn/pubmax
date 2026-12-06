@@ -62,7 +62,7 @@ basis and sample behind it, a `drinkLabel` over 80 characters, or a
 
 | lane | standing | produced by |
 | --- | --- | --- |
-| `site-harvest` | `listed` | the [UK price harvest lanes](../../../docs/UK_PRICE_HARVEST.md), and the region scrape packs listed in `REGION_HARVEST_FILES` in `scripts/build_uk_price_bundle.mjs` (`data/uk_prices/london_scrape.jsonl`) |
+| `site-harvest` | `listed` | the [UK price harvest lanes](../../../docs/UK_PRICE_HARVEST.md) |
 | `drink-price-update` | `listed` | the reviewed publish in `public/data/drink_price_updates` |
 | `listing-site` | `listed` | `npm run build:guinndex-prices` into `data/uk_prices/guinndex.json`, and `npm run build:pubwatch-prices` into `data/uk_prices/pubwatch.json` |
 | `estimate` | `estimate` | Existing baselines and the sampled UK model in `scripts/lib/ukEstimateModel.mjs` |
@@ -85,8 +85,9 @@ own the model's basis order, sample eligibility and display conditions.
 
 **The narrower governance table binds.** A row whose source host is refused on
 permission by `lib/harvest/sourcePolicy.ts` is dropped and counted, whatever
-`data/price_sources.json` says about it. `REFUSED_ESTATE_HOSTS` in
-`lib/harvest/sourceRegistry.ts` names the brand hosts that stay refused.
+`data/price_sources.json` says about it. Nicholson's rows were withdrawn from
+the site ledger and every tracked update snapshot on 2026-09-22; the build
+predicate also refuses them if they are introduced again.
 
 **A page that names another branch is not this pub's price.** A site-harvest
 row whose source URL names a branch the pub never states about itself

@@ -192,6 +192,17 @@
   color: var(--color-on-accent);
 }
 
+.accountOnboardingExplore {
+  display: inline-flex;
+  align-items: center;
+  justify-self: center;
+  min-height: 44px;
+  color: var(--ink);
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
 .accountOnboardingRetry {
   min-height: 46px;
   border: 1px solid var(--hairline-strong);

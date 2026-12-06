@@ -1,5 +1,6 @@
-// A signed-in drinker may follow these starter packs in one tap. A stranger
-// may read the public pack list without an account.
+// A signed-in drinker with a claimed handle may read and follow these starter
+// packs. They belong to Social, so a caller without that account gets the
+// Social refusal and no list.
 //
 // The pack list is the same closed row set the people directory reads, so this
 // discloses nothing the directory would not: handle, optional display name,
@@ -7,15 +8,14 @@
 // gender, full name, user id and every ownership or tombstone internal stay
 // behind the owner-authenticated reads.
 //
-// The pack list is public and the optional viewer makes the response
-// personalised and `no-store`. The gate ("offer packs to somebody following
+// The optional viewer makes the response personalised and `no-store`. The gate ("offer packs to somebody following
 // fewer than three accounts") has to be answered by the read that lists the
 // packs, because the fail-soft `/api/profiles/[handle]/following` returns an
 // empty list for BOTH "follows nobody" and "could not check", and a surface
 // that read the second as the first would push starter packs at a drinker with
 // a full lot. So `viewerFollowing` is TRI-STATE here: a number, or null meaning
-// nobody asked or the read could not answer. A stranger gets null and uses only
-// the public pack list; `viewerNeedsStarterPacks` renders nothing for null.
+// nobody asked or the read could not answer. `viewerNeedsStarterPacks` renders
+// nothing for null.
 
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
@@ -24,6 +24,7 @@ import { resolveMessageHandle } from "@/lib/messageAuth";
 import { handleWithdrawnFromCaller } from "@/lib/profileOwnership";
 import { isLimited } from "@/lib/pintDrops";
 import { assertServerEnv } from "@/lib/serverEnv";
+import { requireVerifiedSocialActor } from "@/lib/socialAccessServer";
 import {
   isSocialFriendsLaunchEnabled,
   SOCIAL_FRIENDS_LAUNCH_ENV,
@@ -66,6 +67,13 @@ export async function GET(request: Request): Promise<Response> {
     });
   }
 
+  const access = await requireVerifiedSocialActor(request);
+  if (!access.ok) {
+    return publicApiError(access.error, access.code, access.status, {
+      retryable: access.retryable === true,
+      headers: { "Cache-Control": "private, no-store" },
+    });
+  }
   if (requiresSupabaseStore() && !isSupabaseConfigured()) {
     return publicApiError(
       "Starter packs are unavailable right now.",
@@ -76,8 +84,7 @@ export async function GET(request: Request): Promise<Response> {
   }
 
   // Same actor seam as the follow route: a JWT-linked handle wins, and the
-  // query handle serves only the unlinked demo identity, which can already read
-  // its own follow list from `/api/profiles/[handle]/following` unauthenticated.
+  // query handle serves only the unlinked demo identity.
   const params = new URL(request.url).searchParams;
   const viewer = await resolveMessageHandle(request, params.get("viewer"));
 

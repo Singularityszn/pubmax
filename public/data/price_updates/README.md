@@ -17,11 +17,9 @@ What was deleted, rather than switched off:
 **Why, and it is supply rather than permission.** Measured on the 2026-09-03
 re-read recorded in `lib/harvest/sourceRegistry.ts`: Greene King and Wetherspoon
 both permit automated reading and publish no web pint price at all, and the one
-chain that does publish one (Nicholson's, Mitchells & Butlers) answered
-`robots.txt` with a Cloudflare 403 and was refused on permission. A real
-first-party parser therefore had nothing permissible to parse. The
-[source permission rule](../../../docs/rules/scripts-harvest-and-source-permission.md)
-owns the current estate decision. Reviving this
+chain that does publish one (Nicholson's, Mitchells & Butlers) answers
+`robots.txt` with a Cloudflare 403 and is refused on permission. A real
+first-party parser therefore has nothing permissible to parse. Reviving this
 lane is a captain SOURCE decision with a producer beside it, never a cadence
 or a budget change.
 

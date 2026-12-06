@@ -14,7 +14,7 @@ import {
   dropReceiptWait,
   type DropWithPhotos,
 } from "@/components/map/usePintDrops";
-import { BILL_READING_RECEIPT_LINE } from "@/lib/billCheck";
+import { BILL_READING_RECEIPT_LINE } from "@/lib/pintDropReceipt";
 import {
   RECEIPT_OPTIONAL_LINE,
   UNCHECKED_RECEIPT_LINE,

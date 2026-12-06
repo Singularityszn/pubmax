@@ -1,7 +1,6 @@
 import { openVenueSecondaryActions } from "./helpers/venueActions";
 import { test, expect, type Page } from "@playwright/test";
 import { expectMobileMapShellReady, mobileMapShellControl } from "./helpers/mobileMapShell";
-import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { openOverviewFold } from "./helpers/overviewFolds";
 import { holdLondonAfternoon } from "./helpers/themeClock";
 
@@ -132,9 +131,6 @@ test("/bar-tab/[id] renders the venue Bar Tab for a real venue id (issue #36)", 
 
 test("/discover renders the cheap-pint leaderboard section", async ({ page }) => {
   const errors = watchPageErrors(page);
-  // Discover needs a claimed account.
-  await installAuthDoubles(page);
-  await seedSignedIn(page, "A");
   const response = await page.goto("/discover");
   expect(response?.status()).toBe(200);
   // Stable, app-owned heading (id in app/discover/page.tsx).

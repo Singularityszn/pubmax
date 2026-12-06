@@ -54,9 +54,10 @@ export default function DataCreditsPage() {
         <h2 id="notice" className="legalH2">Data licence notice</h2>
         <p className="legalBody">
           The PUBMAXX code is ours. Each entry below names its publisher and
-          gives the licence information held in this registry. A fact on a
-          pub&rsquo;s sheet names its source. The hygiene rating, the listed
-          building and the Wikidata history also name the day we read them.
+          gives the licence information held in this registry. A price shows
+          as a figure only. Other facts on a pub&rsquo;s sheet name their
+          source. The hygiene rating, the listed building and the Wikidata
+          history also name the day we read them.
           Where a source says nothing about a pub, the sheet says nothing
           either. We never read a missing value as a &ldquo;no&rdquo;.
         </p>
@@ -98,9 +99,7 @@ export default function DataCreditsPage() {
                         Source
                       </a>
                     </>
-                  ) : (
-                    " Each price links the page it was read from."
-                  )}
+                  ) : null}
                 </p>
               </dd>
             </div>
@@ -111,8 +110,8 @@ export default function DataCreditsPage() {
       <section className="legalSection" aria-labelledby="yours">
         <h2 id="yours" className="legalH2">What drinkers add</h2>
         <p className="legalBody">
-          Prices, Pint Drops and visit reports come from Pubmaxxers, each dated
-          the day it was logged. How a price earns its label is on{" "}
+          Prices, Pint Drops and visit reports come from Pubmaxxers. How a pub
+          with no logged price gets a figure is on{" "}
           <Link prefetch={false} href="/how-we-estimate" className="legalLink">
             how we estimate
           </Link>

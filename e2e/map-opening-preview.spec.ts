@@ -222,6 +222,25 @@ test.describe("the document's opening prices", () => {
     expect(await page.locator("html").getAttribute("data-map-preview")).toBeNull();
   });
 
+  test("show the early prices on /map/london as on /map", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await installDeterministicMapBasemap(page);
+    await page.goto("/map/london");
+    await expect(page.locator(".mapEarlyButton").first()).toBeVisible();
+  });
+
+  test("show the early prices on a shared pub link, then give that pub its sheet", async ({ page, request }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await installDeterministicMapBasemap(page);
+    const html = await (await request.get("/map")).text();
+    const shared = /class="mapEarlyButton" data-venue-id="([^"]+)"/.exec(html)?.[1];
+    expect(shared, "the /map document carries early price buttons").toBeTruthy();
+    await page.goto(`/map?sel=${shared}`);
+    await expect(page.locator(".mapEarlyButton").first()).toBeVisible();
+    await expect(page.locator(`.venueInspector[data-venue-id="${shared}"]`).filter({ visible: true })).toBeVisible({ timeout: 25_000 });
+    await expect(page.locator(".mapEarly")).toBeHidden();
+  });
+
   test("never show for a link that names another view", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await installDeterministicMapBasemap(page);

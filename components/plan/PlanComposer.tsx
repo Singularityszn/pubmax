@@ -1,5 +1,6 @@
 "use client";
 
+import { PlanMapRecoveryLink } from "@/components/plan/PlanMapRecoveryLink";
 import { isProoflessReleasedRoute, recoverPlanDrafts, resolveRequestedPlanIntent } from "@/lib/planDraftArbitration";
 import { deferOnboardingSwitch, hasOnboardingAlternative, readOnboardingAlternative, recoverOnboardingSwitch, switchOnboardingPlan } from "@/lib/planOnboardingRecoveryStorage";
 
@@ -23,6 +24,7 @@ import { deviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { useLiveAccountGeneration } from "@/components/auth/useLiveAccountGeneration";
 import { useViewerHandle } from "@/components/auth/useViewerHandle";
 import { AcceptedContextPanel, acceptedPlanAreaLabel } from "@/components/plan/PlanAcceptedContext";
+import { planStopPrice } from "@/components/plan/planStopPrice";
 import PlanDescribeFirst, { type PlanEntryStarter } from "@/components/plan/PlanDescribeFirst";
 import { PLAN_EARLY_SUGGEST_ID, PLAN_EARLY_RECOVERY_PROBE, takePlanEarlyChoice } from "@/components/plan/planEarlyChoice";
 import { Button } from "@/components/ui/button";
@@ -3877,7 +3879,13 @@ function PlanComposerForm({
   const routeArea = routeNight?.nightArea ? getNightArea(routeNight.nightArea) : null;
   const areaName = routeArea ? planAreaName(routeArea.name, routeNight?.areaFocus) : null;
   const viewStops = priceStops.filter((stop) => stop.venueName.trim() && stop.venueId.trim());
-  const summaryLine = routeSummaryLine(viewStops, measured, startTime);
+  const allowPintPrices = !nightContext || planUsesPintPrices(nightContext);
+  const summaryStops = viewStops.map((stop) => {
+    const venue = venueById.get(stop.venueId);
+    const estimate = publicPriceAbsent.has(stop.venueId) ? stopZoneEstimate(stop, venue, displayZoneIndex) : null;
+    return { ...stop, displayPrice: planStopPrice(stop, venue, estimate, allowPintPrices) };
+  });
+  const summaryLine = routeSummaryLine(summaryStops, measured, startTime);
   const stripStops = viewStops.map(({ venueId, venueName }, position) => {
     const venue = venueById.get(venueId);
     const location = venue?.lat !== undefined && venue.lng !== undefined
@@ -3910,7 +3918,7 @@ function PlanComposerForm({
         measured={measured}
         venues={venues}
         zoneIndex={displayZoneIndex}
-        allowPintPrices={!nightContext || planUsesPintPrices(nightContext)}
+        allowPintPrices={allowPintPrices}
         canAdd={stops.length < MAX_PLAN_STOP_COUNT}
         refreshKey={routeRevealTick}
         removable={stops.length > 1}
@@ -3979,11 +3987,9 @@ function PlanComposerForm({
       stops={viewStops.map((stop) => ({ venueId: stop.venueId, venueName: stop.venueName }))}
     />
   ) : null;
-  const resultFinePrint = viewStops.some((stop) => typeof stop.estimatedPintPricePence === "number" && stop.estimatedPintPricePence > 0) ? (
-    <p className="planResult__provenance">
-      {routeHasKnownPintServings(viewStops) ? "One pint per person at each stop. " : ""}
-    </p>
-  ) : null;
+  const resultFinePrint = routeHasKnownPintServings(summaryStops)
+    ? <p className="planResult__provenance">One pint per person at each stop.</p>
+    : null;
 
   function openOwnCrawl() {
     setTitle("");
@@ -4025,7 +4031,7 @@ function PlanComposerForm({
             setVenueIndexStatus("reading");
             setVenueIndexRead((read) => read + 1);
           }}
-          prices={{ zoneIndex: displayZoneIndex, publicPriceAbsent, allowPintPrices: !nightContext || planUsesPintPrices(nightContext) }}
+          prices={{ zoneIndex: displayZoneIndex, publicPriceAbsent, allowPintPrices }}
         />
       </fieldset>
       <p className="planComposer__srOnly" role="status">{routeStatus}</p>
@@ -4064,7 +4070,7 @@ function PlanComposerForm({
         {canPersist ? null : <div id={PLAN_EARLY_SUGGEST_ID} className="planComposer__earlyChoice" popover="manual" />}
       </> : null}
       {tuneOpen ? null : draftSaveNotice}
-      {generationFailed ? <p>Your request stays here. <a data-plan-recovery="map" href="/map" target="_blank" rel="noopener noreferrer">Browse pubs on the map</a></p> : null}
+      {generationFailed ? <p>Your request stays here. <PlanMapRecoveryLink /></p> : null}
       {handoff && (
         <AcceptedContextPanel
           handoff={eventResolved ? { ...handoff, conflicts: handoff.conflicts.filter(

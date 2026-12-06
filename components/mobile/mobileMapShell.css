@@ -366,8 +366,8 @@ html:has(.appShell) {
   .mobileMapCredits a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 
   /* Near me leads on place, not on weight or the accent: coral belongs to the
-     one primary alone (design judgement 2026-08-01, finding 2.1). It wears the same quiet surface as the bar and the drink
-     chip: the raised panel, a hairline edge and the tight map shadow. */
+     one primary alone (design judgement 2026-08-01, finding 2.1). It wears the
+     chrome's liquid glass (app/glass.css). */
   .mobileMapLocateFab {
     position: relative;
     flex: 0 0 auto;
@@ -378,11 +378,13 @@ html:has(.appShell) {
     place-items: center;
     width: var(--map-corner-locate-size);
     height: var(--map-corner-locate-size);
-    border: 1px solid var(--hairline);
+    border: 1px solid var(--glass-edge);
     border-radius: 50%;
-    background: var(--color-surface-raised);
+    background: var(--glass-fill);
     color: var(--color-text);
-    box-shadow: var(--map-overlay-shadow-tight);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
     pointer-events: auto;
     cursor: pointer;
   }
@@ -541,8 +543,8 @@ html:has(.appShell) {
     /* Prefix first, standard last: the minifier keeps only the LAST of the
        pair, so the other order shipped this sheet with a dead `-webkit-` alias
        and no blur at all (see the same note on `.mapDrawer` in globals.css). */
-    -webkit-backdrop-filter: blur(20px) saturate(1.08);
-    backdrop-filter: blur(20px) saturate(1.08);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
     overflow: hidden;
     contain: layout paint;
     /* Override the legacy .mapDrawer bottom-sheet transform (globals.css @768:
@@ -737,7 +739,8 @@ html:has(.appShell) {
   .mobilePlannerIntentHeading p { color: var(--color-text-soft); font-size: var(--text-sm); }
   .mobilePlannerIntentInput { display: grid; gap: 6px; }
   .mobilePlannerIntentInput > label, .mobilePlannerIntentGrid label { display: grid; gap: 5px; color: var(--color-text-soft); font-size: var(--text-xs); font-weight: 800; }
-  .mobilePlannerIntentInput > div { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface-raised); }
+  .mobilePlannerIntentInput > div { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; border: 1px solid var(--color-border-input); border-radius: var(--radius); background: var(--color-surface-raised); }
+  .mobilePlannerIntentInput > div:focus-within { outline: 2px solid var(--color-focus); outline-offset: 2px; }
   .mobilePlannerIntentInput input { min-width: 0; min-height: 48px; padding: 0 12px; border: 0; background: transparent; color: var(--color-text); font: inherit; outline: none; }
   .mobilePlannerIntentInput small { color: var(--color-text-muted); }
   .mobilePlannerIntentGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -746,7 +749,7 @@ html:has(.appShell) {
   .mobilePlannerIntentGrid label:first-child { grid-column: 1 / -1; }
   .mobilePlannerIntentGrid input,
   .mobilePlannerIntentGrid select { width: 100%; box-sizing: border-box; }
-  .mobilePlannerIntentGrid input, .mobilePlannerIntentGrid select { min-width: 0; min-height: 44px; padding: 0 10px; border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface-raised); color: var(--color-text); font: inherit; }
+  .mobilePlannerIntentGrid input, .mobilePlannerIntentGrid select { min-width: 0; min-height: 44px; padding: 0 10px; border: 1px solid var(--color-border-input); border-radius: var(--radius); background: var(--color-surface-raised); color: var(--color-text); font: inherit; }
   .mobilePlannerIntentChips { display: flex; gap: 6px; overflow-x: auto; touch-action: pan-y; scrollbar-width: none; }
   .mobilePlannerIntentChips::-webkit-scrollbar { display: none; }
   .mobilePlannerIntentChips > button[aria-pressed="true"] { border-color: var(--state-selected-border); background: var(--state-selected-surface); color: var(--state-selected-ink); }

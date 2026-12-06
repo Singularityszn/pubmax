@@ -291,6 +291,9 @@ migration and deploying require separate captain instructions.
 | Crew join request and invitation | 0298 reads the account's targets. |
 | Any of these on a message-bound device | 0293 reads the message-bound devices. 0302 adds the Plan alert opt-out. |
 
+Apply 0298 before 0302. The 0282 read does not know the opt-out, so with 0302
+alone a member who joins and opts out while a decision is sent can still get it.
+
 
 ## Step Out weekly nudge
 

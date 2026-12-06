@@ -12,6 +12,7 @@ const viewer = vi.hoisted(() => ({
   identityResolved: false,
   identityUnavailable: false,
   handle: null as string | null,
+  userId: "account-a",
 }));
 const persist = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/authResumePersistence", () => ({ browserResumePersistence: { persist } }));
@@ -25,7 +26,7 @@ vi.mock("@/components/auth/useViewerSession", () => ({
 }));
 vi.mock("@/components/auth/AuthProvider", () => ({
   useAuth: () => ({
-    session: viewer.signedIn ? { user: { id: "account-a" } } : null,
+    session: viewer.signedIn ? { user: { id: viewer.userId } } : null,
     handle: viewer.handle,
     identityResolved: viewer.identityResolved,
     identityUnavailable: viewer.identityUnavailable,
@@ -55,6 +56,7 @@ beforeEach(() => {
     identityResolved: false,
     identityUnavailable: false,
     handle: null,
+    userId: "account-a",
   });
 });
 
@@ -112,6 +114,15 @@ describe("the account gate's first paint", () => {
     expect(firstPaint("ready")).toContain("Create your handle");
   });
 
+  it("keeps a suspended account out, though the browser holds its handle", () => {
+    Object.assign(viewer, { signedIn: true, identityResolved: true, handle: "alice" });
+    const html = firstPaint("suspended");
+
+    expect(html).toContain("This account is suspended.");
+    expect(html).not.toContain("Tonight listings");
+    expect(html).toContain('href="/map"');
+  });
+
   it.each(["ready", "signed_out", "needs_handle", "unavailable", undefined] as const)(
     "fails closed when identity is unavailable with server state %s",
     (server) => {
@@ -137,6 +148,25 @@ it("shows an error without reloading when session persistence fails", async () =
   });
   expect(host.textContent).toContain("We couldn't check your account.");
   expect(sessionStorage.getItem("pubmax:account-gate-reloaded-at")).toBeNull();
+  await act(async () => root.unmount());
+  host.remove();
+});
+
+it("rechecks a suspended answer after the person switches to another account", async () => {
+  Object.assign(viewer, { signedIn: true, identityResolved: true, handle: "alice" });
+  persist.mockClear().mockResolvedValue(false);
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  const gate = () => createElement(SocialAccountGate, { returnTo: "/social", server: "suspended" });
+  await act(async () => root.render(gate()));
+  expect(host.textContent).toContain("This account is suspended.");
+  expect(persist).not.toHaveBeenCalled();
+
+  Object.assign(viewer, { userId: "account-b", handle: "bob" });
+  await act(async () => root.render(gate()));
+  expect(host.textContent).not.toContain("This account is suspended.");
+  expect(persist).toHaveBeenCalledWith({ user: { id: "account-b" } }, expect.anything());
   await act(async () => root.unmount());
   host.remove();
 });

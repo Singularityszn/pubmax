@@ -21,9 +21,13 @@
   flex-direction: column;
   align-items: stretch;
   gap: 6px;
+  border: 1px solid var(--glass-edge);
   border-radius: var(--radius-lg);
-  border-color: var(--color-border);
-  background: var(--color-surface-raised);
+  /* Liquid glass (app/glass.css), which also owns the solid fallback. */
+  background: var(--glass-fill);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
 }
 
 .mapToolbarRow {
