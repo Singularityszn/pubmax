@@ -750,9 +750,7 @@ describe("site-harvest withdrawal reconciliation", () => {
         } else if (withdrawal.reason === "non-drink-menu-item") {
           expect(isNonDrinkMenuItem(ledgerRow.drinkLabel ?? ledgerRow.drinkName ?? "")).toBe(true);
         } else {
-          expect(["insufficient-pint-evidence", "truncated-menu-price", "category-contradicts-the-page", "superseded-menu-quote", "conditional-menu-price"]).toContain(
-            withdrawal.reason,
-          );
+          expect(["insufficient-pint-evidence", "truncated-menu-price", "category-contradicts-the-page", "superseded-menu-quote", "conditional-menu-price"]).toContain(withdrawal.reason);
           expect(isCategoryQuarantined({
             venueId: defined(ledgerRow.venueId),
             name: ledgerRow.name ?? null,
@@ -799,5 +797,4 @@ describe("site-harvest withdrawal reconciliation", () => {
       previous = withdrawal;
     }
   });
-
 });
