@@ -28,9 +28,12 @@ export async function openPlanSuggestions(page: Page): Promise<void> {
   const query = describeFirstQuery(page);
   await expect(more.or(query).first()).toBeVisible();
   if (await query.isVisible()) return;
-  // A native disclosure, so it opens before hydration too.
-  if (!(await entry.isVisible())) await more.click();
-  await entry.click();
+  // A native disclosure, so it opens before hydration too. An account switch
+  // mounts a new sheet with the door closed, so the open is tried again.
+  await expect(async () => {
+    if (!(await entry.isVisible())) await more.click();
+    await entry.click({ timeout: 2_000 });
+  }).toPass();
 }
 
 /**
