@@ -262,20 +262,10 @@ export default function SaveToListControl({
         const wanted = !savedIn.includes(listType);
         const durable = await toggleSaveDurable(handle, venueId, listType, undefined, venueKind, wanted);
         const local = handle ? [] : await readCanonicalSaved();
-        if (!finishMutation(mutation)) return;
+        const held = afterPress(Boolean(handle), savedIn, venueId, listType, wanted, durable, local);
+        if (!finishMutation(mutation, held === null)) return;
         // The second press removes the save, so the toast says which happened.
-        announce(
-          listType,
-          afterPress(
-            Boolean(handle),
-            savedIn,
-            venueId,
-            listType,
-            wanted,
-            durable,
-            local,
-          ),
-        );
+        announce(listType, held);
       } finally {
         finishMutation(mutation);
       }
@@ -325,7 +315,7 @@ export default function SaveToListControl({
             await toggleSaveDurable(handle, venueId, name, undefined, venueKind),
             handle ? [] : await readCanonicalSaved(),
           );
-      if (!finishMutation(mutation)) return;
+      if (!finishMutation(mutation, held === null)) return;
       setNewName("");
       announce(name, held);
     } finally {

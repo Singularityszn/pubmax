@@ -588,6 +588,73 @@ describe("SaveToListControl as the inspector moves between pubs", () => {
     );
   });
 
+  it("reads the server again after a removal it could not confirm, so a second press does not save it back", async () => {
+    window.localStorage.setItem("pubmax_handle", "mia");
+    let held = ["Date Night"];
+    authedFetch.mockImplementation(async (input: string, init?: { method?: string }) => {
+      if (input.includes("lists=1")) return new Response(JSON.stringify({ lists: [] }), { status: 200 });
+      if (init?.method === "POST") {
+        held = [];
+        return new Response(JSON.stringify({ status: "unavailable" }), { status: 503 });
+      }
+      return new Response(JSON.stringify({ saved: held.map(lambRow) }), { status: 200 });
+    });
+    await open();
+    await act(async () => {
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    });
+    expect(chip("Date Night").getAttribute("aria-pressed")).toBe("true");
+
+    await act(async () => {
+      chip("Date Night").click();
+    });
+    await act(async () => {
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    });
+
+    expect(container.querySelector(".saveToList > .saveToListToast")?.textContent).toBe(
+      "Could not confirm that just now.",
+    );
+    expect(chip("Date Night").getAttribute("aria-pressed")).toBe("false");
+    expect(chip("Date Night").disabled).toBe(false);
+  });
+
+  it("says it could not check, and holds the chips, when the read after an unconfirmed new-list save fails", async () => {
+    window.localStorage.setItem("pubmax_handle", "mia");
+    let serverUp = true;
+    authedFetch.mockImplementation(async (input: string, init?: { method?: string }) => {
+      if (input.includes("lists=1")) {
+        return serverUp
+          ? new Response(JSON.stringify({ lists: [] }), { status: 200 })
+          : new Response("no", { status: 503 });
+      }
+      if (init?.method === "POST") {
+        serverUp = false;
+        return new Response(JSON.stringify({ status: "unavailable" }), { status: 503 });
+      }
+      return new Response(JSON.stringify({ saved: [] }), { status: 200 });
+    });
+    authedActionFetch.mockResolvedValue(new Response("no", { status: 503 }));
+    await open();
+    await act(async () => {
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    });
+    const input = container.querySelector<HTMLInputElement>("input[aria-label='New list name']")!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "Quiz nights");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>("button.saveToListCreate")!.click();
+    });
+    await act(async () => {
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    });
+
+    expect(container.textContent).toContain("We couldn't check your lists.");
+    expect(chip("Date Night").disabled).toBe(true);
+  });
+
   it("ignores the answer of a save that was started for the previous pub", async () => {
     window.localStorage.setItem("pubmax_handle", "mia");
     let finish: (value: Response) => void = () => undefined;
