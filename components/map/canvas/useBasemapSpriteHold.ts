@@ -2,7 +2,7 @@ import { useEffect, useState, type RefObject } from "react";
 import type * as maplibregl from "maplibre-gl";
 
 /** The map calls a hold makes. */
-export type SpriteHoldMap = {
+type SpriteHoldMap = {
   getSprite(): readonly unknown[];
   setSprite(sprite: string): unknown;
   once(type: "style.load", listener: () => void): unknown;

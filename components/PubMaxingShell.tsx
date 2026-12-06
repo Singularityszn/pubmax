@@ -3,7 +3,6 @@
 import FairPintMapLoader, { warmFairPintMap } from "@/components/map/fairpint/FairPintMapLoader";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
-import CityPubsOnlyNoteMount from "@/components/map/CityPubsOnlyNote";
 import MapLoadingSkeleton from "@/components/map/MapLoadingSkeleton";
 import { MapPricesReadContext } from "@/components/map/mapPricesReadContext";
 import { shouldWarmMapIntent, warmCityMapFirstPaint, warmMapFirstPaint } from "@/lib/mapWarmup";
@@ -151,11 +150,6 @@ export default function PubMaxingShell({
           nationalBrowse={ukNationalBrowse}
           zonePintIndex={zonePintIndex}
         />
-        {/* A city with no listed prices says so (lib/cityPubsOnlyNote.ts). It
-            mounts here, outside the edit-locked PubMap, and portals into the
-            map stage so the banner staging rules reach it. A UK place arrival
-            or national browse already explains its own coverage. */}
-        {placeArrival || ukNationalBrowse ? null : <CityPubsOnlyNoteMount key={`coverage:${cityId}`} cityId={cityId} />}
       </MapPricesReadContext.Provider>
     </MapSkeletonCityContext.Provider>
   );

@@ -113,7 +113,7 @@
 
   .exploreMapNotice:empty { display: none; }
 
-  .exploreMapNotice :is(.ukPlaceArrival, .cityPubsOnlyNote) {
+  .exploreMapNotice .ukPlaceArrival {
     position: static;
     inset: auto;
     width: auto;
