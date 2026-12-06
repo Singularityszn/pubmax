@@ -41,11 +41,14 @@ export declare function addListingSiteRows(
     venueAliases?: Record<string, string>;
     baselineDays?: ReadonlyMap<string, string>;
     listing?: { sourceId: string; publisher: string };
+    pubIdentities?: ReadonlyMap<string, BranchIdentity>;
     leftDays?: ReadonlyMap<string, string>;
     pinnedKeys?: ReadonlySet<string>;
     now?: number;
     push: (row: UkPriceBundleRow) => void;
     report: {
+      droppedOtherBranch?: number;
+      droppedUnnamed?: number;
       droppedRefusedHost: number;
       droppedUnresolvedVenue: number;
       droppedOlderThanOnRecord: number;

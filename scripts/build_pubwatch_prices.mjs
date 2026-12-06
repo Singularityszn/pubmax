@@ -3,6 +3,7 @@
 //
 //   npm run build:pubwatch-prices -- --collect     read the site, then build
 //   npm run build:pubwatch-prices                  build from the cache only
+//   --pack south-scotland-wales                     another pack in PUBWATCH_PACKS (default london)
 //   --pack north-midlands                          another pack in PUBWATCH_PACKS (default london)
 //   npm run build:pubwatch-prices -- --recheck     reread the committed pack's rows
 //
@@ -18,9 +19,8 @@
 // agree with the OSM name at that reference (data/osm/uk), because a renamed
 // business keeps its OSM element. A name alone never picks a pub.
 //
-// FACTS ONLY. The cache in data-harvest/pubwatch (data-harvest/pubwatch-<pack>
-// for packs other than London), which is never committed,
-// keeps each page's priced-row facts and the read time. The pack's committed
+// FACTS ONLY. The caches named in the registry are never committed. They keep
+// each page's priced-row facts and the read time. The pack's committed
 // file holds the price, the stamped day, the drink, the
 // measure, the PubWatch page and the venue. A price without its own dated stamp
 // is skipped (lib/harvest/pubwatch.ts).
@@ -142,12 +142,21 @@ async function collect(log) {
 export function buildPubWatchPack(cached, origin, pack = "london", osmNames = new Map()) {
   const rows = [];
   let readAt = "";
+  let pagesRead = 0;
   let pricedPages = 0;
+  let droppedUnnamed = 0;
   for (const { ref, facts } of cached) {
     if (typeof facts?.path !== "string" || typeof facts.readAt !== "string" || !Array.isArray(facts.rows)) continue;
-    if (pubWatchVenueRef(facts.path, pack) !== ref) continue;
+    const pageRef = pubWatchVenueRef(facts.path, pack);
+    if (pageRef === null) continue;
+    pagesRead += 1;
+    if (pageRef !== ref) continue;
     const osmName = osmNames.get(ref);
-    if (osmName && !pubWatchPageNamesPub(facts.path, osmName)) continue;
+    if (typeof osmName !== "string" || !osmName.trim()) {
+      droppedUnnamed += 1;
+      continue;
+    }
+    if (!pubWatchPageNamesPub(facts.path, osmName)) continue;
     if (facts.readAt > readAt) readAt = facts.readAt;
     const observations = readPubWatchVenue(facts.rows, facts.readAt);
     if (observations.length > 0) pricedPages += 1;
@@ -159,7 +168,7 @@ export function buildPubWatchPack(cached, origin, pack = "london", osmNames = ne
     source: PUBWATCH_PUBLISHER,
     sourceId: PUBWATCH_SOURCE_ID,
     readAt,
-    counts: { pagesRead: cached.length, pricedPages, rows: rows.length },
+    counts: { pagesRead, pricedPages, droppedUnnamed, rows: rows.length },
     rows,
   };
 }
@@ -210,7 +219,7 @@ async function main() {
   const pack = buildPubWatchPack(cached, openDataSourceUrl(PUBWATCH_SOURCE_ID, "/").origin, PACK, osmNames);
   if (pack.rows.length === 0) throw new Error("The cache supports no dated price: the price pack was left unchanged");
   writeFileSync(OUT_FILE, `${JSON.stringify(pack, null, 2)}\n`);
-  log(`${pack.rows.length} row(s) from ${pack.counts.pricedPages} priced page(s) written to ${path.relative(ROOT, OUT_FILE)}`);
+  log(`${pack.rows.length} row(s) from ${pack.counts.pricedPages} priced page(s), ${pack.counts.droppedUnnamed} held without an OSM name, written to ${path.relative(ROOT, OUT_FILE)}`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

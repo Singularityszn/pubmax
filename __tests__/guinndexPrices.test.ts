@@ -376,8 +376,9 @@ describe("addListingSiteRows", () => {
       droppedRefusedHost: 0, droppedUnresolvedVenue: 0, droppedOlderThanOnRecord: 0, droppedReadDatedOnPriced: 0, droppedReadDatedUnsourced: 0,
     };
     addListingSiteRows([...before, { listing: guinndex, rows }, ...after], {
-      owners: new Map([["n9", "venue-curated-nine"]]),
-      servedRefs: new Set(["n1", "n9", "w186004389"]),
+      owners: new Map([["n9", "venue-curated-nine"], ["n2", "venue-13sug69"]]),
+      servedRefs: new Set(["n1", "n2", "n9", "w186004389"]),
+      pubIdentities: new Map([["node/2", { name: "The Crown Tavern" }]]),
       venueAliases: { "venue-old": "venue-new" },
       baselineDays,
       pinnedKeys,
@@ -448,7 +449,7 @@ describe("addListingSiteRows", () => {
     const pubwatchBeer = (observedAt: string, servingSize: string) => ({
       listing: pubwatch,
       rows: [{
-        venueId: "venue-13sug69", sourceUrl: "https://pubwatchuk.co.uk/london/venue/london--the-crown-tavern--n1",
+        venueId: "venue-uk-n2", sourceUrl: "https://pubwatchuk.co.uk/london/venue/london--the-crown-tavern--n2",
         category: "beer", drinkLabel: "Ale & Bitter", servingSize, priceGbp: 3.5, observedAt,
       }],
     });
@@ -494,8 +495,8 @@ describe("addListingSiteRows", () => {
 
     it("never replaces a price another listing dated, whichever pack is read first", () => {
       const pubwatchAle = {
-        venueId: "venue-13sug69",
-        sourceUrl: "https://pubwatchuk.co.uk/london/venue/london--the-crown-tavern--n1",
+        venueId: "venue-uk-n2",
+        sourceUrl: "https://pubwatchuk.co.uk/london/venue/london--the-crown-tavern--n2",
         category: "beer",
         drinkLabel: "Ale & Bitter",
         servingSize: "Pint",

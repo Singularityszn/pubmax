@@ -525,3 +525,75 @@ describe("startMapLoadTiming", () => {
     expect(dnt.capture).not.toHaveBeenCalled();
   });
 });
+
+describe("afterPinsVisible", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    performance.clearMarks();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  function queuedIdle() {
+    const idle: Array<() => void> = [];
+    vi.stubGlobal("requestIdleCallback", (callback: () => void) => idle.push(callback));
+    vi.stubGlobal("cancelIdleCallback", (handle: number) => { idle[handle - 1] = () => {}; });
+    return idle;
+  }
+
+  it("runs once, at the first idle moment after the pins show", async () => {
+    const idle = queuedIdle();
+    const { afterPinsVisible, markPubmaxTiming } = await import("@/lib/performanceMarks");
+    const run = vi.fn();
+    afterPinsVisible(run);
+
+    expect(idle).toHaveLength(0);
+    markPubmaxTiming("pubmax:pins-visible");
+    markPubmaxTiming("pubmax:pins-visible");
+    expect(run).not.toHaveBeenCalled();
+    idle.forEach((callback) => callback());
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it("still runs when the pins showed before it was asked", async () => {
+    const idle = queuedIdle();
+    const { afterPinsVisible, markPubmaxTiming } = await import("@/lib/performanceMarks");
+    markPubmaxTiming("pubmax:pins-visible");
+    const run = vi.fn();
+    afterPinsVisible(run);
+
+    idle.forEach((callback) => callback());
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it("never runs once cancelled, before or after the pins show", async () => {
+    const idle = queuedIdle();
+    const { afterPinsVisible, markPubmaxTiming } = await import("@/lib/performanceMarks");
+    const early = vi.fn();
+    const late = vi.fn();
+    afterPinsVisible(early)();
+    const cancelLate = afterPinsVisible(late);
+    markPubmaxTiming("pubmax:pins-visible");
+    cancelLate();
+
+    idle.forEach((callback) => callback());
+    expect(early).not.toHaveBeenCalled();
+    expect(late).not.toHaveBeenCalled();
+  });
+
+  it("leaves the pins two seconds where the browser has no idle callback", async () => {
+    vi.stubGlobal("requestIdleCallback", undefined);
+    const { afterPinsVisible, markPubmaxTiming } = await import("@/lib/performanceMarks");
+    const run = vi.fn();
+    afterPinsVisible(run);
+    markPubmaxTiming("pubmax:pins-visible");
+
+    await vi.advanceTimersByTimeAsync(1999);
+    expect(run).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+});

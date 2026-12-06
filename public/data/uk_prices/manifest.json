@@ -1,17 +1,17 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-06T16:50:50.000Z",
-  "sourceDateEpoch": 1796575850,
+  "generatedAt": "2026-12-06T17:23:33.000Z",
+  "sourceDateEpoch": 1796577813,
   "rowsPath": "/data/uk_prices/rows.json",
   "counts": {
-    "rows": 70996,
-    "venues": 39236,
+    "rows": 72416,
+    "venues": 39350,
     "byStanding": {
-      "listed": 32460,
+      "listed": 33880,
       "estimate": 38536
     },
     "byLane": {
-      "listing-site": 12008,
+      "listing-site": 13428,
       "estimate": 38536,
       "site-harvest": 19286,
       "drink-price-update": 1166
@@ -23,10 +23,11 @@
     "drink-price-update: 1169 row(s) considered",
     "listing-site: 5629 Guinndex row(s) considered",
     "listing-site: 2843 PubWatch UK row(s) considered",
+    "listing-site: 1461 PubWatch UK row(s) considered",
     "listing-site: 3804 PubWatch UK row(s) considered",
     "listing-site: 439 The Pub Exchange row(s) considered",
     "listing-site: 1028 Cheapest Pint row(s) considered",
     "estimate: 38541 UK pub(s) offered to the engine, 0 with no basis",
-    "dropped: 0 on a host refused on permission, 5 read off another branch's page, 3 demo fixture(s), 129 with no resolvable venue, 0 failing the row shape, 968 evidenced category contradiction(s), 664 listing(s) older than the price on record, 2 listing(s) from before an operator change, 858 read-dated listing(s) on a pub already priced, 7 read-dated listing(s) with a crowdsourced or unnamed price source"
+    "dropped: 0 on a host refused on permission, 12 read off another branch's page, 0 PubWatch row(s) held without an OSM name, 3 demo fixture(s), 129 with no resolvable venue, 0 failing the row shape, 968 evidenced category contradiction(s), 676 listing(s) older than the price on record, 2 listing(s) from before an operator change, 863 read-dated listing(s) on a pub already priced, 7 read-dated listing(s) with a crowdsourced or unnamed price source"
   ]
 }

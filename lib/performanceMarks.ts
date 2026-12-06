@@ -39,6 +39,26 @@ declare global {
   }
 }
 
+function readFirstPinsSeen(): boolean {
+  try {
+    return window.localStorage.getItem(FIRST_PINS_SEEN_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+let seenBeforeThisPage: boolean | undefined;
+
+/**
+ * Whether the reader saw pins on an earlier page, so the map's own files are
+ * likely cached. This page's first pins write the same key; the answer keeps
+ * what the key held before they did.
+ */
+export function firstPinsSeenBeforeThisPage(): boolean {
+  if (typeof window === "undefined") return false;
+  return seenBeforeThisPage ?? readFirstPinsSeen();
+}
+
 export function markPubmaxTiming(name: PubmaxPerformanceMark): void {
   if (typeof performance !== "undefined" && typeof performance.mark === "function") {
     try {
@@ -61,6 +81,7 @@ export function markPubmaxTiming(name: PubmaxPerformanceMark): void {
   if (name !== FIRST_PINS_EVENT) return;
   try {
     window.__pubmaxFirstPinsReady = true;
+    seenBeforeThisPage ??= readFirstPinsSeen();
     try {
       window.localStorage.setItem(FIRST_PINS_SEEN_KEY, "1");
     } catch {
@@ -78,13 +99,17 @@ export function markPubmaxTiming(name: PubmaxPerformanceMark): void {
  * Code that no first pin needs loads here, so it never shares the network with
  * the pins. Returns a cancel.
  */
+// Where the browser has no idle callback (Safari), the panels wait this long so
+// they do not share the frame that shows the pins.
+const IDLE_FALLBACK_MS = 2000;
+
 export function afterPinsVisible(run: () => void): () => void {
   if (typeof window === "undefined") return () => {};
   let idle: number | undefined;
   let timer: number | undefined;
   const schedule = () => {
     if (typeof window.requestIdleCallback === "function") idle = window.requestIdleCallback(run, { timeout: 2000 });
-    else timer = window.setTimeout(run, 0);
+    else timer = window.setTimeout(run, IDLE_FALLBACK_MS);
   };
   const shown = typeof performance !== "undefined" && performance.getEntriesByName?.(PINS_VISIBLE_EVENT).length > 0;
   if (shown) schedule();
