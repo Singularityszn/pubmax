@@ -71,6 +71,7 @@ The `listing-site` lane holds third-party listed prices. From Guinndex it uses t
 From PubWatch UK it uses each pint and wine price that carries its own dated stamp, on the London venue page that names the pub's OSM reference.
 From Cheapest Pint it uses each pint price that the pub page prints with its own age, dated at the oldest day that age can mean. Its pub is matched by point, name and postcode district.
 Its `observedAt` dates that record, not the collection run. A listing row is dropped when it predates a price of the same drink category from the venue's curated pint, a listed site-harvest row, or a listed drink-price-update row.
+It is also dropped when it was read on or before the day a `price_superseded` marker says the pub's operator left.
 The builder headers ([Guinndex](../../../scripts/build_guinndex_prices.mjs), [PubWatch UK](../../../scripts/build_pubwatch_prices.mjs), [Cheapest Pint](../../../scripts/build_cheapestpint_prices.mjs)) own the collection and cache-only commands.
 The `guinndex-uk`, `pubwatch-uk` and `cheapestpint-uk` registry rows in `lib/harvest/sourceRegistry.ts` own permission and cache limits.
 
