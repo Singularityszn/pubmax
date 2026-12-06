@@ -161,6 +161,14 @@ export function roundToPennies(priceGbp: number): number {
   return Math.round(priceGbp * 100) / 100;
 }
 
+/** A new price this far from the last one for the drink at the pub is checked with the drinker first. */
+export const FAR_PRICE_RATIO = 0.4;
+
+export function isFarFromLastPrice(priceGbp: number, lastPriceGbp: number | null | undefined): boolean {
+  if (typeof lastPriceGbp !== "number" || !Number.isFinite(lastPriceGbp) || lastPriceGbp <= 0) return false;
+  return Math.abs(priceGbp - lastPriceGbp) / lastPriceGbp > FAR_PRICE_RATIO;
+}
+
 /**
  * Trust boundary for a submitted price. Shared by the client (instant, friendly
  * feedback before any network hop) and the route (the authoritative check -
