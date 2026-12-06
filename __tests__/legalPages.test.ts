@@ -141,7 +141,6 @@ describe("legal content pages", () => {
     }
     expect(privacyText).toMatch(/private product account tied to your Supabase sign-in/);
     expect(termsText).toMatch(/private product account tied to your Supabase sign-in/);
-    expect(privacyText).toMatch(/does not currently\s+send data to Yoti/i);
   });
 
   it("discloses image processing and profile-picture controls", () => {
@@ -650,34 +649,18 @@ describe("legal content pages", () => {
 
   it("states exactly what private profile data is retained", () => {
     expect(privacyText).toMatch(/Google or Apple sign-in/);
-    // ONE RULE (captain, 5 Sep 2026): signup asks for the handle alone, so
-    // the notice may not tell a reader a date of birth is needed to finish it.
-    expect(privacyText).toMatch(/Date of birth is optional\./);
-    expect(privacyText).not.toMatch(/date of birth is needed to finish signup/i);
-    expect(privacyText).toMatch(/Full name, gender and sex are optional/);
-    expect(privacyText).not.toMatch(/must provide date of birth/i);
-    expect(privacyText).toMatch(/only identity shown with contributions/);
-    expect(privacyText).toMatch(
-      /date of birth[\s\S]*full name[\s\S]*sex[\s\S]*existing\s+account tools[\s\S]*We do not show these details on prices/i,
-    );
-    expect(privacyText).toMatch(
-      /date of birth[\s\S]*until you delete your profile/i,
-    );
-    expect(privacyText).toMatch(
-      /Full name, gender and sex[\s\S]*until you edit or clear them[\s\S]*delete your profile/i,
-    );
+    expect(privacyText).toMatch(/date of birth are optional private details/i);
+    expect(privacyText).toMatch(/add, change or clear your date of birth in your private account details/i);
+    expect(privacyText).toMatch(/date of birth stays private and never limits or changes/i);
     expect(privacyText).toMatch(
       /Deleting your profile[\s\S]*removes these\s+private identity fields/,
     );
     expect(privacyText).toMatch(
       /keeps your authentication account,\s+public\s+handle and\s+handle-keyed contribution history/,
     );
-    expect(termsText).toMatch(/Date of birth is optional\./);
-    expect(termsText).not.toMatch(/date of birth is needed to finish signup/i);
-    expect(termsText).toMatch(
-      /date of birth[\s\S]*full name[\s\S]*sex[\s\S]*existing\s+account tools[\s\S]*Only your handle is public/i,
-    );
-    expect(termsText).toMatch(/date of birth[\s\S]*until you delete your profile/i);
+    expect(termsText).toMatch(/date of birth are optional private details/i);
+    expect(termsText).toMatch(/add, change or clear your date of birth in your private account details/i);
+    expect(termsText).toMatch(/date of birth stays private and never limits or changes/i);
     expect(termsText).toMatch(
       /Deleting your profile[\s\S]*removes these\s+private identity fields/,
     );
@@ -710,15 +693,16 @@ describe("legal content pages", () => {
 
   it("separates public browsing from contributions and Social", () => {
     for (const text of [termsText, privacyText]) {
-      expect(text).toContain("The public map can be read without an age check.");
-      expect(text).toContain("Price submissions and posting to pub photo walls require a signed-in account and a claimed handle. They do not ask your age.");
-      expect(text).toContain("Public pub photos can be read without an age check or account.");
+      expect(text).toContain("The public map and public pub photos can be read without an account.");
+      expect(text).toContain("Price submissions and posting to pub photo walls require a signed-in account and a claimed handle.");
+      expect(text).toContain("Checking age is the venue’s job. Pubs check age at the bar and decide who they serve.");
     }
+    expect(termsText).toContain("PUBMAXX does not ask your age and does not check it.");
+    expect(privacyText).toContain("we never ask your age");
+    expect(privacyText).toContain("We do not check your age");
     expect(termsText).toMatch(/Social is live by default/i);
     expect(termsText).toMatch(/Full Social access needs a signed-in account and a claimed handle/i);
-    expect(termsText).toContain("Pubs decide who they serve");
     const document = new JSDOM(renderToStaticMarkup(createElement(TermsPage))).window.document;
-    expect(document.querySelector('section[aria-labelledby="age"] a[href="/privacy#age"]')).not.toBeNull();
     const link = document.querySelector('a[href="https://www.drinkaware.co.uk"]');
     expect(link?.textContent?.trim()).toBe("drinkaware.co.uk");
   });

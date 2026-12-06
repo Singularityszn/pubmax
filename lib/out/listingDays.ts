@@ -67,7 +67,7 @@ const EVENING_PROBE_MS = 4 * 60 * 60 * 1000;
  * called Tomorrow over Saturday's rows would be a day out for the four hours
  * that matter most on this page.
  */
-export function outListingDayLabel(serviceDate: string, now: number): string {
+function outListingDayLabel(serviceDate: string, now: number): string {
   const today = londonDayKey(tonightServiceWindow(now).startMs);
   if (serviceDate === today) return "Tonight";
   const tomorrow = londonDayKey(

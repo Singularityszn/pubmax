@@ -331,7 +331,6 @@ async function prepareClearanceLanding(page: Page, theme: "light" | "dark", with
     id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
     ownerId: ACCOUNTS.A.id,
     name: "Ripley",
-    adultAttestedAt: now,
     muted: false,
     hidden: false,
     proposalPreferences: {},

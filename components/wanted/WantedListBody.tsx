@@ -39,8 +39,8 @@ type WantedFulfilEventDetail = {
   userId?: string | null;
 };
 
-// "gated" is not a failure: a new account has not tapped "I'm 18 or over" yet,
-// so the read answers the gate as data and the panel shows its door.
+// "gated" is not a failure: a new account has not claimed a handle yet, so
+// the read answers the gate as data and the panel shows its door.
 type WantedFetchStatus = "loading" | "ready" | "sign_in" | "error" | "gated";
 
 type WantedAccountState = {

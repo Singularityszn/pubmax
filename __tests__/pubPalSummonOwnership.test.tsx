@@ -15,7 +15,6 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: route.push }),
   useSearchParams: () => new URLSearchParams(),
 }));
-const eligibility = vi.hoisted(() => ({ under18: false as boolean | undefined }));
 const voice = vi.hoisted(() => ({ startSession: vi.fn(), endSession: vi.fn() }));
 vi.mock("@elevenlabs/react", () => ({
   ConversationProvider: ({ children }: { children: import("react").ReactNode }) => children,
@@ -25,7 +24,7 @@ vi.mock("@elevenlabs/react", () => ({
   useConversationClientTool: () => {},
 }));
 vi.mock("@/lib/authedFetch", () => ({
-  authedActionFetch: vi.fn(async () => Response.json({ pal: null, under18: eligibility.under18 })),
+  authedActionFetch: vi.fn(async () => Response.json({ pal: null })),
 }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/components/pubpal/palVoiceSessionLoader", () => ({
@@ -68,8 +67,7 @@ beforeEach(() => {
   auth.user = { id: "account-a" };
   auth.loading = false;
   route.pathname = "/map";
-  eligibility.under18 = false;
-  vi.mocked(authedActionFetch).mockImplementation(async () => Response.json({ pal: null, under18: eligibility.under18 }));
+  vi.mocked(authedActionFetch).mockImplementation(async () => Response.json({ pal: null }));
   voice.startSession.mockReset();
   voice.endSession.mockReset();
   cues = [];
@@ -125,7 +123,7 @@ describe("mounted Pal shortcut ownership", () => {
     vi.mocked(authedActionFetch).mockImplementation(async (url) => Response.json(
       url === "/api/pub-pal/voice-token"
         ? { signedUrl: "wss://voice.example/session" }
-        : { pal: null, under18: false },
+        : { pal: null },
     ));
     voice.startSession.mockImplementation(() => {
       expect(cues.map(cue => cue.paused)).toEqual([true]);
@@ -296,22 +294,11 @@ describe("mounted Pal shortcut ownership", () => {
     expect(host.querySelector("a")).toBeNull();
   });
 
-  it("shows the map's talk button only once the server says the account is not under 18", async () => {
+  it("shows the map's talk button without asking the server about age", async () => {
     route.pathname = "/map";
     await render();
     expect(host.querySelector('button[aria-label="Talk to Robin, your Pub Pal"]')).not.toBeNull();
-
-    await act(async () => root.unmount());
-    root = createRoot(host);
-    eligibility.under18 = true;
-    await render();
-    expect(host.querySelector(".palSummon")).toBeNull();
-
-    await act(async () => root.unmount());
-    root = createRoot(host);
-    eligibility.under18 = undefined;
-    await render();
-    expect(host.querySelector(".palSummon")).toBeNull();
+    expect(vi.mocked(authedActionFetch)).not.toHaveBeenCalledWith("/api/pub-pal", expect.anything(), expect.anything());
   });
 
   // Last on purpose: a failed voice download lasts for the page, as it does in a

@@ -23,7 +23,6 @@ async function prepare(page: Page, signedIn: boolean, palName = "WWWWWWWWWW") {
     id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
     ownerId: ACCOUNTS.A.id,
     name: palName,
-    adultAttestedAt: now,
     muted: false,
     hidden: false,
     proposalPreferences: {},

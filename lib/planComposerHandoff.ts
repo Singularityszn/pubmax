@@ -6,7 +6,8 @@ import {
   type DraftArbitrationProvenance,
   type DraftArbitrationUrl,
 } from "@/lib/planDraftArbitration";
-import type { ParsedPlanIntakeDraft } from "@/lib/planIntake";
+import { PLAN_INTAKE_STORAGE_KEY, type ParsedPlanIntakeDraft } from "@/lib/planIntake";
+import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 import {
   PLAN_DRAFT_KEY,
   PLAN_DRAFT_V2_KEY,
@@ -23,6 +24,8 @@ import {
   type ParsedPlanRouteDraft,
 } from "@/lib/planRouteDraft";
 import {
+  parsePlanningIntent,
+  PLANNING_INTENT_STORAGE_KEY,
   settlePlanningIntent,
   type PlanningIntentArea,
   type PlanningIntentSource,
@@ -430,5 +433,73 @@ export function composerCreatePayload(input: {
     ...(input.groundingProof ? { groundingProof: input.groundingProof } : {}),
     ...(input.planAnchor ? { anchor: input.planAnchor } : {}),
     ...(input.context ? { context: input.context } : {}),
+  };
+}
+
+export const COMPOSER_OWNERSHIP_CHANGED = "The saved planning request changed. Reload the plan before continuing.";
+
+export function assertComposerOwnership(owned: boolean): void {
+  if (!owned) throw new Error(COMPOSER_OWNERSHIP_CHANGED);
+}
+
+export type ComposerRequestOwner = {
+  identity: ComposerHydration["acceptedAnchor"];
+  session: Record<string, string | null | undefined> | null;
+  local: Record<string, string | null | undefined> | null;
+};
+
+export function readComposerAcceptanceRecords(): Omit<ComposerRequestOwner, "identity"> {
+  function read(storage: Storage | null, keys: string[]): Record<string, string | null | undefined> | null {
+    if (!storage) return null;
+    return Object.fromEntries(keys.map((key) => {
+      try { return [key, storage.getItem(key)]; } catch { return [key, undefined]; }
+    }));
+  }
+  return {
+    session: read(safeSessionStorage(), [PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, PLANNING_INTENT_STORAGE_KEY]),
+    local: read(safeLocalStorage(), [PLAN_INTAKE_STORAGE_KEY, PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY]),
+  };
+}
+
+export function ownsAcceptance(owner: ComposerRequestOwner | null, pendingIntent?: string): boolean {
+  if (!owner) return true;
+  const current = readComposerAcceptanceRecords();
+  const rawIntent = current.session?.[PLANNING_INTENT_STORAGE_KEY];
+  const intent = rawIntent ? parsePlanningIntent(rawIntent) : null;
+  if (intent && owner.identity && rawIntent !== pendingIntent) {
+    const anchor = owner.identity;
+    if (anchor.venueId !== intent.acceptedVenueId || anchor.source !== intent.source
+      || anchor.cityId !== intent.cityId || anchor.startsAt !== intent.startsAt
+      || anchor.expiresAt !== intent.expiresAt
+      || JSON.stringify(anchor.acceptedArea) !== JSON.stringify(intent.acceptedArea)) return false;
+  }
+  return (["session", "local"] as const).every((scope) => {
+    const expected = owner[scope];
+    const stored = current[scope];
+    return expected === null || stored !== null
+      && Object.entries(expected).every(([key, value]) => stored[key] === value);
+  });
+}
+
+export function composerAcceptanceStorage(
+  storage: Storage | null,
+  owner: ComposerRequestOwner | null,
+  scope: "session" | "local",
+): Storage | null {
+  if (!storage || !owner) return storage;
+  function write(key: string, value: string | null) {
+    if (!ownsAcceptance(owner)) throw new Error(COMPOSER_OWNERSHIP_CHANGED);
+    if (value === null) storage!.removeItem(key);
+    else storage!.setItem(key, value);
+    const expected = owner![scope];
+    if (expected && Object.hasOwn(expected, key) && storage!.getItem(key) === value) expected[key] = value;
+  }
+  return {
+    getItem: (key) => storage.getItem(key),
+    setItem: (key, value) => write(key, value),
+    removeItem: (key) => write(key, null),
+    key: (index) => storage.key(index),
+    get length() { return storage.length; },
+    clear: () => { throw new Error("Clear individual planning records instead."); },
   };
 }

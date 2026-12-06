@@ -23,7 +23,6 @@ import gazetteer from "@/public/data/london_localities.json";
 import { defined } from "@/__tests__/helpers/defined";
 
 // Minimal Venue factory — only the fields the suggest models read matter.
-// Mirrors the house pattern in __tests__/areaButton.test.ts.
 function venue(overrides: Partial<Venue> & { id: string }): Venue {
   return {
     name: `Pub ${overrides.id}`,

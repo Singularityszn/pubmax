@@ -48,9 +48,9 @@ describe("Pub Pal memory ownership HTTP contract", () => {
     expect((await response.json()).pal.proposalPreferences).toEqual({ memories: false, routes: true, taste: true });
   });
 
-  // Pal creation asks no age question and records no attestation. A stored
-  // under-18 date of birth still closes chat and voice, so GET says under18.
-  it("creates a Pal with no age confirmation or attestation for an under-18 account", async () => {
+  // Pal creation and reads ask no age question. A date of birth an older save
+  // stored is never read, and GET carries no age field.
+  it("creates and reads a Pal for an account whose stored date of birth is under 18", async () => {
     const fourteen = new Date();
     fourteen.setUTCFullYear(fourteen.getUTCFullYear() - 14);
     vi.spyOn(memoryPrivateIdentityStore, "read").mockResolvedValue({
@@ -63,13 +63,12 @@ describe("Pub Pal memory ownership HTTP contract", () => {
 
     const created = await CREATE_PAL(auth("/api/pub-pal", body, "pal-teen"));
     expect(created.status).toBe(201);
-    expect((await created.json()).pal).toMatchObject({ ownerId: "pal-teen", name: "Teen", adultAttestedAt: null });
+    expect((await created.json()).pal).toMatchObject({ ownerId: "pal-teen", name: "Teen" });
 
     const read = await READ_PAL(auth("/api/pub-pal", undefined, "pal-teen"));
     expect(read.status).toBe(200);
     expect(await read.json()).toEqual({
-      pal: expect.objectContaining({ ownerId: "pal-teen", name: "Teen", adultAttestedAt: null }),
-      under18: true,
+      pal: expect.objectContaining({ ownerId: "pal-teen", name: "Teen" }),
     });
   });
 

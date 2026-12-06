@@ -44,8 +44,3 @@ export function subscribeCrawlBingoNotes(listener: () => void): () => void {
   window.addEventListener(CHANGE_EVENT, listener);
   return () => window.removeEventListener(CHANGE_EVENT, listener);
 }
-
-/** Test seam: forget every note. */
-export function resetCrawlBingoNotesForTest(): void {
-  notes = [];
-}

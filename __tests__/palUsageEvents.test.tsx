@@ -51,7 +51,7 @@ const PAL_EVENTS = ["pal_quest_asked", "pal_quest_stamped", "pal_passport_viewed
 
 const now = "2026-01-01T12:00:00.000Z";
 const ripley = {
-  id: "aaaaaaaa-aaaa-4aaa-8aaa-000000000001", ownerId: "owner-a", name: "Ripley", adultAttestedAt: now,
+  id: "aaaaaaaa-aaaa-4aaa-8aaa-000000000001", ownerId: "owner-a", name: "Ripley",
   appearance: { species: "robin", signalAffinity: "pint", material: "hologram", accessory: "none" },
   personality: { energy: 50, playfulness: 50, storytelling: 50, relationship: "guide" },
   voice: { id: "warm" }, muted: false, hidden: false, proposalPreferences: {}, masteryPoints: 0,

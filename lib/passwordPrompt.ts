@@ -26,7 +26,6 @@
 // (3) It is only offered when a password is the ACTUAL thing in the way. A
 //     password signs you in BY HANDLE, so an account with no claimed handle has
 //     nothing to sign in as yet, and an ask it could not act on reads as broken.
-//     Same shape as the adult self-assertion gate.
 //
 // Creating the password is NOT this module's job and never becomes it. The one
 // place a password is set is components/auth/SetAccountPassword.tsx, bound to

@@ -152,7 +152,7 @@ function recordTokens(text: string): Set<string> {
 }
 
 /** True when `inner` says nothing `outer` does not already say. */
-export function recordTextContainedIn(inner: string, outer: string): boolean {
+function recordTextContainedIn(inner: string, outer: string): boolean {
   const a = normaliseRecordText(inner);
   const b = normaliseRecordText(outer);
   if (!a || !b) return false;
