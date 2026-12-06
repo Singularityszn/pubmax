@@ -12,7 +12,7 @@ import "server-only";
 // window with what one run read, so a part read would remove the events on the
 // pages it did not reach. A throw keeps the stored rows instead.
 
-import { lumaHasPublicAddress, normaliseLumaEntries } from "@/lib/whatson/eventNormalise.mjs";
+import { normaliseLumaEntries } from "@/lib/whatson/eventNormalise.mjs";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 import {
   createPermittedFetch,
@@ -119,6 +119,12 @@ export type LumaRefresh = {
   privateIds: string[];
 };
 
+export class LumaRefreshError extends Error {
+  constructor(error: unknown, readonly privateIds: string[]) {
+    super(error instanceof Error ? error.message : String(error));
+  }
+}
+
 /**
  * Every public in-person UK event the Luma discover pages show, as rows.
  * Throws HarvestRefusal before any request when the source row is missing or
@@ -146,18 +152,21 @@ export async function refreshLumaEvents(
   const observedAt = new Date(now).toISOString();
   const rows = new Map<string, WhatsOnRow>();
   const privateIds = new Set<string>();
-  for (const place of places) {
-    for (const path of [`/${place.slug}`, `/${place.slug}/map`]) {
-      await pause(PAGE_PAUSE_MS);
-      const url = new URL(path, discoverUrl).href;
-      const entries = lumaPlaceEntries(await readPage(permittedFetch, url), path.slice(1));
-      for (const entry of entries as { event: { api_id: string; geo_address_visibility?: unknown } }[]) {
-        if (!lumaHasPublicAddress(entry.event)) privateIds.add(entry.event.api_id);
-      }
-      for (const row of normaliseLumaEntries(entries, { observedAt }).rows as WhatsOnRow[]) {
-        rows.set(row.sourceId ?? row.id, row);
+  try {
+    for (const place of places) {
+      for (const path of [`/${place.slug}`, `/${place.slug}/map`]) {
+        await pause(PAGE_PAUSE_MS);
+        const url = new URL(path, discoverUrl).href;
+        const entries = lumaPlaceEntries(await readPage(permittedFetch, url), path.slice(1));
+        for (const entry of entries as { event: { api_id: string } }[]) {
+          const row = normaliseLumaEntries([entry], { observedAt }).rows[0] as WhatsOnRow | undefined;
+          if (row) rows.set(row.sourceId ?? row.id, row);
+          else privateIds.add(entry.event.api_id);
+        }
       }
     }
+  } catch (error) {
+    throw new LumaRefreshError(error, [...privateIds]);
   }
   return { rows: [...rows.values()].filter((row) => !row.sourceId || !privateIds.has(row.sourceId)), places: places.map((place) => place.slug), privateIds: [...privateIds] };
 }

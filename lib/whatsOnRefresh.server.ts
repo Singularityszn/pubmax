@@ -19,7 +19,7 @@ import "server-only";
 import { londonWallParts, londonWallTimeToUtcMs } from "@/lib/londonWallTime";
 import { cityForPoint } from "@/lib/cityBounds.mjs";
 import type { CityId } from "@/lib/cities";
-import { createLumaRefreshProvider } from "@/lib/events/luma.server";
+import { createLumaRefreshProvider, LumaRefreshError } from "@/lib/events/luma.server";
 import { createSkiddleProvider } from "@/lib/events/skiddle";
 import { createTicketmasterUkRefreshProvider } from "@/lib/events/ticketmasterUk.server";
 import { outDayWindow, type OutLiveProvider } from "@/lib/out/loadOut";
@@ -306,6 +306,7 @@ async function refreshProvider(
       report: emptyReport(provider.name, true, err instanceof Error ? err.message : String(err)),
       rows: [],
       cityOf: new Map(),
+      privateIds: err instanceof LumaRefreshError ? err.privateIds : undefined,
     };
   }
 }
@@ -345,7 +346,7 @@ export async function refreshOfficialWhatsOnListings(
   if (!reports.some((report) => report.configured)) {
     return { ok: false, mode: "no-providers", written: 0, observedAt: null, providers: reports };
   }
-  if (!settled.some(refreshed)) return failed();
+  if (!settled.some((entry) => refreshed(entry) || (providerKey(entry.report.name) === "luma" && entry.privateIds?.length))) return failed();
 
   const providerMatch = await matchProviderRowsForStore(
     settled,
@@ -370,7 +371,7 @@ export async function refreshOfficialWhatsOnListings(
     if (refreshed(entry)) entry.rows.forEach(add);
   }
   const replacedKinds = new Set<WhatsOnKind>(grouped.keys());
-  const privateLumaIds = new Set(providerMatch.entries.filter(refreshed).filter((entry) => providerKey(entry.report.name) === "luma").flatMap((entry) => entry.privateIds ?? []));
+  const privateLumaIds = new Set(providerMatch.entries.filter((entry) => providerKey(entry.report.name) === "luma").flatMap((entry) => entry.privateIds ?? []));
   for (const row of previous.rows) {
     const source = providerKey(row.source.label);
     const start = row.startsAt ? Date.parse(row.startsAt) : NaN;
