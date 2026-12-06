@@ -547,10 +547,10 @@ Every merge to `main` after the release means a new release (8.3.3) and a new wa
 2. Hosted CI is green on that commit:
 
    ```sh
-   gh run list --repo Singularityszn/pubmax --workflow ci.yml --branch main --limit 1
-   gh run list --repo Singularityszn/pubmax --workflow ci.yml --branch main --limit 1
-   gh run list --repo Singularityszn/pubmax --workflow e2e.yml --branch main --limit 1
+   gh run list --repo Singularityszn/pubmax --workflow ci.yml --commit "$(git rev-parse origin/main)" --json event,conclusion,url
    ```
+
+   `CI check` must be green on that commit, and a main push already proved by the merge queue skips the heavy jobs, so the `merge_group` run for that commit holds the browser law pin proof.
 
 3. The local gate passes on that commit: `npm run ci` ([`SOFT_LAUNCH_CHECKLIST.md`](SOFT_LAUNCH_CHECKLIST.md) row 1.1.1).
 4. Write down the deployment that production serves now. It is the rollback target until the launch build passes its smoke walk: `curl -sS https://pubmaxxing.com/api/version`.
