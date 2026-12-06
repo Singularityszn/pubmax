@@ -97,6 +97,7 @@ import { answerEvidenceFor } from "@/lib/landingHero";
 import { formatSelectionHint } from "@/lib/mapSelectionHistory";
 import { namedLegacyPintPriceSource } from "@/lib/legacyPriceEvidence.mjs";
 import { listedPriceCohort } from "@/lib/pricedPubCount";
+import { listedPriceExpired } from "@/lib/priceTier";
 import {
   authoritativeBundleRows,
   BUNDLE_DEFAULT_CATEGORY,
@@ -451,8 +452,9 @@ function bundleFigures(rows: readonly UkPriceBundleRow[]): BundleFigure[] {
 export function bundleHuntPints(
   byVenue: ReadonlyMap<string, readonly UkPriceBundleRow[]>,
   placeOf: HuntPlaceResolver,
+  now: number = Date.now(),
 ): HuntPint[] {
-  return bundlePubPints(byVenue, placeOf, true);
+  return bundlePubPints(byVenue, placeOf, true, now);
 }
 
 /**
@@ -463,9 +465,10 @@ export function bundleHuntPints(
 export function citiesWithUnnamedPints(
   byVenue: ReadonlyMap<string, readonly UkPriceBundleRow[]>,
   placeOf: HuntPlaceResolver,
+  now: number = Date.now(),
 ): Set<CityId> {
   const cities = new Set<CityId>();
-  for (const pint of bundlePubPints(byVenue, placeOf, false)) {
+  for (const pint of bundlePubPints(byVenue, placeOf, false, now)) {
     if (pint.cityId) cities.add(pint.cityId);
   }
   return cities;
@@ -475,10 +478,13 @@ function bundlePubPints(
   byVenue: ReadonlyMap<string, readonly UkPriceBundleRow[]>,
   placeOf: HuntPlaceResolver,
   namedOnly: boolean,
+  now: number,
 ): HuntPint[] {
   const pints: HuntPint[] = [];
   for (const [venueId, all] of byVenue) {
-    const pintRows = authoritativeBundleRows(all).filter(isLivePintBundleRow);
+    const pintRows = authoritativeBundleRows(all).filter(
+      (row) => isLivePintBundleRow(row) && !(row.standing === "listed" && listedPriceExpired(row.observedAt, now)),
+    );
     if (pintRows.length === 0) continue;
     const place = placeOf(venueId, pintRows);
     if (!place) continue;
