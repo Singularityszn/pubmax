@@ -9,14 +9,11 @@
 // decides what the snapshot may contain at all, and this validates against it
 // and dies rather than write a file that module would refuse.
 //
-// FOUR refusals, because overwriting a published Index badly is worse than not
+// THREE refusals, because overwriting a published Index badly is worse than not
 // writing at all:
 //   • no durable store configured: it would read zero and publish an empty
 //     Index over a real one;
 //   • the store read threw: same outcome, from a different cause;
-//   • the confirmed-drop read came back at its own cap: the Index would be
-//     silently truncated, and a dropped pub is a pub the Index stops covering
-//     with nothing saying so;
 //   • the built snapshot fails its own validator.
 //
 // Publishing a snapshot with ZERO observations is NOT a refusal. A read that
@@ -79,7 +76,6 @@ async function main() {
   } catch (error) {
     die(`the confirmed Pint Drop read failed: ${error instanceof Error ? error.message : error}`);
   }
-
 
   const index = await getVenueIndex();
   const venues = new Map();

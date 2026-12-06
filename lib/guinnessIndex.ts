@@ -7,11 +7,11 @@ export type GuinnessIndexRow = {
   borough: string;
   priceGbp: number;
   publisher: PricedLandingPublisher;
-  observedAt: string;
+  observedAt: string | null;
 };
 
 function evidence(rows: readonly GuinnessIndexRow[]) {
-  const dates = rows.map((row) => row.observedAt.slice(0, 10)).sort();
+  const dates = rows.flatMap((row) => (row.observedAt ? [row.observedAt.slice(0, 10)] : [])).sort();
   return {
     sources: [...new Set(rows.map((row) => row.publisher.label))].sort(),
     oldest: dates[0] ?? null,

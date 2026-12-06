@@ -7,7 +7,7 @@
 // also share a link, `/map?sel=<id>&meet=<HH:MM>`, which opens the pub with the
 // time on its action card. Nothing here counts anyone or says who is coming.
 //
-// A summon may carry one dated price (lib/summonPrice.ts). The message reads
+// A summon may carry one price (lib/summonPrice.ts). The message reads
 // it from the server's own detail read and the share from the public detail,
 // so the price never comes from the request.
 

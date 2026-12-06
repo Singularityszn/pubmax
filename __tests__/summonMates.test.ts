@@ -58,12 +58,11 @@ describe("summon receipt", () => {
   });
 });
 
-// A dated price rides on a summon only when ONE row, the row behind the pub's
+// A price rides on a summon only when ONE row, the row behind the pub's
 // listed figure, carries every fact the line prints: drink, stated measure,
-// amount, the publisher's own page and a London read day no more than 30 days
-// old. Anything less and the invite goes without a price.
+// amount and the publisher's own page. A read date never removes it. Anything
+// less and the invite goes without a price.
 describe("summon price", () => {
-  const NOW = Date.parse("2026-11-17T12:00:00Z");
   const SOURCE = "https://www.pint-prices.com/pub/1%20Conduit%20Street/The%20Lamb";
 
   function row(overrides: Partial<VenuePrice> = {}): VenuePrice {
@@ -93,9 +92,9 @@ describe("summon price", () => {
     return { ...venue!, id: "pub-lamb" };
   }
 
-  it("takes drink, measure, amount, source and read day from the one row behind the listed figure", () => {
+  it("takes drink, measure, amount and source from the one row behind the listed figure", () => {
     const venue = pub(row({ app_price_id: "dear", pint_name: "Guinness", price_gbp: 6.8, price_text: "£6.80" }), row());
-    expect(selectSummonPrice(venue, NOW)).toEqual({
+    expect(selectSummonPrice(venue)).toEqual({
       venueId: "pub-lamb",
       rowId: "app_price_lamb_1",
       drink: "Amstel",
@@ -105,17 +104,15 @@ describe("summon price", () => {
       statement: null,
       sourceLabel: "Pint Prices",
       sourceUrl: SOURCE,
-      observedAt: "2026-11-09T13:07:13.000Z",
-      readDay: "2026-11-09",
     });
-    expect(summonText("The Lamb", "20:00", selectSummonPrice(venue, NOW))).toBe(
+    expect(summonText("The Lamb", "20:00", selectSummonPrice(venue))).toBe(
       `Come to The Lamb at 8pm? Amstel (pint): £5.50.`,
     );
   });
 
   it("shares the price and PUBMAXX link without publisher evidence", () => {
     const map = "https://pubmaxxing.com/map?sel=pub-lamb&meet=20%3A00";
-    const shared = summonShareText("The Lamb", "20:00", selectSummonPrice(pub(row()), NOW), map);
+    const shared = summonShareText("The Lamb", "20:00", selectSummonPrice(pub(row())), map);
     expect(shared).toBe(
       `Come to The Lamb at 8pm? It's on the PUBMAXX map: ${map} Amstel (pint): £5.50.`,
     );
@@ -130,7 +127,7 @@ describe("summon price", () => {
 
   it("quotes a conditional listing whole, conditions and all", () => {
     const statement = "£4.50 for members, Monday to Thursday before 7pm, £1 cup deposit";
-    const evidence = selectSummonPrice(pub(row({ price_gbp: 4.5, price_text: statement })), NOW);
+    const evidence = selectSummonPrice(pub(row({ price_gbp: 4.5, price_text: statement })));
     expect(evidence).toMatchObject({ amountGbp: 4.5, priceText: statement, statement });
     expect(summonText("The Lamb", "20:00", evidence)).toBe(
       `Come to The Lamb at 8pm? Amstel (pint): ${statement}.`,
@@ -140,21 +137,26 @@ describe("summon price", () => {
   it("keeps a 160-character listing and drops a longer one whole, never cutting it", () => {
     const fits = `£4.50 members only ${"x".repeat(141)}`;
     expect(fits).toHaveLength(160);
-    expect(selectSummonPrice(pub(row({ price_gbp: 4.5, price_text: fits })), NOW)?.statement).toBe(fits);
-    expect(selectSummonPrice(pub(row({ price_gbp: 4.5, price_text: `${fits}y` })), NOW)).toBeNull();
+    expect(selectSummonPrice(pub(row({ price_gbp: 4.5, price_text: fits })))?.statement).toBe(fits);
+    expect(selectSummonPrice(pub(row({ price_gbp: 4.5, price_text: `${fits}y` })))).toBeNull();
   });
 
   it("never borrows another row's evidence for the cheapest figure", () => {
     const dear = row({ app_price_id: "dear", pint_name: "Guinness", price_gbp: 6.8, price_text: "£6.80" });
-    expect(selectSummonPrice(pub(dear, row({ pub_url: "" })), NOW)).toBeNull();
-    expect(selectSummonPrice(pub(dear, row({ measure: undefined })), NOW)).toBeNull();
-    expect(selectSummonPrice(pub(dear, row({ scraped_at_values: "" })), NOW)).toBeNull();
+    expect(selectSummonPrice(pub(dear, row({ pub_url: "" })))).toBeNull();
+    expect(selectSummonPrice(pub(dear, row({ measure: undefined })))).toBeNull();
   });
 
-  it("reads the London day and keeps an old price", () => {
-    // 2026-10-17T23:30Z is 00:30 on 18 October in London.
-    expect(selectSummonPrice(pub(row({ scraped_at_values: "2026-10-17T23:30:00Z" })), NOW)?.readDay).toBe("2026-10-18");
-    expect(selectSummonPrice(pub(row({ scraped_at_values: "2024-10-17T22:30:00Z" })), NOW)?.readDay).toBe("2024-10-17");
+  it.each([
+    ["an old read", { scraped_at_values: "2024-10-17T22:30:00Z" }],
+    ["a future read", { scraped_at_values: "2026-11-18T09:00:00Z" }],
+    ["a future read beside a past one", { scraped_at_values: "2026-11-09T13:07:13Z|2026-11-18T09:00:00Z" }],
+    ["no read day", { scraped_at_values: "" }],
+    ["an unreadable read day", { scraped_at_values: "last spring" }],
+  ])("keeps the price for %s", (_label, overrides) => {
+    expect(summonText("The Lamb", "20:00", selectSummonPrice(pub(row(overrides as Partial<VenuePrice>))))).toBe(
+      "Come to The Lamb at 8pm? Amstel (pint): £5.50.",
+    );
   });
 
   it.each([
@@ -229,13 +231,10 @@ describe("summon price", () => {
     ["a listing that never states the amount", { price_text: "Two for £10 before 7pm" }],
     ["markup in the listing", { price_text: "£5.50 <b>members</b>" }],
     ["no publisher page", { pub_url: "" }],
-    ["a future read", { scraped_at_values: "2026-11-18T09:00:00Z" }],
-    ["a future read beside a past one", { scraped_at_values: "2026-11-09T13:07:13Z|2026-11-18T09:00:00Z" }],
-    ["no read day", { scraped_at_values: "" }],
     ["a figure out of the pint band", { price_gbp: 1.99, price_text: "£1.99" }],
     ["no figure", { price_gbp: null, price_text: "", estimated_average_price_text: "£5.28" }],
   ])("omits the price for %s", (_label, overrides) => {
-    expect(selectSummonPrice(pub(row(overrides as Partial<VenuePrice>)), NOW)).toBeNull();
+    expect(selectSummonPrice(pub(row(overrides as Partial<VenuePrice>)))).toBeNull();
   });
 
   it.each([
@@ -253,15 +252,15 @@ describe("summon price", () => {
     ["half", "Amstel halfpint"],
     ["double", "Double gin and tonic"],
   ] as const)("preserves a matching explicit %s serving for %s", (measure, pint_name) => {
-    expect(selectSummonPrice(pub(row({ measure, pint_name })), NOW)?.measure).toBe(measure);
+    expect(selectSummonPrice(pub(row({ measure, pint_name })))?.measure).toBe(measure);
   });
 
   it("preserves a listing that states the same serving as its measure", () => {
-    expect(selectSummonPrice(pub(row({ measure: "bottle", pint_name: "Peroni", price_text: "£5.50 per 330ml bottle" })), NOW))
+    expect(selectSummonPrice(pub(row({ measure: "bottle", pint_name: "Peroni", price_text: "£5.50 per 330ml bottle" }))))
       .toMatchObject({ measure: "bottle", statement: "£5.50 per 330ml bottle" });
-    expect(selectSummonPrice(pub(row({ measure: "double", pint_name: "Gordon's gin", price_text: "£5.50 double measure" })), NOW))
+    expect(selectSummonPrice(pub(row({ measure: "double", pint_name: "Gordon's gin", price_text: "£5.50 double measure" }))))
       .toMatchObject({ measure: "double" });
-    expect(selectSummonPrice(pub(row({ measure: "half", price_text: "£5.50 per half before 7pm" })), NOW))
+    expect(selectSummonPrice(pub(row({ measure: "half", price_text: "£5.50 per half before 7pm" }))))
       .toMatchObject({ measure: "half", statement: "£5.50 per half before 7pm" });
   });
 
@@ -273,13 +272,13 @@ describe("summon price", () => {
     ["double", "£5.50 per double before 7pm"],
     ["double", "£5.50 doubles before 7pm"],
   ] as const)("keeps the matching %s listing %s", (measure, price_text) => {
-    expect(selectSummonPrice(pub(row({ measure, price_text })), NOW))
+    expect(selectSummonPrice(pub(row({ measure, price_text }))))
       .toMatchObject({ measure, statement: price_text });
   });
 
   it.each(["Amstel", "Neck Oil", "Landlord"])("keeps %s as a drink name inside the listing", (pint_name) => {
     const price_text = `£5.50 for a ${pint_name} before 7pm`;
-    expect(selectSummonPrice(pub(row({ pint_name, price_text })), NOW))
+    expect(selectSummonPrice(pub(row({ pint_name, price_text }))))
       .toMatchObject({ measure: "pint", drink: pint_name, statement: price_text });
   });
 
@@ -287,7 +286,7 @@ describe("summon price", () => {
     "Half Moon IPA", "Other Half Green Diamond", "A Half Decent Stout", "Small Beer Lager",
     "Third Wheel Bitter", "Double IPA", "Double Chocolate Stout", "Single Malt Whisky",
   ])("omits an optional price when %s leaves serving wording ambiguous", (pint_name) => {
-    expect(selectSummonPrice(pub(row({ pint_name })), NOW)).toBeNull();
+    expect(selectSummonPrice(pub(row({ pint_name })))).toBeNull();
   });
 
   it("never quotes a superseded row, a non-pub or a drinker's logged figure", () => {
@@ -305,12 +304,12 @@ describe("summon price", () => {
       },
     });
     const live = pub(row());
-    expect(selectSummonPrice({ ...live, prices: [superseded, ...live.prices] }, NOW)?.rowId).toBe("app_price_lamb_1");
-    expect(selectSummonPrice({ ...live, kind: "bar" }, NOW)).toBeNull();
-    expect(selectSummonPrice({ ...live, cheapestPrice: 4.2, latestContributorPrice: 4.2 }, NOW)).toMatchObject({
+    expect(selectSummonPrice({ ...live, prices: [superseded, ...live.prices] })?.rowId).toBe("app_price_lamb_1");
+    expect(selectSummonPrice({ ...live, kind: "bar" })).toBeNull();
+    expect(selectSummonPrice({ ...live, cheapestPrice: 4.2, latestContributorPrice: 4.2 })).toMatchObject({
       rowId: "app_price_lamb_1",
       amountGbp: 5.5,
     });
-    expect(selectSummonPrice(null, NOW)).toBeNull();
+    expect(selectSummonPrice(null)).toBeNull();
   });
 });

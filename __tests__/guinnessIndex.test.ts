@@ -22,8 +22,6 @@ describe("Guinness index", () => {
     { pint_name: "Guinness half pint", measure: "half-pint" },
     { pint_name: "Guinness 330ml bottle" },
     { pub_url: "" },
-    { scraped_at_values: "" },
-    { scraped_at_values: "2999-01-01" },
   ])("retains the cheapest eligible pint when a cheaper row is ineligible: %j", async (invalid) => {
     const price = (priceGbp: number, overrides: Partial<VenuePrice> = {}) => ({
       app_price_id: String(priceGbp), pint_name: "Guinness", measure: "pint", price_gbp: priceGbp,
@@ -44,6 +42,19 @@ describe("Guinness index", () => {
     expect(index).toMatchObject({ count: 10, medianGbp: 6.25 });
     expect(index.dearest).toMatchObject({ venueId: "9", priceGbp: 9, publisher: { label: "example.com" }, observedAt: "2026-01-01T00:00:00.000Z" });
     expect(index.boroughs).toMatchObject([{ name: "Camden", count: 10, medianGbp: 6.25 }]);
+  });
+
+  it.each(["", "2026-02-30", "2999-01-01"])("counts a sourced pint whose read date is %j", async (scraped_at_values) => {
+    vi.mocked(loadPintPriceLandingVenues).mockResolvedValue([{
+      id: "undated", name: "Undated Pub", primaryBorough: "Camden",
+      prices: [{ app_price_id: "1", pint_name: "Guinness", measure: "pint", price_gbp: 5.5, pub_url: "https://example.com/menu", scraped_at_values } as VenuePrice],
+    } as Venue]);
+    expect(await loadGuinnessIndex()).toMatchObject({
+      count: 1,
+      cheapest: { venueId: "undated", priceGbp: 5.5, publisher: { label: "example.com" }, observedAt: null },
+      oldest: null,
+      newest: null,
+    });
   });
 
   it("counts each pub once and withholds thin borough medians", () => {

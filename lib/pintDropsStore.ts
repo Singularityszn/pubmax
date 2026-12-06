@@ -130,12 +130,6 @@ function publicConfirmedDrops(drops: readonly PintDrop[], now: number): PintDrop
   return publicPints.filter((drop) => confirmationPairPresent(drop, publicPints, index));
 }
 
-/**
- * The ceiling on ONE Pint Index build. It is deliberately far above today's
- * confirmed count and the producer FAILS LOUD when it is reached, because a
- * silently truncated Index drops the pubs it could not fit and says nothing.
- */
-
 /** Bounded public reads: the visible listing never returns more than this. */
 export const MAX_PUBLIC_DROPS = 500;
 
