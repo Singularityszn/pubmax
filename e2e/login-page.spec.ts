@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "./helpers/routeTeardown";
 
 import { installAuthDoubles } from "./helpers/authDoubles";
 import { storeThemeChoice } from "./helpers/themeClock";

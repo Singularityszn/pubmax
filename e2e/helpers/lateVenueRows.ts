@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { test as base, type Page } from "@playwright/test";
+import { type Page } from "@playwright/test";
+
+import { test as base } from "./routeTeardown";
 
 /**
  * Real answers for the two late Overview rows a pin's own pub does not have.
@@ -41,14 +43,8 @@ async function routeLateVenueRows(page: Page, venueId: string, venueName: string
   });
 }
 
-/**
- * Both handlers answer with route.fetch, which fails if the test ends while a
- * fetch is out. The fixture drops those in-flight answers when the test ends.
- */
 export const test = base.extend<{ lateVenueRows: (venueId: string, venueName: string) => Promise<void> }>({
   lateVenueRows: async ({ page }, provide) => {
     await provide((venueId, venueName) => routeLateVenueRows(page, venueId, venueName));
-    await page.unrouteAll({ behavior: "ignoreErrors" });
-    await page.context().unrouteAll({ behavior: "ignoreErrors" });
   },
 });

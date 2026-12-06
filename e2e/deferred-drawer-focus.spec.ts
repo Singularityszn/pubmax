@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/routeTeardown";
 
 test.use({ viewport: { width: 1440, height: 900 }, serviceWorkers: "block" });
 
