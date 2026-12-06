@@ -28,7 +28,7 @@ export type TicketmasterUkNetwork = {
   pause?: (ms: number) => Promise<void>;
 };
 
-type DiscoveryPage = { page?: { totalPages?: unknown }; _embedded?: { events?: unknown } };
+type DiscoveryPage = { page?: { totalPages?: unknown; totalElements?: unknown }; _embedded?: { events?: unknown } };
 
 function readKey(): string | undefined {
   const value = process.env[ENV_VAR];
@@ -57,14 +57,21 @@ function pageUrl(
   return url;
 }
 
-function totalPages(payload: DiscoveryPage): number {
-  const total = payload?.page?.totalPages;
-  if (typeof total !== "number" || !Number.isInteger(total) || total < 0) throw new Error("Ticketmaster page count missing");
+function readPage(payload: DiscoveryPage, page: number, expectedTotal?: number): { totalPages: number; totalElements: number } {
+  const totalPages = payload?.page?.totalPages;
+  const totalElements = payload?.page?.totalElements;
+  if (typeof totalPages !== "number" || !Number.isInteger(totalPages) || totalPages < 0 ||
+      typeof totalElements !== "number" || !Number.isSafeInteger(totalElements) || totalElements < 0 ||
+      totalPages !== Math.ceil(totalElements / TICKETMASTER_UK_PAGE_SIZE) ||
+      (expectedTotal !== undefined && totalElements !== expectedTotal)) {
+    throw new Error("Ticketmaster page metadata incomplete");
+  }
   const events = payload._embedded?.events;
-  if (total === 0 ? events !== undefined && (!Array.isArray(events) || events.length !== 0) : !Array.isArray(events) || events.length === 0) {
+  const expectedCount = Math.min(TICKETMASTER_UK_PAGE_SIZE, Math.max(0, totalElements - page * TICKETMASTER_UK_PAGE_SIZE));
+  if (events === undefined ? expectedCount !== 0 : !Array.isArray(events) || events.length !== expectedCount) {
     throw new Error("Ticketmaster event list incomplete");
   }
-  return Math.max(total, 1);
+  return { totalPages, totalElements };
 }
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -86,6 +93,7 @@ export async function fetchTicketmasterUkRows(
   let first = true;
 
   async function readWindow(window: { startMs: number; endMs: number }): Promise<void> {
+    let expectedTotal: number | undefined;
     for (let page = 0; page < TICKETMASTER_UK_MAX_PAGES_PER_CITY; page += 1) {
       if (!first) await pause(REQUEST_GAP_MS);
       first = false;
@@ -98,7 +106,9 @@ export async function fetchTicketmasterUkRows(
         throw new Error(`Ticketmaster Discovery API returned ${res.status}`);
       }
       const payload = (await res.json()) as DiscoveryPage;
-      if (page === 0 && totalPages(payload) > TICKETMASTER_UK_MAX_PAGES_PER_CITY) {
+      const metadata = readPage(payload, page, expectedTotal);
+      expectedTotal = metadata.totalElements;
+      if (page === 0 && metadata.totalPages > TICKETMASTER_UK_MAX_PAGES_PER_CITY) {
         const start = Math.floor(window.startMs / 1000);
         const end = Math.floor(window.endMs / 1000);
         const middle = Math.floor((start + end) / 2);
@@ -111,7 +121,7 @@ export async function fetchTicketmasterUkRows(
       for (const row of rows as WhatsOnRow[]) {
         if (typeof row.lat === "number" && typeof row.lng === "number") byId.set(row.id, row);
       }
-      if (page + 1 >= totalPages(payload)) return;
+      if (page + 1 >= metadata.totalPages) return;
     }
     throw new Error("Ticketmaster window exceeds page limit");
   }

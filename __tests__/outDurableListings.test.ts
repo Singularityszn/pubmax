@@ -125,8 +125,9 @@ describe("Out durable listings", () => {
 
     expect(served.readStatus).toBe("ready");
     expect(durable.load).toHaveBeenCalledWith(
-      expect.objectContaining({ city: "bristol", kind: "event", bundled: [] }),
+      expect.objectContaining({ city: "bristol", bundled: [] }),
     );
+    expect(durable.load.mock.calls.at(-1)?.[0]).not.toHaveProperty("kind");
   });
 });
 
