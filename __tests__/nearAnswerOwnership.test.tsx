@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import NearMeNow from "@/components/nearme/NearMeNow";
 import NearDeskNow from "@/components/nearme/NearDeskNow";
+import { londonDayKey } from "@/lib/londonHour";
 import { readRememberedArea, writeRememberedArea } from "@/lib/nightPatches";
 import type { PricedPoint } from "@/lib/nearMeAnswer";
 import type { DeskVenueLoad } from "@/lib/nearDeskVenues";
@@ -13,13 +14,14 @@ import { slimVenueToPin } from "@/lib/slimPins";
 
 const boundary = vi.hoisted(() => ({
   pathname: "/near",
-  replace: vi.fn(), push: vi.fn(), slim: vi.fn(), desks: vi.fn(), track: vi.fn(),
+  replace: vi.fn(), push: vi.fn(), slim: vi.fn(), desks: vi.fn(), track: vi.fn(), pack: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({
   usePathname: () => boundary.pathname,
   useRouter: () => ({ replace: boundary.replace, push: boundary.push }),
 }));
 vi.mock("@/lib/venuesSlim", () => ({ loadSlimVenuesForCity: boundary.slim }));
+vi.mock("@/lib/readCheapestPintPack", () => ({ readCheapestPintPack: boundary.pack }));
 vi.mock("@/lib/nearDeskVenues", () => ({ loadDeskVenues: boundary.desks }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: boundary.track }));
 vi.mock("@/components/nearme/useNearPriceTrust", () => ({ useNearPriceTrust: () => undefined }));
@@ -61,6 +63,7 @@ beforeEach(() => {
   deskRead = deferred<DeskVenueLoad>();
   boundary.slim.mockReturnValue(slimRead.promise);
   boundary.desks.mockReturnValue(deskRead.promise);
+  boundary.pack.mockResolvedValue(null);
   locations = [];
   geolocate = vi.fn<Geolocation["getCurrentPosition"]>((...request) => {
     locations.push(request);
@@ -332,10 +335,17 @@ function completeLocation(outcome: "success" | "denied" | "unavailable") {
 it("keeps the embedded Map answer browse-only", async () => {
   window.history.replaceState(null, "", "/map");
   boundary.pathname = "/map";
+  boundary.pack.mockResolvedValue({
+    cityId: "london", cityName: "London", noPrices: false,
+    rows: [{ id: "recent-pub", name: "Recent Pub", area: "Westminster", priceGbp: 5, at: [51.5136, -0.1365], on: londonDayKey(Date.now()) }],
+  });
   await act(async () => root?.render(createElement(NearMeNow, {
-    venues: pints, initialLocation: { lat: 51.5136, lng: -0.1365 }, syncPatchToUrl: false,
+    venues: pints, initialLocation: { lat: 51.5136, lng: -0.1365 }, onSelectVenue: vi.fn(), syncPatchToUrl: false,
   })));
-  expect(host.textContent).toContain("Test Pub");
+  expect(boundary.pack).toHaveBeenCalledWith("london", "all");
+  const list = host.querySelector(".nmnList")?.textContent;
+  expect(list).toContain("Recent Pub");
+  expect(list).not.toContain("Test Pub");
   expect(geolocate).not.toHaveBeenCalled();
   expect(boundary.replace).not.toHaveBeenCalled();
   expect(readRememberedArea()).toBeNull();
