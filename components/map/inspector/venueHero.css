@@ -1,0 +1,178 @@
+/* The venue sheet's head: the photo with its buttons, then the name with the
+   price beside it (VenueInspectorHeader.tsx). */
+
+.venueHero {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 176px;
+  margin: 0 0 var(--space-4);
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-panel);
+}
+
+.venueHero > .venueBaselinePhoto {
+  width: 100%;
+  margin: 0;
+  box-shadow: none;
+}
+
+.venueHero > .venueBaselinePhoto:not(.venueImage--empty, .venueImage--sign) {
+  height: 100%;
+  border-radius: 0;
+}
+
+/* An illustrated sign hangs above the button row, never behind it. */
+.venueHero > .venueImage--header.venueImage--sign {
+  align-self: stretch;
+  height: auto;
+  padding: var(--space-3) 0 calc(var(--control-height) + var(--space-3) * 2);
+}
+
+.venueHero > .venueImage--sign .pubSign--compact .pubSign__art {
+  max-height: 120px;
+}
+
+/* The sign's honesty tag sits in the button row, at the left. */
+.venueHero .pubSign__tag {
+  position: absolute;
+  left: var(--space-4);
+  bottom: var(--space-3);
+  display: flex;
+  align-items: center;
+  min-height: var(--control-height);
+  max-width: calc(100% - 13rem);
+  text-align: start;
+}
+
+.venueHeroActions {
+  position: absolute;
+  right: var(--space-3);
+  bottom: var(--space-3);
+  display: flex;
+  gap: var(--space-2);
+}
+
+.venueHeroActions .uiButton {
+  box-shadow: var(--shadow-sm);
+}
+
+.venueHeroActions .uiButton[aria-pressed="true"] {
+  color: var(--color-text);
+}
+
+.venueHeroHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+}
+
+.venueHeroName {
+  min-width: 0;
+}
+
+.venueHeroName h3 {
+  margin: 0;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 720;
+  line-height: var(--leading-tight);
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.venueHeroMeta {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.venueHeroPrice {
+  flex: none;
+  display: grid;
+  justify-items: end;
+  text-align: end;
+}
+
+.venueHeroPrice:empty {
+  display: none;
+}
+
+/* The price beside the name is the sheet's display figure, set at the badge's
+   own display size (PriceBadge.module.css). */
+.venueHeroPrice .priceBadge {
+  min-block-size: 3.25rem;
+  padding-inline: var(--space-3);
+  font-size: var(--text-2xl);
+  letter-spacing: var(--tracking-tight);
+}
+
+/* An estimate keeps no badge, but it is the same display figure. */
+.venueHeroPrice [data-price-estimate] {
+  font-size: var(--text-2xl);
+  font-weight: 760;
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+}
+
+/* On a phone the photo runs edge to edge under the sheet's own head, which
+   floats over it with the grab bar and the way out. At peek the body is
+   hidden, so the head keeps its title there. */
+@media (max-width: 640px) {
+  .mobileSharedSheet .venueHero {
+    min-height: 224px;
+    margin: -8px -16px var(--space-4);
+    border-radius: 0;
+  }
+
+  /* Clear of the floating grab bar and close button. */
+  .mobileSharedSheet .venueHero > .venueImage--header.venueImage--sign {
+    padding-top: var(--space-8);
+  }
+
+  .mobileSharedSheet.right:not(.sheet-peek):has(.venueHero) > .mobileSharedSheetHeader {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 2;
+    background: transparent;
+    box-shadow: none;
+    animation: none;
+  }
+
+  /* Once the photo has scrolled away, the head takes its surface back. */
+  @supports (animation-timeline: scroll()) {
+    .mobileSharedSheet.right:not(.sheet-peek):has(.venueHero) > .mobileSharedSheetHeader {
+      animation: venueHeroHeadFill linear both;
+      animation-timeline: --sheet-body;
+      animation-range: 120px 176px;
+    }
+  }
+
+  @keyframes venueHeroHeadFill {
+    from {
+      background: transparent;
+      box-shadow: none;
+    }
+
+    to {
+      background: var(--color-surface-raised);
+      box-shadow: 0 1px 0 var(--hairline-strong);
+    }
+  }
+
+  /* The name under the photo is the sheet's one name heading. The dialog still
+     takes its name from this h2 through aria-labelledby. */
+  .mobileSharedSheet.right:not(.sheet-peek):has(.venueHero) > .mobileSharedSheetHeader h2 {
+    display: none;
+  }
+
+  .mobileSharedSheet.right:not(.sheet-peek):has(.venueHero) > .mobileSharedSheetHeader .surfaceNavHome {
+    background: var(--control-secondary-surface);
+    color: var(--color-text);
+    box-shadow: var(--shadow-sm);
+  }
+}

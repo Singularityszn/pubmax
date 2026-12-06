@@ -36,9 +36,9 @@ test("390px Map acceptance persists before Plan receives Stop 1", async ({ page 
   const portal = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
   const accept = portal
     .locator(".venueActionCard")
-    .getByRole("button", { name: `Add to crawl: ${VENUE_NAME}` });
+    .getByRole("button", { name: `Add to plan: ${VENUE_NAME}` });
   await expect(accept).toBeVisible({ timeout: 30_000 });
-  await expect(portal.getByRole("button", { name: `Add to crawl: ${VENUE_NAME}` })).toHaveCount(1);
+  await expect(portal.getByRole("button", { name: `Add to plan: ${VENUE_NAME}` })).toHaveCount(1);
 
   const [box, overflow] = await Promise.all([
     accept.boundingBox(),
@@ -95,7 +95,7 @@ test("1440px accepted arrival keeps receipt, focus, and Near provenance", async 
   await expect(page.getByText("Kept for tonight. Add it to your crawl when you are ready.")).toBeVisible({
     timeout: 30_000,
   });
-  const accept = page.getByRole("button", { name: `Add to crawl: ${VENUE_NAME}` });
+  const accept = page.getByRole("button", { name: `Add to plan: ${VENUE_NAME}` });
   await expect(accept).toBeVisible();
   await accept.focus();
   await expect(accept).toBeFocused();
@@ -129,7 +129,7 @@ test("storage denial stays on Venue and emits no acceptance events", async ({ pa
 
   await page.goto(`/map?sel=${VENUE_ID}`);
   const portal = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
-  await portal.getByRole("button", { name: `Add to crawl: ${VENUE_NAME}` }).click();
+  await portal.getByRole("button", { name: `Add to plan: ${VENUE_NAME}` }).click();
 
   await expect(page).toHaveURL(new RegExp(`/map\\?sel=${VENUE_ID}$`));
   await expect(portal.getByRole("alert")).toHaveText(

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { loadMapSelectableVenueIds } from "@/lib/mapEagerVenueIndex.server";
 import { loadLondonPintRanking } from "@/lib/londonPintRanking.server";
+import { loadTonightGoing } from "@/lib/tonightGoing.server";
 import { loadTodayOutAnswer, loadTodayWhatsOnAnswer } from "@/lib/todayListings.server";
 import { TONIGHT_CHEAP_PINTS_LIMIT } from "@/lib/tonightCheapPints";
 import { formatConditionDate } from "@/lib/tonightConditions";
@@ -64,11 +65,12 @@ export default async function TonightPage({ searchParams }: {
   const account = await readSocialAccountState();
   if (!sendsSocialPage(account)) return <SocialAccountGate surface="tonight" returnTo={returnTo} server={account} />;
   const now = new Date();
-  const [mapSelectableVenueIds, whatsOn, out, cheapPints] = await Promise.all([
+  const [mapSelectableVenueIds, whatsOn, out, cheapPints, going] = await Promise.all([
     loadMapSelectableVenueIds(),
     loadTodayWhatsOnAnswer(now.getTime(), { pubOnly: true, limit: 60 }),
     loadTodayOutAnswer(now.getTime()),
     loadLondonPintRanking(TONIGHT_CHEAP_PINTS_LIMIT),
+    loadTonightGoing(now.getTime()),
   ]);
   const sunset = daylightForPoint(LONDON_CENTRE.lat, LONDON_CENTRE.lng, now)?.sunsetAt ?? null;
 
@@ -86,6 +88,7 @@ export default async function TonightPage({ searchParams }: {
         mapSelectableVenueIds ? [...mapSelectableVenueIds] : null
       }
       cheapPints={cheapPints}
+      going={going}
     />
   );
   return <SocialAccountGate surface="tonight" returnTo={returnTo} server={account}>{page}</SocialAccountGate>;

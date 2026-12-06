@@ -436,6 +436,8 @@ export async function toggleSaveDurable(
     }
     const body = await res.json();
     if (body?.status === "unavailable" || !Array.isArray(body?.saved)) return null;
+    // The account now holds the change, so a reader of it can read again.
+    for (const listener of savedPubsListeners) listener();
     return parseDTOs(body);
   } catch {
     return null;

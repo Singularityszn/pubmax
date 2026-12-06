@@ -33,7 +33,7 @@ import { comparableVenuePint, type ComparablePintVenue } from "@/lib/comparableV
 
 import { haversineKm } from "@/lib/haversine";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
-import type { VenueKind } from "@/lib/venues";
+import type { Venue, VenueKind } from "@/lib/venues";
 import { walkMinutesFromKm } from "@/lib/walkMinutes";
 
 /** The walk the wheel spins inside, in whole minutes. */
@@ -221,4 +221,48 @@ export function spinPintRoulette(
     factLine: pintRouletteFactLine(fact, chosen.point.filterHints?.amenities?.beerGarden === true),
     poolSize: pool.length,
   };
+}
+
+/** A map pin as a point on the wheel. The map's pins carry the slim fields the wheel reads. */
+export function pintRoulettePointFromVenue(venue: Venue): PintRoulettePoint {
+  return {
+    id: venue.id,
+    name: venue.name,
+    lat: venue.latitude,
+    lng: venue.longitude,
+    borough: venue.locality || venue.primaryBorough || "",
+    cheapestPrice: venue.cheapestPrice,
+    priceSource: venue.priceSource,
+    priceObservedAt: venue.priceObservedAt,
+    cheapestPint: venue.cheapestPint,
+    measure: venue.measure,
+    anchorLabel: venue.anchorLabel,
+    legacyOsmBar: venue.legacyOsmBar,
+    kind: venue.kind,
+  };
+}
+
+/** Spins the map's wheel gives per visit: the first and two more. */
+const PINT_ROULETTE_SPINS = 3;
+
+/** The map's roulette sheet, one spin at a time. */
+export type PintRouletteSession =
+  | { phase: "ready"; spinsLeft: number }
+  | { phase: "empty"; spinsLeft: number }
+  | { phase: "spinning" | "landed"; pick: PintRoulettePick; spinsLeft: number; turn: number };
+
+export type PintRouletteEvent = { type: "spin"; pick: PintRoulettePick | null } | { type: "land" };
+
+export const PINT_ROULETTE_START: PintRouletteSession = { phase: "ready", spinsLeft: PINT_ROULETTE_SPINS };
+
+/**
+ * An empty wheel costs no spin. With no spins left, a spin keeps the last pick
+ * on the card, so the wheel cannot be spun until a pub the reader likes comes up.
+ */
+export function nextPintRouletteSession(session: PintRouletteSession, event: PintRouletteEvent): PintRouletteSession {
+  if (event.type === "land") return session.phase === "spinning" ? { ...session, phase: "landed" } : session;
+  if (session.phase === "spinning" || session.spinsLeft <= 0) return session;
+  if (!event.pick) return { phase: "empty", spinsLeft: session.spinsLeft };
+  const turn = session.phase === "landed" ? session.turn + 1 : 1;
+  return { phase: "spinning", pick: event.pick, spinsLeft: session.spinsLeft - 1, turn };
 }

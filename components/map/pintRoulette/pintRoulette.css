@@ -1,0 +1,139 @@
+@media (max-width: 640px) {
+  .exploreRestCard {
+    position: relative;
+  }
+
+  /* Beside Near me, in the row above the bottom card. */
+  .pintRouletteDice {
+    position: absolute;
+    right: calc(var(--map-corner-locate-size) + 10px);
+    bottom: calc(100% + 10px);
+    display: grid;
+    place-items: center;
+    width: var(--map-corner-locate-size);
+    height: var(--map-corner-locate-size);
+    border: 1px solid var(--glass-edge);
+    border-radius: 50%;
+    background: var(--glass-fill);
+    color: var(--color-text);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
+  }
+
+  .pintRouletteDice:active svg {
+    transform: rotate(90deg);
+    transition: transform var(--duration-base) var(--ease-out);
+  }
+
+  .pintRouletteDice:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
+
+.pintRoulette {
+  padding-bottom: var(--space-4);
+}
+
+.pintRouletteStage {
+  position: relative;
+  height: 72px;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-panel);
+  overflow: hidden;
+}
+
+.pintRouletteReel {
+  position: absolute;
+  inset: 14px 0;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(transparent, black 30%, black 70%, transparent);
+  mask-image: linear-gradient(transparent, black 30%, black 70%, transparent);
+}
+
+.pintRouletteReel p {
+  height: 44px;
+  margin: 0;
+  padding: 0 var(--space-3);
+  overflow: hidden;
+  font: 700 var(--text-lg) / 44px var(--font-display);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pintRouletteResult {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 0 var(--space-4);
+}
+
+.pintRouletteStage[data-landed] .pintRouletteResult {
+  animation: pintRouletteLand var(--duration-base) var(--ease-out);
+}
+
+@keyframes pintRouletteLand {
+  from { opacity: 0; }
+}
+
+.pintRouletteName {
+  min-width: 0;
+}
+
+.pintRouletteName strong,
+.pintRouletteName small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pintRouletteName strong {
+  font: 700 var(--text-lg) / var(--leading-tight) var(--font-display);
+}
+
+.pintRouletteName small {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.pintRouletteResult .priceBadge {
+  flex: none;
+}
+
+.pintRouletteActions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.pintRouletteActions > * {
+  flex: 1;
+}
+
+.pintRouletteNote,
+.pintRouletteEmpty {
+  margin: var(--space-3) 2px 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+}
+
+.pintRouletteEmpty {
+  margin-top: 0;
+  color: var(--color-text);
+  font-size: var(--text-base);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pintRouletteDice:active svg,
+  .pintRouletteStage[data-landed] .pintRouletteResult {
+    transition: none;
+    animation: none;
+  }
+}

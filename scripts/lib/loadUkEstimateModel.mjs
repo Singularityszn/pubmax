@@ -4,6 +4,7 @@ import { tsImport } from "tsx/esm/api";
 import { comparablePint } from "../../lib/comparablePint.mjs";
 import { cityVenueIdForPub } from "../../lib/cityVenueId.mjs";
 import { CITIES } from "../fetch_city_osm_pubs.mjs";
+import { isManagedChainPub } from "./chainPubClassifier.mjs";
 import { buildUkEstimateModel } from "./ukEstimateModel.mjs";
 import { mergeOsmTwins } from "./ukBaseOsmTwins.mjs";
 
@@ -32,7 +33,10 @@ async function indexEstimateVenues(read, london, uk) {
   }
   for (const row of london.rows ?? []) {
     const osm = osmForVenue.get(row.id);
-    venues.set(row.id, { id: row.id, osmId: osm?.osmId, lat: row.lat, lng: row.lng, locality: osm?.locality ?? row.borough, postcode: osm?.postcode });
+    venues.set(row.id, {
+      id: row.id, osmId: osm?.osmId, lat: row.lat, lng: row.lng, locality: osm?.locality ?? row.borough, postcode: osm?.postcode,
+      name: row.sourceName ?? row.name, website: osm?.website, operator: osm?.operator, brewery: osm?.brewery,
+    });
   }
   for (const city of Object.values(CITIES).filter((entry) => entry.enabled)) {
     const pack = await read(`data/cities/${city.id}/osm_pubs.json`);
@@ -40,7 +44,10 @@ async function indexEstimateVenues(read, london, uk) {
       if (pub.kind && pub.kind !== "pub") continue;
       const id = cityVenueIdForPub(city.id, pub);
       const ukPub = ukByOsmId.get(pub.osmId);
-      if (id) venues.set(id, { ...pub, locality: pub.locality ?? ukPub?.locality, postcode: pub.postcode ?? ukPub?.postcode, id });
+      if (id) venues.set(id, {
+        ...pub, locality: pub.locality ?? ukPub?.locality, postcode: pub.postcode ?? ukPub?.postcode,
+        website: pub.website ?? ukPub?.website, operator: pub.operator ?? ukPub?.operator, brewery: pub.brewery ?? ukPub?.brewery, id,
+      });
     }
   }
   return venues;
@@ -79,14 +86,17 @@ export async function loadUkEstimateModel(root, { bundleRows, computedAt }) {
     if (!listed || priceStandingFor({ listed }, now).standing !== "listed") continue;
     sampledIds.add(id);
     const venue = venues.get(id);
-    samples.push({ ...venue, id: sampleId(venue, id), priceGbp: listed.priceGbp, observedAt: listed.observedAt });
+    samples.push({
+      ...venue, id: sampleId(venue, id), priceGbp: listed.priceGbp, observedAt: listed.observedAt,
+      chain: isManagedChainPub(venue, listed.sourceUrl),
+    });
   }
   for (const row of london.rows ?? []) {
     if (sampledIds.has(row.id)) continue;
     const price = comparablePint(row);
     if (price !== null) {
       const venue = venues.get(row.id);
-      samples.push({ ...venue, id: sampleId(venue, row.id), priceGbp: price, observedAt: row.priceObservedAt });
+      samples.push({ ...venue, id: sampleId(venue, row.id), priceGbp: price, observedAt: row.priceObservedAt, chain: isManagedChainPub(venue) });
     }
   }
   const estimateFromPrices = buildUkEstimateModel(samples, now);

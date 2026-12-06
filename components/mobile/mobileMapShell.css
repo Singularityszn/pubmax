@@ -34,7 +34,7 @@ html:has(.appShell) {
        chrome edge from this one token. */
     --mobile-map-chip-row-h: 44px;
     --mobile-map-chrome-full-h: calc(
-      var(--mobile-map-chrome-h) + 6px + var(--mobile-map-chip-row-h)
+      var(--mobile-map-chrome-h) + 2 * (8px + var(--mobile-map-chip-row-h) + 6px)
     );
     /* The floating stack's own base (mobileNav.css owns it), so the map's
        bottom band and the members above it cannot drift apart. */
@@ -118,7 +118,7 @@ html:has(.appShell) {
      MapLibre's own reset could not do. Native zoom stays hidden on phone. */
   .appShell .mapStage .mapCameraControls {
     display: grid;
-    top: calc(var(--mobile-map-chrome-h) + 66px);
+    top: calc(var(--mobile-map-chrome-full-h) + 12px);
     right: 10px;
   }
 

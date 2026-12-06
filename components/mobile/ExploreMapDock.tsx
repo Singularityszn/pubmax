@@ -1,7 +1,10 @@
 "use client";
 
 import { useLayoutEffect, useRef, type ReactNode } from "react";
-import { ChevronDown, ChevronRight, LocateFixed, Search, X } from "lucide-react";
+import { ChevronDown, ChevronRight, LocateFixed, Route, X } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import type { PlanDoor } from "@/lib/planActivationPill";
 
 export type ExplorePin = {
   name: string;
@@ -29,24 +32,21 @@ export function ExploreFilter({
   );
 }
 
+/**
+ * The foot of the phone map: the selected pub's card, Near me, and the dock's
+ * one notice. Search and the chips live in the top bar (MapTopBar.tsx).
+ */
 export default function ExploreMapDock({
-  searchLabel,
   searchOpen,
-  onSearch,
-  onClear,
   locate,
   onLocate,
   pin,
   onDismissPin,
   notice,
   rest,
-  action,
-  children,
+  plan,
 }: {
-  searchLabel: string;
   searchOpen: boolean;
-  onSearch: () => void;
-  onClear?: () => void;
   locate: { label: string; disabled?: boolean; pressed?: boolean };
   onLocate: () => void;
   pin?: ExplorePin;
@@ -54,8 +54,8 @@ export default function ExploreMapDock({
   notice?: ReactNode;
   /** The resting bottom card, in the pin card's berth while no pin is chosen. */
   rest?: ReactNode;
-  action?: ReactNode;
-  children: ReactNode;
+  /** The coral "Plan a pub crawl" door, the foot's one primary action. */
+  plan?: PlanDoor;
 }) {
   const hasRest = Boolean(rest);
   const dock = useRef<HTMLElement>(null);
@@ -110,22 +110,12 @@ export default function ExploreMapDock({
       ) : null}
       <section ref={dock} className="exploreMapDock" aria-label="Explore controls" hidden={searchOpen}>
         <div className="exploreMapNotice">{notice}</div>
-        <div className="exploreMapSearch">
-          <button type="button" className="exploreMapSearchTrigger" aria-expanded={searchOpen} onClick={onSearch}>
-            <Search size={20} aria-hidden="true" />
-            <span>{searchLabel}</span>
-            <span className="sr-only">, search the map</span>
-          </button>
-          {onClear ? (
-            <button type="button" className="exploreMapClear" aria-label="Clear pub search" onClick={onClear}>
-              <X size={16} aria-hidden="true" />
-            </button>
-          ) : null}
-        </div>
-        <div className="exploreMapFilterRow">
-          <div className="exploreMapFilters" aria-label="Map filters">{children}</div>
-          {action}
-        </div>
+        {plan ? (
+          <Button type="button" size="large" className="explorePlanDoor" aria-label={plan.label} onClick={plan.open}>
+            <Route size={22} aria-hidden="true" />
+            {plan.text}
+          </Button>
+        ) : null}
       </section>
     </>
   );

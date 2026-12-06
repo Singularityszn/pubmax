@@ -207,12 +207,12 @@ describe("VenueMenuTab draws its venue's own price updates", () => {
       await act(async () => { host!.querySelector<HTMLButtonElement>(`[data-menu-door="${door}"]`)!.click(); });
       const back = host.querySelector<HTMLButtonElement>(".drinkMenuBack")!;
       expect(document.activeElement).toBe(back);
-      await act(async () => { tab("Photos").click(); });
-      await act(async () => { tab("Photos").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })); });
+      await act(async () => { tab("Prices").click(); });
+      await act(async () => { tab("Prices").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })); });
       expect(document.activeElement).toBe(tab("Menu"));
       for (const [key, labels] of [
-        ["ArrowRight", ["Prices", "Lore", "Overview", "Photos", "Menu"]],
-        ["ArrowLeft", ["Photos", "Overview", "Lore", "Prices", "Menu"]],
+        ["ArrowRight", ["Lore", "Overview", "Prices", "Menu"]],
+        ["ArrowLeft", ["Prices", "Overview", "Lore", "Menu"]],
       ] as const) {
         for (const label of labels) {
           await act(async () => { document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true })); });

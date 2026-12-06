@@ -4,6 +4,7 @@ import { cheapestOtherDrinkPrice, filtersForSearchView, storedFiltersFromView } 
 import type { CommunityPrice } from "@/lib/communityPrice";
 import type { DrinkCategory } from "@/lib/drinks";
 import { initialFilters } from "@/lib/venues";
+import { activeMapDrinkChip, filtersForMapDrinkChip, MAP_DRINK_CHIPS } from "@/lib/mapDrinkChips";
 
 function price(drinkCategory: DrinkCategory, priceGbp: number, submittedAt: number): CommunityPrice {
   return { venueId: "the-crown", drinkCategory, priceGbp, submittedAt, source: "community" };
@@ -68,5 +69,31 @@ describe("storedFiltersFromView", () => {
     const own = { ...stored, query: "soho" };
     const write = { ...own, requireBeerGarden: true };
     expect(storedFiltersFromView(own, write)).toBe(write);
+  });
+});
+
+describe("the phone map's drink chips", () => {
+  it("puts the map under each chip's own filter and reads it back", () => {
+    for (const { id } of MAP_DRINK_CHIPS) {
+      const next = filtersForMapDrinkChip(initialFilters, id);
+      expect(activeMapDrinkChip(next)).toBe(id);
+    }
+    expect(filtersForMapDrinkChip(initialFilters, "lager")).toMatchObject({ drinkCategory: "beer", drinkSubtype: "beer-lager", drinkBrand: "" });
+    expect(filtersForMapDrinkChip(initialFilters, "guinness")).toMatchObject({ drinkCategory: "beer", drinkSubtype: "", drinkBrand: "guinness" });
+    expect(filtersForMapDrinkChip(initialFilters, "wine")).toMatchObject({ drinkCategory: "wine", drinkSubtype: "", drinkBrand: "" });
+  });
+
+  it("swaps one chip for another and a second tap returns to the resting pint lane", () => {
+    const ale = filtersForMapDrinkChip(filtersForMapDrinkChip(initialFilters, "guinness"), "ale");
+    expect(ale).toMatchObject({ drinkSubtype: "beer-ale", drinkBrand: "" });
+    const resting = filtersForMapDrinkChip(ale, "ale");
+    expect(resting).toMatchObject({ drinkCategory: "", drinkSubtype: "", drinkBrand: "" });
+    expect(activeMapDrinkChip(resting)).toBeNull();
+  });
+
+  it("lights no chip for a drink the chips do not name", () => {
+    expect(activeMapDrinkChip(initialFilters)).toBeNull();
+    expect(activeMapDrinkChip({ ...initialFilters, drinkCategory: "gin" })).toBeNull();
+    expect(activeMapDrinkChip({ ...initialFilters, drinkCategory: "beer", drinkSubtype: "beer-lager", drinkBrand: "guinness" })).toBeNull();
   });
 });

@@ -179,6 +179,15 @@ describe("a block closes DMs both ways and names nobody", () => {
     expect(await fromBlocker.json()).toEqual(await fromBlocked.json());
   });
 
+  it("refuses a send into a direct thread with a deleted account, as a new thread to them is refused", async () => {
+    const deleted = "x0123456789abcdef0123";
+    const conversationId = await memoryMessagesStore.openConversation("ken", deleted);
+    asUser("ken");
+    const res = await postThread(conversationId!, { action: "send", handle: "ken", body: "Still there?" });
+    expect(res.status).toBe(404);
+    expect(await res.json()).toMatchObject({ code: "NOT_FOUND", error: "We couldn't find that person." });
+  });
+
   it("answers an outsider the same 404 as before, never the block refusal", async () => {
     const conversationId = await openPair("ken", "sam");
     await block("sam", "ken");

@@ -80,7 +80,7 @@ export default function AccountDeletePage() {
       </section>
 
       <section className="legalSection" aria-labelledby="leaves">
-        <h2 id="leaves" className="legalH2">What is deleted</h2>
+        <h2 id="leaves" className="legalH2">What leaves PUBMAXX</h2>
         <ul className="legalList">
           {ACCOUNT_DELETION_LEAVES.map((line) => (
             <li key={line}>{line}</li>

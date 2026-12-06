@@ -173,7 +173,7 @@ test.describe("Tonight trusted UI", () => {
 
     await page.getByRole("button", { name: "Keep Arnos Arms for tonight" }).click();
     await expect(page).toHaveURL(/\/map\?[^#]*accept=1[^#]*src=tonight/);
-    await page.getByRole("button", { name: "Add to crawl: Arnos Arms" }).click();
+    await page.getByRole("button", { name: "Add to plan: Arnos Arms" }).click();
     await expect(page).toHaveURL(/\/plan$/);
     await expect(page.locator(".planStop__name").first()).toHaveText("Arnos Arms");
     await expect(page.locator("#plan-time")).toHaveValue(londonStart);

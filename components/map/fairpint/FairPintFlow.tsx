@@ -20,7 +20,7 @@ const loadPlanner = retryablePlannerImport(() => import("./FairPintPlanner"));
 const selectionHaptic = () => {
   void import("@/lib/nativeHaptics").then(({ haptic }) => haptic("selection-kept")).catch(() => {});
 };
-const mapSearchControl = () => [...document.querySelectorAll<HTMLElement>('.exploreMapSearchTrigger, .mapToolbar input')]
+const mapSearchControl = () => [...document.querySelectorAll<HTMLElement>('.mapTopSearchTrigger, .mapToolbar input')]
   .find((element) => element.getClientRects().length > 0) ?? null;
 const resultReturnFocus = () => document.querySelector<HTMLElement>(".fairPintCard:not([data-fair-prelude]) input.fairPintRange") ?? mapSearchControl();
 

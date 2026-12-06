@@ -198,6 +198,11 @@ describe("handPickedAttempt: a pub the drinker added by hand", () => {
     expect(handPickedRouteNote("venue-event", stops, ["venue-event", "venue-held"])).toBe("The Event Arms now starts the route.");
   });
 
+  it("keeps Stop 1 and the drinker's order for a pub added from the pub list", () => {
+    expect(handPickedAttempt({ ...added, source: "map-search", firstAnchor: null }, 3))
+      .toEqual(fixed({ venueId: "venue-held", source: "map-search", acceptedArea: null, startsAt: null }, added.stopIds));
+  });
+
   it("plans as before for another requested number of stops, or once the pub is gone", () => {
     expect(handPickedAttempt(added, 4)).toBeNull();
     expect(handPickedAttempt({ ...added, stopIds: ["venue-held", "venue-b"] }, 2)).toBeNull();

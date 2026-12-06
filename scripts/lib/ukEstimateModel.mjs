@@ -1,3 +1,4 @@
+import { chainWeightedMedian } from "../../lib/chainPubWeight.mjs";
 import { pintObservationTime } from "../../lib/comparablePint.mjs";
 import { haversineKm } from "./geo.mjs";
 
@@ -22,10 +23,9 @@ function locality(value) {
   return typeof value === "string" ? value.trim().toLocaleLowerCase("en-GB") : "";
 }
 
+// A chain pub's menu counts less than an independent's price (lib/chainPubWeight.mjs).
 function median(samples) {
-  const values = samples.map((sample) => sample.priceGbp).sort((a, b) => a - b);
-  const middle = Math.floor(values.length / 2);
-  return Math.round((values.length % 2 ? values[middle] : (values[middle - 1] + values[middle]) / 2) * 100) / 100;
+  return Math.round(chainWeightedMedian(samples) * 100) / 100;
 }
 
 function gridKey(lat, lng) {
