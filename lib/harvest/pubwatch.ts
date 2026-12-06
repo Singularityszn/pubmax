@@ -8,11 +8,17 @@
 
 import { parseFragment, type DefaultTreeAdapterTypes as Html } from "parse5";
 
-import { CATEGORY_PRICE_BANDS } from "@/lib/harvest/ukPriceCrawl";
+import { CATEGORY_PRICE_BANDS, GLASS_ML } from "@/lib/harvest/ukPriceCrawl";
 import { normalizeSiteHarvestLedgerRow } from "@/lib/siteHarvestLedgerCore";
 
 export const PUBWATCH_SOURCE_ID = "pubwatch-uk";
 export const PUBWATCH_PUBLISHER = "PubWatch UK";
+
+/**
+ * The glass measures a PubWatch wine row may state. A smaller pour is a tasting
+ * or dessert measure and a bottle is not a glass, so neither is read.
+ */
+const WINE_GLASS_ML: ReadonlySet<string> = new Set([...GLASS_ML, "150ml"]);
 
 /** A London venue page path. The trailing OSM reference names the pub. */
 const LONDON_VENUE_PATH = /^\/london\/venue\/london--[a-z0-9-]+--([nwr]\d+)$/;
@@ -31,6 +37,8 @@ export type PubWatchPriceRow = {
 export type PubWatchObservation = {
   category: "beer" | "wine" | "other";
   drinkLabel: string;
+  /** The colour a wine table states. */
+  drinkSubtype?: (typeof WINE_COLOUR)[keyof typeof WINE_COLOUR];
   servingSize: string;
   priceGbp: number;
   observedAt: string;
@@ -103,14 +111,46 @@ function stampedDay(value: string | null, readAt: string): string | null {
   return day <= readAt.slice(0, 10) ? day : null;
 }
 
+/** The wine colour each PubWatch wine table states, as a closed drink subtype. */
+const WINE_COLOUR = { white_wine: "wine-white", red_wine: "wine-red" } as const;
+
+/** A name a page prints where it holds no drink name. */
+const PLACEHOLDER_NAME = /^(?:unknown|n\/a|tbc|-+)$/i;
+
+/** The separator between a wine's name and its measure. A name can contain it too. */
+const WINE_MEASURE_SEPARATOR = " · ";
+
+function isPublishable(observation: PubWatchObservation): boolean {
+  if (PLACEHOLDER_NAME.test(observation.drinkLabel.trim())) return false;
+  if (observation.category === "wine" && !WINE_GLASS_ML.has(observation.servingSize)) return false;
+  const band = CATEGORY_PRICE_BANDS[observation.category === "other" ? "beer" : observation.category];
+  return band !== undefined && observation.priceGbp >= band.minGbp && observation.priceGbp <= band.maxGbp;
+}
+
+/**
+ * The rows that may be published, each exact reading once, in their order: a
+ * named drink, a wine at a wine-glass measure, a figure inside its category's
+ * price band. A figure outside the band is a misprint.
+ */
+export function publishablePubWatchRows<T extends PubWatchObservation>(rows: readonly T[]): T[] {
+  const seen = new Set<string>();
+  return rows.filter((row) => {
+    if (!isPublishable(row)) return false;
+    const key = JSON.stringify(Object.entries(row).sort(([a], [b]) => a.localeCompare(b)));
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 /**
  * The drink observations one venue page supports.
  *
  * A PRICE NEEDS ITS OWN DATED STAMP. A row without a PubWatch stamp and a day
  * is skipped. A beer row is a pint because the page prints its beer table
- * under "Beer (Pint)". A wine row needs a printed measure, so a glass and a
- * bottle are never confused. A figure outside the category's price band is
- * skipped as a misprint.
+ * under "Beer (Pint)". A wine row needs a printed wine-glass measure, so a glass and a
+ * bottle are never confused. A wine keeps the colour its table states, and a
+ * placeholder name is replaced by the table's heading.
  */
 export function readPubWatchVenue(rows: readonly PubWatchPriceRow[], readAt: string): PubWatchObservation[] {
   const observations: PubWatchObservation[] = [];
@@ -119,18 +159,18 @@ export function readPubWatchVenue(rows: readonly PubWatchPriceRow[], readAt: str
     const price = /^£(\d{1,3}(?:\.\d{2})?)$/.exec(row.price);
     if (!observedAt || !price) continue;
     const priceGbp = Number(price[1]);
-    let observation: PubWatchObservation | null = null;
     if (row.item === "beer" && row.beer && row.heading) {
       const category = row.beer === "cider" ? "other" : normalizeSiteHarvestLedgerRow({ category: "beer", drinkLabel: row.heading }).category;
-      observation = { category: category === "other" ? "other" : "beer", drinkLabel: row.heading, servingSize: "Pint", priceGbp, observedAt };
+      observations.push({ category: category === "other" ? "other" : "beer", drinkLabel: row.heading, servingSize: "Pint", priceGbp, observedAt });
     } else if ((row.item === "white_wine" || row.item === "red_wine") && row.detail) {
-      const [label, measure] = row.detail.split(" · ").map((part) => part.trim());
-      if (label && measure && /^\d{2,4}ml$/i.test(measure)) {
-        observation = { category: "wine", drinkLabel: label, servingSize: measure.toLowerCase(), priceGbp, observedAt };
-      }
+      const at = row.detail.lastIndexOf(WINE_MEASURE_SEPARATOR);
+      if (at < 0) continue;
+      const name = row.detail.slice(0, at).trim();
+      const measure = row.detail.slice(at + WINE_MEASURE_SEPARATOR.length).trim().toLowerCase();
+      const drinkLabel = PLACEHOLDER_NAME.test(name) ? row.heading : name;
+      if (!drinkLabel || !measure) continue;
+      observations.push({ category: "wine", drinkLabel, drinkSubtype: WINE_COLOUR[row.item], servingSize: measure, priceGbp, observedAt });
     }
-    const band = observation ? CATEGORY_PRICE_BANDS[observation.category === "other" ? "beer" : observation.category] : undefined;
-    if (observation && band && priceGbp >= band.minGbp && priceGbp <= band.maxGbp) observations.push(observation);
   }
-  return observations;
+  return publishablePubWatchRows(observations);
 }

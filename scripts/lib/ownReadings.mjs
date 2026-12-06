@@ -15,6 +15,7 @@ export function ownReadingDays(heldRows, curatedDays) {
   const days = new Map(curatedDays);
   for (const row of heldRows) {
     if (row.standing !== "listed" || (row.lane !== "site-harvest" && row.lane !== "drink-price-update")) continue;
+    if (row.category === "beer" && !pricesAPin(row)) continue;
     const day = typeof row.observedAt === "string" ? row.observedAt.slice(0, 10) : "";
     const key = ownReadingKey(row.venueId, row.category);
     if (day && !(days.get(key) >= day)) days.set(key, day);

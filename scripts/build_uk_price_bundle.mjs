@@ -54,6 +54,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import {
   bundleDrinkFieldsFromPrintedName,
+  listingBundleDrinkFields,
 } from "@/lib/bundleDrinkFields";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { isDemoDrinkProvenance } from "@/lib/drinks";
@@ -139,13 +140,11 @@ const boroughCode = (name) =>
     .replace(/&/g, " and ")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
-
 function ukBaseVenueId(osmId) {
   if (typeof osmId !== "string") return null;
   const match = /^(node|way|relation)\/(\d+)$/.exec(osmId.trim());
   return match ? `venue-uk-${match[1][0]}${match[2]}` : null;
 }
-
 /** Every pub the shipped base shards serve, read once. */
 export function basePubs() {
   if (!existsSync(UK_BASE_MANIFEST)) return [];
@@ -511,12 +510,12 @@ function operatorLeftDays() {
   return days;
 }
 
-function curatedBaseline(now) {
-  const slim = existsSync(LONDON_SLIM) ? read(LONDON_SLIM) : null;
+function curatedBaseline(now, slimRows) {
+  const rows = slimRows ?? (existsSync(LONDON_SLIM) ? read(LONDON_SLIM).rows : []);
   const listingPublishers = new Set(LISTING_PACKS.map(({ listing }) => listing.publisher));
   const days = new Map();
   const pinned = new Set();
-  for (const row of Array.isArray(slim?.rows) ? slim.rows : []) {
+  for (const row of Array.isArray(rows) ? rows : []) {
     if (typeof row?.id === "string" && typeof row.priceObservedAt === "string" && !listingPublishers.has(row.priceSource)) {
       const key = ownReadingKey(row.id, "beer");
       days.set(key, row.priceObservedAt.slice(0, 10));
@@ -525,6 +524,8 @@ function curatedBaseline(now) {
   }
   return { days, pinned };
 }
+
+export const curatedBaselineDays = (rows) => curatedBaseline(Date.now(), rows).days;
 
 const UNSOURCED_READ_DATED = new Set(["crowdsourced", null]);
 
@@ -593,7 +594,7 @@ export function addListingSiteRows(
         basis: null,
         sampleSize: null,
         ...(typeof row.servingSize === "string" ? { servingSize: row.servingSize } : {}),
-        ...bundleDrinkFieldsFromPrintedName(row.drinkLabel ?? null, category),
+        ...listingBundleDrinkFields(row, category),
       };
       if (row.dateBasis === "read") {
         readDated.push({ bundleRow, priceSource: row.priceSource });

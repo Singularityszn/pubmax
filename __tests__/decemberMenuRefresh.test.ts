@@ -81,16 +81,19 @@ describe("December menu refresh for four London pubs", () => {
     expect(beers).toHaveLength(11);
     expect(beers.filter(isLivePintBundleRow)).toEqual([]);
     const pub = authoritativeBundleRows(bundleRows.filter((row) => row.venueId === "venue-1gyylm3"));
-    expect(pub.filter((row) => row.category === "beer" && isLivePintBundleRow(row))).toEqual([]);
-    expect(bundlePricesForCategory(pub, "beer").listed).toBeNull();
+    const pints = pub.filter((row) => row.category === "beer" && isLivePintBundleRow(row));
+    expect(pints.filter((row) => row.sourceUrl === sourceUrl)).toEqual([]);
+    expect(new Set(pints.map((row) => row.publisher))).toEqual(new Set(["PubWatch UK"]));
+    expect(bundlePricesForCategory(pub, "beer").listed).toMatchObject({ priceGbp: 6.5, publisher: "PubWatch UK" });
   });
 
   it("publishes no figure for the four refreshed pubs below what their December menus print", () => {
     const bundleRows = JSON.parse(readFileSync(join(ROOT, "public/data/uk_prices/rows.json"), "utf8")) as UkPriceBundleRow[];
     // The cheapest line each December menu prints per category, read from the captured menu text.
     const menus: Record<string, { pint: number | null; cheapest: Record<string, number> }> = {
+      // A PubWatch pint the December menu's unmeasured beers do not contradict.
       "venue-1gyylm3": {
-        pint: null,
+        pint: 6.5,
         cheapest: {
           "alcohol-free": 4, beer: 5.25, gin: 3.3, other: 5.7, rum: 3.3, shot: 3.75,
           "soft-drink": 1.9, vodka: 3.3, whisky: 3.5, wine: 5,
@@ -103,8 +106,9 @@ describe("December menu refresh for four London pubs", () => {
           "soft-drink": 3.5, vodka: 4, whisky: 4, wine: 6.5,
         },
       },
+      // A PubWatch pint beside a December menu that prices bottles and cans only.
       "venue-5nr401": {
-        pint: null,
+        pint: 5.8,
         cheapest: {
           "alcohol-free": 5.8, beer: 5, cocktail: 9.5, coffee: 1.5, other: 4, shot: 3.5,
           "soft-drink": 2.1, vodka: 3.5, wine: 4.5,
