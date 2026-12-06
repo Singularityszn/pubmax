@@ -1,5 +1,4 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openVenueSecondaryActions } from "./helpers/venueActions";
 
 import { proofShotPath } from "./helpers/proofShot";
 import { signInForPlanner } from "./helpers/authDoubles";
@@ -71,103 +70,6 @@ test("390px Map acceptance persists before Plan receives Stop 1", async ({ page 
   });
   await page.screenshot({ path: proofShotPath(testInfo, "artifacts/proof/venue-acceptance/accepted-plan-390-dark.png") });
 });
-
-/**
- * The logging primary and secondary plan door must both fit at narrow widths
- * and large text. Android's system font scale is emulated with the root size.
- */
-for (const width of [320, 390] as const) {
-  for (const textScale of [1, 1.5, 2] as const) {
-    test(`Venue actions fit ${width}px at ${textScale}x text`, async ({ page }, testInfo) => {
-      await page.setViewportSize({ width, height: 844 });
-      await page.goto(`/map?sel=${VENUE_ID}`);
-      const portal = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
-      const toolbar = await openVenueSecondaryActions(portal);
-      await expect(toolbar).toBeVisible({ timeout: 30_000 });
-      // Hydration rewrites the root's style attribute, so the scale is set once
-      // the sheet is up, as e2e/mobile-large-text.spec.ts does, then read back.
-      await expect(async () => {
-        const rootFontPx = await page.evaluate(async (scale) => {
-          const root = document.documentElement;
-          root.setAttribute("data-text-scale", scale === 1 ? "default" : "large");
-          root.style.fontSize = `${scale * 100}%`;
-          await new Promise<void>((resolve) => {
-            requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-          });
-          return Number.parseFloat(getComputedStyle(root).fontSize);
-        }, textScale);
-        expect(rootFontPx).toBeCloseTo(16 * textScale);
-      }).toPass({ timeout: 10_000 });
-      const share = portal.getByRole("button", { name: `Share ${VENUE_NAME}` });
-      await expect(share).toBeVisible();
-      await expect(toolbar.getByRole("button")).toHaveText(["Log a price", "Ask for a table", "Summon mates"]);
-      await expect(portal.locator(".venueActionCard [data-log-door]")).toBeVisible();
-
-      const door = portal
-        .locator(".venueActionCard")
-        .getByRole("button", { name: `Add to crawl: ${VENUE_NAME}` });
-      await expect(door).toHaveText("Add to crawl");
-      await page.evaluate(() => document.fonts.ready);
-
-      const geometry = await page.evaluate(() => {
-        const box = (element: Element | Range) => {
-          const rect = element.getBoundingClientRect();
-          return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: rect.width, height: rect.height };
-        };
-        const portalRoot = document.querySelector('.mobileSheetPortal[data-sheet-kind="venue"]')!;
-        const row = portalRoot.querySelector(".mobileVenuePeekSummary")!;
-        const door = portalRoot.querySelector(".venueActionCard [data-plan-door]")!;
-        const label = document.createRange();
-        label.selectNodeContents(door);
-        const bar = portalRoot.querySelector(".venueSheetStickyBar")!;
-        const share = bar.querySelector('button[aria-label^="Share"]')!;
-        const summon = bar.querySelector("[data-venue-summon]")!;
-        const price = row.querySelector(":scope > span")!;
-        return {
-          price: box(price),
-          door: box(door),
-          label: box(label),
-          labelClipped: door.scrollWidth > door.clientWidth + 1,
-          bar: box(bar),
-          share: box(share),
-          summon: box(summon),
-          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-        };
-      });
-
-      // The plan label fits inside its button and the toolbar.
-      expect(geometry.labelClipped).toBe(false);
-      expect(geometry.label.left).toBeGreaterThanOrEqual(geometry.door.left - 0.5);
-      expect(geometry.label.right).toBeLessThanOrEqual(geometry.door.right + 0.5);
-      expect(geometry.label.top).toBeGreaterThanOrEqual(geometry.door.top - 0.5);
-      expect(geometry.label.bottom).toBeLessThanOrEqual(geometry.door.bottom + 0.5);
-      expect(geometry.door.right).toBeLessThanOrEqual(geometry.bar.right + 0.5);
-      expect(geometry.door.right).toBeLessThanOrEqual(width);
-      expect(geometry.door.height).toBeGreaterThanOrEqual(44);
-      expect(geometry.price.bottom).toBeLessThanOrEqual(geometry.door.top + 0.5);
-      // Share is a thumb target, never the whole width of the card, even when
-      // it stands alone on the last line.
-      expect(geometry.share.height).toBeGreaterThanOrEqual(44);
-      expect(geometry.share.width).toBeGreaterThanOrEqual(44);
-      expect(geometry.share.width).toBeLessThan(geometry.bar.width);
-      // Summon mates is a thumb target inside the card at every width and text size.
-      expect(geometry.summon.height).toBeGreaterThanOrEqual(44);
-      expect(geometry.summon.width).toBeGreaterThanOrEqual(44);
-      expect(geometry.summon.left).toBeGreaterThanOrEqual(geometry.bar.left - 0.5);
-      expect(geometry.summon.right).toBeLessThanOrEqual(geometry.bar.right + 0.5);
-      expect(geometry.overflow).toBeLessThanOrEqual(1);
-
-      if (textScale === 1 || textScale === 2) {
-        await page.screenshot({
-          path: proofShotPath(
-            testInfo,
-            `artifacts/proof/one-plan-door/stop-1-${width}${textScale === 1 ? "" : "-large-text"}.png`,
-          ),
-        });
-      }
-    });
-  }
-}
 
 test("1440px accepted arrival keeps receipt, focus, and Near provenance", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });

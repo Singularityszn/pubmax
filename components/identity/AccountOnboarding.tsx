@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
   useCallback,
@@ -170,6 +171,7 @@ export function AccountOnboardingForm({
             >
               {busy ? "One moment…" : availability === "checking" ? "Checking…" : "Claim handle"}
             </button>
+            <Link prefetch={false} href="/map" className="accountOnboardingExplore">Explore</Link>
             {accountActions}
           </div>
         </form>
@@ -333,10 +335,7 @@ function AccountOnboardingForUser({
           });
           // An account that already owns a handle is owed NOTHING on arrival.
           // It used to be met by a blocking owned-identity dialog whenever the
-          // read came back incomplete, which any handle claimed through POST
-          // /api/identity/handle/claim always does: that route stores no date
-          // of birth, so `complete` is false for the life of the account.
-          // Mounted at the app root, the dialog then covered every tab, and
+          // read came back incomplete. Mounted at the app root, the dialog then covered every tab, and
           // only React state ever dismissed it. Renaming lives in profile
           // editing; a missing private detail is asked for there too. Arrival
           // stays quiet either way. __tests__/accountOnboarding.test.ts pins it.

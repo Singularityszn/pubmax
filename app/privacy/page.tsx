@@ -120,22 +120,21 @@ export default function PrivacyPage() {
           if you sign in with a text code. We use the phone number only to send
           sign-in codes. It is never shown to anybody. You must choose one public handle, which is linked to your
           authenticated account and is the only identity shown with contributions.
-          You need a handle to finish signup. Date of birth is optional.
-          Full name, gender and sex are optional. We collect and store date
-          of birth, full name, gender and sex as private details for existing
-          account tools.
+          You need a handle to finish signup. Full name, gender, sex and date of birth are optional private details.
+          You can add, change or clear your date of birth in your private account details.
+          Your date of birth stays private and never limits or changes what you
+          can do in PUBMAXX.
           We do not show these details on prices,
           reports, signals, Recommendations, leaderboards or the public
           contributor record.
         </p>
         <p className="legalBody">
-          We keep date of birth until you delete your profile. Full name, gender
-          and sex stay until you edit or clear them, or delete your profile.
+          These details stay until you change them or delete your profile.
           Deleting your profile removes these private identity fields and clears its
           editable public details. That action keeps your authentication account,
           public handle and handle-keyed contribution history. You can
           ask us to delete other account data. The Age and access section below
-          explains how we use age answers.
+          explains why we never ask your age.
         </p>
         <p className="legalBody">
           Social uses a private product account tied to your Supabase sign-in
@@ -761,14 +760,6 @@ export default function PrivacyPage() {
             </dd>
           </div>
           <div className="legalRow">
-            <dt>Yoti</dt>
-            <dd>
-              No current PUBMAXX access flow. A future stronger assurance tier
-              would need a separate provider review. PUBMAXX does not currently
-              send data to Yoti or receive a result from it.
-            </dd>
-          </div>
-          <div className="legalRow">
             <dt>OpenAI</dt>
             <dd>
               We do not send Social photos, videos, text, captions, comments or
@@ -938,9 +929,7 @@ export default function PrivacyPage() {
               of the person who acted, the crawl title and a link to the crawl.
               We only send these emails when email delivery is set up. If you choose
               to request a table, Resend sends your request and contact details
-              to the pub so it can reply to you. If you choose the weekly payday pint email, Resend receives your email address,
-              chosen station and the message. Signup requires email confirmation,
-              and each email has an unsubscribe link. If you turn public notifications on,
+              to the pub so it can reply to you. If you turn public notifications on,
               PUBMAXX stores your browser&rsquo;s push subscription, the endpoint
               plus its keys, so it can send you the notification; the
               subscription itself belongs to your own browser&rsquo;s push service.
@@ -1077,9 +1066,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Social account records:</strong>{" "}the private product account
-            link stays with the Social account until deletion. A date of birth you
-            add stays in your private identity record until you delete your
-            profile.
+            link stays with the Social account until deletion. Your private date of birth stays until you clear it or delete your profile.
           </li>
           <li>
             <strong>Social Crews:</strong>{" "}the Crew, membership history,
@@ -1168,10 +1155,10 @@ export default function PrivacyPage() {
             <a href={CONTACT_MAILTO} className="legalLink">{CONTACT_EMAIL}</a>.
           </li>
           <li>
-            <strong>Payday pint email:</strong>{" "}if you request it, we store your
-            email address, station, consent text and times, confirmation state,
-            and unsubscribe token. We keep the record after you unsubscribe so
-            we can respect your choice. Ask us to delete it at{" "}
+            <strong>Legacy payday pint addresses:</strong>{" "}earlier signups to the
+            payday pint email remain stored with their station, consent and
+            unsubscribe records. We no longer offer or send this email. Ask us
+            to delete yours at{" "}
             <a href={CONTACT_MAILTO} className="legalLink">{CONTACT_EMAIL}</a>.
           </li>
           <li>
@@ -1245,14 +1232,14 @@ export default function PrivacyPage() {
       <section className="legalSection" aria-labelledby="age">
         <h2 id="age" className="legalH2">Age and access</h2>
         <p className="legalBody">
-          The public map can be read without an age check. Price submissions and
-          posting to pub photo walls require a signed-in account and a claimed
-          handle. They do not ask your age.
-          Public pub photos can be read without an age check or account.
+          We do not check your age, and your date of birth never changes your access. The public map and public pub photos can be
+          read without an account. Price submissions and posting to pub photo
+          walls require a signed-in account and a claimed handle.
           Social is live by default and may return to preview during an
           emergency rollback. Full Social access needs a signed-in account
           and a claimed handle.
-          Pubs remain responsible for deciding who they serve.
+          Checking age is the venue&rsquo;s job. Pubs check age at the bar and
+          decide who they serve.
         </p>
       </section>
 

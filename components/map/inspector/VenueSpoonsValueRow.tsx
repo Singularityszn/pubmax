@@ -94,7 +94,6 @@ export default function VenueSpoonsValueRow({
       </div>
       <p className="venueSpoonsValueLine">{bestValueRoundLine(held.row)}</p>
       <p className="venueSpoonsValueMeta">
-        <span className="venueSpoonsValueStanding">Listed</span>
         {band ? <span className="venueSpoonsValueBand">{spoonsValueBandLabel(band)}</span> : null}
         <span>{`Ranked ${held.row.rankNumber} of ${held.rankedCount}`}</span>
       </p>

@@ -73,7 +73,7 @@ describe("the committed overlay menu-url input", () => {
 
 describe("the permission gate over an overlay menu url", () => {
   it("drops a refused host before a URL is ever written down, and counts it", () => {
-    const refused = "https://www.nicholsonspubs.co.uk/pub/one/menu";
+    const refused = "https://www.tobycarvery.co.uk/restaurants/one/menu";
     // The premise: this host really is refused on permission today. If that ever
     // changes, this expectation says so rather than the test quietly passing on
     // a URL nothing refuses.
@@ -95,7 +95,7 @@ describe("the permission gate over an overlay menu url", () => {
       "policy-refused-host": 1,
       "unparseable-url": 1,
     });
-    expect(refusedHosts["nicholsonspubs.co.uk"]).toBe(1);
+    expect(refusedHosts["tobycarvery.co.uk"]).toBe(1);
   });
 
   it("is asked AGAIN on the way out, because the committed file may be stale", () => {
@@ -106,7 +106,7 @@ describe("the permission gate over an overlay menu url", () => {
       version: 1,
       urls: [
         { osmId: "node/1", osmRef: "n1", venueId: "venue-uk-n1", host: "example-freehouse.co.uk", menuUrl: "https://example-freehouse.co.uk/drinks" },
-        { osmId: "node/2", osmRef: "n2", venueId: "venue-uk-n2", host: "nicholsonspubs.co.uk", menuUrl: "https://www.nicholsonspubs.co.uk/pub/two/menu" },
+        { osmId: "node/2", osmRef: "n2", venueId: "venue-uk-n2", host: "tobycarvery.co.uk", menuUrl: "https://www.tobycarvery.co.uk/restaurants/two/menu" },
       ],
     };
     expect(crawlableOverlayMenuUrls(stale).map((target) => target.osmId)).toEqual(["node/1"]);

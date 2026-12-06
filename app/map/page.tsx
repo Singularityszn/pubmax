@@ -1,5 +1,4 @@
-import MapOpeningPreview from "@/components/map/MapOpeningPreview";
-import MapOpeningEarly from "@/components/map/MapOpeningEarly";
+import MapOpeningLayers from "@/components/map/MapOpeningLayers";
 import MapOpeningSearch from "@/components/map/MapOpeningSearch";
 import PintIndexMapArrival from "@/components/pintindex/PintIndexMapArrival";
 import PubMaxingShell from "@/components/PubMaxingShell";
@@ -9,7 +8,7 @@ import { nearestNightAreaForViewport } from "@/lib/nightAreas";
 import Script from "next/script";
 import { londonMapMetadata } from "@/lib/londonMapMetadata";
 import { warmPathsForMapHref } from "@/lib/mapWarmup";
-import { loadMapOpeningGround, loadMapOpeningPreview, loadOpeningPricedVenues } from "@/lib/mapOpeningPreview.server";
+import { loadMapOpeningLayers } from "@/lib/mapOpeningPreview.server";
 import { mapPricesReadLineFor } from "@/lib/mapPricesReadLine.server";
 import { loadZonePintIndex } from "@/lib/zonePintIndex.server";
 
@@ -47,13 +46,7 @@ export default async function MapPage() {
   // A build-time read of the same slim index /pint-index rolls up, so the map's
   // zone medians are the published ones, not whatever has loaded so far.
   const zonePintIndex = await loadZonePintIndex();
-  // The prices a cold first visit's first frame will draw, drawn by this
-  // document so they show before the map engine is ready (lib/mapOpeningPreview.ts).
-  const openingDiscs = await loadMapOpeningPreview();
-  // The opening basemap as a picture, laid under those discs on a phone
-  // (lib/mapOpeningSnapshot.ts), or null when it was drawn for another camera.
-  const openingGround = loadMapOpeningGround();
-  const earlyVenues = process.env.PUBMAX_EARLY_MAP_ENABLED?.trim() !== "0" && openingGround ? await loadOpeningPricedVenues() : [];
+  const openingLayers = await loadMapOpeningLayers();
   const fairPintArea = nearestNightAreaForViewport("london", getCity("london").mapView.center)?.name;
   return (
     <>
@@ -75,8 +68,9 @@ export default async function MapPage() {
         strategy="afterInteractive"
       />
       <MapOpeningSearch version={mapWarmVersion} />
-      <MapOpeningPreview discs={openingDiscs} ground={openingGround} />
-      {earlyVenues.length > 0 ? <MapOpeningEarly venues={earlyVenues} /> : null}
+      {/* The prices a cold first visit's first frame will draw, drawn by this
+          document so they show before the map engine is ready (lib/mapOpeningPreview.ts). */}
+      <MapOpeningLayers layers={openingLayers} />
       <PubMaxingShell
         cityId="london"
         fairPintPrelude={fairPintArea ? <FairPintPrelude area={fairPintArea} /> : null}

@@ -380,6 +380,35 @@ describe("saved publication replay ledger preservation", () => {
     }
   });
 
+  it.each(["2026-11-21T12:00:00.000Z", "2026-11-23T12:00:00.000Z"])(
+    "reconciles a competing region row observed at %s", (observedAt) => {
+      const { root, replay, runScript } = fixture(false);
+      try {
+        const region = { venueId: "venue-test", category: "cocktail", drinkLabel: "Negroni", priceGbp: 15,
+          sourceUrl: "https://region.example/menu", observedAt };
+        writeFileSync(join(root, "data/uk_prices/london_scrape.jsonl"), `${JSON.stringify(region)}\n`);
+        expect(replay().status).toBe(0);
+        const build = runScript("scripts/build_uk_price_bundle.mjs");
+        expect(build.status, build.stderr).toBe(0);
+        const audit = runScript("scripts/harvest/uk-prices/record-later-publications.mjs");
+        expect(audit.status, audit.stderr).toBe(0);
+        const bundle = JSON.parse(readFileSync(join(root, "public/data/uk_prices/rows.json"), "utf8"));
+        expect(bundle.find((row: { drinkLabel: string }) => row.drinkLabel === "Negroni").priceGbp)
+          .toBe(observedAt.startsWith("2026-11-23") ? 15 : 12);
+        if (observedAt.startsWith("2026-11-23")) {
+          const reportPath = join(root, "data/uk_prices/site_harvest_reconciliation.json");
+          const recorded = readFileSync(reportPath, "utf8");
+          writeFileSync(join(root, "data/uk_prices/london_scrape.jsonl"), `${JSON.stringify({ ...region, priceGbp: 16 })}\n`);
+          const stale = runScript("scripts/harvest/uk-prices/record-later-publications.mjs");
+          expect(stale.status).toBe(1);
+          expect(readFileSync(reportPath, "utf8")).toBe(recorded);
+        }
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    },
+  );
+
   it("refuses divergent live rows without changing either ledger", () => {
     const { root, files, replay } = fixture(false);
     try {

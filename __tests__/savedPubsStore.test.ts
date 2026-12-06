@@ -7,9 +7,19 @@ import {
   memorySavedPubsStore,
   savedPubsStore,
   type ListType,
+  type SavedPubsStore,
 } from "@/lib/savedPubsStore";
 import { isBuiltInListType } from "@/lib/savedListPolicy";
 import { defined } from "@/__tests__/helpers/defined";
+
+async function toggledRows(
+  store: Pick<SavedPubsStore, "toggleSaved">,
+  input: Parameters<SavedPubsStore["toggleSaved"]>[0],
+) {
+  const read = await store.toggleSaved(input);
+  if (read.status !== "ready") throw new Error("The toggle was unavailable.");
+  return read.rows;
+}
 
 // FORCE the in-memory path. On Vercel, vitest runs with the project's env set —
 // if SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are present, savedPubsStore() would
@@ -122,7 +132,7 @@ describe("memory store — round-trip (add → list → remove)", () => {
     const listType: ListType = "Want to Visit";
 
     // add
-    const afterAdd = await store.toggleSaved({ handle: "ken", venueId: id, listType });
+    const afterAdd = await toggledRows(store, { handle: "ken", venueId: id, listType });
     expect(afterAdd).toHaveLength(1);
     expect(defined(afterAdd[0]).venueId).toBe(id);
     expect(defined(afterAdd[0]).listType).toBe(listType);
@@ -133,7 +143,7 @@ describe("memory store — round-trip (add → list → remove)", () => {
     expect(defined(listed[0]).venueId).toBe(id);
 
     // toggle again removes it
-    const afterRemove = await store.toggleSaved({ handle: "ken", venueId: id, listType });
+    const afterRemove = await toggledRows(store, { handle: "ken", venueId: id, listType });
     expect(afterRemove).toHaveLength(0);
     expect(await store.listSaved({ handle: "ken" })).toHaveLength(0);
   });
@@ -141,7 +151,7 @@ describe("memory store — round-trip (add → list → remove)", () => {
   it("keeps a note through the round-trip (cleaned)", async () => {
     const store = savedPubsStore();
     const { id } = await aRealVenue();
-    const saved = await store.toggleSaved({
+    const saved = await toggledRows(store, {
       handle: "ken",
       venueId: id,
       listType: "Historic",
@@ -154,7 +164,7 @@ describe("memory store — round-trip (add → list → remove)", () => {
   it("strips angle brackets from a note (no inline HTML stored)", async () => {
     const store = savedPubsStore();
     const { id } = await aRealVenue();
-    const saved = await store.toggleSaved({
+    const saved = await toggledRows(store, {
       handle: "ken",
       venueId: id,
       listType: "Historic",
@@ -171,16 +181,16 @@ describe("uniqueness on (owner, venue, list)", () => {
   it("re-saving the same (venue,list) toggles off, not duplicates", async () => {
     const store = savedPubsStore();
     const { id } = await aRealVenue();
-    await store.toggleSaved({ handle: "ken", venueId: id, listType: "Cheap Pint" });
-    const after = await store.toggleSaved({ handle: "ken", venueId: id, listType: "Cheap Pint" });
+    await toggledRows(store, { handle: "ken", venueId: id, listType: "Cheap Pint" });
+    const after = await toggledRows(store, { handle: "ken", venueId: id, listType: "Cheap Pint" });
     expect(after).toHaveLength(0); // toggled back off, never two rows
   });
 
   it("allows the same venue under different lists", async () => {
     const store = savedPubsStore();
     const { id } = await aRealVenue();
-    await store.toggleSaved({ handle: "ken", venueId: id, listType: "Want to Visit" });
-    const after = await store.toggleSaved({ handle: "ken", venueId: id, listType: "Cheap Pint" });
+    await toggledRows(store, { handle: "ken", venueId: id, listType: "Want to Visit" });
+    const after = await toggledRows(store, { handle: "ken", venueId: id, listType: "Cheap Pint" });
     expect(after).toHaveLength(2);
     expect(new Set(after.map((s) => s.listType))).toEqual(new Set(["Want to Visit", "Cheap Pint"]));
   });
@@ -188,7 +198,7 @@ describe("uniqueness on (owner, venue, list)", () => {
   it("partitions saves by owner — one handle can't see another's", async () => {
     const store = savedPubsStore();
     const { id } = await aRealVenue();
-    await store.toggleSaved({ handle: "ken", venueId: id, listType: "Historic" });
+    await toggledRows(store, { handle: "ken", venueId: id, listType: "Historic" });
     expect(await store.listSaved({ handle: "ken" })).toHaveLength(1);
     expect(await store.listSaved({ handle: "someone_else" })).toHaveLength(0);
   });
@@ -198,7 +208,7 @@ describe("DTO enrichment — venue name, not raw id", () => {
   it("carries the resolved venue NAME + map url for a known venue", async () => {
     const store = savedPubsStore();
     const { id, name } = await aRealVenue();
-    const [dto] = await store.toggleSaved({ handle: "ken", venueId: id, listType: "Date Night" });
+    const [dto] = await toggledRows(store, { handle: "ken", venueId: id, listType: "Date Night" });
     expect(defined(dto).venueName).toBe(name);
     expect(defined(dto).venueName).not.toMatch(/^venue-/); // never the raw id as a label
     expect(defined(dto).venueMapUrl).toBe(`/map?sel=${encodeURIComponent(id)}`);
@@ -206,7 +216,7 @@ describe("DTO enrichment — venue name, not raw id", () => {
 
   it("carries city-scoped map urls for known non-London venues", async () => {
     const store = savedPubsStore();
-    const [dto] = await store.toggleSaved({
+    const [dto] = await toggledRows(store, {
       handle: "ken",
       venueId: "venue-oxf-16404bl",
       listType: "Historic",
@@ -218,7 +228,7 @@ describe("DTO enrichment — venue name, not raw id", () => {
 
   it("falls back to a friendly label (never the raw id) for an unknown venue", async () => {
     const store = savedPubsStore();
-    const [dto] = await store.toggleSaved({
+    const [dto] = await toggledRows(store, {
       handle: "ken",
       venueId: "venue-does-not-exist",
       listType: "Local Legend",

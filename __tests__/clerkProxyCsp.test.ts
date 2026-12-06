@@ -263,7 +263,7 @@ describe("the CSP the proxy actually ships", () => {
 describe("the prerendered documents drop the nonce, and only they do", () => {
   // `/plan` and `/pal` joined on 17 Oct 2026 (product decision); their deeper
   // paths, an invite and the chat, stay on the nonce below.
-  const CDN_CACHED_EXACT = ["/", "/map", "/near", "/nearby", "/plan", "/pal"];
+  const CDN_CACHED_EXACT = ["/", "/map", "/near", "/nearby", "/plan", "/pal", "/app-entry"];
   // One live URL per public SEO route shape (task vercel-f2-seo-cdn,
   // 2026-10-15). They take exactly the policy the exact paths take.
   const CDN_CACHED_SEO = [
@@ -637,7 +637,7 @@ describe("the middleware gate needs BOTH keys", () => {
       const urls = [
         "https://pubmax-preview.vercel.app/api/social/access",
         "https://pubmax-preview.vercel.app/api/price-submit",
-        "https://pubmax-preview.vercel.app/api/cron/refresh-night-signals",
+        "https://pubmax-preview.vercel.app/api/cron/harvest-refresh",
         "https://pubmaxxing.com/api/pub-pal",
         "https://pubmaxxing.com/api/version",
         "https://pubmaxxing.com/api",

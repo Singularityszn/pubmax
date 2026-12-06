@@ -4,12 +4,18 @@ import { palSummonOutsideLondon, shouldShowPubPalSummon } from "@/components/pub
 import { cancelPalVoiceStart, palVoiceCallMounted, readPalVoiceHost, requestPalVoiceStart, revokePalVoiceCall, setPalVoiceEngaged } from "@/lib/palVoiceHost";
 
 describe("shouldShowPubPalSummon", () => {
-  it("appears on the adaptive home, city maps, and plan surfaces", () => {
-    expect(shouldShowPubPalSummon("/")).toBe(true);
+  it("appears on city maps, where it is the voice entry", () => {
     expect(shouldShowPubPalSummon("/map")).toBe(true);
     expect(shouldShowPubPalSummon("/map/manchester")).toBe(true);
-    expect(shouldShowPubPalSummon("/plan")).toBe(true);
-    expect(shouldShowPubPalSummon("/plan/abc123")).toBe(true);
+  });
+
+  it("stays off pages whose top bar already carries the Pal's door", () => {
+    expect(shouldShowPubPalSummon("/")).toBe(false);
+    expect(shouldShowPubPalSummon("/plan")).toBe(false);
+    expect(shouldShowPubPalSummon("/plan/abc123")).toBe(false);
+    expect(shouldShowPubPalSummon("/feed")).toBe(false);
+    expect(shouldShowPubPalSummon("/pal")).toBe(false);
+    expect(shouldShowPubPalSummon("/u/night_owl")).toBe(false);
   });
 
   it("stays out of reading and account-management surfaces", () => {

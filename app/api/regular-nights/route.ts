@@ -19,8 +19,8 @@
 // size cap, magic bytes, EXIF strip). Nothing is fetched or scraped.
 //
 // WHO MAY SEND ONE: a signed-in account with a claimed handle, through the
-// shared contribution gate (sign_in_required, onboarding_required and the adult
-// check). The reporter comes from the SESSION, never from the body. The venue
+// shared contribution gate (sign_in_required and onboarding_required). The
+// reporter comes from the SESSION, never from the body. The venue
 // must resolve through the one community-write door. Every write is durably
 // rate limited, ten reports an hour per account, a hard store failure answers
 // 503 and never a fake success, and nothing is cached.

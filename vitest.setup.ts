@@ -124,7 +124,6 @@ delete process.env.NEXT_PUBLIC_DEMO_DRINKS;
 delete process.env.EXA_API_KEY;
 delete process.env.FIRECRAWL_API_KEY;
 delete process.env.TICKETMASTER_API_KEY;
-delete process.env.SKIDDLE_API_KEY;
 
 // Search-provider tests own selection and spend limits. Keep their keyless
 // baseline independent from deployment Gateway and Tavily configuration.

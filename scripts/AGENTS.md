@@ -15,7 +15,7 @@ Commands: the harvest lanes, the builders and publishers, the quality gates and 
 - **Generated database types come from the harness cluster.** `verify` refuses drift.
 - **A deploy uploads the working tree, not the commit.** `.vercelignore` replaces `.gitignore` for an upload, so a heavy folder missing from it is uploaded.
 - **A production release is one command, and the captain decides it.** It refuses when production lacks a migration, and it ends at the smoke verdict.
-- **The database backup is a private copy on the captain's Mac.** It is never a workflow artifact.
+- **The database backup leaves the runner only encrypted.** It goes to the private recovery repository, never into a workflow artifact or this public repository.
 - **A builder refuses rather than rewrites.** A slim rebuild that drops a shipped famous venue fails.
 
 ## Detail

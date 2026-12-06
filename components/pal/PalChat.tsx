@@ -1131,9 +1131,9 @@ function PalChatBody({ owner }: { owner: string | null }) {
         {/* Cheapest-pint row (judge-w2 polish item 1): same rankNearMe answer
             Near me serves, from the remembered patch. Absent = renders nothing. */}
         {empty && cheapestLine ? (
-          <div className="palGlance" role="note" aria-label="Listed price nearby">
+          <div className="palGlance" role="note" aria-label="Cheapest pint nearby">
             <span className="palGlanceLabel">
-              <MapPin size={14} aria-hidden="true" /> Listed price
+              <MapPin size={14} aria-hidden="true" /> Cheapest pint
             </span>
             <p className="palGlanceLine">
               {cheapestLine}{" "}

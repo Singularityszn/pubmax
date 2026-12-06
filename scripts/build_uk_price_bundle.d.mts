@@ -50,3 +50,10 @@ export declare function ownReadingDays(
   heldRows: Iterable<UkPriceBundleRow>,
   curatedDays: ReadonlyMap<string, string>,
 ): Map<string, string>;
+
+/** True for a site-harvest bundle row a region scrape pack produced. */
+export declare function regionHarvestBundleRowTest(): (row: {
+  lane: string;
+  sourceUrl?: string | null;
+  observedAt?: string;
+}) => boolean;

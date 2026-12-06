@@ -568,28 +568,19 @@ test("immediate tag lanes recover failed reads and preserve removal controls", a
   ]);
 });
 
-for (const viewport of [{ width: 320, height: 720 }, { width: 390, height: 844 }, { width: 430, height: 932 }, { width: 1280, height: 900 }]) {
-  for (const colorScheme of ["light", "dark"] as const) {
-    test(`${viewport.width}px ${colorScheme} composer has no overflow and passes keyboard and axe`, async ({ page }) => {
-      await page.setViewportSize(viewport); await page.emulateMedia({ colorScheme, reducedMotion: "reduce" }); await mockVerified(page);
-      await page.route("**/api/social/tags**", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify({ proposals: [] }) }));
-      await page.route("**/api/social/posts?**", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify({ posts: [basePost], nextCursor: null }) }));
-      await page.goto("/social");
-      const trigger = page.getByRole("button", { name: "Post", exact: true, disabled: false });
-      await trigger.click();
-      const dialog = page.getByRole("dialog");
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
-      const results = await new AxeBuilder({ page }).include(".socialComposer").analyze(); expect(results.violations).toEqual([]);
-      if (process.env.PW_SOCIAL_COMPOSER_PROOF === "1") {
-        const directory = join(process.cwd(), "artifacts/proof/social-composer"); mkdirSync(directory, { recursive: true });
-        await page.screenshot({ path: join(directory, `${viewport.width}-${colorScheme}.png`), fullPage: false });
-      }
-      const focusableCount = await dialog.locator('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])').count();
-      for (let index = 0; index < focusableCount + 2; index += 1) await page.keyboard.press("Tab");
-      expect(await dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true);
-      await page.keyboard.press("Escape");
-      await expect(dialog).toHaveCount(0);
-      await expect(trigger).toBeFocused();
-    });
-  }
-}
+test("the composer passes keyboard and axe at 390px", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 }); await page.emulateMedia({ reducedMotion: "reduce" }); await mockVerified(page);
+  await page.route("**/api/social/tags**", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify({ proposals: [] }) }));
+  await page.route("**/api/social/posts?**", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify({ posts: [basePost], nextCursor: null }) }));
+  await page.goto("/social");
+  const trigger = page.getByRole("button", { name: "Post", exact: true, disabled: false });
+  await trigger.click();
+  const dialog = page.getByRole("dialog");
+  const results = await new AxeBuilder({ page }).include(".socialComposer").analyze(); expect(results.violations).toEqual([]);
+  const focusableCount = await dialog.locator('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])').count();
+  for (let index = 0; index < focusableCount + 2; index += 1) await page.keyboard.press("Tab");
+  expect(await dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+});

@@ -105,7 +105,7 @@ body:has(.lp) {
   gap: var(--space-3);
 }
 
-/* 56px to 64px on a desktop (e2e/design-taste-wave-1.spec.ts), two lines. */
+/* 56px to 64px on a desktop, two lines. */
 .lpHero .screenTitle {
   max-width: 18ch;
   font-size: clamp(2.75rem, 4.45vw, 4rem);
@@ -193,16 +193,6 @@ body:has(.lp) {
   }
 }
 
-/* The standing chip carries its own surface so it reads against the
-   photograph rather than against the page it came from. */
-.lpPubCard--photo .lpStanding {
-  background: rgb(251 249 246 / 0.14);
-  color: var(--landing-photo-ink);
-}
-.lpPubCard--photo .lpStandingDot { background: var(--landing-photo-ink-soft); }
-
-
-
 .lpPubName {
   margin: 0;
   font: 700 var(--text-xl)/1.1 var(--font-display);
@@ -267,27 +257,6 @@ a.lpPubPint, .lpPhotoCredit a, .landingPhotoCredit a {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-
-/* The standing chip: the word lib/priceTier.ts gives the row, and the word
-   alone. It wears no tone, because colour on this card is the price BAND's
-   (lib/priceBand.ts) and a green "Confirmed" beside a red figure told the
-   reader two things with one hue. */
-.lpStanding {
-  justify-self: start;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 28px;
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-pill);
-  background: var(--badge-surface);
-  color: var(--badge-ink);
-  font-size: var(--text-xs);
-  font-weight: 700;
-  line-height: 1;
-  white-space: nowrap;
-}
-.lpStandingDot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--color-text-muted); }
 
 /* ── Text links (the quiet door below the hero) ─────────────────────────── */
 
@@ -590,8 +559,7 @@ a.lpPubPint, .lpPhotoCredit a, .landingPhotoCredit a {
 /* The second quiet door on the hero row (#1488, Plan a crawl since 1 Nov
    2026). It takes the shared quiet-link weight from .screenSecondary; all it
    states here is the width half of the 44px tap floor, which a short label
-   alone does not promise. e2e/mobile-landing-entry.spec.ts measures the
-   rendered box at 320, 360, 390 and 430. */
+   alone does not promise. */
 .lpNearDoor { min-width: 44px; justify-content: center; }
 
 /* Variant B: three rows under the answer, one column at every width. Rows,
@@ -654,7 +622,7 @@ a.lpPubPint, .lpPhotoCredit a, .landingPhotoCredit a {
   .lpHero .lpHuntCard { padding-block: var(--space-2); }
   /* Compact card padding and a shared price/pub row keep the primary clear
      of the docked consent card at 320x568. The pub line wraps beside the badge
-     instead of under it (e2e/consent-after-first-answer.spec.ts). */
+     instead of under it. */
   .lpHero .lpHuntFigure { flex-wrap: nowrap; }
   .lpHero .lpHuntFigure .priceBadge { flex: none; }
   .lpHero .lpHuntWhere { flex: 1 1 auto; }
@@ -704,8 +672,8 @@ a.lpPubPint, .lpPhotoCredit a, .landingPhotoCredit a {
 }
 
 /* Each link is a 44px target that reaches past its line rather than
-   spacing the sentence out (e2e/ui-ux-battle-test.spec.ts, the same pattern
-   as app/today/today.css `.todayProvenanceLink`). */
+   spacing the sentence out (the same pattern as app/today/today.css
+   `.todayProvenanceLink`). */
 .lpHuntWhere a,
 .lpHuntCityPub a,
 .lpHuntCityEmpty a {

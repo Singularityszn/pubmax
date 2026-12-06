@@ -31,8 +31,8 @@
       "url": "https://www.nicholsonspubs.co.uk/restaurants/london",
       "kind": "first-party-chain",
       "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
-      "permissible": false,
-      "notes": "REFUSED 2026-09-22. A live re-read of https://www.nicholsonspubs.co.uk/robots.txt returned HTTP 403 with a Cloudflare challenge page rather than a rules file, so permission cannot be read and the estate is not harvested. Retained as a visible decision. Revisit only if Mitchells & Butlers publishes a readable robots.txt or offers a feed."
+      "permissible": true,
+      "notes": "Read under the captain's 4 Dec 2026 ruling: public menus and prices are read regardless of robots.txt or terms. The site's robots.txt still returns a Cloudflare challenge. Mitchells & Butlers order-at-table menus give each pub's drink prices; see the mitchells-butlers-menu-prices row in lib/harvest/sourceRegistry.ts."
     },
     {
       "id": "wetherspoons-official",
@@ -76,8 +76,8 @@
       "url": "https://www.nicholsonspubs.co.uk/restaurants/london",
       "kind": "first-party-chain",
       "licence": "All rights reserved — first-party publisher of its own pub menus; read-only, attributed use only. No republishing of the source's own copy, only the price fact + observedAt + link back when a priced first-party page exists.",
-      "permissible": false,
-      "notes": "REFUSED 2026-09-22. A live re-read of https://www.nicholsonspubs.co.uk/robots.txt returned HTTP 403 with a Cloudflare challenge page rather than a rules file, so permission cannot be read and the estate is not harvested. Retained as a visible decision. Revisit only if Mitchells & Butlers publishes a readable robots.txt or offers a feed."
+      "permissible": true,
+      "notes": "Read under the captain's 4 Dec 2026 ruling: public menus and prices are read regardless of robots.txt or terms. The site's robots.txt still returns a Cloudflare challenge. Mitchells & Butlers order-at-table menus give each pub's drink prices; see the mitchells-butlers-menu-prices row in lib/harvest/sourceRegistry.ts."
     }
   ]
 }

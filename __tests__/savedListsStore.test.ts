@@ -47,7 +47,7 @@ describe("createList / listCustom", () => {
     const store = savedListsStore();
     await store.createList("ken", "Sunday Roasts");
     const again = await store.createList("ken", "Sunday Roasts");
-    expect(again.filter((n) => n === "Sunday Roasts")).toHaveLength(1);
+    expect(again?.filter((n) => n === "Sunday Roasts")).toHaveLength(1);
   });
 
   it("never registers a BUILT-IN name (it's always offered) — no-op", async () => {

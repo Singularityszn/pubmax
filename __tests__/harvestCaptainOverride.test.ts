@@ -12,13 +12,17 @@ import {
 } from "@/lib/paidSpendBudget";
 
 describe("drink update source permission", () => {
-  it("refuses Nicholson's when robots permission cannot be read", () => {
+  it("reads the Mitchells & Butlers menus the captain opened and keeps the unread brands refused", () => {
     const source = HARVEST_SOURCES.find((row) => row.id === "mitchells-butlers-menu-prices");
-    expect(source && isRefusedOnPermission(source)).toBe(true);
-    expect(
-      isHarvestableDrinkUpdateUrl("https://www.nicholsonspubs.co.uk/restaurants/london/foo-drinks"),
-    ).toBe(false);
-    expect(isHarvestableOperatorUrl("https://www.nicholsonspubs.co.uk/")).toBe(false);
+    expect(source && isRefusedOnPermission(source)).toBe(false);
+    for (const page of [
+      "https://www.nicholsonspubs.co.uk/restaurants/london/foo",
+      "https://www.emberinns.co.uk/nationalsearch/london/the-harrow-hornchurch",
+      "https://www.oneills.co.uk/national-search/london/ilford",
+    ]) {
+      expect(isHarvestableDrinkUpdateUrl(page), page).toBe(true);
+    }
+    expect(isHarvestableOperatorUrl("https://www.tobycarvery.co.uk/restaurants/london/foo")).toBe(false);
   });
 
   it("caps Tavily extract spend per harvest run", () => {
