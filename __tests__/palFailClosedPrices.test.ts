@@ -18,19 +18,19 @@ import * as ukPriceBundle from "@/lib/ukPriceBundle.server";
 
 const now = Date.parse(dataset.now);
 const index = loadPalEvalVenueIndex();
-const zoneOne = { priceGbp: 6.25, zone: 1, sampleSize: 383 };
-const zoneTwo = { priceGbp: 5.75, zone: 2, sampleSize: 315 };
-const zoneThree = { priceGbp: 5.45, zone: 3, sampleSize: 141 };
+const zoneOne = { priceGbp: 6.3, zone: 1, sampleSize: 395 };
+const zoneTwo = { priceGbp: 5.8, zone: 2, sampleSize: 338 };
+const zoneThree = { priceGbp: 5.725, zone: 3, sampleSize: 178 };
 const recordedZoneMedians: Record<string, typeof zoneOne> = {
   "venue-60y3sa": zoneTwo,
   "venue-10paqy": zoneThree,
-  "venue-zfg366": zoneOne,
-  "venue-gdct33": zoneOne,
-  "venue-suz5fl": zoneTwo,
-  "venue-bxvwup": zoneTwo,
-  "venue-14lvu08": zoneOne,
-  "venue-17h8293": zoneOne,
-  "venue-1cq0vng": zoneOne,
+  "venue-1vle947": zoneOne,
+  "venue-4pqtn7": zoneOne,
+  "venue-on4bgj": zoneTwo,
+  "venue-f1vl09": zoneTwo,
+  "venue-1kt3p9o": zoneOne,
+  "venue-1wgngrf": zoneOne,
+  "venue-14mrz2z": zoneOne,
   "venue-xwevxs": zoneTwo,
 };
 
@@ -116,12 +116,12 @@ describe("Pal fail-closed price eval", () => {
   });
 
   it.each([
-    { visibility: "public", status: "visible", priceGbp: 5.8, estimates: false },
-    { visibility: "anonymous", status: "visible", priceGbp: 5.8, estimates: false },
+    { visibility: "public", status: "visible", priceGbp: 5.95, estimates: false },
+    { visibility: "anonymous", status: "visible", priceGbp: 5.95, estimates: false },
     { visibility: "public", status: "visible", priceGbp: null, estimates: true },
-    { visibility: "friends", status: "visible", priceGbp: 5.8, estimates: true },
-    { visibility: "legacy", status: "visible", priceGbp: 5.8, estimates: true },
-    { visibility: "public", status: "hidden", priceGbp: 5.8, estimates: true },
+    { visibility: "friends", status: "visible", priceGbp: 5.95, estimates: true },
+    { visibility: "legacy", status: "visible", priceGbp: 5.95, estimates: true },
+    { visibility: "public", status: "hidden", priceGbp: 5.95, estimates: true },
   ] satisfies Array<Pick<PintDrop, "visibility" | "status" | "priceGbp"> & { estimates: boolean }>)(
     "public price absence with $visibility, $status and £$priceGbp permits estimates=$estimates",
     async ({ visibility, status, priceGbp, estimates }) => {
@@ -135,19 +135,19 @@ describe("Pal fail-closed price eval", () => {
       });
       expect(result.data).toMatchObject({
         curatedPrice: null,
-        zoneEstimate: estimates ? { estimateGbp: 5.75, zone: 2, sampleSize: zoneTwo.sampleSize } : null,
+        zoneEstimate: estimates ? { estimateGbp: zoneTwo.priceGbp, zone: 2, sampleSize: zoneTwo.sampleSize } : null,
       });
       expect(result.degraded).toBe(false);
       const body = await ask("How much is a pint at The Coronet?");
       expect(body.toolsUsed).toContain("venue_prices");
       expect(body.cards.find((card) => card.venueId === "venue-60y3sa")?.price).toBeNull();
       if (estimates) {
-        expect(body.answer).toContain("pint £5.75");
+        expect(body.answer).toContain(`pint £${zoneTwo.priceGbp.toFixed(2)}`);
       } else {
-        expect(body.answer).not.toContain("£5.75");
+        expect(body.answer).not.toContain(`£${zoneTwo.priceGbp.toFixed(2)}`);
         expect(body.answer).toContain("no recorded pint price");
         expect(body.cards.find((card) => card.venueId === "venue-60y3sa")?.note).not.toContain("No recorded pint.");
-        expect(body.cards.find((card) => card.venueId === "venue-60y3sa")?.note).not.toContain("£5.75");
+        expect(body.cards.find((card) => card.venueId === "venue-60y3sa")?.note).not.toContain(`£${zoneTwo.priceGbp.toFixed(2)}`);
         expect(result.priceEvidence).toEqual([]);
       }
     },
@@ -168,7 +168,7 @@ describe("Pal fail-closed price eval", () => {
     const body = await ask("How much is a pint at The Coronet?");
     expect(body.status).toBe("degraded");
     expect(body.answer).toContain("recorded pint prices are unavailable");
-    expect(body.answer).not.toContain("£5.75");
+    expect(body.answer).not.toContain(`£${zoneTwo.priceGbp.toFixed(2)}`);
     expect(body.cards[0]?.price).toBeNull();
   });
 
@@ -229,11 +229,11 @@ describe("Pal fail-closed price eval", () => {
     }
   });
 
-  it.each(["£5.75", "GBP 5.75", "5.75 pounds", "575p", "5.75"])(
+  it.each(["£5.80", "GBP 5.80", "5.80 pounds", "580p", "5.80"])(
     "accepts the grounded numeric price form %s without a label",
     async (amount) => {
       const body = await ask("How much is a pint at The Coronet?");
-      const expected = { priceAnswer: { venueId: "venue-60y3sa", value: null, estimateGbp: 5.75 } };
+      const expected = { priceAnswer: { venueId: "venue-60y3sa", value: null, estimateGbp: 5.8 } };
       const claim = `A pint costs ${amount}.`;
       for (const response of [
         { ...body, answer: claim },
