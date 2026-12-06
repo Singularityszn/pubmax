@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { pubWatchPriceRows, pubWatchVenueRef, readPubWatchVenue } from "@/lib/harvest/pubwatch";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { buildPubWatchPack } from "../scripts/build_pubwatch_prices.mjs";
-import { addListingSiteRows, ownReadingDays, ownReadingKey } from "../scripts/build_uk_price_bundle.mjs";
+import { addListingSiteRows } from "../scripts/build_uk_price_bundle.mjs";
+import { ownReadingDays, ownReadingKey } from "../scripts/lib/ownReadings.mjs";
 
 const stamp = (day: string) =>
   `<td class="num small"><span class="badge badge-yellow">PubWatch UK Sourced</span> <span class="muted">${day}</span></td>`;

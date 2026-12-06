@@ -10,7 +10,8 @@ import path from "node:path";
 import { readGuinndexObservation } from "@/lib/harvest/guinndex";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { indexCandidates, matchGuinndexPub, venueCandidates, writeGuinndexCache } from "../scripts/build_guinndex_prices.mjs";
-import { addListingSiteRows, ownReadingDays, ownReadingKey, pinnedReadingKeys } from "../scripts/build_uk_price_bundle.mjs";
+import { addListingSiteRows } from "../scripts/build_uk_price_bundle.mjs";
+import { ownReadingDays, ownReadingKey, pinnedReadingKeys } from "../scripts/lib/ownReadings.mjs";
 
 const NOW = Date.parse("2026-11-09T12:00:00Z");
 

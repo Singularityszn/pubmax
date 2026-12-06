@@ -53,22 +53,9 @@ export declare function addListingSiteRows(
   },
 ): void;
 
-export declare function ownReadingKey(venueId: string, category: string): string;
-
-export declare function ownReadingDays(
-  heldRows: Iterable<UkPriceBundleRow>,
-  curatedDays: ReadonlyMap<string, string>,
-): Map<string, string>;
-
 /** True for a site-harvest bundle row a region scrape pack produced. */
 export declare function regionHarvestBundleRowTest(): (row: {
   lane: string;
   sourceUrl?: string | null;
   observedAt?: string;
 }) => boolean;
-
-export declare function pinnedReadingKeys(
-  heldRows: Iterable<UkPriceBundleRow>,
-  curatedPinned: Iterable<string>,
-  now: number,
-): Set<string>;
