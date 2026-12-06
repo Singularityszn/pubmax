@@ -219,11 +219,11 @@
 [chromium] › plan-single-stop.spec.ts › describe-first builds a real 2-stop outing at 390px
 
 # https://github.com/Singularityszn/pubmax/issues/3864 price-colour-law.spec.ts
-[chromium] › price-colour-law.spec.ts › landing: £4.50 wears cheap on the answer, with neutral trust
-[chromium] › price-colour-law.spec.ts › landing: £5.25 wears cheap on the answer, with neutral trust
-[chromium] › price-colour-law.spec.ts › landing: £5.75 wears average on the answer, with neutral trust
-[chromium] › price-colour-law.spec.ts › landing: £6.20 wears average on the answer, with neutral trust
-[chromium] › price-colour-law.spec.ts › landing: £6.50 wears expensive on the answer, with neutral trust
+[chromium] › price-colour-law.spec.ts › landing: £4.50 wears cheap on the answer
+[chromium] › price-colour-law.spec.ts › landing: £5.25 wears cheap on the answer
+[chromium] › price-colour-law.spec.ts › landing: £5.75 wears average on the answer
+[chromium] › price-colour-law.spec.ts › landing: £6.20 wears average on the answer
+[chromium] › price-colour-law.spec.ts › landing: £6.50 wears expensive on the answer
 
 # https://github.com/Singularityszn/pubmax/issues/3864 price-intent-lifecycle.spec.ts
 [chromium] › price-intent-lifecycle.spec.ts › an anonymous price intent stays with the first pub and never gates another
