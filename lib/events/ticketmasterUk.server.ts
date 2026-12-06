@@ -16,9 +16,9 @@ import { normaliseTicketmasterEvents } from "@/lib/whatson/eventNormalise.mjs";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 
 const ENV_VAR = "TICKETMASTER_API_KEY";
-export const TICKETMASTER_UK_PAGE_SIZE = 200;
+const TICKETMASTER_UK_PAGE_SIZE = 200;
 /** Discovery refuses size x page past 1,000. */
-export const TICKETMASTER_UK_MAX_PAGES_PER_CITY = 5;
+const TICKETMASTER_UK_MAX_PAGES_PER_CITY = 5;
 const REQUEST_GAP_MS = 250;
 const REQUEST_TIMEOUT_MS = 10_000;
 
@@ -89,8 +89,9 @@ export async function fetchTicketmasterUkRows(
   ctx: { now: number; window: { startMs: number; endMs: number } },
   network: TicketmasterUkNetwork = {},
 ): Promise<WhatsOnRow[]> {
-  const key = readKey();
-  if (!key) return [];
+  const apiKey = readKey();
+  if (!apiKey) return [];
+  const key: string = apiKey;
   const fetchImpl = network.fetchImpl ?? fetch;
   const pause = network.pause ?? sleep;
   const observedAt = new Date(ctx.now).toISOString();

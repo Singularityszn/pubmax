@@ -151,7 +151,7 @@ describe("UK What's-On refresh", () => {
       loadVenueMatchIndex: async (city) => city === "manchester" ? null : buildOutVenueMatchIndex([LEXINGTON]),
     });
     expect(result.ok).toBe(false);
-    expect(result.providers[0].matchStatus).toBe("unavailable");
+    expect(result.providers[0]?.matchStatus).toBe("unavailable");
     expect((await store.readAll({ city: "all" })).rows.map((row) => row.id).sort()).toEqual(["new-brighton", "new-london", "old-manchester"]);
   });
 

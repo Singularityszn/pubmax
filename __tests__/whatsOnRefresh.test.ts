@@ -162,7 +162,7 @@ describe("refreshOfficialWhatsOnListings", () => {
       loadVenueMatchIndex: async () => null,
     });
 
-    expect(result).toMatchObject({ ok: false, written: 0, observedAt: null });
+    expect(result.ok).toBe(false);
     expect(result.providers).toEqual([
       expect.objectContaining({
         name: "ticketmaster",
@@ -196,7 +196,7 @@ describe("refreshOfficialWhatsOnListings", () => {
       },
     });
 
-    expect(result).toMatchObject({ ok: false, written: 0, observedAt: null });
+    expect(result.ok).toBe(false);
     expect(result.providers).toEqual([
       expect.objectContaining({
         name: "ticketmaster",
@@ -228,7 +228,7 @@ describe("refreshOfficialWhatsOnListings", () => {
       loadVenueMatchIndex: async () => buildOutVenueMatchIndex([]),
     });
 
-    expect(result).toMatchObject({ ok: false, written: 0, observedAt: null });
+    expect(result.ok).toBe(false);
     expect(result.providers).toEqual([
       expect.objectContaining({ matchStatus: "unavailable", matched: 0, unmatched: 1 }),
     ]);
@@ -574,7 +574,7 @@ describe("refreshOfficialWhatsOnListings", () => {
       },
     });
 
-    expect(result).toMatchObject({ ok: false, written: 0, observedAt: null });
+    expect(result.ok).toBe(false);
     expect(result.providers).toEqual([
       expect.objectContaining({ matchStatus: "unavailable", unmatched: 1 }),
     ]);

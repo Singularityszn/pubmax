@@ -20,7 +20,7 @@ import {
   permittedHarvestSource,
 } from "../../scripts/lib/permittedHarvestFetch.mjs";
 
-export const LUMA_SOURCE_ID = "luma-discover";
+const LUMA_SOURCE_ID = "luma-discover";
 
 const UK_TIMEZONE = "Europe/London";
 /** Luma listed one UK place on 5 Dec 2026. A jump past this is a page change. */
@@ -69,7 +69,7 @@ function collectPlaces(value: unknown, into: Map<string, LumaPlace>): void {
 }
 
 /** The UK places a /discover page lists. */
-export function lumaUkPlaces(discoverHtml: string): LumaPlace[] {
+function lumaUkPlaces(discoverHtml: string): LumaPlace[] {
   const places = new Map<string, LumaPlace>();
   const data = readNextData(discoverHtml, "/discover") as { props?: { pageProps?: { initialData?: { places?: unknown } } } };
   const entries = data?.props?.pageProps?.initialData?.places;
@@ -79,7 +79,7 @@ export function lumaUkPlaces(discoverHtml: string): LumaPlace[] {
 }
 
 /** The event entries one place page carries in its served HTML. */
-export function lumaPlaceEntries(placeHtml: string, slug: string): unknown[] {
+function lumaPlaceEntries(placeHtml: string, slug: string): unknown[] {
   const data = readNextData(placeHtml, `/${slug}`) as {
     props?: { pageProps?: { initialData?: { data?: { events?: unknown } } } };
   };

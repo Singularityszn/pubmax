@@ -89,7 +89,7 @@ type RefreshWindow = { startMs: number; endMs: number };
  * answers for every city it covers in one call. One with only `fetchTonight`
  * is the request-time London lane, asked for London.
  */
-export type WhatsOnRefreshProvider = {
+type WhatsOnRefreshProvider = {
   name: string;
   isConfigured(): boolean;
   fetchTonight?: OutLiveProvider["fetchTonight"];
@@ -311,6 +311,28 @@ async function refreshProvider(
   }
 }
 
+/** Writes the event kind first and tries every kind, so one failed write cannot block private-row removals. */
+async function replaceGroupedKinds(
+  store: WhatsOnListingStore,
+  grouped: Map<WhatsOnKind, WhatsOnRow[]>,
+  now: number,
+  generatedAt: string,
+): Promise<{ written: number; failed: boolean }> {
+  const kinds = [...grouped.keys()].sort((a, b) => Number(b === "event") - Number(a === "event"));
+  let written = 0;
+  let failed = false;
+  for (const kind of kinds) {
+    try {
+      const outcome = await store.replaceKind(kind, dedupeRows(filterNotPast(grouped.get(kind) ?? [], now)), generatedAt);
+      if (outcome.failed) failed = true;
+      else written += outcome.written;
+    } catch {
+      failed = true;
+    }
+  }
+  return { written, failed };
+}
+
 /**
  * Each provider that answered replaces its own rows. A provider that is not
  * configured, or that failed, keeps its stored rows, so one source that is
@@ -389,27 +411,9 @@ export async function refreshOfficialWhatsOnListings(
   for (const kind of [...grouped.keys()]) if (!replacedKinds.has(kind) && kind !== "event") grouped.delete(kind);
 
   const generatedAt = new Date(now).toISOString();
-  let ok = providerMatch.unavailable.size === 0 && reports.every((report) => report.error === undefined);
-  let written = 0;
-  const kinds = [...grouped.keys()];
-  if (grouped.has("event")) {
-    kinds.splice(kinds.indexOf("event"), 1);
-    kinds.unshift("event");
-  }
-  for (const kind of kinds) {
-    const kindRows = grouped.get(kind)!;
-    let outcome: Awaited<ReturnType<WhatsOnListingStore["replaceKind"]>>;
-    try {
-      outcome = await store.replaceKind(kind, dedupeRows(filterNotPast(kindRows, now)), generatedAt);
-    } catch {
-      outcome = { written: 0, failed: true };
-    }
-    if (outcome.failed) {
-      ok = false;
-      continue;
-    }
-    written += outcome.written;
-  }
+  const write = await replaceGroupedKinds(store, grouped, now, generatedAt);
+  const ok = !write.failed && providerMatch.unavailable.size === 0 && reports.every((report) => report.error === undefined);
+  const { written } = write;
 
   return {
     ok,

@@ -68,7 +68,7 @@ describe("refreshLumaEvents", () => {
 
   it("invalidates a restricted event even when another page lists it publicly", async () => {
     const publicPage = fixture("luma-london.html");
-    for (const [from, to] of [
+    for (const [from, to] of <Array<[string, string]>>[
       ['"visibility": "public"', '"visibility": "private"'],
       ['"geo_address_visibility": "public"', '"geo_address_visibility": "guests_only"'],
       ['"mode": "shown"', '"mode": "obfuscated"'],
@@ -94,7 +94,7 @@ describe("refreshLumaEvents", () => {
 
   it("removes observed unservable events after a later page fails", async () => {
     const publicPage = fixture("luma-london.html");
-    for (const [from, to] of [
+    for (const [from, to] of <Array<[string, string]>>[
       ['"visibility": "public"', '"visibility": "private"'],
       ['"geo_address_visibility": "public"', '"geo_address_visibility": "guests_only"'],
       ['"mode": "shown"', '"mode": "obfuscated"'],
