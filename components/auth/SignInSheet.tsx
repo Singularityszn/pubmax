@@ -150,7 +150,8 @@ function SignInSheetDialog() {
   const showEmail = configured && (useEmail || (socialProvidersResolved && !hasProviders));
 
   return (
-    <div className="signInSheetLayer">
+    // From 641px the sheet is a card, and a tap beside it closes it.
+    <div className="signInSheetLayer" onClick={(event) => { if (event.target === event.currentTarget) close(); }}>
       <section
         ref={sheetRef}
         className="signInSheet"
