@@ -24618,6 +24618,73 @@
         "rowCount": 56353,
         "siteHarvestRows": 14169
       }
+    },
+    {
+      "decidedOn": "2026-12-06",
+      "rule": "isNonDrinkMenuItem (lib/nonDrinkMenuItem.mjs)",
+      "reason": "non-drink-menu-item",
+      "note": "The widened dish filter reads these menu lines as food, not drinks. The bundle drops each row. The original row stays in the ledger.",
+      "afterLaterPublications": 446,
+      "rows": [
+        {
+          "sha256": "d8fd1b34d2915c609d7c5c8a6467d9c79ac8ec099670575c264a01818e06f843",
+          "host": "the-coach-and-horses.co.uk",
+          "venueId": "venue-uk-n10266440578",
+          "category": "beer",
+          "drinkLabel": "Fish Finger haddock, tartare sauce, lettuce 726Kcal",
+          "priceGbp": 11,
+          "sourceUrl": "https://www.the-coach-and-horses.co.uk/food-and-drink/",
+          "observedAt": "2026-09-21T18:31:34.577Z"
+        },
+        {
+          "sha256": "1c345c6de088d522ca6a755f97908f1021d586d55c79757314fdd9d7ad6915f5",
+          "host": "the-coach-and-horses.co.uk",
+          "venueId": "venue-uk-n10266440578",
+          "category": "cocktail",
+          "drinkLabel": "Bubble and Squeak sour cream (vg) 592Kcl",
+          "priceGbp": 6.5,
+          "sourceUrl": "https://www.the-coach-and-horses.co.uk/food-and-drink/",
+          "observedAt": "2026-09-21T18:31:34.577Z"
+        },
+        {
+          "sha256": "fceae64709a318db48d9c72492422f39fce79fc22dd861027b1236977ce04a36",
+          "host": "tellersarmsfarnham.co.uk",
+          "venueId": "venue-uk-n3440741245",
+          "category": "cocktail",
+          "drinkLabel": "26 Spritz Menu While You Wait Crispy \"Bang Bang\" Cauliflower Bites (vg) 254kcal",
+          "priceGbp": 5,
+          "sourceUrl": "https://www.tellersarmsfarnham.co.uk/food-drinks/",
+          "observedAt": "2026-09-04T13:34:53.492Z"
+        },
+        {
+          "sha256": "bc4f0336453118183d1f4b07886f3eb67c2d3620f04caf993bd04ba2e76a6c46",
+          "host": "whitehartbarnes.co.uk",
+          "venueId": "venue-uk-w592373230",
+          "category": "coffee",
+          "drinkLabel": "Croutons, Ceasar Dressing 391 kcal Desserts Affogato",
+          "priceGbp": 6,
+          "sourceUrl": "https://www.whitehartbarnes.co.uk/food-and-drinks",
+          "observedAt": "2026-09-04T13:40:39.529Z"
+        },
+        {
+          "sha256": "af5025b8ec12753405c316c33f5f054f4d40e18c63765247fca387833236b74f",
+          "host": "bedfordarms.co.uk",
+          "venueId": "venue-uk-w619265567",
+          "category": "cocktail",
+          "drinkLabel": "Crispy Crushed New Potatoes (vg, gf) chive creme fraiche 139 kcal",
+          "priceGbp": 6,
+          "sourceUrl": "https://www.bedfordarms.co.uk/food-drinks/",
+          "observedAt": "2026-09-21T19:01:31.164Z"
+        }
+      ],
+      "historicalBundle": {
+        "rowCount": 6398,
+        "siteHarvestRows": 2283
+      },
+      "currentBundle": {
+        "rowCount": 57176,
+        "siteHarvestRows": 14993
+      }
     }
   ],
   "bundleReconciliations": [
@@ -24872,15 +24939,15 @@
     },
     {
       "afterLaterPublications": 446,
-      "afterBundleWithdrawals": 15,
+      "afterBundleWithdrawals": 16,
       "currentLedger": {
         "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
         "rowCount": 16985,
         "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
       },
       "previousBundle": {
-        "rowCount": 61006,
-        "siteHarvestRows": 16004
+        "rowCount": 57176,
+        "siteHarvestRows": 14993
       },
       "currentBundle": {
         "rowCount": 64272,

@@ -13,6 +13,7 @@ import {
 import { isHarvestableDrinkUpdateUrl } from "@/lib/harvest/sourcePolicy";
 import { pageNamesAnotherBranch } from "@/lib/harvest/ukPriceCrawl";
 import { isCategoryQuarantined, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
+import { isNonDrinkMenuItem } from "@/lib/nonDrinkMenuItem.mjs";
 type RowIdentity = {
   sha256: string;
   host: string;
@@ -118,7 +119,7 @@ type Reconciliation = {
     decidedOn: string;
     rule: string;
     reason: "source-page-names-another-branch" | "insufficient-pint-evidence" | "truncated-menu-price"
-      | "category-contradicts-the-page" | "superseded-menu-quote" | "conditional-menu-price";
+      | "category-contradicts-the-page" | "superseded-menu-quote" | "conditional-menu-price" | "non-drink-menu-item";
     note: string;
     /** How many later publications were recorded when this was decided. */
     afterLaterPublications: number;
@@ -746,6 +747,8 @@ describe("site-harvest withdrawal reconciliation", () => {
         const drinkLabel = normalizeUkPriceBundleDrinkLabel(item.drinkLabel ?? item.drinkName) ?? undefined;
         if (withdrawal.reason === "source-page-names-another-branch") {
           expect(pageNamesAnotherBranch(identity.sourceUrl ?? "", { name: ledgerRow.name ?? null })).toBe(true);
+        } else if (withdrawal.reason === "non-drink-menu-item") {
+          expect(isNonDrinkMenuItem(ledgerRow.drinkLabel ?? ledgerRow.drinkName ?? "")).toBe(true);
         } else {
           expect(["insufficient-pint-evidence", "truncated-menu-price", "category-contradicts-the-page", "superseded-menu-quote", "conditional-menu-price"]).toContain(
             withdrawal.reason,
