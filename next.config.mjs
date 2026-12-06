@@ -62,7 +62,7 @@ const ukBaseGeneration =
 // those requests - and every other /data request behind it - paid a Node
 // function. It is a routing rule with no per-request input, so it belongs here:
 // Vercel applies it at the edge and the CDN keeps serving the packs.
-const LEGACY_UK_BASE_GENERATIONS = ["e229e760f3e7a2fd", "ac5c2f9df58b1e55", "ff603943b50329e4", "1312bc897c8c1f9c", "f3ccf316536edb58", "89fd352b7d436a52"];
+const LEGACY_UK_BASE_GENERATIONS = ["e229e760f3e7a2fd", "ac5c2f9df58b1e55", "ff603943b50329e4", "1312bc897c8c1f9c", "f3ccf316536edb58", "89fd352b7d436a52", "b327d17973dcb3bb", "56952aa6534df9ba", "600fed511fff5f62", "1a73ca0b0cde0bc6", "3d14465b36f17ccc"];
 
 // The freshness spine reads each dataset's artifact by a path taken from
 // data/freshness_registry.json AT RUNTIME (join(process.cwd(), dataset.artifact)).

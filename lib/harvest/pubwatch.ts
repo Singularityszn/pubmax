@@ -8,14 +8,25 @@
 
 import { parseFragment, type DefaultTreeAdapterTypes as Html } from "parse5";
 
-import { CATEGORY_PRICE_BANDS } from "@/lib/harvest/ukPriceCrawl";
+import { CATEGORY_PRICE_BANDS, pubNameSlug } from "@/lib/harvest/ukPriceCrawl";
 import { normalizeSiteHarvestLedgerRow } from "@/lib/siteHarvestLedgerCore";
 
 export const PUBWATCH_SOURCE_ID = "pubwatch-uk";
 export const PUBWATCH_PUBLISHER = "PubWatch UK";
 
-/** A London venue page path. The trailing OSM reference names the pub. */
-const LONDON_VENUE_PATH = /^\/london\/venue\/london--[a-z0-9-]+--([nwr]\d+)$/;
+/** A venue page path: `/<region>/venue/<town>--<pub>--<ref>`. The trailing OSM reference names the pub. */
+const VENUE_PATH = /^\/([a-z-]+)\/venue\/[a-z0-9-]+--([nwr]\d+)$/;
+
+/** Each committed PubWatch price pack and the site regions it reads. */
+export const PUBWATCH_PACKS = {
+  london: { regions: ["london"], file: "data/uk_prices/pubwatch.json" },
+  "south-scotland-wales": {
+    regions: ["scotland"],
+    file: "data/uk_prices/pubwatch_south_scotland_wales.json",
+  },
+} as const satisfies Record<string, { regions: readonly string[]; file: string }>;
+
+export type PubWatchPackName = keyof typeof PUBWATCH_PACKS;
 
 /** One priced row of a venue page, as printed. */
 export type PubWatchPriceRow = {
@@ -36,9 +47,61 @@ export type PubWatchObservation = {
   observedAt: string;
 };
 
-/** The base-layer reference (`n123`, `w123`, `r123`) a London venue path names, or null. */
-export function pubWatchVenueRef(pathname: string): string | null {
-  return LONDON_VENUE_PATH.exec(pathname)?.[1] ?? null;
+/** The base-layer reference (`n123`, `w123`, `r123`) a venue path in one of the pack's regions names, or null. */
+export function pubWatchVenueRef(pathname: string, pack: PubWatchPackName = "london"): string | null {
+  const [, region, ref] = VENUE_PATH.exec(pathname) ?? [];
+  if (!region || !ref) return null;
+  const regions: readonly string[] = PUBWATCH_PACKS[pack].regions;
+  return regions.includes(region) ? ref : null;
+}
+
+/** Words any pub name may carry, so a shared one does not show the same pub. */
+const COMMON_NAME_WORDS = new Set(
+  "the and a an of at on in bar kitchen pub inn hotel tavern arm tap house club cafe restaurant lounge company co".split(" "),
+);
+
+/** The page writes "King's" as `king-s`, and `pubNameSlug` writes it as `kings`. A plural `s` is dropped from each word. */
+function nameWords(slug: string): string[] {
+  return slug
+    .replace(/-s(?=-|$)/g, "s")
+    .split("-")
+    .filter(Boolean)
+    .map((word) => (word.length > 3 ? word.replace(/s$/, "") : word));
+}
+
+/**
+ * The page turns an apostrophe and an accented letter alike into a hyphen, so `o-malley` is "O'Malley" and `c-pages`
+ * is "Cépages". Both readings are tried: as printed, and with each lone letter joined to the next word.
+ */
+function pageNameReadings(slug: string): string[][] {
+  const joined = slug.replace(/-s(?=-|$)/g, "s").replace(/(^|-)([b-z])-(?=[a-z])/g, "$1$2");
+  return [nameWords(slug), nameWords(joined)];
+}
+
+function namesAgree(pageWords: readonly string[], osmWords: readonly string[]): boolean {
+  const pageJoined = pageWords.join("");
+  const osmJoined = osmWords.join("");
+  if (pageJoined === osmJoined) return true;
+  const page = new Set(pageWords.filter((word) => !COMMON_NAME_WORDS.has(word)));
+  const osm = new Set(osmWords.filter((word) => !COMMON_NAME_WORDS.has(word)));
+  const shared = [...page].filter((word) => osm.has(word)).length;
+  return shared > 0 && (shared >= 2 || shared === page.size || shared === osm.size);
+}
+
+/**
+ * Whether the pub a venue path names is the pub OSM names at that reference.
+ * A renamed business keeps its OSM element, so a page under the old name
+ * prices a pub that is gone. Distinctive words must agree sufficiently.
+ * The OSM name is also read as the page writes it, each accented letter a hyphen ("Òran Mór" as `ran-m-r`).
+ */
+export function pubWatchPageNamesPub(pathname: string, osmName: string): boolean {
+  const osmReadings = [
+    nameWords(pubNameSlug(osmName.normalize("NFKD").replace(/\p{M}/gu, ""))),
+    nameWords(pubNameSlug(osmName.normalize("NFC").replace(/[^\x00-\x7f]/g, "-"))),
+  ];
+  return pageNameReadings(pathname.split("/").pop()?.split("--")[1] ?? "").some((pageWords) =>
+    osmReadings.some((osmWords) => namesAgree(pageWords, osmWords)),
+  );
 }
 
 function isElement(node: Html.ChildNode): node is Html.Element {
