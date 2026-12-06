@@ -121,13 +121,13 @@ function runEntryInit(options: {
   return { replaced, session, local };
 }
 
-describe("the phone browser's pre-render entry decision", () => {
-  it("replaces a plain root visit with the London map, even without storage", () => {
-    expect(runEntryInit({ native: false, phone: true, storageUnavailable: true }).replaced).toEqual(["/map#explore"]);
+describe("the browser's pre-render entry decision", () => {
+  it.each([true, false])("replaces a plain root visit with the London map at any width (phone %s), even without storage", (phone) => {
+    expect(runEntryInit({ native: false, phone, storageUnavailable: true }).replaced).toEqual(["/map#explore"]);
   });
 
   it.each([
-    { phone: false }, { pathname: "/map" }, { pathname: "/nearby" },
+    { pathname: "/map" }, { pathname: "/nearby" },
     { pathname: "/plan/shared" }, { search: "?home=1" }, { search: "?src=poster" }, { hash: "#referral=crew" },
   ])("preserves explicit destinations and existing entry policies %o", (context) => {
     expect(runEntryInit({ native: false, phone: true, ...context }).replaced).toEqual([]);
