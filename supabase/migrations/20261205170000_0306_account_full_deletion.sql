@@ -97,6 +97,10 @@ $$;
 -- who had joined and had not left when it was logged.
 alter table public.round_members add column if not exists departed_at timestamptz;
 
+-- A moderator's decisions are kept evidence that names their staff role, so a
+-- deleted moderator's role stays, revoked and with no profile.
+alter table public.private_social_staff_roles alter column profile_id drop not null;
+
 -- The Story departure facts, one row per deleted account, in the ledger's shape.
 insert into public.deleted_account_records
   (account_user_id, deleted_at, category, source_table, source_id, row_data)
@@ -872,6 +876,9 @@ begin
     delete from public.social_post_tag_proposals where author_profile_id = v_profile_id;
     delete from public.social_posts where author_profile_id = v_profile_id;
     delete from public.social_post_media where owner_profile_id = v_profile_id;
+    update public.private_social_staff_roles
+       set profile_id = null, active = false, revoked_at = coalesce(revoked_at, now()), display_name = 'Deleted user'
+     where profile_id = v_profile_id;
     delete from public.profiles where id = v_profile_id;
   end if;
 

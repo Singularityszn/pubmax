@@ -117,7 +117,7 @@ insert into public.venue_photos (id, author_actor, author_profile_id, venue_id, 
 insert into public.profile_cover_photos (id, profile_id, position, generation, object_key)
   values ('d0000000-0000-4000-8000-000000000031', 'a0000000-0000-4000-8000-000000000002', 1, 'd0000000-0000-4000-8000-000000000032',
           'covers/a0000000-0000-4000-8000-000000000002/d0000000-0000-4000-8000-000000000032/cover.jpg');
-insert into public.private_social_staff_roles (profile_id, display_name, role) values ('a0000000-0000-4000-8000-000000000002', 'Lee', 'product_staff');
+insert into public.private_social_staff_roles (id, profile_id, display_name, role) values ('f0000000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-000000000002', 'Lee', 'product_staff');
 
 -- Social: the leaver's posts with media, the stayer's post, and interactions both ways.
 insert into public.social_post_media (id, generation, owner_profile_id, object_key, sha256, width, height, byte_size)

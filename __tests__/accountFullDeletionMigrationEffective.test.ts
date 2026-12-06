@@ -62,7 +62,7 @@ const DELETED: readonly string[] = [
   "plan_account_join_requests", "plan_push_owners", "plan_push_session_generations",
   "price_alert_claims", "price_alert_preferences", "price_trust_credits",
   "private_account_identities", "private_social_crew_write_receipts",
-  "private_social_staff_roles", "profile_cover_photos", "profile_handle_aliases",
+  "profile_cover_photos", "profile_handle_aliases",
   "profiles", "pub_list_night_drafts", "pub_pal_tool_turns", "pub_pal_voice_grants",
   "pub_pal_voice_usage", "pub_pals", "pub_presence", "pubmax_private.account_password_set",
   "pubmax_private.founding_member_renumber_0190", "pubmax_private.price_point_writes",
@@ -81,6 +81,7 @@ const DELETED: readonly string[] = [
 /** Rows that stay, each still present by id, without the person on it. */
 const KEPT: ReadonlyArray<readonly [table: string, id: string]> = [
   ["pint_drops", "d0000000-0000-4000-8000-000000000020"],
+  ["private_social_staff_roles", "f0000000-0000-4000-8000-000000000002"],
   ["pint_drops", "d0000000-0000-4000-8000-000000000021"],
   ["structured_visit_reports", "d0000000-0000-4000-8000-000000000023"],
   ["weather_recommendations", "d0000000-0000-4000-8000-000000000024"],
@@ -425,6 +426,16 @@ describe.skipIf(skipReason)("0306: deleting an account deletes the profile and e
         `select pubmax_private.grant_founding_member_number('${STAYER_PROFILE}')`,
       ]);
       expect(granted).toBe("8");
+    });
+
+    it("deletes a moderator and keeps the evidence they decided", () => {
+      const [users, evidence, role] = inRolledBackTransaction([
+        `delete from auth.users where id = '${STAYER_USER}'`,
+        `select count(*) from auth.users where id = '${STAYER_USER}'`,
+        `select count(*) from public.profile_cover_illegal_evidence where decided_by = 'f0000000-0000-4000-8000-000000000001'`,
+        `select concat_ws(',', profile_id is null, active, revoked_at is not null, display_name) from public.private_social_staff_roles where id = 'f0000000-0000-4000-8000-000000000001'`,
+      ]);
+      expect([users, evidence, role]).toEqual(["0", "1", "t,f,t,Deleted user"]);
     });
 
     it("refuses a handle shaped like the deleted-user marker", () => {

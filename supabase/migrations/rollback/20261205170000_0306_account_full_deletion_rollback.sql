@@ -178,5 +178,7 @@ alter table public.regular_night_reports add constraint regular_night_reports_re
   foreign key (reporter_user_id) references auth.users(id) on delete cascade;
 
 alter table public.round_members drop column if exists departed_at;
+-- private_social_staff_roles.profile_id stays nullable: a revoked role with no
+-- profile still holds kept moderation evidence.
 
 commit;
