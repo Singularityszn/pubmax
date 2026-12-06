@@ -308,6 +308,14 @@ body:has(.mapStage):has(.analyticsConsentPrompt):has(.palSummon, .palVoiceBar) {
     pointer-events: auto;
   }
 
+  /* Over that strip the pill has nothing to blur. Chromium also drops the
+     strip's height from the top of the WebGL map when a backdrop filter sits
+     above an opaque cover of the canvas. */
+  body:has(.mobileSheetPortal) .mobileTabList {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
   /* The on-screen keyboard. Android's native shell shrinks the layout
      viewport too, so a fixed bar otherwise floats on top of
      the field being typed into - the captain's screenshot was the six tabs
