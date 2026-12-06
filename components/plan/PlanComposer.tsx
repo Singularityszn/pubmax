@@ -1089,7 +1089,7 @@ function keepsProvisionalComposerIntake(input: {
 }
 
 function composerSessionDraftForSave(
-  fields: Pick<StoredPlanDraft, "title" | "creatorName" | "startTime" | "conciergeQuery" | "stops" | "requestIntake" | "explicitNightContext" | "requestedStopCountSource" | "entryMode" | "handPickedVenueId">,
+  fields: Pick<StoredPlanDraft, "title" | "creatorName" | "startTime" | "conciergeQuery" | "stops" | "requestIntake" | "explicitNightContext" | "requestedStopCountSource" | "entryMode" | "handPickedVenueId" | "handPickedSource">,
   input: {
     provisionalStop: boolean;
     retainedPreview: ReturnType<typeof retainedComposerPreviewForSave>;
@@ -2156,6 +2156,7 @@ function PlanComposerForm({
   const [acceptanceReleased, setAcceptanceReleased] = useState(false);
   const [eventResolved, setEventResolved] = useState(false);
   const [handPickedVenueId, setHandPickedVenueId] = useState(recoveredDraft?.handPickedVenueId ?? null);
+  const [handPickedSource, setHandPickedSource] = useState<"tonight" | "map-search">(recoveredDraft?.handPickedSource ?? "tonight");
   const handoff = acceptanceReleased ? null : hydratedHandoff;
   const eventConflict = eventResolved ? undefined : handoff?.conflicts.find(
     (conflict) => conflict.code === "intent-preserved-existing" && conflict.setAside?.venueId,
@@ -2684,7 +2685,7 @@ function PlanComposerForm({
       explicitNightContext,
       requestedStopCountSource: planIntake.answers.stopCountSource,
       ...composerEntryMode(ownCrawl, wizardChosen),
-      ...(handPickedVenueId ? { handPickedVenueId } : {}),
+      ...(handPickedVenueId ? { handPickedVenueId, ...(handPickedSource === "map-search" ? { handPickedSource } : {}) } : {}),
     }, {
       provisionalStop, retainedPreview, routeStale, routeSaveRevoked: routeSaveRevoked.current,
       keepRevocation, routeReference, requestedStopCount, persistedAcceptedAnchor,
@@ -2728,7 +2729,7 @@ function PlanComposerForm({
       routeSaved,
       previewSaved, hasRouteDetails, certificate,
     }));
-  }, [acceptanceReleased, canPersist, conciergeQuery, createOperationKey, creatorName, explicitNightContext, groundingProof, handPickedVenueId, handoff, hasDurableIntakeDraft, hasRequestWork, heldVenueId, nightContext, ownCrawl, planAnchor, planIntake, preserveStoredDrafts, provisionalRequest, provisionalStop, recoveredDraft, recoveredExplicitNightContext, recoveredIntake, recoveredIntent, recoveredPreviewReference, recoveredPreviewToCopy, recoveredRequestCreator, recoveredRequestStart, recoveredRequestTitle, recoveredRouteDraft, requestAmbiguous, requestedStopCount, routeNight, routeRevision, routeSorted, routeStale, startTime, stops, successfulGeneration, title, wizardChosen]);
+  }, [acceptanceReleased, canPersist, conciergeQuery, createOperationKey, creatorName, explicitNightContext, groundingProof, handPickedSource, handPickedVenueId, handoff, hasDurableIntakeDraft, hasRequestWork, heldVenueId, nightContext, ownCrawl, planAnchor, planIntake, preserveStoredDrafts, provisionalRequest, provisionalStop, recoveredDraft, recoveredExplicitNightContext, recoveredIntake, recoveredIntent, recoveredPreviewReference, recoveredPreviewToCopy, recoveredRequestCreator, recoveredRequestStart, recoveredRequestTitle, recoveredRouteDraft, requestAmbiguous, requestedStopCount, routeNight, routeRevision, routeSorted, routeStale, startTime, stops, successfulGeneration, title, wizardChosen]);
 
   useEffect(() => {
     if (ownCrawl || showPlanEntry || hasDurableIntakeDraft) return;
@@ -3093,6 +3094,7 @@ function PlanComposerForm({
         "Stop added. Refresh the route before locking.",
       )) return;
       setHandPickedVenueId(suggestedVenue.id);
+      setHandPickedSource("tonight");
     }
     settlePlanningIntent("dismissed", { storage: session });
     if (readComposerAcceptanceRecords().session?.[PLANNING_INTENT_STORAGE_KEY] !== null) {
@@ -3115,10 +3117,12 @@ function PlanComposerForm({
   function addVenue(venue: PlanVenueOption) {
     if (stops.length >= MAX_PLAN_STOP_COUNT) return;
     const added = pickedPlanStop({ key: Math.max(0, ...stops.map((stop) => stop.key)) + 1, venueId: "", venueName: "", alternatives: [] }, venue);
-    applyStopIdentityMutation(
+    if (!applyStopIdentityMutation(
       nearestNeighbourOrder([...stops, added], (stop) => venueById.get(stop.venueId)),
       `${venue.name} added. Refresh the route before locking.`,
-    );
+    )) return;
+    setHandPickedVenueId(venue.id);
+    setHandPickedSource("map-search");
   }
 
   /** One card moved to a new place. The haptic is the gesture's: a kept drop. */
@@ -3291,7 +3295,7 @@ function PlanComposerForm({
     // generation spends it, and only a failure below gives it back.
     // A pub the drinker added from What's on pins the stops, and the Pal draft stays held.
     const pinned = handPickedAttempt({
-      stopIds: completeStops.map((stop) => stop.venueId), addedVenueId: handPickedVenueId, source: "tonight",
+      stopIds: completeStops.map((stop) => stop.venueId), addedVenueId: handPickedVenueId, source: handPickedSource,
       firstAnchor: stopOneAnchor(handoff?.acceptedAnchor, planAnchor, completeStops[0]?.venueId),
       countFollowsCards: intake.answers.stopCountSource === "route-edit",
     }, intake.answers.stopCount ?? null);

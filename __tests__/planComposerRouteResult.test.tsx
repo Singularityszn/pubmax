@@ -3587,6 +3587,34 @@ describe("an accepted place the venue index has no name for", () => {
     expect(String(sent?.[1]?.body)).not.toContain('"stopCount":4');
   });
 
+  it.each([false, true])("keeps a pub added from Add more pubs through the refresh (reload between: %s)", async (reload) => {
+    const a = { id: "venue-a", name: "Pub A", lat: 51.5, lng: -0.1 };
+    const b = { id: "venue-b", name: "Pub B", lat: 51.501, lng: -0.1 };
+    const c = { id: "venue-c", name: "Pub C", lat: 51.502, lng: -0.1 };
+    sessionStorage.setItem(PLAN_DRAFT_KEY, JSON.stringify({
+      title: "Saved night", creatorName: "K", startTime: "", conciergeQuery: "Soho",
+      stops: [a, b].map((venue, index) => ({ key: index + 1, venueId: venue.id, venueName: venue.name })),
+    }));
+    serveIndex([a, b, c]);
+    await mountHeld();
+    await click([...document.querySelectorAll<HTMLButtonElement>("button")].find((node) => node.textContent === "Add more pubs")!);
+    // The keyboard's Search key never submits, and so never locks, the plan.
+    const enter = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+    document.querySelector<HTMLInputElement>('.planAddMore input[type="search"]')!.dispatchEvent(enter);
+    expect(enter.defaultPrevented).toBe(true);
+    await click(button("Add Pub C"));
+    expect(stopNames()).toEqual(["Pub A", "Pub B", "Pub C"]);
+    if (reload) { const mounted = root!; await act(async () => { mounted.unmount(); }); host?.remove(); await mountHeld(); }
+
+    await vi.waitFor(() => expect(document.querySelector(".planComposer__regenerate")?.textContent).toBe("Regenerate route"), { timeout: 4000 });
+    await click(document.querySelector<HTMLButtonElement>(".planComposer__regenerate")!);
+    const sent = vi.mocked(fetch).mock.calls.find(([input]) => String(input).includes("/api/plans/generate"));
+    expect(JSON.parse(String(sent?.[1]?.body))).toMatchObject({
+      anchor: { venueIds: ["venue-a", "venue-b", "venue-c"] },
+      context: { stopCount: 3 },
+    });
+  });
+
   it("shows a held place that is not a pub as a card, and Swap releases it for a pub of the reader's choosing", async () => {
     holdAcceptedPlace();
     serveIndex([

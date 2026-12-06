@@ -149,7 +149,11 @@ export function handPickedAttempt(handPicked: HandPickedStops, requestedStopCoun
   const asked = handPicked.countFollowsCards ? null : requestedStopCount;
   if (!added || !kept.includes(added) || kept.length < MIN_KEPT_STOPS || kept.length > MAX_PLAN_STOP_COUNT
     || (asked !== null && asked !== kept.length)) return null;
-  const first = kept[0] === added ? null : firstAnchor?.venueId === kept[0] ? firstAnchor : null;
+  // A pub added from the pub list keeps the drinker's own order, so Stop 1 anchors it.
+  const listed = handPicked.source === "map-search"
+    ? { venueId: kept[0]!, source: handPicked.source, acceptedArea: null, startsAt: null }
+    : null;
+  const first = kept[0] === added ? null : firstAnchor?.venueId === kept[0] ? firstAnchor : listed;
   const anchor = first ?? { venueId: added, source: handPicked.source, acceptedArea: null, startsAt: null };
   return {
     keeps: "held",
