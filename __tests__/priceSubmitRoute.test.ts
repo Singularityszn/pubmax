@@ -1447,7 +1447,7 @@ describe("POST /api/price-submit UK base pubs", () => {
 
 describe("GET /api/price-submit", () => {
   it("distinguishes complete absence, an old public price and an unknown venue in the shared read", async () => {
-    const venueId = "venue-1hs4zc2";
+    const venueId = "venue-60y3sa";
     const query = `?scope=public-price-presence&venueId=${venueId}&venueId=venue-not-in-index`;
     const empty = await GET(get(query));
     expect(await empty.json()).toEqual({ presence: { [venueId]: "absent", "venue-not-in-index": "unknown" } });
