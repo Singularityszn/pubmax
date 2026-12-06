@@ -32,6 +32,7 @@ import { PLAN_EARLY_SUGGEST_ID, takePlanEarlyChoice } from "@/components/plan/pl
 import { Button } from "@/components/ui/button";
 import PlanEventChoice, { eventStopBlock } from "@/components/plan/PlanEventChoice";
 import PlanCreateSheet, { PlanMoreDoor } from "@/components/plan/PlanCreateSheet";
+import PlanWhen from "@/components/plan/PlanWhen";
 import PourLine from "@/components/plan/PourLine";
 import { composerEntryMode, composerRouteStaleForSave, recoveredComposerRequest } from "@/components/plan/composerDraftSaveFields";
 import { stopZoneEstimate, usePlanPriceAbsence } from "@/components/plan/usePlanPriceAbsence";
@@ -44,7 +45,7 @@ import { haptic } from "@/lib/nativeHaptics";
 import { PLAN_FIELD_LABEL, PLAN_RESUBMIT_LABEL } from "@/lib/planCopy";
 import { planTimeWindowsOff, type PlanAreaTimeFits } from "@/lib/planAreaHours";
 import { moveItem } from "@/lib/planStopReorder";
-import { nearestNeighbourOrder } from "@/lib/planAddMorePubs";
+import { nearestNeighbourOrder, routeWalkMinutes } from "@/lib/planAddMorePubs";
 import { heldSwapLine, isPriceLedAsk, swapDraftStop, swapPriceNote } from "@/lib/planStopSwap";
 import {
   measuredLegMinutes, routeHasKnownPintServings, routeHeading, routeStartLabel, routeSummaryLine, type MeasuredLegMinutes,
@@ -3871,35 +3872,31 @@ function PlanComposerForm({
   const fieldNight = londonNightsAhead(startTime);
   const fieldWantsTonight = !fieldNight || fieldNight.nights !== 0 || fieldNight.past;
   const tonightLabel = tonightChoiceLabel();
+  const pickStart = (value: string) => { startOwnCrawl(); updatePlanStartTime(value); };
+  const timeField = (
+    <div className="planComposer__field">
+      <label htmlFor="plan-time">{building ? "Date and time (London)" : nightContext && !planUsesPintPrices(nightContext) ? "First stop" : "First pint"}</label>
+      <input id="plan-time" type="datetime-local" required disabled={submitting} aria-invalid={lockHint === PLAN_START_TIME_HINT ? true : undefined} aria-describedby={lockHint === PLAN_START_TIME_HINT ? "plan-lock-hint" : undefined} value={startTime} onChange={(event) => pickStart(event.target.value)} />
+      {/* Late in the evening the default is tomorrow at 19:00, so the night
+          the reader is standing in needs a door of its own. It carries the
+          date because an early-hours slot reads as tomorrow on a calendar
+          and as tonight on a night out. */}
+      {tonightLabel && fieldWantsTonight ? (
+        <button type="button" className="planComposer__tonight" data-testid="plan-tonight-choice" disabled={submitting}
+          onClick={() => { const slot = tonightLondonStartInput(); if (slot) pickStart(slot); }}>
+          Tonight, {tonightLabel}
+        </button>
+      ) : null}
+    </div>
+  );
   const fieldsBlock = (
     <>
       <div className="planComposer__field planComposer__field--wide">
         <label htmlFor="plan-title">{building ? "Name the crawl" : "Name the night"}</label>
-        <input id="plan-title" type="text" maxLength={80} disabled={submitting} readOnly={showPlanEntry && !canPersist} value={showPlanEntry ? "" : title} onChange={(event) => { if (activityRef.current === "locking") return; pendingDraftSave.current = true; if (showPlanEntry) setOwnCrawl(true); setTitle(event.target.value); }} />
+        <input id="plan-title" type="text" maxLength={80} placeholder={building ? "Name the crawl" : undefined} disabled={submitting} readOnly={showPlanEntry && !canPersist} value={showPlanEntry ? "" : title} onChange={(event) => { if (activityRef.current === "locking") return; pendingDraftSave.current = true; if (showPlanEntry) setOwnCrawl(true); setTitle(event.target.value); }} />
       </div>
       {creatorName ? <p>Shown on the invite as {creatorName}</p> : null}
-      <div className="planComposer__field">
-        <label htmlFor="plan-time">{building ? "Date and time (London)" : nightContext && !planUsesPintPrices(nightContext) ? "First stop" : "First pint"}</label>
-        <input id="plan-time" type="datetime-local" required disabled={submitting} aria-invalid={lockHint === PLAN_START_TIME_HINT ? true : undefined} aria-describedby={lockHint === PLAN_START_TIME_HINT ? "plan-lock-hint" : undefined} value={startTime} onChange={(event) => { startOwnCrawl(); updatePlanStartTime(event.target.value); }} />
-        {/* Late in the evening the default is tomorrow at 19:00, so the night
-            the reader is standing in needs a door of its own. It carries the
-            date because an early-hours slot reads as tomorrow on a calendar
-            and as tonight on a night out. */}
-        {tonightLabel && fieldWantsTonight ? (
-          <button
-            type="button"
-            className="planComposer__tonight"
-            data-testid="plan-tonight-choice"
-            disabled={submitting}
-            onClick={() => {
-              const slot = tonightLondonStartInput();
-              if (slot) { startOwnCrawl(); updatePlanStartTime(slot); }
-            }}
-          >
-            Tonight, {tonightLabel}
-          </button>
-        ) : null}
-      </div>
+      {building ? <PlanWhen startInput={startTime} live={canPersist} stopCount={stops.length} walkMinutes={routeWalkMinutes(stops, (stop) => venueById.get(stop.venueId), measured)} disabled={submitting} invalid={lockHint === PLAN_START_TIME_HINT} onChange={pickStart}>{timeField}</PlanWhen> : timeField}
 
     </>
   );
