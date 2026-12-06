@@ -3,13 +3,13 @@ import type * as maplibregl from "maplibre-gl";
 
 import { writeSourceData } from "@/components/map/canvas/sourceData";
 
-// The pubs source rewrites its data once its tiles finish loading, because
-// MapLibre (maplibre-gl-js#8928) can leave a tile indexed against one data
-// version while it holds the features of another.
-function fakeMap() {
+// A pubs write that lands while its tiles are loading is sent again once they
+// finish, because MapLibre (maplibre-gl-js#8928) can leave a tile indexed
+// against one data version while it holds the features of another.
+function fakeMap({ loaded }: { loaded: boolean }) {
   const writes: GeoJSON.FeatureCollection[] = [];
   const listeners = new Map<string, Set<() => void>>();
-  let tilesLoaded = false;
+  let tilesLoaded = loaded;
   const source = {
     id: "pubs",
     setData: (data: GeoJSON.FeatureCollection) => {
@@ -50,8 +50,8 @@ function collection(...ids: string[]): GeoJSON.FeatureCollection {
 }
 
 describe("writeSourceData settled", () => {
-  it("writes the data again once the source's tiles have loaded", async () => {
-    const { map, writes, finishTiles } = fakeMap();
+  it("writes the data again once tiles that were loading at write time have loaded", async () => {
+    const { map, writes, finishTiles } = fakeMap({ loaded: false });
     const data = collection("a", "b");
     writeSourceData(map, "pubs", data, { settled: true });
     expect(writes).toEqual([data]);
@@ -61,8 +61,16 @@ describe("writeSourceData settled", () => {
     expect(writes).toHaveLength(2);
   });
 
-  it("sends a newer write at once and heals only with the newest data", async () => {
-    const { map, writes, finishTiles } = fakeMap();
+  it("writes once when the source's tiles were loaded at write time", async () => {
+    const { map, writes, finishTiles } = fakeMap({ loaded: true });
+    const data = collection("a", "b");
+    writeSourceData(map, "pubs", data, { settled: true });
+    await finishTiles();
+    expect(writes).toEqual([data]);
+  });
+
+  it("heals a write made during another write's reload with only the newest data", async () => {
+    const { map, writes, finishTiles } = fakeMap({ loaded: true });
     const first = collection("a");
     const second = collection("a", "b");
     writeSourceData(map, "pubs", first, { settled: true });

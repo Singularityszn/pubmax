@@ -39,10 +39,12 @@ function sameFeatureCollection(a: GeoJSON.FeatureCollection, b: GeoJSON.FeatureC
 // tiles are still reloading can leave a tile whose query index belongs to one
 // data version and whose raw features belong to another. Taps then resolve to
 // the wrong pub, and viewport queries throw "feature index out of bounds",
-// until the source is written again. A settled source therefore writes the
-// same data once more after its tiles finish loading, and only when no newer
-// write arrived meanwhile, so every tile is rebuilt from one version. The
-// first write is never delayed: that is the first priced pin.
+// until the source is written again. A settled write that lands while the
+// source's tiles are still loading therefore writes the same data once more
+// after they finish, and only when no newer write arrived meanwhile, so every
+// tile is rebuilt from one version. A write that lands on loaded tiles cannot
+// mix versions and is sent once. The first write is never delayed: that is the
+// first priced pin.
 const settledGeneration = new WeakMap<maplibregl.GeoJSONSource, number>();
 
 function sourceTilesLoaded(map: maplibregl.Map, sourceId: string): boolean {
@@ -69,7 +71,9 @@ function whenSourceTilesLoaded(map: maplibregl.Map, sourceId: string): Promise<v
 async function writeSettled(map: maplibregl.Map, source: maplibregl.GeoJSONSource, data: GeoJSON.FeatureCollection) {
   const generation = (settledGeneration.get(source) ?? 0) + 1;
   settledGeneration.set(source, generation);
+  const loadedAtWrite = sourceTilesLoaded(map, source.id);
   await source.setData(data).catch(() => undefined);
+  if (loadedAtWrite) return;
   await whenSourceTilesLoaded(map, source.id);
   if (settledGeneration.get(source) !== generation || map.getSource(source.id) !== source) return;
   await source.setData(data).catch(() => undefined);
