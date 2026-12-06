@@ -121,6 +121,37 @@ describe("refreshLumaEvents", () => {
     }
   });
 
+  it("removes unservable events beside malformed entries on either page", async () => {
+    const publicPage = fixture("luma-london.html");
+    const restrictedPage = publicPage.replace('"visibility": "public"', '"visibility": "private"');
+    for (const path of ["/london", "/london/map"]) {
+      for (const first of [true, false]) {
+        const malformedPage = restrictedPage.replace(/(<script id="__NEXT_DATA__" type="application\/json">)([\s\S]*?)(<\/script>)/, (_match, start, json, end) => {
+          const data = JSON.parse(json);
+          const events = data.props.pageProps.initialData.data.events;
+          if (first) events.unshift({ event: {} });
+          else events.push({ event: {} });
+          return start + JSON.stringify(data) + end;
+        });
+        const site = lumaSite({ "/discover": fixture("luma-discover.html"), "/london": path === "/london" ? malformedPage : publicPage, "/london/map": malformedPage });
+        const row = (sourceId: string): WhatsOnRow => ({
+          id: sourceId, sourceId, kind: "event", title: "Event", placeName: "London",
+          startsAt: "2026-12-09T18:00:00.000Z", observedAt: "2026-12-05T12:00:00.000Z",
+          confidence: "listed", source: { label: "Luma", url: "https://luma.com/event" },
+        });
+        let stored = [row("evt-xYi2h0H1Zlw4QmS"), row("unseen")];
+        const store: WhatsOnListingStore = {
+          readAll: async () => ({ rows: stored, generatedAt: null }),
+          readGeneratedAt: async () => ({ generatedAt: null }),
+          replaceKind: async (_kind, rows) => { stored = rows; return { written: rows.length }; },
+        };
+        const result = await refreshOfficialWhatsOnListings({ now: NOW, store, providers: [createLumaRefreshProvider({ fetchImpl: site.fetchImpl, pause: noPause })] });
+        expect(result.ok).toBe(false);
+        expect(stored.map((item) => item.sourceId)).toEqual(["unseen"]);
+      }
+    }
+  });
+
   it("reads approved public pages when robots.txt refuses them", async () => {
     const site = lumaSite({ "/discover": fixture("luma-discover.html"), "/london": fixture("luma-london.html"), "/london/map": fixture("luma-london.html") });
 

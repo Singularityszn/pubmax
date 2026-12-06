@@ -85,11 +85,6 @@ export function lumaPlaceEntries(placeHtml: string, slug: string): unknown[] {
   };
   const events = data.props?.pageProps?.initialData?.data?.events;
   if (!Array.isArray(events)) throw new Error(`Luma /${slug}: no event list`);
-  if (events.some((entry) => {
-    if (!entry || typeof entry !== "object") return true;
-    const event = (entry as { event?: unknown }).event;
-    return !event || typeof event !== "object" || typeof (event as { api_id?: unknown }).api_id !== "string";
-  })) throw new Error(`Luma /${slug}: unrecognized event entry`);
   return events;
 }
 
@@ -158,11 +153,17 @@ export async function refreshLumaEvents(
         await pause(PAGE_PAUSE_MS);
         const url = new URL(path, discoverUrl).href;
         const entries = lumaPlaceEntries(await readPage(permittedFetch, url), path.slice(1));
-        for (const entry of entries as { event: { api_id: string } }[]) {
+        let malformed = false;
+        for (const entry of entries) {
+          if (!entry || typeof entry !== "object" || !("event" in entry) || !entry.event || typeof entry.event !== "object" || !("api_id" in entry.event) || typeof entry.event.api_id !== "string") {
+            malformed = true;
+            continue;
+          }
           const row = normaliseLumaEntries([entry], { observedAt }).rows[0] as WhatsOnRow | undefined;
           if (row) rows.set(row.sourceId ?? row.id, row);
           else privateIds.add(entry.event.api_id);
         }
+        if (malformed) throw new Error(`Luma ${path}: unrecognized event entry`);
       }
     }
   } catch (error) {
