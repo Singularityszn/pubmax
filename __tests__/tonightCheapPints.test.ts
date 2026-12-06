@@ -7,7 +7,9 @@ import {
   tonightCheapPintChain,
   tonightCheapPintChainLabel,
   tonightCheapPintHref,
-  tonightCheapPints,
+  tonightCheapPints as rank,
+  tonightCheapPintRows,
+  type TonightCheapPintCandidate,
   TONIGHT_CHEAP_PINTS_LIMIT,
 } from "@/lib/tonightCheapPints";
 
@@ -19,15 +21,32 @@ import {
  * can prove, which is a listed price at a named pub.
  */
 
+const TODAY = "2026-12-06";
+
+function tonightCheapPints(venues: readonly TonightCheapPintCandidate[], limit?: number) {
+  return rank(venues, limit, TODAY);
+}
+
 const VENUES = [
   { id: "venue-a", name: "The Low Bell", primaryBorough: "Southwark", cheapestPrice: 4.2 },
   { id: "venue-b", name: "The High Horse", primaryBorough: "Camden", cheapestPrice: 7.4 },
   { id: "venue-c", name: "The Same Price", primaryBorough: "Hackney", cheapestPrice: 4.2 },
   { id: "venue-d", name: "The Unpriced", primaryBorough: "Brent", cheapestPrice: null },
   { id: "venue-e", name: "The Free One", primaryBorough: "Ealing", cheapestPrice: 0 },
-];
+].map((venue) => ({ ...venue, observedAt: TODAY }));
 
 describe("tonight cheap pints", () => {
+  it("keeps only real observation days in the inclusive 12-month window", () => {
+    const observations = [undefined, "2025-12-05", "2026-02-30", "2026-12-07", "2025-12-06"];
+    const candidates = observations.map((observedAt, index) => ({
+      ...VENUES[0]!,
+      id: String(index),
+      cheapestPrice: index + 2,
+      observedAt,
+    }));
+    expect(tonightCheapPintRows(candidates, TODAY).map((row) => row.observedAt)).toEqual(["2025-12-06"]);
+  });
+
   it("orders cheapest first, then by name", () => {
     expect(tonightCheapPints(VENUES).map((row) => row.name)).toEqual([
       "The Low Bell",
@@ -50,7 +69,7 @@ describe("tonight cheap pints", () => {
       borough: "Southwark",
       priceGbp: 4.2,
       chain: null,
-      observedAt: null,
+      observedAt: TODAY,
     });
   });
 
@@ -60,6 +79,7 @@ describe("tonight cheap pints", () => {
       name: `Pub ${index}`,
       primaryBorough: "Southwark",
       cheapestPrice: 4 + index / 10,
+      observedAt: TODAY,
     }));
     expect(tonightCheapPints(many)).toHaveLength(TONIGHT_CHEAP_PINTS_LIMIT);
     expect(tonightCheapPints(many, 2)).toHaveLength(2);
@@ -85,7 +105,7 @@ describe("tonight cheap pints, one row per chain", () => {
     { id: "gk-2", name: "The Greene Two", primaryBorough: "Camden", cheapestPrice: 3.2, chain: "greene-king" as const },
     { id: "ind-1", name: "The Free House", primaryBorough: "Hackney", cheapestPrice: 3.5, chain: null },
     { id: "ind-2", name: "The Local", primaryBorough: "Lambeth", cheapestPrice: 3.6 },
-  ];
+  ].map((venue) => ({ ...venue, observedAt: TODAY }));
 
   it("keeps the cheapest branch of each chain and gives the other rows to other pubs", () => {
     expect(tonightCheapPints(SPOONS_NIGHT).map((row) => row.venueId)).toEqual([
@@ -109,6 +129,7 @@ describe("tonight cheap pints, one row per chain", () => {
       name: `Pub ${index}`,
       primaryBorough: "Southwark",
       cheapestPrice: 2,
+      observedAt: TODAY,
       chain: null,
     }));
     expect(tonightCheapPints(independents)).toHaveLength(TONIGHT_CHEAP_PINTS_LIMIT);

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import NearMeNow from "@/components/nearme/NearMeNow";
 import NearDeskNow from "@/components/nearme/NearDeskNow";
+import { londonDayKey } from "@/lib/londonHour";
 import { readRememberedArea, writeRememberedArea } from "@/lib/nightPatches";
 import type { PricedPoint } from "@/lib/nearMeAnswer";
 import type { DeskVenueLoad } from "@/lib/nearDeskVenues";
@@ -329,13 +330,21 @@ function completeLocation(outcome: "success" | "denied" | "unavailable") {
   }
 }
 
-it("keeps the embedded Map answer browse-only", async () => {
+it.each(["a recent row", "no recent rows"])("keeps the embedded Map answer browse-only with %s", async (coverage) => {
   window.history.replaceState(null, "", "/map");
   boundary.pathname = "/map";
+  const rows: PricedPoint[] = coverage === "a recent row"
+    ? [{ id: "recent-pub", name: "Recent Pub", borough: "Westminster", cheapestPrice: 5, lat: 51.5136, lng: -0.1365, priceSource: "Pub menu", priceObservedAt: londonDayKey(Date.now()) }]
+    : [];
+  const loadPints = vi.fn().mockResolvedValue(rows);
   await act(async () => root?.render(createElement(NearMeNow, {
-    venues: pints, initialLocation: { lat: 51.5136, lng: -0.1365 }, syncPatchToUrl: false,
+    venues: pints, initialLocation: { lat: 51.5136, lng: -0.1365 }, loadPints, onSelectVenue: vi.fn(), syncPatchToUrl: false,
   })));
-  expect(host.textContent).toContain("Test Pub");
+  expect(loadPints).toHaveBeenCalled();
+  const list = host.querySelector(".nmnList")?.textContent ?? "";
+  expect(list).not.toContain("Test Pub");
+  if (rows.length > 0) expect(list).toContain("Recent Pub");
+  else expect(host.textContent).toContain("No recent pint prices to show near you");
   expect(geolocate).not.toHaveBeenCalled();
   expect(boundary.replace).not.toHaveBeenCalled();
   expect(readRememberedArea()).toBeNull();

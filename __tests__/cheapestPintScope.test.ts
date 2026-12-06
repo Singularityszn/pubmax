@@ -44,9 +44,14 @@ describe("cheapestPintAnswer", () => {
   });
 
   it("falls back to the city, and says so, when no pint is inside the radius", () => {
-    const answer = cheapestPintAnswer(pack([row("far", 2, north(CHEAPEST_NEAR_KM + 0.1))]), HERE, TODAY);
+    const city = pack([
+      row("old", 1, north(0.2), "2025-12-05"),
+      row("far", 2, north(CHEAPEST_NEAR_KM + 0.1)),
+    ]);
+    const answer = cheapestPintAnswer(city, HERE, TODAY);
     expect(answer).toMatchObject({ scope: "city", row: { id: "far" } });
     expect(cheapestPintLead(answer!, "London")).toBe("Cheapest pint in London");
+    expect(cheapestPintPoints(city, TODAY).map((point) => point.id)).toEqual(["far"]);
   });
 
   it("crowns a price dated today only inside its own scope", () => {
@@ -128,9 +133,15 @@ describe("the Near me sheet and the card", () => {
 
 describe("topCheapestPintRows", () => {
   it("keeps the rows a city answer reads, so the short pack and the full pack agree", () => {
-    const rows = [row("a", 2), row("b", 3, undefined, TODAY), row("c", 4, undefined, TODAY)];
-    expect(topCheapestPintRows(rows).map((kept) => kept.id)).toEqual(["a", "b"]);
-    for (const today of [TODAY, "2026-12-07"]) {
+    const rows = [
+      row("a", 2, undefined, "2025-12-06"),
+      row("b", 3, undefined, "2026-11-01"),
+      row("c", 4, undefined, TODAY),
+      row("d", 5, undefined, TODAY),
+    ];
+    expect(topCheapestPintRows(rows).map((kept) => kept.id)).toEqual(["a", "b", "c"]);
+    expect(cheapestPintAnswer(pack(topCheapestPintRows(rows)), null, "2026-12-07")?.row.id).toBe("b");
+    for (const today of [TODAY, "2026-12-07", "2027-11-02", "2027-12-07"]) {
       expect(cheapestPintAnswer(pack(topCheapestPintRows(rows)), null, today)).toEqual(cheapestPintAnswer(pack(rows), null, today));
     }
   });

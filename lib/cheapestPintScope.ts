@@ -2,13 +2,15 @@
 //
 // The card names the cheapest pint near the reader when the reader has shared
 // a location, and the cheapest pint in the whole city when the reader has not.
-// Both answers come from the city's pack: every pint the cheapest hunt lets
-// stand in that city (lib/cheapestHunt.ts), in the hunt's own order. The map's
+// Both answers come from the city's pack: recent prices from the cheapest hunt
+// in the hunt's own order. The map's
 // loaded cells are never the answer, because they are only the part of the
 // city the phone has fetched.
 
+import { recentCheapestPintPrice } from "@/lib/cheapestPintFreshness";
 import type { CityId } from "@/lib/cities";
 import { haversineKm } from "@/lib/haversine";
+import { londonDayKey } from "@/lib/londonHour";
 import { WALKABLE_RADIUS_KM, type PricedPoint } from "@/lib/nearMeAnswer";
 
 /**
@@ -40,6 +42,8 @@ export type CheapestPintPack = {
   rows: CheapestPintRow[];
   /** True only when the city holds no published pint price at all. */
   noPrices: boolean;
+  /** The hunt found prices, but none could rank in the recent list. */
+  noRecentPrices?: boolean;
 };
 
 export type CheapestPintAnswer = {
@@ -49,13 +53,14 @@ export type CheapestPintAnswer = {
   golden: boolean;
 };
 
-/** The rows a city answer reads: the cheapest, and the cheapest on the newest day held. */
+/** Keep the cheapest row and each successor that can win after older rows expire. */
 export function topCheapestPintRows(rows: readonly CheapestPintRow[]): CheapestPintRow[] {
-  const cheapest = rows[0];
-  if (!cheapest) return [];
-  const newestDay = rows.reduce((day, row) => (row.on > day ? row.on : day), cheapest.on);
-  const newest = rows.find((row) => row.on === newestDay);
-  return newest && newest !== cheapest ? [cheapest, newest] : [cheapest];
+  let newestDay = "";
+  return rows.filter((row) => {
+    if (row.on <= newestDay) return false;
+    newestDay = row.on;
+    return true;
+  });
 }
 
 /**
@@ -73,8 +78,12 @@ export type LivePints = {
  * pub that no list here can name, and no dearer pint may take the crown.
  */
 function withLivePints(rows: readonly CheapestPintRow[], live: LivePints | null, today: string | null) {
-  if (!live || !today || live.rows.length + live.unplaced.length === 0) return { rows, unnamedFromGbp: Infinity };
-  const fresh = new Map(live.rows.map((row) => [row.id, row]));
+  const isRecent = recentCheapestPintPrice(today ?? londonDayKey(Date.now()));
+  const recent = rows.filter((row) => isRecent(row.on));
+  if (!live || !today || live.rows.length + live.unplaced.length === 0) {
+    return { rows: recent, unnamedFromGbp: Infinity };
+  }
+  const fresh = new Map(live.rows.filter((row) => row.on === today).map((row) => [row.id, row]));
   const held = new Map(rows.map((row) => [row.id, row]));
   let unnamedFromGbp = Infinity;
   for (const { id, priceGbp } of live.unplaced) {
@@ -83,7 +92,7 @@ function withLivePints(rows: readonly CheapestPintRow[], live: LivePints | null,
     else unnamedFromGbp = Math.min(unnamedFromGbp, priceGbp);
   }
   // The sort is stable, so the pack's own row wins a tie on price.
-  const merged = [...rows.filter((row) => !fresh.has(row.id)), ...fresh.values()].sort((a, b) => a.priceGbp - b.priceGbp);
+  const merged = [...recent.filter((row) => !fresh.has(row.id)), ...fresh.values()].sort((a, b) => a.priceGbp - b.priceGbp);
   return { rows: merged, unnamedFromGbp };
 }
 
@@ -147,7 +156,8 @@ export function cheapestPintLead(answer: Pick<CheapestPintAnswer, "scope" | "gol
   return answer.golden ? `Golden Pint · cheapest pint priced today ${where}` : `Cheapest pint ${where}`;
 }
 
-/** What a city with no published pint price says in the card's place. */
-export function cheapestPintEmptyLine(cityName: string): string {
-  return `No pint prices in ${cityName} yet`;
+export function cheapestPintEmptyLine(pack: CheapestPintPack): string | null {
+  if (pack.noPrices) return `No pint prices in ${pack.cityName} yet`;
+  if (pack.noRecentPrices || pack.rows.length > 0) return `No recent pint prices in ${pack.cityName}`;
+  return null;
 }

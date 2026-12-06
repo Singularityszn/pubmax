@@ -1,8 +1,6 @@
 import "server-only";
 
-// The map card's city pack (lib/cheapestPintScope.ts), read through the hunt
-// and the Tonight rows, so the card, the landing and Tonight's list name the
-// same city winner. Nothing is ranked again here.
+// The map card and Tonight share the recent ranking from the hunt.
 
 import { loadCheapestHunt, loadCityHuntPintsOrNull } from "@/lib/cheapestHunt.server";
 import {
@@ -63,5 +61,6 @@ export async function loadCheapestPintPack(cityId: CityId, scope: CheapestPintPa
     cityName: getCity(cityId).displayName,
     rows: scope === "top" ? topCheapestPintRows(rows) : rows,
     noPrices: rows.length === 0 && cityRow !== undefined && cityRow.pint === null && !cityRow.unnamedPricesHeld,
+    ...(rows.length === 0 && pints.length > 0 ? { noRecentPrices: true } : {}),
   };
 }

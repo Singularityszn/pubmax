@@ -7,7 +7,6 @@ import {
   parseDiscoverBoard,
 } from "@/lib/discoverBoard";
 import { PINT_DATASET_OBSERVED_AT } from "@/lib/dataFreshness";
-import { loadLondonHuntPints } from "@/lib/cheapestHunt.server";
 import { loadLondonPintRanking } from "@/lib/londonPintRanking.server";
 import { TONIGHT_CHEAP_PINTS_LIMIT } from "@/lib/tonightCheapPints";
 import { groupVenuePrices, type VenuePrice } from "@/lib/venues";
@@ -31,7 +30,7 @@ const evidence = {
 
 describe("the shipped Discover board", () => {
   it("publishes the same cheapest London pint as the hunt used by Tonight", async () => {
-    const [winner] = await loadLondonHuntPints();
+    const [winner] = await loadLondonPintRanking(1, shipped.rankedOn);
     expect(winner).toBeDefined();
     expect(shipped.cheapest[0]?.venue).toMatchObject({
       id: winner?.venueId,
@@ -40,7 +39,7 @@ describe("the shipped Discover board", () => {
   });
 
   it("keeps Tonight's order, excludes the uncorroborated branch and retains its baseline", async () => {
-    const tonight = await loadLondonPintRanking(TONIGHT_CHEAP_PINTS_LIMIT);
+    const tonight = await loadLondonPintRanking(TONIGHT_CHEAP_PINTS_LIMIT, shipped.rankedOn);
     expect(shipped.cheapest.slice(0, TONIGHT_CHEAP_PINTS_LIMIT).map((row) => ({
       id: row.venue.id, area: row.area, price: row.venue.cheapestPrice,
     }))).toEqual(tonight.map((row) => ({
@@ -57,9 +56,9 @@ describe("the shipped Discover board", () => {
     const rebuilt = discoverBoardFromVenues(
       venues,
       PINT_DATASET_OBSERVED_AT.toISOString(),
-      await loadLondonPintRanking(DISCOVER_BOARD_LIMIT),
+      await loadLondonPintRanking(DISCOVER_BOARD_LIMIT, shipped.rankedOn),
     );
-    expect(shipped).toEqual(rebuilt);
+    expect(shipped).toEqual({ ...rebuilt, rankedOn: shipped.rankedOn });
   });
 
   it("dates the collection day, never the day it was written", () => {

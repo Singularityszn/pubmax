@@ -91,7 +91,7 @@ import type { Route } from "next";
 import { CITIES, enabledCityContainingPoint, listEnabledCities, type CityId } from "@/lib/cities";
 import { cityAwareMapPath } from "@/lib/cityMapHref";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
-import { isComparablePintServing, isPintServingField } from "@/lib/comparablePint.mjs";
+import { isComparablePintServing, isPintServingField, pintObservationTime } from "@/lib/comparablePint.mjs";
 import { isLivePintBundleRow } from "@/lib/priceRowEligibility.mjs";
 import { answerEvidenceFor } from "@/lib/landingHero";
 import { formatSelectionHint } from "@/lib/mapSelectionHistory";
@@ -222,9 +222,8 @@ export type CheapestHunt = {
 };
 
 function isoDay(value: string | null | undefined): string | null {
-  if (typeof value !== "string") return null;
-  const ms = Date.parse(value.length === 10 ? `${value}T12:00:00.000Z` : value);
-  return Number.isFinite(ms) ? new Date(ms).toISOString().slice(0, 10) : null;
+  const ms = pintObservationTime(value);
+  return ms === null ? null : new Date(ms).toISOString().slice(0, 10);
 }
 
 /**
