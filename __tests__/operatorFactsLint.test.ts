@@ -17,11 +17,11 @@ describe("operator facts separation", () => {
     expect(await violations("lib/forYou.ts", "const operatorFact = 1;")).not.toHaveLength(0);
   });
   it("rejects sponsorship on the fact surfaces", async () => {
-    expect(await violations("app/tonight/TonightFromThePubs.tsx", 'const label = "Sponsored";')).not.toHaveLength(0);
+    expect(await violations("components/operators/VenueFromThePub.tsx", 'const label = "Sponsored";')).not.toHaveLength(0);
     expect(await violations("lib/operatorFacts.ts", 'import "@/lib/sponsorship";')).not.toHaveLength(0);
   });
   it("allows the approved block to import its fact types", async () => {
-    expect(await violations("app/tonight/TonightFromThePubs.tsx", 'import type { TonightOperatorFact } from "@/lib/operatorFacts";')).toHaveLength(0);
+    expect(await violations("components/operators/VenueFromThePub.tsx", 'import type { PublicOperatorFact } from "@/lib/operatorFacts";')).toHaveLength(0);
   });
   it("keeps an operator proposal away from every trusted venue fact", async () => {
     const proposal = (file: string, code: string) => violations(file, code, "operator-facts/proposal-imports");

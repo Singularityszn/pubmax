@@ -54,13 +54,12 @@ function isOgCityPriceBandVenue(value: unknown): value is OgCityPriceBandVenue {
 export function countOgCityPriceBands(
   venues: readonly OgCityPriceBandVenue[],
   communityRows: readonly CommunityPrice[],
-  now: number = Date.now(),
 ): PriceBandCounts {
   const venueById = new Map(venues.map((venue) => [venue.id, venue]));
   const overrideBandByVenue = new Map<string, number>();
   for (const row of communityRows) {
     const venue = venueById.get(row.venueId);
-    const pint = mapPintOf(row, () => venue !== undefined && canReplaceEstimate(venue, null), now);
+    const pint = mapPintOf(row, () => venue !== undefined && canReplaceEstimate(venue, null));
     if (!pint) continue;
     overrideBandByVenue.set(row.venueId, priceBucket(pint.priceGbp, priceBandAreaForVenue(row.venueId)));
   }
@@ -89,7 +88,7 @@ export async function readOgCityPriceBandCounts(
   try {
     const file = slimVenuesDiskPath(city.slimVenuesPath);
     const raw = await readFile(/* turbopackIgnore: true */ file, "utf8");
-    const rows = rowsFromSlimPayload(JSON.parse(raw), now);
+    const rows = rowsFromSlimPayload(JSON.parse(raw));
     if (rows) {
       venues = rows.filter(isOgCityPriceBandVenue);
     }
@@ -106,5 +105,5 @@ export async function readOgCityPriceBandCounts(
     communityRows = [];
   }
 
-  return countOgCityPriceBands(venues, communityRows, now);
+  return countOgCityPriceBands(venues, communityRows);
 }

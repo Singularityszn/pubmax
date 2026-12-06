@@ -7,7 +7,6 @@ import {
 } from "@/lib/mapSearchNameMatch";
 export { mapSearchNameTier } from "@/lib/mapSearchNameMatch";
 import type { CityId } from "@/lib/cities";
-import { listedPriceExpired } from "@/lib/priceTier";
 import type { VenueKind } from "@/lib/venues";
 import { isVerifiedClosedCuratedVenue } from "@/lib/verifiedClosedPubs";
 import { venueSearchNames } from "@/lib/venueSearchNames.mjs";
@@ -89,9 +88,9 @@ export function mapSearchVenueScore(venue: MapSearchVenue, rawQuery: string): nu
   return matchScore(query, venueSearchNames(venue), venue.area);
 }
 
-export function mapSearchPintRank(kind: VenueKind | undefined, price: number | null | undefined, observedAt?: string, hasPintPrice = false): number {
+export function mapSearchPintRank(kind: VenueKind | undefined, price: number | null | undefined, hasPintPrice = false): number {
   if (!isPubVenueKind(kind)) return 2;
-  return (hasPintPrice || (typeof price === "number" && Number.isFinite(price) && price > 0)) && !listedPriceExpired(observedAt) ? 0 : 1;
+  return hasPintPrice || (typeof price === "number" && Number.isFinite(price) && price > 0) ? 0 : 1;
 }
 
 export function buildMapSearchIndex(
@@ -158,9 +157,9 @@ export function searchMapSearchIndex(
       }
       if (options?.preferPints && left.result.kind === "venue" && right.result.kind === "venue") {
         const leftRank = options.pintRankByVenueId?.get(left.result.id) ??
-          mapSearchPintRank(left.result.venueKind, left.result.pintPrice, left.result.priceObservedAt, left.result.hasPintPrice);
+          mapSearchPintRank(left.result.venueKind, left.result.pintPrice, left.result.hasPintPrice);
         const rightRank = options.pintRankByVenueId?.get(right.result.id) ??
-          mapSearchPintRank(right.result.venueKind, right.result.pintPrice, right.result.priceObservedAt, right.result.hasPintPrice);
+          mapSearchPintRank(right.result.venueKind, right.result.pintPrice, right.result.hasPintPrice);
         const difference = leftRank - rightRank;
         if (difference !== 0) return difference;
       }

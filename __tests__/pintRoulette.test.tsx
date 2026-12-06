@@ -47,7 +47,7 @@ const edge = pub("edge", 0.009);
 const far = pub("far", 0.02);
 
 describe("the wheel holds only priced pubs", () => {
-  it("drops a pub with no price, no publisher or no read day", () => {
+  it("drops a pub with no price or no publisher and keeps one with no read day", () => {
     const pool = pintRoulettePool(here.lat, here.lng, [
       near,
       pub("unpriced", 0.001, { cheapestPrice: null }),
@@ -56,7 +56,7 @@ describe("the wheel holds only priced pubs", () => {
       pub("bad-day", 0.001, { priceObservedAt: "soon" }),
       pub("zero", 0.001, { cheapestPrice: 0 }),
     ]);
-    expect(pool.map((candidate) => candidate.point.id)).toEqual(["near"]);
+    expect(pool.map((candidate) => candidate.point.id).sort()).toEqual(["bad-day", "near", "no-day"]);
   });
 
   it("drops a venue that is not a public pub", () => {

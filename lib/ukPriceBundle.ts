@@ -24,6 +24,7 @@
 // nothing else, so a surface that needs to read the bundle does not pull the
 // venue index in behind it.
 
+import { priceObservationSupersedes } from "@/lib/priceObservationDate";
 import {
   UK_PRICE_BUNDLE_DRINK_LABEL_MAX,
   bundleRowDedupeDrinkKey,
@@ -410,7 +411,7 @@ export function isCategoryQuarantined(row: UkPriceBundleRow): boolean {
   return row.lane === "site-harvest" && row.standing === "listed" &&
     (isNonDrinkMenuItem(row.drinkLabel) || (row.category === "cocktail" && /^0(?:\.0+)?\s*%\s/.test(row.drinkLabel ?? "")) ||
     TRUNCATED_PRICE_LABEL.test(row.drinkLabel ?? "") ||
-    (GREENE_KING_REREAD_MENUS.has(row.sourceUrl ?? "") && row.observedAt.startsWith(GREENE_KING_SUPERSEDED_READ_DAY)) ||
+    (GREENE_KING_REREAD_MENUS.has(row.sourceUrl ?? "") && row.observedAt?.startsWith(GREENE_KING_SUPERSEDED_READ_DAY)) ||
     CATEGORY_QUARANTINE.some((item) =>
       item.sourceUrl === row.sourceUrl && item.category === row.category &&
       item.priceGbp === row.priceGbp && item.drinkLabel === row.drinkLabel &&
@@ -455,15 +456,19 @@ function hasValidPriceColumn(row: Record<string, unknown>): boolean {
  * nobody can check or correct, and validate-data refuses the file over it.
  */
 export function isValidUkPriceBundleRow(value: unknown): value is UkPriceBundleRow {
+  if (!isHeldUkPriceBundleRow(value)) return false;
+  const observedAt = (value as Record<string, unknown>).observedAt;
+  return isNonEmptyString(observedAt) && Number.isFinite(Date.parse(observedAt));
+}
+
+/** A row we can show. Its date only orders it, so a missing or bad date never drops it. */
+function isHeldUkPriceBundleRow(value: unknown): value is UkPriceBundleRow {
   if (!value || typeof value !== "object") return false;
   const row = value as Record<string, unknown>;
   if (!isNonEmptyString(row.venueId)) return false;
   if (!isNonEmptyString(row.category)) return false;
   if (!isFinitePrice(row.priceGbp)) return false;
   if (!isUkPriceBundleLane(row.lane)) return false;
-  if (!isNonEmptyString(row.observedAt) || !Number.isFinite(Date.parse(row.observedAt as string))) {
-    return false;
-  }
   if (row.standing === "listed") {
     if (!isNonEmptyString(row.sourceUrl)) return false;
     try {
@@ -512,7 +517,11 @@ function hasValidLondonBasePlace(row: Record<string, unknown>): boolean {
 
 export function parseUkPriceBundleRows(raw: unknown): UkPriceBundleRow[] {
   if (!Array.isArray(raw)) return [];
-  return raw.filter((row) => isValidUkPriceBundleRow(row) && !isCategoryQuarantined(row));
+  return raw.flatMap((row) => {
+    if (!isHeldUkPriceBundleRow(row)) return [];
+    const normalized = { ...row, observedAt: typeof row.observedAt === "string" ? row.observedAt : "" };
+    return isCategoryQuarantined(normalized) ? [] : [normalized];
+  });
 }
 
 /**
@@ -531,11 +540,8 @@ export function authoritativeBundleRows(rows: readonly UkPriceBundleRow[]): UkPr
  * and drink because `priceStandingFor` says so, not because this function
  * re-decides it.
  */
-export function strongestBundleRow(
-  rows: readonly UkPriceBundleRow[],
-  now: number = Date.now(),
-): PriceStandingDecision {
-  return priceStandingFor(bundlePriceInputs(rows), now);
+export function strongestBundleRow(rows: readonly UkPriceBundleRow[]): PriceStandingDecision {
+  return priceStandingFor(bundlePriceInputs(rows));
 }
 
 /**
@@ -633,10 +639,10 @@ export const BUNDLE_DEFAULT_CATEGORY = "beer";
 export function bundleRowSupersedes(
   candidate: UkPriceBundleRow,
   held: UkPriceBundleRow | undefined,
+  now: number = Date.now(),
 ): boolean {
   if (!held) return true;
-  if (candidate.observedAt !== held.observedAt) return candidate.observedAt > held.observedAt;
-  return candidate.priceGbp < held.priceGbp;
+  return priceObservationSupersedes(candidate, held, now);
 }
 
 /** Shared collect key keeps named servings separate within each pub and lane. */

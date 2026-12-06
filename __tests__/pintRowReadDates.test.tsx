@@ -76,7 +76,7 @@ describe("a price is dated by its own row's read", () => {
     expect(html).not.toContain("2 October 2026");
   });
 
-  it("dates a borough's cheapest pint by that pint's own read", () => {
+  it("dates a borough's cheapest pint by that pint's own read and still names an undated one", () => {
     const stats = pintFactStats([venue("cheap", 3.5, JULY), venue("dear", 7, OCTOBER)], "Camden", "camden");
     const [cheapest] = faqItems(stats, { monthYear: "October 2026", year: "2026" });
     expect(defined(cheapest).answer).toBe(
@@ -86,7 +86,9 @@ describe("a price is dated by its own row's read", () => {
       pintFactStats([venue("cheap", 3.5, undefined)], "Camden", "camden"),
       { monthYear: "October 2026", year: "2026" },
     );
-    expect(unread.some((item) => item.question === "What is the cheapest pint in Camden?")).toBe(false);
+    expect(unread.find((item) => item.question === "What is the cheapest pint in Camden?")?.answer).toBe(
+      "The cheapest tracked pint in Camden is £3.50 at The cheap. Guinness (Serving size not recorded).",
+    );
   });
 
   it("dates a borough's average by the reads it averages, never by the list's refresh", () => {

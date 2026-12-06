@@ -107,10 +107,10 @@ it("shows a fully sourced walk price as the figure alone", () => {
 });
 
 it.each([
-  { priceSource: undefined, priceObservedAt: undefined },
-  { priceSource: "Pub menu", priceObservedAt: undefined },
-  { priceSource: undefined, priceObservedAt: "2026-11-20" },
-])("shows a walk pub price with incomplete provenance as the figure alone ($priceSource, $priceObservedAt)", ({ priceSource, priceObservedAt }) => {
+  { priceSource: undefined, priceObservedAt: undefined, summary: "Pints from £6.45" },
+  { priceSource: "Pub menu", priceObservedAt: undefined, summary: "Pints from £1.10" },
+  { priceSource: undefined, priceObservedAt: "2026-11-20", summary: "Pints from £6.45" },
+])("shows a walk pub price with incomplete provenance as the figure alone ($priceSource, $priceObservedAt)", ({ priceSource, priceObservedAt, summary }) => {
   const unsourced = {
     ...pub("venue-unsourced", "The Unsourced Arms", first, 1.1),
     priceSource,
@@ -123,7 +123,7 @@ it.each([
 
   const row = host.querySelector<HTMLButtonElement>('[data-venue-id="venue-unsourced"]')!;
   expect(row.textContent).toBe("The Unsourced Arms0 m£1.10");
-  expect(host.querySelector(".curatedWalkSummary")!.textContent).toContain("Pints from £6.45");
+  expect(host.querySelector(".curatedWalkSummary")!.textContent).toContain(summary);
 });
 
 it.each([

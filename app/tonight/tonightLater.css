@@ -1,120 +1,8 @@
-/* Tomorrow, the weekend and open plans on /tonight: what the old /out page
-   carried, absorbed into Tonight when /out became a redirect (product owner,
-   16 Oct 2026). The listing cards (components/out/) keep their class names,
-   so their styles live here with them. Role tokens only. No em dashes. */
+/* The listing cards from components/out/ on /tonight: gigs and shows with a
+   pint before. The cards keep their class names, so their styles live here
+   with them. Role tokens only. */
 
-.tonightLater,
-.tonightOpenPlans,
-.tonightWallLine {
-  margin: 0 0 var(--space-6);
-}
 
-.outDayChips {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2px;
-  width: 100%;
-  min-height: 44px;
-  margin: 0 0 22px;
-  padding: 2px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
-  background: var(--panel-raised);
-  box-sizing: border-box;
-}
-
-.outDayChip {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  min-width: 0;
-  padding: 6px 10px;
-  text-align: center;
-  border-radius: var(--radius-pill);
-  color: var(--ink-soft);
-  font-family: var(--font-display);
-  font-size: var(--text-sm);
-  font-weight: 700;
-  text-decoration: none;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-}
-
-/* At a large phone text size a day may wrap onto a new row rather than split
-   its word. The frame and the chips then share one rounded-rectangle corner,
-   inset by the frame's 2px padding, so one row and several rows read alike. */
-html[data-text-scale="large"] .outDayChips {
-  display: flex;
-  flex-wrap: wrap;
-  border-radius: var(--radius-lg);
-}
-
-html[data-text-scale="large"] .outDayChip {
-  flex: 1 1 auto;
-  border-radius: calc(var(--radius-lg) - 2px);
-}
-
-/* The chosen day is a selection, so it reads in ink, never a coral fill: the
-   page's one coral is its primary (docs/DESIGN_SYSTEM.md "Coral is spent
-   twice"). The weight step keeps colour from being the only cue. */
-.outDayChip[aria-pressed="true"] {
-  background: var(--state-selected-surface);
-  color: var(--state-selected-ink);
-  font-weight: 800;
-}
-
-.outDayChip:focus-visible {
-  outline: 2px solid var(--brass);
-  outline-offset: 2px;
-}
-
-.outSectionTitle {
-  margin: 0 0 10px;
-  font-family: var(--font-display);
-  font-size: var(--text-base);
-  font-weight: 700;
-  color: var(--ink);
-}
-
-.outListings {
-  margin: 0 0 22px;
-}
-
-.outStatus {
-  margin: 0 0 12px;
-  color: var(--ink-soft);
-  font-size: var(--text-base);
-  line-height: 1.45;
-}
-
-/* Both footnotes sit UNDER the list they are about, at a quieter weight than
-   the page's own status copy: a note about the listings may not read as a
-   second section above them. */
-.outListingUnmatchedLine {
-  margin: 14px 0 6px;
-  font-size: var(--text-sm);
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-  color: color-mix(in srgb, var(--ink-soft) 82%, transparent);
-}
-
-/* Listings at no pub of ours follow under their own quieter heading, after the
-   listings at our pubs and after the honest line. */
-.outUnmatchedBlock {
-  display: grid;
-  align-content: start;
-  gap: 12px;
-}
-
-.outUnmatchedTitle {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--text-base);
-  font-weight: 700;
-  color: var(--ink-soft);
-}
 
 .outCard {
   display: grid;
@@ -205,25 +93,6 @@ html[data-text-scale="large"] .outDayChip {
   margin: 0;
   cursor: default;
   text-decoration: none;
-}
-
-.outListingSurface {
-  display: grid;
-  gap: 22px;
-}
-
-.outGroup {
-  display: grid;
-  align-content: start;
-  gap: 10px;
-}
-
-.outGroupTitle {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--text-base);
-  font-weight: 700;
-  color: var(--ink-soft);
 }
 
 .outGroupList {
@@ -343,45 +212,7 @@ html[data-text-scale="large"] .outDayChip {
   }
 }
 
-.outOpenPlanList {
-  display: grid;
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.outOpenPlanCard {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--panel-raised);
-}
-
-.outPlansFoot {
-  margin: 12px 0 0;
-  font-size: var(--text-sm);
-}
-
-/* Inline in a sentence, so the line box was the whole target (19px on /out).
-   Same 44px row the source credit already uses. */
-.outPlansFootLink {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  min-width: 44px;
-  color: var(--ink-soft);
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
 @media (min-width: 1024px) {
-
-  /* Cards follow their container width, including Tonight's narrow sidebar. */
-  .outListingSurface {
-    row-gap: 28px;
-  }
-
   .outGroupList {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
     column-gap: 24px;

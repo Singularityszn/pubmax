@@ -15,6 +15,7 @@ import FindYourLot from "@/components/social/FindYourLot";
 import CrewsPanelPlaceholder from "@/components/social/CrewsPanelPlaceholder";
 import PeopleDirectory from "@/components/social/PeopleDirectory";
 import ReelsPending from "@/components/social/ReelsPending";
+import SocialSectionTabs from "@/components/social/SocialSectionTabs";
 import SharedSocialPostCard from "@/components/social/SocialPostCard";
 import SocialMomentLink from "@/components/social/SocialMomentLink";
 import SocialFeedLoading from "@/components/social/SocialFeedLoading";
@@ -65,6 +66,7 @@ import { useLogInPublicDay } from "@/lib/useLogInPublicDay";
 import "./social.css";
 import MatesActivity from "./MatesActivity";
 import PintDropRecovery from "./PintDropRecovery";
+import SocialFeedLead from "./SocialFeedLead";
 import SocialLondonEmpty from "./SocialLondonEmpty";
 import { socialLazy } from "./SocialLazy";
 import { SocialPostEditor } from "./SocialPostEditor";
@@ -937,33 +939,20 @@ function SocialPageAccountState({
       />
     </section>
   ) : null;
-  const switcher = (
-    <nav className="socialSwitcher" aria-label={`${surfaceName} view`}>
-      <IntentLink href="/social" aria-current={isPosts ? "page" : undefined}>
-        Posts
-      </IntentLink>
-      <IntentLink
-        href="/social?tab=discover"
-        aria-current={!isPosts ? "page" : undefined}
-      >
-        Pubs &amp; pints
-      </IntentLink>
-    </nav>
-  );
-
   return (
     <>
       <main className={doorMode ? "socialPage socialPage--door" : "socialPage"} id="main-content">
+        <SocialSectionTabs active={isPosts ? "feed" : null} />
         <Screen
           as="section"
-          title={initialState.tab === "discover" ? "Pubs and pints" : surfaceName}
+          title={isPosts ? <span className="srOnly">{surfaceName}</span> : "Pubs and pints"}
           titleId="social-title"
+          answer={showPostsControls ? <SocialFeedLead /> : undefined}
           primary={primary}
           secondary={secondary}
         >
         {doorMode ? (
           <div className="socialDoor">
-            {switcher}
             {identityRecovery}
             {publicAlternatives ? <SocialLondonEmpty alternatives={publicAlternatives} openTable={featuredOpenTable} /> : null}
             {!identityUnavailable ? (
@@ -991,7 +980,6 @@ function SocialPageAccountState({
         ) : (
         <>
         <div className="socialFeedNavigation">
-          {switcher}
           {showPostsControls ? nightLinks : checkingPosts ? (
             <SampleSkeleton label="Loading your night links">{nightLinks}</SampleSkeleton>
           ) : null}

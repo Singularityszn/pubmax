@@ -227,13 +227,6 @@ describe("price summaries omit publishers and dates", () => {
     }
   });
 
-  it.each([true, false])("shows an expired listing as the pub's price with compact=%s", async (compact) => {
-    await render({ lane: { lane: "old", old: { priceGbp: 4.5, observedAt: "2026-01-10", publisher: "Pub menu" } }, detailLoading: false, compact });
-    expect(host.textContent).toBe("£4.50");
-    expect(host.querySelector(".priceBadge")).not.toBeNull();
-    expect(host.querySelector("a, time, button")).toBeNull();
-  });
-
   it.each([true, false])("omits a baseline publisher with compact=%s", async (compact) => {
     await render({
       lane: {

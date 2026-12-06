@@ -216,8 +216,7 @@ would otherwise have reported `fresh`, so no gate moves and `hasBreach` stays
 false: an episodic feed ageing is what an episodic feed does. `stale` still wins
 when the budget is breached, or a renamed feed would hide one nobody has
 re-collected. The threshold is its own number in `lib/freshness.ts`, deliberately
-neither the price-authority window (which decides what a drinker is told about
-one figure) nor a registry budget (which is the neglect ceiling).
+not a registry budget (which is the neglect ceiling). It never hides a price.
 
 ### How to read what the spine reports
 Current staleness is not written down here - run `node scripts/check_freshness.mjs`

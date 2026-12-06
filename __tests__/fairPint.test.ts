@@ -56,7 +56,7 @@ describe("fair pint parity", () => {
       fairPint: [row.pence, row.url, row.observedAt],
     }, 550, now)).map(({ id }) => id);
     expect(pins).toEqual(generator);
-    expect(pins).toEqual(["under", "equal"]);
+    expect(pins).toEqual(["under", "equal", "undated", "stale"]);
   });
 
   it.each([now, now + 61 * 86400000])("matches every shipped cell at three ceilings at %s", async (observedNow) => {

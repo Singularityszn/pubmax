@@ -1114,7 +1114,7 @@ async function main() {
     return;
   }
   await writeFile(SLIM_PATH, slimText);
-  await writeFile(path.join(DATA_DIR, LONDON_NEARBY_PRICES_FILE), JSON.stringify({ ...buildShardPayload(londonNearbyPriceRows(slim, priceNow)), d: priceDatasetDigest }));
+  await writeFile(path.join(DATA_DIR, LONDON_NEARBY_PRICES_FILE), JSON.stringify({ ...buildShardPayload(londonNearbyPriceRows(slim)), d: priceDatasetDigest }));
 
   // --- spatially shard the slim index for the map's first paint --------------
   const cells = classifySpatialShards(slim, SPATIAL_GRID);

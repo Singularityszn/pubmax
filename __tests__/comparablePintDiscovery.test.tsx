@@ -55,10 +55,6 @@ describe("discovery claims use complete same-row pint evidence", () => {
     { cheapestPint: "2 halves of stout" },
     { measure: "bottle" },
     { priceSource: undefined },
-    { priceObservedAt: undefined },
-    { priceObservedAt: "2026-01" },
-    { priceObservedAt: "2026-02-30" },
-    { priceObservedAt: "2026-11-04" },
     { cheapestPrice: 0 },
     { cheapestPrice: Number.NaN },
   ] satisfies Partial<SlimVenue>[])("refuses %j across sibling rankings and filters", (change) => {
@@ -86,6 +82,19 @@ describe("discovery claims use complete same-row pint evidence", () => {
     expect(scoreVenue(pubs[1]!, "cheapest")).toBeGreaterThan(scoreVenue(pubs[0]!, "cheapest"));
   });
 
+  it.each([
+    { priceObservedAt: undefined },
+    { priceObservedAt: "2026-01" },
+    { priceObservedAt: "2026-02-30" },
+    { priceObservedAt: "2026-11-04" },
+  ] satisfies Partial<SlimVenue>[])("keeps a sourced pint dated %j in sibling rankings", (change) => {
+    const dated = slim("dated", { cheapestPrice: 2.49, ...change });
+    const rows = [dated, slim("pint")];
+    expect(rankCompassTargets(origin, rows).targets.map((row) => row.id)).toContain("dated");
+    expect(slimRowPintPrice(dated)).toBe(2.49);
+    expect(pintRoulettePool(origin.lat, origin.lng, rows, { priceCapGbp: 5 }).map((row) => row.point.id)).toContain("dated");
+  });
+
   it("keeps the unpriced Moon & Stars in Havering without a price claim", () => {
     const published = JSON.parse(readFileSync("public/data/venues_slim.json", "utf8")) as { rows: SlimVenue[] };
     const moon = published.rows.find((row) => row.name === "The Moon & Stars" && row.borough === "Havering");
@@ -102,7 +111,7 @@ describe("discovery claims use complete same-row pint evidence", () => {
 
   it("keeps area averages when no pint qualifies and publishes no cheapest claim", async () => {
     routeData.venues = [full(slim("half", { anchorLabel: "Half pint", cheapestPrice: 3.4 })),
-      full(slim("undated", { cheapestPrice: 8, priceObservedAt: undefined }))];
+      full(slim("unsourced", { cheapestPrice: 8, priceSource: undefined }))];
     const stats = pintFactStats(routeData.venues, "Havering", "havering");
     expect(stats).toMatchObject({ minGbp: null, maxGbp: null, averageGbp: 5.7, totalPubCount: 2 });
     expect(faqItems(stats, { monthYear: "November 2026", year: "2026" }).map((item) => item.question))
@@ -146,8 +155,8 @@ describe("discovery claims use complete same-row pint evidence", () => {
     pub.prices = [{ price_gbp: 3, pint_name: "Lager", pub_url: "https://pub.example/menu" },
       { price_gbp: 3, pint_name: "Lager", pub_url: "https://pub.example/menu", scraped_at_values: "2026-10-01" }] as VenuePrice[];
     pub.cheapestPrice = 3;
-    expect(pintFactStats([pub], "Havering", "havering").minGbp).toBeNull();
-    expect(listBoroughs([pub])[0]?.cheapestGbp).toBeNull();
+    expect(pintFactStats([pub], "Havering", "havering")).toMatchObject({ minGbp: 3, minObservedAt: null });
+    expect(listBoroughs([pub])[0]?.cheapestGbp).toBe(3);
   });
 
   it("uses the same average and named population in the share card and fact block", async () => {

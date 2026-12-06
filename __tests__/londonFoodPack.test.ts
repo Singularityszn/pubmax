@@ -15,7 +15,6 @@ import {
   foodRowsFromLayer,
 } from "../scripts/build_london_food_pack.mjs";
 import type { CommunityPrice } from "@/lib/communityPrice";
-import { COMMUNITY_PRICE_MAX_AGE_MS } from "@/lib/communityPrice";
 import {
   FOOD_PLACE_PRICE_REFUSAL,
   LONDON_FOOD_PACK_PATH,
@@ -31,6 +30,7 @@ import {
 import { londonFoodPlaceSelection } from "@/lib/pubMap";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
 import { RUNTIME_DATA_PACKS } from "@/lib/venueIndexTracing.mjs";
+
 
 const PUBLIC = path.join(__dirname, "..", "public");
 
@@ -154,25 +154,27 @@ describe("what a counter's price says", () => {
             mapCandidate: { priceGbp: 1.79, submittedAt: NOW - 3 * DAY, corroborations: 2 },
           }),
         ],
-        NOW,
       ),
     ).toEqual({ kind: "agreed", priceGbp: 1.79, submittedAt: NOW - 3 * DAY, corroborations: 2 });
   });
 
-  it("names a lone in-window report as one voice, and an old one as nothing", () => {
-    expect(foodPlacePriceStanding([softDrink("v", 1.79, 2)], NOW)).toEqual({
+  it("names a lone report as one voice, however old it is", () => {
+    expect(foodPlacePriceStanding([softDrink("v", 1.79, 2)])).toEqual({
       kind: "logged-once",
       priceGbp: 1.79,
       submittedAt: NOW - 2 * DAY,
     });
-    const tooOld = COMMUNITY_PRICE_MAX_AGE_MS / DAY + 1;
-    expect(foodPlacePriceStanding([softDrink("v", 1.79, tooOld)], NOW)).toEqual({ kind: "none" });
-    expect(foodPlacePriceStanding(undefined, NOW)).toEqual({ kind: "none" });
+    expect(foodPlacePriceStanding([softDrink("v", 1.79, 400)])).toEqual({
+      kind: "logged-once",
+      priceGbp: 1.79,
+      submittedAt: NOW - 400 * DAY,
+    });
+    expect(foodPlacePriceStanding(undefined)).toEqual({ kind: "none" });
   });
 
   it("never reads another category's figure", () => {
     expect(
-      foodPlacePriceStanding([{ ...softDrink("v", 4.5, 1, { corroborations: 3 }), drinkCategory: "beer" }], NOW),
+      foodPlacePriceStanding([{ ...softDrink("v", 4.5, 1, { corroborations: 3 }), drinkCategory: "beer" }]),
     ).toEqual({ kind: "none" });
   });
 });
@@ -205,7 +207,7 @@ describe("the Lucia McDonald's list", () => {
       ["venue-osm-e", [softDrink("venue-osm-e", 1.49, 1)]],
       ["venue-osm-s", [softDrink("venue-osm-s", 1.0, 1, { corroborations: 4 })]],
     ]);
-    const rows = luciaMcDonaldsRows(places, prices, NOW);
+    const rows = luciaMcDonaldsRows(places, prices);
     expect(rows.map((row) => [row.venueId, row.standing.kind])).toEqual([
       ["venue-osm-c", "agreed"],
       ["venue-osm-a", "agreed"],

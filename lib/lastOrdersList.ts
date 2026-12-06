@@ -9,24 +9,14 @@ import { openingHoursAreFresh } from "@/lib/planRouteEvidence";
 import { walkMinutesFromKm } from "@/lib/walkMinutes";
 
 export const LAST_ORDERS_HOURS_PATH = "/data/last_orders/london_hours.json";
-export const LAST_ORDERS_PRICES_PATH = "/data/last_orders/london_prices.json";
 
 /** A pub must have at least this long left on its sourced hours to be listed. */
-export const LAST_ORDERS_MIN_MINUTES = 30;
+const LAST_ORDERS_MIN_MINUTES = 30;
 /** And still this long left when you walk in, so the walk is worth it. */
 const LAST_ORDERS_ARRIVAL_MINUTES = 15;
 /** Past this walk a pub is not "near". */
 const LAST_ORDERS_MAX_WALK_MINUTES = 30;
 const LAST_ORDERS_LIMIT = 12;
-
-/**
- * How the list is ordered, said where the reader sees it. Walks are grouped in
- * five-minute steps because a one-minute and a five-minute walk cost a drinker
- * the same, while a £1.50 gap in the pint does not; inside a step the cheaper
- * pint wins. The words name the steps so the order never contradicts them.
- */
-export const LAST_ORDERS_ORDER_LINE =
-  "Nearest first in five-minute walking steps, and the cheapest pint first inside each step.";
 
 /** London 21:30 to 03:59 is when Tonight offers Last orders on its own. */
 const WINDOW_OPENS = 21 * 60 + 30;
@@ -200,7 +190,7 @@ export const LAST_ORDERS_FILTER_FAILED =
   "We could not read pub hours, so no pub is shown as open. Turn Last orders off to see every pub.";
 
 /** The map's `?lastOrders=1`: arrive with the Last orders filter on. */
-export const LAST_ORDERS_MAP_PARAM = "lastOrders";
+const LAST_ORDERS_MAP_PARAM = "lastOrders";
 
 /** Whether a map address asks for the Last orders filter. */
 export function lastOrdersMapRequested(search: string): boolean {

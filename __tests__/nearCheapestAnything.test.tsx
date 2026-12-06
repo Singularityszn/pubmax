@@ -142,7 +142,7 @@ describe("cheapestDrinksNearby", () => {
 });
 
 describe("the pint and Guinness lanes", () => {
-  it("reads a pint only where the index names its publisher and its read day", () => {
+  it("reads a pint only where the index names its publisher, whatever its read day", () => {
     const rows = nearPintRows([
       near,
       point("no-source", 0.001, { priceSource: undefined }),
@@ -150,7 +150,10 @@ describe("the pint and Guinness lanes", () => {
       point("half", 0.001, { anchorLabel: "Half pint house lager" }),
       point("unpriced", 0.001, { cheapestPrice: null }),
     ]);
-    expect(rows).toEqual([["near", 5, "2026-10-02", "Pint Prices", null, "pint"]]);
+    expect(rows).toEqual([
+      ["near", 5, "2026-10-02", "Pint Prices", null, "pint"],
+      ["no-day", 5, null, "Pint Prices", null, "pint"],
+    ]);
   });
 
   it("reads the Guinness line's own rows as pints, with their publisher", () => {

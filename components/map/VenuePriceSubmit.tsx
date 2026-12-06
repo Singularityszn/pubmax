@@ -167,8 +167,8 @@ function submittedReachNote(
 function stampReach(stamped: CommunityPrice | null, mapReach: CommunityPriceMapReach, latestPintDropAt: number | null,
   replaceEstimate: boolean): { standing: string; markedProvisionally: boolean } {
   if (!stamped) return { standing: "", markedProvisionally: false };
-  if (mapReach === "paint" && paintsMap(stamped, latestPintDropAt, undefined, replaceEstimate)) return { standing: "On the map", markedProvisionally: false };
-  const markedProvisionally = mapReach !== "page" && marksMapProvisionally(stamped, undefined, () => replaceEstimate);
+  if (mapReach === "paint" && paintsMap(stamped, latestPintDropAt, replaceEstimate)) return { standing: "On the map", markedProvisionally: false };
+  const markedProvisionally = mapReach !== "page" && marksMapProvisionally(stamped, () => replaceEstimate);
   return { standing: markedProvisionally ? "Marked on the map" : "On this pub’s page", markedProvisionally };
 }
 

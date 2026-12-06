@@ -108,10 +108,12 @@ async function signInOnThePlanner(page: Page, auth: Awaited<ReturnType<typeof in
 }
 
 async function openJourneyFromTheApp(page: Page): Promise<void> {
-  await page.goto("/");
+  const phone = (page.viewportSize()?.width ?? 1280) <= PHONE_MAP_ENTRY_MAX_WIDTH;
+  // A bare root opens the map in every browser. Any query keeps the landing.
+  await page.goto(phone ? "/" : "/?home=1");
   const chip = page.getByRole("link", { name: NEAR_FIRST_RUN_CHIP_NAME, exact: true });
-  if ((page.viewportSize()?.width ?? 1280) <= PHONE_MAP_ENTRY_MAX_WIDTH) {
-    // A signed-out phone reader cannot tap through to /near?locate=1, because the dock's Vibes door renders SocialAccountGate in place of Day and Find my pint unless sendsSocialPage(account) is "ready" (app/tonight/page.tsx, app/today/page.tsx).
+  if (phone) {
+    // A signed-out phone reader cannot tap through to /near?locate=1, because the dock's Tonight door renders SocialAccountGate in place of Day and Find my pint unless sendsSocialPage(account) is "ready" (app/tonight/page.tsx, app/today/page.tsx).
     await expect(page).toHaveURL(/\/map#explore$/);
     await page.goto(LANDING_PRIMARY_HREF);
     await expect(chip).toHaveAttribute("href", LANDING_FIRST_RUN_HREF, { timeout: 30_000 });
@@ -409,10 +411,10 @@ test("Skip records the mark and lands where the hero was going, which a returnin
   await expect(page.getByRole("link", { name: NEAR_FIRST_RUN_CHIP_NAME, exact: true })).toHaveCount(0);
 
   // Back on the landing, the mark sends the same tap straight to /near. The
-  // hydrated door is pinned in __tests__/landingPrimaryDoor.test.tsx. A phone
-  // never sees the landing, so the returning visit is a desktop one.
+  // hydrated door is pinned in __tests__/landingPrimaryDoor.test.tsx. A bare
+  // root opens the map, so the returning visit asks for the landing by query.
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto("/?home=1");
   await expect(heroPrimary(page)).toHaveAttribute("href", LANDING_PRIMARY_HREF);
   await heroPrimary(page).click();
   await expect(page).toHaveURL(/\/near\?locate=1(?:&patch=[^&]+)?$/);

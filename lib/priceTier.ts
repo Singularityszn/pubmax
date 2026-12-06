@@ -12,8 +12,6 @@
 
 import { formatGbp } from "@/lib/formatGbp";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
 /**
  * The closed set, weakest claim last. A surface narrows FROM this list; it
  * never restates it, because a standing added in one place and missed in
@@ -22,28 +20,10 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export const PRICE_STANDINGS = ["confirmed", "listed", "estimate", "none"] as const;
 export type PriceStanding = (typeof PRICE_STANDINGS)[number];
 
-/**
- * A confirmation is only a confirmation while it is recent. This is the same
- * 30 days the community price window already uses (lib/priceAuthorityWindow),
- * restated as days here because this module is a leaf on purpose.
- */
-export const CONFIRMED_MAX_AGE_DAYS = 30;
-
-/**
- * A published menu price ages too (captain, 22 Nov 2026: 180 days). Past this
- * age a listed price is no longer current: it stops being listed, falls
- * through to whatever weaker standing the pub can support. It is longer than the
- * confirmation's month because a chain menu is republished on its own slow
- * cadence, not on a drinker's visit.
- */
-export const LISTED_MAX_AGE_DAYS = 180;
-
 /** Why a pub landed on the standing it did. Surfaces may word this; none may re-derive it. */
 type PriceStandingReason =
-  | "confirmed_in_window"
-  | "confirmation_expired"
+  | "confirmed"
   | "listed_with_source"
-  | "listed_expired"
   | "modelled"
   | "nothing_known";
 
@@ -63,19 +43,6 @@ export type ListedPriceInput = {
   servingSize?: string;
   provenance?: "first-party" | "third-party-reported";
   checkedAt?: string;
-};
-
-/**
- * A listed price past LISTED_MAX_AGE_DAYS. It cannot establish a current price.
- */
-export type OldListedPrice = {
-  priceGbp: number;
-  observedAt: string;
-  publisher: string | null;
-  sourceUrl?: string | null;
-  drinkLabel?: string;
-  servingSize?: string;
-  measure?: string;
 };
 
 /**
@@ -108,8 +75,6 @@ export type PriceStandingDecision = {
   basis: string | null;
   /** Present only on `estimate`. */
   sampleSize: number | null;
-  /** The listing that expired on the way to this standing, if one did. It is never the decision's figure. */
-  oldListed?: ListedPriceInput;
 };
 
 function isFinitePrice(value: unknown): value is number {
@@ -126,36 +91,6 @@ function isPublicHttpUrl(value: unknown): value is string {
   }
 }
 
-function ageDays(observedAt: string, now: number): number | null {
-  const ms = Date.parse(observedAt);
-  if (!Number.isFinite(ms)) return null;
-  return (now - ms) / DAY_MS;
-}
-
-/** A price observed in the future is not evidence about today; it is a bad row. */
-function withinWindow(observedAt: string, maxAgeDays: number, now: number): boolean {
-  const age = ageDays(observedAt, now);
-  return age !== null && age >= 0 && age <= maxAgeDays;
-}
-
-/**
- * Whether a listed price has aged out of its window (captain, 23 Nov 2026: an
- * expired listed price is never shown as current). Only a read day that parses
- * and is older than LISTED_MAX_AGE_DAYS counts. A missing or future day is not
- * evidence of an old price, so it is not called expired here.
- */
-export function listedPriceExpired(observedAt: string | null | undefined, now: number = Date.now()): boolean {
-  const expiresAt = listedPriceExpiresAt(observedAt);
-  return expiresAt !== null && now > expiresAt;
-}
-
-/** The last instant a listing read at `observedAt` is current, or null when the day cannot be read. */
-export function listedPriceExpiresAt(observedAt: string | null | undefined): number | null {
-  if (typeof observedAt !== "string" || observedAt === "") return null;
-  const read = Date.parse(observedAt.length === 10 ? `${observedAt}T00:00:00.000Z` : observedAt);
-  return Number.isFinite(read) ? read + LISTED_MAX_AGE_DAYS * DAY_MS : null;
-}
-
 const NOTHING: PriceStandingDecision = {
   standing: "none",
   reason: "nothing_known",
@@ -169,50 +104,35 @@ const NOTHING: PriceStandingDecision = {
 /**
  * THE ONE decision. Strongest claim the evidence supports, never stronger.
  *
- * An expired confirmation or an expired listing does not become an estimate by
- * itself; it falls through, and the pub takes whatever standing its own
- * remaining evidence supports. That is why the reason is reported: a pub with
- * an expired listing and a modelled figure reads as an estimate, and a caller
- * that wants to say the listing went stale still can.
+ * A price does not age out (captain, 5 Dec 2026: prices change only when we
+ * say so). The day a price was read stays on the decision as evidence, and no
+ * surface uses it to hide the price.
  */
-export function priceStandingFor(
-  input: PriceStandingInput,
-  now: number = Date.now(),
-): PriceStandingDecision {
-  let fallbackReason: PriceStandingReason | null = null;
-  let oldListed: ListedPriceInput | undefined;
-
+export function priceStandingFor(input: PriceStandingInput): PriceStandingDecision {
   const confirmed = input.confirmed;
   if (confirmed && isFinitePrice(confirmed.priceGbp)) {
-    if (withinWindow(confirmed.observedAt, CONFIRMED_MAX_AGE_DAYS, now)) {
-      return {
-        standing: "confirmed",
-        reason: "confirmed_in_window",
-        priceGbp: confirmed.priceGbp,
-        sourceUrl: null,
-        asOf: confirmed.observedAt,
-        basis: null,
-        sampleSize: null,
-      };
-    }
-    fallbackReason = "confirmation_expired";
+    return {
+      standing: "confirmed",
+      reason: "confirmed",
+      priceGbp: confirmed.priceGbp,
+      sourceUrl: null,
+      asOf: confirmed.observedAt,
+      basis: null,
+      sampleSize: null,
+    };
   }
 
   const listed = input.listed;
   if (listed && isFinitePrice(listed.priceGbp) && isPublicHttpUrl(listed.sourceUrl)) {
-    if (withinWindow(listed.observedAt, LISTED_MAX_AGE_DAYS, now)) {
-      return {
-        standing: "listed",
-        reason: "listed_with_source",
-        priceGbp: listed.priceGbp,
-        sourceUrl: listed.sourceUrl,
-        asOf: listed.observedAt,
-        basis: null,
-        sampleSize: null,
-      };
-    }
-    fallbackReason = "listed_expired";
-    if (listedPriceExpired(listed.observedAt, now)) oldListed = listed;
+    return {
+      standing: "listed",
+      reason: "listed_with_source",
+      priceGbp: listed.priceGbp,
+      sourceUrl: listed.sourceUrl,
+      asOf: listed.observedAt,
+      basis: null,
+      sampleSize: null,
+    };
   }
 
   const estimate = input.estimate;
@@ -233,38 +153,10 @@ export function priceStandingFor(
       asOf: estimate.computedAt,
       basis: estimate.basis,
       sampleSize: estimate.sampleSize,
-      ...(oldListed ? { oldListed } : {}),
     };
   }
 
-  return fallbackReason ? { ...NOTHING, reason: fallbackReason, ...(oldListed ? { oldListed } : {}) } : NOTHING;
-}
-
-/**
- * A drinker's log uses the confirmation clock. A publicly listed price uses
- * the listing clock. Both clocks use the standings' own windows, never a second pair.
- */
-export type PriceAgeLane = "drinker" | "published";
-
-/** Fresh while its window holds; aging past it, or with no read day at all. */
-export type PriceAge = "fresh" | "aging";
-
-/**
- * Whether a figure is still inside the window its standing claims. A
- * drinker's log is fresh for CONFIRMED_MAX_AGE_DAYS and a published price for
- * LISTED_MAX_AGE_DAYS. A figure with no read day, or a read day in the future,
- * cannot claim to be fresh, so it is aging.
- */
-export function priceAgeFor(
-  lane: PriceAgeLane,
-  observedAt: string | number | null | undefined,
-  now: number = Date.now(),
-): PriceAge {
-  if (observedAt === null || observedAt === undefined || observedAt === "") return "aging";
-  if (typeof observedAt === "number" && !Number.isFinite(observedAt)) return "aging";
-  const iso = typeof observedAt === "number" ? new Date(observedAt).toISOString() : observedAt;
-  const window = lane === "drinker" ? CONFIRMED_MAX_AGE_DAYS : LISTED_MAX_AGE_DAYS;
-  return withinWindow(iso, window, now) ? "fresh" : "aging";
+  return NOTHING;
 }
 
 // A standing has NO TONE. It used to (green confirmed, amber listed, blue

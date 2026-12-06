@@ -5,14 +5,13 @@ import type { Venue } from "@/lib/venues";
 
 export const CRAWL_PINT_DROP_SOURCE = "Corroborated Pint Drop";
 
-export type CrawlPriceEvidenceRef = { source: string; observedAt: string };
+export type CrawlPriceEvidenceRef = { source: string; observedAt: string | null };
 
 export function crawlPriceEvidenceRef(value: unknown): CrawlPriceEvidenceRef | null {
   if (!value || typeof value !== "object") return null;
   const { source, observedAt } = value as Partial<CrawlPriceEvidenceRef>;
-  return typeof source === "string" && source.trim() && source.length <= 300 &&
-    typeof observedAt === "string" && observedAt.length <= 40 && Number.isFinite(Date.parse(observedAt))
-    ? { source, observedAt } : null;
+  if (typeof source !== "string" || !source.trim() || source.length > 300) return null;
+  return { source, observedAt: typeof observedAt === "string" && observedAt.length <= 40 ? observedAt : null };
 }
 
 export function selectedCrawlPriceEvidence(
