@@ -196,6 +196,18 @@ describe("GET been", () => {
     ).toMatchObject({ status: 404 });
   });
 
+  it("answers unavailable, never not found, when the owner check on a withdrawn handle cannot verify the bearer", async () => {
+    vi.mocked(verifyCallerAuth).mockResolvedValue({ status: "unavailable" });
+    try {
+      const { withdrawn } = defaultPassportDeps();
+      for (const read of [readPassportBeen, readPassportOverlap, readPassportTaste, readPassportRanked]) {
+        expect(await read(request(), "pubmaxx_smoke", deps("owner", "public", { withdrawn }))).toMatchObject(UNAVAILABLE);
+      }
+    } finally {
+      vi.mocked(verifyCallerAuth).mockReset();
+    }
+  });
+
   it("answers unavailable, never a refusal, when production bearer verification is unavailable", async () => {
     vi.mocked(verifyCallerAuth).mockResolvedValue({ status: "unavailable" });
     try {

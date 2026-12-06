@@ -62,8 +62,8 @@ function listsHolding(
  * `wanted`, or null when the press cannot be confirmed. A signed-out press has
  * only this device's store to answer it. A signed-in press is judged against
  * the server's own state before it, so it is confirmed only by a server answer
- * that moved that way (the route answers a failed write with the list as it
- * was), and then it moves this one chip, never the others. */
+ * that moved that way (another device may change the list at the same
+ * time), and then it moves this one chip, never the others. */
 function afterPress(
   signedIn: boolean,
   savedIn: readonly string[],

@@ -15,6 +15,7 @@ vi.mock("@/lib/authServer", async (importOriginal) => {
   return {
     ...actual,
     verifyCallerAuth: async () => {
+      authState.lookups += 1;
       return authState.userId
         ? { status: "verified", identity: { id: authState.userId, email: null, createdAt: null } }
         : { status: "absent" };

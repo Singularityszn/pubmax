@@ -36,7 +36,7 @@ vi.mock("@/lib/identityHandleStore", async (importOriginal) => {
   return { ...actual, identityHandleStore: () => actual.memoryIdentityHandleStore };
 });
 
-import { POST as postSaved } from "@/app/api/saved-pubs/route";
+import { GET as getSaved, POST as postSaved } from "@/app/api/saved-pubs/route";
 import { POST as postFollow } from "@/app/api/saved-pubs/list-follows/route";
 import { __resetMemoryProfiles, memoryProfileStore } from "@/lib/profileStore";
 import { __resetMemorySavedPubs, supabaseSavedPubsStore } from "@/lib/savedPubsStore";
@@ -91,6 +91,19 @@ describe("keyless saved-pub demo", () => {
     expect(await res.json()).toMatchObject({ following: true });
     expect(await memoryProfileStore.getByHandle("keylessken")).toBeNull();
     expect(await memoryProfileStore.getByHandle("keylesssam")).toBeNull();
+  });
+});
+
+describe("saved-pub reads for a withdrawn handle", () => {
+  it("answers unavailable, never an empty list, when the owner's bearer cannot be checked", async () => {
+    for (const url of [
+      "http://localhost/api/saved-pubs?handle=pubmaxx_smoke&lists=1",
+      "http://localhost/api/saved-pubs?handle=pubmaxx_smoke",
+    ]) {
+      const res = await getSaved(new Request(url, { headers: { authorization: "Bearer owner-token" } }));
+      expect(res.status).toBe(503);
+      expect(await res.json()).toMatchObject({ code: "STORE_UNAVAILABLE", retryable: true });
+    }
   });
 });
 

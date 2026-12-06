@@ -60,7 +60,12 @@ export async function GET(request: Request): Promise<Response> {
 
   // ?lists=1 → the handle's custom list menu (story 33). Built-ins are known to
   // the client; this returns only the handle's OWN custom lists.
-  const ownHandle = await callerOwnedWithdrawnHandle(request, handle);
+  let ownHandle: string | undefined;
+  try {
+    ownHandle = await callerOwnedWithdrawnHandle(request, handle);
+  } catch {
+    return savedListsUnavailable();
+  }
   if (params.get("lists")) {
     const lists = handle ? await savedListsStore(ownHandle).listCustom(handle) : [];
     if (!lists) return savedListsUnavailable();
