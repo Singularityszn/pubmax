@@ -6,7 +6,6 @@ import { useRef, type MouseEventHandler, type ReactNode, type Ref } from "react"
 
 import PriceBadge from "@/components/PriceBadge";
 import HandleAvatar from "@/components/profile/HandleAvatar";
-import ReviewStars from "@/components/social/ReviewStars";
 import SocialPostActions, { type SocialPostReactionActions } from "@/components/social/SocialPostActions";
 import SocialPostCarousel from "@/components/social/SocialPostCarousel";
 import SocialMediaReview from "@/components/social/SocialMediaReview";
@@ -31,13 +30,19 @@ import {
   socialPostReasonLine,
   type SocialPostLane,
 } from "@/lib/socialPostReason";
+import { formatSocialReviewRating } from "@/lib/socialPostReviews";
 import { socialTagHref } from "@/lib/socialShell";
 import { venueMapUrl } from "@/lib/venueMapUrl";
+
+import "./socialPostCard.css";
 
 // ONE POST CARD, read on /social and on a profile's Posts section. It lives
 // here rather than inside the Social page so a profile can show a post without
 // loading the whole Social page. Editing is the page's business, so the
 // composer rides in through `editor` and this card never imports it.
+//
+// THE ORDER IS FIXED: who scored which pub, the picture, the words, the
+// reactions, then the time. A score shows once, in the disc beside the name.
 //
 // A HASHTAG IS A WAY IN: each one links to the Across-town lane filtered to it.
 
@@ -137,32 +142,6 @@ function PostWhy({ lane, post, areaName }: { lane: SocialPostLane; post: SocialP
   );
 }
 
-/** Where a post was: the pub, which opens its page, and the area. */
-function PostPlace({ venueId, venueName, areaName, pintPrice }: {
-  venueId: string | null;
-  venueName: string | null;
-  areaName: string | null;
-  pintPrice: SocialPostCardPost["pintPrice"];
-}) {
-  if (!venueName && !areaName) return null;
-  return (
-    <span className="socialPostMeta__place">
-      {venueId && venueName ? (
-        <Link<string> prefetch={false} href={`/pubs/${encodeURIComponent(venueId)}` as Route}>
-          <span>{venueName}</span>
-          {pintPrice ? (
-            <PriceBadge size="compact" band={pintPrice.estimated ? null : priceBand(pintPrice.priceGbp, priceBandAreaForVenue(venueId))}>
-              {formatGbp(pintPrice.priceGbp)}
-            </PriceBadge>
-          ) : null}
-        </Link>
-      ) : null}
-      {venueId && venueName && areaName ? " · " : null}
-      {areaName}
-    </span>
-  );
-}
-
 /** Each hashtag is a way into Across town. */
 function PostTags({ hashtags }: { hashtags: string[] }) {
   if (hashtags.length === 0) return null;
@@ -191,6 +170,7 @@ export default function SocialPostCard({ post, lane, editor = null, interactive 
   const area = post.area ? getNightArea(post.area) : null;
   const exactVenueId = post.venueProjected ? post.venueId ?? null : null;
   const venueName = exactVenueId ? post.venueName ?? null : null;
+  const pintPrice = post.pintPrice;
   const review = exactVenueId && post.review ? post.review : null;
   const when = relativeTime(post.createdAt);
   return (
@@ -201,38 +181,55 @@ export default function SocialPostCard({ post, lane, editor = null, interactive 
           avatarUrl={post.author.avatarUrl}
           className="socialPostAvatar"
           imageClassName="socialPostAvatar"
-          size={36}
+          size={44}
         />
         <div className="socialPostMeta__who">
-          <strong>
-            {post.author.handle ? (
-              <Link<string> data-pressable prefetch={false} href={profilePath(post.author.handle)}>
-                @{post.author.handle}
-              </Link>
-            ) : HIDDEN_NAME_AUTHOR_LABEL}
-          </strong>
+          <p className="socialPostMeta__line">
+            <strong>
+              {post.author.handle ? (
+                <Link<string> data-pressable prefetch={false} href={profilePath(post.author.handle)}>
+                  @{post.author.handle}
+                </Link>
+              ) : HIDDEN_NAME_AUTHOR_LABEL}
+            </strong>
+            {exactVenueId && venueName ? (
+              <>
+                {review ? " scored " : " at "}
+                <Link<string> prefetch={false} href={`/pubs/${encodeURIComponent(exactVenueId)}` as Route}>
+                  {venueName}
+                  {pintPrice ? (
+                    <>
+                      {" "}
+                      <PriceBadge
+                        size="compact"
+                        className="socialPostMeta__price"
+                        band={pintPrice.estimated ? null : priceBand(pintPrice.priceGbp, priceBandAreaForVenue(exactVenueId))}
+                      >
+                        {formatGbp(pintPrice.priceGbp)}
+                      </PriceBadge>
+                    </>
+                  ) : null}
+                </Link>
+              </>
+            ) : null}
+          </p>
           {post.nameHidden ? (
             <span className="socialPostMeta__hidden">
               {post.ownedByViewer ? HIDDEN_NAME_OWN_LINE : HIDDEN_NAME_READER_LINE}
             </span>
           ) : null}
-          <PostPlace venueId={exactVenueId} venueName={venueName} areaName={area?.name ?? null} pintPrice={post.pintPrice} />
+          {area ? <span className="socialPostMeta__place">{area.name}</span> : null}
         </div>
-        <div className="socialPostMeta__context">
-          {when ? <time dateTime={post.createdAt}>{when}</time> : null}
-          <span className="socialPostAudience">{post.visibility === "friends" ? "Mutual friends" : post.visibility === "private" ? "Only you" : "Public"}</span>
-        </div>
+        {review ? (
+          <span className="socialPostScore" role="img" aria-label={`${post.author.handle ? `@${post.author.handle}` : HIDDEN_NAME_AUTHOR_LABEL} scored ${venueName ?? "this pub"} ${formatSocialReviewRating(review.rating)} out of 5`}>
+            {formatSocialReviewRating(review.rating)}
+          </span>
+        ) : null}
       </header>
       {post.kind === "feature_request" ? (
         <p className="socialPostKind">Feature request</p>
       ) : null}
       <PostMedia post={post} onOpenVideo={onOpenVideo} onPhotoCheer={interactive ? () => reactionRef.current?.cheer() : undefined} />
-      {review ? (
-        <p className="socialPostReview">
-          <ReviewStars rating={review.rating} label={`${post.author.handle ? `@${post.author.handle}` : HIDDEN_NAME_AUTHOR_LABEL} scored ${venueName ?? "this pub"} ${review.rating} out of 5`} />
-          {venueName ? <span>{venueName}</span> : null}
-        </p>
-      ) : null}
       {post.body ? <p className="socialPostBody">{post.body}</p> : null}
       {exactVenueId ? (
         <p className="socialPostPlace">
@@ -241,7 +238,11 @@ export default function SocialPostCard({ post, lane, editor = null, interactive 
       ) : null}
       <PostTags hashtags={post.hashtags} />
       <PostActionRow post={post} interactive={interactive} reactionRef={reactionRef} />
-      {post.editedAt ? <p className="socialPostEdited">Edited</p> : null}
+      <p className="socialPostMeta__context">
+        {when ? <time dateTime={post.createdAt}>{when}</time> : null}
+        <span className="socialPostAudience">{post.visibility === "friends" ? "Mutual friends" : post.visibility === "private" ? "Only you" : "Public"}</span>
+        {post.editedAt ? <span className="socialPostEdited">Edited</span> : null}
+      </p>
       {lane ? <PostWhy lane={lane} post={post} areaName={area?.name ?? null} /> : null}
       {editor}
     </article>

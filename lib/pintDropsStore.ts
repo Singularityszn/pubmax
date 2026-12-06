@@ -786,7 +786,7 @@ function dropWithdrawnFromViewer<T extends { handle: string }>(
 }
 
 /** Each stored id of the requested venues, mapped to the requested id it answers for. */
-export async function requestedIdByStoredId(venueIds: Iterable<string>): Promise<Map<string, string>> {
+async function requestedIdByStoredId(venueIds: Iterable<string>): Promise<Map<string, string>> {
   const aliases = await loadVenueAliasResolver();
   const requestedOf = new Map<string, string>();
   for (const venueId of venueIds) {

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { useEffect, useState, type ReactElement } from "react";
 
+import RobinMark from "@/components/brand/RobinMark";
 import HandleAvatar from "@/components/profile/HandleAvatar";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { ICON_SIZE } from "@/lib/iconScale";
@@ -29,38 +30,55 @@ async function readJson(url: string, signal: AbortSignal): Promise<unknown> {
   return response.json();
 }
 
-/** Open crawls that start today in London and that you or a mate host. Nothing when either read fails. */
-function useTonightWithMates(): TonightPlan[] {
-  const [plans, setPlans] = useState<TonightPlan[]>([]);
+type Tonight =
+  | { status: "loading" }
+  | { status: "error" }
+  | { status: "ready"; plans: TonightPlan[]; hasMates: boolean };
+
+/** Open crawls that start today in London and that you or a mate host. A failed read says so. */
+function useTonightWithMates(): { tonight: Tonight; retry: () => void } {
+  const [tonight, setTonight] = useState<Tonight>({ status: "loading" });
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
     void Promise.all([
       readJson("/api/social/mates-board", controller.signal),
       readJson("/api/open-crawls", controller.signal),
     ]).then(([boardBody, crawlBody]) => {
+      if (controller.signal.aborted) return;
       const board = parseMatesBoard(boardBody);
-      const raw = (crawlBody as { crawls?: unknown } | null)?.crawls;
-      if (!board || !Array.isArray(raw) || controller.signal.aborted) return;
+      const answer = crawlBody as { status?: unknown; crawls?: unknown } | null;
+      // "preview" means open crawls are not launched here, so there are none. "degraded" is a failed read.
+      if (!board || (answer?.status !== "ready" && answer?.status !== "preview") || !Array.isArray(answer.crawls)) {
+        setTonight({ status: "error" });
+        return;
+      }
       const self = board.rows.find((row) => row.self)?.handle;
       const mates = new Set(board.rows.filter((row) => !row.self).map((row) => row.handle));
       const today = londonDayKey(Date.now());
-      const tonight = raw
+      const plans = answer.crawls
         .map(parseOpenCrawlListing)
         .filter((crawl): crawl is OpenCrawlListing =>
           crawl !== null && londonDayKey(Date.parse(crawl.startTime)) === today &&
           (crawl.hostHandle === self || mates.has(crawl.hostHandle)))
         .map((crawl) => ({ ...crawl, mine: crawl.hostHandle === self }))
         .sort((a, b) => Date.parse(a.startTime) - Date.parse(b.startTime));
-      setPlans(tonight);
-    }).catch(() => {});
+      setTonight({ status: "ready", plans, hasMates: mates.size > 0 });
+    }).catch(() => {
+      if (!controller.signal.aborted) setTonight({ status: "error" });
+    });
     return () => controller.abort();
-  }, []);
-  return plans;
+  }, [attempt]);
+  const retry = () => {
+    setTonight({ status: "loading" });
+    setAttempt((value) => value + 1);
+  };
+  return { tonight, retry };
 }
 
-/** The head of the Feed: rank a pub, the compose door beside it, then your mates' plans for tonight when there are any. */
+/** The head of the Feed: rank a pub, the compose door beside it, then your mates' plans for tonight. */
 export default function SocialFeedLead({ compose }: { compose: ReactElement }) {
-  const plans = useTonightWithMates();
+  const { tonight, retry } = useTonightWithMates();
   return (
     <div className="socialFeedLead">
       <div className="socialFeedLeadRow">
@@ -75,19 +93,34 @@ export default function SocialFeedLead({ compose }: { compose: ReactElement }) {
       </button>
       {compose}
       </div>
-      {plans.length ? (
-        <section className="socialTonight" aria-labelledby="social-tonight-title">
-          <h2 id="social-tonight-title">Tonight with your mates</h2>
+      <section className="socialTonight" aria-labelledby="social-tonight-title" aria-busy={tonight.status === "loading"}>
+        <h2 id="social-tonight-title">Tonight with your mates</h2>
+        {tonight.status === "loading" ? (
+          <div className="socialTonightNote" />
+        ) : tonight.status === "error" ? (
+          <div className="socialTonightNote" role="status">
+            <b>Couldn&rsquo;t load tonight&rsquo;s plans</b>
+            <button type="button" onClick={retry}>Try again</button>
+          </div>
+        ) : tonight.plans.length === 0 ? (
+          <div className="socialTonightNote" role="status">
+            <RobinMark className="socialTonightRobin" />
+            <b>{tonight.hasMates ? "No plans tonight yet" : "No mates on here yet"}</b>
+            {tonight.hasMates
+              ? "When a mate hosts a crawl tonight, it shows up here."
+              : "Add a mate. Their plans for tonight show up here."}
+          </div>
+        ) : (
           <ul>
-            {plans.map((plan) => (
+            {tonight.plans.map((plan) => (
               <li key={plan.crewId} className="socialTonightPlan">
                 <p className="socialTonightHost">
-                  <HandleAvatar handle={plan.hostHandle} size={28} className="socialTonightAvatar" />
+                  <HandleAvatar handle={plan.hostHandle} size={32} className="socialTonightAvatar" />
                   <span>{plan.mine ? "You are hosting" : `@${plan.hostHandle} is hosting`}</span>
                 </p>
                 <h3>{plan.title}</h3>
                 <p className="socialTonightMeta">
-                  Tonight, <span className="socialTonightFigure">{TIME.format(new Date(plan.startTime))}</span> · meet at {plan.meetingVenueName}
+                  {plan.meetingVenueName} · <span className="socialTonightFigure">{TIME.format(new Date(plan.startTime))}</span>
                 </p>
                 <p className="socialTonightFoot">
                   <span><span className="socialTonightFigure">{plan.memberCount}</span> going</span>
@@ -96,8 +129,8 @@ export default function SocialFeedLead({ compose }: { compose: ReactElement }) {
               </li>
             ))}
           </ul>
-        </section>
-      ) : null}
+        )}
+      </section>
     </div>
   );
 }
