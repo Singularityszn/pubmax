@@ -62,6 +62,9 @@ assert record == {"comment": "", "description": "Ask ", "data_quality_notes": "C
 record = {"comment": "Good pint", "description": "Local pub", "email": "booking@example.org", "price_gbp": "4.50", "scraped_at": "2026-11-22", "pub_url": "https://example.org/pub"}
 assert sanitize_record(dict(record)) == record
 assert sanitize_record({"note": "Ask guest@example.org"}) == {"note": "Ask "}
+record = sanitize_record({"description": "A pub in 1850. Give them a call at 020 7247 8933 to book. Open till 11.", "booking_link": "020 7247 8933"})
+assert record == {"description": "A pub in 1850. Open till 11.", "booking_link": ""}
+assert sanitize_record({"booking_link": "bookings@example.org"}) == {"booking_link": ""}
 `;
   const result = spawnSync("python3", ["-c", script], { encoding: "utf8" });
   expect(result.status, result.stderr).toBe(0);
