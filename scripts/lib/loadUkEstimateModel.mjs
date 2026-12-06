@@ -9,6 +9,9 @@ import { mergeOsmTwins } from "./ukBaseOsmTwins.mjs";
 
 const { parseUkPriceBundleRows, bundlePricesForCategory } = await tsImport("../../lib/ukPriceBundle.ts", import.meta.url);
 const { priceStandingFor } = await tsImport("../../lib/priceTier.ts", import.meta.url);
+const { CHEAPEST_PINT_PUBLISHER } = await tsImport("../../lib/harvest/cheapestPint.ts", import.meta.url);
+
+const setsEstimates = (publisher) => publisher !== CHEAPEST_PINT_PUBLISHER;
 
 function baseId(osmId) {
   const [kind, id] = String(osmId ?? "").split("/");
@@ -67,7 +70,7 @@ export async function loadUkEstimateModel(root, { bundleRows, computedAt }) {
   const venues = await indexEstimateVenues(read, london, uk);
   const rowsByVenue = new Map();
   for (const row of parseUkPriceBundleRows(bundleRows)) {
-    if (row.standing !== "listed" || row.category !== "beer" || !venues.has(row.venueId)) continue;
+    if (row.standing !== "listed" || row.category !== "beer" || !setsEstimates(row.publisher) || !venues.has(row.venueId)) continue;
     const rows = rowsByVenue.get(row.venueId) ?? [];
     rows.push(row);
     rowsByVenue.set(row.venueId, rows);
@@ -82,7 +85,7 @@ export async function loadUkEstimateModel(root, { bundleRows, computedAt }) {
     samples.push({ ...venue, id: sampleId(venue, id), priceGbp: listed.priceGbp, observedAt: listed.observedAt });
   }
   for (const row of london.rows ?? []) {
-    if (sampledIds.has(row.id)) continue;
+    if (sampledIds.has(row.id) || !setsEstimates(row.priceSource)) continue;
     const price = comparablePint(row, now);
     if (price !== null) {
       const venue = venues.get(row.id);
