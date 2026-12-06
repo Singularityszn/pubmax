@@ -76,14 +76,14 @@ describe("phoneVenuePlanDoor: the mapping, exactly", () => {
   const base = { isPub: true, venueId: VENUE_ID, canAcceptStop1: true };
 
   it.each([
-    { mode: "suggest" as CrawlMode, builtIds: [] as string[], expected: { kind: "stop-1", label: "Add to crawl" } },
+    { mode: "suggest" as CrawlMode, builtIds: [] as string[], expected: { kind: "stop-1", label: "Add to plan" } },
     // A suggest-mode leftover is no crawl: the built list is read only in build mode.
-    { mode: "suggest" as CrawlMode, builtIds: [OTHER_ID], expected: { kind: "stop-1", label: "Add to crawl" } },
+    { mode: "suggest" as CrawlMode, builtIds: [OTHER_ID], expected: { kind: "stop-1", label: "Add to plan" } },
     // Build mode with nothing picked is no crawl either.
-    { mode: "build" as CrawlMode, builtIds: [], expected: { kind: "stop-1", label: "Add to crawl" } },
-    { mode: "build" as CrawlMode, builtIds: [OTHER_ID], expected: { kind: "crawl", label: "Add to crawl", inCrawl: false } },
-    { mode: "build" as CrawlMode, builtIds: [VENUE_ID], expected: { kind: "crawl", label: "In crawl", inCrawl: true } },
-    { mode: "build" as CrawlMode, builtIds: [OTHER_ID, VENUE_ID], expected: { kind: "crawl", label: "In crawl", inCrawl: true } },
+    { mode: "build" as CrawlMode, builtIds: [], expected: { kind: "stop-1", label: "Add to plan" } },
+    { mode: "build" as CrawlMode, builtIds: [OTHER_ID], expected: { kind: "crawl", label: "Add to plan", inCrawl: false } },
+    { mode: "build" as CrawlMode, builtIds: [VENUE_ID], expected: { kind: "crawl", label: "In plan", inCrawl: true } },
+    { mode: "build" as CrawlMode, builtIds: [OTHER_ID, VENUE_ID], expected: { kind: "crawl", label: "In plan", inCrawl: true } },
   ])("$mode with $builtIds.length built stop(s) -> $expected.label", ({ mode, builtIds, expected }) => {
     expect(phoneVenuePlanDoor({ ...base, mode, builtIds })).toEqual(expected);
   });
@@ -96,7 +96,7 @@ describe("phoneVenuePlanDoor: the mapping, exactly", () => {
   it("with no Stop 1 acceptance on offer and no crawl, there is no door; a crawl still offers its toggle", () => {
     expect(phoneVenuePlanDoor({ ...base, canAcceptStop1: false, mode: "suggest", builtIds: [] })).toBeNull();
     expect(phoneVenuePlanDoor({ ...base, canAcceptStop1: false, mode: "build", builtIds: [OTHER_ID] }))
-      .toMatchObject({ kind: "crawl", label: "Add to crawl" });
+      .toMatchObject({ kind: "crawl", label: "Add to plan" });
   });
 
   it("a crawl is in progress only in build mode with at least one stop", () => {
@@ -165,7 +165,6 @@ function PhoneSheet({
   onAcceptStop1,
   onToggle,
   onLog = () => {},
-  onShare = async () => {},
   phone = true,
 }: {
   initialMode: CrawlMode;
@@ -173,7 +172,6 @@ function PhoneSheet({
   onAcceptStop1: () => void;
   onToggle?: (id: string) => void;
   onLog?: () => void;
-  onShare?: () => Promise<void>;
   phone?: boolean;
 }) {
   const [mode, setMode] = useState<CrawlMode>(initialMode);
@@ -200,7 +198,6 @@ function PhoneSheet({
         onToggleStop: toggle,
       }),
     }),
-    shareVenue: onShare,
     currentShareFeedback: null,
   });
   if (!phone) return createElement("div", { className: "mapDrawer right" }, card);
@@ -219,7 +216,7 @@ function buttons(): HTMLButtonElement[] {
 
 function planControls(): HTMLButtonElement[] {
   return buttons().filter((button) =>
-    /stop 1|plan stop|in plan|crawl|remove/i.test(
+    /stop 1|plan stop|add to plan|in plan|crawl|remove/i.test(
       `${button.getAttribute("aria-label") ?? ""} ${button.textContent ?? ""}`,
     ),
   );
@@ -269,7 +266,7 @@ describe("the phone sheet shows one plan door that follows state", () => {
     expect(log).toHaveBeenCalledOnce();
   });
 
-  it("no crawl in progress: the one door is Add to crawl and it hands the pub to Plan", () => {
+  it("no crawl in progress: the one door is Add to plan and it hands the pub to Plan", () => {
     const accept = vi.fn();
     const toggle = vi.fn();
     act(() => root.render(createElement(PhoneSheet, {
@@ -277,7 +274,7 @@ describe("the phone sheet shows one plan door that follows state", () => {
     })));
 
     expect(planControls()).toHaveLength(1);
-    expect(peekDoor().textContent).toBe("Add to crawl");
+    expect(peekDoor().textContent).toBe("Add to plan");
     expect(peekDoor().getAttribute("aria-label")).toContain(peekDoor().textContent);
     expect(peekDoor().getAttribute("aria-label")).toContain("The Plan Door");
     act(() => peekDoor().click());
@@ -285,7 +282,7 @@ describe("the phone sheet shows one plan door that follows state", () => {
     expect(toggle).not.toHaveBeenCalled();
   });
 
-  it("a crawl in progress: Add to crawl adds the pub, In crawl takes it off, and the last stop ends the crawl", () => {
+  it("a crawl in progress: Add to plan adds the pub, In plan takes it off, and the last stop ends the crawl", () => {
     const accept = vi.fn();
     const toggle = vi.fn();
     act(() => root.render(createElement(PhoneSheet, {
@@ -295,38 +292,37 @@ describe("the phone sheet shows one plan door that follows state", () => {
     // Build mode: ONE plan door on the whole phone sheet, not two or three
     // controls calling the same toggle.
     expect(planControls()).toHaveLength(1);
-    expect(peekDoor().textContent).toBe("Add to crawl");
+    expect(peekDoor().textContent).toBe("Add to plan");
     expect(peekDoor().getAttribute("aria-pressed")).toBe("false");
 
     act(() => peekDoor().click());
     expect(toggle).toHaveBeenLastCalledWith(VENUE_ID);
-    expect(peekDoor().textContent).toBe("In crawl");
+    expect(peekDoor().textContent).toBe("In plan");
     expect(peekDoor().getAttribute("aria-pressed")).toBe("true");
     expect(planControls()).toHaveLength(1);
 
     act(() => peekDoor().click());
-    expect(peekDoor().textContent).toBe("Add to crawl");
+    expect(peekDoor().textContent).toBe("Add to plan");
     expect(accept).not.toHaveBeenCalled();
   });
 
-  it("removing the only stop needs no latch: the door reads Add to crawl again", () => {
+  it("removing the only stop needs no latch: the door reads Add to plan again", () => {
     const accept = vi.fn();
     act(() => root.render(createElement(PhoneSheet, {
       initialMode: "build", initialBuiltIds: [VENUE_ID], onAcceptStop1: accept,
     })));
-    expect(peekDoor().textContent).toBe("In crawl");
+    expect(peekDoor().textContent).toBe("In plan");
 
     act(() => peekDoor().click());
-    expect(peekDoor().textContent).toBe("Add to crawl");
+    expect(peekDoor().textContent).toBe("Add to plan");
     act(() => peekDoor().click());
     expect(accept).toHaveBeenCalledTimes(1);
   });
 
   it("the phone footer opens and closes More while preserving its actions and one plan door", () => {
     for (const mode of ["suggest", "build"] as const) {
-      const share = vi.fn(async () => {});
       act(() => root.render(createElement(PhoneSheet, {
-        key: mode, initialMode: mode, initialBuiltIds: [VENUE_ID], onAcceptStop1: vi.fn(), onShare: share,
+        key: mode, initialMode: mode, initialBuiltIds: [VENUE_ID], onAcceptStop1: vi.fn(),
       })));
       const footer = host.querySelector(".mobileSharedSheetFooter");
       expect(footer?.querySelector(".venueActionCard")).toBeTruthy();
@@ -338,16 +334,12 @@ describe("the phone sheet shows one plan door that follows state", () => {
       const names = Array.from(actions.querySelectorAll("button"), (button) =>
         button.getAttribute("aria-label") ?? button.textContent?.trim());
       expect(names).toEqual(["Log a price at The Plan Door", "Ask for a table at The Plan Door", "Summon mates to The Plan Door"]);
-      act(() => footer?.querySelector<HTMLButtonElement>("[data-venue-share]")?.click());
-      expect(share).toHaveBeenCalledOnce();
       act(() => more.click());
       expect(more.getAttribute("aria-expanded")).toBe("false");
       expect(planControls()).toHaveLength(1);
       act(() => more.click());
       expect(more.getAttribute("aria-expanded")).toBe("true");
       expect(moreActions().querySelectorAll("button")).toHaveLength(3);
-      act(() => footer?.querySelector<HTMLButtonElement>("[data-venue-share]")?.click());
-      expect(share).toHaveBeenCalledTimes(2);
       // Nothing that plans is left in the body above the footer.
       expect(host.querySelector(".mobileSharedSheetBody button")).toBeNull();
     }
