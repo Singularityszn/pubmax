@@ -14,7 +14,7 @@ import { useSearchViewFilters } from "@/components/map/pubmap/useSearchViewFilte
 import { warmMapEngine } from "@/lib/mapEngineWarm";
 import { resetMapRefinements } from "@/lib/mapFilterReset";
 import { mapDrinkCoverage } from "@/lib/drinkCoverage";
-import { venueToPricedPoint, WALKABLE_RADIUS_KM } from "@/lib/nearMeAnswer";
+import { WALKABLE_RADIUS_KM } from "@/lib/nearMeAnswer";
 
 import { CalendarClock, ChevronRight, Compass, List, MapPinned, Navigation2, ShieldCheck, X } from "lucide-react";
 import { favoriteBeerForMapPrice } from "@/lib/beers";
@@ -713,7 +713,7 @@ import { lastOrdersMapRequested } from "@/lib/lastOrdersList";
 // The "Near me now" instant-answer cards (Cycle 3, Lane 1). Loaded lazily so it
 // never rides in the eager map chunk (perf budget, PR #306) — it only mounts
 // when the Near-me sheet opens, and answers from the already-loaded venues.
-const NearMeNow = dynamic(() => import("@/components/nearme/NearMeNow"), { ssr: false });
+const MapNearMe = dynamic(() => import("@/components/nearme/MapNearMe"), { ssr: false });
 // The saved-drink offer reads the account profile only when the Near me sheet opens.
 const NearMeSavedDrink = dynamic(() => import("@/components/nearme/NearMeSavedDrink"), { ssr: false });
 
@@ -1314,7 +1314,7 @@ export default function PubMap({
   // The selection comes from the URL or a resume seed. The hint is optional:
   // without it the cold restore asks /api/uk-base/[id] and an id nothing knows
   // ends in the unknown-pub notice rather than a skeleton.
-  const [ukBaseRestore] = useState(() =>
+  const [ukBaseRestore, setUkBaseRestore] = useState(() =>
     ukBaseRestoreFor(restoredSession.selectedVenueId, currentSearch()),
   );
   const mapResumeSeedConsumedRef = useRef(false);
@@ -2826,12 +2826,6 @@ export default function PubMap({
   const filteredPubVenues = useMemo(
     () => filteredVenues.filter(isPubVenue),
     [filteredVenues],
-  );
-  // Near me reads the same pubs as priced points. One array per filter change
-  // lets it re-answer when the filters change and not on every map render.
-  const nearMeVenues = useMemo(
-    () => filteredPubVenues.map(venueToPricedPoint),
-    [filteredPubVenues],
   );
 
   const pinVenues = useMapPinVenues({
@@ -5865,7 +5859,7 @@ export default function PubMap({
         onDismissPin={() => setExplorePin(undefined)}
         mapNotice={renderMapSurfaceToast()}
         restCard={pinsRevealed && experienceLens === "all" && !spoonsValueLane && !favoriteBeer ? <MapBestPintCard map={liveMap}
-          venues={canvasVenues} cityId={cityId} near={userLocation} drink={activeMapDrinkLane} onOpen={selectVenue} /> : null}
+          venues={canvasVenues} signals={venueSignals} cityId={cityId} near={userLocation} drink={activeMapDrinkLane} onOpen={selectVenue} onRestoreBasePub={setUkBaseRestore} /> : null}
         onOpenControls={(tab) => {
           setMobileLayersTab(tab);
           if (mobileShellState.overlay !== "layers") changeMapOverlay("layers");
@@ -5967,12 +5961,12 @@ export default function PubMap({
                   }
                 }}
               />
-              <NearMeNow
+              <MapNearMe
                 cityId={cityId}
+                venues={filteredPubVenues}
+                near={userLocation}
                 onSelectVenue={selectVenue}
-                titledByHost
-                initialLocation={userLocation}
-                venues={nearMeVenues}
+                onRestoreBasePub={setUkBaseRestore}
               />
             </>
           ) : null
