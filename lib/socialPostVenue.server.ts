@@ -28,7 +28,7 @@ export async function projectSocialVenueName(
   if (!post.venueProjected || !post.venueId) return { ...post, venueName: null };
   if (known?.venueId === post.venueId) return { ...post, venueName: known.venueName };
   const [projected] = await projectSocialVenueNames([post]);
-  return projected;
+  return projected ?? post;
 }
 
 export async function projectSocialVenueNames(posts: SocialPostDTO[]): Promise<SocialPostDTO[]> {

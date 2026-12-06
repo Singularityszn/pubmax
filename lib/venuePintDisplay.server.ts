@@ -3,11 +3,11 @@ import "server-only";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { canReplaceEstimate, mapPintOf } from "@/lib/communityPrice";
 import { readCommunityPriceCategoryIndex } from "@/lib/communityPriceStore";
-import { isComparablePintServing } from "@/lib/comparablePint.mjs";
-import { pintDropsStore } from "@/lib/pintDropsStore";
+import { comparablePint } from "@/lib/comparablePint.mjs";
 import { pintTrustFor, pintTrustSignalFields } from "@/lib/pintTrust";
 import { priceStandingFor } from "@/lib/priceTier";
 import { mergePriceUpdates, parsePriceUpdates } from "@/lib/priceUpdates";
+import { publicPricedDropsByVenue } from "@/lib/publicPintDropPrices.server";
 import { slimVenueToPin } from "@/lib/slimPins";
 import { BUNDLE_DEFAULT_CATEGORY, bundlePricesForCategory } from "@/lib/ukPriceBundle";
 import { ukPriceBundleReader } from "@/lib/ukPriceBundle.server";
@@ -30,7 +30,7 @@ export async function readVenuePintDisplays(venues: readonly SlimVenue[]): Promi
   const [bundle, zoneIndex, drops, community] = await Promise.all([
     ukPriceBundleReader(),
     ids.some(isLondonVenue) ? loadZonePintIndex() : null,
-    pintDropsStore().publicPricedDropsByVenue(ids).catch(() => null),
+    publicPricedDropsByVenue(ids).catch(() => null),
     readCommunityPriceCategoryIndex([BUNDLE_DEFAULT_CATEGORY], now).catch(() => null),
   ]);
   const beerByVenue = new Map(community?.prices.map((price) => [price.venueId, price]));
@@ -38,7 +38,7 @@ export async function readVenuePintDisplays(venues: readonly SlimVenue[]): Promi
     const pin = slimVenueToPin(slim);
     return {
       ...pin,
-      cheapestPrice: isComparablePintServing(slim) ? pin.cheapestPrice : null,
+      cheapestPrice: comparablePint(slim),
       bundlePrices: bundle.status === "unavailable"
         ? null : bundlePricesForCategory(bundle.rowsFor(pin.id), BUNDLE_DEFAULT_CATEGORY),
     };

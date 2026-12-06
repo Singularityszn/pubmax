@@ -64,8 +64,9 @@ describe("Social Venue name projection", () => {
       { ...base, id: "post-d", venueProjected: false },
     ]);
     expect(readVenuePintDisplays).toHaveBeenCalledExactlyOnceWith([{ id: "venue-a" }, { id: "venue-b" }]);
-    expect(current.pintPrice).toEqual({ priceGbp: 5.6, estimated: true });
-    expect(former.pintPrice).toEqual(current.pintPrice);
+    const estimate = { priceGbp: 5.6, estimated: true };
+    expect(current).toHaveProperty("pintPrice", estimate);
+    expect(former).toHaveProperty("pintPrice", estimate);
     expect(withoutPrice).not.toHaveProperty("pintPrice");
     expect(withheld).not.toHaveProperty("pintPrice");
   });
