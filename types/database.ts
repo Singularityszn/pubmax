@@ -5343,18 +5343,21 @@ export type Database = {
           round_id: string;
           handle: string;
           joined_at: string;
+          departed_at: string | null;
         };
         Insert: {
           id?: string;
           round_id: string;
           handle: string;
           joined_at?: string;
+          departed_at?: string | null;
         };
         Update: {
           id?: string;
           round_id?: string;
           handle?: string;
           joined_at?: string;
+          departed_at?: string | null;
         };
         Relationships: [
           {

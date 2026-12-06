@@ -177,4 +177,6 @@ alter table public.regular_night_reports drop constraint regular_night_reports_r
 alter table public.regular_night_reports add constraint regular_night_reports_reporter_user_id_fkey
   foreign key (reporter_user_id) references auth.users(id) on delete cascade;
 
+alter table public.round_members drop column if exists departed_at;
+
 commit;
