@@ -68,7 +68,7 @@ basis and sample behind it, a `drinkLabel` over 80 characters, or a
 | `estimate` | `estimate` | Existing baselines and the sampled UK model in `scripts/lib/ukEstimateModel.mjs` |
 
 The `listing-site` lane holds third-party listed prices. From Guinndex it uses the newest dated record that supports the headline Guinness price for a matched pub.
-From PubWatch UK it uses each pint and wine price that carries its own dated stamp, on a venue page that names the pub's OSM reference, when the page's pub name agrees with the OSM name there.
+From PubWatch UK it uses each pint and wine price that carries its own dated stamp, on a venue page that names the pub's OSM reference. When an OSM name is available, the page's pub name must agree with it.
 Its `observedAt` dates that record, not the collection run. A listing row is dropped when it predates a price of the same drink category from the venue's curated pint, a listed site-harvest row, or a listed drink-price-update row.
 The builder headers ([Guinndex](../../../scripts/build_guinndex_prices.mjs), [PubWatch UK](../../../scripts/build_pubwatch_prices.mjs)) own the collection and cache-only commands.
 The `guinndex-uk` and `pubwatch-uk` registry rows in `lib/harvest/sourceRegistry.ts` own permission and cache limits.
