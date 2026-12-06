@@ -18,7 +18,7 @@ export type PrimaryNavItem = PrimaryNavDoor;
  *
  * /crawls is NOT one of them. It renders a page of its own, the walkable
  * route packs, and every door into it is a planning door. So it lights
- * Tonight, the way a shared plan at /plan/<id> does.
+ * Vibes, the way a shared plan at /plan/<id> does.
  */
 const SOCIAL_NAV_MATCH: readonly string[] = [
   "/social",
@@ -33,22 +33,23 @@ const PLAN_NAV_MATCH: readonly string[] = ["/plan", "/crawls"];
 
 /**
  * The three destinations every bar carries: the phone dock and the desktop
- * row. Plan is reached from Tonight and the map's plan door, so the planning
- * routes light Tonight. You is the avatar in the top corner. Spoons and the
+ * row. Plan is reached from Vibes and the map's plan door, so the planning
+ * routes light Vibes. You is the avatar in the top corner. Spoons and the
  * other pages live in the header's More menu.
  *
- * Out IS Tonight: /out 308s to /tonight at the edge (proxy.ts), and Tonight
+ * Out IS Vibes: /out 308s to /tonight at the edge (proxy.ts), and the page
  * carries the Tomorrow and Weekend listings. The city picker at /places is a
  * setting reached from the map's city chip, not a destination.
  *
- * The `now` key keeps the Tonight label. Main links use useNowHref.
+ * The `now` key carries the Vibes label on every bar. The page it opens is
+ * still headed "Tonight in London". Main links use useNowHref.
  * The hook owns the automatic default and the stable server fallback.
  */
 export const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
   // Explore is the map: the word says what a reader does there. The key and
   // the route stay `map` and /map.
   { key: "map", href: "/map", label: "Explore", match: ["/map"] },
-  { key: "now", href: "/tonight", label: "Tonight", match: ["/today", "/tonight", ...PLAN_NAV_MATCH] },
+  { key: "now", href: "/tonight", label: "Vibes", match: ["/today", "/tonight", ...PLAN_NAV_MATCH] },
   // Social owns its shell and its retired aliases (SOCIAL_NAV_MATCH). The label
   // here is the launched name; a bar names it through primaryNavLabel.
   { key: "social", href: "/social", label: "Social", match: [...SOCIAL_NAV_MATCH] },
