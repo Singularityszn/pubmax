@@ -12,14 +12,9 @@ import { ChevronDown, ChevronRight, Footprints, LocateFixed, MapPin, RotateCw } 
 
 import { trackEvent } from "@/lib/analytics";
 import type { NearAnswerSource } from "@/lib/analyticsEvents";
-import { cheapestPintPoints } from "@/lib/cheapestPintScope";
-import { CITIES, DEFAULT_CITY_ID, parseCityId, type CityId } from "@/lib/cities";
-import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import { CITIES, DEFAULT_CITY_ID, type CityId } from "@/lib/cities";
 import { mapHrefForCity } from "@/lib/cityPreference";
-import { londonDayKey } from "@/lib/londonHour";
 import { nearPriceTrustObservedAt } from "@/lib/nearPriceTrust";
-import { readCheapestPintPack } from "@/lib/readCheapestPintPack";
-import { useLondonDay } from "@/lib/useLondonDay";
 import { formatPrice } from "@/lib/venues";
 import { acceptNearVenue, VENUE_ACCEPTANCE_STORAGE_ERROR, type RawAcceptedArea } from "@/lib/venueAcceptance";
 import { venueMapUrl } from "@/lib/venueMapUrl";
@@ -113,6 +108,12 @@ export type NearMeNowProps = {
    * A new array refreshes the current answer without fetching the city index.
    */
   venues?: PricedPoint[];
+  /**
+   * Map mode: the pints the map's bottom card ranks (lib/cheapestPintScope.ts).
+   * If supplied, this is the only source for the price list. A new function
+   * makes the sheet answer again. It must not reject.
+   */
+  loadPints?: () => Promise<PricedPoint[] | null>;
   /**
    * Map mode: a location the caller already resolved (the map's Near-me
    * geolocation), so the sheet answers immediately without a second prompt.
@@ -321,6 +322,7 @@ export default function NearMeNow({
   mapHref,
   autoLocate = false,
   venues,
+  loadPints,
   initialLocation = null,
   initialPatchId = null,
   syncPatchToUrl = false,
@@ -332,8 +334,6 @@ export default function NearMeNow({
 }: NearMeNowProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const packCity = onSelectVenue ? parseCityId(cityId) : null;
-  const day = useLondonDay();
   const bootPatch = resolveNightPatch(initialPatchId);
   // Map mode (initialLocation) resolves an answer on mount — start on the
   // spinner, not the idle CTA, so there is no "Find my pint" flash.
@@ -462,12 +462,11 @@ export default function NearMeNow({
     }
     return loadingSlimRef.current;
   }, [cityId]);
-
+  // `ranked` is the list the price rows come from. `slim` answers the rest.
   const loadRanked = useCallback(async () => {
-    const [slim, pack] = await Promise.all([loadSlim(), packCity ? readCheapestPintPack(packCity, "all") : null]);
-    if (!packCity) return { slim, ranked: slim };
-    return { slim, ranked: pack ? cheapestPintPoints(pack, day ?? londonDayKey(Date.now())) : [] };
-  }, [day, loadSlim, packCity]);
+    const [slim, pints] = await Promise.all([loadSlim(), loadPints?.() ?? null]);
+    return { slim, ranked: loadPints ? (pints ?? []) : slim };
+  }, [loadPints, loadSlim]);
 
   // Answer from a patch centre with the same ranker the located path uses, so
   // walk minutes stay real (they read from the patch's walking heart).
@@ -588,7 +587,7 @@ export default function NearMeNow({
       setNearestPub(null);
       const answer = rankNearMe(lat, lng, ranked);
       setNearestPub(nearestListedPub(lat, lng, slim, answerPubIds(answer)));
-      if (answer.scope === "none" && !packCity) {
+      if (answer.scope === "none" && !loadPints) {
         // Located fine, but nothing priced in range — be honest that we do
         // not cover here yet, name the REAL nearest patch, and let them
         // register demand, instead of silently pretending central London.
@@ -624,7 +623,7 @@ export default function NearMeNow({
       setOutsideCoverage(null);
       setAnswerContext({ source: "location", generation });
     });
-  }, [answerWithoutFix, cityId, loadRanked, ownsAnswer, packCity, pathname, setNearDrinks]);
+  }, [answerWithoutFix, cityId, loadPints, loadRanked, ownsAnswer, pathname, setNearDrinks]);
 
   const refreshAnswer = useCallback(() => {
     const target = retryTargetRef.current;
@@ -633,13 +632,6 @@ export default function NearMeNow({
     else if (target.kind === "patch") pickPatch(target.patch, target.reason, target.source);
     else pickBorough(target.name, target.source);
   }, [answerLocation, pickBorough, pickPatch]);
-
-  const answeredDay = useRef(day);
-  useEffect(() => {
-    if (answeredDay.current === day) return;
-    answeredDay.current = day;
-    if (packCity) refreshAnswer();
-  }, [day, packCity, refreshAnswer]);
 
   const retrySlim = useCallback(() => {
     slimRef.current = null;
@@ -658,6 +650,13 @@ export default function NearMeNow({
       refreshAnswer();
     });
   }, [loadSlim, ownsAnswer, refreshAnswer, venues]);
+
+  const answeredPintsRef = useRef(loadPints);
+  useEffect(() => {
+    if (answeredPintsRef.current === loadPints) return;
+    answeredPintsRef.current = loadPints;
+    refreshAnswer();
+  }, [loadPints, refreshAnswer]);
 
   const locate = useCallback(() => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
@@ -741,16 +740,10 @@ export default function NearMeNow({
           );
         }
       }
-      if (packCity && isNationalBaseVenueId(id)) {
-        void readCheapestPintPack(packCity, "all").then((pack) => {
-          const href = pack?.rows.find((row) => row.id === id)?.href;
-          if (href) router.push<string>(href);
-          else onSelectVenue?.(id);
-        });
-      } else if (onSelectVenue) onSelectVenue(id);
+      if (onSelectVenue) onSelectVenue(id);
       else router.push<string>(venueMapUrl(id));
     },
-    [answerContext, cards, onSelectVenue, packCity, router, showPriceTrust],
+    [answerContext, cards, onSelectVenue, router, showPriceTrust],
   );
 
   // Explicit acceptance (§4.8): only "Keep for tonight" reaches here. Opening a card

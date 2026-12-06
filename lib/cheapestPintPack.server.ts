@@ -10,9 +10,8 @@ import {
   type CheapestPintRow,
 } from "@/lib/cheapestPintScope";
 import { getCity, type CityId } from "@/lib/cities";
-import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";
-import { tonightCheapPintCandidates, tonightCheapPintHref, tonightCheapPintRows } from "@/lib/tonightCheapPints";
+import { tonightCheapPintCandidates, tonightCheapPintRows } from "@/lib/tonightCheapPints";
 import { ukPriceBundleRowsByVenue } from "@/lib/ukPriceBundle.server";
 import { getUkNationalPubCatalog } from "@/lib/ukNationalPubSearch.server";
 import { getPricedVenues } from "@/lib/venuePriceIndex";
@@ -54,7 +53,6 @@ export async function loadCheapestPintPack(cityId: CityId, scope: CheapestPintPa
       priceGbp: row.priceGbp,
       on: (row.observedAt ?? "").slice(0, 10),
       ...(point ? { at: [roundDegrees(point.lat), roundDegrees(point.lng)] as [number, number] } : {}),
-      ...(row.mapHref && isNationalBaseVenueId(row.venueId) ? { href: tonightCheapPintHref(row) } : {}),
     };
   });
   const cityRow = hunt.cities.find((city) => city.cityId === cityId);
