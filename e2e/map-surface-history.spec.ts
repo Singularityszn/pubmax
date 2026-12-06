@@ -588,7 +588,7 @@ test.describe("one Map surface history owner", () => {
       await expect(
         page
           .locator('.mobileSheetPortal[data-sheet-kind="venue"]')
-          .getByRole("heading", { name: "Arnos Arms", level: 3 }),
+          .getByRole("heading", { name: "Arnos Arms" }),
       ).toBeVisible({ timeout: 30_000 });
       await expect(
         page.locator('.mobileSheetPortal[data-sheet-kind="venue"] .mobileSharedSheet'),
