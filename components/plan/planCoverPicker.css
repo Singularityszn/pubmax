@@ -1,0 +1,29 @@
+/* The host's cover photo on a Plan (components/plan/PlanCoverPicker.tsx).
+   The parent is the positioned frame. Ink only: no coral is spent here. */
+
+.planCoverPicker__photo {
+  object-fit: cover;
+}
+
+.planCoverPicker__tools {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  max-width: calc(100% - var(--space-6));
+}
+
+.planCoverPicker__error {
+  flex-basis: 100%;
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  text-align: right;
+}
