@@ -404,10 +404,11 @@ export function usePintDrops(
   // Abort in-flight city-scoped list fetches when city changes or a newer
   // refresh supersedes an older one (avoids stale London drops painting Manchester).
   const cityListAbortRef = useRef<AbortController | null>(null);
-  const [cityDropRead, setCityDropRead] = useState<{ cityId: CityId; status: "ready" | "unavailable" | "retrying" } | null>(null);
+  const [cityDropRead, setCityDropRead] = useState<{ cityId: CityId; status: "ready" | "unavailable" | "retrying"; complete?: boolean } | null>(null);
   const cityDropStatus = cityDropRead?.cityId === cityId ? cityDropRead.status : "loading";
 
   const readCityDrops = useCallback((initial = false) => {
+    setCityDropRead((current) => current?.cityId === cityId ? { ...current, complete: false } : current);
     cityListAbortRef.current?.abort();
     const ac = new AbortController();
     cityListAbortRef.current = ac;
@@ -417,10 +418,10 @@ export function usePintDrops(
       signal: ac.signal, cache: "no-store",
     })
       .then((response) => (response.ok ? response.json() : Promise.reject(new Error("bad status"))))
-      .then((data: { drops?: DropWithPhotos[] }) => {
+      .then((data: { drops?: DropWithPhotos[]; complete?: boolean }) => {
         if (!ac.signal.aborted) {
           setDropsByVenueId(cityDropsWithVenueReads(groupDropsByVenueId(data.drops ?? []), venueDropReads.current));
-          setCityDropRead({ cityId, status: "ready" });
+          setCityDropRead({ cityId, status: "ready", complete: data.complete === true && Array.isArray(data.drops) });
         }
       })
       .catch(() => {
@@ -1132,6 +1133,7 @@ export function usePintDrops(
     dropsByVenueId: mapDropsByVenueId,
     arrivalDropsByVenueId: withoutReportedDrops(dropsByVenueId, reportedDropIds),
     cityDropStatus,
+    cityDropsComplete: cityDropStatus === "ready" && cityDropRead?.complete === true,
     venueDropStatus,
     venueSignals,
     refreshVenueDrops,

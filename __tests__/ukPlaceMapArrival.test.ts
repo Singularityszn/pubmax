@@ -1,6 +1,14 @@
-import { createElement } from "react";
+// @vitest-environment jsdom
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import UkPlaceArrivalBanner from "@/components/map/UkPlaceArrivalBanner";
+
+vi.mock("@/lib/ukBasePubs", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/ukBasePubs")>(),
+  createUkBaseLoader: () => ({ pubsForBounds: async () => ({ status: "ready", pubs: [{ id: "pub", name: "Pub", lat: 53.381, lng: -1.47 }] }) }),
+}));
 
 import MapLoading from "@/app/map/loading";
 import { PIN_MIN_ZOOM as UK_BASE_MIN_ZOOM } from "@/components/map/canvas/buildScene";
@@ -108,6 +116,21 @@ describe("UK place map arrival", () => {
     expect(noPrices([])).toBe(false);
     expect(noPrices([unpriced], new Set([unpriced.id]))).toBe(false);
     expect(noPrices([unpriced], new Set([pricedFarAway.id]))).toBe(true);
+  });
+
+  it("hides the no-prices claim for incomplete Pint Drop history", async () => {
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    const props = {
+      arrival: { name: "Sheffield", lat: 53.3800941, lng: -1.4789213 },
+      drops: new Map([["distant", Array.from({ length: 500 }, () => ({ priceGbp: 5 }))]]) as never,
+      prices: new Map(), venues: [], dropsComplete: false,
+    };
+    await act(async () => { root.render(createElement(UkPlaceArrivalBanner, props)); });
+    expect(container.textContent).not.toContain("No prices logged here yet");
+    await act(async () => { root.render(createElement(UkPlaceArrivalBanner, { ...props, drops: new Map(), dropsComplete: true })); });
+    expect(container.textContent).toContain("No prices logged here yet");
+    await act(async () => { root.unmount(); });
   });
 
   it("keeps place coordinates through map URL synchronisation", () => {

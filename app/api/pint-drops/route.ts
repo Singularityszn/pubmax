@@ -685,7 +685,7 @@ export async function GET(request: Request): Promise<Response> {
       if (!snapshot.loadedCities.has(geographyCity)) return storageUnavailable();
     }
     const store = pintDropsStore();
-    const drops = await store.listVisible(
+    const { drops, complete } = await store.listVisibleHistory(
       venueId,
       viewer,
       author,
@@ -707,6 +707,7 @@ export async function GET(request: Request): Promise<Response> {
     }
     return jsonNoStore({
       drops: enriched.map((drop) => verified.has(drop.id) ? { ...drop, verifiedContributor: true } : drop),
+      complete,
       ...(passportAreas ? { passportAreas } : {}),
     }, { status: 200 });
   } catch (err) {
