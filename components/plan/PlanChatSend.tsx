@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 
 import { useAuth } from "@/components/auth/authContext";
 import { Button } from "@/components/ui/button";
@@ -36,24 +36,27 @@ export function usePlanChatSent(planId: string): string | null {
 
 /**
  * The host sends the plan into one of their group chats as a plan card
- * (an `event` attachment), then lands in that chat. The plan card then leads
- * with "Open the chat" (PlanCard.tsx).
+ * (an `event` attachment) with the invite link as its text, because a bare
+ * plan card cannot join the crew. Then the host lands in that chat. The plan
+ * card then leads with "Open the chat" (PlanCard.tsx).
  */
-export default function PlanChatSend({ planId }: { planId: string }) {
+export default function PlanChatSend({ planId, inviteUrl }: { planId: string; inviteUrl: string | null }) {
   const router = useRouter();
   const { user, handle: authHandle } = useAuth();
   const [chats, setChats] = useState<ConversationDTO[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // A retry after a lost response reuses the key, so the store keeps one message.
+  const pendingSend = useRef<{ scope: string; key: string } | null>(null);
   const handle = normalizeHandle(authHandle ?? "") || normalizeHandle(safeLocalStorage()?.getItem("pubmax_handle") ?? "");
-  if (!user || !handle) return null;
+  if (!user || !handle || !inviteUrl) return null;
 
   const pickChat = async () => {
     setBusy(true);
     setError("");
     try {
       const read = await readMessagesInbox(user.id, handle);
-      if (read.status !== 200) throw new Error("inbox");
+      if (read.status !== 200 || read.degraded) throw new Error("inbox");
       setChats(read.conversations.filter((chat) => chat.kind === "group"));
     } catch {
       setError(offlineOrMessage("Could not load your group chats. Try again."));
@@ -65,14 +68,18 @@ export default function PlanChatSend({ planId }: { planId: string }) {
   const send = async (chat: ConversationDTO) => {
     setBusy(true);
     setError("");
+    const scope = `${user.id}:${planId}:${chat.id}:${inviteUrl}`;
+    if (pendingSend.current?.scope !== scope) pendingSend.current = { scope, key: newMessageClientId() };
+    const clientMessageId = pendingSend.current.key;
     try {
       const response = await authedActionFetch(`/api/messages/${encodeURIComponent(chat.id)}`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action: "send", handle, body: "", planId, clientMessageId: newMessageClientId() }),
+        body: JSON.stringify({ action: "send", handle, body: inviteUrl, planId, clientMessageId }),
       }, { requiresIdentity: true });
       discardBody(response);
       if (!response.ok) throw new Error(String(response.status));
+      pendingSend.current = null;
       rememberPlanChatSent(safeLocalStorage(), user.id, planId, chat.id);
       router.push<string>(planChatHref(chat.id, planId));
     } catch {

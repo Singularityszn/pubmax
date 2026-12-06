@@ -218,7 +218,9 @@ export default function PlanInviteNextStep({
                 : "Preparing your WhatsApp invite…"}
         </p>
       )}
-      {signedIn && role === "host" ? <PlanChatSend planId={planId} /> : null}
+      {signedIn && role === "host" ? (
+        <PlanChatSend planId={planId} inviteUrl={inviteToken ? toAbsoluteUrl(relativeUrl) : null} />
+      ) : null}
       {shareError ? (
         <p className="planInviteNext__error" role="status">
           {shareError}
