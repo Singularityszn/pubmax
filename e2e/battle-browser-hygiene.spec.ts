@@ -11,7 +11,7 @@ test("published navigation links resolve through safe GET requests", async ({ pa
       if (url.origin === new URL(page.url()).origin) links.add(url.pathname + url.search);
     }
   };
-  for (const path of ["/", "/plan", "/credits"]) {
+  for (const path of ["/?home=1", "/plan", "/credits"]) {
     await page.goto(path, { waitUntil: "domcontentloaded" });
     await collect(page.locator("html"));
   }

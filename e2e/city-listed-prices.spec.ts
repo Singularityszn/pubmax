@@ -100,7 +100,7 @@ test("Manchester landing, pub sheet, pin and pin card agree on the landing's lis
 for (const city of ["bath", "birmingham", "bristol", "cambridge", "durham", "glasgow", "leeds", "liverpool", "llandudno", "oxford"]) {
   test(`${city} map agrees with the landing's recorded pint`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 1000 });
-    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.goto("/?home=1", { waitUntil: "domcontentloaded" });
     const row = page.locator(`.lpHuntCityRow[data-city="${city}"]`);
     await expect(row).toBeVisible();
     // A city names a cheapest pint only from a price its map pins show, so a
