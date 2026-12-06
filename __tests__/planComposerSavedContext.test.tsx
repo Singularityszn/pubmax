@@ -250,6 +250,10 @@ it("saves an anchor-only draft after adding a pub and reloading", async () => {
 });
 
 it("says a reopened draft is back, and Start over clears it", async () => {
+  writePlanningIntent({
+    source: "near", cityId: "london", acceptedVenueId: "pub-a", acceptedArea: null,
+    startsAt: null, displayEvidence: { kind: "directory", observedAt: null },
+  });
   host = document.createElement("div");
   document.body.append(host);
   await act(async () => { root = createRoot(host!); root.render(createElement(PlanComposer)); });
@@ -261,10 +265,12 @@ it("says a reopened draft is back, and Start over clears it", async () => {
   expect(document.querySelector(".planDraftBack")).toBeNull();
   expect(document.body.textContent).not.toContain("The George");
   expect(localStorage.getItem("pubmaxx:plan-route-draft:v1")).toBeNull();
+  expect(sessionStorage.getItem("pubmax:planning-intent:v1")).toBeNull();
 
   await act(async () => { root?.unmount(); });
   await act(async () => { root = createRoot(host!); root.render(createElement(PlanComposer)); });
   await settle();
   expect(document.querySelector(".planDraftBack")).toBeNull();
   expect(document.body.textContent).not.toContain("The George");
+  expect(document.body.textContent).not.toContain("The Anchor");
 });
