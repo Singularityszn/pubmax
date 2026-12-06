@@ -38,6 +38,7 @@ describe("account deletion object pagination", () => {
         let cursor = "";
         const query = {
           select: () => query,
+          update: () => query,
           eq: () => query,
           not: () => query,
           or: () => { primary = true; return query; },

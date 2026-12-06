@@ -109,6 +109,9 @@ the honest refusal for that route (401, 403, 400 or 409) and no change.
 | Shortlist invite and votes | invite preview only, vote API denied | current invite and claimed handle required | same as user B | one vote per account, confirmed links refuse votes |
 | Shortlist confirmation and organiser view | denied | denied | denied with a bare bearer | live host token only. Browser roles cannot read or write shortlist rows |
 | Plan writes at the table | denied | denied | denied | denied |
+| Plan cover photo read (`GET /api/plans/[id]/cover`) | denied (403): an unknown Plan answers the same | denied with a bare bearer | denied with a bare bearer | a live host or guest member token, or the Plan's current invite token |
+| Plan cover photo write (`POST` and `DELETE /api/plans/[id]/cover`, `set_plan_cover`) | denied | denied | denied with a bare bearer | the host's live member token only. A guest seat is denied and nothing moves |
+| The cover column or function at the table (`plans.cover_object_key`, `set_plan_cover`) | denied | denied | denied | browser roles denied: the service role only |
 | Plan beacon and mystery reads (`GET /api/plans/[id]/beacon`, `presentation`) | denied | denied with a bare bearer | denied with a bare bearer | live collaboration-authorised member token only |
 | Plan beacon PUT/DELETE and mystery PUT | denied | denied with a bare bearer | denied with a bare bearer | host only, with current route checks |
 | Plan beacon and mystery tables or RPCs | denied | denied | denied | browser roles denied, service-mediated routes only |

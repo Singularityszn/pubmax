@@ -70,6 +70,7 @@ when updating this inventory.
 | pintDropsStore | legacy-exception | Inline Supabase configuration branch around Pint Drop and Storage work. |
 | pintDropWithTagsStore | legacy-exception | "With" handle tags on a Pint Drop. See the [tag contract](WRITE_SURFACE_CERTIFICATION.md#appapisocialtagswith---verified-pint-drop-with-tags). Inline Supabase configuration checks around the drop read and the block check. |
 | planCollaborationStore | factory-ready | Shared selector with `globalThis` memory state. |
+| planCoverStore | factory-eligible, policy-heavy | One host-set cover photo for each Plan, read by a live seat or the current invite link. Hidden until migration `0310` is applied. |
 | planBeaconStore | factory-eligible, policy-heavy | Private, expiring arrival signs with live membership and route checks. |
 | planPresentationStore | factory-eligible, policy-heavy | Host-controlled mystery settings with private member reads and route revision checks. |
 | planGroupPrefsStore | factory-ready | Shared selector with `globalThis` memory state. |
@@ -129,7 +130,7 @@ The following stores intentionally stay outside the factory-ready path:
   `socialPostConsentStore`, `socialSafetyModerationStore`, and `whatsOnStore`. Their storage premise is not
   memory-or-Supabase. Owner: not applicable for this factory.
 - **policy-heavy:** `commentsStore`, `communityPriceStore`, `dealPriceStore`,
-  `planBeaconStore`, `planPresentationStore`, `planLiveLocationStore`,
+  `planBeaconStore`, `planCoverStore`, `planPresentationStore`, `planLiveLocationStore`,
   `identityHandleStore`, `messageNotificationStore`, `messagesStore`, `occupancyStore`,
   `priceAlertStore`, `priceTrustEventStore`, `profileCoverPhotoStore`, `referralStore`,
   `roundsStore`, `socialInteractionStore`, `socialPostExtraPhotoStore`,
@@ -223,6 +224,7 @@ Every production file with an inline `selectStore` or `isSupabaseConfigured` bra
     "lib/pintDropsStore.ts",
     "lib/planBeaconStore.ts",
     "lib/planCollaborationStore.ts",
+    "lib/planCoverStore.ts",
     "lib/planCrewIdentity.ts",
     "lib/planGroupPrefsStore.ts",
     "lib/planInviteRsvpStore.ts",

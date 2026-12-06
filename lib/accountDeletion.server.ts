@@ -113,6 +113,10 @@ export type AccountDeletionDeps = {
    */
   socialMediaKeys(profileId: string): Promise<string[]>;
   evidenceCoverKeys(profileId: string): Promise<string[]>;
+  /** The cover photos of the Plans this account hosts. Empty before migration 0310. Throws on a read it could not run. */
+  planCoverKeys(userId: string): Promise<string[]>;
+  /** Stops a Plan that outlives its host from naming a removed cover. Throws when refused. */
+  clearPlanCovers(userId: string): Promise<void>;
   /** Remove these objects through the Storage API. Throws when the API refused. */
   removeObjects(keys: readonly string[]): Promise<void>;
   /** GoTrue's admin delete of the auth row. */
@@ -136,6 +140,10 @@ export type AccountDeletionOptions = {
   /** The Apple token the deleting device holds, if it signed in with Apple. */
   appleToken?: AppleToken | null;
 };
+
+function isMissingPlanCoverColumn(error: { code?: string; message?: string }): boolean {
+  return error.code === "42703" || error.code === "PGRST204" || /cover_object_key/.test(error.message ?? "");
+}
 
 function supabaseDeps(): AccountDeletionDeps {
   const admin = () => requireSupabaseAdmin();
@@ -277,6 +285,20 @@ function supabaseDeps(): AccountDeletionDeps {
       const { evidenceCoverKeys } = await import("@/lib/profileCoverCleanup.server");
       return evidenceCoverKeys(profileId);
     },
+    async planCoverKeys(userId) {
+      const { data, error } = await admin().from("plans").select("cover_object_key")
+        .eq("owner_user_id", userId).not("cover_object_key", "is", null).limit(MAX_OWNED_OBJECTS);
+      if (error) {
+        if (isMissingPlanCoverColumn(error)) return [];
+        throw new Error(error.message);
+      }
+      return (data ?? []).flatMap((row) => (typeof row.cover_object_key === "string" ? [row.cover_object_key] : []));
+    },
+    async clearPlanCovers(userId) {
+      const { error } = await admin().from("plans").update({ cover_object_key: null })
+        .eq("owner_user_id", userId).not("cover_object_key", "is", null);
+      if (error && !isMissingPlanCoverColumn(error)) throw new Error(error.message);
+    },
     async removeObjects(keys) {
       const { error } = await bucket().remove([...keys]);
       if (error) throw new Error(error.message);
@@ -339,13 +361,16 @@ async function collectOwnedObjectKeys(
   for (const folder of ownedObjectFolders({ userId, profileId: profile?.id ?? null })) {
     walked.push(...(await deps.listObjectKeys(folder)));
   }
-  const fromRows = profile
-    ? [
-        ...(await deps.wallPhotoKeys(profile.id)),
-        ...(await deps.messagePhotoKeys(profile.id, profile.handle)),
-        ...(await deps.socialMediaKeys(profile.id)),
-      ]
-    : [];
+  const fromRows = [
+    ...(await deps.planCoverKeys(userId)),
+    ...(profile
+      ? [
+          ...(await deps.wallPhotoKeys(profile.id)),
+          ...(await deps.messagePhotoKeys(profile.id, profile.handle)),
+          ...(await deps.socialMediaKeys(profile.id)),
+        ]
+      : []),
+  ];
   // A walked folder already lists every object in it, staging twins included;
   // only a ROW-named key needs its twin derived.
   const keys = [...new Set([...walked, ...ownedObjectKeysFromRows(fromRows)])];
@@ -385,6 +410,7 @@ export async function deleteOwnAccount(
       keys = keys.filter((key) => !evidence.has(key));
     }
     for (const batch of removalBatches(keys)) await deps.removeObjects(batch);
+    await deps.clearPlanCovers(id);
   } catch (err) {
     log("error", "account.delete_failed", { stage: "objects_not_removed", reason: failureReason(err) });
     return "unavailable";
