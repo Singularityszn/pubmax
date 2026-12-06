@@ -451,11 +451,7 @@ describe("onboarding after a kept pub", () => {
 });
 
 describe("route failure recovery", () => {
-  it.each([
-    { platform: "web", target: "_blank" },
-    { platform: "ios", target: null },
-    { platform: "android", target: null },
-  ])("offers the map without losing the request on $platform", async ({ platform, target }) => {
+  it.each([["web", "_blank"], ["ios", null], ["android", null]] as const)("offers the map without losing the request on %s", async (platform, target) => {
     vi.stubGlobal("Capacitor", { isNativePlatform: () => platform !== "web", getPlatform: () => platform });
     fetchMock.mockImplementation(async (input) => String(input).includes("/api/plans/generate")
       ? Response.json({ error: { message: "We could not verify a 3-stop route in Soho with the information available." } }, { status: 422 })
@@ -469,8 +465,7 @@ describe("route failure recovery", () => {
     });
     await settle();
     const map = document.querySelector<HTMLAnchorElement>('a[data-plan-recovery="map"]');
-    expect(map?.getAttribute("href")).toBe("/map");
-    expect(map?.getAttribute("target")).toBe(target);
+    expect([map?.getAttribute("href"), map?.getAttribute("target")]).toEqual(["/map", target]);
     expect(document.body.textContent).toContain("could not verify");
     expect(JSON.stringify(sessionStorage)).toContain("step-free");
   });
