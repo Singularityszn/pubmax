@@ -6,7 +6,7 @@ vi.mock("@/lib/authServer", async (original) => ({
   verifyCallerAuth: async (request: Request) => (await import("./helpers/inviteRsvpAccount")).testAccountVerification(request),
 }));
 
-const source = vi.hoisted(() => ({ available: true }));
+const source = vi.hoisted(() => ({ available: true, undated: false }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/planInviteRsvpAccount.server", async (original) => (await import("./helpers/inviteRsvpAccount")).signedInPlanSaves(await original<typeof import("@/lib/planInviteRsvpAccount.server")>()));
 vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
@@ -29,7 +29,7 @@ vi.mock("@/lib/concierge/venues.server", () => ({
 vi.mock("@/lib/venueDetailIndex", () => ({
   lookupVenueDetail: async () => ({ status: "found", venue: {
     cheapestPrice: 5, cheapestPint: "Lager", prices: [{
-      price_gbp: 5, pint_name: "Lager", pub_url: "https://example.com/menu", scraped_at_values: "2026-01-01",
+      price_gbp: 5, pint_name: "Lager", pub_url: "https://example.com/menu", ...(source.undated ? {} : { scraped_at_values: "2026-01-01" }),
     }],
   } }),
 }));
@@ -69,6 +69,7 @@ beforeEach(async () => {
   __resetVenueOperators();
   __resetWhatsOnListingStore();
   source.available = true;
+  source.undated = false;
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-06-29T12:00:00Z"));
 });
@@ -277,6 +278,15 @@ describe("shortlist creation recovers a lost response from submitted intent", ()
       const freshView = await readPlanShortlist(freshBody.planId);
       expect(freshView.status === "found" && freshView.view.options[0]?.listedPint?.priceGbp).toBe(5);
     }
+  });
+
+  it("offers a listed pint whose detail row records no read day", async () => {
+    source.undated = true;
+    const filters = shortlistFilters(new URLSearchParams(input.shortlist.filters));
+    if (!filters) throw new Error("Invalid fixture filters");
+    const [option] = await shortlistCandidates(filters);
+    expect(option?.listedPint).toMatchObject({ priceGbp: 5, pintName: "Lager", observedOn: null });
+    expect(option?.reasons).toContain("Listed pint meets the per-pint limit");
   });
 
   it("saves the host's title and protects it behind organiser access", async () => {

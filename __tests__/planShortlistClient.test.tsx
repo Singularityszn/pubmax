@@ -280,6 +280,17 @@ it("keeps an old price and budget claim on cached options when the tab resumes",
   expect(container.textContent).toContain("meets the per-pint limit");
 });
 
+it("prints a listed pint whose source records no read day", async () => {
+  const undated: ShortlistOption = {
+    ...option,
+    listedPint: { priceGbp: 5, pintName: "Lager", observedOn: null, publisher: { label: "Pub menu", url: "https://example.com/menu" } },
+  };
+  vi.spyOn(globalThis, "fetch").mockImplementation(async () => json({ drops: [] }));
+  const confirmed = { ...view, options: [undated], confirmed: { venueId: "pub-a", startTime: "2099-01-01T19:00:00Z" } };
+  await act(async () => root.render(createElement(ConfirmedShortlist, { view: confirmed, priceReporting: true })));
+  expect(container.textContent).toContain("Lager · Pint");
+});
+
 describe("shortlisted drink prices", () => {
   it("keeps an unknown pub out of the lowest price before and after confirmation", async () => {
     const options = [option, { ...option, venueId: "pub-b", venueName: "Fixture B" }, { ...option, venueId: "pub-c", venueName: "Fixture C" }];

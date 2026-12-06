@@ -223,6 +223,15 @@ describe("the round forecast", () => {
     }
   });
 
+  it("reads a published pint whose source records no read day", () => {
+    const pub = venue({
+      cheapestPrice: 4.8,
+      cheapestPint: "FOSTERS",
+      prices: [{ price_gbp: 4.8, pint_name: "FOSTERS", pub_url: "https://www.pint-prices.com/pub/example/The%20Boot" }],
+    });
+    expect(defined(stopRound(pub, crew).lines[0]).price).toEqual({ priceGbp: 4.8, observedAt: null, drinkName: null });
+  });
+
   it("prints the row's own name for a kind-only choice", () => {
     const rows = [menuRow({ priceGbp: 5.2, category: "alcohol-free", drinkName: "Lucky Saint" })];
     expect(listedMenuDrinkFor(rows, "alcohol_free")?.drinkName).toBe("Lucky Saint");

@@ -39,8 +39,8 @@ import type { Venue } from "@/lib/venues";
 /** One listed figure, with what it is and the day it was read. */
 export type RoundListedPrice = {
   priceGbp: number;
-  /** ISO instant or day the source was read. */
-  observedAt: string;
+  /** ISO instant or day the source was read, or null when none is recorded. */
+  observedAt: string | null;
   /** The listed row's own drink name, printed for a kind-only choice. Null for beer and wine. */
   drinkName: string | null;
 };
@@ -79,7 +79,7 @@ function listedPintFor(venue: Venue): RoundListedPrice | null {
       ? { priceGbp: lane.listed.priceGbp, observedAt: lane.listed.observedAt, drinkName: null }
       : null;
   }
-  if (lane.lane === "baseline" && lane.standing === "listed" && lane.publisher && lane.observedOn) {
+  if (lane.lane === "baseline" && lane.publisher) {
     return positiveFigure(lane.cheapestPrice)
       ? { priceGbp: lane.cheapestPrice, observedAt: lane.observedOn, drinkName: null }
       : null;
