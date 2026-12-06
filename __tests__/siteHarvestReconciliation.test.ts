@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { normalizeUkPriceBundleDrinkLabel } from "@/lib/bundleDrinkFields";
 import { defined } from "@/__tests__/helpers/defined";
-import { expectRegionHarvestRows, latestAuditedBundle, ledgerSiteHarvestRows, type BundleReconciliation } from "@/__tests__/helpers/siteHarvestBundleAudit";
+import { expectRegionHarvestRows, insertSortedIdentity, latestAuditedBundle, ledgerSiteHarvestRows, type BundleReconciliation } from "@/__tests__/helpers/siteHarvestBundleAudit";
 import {
   normalizeSiteHarvestLedgerRow,
   parseSiteHarvestLedgerText,
@@ -613,8 +613,7 @@ describe("site-harvest withdrawal reconciliation", () => {
     const extendPrefix = (count: number) => {
       for (const { line, identity } of prefixEntries.slice(prefixCount, count)) {
         prefixHash.update(`${line}\n`);
-        const at = sortedPrefixIdentities.findIndex((known) => known > identity);
-        sortedPrefixIdentities.splice(at === -1 ? sortedPrefixIdentities.length : at, 0, identity);
+        insertSortedIdentity(sortedPrefixIdentities, identity);
         prefixCount += 1;
       }
     };

@@ -50,3 +50,14 @@ export async function expectRegionHarvestRows(rows: readonly BundleRow[]): Promi
     .sort();
   expect(identities(rows)).toEqual(identities(selected.rows));
 }
+
+export function insertSortedIdentity(identities: string[], identity: string): void {
+  let low = 0;
+  let high = identities.length;
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if (identities[middle]! <= identity) low = middle + 1;
+    else high = middle;
+  }
+  identities.splice(low, 0, identity);
+}
