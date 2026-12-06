@@ -35,6 +35,7 @@ import { legacyOsmVenueKind } from "../lib/legacyOsmVenueKind.mjs";
 import { buildVenueFeatureHints } from "./lib/venueFeatureHints.mjs";
 import { readPlacesEnrichmentPacks } from "./lib/placesEnrichmentStamp.mjs";
 import { UK_OSM_PUBS_FILE } from "../lib/ukOsmPubsFile.mjs";
+import { isManagedChainPub } from "./lib/chainPubClassifier.mjs";
 
 const { parseUkPriceBundleRows } = await tsImport("../lib/ukPriceBundle.ts", import.meta.url);
 const { LONDON_NEARBY_PRICES_FILE, londonNearbyPriceRows } = await tsImport("../lib/nearbyPricePack.ts", import.meta.url);
@@ -827,6 +828,20 @@ export function slimBundlePriceCoverage(slim, recordedPintVenueIds) {
   };
 }
 
+// The priced London pubs that belong to a managed chain, read from the OSM twin's
+// operator and website tags and the operator suffix a dataset filed on the name.
+// The zone index counts them at a lower weight (lib/chainPubWeight.mjs).
+export function slimChainPintVenueIds(slim, ukOsmPubs) {
+  const twins = new Map(ukOsmPubs.filter((pub) => pub.curatedRef?.id).map((pub) => [pub.curatedRef.id, pub]));
+  return slim
+    .filter((venue) => typeof venue.cheapestPrice === "number" && (!venue.kind || venue.kind === "pub"))
+    .filter((venue) => {
+      const osm = twins.get(venue.id);
+      return isManagedChainPub({ website: osm?.website, operator: osm?.operator, brewery: osm?.brewery, name: venue.sourceName ?? venue.name });
+    })
+    .map((venue) => venue.id);
+}
+
 function groupLondonRows(rows) {
   // Group rows by the canonical key. Preserve first-seen order so the first row
   // of a group supplies name/lat/lng/borough — matching groupVenuePrices, whose
@@ -1047,9 +1062,10 @@ async function main() {
   }
   applySlimListingPrices(slim, bundleRows ?? [], priceNow);
   applySlimLocalEstimates(slim, bundleRows);
+  const ukOsmPubs = JSON.parse(await readFile(path.join(ROOT, UK_OSM_PUBS_FILE), "utf8")).pubs;
   const featureHints = buildVenueFeatureHints(
     slim,
-    JSON.parse(await readFile(path.join(ROOT, UK_OSM_PUBS_FILE), "utf8")).pubs,
+    ukOsmPubs,
     JSON.parse(await readFile(path.join(ROOT, "data/osm/facts/london_pub_facts.json"), "utf8")).rows,
     Object.values(readPlacesEnrichmentPacks(ROOT)).flatMap((pack) => pack.venues),
     JSON.parse(await readFile(path.join(ROOT, "data/amenities/london_pub_website_hours_dogs.json"), "utf8")).rows,
@@ -1080,6 +1096,7 @@ async function main() {
   const slimText = JSON.stringify({
     ...buildShardPayload(slim),
     ...bundlePriceCoverage,
+    chainPintVenueIds: slimChainPintVenueIds(slim, ukOsmPubs),
     d: priceDatasetDigest,
     generatedAt: builtAt.toISOString(),
   });

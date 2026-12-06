@@ -115,6 +115,14 @@ describe("computeZonePintIndex", () => {
     expect(index.ranked.map((r) => r.zone)).toEqual([3, 1]);
   });
 
+  it("counts ten chain pubs as one independent in the zone median", () => {
+    const independents = pricedVenues(2, Array.from({ length: 10 }, () => 6));
+    const chains = pricedVenues(2, Array.from({ length: 20 }, () => 3)).map((venue) => ({ ...venue, chain: true }));
+    const zone2 = computeZonePintIndex([...independents, ...chains]).rows.find((r) => r.zone === 2)!;
+    expect(zone2.pricedCount).toBe(30);
+    expect(zone2.medianGbp).toBe(6);
+  });
+
   it("excludes venues with no price or an unknown/out-of-range zone", () => {
     const venues: ZonePricedVenue[] = [
       ...pricedVenues(1, Array.from({ length: 10 }, () => 6)),

@@ -186,7 +186,7 @@ describe("food discovery controls", () => {
       key: "menu", label: "Menu",
     });
     expect(resolveVenueTab("menu", "pub")).toBe("menu");
-    expect(tabsForVenue("pub")).toHaveLength(5);
+    expect(tabsForVenue("pub")).toHaveLength(4);
   });
 
   it("points to venue menus without claiming the map's absent anchors mean absent dish prices", () => {

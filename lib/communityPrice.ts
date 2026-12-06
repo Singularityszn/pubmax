@@ -24,6 +24,7 @@ import {
 } from "@/lib/drinks";
 import { cleanVenueId } from "@/lib/cleanVenueId";
 import { DAY_MS } from "@/lib/dayMs";
+import { DEFAULT_DRINK_MEASURE, type DrinkMeasure } from "@/lib/drinkMeasure";
 import { formatGbp } from "@/lib/formatGbp";
 import { londonDayKey } from "@/lib/pintContributions";
 import { priceBandBucket, type PriceBandArea } from "@/lib/priceBand";
@@ -159,6 +160,30 @@ function readNumber(value: unknown): number | null {
 /** Round GBP to whole pennies - the only precision a price has. */
 export function roundToPennies(priceGbp: number): number {
   return Math.round(priceGbp * 100) / 100;
+}
+
+/** A new price this far from the last one for the drink at the pub is checked with the drinker first. */
+const FAR_PRICE_RATIO = 0.4;
+
+/**
+ * The last price for the drink here, or null. The venue's recorded pint counts
+ * only when it is not an estimate, and a half is never held against a pint.
+ */
+export function lastPriceHere(input: {
+  latestGbp: number | undefined;
+  recordedPintGbp: number | null;
+  recordedIsEstimate: boolean;
+  category: DrinkCategory;
+  measure: DrinkMeasure;
+}): number | null {
+  if (input.measure !== DEFAULT_DRINK_MEASURE) return null;
+  if (input.latestGbp !== undefined) return input.latestGbp;
+  return input.category === "beer" && !input.recordedIsEstimate ? input.recordedPintGbp : null;
+}
+
+export function isFarFromLastPrice(priceGbp: number, lastPriceGbp: number | null | undefined): boolean {
+  if (typeof lastPriceGbp !== "number" || !Number.isFinite(lastPriceGbp) || lastPriceGbp <= 0) return false;
+  return Math.abs(priceGbp - lastPriceGbp) / lastPriceGbp > FAR_PRICE_RATIO;
 }
 
 /**

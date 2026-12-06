@@ -4,6 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { collectRows } from "../scripts/build_uk_price_bundle.mjs";
 import { CITIES } from "../scripts/fetch_city_osm_pubs.mjs";
+import { isManagedChainPub } from "../scripts/lib/chainPubClassifier.mjs";
 import { buildUkEstimateModel } from "../scripts/lib/ukEstimateModel.mjs";
 import { loadUkEstimateModel } from "../scripts/lib/loadUkEstimateModel.mjs";
 import { indexUkBeerEstimates } from "../scripts/lib/ukEstimateProjection.mjs";
@@ -63,6 +64,20 @@ describe("UK estimate model", () => {
     expect(buildUkEstimateModel(samples)({ id: "target", lat: 53.55, lng: -2.3, postcode: "M9 1AA" })).toEqual({
       priceGbp: 6, basis: "postcode_area", sampleSize: 3, detail: "M",
     });
+  });
+  it("counts ten chain pubs as one independent, and still estimates from chains alone", () => {
+    const chains = Array.from({ length: 12 }, (_, index) => ({ ...samples[0], id: `chain-${index}`, priceGbp: 3.5, chain: true }));
+    const target = { id: "target", lat: 53.55, lng: -2.3, postcode: "M9 1AA" };
+    expect(buildUkEstimateModel([...samples, ...chains])(target)).toEqual({
+      priceGbp: 5, basis: "postcode_area", sampleSize: 15, detail: "M",
+    });
+    expect(buildUkEstimateModel(chains)(target)).toMatchObject({ priceGbp: 3.5, sampleSize: 12 });
+  });
+  it("names a managed chain pub by operator, website or menu page, not by its name alone", () => {
+    expect(isManagedChainPub({ operator: "Sizzling Pubs" })).toBe(true);
+    expect(isManagedChainPub({ website: "https://www.tobycarvery.co.uk/restaurants/x" })).toBe(true);
+    expect(isManagedChainPub({ name: "The Plough" }, "https://www.sizzlingpubs.co.uk/x/menu")).toBe(true);
+    expect(isManagedChainPub({ name: "The Ember Inn", operator: "Free House" })).toBe(false);
   });
   it("refuses a basis below the sample floor and counts each pub once", () => {
     const model = buildUkEstimateModel([samples[0], samples[0], samples[1]]);
