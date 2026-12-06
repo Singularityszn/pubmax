@@ -151,6 +151,9 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
   "lib/pintFacts.ts": [
     {"owner": "pintFactStats", "count": 2, "reason": "Excludes explicit non-pints from the average and carries each qualified extreme's own evidence."},
   ],
+  "lib/pintRoulette.ts": [
+    {"owner": "pintRoulettePointFromVenue", "count": 1, "reason": "Copies a map pin's figure with its source and day. The wheel's listed-pint rule decides whether it may win."},
+  ],
   "lib/pintRouletteFacts.server.ts": [
     {"owner": "pintRouletteFacts", "count": 2, "reason": "Builds facts for a selected venue without selecting a winner."},
   ],
@@ -276,6 +279,9 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
     {"owner": "VenuePriceSummary", "count": 5, "reason": "Displays a selected venue price lane."},
     {"owner": "VenueOverviewTab", "count": 2, "reason": "Passes selected display prices to history and share views."},
   ],
+  "components/map/inspector/VenuePintsTab.tsx": [
+    {"owner": "VenuePintsTab", "count": 1, "reason": "Gives the Pint Drop composer the recorded pint for its far-price ask."},
+  ],
   "components/map/inspector/useVenueShare.ts": [
     {"owner": "useVenueShare", "count": 1, "reason": "Shares the explicitly selected venue price."},
   ],
@@ -330,6 +336,7 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
   "scripts/build_slim_index.mjs": [
     {"owner": "applySlimLocalEstimates", "count": 1, "reason": "Labels an unpriced row with a nearby-median estimate, never a recorded price."},
     {"owner": "slimBundlePriceCoverage", "count": 1, "reason": "Publishes bundle-price availability for unpriced slim rows without ranking prices."},
+    {"owner": "slimChainPintVenueIds", "count": 1, "reason": "Lists priced chain pubs so the zone median can weight them, without ranking prices."},
   ],
   "scripts/build_uk_price_bundle.mjs": [
     {"owner": "collectRows", "count": 1, "reason": "Checks only for a null city baseline before offering a labelled sampled estimate, without ranking prices or granting price authority."},

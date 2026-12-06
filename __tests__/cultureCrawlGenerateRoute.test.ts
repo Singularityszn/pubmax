@@ -129,7 +129,7 @@ describe("Culture Crawl chips through POST /api/plans/generate", () => {
       expect(response.status).toBe(200);
       const view = planStarterView(PLAN_STARTER_ASK, await response.json());
       expect(view?.heading).toBe("Cheap pints in Shoreditch");
-      expect(view?.summary).toBe("3 stops · £16.50 each for pints");
+      expect(view?.summary).toBe("3 stops · £16.50 a head");
       expect(view?.stops.map((stop) => stop.pintPriceEvidence?.source.label)).toEqual(Array(3).fill("Test fixture pint price"));
     } finally {
       priceFixture.on = false;

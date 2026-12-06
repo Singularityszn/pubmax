@@ -21,6 +21,12 @@ export function recordedPintVenueIdsFromSlimPayload(value: unknown): string[] | 
     ? payload.recordedPintVenueIds : undefined;
 }
 
+/** Priced pubs the slim builder found to be managed chain pubs, or an empty list when the payload names none. */
+export function chainPintVenueIdsFromSlimPayload(value: unknown): ReadonlySet<string> {
+  const ids = typeof value === "object" && value !== null ? (value as { chainPintVenueIds?: unknown }).chainPintVenueIds : undefined;
+  return new Set(Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string") : []);
+}
+
 /** The slim rows a reader may use. */
 export function rowsFromSlimPayload(value: unknown): unknown[] | null {
   if (Array.isArray(value)) return value.map(withoutPricedEstimate);

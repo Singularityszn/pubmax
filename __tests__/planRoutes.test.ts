@@ -616,9 +616,9 @@ describe("Plan public HTTP contract", () => {
     const state = await response.json() as PlanState;
     expect(state.plan.routeRevision).toBe(2);
     expect(state.stops).toEqual([
-      { venueId: "venue-1f5ygjb", venueName: "The Bohemia", position: 0 },
-      { venueId: "venue-xjf3n0", venueName: "Arnos Arms", position: 1 },
-      { venueId: "venue-3h52h", venueName: "The Elephant Inn", position: 2 },
+      { venueId: "venue-1f5ygjb", venueName: "The Bohemia", position: 0, listedPint: expect.objectContaining({ pence: expect.any(Number) }) },
+      { venueId: "venue-xjf3n0", venueName: "Arnos Arms", position: 1, listedPint: expect.objectContaining({ pence: expect.any(Number) }) },
+      { venueId: "venue-3h52h", venueName: "The Elephant Inn", position: 2, listedPint: expect.objectContaining({ pence: expect.any(Number) }) },
     ]);
     expect(state.context).toMatchObject({ nightArea: "clapham", daypart: "evening" });
     expect(JSON.stringify(state)).not.toContain(body.memberToken);

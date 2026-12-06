@@ -110,6 +110,26 @@ html[data-theme="dark"] .tonightYourPlan {
   overflow-wrap: anywhere;
 }
 
+.tonightYourPlanHead {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.tonightYourPlanFigure {
+  font-family: var(--font-data);
+  font-variant-numeric: tabular-nums;
+}
+
+.tonightYourPlanJoined {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
 .tonightYourPlanAction {
   display: inline-flex;
   align-items: center;
@@ -688,4 +708,21 @@ html[data-theme="dark"] .tonightYourPlan {
   .tonightPage .tonightSectionTitle {
     font-size: var(--text-base);
   }
+}
+
+/* Where people are going: Busy and Quiet from real drinker logs. */
+.tonightGoingTabs {
+  gap: var(--space-3);
+}
+
+.tonightGoingLine {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+/* Two choices, two equal halves. */
+.tonightGoingTabs .tonightGoingSwitch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
 }

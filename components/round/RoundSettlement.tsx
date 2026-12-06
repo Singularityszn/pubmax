@@ -7,29 +7,34 @@ import { Button } from "@/components/ui/button";
 import { formatPence } from "@/lib/formatGbp";
 import { paymentProfileLink, roundTransfers } from "@/lib/roundSettlement";
 import { shareNightObject } from "@/lib/shareSheet";
+import { isDeletedUserHandle } from "@/lib/deletedUser";
+import { personLabel } from "@/lib/handleDisplay";
 
-type Transfers = ReturnType<typeof roundTransfers>;
+type Transfers = ReturnType<typeof roundTransfers>["transfers"];
 
-export default function RoundSettlement({ transfers, viewer, signedIn, code }: {
+export default function RoundSettlement({ transfers, leftOut, viewer, signedIn, code }: {
   transfers: Transfers;
+  leftOut: boolean;
   viewer: string;
   signedIn: boolean;
   code: string;
 }) {
-  const incoming = transfers.filter(transfer => transfer.to === viewer);
+  // A deleted user can never pay, so nobody is asked to request money from one.
+  const incoming = transfers.filter(transfer => transfer.to === viewer && !isDeletedUserHandle(transfer.from));
   return (
     <section className="roundSettlement" aria-labelledby="settle-up-heading">
       <h3 id="settle-up-heading">Settle up</h3>
-      {transfers.length === 0 ? <p>Everyone paid their share.</p> : (
+      {transfers.length === 0 ? !leftOut && <p>Everyone paid their share.</p> : (
         <ul>
           {transfers.map(({ from, to, amountPence }) => (
             <li key={`${from}/${to}`}>
-              <span>@{from} pays @{to}</span>
+              <span>{personLabel(from)} pays {personLabel(to)}</span>
               <strong>{formatPence(amountPence)}</strong>
             </li>
           ))}
         </ul>
       )}
+      {leftOut && <p>Payments with a deleted account are left out.</p>}
       {transfers.length > 0 && <p>Check any transfers you’ve already made.</p>}
       {incoming.length > 0 && (signedIn ? (
         <PaymentRequest incoming={incoming} />
@@ -61,7 +66,7 @@ function PaymentRequest({ incoming }: { incoming: Transfers }) {
     }
     setBusy(true);
     try {
-      const result = await shareNightObject({ title: "Round tab", text: `@${from}, your share to pay @${to} is ${amount}.`, url });
+      const result = await shareNightObject({ title: "Round tab", text: `${personLabel(from)}, your share to pay ${personLabel(to)} is ${amount}.`, url });
       if (result === "shared") setStatus("Request shared.");
       if (result === "whatsapp") setStatus("Request ready in WhatsApp.");
       if (result === "failed") setStatus("Could not open sharing. Try again.");
@@ -80,7 +85,7 @@ function PaymentRequest({ incoming }: { incoming: Transfers }) {
           <label className="roundField">
             <span>Request from</span>
             <select value={from} onChange={event => { setPayer(event.target.value); setStatus(""); }}>
-              {incoming.map(item => <option key={item.from} value={item.from}>@{item.from} · {formatPence(item.amountPence)}</option>)}
+              {incoming.map(item => <option key={item.from} value={item.from}>{personLabel(item.from)} · {formatPence(item.amountPence)}</option>)}
             </select>
           </label>
         )}
@@ -92,7 +97,7 @@ function PaymentRequest({ incoming }: { incoming: Transfers }) {
         </label>
         <p id="payment-link-hint">Use your own profile link without an amount. It goes in the request you share.</p>
         {error && <p role="alert" id="payment-link-error">{error}</p>}
-        <Button type="submit" variant="secondary" disabled={busy}>Share {amount} request for @{from}</Button>
+        <Button type="submit" variant="secondary" disabled={busy}>Share {amount} request for {personLabel(from)}</Button>
         <p role="status">{status}</p>
       </form>
     </details>

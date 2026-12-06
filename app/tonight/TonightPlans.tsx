@@ -2,13 +2,16 @@
 
 import type { Route } from "next";
 import Link from "next/link";
+import { Check } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { useAuth } from "@/components/auth/authContext";
+import { usePlanCardDetail } from "@/components/messages/usePlanCardDetail";
 import { usePlanChatSent } from "@/components/plan/PlanChatSend";
 import { RowList, RowListItem } from "@/components/ui/row-list";
 import type { SavedPlanPage } from "@/lib/authorCrawlList";
 import { authedFetch } from "@/lib/authedFetch";
+import { planJoinedLine } from "@/lib/messagePlanDetail";
 import { planChatHref } from "@/lib/planChatSent";
 import { isPlanId } from "@/lib/planId";
 import { planInProgress } from "@/lib/planInProgress";
@@ -66,37 +69,12 @@ function useOwnPlans(userId: string | null): PlanSummary[] | null {
   return read && read.userId === userId ? read.plans : null;
 }
 
-/** The stops of the plan this device holds a seat on, by name. Empty when unreadable. */
-function usePlanStops(planId: string | null): string[] {
-  const [stops, setStops] = useState<{ planId: string; names: string[] } | null>(null);
-  useEffect(() => {
-    if (!planId) return;
-    const controller = new AbortController();
-    void fetch(`/api/plans/${encodeURIComponent(planId)}`, { cache: "no-store", signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) {
-          discardBody(response);
-          return;
-        }
-        const body = (await response.json()) as { stops?: unknown } | null;
-        const names = Array.isArray(body?.stops)
-          ? body.stops
-            .filter((stop): stop is { venueName: string; position: number } =>
-              Boolean(stop) && typeof stop.venueName === "string" && typeof stop.position === "number")
-            .sort((a, b) => a.position - b.position)
-            .map((stop) => stop.venueName)
-          : [];
-        if (!controller.signal.aborted) setStops({ planId, names });
-      })
-      .catch(() => undefined);
-    return () => controller.abort();
-  }, [planId]);
-  return stops && stops.planId === planId ? stops.names : [];
-}
-
 function YourPlanCard({ plan, nowMs }: { plan: PlanSummary; nowMs: number }) {
   const chatId = usePlanChatSent(plan.id);
-  const stops = usePlanStops(plan.id);
+  const handle = useAuth().handle ?? "";
+  const detail = usePlanCardDetail(plan.id, handle);
+  const stops = detail?.stops.map((stop) => stop.name) ?? [];
+  const joined = planJoinedLine(detail?.joined ?? []);
   const planHref = `/plan/${plan.id}` as Route;
   return (
     <section className="tonightYourPlan" aria-labelledby="tonight-your-plan-title" data-testid="tonight-your-plan">
@@ -104,12 +82,14 @@ function YourPlanCard({ plan, nowMs }: { plan: PlanSummary; nowMs: number }) {
       <h2 className="tonightYourPlanTitle" id="tonight-your-plan-title">
         <Link<string> href={planHref} prefetch={false}>{plan.title}</Link>
       </h2>
+      {detail?.perHead ? <p className="tonightYourPlanHead"><span className="tonightYourPlanFigure">{detail.perHead}</span> a head</p> : null}
       {stops.length > 0 ? <p className="tonightYourPlanStops">{stops.join(" → ")}</p> : null}
       <div data-primary-action="">
         <Link<string> className="tonightYourPlanAction" href={chatId ? planChatHref(chatId, plan.id) : planHref} prefetch={false}>
           {chatId ? "Open the chat" : "Open the plan"}
         </Link>
       </div>
+      {joined ? <p className="tonightYourPlanJoined"><Check size={16} aria-hidden="true" /> {joined}</p> : null}
     </section>
   );
 }

@@ -133,7 +133,7 @@ test("reorder and repeated swaps retain real generated quotes after reload", asy
 
 test("swapping a saved priced alternative updates its quote and budget subtotal", async ({ page }) => {
   await restore(page, validStops());
-  await expect(page.getByTestId("plan-route-summary")).toContainText("£12.20 each for pints");
+  await expect(page.getByTestId("plan-route-summary")).toContainText("£12.20 a head");
   await expect(page.locator(".planBudgetLedger")).toContainText("£12.20 for one pint at each stop");
   const arnos = page.locator(".planStop").filter({ hasText: "Arnos Arms" });
   await arnos.locator(".planStop__swap").click();
@@ -155,7 +155,7 @@ test("legacy prices do not invent a pint total", async ({ page }) => {
   }]);
   const card = page.locator(".planStop");
   await expect(card.locator(".planStop__price")).toHaveText("£5.60");
-  await expect(page.getByTestId("plan-route-summary")).toContainText("£5.60 each for drinks");
+  await expect(page.getByTestId("plan-route-summary")).toContainText("£5.60 a head");
   await expect(page.locator(".planBudgetLedger")).toContainText("£5.60 in listed prices");
   await expect(page.locator(".planBudgetLedger__title")).not.toContainText("one pint a stop");
   await expect(card.locator(".planStop__price")).toHaveAttribute("class", "planStop__price");
@@ -173,7 +173,7 @@ test("another venue or amount cannot lend its source to a restored price", async
   await expect(page.locator(".planStop__price")).toHaveText(["£5.60", "£6.60"]);
   await expect(page.locator(".planStop time")).toHaveCount(0);
   await expect(page.locator(".planStop").getByRole("link", { name: /menu$/ })).toHaveCount(0);
-  await expect(page.getByTestId("plan-route-summary")).toContainText("£12.20 each for drinks");
+  await expect(page.getByTestId("plan-route-summary")).toContainText("£12.20 a head");
   await expect(page.locator(".planBudgetLedger")).toContainText("No total yet");
   await expect(page.locator(".planStop__price")).toHaveClass(["planStop__price", "planStop__price"]);
 });

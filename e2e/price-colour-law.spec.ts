@@ -170,7 +170,7 @@ test.describe(`venue sheet on ${COMMUNITY_SHEET_FIXTURE_MAP_PATH}`, () => {
     await expect(chip).toBeVisible({ timeout: 60_000 });
     await expectBand(page, chip.locator(".priceBadge"), "cheap");
 
-    const peek = page.locator('.mobileVenuePeekSummary [data-pint-trust="logged-once"] .priceBadge');
+    const peek = page.locator('[data-venue-hero-price] [data-pint-trust="logged-once"] .priceBadge');
     await expect(peek).toBeVisible({ timeout: 15_000 });
     await expect(peek).toHaveText("£4.50");
     await expectBand(page, peek, "cheap");

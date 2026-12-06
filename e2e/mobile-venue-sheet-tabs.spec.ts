@@ -41,9 +41,8 @@ test.use({
 
 const TABS: ReadonlyArray<{ label: string; panelId: string }> = [
   { label: "Overview", panelId: "venuePanel-overview" },
-  { label: "Photos", panelId: "venuePanel-photos" },
-  { label: "Menu", panelId: "venuePanel-menu" },
   { label: "Prices", panelId: "venuePanel-pints" },
+  { label: "Menu", panelId: "venuePanel-menu" },
   { label: "Lore", panelId: "venuePanel-story" },
 ];
 
@@ -124,9 +123,9 @@ async function expectPrimaryActions(page: Page, tab: string): Promise<void> {
   ]);
   const planDoors = page
     .locator('.mobileSheetPortal[data-sheet-kind="venue"]')
-    .getByRole("button", { name: /^Add to crawl(?:[:].+)?$|^In crawl$|crawl$|^Crawl$|^Remove$/ });
+    .getByRole("button", { name: /^Add to plan(?:[:].+)?$|^In plan$|crawl$|^Crawl$|^Remove$/ });
   await expect(planDoors).toHaveCount(1);
-  await expect(planDoors).toHaveText("Add to crawl");
+  await expect(planDoors).toHaveText("Add to plan");
 
   for (const action of actions) {
     expect(action.width, `${action.name} width should be at least 44px`).toBeGreaterThanOrEqual(44);

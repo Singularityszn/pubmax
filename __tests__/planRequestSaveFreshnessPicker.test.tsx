@@ -307,6 +307,7 @@ it.each([undefined, "unknown", "Picker", 1, {}, null])("keeps invalid or missing
 it("keeps deliberate add and remove counts distinct from picker events after reload", async () => {
   pinClock();
   await generateFromDescription("One pub in Clapham tonight");
+  await act(async () => { [...document.querySelectorAll<HTMLButtonElement>("button")].find((node) => node.textContent === "Add more pubs")?.click(); });
   await act(async () => [...document.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent === "Add another stop")!.click());
   await settle();
   expect(readPlanDraftEnvelope(sessionStorage)?.draft).toMatchObject({ requestedStopCount: 2, requestedStopCountSource: "route-edit" });
@@ -314,6 +315,7 @@ it("keeps deliberate add and remove counts distinct from picker events after rel
   await openTune();
   await sortAgainFromTune();
   expect(reconciledGenerationContext().stopCount).toBe(2);
+  await act(async () => { [...document.querySelectorAll<HTMLButtonElement>("button")].find((node) => node.textContent === "Add more pubs")?.click(); });
   await act(async () => [...document.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent === "Add another stop")!.click());
   await settle();
   await act(async () => document.querySelector<HTMLButtonElement>("[aria-label='Remove stop 2']")!.click());

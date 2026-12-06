@@ -57,6 +57,7 @@ import {
 } from "@/lib/profileStore";
 import { normalizeHandle } from "@/lib/profiles";
 import { lookupCanonicalVenue } from "@/lib/venueIndex";
+import { planDrinkName } from "@/lib/planStopDrinkPrice";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
 
 /**
@@ -143,6 +144,7 @@ export async function resolveMessageEventCard(
     startLabel: preview.startLabel,
     stopCount: preview.stopCount,
     routeReady: preview.routeReady,
+    drinkName: planDrinkName(state.context),
     planUrl: messageEventPlanUrl(planId),
   };
 }

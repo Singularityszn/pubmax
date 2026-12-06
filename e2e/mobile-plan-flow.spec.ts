@@ -120,6 +120,7 @@ test("mobile Plan flow stays tappable and usable at 390px", async ({ page }) => 
   await expectTouchHeight(page.locator(".planStop__surface").first());
   await expectTouchHeight(page.getByRole("button", { name: /^Swap stop 1/ }));
   await expectTouchHeight(page.getByRole("button", { name: "Remove stop 1" }));
+  await page.getByRole("button", { name: "Add more pubs" }).click();
   await expectTouchHeight(page.getByRole("button", { name: "Add another stop" }));
   await expectTouchHeight(page.getByRole("button", { name: "Lock it in" }), 48);
 

@@ -28,6 +28,15 @@ function RobinFigure() {
   );
 }
 
+/** The robin alone, for an empty list. Decoration only. */
+export function PubRobin() {
+  return (
+    <svg className="pubStreetArt pubRobin" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+      <RobinFigure />
+    </svg>
+  );
+}
+
 /** Three pub fronts on a street, a route through them and the robin. Decoration only. */
 export default function PubStreetArt({ className }: { className?: string }) {
   return (

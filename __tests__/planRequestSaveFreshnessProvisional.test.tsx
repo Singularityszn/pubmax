@@ -207,6 +207,7 @@ it("drops the provisional marker after adding another stop", async () => {
   await editInput("#plan-title", "Our provisional request");
   expect(readPlanDraftEnvelope(sessionStorage)?.draft.provisionalStop).toBe(true);
   advance(CLIENT_PROOF_LIFETIME + 3000);
+  await act(async () => { [...document.querySelectorAll<HTMLButtonElement>("button")].find((node) => node.textContent === "Add more pubs")?.click(); });
   await act(async () => action("Add another stop").click());
   await settle();
   const edited = readPlanDraftEnvelope(sessionStorage)?.draft;

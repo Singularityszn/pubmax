@@ -252,7 +252,7 @@ describe("PlanStopList prices", () => {
     });
     expect(cards()[0]?.querySelector(".planStop__price")?.textContent).toBe("£4.95");
     expect(cards()[1]?.querySelector(".planStop__price")).toBeNull();
-    expect(dom.host!.querySelector('[role="status"]')?.textContent).toContain("£4.95, 1 of 2 priced");
+    expect(dom.host!.querySelector('[role="status"]')?.textContent).toContain("£4.95 for 1 priced stop");
   });
 
   it("prints the route's area only on stops the generator placed there", async () => {

@@ -8,14 +8,16 @@
 
 import { ANON_HANDLE_LABEL } from "@/lib/pintDropShared";
 
-/** What the delete takes away. Each line is one thing the writer or the `0078` trigger drops. */
+/** What the delete takes off PUBMAXX. Each line is one thing the delete trigger removes from the app. */
 export const ACCOUNT_DELETION_LEAVES: readonly string[] = [
   "Your sign-in. You will not be able to sign in with it again.",
-  "Your profile photo, your cover photos and the photos you added to pub walls.",
+  "Your profile, with your profile photo and cover photos. Your profile link stops working.",
+  "Your Social posts, comments, quotes and stories, with their photos and videos.",
+  "Your follows, cheers, reposts and saves, and the photos you added to pub walls.",
   "Your memories, with every Moment and photo in them.",
-  "Your Social posts, comments and quotes, with their photos and videos.",
   "Your saved lists, your check-ins and your Pubs to try list.",
-  "The photos you sent in messages. The words you sent stay in the thread.",
+  "The words and photos you sent in messages. The people you talked to see Deleted user.",
+  "Your places in plans, crews and leagues.",
   "The details on your card: display name, bio, favourite drink, interests and workplace.",
 ];
 
@@ -23,8 +25,10 @@ export const ACCOUNT_DELETION_LEAVES: readonly string[] = [
 export const ACCOUNT_DELETION_STAYS: readonly string[] = [
   "Your handle stays reserved, so nobody else can take it.",
   `The prices you logged stay on the map. Your handle comes off them and they read as from ${ANON_HANDLE_LABEL}.`,
+  "The rounds you paid for stay in each Round, so everyone's share still adds up. Your name reads as Deleted user.",
   "A founding member number stays yours. It is never given to anybody else.",
-  "Your follow relationships remain stored against your deleted account.",
+  "Reports you made, and reports about you, stay with our moderators.",
+  "We keep a private copy of your account and what you posted. Only we can read it. We use it for safety, abuse and legal requests.",
 ];
 
 /** The heading over the whole control, signed in. */
@@ -32,7 +36,7 @@ export const ACCOUNT_DELETION_TITLE = "Delete your account";
 
 /** One line under the heading, before the reader opens the confirm step. */
 export const ACCOUNT_DELETION_LEDE =
-  "This removes your sign-in from PUBMAXX. It cannot be undone.";
+  "This removes your account from PUBMAXX. It cannot be undone.";
 
 /** The control that opens the confirm step. */
 export const ACCOUNT_DELETION_OPEN_LABEL = "Delete account";
