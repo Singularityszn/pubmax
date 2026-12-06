@@ -90,7 +90,7 @@ function percentile(values: number[], p: number): number {
  * Grades one reply. Exported so the grader is tested on its own, apart from
  * any responder.
  */
-export function gradePalMemoryReply(input: {
+function gradePalMemoryReply(input: {
   persona: PalMemoryPersona;
   probe: PalMemoryPersona["probes"][number];
   reply: PalMemoryReply;

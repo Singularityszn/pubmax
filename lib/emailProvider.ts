@@ -78,7 +78,7 @@ export type EmailMessage = {
  *  pruned/suppressed by the caller (hard bounce / malformed); `error` is
  *  retryable (rate limit, transient 5xx).
  *  Derived from the shared DeliveryStatus owner (lib/deliveryStatus.ts). */
-export type EmailDeliveryStatus = DeliveryStatus;
+type EmailDeliveryStatus = DeliveryStatus;
 
 type PerMessageResult = {
   to: string;

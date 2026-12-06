@@ -82,7 +82,7 @@ function hostIs(parsed: URL, expected: string): boolean {
  * the source", and it is not. A credit with no event page to open says the
  * publisher's name and opens nothing.
  */
-export function outSourceLinksToEventPage(url: string): boolean {
+function outSourceLinksToEventPage(url: string): boolean {
   const parsed = parsedUrl(url);
   if (!parsed) return false;
   const path = parsed.pathname.replace(/\/+$/, "");

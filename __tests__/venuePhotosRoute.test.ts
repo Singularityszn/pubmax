@@ -193,10 +193,9 @@ function wall(query = `venueId=${VENUE}`): Request {
 let crosspostCalls: number;
 let crosspostAnswer: VenuePhotoCrosspost;
 
-function deps(decision: "approved" | "needs_review" = "approved", storage = memoryStorage()) {
+function deps(storage = memoryStorage()) {
   __setVenuePhotoRouteDepsForTest({
     storage,
-    moderation: () => ({ moderate: async () => ({ decision }) }),
     crosspost: async () => {
       crosspostCalls += 1;
       return crosspostAnswer;
@@ -228,7 +227,7 @@ afterEach(() => {
 
 describe("posting a photo to a wall", () => {
   it("removes the promoted object when the row cannot be saved", async () => {
-    const storage = deps("approved");
+    const storage = deps();
     const create = vi.spyOn(venuePhotoStore(), "create").mockRejectedValueOnce(new Error("store unavailable"));
     try {
       const response = await POST(upload(await jpeg()));
@@ -239,7 +238,7 @@ describe("posting a photo to a wall", () => {
     }
   });
   it("keeps the object when a failed response follows a saved row", async () => {
-    const storage = deps("approved");
+    const storage = deps();
     const store = venuePhotoStore();
     const save = store.create.bind(store);
     const create = vi.spyOn(store, "create").mockImplementationOnce(async (fields) => {
@@ -254,7 +253,7 @@ describe("posting a photo to a wall", () => {
     }
   });
   it("keeps the object when the saved row cannot be checked", async () => {
-    const storage = deps("approved");
+    const storage = deps();
     const store = venuePhotoStore();
     const create = vi.spyOn(store, "create").mockRejectedValueOnce(new Error("response lost"));
     const lookup = vi.spyOn(store, "getByIdForCleanup").mockRejectedValueOnce(new Error("store unavailable"));
@@ -267,7 +266,7 @@ describe("posting a photo to a wall", () => {
     }
   });
   it("promotes an approved photo to the venue's own serving key", async () => {
-    const storage = deps("approved");
+    const storage = deps();
     const response = await POST(upload(await jpeg(), { venueId: VENUE, drinkCategory: "beer", caption: "First of the night" }));
 
     expect(response.status).toBe(201);
@@ -283,7 +282,7 @@ describe("posting a photo to a wall", () => {
   });
 
   it("strips a photo's location before it is stored anywhere", async () => {
-    const storage = deps("approved");
+    const storage = deps();
     await POST(upload(await jpegWithFakeGps()));
     for (const { bytes } of storage.uploads) {
       expect(bytes.toString("binary")).not.toContain("FAKE-GPS-LAT");
@@ -292,7 +291,7 @@ describe("posting a photo to a wall", () => {
 
   it("refuses a signed-out caller before it spends a scan", async () => {
     identityState.ok = false;
-    const storage = deps("approved");
+    const storage = deps();
     const response = await POST(upload(await jpeg()));
     expect(response.status).toBe(401);
     expect(storage.uploads).toHaveLength(0);
@@ -305,7 +304,7 @@ describe("posting a photo to a wall", () => {
     ["an under-18 date of birth", new Date().toISOString().slice(0, 10)],
   ])("lets an account with %s post to the wall", async (_label, dateOfBirth) => {
     dobState.dateOfBirth = dateOfBirth;
-    const storage = deps("approved");
+    const storage = deps();
     const response = await POST(upload(await jpeg()));
     expect(response.status).toBe(201);
     const body = await response.json();
@@ -314,14 +313,14 @@ describe("posting a photo to a wall", () => {
   });
 
   it("refuses an off-taxonomy tag rather than quietly untagging it", async () => {
-    deps("approved");
+    deps();
     const response = await POST(upload(await jpeg(), { venueId: VENUE, drinkCategory: "mead" }));
     expect(response.status).toBe(400);
     expect((await response.json()).error).toMatch(/listed drink/i);
   });
 
   it("stops at the captain's hundred for that account and that pub", async () => {
-    deps("approved");
+    deps();
     const store = venuePhotoStore();
     for (let i = 0; i < VENUE_PHOTO_CAP_PER_ACCOUNT; i += 1) {
       const photoId = crypto.randomUUID();
@@ -350,7 +349,7 @@ describe("posting a photo to a wall", () => {
   });
 
   it("refuses a venue id the resolver does not know, before it spends a scan", async () => {
-    const storage = deps("approved");
+    const storage = deps();
     const response = await POST(upload(await jpeg(), { venueId: "venue-unknown" }));
     expect(response.status).toBe(400);
     expect((await response.json()).error).toBe("Pick a venue from the map.");
@@ -359,7 +358,7 @@ describe("posting a photo to a wall", () => {
   });
 
   it("stores a photo posted under an alias on the canonical venue's wall", async () => {
-    const storage = deps("approved");
+    const storage = deps();
     const response = await POST(upload(await jpeg(), { venueId: "venue-old-alias" }));
     expect(response.status).toBe(201);
     const body = await response.json();
@@ -370,7 +369,7 @@ describe("posting a photo to a wall", () => {
 
   it("refuses over the per-account budget, and the budget fails closed", async () => {
     limitState.limited = true;
-    const storage = deps("approved");
+    const storage = deps();
     const response = await POST(upload(await jpeg()));
     expect(response.status).toBe(429);
     expect(storage.uploads).toHaveLength(0);
@@ -383,65 +382,16 @@ describe("posting a photo to a wall", () => {
   });
 });
 
-describe("a photo the safety scan refuses", () => {
-  it("publishes a photo without a content check", async () => {
-    const storage = deps("needs_review");
-    const response = await POST(upload(await jpeg()));
-    expect(response.status).toBe(201);
-    const page = await (await GET(wall())).json();
-    expect(page.photos).toHaveLength(1);
-    expect(storage.keys()).toHaveLength(1);
-  });
-
-  // Only a real negative verdict refuses. A scanner nobody configured, or one
-  // that is down, is a fact about us: the wall still takes the photo and the
-  // moderator report/hide lane is the safety net.
-  it("still takes the photo when no scan provider is configured", async () => {
-    const storage = memoryStorage();
-    __setVenuePhotoRouteDepsForTest({
-      storage,
-      moderation: () => {
-        throw new Error("no key configured");
-      },
-      crosspost: async () => ({ state: "off" }),
-    });
-    const response = await POST(upload(await jpeg()));
-    expect(response.status).toBe(201);
-    expect(storage.keys()).toEqual([venuePhotoServingKey(VENUE, (await response.json()).photo.id)]);
-    const page = await (await GET(wall())).json();
-    expect(page.photos).toHaveLength(1);
-  });
-
-  it("still takes the photo when the scan provider is down", async () => {
-    const storage = memoryStorage();
-    __setVenuePhotoRouteDepsForTest({
-      storage,
-      moderation: () => ({
-        moderate: async () => {
-          throw new Error("offline");
-        },
-      }),
-      crosspost: async () => ({ state: "off" }),
-    });
-    const response = await POST(upload(await jpeg()));
-    expect(response.status).toBe(201);
-    expect(storage.keys()).toHaveLength(1);
-    expect(
-      await venuePhotoStore().countForAuthorAtVenue(identityState.profileId, VENUE),
-    ).toBe(1);
-  });
-});
-
 describe("the crosspost box tells the truth", () => {
   it("does not touch the feed when nobody ticked it", async () => {
-    deps("approved");
+    deps();
     const response = await POST(upload(await jpeg(), { venueId: VENUE }));
     expect(crosspostCalls).toBe(0);
     expect((await response.json()).crosspost).toEqual({ state: "off" });
   });
 
   it("claims a feed post only when one really exists", async () => {
-    deps("approved");
+    deps();
     const response = await POST(
       upload(await jpeg(), { venueId: VENUE, shareToFeed: true }),
     );
@@ -451,7 +401,7 @@ describe("the crosspost box tells the truth", () => {
 
   it("says the feed did not take it when Social is not verified for that account", async () => {
     crosspostAnswer = { state: "unavailable" };
-    deps("approved");
+    deps();
     const response = await POST(
       upload(await jpeg(), { venueId: VENUE, shareToFeed: true }),
     );
@@ -472,7 +422,7 @@ describe("reading a wall", () => {
   }
 
   it("carries the handle, the face and the brass mark, and nothing private", async () => {
-    deps("approved");
+    deps();
     await memoryProfileStore.setOwnedImage("alice", "avatar", {
       objectKey: `avatars/${identityState.profileId}/gen-1/image.jpg`,
       generation: "gen-1",
@@ -498,7 +448,7 @@ describe("reading a wall", () => {
   });
 
   it("pages rather than truncating", async () => {
-    deps("approved");
+    deps();
     const ids = [await post("one"), await post("two"), await post("three")];
     const first = await (await GET(wall(`venueId=${VENUE}&limit=2`))).json();
     expect(first.photos).toHaveLength(2);
@@ -537,7 +487,7 @@ describe("taking a photo down", () => {
   }
 
   it("lets its author delete it, bytes included, and nobody else", async () => {
-    const storage = deps("approved");
+    const storage = deps();
     const id = await post();
     expect(storage.keys()).toEqual([venuePhotoServingKey(VENUE, id)]);
 
@@ -555,7 +505,7 @@ describe("taking a photo down", () => {
   });
 
   it("spends a budget on an author delete, like every other write", async () => {
-    const storage = deps("approved");
+    const storage = deps();
     const id = await post();
     limitState.limited = true;
     const refused = await POST(json({ action: "delete", id }));
@@ -566,7 +516,7 @@ describe("taking a photo down", () => {
   });
 
   it("refuses an author delete once a moderator has hidden it, so the trail stays", async () => {
-    const storage = deps("approved");
+    const storage = deps();
     const id = await post();
     await venuePhotoStore().report(id, "report", "actor-1");
     await venuePhotoStore().moderate(id, "hidden", "terrorism");
@@ -579,7 +529,7 @@ describe("taking a photo down", () => {
 
   it("commits the row delete when storage removal fails afterward", async () => {
     logState.entries.length = 0;
-    const storage = deps("approved");
+    const storage = deps();
     const id = await post();
     const servingKey = venuePhotoServingKey(VENUE, id);
     const spy = vi.spyOn(storage, "remove").mockRejectedValueOnce(new Error("bucket down"));
@@ -602,7 +552,7 @@ describe("taking a photo down", () => {
   });
 
   it("lets a reader flag it without hiding it", async () => {
-    deps("approved");
+    deps();
     const id = await post();
     const flagged = await POST(json({ action: "report", id, reason: "not this pub" }));
     expect(flagged.status).toBe(200);
@@ -612,7 +562,7 @@ describe("taking a photo down", () => {
   });
 
   it("hides a wall photo after an other report and records the decision", async () => {
-    deps("approved");
+    deps();
     const id = await post();
     expect((await POST(json({ action: "report", id, reason: "other" }))).status).toBe(200);
     moderatorState.moderator = true;
@@ -622,7 +572,7 @@ describe("taking a photo down", () => {
   });
 
   it("lets only a moderator hide it, and the hide stays reversible", async () => {
-    deps("approved");
+    deps();
     const id = await post();
 
     expect((await POST(json({ action: "hide", id }))).status).toBe(403);

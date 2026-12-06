@@ -309,7 +309,6 @@ it("refuses a photo before Storage or moderation when the participation read fai
   const forbidden = vi.fn(() => { throw new Error("Photo processing must not start"); });
   photoDeps.__setMessagePhotoRouteDepsForTest({
     storage: { upload: forbidden, readBack: forbidden, remove: forbidden, sign: forbidden },
-    moderation: forbidden,
   });
   const bytes = await readFile(resolve(process.cwd(), "e2e/fixtures/bill.jpg"));
   const boundary = "messages-photo-fixture";

@@ -189,8 +189,7 @@ jobs:
           BUDGET_BASE_BRANCH: ${{ github.base_ref || 'main' }}
           # This job's own `timeout-minutes` in milliseconds. The install, the
           # merge-base build and the measuring are each bounded by what is LEFT
-          # of it. __tests__/ciReleaseGateWorkflow.test.ts holds the two figures
-          # together so neither can move alone.
+          # of it.
           PUBMAX_PERF_AB_JOB_WALL_MS: "3300000"
         run: node scripts/e2e/run-disposable-plan-auth.mjs --perf-ab
 

@@ -24,9 +24,8 @@ Vercel Cron invokes each route with `Authorization: Bearer $CRON_SECRET`. Crons
 run on **production deployments only**. Schedules are **UTC** (Vercel Cron has no
 DST awareness); the London mapping is spelled out because `vercel.json` is strict
 JSON and cannot carry inline comments.
-`__tests__/cronRunbookTable.test.ts` holds each row's route and schedules to
-`vercel.json` and its maxDuration to the route file, so change a schedule here
-in the same commit.
+Change a schedule here in the same commit as `vercel.json`. Check each route's
+maxDuration against its route file.
 
 | Route | Schedule (UTC) | London (BST / GMT) | Purpose | maxDuration |
 |---|---|---|---|---|

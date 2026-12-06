@@ -14,6 +14,7 @@ import { profileStore } from "@/lib/profileStore";
 import {
   SOCIAL_REPORT_KINDS,
   SOCIAL_REPORT_REASONS,
+  URGENT_SOCIAL_REPORT_REASONS,
   validIdempotencyKey,
   type SocialReportKind,
   type SocialReportReason,
@@ -131,7 +132,7 @@ async function body(request: Request): Promise<Record<string, unknown> | null> {
 }
 
 function isUrgentReport(input: Record<string, unknown>): boolean {
-  return input.action === "report" && (input.reason === "threat" || input.reason === "doxxing");
+  return input.action === "report" && URGENT_SOCIAL_REPORT_REASONS.includes(input.reason as SocialReportReason);
 }
 
 function bypassesSocialFreeze(action: unknown): boolean {

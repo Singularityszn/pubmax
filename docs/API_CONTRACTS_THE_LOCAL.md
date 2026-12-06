@@ -96,7 +96,7 @@ The affected paths apply these checks.
   Both reject the request rather than save a shortened route.
   Listed `place:<poi id>` meeting points retain their separate resolver path.
 
-Regression coverage: `__tests__/planNonPublicVenueFence.test.ts`, `__tests__/palProposePlanNonPublicVenue.test.ts`, `__tests__/planVenueOptions.test.ts`, and `__tests__/planStopPublicEligibility.test.ts`.
+Regression coverage: `__tests__/planNonPublicVenueFence.test.ts`, `__tests__/planVenueOptions.test.ts`, and `__tests__/planStopPublicEligibility.test.ts`.
 
 ---
 

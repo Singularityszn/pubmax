@@ -30,14 +30,14 @@ import { usePalVoiceEligibility } from "./usePalVoiceEligibility";
 import { playPalVoiceSound } from "./palVoiceSounds";
 
 /** How long the chip celebrates a moment before it goes back to its offer. */
-export const PAL_SUMMON_CHEER_MS = 6_000;
+const PAL_SUMMON_CHEER_MS = 6_000;
 
 export function shouldShowPubPalSummon(pathname: string): boolean {
   return pathname === "/" || pathname === "/map" || pathname.startsWith("/map/") || pathname === "/plan" || pathname.startsWith("/plan/");
 }
 
 /** What the chip says while it celebrates: what happened, never a score. */
-export function palSummonCheerLine(moment: PalMoment): string {
+function palSummonCheerLine(moment: PalMoment): string {
   if (moment.kind === "price-added") return "Thanks for the price";
   if (moment.kind === "night-finished") return "That's the night";
   return moment.stops > 1 ? `Walked all ${moment.stops} stops` : "Walked it";
