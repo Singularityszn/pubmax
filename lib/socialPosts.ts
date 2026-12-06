@@ -8,6 +8,7 @@ import { normalizeSocialHashtag } from "@/lib/socialHashtag";
 import type { SocialPostReview } from "@/lib/socialPostReviews";
 import type { SocialPostVideo } from "@/lib/socialPostVideos";
 import type { SocialPostExtraPhoto } from "@/lib/socialPostPhotos";
+import type { VenuePintDisplay } from "@/lib/venuePintDisplay.server";
 
 const SOCIAL_POST_KINDS = ["standard", "feature_request"] as const;
 const SOCIAL_POST_VISIBILITIES = ["public", "friends", "private"] as const;
@@ -88,6 +89,7 @@ export type SocialPostDTO = Omit<
   ownedByViewer: boolean;
   venueName: string | null;
   venueProjected: boolean;
+  pintPrice?: VenuePintDisplay;
   /** The author's own score for the pub, shown only beside a projected venue. */
   review?: SocialPostReview | null;
   /** One video, published immediately within the post audience. */

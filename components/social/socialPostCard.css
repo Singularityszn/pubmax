@@ -17,6 +17,11 @@
   font-variant-numeric: tabular-nums;
 }
 
+.socialPostMeta__price {
+  margin-inline-start: var(--space-1);
+  vertical-align: middle;
+}
+
 /* Cheers is a chip: the heart and the count. The button keeps a 44px target. */
 .socialPostActions__row .socialPostAction--cheer {
   position: relative;

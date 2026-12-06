@@ -4,13 +4,16 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useRef, type MouseEventHandler, type ReactNode, type Ref } from "react";
 
+import PriceBadge from "@/components/PriceBadge";
 import HandleAvatar from "@/components/profile/HandleAvatar";
 import SocialPostActions, { type SocialPostReactionActions } from "@/components/social/SocialPostActions";
 import SocialPostCarousel from "@/components/social/SocialPostCarousel";
 import SocialMediaReview from "@/components/social/SocialMediaReview";
 import SocialPostVideoPlayer from "@/components/social/SocialPostVideoPlayer";
 import { profilePath } from "@/lib/appLink";
+import { formatGbp } from "@/lib/formatGbp";
 import { getNightArea } from "@/lib/nightAreas";
+import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import { relativeTime } from "@/lib/relativeTime";
 import {
   HIDDEN_NAME_AUTHOR_LABEL,
@@ -51,7 +54,7 @@ export type SocialPostCardPost = Pick<
   author: { handle: string | null; avatarUrl?: string };
 } & Partial<Pick<
   SocialPostDTO,
-  "tags" | "ownedByViewer" | "venueId" | "venueName" | "venueProjected" | "review" | "video" | "extraPhotos" | "commentPolicy" | "moderationState"
+  "tags" | "ownedByViewer" | "venueId" | "venueName" | "venueProjected" | "pintPrice" | "review" | "video" | "extraPhotos" | "commentPolicy" | "moderationState"
 >>;
 
 /** The post's media: a carousel, one photo, or a reel, edge to edge. */
@@ -167,6 +170,7 @@ export default function SocialPostCard({ post, lane, editor = null, interactive 
   const area = post.area ? getNightArea(post.area) : null;
   const exactVenueId = post.venueProjected ? post.venueId ?? null : null;
   const venueName = exactVenueId ? post.venueName ?? null : null;
+  const pintPrice = post.pintPrice;
   const review = exactVenueId && post.review ? post.review : null;
   const when = relativeTime(post.createdAt);
   return (
@@ -191,7 +195,21 @@ export default function SocialPostCard({ post, lane, editor = null, interactive 
             {exactVenueId && venueName ? (
               <>
                 {review ? " scored " : " at "}
-                <Link<string> prefetch={false} href={`/pubs/${encodeURIComponent(exactVenueId)}` as Route}>{venueName}</Link>
+                <Link<string> prefetch={false} href={`/pubs/${encodeURIComponent(exactVenueId)}` as Route}>
+                  {venueName}
+                  {pintPrice ? (
+                    <>
+                      {" "}
+                      <PriceBadge
+                        size="compact"
+                        className="socialPostMeta__price"
+                        band={pintPrice.estimated ? null : priceBand(pintPrice.priceGbp, priceBandAreaForVenue(exactVenueId))}
+                      >
+                        {formatGbp(pintPrice.priceGbp)}
+                      </PriceBadge>
+                    </>
+                  ) : null}
+                </Link>
               </>
             ) : null}
           </p>
