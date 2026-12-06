@@ -1335,13 +1335,6 @@
       "file": "e2e/you-profile-identity.spec.ts",
       "kind": "testTimeout",
       "count": 2
-    },
-    {
-      "file": "playwright.config.ts",
-      "kind": "configRetries",
-      "count": 1,
-      "reason": "CI retries a failed spec once while the full suite is quarantined under e2e/full-suite-quarantine.txt; a retry hides the flake the quarantine exists to name",
-      "ends": "when the quarantined specs in e2e/full-suite-quarantine.txt are fixed and the nightly runs clean"
     }
   ]
 }

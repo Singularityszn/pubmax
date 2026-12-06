@@ -6,11 +6,8 @@ on:
     # pull request (docs/CI_RUNBOOK.md, "The required checks and the merge
     # queue"). Other labels skip every job without cancelling active checks.
     types: [opened, synchronize, reopened, labeled]
-  # The merge queue tests the exact commit that will land on main
-  # (docs/CI_RUNBOOK.md, "The required checks and the merge queue").
-  merge_group:
-  push:
-    branches: [main]
+  # The browser law pins moved into ci.yml, under CI check, so the merge
+  # queue and main pushes start nothing here.
   # The nightly full suite has no `schedule`: GitHub started it hours late, in
   # the working day. A launchd timer on the Mac Studio dispatches it on main
   # at a quiet hour (docs/CI_RUNBOOK.md, "The nightly full suite").
@@ -21,187 +18,18 @@ permissions:
 
 concurrency:
   # One group per pull request: a newer head or layout-pins label cancels that
-  # pull request's older run. Main pushes share one group (captain, 19 Oct
-  # 2026): the run in progress finishes, and only the newest push waits
-  # behind it, because GitHub keeps one waiting run per group and cancels the
-  # older one. The newest main commit holds every older one, so main is
-  # still tested.
-  # A dispatch gets a group of its own, so GitHub never drops one while it
-  # waits. Other labels get separate, non-cancelling runs.
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && (github.event.action != 'labeled' || github.event.label.name == 'layout-pins') && format('pr-{0}', github.event.pull_request.number) || github.event_name == 'push' && 'main-push' || format('run-{0}', github.run_id) }}
+  # pull request's older run. A dispatch gets a group of its own, so GitHub
+  # never drops one while it waits. Other labels get separate, non-cancelling
+  # runs.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && (github.event.action != 'labeled' || github.event.label.name == 'layout-pins') && format('pr-{0}', github.event.pull_request.number) || format('run-{0}', github.run_id) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' && (github.event.action != 'labeled' || github.event.label.name == 'layout-pins') }}
 
 
 jobs:
-  # docs/CI_RUNBOOK.md owns the merge queue proof policy and its exceptions.
-  queue-proof:
-    name: ${{ github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name != 'layout-pins' && 'Not run for label - ' || '' }}Merge queue proof
-    if: github.event_name == 'push'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      actions: read
-    outputs:
-      passed: ${{ steps.proof.outputs.passed }}
-    steps:
-      - name: Find a green merge queue run of this workflow for this commit
-        id: proof
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          WORKFLOW_REF: ${{ github.workflow_ref }}
-          SHA: ${{ github.sha }}
-        run: |
-          set -euo pipefail
-          path="${WORKFLOW_REF#"$REPO/"}"
-          path="${path%%@*}"
-          passed=false
-          if runs="$(gh api "repos/$REPO/actions/runs?event=merge_group&status=success&head_sha=$SHA&per_page=100")" &&
-            count="$(jq --arg path "$path" '[.workflow_runs[] | select(.path == $path)] | length' <<< "$runs")"; then
-            if [ "$count" -gt 0 ]; then passed=true; fi
-          else
-            echo "::warning::Could not read the merge queue runs for $SHA, so every job runs."
-          fi
-          echo "passed=$passed" >> "$GITHUB_OUTPUT"
-          echo "Merge queue proof for $path at $SHA: $passed"
-
-  law-pins:
-    needs: [queue-proof]
-    if: ${{ (github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'layout-pins') && !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
-    name: ${{ github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name != 'layout-pins' && 'Not run for label - ' || '' }}Browser law pins
-    # docs/CI_RUNBOOK.md owns runner selection and queue policy.
-    # These journeys passed on Linux (16 Oct 2026). The one law pin that
-    # measures phone chrome geometry, e2e/mobile-map-chrome-fit.spec.ts, lost
-    # 7px at 320px to Linux glyph widths, so it runs with the layout pins.
-    runs-on: ubuntu-latest
-    timeout-minutes: 46
-    # Each hosted runner is its own machine, so browser jobs are not queued
-    # behind one another. One worker stays: four killed the single production
-    # server, and that cap is what the law pins were proved with.
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          # Two commits: the merge and its base, for the change scope below.
-          fetch-depth: 2
-
-      # CHANGE SCOPE (docs/CI_RUNBOOK.md, "What a pull request runs"). A pull
-      # request is checked out as its merge commit, whose first parent is the
-      # base, so one diff names every file the merge would change. Only every
-      # changed file being docs (docs/**, *.md) or data (data/**/*.json,
-      # public/data/**) makes it "docs" or "data"; anything else, an empty diff
-      # and every event other than a pull request is "code" and runs in full.
-      # The job always runs and reports, so a required check never waits on a
-      # job that was skipped. Every copy of this step is identical.
-      - name: Classify the change
-        id: scope
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-        run: |
-          set -euo pipefail
-          scope=code
-          if [ "$EVENT_NAME" = pull_request ]; then
-            scope="$(git diff --no-renames --name-only HEAD^1 HEAD | awk '
-              NF == 0 { next }
-              /^docs\// || /\.md$/ { docs++; next }
-              /^data\/.*\.json$/ || /^public\/data\// { data++; next }
-              { code++ }
-              END { if (code || !(docs + data)) print "code"; else if (data) print "data"; else print "docs" }')"
-          fi
-          echo "scope=$scope" >> "$GITHUB_OUTPUT"
-          echo "Change scope: $scope"
-
-      - name: Restore job-local caches
-        if: steps.scope.outputs.scope == 'code'
-        uses: ./.github/actions/pubmax-job-local-caches
-
-      - name: Setup Node
-        if: steps.scope.outputs.scope == 'code'
-        timeout-minutes: 5
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 22
-
-      - name: Install dependencies
-        if: steps.scope.outputs.scope == 'code'
-        run: |
-          npm ci
-          npm run deps:install-scripts
-
-      - name: Keep apt mirrors that resolve
-        if: steps.scope.outputs.scope == 'code'
-        uses: ./.github/actions/pubmax-apt-mirrors
-
-      - name: Install Chromium
-        if: steps.scope.outputs.scope == 'code'
-        timeout-minutes: 15
-        run: npx playwright install --with-deps chromium
-
-      - name: Choose Playwright port
-        if: steps.scope.outputs.scope == 'code'
-        uses: ./.github/actions/pubmax-playwright-port
-
-      # One worker. Four killed the single production server on this rig, and
-      # on 3-4 Oct 2026 this cap is what passed once the machine was quiet.
-      - name: Run law-pinning journeys
-        if: steps.scope.outputs.scope == 'code'
-        env:
-          PUBMAX_TRACKED_OUTPUTS: public/data
-          NODE_OPTIONS: "--max-old-space-size=6144"
-          # The build skips its own type check; the CI Typecheck (TypeScript 6)
-          # job checks a wider set (docs/CI_RUNBOOK.md, "Build cache and type check").
-          PUBMAX_CI_SKIP_BUILD_TYPECHECK: "1"
-          PUBMAX_E2E_KEYLESS: "1"
-          PW_SKIP_KEYLESS_WEBSERVER: "1"
-          # The gate below judges the RUN, so the run has to write a report.
-          PLAYWRIGHT_JSON_OUTPUT_NAME: "playwright-law-pins.json"
-        run: >-
-          npx playwright test
-          --reporter=list,json
-          e2e/smoke.spec.ts
-          e2e/admin-document-guard.spec.ts
-          e2e/account-switch-identity.spec.ts
-          e2e/plan-capability-recovery.spec.ts
-          e2e/plan-held-acceptance.spec.ts
-          e2e/map-surface-history.spec.ts
-          e2e/ux-click-recovery.spec.ts
-          e2e/seo-audit-discovery.spec.ts
-          e2e/surface-back-and-home.spec.ts
-          e2e/visit-reports.spec.ts
-          e2e/landing-find-my-pint.spec.ts
-          e2e/out-tab.spec.ts
-          e2e/one-good-night-recovery.spec.ts
-          e2e/log-intent-doors.spec.ts
-          --project=chromium
-          --workers=1
-
-      # A skipped browser test is a lane nobody proved, so the law pins are held
-      # to zero UNARGUED skips. scripts/assert-no-conditional-e2e-skips.mjs
-      # refuses one in the source; this refuses one at run time, and both read
-      # the same argued list. See docs/rules/scripts-ci-gates-and-audits.md
-      # for the skip policy and docs/testing/signed-in-review.md for Plan recovery.
-      - name: Gate the law-pinning run
-        if: steps.scope.outputs.scope == 'code'
-        run: >-
-          node scripts/assert-playwright-gate.mjs playwright-law-pins.json
-          --require-zero-skipped
-          --skips-argued e2e/conditional-skips.allowlist.json
-
-      - name: Retain failed law-pinning evidence
-        if: ${{ failure() && steps.scope.outputs.scope == 'code' }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: browser-law-pins-${{ github.run_id }}-attempt-${{ github.run_attempt }}
-          path: |
-            playwright-law-pins.json
-            test-results/**/trace.zip
-            test-results/**/error-context.md
-          if-no-files-found: warn
-          retention-days: 14
-
   change-scope:
-    if: ${{ (github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'layout-pins') }}
+    # Only the layout pins read it, so it starts only where they can run: a
+    # dispatch, or a pull request that carries the layout-pins label.
+    if: ${{ (github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'layout-pins') && (github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'layout-pins'))) }}
     name: ${{ github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name != 'layout-pins' && 'Not run for label - ' || '' }}Change scope
     # Decides once, on Linux, whether this change needs the macOS layout
     # pins. A docs-only pull request used to hold Mac runners even when
@@ -515,14 +343,14 @@ jobs:
   # red when any of them failed or was cancelled. `always()` makes it report
   # even then: a summary that was skipped would count as passed. A layout pin
   # skipped by its own `if` (no screen code, a fork, a pull request without
-  # the layout-pins label, a merge group or a main push) passes. The layout
+  # the layout-pins label) passes. The layout
   # pins need the nightly build job, so the summary needs it too. It is skipped
   # on every event but a dispatch, and a skipped job passes.
   # The nightly full suite is not a pull request job, so it is not needed here.
   check:
     name: ${{ github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name != 'layout-pins' && 'Not run for label - ' || '' }}Browser tests check
     if: ${{ (github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'layout-pins') && (always()) }}
-    needs: [queue-proof, law-pins, change-scope, e2e-build, layout-pins-1, layout-pins-2, layout-pins-3]
+    needs: [change-scope, e2e-build, layout-pins-1, layout-pins-2, layout-pins-3]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
