@@ -58,6 +58,7 @@ import { fileURLToPath } from "node:url";
 import {
   bundleDrinkFieldsFromPrintedName,
 } from "@/lib/bundleDrinkFields";
+import { comparablePint, isPintServingField } from "@/lib/comparablePint.mjs";
 import { isDemoDrinkProvenance } from "@/lib/drinks";
 import { GUINNDEX_PUBLISHER, GUINNDEX_SOURCE_ID } from "@/lib/harvest/guinndex";
 import { PUBWATCH_PUBLISHER, PUBWATCH_SOURCE_ID } from "@/lib/harvest/pubwatch";
@@ -67,6 +68,8 @@ import {
 } from "@/lib/harvest/sourcePolicy";
 import { pageNamesAnotherBranch } from "@/lib/harvest/ukPriceCrawl";
 import { ESTIMATE_DRINK_CATEGORIES, estimateForPub } from "@/lib/priceEstimate";
+import { isLivePintBundleRow } from "@/lib/priceRowEligibility.mjs";
+import { listedPriceExpired } from "@/lib/priceTier";
 import { normalizeSiteHarvestLedgerRow } from "@/lib/siteHarvestLedgerCore";
 import { estimateBaselines } from "@/lib/priceEstimateBaselines";
 import { loadUkEstimateModel } from "./lib/loadUkEstimateModel.mjs";
@@ -331,11 +334,15 @@ export async function collectRows(report, computedAt) {
     const pack = read(file);
     return { listing, rows: Array.isArray(pack.rows) ? pack.rows : [] };
   });
+  const now = Date.parse(computedAt);
+  const curated = curatedBaseline(now);
   addListingSiteRows(listingPacks, {
     owners,
     servedRefs: new Set(pubs.map((pub) => pub.ref)),
     venueAliases: existsSync(VENUE_ALIASES) ? read(VENUE_ALIASES).aliases ?? {} : {},
-    baselineDays: ownReadingDays(held.values(), curatedBaselineDays()),
+    baselineDays: ownReadingDays(held.values(), curated.days),
+    pinnedKeys: pinnedReadingKeys(held.values(), curated.pinned, now),
+    now,
     push,
     report,
   });
@@ -505,20 +512,41 @@ export function ownReadingDays(heldRows, curatedDays) {
   return days;
 }
 
+/** True when a bundle row could price a map pin at `now`: a live pint inside the listed window. */
+function pricesAPin(row, now) {
+  return isPintServingField(row.servingSize) && isLivePintBundleRow(row) && !listedPriceExpired(row.observedAt, now);
+}
+
 /**
- * The day each curated venue's own pint price on record was read. A listing
+ * The keys whose price on record could already price a map pin at `now`: a
+ * held listed row that `pricesAPin`, or a curated pint in `curatedPinned`.
+ */
+export function pinnedReadingKeys(heldRows, curatedPinned, now) {
+  const keys = new Set(curatedPinned);
+  for (const row of heldRows) {
+    if (row.standing === "listed" && pricesAPin(row, now)) keys.add(ownReadingKey(row.venueId, row.category));
+  }
+  return keys;
+}
+
+/**
+ * The day each curated venue's own pint price on record was read, and the
+ * venues whose curated pint could still price a map pin at `now`. A listing
  * price the London index took from an earlier bundle is not the venue's own.
  */
-function curatedBaselineDays() {
+function curatedBaseline(now) {
   const slim = existsSync(LONDON_SLIM) ? read(LONDON_SLIM) : null;
   const listingPublishers = new Set(LISTING_PACKS.map(({ listing }) => listing.publisher));
   const days = new Map();
+  const pinned = new Set();
   for (const row of Array.isArray(slim?.rows) ? slim.rows : []) {
     if (typeof row?.id === "string" && typeof row.priceObservedAt === "string" && !listingPublishers.has(row.priceSource)) {
-      days.set(ownReadingKey(row.id, "beer"), row.priceObservedAt.slice(0, 10));
+      const key = ownReadingKey(row.id, "beer");
+      days.set(key, row.priceObservedAt.slice(0, 10));
+      if (comparablePint(row, now) !== null && !listedPriceExpired(row.priceObservedAt, now)) pinned.add(key);
     }
   }
-  return days;
+  return { days, pinned };
 }
 
 /**
@@ -534,13 +562,15 @@ function curatedBaselineDays() {
  * pub itself. A newer wine read never drops an older pint.
  * A READ DAY ONLY FILLS A GAP. A row dated by our read of the page
  * (`dateBasis: "read"`) waits until every pack is in, and prices the pub only
- * when no lane or pack gave it a listed price of the same drink category.
+ * when no price on record (`pinnedKeys`) or dated pack row could already price
+ * its map pin: a live pint inside the listed window at `now`. A bottle, an
+ * unserved line or an expired pint never blocks it.
  */
 export function addListingSiteRows(
   packs,
-  { owners, servedRefs, venueAliases = {}, baselineDays = new Map(), push, report },
+  { owners, servedRefs, venueAliases = {}, baselineDays = new Map(), pinnedKeys = new Set(), now = Date.now(), push, report },
 ) {
-  const priced = new Set(baselineDays.keys());
+  const priced = new Set(pinnedKeys);
   const readDated = [];
   for (const { listing, rows } of packs) {
     const source = harvestSource(listing.sourceId);
@@ -595,9 +625,14 @@ export function addListingSiteRows(
         continue;
       }
       push(bundleRow);
-      priced.add(key);
+      if (pricesAPin(bundleRow, now)) priced.add(key);
     }
   }
+  fillUnpricedGaps(readDated, priced, push, report);
+}
+
+/** Push each read-dated row whose pub and drink category no price on record could pin. */
+function fillUnpricedGaps(readDated, priced, push, report) {
   for (const row of readDated) {
     if (priced.has(ownReadingKey(row.venueId, row.category))) {
       report.droppedReadDatedOnPriced += 1;

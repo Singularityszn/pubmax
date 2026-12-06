@@ -40,6 +40,8 @@ export declare function addListingSiteRows(
     servedRefs: ReadonlySet<string>;
     venueAliases?: Record<string, string>;
     baselineDays?: ReadonlyMap<string, string>;
+    pinnedKeys?: ReadonlySet<string>;
+    now?: number;
     push: (row: UkPriceBundleRow) => void;
     report: {
       droppedRefusedHost: number;
@@ -63,3 +65,9 @@ export declare function regionHarvestBundleRowTest(): (row: {
   sourceUrl?: string | null;
   observedAt?: string;
 }) => boolean;
+
+export declare function pinnedReadingKeys(
+  heldRows: Iterable<UkPriceBundleRow>,
+  curatedPinned: Iterable<string>,
+  now: number,
+): Set<string>;
