@@ -47,20 +47,19 @@
 // The estimate engine is imported here deliberately, and this script is named in
 // lib/priceAuthorityLint.mjs for it: the bundle PRESENTS an
 // estimate as an estimate, which is exactly the exception that list exists for.
-
 import { listedMapDrinkCoverageRows } from "@/lib/listedMapDrinkCoverage";
-
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-
 import {
   bundleDrinkFieldsFromPrintedName,
 } from "@/lib/bundleDrinkFields";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { isDemoDrinkProvenance } from "@/lib/drinks";
 import { GUINNDEX_PUBLISHER, GUINNDEX_SOURCE_ID } from "@/lib/harvest/guinndex";
+import { CHEAPEST_PINT_PUBLISHER } from "../lib/areaEstimateSamples.mjs";
+import { CHEAPEST_PINT_SOURCE_ID } from "@/lib/harvest/cheapestPint";
 import { PUBWATCH_PUBLISHER, PUBWATCH_SOURCE_ID } from "@/lib/harvest/pubwatch";
 import {
   harvestSource,
@@ -73,6 +72,7 @@ import { estimateBaselines } from "@/lib/priceEstimateBaselines";
 import { loadUkEstimateModel } from "./lib/loadUkEstimateModel.mjs";
 import { buildClock } from "./lib/buildClock.mjs";
 import { ownReadingDays, ownReadingKey, pinnedReadingKeys, pricesAPin } from "./lib/ownReadings.mjs";
+import { allowedListingUrl, listingPredatesOperator } from "./lib/listingEligibility.mjs";
 import { CITIES } from "./fetch_city_osm_pubs.mjs";
 import {
   bundleRowSupersedes,
@@ -88,7 +88,6 @@ import {
   namesLikelySamePub,
   normalizeVenueIdentityName,
 } from "./lib/venueCanonicalization.mjs";
-
 const ROOT = process.cwd();
 const OSM_PUBS = path.join(ROOT, "data/osm/uk/uk_osm_pubs.json");
 const OSM_UNNAMED_PUBS = path.join(ROOT, "data/osm/uk/uk_osm_unnamed_pubs.json");
@@ -100,6 +99,7 @@ const DRINK_UPDATES = path.join(
 const BOUNDARIES = path.join(ROOT, "data/london_boroughs_simplified.json");
 const LONDON_SLIM = path.join(ROOT, "public/data/venues_slim.json");
 const VENUE_ALIASES = path.join(ROOT, "public/data/venue_id_aliases.json");
+const VENUE_DETAILS = path.join(ROOT, "data/generated/venue_details.jsonl");
 const HARVEST_LEDGER_ROWS = path.join(
   ROOT,
   "data-harvest/uk_prices/rows.jsonl",
@@ -123,16 +123,16 @@ const LISTING_PACKS = [
     listing: { sourceId: PUBWATCH_SOURCE_ID, publisher: PUBWATCH_PUBLISHER },
   },
   { file: path.join(ROOT, "data/uk_prices/pubexchange.json"), listing: { sourceId: "pubexchange-uk", publisher: "The Pub Exchange" } },
+  {
+    file: path.join(ROOT, "data/uk_prices/cheapestpint.json"),
+    listing: { sourceId: CHEAPEST_PINT_SOURCE_ID, publisher: CHEAPEST_PINT_PUBLISHER },
+  },
 ];
 const OUT_DIR = path.join(ROOT, "public/data/uk_prices");
-
 const DRY_RUN = process.argv.includes("--dry-run");
-
 const isDirectRun =
   Boolean(process.argv[1]) && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
-
 const read = (file) => JSON.parse(readFileSync(file, "utf8"));
-
 const boroughCode = (name) =>
   name
     .toLowerCase()
@@ -341,6 +341,7 @@ export async function collectRows(report, computedAt) {
     venueAliases: existsSync(VENUE_ALIASES) ? read(VENUE_ALIASES).aliases ?? {} : {},
     baselineDays: ownReadingDays(held.values(), curated.days),
     pinnedKeys: pinnedReadingKeys(held.values(), curated.pinned),
+    leftDays: operatorLeftDays(),
     push,
     report,
   });
@@ -494,6 +495,22 @@ export function addSiteHarvestRows(
  * venues whose curated pint could still price a map pin at `now`. A listing
  * price the London index took from an earlier bundle is not the venue's own.
  */
+function operatorLeftDays() {
+  if (!existsSync(VENUE_DETAILS)) {
+    throw new Error(`${path.relative(ROOT, VENUE_DETAILS)} is missing: run npm run build:venue-details first`);
+  }
+  const days = new Map();
+  for (const line of readFileSync(VENUE_DETAILS, "utf8").split("\n")) {
+    if (!line.trim()) continue;
+    const detail = JSON.parse(line);
+    for (const row of Array.isArray(detail?.rows) ? detail.rows : []) {
+      const day = row?.price_superseded?.left_on;
+      if (typeof detail.id === "string" && typeof day === "string" && !(days.get(detail.id) >= day)) days.set(detail.id, day);
+    }
+  }
+  return days;
+}
+
 function curatedBaseline(now) {
   const slim = existsSync(LONDON_SLIM) ? read(LONDON_SLIM) : null;
   const listingPublishers = new Set(LISTING_PACKS.map(({ listing }) => listing.publisher));
@@ -532,21 +549,17 @@ const UNSOURCED_READ_DATED = new Set(["crowdsourced", null]);
  */
 export function addListingSiteRows(
   packs,
-  { owners, servedRefs, venueAliases = {}, baselineDays = new Map(), pinnedKeys = new Set(), push, report },
+  { listing, owners, servedRefs, venueAliases = {}, baselineDays = new Map(), pinnedKeys = new Set(), leftDays = new Map(), push, report },
 ) {
+  if (listing) packs = [{ listing, rows: packs }];
   const priced = new Set(pinnedKeys);
   const readDated = [];
   for (const { listing, rows } of packs) {
     const source = harvestSource(listing.sourceId);
     const host = source ? new URL(source.url).host : null;
     for (const row of rows) {
-      let url = null;
-      try {
-        url = new URL(row?.sourceUrl);
-      } catch {
-        url = null;
-      }
-      if (!source?.access.allowed || !url || url.host !== host || !isHarvestableDrinkUpdateUrl(url.href)) {
+      const url = allowedListingUrl(row, source, host, isHarvestableDrinkUpdateUrl);
+      if (!url) {
         report.droppedRefusedHost += 1;
         continue;
       }
@@ -560,6 +573,10 @@ export function addListingSiteRows(
       const venueId = venueAliases[ownedId] ?? ownedId;
       if (typeof venueId !== "string" || venueId.length === 0) {
         report.droppedUnresolvedVenue += 1;
+        continue;
+      }
+      if (listingPredatesOperator(row, url, leftDays.get(venueId))) {
+        report.droppedBeforeOperatorChange = (report.droppedBeforeOperatorChange ?? 0) + 1;
         continue;
       }
       const category = normalizeSiteHarvestLedgerRow({ category: typeof row.category === "string" ? row.category : "beer", drinkLabel: row.drinkLabel }).category;
@@ -599,11 +616,11 @@ export function addListingSiteRows(
 function fillUnpricedGaps(readDated, priced, push, report) {
   for (const { bundleRow, priceSource } of readDated) {
     if (UNSOURCED_READ_DATED.has(priceSource ?? null)) {
-      report.droppedReadDatedUnsourced += 1;
+      report.droppedReadDatedUnsourced = (report.droppedReadDatedUnsourced ?? 0) + 1;
       continue;
     }
     if (priced.has(ownReadingKey(bundleRow.venueId, bundleRow.category))) {
-      report.droppedReadDatedOnPriced += 1;
+      report.droppedReadDatedOnPriced = (report.droppedReadDatedOnPriced ?? 0) + 1;
       continue;
     }
     push(bundleRow);
@@ -716,6 +733,7 @@ async function main() {
     droppedInvalidRow: 0,
     droppedCategoryContradiction: 0,
     droppedOlderThanOnRecord: 0,
+    droppedBeforeOperatorChange: 0,
     droppedReadDatedOnPriced: 0,
     droppedReadDatedUnsourced: 0,
     pubsWithNoBasis: 0,
@@ -743,7 +761,7 @@ async function main() {
     },
     notes: [
       ...notes,
-      `dropped: ${report.droppedRefusedHost} on a host refused on permission, ${report.droppedOtherBranch} read off another branch's page, ${report.droppedDemoFixture} demo fixture(s), ${report.droppedUnresolvedVenue} with no resolvable venue, ${report.droppedInvalidRow} failing the row shape, ${report.droppedCategoryContradiction} evidenced category contradiction(s), ${report.droppedOlderThanOnRecord} listing(s) older than the price on record, ${report.droppedReadDatedOnPriced} read-dated listing(s) on a pub already priced, ${report.droppedReadDatedUnsourced} read-dated listing(s) with a crowdsourced or unnamed price source`,
+      `dropped: ${report.droppedRefusedHost} on a host refused on permission, ${report.droppedOtherBranch} read off another branch's page, ${report.droppedDemoFixture} demo fixture(s), ${report.droppedUnresolvedVenue} with no resolvable venue, ${report.droppedInvalidRow} failing the row shape, ${report.droppedCategoryContradiction} evidenced category contradiction(s), ${report.droppedOlderThanOnRecord} listing(s) older than the price on record, ${report.droppedBeforeOperatorChange} listing(s) from before an operator change, ${report.droppedReadDatedOnPriced} read-dated listing(s) on a pub already priced, ${report.droppedReadDatedUnsourced} read-dated listing(s) with a crowdsourced or unnamed price source`,
     ],
   };
 

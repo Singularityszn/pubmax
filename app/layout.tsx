@@ -310,8 +310,11 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({
   children,
+  modal,
 }: Readonly<{
   children: React.ReactNode;
+  /** An intercepted route's sheet over the current page (app/@modal). */
+  modal?: React.ReactNode;
 }>) {
   // Per-request CSP nonce (set by proxy.ts). Stamped onto our inline
   // speculation-rules block below — inline speculation rules are gated by
@@ -422,6 +425,7 @@ export default async function RootLayout({
               <CommandPaletteProvider>
                 <PlanMapNavigationProvider>
                   {children}
+                  {modal}
                   {/* App-wide bottom tab bar — mounted on every route and visible only
                       on ≤640px (see mobileNav.css). display:none on desktop leaves the
                       existing navs untouched.
@@ -457,6 +461,7 @@ export default async function RootLayout({
             <CommandPaletteProvider>
               <PlanMapNavigationProvider>
                 {children}
+                {modal}
                 <Suspense fallback={<MobileTabBarClearanceFallback />}>
                   <MobileTabBar />
                 </Suspense>

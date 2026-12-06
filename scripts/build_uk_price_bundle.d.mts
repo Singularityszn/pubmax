@@ -31,7 +31,7 @@ export declare function addSiteHarvestRows(
 ): void;
 
 export declare function addListingSiteRows(
-  packs: ReadonlyArray<{
+  packs: ReadonlyArray<Record<string, unknown> | {
     listing: { sourceId: string; publisher: string };
     rows: ReadonlyArray<Record<string, unknown>>;
   }>,
@@ -40,6 +40,8 @@ export declare function addListingSiteRows(
     servedRefs: ReadonlySet<string>;
     venueAliases?: Record<string, string>;
     baselineDays?: ReadonlyMap<string, string>;
+    listing?: { sourceId: string; publisher: string };
+    leftDays?: ReadonlyMap<string, string>;
     pinnedKeys?: ReadonlySet<string>;
     now?: number;
     push: (row: UkPriceBundleRow) => void;
@@ -47,8 +49,9 @@ export declare function addListingSiteRows(
       droppedRefusedHost: number;
       droppedUnresolvedVenue: number;
       droppedOlderThanOnRecord: number;
-      droppedReadDatedOnPriced: number;
-      droppedReadDatedUnsourced: number;
+      droppedBeforeOperatorChange?: number;
+      droppedReadDatedOnPriced?: number;
+      droppedReadDatedUnsourced?: number;
     };
   },
 ): void;

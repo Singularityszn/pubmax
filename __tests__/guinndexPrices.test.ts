@@ -377,7 +377,7 @@ describe("addListingSiteRows", () => {
     };
     addListingSiteRows([...before, { listing: guinndex, rows }, ...after], {
       owners: new Map([["n9", "venue-curated-nine"]]),
-      servedRefs: new Set(["n1", "n9"]),
+      servedRefs: new Set(["n1", "n9", "w186004389"]),
       venueAliases: { "venue-old": "venue-new" },
       baselineDays,
       pinnedKeys,
@@ -387,6 +387,12 @@ describe("addListingSiteRows", () => {
     });
     return { pushed, report };
   }
+
+  it("holds back the Savoy price from its former Wetherspoon operator", () => {
+    const stale = row("venue-uk-w186004389", "2026-04-12T16:16:30.041Z", "https://guinndex.co.uk/pub/the-savoy-jd-wetherspoon-swindon");
+    const { pushed } = run([stale]);
+    expect(pushed).toEqual([]);
+  });
 
   it("writes a listed Guinness pint credited to Guinndex under the venue that serves the pub", () => {
     const { pushed } = run([row("venue-uk-n9"), row("venue-old"), row("venue-uk-n1")]);

@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
-
 import { venue } from "@/__tests__/helpers/conciergeVenue";
 import type { ConciergeVenue } from "@/lib/concierge/rank";
 import type { CommunityPrice } from "@/lib/communityPrice";
@@ -8,7 +7,6 @@ import type { WhatsOnRow } from "@/lib/whatsOn";
 import type { DeskVenueRead } from "@/lib/ask/deskVenues.server";
 import type { Venue, VenuePrice } from "@/lib/venues";
 import type { VenueFeatureObservation, VenueFeatureSource } from "@/lib/venueFeatureEvidence";
-
 const state = {
   venues: [] as ConciergeVenue[],
   pricedVenues: [] as Venue[],
@@ -1812,8 +1810,7 @@ describe("venue_prices read availability", () => {
     state.prices = { prices: [], degraded };
     const result = await runAskTool("venue_prices", { venueId: "unpriced-test-pub" }, ctx());
     expect(result.data).toMatchObject({ communityDegraded: degraded });
-    const estimate = (result.data as { estimate: { estimateGbp: number; basis: string; sampleSize: number } | null })
-      .estimate;
+    const estimate = (result.data as { estimate: { estimateGbp: number; basis: string; sampleSize: number } | null }).estimate;
     if (degraded) {
       expect(estimate).toBeNull();
       expect(result.degraded).toBe(true);
@@ -1823,16 +1820,18 @@ describe("venue_prices read availability", () => {
       expect(result.cards[0]?.note).not.toContain("No recorded pint");
     } else {
       const index = JSON.parse(readFileSync("public/data/venues_slim.json", "utf8")) as {
-        rows: { zone?: number; kind?: string | null; measure?: string | null; cheapestPrice?: number | null }[];
+        rows: { id: string; zone?: number; kind?: string | null; measure?: string | null; priceSource?: string | null; cheapestPrice?: number | null }[];
+        chainPintVenueIds?: string[];
       };
       const pubs = index.rows.filter((row) => row.zone === 2 && (row.kind == null || row.kind === "pub")
-        && typeof row.cheapestPrice === "number" && Number.isFinite(row.cheapestPrice));
+        && row.priceSource !== "Cheapest Pint" && typeof row.cheapestPrice === "number" && Number.isFinite(row.cheapestPrice));
       expect(pubs.every((row) => row.measure == null || row.measure === "pint")).toBe(true);
-      const prices = pubs.map((row) => row.cheapestPrice as number).sort((a, b) => a - b);
-      expect(prices.length).toBeGreaterThanOrEqual(10);
+      const chainIds = new Set(index.chainPintVenueIds ?? []), prices = pubs.flatMap((row) => Array(chainIds.has(row.id) ? 1 : 10).fill(row.cheapestPrice as number) as number[])
+        .sort((a, b) => a - b);
+      expect(pubs.length).toBeGreaterThanOrEqual(10);
       const middle = Math.floor(prices.length / 2);
       const median = prices.length % 2 ? prices[middle]! : (prices[middle - 1]! + prices[middle]!) / 2;
-      expect(estimate).toMatchObject({ basis: "zone_median", estimateGbp: median, sampleSize: prices.length });
+      expect(estimate).toMatchObject({ basis: "zone_median", estimateGbp: median, sampleSize: pubs.length });
       expect(result.answerHint).toContain(`pint £${median.toFixed(2)}.`);
       expect(result.answerHint).not.toMatch(/estimate|recorded pint|Zone 2/i);
     }

@@ -6,6 +6,7 @@ import { useSyncExternalStore } from "react";
 import Screen from "@/components/ui/screen";
 import { DEFAULT_PAL_DRAFT } from "@/lib/pubPal";
 import PalPortrait from "./PalPortrait";
+import { PubPalMascot } from "./PubPalMascot";
 import "./palSignInGate.css";
 
 /**
@@ -21,23 +22,31 @@ function palSignInReturn(search: string): string {
 
 const noSubscription = () => () => {};
 
-/** Pal answers from an account, so a signed-out visitor meets this before any input. */
-export default function PalSignInGate() {
+/**
+ * Pal answers from an account, so a signed-out visitor meets this before any input.
+ * Inside the Pal sheet it is a section of the sheet, and Not now closes the sheet.
+ */
+export default function PalSignInGate({ onDismiss }: { onDismiss?: () => void }) {
   const search = useSyncExternalStore(noSubscription, () => window.location.search, () => "");
   const returnTo = palSignInReturn(search);
   return (
     <Screen
-      as="main"
-      id="main"
+      as={onDismiss ? "div" : "main"}
+      id={onDismiss ? undefined : "main"}
+      headingLevel={onDismiss ? 2 : 1}
       className="palSignInGate"
       title="Sign in to ask Pal"
       titleId="pal-sign-in-title"
       lede="Pal plans a crawl from real drinker prices."
       primary={<Link prefetch={false} href={`/login?mode=signin&from=${encodeURIComponent(returnTo)}`}>Sign in</Link>}
-      secondary={<Link prefetch={false} href="/map">Back to the map</Link>}
+      secondary={onDismiss
+        ? <button type="button" onClick={onDismiss}>Not now</button>
+        : <Link prefetch={false} href="/map">Back to the map</Link>}
     >
       <div className="palSignInGatePortrait">
-        <PalPortrait appearance={DEFAULT_PAL_DRAFT.appearance} name="Pub Pal" state="noticing" />
+        {onDismiss
+          ? <PubPalMascot size={128} circular priority />
+          : <PalPortrait appearance={DEFAULT_PAL_DRAFT.appearance} name="Pub Pal" state="noticing" />}
       </div>
     </Screen>
   );

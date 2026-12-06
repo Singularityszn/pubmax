@@ -28,7 +28,11 @@ each band holds the same number of pubs.
 `npm run build:price-bands` derives the thresholds from enabled city packs.
 The generated [threshold table](../public/data/price_bands/thresholds.json)
 owns current thresholds and sample sizes. `__tests__/priceBand.test.ts`
-recomputes that table from the committed packs to detect drift.
+recomputes that table from the committed packs on the table's `asOf` day to
+detect drift.
+
+A listing that has expired on the `asOf` day does not contribute, because the
+map never bands it. So a rebuild on a later day can drop a city under the floor.
 
 Only pub-kind rows contribute to the sample. Recorded legacy bars keep their
 pint display meaning under the [venue price contract](rules/lib-venues-areas-listings-and-nights.md#a-venue-kind-is-a-closed-list-with-one-owner-and-a-non-pub-kind-is-present-but-n),

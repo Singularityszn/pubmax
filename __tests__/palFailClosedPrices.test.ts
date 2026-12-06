@@ -20,7 +20,7 @@ import * as ukPriceBundle from "@/lib/ukPriceBundle.server";
 const now = Date.parse(dataset.now);
 const index = loadPalEvalVenueIndex();
 const slimPayload = JSON.parse(readFileSync(join(process.cwd(), "public/data/venues_slim.json"), "utf8")) as {
-  rows: Array<{ id: string; zone?: number; kind?: string | null; cheapestPrice?: number | null }>;
+  rows: Array<{ id: string; zone?: number; kind?: string | null; cheapestPrice?: number | null; priceSource?: string | null; measure?: string | null }>;
   chainPintVenueIds?: string[];
 };
 const slimRows = slimPayload.rows;
@@ -34,6 +34,7 @@ function mapEstimate(venueId: string): { priceGbp: number; basis: string; sample
   if (nearby?.basis && nearby.sampleSize) return { priceGbp: nearby.priceGbp, basis: nearby.basis, sampleSize: nearby.sampleSize };
   const zone = slimRows.find((row) => row.id === venueId)?.zone;
   const pubs = slimRows.filter((row) => row.zone === zone && (row.kind == null || row.kind === "pub")
+    && row.priceSource !== "Cheapest Pint" && (row.measure == null || row.measure === "pint")
     && typeof row.cheapestPrice === "number" && Number.isFinite(row.cheapestPrice));
   const prices = pubs.flatMap((row) => Array(chainIds.has(row.id) ? 1 : 10).fill(row.cheapestPrice as number) as number[])
     .sort((a, b) => a - b);

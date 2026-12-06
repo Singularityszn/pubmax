@@ -279,7 +279,7 @@ export function matchGuinndexPub(pub, grid) {
   return { ok: true, venueId: best.candidate.venueId, venueName: best.candidate.name, metres: Math.round(best.metres) };
 }
 
-function baseRowsFromShards() {
+export function baseRowsFromShards() {
   if (!existsSync(UK_BASE_MANIFEST)) return [];
   const manifest = read(UK_BASE_MANIFEST);
   const rows = [];

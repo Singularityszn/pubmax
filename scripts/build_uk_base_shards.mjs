@@ -528,7 +528,6 @@ async function main() {
       await writeFile(path.join(stagedDir, `${key}.json`), body);
       shards.push({
         id: key,
-        core: false,
         count: cell.rows.length,
         bbox: cellBbox(cell.latIndex, cell.lonIndex, cell.grid),
       });
