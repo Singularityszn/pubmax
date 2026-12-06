@@ -72,6 +72,7 @@ type StateOverrides = {
   vibeTags?: string[];
   dropMsg?: PintDropsState["dropMsg"];
   submitDrop?: PintDropsState["submitDrop"];
+  venueSignals?: PintDropsState["venueSignals"];
 };
 
 function makeState(overrides: StateOverrides = {}): PintDropsState {
@@ -106,7 +107,7 @@ function makeState(overrides: StateOverrides = {}): PintDropsState {
     submitting: false,
     dropMsg: overrides.dropMsg ?? null,
     submitDrop: overrides.submitDrop ?? (async () => {}),
-    venueSignals: new Map(),
+    venueSignals: overrides.venueSignals ?? new Map(),
     venueDropStatus: new Map(),
   } as unknown as PintDropsState;
 }
@@ -354,7 +355,10 @@ describe("price-first Pint Drop door", () => {
     expect(container.querySelector("textarea")).toBeTruthy();
   });
 
-  it("asks before a pint far from the pub's recorded price posts, and posts once after Yes", async () => {
+  it.each([
+    ["the pub's recorded pint", 5, new Map()],
+    ["one drinker's report", null, new Map([[VENUE_ID, { provisionalContributorPrice: 5 }]])],
+  ])("asks before a pint far from %s posts, and posts once after Yes", async (_label, recordedPintGbp, venueSignals) => {
     const submitDrop = vi.fn((event: Event) => event.preventDefault());
     await render(makeState({
       authConfigured: true,
@@ -362,7 +366,8 @@ describe("price-first Pint Drop door", () => {
       accountHandle: "karan",
       dropForm: { price: "8.00", measure: "pint" },
       submitDrop: submitDrop as unknown as PintDropsState["submitDrop"],
-    }), 5);
+      venueSignals: venueSignals as unknown as PintDropsState["venueSignals"],
+    }), recordedPintGbp);
     const press = async (name: string) => act(async () => {
       Array.from(container.querySelectorAll("button")).find((b) => b.textContent?.trim() === name)!.click();
     });

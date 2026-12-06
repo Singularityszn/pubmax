@@ -135,6 +135,16 @@ describe("a price far from the last price here asks before it saves", () => {
     expect(document.activeElement).toBe(input());
   });
 
+  it("frees Log it when the reader switches to a half", async () => {
+    await renderDoor();
+    await typePrice("8.00");
+    await press("Log it");
+    await press("Half");
+    expect(farAsk()).toBeNull();
+    await press("Log it");
+    expect(submit).toHaveBeenCalledOnce();
+  });
+
   it("drops the question when the reader types a new price", async () => {
     await renderDoor();
     await typePrice("8.00");

@@ -162,7 +162,7 @@ function AccountPintDropComposer({
     venueId,
     price: dropForm.price,
     measure: dropForm.measure,
-    latestGbp: lastKnownPrice,
+    latestGbp: lastKnownPrice ?? venueSignals.get(venueId)?.provisionalContributorPrice ?? null,
     recordedPintGbp,
   });
 

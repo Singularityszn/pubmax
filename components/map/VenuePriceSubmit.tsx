@@ -381,6 +381,7 @@ export default function VenuePriceSubmit({
     price.trim() !== "" && !priceValidation.ok ? priceValidation.error : null;
   const visibleError = error ?? validationError;
   const lastPriceGbp = lastPriceHere({ latestGbp: stamped?.priceGbp, recordedPintGbp: baselinePriceGbp, recordedIsEstimate: replaceEstimate, category, measure: submittedMeasure });
+  const farAskShown = farAsked && lastPriceGbp !== null && priceValidation.ok;
 
   function clearPintPhoto() {
     setPintPhoto(null);
@@ -814,12 +815,12 @@ export default function VenuePriceSubmit({
           type="button"
           className="vpsubLog"
           onClick={() => void logPrice()}
-          disabled={submitting || missionPending || !priceValidation.ok || farAsked}
+          disabled={submitting || missionPending || !priceValidation.ok || farAskShown}
         >
           {missionPending ? "Checking..." : submitting ? "Logging…" : "Log it"}
         </button>
       </div>
-      {farAsked && lastPriceGbp !== null && priceValidation.ok ? (
+      {farAskShown ? (
         <VenuePriceFarAsk lastPriceGbp={lastPriceGbp} priceGbp={priceValidation.value.priceGbp} onConfirm={() => void logPrice(true)} onFix={() => { setFarAsked(false); refocusPrice(priceInputRef.current); }} />
       ) : null}
       {logged?.category === category && logged.pointsEarned ? (
