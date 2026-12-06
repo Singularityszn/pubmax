@@ -215,6 +215,12 @@ export function conversationRowName(
   );
 }
 
+export function conversationAcceptsMessages(
+  conversation: Pick<ConversationDTO, "kind" | "otherHandle">,
+): boolean {
+  return (conversation.kind ?? "direct") === "group" || !isDeletedUserHandle(conversation.otherHandle);
+}
+
 /**
  * The handle printed UNDER a name, so a person with a display name is still
  * known by the handle they are found by. Null when the name line already IS the

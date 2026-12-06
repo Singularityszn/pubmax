@@ -13,6 +13,7 @@ import {
   otherHandleFromThreadRead,
   conversationRowHandle,
   conversationRowMatches,
+  conversationAcceptsMessages,
   conversationRowName,
   threadCardHandle,
   threadHeaderPrimaryLine,
@@ -167,6 +168,14 @@ describe("a direct thread with a deleted person", () => {
     expect(threadHeaderPrimaryLine(identity, marker, "karan")).toBe("Deleted user");
     expect(threadHeaderSecondaryLine(identity, marker, null)).toBeNull();
     expect(threadCardHandle(identity, marker)).toBeNull();
+  });
+
+  it("takes no new messages, while a live direct thread and a group with the marker still do", () => {
+    expect(conversationAcceptsMessages(row)).toBe(false);
+    expect(conversationAcceptsMessages({ kind: "direct", otherHandle: marker })).toBe(false);
+    expect(conversationAcceptsMessages({ kind: "direct", otherHandle: "sam" })).toBe(true);
+    expect(conversationAcceptsMessages({ otherHandle: "sam" })).toBe(true);
+    expect(conversationAcceptsMessages({ kind: "group", otherHandle: marker })).toBe(true);
   });
 });
 
