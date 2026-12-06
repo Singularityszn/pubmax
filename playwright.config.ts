@@ -330,6 +330,7 @@ export default defineConfig({
         "**/spill-composer-keyless.spec.ts",
         "**/map-gl.spec.ts",
         "**/map-price-zoom.spec.ts",
+        "**/christmas-walk.spec.ts",
         "**/map-gestures.spec.ts",
         "**/map-short-walk-framing.spec.ts",
         "**/map-deep-link-pin.spec.ts",
@@ -460,6 +461,7 @@ export default defineConfig({
       testMatch: [
         "**/map-gl.spec.ts",
         "**/map-price-zoom.spec.ts",
+        "**/christmas-walk.spec.ts",
         // A plain map that stays mounted draws the walk a locked plan links to.
         "**/map-crawl-spa-handoff.spec.ts",
         // Two-finger rotate and tilt against a real MapLibre canvas.
@@ -472,9 +474,6 @@ export default defineConfig({
         // read a real camera and a real painted-pin probe.
         "**/map-arrival.spec.ts",
         "**/map-arrival-card-pins.spec.ts",
-        // The reader's own dot: a real GeoJSON source on a real scene, and a
-        // real camera to hold still while the dot moves.
-        // The arrival chrome count at 1440: a rendered map, so a real canvas.
         // First visit needs revealed pins. The shell matrix reads a real camera
         // and rendered basemap at each zoom, so both require software WebGL.
         "**/mobile-map-first-visit.spec.ts",
@@ -496,7 +495,6 @@ export default defineConfig({
         "**/map-live-qa-0924.spec.ts",
         // The Plan result's route strip: a real MapLibre canvas above the cards.
         "**/plan-route-strip.spec.ts",
-        // Sun Chaser reads building heights from real vector tiles on a real scene.
       ],
       use: {
         ...devices["Desktop Chrome"],
