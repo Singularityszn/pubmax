@@ -1701,7 +1701,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       if (!webgl2.hasContext) {
         throw new Error(webgl2.status || "WebGL2 context unavailable");
       }
-      // The main icon atlas decodes while the style loads (canvas/iconSprite.ts).
+      // A returning reader's main icon atlas decodes while the style loads (canvas/iconSprite.ts).
       preloadMapIconSprite(themeRef.current);
       map = new maplibregl.Map({
         container,
@@ -2346,21 +2346,20 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     };
     map.on("sourcedata", onPubsSourceLoaded);
 
+    const confirmLocalFrame = phoneFirstImpression || !nationalBrowseRef.current;
     const pinRevealCoordinator = createPinRevealCoordinator({
       pinRevealTimeoutMs: PIN_REVEAL_TIMEOUT_MS,
       readyCeilingMs: MAP_PIN_READY_CEILING_MS,
       hasBasemapPainted: () => basemapTileReadyForPaint,
       hasPinsPaintable: () =>
-        pubsDeferredUntilZoom() || (!phoneFirstImpression && !preferLocalPins()) || hasPinsPaintable(),
-      // Phone and fixed walks reveal their local source while remote tiles
-      // load. Basemap failures keep their independent retry lane. National
+        pubsDeferredUntilZoom() || (nationalBrowseRef.current && !phoneFirstImpression) || hasPinsPaintable(),
+      // Every city map reveals its local source while remote tiles load.
+      // Basemap failures keep their independent retry lane. National
       // overviews wait for tiles because they have no local pubs to paint.
-      requiresBasemapPaint: nationalBrowseRef.current || !phoneFirstImpression,
+      requiresBasemapPaint: nationalBrowseRef.current,
       preferLocalPins,
-      confirmVisibleFrameBeforeReveal: phoneFirstImpression,
-      compositeConfirmFrames: phoneFirstImpression
-        ? PIN_VISIBLE_COMPOSITE_CONFIRM_FRAMES
-        : 0,
+      confirmVisibleFrameBeforeReveal: confirmLocalFrame,
+      compositeConfirmFrames: confirmLocalFrame ? PIN_VISIBLE_COMPOSITE_CONFIRM_FRAMES : 0,
       scheduleFrame: (callback) => window.requestAnimationFrame(callback),
       cancelFrame: (handle) => window.cancelAnimationFrame(handle),
       pinsCovered: () => canvasUnderOpeningPicture(map),
@@ -2384,8 +2383,13 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
         tileNoticeOwner = "none";
         retireTilesNotice();
       },
+      onBasemapStalled: () => {
+        if (tileNoticeOwner !== "none") return;
+        tileNoticeOwner = "timeout";
+        setSoftRetry(BASEMAP_RETRY_NOTICE);
+      },
       onReveal: (reason, generation) => {
-        // The coordinator confirms the first visible phone frame, or names
+        // The coordinator confirms the first visible frame, or names
         // its bounded fallback. Neither may wait for the decorative turn.
         firstPinRevealFinishedRef.current = true;
         const timeoutNotice = revealTimeoutNotice(reason, tileNoticeOwner, {
@@ -2412,10 +2416,9 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
         } else if (reason !== "timeout" || basemapTileReadyForPaint) {
           markBasemapRecovered();
         }
-        // Lift parent chrome after the selected paint gate. Phone and curated
-        // walks confirm their local source and composite frame. Ordinary
-        // desktop maps retain the basemap gate. The ceiling degrades honestly
-        // if a required signal never arrives.
+        // Lift parent chrome after the selected paint gate. City maps confirm
+        // their local source and composite frame. National overviews keep the
+        // basemap gate. The ceiling degrades honestly if a signal never arrives.
         onMapReadyRef.current?.(true);
         window.dispatchEvent(new CustomEvent(MAP_PIN_REVEAL_EVENT, {
           detail: { reason, generation },
@@ -2654,21 +2657,14 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
         deferredTransitFallbackTimer = transitFallbackTimer;
       }
 
-      // --- Tile-paint gate (D2). buildScene runs on `style.load`, which fires
-      // BEFORE the basemap's vector tiles have painted. The pub layers draw from
-      // a GeoJSON source (no network tiles), so without this they paint on the
-      // very next frame — floating over a blank/white basemap (worst in the light
-      // Liberty/Positron style, which has no dark background to mask it; the dark
-      // style just hid the same race). Hold every pub layer hidden until the pub
-      // data is actually paintable, then reveal them together. Applies on the
-      // initial load AND every theme swap. Cached tiles still cross one frame
-      // boundary, avoiding a same-frame full-opacity flash.
-      //
-      // The local `pubs` GeoJSON can finish before any basemap vector tile has
-      // painted. Gate every pin layer as one style generation and reveal only
-      // after tile readiness crosses a paint frame. The timeout deliberately
-      // degrades to usable pins over the themed container when community tiles
-      // are partial/offline instead of leaving the product invisible.
+      // --- Pin reveal gate (D2). buildScene runs on `style.load`, before the
+      // basemap's vector tiles paint. Hold every pub layer hidden as one style
+      // generation until the pub data is paintable, then reveal them together,
+      // on the initial load and on every theme swap. A city map reveals on its
+      // own confirmed frame while tiles load. A national overview has no local
+      // pubs, so it waits for tile readiness to cross a paint frame. The
+      // timeout degrades to usable pins over the themed container when tiles
+      // are partial or offline.
       //
       // A tile THIS style already painted still counts. The opening arrival
       // flight starts the moment the scene is built, and a zooming camera has
@@ -2860,7 +2856,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       // Local readiness waits for a frame with visible map content. Starting
       // the opacity entrance after that frame would immediately blank those
       // pins again while the parent loading chrome retires.
-      if (reducedRef.current || phoneFirstImpression || preferLocalPins()) {
+      if (reducedRef.current || phoneFirstImpression || !nationalBrowseRef.current) {
         markPinEntranceSettled();
         return;
       }

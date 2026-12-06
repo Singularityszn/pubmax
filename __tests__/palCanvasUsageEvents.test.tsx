@@ -299,9 +299,9 @@ describe("canvas Pal delivery under TRACKING_PLAN 5.7 and F12 account isolation"
       expect(map.cancelPendingTileRequestsWhileZooming).toBe(true);
     });
 
-    it("carries a current-style tile into the flight reveal only with motion", async () => {
+    it("carries a current-style tile into the national flight reveal only with motion", async () => {
       boundary.reducedMotion = reducedMotion;
-      await render();
+      await render({ nationalBrowse: true });
       const map = boundary.maps.at(-1)!;
       await act(async () => {
         map.emit("style.load");
@@ -325,9 +325,9 @@ describe("canvas Pal delivery under TRACKING_PLAN 5.7 and F12 account isolation"
       expect(reveals).toHaveLength(1);
     });
 
-    it("requires fresh basemap paint after a style replacement", async () => {
+    it("a national overview requires fresh basemap paint after a style replacement", async () => {
       boundary.reducedMotion = reducedMotion;
-      await render();
+      await render({ nationalBrowse: true });
       await ready();
       const map = boundary.maps.at(-1)!;
       expect(reveals).toEqual([]);

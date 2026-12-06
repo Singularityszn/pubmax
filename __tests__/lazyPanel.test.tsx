@@ -6,6 +6,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { lazyPanel, SEARCH_CHUNK_RELOAD_KEY } from "@/components/map/lazyPanel";
 
+vi.mock("@/components/map/pubmap/MapPlannerPanel", () => {
+  throw new Error("chunk failed");
+});
+
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean })
   .IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -211,5 +215,16 @@ describe("lazyPanel", () => {
     });
     expect(reload).toHaveBeenCalledTimes(1);
     expect(sessionStorage.getItem(SEARCH_CHUNK_RELOAD_KEY)).toBeNull();
+  });
+});
+
+describe("the map's intent panels", () => {
+  it("keep a planner whose code did not arrive inside its own panel", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { MapPlannerPanel } = await import("@/components/map/pubmap/intentPanels");
+    const el = mount(createElement("main", null, createElement(MapPlannerPanel as unknown as () => null)));
+    await flush();
+    await flush();
+    expect(el.querySelector("main [role=alert]")).not.toBeNull();
   });
 });

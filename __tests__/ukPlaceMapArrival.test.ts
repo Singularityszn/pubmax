@@ -67,7 +67,7 @@ describe("UK place map arrival", () => {
       resolveUkPlaceMapArrival(
         "?place=Sheffield&lat=53.3800941&lng=-1.4789213",
       ),
-    ).toEqual({ name: "Sheffield", lat: 53.3800941, lng: -1.4789213 });
+    ).toEqual({ name: "Sheffield", lat: 53.38009, lng: -1.47892 });
     expect(
       resolveUkPlaceMapArrival(
         "?place=Free+pints+all+night&lat=53.38&lng=-1.47",

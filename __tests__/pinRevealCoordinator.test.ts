@@ -46,6 +46,7 @@ function harness({
   const visibility: boolean[] = [];
   const reveals: Array<{ reason: string; generation: number }> = [];
   const timeoutRecoveries: number[] = [];
+  const basemapStalls: number[] = [];
   let noticeOwner: BasemapNoticeOwner = "none";
 
   const coordinator = createPinRevealCoordinator({
@@ -90,6 +91,10 @@ function harness({
       noticeOwner = "none";
       timeoutRecoveries.push(generation);
     },
+    onBasemapStalled: (generation: number) => {
+      noticeOwner = "timeout";
+      basemapStalls.push(generation);
+    },
     onReveal: (reason, generation) => {
       const notice = revealTimeoutNotice(reason, noticeOwner, {
         basemapPainted,
@@ -108,6 +113,7 @@ function harness({
     visibility,
     reveals,
     timeoutRecoveries,
+    basemapStalls,
     renderListeners,
     idleListeners,
     timers,
@@ -436,6 +442,32 @@ describe("pin reveal coordinator", () => {
     h.fireRender();
     expect(h.visibility).toEqual([true]);
     expect(h.reveals).toEqual([{ reason: "pins", generation: 1 }]);
+  });
+
+  it("keeps the chrome until the shown layers have laid their source out", () => {
+    const h = harness({ requiresBasemapPaint: false, confirmVisibleFrameBeforeReveal: true, compositeConfirmFrames: 1 });
+    h.coordinator.arm();
+    h.fireRender();
+    h.setPinsPaintable(false);
+    h.fireRender();
+    h.fireFrame();
+    expect(h.reveals).toEqual([]);
+    h.setPinsPaintable(true);
+    h.fireRender();
+    h.fireFrame();
+    expect(h.reveals).toEqual([{ reason: "pins", generation: 1 }]);
+  });
+
+  it("names a basemap that never paints after a local reveal, and retires the notice when it does", () => {
+    const h = harness({ requiresBasemapPaint: false });
+    h.coordinator.arm();
+    h.fireRender();
+    expect(h.reveals).toEqual([{ reason: "pins", generation: 1 }]);
+    h.fireCeiling();
+    expect(h.basemapStalls).toEqual([1]);
+    h.setBasemapPainted(true);
+    h.fireRender();
+    expect(h.timeoutRecoveries).toEqual([1]);
   });
 
   it("reveals a fixed walk only after its local pins and composite paint, without waiting for tiles", () => {

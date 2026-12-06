@@ -1,49 +1,4 @@
 #!/usr/bin/env node
-// Bundle every UK drink price we hold into ONE dataset, each row carrying the
-// pub it is about, the drink, the figure, where it came from, the day it was
-// observed, and the standing lib/priceTier.ts gives it.
-//
-//   npm run build:uk-price-bundle
-//   npm run build:uk-price-bundle -- --dry-run
-//
-// WHY A BUNDLE. Prices reach this tree down several lanes and each lane already
-// owns its own rules. What did not exist was one place to ask "what do we hold
-// about this pub, and how good is it", so a coverage question could only be
-// answered by counting four files by hand. The bundle answers it, and answers
-// it honestly: an estimate is in the file, labelled an estimate, because a
-// coverage report that omits the modelled figures is not a coverage report.
-//
-// THIS BUILDER INVENTS NOTHING. Every row is a row a lane already produced. It
-// carries that lane's own source URL and its own observation day through
-// unchanged, and asks lib/priceTier.ts what the row is worth rather than
-// deciding for itself.
-//
-// FOUR RULES.
-//
-// 1. THE NARROWER GOVERNANCE TABLE BINDS. A row whose source host is refused on
-//    permission by lib/harvest/sourcePolicy.ts is dropped and counted, whatever
-//    the allowlist says about it. REFUSED_ESTATE_HOSTS in
-//    lib/harvest/sourceRegistry.ts names the brand hosts that stay refused.
-//
-// 2. A DEMO FIXTURE IS NOT A PRICE. lib/drinks.ts already knows how to spot a
-//    seeded demo row, and one is never carried into a dataset that claims to say
-//    what a pint costs.
-//
-// 3. A HARVESTED LISTING BEATS AN ESTIMATE FOR THE SAME PUB AND DRINK, and the
-//    thing that says so is priceStandingFor, not this file. Both rows are
-//    written; the reader asks the decider which one speaks.
-//
-// 4. EVERY ROW OWES A DAY, AND EVERY PUBLISHED ROW OWES A URL.
-//    isValidUkPriceBundleRow refuses the rest and validate-data refuses the file
-//    over it.
-//
-// 5. A PAGE THAT NAMES ANOTHER BRANCH IS NOT THIS PUB'S PRICE. The crawl gave a
-//    pub every page on a host it counted one pub on (`pubsOnHost: 1`), so a
-//    chain's Barnsley page priced its Birmingham branch. A site-harvest row
-//    whose source URL names a branch the pub never states about itself
-//    (pageNamesAnotherBranch in lib/harvest/ukPriceCrawl.ts) is dropped and
-//    counted. The ledger keeps the row as the crawl wrote it.
-//
 // The estimate engine is imported here deliberately, and this script is named in
 // lib/priceAuthorityLint.mjs for it: the bundle PRESENTS an
 // estimate as an estimate, which is exactly the exception that list exists for.
@@ -61,9 +16,9 @@ import {
 } from "@/lib/bundleDrinkFields";
 import { isDemoDrinkProvenance } from "@/lib/drinks";
 import { GUINNDEX_PUBLISHER, GUINNDEX_SOURCE_ID } from "@/lib/harvest/guinndex";
+import { PUBWATCH_PACKS, PUBWATCH_PUBLISHER, PUBWATCH_SOURCE_ID, pubWatchPageNamesPub, pubWatchVenueRef } from "@/lib/harvest/pubwatch";
 import { CHEAPEST_PINT_PUBLISHER } from "../lib/areaEstimateSamples.mjs";
 import { CHEAPEST_PINT_SOURCE_ID } from "@/lib/harvest/cheapestPint";
-import { PUBWATCH_PACKS, PUBWATCH_PUBLISHER, PUBWATCH_SOURCE_ID } from "@/lib/harvest/pubwatch";
 import {
   harvestSource,
   isHarvestableDrinkUpdateUrl,
@@ -92,6 +47,7 @@ import {
 } from "./lib/venueCanonicalization.mjs";
 
 const ROOT = process.cwd();
+const OSM_DRINK_VENUES = path.join(ROOT, "data/osm/uk/uk_osm_venues_drink.json");
 const OSM_PUBS = path.join(ROOT, "data/osm/uk/uk_osm_pubs.json");
 const OSM_UNNAMED_PUBS = path.join(ROOT, "data/osm/uk/uk_osm_unnamed_pubs.json");
 const UK_BASE_MANIFEST = path.join(ROOT, "public/data/uk_base/manifest.json");
@@ -339,6 +295,7 @@ export async function collectRows(report, computedAt) {
   // --- lane 3: third parties' price listings, each under its own exception --
   const slimRows = existsSync(LONDON_SLIM) ? read(LONDON_SLIM).rows : [];
   const baselineDays = ownReadingDays(held.values(), curatedBaselineDays(slimRows));
+  const drinkIdentities = osmPubIdentities(read(OSM_DRINK_VENUES).venues ?? []);
   const leftDays = operatorLeftDays();
   for (const { file, listing } of LISTING_PACKS) {
     if (!existsSync(file)) continue;
@@ -350,11 +307,12 @@ export async function collectRows(report, computedAt) {
       servedRefs: new Set(pubs.map((pub) => pub.ref)),
       venueAliases: existsSync(VENUE_ALIASES) ? read(VENUE_ALIASES).aliases ?? {} : {},
       baselineDays,
+      pubIdentities: drinkIdentities,
       leftDays,
       push,
       report,
     });
-    notes.push(`listing-site: ${listingRows.length} ${listing.publisher} row(s) considered`);
+    notes.push(`listing-site: ${listingRows.length} ${listing.publisher} row(s) considered from ${path.relative(ROOT, file)}`);
   }
 
   // --- lane 4: the modelled figures, labelled as modelled ------------------
@@ -556,6 +514,19 @@ export function curatedBaselineDays(slimRows) {
 }
 
 /**
+ * Why a PubWatch row may not name the pub at its OSM reference, or null. The
+ * page must sit at that reference in one of the packs' regions, and its pub name
+ * must agree with the OSM name there. A reference with no OSM name is held back.
+ */
+function pubWatchRowRefusal(pathname, baseRef, pubIdentities) {
+  if (!baseRef || !Object.keys(PUBWATCH_PACKS).some((pack) => pubWatchVenueRef(pathname, pack) === baseRef)) return "droppedOtherBranch";
+  const osmId = baseRef.replace(/^([nwr])(\d+)$/, (_, type, id) => `${{ n: "node", w: "way", r: "relation" }[type]}/${id}`);
+  const name = pubIdentities.get(osmId)?.name;
+  if (typeof name !== "string" || !name.trim()) return "droppedUnnamed";
+  return pubWatchPageNamesPub(pathname, name) ? null : "droppedOtherBranch";
+}
+
+/**
  * Lane three: a third party's price listing, such as the Guinndex UK.
  *
  * THE REGISTRY STILL BINDS. A row reaches the bundle only while the listing's
@@ -570,7 +541,7 @@ export function curatedBaselineDays(slimRows) {
  */
 export function addListingSiteRows(
   listingRows,
-  { listing = GUINNDEX_LISTING, owners, servedRefs, venueAliases = {}, baselineDays = new Map(), leftDays = new Map(), push, report },
+  { listing = GUINNDEX_LISTING, owners, servedRefs, venueAliases = {}, baselineDays = new Map(), pubIdentities = new Map(), leftDays = new Map(), push, report },
 ) {
   const source = harvestSource(listing.sourceId);
   const host = source ? new URL(source.url).host : null;
@@ -594,6 +565,13 @@ export function addListingSiteRows(
     if (baseRef && servedRefs.size > 0 && !servedRefs.has(baseRef) && !owners.has(baseRef)) {
       report.droppedUnresolvedVenue += 1;
       continue;
+    }
+    if (listing.sourceId === PUBWATCH_SOURCE_ID) {
+      const refusal = pubWatchRowRefusal(url.pathname, baseRef, pubIdentities);
+      if (refusal) {
+        report[refusal] = (report[refusal] ?? 0) + 1;
+        continue;
+      }
     }
     const ownedId = (baseRef && owners.get(baseRef)) || row.venueId;
     const venueId = venueAliases[ownedId] ?? ownedId;
@@ -731,6 +709,7 @@ async function main() {
   const report = {
     droppedRefusedHost: 0,
     droppedOtherBranch: 0,
+    droppedUnnamed: 0,
     droppedDemoFixture: 0,
     droppedUnresolvedVenue: 0,
     droppedInvalidRow: 0,
@@ -762,7 +741,7 @@ async function main() {
     },
     notes: [
       ...notes,
-      `dropped: ${report.droppedRefusedHost} on a host refused on permission, ${report.droppedOtherBranch} read off another branch's page, ${report.droppedDemoFixture} demo fixture(s), ${report.droppedUnresolvedVenue} with no resolvable venue, ${report.droppedInvalidRow} failing the row shape, ${report.droppedCategoryContradiction} evidenced category contradiction(s), ${report.droppedOlderThanOnRecord} listing(s) older than the price on record, ${report.droppedBeforeOperatorChange} listing(s) from before an operator change`,
+      `dropped: ${report.droppedRefusedHost} on a host refused on permission, ${report.droppedOtherBranch} read off another branch's page, ${report.droppedUnnamed} PubWatch row(s) held without an OSM name, ${report.droppedDemoFixture} demo fixture(s), ${report.droppedUnresolvedVenue} with no resolvable venue, ${report.droppedInvalidRow} failing the row shape, ${report.droppedCategoryContradiction} evidenced category contradiction(s), ${report.droppedOlderThanOnRecord} listing(s) older than the price on record, ${report.droppedBeforeOperatorChange} listing(s) from before an operator change`,
     ],
   };
 
