@@ -694,7 +694,7 @@ export async function runEventsRefresh({
   nowMs = Date.now(),
   fetchImpl = fetch,
   outPath: outPathOverride,
-  loadVenueIndex = loadCanonicalVenueIndex,
+  loadVenueIndex = () => loadCanonicalVenueIndex(ROOT),
   runCommonLane = defaultRunCommonLane,
   openPr = defaultOpenPr,
   validate = defaultValidate,
