@@ -423,7 +423,7 @@ counts, and the slow map specs sat together in the third shard: it ran 11 to
 whole spec list to `scripts/ci/layout-pin-shard.mjs`, which picks its share
 from `scripts/ci/layout-pin-durations.json` with the unit shards' rule (longest
 spec first, each to the lightest shard). The recorded weights assign about
-9 minutes of tests to each shard. A spec the durations list does not know
+6 minutes of tests to each shard. A spec the durations list does not know
 weighs the median.
 
 Refresh the weights from one-worker macOS Playwright JSON reports:
