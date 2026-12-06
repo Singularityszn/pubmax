@@ -211,7 +211,6 @@ export const ANALYTICS_EVENTS = {
   price_submit_viewed: ["category"],
   price_submitted: ["category"],
   price_submit_failed: ["category", "reason"],
-  soft_drinks_water_price_submitted: ["subtype"],
   // What the drinker's own confirmed submission turned out to be worth, read
   // back off the same response the receipt is drawn from. `outcome` is the
   // existing three-value mission vocabulary: `trusted` (this tap corroborated
@@ -667,7 +666,6 @@ const TRUSTED_HANDOFF_REQUIRED_KEYS = {
   price_submit_viewed: ["category"],
   price_submitted: ["category"],
   price_submit_failed: ["category", "reason"],
-  soft_drinks_water_price_submitted: ["subtype"],
   contribution_gate: ["step"],
   mission_viewed: ["surface", "reason"],
   mission_opened: ["surface", "reason"],

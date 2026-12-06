@@ -54,7 +54,6 @@ import * as loadOut from "@/lib/out/loadOut";
 import {
   MAX_OUT_EVENTS,
   buildOutResponse,
-  isOutCityCovered,
   outDayWindow,
   parseOutQuery,
 } from "@/lib/out/loadOut";
@@ -281,27 +280,23 @@ describe("buildOutResponse", () => {
     expect(JSON.stringify(body)).not.toContain("503");
   });
 
-  it("answers an uncovered city with an honest reason and never another city's rows", async () => {
+  it("serves a map city its own listings and never another city's rows", async () => {
+    const bristolRow = eventRow({
+      id: "events-tm-bristol",
+      sourceId: "bristol-1",
+      placeName: "O2 Academy Bristol",
+      lat: 51.4513,
+      lng: -2.5972,
+    });
     const body = await buildOutResponse(
       { city: "bristol", day: "today" },
       {
         now: FIXTURE_NOW.getTime(),
-        loadBaseline: () => [eventRow()],
-        liveProviders: [
-          {
-            name: "ticketmaster",
-            isConfigured: () => true,
-            fetchTonight: async () => [eventRow({ id: "live-1", sourceId: "live-1" })],
-          },
-        ],
+        loadBaseline: () => [eventRow(), bristolRow],
+        liveProviders: [],
       },
     );
-    expect(body.status).toBe("degraded");
-    expect(body.events).toEqual([]);
-    expect(body.reason).toBe("Out does not cover Bristol yet.");
-    expect(body.venueMatch).toBe("unavailable");
-    expect(isOutCityCovered("london")).toBe(true);
-    expect(isOutCityCovered("bristol")).toBe(false);
+    expect(body.events.map((event) => event.id)).toEqual(["events-tm-bristol"]);
   });
 
   it("asks a live provider for the window it will keep, and the city it was asked about", async () => {
@@ -686,16 +681,6 @@ describe("GET /api/out", () => {
     } finally {
       build.mockRestore();
     }
-  });
-
-  it("holds an unsettled answer only briefly, so one blip is not pinned on the CDN", async () => {
-    // A city Out does not cover yet is the deterministic non-ready body: the
-    // answer is a fact about us at one instant, not about the day.
-    const res = await GET(new Request("http://localhost/api/out?city=bristol&day=today"));
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.status).toBe("degraded");
-    expect(res.headers.get("cache-control")).toBe(OUT_UNSETTLED_CACHE_CONTROL);
   });
 
   it("uses the house error envelope for a bad day", async () => {

@@ -136,8 +136,7 @@ describe("GET /api/venue/[id]", () => {
   // THE VENUE TRUTH CONTRACT ON THE WIRE (Astra finding F03). The response used
   // to carry four unvalidated contact columns per source row, all-false
   // amenities over blank columns, and a "likely" get-in over an unknown door.
-  it("publishes a sanitized contact contract and no raw contact columns", async () => {
-    // The audited pub: its phone column holds a website URL with a globe emoji.
+  it("publishes the venue website and no pub phone, email or raw link columns", async () => {
     const res = await GET(
       new Request("http://localhost/api/venue/venue-p7p18j"),
       ctx("venue-p7p18j"),
@@ -145,10 +144,8 @@ describe("GET /api/venue/[id]", () => {
     const body = await res.json();
     expect(res.status).toBe(200);
 
-    expect(body.venue.contacts).toBeDefined();
-    expect(body.venue.contacts.phoneNumber).toBeNull();
-    expect(body.venue.contacts.phoneHref).toBeNull();
-    expect(body.venue.contacts.websiteHref).toBe("https://www.lsesu.com/social/three-tuns/");
+    expect(body.venue).not.toHaveProperty("contacts");
+    expect(body.venue.website).toBe("https://www.lsesu.com/social/three-tuns/");
 
     for (const row of body.venue.prices) {
       expect(row).not.toHaveProperty("phone_number");
@@ -156,8 +153,7 @@ describe("GET /api/venue/[id]", () => {
       expect(row).not.toHaveProperty("website");
       expect(row).not.toHaveProperty("booking_link");
     }
-    // Nothing anywhere in the body may look like a dialable value built from
-    // something that is not a telephone number.
+    // The app carries no pub phone, so nothing in the body is dialable.
     expect(JSON.stringify(body)).not.toContain("tel:");
   });
 

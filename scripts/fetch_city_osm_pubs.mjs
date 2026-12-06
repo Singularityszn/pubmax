@@ -25,6 +25,7 @@ import { boroughNameForPoint } from "../lib/londonBoroughPoint.mjs";
 import {
   normalizeOsmPubElement,
   sortOsmPubs,
+  withoutContactTags,
 } from "./lib/osmPubNormalizer.mjs";
 import { buildGrid, chunkFileName } from "./lib/ukOsmSeed.mjs";
 import { recordCityVenueIdAliases } from "./lib/cityVenueIdAliases.mjs";
@@ -243,7 +244,7 @@ async function fetchOverpass(query) {
         err.fatal = true;
         throw err;
       }
-      return /** @type {Record<string, unknown>} */ (await response.json());
+      return /** @type {Record<string, unknown>} */ (withoutContactTags(await response.json()));
     } catch (err) {
       lastError = err instanceof Error ? err : new Error(String(err));
       if (lastError.fatal) throw lastError;
@@ -330,7 +331,6 @@ function statedFactCount(pub) {
     pub.locality,
     pub.postcode,
     pub.website,
-    pub.phone,
     pub.openingHours,
     pub.brewery,
     pub.operator,

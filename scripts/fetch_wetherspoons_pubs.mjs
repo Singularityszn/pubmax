@@ -203,7 +203,6 @@ function normalize(pubs, source, facById, regionById, statusById) {
         name: text(p.title),
         pageUrl: p.link,
         menuUrl: p.slug ? `https://www.jdwetherspoon.com/pub-menus/${p.slug}/` : null,
-        phone: textOrNull(acf.phone_number),
         fullAddress: textOrNull(acf.full_address),
         addressLine1: textOrNull(acf.address_line_1),
         addressLine2: textOrNull(acf.address_line_2),
@@ -301,7 +300,7 @@ async function main() {
     count: slim.length,
     notes: [
       "Full UK+Spain Wetherspoon pub directory from first-party WP REST API.",
-      "Fields: name, address, lat/lng, phone, opening hours, facilities, booking links, hotel flags.",
+      "Fields: name, address, lat/lng, opening hours, facilities, booking links, hotel flags.",
       "Lists the pubs the chain runs today: a pub the chain has sold leaves the directory.",
       "Per-pub food/drink ITEM PRICES are NOT on the website (see data/wetherspoons/README.md).",
       "menuPricesAvailableOnWeb is always false until a first-party priced feed appears.",

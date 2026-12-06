@@ -197,18 +197,6 @@ export type LuciaMcDonaldsRow = {
   standing: FoodPlacePriceStanding;
 };
 
-/**
- * Where the list's price read got to, on the same three-way scale as every
- * category index, plus `unavailable` when the food pack itself could not be
- * read. A `degraded` read may never be worded as "nobody has logged one".
- */
-type LuciaMcDonaldsStatus = "ready" | "partial" | "degraded" | "unavailable";
-
-export type LuciaMcDonaldsSection = {
-  status: LuciaMcDonaldsStatus;
-  rows: LuciaMcDonaldsRow[];
-};
-
 const STANDING_ORDER: Record<FoodPlacePriceStanding["kind"], number> = {
   agreed: 0,
   "logged-once": 1,

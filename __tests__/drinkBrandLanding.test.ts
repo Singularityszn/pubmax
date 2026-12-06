@@ -58,8 +58,6 @@ function priceRow(overrides: Partial<VenuePrice> = {}): VenuePrice {
     pub_url: "https://www.pint-prices.com/pub/exact",
     constructed_pub_url: "",
     borough_urls: "",
-    phone_number: "",
-    email: "",
     website: "",
     booking_link: "",
     image_url: "",

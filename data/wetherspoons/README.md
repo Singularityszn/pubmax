@@ -11,7 +11,7 @@ Read directly from the official WP REST API:
 | `pubs.geojson` | Same pins as a FeatureCollection for map overlays |
 | `facilities.json` / `region.json` / `pub_status.json` | Taxonomy lookups |
 
-`pubs.json` (normalised directory, 827 pubs: name, address, lat/lng, phone,
+`pubs.json` (normalised directory, 827 pubs: name, address, lat/lng,
 hours, facilities, booking/hotel links) has a single committed home:
 `public/data/wetherspoons/pubs.json` — that's the path the app fetches at
 runtime, so there is no duplicate copy here. `pubs.geojson` is still published

@@ -8,7 +8,6 @@ export interface OsmPub {
   locality: string | null;
   postcode: string | null;
   website: string | null;
-  phone: string | null;
   openingHours: string | null;
   brewery: string | null;
   operator: string | null;
@@ -18,6 +17,8 @@ export interface OsmPub {
   wikidata: string | null;
   wikipedia: string | null;
 }
+
+export function withoutContactTags<T>(raw: T): T;
 
 export function normalizeOsmPubElement(
   element: unknown,

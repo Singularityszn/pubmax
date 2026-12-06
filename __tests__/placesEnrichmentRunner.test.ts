@@ -115,7 +115,7 @@ const calls = (dir: string) => existsSync(path.join(dir, "calls.log")) ? readFil
 const pack = (dir: string) => JSON.parse(readFileSync(path.join(dir, "data/places_enrichment.json"), "utf8"));
 const preview = (dir: string, args: string[]) => JSON.parse(defined(run(dir, ["--dry-run", ...args]).stdout.trim().split("\n")[0]));
 const checkpointFile = (dir: string) => path.join(dir, "data/places_verification/enrichment_progress.json");
-const FIELDS = ["regularOpeningHours", "formattedAddress", "nationalPhoneNumber", "websiteUri"];
+const FIELDS = ["regularOpeningHours", "formattedAddress", "websiteUri"];
 function age(file: string, observedAt: string) {
   const body = JSON.parse(readFileSync(file, "utf8"));
   const rows = Array.isArray(body.venues) ? body.venues : Object.values(body.completed);

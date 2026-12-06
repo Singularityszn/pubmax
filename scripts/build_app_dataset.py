@@ -126,12 +126,11 @@ def join_unique(values: Iterable[object]) -> str:
     return "|".join(output)
 
 
-# A `phone_number` cell from the individual pub-page extract can hold the
-# scraped contact line verbatim: leading digits, a `🌐` website, a `📧` email
-# and amenity segments. `split_contact_line` gives each real column its part
-# so the phone column keeps digits or nothing (#3563). The parsed email,
-# website and amenity flags merge as fallbacks only - a row's own column
-# value always wins.
+# The individual pub-page extract keeps the rest of the scraped contact line
+# in `page_facts`: a `🌐` website and amenity segments, with the phone and
+# email already removed. `split_contact_line` gives each real column its part.
+# The parsed website and amenity flags merge as fallbacks only - a row's own
+# column value always wins. A public file never carries a phone or email.
 _CONTACT_SEGMENT_COLUMNS = {
     "🌐": "website",
     "📧": "email",
@@ -267,10 +266,8 @@ def prep(
             str(row["pint_name_clean"]).lower(),
             row["price_gbp_num"],
         )
-        for column, text in split_contact_line(clean(row["phone_number"])).items():
-            if column == "phone_number":
-                row["phone_number"] = text
-            elif text:
+        for column, text in split_contact_line(clean(row.get("page_facts"))).items():
+            if column not in ("phone_number", "email") and text:
                 row[f"_contact_{column}"] = text
         prepared.append(row)
     return prepared
@@ -399,10 +396,6 @@ def assemble_records(
                 "pint_position_for_pub": first_nonblank(
                     values(preferred, "pint_position_for_pub")
                 ),
-                "phone_number": first_nonblank(
-                    values(preferred, "phone_number")
-                ),
-                "email": first_nonblank(contact_values(preferred, "email")),
                 "website": first_nonblank(
                     website_value(v)
                     for v in contact_values(preferred, "website")
