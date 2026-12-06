@@ -91,7 +91,6 @@ html[data-text-scale="large"] .socialPage .screenHead {
 .socialNightLinks {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
   gap: var(--space-1) var(--space-5);
 }
 
@@ -210,7 +209,6 @@ html[data-text-scale="large"] .socialPage .screenHead {
 
 /* A segmented control (docs/DESIGN_SYSTEM.md "Edges"): ONE hairline around
    the group, no edge on any segment, and the selection is the fill. */
-.socialSwitcher,
 .socialLaneNav {
   display: grid;
   grid-auto-flow: column;
@@ -223,7 +221,6 @@ html[data-text-scale="large"] .socialPage .screenHead {
   background: transparent;
 }
 
-.socialSwitcher a,
 .socialLaneNav a {
   display: inline-flex;
   min-width: 0;
@@ -246,7 +243,6 @@ html[data-text-scale="large"] .socialPage .screenHead {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .socialSwitcher a,
   .socialLaneNav a {
     transition:
       color var(--duration-base) var(--ease-out),
@@ -257,7 +253,6 @@ html[data-text-scale="large"] .socialPage .screenHead {
 /* A selection is not an action, so the tab you are on reads in ink, never a
    coral tint (docs/DESIGN_SYSTEM.md "Coral is spent twice"): the page's one
    coral is its Sign in or Post primary just above this switcher. */
-.socialSwitcher a[aria-current="page"],
 .socialLaneNav a[aria-current="page"] {
   background: var(--state-selected-surface);
   color: var(--state-selected-ink);
@@ -265,13 +260,11 @@ html[data-text-scale="large"] .socialPage .screenHead {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .socialSwitcher a:not([aria-current="page"]):hover,
   .socialLaneNav a:not([aria-current="page"]):hover {
     color: var(--color-text);
   }
 }
 
-.socialSwitcher a:focus-visible,
 .socialLaneNav a:focus-visible,
 .socialAreaField select:focus-visible,
 .socialButton:focus-visible,
@@ -1385,11 +1378,6 @@ span.socialPostAvatar {
     grid-column: 1;
     grid-row: 1;
   }
-
-  .socialFeedNavigation {
-    grid-template-columns: minmax(220px, 260px) minmax(0, 1fr);
-  }
-
 }
 
 @media (max-width: 640px) {
@@ -1412,7 +1400,6 @@ span.socialPostAvatar {
     gap: 14px;
   }
 
-  .socialSwitcher a,
   .socialLaneNav a {
     padding-inline: var(--space-2);
   }

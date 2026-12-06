@@ -172,3 +172,21 @@ export function socialPubRankingSaveAnswer(status: number, body: unknown): Socia
   if (status >= 500 && typeof code === "string" && REFUSED_BEFORE_WRITE.has(code)) return "rejected";
   return "unknown";
 }
+
+/** A window event: the Feed's Rank a pub card asks the ranking panel on the page to open its comparison. */
+export const RANK_A_PUB_EVENT = "pubmax:rank-a-pub";
+
+let rankAPubAsked = false;
+
+/** The Feed's Rank a pub card. A ranking panel that is still loading answers the ask once it is ready. */
+export function askToRankAPub(): void {
+  rankAPubAsked = true;
+  window.dispatchEvent(new Event(RANK_A_PUB_EVENT));
+}
+
+/** Whether an ask is waiting. `settle` clears it. */
+export function rankAPubAskWaiting(settle = false): boolean {
+  const waiting = rankAPubAsked;
+  if (settle) rankAPubAsked = false;
+  return waiting;
+}
