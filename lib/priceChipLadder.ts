@@ -18,9 +18,8 @@
  * squeezed the desktop chips to 43px to fit five across.
  *
  * The numbers live here rather than in the stylesheet so one module answers
- * "how many across?" for the composer, the fence and any future surface;
- * `__tests__/priceChipLadder.test.ts` holds components/map/spillComposer.css to
- * this table so the CSS and the policy cannot drift apart.
+ * "how many across?" for the composer and any future surface.
+ * components/map/spillComposer.css must match this table.
  */
 
 /** Four across, at every width. */
@@ -28,39 +27,3 @@ export const PRICE_CHIP_COLUMNS = 4;
 
 /** The narrowest a chip column may be: the shared control height. */
 export const PRICE_CHIP_MIN_COLUMN_PX = 44;
-
-/** The gap between two chips, mirrored by .priceQuickAdds. */
-export const PRICE_CHIP_GAP_PX = 6;
-
-/**
- * The composer's own chip row, measured on the shipped build: 269px inside the
- * phone sheet at 390, and 238px inside the desktop drawer at 1280. The desktop
- * row is the NARROWER of the two, which is why there is one rung rather than a
- * wider one above it - five 44px targets plus their gaps need 244px, and the
- * drawer has never had it.
- */
-export const PRICE_CHIP_MEASURED_ROW_PX = { phone390: 269, desktop1280: 238 } as const;
-
-/** The px a row needs to stand `columns` chips across without squeezing one. */
-export function priceChipRowWidthFor(columns: number): number {
-  return columns * PRICE_CHIP_MIN_COLUMN_PX + (columns - 1) * PRICE_CHIP_GAP_PX;
-}
-
-/** How many chips stand across. One answer, so no width can re-cut the rows. */
-export function priceChipColumns(): number {
-  return PRICE_CHIP_COLUMNS;
-}
-
-/**
- * The rows the ladder produces. Pure, and about the LADDER rather than about
- * any one chip list, so a caller can ask what six chips look like at four
- * across without rendering anything.
- */
-export function priceChipRows<T>(chips: readonly T[], columns: number): T[][] {
-  if (columns < 1) return chips.length ? [[...chips]] : [];
-  const rows: T[][] = [];
-  for (let index = 0; index < chips.length; index += columns) {
-    rows.push(chips.slice(index, index + columns));
-  }
-  return rows;
-}

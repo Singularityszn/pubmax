@@ -143,8 +143,8 @@ body:has(.lp) {
 
    A photo card is dark in BOTH themes on purpose. The contrast promise is made
    against the PHOTOGRAPH rather than against the page, so there is one scrim,
-   one ink pair, and one arithmetic that proves them (lib/landingImagery.ts,
-   __tests__/landingImagery.test.ts). A theme-following scrim would be two
+   one ink pair, and one arithmetic that proves them (lib/landingImagery.ts).
+   A theme-following scrim would be two
    promises and only one of them could ever be proved.
 
    The price stamp is deliberately untouched: a figure wears its BAND and no

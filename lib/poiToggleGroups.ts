@@ -155,7 +155,7 @@ export function isPoiGroupOn(
   return group.categories.every((category) => !hidden[category]);
 }
 
-export function togglePoiGroup(
+function togglePoiGroup(
   hidden: Record<PoiCategory, boolean>,
   group: PoiToggleGroup,
 ): Record<PoiCategory, boolean> {

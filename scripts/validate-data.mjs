@@ -2263,7 +2263,7 @@ function isMalformedUkBaseEstimate(estimate, basis, computedAt) {
     !Number.isInteger(estimate[2]) || estimate[2] < 3 ||
     typeof computedAt !== "string" || !Number.isFinite(Date.parse(computedAt)) ||
     (estimate[4] !== undefined && (typeof estimate[4] !== "string" || !Number.isFinite(Date.parse(estimate[4])))) ||
-    !((basis === "nearby" && estimate[3] === 2) ||
+    !((basis === "nearby" && (estimate[3] === 0.8 || estimate[3] === 2)) ||
       (["locality", "postcode_area", "nearest_region", "uk_median", "regional_baseline", "chain_menu"].includes(basis) && typeof estimate[3] === "string" && estimate[3].trim().length > 0));
 }
 
@@ -4266,13 +4266,13 @@ const DATASET_RUNS = [
   { id: "coffee_pilot", run: validateCoffeePilot },
 ];
 
+export function validateDatasets(ids = DATASET_RUNS.map(({ id }) => id)) {
+  return DATASET_RUNS.filter(({ id }) => ids.includes(id)).map(({ id, run }) => ({ id, ...classificationFor(id), ...run() }));
+}
+
 async function main() {
   console.log("Validating bundled datasets in public/data …\n");
-  const results = DATASET_RUNS.map(({ id, run }) => ({
-    id,
-    ...classificationFor(id),
-    ...run(),
-  }));
+  const results = validateDatasets();
   const hardFailures = results.filter((r) => !r.ok && r.required);
   const softDegradations = results.filter((r) => !r.ok && !r.required);
   if (softDegradations.length > 0) {

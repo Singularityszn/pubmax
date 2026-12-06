@@ -137,7 +137,7 @@ describe("authedFetch (Wave I2)", () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("ok"));
     const owner = new AbortController();
 
-    const request = authedActionFetch("/api/identity/adult-assertion", {
+    const request = authedActionFetch("/api/identity/onboarding", {
       method: "POST",
       signal: owner.signal,
     }, { requiresIdentity: true });

@@ -27,7 +27,7 @@ async function seed(
     const now = "2026-10-04T12:00:00.000Z";
     const serverPal = {
       id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", ownerId: ACCOUNTS.A.id,
-      adultAttestedAt: now, ...DEFAULT_PAL_DRAFT, name, muted: false, hidden: false,
+      ...DEFAULT_PAL_DRAFT, name, muted: false, hidden: false,
       proposalPreferences: {}, masteryPoints: 0, createdAt: now, updatedAt: now,
     };
     await page.route("**/api/pub-pal", (route) => route.fulfill({ json: { pal: serverPal } }));
@@ -44,7 +44,7 @@ async function seed(
       window.localStorage.setItem("pubmax_account_owner", ownerId);
       window.localStorage.setItem("pubmax_pub_pal_v1", JSON.stringify({
         id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", ownerId, name: palName,
-        adultAttestedAt: now, appearance, personality, voice, muted: false, hidden: false,
+        appearance, personality, voice, muted: false, hidden: false,
         proposalPreferences: {}, masteryPoints: 0, createdAt: now, updatedAt: now,
       }));
     }

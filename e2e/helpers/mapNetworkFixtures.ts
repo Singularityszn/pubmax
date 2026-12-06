@@ -14,10 +14,10 @@ const EMPTY_RASTER_TILE = Buffer.from(
  * (`.maplibregl-ctrl-attrib`) prints whatever the loaded style credits, so a
  * fixture style with no credit drew a map credit no reader ever sees. Each
  * fixture style now carries the credit of the provider whose URL it answers.
- * Fence: __tests__/e2eBasemapFixtureCredits.test.ts holds the OpenFreeMap line
- * to the one lib/mapOpeningSnapshot.json last read off the live style.
+ * The OpenFreeMap line matches the one lib/mapOpeningSnapshot.json last read
+ * off the live style.
  */
-export const LIVE_BASEMAP_CREDITS: Record<BasemapProvider, string> = {
+const LIVE_BASEMAP_CREDITS: Record<BasemapProvider, string> = {
   openfreemap:
     '<a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> ' +
     '<a href="https://www.openmaptiles.org/" target="_blank">&copy; OpenMapTiles</a> ' +

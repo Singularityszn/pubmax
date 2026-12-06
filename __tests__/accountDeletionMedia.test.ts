@@ -40,18 +40,19 @@ function storageFixture(table: string, failLaterPage = false) {
         if (url.pathname.startsWith("/rest/v1/rpc/")) return Response.json({ ok: true, crews: 0, released: 0 });
         if (url.pathname.startsWith("/rest/v1/")) {
           if (url.pathname !== `/rest/v1/${table}`) return Response.json([]);
-          const offset = Number(url.searchParams.get("offset") ?? 0);
+          const filter = url.searchParams.get(table === "social_stories" ? "id" : "object_key");
+          const cursor = filter?.startsWith("gt.") ? filter.slice(3) : undefined;
           const limit = Math.min(1000, Number(url.searchParams.get("limit") ?? 1000));
-          if (failLaterPage && offset > 0) {
+          if (failLaterPage && cursor !== undefined) {
             return Response.json({ message: "media read unavailable" }, { status: 503 });
           }
           if (table === "social_stories") {
             expect(url.searchParams.get("author_profile_id")).toBe("eq.profile-259");
             expect(url.searchParams.get("order")).toBe("id.asc");
-            return Response.json(stories.slice(offset, offset + limit));
+            return Response.json(stories.filter(({ id }) => cursor === undefined || id > cursor).slice(0, limit));
           }
           const ordered = url.searchParams.get("order") === "object_key.asc" ? keys : [...keys].reverse();
-          return Response.json(ordered.slice(offset, offset + limit).map((object_key) => ({ object_key })));
+          return Response.json(ordered.filter((key) => cursor === undefined || key > cursor).slice(0, limit).map((object_key) => ({ object_key })));
         }
         if (url.pathname.startsWith("/auth/v1/admin/users/")) {
           authDeleted = true;

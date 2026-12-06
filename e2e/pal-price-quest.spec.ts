@@ -18,7 +18,7 @@ async function seedQuest(page: Page, palOwner: string) {
   await installAuthDoubles(page);
   const now = "2026-01-01T12:00:00.000Z";
   const serverPal = {
-    id: PAL_ID, ownerId: ACCOUNTS.A.id, adultAttestedAt: now, ...DEFAULT_PAL_DRAFT, name: "Ripley",
+    id: PAL_ID, ownerId: ACCOUNTS.A.id, ...DEFAULT_PAL_DRAFT, name: "Ripley",
     muted: false, hidden: false, proposalPreferences: {}, masteryPoints: 0, createdAt: now, updatedAt: now,
   };
   await page.route("**/api/pub-pal", (route) => route.fulfill({ json: { pal: serverPal } }));
@@ -52,7 +52,7 @@ async function seedQuest(page: Page, palOwner: string) {
     window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
     window.localStorage.setItem("pubmax_account_owner", ownerId);
     window.localStorage.setItem("pubmax_pub_pal_v1", JSON.stringify({
-      id: palId, ownerId: storedOwner, name: "Ripley", adultAttestedAt: now, appearance, personality, voice,
+      id: palId, ownerId: storedOwner, name: "Ripley", appearance, personality, voice,
       muted: false, hidden: false, proposalPreferences: {}, masteryPoints: 0, createdAt: now, updatedAt: now,
     }));
   }, { ownerId: ACCOUNTS.A.id, palOwner, palId: PAL_ID, ...DEFAULT_PAL_DRAFT });

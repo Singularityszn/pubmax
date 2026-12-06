@@ -2,8 +2,8 @@ import "server-only";
 
 // WHO MAY SEE "I'M HERE". A presence row names a person and the pub they are
 // in right now, so it is live location. It is shown only to that person's
-// mates: a verified Social account (signed in, a claimed handle, the adult
-// check passed, not suspended) that is a mutual follow of the person, with no
+// mates: a verified Social account (signed in, a claimed handle, not
+// suspended) that is a mutual follow of the person, with no
 // block either way. A follower alone, someone the person follows alone, a
 // stranger and a signed-out reader see none of it. The viewer always sees
 // their own row. The seeded demo layer (provenance "demo", keyless only) names

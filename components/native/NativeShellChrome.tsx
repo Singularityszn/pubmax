@@ -25,7 +25,7 @@ import { installNativeWebShareBridge } from "@/lib/nativeWebShareBridge";
 import "./nativeShell.css";
 
 /** The attribute components/native/nativeShell.css scopes every rule to. */
-export const NATIVE_SHELL_ATTRIBUTE = "data-native-shell";
+const NATIVE_SHELL_ATTRIBUTE = "data-native-shell";
 
 export default function NativeShellChrome(): null {
   useEffect(() => {

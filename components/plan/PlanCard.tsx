@@ -48,7 +48,7 @@ const PLAN_CREW_ANCHOR = "crew";
  * Null when the plan has no readable start, so the card says nothing rather
  * than a wrong day.
  */
-export function planStartInWords(startTime: string): string | null {
+function planStartInWords(startTime: string): string | null {
   const parsed = Date.parse(startTime);
   if (!Number.isFinite(parsed)) return null;
   const parts = new Intl.DateTimeFormat("en-GB", {

@@ -50,7 +50,7 @@ const HEADING_FIRST_READING_MS = 2_500;
  * page falls back to words rather than freezing a needle that may still say
  * "You are facing it".
  */
-export const HEADING_STALE_MS = 3_000;
+const HEADING_STALE_MS = 3_000;
 
 type OrientationCtor = {
   requestPermission?: () => Promise<"granted" | "denied" | "default">;

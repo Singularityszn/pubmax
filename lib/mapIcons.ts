@@ -850,20 +850,6 @@ export type VenuePinKind = DrinkPinKind | "coupe" | "skewer" | "fork";
 // building blob on the basemap). Hex equivalent of a desaturated brass.
 export const UNPRICED_PIN_FILL = "#9a7a72";
 
-/**
- * The price-band fill system, in band order: <=£5.50, <=£7, >£7, no price. Each
- * priced band names the theme token it is painted from, so the bands flip with
- * the theme from one source; the unpriced band is the map-local grey above,
- * which is deliberately not a theme accent. Exported so a test can hold the
- * system to four bands in this order without restating the colours.
- */
-export const VENUE_PIN_FILL_TOKEN: readonly (keyof IconTokens | null)[] = [
-  "pint",
-  "amber",
-  "brick",
-  null,
-];
-
 function priceFill(t: IconTokens, bucket: number): string {
   if (bucket === 0) return t.pint ?? t.brass;
   if (bucket === 1) return t.amber ?? t.brassBright;
@@ -1289,8 +1275,8 @@ const BASE_PUB_RING_RADIUS = BOX * 0.2;
 // the bands take, through the same `pinRim` / `pinCasing` tokens
 // (components/map/canvas/tokens.ts venuePinEdgeTokens), so this mark cannot
 // drift from them again.
-export const BASE_PUB_RING_COLOR = "#6b5f57";
-export const BASE_PUB_RING_OPACITY = 0.6;
+const BASE_PUB_RING_COLOR = "#6b5f57";
+const BASE_PUB_RING_OPACITY = 0.6;
 
 /**
  * Dark alpha for the ring. Higher than the light one because the mark is now
@@ -1298,7 +1284,7 @@ export const BASE_PUB_RING_OPACITY = 0.6;
  * still short of full so a base pub stays visibly second-class beside a priced
  * pin (UK_BASE_ICON_OPACITY narrows it further at the layer).
  */
-export const BASE_PUB_DARK_RING_OPACITY = 0.85;
+const BASE_PUB_DARK_RING_OPACITY = 0.85;
 
 function drawBasePub(ctx: CanvasRenderingContext2D, t: IconTokens): void {
   const c = BOX / 2;

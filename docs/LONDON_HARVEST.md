@@ -93,17 +93,6 @@ the narrow `nonFirstPartyException` an allowed listings source carries.
 The [source permission rule](rules/scripts-harvest-and-source-permission.md)
 also applies to these reads.
 
-Proof (captain): with the key in `.env.local`:
-
-```bash
-set -a && source .env.local && set +a
-npx vitest run __tests__/contextDevLiveProof.test.ts --disableConsoleIntercept
-```
-
-The test skips when `CONTEXT_DEV_API_KEY` is unset. It prints a trimmed JSON
-preview to the console for PR bodies, and `--disableConsoleIntercept` is what
-hands that preview through unreformatted.
-
 ## The budget
 
 `HARVEST_CRON_REQUEST_BUDGET` (12) and `HARVEST_CLI_REQUEST_BUDGET` (120) in

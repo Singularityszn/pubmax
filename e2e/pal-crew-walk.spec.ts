@@ -48,7 +48,7 @@ test("the crew's opted-in Pals walk the plan's route beside the reader's own", a
     window.localStorage.setItem("pubmax_account_owner", ownerId);
     window.localStorage.setItem("pubmax_pub_pal_v1", JSON.stringify({
       id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", ownerId, name: "Ripley",
-      adultAttestedAt: now, appearance, personality, voice, muted: false, hidden: false,
+      appearance, personality, voice, muted: false, hidden: false,
       proposalPreferences: {}, masteryPoints: 0, createdAt: now, updatedAt: now,
     }));
     window.localStorage.setItem("pubmax_active_plan", JSON.stringify({
