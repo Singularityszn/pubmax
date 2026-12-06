@@ -54,10 +54,23 @@ describe("fetchTicketmasterUkRows", () => {
   it("splits an over-limit window and reads both halves", async () => {
     vi.stubEnv("TICKETMASTER_API_KEY", "test-key");
     let calls = 0;
-    const site = discovery(() => ({ events: ++calls === 1 ? [] : [tmEvent(String(calls), 55.9533, -3.1883)], totalPages: calls === 1 ? 6 : 1 }));
+    const site = discovery(() => ({ events: [tmEvent(String(++calls), 55.9533, -3.1883)], totalPages: calls === 1 ? 6 : 1 }));
     const rows = await fetchTicketmasterUkRows({ now: NOW, window: WINDOW }, { fetchImpl: site.fetchImpl, pause: async () => {} });
     expect(rows).toHaveLength(2);
     expect(site.asked).toHaveLength(3);
+    const boundaries = site.asked.map((url) => [url.searchParams.get("startDateTime"), url.searchParams.get("endDateTime")]);
+    expect(boundaries).toEqual([
+      ["2026-12-05T12:00:00Z", "2026-12-08T12:00:00Z"],
+      ["2026-12-05T12:00:00Z", "2026-12-07T00:00:00Z"],
+      ["2026-12-07T00:00:01Z", "2026-12-08T12:00:00Z"],
+    ]);
+  });
+
+  it("rejects incomplete pages and accepts a valid empty result", async () => {
+    vi.stubEnv("TICKETMASTER_API_KEY", "test-key");
+    const fetchPage = (payload: unknown) => (async () => Response.json(payload)) as typeof fetch;
+    await expect(fetchTicketmasterUkRows({ now: NOW, window: WINDOW }, { fetchImpl: fetchPage({ page: { totalPages: 1 } }), pause: async () => {} })).rejects.toThrow("event list incomplete");
+    await expect(fetchTicketmasterUkRows({ now: NOW, window: WINDOW }, { fetchImpl: fetchPage({ page: { totalPages: 0 } }), pause: async () => {} })).resolves.toEqual([]);
   });
 
   it("throws on a failed page so a part read never replaces the stored rows", async () => {

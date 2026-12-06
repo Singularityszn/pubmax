@@ -4,6 +4,7 @@ import {
   refreshOfficialWhatsOnListings,
   refreshWhatsOnListings,
 } from "@/lib/whatsOnRefresh.server";
+import { whatsOnRowCity } from "@/lib/whatsOnListingStore";
 import type { WhatsOnListingStore } from "@/lib/whatsOnListingStore";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 import { buildOutVenueMatchIndex } from "@/lib/out/venueMatch";
@@ -54,8 +55,8 @@ function memoryStore(): WhatsOnListingStore {
       rows.set(kind, next);
       return { written: next.length };
     },
-    async readAll() {
-      return { rows: [...rows.values()].flat(), generatedAt: GENERATED };
+    async readAll(query) {
+      return { rows: [...rows.values()].flat().filter((row) => query?.city === "all" || whatsOnRowCity(row) === (query?.city ?? "london")), generatedAt: GENERATED };
     },
     async readGeneratedAt() {
       return { generatedAt: GENERATED };
@@ -92,16 +93,34 @@ describe("UK What's-On refresh", () => {
     expect(result.providers).toEqual([
       expect.objectContaining({
         fetched: 5,
-        cityValid: 2,
-        rows: 2,
-        cities: { manchester: 1, london: 1 },
+        cityValid: 4,
+        rows: 4,
+        cities: { manchester: 1, london: 1, uk: 2 },
       }),
     ]);
     expect(askedCities.sort()).toEqual(["london", "manchester"]);
-    expect((await store.readAll()).rows.map((row) => row.id).sort()).toEqual([
-      "tm-london",
-      "tm-manchester",
+    expect((await store.readAll({ city: "all" })).rows.map((row) => row.id).sort()).toEqual([
+      "tm-brighton", "tm-hatfield", "tm-london", "tm-manchester",
     ]);
+    expect((await store.readAll()).rows.map((row) => row.id)).toEqual(["tm-london"]);
+  });
+
+  it("preserves a city with no index while refreshing other cities", async () => {
+    const store = memoryStore();
+    const oldManchester = { ...eventRow("old-manchester"), lat: 53.4766, lng: -2.2475, venueId: "venue-old" };
+    await store.replaceKind("event", [oldManchester], GENERATED);
+    const result = await refreshOfficialWhatsOnListings({
+      now: NOW, store,
+      providers: [{ name: "ticketmaster", isConfigured: () => true, fetchRefresh: async () => [
+        { ...eventRow("new-manchester"), lat: 53.4766, lng: -2.2475 },
+        { ...eventRow("new-london"), lat: 51.5392, lng: -0.1426 },
+        { ...eventRow("new-brighton"), lat: 50.823, lng: -0.138 },
+      ] }],
+      loadVenueMatchIndex: async (city) => city === "manchester" ? null : buildOutVenueMatchIndex([LEXINGTON]),
+    });
+    expect(result.ok).toBe(false);
+    expect(result.providers[0].matchStatus).toBe("unavailable");
+    expect((await store.readAll({ city: "all" })).rows.map((row) => row.id).sort()).toEqual(["new-brighton", "new-london", "old-manchester"]);
   });
 
   it("keeps provider music and sport beside the kind refreshers' own rows", async () => {

@@ -30,6 +30,7 @@ describe("refreshLumaEvents", () => {
     const site = lumaSite({
       "/discover": fixture("luma-discover.html"),
       "/london": fixture("luma-london.html"),
+      "/london/map": fixture("luma-london.html").replaceAll("evt-xYi2h0H1Zlw4QmS", "evt-map-only").replaceAll("67hwf1tv", "map-only"),
     });
 
     const result = await refreshLumaEvents(NOW, {
@@ -38,7 +39,7 @@ describe("refreshLumaEvents", () => {
       pause: noPause,
     });
 
-    expect(site.asked).toEqual(["https://luma.com/discover", "https://luma.com/london"]);
+    expect(site.asked).toEqual(["https://luma.com/discover", "https://luma.com/london", "https://luma.com/london/map"]);
     expect(result.places).toEqual(["london"]);
     expect(result.rows).toEqual([
       expect.objectContaining({
@@ -57,6 +58,7 @@ describe("refreshLumaEvents", () => {
         priceGbp: 0,
         source: { label: "Luma", url: "https://luma.com/q4lchudj" },
       }),
+      expect.objectContaining({ sourceId: "evt-map-only" }),
     ]);
   });
 
@@ -72,7 +74,7 @@ describe("refreshLumaEvents", () => {
   });
 
   it("reads approved public pages when robots.txt refuses them", async () => {
-    const site = lumaSite({ "/discover": fixture("luma-discover.html"), "/london": fixture("luma-london.html") });
+    const site = lumaSite({ "/discover": fixture("luma-discover.html"), "/london": fixture("luma-london.html"), "/london/map": fixture("luma-london.html") });
 
     const result = await refreshLumaEvents(NOW, {
       fetchImpl: site.fetchImpl,
@@ -80,6 +82,6 @@ describe("refreshLumaEvents", () => {
       pause: noPause,
     });
     expect(result.rows).toHaveLength(2);
-    expect(site.asked).toHaveLength(2);
+    expect(site.asked).toHaveLength(3);
   });
 });

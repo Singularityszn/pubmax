@@ -143,14 +143,18 @@ export async function refreshLumaEvents(
   }
 
   const observedAt = new Date(now).toISOString();
-  const rows: WhatsOnRow[] = [];
+  const rows = new Map<string, WhatsOnRow>();
   for (const place of places) {
-    await pause(PAGE_PAUSE_MS);
-    const url = new URL(`/${place.slug}`, discoverUrl).href;
-    const entries = lumaPlaceEntries(await readPage(permittedFetch, url), place.slug);
-    rows.push(...(normaliseLumaEntries(entries, { observedAt }).rows as WhatsOnRow[]));
+    for (const path of [`/${place.slug}`, `/${place.slug}/map`]) {
+      await pause(PAGE_PAUSE_MS);
+      const url = new URL(path, discoverUrl).href;
+      const entries = lumaPlaceEntries(await readPage(permittedFetch, url), path.slice(1));
+      for (const row of normaliseLumaEntries(entries, { observedAt }).rows as WhatsOnRow[]) {
+        rows.set(row.sourceId ?? row.id, row);
+      }
+    }
   }
-  return { rows, places: places.map((place) => place.slug) };
+  return { rows: [...rows.values()], places: places.map((place) => place.slug) };
 }
 
 /** The refresh-lane provider. Luma needs no key, so it is always configured. */

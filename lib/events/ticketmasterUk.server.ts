@@ -28,7 +28,7 @@ export type TicketmasterUkNetwork = {
   pause?: (ms: number) => Promise<void>;
 };
 
-type DiscoveryPage = { page?: { totalPages?: unknown } };
+type DiscoveryPage = { page?: { totalPages?: unknown }; _embedded?: { events?: unknown } };
 
 function readKey(): string | undefined {
   const value = process.env[ENV_VAR];
@@ -58,8 +58,12 @@ function pageUrl(
 }
 
 function totalPages(payload: DiscoveryPage): number {
-  const total = Number(payload.page?.totalPages);
-  if (!Number.isInteger(total) || total < 0) throw new Error("Ticketmaster page count missing");
+  const total = payload?.page?.totalPages;
+  if (typeof total !== "number" || !Number.isInteger(total) || total < 0) throw new Error("Ticketmaster page count missing");
+  const events = payload._embedded?.events;
+  if (total === 0 ? events !== undefined && (!Array.isArray(events) || events.length !== 0) : !Array.isArray(events) || events.length === 0) {
+    throw new Error("Ticketmaster event list incomplete");
+  }
   return Math.max(total, 1);
 }
 

@@ -36,6 +36,7 @@ import { isServableWhatsOnRow } from "@/lib/whatsOnListings";
 import {
   whatsOnListingStore,
   type WhatsOnListingStore,
+  whatsOnRowCity,
 } from "@/lib/whatsOnListingStore";
 import {
   buildMusicResidencyRows,
@@ -165,7 +166,7 @@ function reportVenueMatches(
 async function matchProviderRowsForStore(
   entries: OfficialProviderRefreshEntry[],
   loadVenueMatchIndex: (city: CityId) => Promise<OutVenueMatchIndex | null>,
-): Promise<{ ok: boolean; entries: OfficialProviderRefreshEntry[] }> {
+): Promise<{ unavailable: Set<CityId>; entries: OfficialProviderRefreshEntry[] }> {
   const cities = new Set<CityId>();
   for (const entry of entries) {
     if (!refreshed(entry)) continue;
@@ -176,6 +177,7 @@ async function matchProviderRowsForStore(
   }
 
   const indexes = new Map<CityId, OutVenueMatchIndex>();
+  const unavailable = new Set<CityId>();
   for (const city of cities) {
     let index: OutVenueMatchIndex | null;
     try {
@@ -184,31 +186,31 @@ async function matchProviderRowsForStore(
       index = null;
     }
     if (!index || (index.exactByKey.size === 0 && index.byNormalizedName.size === 0)) {
-      return {
-        ok: false,
-        entries: entries.map((entry) =>
-          refreshed(entry)
-            ? { ...entry, report: reportVenueMatches(entry, "unavailable", []) }
-            : entry,
-        ),
-      };
+      unavailable.add(city);
+      continue;
     }
     indexes.set(city, index);
   }
 
   return {
-    ok: true,
+    unavailable,
     entries: entries.map((entry) => {
       if (!refreshed(entry)) return entry;
       const cityOf = new Map<WhatsOnRow, CityId | "uk">();
-      const rows = entry.rows.map((row) => {
+      const rows = entry.rows.filter((row) => {
+        const city = entry.cityOf.get(row);
+        return !city || city === "uk" || !unavailable.has(city);
+      }).map((row) => {
         const city = entry.cityOf.get(row) ?? "london";
         const index = city === "uk" ? undefined : indexes.get(city);
         const matched = (index ? attachOutVenues([row], index).rows[0] : undefined) ?? row;
         cityOf.set(matched, city);
         return matched;
       });
-      return { rows, cityOf, report: reportVenueMatches(entry, "ready", rows) };
+      return { rows, cityOf, report: reportVenueMatches(entry, entry.rows.some((row) => {
+        const city = entry.cityOf.get(row);
+        return city !== undefined && city !== "uk" && unavailable.has(city);
+      }) ? "unavailable" : "ready", rows) };
     }),
   };
 }
@@ -336,7 +338,7 @@ export async function refreshOfficialWhatsOnListings(
     opts.loadVenueMatchIndex ?? ((city) => loadOutVenueMatchIndex(city)),
   );
   reports = providerMatch.entries.map((entry) => entry.report);
-  if (!providerMatch.ok) return failed();
+  if (providerMatch.unavailable.size > 0 && providerMatch.entries.every((entry) => entry.rows.length === 0)) return failed();
 
   const previous = await store.readAll({ city: "all" });
   if (previous.failed) return failed();
@@ -356,7 +358,7 @@ export async function refreshOfficialWhatsOnListings(
   }
   const replacedKinds = new Set<WhatsOnKind>(grouped.keys());
   for (const row of previous.rows) {
-    if (refreshedKeys.has(providerKey(row.source.label)) && providerKey(row.source.label) !== "luma") {
+    if (refreshedKeys.has(providerKey(row.source.label)) && providerKey(row.source.label) !== "luma" && !providerMatch.unavailable.has(whatsOnRowCity(row) as CityId)) {
       if (isWhatsOnKind(row.kind)) replacedKinds.add(row.kind);
     } else add(row);
   }
@@ -368,7 +370,7 @@ export async function refreshOfficialWhatsOnListings(
   for (const kind of [...grouped.keys()]) if (!replacedKinds.has(kind) && kind !== "event") grouped.delete(kind);
 
   const generatedAt = new Date(now).toISOString();
-  const ok = reports.every((report) => report.error === undefined);
+  const ok = providerMatch.unavailable.size === 0 && reports.every((report) => report.error === undefined);
   let written = 0;
   for (const [kind, kindRows] of grouped) {
     let outcome: Awaited<ReturnType<WhatsOnListingStore["replaceKind"]>>;
