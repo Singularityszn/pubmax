@@ -25,7 +25,8 @@ import { Component, useCallback, useContext, useEffect, useLayoutEffect, useMemo
 import type { SunChaserMap } from "@/components/map/sunChaser/SunChaserLayer";
 import { useSunChaserEnabled } from "@/components/map/sunChaser/sunChaserStore";
 
-import { LandmarkStoryBody, LandmarkStoryHead, LogIntentFallback, MapPlannerPanel, Tabs, TabsContent, TabsList, TabsTrigger, VenuePeekPintPrice, warmIntentPanels } from "@/components/map/pubmap/intentPanels";
+import { LandmarkStoryBody, LandmarkStoryHead, LogIntentFallback, MapPlannerPanel, VenuePeekPintPrice, warmIntentPanels } from "@/components/map/pubmap/intentPanels";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 const PubPalMascot = dynamic(
   () => import("@/components/pal/PubPalMascot").then((m) => m.PubPalMascot),
   { ssr: false },

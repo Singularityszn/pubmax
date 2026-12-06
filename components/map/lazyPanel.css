@@ -23,3 +23,8 @@
   flex: none;
   white-space: nowrap;
 }
+
+/* The room a map panel holds while its code arrives, so the sheet does not open empty. */
+.lazyPanelWait {
+  min-height: 12rem;
+}
