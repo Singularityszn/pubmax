@@ -62,14 +62,14 @@ beforeEach(() => {
 });
 
 describe("Out durable listings", () => {
-  it("limits additional music and sport rows to the event providers", async () => {
-    durable.load.mockResolvedValueOnce({
-      rows: [row(), ...["Ticketmaster", "Luma", "Pub residency", "Screening"].flatMap((label) =>
-        (["music", "sport"] as const).map((kind) => row({ id: `${label}-${kind}`, kind, source: { label, url: "https://example.com" } })))],
-      readStatus: "ready",
-    });
-    const served = await loadServedOutEvents("bristol", NOW);
-    expect(served.rows.map((item) => item.id)).toEqual(["tm-white-hart-jazz", "Ticketmaster-music", "Ticketmaster-sport", "Luma-music", "Luma-sport"]);
+  it("reads events and only provider music and sport rows", async () => {
+    durable.load.mockResolvedValueOnce({ rows: [row()], providerObservedAt: null, readStatus: "ready" });
+    await loadServedOutEvents("bristol", NOW);
+    expect(durable.load.mock.calls.at(-1)?.[0].lanes).toEqual([
+      { kind: "event" },
+      { kind: "music", sources: ["Ticketmaster", "Luma"] },
+      { kind: "sport", sources: ["Ticketmaster", "Luma"] },
+    ]);
   });
   it("asks the durable store for London listings", async () => {
     durable.load.mockResolvedValueOnce({
@@ -125,6 +125,25 @@ describe("Out durable listings", () => {
 
     expect(body.listingsStatus).toBe("degraded");
     expect(body.events).toEqual([]);
+  });
+
+  it("serves another city its stored rows without asking a live provider", async () => {
+    const stored = row({ id: "tm-albert-hall", placeName: "Albert Hall", lat: 53.4766, lng: -2.2475, venueId: undefined });
+    durable.load.mockResolvedValueOnce({ rows: [stored], providerObservedAt: null, readStatus: "ready" });
+    const fetchTonight = vi.fn(async () => [row({ id: "live-1" })]);
+
+    const body = await buildOutResponse(
+      { city: "manchester", day: "today" },
+      {
+        now: NOW,
+        liveProviders: [{ name: "ticketmaster", isConfigured: () => true, fetchTonight }],
+        loadVenueMatchIndex: async () => null,
+      },
+    );
+
+    expect(fetchTonight).not.toHaveBeenCalled();
+    expect(body.status).toBe("ready");
+    expect(body.events.map((event) => event.id)).toEqual(["tm-albert-hall"]);
   });
 
   it("asks the durable store for the city it serves and no other", async () => {

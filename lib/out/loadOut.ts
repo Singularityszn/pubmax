@@ -1,5 +1,7 @@
 import rawEventsLondon from "../../public/data/whats_on/events_london.json";
 import { eventIdentityKey } from "@/lib/whatsOnRowShape.mjs";
+import { LUMA_SOURCE, TICKETMASTER_SOURCE } from "@/lib/whatson/eventNormalise.mjs";
+import type { WhatsOnListingLane } from "@/lib/whatsOnListingStore";
 import { CITIES, parseCityId, type CityId } from "@/lib/cities";
 import type { EventsProvider } from "@/lib/events/provider";
 import { createSkiddleProvider } from "@/lib/events/skiddle";
@@ -92,6 +94,13 @@ export type ServedOutEvents = {
   readStatus: "ready" | "degraded";
 };
 
+const OUT_PROVIDER_SOURCES = [TICKETMASTER_SOURCE.label, LUMA_SOURCE.label];
+const OUT_LANES: readonly WhatsOnListingLane[] = [
+  { kind: "event" },
+  { kind: "music", sources: OUT_PROVIDER_SOURCES },
+  { kind: "sport", sources: OUT_PROVIDER_SOURCES },
+];
+
 // The durable store keeps each listing under the city whose box holds it, and
 // a read names its city, so a Bristol answer never carries London listings.
 // London also has its bundled file as the fallback. A durable read that failed
@@ -109,8 +118,9 @@ export async function loadServedOutEvents(
       bundled,
       now,
       city,
+      lanes: OUT_LANES,
     });
-    return { rows: served.rows.filter((row) => row.kind === "event" || ((row.kind === "music" || row.kind === "sport") && (row.source.label === "Luma" || row.source.label === "Ticketmaster"))), readStatus: served.readStatus };
+    return { rows: served.rows, readStatus: served.readStatus };
   } catch (error) {
     log("warn", "out.whats_on_store_fallback", {
       city,
@@ -277,10 +287,10 @@ export async function buildOutResponse(
   const now = opts.now ?? Date.now();
   const city = query.city as OutCity;
 
-  const liveProviders = opts.liveProviders ?? [
-    createTicketmasterProvider(),
-    createSkiddleProvider(),
-  ];
+  const liveProviders =
+    city === "london"
+      ? (opts.liveProviders ?? [createTicketmasterProvider(), createSkiddleProvider()])
+      : [];
   const loadVenueMatchIndex = opts.loadVenueMatchIndex ?? loadOutVenueMatchIndex;
 
   let status: OutStatus = "ready";

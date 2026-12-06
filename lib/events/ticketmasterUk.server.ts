@@ -1,16 +1,16 @@
 import "server-only";
 
-// Ticketmaster Discovery for every city the map covers, for the What's-On cron.
+// Ticketmaster Discovery for the whole UK, for the What's-On cron.
 //
 // The request-time lane (lib/events/ticketmaster.ts) asks for one page of one
-// city inside an 8s budget. The cron can afford more: it asks every city in
-// lib/cityBounds.mjs, pages each answer, and keeps a row only when its point
-// sits inside the box of the city it was asked for.
+// city inside an 8s budget. The cron makes one countryCode=GB query over the
+// window it is given (today and the next 14 days) and keeps every row with a
+// point. The store files each row under its city.
 //
 // QUOTA. Discovery allows 5 requests a second and 5,000 a day, and a query
-// may not page past its 1,000th result. One run asks at most
-// cities x MAX_PAGES_PER_CITY = 60 pages, one at a time, 250 ms apart, so two
-// runs a day spend at most 120 calls.
+// may not page past its 1,000th result. When a window holds more than that,
+// it is split into two smaller date windows until each fits. The call count
+// follows UK listing volume. Calls run one at a time, 250 ms apart.
 
 import { normaliseTicketmasterEvents } from "@/lib/whatson/eventNormalise.mjs";
 import type { WhatsOnRow } from "@/lib/whatsOn";
@@ -18,7 +18,7 @@ import type { WhatsOnRow } from "@/lib/whatsOn";
 const ENV_VAR = "TICKETMASTER_API_KEY";
 const TICKETMASTER_UK_PAGE_SIZE = 200;
 /** Discovery refuses size x page past 1,000. */
-const TICKETMASTER_UK_MAX_PAGES_PER_CITY = 5;
+const TICKETMASTER_UK_MAX_PAGES = 5;
 const REQUEST_GAP_MS = 250;
 const REQUEST_TIMEOUT_MS = 10_000;
 
@@ -82,7 +82,7 @@ function readPage(payload: DiscoveryPage, page: number, expectedTotal?: number):
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /**
- * Every listing in each city's box for the window. A failed page throws, so a
+ * Every UK listing with a point for the window. A failed page throws, so a
  * part read never replaces the stored rows.
  */
 export async function fetchTicketmasterUkRows(
@@ -100,7 +100,7 @@ export async function fetchTicketmasterUkRows(
 
   async function readWindow(window: { startMs: number; endMs: number }): Promise<void> {
     let expectedTotal: number | undefined;
-    for (let page = 0; page < TICKETMASTER_UK_MAX_PAGES_PER_CITY; page += 1) {
+    for (let page = 0; page < TICKETMASTER_UK_MAX_PAGES; page += 1) {
       if (!first) await pause(REQUEST_GAP_MS);
       first = false;
       const res = await fetchImpl(pageUrl(key, window, page), {
@@ -114,7 +114,7 @@ export async function fetchTicketmasterUkRows(
       const payload = (await res.json()) as DiscoveryPage;
       const metadata = readPage(payload, page, expectedTotal);
       expectedTotal = metadata.totalElements;
-      if (page === 0 && metadata.totalPages > TICKETMASTER_UK_MAX_PAGES_PER_CITY) {
+      if (page === 0 && metadata.totalPages > TICKETMASTER_UK_MAX_PAGES) {
         const start = Math.floor(window.startMs / 1000);
         const end = Math.floor(window.endMs / 1000);
         const middle = Math.floor((start + end) / 2);

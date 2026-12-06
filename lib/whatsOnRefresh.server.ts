@@ -17,7 +17,6 @@ import "server-only";
 // refusal is a decision rather than an outage.
 
 import { londonWallParts, londonWallTimeToUtcMs } from "@/lib/londonWallTime";
-import { cityForPoint } from "@/lib/cityBounds.mjs";
 import type { CityId } from "@/lib/cities";
 import { createLumaRefreshProvider, LumaRefreshError } from "@/lib/events/luma.server";
 import { createSkiddleProvider } from "@/lib/events/skiddle";
@@ -46,7 +45,7 @@ import {
 import { dedupeFixtures, fetchLiveSportFixtures, SPORT_FIXTURE_HORIZON_MS } from "@/lib/sport/liveFixtures";
 import { fetchOpenFootballFixtures } from "@/lib/sport/openFootballFixtures";
 import { buildSportFixtureRows } from "../scripts/whatson/sportFixtures.mjs";
-import { buildQuestionOneRows, isGreaterLondonLatLng } from "../scripts/whatson/quizParsers.mjs";
+import { buildQuestionOneRows } from "../scripts/whatson/quizParsers.mjs";
 import {
   QUESTION_ONE_SOURCE_ID,
   readQuestionOneDirectory,
@@ -126,13 +125,10 @@ function providerKey(name: string): string {
  * treats a durable row as a London row.
  */
 function refreshRowCity(row: WhatsOnRow, londonOnlyLane: boolean): CityId | "uk" | null {
-  if (typeof row.lat !== "number" || typeof row.lng !== "number") {
-    return londonOnlyLane ? "london" : null;
-  }
-  const city = cityForPoint(row.lat, row.lng) as CityId | null;
-  if (city === "london" && !isGreaterLondonLatLng(row.lat, row.lng)) return londonOnlyLane ? null : "uk";
-  if (londonOnlyLane && city !== "london") return null;
-  return city ?? "uk";
+  const hasPoint = typeof row.lat === "number" && typeof row.lng === "number";
+  if (!hasPoint && !londonOnlyLane) return null;
+  const city = whatsOnRowCity(row) as CityId | "uk";
+  return londonOnlyLane && city !== "london" ? null : city;
 }
 
 type OfficialProviderRefreshEntry = {

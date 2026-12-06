@@ -64,8 +64,18 @@ type WhatsOnListingQuery = {
    * the refresh itself, which replaces a kind across every city.
    */
   city?: string;
+  /**
+   * Reads only these lanes. A lane with sources keeps only that kind's rows
+   * from those source labels.
+   */
+  lanes?: readonly WhatsOnListingLane[];
   sportStartsFrom?: number;
   sportStartsBefore?: number;
+};
+
+export type WhatsOnListingLane = {
+  kind: WhatsOnKind;
+  sources?: readonly string[];
 };
 
 export type WhatsOnListingStore = {
@@ -102,8 +112,15 @@ function queryCity(query: WhatsOnListingQuery): string | null {
   return query.city === "all" ? null : (query.city ?? "london");
 }
 
+export function rowInLanes(row: WhatsOnRow, lanes: readonly WhatsOnListingLane[]): boolean {
+  return lanes.some(
+    (lane) => lane.kind === row.kind && (!lane.sources || lane.sources.includes(row.source.label)),
+  );
+}
+
 function matchesQuery(row: WhatsOnRow, query: WhatsOnListingQuery): boolean {
   if (query.kind && row.kind !== query.kind) return false;
+  if (query.lanes && !rowInLanes(row, query.lanes)) return false;
   if (row.kind !== "sport" || !row.startsAt) return true;
   const startsAt = Date.parse(row.startsAt);
   if (query.sportStartsFrom !== undefined && startsAt < query.sportStartsFrom) return false;
@@ -275,31 +292,36 @@ async function readDurableGeneratedAt(): Promise<string | null> {
 }
 
 async function readListingRows(query: WhatsOnListingQuery): Promise<ListingRow[]> {
-  const reads: Promise<ListingRow[]>[] = [];
   const city = queryCity(query);
-  if (query.kind !== "sport") {
-    reads.push(readListingPages(city, (select) =>
-      query.kind ? select.eq("kind", query.kind) : select.neq("kind", "sport"),
-    ));
-  }
-  if (!query.kind || query.kind === "sport") {
-    reads.push(readListingPages(city, (select) => {
-      let sport = select.eq("kind", "sport");
-      if (query.sportStartsFrom !== undefined) {
-        sport = sport.gte(
-          "payload->>startsAt",
-          new Date(query.sportStartsFrom - SPORT_TEXT_BOUND_SLACK_MS).toISOString(),
-        );
-      }
-      if (query.sportStartsBefore !== undefined) {
-        sport = sport.lt(
-          "payload->>startsAt",
-          new Date(query.sportStartsBefore + SPORT_TEXT_BOUND_SLACK_MS).toISOString(),
-        );
-      }
-      return sport;
-    }));
-  }
+  const lanes = query.lanes ?? (query.kind ? [{ kind: query.kind }] : undefined);
+  const boundSport = (select: ListingSelect): ListingSelect => {
+    let sport = select;
+    if (query.sportStartsFrom !== undefined) {
+      sport = sport.gte(
+        "payload->>startsAt",
+        new Date(query.sportStartsFrom - SPORT_TEXT_BOUND_SLACK_MS).toISOString(),
+      );
+    }
+    if (query.sportStartsBefore !== undefined) {
+      sport = sport.lt(
+        "payload->>startsAt",
+        new Date(query.sportStartsBefore + SPORT_TEXT_BOUND_SLACK_MS).toISOString(),
+      );
+    }
+    return sport;
+  };
+  const reads = lanes
+    ? lanes.map((lane) =>
+        readListingPages(city, (select) => {
+          let narrowed = select.eq("kind", lane.kind);
+          if (lane.sources) narrowed = narrowed.in("payload->source->>label", [...lane.sources]);
+          return lane.kind === "sport" ? boundSport(narrowed) : narrowed;
+        }),
+      )
+    : [
+        readListingPages(city, (select) => select.neq("kind", "sport")),
+        readListingPages(city, (select) => boundSport(select.eq("kind", "sport"))),
+      ];
   return (await Promise.all(reads)).flat();
 }
 

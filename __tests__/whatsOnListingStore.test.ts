@@ -24,10 +24,12 @@ const db = vi.hoisted(() => ({
   rowsServed: 0,
 }));
 
-// PostgREST's `payload->>key` column: the payload's field read as text.
+// PostgREST's `payload->a->>key` column: the payload's field read as text.
 function payloadText(row: Row, field: string): unknown {
-  const [column, key] = field.split("->>");
-  const value = row[defined(column)];
+  const [path, key] = field.split("->>");
+  const [column, ...steps] = defined(path).split("->");
+  let value: unknown = row[defined(column)];
+  for (const step of steps) value = (value as Record<string, unknown> | undefined)?.[step];
   return key ? (value as Record<string, unknown> | undefined)?.[key] : value;
 }
 
@@ -60,6 +62,10 @@ vi.mock("@/lib/supabase", () => ({
             },
             neq(field: string, value: string) {
               filters.push((row) => row[field] !== value);
+              return query;
+            },
+            in(field: string, values: string[]) {
+              filters.push((row) => values.includes(String(payloadText(row, field))));
               return query;
             },
             gte(field: string, value: string) {
@@ -303,6 +309,39 @@ describe("supabaseWhatsOnListingStore", () => {
     const snap = await supabaseWhatsOnListingStore.readAll({ kind: "event" });
     expect(snap.rows.map((row) => row.id)).toEqual(["tm-1"]);
     expect(db.rowsServed).toBe(1);
+  });
+
+  it("reads only the named lanes, narrowing a lane to its sources in the table", async () => {
+    const labelled = (id: string, kind: WhatsOnRow["kind"], label: string) =>
+      eventRow(id, { kind, sourceId: id, source: { label, url: `https://example.com/${id}` } });
+    for (const kind of ["event", "music", "sport", "quiz"] as const) {
+      await supabaseWhatsOnListingStore.replaceKind(
+        kind,
+        ["Ticketmaster", "Luma", "Pub residency"].map((label) => labelled(`${kind}-${label}`, kind, label)),
+        GENERATED,
+      );
+    }
+    db.rowsServed = 0;
+
+    const snap = await supabaseWhatsOnListingStore.readAll({
+      lanes: [
+        { kind: "event" },
+        { kind: "music", sources: ["Ticketmaster", "Luma"] },
+        { kind: "sport", sources: ["Ticketmaster", "Luma"] },
+      ],
+    });
+
+    const expected = [
+      "event-Luma",
+      "event-Pub residency",
+      "event-Ticketmaster",
+      "music-Luma",
+      "music-Ticketmaster",
+      "sport-Luma",
+      "sport-Ticketmaster",
+    ];
+    expect(snap.rows.map((row) => row.id).sort()).toEqual(expected);
+    expect(db.rowsServed).toBe(expected.length);
   });
 
   it("reads the generation stamp without reading listing rows", async () => {
