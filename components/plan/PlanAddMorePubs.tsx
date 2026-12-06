@@ -127,7 +127,7 @@ function AddMorePubsPanel({
         </span>
         <Button type="button" variant="secondary" onClick={() => { setOpen(false); setQuery(""); }}>Done</Button>
       </div>
-      <SearchField value={query} onChange={setQuery} label="Search a pub or area" placeholder="Search a pub or area" autoComplete="off" enterKeyHint="search" />
+      <SearchField value={query} onChange={setQuery} label="Search a pub or area" placeholder="Search a pub or area" autoComplete="off" enterKeyHint="search" onKeyDown={(event) => { if (event.key === "Enter") event.preventDefault(); }} />
       <div ref={listRef} className="planAddMore__list">
         {rows.length === 0 ? <p className="planAddMore__none">{query ? "No pubs match that search." : lastStop ? "No pubs to add near here." : "Search for a pub to start."}</p> : null}
         {list.near.length > 0 ? <ul>{list.near.map((item, index) => row(item, index))}</ul> : null}
