@@ -235,6 +235,7 @@ export function parseUkBaseManifest(value: unknown): ShardManifest | null {
     }
     shards.push({
       ...shard,
+      core: shard.core === undefined ? false : shard.core,
       url: `${manifest.urlPrefix}${shard.id}.json`,
     });
   }
