@@ -831,6 +831,7 @@ export default function VenueOverviewTab({
   priceAuthLoading,
   priceFocusRequest,
   zoneIndex,
+  cheaperNearby = null,
   onLogged,
   priceRevealMotionClass = "",
   revealRecord = false,
@@ -897,6 +898,8 @@ export default function VenueOverviewTab({
   /** Per-zone median pint index from the map's priced pubs — zone fallback
    *  when the Pint Index league has no borough row for this pub. */
   zoneIndex?: ZonePintIndex | null;
+  /** The closest pub with a lower figure for the map's drink. Above the folds, so the first view has it. */
+  cheaperNearby?: ReactNode;
   /** Refresh this venue's Pint Drops after a successful Log it. */
   onLogged?: (venueId: string) => void;
   priceRevealMotionClass?: string;
@@ -1076,6 +1079,7 @@ export default function VenueOverviewTab({
           lives in The pub fold. */}
       <SunChaserVenueLine venueId={venue.id} />
       {phonePrice ? priceEntry : null}
+      {cheaperNearby}
       {/* The phone already shows a price in the footer. Keep the
           breakdown closed on arrival and open the form above it. */}
       <OverviewFold
