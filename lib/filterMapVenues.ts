@@ -2,6 +2,7 @@
 // filters whose evidence exists only after detail hydrates.
 
 import type { PintCapSignals } from "@/lib/comparableVenuePint";
+import { readMapSearchView } from "@/lib/mapSearchView";
 import { anyAccessibilityFilterActive } from "@/lib/venueAccessibility";
 import { filterVenues, type Filters, type Venue } from "@/lib/venues";
 
@@ -35,10 +36,19 @@ export function filterMapVenues(
     else hydrated.push(venue);
   }
 
-  return [
-    ...filterVenues(slim, slimPinFilters, hasPintDrops, openNowState, pintSignals, false),
-    ...filterVenues(hydrated, filters, hasPintDrops, openNowState, pintSignals, false),
+  const run = (query: string) => [
+    ...filterVenues(slim, { ...slimPinFilters, query }, hasPintDrops, openNowState, pintSignals, false),
+    ...filterVenues(hydrated, { ...filters, query }, hasPintDrops, openNowState, pintSignals, false),
   ];
+  // A drink word or "under £N" is a view, not a name. Only the rest of the
+  // query narrows: the whole text first, so "The Ale House" still finds itself,
+  // then the words without the drink, so "wine soho" finds Soho.
+  const search = readMapSearchView(filters.query);
+  if (!search.nameText) return run("");
+  const whole = run(search.text);
+  if (search.nameText === search.text) return whole;
+  const kept = new Set(whole.map((venue) => venue.id));
+  return [...whole, ...run(search.nameText).filter((venue) => !kept.has(venue.id))];
 }
 
 /**

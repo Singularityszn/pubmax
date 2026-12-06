@@ -160,7 +160,7 @@ import {
 import { writePlanCapability } from "@/lib/planSessionCapability";
 import { planReportLine, rememberPlanReportLine } from "@/lib/planReportLine";
 import { markPalRouteActivation } from "@/lib/pubPal";
-import { recordPlanHighIntentAction } from "@/lib/nativePushPrompt";
+import { recordWebPushHighIntentAction } from "@/lib/webPushPrompt";
 import { clearPersistentPlanMutationKey, preparePlanMutationKey, rememberPlanMutationKey, type StoredMutationKey } from "@/lib/planMutationKey";
 import { writeDeviceNightContext } from "@/lib/nightProfileClient";
 import { errorMessageFrom, readApiJson } from "@/lib/apiErrorMessage";
@@ -3390,7 +3390,7 @@ function PlanComposerForm({
       setPlanAnchor(generatedAnchor);
       markPalRouteActivation();
       if (new URLSearchParams(window.location.search).get("from") === "onboarding") {
-        recordPlanHighIntentAction();
+        recordWebPushHighIntentAction();
       }
       trackEvent("plan_started");
       trackEvent("plan_generated", { stops: suggested.length, grounded });

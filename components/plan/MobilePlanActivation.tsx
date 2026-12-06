@@ -31,7 +31,7 @@ import {
   PLAN_STOP_COUNTS,
   type PlanStopCount,
 } from "@/lib/planStopCount";
-import { recordPlanHighIntentAction } from "@/lib/nativePushPrompt";
+import { recordWebPushHighIntentAction } from "@/lib/webPushPrompt";
 import { recordKeptAction } from "@/lib/nativeReviewPrompt";
 import type { Venue } from "@/lib/venues";
 import { errorMessageFrom, readApiJson } from "@/lib/apiErrorMessage";
@@ -225,10 +225,10 @@ export function MobilePlanActivation({
           /* fail-soft: keep the straight-line label already shown */
         });
       if (!user) writeDeviceNightContext(generated.context, cityId, undefined, generated.context);
-      // First meaningful plan action (starting a round): arms the native push
-      // explainer in Capacitor or the daily-brief explainer in an installed
-      // PWA. Both remain no-ops in an ordinary web tab and during SSR.
-      recordPlanHighIntentAction();
+      // First meaningful plan action (starting a round): arms the daily-brief
+      // explainer in an installed PWA. It stays a no-op in an ordinary web tab,
+      // in the native shell and during SSR.
+      recordWebPushHighIntentAction();
       // A kept plan is the second kept action in the store review table
       // (lib/nativeReviewPrompt.ts). It decides whether this is the moment; the
       // route below is never held up by it.

@@ -174,9 +174,6 @@ export const ANALYTICS_EVENTS = {
   pwa_install_prompt_available: ["platform"],
   pwa_install_completed: ["platform"],
   pwa_standalone_launch: ["platform"],
-  // Native shell (Capacitor) — contextual push pre-permission explainer.
-  native_push_prompt_enable: [],
-  native_push_prompt_later: [],
   // Wave 0.5 loop metrics. These names describe confirmed product outcomes,
   // not page views. Props stay deliberately coarse: no Plan/Memory/Story ids,
   // user content, locations, coordinates, or elapsed-time fingerprints.
@@ -613,7 +610,7 @@ const SAFE_STRING_VALUES = new Set([
   "empty", "some-seats", "full", "fresh", "stale", "none", "venue-sheet",
   "place", "accept", "decline",
   // Out card sources. Closed set; never a free-text publisher or venue name.
-  "ticketmaster", "skiddle", "common",
+  "ticketmaster", "common",
   // Late-food hours confidence (late_food_added). The bands "0" and "1-3" and
   // the recap visibilities "public"/"unlisted" already sit above.
   "high", "medium", "low",

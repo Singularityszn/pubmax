@@ -2,18 +2,42 @@ import type { ReactNode } from "react";
 
 import PriceBadge from "@/components/PriceBadge";
 import { favoritePintPriceEvidence, type Beer } from "@/lib/beers";
+import type { CommunityPrice } from "@/lib/communityPrice";
+import { cheapestOtherDrinkPrice } from "@/lib/drinkLanes";
+import type { DrinkCategory } from "@/lib/drinks";
 import { drinkLensUnknownRowLabel, type CategoryPriceIndexStatus, type MapLensPrice } from "@/lib/mapExperienceLens";
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import type { VenueActionCardWalk } from "@/lib/venueActionCard";
 import { formatPrice, type Venue } from "@/lib/venues";
 
-export function VenueActionLensPrice({ venueId, price, noun, status, compact = false }: {
+import "./venueActionLensPrice.css";
+
+export function VenueActionLensPrice({ venueId, price, noun, status, compact = false, lane = null, communityRows }: {
   venueId: string;
   price: MapLensPrice | null;
   noun: string | null;
   status: CategoryPriceIndexStatus;
   compact?: boolean;
+  /** The lens's own drink; null for a lens that joins several. */
+  lane?: DrinkCategory | null;
+  /** This pub's logged prices, for the drink it does price when the lens's is missing. */
+  communityRows?: readonly CommunityPrice[];
 }) {
+  // Once the read has answered, a missing figure is a sentence, not "Unknown",
+  // and it names the cheapest other drink here, never a soft drink.
+  if (!price && status === "ready") {
+    const other = lane ? cheapestOtherDrinkPrice(communityRows, lane) : null;
+    return (
+      <span className="venueActionLensAbsent" data-lens-price-absent="">
+        <strong>No {noun?.toLowerCase() ?? "drink"} price here</strong>
+        {other ? (
+          <small>
+            {other.label} {formatPrice(other.price.priceGbp)}
+          </small>
+        ) : null}
+      </span>
+    );
+  }
   return (
     <span className={compact && price ? "venueCompactPrice" : undefined}>
       {price ? (

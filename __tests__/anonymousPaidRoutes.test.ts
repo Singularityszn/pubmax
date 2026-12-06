@@ -460,7 +460,6 @@ const PAID_ROUTES: PaidRouteCase[] = [
   cronProbe("purge-social-media"),
   cronProbe("enrich-city-pubs"),
   cronProbe("harvest-refresh"),
-  cronProbe("refresh-night-signals"),
 ];
 
 /**
@@ -496,7 +495,6 @@ const PAID_CLIENTS: Record<string, string> = {
   "@/lib/palClaudeChat.server": "Anthropic (chat)",
   "@/app/api/pub-pal/voice-token/route": "ElevenLabs (voice)",
   "@/lib/searchProvider.server": "Tavily",
-  "@/lib/nightSignalIngest.server": "Exa",
   "@/lib/contextDev": "context.dev",
   "@/lib/harvest/firecrawl": "Firecrawl",
 };

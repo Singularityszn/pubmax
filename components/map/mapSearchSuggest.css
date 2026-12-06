@@ -329,3 +329,21 @@
   text-underline-offset: 3px;
   border-top: 1px solid var(--color-border-soft);
 }
+
+/* A price answer row is a button, not a listbox option, so it resets the
+   button face and keeps the row's own look. */
+.mapSearchPriceResult {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: start;
+}
+
+.mapSearchPriceResult:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+.mapSearchPriceResultsEmpty {
+  padding: 6px 14px 10px;
+}

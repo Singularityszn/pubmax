@@ -1,5 +1,5 @@
 import { openVenueSecondaryActions } from "./helpers/venueActions";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./helpers/routeTeardown";
 
 import {
   COMMUNITY_SHEET_FIXTURE_VENUE_ID,

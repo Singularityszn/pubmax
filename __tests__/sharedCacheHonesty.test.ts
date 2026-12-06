@@ -170,13 +170,6 @@ describe("the routes this unit classified", () => {
     return readFileSync(join(REPO_ROOT, relative), "utf8");
   }
 
-  it("caches a Night Area, list and slug alike", () => {
-    // Bundled config: a pure function of the URL and the deploy. The list has
-    // said so since it shipped; the slug said no-store for no reason of its own.
-    expect(read("app/api/night-areas/route.ts")).toContain("jsonCached");
-    expect(read("app/api/night-areas/[slug]/route.ts")).toContain("jsonCached");
-  });
-
   it("leaves the conditions strip uncached, because its URL carries a point", () => {
     const conditions = read("app/api/tonight-conditions/route.ts");
     expect(conditions).toContain("jsonNoStore");

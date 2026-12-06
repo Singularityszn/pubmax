@@ -55,10 +55,12 @@ skip a change that only touches docs (`docs/**`, `*.md`), data (`data/**`,
 diff and a diff that cannot be read run them. They run in every merge group
 and on a main push that no green merge queue run proved.
 
-`Browser tests check` in `e2e.yml` covers the layout pins. It excludes the two
-full-suite jobs and `nightly-failure-issue`. These jobs never run for pull
-requests. The summary needs `Build the browser servers`, because the layout
-pins wait for it. That job runs only on a dispatch, and a skipped job passes.
+`Browser tests check` in `e2e.yml` covers the layout pins. It runs only on a
+dispatch or on a pull request with the `layout-pins` label, so other pull
+requests hold no runner for it. It excludes the two full-suite jobs and
+`nightly-failure-issue`. These jobs never run for pull requests. The summary
+needs `Build the browser servers`, because the layout pins wait for it. That
+job runs only on a dispatch, and a skipped job passes.
 The browser workflow excludes unrelated label events, as described below.
 
 `ci.yml` also listens for `merge_group`. The queue tests each pull request on
@@ -677,7 +679,7 @@ An empty diff and every event other than a pull request read `ui`. The [browser 
 | Browser tests / layout pins (1-3/3) | skipped, no Mac place | skipped, no Mac place | follows the [layout-job schedule](#the-required-checks-and-the-merge-queue) and layout scope above |
 | Browser tests / full suite | not run on pull requests (nightly and dispatch only) | same | same |
 | Browser tests / nightly failure report | not run on pull requests (nightly dispatch on `main` only) | same | same |
-| Browser tests / Browser tests check | runs | runs | runs |
+| Browser tests / Browser tests check | runs only with the `layout-pins` label | same | same |
 | CI / RLS session check | reports, test steps skipped | reports, test steps skipped | runs the tests |
 | CI / Security CI check (zizmor, osv-scanner, gitleaks, Semgrep) | runs | runs | runs |
 | CI / Freshness check: change detection | runs | runs | runs |
