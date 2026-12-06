@@ -1,15 +1,21 @@
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, chmodSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync, chmodSync } from "node:fs";
 import path from "node:path";
-import { afterEach, expect } from "vitest";
+import { pathToFileURL } from "node:url";
+import { format } from "node:util";
+import { afterEach, expect, vi } from "vitest";
+
+import { boundary, type Call, denyBoundary } from "./pubWebsiteAmenitiesBoundary";
 
 // ONE SCRATCH CLI FOR EVERY PUB WEBSITE AMENITIES RUNNER SUITE.
 //
-// Each test copies the runner into a scratch tree and spawns it, so one test
-// takes seconds. Vitest spreads files across workers, never the tests inside
-// one file, so the runner tests are split by topic into several suites. They
-// share this harness: the scratch copy, the preload and the fixture pages are
-// written once. The suites are __tests__/pubWebsiteAmenitiesRunner*.test.ts.
+// Each test copies the runner into a scratch tree. `run` imports a fresh copy of
+// that runner in this process and calls its main function, with the same fetch,
+// clock, gcloud and file-failure boundaries the spawned preload fakes. Each
+// suite mocks node:child_process and node:fs with the factories in
+// __tests__/helpers/pubWebsiteAmenitiesBoundary.ts. `runSpawned` keeps one real
+// process run for the smoke case. The suites are
+// __tests__/pubWebsiteAmenitiesRunner*.test.ts.
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const RUNNER = "scripts/harvest/pub-website-amenities/run.mjs";
@@ -41,7 +47,16 @@ export const PRICE_ROW = {
 };
 
 type Page = { body: string; url?: string; type?: string };
-type Call = { kind: string; url?: string; page?: string };
+type Fixture = {
+  pages: Record<string, Page>;
+  modelUrl: string;
+  now: string;
+  amenities: ModelAmenities;
+  amenityResults?: ModelAmenities[];
+  usageMetadata?: Record<string, number>;
+  failure?: { operation: "write" | "rename"; path: string; occurrence?: number } | null;
+};
+export type RunResult = { status: number | null; stdout: string; stderr: string; error?: Error };
 export type EvidenceRow = {
   osmId: string;
   sourceUrl: string;
@@ -158,8 +173,9 @@ export function createCli(
   mkdirSync(path.dirname(path.join(root, RUNNER)), { recursive: true });
   cpSync(path.join(ROOT, RUNNER), path.join(root, RUNNER));
   chmodSync(path.join(root, RUNNER), 0o444);
-  cpSync(path.join(ROOT, "lib"), path.join(root, "lib"), { recursive: true });
-  cpSync(path.join(ROOT, "scripts/lib"), path.join(root, "scripts/lib"), { recursive: true });
+  // The runner's own imports. They read no file the scratch tree replaces.
+  symlinkSync(path.join(ROOT, "lib"), path.join(root, "lib"));
+  symlinkSync(path.join(ROOT, "scripts/lib"), path.join(root, "scripts/lib"));
   // The committed chain list is read before any page is fetched; scratch starts with none proven.
   write(CHAIN_PAGES, { version: 1, pages: [], quotes: [], readers: {}, quoteReaders: [] });
   write("tsconfig.json", { compilerOptions: { baseUrl: ".", paths: { "@/*": ["./*"] } } });
@@ -197,9 +213,15 @@ export function createCli(
     expect(recorded.filter((call) => call.kind === "unexpected")).toEqual([]);
     return recorded;
   };
-  const run = (args = ["--limit", options.secondPub ? "2" : "1"]) => {
+  const defaultArgs = ["--limit", options.secondPub ? "2" : "1"];
+  const runSpawned = (args = defaultArgs): RunResult => {
     const result = execute(args);
     expect(result.error).toBeUndefined();
+    calls();
+    return result;
+  };
+  const run = async (args = defaultArgs): Promise<RunResult> => {
+    const result = await runInProcess(root, args);
     calls();
     return result;
   };
@@ -215,24 +237,99 @@ export function createCli(
     };
     return { calls: calls(), dataset, evidence };
   };
-  return { run, output, read, readText, write, calls, remove: (relative: string) => rmSync(path.join(root, relative)) };
+  return { run, runSpawned, output, read, readText, write, calls, remove: (relative: string) => rmSync(path.join(root, relative)) };
 }
 
-export function runCli(
+export async function runCli(
   pages: Record<string, Page>,
   amenities: ModelAmenities = { liveSports: { value: true, evidence: SPORTS_QUOTE } },
-  options: { secondPub?: boolean; restamp?: boolean } = {},
+  options: { secondPub?: boolean; restamp?: boolean; spawned?: boolean } = {},
 ) {
   const cli = createCli(pages, amenities, options);
-  const result = cli.run();
+  const result = options.spawned ? cli.runSpawned() : await cli.run();
   expect(result.status, result.stderr).toBe(0);
   if (options.restamp) {
     const before = cli.readText(DATASET);
-    const restamped = cli.run(["--restamp"]);
+    const restamped = await cli.run(["--restamp"]);
     expect(restamped.status, restamped.stderr).toBe(0);
     expect(cli.readText(DATASET)).toBe(before);
   }
   return cli.output();
+}
+
+class ProcessExit extends Error {
+  constructor(readonly code: number) {
+    super(`process.exit(${code})`);
+  }
+}
+
+let runs = 0;
+
+/**
+ * One runner run in this process. A new query loads a new copy of the runner,
+ * so no module state carries from one run to the next, as with a new process.
+ * The entry's catch prints only the error message and exits 1; this does the same.
+ */
+async function runInProcess(root: string, args: string[]): Promise<RunResult> {
+  const config = JSON.parse(readFileSync(path.join(root, "fixture.json"), "utf8")) as Fixture;
+  const calls: Call[] = [];
+  Object.assign(boundary, { armed: true, failure: config.failure ?? null, fileHits: 0, calls });
+  let modelIndex = 0;
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL, options?: RequestInit) => {
+    const url = String(input);
+    if (url === config.modelUrl) {
+      const request = JSON.parse(String(options?.body));
+      calls.push({ kind: "model", page: request.contents[0].parts[0].text });
+      const amenities = config.amenityResults
+        ? config.amenityResults[modelIndex++] ?? denyBoundary("unexpected model result")
+        : config.amenities;
+      return new Response(JSON.stringify({
+        candidates: [{ content: { parts: [{ text: JSON.stringify({ amenities }) }] } }],
+        usageMetadata: config.usageMetadata ?? { promptTokenCount: 100, candidatesTokenCount: 50 },
+      }), { headers: { "content-type": "application/json" } });
+    }
+    calls.push({ kind: "fetch", url });
+    const page = config.pages[url];
+    if (!page) return denyBoundary(`fetch ${url}`);
+    if (page.url && page.url !== url) return new Response(null, { status: 302, headers: { location: page.url } });
+    const response = new Response(page.body, { headers: { "content-type": page.type ?? "text/html" } });
+    Object.defineProperty(response, "url", { value: page.url ?? url });
+    return response;
+  });
+  vi.stubEnv("FIRECRAWL_API_KEY", "");
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date(config.now) });
+  const stdout: string[] = [];
+  const stderr: string[] = [];
+  const log = vi.spyOn(console, "log").mockImplementation((...line: unknown[]) => { stdout.push(format(...line)); });
+  const error = vi.spyOn(console, "error").mockImplementation((...line: unknown[]) => { stderr.push(format(...line)); });
+  const exit = vi.spyOn(process, "exit").mockImplementation((code) => { throw new ProcessExit(Number(code ?? 0)); });
+  const argv = process.argv;
+  const runner = path.join(root, RUNNER);
+  // Not the runner's path: its entry guard would start a second run on import.
+  process.argv = [process.execPath, "in-process", ...args];
+  let status = 0;
+  try {
+    runs += 1;
+    const loaded = (await import(`${pathToFileURL(runner).href}?run=${runs}`)) as { main: () => Promise<void> };
+    await loaded.main();
+  } catch (caught) {
+    if (caught instanceof ProcessExit) status = caught.code;
+    else {
+      stderr.push(caught instanceof Error ? caught.message : "harvest failed");
+      status = 1;
+    }
+  } finally {
+    process.argv = argv;
+    exit.mockRestore();
+    error.mockRestore();
+    log.mockRestore();
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    boundary.armed = false;
+    writeFileSync(path.join(root, "calls.json"), JSON.stringify(calls));
+  }
+  return { status, stdout: stdout.join("\n"), stderr: stderr.join("\n") };
 }
 
 /** A fixture page that must exist. */
