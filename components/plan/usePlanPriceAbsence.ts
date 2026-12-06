@@ -5,7 +5,7 @@ import type { DraftStop } from "@/components/plan/PlanComposer";
 import { usePublicPricePresence } from "@/components/usePublicPricePresence";
 import type { PlanVenueOption } from "@/lib/planVenueOptions";
 import { priceStandingFigure, priceStandingFor } from "@/lib/priceTier";
-import { zonePriceEstimate } from "@/lib/zonePriceEstimate";
+import { withZoneEstimate } from "@/lib/zonePriceEstimate";
 import type { ZonePintIndex } from "@/lib/zones";
 
 export type StopZoneEstimate = { stamp: { text: string; bandClass: string }; pence: number; label: string } | null;
@@ -16,7 +16,7 @@ export function stopZoneEstimate(
   zoneIndex: ZonePintIndex | null,
 ): StopZoneEstimate {
   if (stop.selectedDrinkPriceEvidence || typeof stop.estimatedPintPricePence === "number" || venue?.hasRecordedPrice !== false) return null;
-  const estimate = zonePriceEstimate(venue?.zone, zoneIndex);
+  const { estimate } = withZoneEstimate({ estimate: venue?.estimate ?? null }, venue?.zone, zoneIndex);
   const text = estimate ? priceStandingFigure(priceStandingFor({ estimate })) : null;
   return estimate && text ? {
     stamp: { text, bandClass: "" },
