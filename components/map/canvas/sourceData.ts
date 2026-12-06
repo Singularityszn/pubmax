@@ -75,7 +75,7 @@ async function writeSettled(map: maplibregl.Map, source: maplibregl.GeoJSONSourc
   await source.setData(data).catch(() => undefined);
   if (loadedAtWrite) return;
   await whenSourceTilesLoaded(map, source.id);
-  if (settledGeneration.get(source) !== generation || map.getSource(source.id) !== source) return;
+  if (settledGeneration.get(source) !== generation || !map.style || map.getSource(source.id) !== source) return;
   await source.setData(data).catch(() => undefined);
 }
 
