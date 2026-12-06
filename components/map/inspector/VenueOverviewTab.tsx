@@ -59,6 +59,7 @@ import VenuePriceEntryPanel from "./VenuePriceEntryPanel";
 import { canReplaceEstimate } from "@/lib/communityPrice";
 import VenueSpoonsValueRow from "./VenueSpoonsValueRow";
 import OverviewFold from "./OverviewFold";
+import VenueListedDrinks from "@/components/map/VenueListedDrinks";
 import VenueCorrectionDoor from "./VenueCorrectionDoor";
 import VenueKitchenReport from "./VenueKitchenReport";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -1049,6 +1050,7 @@ export default function VenueOverviewTab({
 
   const drinkPrices = (part: "all" | "lane" | "others") =>
     experienceLens === "food" ? null : (
+      <>
       <VenueDrinkPrices
         venueId={venue.id}
         venueName={venue.name}
@@ -1064,6 +1066,8 @@ export default function VenueOverviewTab({
         canLog={isPubVenue(venue)}
         part={part}
       />
+      {part === "others" ? <VenueListedDrinks venue={venue} communityRows={drinkPriceRows} resting={restingPintView} /> : null}
+      </>
     );
   const areaCompare = restingPintView && isPubVenue(venue) ? (
     <VenueAreaPriceCompare
