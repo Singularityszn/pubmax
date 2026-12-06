@@ -35,6 +35,7 @@ const RAW_PATH = path.join(ROOT, "public", "data", "pint_prices_app_dataset.json
 const SEED_VENUE_ID = "venue-16pnwmm";
 const FAMOUS_BAR_ID = "bar-american-bar-savoy";
 const FIXTURE_RESTAURANT_ID = "restaurant-fixture-seed-fallback";
+const FIXTURE_CANONICAL_ID = "restaurant-fixture-canonical";
 const SEED_FALLBACK_ROOT = path.join(
   ROOT,
   "__tests__",
@@ -53,7 +54,7 @@ vi.mock("@/lib/venueIndex", async (importOriginal) => {
   return {
     ...actual,
     lookupCanonicalVenue: async (id: string) => {
-      if (id !== FIXTURE_RESTAURANT_ID) return actual.lookupCanonicalVenue(id);
+      if (id !== FIXTURE_RESTAURANT_ID && id !== FIXTURE_CANONICAL_ID) return actual.lookupCanonicalVenue(id);
       const slimVenue = {
         id,
         name: "Fixture Chop House",
@@ -159,6 +160,23 @@ describe("venueDetailIndex", () => {
         anchorLabel: "Fixture Pie",
         anchorCourse: "mains",
         sourceDatasets: ["famous_venues"],
+      });
+    } finally {
+      cwd.mockRestore();
+    }
+  });
+
+  it("resolves a retired famous venue id to its canonical venue in the seed fallback", async () => {
+    setVenueDetailIndexFileForTests(
+      path.join(ROOT, "data", "generated", "missing-venue-detail-index.json"),
+    );
+    setVenueAliasesPathForTests(path.join(SEED_FALLBACK_ROOT, "venue_id_aliases.json"));
+    const cwd = vi.spyOn(process, "cwd").mockReturnValue(SEED_FALLBACK_ROOT);
+
+    try {
+      await expect(getVenueDetail("food-fixture-retired")).resolves.toMatchObject({
+        id: FIXTURE_CANONICAL_ID,
+        anchorLabel: "Fixture Waffle",
       });
     } finally {
       cwd.mockRestore();

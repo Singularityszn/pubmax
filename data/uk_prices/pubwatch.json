@@ -4,8 +4,8 @@
   "readAt": "2026-12-04T20:10:26.393Z",
   "counts": {
     "pagesRead": 1561,
-    "pricedPages": 792,
-    "rows": 2859
+    "pricedPages": 789,
+    "rows": 2843
   },
   "rows": [
     {
@@ -3267,15 +3267,6 @@
       "observedAt": "2026-11-02"
     },
     {
-      "venueId": "venue-uk-n1377064259",
-      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--grand-union-chancery-lane--n1377064259",
-      "category": "wine",
-      "drinkLabel": "GAZETTE Vineyards by Coulombaud, Côteaux Varois",
-      "servingSize": "150ml",
-      "priceGbp": 8.8,
-      "observedAt": "2026-11-02"
-    },
-    {
       "venueId": "venue-uk-n13808620782",
       "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--st-john--n13808620782",
       "category": "wine",
@@ -3688,15 +3679,6 @@
       "servingSize": "175ml",
       "priceGbp": 8,
       "observedAt": "2026-11-02"
-    },
-    {
-      "venueId": "venue-uk-n1666149588",
-      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-kerfield-arms--n1666149588",
-      "category": "wine",
-      "drinkLabel": "Lafleur Mallet, Sauternes",
-      "servingSize": "100ml",
-      "priceGbp": 7,
-      "observedAt": "2026-08-05"
     },
     {
       "venueId": "venue-uk-n166967411",
@@ -4759,15 +4741,6 @@
       "servingSize": "Pint",
       "priceGbp": 7.5,
       "observedAt": "2026-08-05"
-    },
-    {
-      "venueId": "venue-uk-n264796527",
-      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--all-bar-one-butlers-warf--n264796527",
-      "category": "wine",
-      "drinkLabel": "Anciens Temps, Languedoc, France",
-      "servingSize": "175ml",
-      "priceGbp": 10,
-      "observedAt": "2026-10-19"
     },
     {
       "venueId": "venue-uk-n264796527",
@@ -5949,24 +5922,6 @@
       "observedAt": "2026-10-19"
     },
     {
-      "venueId": "venue-uk-n3095255026",
-      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--all-my-gods--n3095255026",
-      "category": "wine",
-      "drinkLabel": "unknown",
-      "servingSize": "125ml",
-      "priceGbp": 7,
-      "observedAt": "2026-08-05"
-    },
-    {
-      "venueId": "venue-uk-n3095255026",
-      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--all-my-gods--n3095255026",
-      "category": "wine",
-      "drinkLabel": "unknown",
-      "servingSize": "125ml",
-      "priceGbp": 7,
-      "observedAt": "2026-08-05"
-    },
-    {
       "venueId": "venue-uk-n3114630761",
       "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--city-social--n3114630761",
       "category": "wine",
@@ -6730,24 +6685,6 @@
       "servingSize": "175ml",
       "priceGbp": 5.2,
       "observedAt": "2026-08-05"
-    },
-    {
-      "venueId": "venue-uk-n3639031393",
-      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--seed-library--n3639031393",
-      "category": "wine",
-      "drinkLabel": "Falerio DOP Oris Bianco, Ciu Ciu",
-      "servingSize": "50ml",
-      "priceGbp": 12,
-      "observedAt": "2026-11-02"
-    },
-    {
-      "venueId": "venue-uk-n3639031393",
-      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--seed-library--n3639031393",
-      "category": "wine",
-      "drinkLabel": "Salice Salentino Riserva, Marchese di Borgosole",
-      "servingSize": "50ml",
-      "priceGbp": 12,
-      "observedAt": "2026-11-02"
     },
     {
       "venueId": "venue-uk-n364654278",
@@ -9459,15 +9396,6 @@
       "observedAt": "2026-10-19"
     },
     {
-      "venueId": "venue-uk-n5430565222",
-      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--cafe-boheme--n5430565222",
-      "category": "wine",
-      "drinkLabel": "Maison Vincent, Languedoc",
-      "servingSize": "125ml",
-      "priceGbp": 11,
-      "observedAt": "2026-10-19"
-    },
-    {
       "venueId": "venue-uk-n546305120",
       "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--little-bat--n546305120",
       "category": "beer",
@@ -9645,15 +9573,6 @@
       "drinkLabel": "Cider",
       "servingSize": "Pint",
       "priceGbp": 7.75,
-      "observedAt": "2026-11-02"
-    },
-    {
-      "venueId": "venue-uk-n5513818707",
-      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-wigmore--n5513818707",
-      "category": "wine",
-      "drinkLabel": "Cabernet Sauvignon, Bruno Andreu, France 2023",
-      "servingSize": "100ml",
-      "priceGbp": 9.25,
       "observedAt": "2026-11-02"
     },
     {
@@ -10662,24 +10581,6 @@
       "drinkLabel": "Pale Ale & IPA",
       "servingSize": "Pint",
       "priceGbp": 7,
-      "observedAt": "2026-10-19"
-    },
-    {
-      "venueId": "venue-uk-n6541871585",
-      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--bambi--n6541871585",
-      "category": "wine",
-      "drinkLabel": "Blanc Vé 2024, Mas de la Valeriole",
-      "servingSize": "25ml",
-      "priceGbp": 7.5,
-      "observedAt": "2026-10-19"
-    },
-    {
-      "venueId": "venue-uk-n6541871585",
-      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--bambi--n6541871585",
-      "category": "wine",
-      "drinkLabel": "Tralari 2025, Clos De Jarres, Languedoc, France. Carignan, G",
-      "servingSize": "25ml",
-      "priceGbp": 7.5,
       "observedAt": "2026-10-19"
     },
     {
@@ -12222,15 +12123,6 @@
       "observedAt": "2026-08-05"
     },
     {
-      "venueId": "venue-uk-n9657161178",
-      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--badger-badger--n9657161178",
-      "category": "wine",
-      "drinkLabel": "Tempranillo, Albizu, Spain",
-      "servingSize": "175ml",
-      "priceGbp": 5.2,
-      "observedAt": "2026-08-05"
-    },
-    {
       "venueId": "venue-uk-n9762808911",
       "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-anchor-hope--n9762808911",
       "category": "beer",
@@ -13401,15 +13293,6 @@
       "observedAt": "2026-10-19"
     },
     {
-      "venueId": "venue-uk-w1183431715",
-      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--bar-douro--w1183431715",
-      "category": "wine",
-      "drinkLabel": "Ruelas",
-      "servingSize": "125ml",
-      "priceGbp": 6.75,
-      "observedAt": "2026-10-19"
-    },
-    {
       "venueId": "venue-uk-w119439310",
       "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-three-johns--w119439310",
       "category": "wine",
@@ -13839,15 +13722,6 @@
       "drinkLabel": "Cider",
       "servingSize": "Pint",
       "priceGbp": 4.9,
-      "observedAt": "2026-11-02"
-    },
-    {
-      "venueId": "venue-uk-w1211085167",
-      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-green-man--w1211085167",
-      "category": "wine",
-      "drinkLabel": "House Wine",
-      "servingSize": "125ml",
-      "priceGbp": 3.75,
       "observedAt": "2026-11-02"
     },
     {
@@ -15198,24 +15072,6 @@
       "drinkLabel": "Pale Ale & IPA",
       "servingSize": "Pint",
       "priceGbp": 7.2,
-      "observedAt": "2026-08-05"
-    },
-    {
-      "venueId": "venue-uk-w155354349",
-      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-dovetail--w155354349",
-      "category": "wine",
-      "drinkLabel": "Domaine Horgelus Sauvignon/Gros Manseng",
-      "servingSize": "75ml",
-      "priceGbp": 7.5,
-      "observedAt": "2026-08-05"
-    },
-    {
-      "venueId": "venue-uk-w155354349",
-      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-dovetail--w155354349",
-      "category": "wine",
-      "drinkLabel": "La Colombe Merlot",
-      "servingSize": "75ml",
-      "priceGbp": 7.5,
       "observedAt": "2026-08-05"
     },
     {

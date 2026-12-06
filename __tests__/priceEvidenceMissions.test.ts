@@ -366,8 +366,8 @@ describe("missionReceiptFromReadback", () => {
     ).toEqual({ outcome: "logged", line: "Logged." });
   });
 
-  it("says nothing stronger than logged over an aged-out or empty pint lane", () => {
-    for (const trust of ["aged-out", "none"] as const) {
+  it("says nothing stronger than logged over an unchecked or empty pint lane", () => {
+    for (const trust of ["unchecked", "none"] as const) {
       expect(
         missionReceiptFromReadback({
           price: row("venue-live", "beer", { corroborations: 2 }),

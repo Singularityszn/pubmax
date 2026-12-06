@@ -21,3 +21,5 @@ export declare function buildPubWatchPack(
   counts: { pagesRead: number; pricedPages: number; droppedUnnamed: number; rows: number };
   rows: PubWatchPackRow[];
 };
+
+export declare function recheckPubWatchPack<T extends { counts: Record<string, number>; rows: PubWatchPackRow[] }>(pack: T): T;

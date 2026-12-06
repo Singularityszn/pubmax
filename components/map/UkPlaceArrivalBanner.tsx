@@ -23,9 +23,6 @@ export default function UkPlaceArrivalBanner({
       <MapPin className="ukPlaceArrivalIcon" size={16} aria-hidden="true" />
       <span className="ukPlaceArrivalCopy">
         <strong>{arrival.name} pubs are on the map.</strong>
-        <span>
-          No prices logged here yet. Tap a pub and you could be first.
-        </span>
       </span>
       <button
         type="button"

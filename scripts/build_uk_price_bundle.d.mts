@@ -52,6 +52,10 @@ export declare function ownReadingDays(
   curatedDays: ReadonlyMap<string, string>,
 ): Map<string, string>;
 
+export declare function curatedBaselineDays(
+  slimRows: ReadonlyArray<Record<string, unknown>> | null | undefined,
+): Map<string, string>;
+
 /** True for a site-harvest bundle row a region scrape pack produced. */
 export declare function regionHarvestBundleRowTest(): (row: {
   lane: string;

@@ -40,15 +40,7 @@ export type VenueSignal = {
   /** Epoch ms that provisional report was logged, or null. */
   provisionalContributorAt?: number | null;
   /**
-   * The venue's freshest public report that is PAST the window
-   * (`agedPriceDrop`, lib/venues.ts), or null. Reaches the sheet's price area
-   * alone, as the `aged` lane, and nothing on the pin.
-   */
-  agedContributorPrice?: number | null;
-  /** Epoch ms that aged report was logged, or null. */
-  agedContributorAt?: number | null;
-  /**
-   * The public handle behind the provisional or aged figure when that figure
+   * The public handle behind the provisional figure when that figure
    * is unchecked under lib/pintDropReceipt.ts, or null.
    * A surface printing the figure keeps its band off and names the drinker as
    * "not checked"; nothing on the pin reads it.

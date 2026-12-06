@@ -162,7 +162,6 @@ function renderOverview(drops: SummaryDrop[]): string {
         signal.provisionalContributorPrice,
         signal.provisionalContributorAt,
       ),
-      agedPrice: dropLaneInput(signal.agedContributorPrice, signal.agedContributorAt),
       disputedPrice: splitLaneInput(signal.disputedPrices, signal.disputedAt),
       communityPrices: communityPrices(),
       experienceLens: "all",
@@ -196,7 +195,6 @@ function peekChip(drops: SummaryDrop[]) {
       venueSourcedPrice(defined(merged)),
       bundle,
       dropLaneInput(signal.provisionalContributorPrice, signal.provisionalContributorAt),
-      dropLaneInput(signal.agedContributorPrice, signal.agedContributorAt),
       splitLaneInput(signal.disputedPrices, signal.disputedAt),
     ),
     bundle,
@@ -398,7 +396,6 @@ describe("one projection, read the same way on every surface", () => {
       null,
       null,
       {},
-      null,
       null,
       splitLaneInput({ prices: [4.5, 4.7], reporters: 2 }, NOW),
     )!;
