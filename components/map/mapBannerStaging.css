@@ -99,16 +99,36 @@ body:has(.mapConciergeAsk--open) .palSummon {
     display: none;
   }
 
-  /* The Retry card holds Tonight's place in the order, like the chip. The map
-     toast (a failed Pint Drops read or a pub lookup note) shares their row
-     under the toolbar, so they wait for it too. */
+  /* The Retry card holds Tonight's place in the order, like the chip. */
   .mapStage:has(.cityStatusBanner) .tonightLaneCollapsed,
   .mapStage:has(.citySuggestBanner) .tonightLaneCollapsed,
   .mapStage:has(.cityStatusBanner) .tonightLane--error:not(.tonightLane--sheet),
-  .mapStage:has(.citySuggestBanner) .tonightLane--error:not(.tonightLane--sheet),
-  .mapStage:has(> .ukPlaceArrival) .tonightLaneCollapsed,
-  .mapStage:has(> .ukPlaceArrival) .tonightLane--error:not(.tonightLane--sheet) {
+  .mapStage:has(.citySuggestBanner) .tonightLane--error:not(.tonightLane--sheet) {
     display: none;
+  }
+
+  /* The map toast (.ukPlaceArrival: a place arrival, national or outside
+     browse, a failed Pint Drops read or a pub lookup note) shares the row
+     under the toolbar with the chip and the Retry card. Neither may hide the
+     other: a Pint Drops toast has no dismiss, and Retry is the only way back
+     to Tonight. So the chip or card docks one gap under the toast's real
+     bottom edge, which follows the toast's height at any text size. */
+  .mapStage > .ukPlaceArrival {
+    anchor-name: --map-surface-toast;
+  }
+
+  .mapStage:has(> .ukPlaceArrival) .tonightLane:is(.tonightLane--collapsed, .tonightLane--error:not(.tonightLane--sheet)) {
+    position-anchor: --map-surface-toast;
+    top: calc(anchor(--map-surface-toast bottom) + 10px);
+  }
+
+  /* Without anchor positioning, the lane drops by the toast's tallest
+     two-line height: its padding and border plus two lines of copy or the
+     44px button, whichever is taller. */
+  @supports not (anchor-name: --a) {
+    .mapStage:has(> .ukPlaceArrival) .tonightLane:is(.tonightLane--collapsed, .tonightLane--error:not(.tonightLane--sheet)) {
+      top: calc(var(--map-top-clearance, 0px) + var(--map-toolbar-resting-height, 60px) + 12px + 22px + max(44px, 2.8 * var(--text-base)) + 10px);
+    }
   }
 
   /* AN OPEN TONIGHT PANEL IS NOT AN AMBIENT SURFACE, so it takes the surface
