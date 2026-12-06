@@ -1,17 +1,17 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-05T19:25:12.000Z",
-  "sourceDateEpoch": 1796498712,
+  "generatedAt": "2026-12-06T00:34:56.000Z",
+  "sourceDateEpoch": 1796517296,
   "rowsPath": "/data/uk_prices/rows.json",
   "counts": {
-    "rows": 61006,
-    "venues": 38883,
+    "rows": 62428,
+    "venues": 38998,
     "byStanding": {
-      "listed": 22470,
+      "listed": 23892,
       "estimate": 38536
     },
     "byLane": {
-      "listing-site": 5300,
+      "listing-site": 6722,
       "estimate": 38536,
       "site-harvest": 16004,
       "drink-price-update": 1166
@@ -20,10 +20,11 @@
   "notes": [
     "site-harvest: 16985 row(s) read from data/uk_prices/site_harvest.jsonl",
     "drink-price-update: 1169 row(s) considered",
-    "listing-site: 2548 Guinndex row(s) considered",
-    "listing-site: 2859 PubWatch UK row(s) considered",
-    "listing-site: 439 The Pub Exchange row(s) considered",
+    "listing-site: 2548 Guinndex row(s) considered from data/uk_prices/guinndex.json",
+    "listing-site: 2859 PubWatch UK row(s) considered from data/uk_prices/pubwatch.json",
+    "listing-site: 1461 PubWatch UK row(s) considered from data/uk_prices/pubwatch_south_scotland_wales.json",
+    "listing-site: 439 The Pub Exchange row(s) considered from data/uk_prices/pubexchange.json",
     "estimate: 38541 UK pub(s) offered to the engine, 0 with no basis",
-    "dropped: 0 on a host refused on permission, 5 read off another branch's page, 3 demo fixture(s), 59 with no resolvable venue, 0 failing the row shape, 963 evidenced category contradiction(s), 470 listing(s) older than the price on record"
+    "dropped: 0 on a host refused on permission, 12 read off another branch's page, 0 PubWatch row(s) held without an OSM name, 3 demo fixture(s), 59 with no resolvable venue, 0 failing the row shape, 963 evidenced category contradiction(s), 491 listing(s) older than the price on record"
   ]
 }

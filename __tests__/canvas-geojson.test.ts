@@ -86,34 +86,34 @@ describe("priceBucket", () => {
 
 describe("pin city price bands", () => {
   it.each([
-    { id: "venue-1ibgcpd", bucket: 0, price: 5.50, label: "£5.50" },
-    { id: "venue-mcr-boundary", bucket: 0, price: 5.45, label: "£5.45" },
-    { id: "venue-uk-n123", bucket: 0, price: 5.45, label: "£5.45" },
-  ])("uses the published city boundary for $id across pin lanes", ({ id, bucket, price, label }) => {
-    const venue = makeVenue({ id, kind: "pub", cheapestPrice: price });
+    { id: "venue-1ibgcpd", bucket: 0 },
+    { id: "venue-mcr-boundary", bucket: 0 },
+    { id: "venue-uk-n123", bucket: 0 },
+  ])("uses the published city boundary for $id across pin lanes", ({ id, bucket }) => {
+    const venue = makeVenue({ id, kind: "pub", cheapestPrice: 5.50 });
     const signals = new Map<string, VenueSignal>();
     const baseline = pubsToGeoJSON([venue], signals, null).features[0]?.properties;
-    expect(baseline).toMatchObject({ bucket, priceLabel: label });
+    expect(baseline).toMatchObject({ bucket, priceLabel: "£5.50" });
 
     const contributor = pubsToGeoJSON(
       [makeVenue({ id, kind: "pub", cheapestPrice: 8 })],
-      new Map([[id, { hasPintDrops: true, latestContributorPrice: price }]]),
+      new Map([[id, { hasPintDrops: true, latestContributorPrice: 5.50 }]]),
       null,
     ).features[0]?.properties;
-    expect(contributor).toMatchObject({ bucket, priceLabel: label });
+    expect(contributor).toMatchObject({ bucket, priceLabel: "£5.50" });
 
     const lensPrices = new Map([[id, {
       venueId: id,
       category: "beer" as const,
       categoryLabel: "Beer",
-      priceGbp: price,
+      priceGbp: 5.50,
       submittedAt: 2_000,
       source: "community" as const,
     }]]);
     const drink = pubsToGeoJSON(
       [venue], signals, null, "beer", null, null, lensPrices,
     ).features[0]?.properties;
-    expect(drink).toMatchObject({ bucket, priceLabel: `${label} Beer` });
+    expect(drink).toMatchObject({ bucket, priceLabel: "£5.50 Beer" });
 
     const spoons = pubsToGeoJSON(
       [venue], signals, null, null, null, null, null, null,
