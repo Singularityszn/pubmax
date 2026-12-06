@@ -35,17 +35,61 @@ function sameFeatureCollection(a: GeoJSON.FeatureCollection, b: GeoJSON.FeatureC
   return a.features.every((feature, index) => sameFeature(feature, b.features[index]!));
 }
 
+// MapLibre bug maplibre-gl-js#8928: a setData that lands while the source's
+// tiles are still reloading can leave a tile whose query index belongs to one
+// data version and whose raw features belong to another. Taps then resolve to
+// the wrong pub, and viewport queries throw "feature index out of bounds",
+// until the source is written again. A settled source therefore writes the
+// same data once more after its tiles finish loading, and only when no newer
+// write arrived meanwhile, so every tile is rebuilt from one version. The
+// first write is never delayed: that is the first priced pin.
+const settledGeneration = new WeakMap<maplibregl.GeoJSONSource, number>();
+
+function sourceTilesLoaded(map: maplibregl.Map, sourceId: string): boolean {
+  if (!map.style?.tileManagers?.[sourceId]) return true;
+  return map.isSourceLoaded(sourceId);
+}
+
+function whenSourceTilesLoaded(map: maplibregl.Map, sourceId: string): Promise<void> {
+  return new Promise((resolve) => {
+    const check = () => {
+      if (!sourceTilesLoaded(map, sourceId)) return;
+      map.off("sourcedata", check);
+      map.off("idle", check);
+      map.off("remove", check);
+      resolve();
+    };
+    map.on("sourcedata", check);
+    map.on("idle", check);
+    map.on("remove", check);
+    check();
+  });
+}
+
+async function writeSettled(map: maplibregl.Map, source: maplibregl.GeoJSONSource, data: GeoJSON.FeatureCollection) {
+  const generation = (settledGeneration.get(source) ?? 0) + 1;
+  settledGeneration.set(source, generation);
+  await source.setData(data).catch(() => undefined);
+  await whenSourceTilesLoaded(map, source.id);
+  if (settledGeneration.get(source) !== generation || map.getSource(source.id) !== source) return;
+  await source.setData(data).catch(() => undefined);
+}
+
 /** setData on a GeoJSON source, skipped when the source already holds these features. */
 export function writeSourceData(
   map: maplibregl.Map,
   sourceId: string,
   data: GeoJSON.FeatureCollection,
-  { force = false }: { force?: boolean } = {},
+  { force = false, settled = false }: { force?: boolean; settled?: boolean } = {},
 ): void {
   const source = map.getSource(sourceId) as maplibregl.GeoJSONSource | undefined;
   if (!source) return;
   const previous = written.get(source);
   if (!force && previous && sameFeatureCollection(previous, data)) return;
   written.set(source, data);
-  source.setData(data);
+  if (!settled) {
+    source.setData(data);
+    return;
+  }
+  void writeSettled(map, source, data);
 }
