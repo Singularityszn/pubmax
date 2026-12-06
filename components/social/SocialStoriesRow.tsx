@@ -111,29 +111,33 @@ export default function SocialStoriesRow({ viewerHandle }: { viewerHandle: strin
     }
   }
 
-  // A failed read shows no row. The row reads again when the reader comes back to the tab.
-  if (!loaded || failed) return null;
+  // A failed read shows no row, and the row reads again when the reader comes
+  // back to the tab. An open composer stays mounted, so a draft is never lost.
+  if (!loaded && !failed) return null;
+  if (failed && !composing) return null;
   return (
     <section aria-label="Stories" className="socialStories">
-      <ul className="socialStories__rings">
-        <li><button ref={fallback} type="button" className="socialStories__ring" onClick={() => setComposing(true)}>
-          <span className="socialStories__avatar socialStories__avatar--add"><Plus size={24} aria-hidden="true" /></span>
-          <span>Add story</span>
-        </button></li>
-        {groups.map(({ first, startId, unread }) => {
-          const name = first.owned ? "Your story" : first.authorName || first.authorHandle;
-          return <li key={first.authorHandle}><button type="button" className="socialStories__ring"
-            aria-label={`${name}${unread ? ", new story" : ""}`} onClick={(event) => {
-              opener.current = event.currentTarget;
-              setView({ id: startId, order: groups.flatMap(({ items }) => items.map(({ id }) => id)) });
-            }}>
-            <span className="socialStories__avatar" data-unread={unread} aria-hidden="true">
-              <span>{first.avatarUrl ? <Image unoptimized width={48} height={48} src={first.avatarUrl} alt="" /> : (first.authorName || first.authorHandle).slice(0, 1).toUpperCase()}</span>
-            </span>
-            <span title={name}>{name}</span>
-          </button></li>;
-        })}
-      </ul>
+      {failed ? null : (
+        <ul className="socialStories__rings">
+          <li><button ref={fallback} type="button" className="socialStories__ring" onClick={() => setComposing(true)}>
+            <span className="socialStories__avatar socialStories__avatar--add"><Plus size={24} aria-hidden="true" /></span>
+            <span>Add story</span>
+          </button></li>
+          {groups.map(({ first, startId, unread }) => {
+            const name = first.owned ? "Your story" : first.authorName || first.authorHandle;
+            return <li key={first.authorHandle}><button type="button" className="socialStories__ring"
+              aria-label={`${name}${unread ? ", new story" : ""}`} onClick={(event) => {
+                opener.current = event.currentTarget;
+                setView({ id: startId, order: groups.flatMap(({ items }) => items.map(({ id }) => id)) });
+              }}>
+              <span className="socialStories__avatar" data-unread={unread} aria-hidden="true">
+                <span>{first.avatarUrl ? <Image unoptimized width={48} height={48} src={first.avatarUrl} alt="" /> : (first.authorName || first.authorHandle).slice(0, 1).toUpperCase()}</span>
+              </span>
+              <span title={name}>{name}</span>
+            </button></li>;
+          })}
+        </ul>
+      )}
       {notice ? <p className="sr-only" role="status">{notice}</p> : null}
       {composing ? <StoryComposer onClose={() => setComposing(false)} onPublish={(story) => {
         read.current?.abort();
