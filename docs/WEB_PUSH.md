@@ -237,7 +237,7 @@ It leaves out the start pub and time, which show after the app opens. A Plan ski
 the last claimed delivery attempt, so two pubs with the same name still alert.
 If no delivery is attempted, the claim is released. A Plan sends at most five in an hour. A Crew push names the
 person who acted. It goes only to a recipient who passes the Social check
-that Activity uses, so an account under 18 gets none. Each Crew sends at most one push to a person in five minutes.
+that Activity uses. Each Crew sends at most one push to a person in five minutes.
 A start-change push opens that Plan, another Plan push opens Plans, and a Crew
 push opens the Crew. Public push registrations do not receive these alerts.
 Host-edit, host RSVP and Crew pushes also reach a device bound for message

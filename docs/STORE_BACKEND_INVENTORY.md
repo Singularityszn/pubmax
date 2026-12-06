@@ -39,7 +39,6 @@ when updating this inventory.
 
 | Store | Classification | Notes |
 |---|---|---|
-| adultSelfAssertionStore | factory-ready | Account assertion read and record; see [the adult policy](rules/lib-identity-accounts-and-sessions.md#everybody-who-joins-is-taken-to-be-an-adult-on-one-recorded-tap). |
 | analyticsReceiptStore | legacy-exception | Inline Supabase configuration checks; needs one selector seam. |
 | areaDemandStore | factory-ready | Demand signal with shared backend selection. |
 | billCheckStore | factory-ready | Observation verdicts and moderation. See the [bill check rule](rules/lib-prices-trust-and-drinks.md#a-bill-earns-receipt-only-when-it-shows-the-price). |
@@ -297,7 +296,7 @@ Every production file with an inline `selectStore` or `isSupabaseConfigured` bra
 ## Stores on the factory
 
 The current branch has `createDualBackendStore` in
-`adultSelfAssertionStore`, `billCheckStore`, `diaryStore`,
+`billCheckStore`, `diaryStore`,
 `harvestOverlayStore`, `kitchenReportsStore`, `leagueStore`, `occupancyStore`, `operatorFactsStore`, `priceTrustEventStore`,
 `pubPalToolTurnStore`, `regularNightReportsStore`, `stepOutNudgeStore`, `tableRequestsStore`, `venueCorrectionsStore`, `venueSubmissionStore`,
 `walkRouteStore` and `wantedStore`. This inventory records that current state; it does not require

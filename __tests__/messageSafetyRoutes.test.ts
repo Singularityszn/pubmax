@@ -21,10 +21,7 @@ import { __resetMemoryFollows, memoryFollowStore } from "@/lib/followStore";
 import { MESSAGE_BLOCKED_LINE, MESSAGE_MATES_ONLY_LINE } from "@/lib/messageSafety";
 import { __resetMemoryMessages, memoryMessagesStore } from "@/lib/messagesStore";
 import { __resetPintDrops } from "@/lib/pintDrops";
-import {
-  __resetMemoryPrivateIdentities,
-  memoryPrivateIdentityStore,
-} from "@/lib/privateIdentityStore";
+import { __resetMemoryPrivateIdentities } from "@/lib/privateIdentityStore";
 import {
   __resetMemoryProfiles,
   __seedMemoryOwnedProfile,
@@ -204,11 +201,8 @@ describe("a block closes DMs both ways and names nobody", () => {
   });
 });
 
-describe.each([null, "2015-01-01"])("messaging without an age check (%s)", (dateOfBirth) => {
-  beforeEach(async () => {
-    if (dateOfBirth) {
-      await memoryPrivateIdentityStore.updateDetails("user-ken", { dateOfBirth });
-    }
+describe("messaging without an age check", () => {
+  beforeEach(() => {
     asUser("ken");
   });
 
