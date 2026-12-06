@@ -116,10 +116,7 @@ const PUBLISHED_HARVEST_ROWS = path.join(
  * own menu page or its operator's menu, and matched to a venue by point and
  * name. They join lane one beside the crawl ledger and are never copied into it.
  */
-const REGION_HARVEST_FILES = [
-  path.join(ROOT, "data/uk_prices/london_scrape.jsonl"),
-  path.join(ROOT, "data/uk_prices/towns_scrape.jsonl"),
-];
+const REGION_HARVEST_FILES = ["london_scrape.jsonl", "towns_scrape.jsonl"].map((file) => path.join(ROOT, "data/uk_prices", file));
 const GUINNDEX_ROWS = path.join(ROOT, "data/uk_prices/guinndex.json");
 const GUINNDEX_LISTING = { sourceId: GUINNDEX_SOURCE_ID, publisher: GUINNDEX_PUBLISHER };
 /** Each third party's price pack and the registry row that permits it. */
