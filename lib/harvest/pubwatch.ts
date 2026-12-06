@@ -82,11 +82,6 @@ function namesAgree(pageWords: readonly string[], osmWords: readonly string[]): 
   const pageJoined = pageWords.join("");
   const osmJoined = osmWords.join("");
   if (pageJoined === osmJoined) return true;
-  if (pageWords.length > osmWords.length && osmJoined.length === pageJoined.length + 1) {
-    for (let i = 0; i < osmJoined.length; i += 1) {
-      if (osmJoined.slice(0, i) + osmJoined.slice(i + 1) === pageJoined) return true;
-    }
-  }
   const page = new Set(pageWords.filter((word) => !COMMON_NAME_WORDS.has(word)));
   const osm = new Set(osmWords.filter((word) => !COMMON_NAME_WORDS.has(word)));
   const shared = [...page].filter((word) => osm.has(word)).length;
