@@ -1,4 +1,5 @@
 import { listedPriceExpired } from "@/lib/priceTier";
+import { withCurrentListing } from "@/lib/slimPayload";
 import { readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
@@ -212,9 +213,8 @@ describe("slim legacy and curated price boundaries", () => {
     expect(rows.filter((row) => row.legacyOsmBar === true)).toHaveLength(150);
     const payload = { revision: "all-legacy-roundtrip", rows };
     serveSlimPayload(payload);
-    expect(await loadSlimVenuesFromPathResult("/data/all-legacy-roundtrip.json", {
-      expectedRevision: payload.revision,
-    })).toMatchObject({ status: "ready", rows });
+    expect(await loadSlimVenuesFromPathResult("/data/all-legacy-roundtrip.json", { expectedRevision: payload.revision }))
+      .toMatchObject({ status: "ready", rows: rows.map((row) => withCurrentListing(row, Date.now())) });
   });
 
   it.each(["venue-1uvk466", "venue-8rf7pi", "venue-fw3cy8"])("preserves %s evidence through normalization and offline reads", async (id) => {
