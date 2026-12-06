@@ -86,7 +86,6 @@ type NavLink = {
 // admin console.
 const LINKS: NavLink[] = PRIMARY_NAV_ITEMS.map((item) => ({
   ...item,
-  key: (item.key === "you" ? "profile" : item.key) as NavKey,
   Icon: navIcon(item.key),
 }));
 
@@ -99,10 +98,10 @@ function primaryKeyForLegacyActive(active?: NavKey): NavKey | undefined {
   if (active === "social" || active === "feed" || active === "discover") {
     return "social";
   }
-  // The crawl routes are walks to plan, never Social (PLAN_NAV_MATCH).
-  if (active === "crawls") return "plan";
-  // Out folded into Tonight, so the retired Out page lights Tonight.
-  if (active === "today" || active === "tonight" || active === "out") return "now";
+  // Planning lives in Tonight, and Out folded into it, so they light Tonight.
+  if (active === "plan" || active === "crawls" || active === "today" || active === "tonight" || active === "out") return "now";
+  // Spoons lives in More, and You is the avatar, so neither lights a tab.
+  if (active === "spoons" || active === "profile") return undefined;
   // The city picker is a setting reached from the map's chip, not a door.
   if (active === "places") return undefined;
   // Borough pages are data/discovery, not Social. There is no primary tab for
@@ -138,7 +137,7 @@ function SiteNavActions({ className = "siteNavActions", showSignIn }: {
           the two full provider buttons genuinely fit (auth.css ≥1680px), so
           they can never crowd the link row into clipped fragments. */}
       {showSignIn ? <SignInButton compact /> : null}
-      {/* A phone opens You from the face, as the dock no longer carries it.
+      {/* Every width opens You from the face, as no bar carries a You tab.
           On the person's own page the account menu takes the slot back. */}
       <YouAvatarLink className="siteNavYouAvatar" signedInOnly yieldOnOwnProfile />
     </div>
