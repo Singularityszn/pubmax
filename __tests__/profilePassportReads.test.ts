@@ -6,6 +6,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import type { AccountVisibility } from "@/lib/accountVisibility";
+import { verifyCallerAuth, type CallerAuthVerification } from "@/lib/authServer";
 import { pintDropsStore } from "@/lib/pintDropsStore";
 import { PASSPORT_COPY, TASTE_COPY } from "@/lib/profilePassport";
 import {
@@ -19,6 +20,11 @@ import {
   type PassportRankedRow,
 } from "@/lib/profilePassport.server";
 import type { ProfileRecord } from "@/lib/profileStore";
+
+vi.mock("@/lib/authServer", async (original) => {
+  const actual = await original<typeof import("@/lib/authServer")>();
+  return { ...actual, verifyCallerAuth: vi.fn(actual.verifyCallerAuth) };
+});
 
 const OWNER = { id: "p-owner", handle: "owner", userId: "u-owner" };
 const MATE = { id: "p-mate", handle: "mate", userId: "u-mate" };
@@ -190,14 +196,41 @@ describe("GET been", () => {
     ).toMatchObject({ status: 404 });
   });
 
+  it("answers unavailable, never a refusal, when production bearer verification is unavailable", async () => {
+    vi.mocked(verifyCallerAuth).mockResolvedValue({ status: "unavailable" });
+    try {
+      const { verifyCaller } = defaultPassportDeps();
+      for (const read of [readPassportBeen, readPassportOverlap, readPassportTaste, readPassportRanked]) {
+        expect(await read(request(), "owner", deps("owner", "private", { verifyCaller }))).toMatchObject(UNAVAILABLE);
+      }
+    } finally {
+      vi.mocked(verifyCallerAuth).mockReset();
+    }
+  });
+
+  it.each<[CallerAuthVerification["status"], CallerAuthVerification, boolean]>([
+    ["absent", { status: "absent" }, false],
+    ["invalid", { status: "invalid" }, false],
+    ["banned", { status: "banned" }, false],
+    ["verified", { status: "verified", identity: { id: OWNER.userId, email: null, createdAt: null } }, true],
+  ])("reads a production %s bearer as the matching reader of a private passport", async (_status, verification, owner) => {
+    vi.mocked(verifyCallerAuth).mockResolvedValue(verification);
+    try {
+      const { verifyCaller } = defaultPassportDeps();
+      const result = await readPassportBeen(request(), "owner", deps("owner", "private", { verifyCaller }));
+      if (owner) expect(result.ok).toBe(true);
+      else expect(result).toMatchObject({ ok: false, status: 403, code: "PRIVATE_ACCOUNT" });
+    } finally {
+      vi.mocked(verifyCallerAuth).mockReset();
+    }
+  });
+
   it.each<[string, Partial<PassportDeps>]>([
-    ["bearer", { verifyCaller: async () => { throw new Error("jwks down"); } }],
     ["viewer profile", { profiles: { getByHandle: async () => row(OWNER, "private"), getByUserId: async () => { throw new Error("profiles down"); } } }],
     ["follow", { follows: { isFollowing: async () => { throw new Error("follows down"); } } }],
   ])("answers unavailable, never a refusal, when the %s check fails", async (_check, override) => {
-    const reader = override.verifyCaller ? "owner" : "mate";
     for (const read of [readPassportBeen, readPassportOverlap, readPassportTaste, readPassportRanked]) {
-      expect(await read(request(), "owner", deps(reader, "private", override))).toMatchObject(UNAVAILABLE);
+      expect(await read(request(), "owner", deps("mate", "private", override))).toMatchObject(UNAVAILABLE);
     }
   });
 

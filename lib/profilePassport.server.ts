@@ -10,7 +10,7 @@ import "server-only";
 // docs/rules/lib-saves-nudges-rounds-reports-and-pub-pal.md.
 
 import { accountIsPrivate } from "@/lib/accountVisibility";
-import { callerUserId } from "@/lib/authServer";
+import { verifyCallerAuth } from "@/lib/authServer";
 import { BEEN_HERE_LIST } from "@/lib/beenHere";
 import { listEnabledCities } from "@/lib/cities";
 import { diaryStore } from "@/lib/diaryStore";
@@ -628,9 +628,15 @@ async function venueFacts(venueId: string): Promise<PassportVenueFacts | null> {
   return { name: storedVenueName(venue), borough: venue.borough || null, point: placed ? [venue.lng, venue.lat] : null };
 }
 
+async function passportCaller(request: Request): Promise<string | null> {
+  const verification = await verifyCallerAuth(request);
+  if (verification.status === "unavailable") throw new Error("auth verification unavailable");
+  return verification.status === "verified" ? verification.identity.id : null;
+}
+
 export function defaultPassportDeps(): PassportDeps {
   return {
-    verifyCaller: callerUserId,
+    verifyCaller: passportCaller,
     profiles: profileStore(),
     follows: followStore(),
     liveMutual: (viewer, ownerHandle) => isLiveMutual({ profileId: viewer.id, handle: viewer.handle }, ownerHandle),
