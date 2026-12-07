@@ -7,9 +7,9 @@ import { asReturningVisitor, evidence, expectPaintedPins, watchPageErrors } from
 // The read-only half of the production smoke suite. Every journey here only
 // reads, so it runs with or without the smoke account.
 
-// The Admiralty carries copied Google Places hours and address
-// (data/places_enrichment.json), so its sheet proves the enrichment reached
-// production. The Arnos Arms is the search target: one unambiguous name.
+// The Admiralty carries a Google Places address in data/places_enrichment.json,
+// so its sheet proves that enrichment reached production. The Arnos Arms is
+// the search target: one unambiguous name.
 const PLACES_VENUE = { id: "venue-1t2cfa2", name: "The Admiralty", postcode: "WC2N 5DS" };
 const SEARCH_VENUE = "Arnos Arms";
 // Crosstown is a hand-checked row of the Shoreditch coffee pilot
