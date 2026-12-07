@@ -43,10 +43,12 @@ export default function PintRoulette({
   map,
   venues,
   onOpen,
+  presentation = "sheet",
 }: {
   map: maplibregl.Map;
   venues: readonly Venue[];
   onOpen: (venueId: string) => void;
+  presentation?: "sheet" | "dialog";
 }) {
   const [session, setSession] = useState<PintRouletteSession>(PINT_ROULETTE_START);
   const [reel, setReel] = useState<string[]>([]);
@@ -84,6 +86,7 @@ export default function PintRoulette({
       </button>
       {open ? (
         <PintRouletteSheet
+          presentation={presentation}
           session={session}
           reel={reel}
           cap={cap}

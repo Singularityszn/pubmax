@@ -156,3 +156,36 @@
     display: none;
   }
 }
+
+.pintRouletteDialogBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-nav, 50) + 40);
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background: var(--scrim-surface, rgb(10 10 11 / 46%));
+}
+
+.pintRouletteDialog {
+  width: min(440px, 100%);
+  padding: var(--space-4) var(--space-5) var(--space-2);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  box-shadow: var(--shadow);
+}
+
+.pintRouletteDialogHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.pintRouletteDialogHead h2 {
+  margin: 0;
+  font: 700 var(--text-lg) / var(--leading-tight) var(--font-display);
+}

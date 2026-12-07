@@ -33,15 +33,13 @@ const PubPalMascot = dynamic(
 );
 const ThemeToggle = dynamic(() => import("@/components/ThemeToggle"), { ssr: false });
 import MapLiveOverlays from "@/components/map/liveOverlays/MapLiveOverlays";
-import DesktopMapDiscoveryControls from "@/components/desktop/DesktopMapDiscoveryControls";
-import DesktopMapSidebarFeatures from "@/components/desktop/DesktopMapSidebarFeatures";
+import { DesktopMapDiscoveryControls, DesktopMapSplitShell, buildDesktopLayersPriceFilter } from "@/components/desktop/DesktopMapSplitShell";
 import { lazyPanel, MAP_CONTROLS_CHUNK_RELOAD_KEY } from "@/components/map/lazyPanel";
 import MapPintDropsUnavailable from "@/components/map/MapPintDropsUnavailable";
 import "@/components/map/venueSheet.css";
 import "@/components/map/mapBannerStaging.css";
 import "@/components/map/ukPlaceArrivalBanner.css";
 import "@/components/map/mapToolbar.css";
-import "@/components/desktop/desktopMapShell.css";
 // The list beside the map lays out the stage, so its sheet loads with the map.
 import "@/components/map/mapSplitList.css";
 const UkPlaceArrivalBanner = dynamic(
@@ -211,9 +209,7 @@ function MoreSheetPanelReserve() {
 }
 const MapKey = lazyPanel(() => import("@/components/map/MapKey"), "The map key could not load.", <MoreSheetPanelReserve />, MAP_CONTROLS_CHUNK_RELOAD_KEY);
 const MapCredits = lazyPanel(() => import("@/components/map/MapCredits"), "Map credits could not load.", <MoreSheetPanelReserve />, MAP_CONTROLS_CHUNK_RELOAD_KEY);
-const MapPriceFilterChips = dynamic(() => import("@/components/map/MapPriceFilterChips"), {
-  ssr: false,
-});
+
 const MapExperienceLensControl = dynamic(
   () => import("@/components/map/MapExperienceLens"),
   { ssr: false },
@@ -305,13 +301,7 @@ const MapDesktopRail = dynamic(() => import("@/components/map/MapDesktopRail"), 
 const MapVenueList = dynamic(() => import("@/components/map/MapVenueListLoader"), {
   ssr: false,
 });
-// The list beside the map, from 1024px only, so a phone never loads it. Its
-// empty frame holds the lane while the chunk loads, so the map stage never
-// opens full width and then shrinks under the reader.
-const MapSplitList = dynamic(() => import("@/components/map/MapSplitList"), {
-  ssr: false,
-  loading: () => <section className="mapSplitList" aria-busy="true" aria-label="Pubs in this view" />,
-});
+
 const CitySuggestBanner = dynamic(
   () => import("@/components/map/CitySuggestBanner"),
   { ssr: false },
@@ -6033,81 +6023,37 @@ export default function PubMap({
     ) : null;
   }
 
-  /* From 1024px Explore is a list beside the map: the venues in view, priced
-     the way the venue sheet prices them, opened the way a pin tap opens them.
-     No map, no "in view", so a canvas that cannot draw takes the list with it. */
+  const desktopSplitListVisible = splitListShown(railViewport, mapCanvasErrored, mapCanvasUnavailable);
+
   function renderDesktopSplitList() {
-    return splitListShown(railViewport, mapCanvasErrored, mapCanvasUnavailable) ? (
-      <MapSplitList
-        cityName={mapContextName}
-        visibleVenues={mapVenueListVenues}
-        filteredVenues={kindVisibleMapVenues}
-        ukBaseModel={ukBasePubListModel}
-        restaurantModel={londonRestaurantListModel}
-        ukBaseStatus={ukBaseStatus}
-        dropSignals={dropSignals}
-        lensPrices={activeLensPrices}
-        lensNoun={activeLensNoun}
-        lensStatus={drinkIndexStatus}
-        favoritePint={favoriteBeer?.id}
-        zoneIndex={zoneIndex}
-        viewportCenter={mapViewport.center}
-        reader={userLocation}
-        // /map?uk=1 reads no curated index, so there is nothing to wait for.
+    return (
+      <DesktopMapSplitShell
+        visible={desktopSplitListVisible}
+        cityName={mapContextName} visibleVenues={mapVenueListVenues} filteredVenues={kindVisibleMapVenues}
+        ukBaseModel={ukBasePubListModel} restaurantModel={londonRestaurantListModel} ukBaseStatus={ukBaseStatus}
+        dropSignals={dropSignals} lensPrices={activeLensPrices} lensNoun={activeLensNoun} lensStatus={drinkIndexStatus}
+        favoritePint={favoriteBeer?.id} zoneIndex={zoneIndex} viewportCenter={mapViewport.center} reader={userLocation}
         loaded={ukNationalBrowse || (venueDataReady && visibleVenueState?.cityId === cityId)}
-        venueDataFailed={venueIndexFailed}
-        onRetryVenueData={reloadVenueIndex}
-        viewLanding={viewShardsLanding}
-        detailOpen={detailOpen}
-        filterState={effectiveMapFilters}
-        map={liveMap}
-        onSelectVenue={handleVenueClick}
-        onSelectUkBasePub={handleUkBasePubClick}
-        onPrefetchVenue={prefetchVenueDetail}
-        sidebarFeatures={
-          <DesktopMapSidebarFeatures
-            pinsRevealed={pinsRevealed}
-            allDrinkLanes={experienceLens === "all"}
-            spoonsValueActive={Boolean(spoonsValueLane)}
-            favoritePintActive={Boolean(favoriteBeer)}
-            map={liveMap}
-            venues={canvasVenues}
-            signals={venueSignals}
-            cityId={cityId}
-            near={userLocation}
-            drink={activeMapDrinkLane}
-            onOpen={selectVenue}
-            onRestoreBasePub={setUkBaseRestore}
-            tonight={renderDesktopTonightLane()}
-          />
-        }
+        venueDataFailed={venueIndexFailed} onRetryVenueData={reloadVenueIndex} viewLanding={viewShardsLanding}
+        detailOpen={detailOpen} filterState={effectiveMapFilters} map={liveMap}
+        onSelectVenue={handleVenueClick} onSelectUkBasePub={handleUkBasePubClick} onPrefetchVenue={prefetchVenueDetail}
+        pinsRevealed={pinsRevealed} allDrinkLanes={experienceLens === "all"} spoonsValueActive={Boolean(spoonsValueLane)}
+        favoritePintActive={Boolean(favoriteBeer)} canvasVenues={canvasVenues} signals={venueSignals}
+        cityId={cityId} drink={activeMapDrinkLane} onOpenVenue={selectVenue}
+        onRestoreBasePub={setUkBaseRestore} tonight={renderDesktopTonightLane()}
       />
-    ) : null;
+    );
   }
 
-  /* Desktop reader controls. Both live inside Layers rather than on the map
-     surface, which keeps its budget at search plus one toast. The phone reaches
-     the same two through the More sheet's Key and Prices tabs. */
   function renderDesktopLayersReaderKey() {
     return mobileViewport ? undefined : <MapKey legend={activePriceLegend} />;
   }
 
   function renderDesktopLayersPriceFilter() {
-    // The cap filters on pint price. Under a lens whose pins are not painted by
-    // one, the key says so (`priceCapFilter`) and the control goes with it.
-    return !mobileViewport &&
-      experienceLens === "all" &&
-      activeLensLabel === null &&
-      activePriceLegend.priceCapFilter
-      ? (close: () => void) => (
-          <MapPriceFilterChips
-            filters={filters}
-            onFiltersChange={setViewFilters}
-            onPicked={close}
-            matches={pintCapMatched}
-          />
-        )
-      : undefined;
+    return buildDesktopLayersPriceFilter({
+      mobileViewport, allLanes: experienceLens === "all", hasLensLabel: activeLensLabel !== null,
+      priceCapFilter: activePriceLegend.priceCapFilter, filters, onFiltersChange: setViewFilters, matches: pintCapMatched,
+    });
   }
 
   function renderSiteNav() {
@@ -6454,14 +6400,7 @@ export default function PubMap({
         onVenueKindVisibilityChange={
           baseLedChrome ? undefined : setVenueKindVisibility
         }
-        desktopDiscovery={
-          <DesktopMapDiscoveryControls
-            map={liveMap}
-            venues={canvasVenues}
-            drink={activeMapDrinkLane}
-            onOpen={selectVenue}
-          />
-        }
+        desktopDiscovery={<DesktopMapDiscoveryControls map={liveMap} venues={canvasVenues} drink={activeMapDrinkLane} onOpen={selectVenue} />}
       /> : null
     );
   }
@@ -6508,6 +6447,7 @@ export default function PubMap({
           the bottom map-home lane. Rendered before the Tonight lane so its
           sibling CSS lifts the lane above the collapsed pill (no collision). */}
       {!mobileViewport && !ukPlaceArrival && !showMapArrivalCard ? <MapConciergeAsk cityId={cityId} onSelectVenue={(id) => selectVenue(id)} /> : null}
+      {!desktopSplitListVisible ? renderDesktopTonightLane() : null}
       {!mobileViewport && logIntentFallbackVisible ? (
         <LogIntentFallback
           candidates={logNearbyCandidates}
