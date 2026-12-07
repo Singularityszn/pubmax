@@ -17,7 +17,7 @@
   padding: max(var(--space-4), env(safe-area-inset-top)) var(--space-4) max(var(--space-6), env(safe-area-inset-bottom));
   background: var(--sheet-material-solid);
 }
-.planCreateOverlay .planComposer__lock { bottom: 0; }
+.planCreateOverlay .planComposer__lock { position: static; bottom: auto; margin-top: var(--space-2); }
 .planCreateOverlay .planComposer__lock::after { display: none; }
 @media (min-width: 1024px) {
   .planCreateOverlay { inset: var(--space-6) 0; width: min(960px, calc(100% - 48px)); margin: auto; border: 1px solid var(--sheet-material-border); border-radius: var(--radius-lg); box-shadow: var(--sheet-material-shadow); }
