@@ -1,7 +1,10 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
+
 import { useViewerHandle } from "@/components/auth/useViewerHandle";
 import { usePassportRead } from "@/components/profile/PassportData";
+import PointsAwardBurst from "@/components/ui/PointsAwardBurst";
 import ReadUnavailable from "@/components/ui/read-unavailable";
 import { BOARD_EARN_RULES, type PointsBreakdown } from "@/lib/points";
 
@@ -27,8 +30,7 @@ function lineCount(points: PointsBreakdown, key: "priceLogged" | "been"): number
 }
 
 /** Your points and level from your own records. The figures wait for the server's answer. */
-function PointsCard({ handle }: { handle: string }) {
-  const read = usePassportRead<PointsBreakdown>("points", handle);
+function PointsCard({ read }: { read: ReturnType<typeof usePassportRead<PointsBreakdown>> }) {
   if (read.status === "unavailable") return <ReadUnavailable subject="your points" onRetry={read.retry} />;
   if (read.status === "refused") return null;
   const points = read.body;
@@ -57,16 +59,33 @@ function PointsCard({ handle }: { handle: string }) {
 /** The head of the Board: your points, then what earns them. Social is only open to a handle, so the card waits for it. */
 export default function BoardPoints() {
   const handle = useViewerHandle();
+  const read = usePassportRead<PointsBreakdown>("points", handle ?? "");
+  const previous = useRef<{ handle: string; total: number } | null>(null);
+  const [award, setAward] = useState<{ points: number; key: number; handle: string } | null>(null);
+  useEffect(() => {
+    if (!handle || !read.body) return;
+    const total = read.body.total;
+    if (previous.current?.handle === handle && total > previous.current.total) {
+      const gained = total - previous.current.total;
+      setAward((last) => ({ points: gained, key: (last?.key ?? 0) + 1, handle }));
+    }
+    previous.current = { handle, total };
+  }, [handle, read.body]);
   return (
     <div className="boardPointsHead">
-      <PointsCard handle={handle ?? ""} />
+      <PointsCard read={read} />
+      <PointsAwardBurst points={award?.handle === handle ? award.points : 0} triggerKey={award?.key} />
       <ul className="boardEarn" aria-label="Ways to earn points">
-        {BOARD_EARN_RULES.map((rule) => (
-          <li key={rule.key}>
-            <b>+{rule.points}</b>
-            <span>{rule.label}</span>
-          </li>
-        ))}
+        {BOARD_EARN_RULES.map((rule) => {
+          const count = read.body?.lines.find((line) => line.key === rule.key)?.count;
+          return (
+            <li key={rule.key} data-earned={count && count > 0 ? "true" : undefined}>
+              <b>+{rule.points}</b>
+              <span>{rule.label}</span>
+              {count && count > 0 ? <small>{nf(count)} earned</small> : null}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

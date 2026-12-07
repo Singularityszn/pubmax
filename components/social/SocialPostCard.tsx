@@ -1,8 +1,9 @@
 "use client";
 
+import { Heart } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { useRef, type MouseEventHandler, type ReactNode, type Ref } from "react";
+import { useRef, useState, type MouseEventHandler, type ReactNode, type Ref } from "react";
 
 import PriceBadge from "@/components/PriceBadge";
 import HandleAvatar from "@/components/profile/HandleAvatar";
@@ -63,6 +64,7 @@ function PostMedia({ post, onOpenVideo, onPhotoCheer }: {
   onOpenVideo?: (postId: string, opener: HTMLButtonElement) => void;
   onPhotoCheer?: () => void;
 }) {
+  const [burst, setBurst] = useState(0);
   const firstTap = useRef<{ image: HTMLImageElement; time: number; x: number; y: number } | null>(null);
   const mediaHeld = post.moderationState !== undefined && post.moderationState !== "approved";
   const photoHeld = mediaHeld || (post.photo?.moderationState !== undefined && post.photo.moderationState !== "approved");
@@ -73,6 +75,7 @@ function PostMedia({ post, onOpenVideo, onPhotoCheer }: {
     if (previous?.image === tap.image && tap.time - previous.time <= 300 &&
       Math.hypot(tap.x - previous.x, tap.y - previous.y) <= 24) {
       firstTap.current = null;
+      setBurst((value) => value + 1);
       onPhotoCheer();
     } else {
       firstTap.current = tap;
@@ -81,6 +84,7 @@ function PostMedia({ post, onOpenVideo, onPhotoCheer }: {
 
   return (
     <>
+      {post.photo || post.extraPhotos?.length ? <div className="socialPostVisual">
       {post.extraPhotos && post.extraPhotos.length > 0 ? (
         <SocialPostCarousel
           caption={post.photo?.tags && post.photo.tags.length > 0 ? post.photo.tags.map((tag) => `@${tag.handle}`).join(" ") : undefined}
@@ -113,6 +117,8 @@ function PostMedia({ post, onOpenVideo, onPhotoCheer }: {
           ) : null}
         </figure>
       ) : null}
+      {burst > 0 ? <Heart key={burst} className="socialPostHeartBurst" aria-hidden="true" onAnimationEnd={() => setBurst(0)} /> : null}
+      </div> : null}
       {!post.photo && post.tags?.length ? <p>{post.tags.map((tag) => `@${tag.handle}`).join(" ")}</p> : null}
       {post.video ? mediaHeld ? <SocialMediaReview kind="Video" /> : (
         <SocialPostVideoPlayer video={post.video} caption={post.body} onOpen={onOpenVideo ? (opener) => onOpenVideo(post.id, opener) : undefined} />
@@ -173,6 +179,7 @@ export default function SocialPostCard({ post, lane, editor = null, interactive 
   const pintPrice = post.pintPrice;
   const review = exactVenueId && post.review ? post.review : null;
   const when = relativeTime(post.createdAt);
+  const audience = { friends: "Mutual friends", private: "Only you", public: "Public" }[post.visibility];
   return (
     <article className="socialPostCard" data-has-media={post.photo || post.video ? "true" : undefined}>
       <header className="socialPostMeta">
@@ -240,7 +247,7 @@ export default function SocialPostCard({ post, lane, editor = null, interactive 
       <PostActionRow post={post} interactive={interactive} reactionRef={reactionRef} />
       <p className="socialPostMeta__context">
         {when ? <time dateTime={post.createdAt}>{when}</time> : null}
-        <span className="socialPostAudience">{post.visibility === "friends" ? "Mutual friends" : post.visibility === "private" ? "Only you" : "Public"}</span>
+        <span className="socialPostAudience">{audience}</span>
         {post.editedAt ? <span className="socialPostEdited">Edited</span> : null}
       </p>
       {lane ? <PostWhy lane={lane} post={post} areaName={area?.name ?? null} /> : null}
