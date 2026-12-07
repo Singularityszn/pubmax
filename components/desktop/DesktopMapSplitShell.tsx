@@ -27,31 +27,11 @@ const MapSplitList = dynamic(() => import("@/components/map/MapSplitList"), {
 type DesktopSplitShellProps = Omit<ComponentProps<typeof MapSplitListComponent>, "sidebarFeatures" | "map"> & {
   map: maplibregl.Map | null;
   visible: boolean;
-  pinsRevealed: boolean;
-  allDrinkLanes: boolean;
-  spoonsValueActive: boolean;
-  favoritePintActive: boolean;
-  canvasVenues: ComponentProps<typeof DesktopMapSidebarFeatures>["venues"];
-  signals: ComponentProps<typeof DesktopMapSidebarFeatures>["signals"];
-  cityId: ComponentProps<typeof DesktopMapSidebarFeatures>["cityId"];
-  drink: ComponentProps<typeof DesktopMapSidebarFeatures>["drink"];
-  onOpenVenue: ComponentProps<typeof DesktopMapSidebarFeatures>["onOpen"];
-  onRestoreBasePub: ComponentProps<typeof DesktopMapSidebarFeatures>["onRestoreBasePub"];
   tonight: ReactNode;
 };
 
 export function DesktopMapSplitShell({
   visible,
-  pinsRevealed,
-  allDrinkLanes,
-  spoonsValueActive,
-  favoritePintActive,
-  canvasVenues,
-  signals,
-  cityId,
-  drink,
-  onOpenVenue,
-  onRestoreBasePub,
   tonight,
   ...splitList
 }: DesktopSplitShellProps) {
@@ -59,23 +39,7 @@ export function DesktopMapSplitShell({
   return (
     <MapSplitList
       {...splitList}
-      sidebarFeatures={
-        <DesktopMapSidebarFeatures
-          pinsRevealed={pinsRevealed}
-          allDrinkLanes={allDrinkLanes}
-          spoonsValueActive={spoonsValueActive}
-          favoritePintActive={favoritePintActive}
-          map={splitList.map}
-          venues={canvasVenues}
-          signals={signals}
-          cityId={cityId}
-          near={splitList.reader}
-          drink={drink}
-          onOpen={onOpenVenue}
-          onRestoreBasePub={onRestoreBasePub}
-          tonight={tonight}
-        />
-      }
+      sidebarFeatures={<DesktopMapSidebarFeatures tonight={tonight} />}
     />
   );
 }

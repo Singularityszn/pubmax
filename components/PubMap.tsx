@@ -6037,10 +6037,7 @@ export default function PubMap({
         venueDataFailed={venueIndexFailed} onRetryVenueData={reloadVenueIndex} viewLanding={viewShardsLanding}
         detailOpen={detailOpen} filterState={effectiveMapFilters} map={liveMap}
         onSelectVenue={handleVenueClick} onSelectUkBasePub={handleUkBasePubClick} onPrefetchVenue={prefetchVenueDetail}
-        pinsRevealed={pinsRevealed} allDrinkLanes={experienceLens === "all"} spoonsValueActive={Boolean(spoonsValueLane)}
-        favoritePintActive={Boolean(favoriteBeer)} canvasVenues={canvasVenues} signals={venueSignals}
-        cityId={cityId} drink={activeMapDrinkLane} onOpenVenue={selectVenue}
-        onRestoreBasePub={setUkBaseRestore} tonight={renderDesktopTonightLane()}
+        tonight={renderDesktopTonightLane()}
       />
     );
   }
