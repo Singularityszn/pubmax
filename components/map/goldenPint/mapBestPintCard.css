@@ -26,10 +26,11 @@
   }
 
   .mapBestPintWhere {
-    min-width: 0;
+    overflow: hidden;
     font-size: var(--text-sm);
     font-weight: 650;
-    overflow-wrap: anywhere;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .mapBestPintOpen .explorePinPrice {
