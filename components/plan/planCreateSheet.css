@@ -1,0 +1,24 @@
+.planCreateSheet__columns, .planCreateSheet__left, .planCreateSheet__right { display: grid; align-content: start; gap: var(--space-6); min-width: 0; }
+.planQuickAsk { display: grid; gap: var(--space-2); min-width: 0; }
+.planQuickAsk label { font-family: var(--font-display); font-weight: 700; }
+.planQuickAsk__row { display: flex; gap: var(--space-2); min-width: 0; }
+.planQuickAsk__row input { flex: 1; }
+@media (min-width: 1024px) {
+  .planPage--composer .planComposer.planOwnCrawl { max-width: 960px; }
+  .planCreateSheet__columns { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-8); }
+}
+
+.planCreateOverlay {
+  position: fixed;
+  z-index: calc(var(--z-nav) + 1);
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: max(var(--space-4), env(safe-area-inset-top)) var(--space-4) max(var(--space-6), env(safe-area-inset-bottom));
+  background: var(--sheet-material-solid);
+}
+.planCreateOverlay .planComposer__lock { bottom: 0; }
+.planCreateOverlay .planComposer__lock::after { display: none; }
+@media (min-width: 1024px) {
+  .planCreateOverlay { inset: var(--space-6) 0; width: min(960px, calc(100% - 48px)); margin: auto; border: 1px solid var(--sheet-material-border); border-radius: var(--radius-lg); box-shadow: var(--sheet-material-shadow); }
+}
