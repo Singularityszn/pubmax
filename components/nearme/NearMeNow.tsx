@@ -109,7 +109,7 @@ export type NearMeNowProps = {
    */
   venues?: PricedPoint[];
   /**
-   * Map mode: the pints the map's bottom card ranks (lib/cheapestPintScope.ts).
+   * Map mode: the same scope that selects the map's cheapest pint (lib/cheapestPintScope.ts).
    * If supplied, this is the only source for the price list. A new function
    * makes the sheet answer again. It must not reject.
    */

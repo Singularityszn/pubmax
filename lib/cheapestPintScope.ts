@@ -155,9 +155,3 @@ export function cheapestPintLead(answer: Pick<CheapestPintAnswer, "scope" | "gol
   const where = answer.scope === "near" ? "near you" : `in ${cityName}`;
   return answer.golden ? `Golden Pint · cheapest pint priced today ${where}` : `Cheapest pint ${where}`;
 }
-
-export function cheapestPintEmptyLine(pack: CheapestPintPack): string | null {
-  if (pack.noPrices) return `No pint prices in ${pack.cityName} yet`;
-  if (pack.noRecentPrices || pack.rows.length > 0) return `No recent pint prices in ${pack.cityName}`;
-  return null;
-}
