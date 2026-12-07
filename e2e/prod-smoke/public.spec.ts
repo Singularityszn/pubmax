@@ -64,7 +64,7 @@ test("searching a pub opens its sheet", async ({ page }) => {
   assertNoPageErrors();
 });
 
-test("a venue sheet shows Google Places hours and address", async ({ page }) => {
+test("a venue sheet shows opening hours and a Google Places address", async ({ page }) => {
   const assertNoPageErrors = watchPageErrors(page);
   await page.goto(`/map?sel=${PLACES_VENUE.id}`);
   const sheet = page.getByRole("dialog", { name: "Pub detail" });
@@ -77,11 +77,14 @@ test("a venue sheet shows Google Places hours and address", async ({ page }) => 
   const places = sheet.locator(".venuePlacesDetails").filter({ hasText: "Google Places" });
   await expect(places).toHaveCount(1);
   await expect(places).toBeVisible();
-  await places.getByText("Opening hours", { exact: true }).click();
-  await expect(places.locator("dt").first()).toHaveText("Monday");
-  await expect(places.locator("dd").first()).toHaveText(/\d{2}:\d{2} to \d{2}:\d{2}|Closed/);
-  await places.locator("dl").scrollIntoViewIfNeeded();
-  await expect(places.getByText("Google Places", { exact: true }).first()).toBeVisible();
+  // Pub website hours replace stale Google hours, so the hours row can
+  // belong to either source while the address keeps its Google credit.
+  const hours = sheet.locator(".venuePlacesDetails details").filter({ hasText: "Opening hours" });
+  await expect(hours).toHaveCount(1);
+  await hours.getByText("Opening hours", { exact: true }).click();
+  await expect(hours.locator("dt").first()).toHaveText("Monday");
+  await expect(hours.locator("dd").first()).toHaveText(/\d{2}:\d{2} to \d{2}:\d{2}|Closed/);
+  await hours.locator("dl").scrollIntoViewIfNeeded();
   await expect(places).not.toContainText("Checked");
   await evidence(page, "places-hours");
   assertNoPageErrors();

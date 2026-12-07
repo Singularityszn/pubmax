@@ -11,7 +11,7 @@ and the main browser suite ignores this folder.
 | `public.spec.ts` | The landing page loads. | None |
 | `public.spec.ts` | The London and Manchester maps paint a pin or a tappable cluster. | None |
 | `public.spec.ts` | A pub search opens the venue sheet. | None |
-| `public.spec.ts` | The venue sheet shows Google Places hours and address. | None |
+| `public.spec.ts` | The venue sheet shows opening hours and a Google Places address. | None |
 | `public.spec.ts` | The coffee lens shows a Shoreditch cafe's listed prices. | None |
 | `signed-in.spec.ts` | The smoke account signs in with handle and password. | A session |
 | `signed-in.spec.ts` | Pub Pal returns a plan and venue cards for a crawl request that includes a start time. | One Pub Pal turn |
