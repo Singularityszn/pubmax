@@ -45,3 +45,7 @@ button.planWhen__row:focus-visible { outline: 2px solid var(--color-focus, var(-
   border-radius: var(--radius-lg);
   background: var(--control-secondary-surface);
 }
+.planCreateOverlay .planWhen__rows { position: relative; border-radius: 14px; background: var(--panel-raised); }
+.planCreateOverlay .planWhen__rows::before { content: ""; position: absolute; top: 29px; left: 19px; height: 47px; border-left: 1px dotted var(--muted); pointer-events: none; }
+.planCreateOverlay .planWhen__dot { position: relative; z-index: 1; }
+.planCreateOverlay .planWhen__dot[data-end] { background: var(--panel-raised); }

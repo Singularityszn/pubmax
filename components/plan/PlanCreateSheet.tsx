@@ -40,12 +40,12 @@ export default function PlanCreateSheet({ saveDisabled, saveLabel, notice, detai
       {notice}
       <div className="planCreateSheet__columns">
         <div className="planCreateSheet__left">
-          <PlanQuickAskBar disabled={askDisabled} onAsk={onAsk} />
           <PlanCoverSlot onPendingCover={onPendingCover} />
-          <section className="planOwnCrawl__details" aria-label="Crawl details">{details}</section>
         </div>
         <div className="planCreateSheet__right">
+          <section className="planOwnCrawl__details" aria-label="Crawl details">{details}</section>
           {children}
+          <PlanQuickAskBar disabled={askDisabled} onAsk={onAsk} />
           {foot}
           <div className="planComposer__lock">
             <Button type="submit" shape="pill" disabled={saveDisabled}>{saveLabel}</Button>

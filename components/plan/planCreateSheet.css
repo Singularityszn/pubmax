@@ -22,3 +22,42 @@
 @media (min-width: 1024px) {
   .planCreateOverlay { inset: var(--space-6) 0; width: min(960px, calc(100% - 48px)); margin: auto; border: 1px solid var(--sheet-material-border); border-radius: var(--radius-lg); box-shadow: var(--sheet-material-shadow); }
 }
+
+.planCreateOverlay { z-index: calc(var(--z-tabbar) + 1); }
+.planCreateOverlay .planOwnCrawl__heading {
+  position: relative;
+  top: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.planCreateOverlay .planOwnCrawl__heading h1 { font-weight: 600; }
+.planCreateOverlay .planComposer.planOwnCrawl .planOwnCrawl__details .planComposer__field--wide > input {
+  min-height: 0;
+  padding: var(--space-1) 0;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  font-family: var(--font-display);
+  font-size: clamp(1.65rem, 4.5vw, 2.15rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+.planCreateOverlay .planComposer.planOwnCrawl .planOwnCrawl__details .planComposer__field--wide > input:focus-visible { outline: 2px solid var(--color-focus, var(--brass)); outline-offset: 3px; }
+.planQuickAsk__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.planQuickAsk__row { align-items: center; padding: var(--space-2); border: 1px solid var(--line); border-radius: 14px; background: var(--panel-raised); }
+.planQuickAsk__row > svg { flex: none; margin-left: var(--space-2); color: var(--muted); }
+.planCreateOverlay .planQuickAsk__row input { min-width: 0; padding: var(--space-2) 0; border: 0; background: transparent; box-shadow: none; }
+@media (min-width: 1024px) {
+  .planCreateSheet__columns { grid-template-columns: minmax(260px, 310px) minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  body:has(.planCreateOverlay) .mobileTabBar { display: none; }
+}

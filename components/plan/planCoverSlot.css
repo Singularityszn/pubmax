@@ -5,11 +5,13 @@
 .planCoverSlot [data-cover="3"] { background: linear-gradient(135deg, #ff9c70, #b84243); }
 .planCoverSlot [data-cover="4"] { background: linear-gradient(135deg, #5fb389, #286a4f); }
 .planCoverSlot [data-cover="5"] { background: linear-gradient(135deg, #f2a71b, #b8323c); }
-.planCoverSlot__hero { display: grid; place-items: center; width: 140px; aspect-ratio: 1; overflow: hidden; border-radius: var(--radius-lg); font-size: 56px; }
+.planCoverSlot__hero { position: relative; display: grid; place-items: center; width: min(240px, 64vw); aspect-ratio: 1; overflow: hidden; border-radius: 18px; font-size: 72px; box-shadow: var(--sheet-material-shadow); }
 .planCoverSlot__photo { width: 100%; height: 100%; background-size: cover; background-position: center; }
-.planCoverSlot__choices { display: flex; align-items: center; gap: var(--space-2); max-width: 100%; overflow-x: auto; }
-.planCoverSlot__upload { flex: none; position: relative; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius-pill); font-size: var(--text-sm); cursor: pointer; }
+.planCoverSlot__choices { display: flex; align-items: center; gap: var(--space-1); max-width: 100%; padding: var(--space-2); border: 1px solid var(--line); border-radius: 14px; background: var(--panel-raised); overflow-x: auto; }
+.planCoverSlot__label { padding-inline: var(--space-1); color: var(--muted); font-size: var(--text-sm); }
+.planCoverSlot__upload { position: absolute; right: 10px; bottom: 10px; display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--sheet-material-border); border-radius: 50%; color: var(--ink); background: var(--sheet-material); backdrop-filter: var(--glass-filter); cursor: pointer; }
 .planCoverSlot__upload input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .planCoverSlot__upload:has(input:focus-visible), .planCoverSlot__tile:focus-visible { outline: 2px solid var(--color-focus, var(--color-accent)); outline-offset: 2px; }
-.planCoverSlot__tile { flex: none; width: 44px; height: 44px; border: 2px solid transparent; border-radius: var(--radius); font-size: 22px; cursor: pointer; }
+.planCoverSlot__tile { flex: none; width: 34px; height: 34px; border: 2px solid transparent; border-radius: var(--radius); font-size: 18px; cursor: pointer; }
 .planCoverSlot__tile[aria-pressed="true"] { border-color: var(--ink); }
+@media (min-width: 1024px) { .planCoverSlot__hero { width: 100%; max-width: 310px; } }
