@@ -29,7 +29,7 @@
   /* Modal-style: scales from its own center, never from a corner. */
   transform-origin: center;
   outline: none;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
 }
 
 .tourScrim.isClosing .tourCard {
