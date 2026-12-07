@@ -61,6 +61,7 @@ import VenueSpoonsValueRow from "./VenueSpoonsValueRow";
 import OverviewFold from "./OverviewFold";
 import VenueListedDrinks from "@/components/map/VenueListedDrinks";
 import VenueCorrectionDoor from "./VenueCorrectionDoor";
+import VenueGoldenPintCard, { type GoldenPintInputs } from "./VenueGoldenPintCard";
 import VenueKitchenReport from "./VenueKitchenReport";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { usePriceEvidenceMission } from "@/components/nearme/usePriceEvidenceMission";
@@ -792,6 +793,7 @@ function overviewLeadLaneNoun(experienceLens: MapExperienceLens, leadLane: Param
 
 export default function VenueOverviewTab({
   venue,
+  goldenPint,
   phonePrice = false,
   actionCard,
   tab,
@@ -830,6 +832,7 @@ export default function VenueOverviewTab({
   journeyFoldOpenKey,
 }: {
   venue: Venue;
+  goldenPint?: GoldenPintInputs;
   phonePrice?: boolean;
   actionCard?: (onLog: () => void, priceEntryOpen: boolean) => ReactNode;
   tab: TabKey;
@@ -1088,6 +1091,7 @@ export default function VenueOverviewTab({
       className="venueTabPanel"
       hidden={tab !== "overview"}
     >
+      {goldenPint ? <VenueGoldenPintCard venueId={venue.id} cityId={cityId} inputs={goldenPint} /> : null}
       {/* Sun Chaser's estimate, only while its chip is on (main, 30 Oct 2026).
           Above every fold, so the answer the reader turned the chip on for is
           never behind a closed summary; the address it used to sit under now

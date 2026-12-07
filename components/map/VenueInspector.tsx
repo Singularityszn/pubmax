@@ -54,6 +54,7 @@ import VenueActionCard from "./inspector/VenueActionCard";
 import { VenueHeroPriceSlotContext } from "./inspector/venueHeroPriceSlot";
 
 import "./venueSheet.css";
+import type { GoldenPintInputs } from "./inspector/VenueGoldenPintCard";
 import "./accessibilityFilters.css";
 import { scrollMotionBehavior } from "@/lib/scrollMotion";
 
@@ -71,6 +72,7 @@ export type { TabKey };
 
 type VenueInspectorProps = {
   venue: Venue;
+  goldenPint?: GoldenPintInputs;
   /**
    * The action card's first row: the price, the walk and the ONE coral door,
    * read by the map (components/map/inspector/VenueActionSummary.tsx). The
@@ -192,6 +194,7 @@ function inspectorRevealPresentation(
 
 export default function VenueInspector({
   venue,
+  goldenPint,
   actionSummary,
   phonePrice = false,
   cheaperNearby,
@@ -480,6 +483,7 @@ export default function VenueInspector({
       {/* Overview — identity, latest price, "I'm here tonight". */}
       <VenueOverviewTab
         venue={venue}
+        goldenPint={goldenPint}
         phonePrice={phonePrice}
         actionCard={(onLog, priceEntryOpen) => (
           <VenueHeroPriceSlotContext.Provider value={heroPriceSlot}>
