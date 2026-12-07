@@ -1,0 +1,158 @@
+@media (min-width: 1024px) {
+  .appShell:has(> .mapSplitList) > .mapSplitList {
+    top: var(--site-nav-floating-height, 64px);
+    padding-top: 0;
+  }
+
+  .mapToolbarRow {
+    flex-wrap: nowrap;
+  }
+
+  .mapToolbarSearch {
+    flex: 1 1 180px;
+    min-width: 0;
+  }
+
+  .mapToolbarSearch .mapSearchSuggest--toolbar {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .desktopMapDiscoveryControls {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .desktopMapDiscoveryControls .twentyBuysChip {
+    display: flex;
+    align-items: center;
+  }
+
+  .desktopMapDiscoveryControls .twentyBuysChipNote {
+    display: none;
+  }
+
+  .desktopMapDiscoveryControls .pintRouletteDice {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-pill);
+    background: var(--glass-fill);
+    color: var(--ink);
+    box-shadow: var(--glass-shadow);
+  }
+
+  .desktopMapDiscoveryControls .pintRouletteDice:focus-visible {
+    outline: 2px solid var(--brass-ink);
+    outline-offset: 2px;
+  }
+
+  .mapSplitListFeatures {
+    display: grid;
+    gap: 8px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .desktopGoldenPintSlot .mapBestPintCard {
+    display: block;
+    width: 100%;
+    margin: 0;
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-lg);
+    background: var(--glass-fill-dense);
+    box-shadow: var(--glass-shadow);
+  }
+
+  .desktopGoldenPintSlot .mapBestPintOpen {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    width: 100%;
+    padding: 10px 12px;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .desktopGoldenPintSlot .mapBestPintLead {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    grid-column: 1;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--accent-price-ink);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .desktopGoldenPintSlot .mapBestPintWhere {
+    grid-column: 1;
+    overflow: hidden;
+    color: var(--ink);
+    font-size: var(--text-sm);
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .desktopGoldenPintSlot .mapBestPintOpen .explorePinPrice {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+    font-size: var(--text-lg);
+    font-weight: 800;
+  }
+
+  .desktopGoldenPintSlot .mapBestPintEmpty {
+    margin: 0;
+    padding: 10px 12px;
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+  }
+
+  .desktopGoldenPintSlot > .pintRouletteDice {
+    display: none;
+  }
+
+  .desktopTonightLaneSlot .tonightLane {
+    position: relative;
+    inset: auto;
+    left: auto;
+    right: auto;
+    width: 100%;
+    max-width: 100%;
+    transform: none;
+  }
+
+  .appShell:has(> .mapSplitList) .desktopTonightLaneSlot .tonightLane:not(.tonightLane--sheet) {
+    left: auto;
+  }
+
+  .desktopTonightLaneSlot .tonightLane--open:not(.tonightLane--sheet) {
+    position: relative;
+    width: 100%;
+    max-height: min(34vh, 300px);
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .appShell:has(> .mapSplitList) .mapToolbar .mapVenueKindFilterWord {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .appShell:is(.planning-open, .story-open) .desktopMapDiscoveryControls {
+    display: none;
+  }
+}

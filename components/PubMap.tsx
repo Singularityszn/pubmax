@@ -33,12 +33,15 @@ const PubPalMascot = dynamic(
 );
 const ThemeToggle = dynamic(() => import("@/components/ThemeToggle"), { ssr: false });
 import MapLiveOverlays from "@/components/map/liveOverlays/MapLiveOverlays";
+import DesktopMapDiscoveryControls from "@/components/desktop/DesktopMapDiscoveryControls";
+import DesktopMapSidebarFeatures from "@/components/desktop/DesktopMapSidebarFeatures";
 import { lazyPanel, MAP_CONTROLS_CHUNK_RELOAD_KEY } from "@/components/map/lazyPanel";
 import MapPintDropsUnavailable from "@/components/map/MapPintDropsUnavailable";
 import "@/components/map/venueSheet.css";
 import "@/components/map/mapBannerStaging.css";
 import "@/components/map/ukPlaceArrivalBanner.css";
 import "@/components/map/mapToolbar.css";
+import "@/components/desktop/desktopMapShell.css";
 // The list beside the map lays out the stage, so its sheet loads with the map.
 import "@/components/map/mapSplitList.css";
 const UkPlaceArrivalBanner = dynamic(
@@ -6061,6 +6064,23 @@ export default function PubMap({
         onSelectVenue={handleVenueClick}
         onSelectUkBasePub={handleUkBasePubClick}
         onPrefetchVenue={prefetchVenueDetail}
+        sidebarFeatures={
+          <DesktopMapSidebarFeatures
+            pinsRevealed={pinsRevealed}
+            allDrinkLanes={experienceLens === "all"}
+            spoonsValueActive={Boolean(spoonsValueLane)}
+            favoritePintActive={Boolean(favoriteBeer)}
+            map={liveMap}
+            venues={canvasVenues}
+            signals={venueSignals}
+            cityId={cityId}
+            near={userLocation}
+            drink={activeMapDrinkLane}
+            onOpen={selectVenue}
+            onRestoreBasePub={setUkBaseRestore}
+            tonight={renderDesktopTonightLane()}
+          />
+        }
       />
     ) : null;
   }
@@ -6434,6 +6454,14 @@ export default function PubMap({
         onVenueKindVisibilityChange={
           baseLedChrome ? undefined : setVenueKindVisibility
         }
+        desktopDiscovery={
+          <DesktopMapDiscoveryControls
+            map={liveMap}
+            venues={canvasVenues}
+            drink={activeMapDrinkLane}
+            onOpen={selectVenue}
+          />
+        }
       /> : null
     );
   }
@@ -6480,7 +6508,6 @@ export default function PubMap({
           the bottom map-home lane. Rendered before the Tonight lane so its
           sibling CSS lifts the lane above the collapsed pill (no collision). */}
       {!mobileViewport && !ukPlaceArrival && !showMapArrivalCard ? <MapConciergeAsk cityId={cityId} onSelectVenue={(id) => selectVenue(id)} /> : null}
-      {renderDesktopTonightLane()}
       {!mobileViewport && logIntentFallbackVisible ? (
         <LogIntentFallback
           candidates={logNearbyCandidates}

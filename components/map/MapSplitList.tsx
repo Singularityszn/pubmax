@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type ReactNode,
 } from "react";
 import type * as maplibregl from "maplibre-gl";
 
@@ -275,6 +276,7 @@ export default function MapSplitList({
   onSelectVenue,
   onSelectUkBasePub,
   onPrefetchVenue,
+  sidebarFeatures,
 }: {
   cityName: string;
   /** The curated venues the map projects inside the view, through every map filter. */
@@ -309,8 +311,9 @@ export default function MapSplitList({
   onSelectVenue: (id: string) => void;
   onSelectUkBasePub: (pub: UkBasePub) => void;
   onPrefetchVenue: (id: string) => void;
+  sidebarFeatures?: ReactNode;
 }) {
-  const [sort, setSort] = useState<MapSplitListSort>("cheapest");
+  const [sort, setSort] = useState<MapSplitListSort>("nearest");
   const [followMap, setFollowMap] = useState(true);
   const [held, setHeld] = useState<HeldView | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -647,6 +650,8 @@ export default function MapSplitList({
           <p className="mapSplitListNote" role="status">{coverageNote}</p>
         ) : null}
       </header>
+
+      {sidebarFeatures ? <div className="mapSplitListFeatures">{sidebarFeatures}</div> : null}
 
       <div className="mapSplitListScroll" ref={scrollRef} onKeyDown={onRowsKeyDown}>
         {total === 0 ? (
