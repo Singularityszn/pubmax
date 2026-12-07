@@ -3,8 +3,8 @@
    Design rubric: one coral accent (--brass) owns the CTA in both themes;
    candle-peach --panel-raised card, --radius-lg, --shadow for lift; Space
    Grotesk (--serif) title, Inter body, sentence case. Motion animates only
-   transform/opacity, never ease-in, all gated behind prefers-reduced-motion
-   with an opacity-only fallback; :hover gated behind hover+fine pointer. */
+   transform/opacity, never ease-in, gated behind prefers-reduced-motion;
+   :hover is gated behind hover+fine pointer. */
 
 .tourScrim {
   position: fixed;
@@ -15,13 +15,6 @@
   padding: var(--space-5);
   /* Soft focus dim — deep ink so the card and CTA carry the eye. */
   background: color-mix(in srgb, var(--ink-deep) 34%, transparent);
-  /* Always-on base = opacity cross-fade (the reduced-motion fallback);
-     transform/scale is layered in only under no-preference below. */
-  animation: tourFadeIn var(--duration-slow) var(--ease-out-strong) both;
-}
-
-.tourScrim.isClosing {
-  animation: tourFadeOut var(--duration-base) var(--ease-out-strong) both;
 }
 
 .tourCard {
@@ -36,8 +29,7 @@
   /* Modal-style: scales from its own center, never from a corner. */
   transform-origin: center;
   outline: none;
-  /* Base = opacity cross-fade; scale added under no-preference. */
-  animation: tourFadeIn var(--duration-slow) var(--ease-out-strong) both;
+  touch-action: pan-y;
 }
 
 .tourScrim.isClosing .tourCard {
@@ -48,7 +40,6 @@
    min-height keeps the card from jumping as the copy length changes. */
 .tourStep {
   min-height: 5.75rem;
-  animation: tourFadeIn var(--duration-base) var(--ease-out-strong) both;
 }
 
 .tourClose {
@@ -144,14 +135,28 @@
 }
 
 .tourDot {
-  width: 6px;
-  height: 6px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
   border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--ink-soft) 32%, transparent);
+  background: transparent;
+  cursor: pointer;
 }
 
-.tourDot.isActive {
+.tourDot::before {
+  width: 6px;
+  height: 6px;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--ink-soft) 42%, transparent);
+  content: "";
+}
+
+.tourDot.isActive::before {
   width: 20px;
+  height: 6px;
   background: var(--state-selected-ink);
 }
 
@@ -188,6 +193,7 @@
 }
 
 .tourClose:focus-visible,
+.tourDot:focus-visible,
 .tourSkip:focus-visible,
 .tourNext:focus-visible {
   outline: 2px solid var(--brass-ink);
@@ -262,12 +268,17 @@
   }
 }
 
-/* — Motion: entrances, exits, and the step crossfade only exist for users who
-     accept motion. Outside this block the overlay simply appears (no scale,
-     no slide) — the opacity-only fallback. */
+/* Motion only runs for users who accept it. */
 @media (prefers-reduced-motion: no-preference) {
+  .tourScrim {
+    animation: tourFadeIn var(--duration-slow) var(--ease-out-strong) both;
+  }
+  .tourScrim.isClosing {
+    animation: tourFadeOut var(--duration-base) var(--ease-out-strong) both;
+  }
+
   /* The card materialises from its center: scale .95→1 + opacity. Exit
-     reverses. The scrim keeps its plain opacity fade in both modes. */
+     reverses. */
   .tourCard {
     animation: tourCardIn var(--duration-slow) var(--ease-out-strong) both;
   }
@@ -282,6 +293,11 @@
   }
   .tourStep[data-dir="-1"] {
     animation: tourStepInLeft var(--duration-base) var(--ease-out-strong) both;
+  }
+
+  .tourDot::before {
+    transition: width var(--duration-base) var(--ease-out-strong),
+      background-color var(--duration-base) var(--ease-out);
   }
 }
 
@@ -359,5 +375,8 @@
   .tourNext:hover {
     background: var(--brass-bright);
     border-color: var(--brass-bright);
+  }
+  .tourDot:hover::before {
+    background: var(--state-selected-ink);
   }
 }

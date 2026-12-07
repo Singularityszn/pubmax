@@ -30,18 +30,21 @@
   text-align: center;
   text-decoration: none;
   cursor: pointer;
-  transition:
-    background-color var(--duration-fast) var(--ease-out),
-    border-color var(--duration-fast) var(--ease-out),
-    color var(--duration-fast) var(--ease-out);
 }
 
-/* THE PRESS IS NOT DECLARED HERE. app/globals.css owns one scale for every
-   pressed control (`button:…:active { scale: var(--shared-press-scale,
-   var(--press-scale)) }`, under prefers-reduced-motion: no-preference), and a
-   control that wants its own says so through --shared-press-scale. The
-   primitive used to carry Tailwind's `active:scale-[0.98]`, a second owner
-   that hid in a class list rather than a stylesheet. */
+@media (prefers-reduced-motion: no-preference) {
+  .uiButton--pill:not([aria-disabled="true"]) {
+    transition:
+      transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1),
+      background-color 150ms ease,
+      border-color 150ms ease;
+  }
+
+  .uiButton--pill:active:not(:disabled):not([aria-disabled="true"]) {
+    transform: scale(0.96);
+    --shared-press-scale: 1;
+  }
+}
 .uiButton:focus-visible {
   outline: 2px solid var(--color-text);
   outline-offset: 2px;
@@ -147,5 +150,9 @@
 @media (prefers-reduced-motion: reduce) {
   .uiButton {
     transition: none;
+  }
+
+  .uiButton--pill:active {
+    transform: none;
   }
 }
