@@ -9,6 +9,7 @@ import { PLAN_EARLY_RECOVERY_PROBE, PLAN_EARLY_SUGGEST_ID } from "@/components/p
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/buttonVariants";
 import { IconButton } from "@/components/ui/icon-button";
+import { PLAN_HEADING } from "@/lib/planCopy";
 
 /**
  * The one create sheet (issue #3913): the way out, the name of the screen and
@@ -32,7 +33,7 @@ export default function PlanCreateSheet({ saveDisabled, saveLabel, notice, detai
     <div className="planOwnCrawl__entry">
       <header className="planOwnCrawl__heading">
         <IconButton asChild aria-label="Close and go to Vibes"><Link href="/tonight" prefetch={false}><X size={20} aria-hidden="true" /></Link></IconButton>
-        <h1>New plan</h1>
+        <h1>{PLAN_HEADING}</h1>
         <IconButton type="submit" variant="primary" aria-label="Save crawl now" disabled={saveDisabled}><Check size={20} aria-hidden="true" /></IconButton>
       </header>
       {notice}
