@@ -4,13 +4,10 @@ import dynamic from "next/dynamic";
 import type { ComponentProps, ReactNode } from "react";
 import type * as maplibregl from "maplibre-gl";
 
-import DesktopMapDiscoveryControls from "@/components/desktop/DesktopMapDiscoveryControls";
 import DesktopMapSidebarFeatures from "@/components/desktop/DesktopMapSidebarFeatures";
 import type MapPriceFilterChipsComponent from "@/components/map/MapPriceFilterChips";
 import type MapSplitListComponent from "@/components/map/MapSplitList";
 import "@/components/desktop/desktopMapShell.css";
-
-export { DesktopMapDiscoveryControls };
 
 const MapPriceFilterChips = dynamic(() => import("@/components/map/MapPriceFilterChips"), {
   ssr: false,

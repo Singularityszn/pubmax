@@ -12,6 +12,8 @@ import { ICON_SIZE } from "@/lib/iconScale";
 import { pintPriceCapFigure } from "@/lib/pintPriceCaps";
 import { PINT_ROULETTE_WALK_MINUTES, type PintRouletteSession } from "@/lib/pintRoulette";
 import { prefersReducedMotion } from "@/lib/reducedMotion";
+import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
+import { useFocusTrap } from "@/lib/useFocusTrap";
 
 const SPIN_MS = 1300;
 
@@ -63,20 +65,17 @@ export default function PintRouletteSheet({
 }) {
   const titleId = useId();
   const showMe = useRef<HTMLButtonElement>(null);
-  const closeHandler = useEffectEvent(onClose);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const landed = session.phase === "landed";
   const turn = session.phase === "landed" || session.phase === "spinning" ? session.turn : 0;
+  useDismissOnEscape(presentation === "dialog", onClose, dialogRef, false, true);
+  useFocusTrap(presentation === "dialog", dialogRef, "strict-modal");
+  useEffect(() => {
+    if (presentation === "dialog") dialogRef.current?.focus({ preventScroll: true });
+  }, [presentation]);
   useEffect(() => {
     if (landed) showMe.current?.focus({ preventScroll: true });
   }, [landed, turn]);
-  useEffect(() => {
-    if (presentation !== "dialog") return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") closeHandler();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [presentation]);
   const within = `${cap === null ? "" : ` at ${pintPriceCapFigure(cap)} or less`} within ${PINT_ROULETTE_WALK_MINUTES} min on foot of the middle of the map`;
 
   const body = (
@@ -119,7 +118,7 @@ export default function PintRouletteSheet({
   if (presentation === "dialog") {
     const modal = (
       <div className="pintRouletteDialogBackdrop" onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-        <div className="pintRouletteDialog" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+        <div ref={dialogRef} className="pintRouletteDialog" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
           <header className="pintRouletteDialogHead">
             <h2 id={titleId}>Pint Roulette</h2>
             <IconButton aria-label="Close Pint Roulette" onClick={onClose}>

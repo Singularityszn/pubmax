@@ -33,7 +33,7 @@ const PubPalMascot = dynamic(
 );
 const ThemeToggle = dynamic(() => import("@/components/ThemeToggle"), { ssr: false });
 import MapLiveOverlays from "@/components/map/liveOverlays/MapLiveOverlays";
-import { DesktopMapDiscoveryControls, DesktopMapSplitShell, buildDesktopLayersPriceFilter } from "@/components/desktop/DesktopMapSplitShell";
+import { DesktopMapSplitShell, buildDesktopLayersPriceFilter } from "@/components/desktop/DesktopMapSplitShell";
 import { lazyPanel, MAP_CONTROLS_CHUNK_RELOAD_KEY } from "@/components/map/lazyPanel";
 import MapPintDropsUnavailable from "@/components/map/MapPintDropsUnavailable";
 import "@/components/map/venueSheet.css";
@@ -292,6 +292,7 @@ const CoffeePilotLoadFailed = dynamic(
 const MapToolbar = dynamic(() => import("@/components/map/MapToolbar"), {
   ssr: false,
 });
+const DesktopMapDiscoveryControls = dynamic(() => import("@/components/desktop/DesktopMapDiscoveryControls"), { ssr: false });
 // Desktop right-rail (D3.1): off the critical map chunk and never on mobile.
 const MapDesktopRail = dynamic(() => import("@/components/map/MapDesktopRail"), {
   ssr: false,
@@ -6397,7 +6398,7 @@ export default function PubMap({
         onVenueKindVisibilityChange={
           baseLedChrome ? undefined : setVenueKindVisibility
         }
-        desktopDiscovery={<DesktopMapDiscoveryControls map={liveMap} venues={canvasVenues} drink={activeMapDrinkLane} onOpen={selectVenue} />}
+        desktopDiscovery={railViewport ? <DesktopMapDiscoveryControls map={liveMap} venues={canvasVenues} drink={activeMapDrinkLane} onOpen={selectVenue} /> : null}
       /> : null
     );
   }
