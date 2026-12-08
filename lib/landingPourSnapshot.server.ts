@@ -9,6 +9,7 @@ import { isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
 import { isLivePintBundleRow, isLivePintPriceRow } from "@/lib/priceRowEligibility.mjs";
 import { authoritativeBundleRows, parseUkPriceBundleRows } from "@/lib/ukPriceBundle";
 import { eligibleLandingNonBeerRow } from "@/lib/landingNonBeerEligibility";
+import { priceObservationSupersedes } from "@/lib/priceObservationDate";
 
 type SnapshotRow = PourDrinkRow & { venueId: string; source: string; observedAt: string };
 type SlimVenue = { id: string; name: string; borough: string; lat: number; lng: number };
@@ -97,9 +98,10 @@ export async function loadLandingPourLanes(): Promise<readonly PourLane[]> {
     for (const row of rows[lane.id]) {
       const key = row.venueId;
       const previous = latest.get(key);
-      const day = row.observedAt.slice(0, 10);
-      const previousDay = previous?.observedAt.slice(0, 10) ?? "";
-      if (!previous || day > previousDay || (day === previousDay && row.pricePence < previous.pricePence)) latest.set(key, row);
+      if (!previous || priceObservationSupersedes(
+        { observedAt: row.observedAt, priceGbp: row.pricePence / 100 },
+        { observedAt: previous.observedAt, priceGbp: previous.pricePence / 100 },
+      )) latest.set(key, row);
     }
     const sorted = [...latest.values()].sort((a, b) => a.pricePence - b.pricePence || a.pub.localeCompare(b.pub));
     const boroughMinPence: Record<string, number> = {};

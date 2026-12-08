@@ -3,7 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/cheapestPintFreshness", () => ({ recentCheapestPintPrice: () => () => true }));
 vi.mock("@/lib/priceRowEligibility.mjs", () => ({ isLivePintPriceRow: () => true, isLivePintBundleRow: () => true }));
-vi.mock("@/lib/ukPriceBundle", () => ({ parseUkPriceBundleRows: () => [], authoritativeBundleRows: () => [] }));
+vi.mock("@/lib/ukPriceBundle", () => ({ parseUkPriceBundleRows: () => [
+  { category: "wine", venueId: "venue-0", standing: "listed", name: "Pub 0", sourceUrl: "https://example.com", observedAt: "2026-12-01T10:00:00Z", drinkLabel: "Wine", servingSize: "175ml", priceGbp: 5 },
+  { category: "wine", venueId: "venue-0", standing: "listed", name: "Pub 0", sourceUrl: "https://example.com", observedAt: "2026-12-01T15:00:00Z", drinkLabel: "Wine", servingSize: "175ml", priceGbp: 8 },
+], authoritativeBundleRows: (rows: unknown[]) => rows }));
 vi.mock("node:fs/promises", () => ({
   readFile: async (file: string) => {
     if (file.endsWith("venues_slim.json")) return JSON.stringify({ rows: Array.from({ length: 20 }, (_, i) => ({ id: `venue-${i}`, name: `Pub ${i}`, borough: "Camden", lat: i, lng: i })) });
@@ -17,6 +20,11 @@ import { buildPourMapHref } from "@/lib/landingPourLinks";
 import { countPourPubs, snapPourBudget } from "@/lib/landingPourData";
 
 describe("landing pour snapshot", () => {
+  it("uses the latest observation within a day for the drink budget", async () => {
+    const wine = (await loadLandingPourLanes()).find((lane) => lane.id === "wine")!;
+    expect(wine.rows[0]?.pricePence).toBe(800);
+  });
+
   it("counts all mapped venues, including those outside the sample, and excludes unmatched venues", async () => {
     const beer = (await loadLandingPourLanes())[0]!;
     expect(beer.rows.length).toBeLessThan(20);

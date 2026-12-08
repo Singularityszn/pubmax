@@ -1923,7 +1923,7 @@ export default function PubMap({
       communityPrices.noAlcoholIndexStatus,
     ],
   );
-  const { drinkLensPrices, filterVenues: filterDrinkBudgetVenues, effectivePinCap, capActive, budgetLane, activeBudgetPence, onClear: clearBudget } = usePourBudgetMap(mapDrinkLensCategory, communityPrices.byVenueId, drinkMaxPence, { activeLane: activeMapDrinkLane, maxPrice: filters.maxPrice, experienceLensActive: experienceLens !== "all", setDrinkMaxPence, setFilters });
+  const { drinkLensPrices, filterVenues: filterDrinkBudgetVenues, effectivePinCap, capActive, budgetLane, activeBudgetPence, onClear: clearBudget } = usePourBudgetMap(mapDrinkLensCategory, communityPrices.byVenueId, drinkMaxPence, { cityId, activeLane: activeMapDrinkLane, maxPrice: filters.maxPrice, experienceLensActive: experienceLens !== "all", setDrinkMaxPence, setFilters });
   const noAlcoholLensPrices = useMemo(
     () =>
       trustedNoAlcoholLensPrices(

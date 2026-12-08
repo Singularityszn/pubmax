@@ -566,9 +566,8 @@ export default function MapToolbar({
           locationBusy={locationBusy}
         />
         {desktopDiscovery}
+        {budgetChip}
       </div>
-
-      {budgetChip ? <div className="mapToolbarBudgetChipRow">{budgetChip}</div> : null}
 
       {/* Everything about the drink, behind the one control that names the
           drink. The row used to carry a second "Drinks" button beside this

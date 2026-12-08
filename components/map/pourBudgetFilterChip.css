@@ -1,12 +1,7 @@
-.mapToolbarBudgetChipRow,
 .pourBudgetFilterChipWrap {
   display: flex;
   min-width: 0;
   align-items: center;
-}
-
-.mapToolbarBudgetChipRow {
-  padding-inline: 0.5rem;
 }
 
 .pourBudgetFilterChip {

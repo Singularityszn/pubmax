@@ -283,8 +283,8 @@ export default function MobileMapShell({
                 </ExploreFilter>
               </MapChipRow>
             )}
-            {budgetChip ? <MapChipRow label="Drink budget">{budgetChip}</MapChipRow> : null}
             <MapChipRow label="Map filters">
+              {budgetChip}
               {limitedCoverage ? null : <>
                 <ExploreFilter label={filtersChip.ariaLabel} expanded={overlay === "filters"} onClick={() => set("filters")}>
                   Filters{filtersChip.refinements ? ` · ${filtersChip.refinements}` : ""}

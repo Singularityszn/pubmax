@@ -81,7 +81,7 @@ describe("pour budget links and filtering", () => {
     const fetcher = vi.fn(async () => ({ ok: true, json: async () => ({ version: 1, prices: { wine: { "pub-1": 525 }, cocktail: {}, af: {}, coffee: {} } }) }));
     vi.stubGlobal("fetch", fetcher);
     function Probe({ category }: { category: "beer" | "whisky" | "wine" }) {
-      const prices = useNonBeerListedPrices(category);
+      const prices = useNonBeerListedPrices(category, "london");
       return createElement("output", null, prices.get("pub-1") ?? "none");
     }
     host = document.createElement("div");
@@ -92,6 +92,27 @@ describe("pour budget links and filtering", () => {
     expect(fetcher).not.toHaveBeenCalled();
     await act(async () => { root?.render(createElement(Probe, { category: "wine" })); });
     expect(fetcher).toHaveBeenCalledOnce();
+    expect(host.textContent).toBe("525");
+  });
+
+  it("loads London prices only in London and retries after a drink change", async () => {
+    const fetcher = vi.fn()
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValue({ ok: true, json: async () => ({ prices: { wine: { "pub-1": 525 }, cocktail: {}, af: {}, coffee: {} } }) });
+    vi.stubGlobal("fetch", fetcher);
+    function Probe({ category, city }: { category: "beer" | "wine"; city: string }) {
+      const prices = useNonBeerListedPrices(category, city);
+      return createElement("output", null, prices.get("pub-1") ?? "none");
+    }
+    host = document.createElement("div");
+    root = createRoot(host);
+    await act(async () => { root?.render(createElement(Probe, { category: "wine", city: "manchester" })); });
+    expect(fetcher).not.toHaveBeenCalled();
+    await act(async () => { root?.render(createElement(Probe, { category: "wine", city: "london" })); });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    await act(async () => { root?.render(createElement(Probe, { category: "beer", city: "london" })); });
+    await act(async () => { root?.render(createElement(Probe, { category: "wine", city: "london" })); });
+    expect(fetcher).toHaveBeenCalledTimes(2);
     expect(host.textContent).toBe("525");
   });
 

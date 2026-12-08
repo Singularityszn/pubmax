@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { DrinkCategory } from "@/lib/drinks";
 import type { NonBeerLane } from "@/lib/pourBudgetFilter";
 
@@ -24,20 +24,24 @@ function parseIndex(value: unknown): NonBeerListedIndex | null {
   return result;
 }
 
-export function useNonBeerListedPrices(category: DrinkCategory | null): ReadonlyMap<string, number> {
+export function useNonBeerListedPrices(category: DrinkCategory | null, cityId: string): ReadonlyMap<string, number> {
   const [index, setIndex] = useState<NonBeerListedIndex>(EMPTY);
-  const requested = useRef(false);
+  const [loaded, setLoaded] = useState(false);
   const lane = category === "wine" ? "wine" : category === "cocktail" ? "cocktail" : category === "alcohol-free" ? "af" : category === "coffee" ? "coffee" : null;
   useEffect(() => {
-    if (!lane || requested.current) return;
-    requested.current = true;
-    fetch("/data/london-nonbeer-listed.json")
+    if (!lane || cityId !== "london" || loaded) return;
+    const controller = new AbortController();
+    fetch("/data/london-nonbeer-listed.json", { signal: controller.signal })
       .then((response) => response.ok ? response.json() : null)
       .then((raw) => {
         const parsed = parseIndex(raw);
-        if (parsed) setIndex(parsed);
+        if (parsed && !controller.signal.aborted) {
+          setIndex(parsed);
+          setLoaded(true);
+        }
       })
       .catch(() => undefined);
-  }, [lane]);
-  return useMemo(() => lane ? new Map(Object.entries(index[lane])) : EMPTY_MAP, [index, lane]);
+    return () => controller.abort();
+  }, [cityId, lane, loaded]);
+  return useMemo(() => cityId === "london" && lane ? new Map(Object.entries(index[lane])) : EMPTY_MAP, [cityId, index, lane]);
 }

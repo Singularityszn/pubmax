@@ -29,15 +29,16 @@ export function mergeListedDrinkLensPrices(
 }
 
 export function usePourBudgetMap(category: DrinkCategory | null, rows: ReadonlyMap<string, readonly CommunityPrice[]>, maxPence: number | null, options: {
+  cityId: string;
   activeLane: DrinkCategory;
   maxPrice: Filters["maxPrice"];
   experienceLensActive: boolean;
   setDrinkMaxPence: (value: number | null) => void;
   setFilters: (updater: (current: Filters) => Filters) => void;
 }) {
-  const { activeLane, maxPrice, experienceLensActive, setDrinkMaxPence, setFilters } = options;
+  const { cityId, activeLane, maxPrice, experienceLensActive, setDrinkMaxPence, setFilters } = options;
   const hasBudgetLane = category === "wine" || category === "cocktail" || category === "alcohol-free" || category === "coffee";
-  const listed = useNonBeerListedPrices(category);
+  const listed = useNonBeerListedPrices(category, cityId);
   const drinkLensPrices = useMemo(() => {
     if (!category) return null;
     return mergeListedDrinkLensPrices(trustedDrinkLensPrices(rows, category), listed, category);
