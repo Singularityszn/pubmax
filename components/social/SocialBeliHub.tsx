@@ -15,7 +15,7 @@ import {
   UserPlus,
 } from "lucide-react";
 
-import { useAuth } from "@/components/auth/AuthProvider";
+import { useViewerSession } from "@/components/auth/useViewerSession";
 import SiteNav from "@/components/nav/SiteNav";
 import FindYourLot from "@/components/social/FindYourLot";
 import PeopleDirectory from "@/components/social/PeopleDirectory";
@@ -52,8 +52,8 @@ export default function SocialBeliHub({
   viewerSignedIn: boolean;
   friendsLaunchEnabled: boolean;
 }) {
-  const auth = useAuth();
-  const viewerSignedIn = !auth.loading ? Boolean(auth.user) : serverSignedIn;
+  const session = useViewerSession();
+  const viewerSignedIn = session.signedIn || (!session.signedOut && serverSignedIn);
   const [filter, setFilter] = useState<FeedFilter>("all");
   const [draft, setDraft] = useState("");
   const [showSignInHint, setShowSignInHint] = useState(false);
@@ -62,10 +62,10 @@ export default function SocialBeliHub({
   const [noticeCrawlId, setNoticeCrawlId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (friendsLaunchEnabled && !serverSignedIn && !auth.loading && auth.user) {
+    if (friendsLaunchEnabled && !serverSignedIn && session.signedIn) {
       window.location.reload();
     }
-  }, [friendsLaunchEnabled, serverSignedIn, auth.loading, auth.user]);
+  }, [friendsLaunchEnabled, serverSignedIn, session.signedIn]);
 
   const showCrawls = filter === "all" || filter === "crawls";
   const showRankings = filter === "all" || filter === "rankings";
