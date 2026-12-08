@@ -18,7 +18,7 @@
 
 import { normalizeHandle } from "@/lib/handleNormalize";
 import { londonDayKey } from "@/lib/pintContributions";
-import { presentableDescription } from "@/lib/slopFilter";
+import { presentableNightOutPlaceDescription as presentableDescription } from "@/lib/nightOutPlaceContract.mjs";
 import { publicContributorHandle } from "@/lib/retiredContributor";
 import { DAY_MS } from "@/lib/dayMs";
 
@@ -276,7 +276,7 @@ export function validateVisitReport(input: unknown, now: Date = new Date()): Val
     };
   }
 
-  // Slop-filter the note at write time (lib/slopFilter): a note that reads as
+  // Slop-filter the note at write time (lib/nightOutPlaceContract.mjs): a note that reads as
   // marketing slop renders/stores nothing, exactly like the venue-story seam.
   const rawNote = clean(raw.note, MAX_VISIT_NOTE);
   const note = presentableDescription(rawNote) ?? "";

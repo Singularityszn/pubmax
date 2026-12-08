@@ -1,3 +1,4 @@
+import { requireJsonObject } from "@/lib/boundedRequest.server";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { publicApiError } from "@/lib/apiError";
 import { callerUserId } from "@/lib/authServer";
@@ -109,7 +110,7 @@ export async function PUT(request: Request): Promise<Response> {
 
   let body: Record<string, unknown>;
   try {
-    body = (await request.json()) as Record<string, unknown>;
+    body = requireJsonObject(await request.json());
   } catch {
     return publicApiError("Malformed request body.", "INVALID_JSON", 400);
   }
@@ -157,7 +158,7 @@ export async function POST(request: Request): Promise<Response> {
 
   let body: Record<string, unknown>;
   try {
-    body = (await request.json()) as Record<string, unknown>;
+    body = requireJsonObject(await request.json());
   } catch {
     return publicApiError("Malformed request body.", "INVALID_JSON", 400);
   }
