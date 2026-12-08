@@ -4,11 +4,14 @@ import { redirect } from "next/navigation";
 import SiteNav from "@/components/nav/SiteNav";
 import SharedSocialPost from "@/components/social/SharedSocialPost";
 import SocialAccountGate from "@/components/social/SocialAccountGate";
+import SocialBeliHub from "@/components/social/SocialBeliHub";
 import { appPageTitle, metadataSiteName } from "@/lib/brandNaming";
 import { buildCityRivalrySnapshot } from "@/lib/cityRivalry";
+import { curatedCrawls } from "@/lib/curatedCrawls";
 import { loadFeaturedOpenTable } from "@/lib/featuredOpenTable.server";
 import { FEATURED_OPEN_TABLE_SELECTION } from "@/lib/featuredOpenTableSelection";
 import { loadHeritageCrawls } from "@/lib/heritageCrawls";
+import { loadLondonPintRanking } from "@/lib/londonPintRanking.server";
 import { isSocialPostId, socialPostPermalink, type SocialPostView } from "@/lib/socialPostPermalink";
 import { parseSocialShellSearch, socialShellHref } from "@/lib/socialShell";
 import { isSocialFriendsLaunchEnabled, SOCIAL_FRIENDS_LAUNCH_ENV, socialSurfaceName } from "@/lib/socialLaunch";
@@ -105,8 +108,23 @@ export default async function SocialPage({
 
   const friendsLaunchEnabled = isSocialFriendsLaunchEnabled(process.env[SOCIAL_FRIENDS_LAUNCH_ENV]);
   const returnTo = socialShellHref(state);
-  const account = friendsLaunchEnabled && state.tab === "posts" ? await readSocialAccountState() : "ready";
-  if (!sendsSocialPage(account)) return <SocialAccountGate returnTo={returnTo} server={account} />;
+  const account = state.tab === "posts" ? await readSocialAccountState() : "ready";
+  const signedOutSocialHub = state.tab === "posts" && (!friendsLaunchEnabled || account === "signed_out");
+
+  if (signedOutSocialHub) {
+    const [heritageCrawls, cheapPints] = await Promise.all([
+      loadHeritageCrawls().catch(() => []),
+      loadLondonPintRanking(8).catch(() => []),
+    ]);
+    return (
+      <SocialBeliHub
+        crawls={[...curatedCrawls.slice(0, 4), ...heritageCrawls.slice(0, 2)]}
+        pints={cheapPints}
+        viewerSignedIn={sendsSocialPage(account)}
+        friendsLaunchEnabled={friendsLaunchEnabled}
+      />
+    );
+  }
 
   const [rivalry, heritageCrawls] =
     state.tab === "discover"

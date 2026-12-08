@@ -5,12 +5,12 @@ export type PendingPlanCover =
   | { kind: "preset"; index: number };
 
 export const PLAN_COVER_PRESETS = [
-  { emoji: "🍻", from: "#ff7a55", to: "#b8323c" },
-  { emoji: "🪩", from: "#e8ad73", to: "#8c4a3a" },
-  { emoji: "🍺", from: "#f2a71b", to: "#9c5a18" },
-  { emoji: "🎉", from: "#ff9c70", to: "#b84243" },
-  { emoji: "🎄", from: "#5fb389", to: "#286a4f" },
-  { emoji: "🔥", from: "#f2a71b", to: "#b8323c" },
+  { emoji: "🍻", from: "#EC5677", to: "#A32A48" },
+  { emoji: "🪩", from: "#078673", to: "#0B2E28" },
+  { emoji: "🍺", from: "#F0DCCB", to: "#D4B196" },
+  { emoji: "🎉", from: "#EC5677", to: "#0B2E28" },
+  { emoji: "🎄", from: "#10A38B", to: "#078673" },
+  { emoji: "🔥", from: "#1B4B42", to: "#0B2E28" },
 ] as const;
 
 async function renderPresetCoverFile(index: number): Promise<File | null> {

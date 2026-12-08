@@ -34,7 +34,12 @@ describe("Social data-file tracing", () => {
       expect(artifact).toBeTruthy();
       expected.push(`./${artifact}`);
     }
-    expected.push("./public/data/pint_prices_app_dataset.json", "./public/data/uk_prices/rows.json", "./data/generated/uk_pub_search.json");
+    expected.push(
+      "./public/data/pint_prices_app_dataset.json",
+      "./public/data/spoonme/rows.json",
+      "./public/data/uk_prices/rows.json",
+      "./data/generated/uk_pub_search.json",
+    );
     // The UK bundle resolves former venue IDs through all three alias packs.
     expected.push(
       "./public/data/venue_id_aliases.json",

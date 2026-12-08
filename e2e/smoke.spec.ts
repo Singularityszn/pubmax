@@ -62,7 +62,7 @@ test("landing hero headline renders the display face at a deliberate (>=600) wei
   // family must name Space Grotesk (guards against --font-display losing its
   // next/font wiring or --serif being repointed at a fallback stack).
   await page.goto("/?home=1");
-  const hero = page.locator("#hero-title");
+  const hero = page.locator("#dp-hero-title, #hero-title").filter({ visible: true }).first();
   await expect(hero).toBeVisible();
   await page.evaluate(() => (document as unknown as { fonts: FontFaceSet }).fonts.ready);
   const { weight, family } = await hero.evaluate((el) => {

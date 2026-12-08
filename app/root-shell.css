@@ -2,6 +2,7 @@
 @import "./globals.css";
 @import "./theme.css";
 @import "./glass.css";
+@import "./materials.css";
 @import "./auth/auth.css";
 @import "../components/nav/navigation.css";
 @import "../components/nav/navPendingIndicator.css";

@@ -113,7 +113,9 @@ export default function ExploreMapDock({
         <div className="exploreMapNotice">{notice}</div>
         {plan ? (
           <Button type="button" size="large" shape="pill" className="explorePlanDoor" aria-label={plan.label} onClick={plan.open}>
-            <Route size={22} aria-hidden="true" />
+            <span className="explorePlanRoundel" aria-hidden="true">
+              <Route size={17} aria-hidden="true" />
+            </span>
             {plan.text}
           </Button>
         ) : null}

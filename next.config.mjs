@@ -111,6 +111,7 @@ function buildTracingIncludes() {
 
   return {
     ...runtimeDataPackIncludes,
+    "/": withRuntimeDataPacks("/", ["./public/data/venues_slim.json", "./public/data/pint_prices_app_dataset.json", "./public/data/uk_prices/rows.json"]),
     "/api/diary": withRuntimeDataPacks("/api/diary", ["./public/data/pint_index/*.json", "./public/fonts/SpaceGrotesk*.ttf"]),
     // Every root-layout document executes the canonical pre-paint script.
     "/*": ["./public/theme-init.js"],

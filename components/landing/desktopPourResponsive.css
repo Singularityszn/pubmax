@@ -1,0 +1,149 @@
+/* Responsive, keyboard, and motion polish for the desktop Pour hero. */
+
+@media (min-width: 1440px) {
+  .dpGrid {
+    grid-template-columns: minmax(0, 384fr) minmax(0, 496fr) minmax(0, 400fr);
+    column-gap: clamp(24px, 2.2vw, 36px);
+    padding-inline: clamp(32px, 3.2vw, 48px);
+  }
+}
+
+@media (min-width: 1280px) and (max-width: 1439px) {
+  .dpGrid {
+    grid-template-columns: minmax(0, 384fr) minmax(0, 496fr) minmax(0, 400fr);
+    column-gap: clamp(20px, 2vw, 28px);
+    padding-inline: clamp(28px, 3vw, 42px);
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .dpGrid {
+    grid-template-columns: minmax(0, 272fr) minmax(0, 352fr) minmax(0, 320fr);
+    gap: clamp(12px, 1.4vw, 18px);
+    padding-inline: clamp(18px, 2vw, 26px);
+  }
+
+  .dpRightPanel {
+    padding: 16px;
+  }
+
+  .dpBoroughGrid {
+    grid-template-rows: repeat(7, 28px);
+    gap: 4px;
+  }
+
+  .dpBoroughTile {
+    font-size: 11px;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .dpGrid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 20px;
+    padding: 8px 24px 28px;
+  }
+
+  .dpLeft,
+  .dpCenter {
+    min-width: 0;
+  }
+
+  .dpCenter {
+    align-self: stretch;
+  }
+
+  .dpArchSvg {
+    width: min(100%, 420px);
+  }
+
+  .dpRightPanel {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 16px;
+  }
+
+  .dpCrawlTray {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 767px) {
+  .dpHero {
+    display: none;
+  }
+}
+
+/* Browser zoom reduces the CSS viewport and selects the compact layouts above. */
+@media (min-width: 768px) and (max-height: 760px) {
+  .dpHero {
+    min-height: 100svh;
+    height: auto;
+    overflow-x: clip;
+    overflow-y: auto;
+  }
+
+  .dpGrid {
+    align-items: start;
+  }
+
+  .dpLeft {
+    justify-content: flex-start;
+  }
+
+  .dpCenter {
+    align-items: flex-start;
+  }
+
+  .dpArchSvg {
+    max-height: min(740px, 82svh);
+  }
+}
+
+@media (min-width: 768px) {
+  .dpDrinkTab:focus-visible,
+  .dpCtaPrimary:focus-visible,
+  .dpCtaSecondary:focus-visible,
+  .dpAddBtn:focus-visible,
+  .dpCrawlChip:focus-visible,
+  .dpBoroughTile:focus-visible,
+  .dpSliderKnob:focus-visible {
+    outline: 3px solid var(--dp-ink, #141a18);
+    outline-offset: 3px;
+  }
+
+  .dpDrinkTab:focus-visible,
+  .dpCtaPrimary:focus-visible,
+  .dpCtaSecondary:focus-visible,
+  .dpAddBtn:focus-visible,
+  .dpCrawlChip:focus-visible,
+  .dpBoroughTile:focus-visible {
+    position: relative;
+    z-index: 1;
+  }
+
+  .dpBoroughTile--none {
+    color: #525e59;
+    border-color: #707a75;
+  }
+
+  .dpBoroughTile--above {
+    border-color: #525e59;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dpHero *,
+  .dpHero *::before,
+  .dpHero *::after {
+    scroll-behavior: auto !important;
+    animation-delay: 0ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

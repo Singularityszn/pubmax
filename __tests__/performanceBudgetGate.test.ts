@@ -10,6 +10,8 @@ vi.mock("server-only", () => ({}));
 const request = vi.hoisted(() => ({ nonce: undefined as string | undefined }));
 vi.mock("next/headers", () => ({ headers: async () => ({ get: () => request.nonce }) }));
 vi.mock("next/font/google", () => ({
+  Bricolage_Grotesque: () => ({ variable: "display", style: { fontFamily: "Display, Display Fallback" } }),
+  Plus_Jakarta_Sans: () => ({ variable: "body", style: { fontFamily: "Body, Body Fallback" } }),
   Space_Grotesk: () => ({ variable: "display", style: { fontFamily: "Display, Display Fallback" } }),
   Inter: () => ({ variable: "body", style: { fontFamily: "Body, Body Fallback" } }),
 }));

@@ -41,23 +41,27 @@ async function openLanding(page: Page, viewport: { width: number; height: number
   });
   const response = await page.goto("/?home=1");
   expect(response?.status()).toBe(200);
-  await expect(
-    page.getByRole("heading", {
-      name: "Find your next pub",
-      exact: true,
-    }),
-  ).toBeVisible();
+  if (viewport.width >= 768) {
+    await expect(page.locator("#dp-hero-title")).toBeVisible();
+  } else {
+    await expect(
+      page.getByRole("heading", {
+        name: "Find your next pub",
+        exact: true,
+      }),
+    ).toBeVisible();
+  }
 }
 
 // The landing bar is the first navigation most strangers read, so it speaks the
-// app's own vocabulary (PRIMARY_NAV_ITEMS) and leads with the loop. Social is
-// a main tab (captain, 16 Oct 2026), so the bar carries it once, and the footer
-// keeps its own link.
+// app's own vocabulary and leads with the loop. Social is a main tab, so the
+// bar carries it once, and the footer keeps its own link.
 test("landing nav speaks the app's vocabulary and the footer keeps Social", async ({ page }) => {
   await openLanding(page, { width: 1440, height: 900 });
 
-  const nav = page.getByRole("navigation", { name: "Site navigation" }).locator(".siteNavLinks");
-  await expect(nav.getByRole("link")).toHaveText(["Explore", "Vibes", "Social"]);
+  const nav = page.locator(".dpNavPill");
+  await expect(nav.getByRole("link", { name: "Explore", exact: true })).toHaveAttribute("href", "/map");
+  await expect(nav.getByRole("link", { name: "Vibes", exact: true })).toHaveAttribute("href", "/tonight");
   await expect(nav.locator('a[href^="/social"]')).toHaveCount(1);
   await expect(nav.locator('a[href^="/moment"]')).toHaveCount(0);
 
@@ -71,40 +75,50 @@ for (const signedIn of [false, true]) {
   test(`Plan entry works ${signedIn ? "signed in" : "signed out"}`, async ({ page }) => {
     await installAuthDoubles(page);
     if (signedIn) await seedSignedIn(page, "A");
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/?home=1");
 
-    const primary = page.locator(".lpHero [data-primary-action] a");
+    const planCta = page.locator(".dpCtas a.dpCtaSecondary");
     const destination = "/plan";
-    await expect(primary).toHaveAttribute("href", destination);
-    await primary.click();
+    await expect(planCta).toHaveAttribute("href", destination);
+    await planCta.click();
     await expect(page).toHaveURL(new URL(destination, page.url()).href);
   });
 }
 
 test.describe("landing hierarchy", () => {
-  for (const width of [390, 768, 1440]) {
-    for (const theme of ["light", "dark"] as const) {
-      test(`paints only one main action at ${width}px in ${theme}`, async ({ page }) => {
+  for (const theme of ["light", "dark"] as const) {
+    test(`paints only one main action at 390px in ${theme}`, async ({ page }) => {
+      await page.addInitScript((choice) => window.localStorage.setItem("pubmax-theme", choice), theme);
+      await openLanding(page, { width: 390, height: 900 });
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+
+      const filledActions = await page.locator("main").evaluate((main) =>
+        [...main.querySelectorAll("a, button")].filter((control) => {
+          const style = getComputedStyle(control);
+          return control.getClientRects().length > 0
+            && style.visibility === "visible"
+            && ((style.backgroundColor !== "rgba(0, 0, 0, 0)" && style.backgroundColor !== "transparent")
+              || style.backgroundImage !== "none");
+        }).map((control) => control.textContent?.trim()),
+      );
+      expect(filledActions).toEqual([expect.stringMatching(LANDING_PRIMARY_NAME)]);
+    });
+
+    for (const width of [768, 1440]) {
+      test(`desktop pour hero renders cleanly at ${width}px in ${theme}`, async ({ page }) => {
         await page.addInitScript((choice) => window.localStorage.setItem("pubmax-theme", choice), theme);
         await openLanding(page, { width, height: 900 });
         await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-
-        const filledActions = await page.locator("main").evaluate((main) =>
-          [...main.querySelectorAll("a, button")].filter((control) => {
-            const style = getComputedStyle(control);
-            return control.getClientRects().length > 0
-              && style.visibility === "visible"
-              && ((style.backgroundColor !== "rgba(0, 0, 0, 0)" && style.backgroundColor !== "transparent")
-                || style.backgroundImage !== "none");
-          }).map((control) => control.textContent?.trim()),
-        );
-        expect(filledActions).toEqual([expect.stringMatching(LANDING_PRIMARY_NAME)]);
+        await expect(page.locator(".dpHero")).toBeVisible();
+        await expect(page.locator(".dpDrinkTab")).toHaveCount(5);
+        await expect(page.locator(".dpCtaPrimary")).toBeVisible();
       });
     }
   }
 
-  test("leads with Pal and keeps public price links in the quiet row", async ({ page }) => {
-    await openLanding(page, { width: 1440, height: 900 });
+  test("leads with Pal and keeps public price links in the quiet row on mobile", async ({ page }) => {
+    await openLanding(page, { width: 390, height: 844 });
 
     const hero = page.locator(".lpHero");
     await expect(hero).toBeVisible();
@@ -122,7 +136,7 @@ test.describe("landing hierarchy", () => {
     await expect(secondary.nth(1)).toHaveAttribute("href", LANDING_NEAR_HREF);
     await expect(secondary.nth(1)).toHaveText(LANDING_NEAR_NAME);
 
-    // Nothing else on the page is a filled button.
+    // Nothing else on the mobile page is a filled button.
     await expect(page.locator("main [data-primary-action]")).toHaveCount(1);
     await expect(page.locator(".lpButtonPrimary, .lpButtonQuiet")).toHaveCount(0);
 
@@ -136,40 +150,35 @@ test.describe("landing hierarchy", () => {
   // first-time visitor (no seen mark) lands on /near, not on a five-step
   // setup; refusing location still answers from a patch with the area chips
   // to hand, and the setup is offered there as a chip, never as a gate.
-  for (const viewport of [
-    { width: 390, height: 844 },
-    { width: 1440, height: 900 },
-  ] as const) {
-    test(`a first-time visitor's one tap answers on /near, even with location refused, at ${viewport.width}`, async ({ page }) => {
-      await page.setViewportSize(viewport);
-      await page.addInitScript(() => {
-        window.localStorage.removeItem("pubmax-tour-v1-done");
-        window.localStorage.removeItem("pubmax-tour-v2-done");
-        window.localStorage.removeItem("pubmax:nightPatch:v1");
-        window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
-        Object.defineProperty(navigator, "geolocation", {
-          configurable: true,
-          value: {
-            getCurrentPosition: (_ok: PositionCallback, fail: PositionErrorCallback) =>
-              fail({ code: 1, PERMISSION_DENIED: 1 } as GeolocationPositionError),
-          },
-        });
+  test("a first-time visitor's one tap answers on /near, even with location refused, at 390", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript(() => {
+      window.localStorage.removeItem("pubmax-tour-v1-done");
+      window.localStorage.removeItem("pubmax-tour-v2-done");
+      window.localStorage.removeItem("pubmax:nightPatch:v1");
+      window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
+      Object.defineProperty(navigator, "geolocation", {
+        configurable: true,
+        value: {
+          getCurrentPosition: (_ok: PositionCallback, fail: PositionErrorCallback) =>
+            fail({ code: 1, PERMISSION_DENIED: 1 } as GeolocationPositionError),
+        },
       });
-      await page.goto("/?home=1");
-
-      const near = page.locator(".lpHero .screenSecondary").getByRole("link", { name: LANDING_NEAR_NAME });
-      await expect(near).toHaveAttribute("href", LANDING_NEAR_HREF);
-      await near.click();
-
-      await expect(page).toHaveURL(/\/near\?locate=1/);
-      await expect(page.getByRole("heading", { name: "London is ready." })).toHaveCount(0);
-      await expect(page.getByText("Location's off, so here's central London. Not your patch?")).toBeVisible({ timeout: 20_000 });
-      await expect(page.locator(".nmnCard").first()).toBeVisible();
-
-      const chip = page.getByRole("link", { name: NEAR_FIRST_RUN_CHIP_NAME, exact: true });
-      await expect(chip).toHaveAttribute("href", LANDING_FIRST_RUN_HREF);
     });
-  }
+    await page.goto("/?home=1");
+
+    const near = page.locator(".lpHero .screenSecondary").getByRole("link", { name: LANDING_NEAR_NAME });
+    await expect(near).toHaveAttribute("href", LANDING_NEAR_HREF);
+    await near.click();
+
+    await expect(page).toHaveURL(/\/near\?locate=1/);
+    await expect(page.getByRole("heading", { name: "London is ready." })).toHaveCount(0);
+    await expect(page.getByText("Location's off, so here's central London. Not your patch?")).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator(".nmnCard").first()).toBeVisible();
+
+    const chip = page.getByRole("link", { name: NEAR_FIRST_RUN_CHIP_NAME, exact: true });
+    await expect(chip).toHaveAttribute("href", LANDING_FIRST_RUN_HREF);
+  });
 
   // The comparison and its price evidence follow a deliberate location request.
   test("shows a nearby saving after the visitor asks for nearby pints", async ({ page, context }) => {
@@ -188,7 +197,7 @@ test.describe("landing hierarchy", () => {
   });
 
   test("shows a sourced pub card and keeps the map door separate", async ({ page }) => {
-    await openLanding(page, { width: 1440, height: 900 });
+    await openLanding(page, { width: 390, height: 844 });
     const card = page.locator(".lpHero .lpPubCard");
     await expect(card).toBeVisible();
     await expect(card.locator(".lpPubName a")).toHaveAttribute("href", /\/map\?sel=/);
@@ -270,6 +279,15 @@ test.describe("landing hierarchy", () => {
     test(`hero primary sits above the fold at ${viewport.width}`, async ({ page }) => {
       await openLanding(page, viewport);
       await page.evaluate(() => window.scrollTo(0, 0));
+
+      if (viewport.width >= 768) {
+        const primary = page.locator(".dpCtaPrimary");
+        await expect(primary).toHaveCount(1);
+        const box = await primary.boundingBox();
+        expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+        expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(viewport.height + 1);
+        return;
+      }
 
       const primary = page.locator(".lpHero [data-primary-action] a");
       await expect(primary).toHaveCount(1);
@@ -426,24 +444,17 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
   for (const theme of ["light", "dark"] as const) {
     for (const withPal of [false, true]) {
       test(`homepage action clears floating controls at ${viewport.width}px, ${theme}, ${withPal ? "saved Pal" : "no saved Pal"}`, async ({ page }) => {
-        await page.setViewportSize(withPal ? { width: 1440, height: 900 } : viewport);
+        await page.setViewportSize(viewport);
         await prepareClearanceLanding(page, theme, withPal);
         await page.goto("/?home=1");
-        if (withPal) {
-          await expect(page.locator(".siteNavBar").getByRole("link", { name: "Pub Pal, Ripley", exact: true })).toBeVisible();
-          await page.setViewportSize(viewport);
-        }
 
         const primary = page.locator(".lpHero [data-primary-action]").getByRole("link", { name: LANDING_PRIMARY_NAME });
-        // The Pal's door is in the landing's top bar now, and no floating
-        // create action stands over the first pub card (captain, 1 Nov 2026).
         const topBar = page.locator(".siteNavBar");
         const palDoor = topBar.getByRole("link", { name: withPal ? "Pub Pal, Ripley" : "Pub Pal", exact: true });
         await expect(primary).toHaveAttribute("href", LANDING_PRIMARY_HREF);
         await expect(page.getByRole("button", { name: "Create", exact: true })).toHaveCount(0);
         await expect(palDoor).toBeVisible();
         await expect(palDoor).toHaveAttribute("href", "/pal");
-        // The top bar carries the Pal, so the floating Pal shortcut stays down.
         await expect(page.locator(".palSummon")).toBeHidden();
 
         await expectLandingPrimaryClear(page, viewport);
@@ -452,12 +463,12 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
   }
 }
 
-test("desktop homepage carries the saved Pal in the top bar and nowhere else", async ({ page }) => {
+test("desktop homepage carries Pub Pal in the top bar and nowhere else", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await prepareClearanceLanding(page, "dark", true);
   await page.goto("/?home=1");
-  const primary = page.locator(".lpHero [data-primary-action]").getByRole("link", { name: LANDING_PRIMARY_NAME });
-  const door = page.locator(".siteNavBar").getByRole("link", { name: "Pub Pal, Ripley", exact: true });
+  const primary = page.locator(".dpCtaPrimary");
+  const door = page.locator(".dpNavPill").getByRole("link", { name: "Pub Pal", exact: true });
   await expect(primary).toBeVisible();
   await expect(door).toBeVisible();
   await expect(door).toHaveAttribute("href", "/pal");
@@ -469,11 +480,10 @@ test("desktop homepage carries the saved Pal in the top bar and nowhere else", a
 for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
   test(`homepage action remains readable and clear after scrolling with doubled text at ${viewport.width}px`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.setViewportSize(viewport);
     await prepareClearanceLanding(page, "dark", true);
     await page.goto("/?home=1");
     await expect(page.locator(".siteNavBar").getByRole("link", { name: "Pub Pal, Ripley", exact: true })).toBeVisible();
-    await page.setViewportSize(viewport);
 
     const primary = page.locator(".lpHero [data-primary-action]").getByRole("link", { name: LANDING_PRIMARY_NAME });
     const normalFontSize = await primary.evaluate((link) => parseFloat(getComputedStyle(link).fontSize));
