@@ -63,10 +63,11 @@ beforeEach(() => {
 });
 
 describe("invite share image privacy", () => {
-  it("shows the crawl title, London date and time and per-head cost, but no attendance a chat app would freeze", async () => {
+  it("shows the meeting pub and per-head cost, but no crawl title or attendance", async () => {
     const output = await imageText();
-    for (const secret of ["Private Host", "Private Guest", "Secret Tap", "secret-id-one", "secret-id-two", "Private price publisher"]) expect(output).not.toContain(secret);
-    for (const visible of ["Secret celebration", "18 Jul", "20:00", "£11.50 a head"]) expect(output).toContain(visible);
+    for (const secret of ["Secret celebration", "Private Host", "Private Guest", "Secret Tap", "secret-id-one", "secret-id-two", "Private price publisher"]) expect(output).not.toContain(secret);
+    expect(output).toContain("Hidden Arms");
+    expect(output).toContain("£11.50 a head");
     expect(output).not.toContain("Going");
   });
 
@@ -79,8 +80,8 @@ describe("invite share image privacy", () => {
     store.state.mockResolvedValue({ ok: true, plan: { ...plan, context: null, plan: { ...plan.plan, startTime: "invalid" } } });
     reads.venue.mockResolvedValueOnce({ status: "absent" });
     const output = await imageText();
-    expect(output).toContain("Secret celebration");
-    expect(output).toContain("Time to be confirmed");
+    expect(output).toContain("Hidden Arms");
+    expect(output).not.toContain("Secret celebration");
     expect(output).not.toContain("£");
   });
 
@@ -89,7 +90,7 @@ describe("invite share image privacy", () => {
     if (reason === "store error") store.state.mockRejectedValue(new Error("unavailable"));
     if (reason === "unsupported plan") store.state.mockResolvedValue({ ok: false });
     const output = await imageText();
-    expect(output).toContain("A pub crawl planned on PUBMAXX.");
+    expect(output).toContain("You’re invited");
     expect(output).not.toContain("Shoreditch");
     expect(output).not.toContain("Hidden Arms");
   });

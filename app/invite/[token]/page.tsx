@@ -1,4 +1,5 @@
 import type { Metadata, Route } from "next";
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import SiteNav from "@/components/nav/SiteNav";
 import { redirect } from "next/navigation";
@@ -277,7 +278,7 @@ export default async function PlanInvitePage({ params }: PageProps) {
             className="invite__cover"
             role="img"
             aria-label={`${state.plan.title} crawl cover`}
-            style={{ backgroundImage: `url("/api/plans/${encodeURIComponent(lookup.planId)}/cover?invite=${encodeURIComponent(token)}"), linear-gradient(135deg, #1b4b42, #0b2e28)` }}
+            style={{ "--invite-cover-image": `url("/api/plans/${encodeURIComponent(lookup.planId)}/cover?invite=${encodeURIComponent(token)}")` } as CSSProperties}
           />
           <p className="invite__start">{startLabel}</p>
           {state.plan.note ? <p className="invite__softNote">{state.plan.note}</p> : null}
@@ -326,6 +327,7 @@ export default async function PlanInvitePage({ params }: PageProps) {
             initialRsvp={summaries.rsvp}
             initialReactions={summaries.reactions}
             venueIds={stops.map((stop) => stop.venueId)}
+            anchorVenueId={state.plan.anchorVenueId}
           />
         </section>
 

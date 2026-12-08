@@ -498,6 +498,19 @@ export const supabasePlanStore: PlanStore = {
   async update(id, rawToken, update) {
     if (!isPlanId(id) || typeof rawToken !== "string") return { ok: false, error: "invalid" };
     const admin = requireSupabaseAdmin();
+    if (update.editDetails) {
+      const identity = await planMemberIdentityResult(id, rawToken);
+      if (!identity.ok) return { ok: false, error: "error" };
+      if (identity.identity?.role !== "host") return { ok: false, error: "forbidden" };
+    }
+    const saveEditColumns = async () => {
+      if (!update.editDetails) return;
+      const { data, error } = await admin.from(PLANS)
+        .update({ title: update.editDetails.title, start_time: update.editDetails.startTime })
+        .eq("id", id).select("id").maybeSingle();
+      if (error) throw new Error(error.message);
+      if (!data) throw new Error("Plan was not found while saving crawl details.");
+    };
     let persistedContext: Json | NightContext | null = update.context ?? null;
     if (update.editDetails || update.context) {
       const current = await this.get(id);
@@ -523,6 +536,7 @@ export const supabasePlanStore: PlanStore = {
         });
         if (error) throw new Error(error.message);
         if (data !== "ok") return { ok: false, error: data === "not_found" ? "not_found" : data === "forbidden" ? "forbidden" : data === "conflict" ? "conflict" : "invalid" };
+        await saveEditColumns();
         const plan = await this.get(id);
         return plan ? { ok: true, plan } : { ok: false, error: "error" };
       } catch (error) {
@@ -541,6 +555,7 @@ export const supabasePlanStore: PlanStore = {
       if (data !== "ok") {
         return { ok: false, error: data === "not_found" ? "not_found" : data === "forbidden" ? "forbidden" : data === "invalid" ? "invalid" : "error" };
       }
+      await saveEditColumns();
       const plan = await this.get(id);
       return plan ? { ok: true, plan } : { ok: false, error: "error" };
     } catch (error) {

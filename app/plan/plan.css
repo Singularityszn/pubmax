@@ -707,8 +707,7 @@
   gap: var(--space-4);
 }
 
-/* The sheet's bar: the way out, the name of the screen, the save. It stays
-   at the top of the screen on the sheet material, as the dock does. */
+/* The builder bar centers its title between the close control and empty slot. */
 .planOwnCrawl__heading {
   position: sticky;
   top: env(safe-area-inset-top, 0px);

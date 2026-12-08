@@ -12,19 +12,19 @@ import { PLAN_EARLY_RECOVERY_PROBE, PLAN_EARLY_SUGGEST_ID } from "@/components/p
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/buttonVariants";
 import { IconButton } from "@/components/ui/icon-button";
-import { PLAN_HEADING } from "@/lib/planCopy";
+import { PLAN_CREATE_SAVING_LABEL, PLAN_CREATE_SAVE_LABEL, PLAN_HEADING } from "@/lib/planCopy";
 
 /**
  * The one create sheet (issue #3913): the way out, the name of the screen and
  * the save in its bar, then the prototype's order: what the crawl is called
  * and when, then the pubs, then the one action.
  */
-export default function PlanCreateSheet({ saveDisabled, saveLabel, notice, details, children, foot, perHead, meetName, askDisabled, onAsk, onPendingCover }: {
+export default function PlanCreateSheet({ saveDisabled, isSaving, notice, details, children, foot, perHead, meetName, askDisabled, onAsk, onPendingCover }: {
   askDisabled: boolean;
   onAsk: (query: string) => void;
   onPendingCover: (cover: PendingPlanCover | null) => void;
   saveDisabled: boolean;
-  saveLabel: string;
+  isSaving: boolean;
   notice: ReactNode;
   /** The name and the time. */
   details: ReactNode;
@@ -35,15 +35,8 @@ export default function PlanCreateSheet({ saveDisabled, saveLabel, notice, detai
   meetName: string | null;
 }) {
   const router = useRouter();
-  const submitLabel = saveLabel === "Save crawl" ? "Create & get invite link" : saveLabel;
   function goBack() {
-    let internalReferrer = false;
-    try {
-      internalReferrer = Boolean(document.referrer && new URL(document.referrer).origin === window.location.origin);
-    } catch {
-      internalReferrer = false;
-    }
-    if (internalReferrer && window.history.length > 1) {
+    if (window.history.length > 1) {
       router.back();
       return;
     }
@@ -55,6 +48,7 @@ export default function PlanCreateSheet({ saveDisabled, saveLabel, notice, detai
       <header className="planOwnCrawl__heading">
         <IconButton type="button" aria-label="Close and go back" onClick={goBack}><X size={20} aria-hidden="true" /></IconButton>
         <h1>{PLAN_HEADING}</h1>
+        <span aria-hidden="true" />
       </header>
       {notice}
       <div className="planCreateSheet__columns">
@@ -66,7 +60,7 @@ export default function PlanCreateSheet({ saveDisabled, saveLabel, notice, detai
           <PlanQuickAskBar disabled={askDisabled} onAsk={onAsk} />
           {foot}
           <div className="planComposer__lock">
-            <Button type="submit" shape="pill" disabled={saveDisabled}>{submitLabel}</Button>
+            <Button type="submit" shape="pill" disabled={saveDisabled}>{isSaving ? PLAN_CREATE_SAVING_LABEL : PLAN_CREATE_SAVE_LABEL}</Button>
           </div>
         </div>
         <div className="planCreateSheet__left">

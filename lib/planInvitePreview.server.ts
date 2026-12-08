@@ -57,13 +57,12 @@ export const loadInviteStops = cache(async (stops: PlanStopDTO[]): Promise<Invit
   });
 });
 
-// Call only after the invite token resolves. Metadata stays on the meeting pub,
-// while the token-authorized image can show the crawl title and per-head cost.
+// Call only after the invite token resolves. Metadata and the share image use
+// the meeting pub, with the image adding only the known per-head cost.
 export async function buildPlanInviteLinkPreview(state: PlanState) {
   const stops = await loadInviteStops(state.stops);
-  const title = state.plan.title || "You’re invited";
   const metadataTitle = stops[0]?.venueName || "You’re invited";
   const start = formatPlanStartLabel(state.plan.startTime);
   const details = inviteCostPerHead(state, stops);
-  return { title, metadataTitle, start, details, description: [start, details].filter(Boolean).join(" · ") };
+  return { metadataTitle, start, details, description: [start, details].filter(Boolean).join(" · ") };
 }

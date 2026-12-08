@@ -7,12 +7,14 @@ vi.mock("@/lib/planInviteRsvpAccount.server", async (original) => (await import(
 const planEffects = vi.hoisted(() => ({
   after: vi.fn<(task: Promise<unknown> | (() => Promise<unknown>)) => void>(),
   send: vi.fn<PushProvider["send"]>(async (tokens) => tokens.map((token) => ({ token, status: "sent" }))),
+  deferPlanEditNotice: vi.fn(),
 }));
 vi.mock("next/server", async (original) => ({ ...await original<typeof import("next/server")>(), after: planEffects.after }));
 vi.mock("@/lib/pushProvider", async (original) => ({
   ...await original<typeof import("@/lib/pushProvider")>(),
   selectPushProvider: () => ({ send: planEffects.send }),
 }));
+vi.mock("@/lib/planCrewAlerts.server", () => ({ deferPlanEditNotice: planEffects.deferPlanEditNotice }));
 
 vi.mock("@/lib/supabase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/supabase")>();
@@ -86,6 +88,7 @@ beforeEach(() => {
   clearSocialMemoryBlocks();
   planEffects.after.mockClear();
   planEffects.send.mockClear();
+  planEffects.deferPlanEditNotice.mockClear();
 });
 
 describe("Plan public HTTP contract", () => {
@@ -254,6 +257,7 @@ describe("Plan public HTTP contract", () => {
       drinkCategory: "beer",
     });
     expect(after.plan.routeRevision).toBe(1);
+    expect(planEffects.deferPlanEditNotice).toHaveBeenCalledWith(id);
     const afterRead = await GET(new Request(`${URL}/${id}`, { headers }), ctx(id));
     expect((await afterRead.json()).inviteToken).toBe(before.inviteToken);
   });

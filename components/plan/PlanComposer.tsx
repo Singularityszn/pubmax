@@ -25,6 +25,8 @@ import { useLiveAccountGeneration } from "@/components/auth/useLiveAccountGenera
 import { useViewerHandle } from "@/components/auth/useViewerHandle";
 import { AcceptedContextPanel, acceptedPlanAreaLabel } from "@/components/plan/PlanAcceptedContext";
 import { planStopPrice } from "@/components/plan/planStopPrice";
+import { totalPlanPricePence } from "@/lib/planPerHead";
+import { planWindowContainsStart } from "@/lib/planWindowContainsStart";
 import PlanDescribeFirst, { type PlanEntryStarter } from "@/components/plan/PlanDescribeFirst";
 import PlanDraftBack from "@/components/plan/PlanDraftBack";
 import { PLAN_EARLY_SUGGEST_ID, takePlanEarlyChoice } from "@/components/plan/planEarlyChoice";
@@ -2023,14 +2025,6 @@ type UrlPrefill = {
 };
 
 const NO_URL_PREFILL: UrlPrefill = { ask: null, handoffAsk: null };
-
-function planWindowContainsStart(option: (typeof PLAN_TIME_WINDOWS)[number], exactStartIso: string): boolean {
-  const clock = londonDateTimeInputFromIso(exactStartIso)?.slice(11);
-  if (!clock) return false;
-  return option.end === null
-    ? clock >= option.start || clock < "04:00"
-    : clock >= option.start && clock < option.end;
-}
 
 function reconcilePlanStart(draft: PlanIntakeDraft, value: string): PlanIntakeDraft {
   if (!draft.answers.timeWindow) return draft;
@@ -4046,9 +4040,9 @@ function PlanComposerForm({
       askDisabled={!canPersist || sorting || submitting} onAsk={(query) => { openSuggestions(); submitFromEntry(query); }}
       onPendingCover={(cover) => { pendingCoverState.current.cover = cover; }}
       meetName={stops[0]?.venueName ?? null}
-      saveDisabled={!canPersist || lockBusy || stops.length === 0} saveLabel={submitting ? "Saving crawl…" : stops.length === 0 ? "Add a pub to start" : "Save crawl"}
+      saveDisabled={!canPersist || lockBusy || stops.length === 0} isSaving={submitting}
       notice={draftSaveNotice} details={fieldsBlock}
-      perHead={summaryStops.length && summaryStops.every((stop) => stop.displayPrice) ? { amount: formatPence(summaryStops.reduce((sum, stop) => sum + (stop.displayPrice?.pence ?? 0), 0)), isPint: summaryStops.every((stop) => stop.displayPrice?.pint) } : null}
+      perHead={summaryStops.length && summaryStops.every((stop) => stop.displayPrice) ? { amount: formatPence(totalPlanPricePence(summaryStops)), isPint: summaryStops.every((stop) => stop.displayPrice?.pint) } : null}
       foot={<>
         <p className="planComposer__srOnly" role="status">{routeStatus}</p>
         {resultStrip}

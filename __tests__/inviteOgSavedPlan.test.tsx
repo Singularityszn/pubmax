@@ -15,7 +15,7 @@ import { __resetMemoryPlans, planInviteToken, planStore } from "@/lib/planStore"
 
 beforeEach(() => __resetMemoryPlans());
 
-it("renders the saved title without revealing the organiser or stops after the meeting pub", async () => {
+it("renders the meeting pub without revealing the saved title or organiser", async () => {
   const created = await planStore().create({
     title: "Private title", creatorName: "Private organiser", startTime: "2026-07-18T19:00:00.000Z",
     stops: [{ venueId: "private-id-a", venueName: "Hidden Arms" }, { venueId: "private-id-b", venueName: "Secret Tap" }],
@@ -26,6 +26,7 @@ it("renders the saved title without revealing the organiser or stops after the m
   if (!invite.ok || !invite.inviteToken) throw new Error("Invite token unavailable");
   const response = await Image({ params: Promise.resolve({ token: invite.inviteToken }) });
   const output = (await response.text()).replace(/<[^>]*>/g, "").replace(/\s+/g, " ");
-  for (const secret of ["Private organiser", "private-id-a", "private-id-b", "Secret Tap", "£", "Going"]) expect(output).not.toContain(secret);
-  for (const visible of ["Private title", "18 Jul", "20:00"]) expect(output).toContain(visible);
+  for (const secret of ["Private title", "Private organiser", "private-id-a", "private-id-b", "Secret Tap", "Going"]) expect(output).not.toContain(secret);
+  expect(output).toContain("Hidden Arms");
+  expect(output).not.toContain("£");
 });

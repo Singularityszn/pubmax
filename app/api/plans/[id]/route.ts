@@ -195,11 +195,12 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
     }
   }
   let stops = canonicalStops;
-  let startChanged = false;
+  const startChanged = Boolean(editDetails && current && current.plan.startTime !== editDetails.startTime);
+  let firstStopChanged = false;
   let savedAnchor: string | null = null;
   if (canonicalStops) {
     if (!current) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
-    startChanged = startStopChanged(current.stops, canonicalStops);
+    firstStopChanged = startStopChanged(current.stops, canonicalStops);
     savedAnchor = current.plan.anchorVenueId ?? null;
     stops = (await resolvePlanSelectedDrinkPriceEvidence(canonicalStops, body.stops as unknown[], nightContext ?? current.context))
       .map((stop, position) => ({ ...stop, position }));
@@ -215,7 +216,7 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
     ...(stops ? { stops, expectedRouteRevision, groundedUpgrade: upgrade.groundedUpgrade || Boolean(savedAnchor && stops[0]?.venueId === savedAnchor) } : {}),
   });
   if (!result.ok) return planUpdateError(result.error);
-  if (startChanged) deferPlanEditNotice(id);
+  if (firstStopChanged || startChanged) deferPlanEditNotice(id);
   // The first grounded route transition emits plan_accepted once - the
   // token key is planId-scoped, so replays and later route edits never re-count.
   if (upgrade.groundedUpgrade && result.plan.plan.outcome === "route" && result.plan.plan.routeReadyAt) {

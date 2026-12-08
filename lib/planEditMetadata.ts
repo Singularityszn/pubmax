@@ -1,6 +1,6 @@
 import type { Json } from "@/types/database";
 
-import { cleanNightContext, cleanPlanEditDetails, type NightContext, type PlanEditDetails } from "@/lib/nightPlanning";
+import { cleanPlanEditDetails, type NightContext, type PlanEditDetails } from "@/lib/nightPlanning";
 import type { PlanDTO, PlanState } from "@/lib/plan";
 
 function storedPlanEditDetails(value: unknown): PlanEditDetails | null {
@@ -9,12 +9,29 @@ function storedPlanEditDetails(value: unknown): PlanEditDetails | null {
 }
 
 export function storedNightContext(value: unknown): NightContext | null {
-  return cleanNightContext(value);
+  return value && typeof value === "object" && !Array.isArray(value) ? value as NightContext : null;
 }
 
 export function planWithStoredDetails(plan: PlanDTO, rawContext: unknown): PlanDTO {
-  const details = storedPlanEditDetails(rawContext);
-  return details ? { ...plan, title: details.title, startTime: details.startTime, note: details.note, drinkCategory: details.drinkCategory } : plan;
+  if (!rawContext || typeof rawContext !== "object" || Array.isArray(rawContext)) return plan;
+  const context = rawContext as Record<string, unknown>;
+  const legacyDetails = storedPlanEditDetails(context);
+  if (legacyDetails) {
+    return {
+      ...plan,
+      title: legacyDetails.title,
+      startTime: legacyDetails.startTime,
+      note: legacyDetails.note,
+      drinkCategory: legacyDetails.drinkCategory,
+    };
+  }
+  return {
+    ...plan,
+    ...(typeof context.note === "string" || context.note === null ? { note: context.note } : {}),
+    ...(typeof context.drinkCategory === "string" || context.drinkCategory === null
+      ? { drinkCategory: context.drinkCategory as PlanDTO["drinkCategory"] }
+      : {}),
+  };
 }
 
 export function planEditDetailsFromState(state: PlanState | null): PlanEditDetails | null {
@@ -28,5 +45,7 @@ export function planEditDetailsFromState(state: PlanState | null): PlanEditDetai
 }
 
 export function contextWithPlanDetails(context: NightContext | null, details: PlanEditDetails): Json {
-  return { ...(context ?? {}), __planEdit: details } as Json;
+  const storedContext = { ...(context ?? {}) } as NightContext & { __planEdit?: unknown };
+  delete storedContext.__planEdit;
+  return { ...storedContext, note: details.note, drinkCategory: details.drinkCategory } as Json;
 }

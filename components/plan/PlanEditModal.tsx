@@ -1,12 +1,13 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { X } from "lucide-react";
 
 import PlanCoverSlot from "@/components/plan/PlanCoverSlot";
 import PlanSavedStopEditor from "@/components/plan/PlanSavedStopEditor";
 import { usePlanCapability } from "@/components/plan/usePlanInviteRsvpState";
-import { DRINK_CATEGORIES } from "@/lib/drinks";
+import { categoryLabel, DRINK_CATEGORIES } from "@/lib/drinks";
 import type { PendingCoverState } from "@/components/plan/planCoverPreset";
 import { savePendingPlanCover } from "@/components/plan/planCoverPreset";
 import { londonDateTimeInputFromIso, londonDateTimeInputToIso } from "@/lib/planIntake";
@@ -14,7 +15,9 @@ import type { PlanState, PlanStopDTO } from "@/lib/plan";
 import type { DrinkCategory } from "@/lib/drinks";
 import type { EditableStop } from "@/lib/planRouteEditor";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
-import { discardBody } from "@/lib/responseBody";
+import { errorMessageFrom, readApiJson } from "@/lib/apiErrorMessage";
+import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
 import "./planEditModal.css";
 
 type EditDraft = { title: string; startInput: string; note: string; drinkCategory: DrinkCategory | "" };
@@ -34,7 +37,7 @@ function sameStops(left: readonly EditableStop[], right: readonly EditableStop[]
   return left.length === right.length && left.every((stop, index) => stop.venueId === right[index]?.venueId);
 }
 
-export function planEditPatchBody(input: {
+function planEditPatchBody(input: {
   routeRevision: number;
   title: string;
   startTime: string;
@@ -62,7 +65,7 @@ export function planEditPatchBody(input: {
   };
 }
 
-export function sendPlanEditPatch(
+function sendPlanEditPatch(
   planId: string,
   memberToken: string,
   input: Parameters<typeof planEditPatchBody>[0],
@@ -108,23 +111,29 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
   const [currentCoverUrl, setCurrentCoverUrl] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const coverRef = useRef<PendingCoverState>({ cover: null, retryPlanId: null });
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
 
   async function openEditor() {
     if (!memberToken || !isHost) return;
     setOpen(true);
     setSaved(false);
-    const controller = new AbortController();
     setLoading(true);
     setNotice("");
     try {
       const response = await fetch(`/api/plans/${planId}`, {
-      cache: "no-store",
-      headers: { authorization: `Bearer ${memberToken}` },
-      signal: controller.signal,
+        cache: "no-store",
+        headers: { authorization: `Bearer ${memberToken}` },
       });
       if (!response.ok) {
-        discardBody(response);
-        throw new Error("Could not load the latest crawl.");
+        throw new Error(errorMessageFrom(await readApiJson(response), "Could not load the latest crawl."));
       }
       const body = await response.json() as { inviteToken?: unknown };
       if (!isPlanState(body)) throw new Error("Could not read the crawl details.");
@@ -143,14 +152,14 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Could not load the latest crawl.");
     } finally {
-      controller.abort();
       setLoading(false);
     }
   }
 
   function closeEditor() {
+    dialogRef.current?.close();
     setOpen(false);
-    if (saved) window.location.reload();
+    triggerRef.current?.focus();
   }
 
   async function save(event: React.FormEvent<HTMLFormElement>) {
@@ -175,13 +184,9 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
           context: state.context,
           drinkCategory: draft.drinkCategory,
       });
-      const body = await response.json().catch(() => null) as { code?: unknown } | PlanState | null;
-      if (response.status === 409) {
-        setNotice("Someone updated the route. Refresh to edit the latest stops.");
-        return;
-      }
+      const body = await readApiJson(response);
       if (!response.ok) {
-        setNotice("Could not save the crawl. Try again.");
+        setNotice(errorMessageFrom(body, "Could not save the crawl. Try again."));
         return;
       }
       const nextState: PlanState = isPlanState(body) ? body : {
@@ -213,13 +218,19 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
   if (!isHost) return null;
   return (
     <>
-      <button type="button" className="planEditModal__trigger" onClick={() => void openEditor()}>Edit crawl</button>
-      {open ? (
-        <dialog open aria-modal="true" aria-labelledby="plan-edit-title" className="planEditModal">
+      <Button ref={triggerRef} type="button" variant="secondary" shape="pill" className="planEditModal__trigger" onClick={() => void openEditor()}>Edit crawl</Button>
+      <dialog
+        ref={dialogRef}
+        aria-labelledby="plan-edit-title"
+        className="planEditModal"
+        onCancel={(event) => { event.preventDefault(); closeEditor(); }}
+        onClick={(event) => { if (event.target === event.currentTarget) closeEditor(); }}
+        onClose={() => { setOpen(false); triggerRef.current?.focus(); }}
+      >
           <form className="planEditModal__form" onSubmit={save}>
             <header className="planEditModal__header">
               <div><p className="planEditModal__eyebrow">Published crawl</p><h2 id="plan-edit-title">Edit crawl</h2></div>
-              <button type="button" className="planEditModal__close" aria-label="Close edit crawl" onClick={closeEditor}>×</button>
+              <IconButton type="button" className="planEditModal__close" aria-label="Close edit crawl" onClick={closeEditor}><X size={20} aria-hidden="true" /></IconButton>
             </header>
             {loading ? <p>Loading the latest crawl…</p> : draft && state ? <>
               <label className="planEditModal__field">Crawl name
@@ -235,7 +246,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
               <label className="planEditModal__field">Drink preference
                 <select value={draft.drinkCategory} onChange={(event) => setDraft({ ...draft, drinkCategory: event.target.value as EditDraft["drinkCategory"] })}>
                   <option value="">Any drink</option>
-                  {DRINK_CATEGORIES.map((category) => <option key={category} value={category}>{category.replaceAll("-", " ")}</option>)}
+                  {DRINK_CATEGORIES.map((category) => <option key={category} value={category}>{categoryLabel(category)}</option>)}
                 </select>
               </label>
               {currentCoverUrl ? <Image className="planEditModal__currentCover" src={currentCoverUrl} alt="Current crawl cover" width={640} height={280} unoptimized /> : null}
@@ -244,12 +255,11 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
             </> : <p>Could not load the crawl. Close this window and try again.</p>}
             {notice ? <p role="status" className="planEditModal__notice">{notice}</p> : null}
             <footer className="planEditModal__actions">
-              <button type="button" onClick={closeEditor} disabled={saving}>{saved ? "Done" : "Cancel"}</button>
-              {saved ? null : <button type="submit" disabled={loading || saving || !draft}>{saving ? "Saving…" : "Save changes"}</button>}
+              <Button type="button" variant="secondary" shape="pill" onClick={closeEditor} disabled={saving}>{saved ? "Done" : "Cancel"}</Button>
+              {saved ? null : <Button type="submit" shape="pill" disabled={loading || saving || !draft}>{saving ? "Saving…" : "Save changes"}</Button>}
             </footer>
           </form>
-        </dialog>
-      ) : null}
+      </dialog>
     </>
   );
 }

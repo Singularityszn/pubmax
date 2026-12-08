@@ -40,10 +40,7 @@ export default async function Image({ params }: { params: Promise<{ token: strin
         {card?.coverSrc ? <img src={card.coverSrc} alt="" width={350} height={300} style={{ width: 350, height: 300, borderRadius: 24, objectFit: "cover" }} /> : null}
         <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
         <div style={{ display: "flex", fontSize: 54, fontWeight: 700, color: OG.ink }}>
-          {preview?.title ?? "You’re invited"}
-        </div>
-        <div style={{ display: "flex", fontSize: 26, color: OG.muted, marginTop: 14 }}>
-          {preview?.start ?? "A pub crawl planned on PUBMAXX."}
+          {preview?.metadataTitle ?? "You’re invited"}
         </div>
         {preview?.details ? (
           <div style={{ display: "flex", fontSize: 32, fontWeight: 700, color: OG.ink, marginTop: 16 }}>
