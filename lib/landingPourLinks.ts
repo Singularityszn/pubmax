@@ -22,6 +22,7 @@ const LANE_DRINK_PARAM: Record<Exclude<PourLaneId, "beer">, DrinkCategory> = {
 function pourMapParams(laneId: PourLaneId, budgetPence: number): URLSearchParams {
   const params = new URLSearchParams();
   if (laneId === "beer") {
+    // Beer retains the map's pint-cap clamp and ten-pence snap.
     params.set("max", (snapPourBudget(budgetPence) / 100).toFixed(2));
   } else {
     params.set("drink", LANE_DRINK_PARAM[laneId]);

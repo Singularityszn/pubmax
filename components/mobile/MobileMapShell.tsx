@@ -103,6 +103,7 @@ export default function MobileMapShell({
   searchProps, searchContent, filtersContent, drinkContent, tflContent, tonightContent,
   layersContent, palContent, momentContent, nearMeContent, areaContent, chooseAreaContent,
   chooseAreaOpening = false, sheetsEnabled = true, drinkChip = null, onDrinkChip, planDoor,
+  budgetChip,
 }: {
   cityId?: CityId;
   cityLabel: string;
@@ -139,6 +140,7 @@ export default function MobileMapShell({
   onDrinkChip?: (id: MapDrinkChipId) => void;
   /** The coral door into planning at the map's foot (lib/planActivationPill.ts). */
   planDoor?: PlanDoor;
+  budgetChip?: React.ReactNode;
   /** The drink the "£20 buys" lens counts, or null when the map cannot offer the lens. */
   lensDrink: DrinkCategory | null;
   /** The chosen price band, or null when the pins do not print pint figures. */
@@ -286,6 +288,7 @@ export default function MobileMapShell({
                 </ExploreFilter>
               </MapChipRow>
             )}
+            {budgetChip ? <MapChipRow label="Drink budget">{budgetChip}</MapChipRow> : null}
             <MapChipRow label="Map filters">
               {limitedCoverage ? null : <>
                 <MapLensChips lensDrink={lensDrink} priceBand={priceBand} />

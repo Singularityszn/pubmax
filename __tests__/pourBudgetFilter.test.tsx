@@ -5,7 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import PourBudgetFilterChip from "@/components/map/PourBudgetFilterChip";
 import { useNonBeerListedPrices } from "@/components/map/useNonBeerListedPrices";
 import { buildPourMapHref } from "@/lib/landingPourLinks";
-import { filterVenuesByDrinkMax, formatPourBudgetChip, parseDrinkMaxPence } from "@/lib/pourBudgetFilter";
+import { filterVenuesByDrinkMax, formatPourBudgetChip, isDrinkBudgetCapActive, parseDrinkMaxPence } from "@/lib/pourBudgetFilter";
+import { eligibleLandingNonBeerRow } from "@/lib/landingNonBeerEligibility";
+import { isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
+import { mergeListedDrinkLensPrices } from "@/components/map/usePourBudgetMap";
 import { encodeCrawl, seedCrawlState } from "@/lib/crawlUrl";
 import nonBeerListed from "@/public/data/london-nonbeer-listed.json";
 
@@ -41,6 +44,38 @@ describe("pour budget links and filtering", () => {
     expect(filterVenuesByDrinkMax(venues, prices, 550).map(({ id }) => id)).toEqual(["cheap", "unknown"]);
   });
 
+  it("returns the original venue array when the drink cap is inactive", () => {
+    const venues = [{ id: "one" }];
+    expect(filterVenuesByDrinkMax(venues, new Map(), null)).toBe(venues);
+  });
+
+  it("keeps the community price when the listed menu price is older or cheaper", () => {
+    const communityRow = {
+      venueId: "pub-1", drinkCategory: "wine" as const, priceGbp: 8,
+      submittedAt: 1, source: "community" as const,
+    };
+    const community = new Map([[
+      "pub-1",
+      { venueId: "pub-1", category: "wine" as const, categoryLabel: "Wine", priceGbp: 8, submittedAt: 1, source: "community" as const },
+    ]]);
+    const prices = mergeListedDrinkLensPrices(community, new Map([["pub-1", 500]]), "wine", new Map([["pub-1", [communityRow]]]));
+    expect(prices.get("pub-1")).toMatchObject({ priceGbp: 8, source: "community" });
+  });
+
+  it("rejects an alcohol-free Clean R entry from the cocktail lane", () => {
+    expect(eligibleLandingNonBeerRow({
+      lane: "cocktail",
+      drink: "Zesty and refreshing Clean Co Clean R with Mexican lime, Moroccan mint and soda",
+      isNonAlcoholicDrink: isNonAlcoholicDrink("Zesty and refreshing Clean Co Clean R with Mexican lime, Moroccan mint and soda"),
+      priceGbp: 6,
+      borough: "Camden",
+    })).toBeNull();
+  });
+
+  it("keeps a £10.00 drink cap active", () => {
+    expect(isDrinkBudgetCapActive(1000)).toBe(true);
+  });
+
   it("uses the latest cocktail menu reading before choosing its lowest price", () => {
     expect(nonBeerListed.prices.cocktail["venue-5nr401"]).toBe(1100);
   });
@@ -69,7 +104,7 @@ describe("pour budget links and filtering", () => {
     expect(new URLSearchParams(query).get("drink")).toBe("wine");
     expect(new URLSearchParams(query).has("drinkMax")).toBe(false);
     const onClear = vi.fn();
-    const button = createElement(PourBudgetFilterChip, { lane: "wine", maxPence: 550, onClear });
+    const button = createElement(PourBudgetFilterChip, { lane: "wine", maxPence: 550, pricedCount: 42, onClear });
     host = document.createElement("div");
     root = createRoot(host);
     act(() => root?.render(button));

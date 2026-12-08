@@ -1922,7 +1922,7 @@ export default function PubMap({
       communityPrices.noAlcoholIndexStatus,
     ],
   );
-  const { drinkLensPrices, filterVenues: filterDrinkBudgetVenues, effectivePinCap } = usePourBudgetMap(mapDrinkLensCategory, communityPrices.byVenueId, drinkMaxPence);
+  const { drinkLensPrices, filterVenues: filterDrinkBudgetVenues, effectivePinCap, capActive, budgetLane, activeBudgetPence, onClear: clearBudget } = usePourBudgetMap(mapDrinkLensCategory, communityPrices.byVenueId, drinkMaxPence, { activeLane: activeMapDrinkLane, maxPrice: filters.maxPrice, clearPintMaxPrice: seedCrawlState("").filters.maxPrice, setDrinkMaxPence, setFilters });
   const noAlcoholLensPrices = useMemo(
     () =>
       trustedNoAlcoholLensPrices(
@@ -2822,7 +2822,7 @@ export default function PubMap({
     savedIds,
     lastOrdersIds,
   });
-  const budgetPinVenues = filterDrinkBudgetVenues(pinVenues);
+  const budgetPinVenues = useMemo(() => filterDrinkBudgetVenues(pinVenues), [filterDrinkBudgetVenues, pinVenues]);
 
   const nearbyMapResultForView = useMemo(() => {
     if (!nearbyMapResult) return null;
@@ -2862,7 +2862,7 @@ export default function PubMap({
     () => withForcedVenue(priceBanded.venues, venueById, selectedVenueId || (filters.query.trim() ? searchPickedVenueId : "")),
     [priceBanded.venues, venueById, selectedVenueId, filters.query, searchPickedVenueId],
   );
-  const pinPriceStandings = usePinPriceStandings(canvasVenues, venueSignals, zoneIndex, favoritePint, effectivePinCap ?? effectiveMapFilters.maxPrice);
+  const pinPriceStandings = usePinPriceStandings(canvasVenues, venueSignals, zoneIndex, favoritePint, capActive, effectivePinCap ?? effectiveMapFilters.maxPrice);
   const mapResultsSettled = useMemo(() => loaded && loadedCityId === cityId && !lastOrdersReading, [loaded, loadedCityId, cityId, lastOrdersReading]);
   const mapResultsFailed = useMemo(() => venueIndexFailed || lastOrdersFailed, [venueIndexFailed, lastOrdersFailed]);
   const { queryVenues, pintCapMatched, resultCount: queryResultCount } = useMapQueryResults({ canvasVenues, filteredVenues, maxPrice: effectiveMapFilters.maxPrice, venueSignals, settled: mapResultsSettled, failed: mapResultsFailed });
@@ -3621,17 +3621,14 @@ export default function PubMap({
     } else clearFavoritePint();
   }, []);
 
-  // Putting the map under a drink is ONE write, wherever the reader taps it:
-  // the desktop lane panel, the phone lane sheet and the Filters copy all land
-  // here, so the three cannot drift into three different ideas of what a lane
-  // switch retires. A brand is a pint refinement, so leaving the pint lane
-  // clears the favourite too rather than leaving it set and inert.
+  // All drink-lane entry points share one write, and a lane switch clears its cap.
   const changeDrinkLane = useCallback(
     (lane: DrinkCategory) => {
       setFilters((current) => applyDrinkLane({ ...current, query: withoutSearchDrinkWords(current.query) }, lane));
+      setDrinkMaxPence(null);
       if (lane !== DEFAULT_DRINK_LANE) changeFavoritePint(null);
     },
-    [changeFavoritePint, setFilters],
+    [changeFavoritePint, setDrinkMaxPence, setFilters],
   );
 
   // The brand refinement inside the pint lane. It names the lane explicitly so
@@ -5544,12 +5541,6 @@ export default function PubMap({
   const mobileShellReady = mobileShellIsReady(mapLoadingActive, mobileShellState.overlay);
   const desktopLayersReaderKey = renderDesktopLayersReaderKey();
   const desktopLayersPriceFilter = renderDesktopLayersPriceFilter();
-  const budgetLane = activeMapDrinkLane === "beer" ? "beer"
-    : activeMapDrinkLane === "alcohol-free" ? "af"
-      : activeMapDrinkLane === "wine" || activeMapDrinkLane === "cocktail" || activeMapDrinkLane === "coffee" ? activeMapDrinkLane : null;
-  const activeBudgetPence = budgetLane === "beer"
-    ? hasPintPriceCap(filters.maxPrice) ? Math.round(filters.maxPrice * 100) : null
-    : budgetLane ? drinkMaxPence : null;
   const drinkFiltersActive = drinkFiltersActiveFor({
     favoritePint,
     drinkCategory: filters.drinkCategory,
@@ -5573,6 +5564,12 @@ export default function PubMap({
         Clear {drinkLaneLabel(activeMapDrinkLane)} filter
       </Button>
     );
+  }
+
+  function renderBudgetChip() {
+    if (!budgetLane || activeBudgetPence === null) return null;
+    const count = budgetLane === "beer" ? pintCapMatched?.priced ?? 0 : kindVisibleMapVenues.reduce((n, venue) => n + Number(Math.round((drinkLensPrices?.get(venue.id)?.priceGbp ?? Infinity) * 100) <= activeBudgetPence), 0);
+    return <PourBudgetFilterChip lane={budgetLane} maxPence={activeBudgetPence} pricedCount={count} onClear={clearBudget} />;
   }
   function mobilePlanDoor(createHref?: string): PlanDoor {
     const builtStopCount = builtStopCountFor({ mode, routeMappedActive, builtCount: builtIds.length });
@@ -5803,6 +5800,7 @@ export default function PubMap({
       <>
       {mobileShellReady && mobileViewport ? (
       <MobileMapShell
+        budgetChip={renderBudgetChip()}
         cityId={cityId}
         cityLabel={mapChipLabel}
         limitedCoverage={Boolean(ukPlaceArrival)}
@@ -6345,6 +6343,7 @@ export default function PubMap({
   function renderDesktopToolbar() {
     return (
       !mobileViewport ? <MapToolbar
+        budgetChip={renderBudgetChip()}
         restaurantLayerAvailable={londonRestaurantRead.layerAvailable}
         cityLabel={mapChipLabel}
         outsideCurated={outsideCuratedBounds || ukNationalBrowse}
@@ -6754,13 +6753,6 @@ export default function PubMap({
 
       {/* List view provides the keyboard alternative to the canvas pins. */}
       <section className="mapStage" data-curated-walk-open={Boolean(curatedWalk && planningOpen)} aria-label={`Interactive pub map of ${mapDisplayName}`}>
-        <PourBudgetFilterChip
-          lane={budgetLane ?? "beer"}
-          maxPence={activeBudgetPence}
-          onClear={() => activeMapDrinkLane === DEFAULT_DRINK_LANE
-            ? setFilters((current) => ({ ...current, maxPrice: seedCrawlState("").filters.maxPrice }))
-            : setDrinkMaxPence(null)}
-        />
         {/* One toast at a time. A soft retry owns the surface outright, so the
             arrival and national-browse banners stand down with the selection
             note rather than stacking under it. */}

@@ -1,15 +1,18 @@
+.mapToolbarBudgetChipRow,
 .pourBudgetFilterChipWrap {
-  position: fixed;
-  z-index: 12;
-  top: calc(env(safe-area-inset-top, 0px) + 5.25rem);
-  left: 50%;
-  transform: translateX(-50%);
-  pointer-events: none;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+}
+
+.mapToolbarBudgetChipRow {
+  padding-inline: 0.5rem;
 }
 
 .pourBudgetFilterChip {
   display: inline-flex;
   min-height: 44px;
+  max-width: 100%;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
@@ -22,19 +25,15 @@
   font: inherit;
   font-size: 0.875rem;
   font-weight: 650;
-  pointer-events: auto;
+  white-space: nowrap;
+}
+
+.pourBudgetFilterChipCount {
+  opacity: 0.78;
+  font-size: 0.75rem;
 }
 
 .pourBudgetFilterChip:focus-visible {
   outline: 3px solid var(--brass-ink);
   outline-offset: 2px;
-}
-
-@media (min-width: 768px) {
-  .pourBudgetFilterChipWrap {
-    top: calc(env(safe-area-inset-top, 0px) + 5.75rem);
-    left: auto;
-    right: 1rem;
-    transform: none;
-  }
 }

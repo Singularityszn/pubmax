@@ -27,13 +27,17 @@ export function formatPourBudgetChip(lane: PourLaneId, pence: number): string {
   return `${LABELS[lane]} · £${formatDrinkMaxPounds(pence)} max`;
 }
 
+export function isDrinkBudgetCapActive(maxPence: number | null): boolean {
+  return maxPence !== null;
+}
+
 /** A cap excludes only pubs with a recorded comparable price above it. */
 export function filterVenuesByDrinkMax<T extends { id: string }>(
-  venues: readonly T[],
+  venues: T[],
   prices: ReadonlyMap<string, number>,
   maxPence: number | null,
 ): T[] {
-  if (maxPence === null) return [...venues];
+  if (maxPence === null) return venues;
   return venues.filter((venue) => {
     const price = prices.get(venue.id);
     return price === undefined || price <= maxPence;

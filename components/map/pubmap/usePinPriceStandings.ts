@@ -18,10 +18,11 @@ export function usePinPriceStandings(
   signals: PinSignals,
   zoneIndex: ZonePintIndex | null | undefined,
   favoritePint: string | null,
+  capActive: boolean,
   pintCap: number,
 ): ReadonlyMap<string, PriceStandingDecision> | null {
   return useMemo(
-    () => (favoritePint ? null : zoneEstimatePinStandings(venues, signals, zoneIndex, pintCap)),
-    [venues, signals, zoneIndex, favoritePint, pintCap],
+    () => (favoritePint || capActive ? null : zoneEstimatePinStandings(venues, signals, zoneIndex, pintCap)),
+    [venues, signals, zoneIndex, favoritePint, capActive, pintCap],
   );
 }

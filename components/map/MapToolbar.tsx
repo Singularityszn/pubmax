@@ -202,6 +202,7 @@ type MapToolbarProps = {
   /** Legacy injection seam retained for isolated toolbar tests and callers. */
   searchContent?: ReactNode;
   desktopDiscovery?: ReactNode;
+  budgetChip?: ReactNode;
   favoritePint: string | null;
   onFavoritePintChange: (beerId: string | null) => void;
   drinkFiltersActive: boolean;
@@ -282,6 +283,7 @@ export default function MapToolbar({
   searchProps,
   searchContent,
   desktopDiscovery,
+  budgetChip,
   favoritePint,
   onFavoritePintChange,
   drinkFiltersActive,
@@ -565,6 +567,8 @@ export default function MapToolbar({
         />
         {desktopDiscovery}
       </div>
+
+      {budgetChip ? <div className="mapToolbarBudgetChipRow">{budgetChip}</div> : null}
 
       {/* Everything about the drink, behind the one control that names the
           drink. The row used to carry a second "Drinks" button beside this

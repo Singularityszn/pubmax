@@ -8,7 +8,7 @@ import { recentCheapestPintPrice } from "@/lib/cheapestPintFreshness";
 import { isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
 import { isLivePintBundleRow, isLivePintPriceRow } from "@/lib/priceRowEligibility.mjs";
 import { authoritativeBundleRows, parseUkPriceBundleRows } from "@/lib/ukPriceBundle";
-import { isEligibleLandingNonBeerRow } from "@/lib/landingNonBeerEligibility";
+import { eligibleLandingNonBeerRow } from "@/lib/landingNonBeerEligibility";
 
 type SnapshotRow = PourDrinkRow & { venueId: string; source: string; observedAt: string };
 type SlimVenue = { id: string; name: string; borough: string; lat: number; lng: number };
@@ -77,13 +77,19 @@ export async function loadLandingPourLanes(): Promise<readonly PourLane[]> {
     const venue = venues.get(item.venueId);
     const borough = boroughs.get((venue?.borough ?? item.londonBorough ?? "").toLowerCase());
     const pub = venue?.name ?? item.name;
-    const pence = exactPence(item.priceGbp);
-    const drink = cleanDrink(item.drinkLabel ?? "");
-    if (!venue || !lane || item.standing !== "listed" || !pence || !borough || !pub || !drink || !item.sourceUrl || !recent(item.observedAt)) continue;
+    if (!venue || !lane || item.standing !== "listed" || !pub || !item.sourceUrl || !recent(item.observedAt)) continue;
     if (lane === "beer" && !isLivePintBundleRow(item)) continue;
-    if (lane !== "beer" && !isEligibleLandingNonBeerRow(lane, drink, item.servingSize, isNonAlcoholicDrink(drink))) continue;
+    const nonBeer = lane === "beer" ? null : eligibleLandingNonBeerRow({
+      lane, drink: item.drinkLabel ?? "", servingSize: item.servingSize,
+      isNonAlcoholicDrink: isNonAlcoholicDrink(item.drinkLabel ?? ""), priceGbp: item.priceGbp,
+      borough: venue.borough ?? item.londonBorough ?? "",
+    });
+    const pence = lane === "beer" ? exactPence(item.priceGbp) : nonBeer?.pricePence ?? null;
+    const drink = lane === "beer" ? cleanDrink(item.drinkLabel ?? "") : nonBeer?.drink ?? null;
+    const rowBorough = lane === "beer" ? borough : nonBeer?.borough;
+    if (!pence || !rowBorough || !drink) continue;
     const serving = item.servingSize && item.servingSize !== "unknown" && !drink.toLowerCase().includes(item.servingSize.toLowerCase()) ? `, ${item.servingSize}` : "";
-    rows[lane].push({ id: `${lane}-${item.venueId}-${rows[lane].length}`, venueId: item.venueId, pricePence: pence, drink: drink + serving, pub, borough, source: item.sourceUrl, observedAt: item.observedAt });
+    rows[lane].push({ id: `${lane}-${item.venueId}-${rows[lane].length}`, venueId: item.venueId, pricePence: pence, drink: drink + serving, pub, borough: rowBorough, source: item.sourceUrl, observedAt: item.observedAt });
   }
 
   return POUR_LANES.map((lane) => {

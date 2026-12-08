@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "node scripts/check_node_modules_fresh.mjs && npm run prepare:maplibre-worker && npm run build:places-enrichment && next dev --webpack",
-    "build": "npm run prepare:maplibre-worker && npm run build:places-enrichment && npm run build:slim && npm run build:city-slim && npm run build:map-search && npm run build:pubmaxxing-seed && npm run build:uk-base && npm run build:discover-board && next build",
+    "build": "npm run prepare:maplibre-worker && npm run build:places-enrichment && npm run build:slim && npm run build:nonbeer-listed-index && npm run build:city-slim && npm run build:map-search && npm run build:pubmaxxing-seed && npm run build:uk-base && npm run build:discover-board && next build",
     "start": "node -e \"const d=process.env.NEXT_DIST_DIR||'.next'; require('fs').existsSync(d+'/BUILD_ID') || (console.error('\\n\\u2717 '+d+'/BUILD_ID is missing \\u2014 there is no completed production build to serve.\\n  Run npm run build to completion first. In this shared worktree a concurrent next dev/next build can clobber .next mid-build and leave it partial; for isolated production QA use NEXT_DIST_DIR=.next-prod.\\n'), process.exit(1))\" && next start",
     "deploy:preview": "node scripts/deploy-vercel.mjs",
     "release:prod": "node scripts/release-production.mjs",

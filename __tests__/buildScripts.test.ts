@@ -124,6 +124,7 @@ describe("build scripts", () => {
       "prepare:maplibre-worker",
       "build:places-enrichment",
       "build:slim",
+      "build:nonbeer-listed-index",
       "build:city-slim",
       "build:map-search",
       "build:pubmaxxing-seed",
