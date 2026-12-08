@@ -411,13 +411,11 @@ export default function TonightClient({
               <TrainFront size={14} aria-hidden="true" />
               Last train home
             </a>
-            <Link href="/plan" prefetch={false} className="tonightNightChip tonightHostChip pressable">
-              Host a crawl <ArrowRight size={14} aria-hidden="true" />
-            </Link>
           </div>
         }
       >
       <TonightPlans />
+      <TonightEventsFeed crawls={crawls} rows={[...groupedAll.map((group) => group.row), ...outEvents.filter((row) => row.pintBefore)]} now={listingsAt} cachedRows={cachedRows} />
       <TonightGoing going={going} />
       <TonightCheapPints rows={cheapPints} />
 
@@ -739,7 +737,6 @@ export default function TonightClient({
       <MusicTonightLane rows={musicRows} cachedRows={cachedRows} />
       <TonightEventsPintBefore rows={listingRows} />
       </section>
-      <TonightEventsFeed crawls={crawls} />
       </Screen>
     </main>
   );

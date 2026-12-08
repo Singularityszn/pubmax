@@ -2,26 +2,18 @@
 
 import type { Route } from "next";
 import Link from "next/link";
-import { Check } from "lucide-react";
+import { Clock, MapPin } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { useAuth } from "@/components/auth/authContext";
 import { usePlanCardDetail } from "@/components/messages/usePlanCardDetail";
-import { usePlanChatSent } from "@/components/plan/PlanChatSend";
-import { RowList, RowListItem } from "@/components/ui/row-list";
 import { planInProgress } from "@/lib/planInProgress";
 import type { SavedPlanPage } from "@/lib/authorCrawlList";
 import { authedFetch } from "@/lib/authedFetch";
-import { planJoinedLine } from "@/lib/messagePlanDetail";
-import { planChatHref } from "@/lib/planChatSent";
 import { isPlanId } from "@/lib/planId";
 import { discardBody } from "@/lib/responseBody";
-import { tonightPlans } from "@/lib/tonightPlans";
 
 type PlanSummary = SavedPlanPage["plans"][number];
-
-/** Open plans are few. This bounds the read for an account that holds many. */
-const OWN_PLAN_PAGES_MAX = 5;
 
 const LONDON_DAY = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", dateStyle: "short" });
 const LONDON_TIME = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "numeric", minute: "2-digit", hour12: true });
@@ -44,7 +36,7 @@ function useOwnPlans(userId: string | null): PlanSummary[] | null {
       try {
         // Pages come newest-created first, so the plan for tonight can sit on any page.
         const all: PlanSummary[] = [];
-        for (let page = 0; page < OWN_PLAN_PAGES_MAX; page += 1) {
+        while (!controller.signal.aborted) {
           const response = await authedFetch(
             `/api/plans?offset=${all.length}`,
             { signal: controller.signal, cache: "no-store" },
@@ -70,62 +62,53 @@ function useOwnPlans(userId: string | null): PlanSummary[] | null {
 }
 
 function YourPlanCard({ plan, nowMs }: { plan: PlanSummary; nowMs: number }) {
-  const chatId = usePlanChatSent(plan.id);
   const handle = useAuth().handle ?? "";
   const detail = usePlanCardDetail(plan.id, handle);
   const stops = detail?.stops.map((stop) => stop.name) ?? [];
-  const joined = planJoinedLine(detail?.joined ?? []);
-  const planHref = `/plan/${plan.id}` as Route;
   return (
-    <section className="tonightYourPlan" aria-labelledby="tonight-your-plan-title" data-testid="tonight-your-plan">
-      <p className="tonightYourPlanWhen">Your plan · {planWhen(plan.startTime, nowMs)}</p>
-      <h2 className="tonightYourPlanTitle" id="tonight-your-plan-title">
-        <Link<string> href={planHref} prefetch={false}>{plan.title}</Link>
-      </h2>
-      {detail?.perHead ? <p className="tonightYourPlanHead"><span className="tonightYourPlanFigure">{detail.perHead}</span> a head</p> : null}
-      {stops.length > 0 ? <p className="tonightYourPlanStops">{stops.join(" → ")}</p> : null}
-      <div>
-        <Link<string> className="tonightYourPlanAction" href={chatId ? planChatHref(chatId, plan.id) : planHref} prefetch={false}>
-          {chatId ? "Open the chat" : "Open the plan"}
-        </Link>
+    <li className="tonightGlassRow" data-testid="tonight-your-plan">
+      <div className="tonightGlassThumb">
+        <span className="tonightGlassArt" aria-hidden="true">🍻</span>
+        <span className="tonightGlassBadge">Your plan</span>
       </div>
-      {joined ? <p className="tonightYourPlanJoined"><Check size={16} aria-hidden="true" /> {joined}</p> : null}
-    </section>
+      <div className="tonightGlassBody">
+        <span className="tonightGlassMeta">You</span>
+        <h3 className="tonightGlassTitle"><Link<string> href={`/plan/${plan.id}` as Route} prefetch={false}>{plan.title}</Link></h3>
+        <p className="tonightGlassDetail"><Clock size={14} aria-hidden="true" /> {planWhen(plan.startTime, nowMs)}</p>
+        {stops.length ? <p className="tonightGlassDetail"><MapPin size={14} aria-hidden="true" /> {stops.join(" → ")}</p> : null}
+        {detail?.perHead ? <p className="tonightGlassDetail">{detail.perHead} a head</p> : null}
+      </div>
+    </li>
   );
 }
 
-/** Show the viewer's plans and keep the planner one tap away. */
 export default function TonightPlans() {
   const userId = useAuth().user?.id ?? null;
   const plans = useOwnPlans(userId);
   const [nowMs] = useState(() => Date.now());
   const [drafting, setDrafting] = useState(false);
+  const [filter, setFilter] = useState<"all" | "own">("all");
   useEffect(() => {
     void Promise.resolve().then(() => setDrafting(planInProgress()));
   }, []);
-  const { lead, others } = tonightPlans(plans ?? [], nowMs);
-  const entry = (
-    <Link className="tonightPlanEntry" data-lead={lead ? undefined : ""} href="/plan" prefetch={false}>
-      <span className="tonightPlanEntryTitle">{drafting ? "Continue planning" : "Plan your pub crawl"}</span>
-      <span className="tonightPlanEntryLine">Pick the pubs, then send it to your mates</span>
-    </Link>
-  );
+  const upcoming = (plans ?? []).filter((plan) => {
+    const start = Date.parse(plan.startTime);
+    return Number.isFinite(start) && start >= nowMs - 6 * 60 * 60_000;
+  }).sort((a, b) => Date.parse(a.startTime) - Date.parse(b.startTime));
   return (
-    <>
-      {lead ? <YourPlanCard plan={lead} nowMs={nowMs} /> : null}
-      <section className="tonightSection tonightPlanSection" aria-label="Plan your pub crawl">
-        {lead ? entry : <div data-primary-action="">{entry}</div>}
-      </section>
-      {others.length > 0 ? (
-        <section className="tonightSection tonightPlanSection" aria-label="My plans">
-          <h2 className="tonightSectionTitle">My plans</h2>
-          <RowList className="tonightMyPlans">
-            {others.map((plan) => (
-              <RowListItem key={plan.id} href={`/plan/${plan.id}` as Route} title={plan.title} meta={planWhen(plan.startTime, nowMs)} />
-            ))}
-          </RowList>
-        </section>
-      ) : null}
-    </>
+    <section className="tonightSection" aria-labelledby="tonight-your-events-title">
+      <h2 className="tonightSectionTitle" id="tonight-your-events-title">Your Events</h2>
+      <div className="tonightFilters" role="group" aria-label="Filter your events">
+        {([ ["all", "All"], ["own", "Your plans"] ] as const).map(([value, label]) => (
+          <button key={value} className="tonightChip" type="button" data-active={filter === value} aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</button>
+        ))}
+      </div>
+      {upcoming.length ? <ul className="tonightGlassList">{upcoming.map((plan) => <YourPlanCard key={plan.id} plan={plan} nowMs={nowMs} />)}</ul> : <p className="tonightGoingLine">{userId && plans === null ? "Your plans are loading or unavailable." : "Your plans will appear here."}</p>}
+      <div data-primary-action="">
+        <Link className="tonightPlanEntry" href="/plan" prefetch={false}>
+          <span className="tonightPlanEntryTitle">{drafting ? "Continue planning" : "Plan your pub crawl"}</span>
+        </Link>
+      </div>
+    </section>
   );
 }

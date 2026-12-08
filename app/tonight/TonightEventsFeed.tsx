@@ -1,114 +1,59 @@
 "use client";
 
-import type { Route } from "next";
 import Link from "next/link";
+import { Clock, MapPin } from "lucide-react";
 import { useState } from "react";
 import { curatedCrawlMapHref, type CuratedCrawl } from "@/lib/curatedCrawls";
+import { formatGbp } from "@/lib/formatGbp";
+import { isHttpUrl, type WhatsOnRow } from "@/lib/whatsOn";
+import TonightListingTimes from "./TonightListingTimes";
 
-type FilterKey = "all" | "classic" | "historic";
+type Filter = "all" | "tonight" | "historic" | "crawls";
 
-function crawlStyleLabel(style: string): string {
-  const labels: Record<string, string> = {
-    heritage: "Heritage",
-    writerTrail: "Writers' trail",
-    classic: "Classic",
-    cheap: "Value pints",
-    riverside: "Riverside",
-    cosy: "Cosy pubs",
-  };
-  return labels[style] ?? style.replace(/([a-z])([A-Z])/g, "$1 $2");
-}
-
-export default function TonightEventsFeed({
-  crawls,
-}: {
+export default function TonightEventsFeed({ crawls, rows, now, cachedRows }: {
   crawls: readonly CuratedCrawl[];
+  rows: readonly WhatsOnRow[];
+  now?: number;
+  cachedRows: ReadonlySet<WhatsOnRow>;
 }) {
-  const [filter, setFilter] = useState<FilterKey>("all");
-  if (crawls.length === 0) return null;
-
-  const visible = crawls.filter((crawl) => {
-    if (filter === "all") return true;
-    const isHistoric = crawl.crawlStyle === "heritage";
-    return filter === "historic" ? isHistoric : !isHistoric;
-  });
-
+  const [filter, setFilter] = useState<Filter>("all");
+  const listings = rows.filter((row) => row.startsAt || row.startsDate);
+  const visibleListings = filter === "all" || filter === "tonight" ? listings : [];
+  const visibleCrawls = filter === "tonight" ? [] : crawls.filter((crawl) => filter !== "historic" || crawl.crawlStyle === "heritage");
   return (
-    <section className="tonightSection tonightLumaEvents" aria-labelledby="tonight-events-title">
-      <div className="tonightLumaEvents__head">
-        <h2 className="tonightSectionTitle" id="tonight-events-title">
-          Curated London routes
-        </h2>
-        <Link href="/crawls" prefetch={false} className="tonightLumaEvents__all">
-          All crawls →
-        </Link>
-      </div>
-
-      <div className="tonightLumaEvents__tabs" role="group" aria-label="Filter London crawls">
-        {(
-          [
-            { id: "all", label: "All" },
-            { id: "classic", label: "Classic routes" },
-            { id: "historic", label: "Historic walks" },
-          ] as const
-        ).map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            aria-pressed={filter === tab.id}
-            className={
-              filter === tab.id
-                ? "tonightLumaEvents__tab isSelected"
-                : "tonightLumaEvents__tab"
-            }
-            onClick={() => setFilter(tab.id)}
-          >
-            {tab.label}
-          </button>
+    <section className="tonightSection" aria-labelledby="tonight-london-events-title">
+      <h2 className="tonightSectionTitle" id="tonight-london-events-title">What’s on in London</h2>
+      <div className="tonightFilters" role="group" aria-label="Filter London events">
+        {([ ["all", "All"], ["tonight", "Tonight"], ["historic", "Historic walks"], ["crawls", "Curated crawls"] ] as const).map(([value, label]) => (
+          <button key={value} type="button" className="tonightChip" data-active={filter === value} aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</button>
         ))}
       </div>
-
-      {visible.length === 0 ? (
-        <p className="tonightGoingLine">
-          No routes match this filter yet.{" "}
-          <button type="button" className="tonightLumaEvents__reset" onClick={() => setFilter("all")}>
-            Show all
-          </button>
-        </p>
-      ) : (
-        <ul className="tonightLumaEvents__list">
-          {visible.slice(0, 4).map((crawl) => {
-            const stopsCount = crawl.venueIds.length;
-            const openHref = crawl.venueIds[0]
-              ? (`/map?sel=${encodeURIComponent(crawl.venueIds[0])}` as Route)
-              : ("/map" as Route);
-            return (
-              <li key={crawl.id} className="tonightLumaEvents__item">
-                <article className="tonightLumaEvents__card">
-                  <div className="tonightLumaEvents__cover">
-                    <span className="tonightLumaEvents__stamp" aria-hidden="true">
-                      {crawl.crawlStyle === "heritage" ? "🏛️" : crawl.crawlStyle === "writerTrail" ? "✒️" : "🍺"}
-                    </span>
-                    <h3 className="tonightLumaEvents__title">{crawl.name}</h3>
-                  </div>
-                  <div className="tonightLumaEvents__body">
-                    <p className="tonightLumaEvents__kicker">
-                      London · {crawlStyleLabel(crawl.crawlStyle)} · {stopsCount} {stopsCount === 1 ? "pub" : "pubs"}
-                    </p>
-                    <p className="tonightLumaEvents__blurb">{crawl.blurb}</p>
-                    <div className="tonightLumaEvents__actions">
-                      <Link<string> href={openHref} prefetch={false} className="tonightLumaEvents__action">
-                        Open on map <span aria-hidden="true">→</span>
-                      </Link>
-                      <Link<string> href={curatedCrawlMapHref(crawl)} prefetch={false} className="tonightLumaEvents__action isPrimary">
-                        Plan this crawl <span aria-hidden="true">→</span>
-                      </Link>
-                    </div>
-                  </div>
-                </article>
-              </li>
-            );
-          })}
+      {visibleListings.length + visibleCrawls.length === 0 ? <p className="tonightGoingLine">Nothing to show in this category yet.</p> : (
+        <ul className="tonightGlassList">
+          {visibleListings.map((row) => (
+            <li key={`${row.source.label}-${row.id}`} className="tonightGlassRow">
+              <span className="tonightGlassArt" aria-hidden="true">🎟️</span>
+              <div className="tonightGlassBody">
+                <span className="tonightGlassMeta">{row.placeName}</span>
+                <h3 className="tonightGlassTitle">{isHttpUrl(row.source.url) ? <a href={row.source.url} target="_blank" rel="noopener noreferrer">{row.title}</a> : row.title}</h3>
+                <p className="tonightGlassDetail"><Clock size={14} aria-hidden="true" /> {row.startsDate && !row.startsAt ? row.startsDate : <TonightListingTimes row={row} now={now} />}</p>
+                <p className="tonightGlassDetail"><MapPin size={14} aria-hidden="true" /> {row.placeName}</p>
+                {cachedRows.has(row) ? <p className="tonightGlassDetail">Cached listing. Check before you travel.</p> : null}
+                {row.pintBefore ? <p className="tonightGlassDetail">Pint before: {row.pintBefore.name} · {formatGbp(row.pintBefore.priceGbp)}</p> : null}
+              </div>
+            </li>
+          ))}
+          {visibleCrawls.map((crawl) => (
+            <li key={crawl.id} className="tonightGlassRow">
+              <span className="tonightGlassArt" aria-hidden="true">{crawl.crawlStyle === "heritage" ? "🏛️" : "🍺"}</span>
+              <div className="tonightGlassBody">
+                <span className="tonightGlassMeta">{crawl.crawlStyle === "heritage" ? "Historic walk" : "Curated crawl"}</span>
+                <h3 className="tonightGlassTitle"><Link<string> href={curatedCrawlMapHref(crawl)} prefetch={false}>{crawl.name}</Link></h3>
+                <p className="tonightGlassDetail"><MapPin size={14} aria-hidden="true" /> {crawl.venueIds.length} {crawl.venueIds.length === 1 ? "pub" : "pubs"}</p>
+                {crawl.venueIds[0] ? <Link<string> href={`/map?sel=${encodeURIComponent(crawl.venueIds[0])}` as import("next").Route} prefetch={false}>Open on map</Link> : null}
+              </div>
+            </li>
+          ))}
         </ul>
       )}
     </section>
