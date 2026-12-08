@@ -10,7 +10,7 @@ import { trackEvent } from "@/lib/analytics";
 import { AuthActionSessionError, authedActionFetch } from "@/lib/authedFetch";
 import { captureInviteAccount, type InviteAccountGuard } from "@/lib/inviteAccountGuard";
 import { displayHandle } from "@/lib/handleDisplay";
-import { planHandleClaimHref, planSignInHref } from "@/lib/planAccountGate";
+import { planHandleClaimHref, planSignInHref, type PlanAccountGateState } from "@/lib/planAccountGate";
 import {
   inviteRsvpDeviceKey,
   isPlanInviteRsvpSummary,
@@ -41,6 +41,14 @@ import { safeLocalStorage } from "@/lib/safeStorage";
 // inline and never take the static invite card down.
 
 const RSVP_SAVED_LINE = "RSVP saved.";
+
+function isAccountDoor(account: PlanAccountGateState): boolean {
+  return account === "sign-in" || account === "claim";
+}
+
+function inviteSubmitDisabled(account: PlanAccountGateState, status: RsvpStatus | null, submitting: boolean): boolean {
+  return submitting || account === "pending" || (!isAccountDoor(account) && !status);
+}
 
 type InviteRsvpCapabilityResponse = {
   memberToken?: unknown;
@@ -523,20 +531,22 @@ export default function PlanInviteRsvp({
   const onSubmit = useCallback(
     (event: React.FormEvent<HTMLFormElement>) => {
       event.preventDefault();
-      if (!isRsvpStatus(status)) return;
       setMissingReplayNotice(false);
-      if (account === "sign-in" || account === "claim") {
-        const back = planInviteRsvpReturnPath(token, status) ?? window.location.pathname;
-        const saved = markPlanInviteRsvpDoorTaken(safeLocalStorage(), token, status, Date.now());
-        if (!saved && unsavedReply !== status) {
-          setUnsavedReply(status);
-          setRsvpError("Your reply cannot be saved yet. After signing in, pick your reply again. Continue to sign in or choose a handle.");
-          return;
+      if (isAccountDoor(account)) {
+        let back = `/invite/${encodeURIComponent(token)}`;
+        if (isRsvpStatus(status)) {
+          back = planInviteRsvpReturnPath(token, status) ?? window.location.pathname;
+          const saved = markPlanInviteRsvpDoorTaken(safeLocalStorage(), token, status, Date.now());
+          if (!saved && unsavedReply !== status) {
+            setUnsavedReply(status);
+            setRsvpError("Your reply cannot be saved yet. After signing in, pick your reply again. Continue to sign in or choose a handle.");
+            return;
+          }
         }
         window.location.assign(account === "sign-in" ? planSignInHref(back) : planHandleClaimHref(back));
         return;
       }
-      if (account !== "pending") void submitRsvp(status);
+      if (account !== "pending" && isRsvpStatus(status)) void submitRsvp(status);
     },
     [account, setMissingReplayNotice, status, submitRsvp, token, unsavedReply],
   );
@@ -552,7 +562,7 @@ export default function PlanInviteRsvp({
   const toggleReaction = useCallback(
     async (reaction: ReactionKey) => {
       if (pendingReaction) return;
-      if (account === "sign-in" || account === "claim") {
+      if (isAccountDoor(account)) {
         const back = `/invite/${encodeURIComponent(token)}`;
         window.location.assign(account === "sign-in" ? planSignInHref(back) : planHandleClaimHref(back));
         return;
@@ -649,7 +659,7 @@ export default function PlanInviteRsvp({
         <button
           type="submit"
           className="inviteRsvp__submit"
-          disabled={submittingRsvp || !status || account === "pending"}
+          disabled={inviteSubmitDisabled(account, status, submittingRsvp)}
         >
           {submitLabel}
         </button>
