@@ -5472,7 +5472,7 @@ export default function PubMap({
         ) : null}
         <SavedVenueNote savedAt={savedVenueCopyAt} />
         <VenueInspector
-          venue={selectedVenue} goldenPint={{ venues: canvasVenues, signals: venueSignals, near: userLocation, drink: activeMapDrinkLane }}
+          venue={selectedVenue}
           {...venueActionCardProps(selectedVenue)}
           // The UNMERGED drop signal on purpose: the sheet keeps the Pint Drop
           // price separate from community submissions. Each signal keeps
