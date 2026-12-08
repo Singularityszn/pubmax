@@ -4,6 +4,12 @@
 }
 
 @media (max-width: 640px) {
+  :root:has(.exploreMapDock) {
+    --mobile-map-bar-h: 44px;
+    --mobile-map-chip-row-h: 44px;
+    --map-corner-locate-size: 44px;
+  }
+
   :is(body, body:has(.analyticsConsentPrompt)) .appShell .mapStage:has(.exploreMapDock) {
     --explore-dock-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + var(--analytics-consent-reserve, 0px) + 4px);
     --explore-dock-top: calc(var(--explore-dock-bottom) + var(--explore-dock-height, 120px));
@@ -46,8 +52,10 @@
     backdrop-filter: var(--glass-filter);
   }
 
-  .explorePlanDoor {
+  .exploreMapDock .explorePlanDoor {
     width: 100%;
+    height: 48px;
+    min-height: 48px;
     box-shadow: var(--glass-shadow);
   }
 
@@ -134,7 +142,7 @@
   .mapTopRow {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     min-width: 0;
   }
 
@@ -194,14 +202,22 @@
   }
 
   .mapTopRow .palPillDoor {
-    height: 48px;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 50%;
   }
+
+  .mapTopRow .palPillDoorWord { display: none; }
 
   .mapTopSignIn {
     display: inline-flex;
     flex: none;
     align-items: center;
-    height: 48px;
+    height: 44px;
     padding: 0 16px;
     border-radius: var(--radius-pill);
     background: var(--ink);
@@ -217,8 +233,8 @@
     display: grid;
     flex: none;
     place-items: center;
-    width: 48px;
-    height: 48px;
+    width: 44px;
+    height: 44px;
     border: 1px solid var(--glass-edge);
     border-radius: 50%;
     background: var(--glass-fill);
@@ -242,6 +258,8 @@
 
   .mapChip,
   .mapChipRow .exploreFilter {
+    position: relative;
+    isolation: isolate;
     display: inline-flex;
     flex: none;
     align-items: center;
@@ -255,6 +273,24 @@
     font-weight: 500;
     white-space: nowrap;
     cursor: pointer;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .mapChip::before,
+  .mapChipRow .exploreFilter::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 3px 0;
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-pill);
+    background: var(--glass-fill);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
+    pointer-events: none;
   }
 
   .mapChipRow .exploreFilter > span {
@@ -265,18 +301,25 @@
 
   .mapChip[aria-pressed="true"],
   .mapChipRow .exploreFilter[aria-expanded="true"] {
+    color: var(--paper);
+  }
+
+  .mapChip[aria-pressed="true"]::before,
+  .mapChipRow .exploreFilter[aria-expanded="true"]::before {
     border-color: var(--ink);
     background: var(--ink);
-    color: var(--paper);
   }
 
   /* A lens is not a filter: it changes what every pin says. Its chip turns
      amber while it is on, so the map shows that the lens is on. */
   .mapChip[data-tone="lens"][aria-pressed="true"] {
-    border-color: transparent;
-    background: var(--price-band-average);
     color: var(--color-on-accent-strong);
     font-weight: 650;
+  }
+
+  .mapChip[data-tone="lens"][aria-pressed="true"]::before {
+    border-color: transparent;
+    background: var(--price-band-average);
   }
 
   .mapChipBandDot {
@@ -311,6 +354,12 @@
     display: flex;
     align-items: center;
     gap: 10px;
+  }
+
+  .exploreMapEdge .mobileMapLocateFab,
+  .exploreMapEdge .pintRouletteDice {
+    width: 44px;
+    height: 44px;
   }
 
   .explorePinCard {

@@ -105,7 +105,6 @@ html:not([data-theme="dark"]) body:has(.tonightPage, .planPage, .socialPage, .to
     radial-gradient(54% 40% at 92% 6%, rgb(240 220 203 / 0.48) 0%, transparent 72%),
     radial-gradient(48% 36% at 84% 88%, rgb(7 134 115 / 0.08) 0%, transparent 72%);
 }
-.uiButton--primary,
 .explorePlanDoor,
 .desktopMapPlanCta {
   background: linear-gradient(180deg, #f26484 0%, #ec5677 100%);
@@ -121,7 +120,6 @@ html:not([data-theme="dark"]) body:has(.tonightPage, .planPage, .socialPage, .to
     filter 140ms ease;
 }
 @media (hover: hover) and (pointer: fine) {
-  .uiButton--primary:hover:not(:disabled),
   .explorePlanDoor:hover:not(:disabled),
   .desktopMapPlanCta:hover:not(:disabled) {
     transform: translateY(-1px);
@@ -131,7 +129,6 @@ html:not([data-theme="dark"]) body:has(.tonightPage, .planPage, .socialPage, .to
       0 4px 10px -2px rgb(20 26 24 / 0.14);
   }
 }
-.uiButton--primary:active:not(:disabled),
 .explorePlanDoor:active:not(:disabled),
 .desktopMapPlanCta:active:not(:disabled) {
   transform: translateY(1px) scale(0.99);
@@ -529,13 +526,6 @@ html:not([data-theme="dark"]) .siteNavLink.active {
 .planAreaStep__rail {
   mask-image: linear-gradient(90deg, #000 0%, #000 90%, transparent 100%);
   -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 90%, transparent 100%);
-}
-.planComposer__lock .uiButton:disabled,
-.planOwnCrawl__heading .uiButton--primary:disabled {
-  background: rgb(236 86 119 / 0.34);
-  color: rgb(20 26 24 / 0.65);
-  box-shadow: none;
-  border-color: rgb(236 86 119 / 0.18);
 }
 .explorePlanRoundel {
   display: inline-grid;
