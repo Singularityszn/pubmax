@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { isNonAlcoholicDrink } from "../lib/nonAlcoholicDrinks.ts";
 import { isEligibleLandingNonBeerRow } from "../lib/landingNonBeerEligibility.ts";
 import { recentCheapestPintPrice } from "../lib/cheapestPintFreshness.ts";
-import { authoritativeBundleRows, parseUkPriceBundleRows } from "../lib/ukPriceBundle.ts";
+import { authoritativeBundleRows, bundleRowSupersedes, parseUkPriceBundleRows } from "../lib/ukPriceBundle.ts";
 import { LONDON_BOROUGH_TILES } from "../lib/landingPourData.ts";
 
 const root = process.cwd();
@@ -26,9 +26,13 @@ for (const item of authoritativeBundleRows(parseUkPriceBundleRows(rawBundle))) {
   if (!Number.isFinite(item.priceGbp) || item.priceGbp <= 0 || Math.abs(item.priceGbp * 100 - pence) >= 0.000001) continue;
   if (!drink || !isEligibleLandingNonBeerRow(lane, drink, item.servingSize, isNonAlcoholicDrink(drink))) continue;
   const current = rows[lane][item.venueId];
-  if (current === undefined || pence < current) rows[lane][item.venueId] = pence;
+  if (bundleRowSupersedes(item, current)) rows[lane][item.venueId] = item;
 }
+const prices = Object.fromEntries(Object.entries(rows).map(([lane, laneRows]) => [
+  lane,
+  Object.fromEntries(Object.entries(laneRows).map(([venueId, row]) => [venueId, Math.round(row.priceGbp * 100)])),
+]));
 const output = resolve(root, "public/data/london-nonbeer-listed.json");
-await writeFile(output, `${JSON.stringify({ version: 1, prices: rows })}\n`);
+await writeFile(output, `${JSON.stringify({ version: 1, prices })}\n`);
 const { size } = await import("node:fs/promises").then(({ stat }) => stat(output));
 console.log(`Wrote ${output} (${size} bytes)`);

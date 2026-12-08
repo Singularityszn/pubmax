@@ -7,6 +7,7 @@ import { useNonBeerListedPrices } from "@/components/map/useNonBeerListedPrices"
 import { buildPourMapHref } from "@/lib/landingPourLinks";
 import { filterVenuesByDrinkMax, formatPourBudgetChip, parseDrinkMaxPence } from "@/lib/pourBudgetFilter";
 import { encodeCrawl, seedCrawlState } from "@/lib/crawlUrl";
+import nonBeerListed from "@/public/data/london-nonbeer-listed.json";
 
 let root: Root | null = null;
 let host: HTMLDivElement | null = null;
@@ -38,6 +39,10 @@ describe("pour budget links and filtering", () => {
     const venues = [{ id: "cheap" }, { id: "unknown" }, { id: "expensive" }];
     const prices = new Map([["cheap", 540], ["expensive", 560]]);
     expect(filterVenuesByDrinkMax(venues, prices, 550).map(({ id }) => id)).toEqual(["cheap", "unknown"]);
+  });
+
+  it("uses the latest cocktail menu reading before choosing its lowest price", () => {
+    expect(nonBeerListed.prices.cocktail["venue-5nr401"]).toBe(1100);
   });
 
   it("loads the compact file only when a non-beer lens opens", async () => {
