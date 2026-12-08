@@ -306,7 +306,7 @@
   }
 
   .mapChipRow .exploreFilter > .mobileMapActiveDrink {
-    color: var(--state-selected-ink);
+    color: inherit;
     font-weight: 750;
   }
 

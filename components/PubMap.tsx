@@ -1,5 +1,5 @@
 "use client";
-import { activeMapDrinkChip, pickMapDrinkChip } from "@/lib/mapDrinkChips";
+import { activeMapDrinkChip, isPintsChipPressed, pickMapDrinkChip } from "@/lib/mapDrinkChips";
 import { boundsForOpeningView } from "@/lib/mapOpeningBounds";
 
 import { nextCameraRequestToken } from "@/lib/cameraIntent";
@@ -5821,7 +5821,7 @@ export default function PubMap({
         nearbyCount={nearbyMapResultForView?.venueIds.length ?? 0}
         drinkFiltersActive={drinkFiltersActive}
         drinkLaneLabel={drinkLaneLabel(activeMapDrinkLane)} planDoor={mobilePlanDoor("/plan")}
-        drinkChip={activeMapDrinkChip(filters)}
+        drinkChip={activeMapDrinkChip(filters)} pintsActive={isPintsChipPressed(filters)}
         onDrinkChip={(chip) => pickMapDrinkChip(chip, { experienceLens, changeExperienceLens, changeFavoritePint, setFilters })}
         experienceFilterLabel={
           experienceLens === "no-alcohol"

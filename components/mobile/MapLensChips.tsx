@@ -23,6 +23,7 @@ export default function MapLensChips({
   priceBand: MapPriceBandChoice | null;
 }) {
   const lensOn = useSyncExternalStore(subscribeTwentyBuys, twentyBuysOn, () => false);
+  if (!lensDrink && !priceBand) return null;
   return (
     <MapChipRow label="Price lenses">
       {lensDrink ? (

@@ -99,7 +99,7 @@ export default function MobileMapShell({
   openNowActive, lastOrdersActive, beerGardenActive, outdoorSeatingActive, onOpenControls, mapNotice, rouletteControl,
   searchProps, searchContent, filtersContent, drinkContent, tflContent, tonightContent,
   layersContent, palContent, momentContent, nearMeContent, areaContent, chooseAreaContent,
-  chooseAreaOpening = false, sheetsEnabled = true, drinkChip = null, onDrinkChip, planDoor,
+  chooseAreaOpening = false, sheetsEnabled = true, drinkChip = null, pintsActive, onDrinkChip, planDoor,
 }: {
   cityId?: CityId;
   cityLabel: string;
@@ -133,6 +133,7 @@ export default function MobileMapShell({
   drinkLaneLabel: string;
   /** The drink chip the map is under, if any (lib/mapDrinkChips.ts). */
   drinkChip?: MapDrinkChipId | null;
+  pintsActive?: boolean;
   onDrinkChip?: (id: MapDrinkChipId) => void;
   /** The coral door into planning at the map's foot (lib/planActivationPill.ts). */
   planDoor?: PlanDoor;
@@ -231,9 +232,7 @@ export default function MobileMapShell({
   });
   const sheetKind = contextualSheetKind(overlay, sheetsEnabled, cityId);
   const sheetContent = sheetBodyFor(sheetKind, {
-    filters: <>
-      {filtersContent}
-    </>,
+    filters: filtersContent,
     drink: drinkContent,
     tfl: tflContent,
     tonight: tonightContent,
@@ -272,7 +271,7 @@ export default function MobileMapShell({
           >
             {limitedCoverage || !onDrinkChip ? null : (
               <MapChipRow label="Drink">
-                <MapChip pressed={!drinkFiltersActive && !experienceFilterLabel && drinkChip === null} label="Pints" onClick={() => onDrinkChip("pints")}>Pints</MapChip>
+                <MapChip pressed={(pintsActive ?? (!drinkFiltersActive && drinkChip === null)) && !experienceFilterLabel} label="Pints" onClick={() => onDrinkChip("pints")}>Pints</MapChip>
                 {MAP_DRINK_CHIPS.filter((chip) => chip.id === "wine").map((chip) => (
                   <MapChip key={chip.id} pressed={drinkChip === chip.id} onClick={() => onDrinkChip(chip.id)}>
                     {chip.label}
