@@ -136,7 +136,7 @@ export default function MobileMapShell({
   drinkLaneLabel: string;
   /** The drink chip the map is under, if any (lib/mapDrinkChips.ts). */
   drinkChip?: MapDrinkChipId | null;
-  onDrinkChip?: (id: MapDrinkChipId) => void;
+  onDrinkChip?: (id: MapDrinkChipId | "pints") => void;
   /** The coral door into planning at the map's foot (lib/planActivationPill.ts). */
   planDoor?: PlanDoor;
   /** The drink the "£20 buys" lens counts, or null when the map cannot offer the lens. */
@@ -238,7 +238,10 @@ export default function MobileMapShell({
   });
   const sheetKind = contextualSheetKind(overlay, sheetsEnabled, cityId);
   const sheetContent = sheetBodyFor(sheetKind, {
-    filters: filtersContent,
+    filters: <>
+      {limitedCoverage ? null : <MapLensChips lensDrink={lensDrink} priceBand={priceBand} />}
+      {filtersContent}
+    </>,
     drink: drinkContent,
     tfl: tflContent,
     tonight: tonightContent,
@@ -273,10 +276,8 @@ export default function MobileMapShell({
           >
             {limitedCoverage || !onDrinkChip ? null : (
               <MapChipRow label="Drink">
-                {drinkChip || experienceFilterLabel ? null : (
-                  <MapChip pressed label={`${drinkLaneLabel}, the drink on the map`} onClick={() => set("drink")}>{drinkLaneLabel}</MapChip>
-                )}
-                {MAP_DRINK_CHIPS.map((chip) => (
+                <MapChip pressed={!drinkFiltersActive && !experienceFilterLabel && drinkChip === null} label="Pints" onClick={() => onDrinkChip("pints")}>Pints</MapChip>
+                {MAP_DRINK_CHIPS.filter((chip) => chip.id === "wine").map((chip) => (
                   <MapChip key={chip.id} pressed={drinkChip === chip.id} onClick={() => onDrinkChip(chip.id)}>
                     {chip.label}
                   </MapChip>
@@ -288,7 +289,6 @@ export default function MobileMapShell({
             )}
             <MapChipRow label="Map filters">
               {limitedCoverage ? null : <>
-                <MapLensChips lensDrink={lensDrink} priceBand={priceBand} />
                 <ExploreFilter label={filtersChip.ariaLabel} expanded={overlay === "filters"} onClick={() => set("filters")}>
                   Filters{filtersChip.refinements ? ` · ${filtersChip.refinements}` : ""}
                 </ExploreFilter>

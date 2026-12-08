@@ -5822,7 +5822,7 @@ export default function PubMap({
         drinkLaneLabel={drinkLaneLabel(activeMapDrinkLane)}
         planDoor={mobilePlanDoor("/plan")}
         drinkChip={activeMapDrinkChip(filters)}
-        onDrinkChip={(chip) => pickMapDrinkChip(chip, { experienceLens, changeExperienceLens, changeFavoritePint, setFilters })}
+        onDrinkChip={(chip) => chip === "pints" ? (changeExperienceLens("all"), changeFavoritePint(null), changeDrinkLane(DEFAULT_DRINK_LANE)) : pickMapDrinkChip(chip, { experienceLens, changeExperienceLens, changeFavoritePint, setFilters })}
         experienceFilterLabel={
           experienceLens === "no-alcohol"
             ? "no-alcohol view"
