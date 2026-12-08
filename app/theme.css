@@ -35,30 +35,16 @@ html:not([data-theme="dark"]) {
 html[data-theme="dark"] {
   color-scheme: dark;
 
-  /* Apple-neutral dark surfaces (owner decision, cycle-trust-tonight): kill the
-     M4 sage/green tint on DOM chrome and run a TRUE-NEUTRAL elevation ladder —
-     each surface step is a clear luminance lift over the one below (page 0a →
-     recessed panel 14 → raised card 20 → overlay/sheet 2b), so cards read as
-     lifted off the page the way Linear/x.com surfaces do, by luminance not hue.
-     dark-mode-v1: raised (1c→20) and overlay (24→2b) were nudged up so cards no
-     longer sit flush with the page; the border (see --hairline) does the rest.
-     Brass/amber is the ONLY vivid accent; every other accent is demoted below.
-     The map keeps its M4 dusk identity via the dedicated --map-* tokens
-     (sky/buildings/parks), which are untouched. --ink stays as-is on purpose:
-     the map reads it for label ink and it is already a neutral near-white.
-     --paper/--panel-raised/--line are also read by the map's readTokens() at
-     document.documentElement — see the --hairline note below for how the DOM
-     hairline is brightened without repainting the WebGL basemap. */
-  --ink: #eef3ef;
-  --ink-soft: #c9c9ce;
-  --muted: #9a9aa0;
-  --line: #2c2c30; /* KEEP: dark map roads read this at :root (readTokens) */
-  --line-soft: #242428; /* softest divider — sits between panel and hairline */
-  --paper: #0a0a0b;
-  --panel: #141416;
-  --panel-raised: #202024; /* raised cards — clear step up from panel (was #1c1c1f) */
-  --panel-overlay: #2b2b30; /* 4th step — menus / popovers / sheets (was #242427) */
-  --ink-deep: #060607; /* deepest well — neutral near-black (was cyan-ish #040606) */
+  --ink: #f0dccb;
+  --ink-soft: #dfd0c3;
+  --muted: #d2c5b9;
+  --line: #2c2c30;
+  --line-soft: #28544b;
+  --paper: var(--bottle);
+  --panel: #123b34;
+  --panel-raised: #16453d;
+  --panel-overlay: #1b4d43;
+  --ink-deep: #0b2e28;
   --sheet-material: color-mix(in srgb, var(--panel-overlay) 82%, transparent);
   --sheet-material-solid: var(--panel-overlay);
   --sheet-material-border: color-mix(in srgb, var(--ink) 10%, transparent);
@@ -67,21 +53,8 @@ html[data-theme="dark"] {
     0 1px 2px rgba(0, 0, 0, 0.46),
     0 22px 58px rgba(0, 0, 0, 0.58);
 
-  /* Hairline (dark-mode-v1) — a DEDICATED divider token, tuned to x.com's
-     structural-edge contrast. Their reference is #2f3336 on #000 (~1.6:1); this
-     reproduces that RATIO against our warm near-blacks (~1.75:1 vs --paper,
-     ~1.5:1 vs a raised card), so card / nav / chip edges are unmistakably
-     present without going gray-on-gray. Warm-neutral (R≥G≥B), never coral, so
-     it reads as structure, not accent.
-       The map's readTokens() reads --line (for the dusk road tint) but never
-     --hairline, so --hairline is free to be this bright at :root. The
-     `html[data-theme="dark"] body` rule below then re-points --line at
-     --hairline for every DOM surface UNDER body — cards, nav, chips, and the
-     tonight/feed surfaces this lane can't edit all consume var(--line), so the
-     brighter edge flows in automatically. The WebGL map reads --line from
-     document.documentElement (ABOVE body), so its road tint stays #2c2c30 and
-     the basemap is untouched. One token, both goals. */
-  --hairline: #3b3a37;
+  /* DOM edges use the bottle-green hairline. The map keeps its own --line. */
+  --hairline: #3b675d;
 
   /* Accent demotion: coral carries branded actions while amber stays a route
      every other accent drops to a low-chroma tint so it can't bloom on
@@ -93,10 +66,6 @@ html[data-theme="dark"] {
      amber brand. Amber remains transport/price semantics, coral owns action. */
   --brass: #ff5a5f;
   --brass-bright: #ff7a55;
-  /* Coral as INK needs no deepening here: on the dark ladder --brass reads
-     6.48:1 on --paper, 6.03:1 on --panel and 5.32:1 on --panel-raised, all
-     past AA. Deepening it would only make the accent harder to see, so dark
-     keeps the one coral and the light-only value stays in globals.css. */
   --brass-ink: #ff5a5f;
   --night-amber: #f0a01a;
   --river: #7aa6cc; /* info / by-water — muted steel blue (was #64b5ff) */
@@ -105,7 +74,7 @@ html[data-theme="dark"] {
   --neon: #78bd97; /* muted green (was #5cff99) */
   --grape: #9b90c0; /* muted violet (was #a78bfa) — no purple mesh */
   --pink: #cf8bb6; /* muted pink (was #ff7ac8) */
-  --color-on-accent: var(--ink-deep);
+  --color-on-accent: #141a18;
 
   /* Accent role discipline (token-system-v2) — dark tuning. The role tokens
      themselves are defined in globals.css as color-mix over the palette; most
@@ -139,21 +108,10 @@ html[data-theme="dark"] {
      than --hairline, anchored on it so the two track together. */
   --hairline-strong: color-mix(in srgb, var(--hairline) 58%, var(--ink-soft) 42%);
 
-  /* P1 chrome cleanup — Apple-neutral near-black DOM-chrome surfaces.
-     --paper/--panel/--panel-raised/--line above carry a deliberate sage/green
-     bias (the M4 "Night Out" street palette) that the map canvas reads
-     directly for its own paint (components/map/canvas/tokens.ts readTokens()
-     — ink/paper/panelRaised/line feed pin/label/route colour). Retinting
-     those shared tokens would silently repaint the map, which is out of
-     scope here (map keeps its M4 dusk identity). These --chrome-* tokens are
-     a SEPARATE, DOM-chrome-only neutral scale that a handful of non-map
-     containers opt into by locally reassigning --panel/--panel-raised/
-     --paper/--line to the --chrome-* values (see the three rules below) —
-     everything that doesn't opt in, including the map, is unchanged. */
-  --chrome-paper: #090909;
-  --chrome-panel: #121212;
-  --chrome-panel-raised: #181818;
-  --chrome-line: #2a2a2a;
+  --chrome-paper: var(--bottle);
+  --chrome-panel: #123b34;
+  --chrome-panel-raised: #16453d;
+  --chrome-line: #3b675d;
 
   /* M4 — dusk/night signature look. Deep indigo zenith fading to a warm brass
      horizon band (setSky); warmed 3-D building massing (never full brass —
@@ -164,14 +122,10 @@ html[data-theme="dark"] {
   --map-sky-horizon: var(--brass);
   --map-building-emissive: #8f7d6b;
   --map-park-tint: #3f5c38;
-  /* Crawl walk-route line — bright coral-ember so the route pops on the OLED
-     ink basemap (the dark-mode counterpart to the light dark-crimson). */
+  /* Crawl walk-route line on the night basemap. */
   --route-line: #ff6b5c;
 
-  /* Apple-neutral elevation language (replaces amber street-light bloom): a
-     top-inset hairline catches light on the card's top edge, a 1px dark ring
-     contains it against near-black, and a soft NEUTRAL drop gives depth — all
-     achromatic, no amber glow. Token NAMES kept; consumers unchanged. */
+  /* A top inset and dark shadow define elevated surfaces. */
   --shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(0, 0, 0, 0.5), 0 16px 40px rgba(0, 0, 0, 0.55);
   --shadow-sm: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 0 0 1px rgba(0, 0, 0, 0.45), 0 6px 18px rgba(0, 0, 0, 0.5);
   --shadow-inset-press: inset 0 1px 2px rgba(0, 0, 0, 0.55), inset 0 -1px 0 rgba(255, 255, 255, 0.06);
