@@ -26,7 +26,12 @@ describe("parsePlanDraft", () => {
     };
     const arrival = resolvePlanManualArrival({
       requested: true,
-      planningIntent: { version: 1, source: "map-search", cityId: "london", acceptedVenueId: "ldn-1", acceptedAt: 1000 },
+      planningIntent: {
+        version: 1, source: "map-search", cityId: "london", acceptedVenueId: "ldn-1",
+        acceptedArea: null, startsAt: null,
+        displayEvidence: { kind: "directory", observedAt: null },
+        acceptedAt: "2026-07-24T18:00:00.000Z", expiresAt: "2026-07-24T20:00:00.000Z",
+      },
       recoveredDraft: draft,
       handoff: null,
     });
