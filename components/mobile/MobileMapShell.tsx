@@ -99,7 +99,7 @@ export default function MobileMapShell({
   onBack, onHome, activeQuery, onClearQuery, onNearMe, nearMeStatus, nearMeError,
   onDismissNearMeError, nearbyCount, pin, onDismissPin, drinkFiltersActive,
   drinkLaneLabel, experienceFilterLabel, priceCap, priceBand, lensDrink, zoneActive, savedOnlyActive = false,
-  openNowActive, lastOrdersActive, beerGardenActive, outdoorSeatingActive, onOpenControls, mapNotice, restCard,
+  openNowActive, lastOrdersActive, beerGardenActive, outdoorSeatingActive, onOpenControls, mapNotice, rouletteControl,
   searchProps, searchContent, filtersContent, drinkContent, tflContent, tonightContent,
   layersContent, palContent, momentContent, nearMeContent, areaContent, chooseAreaContent,
   chooseAreaOpening = false, sheetsEnabled = true, drinkChip = null, onDrinkChip, planDoor,
@@ -158,8 +158,8 @@ export default function MobileMapShell({
   priceCap: number | null;
   onOpenControls: (tab: "prices" | "key") => void;
   mapNotice?: React.ReactNode;
-  /** The resting bottom card while no pin is chosen. */
-  restCard?: React.ReactNode;
+  /** Pint Roulette control for the resting beer map. */
+  rouletteControl?: React.ReactNode;
   searchProps?: MapSearchSuggestProps | null;
   /** Legacy injection seam retained for isolated shell tests and callers. */
   searchContent?: React.ReactNode;
@@ -312,7 +312,7 @@ export default function MobileMapShell({
         onLocate={onNearMe}
         pin={pin}
         onDismissPin={onDismissPin}
-        rest={restCard}
+        rouletteControl={rouletteControl}
         notice={nearMeError ? (
             <div className="mobileMapNearMeAlert" role="alert">
               <LocateOff size={16} aria-hidden="true" />

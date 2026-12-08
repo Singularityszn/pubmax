@@ -138,7 +138,7 @@ test.describe("signed-in journeys", () => {
     await expect(
       page.getByText("3 stops we can stand behind, shaped by the outing you set."),
     ).toBeVisible({ timeout: 60_000 });
-    await page.getByLabel("Your name").fill("Smoke test");
+    await expect(page.getByText(`Shown on the invite as @${HANDLE}`, { exact: true })).toBeVisible();
     const [response] = await Promise.all([
       page.waitForResponse(
         (response) =>
@@ -152,7 +152,7 @@ test.describe("signed-in journeys", () => {
     created.plan = { id: body.plan.plan.id, memberToken: body.memberToken };
     await expect(page).toHaveURL(new RegExp(`/plan/${created.plan.id}(?:#share)?$`));
     await expect(page.getByRole("heading", { name: /Who.s in/ })).toBeVisible();
-    await expect(page.getByText("Smoke test", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText(`@${HANDLE}`, { exact: true }).first()).toBeVisible();
     await evidence(page, "plan-locked");
   });
 
@@ -274,7 +274,7 @@ test.describe("signed-in journeys", () => {
       await target.goto(`/map?sel=${SAVE_VENUE.id}`);
     }
     const sheet = target.getByRole("dialog", { name: "Pub detail" });
-    const heading = sheet.getByRole("heading", { name: SAVE_VENUE.name });
+    const heading = sheet.getByRole("heading", { name: SAVE_VENUE.name, exact: true });
     await heading.scrollIntoViewIfNeeded();
     await expect(heading).toBeInViewport();
     await openOverviewFold(sheet, "record");

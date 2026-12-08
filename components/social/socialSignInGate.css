@@ -5,7 +5,7 @@
 .socialGate {
   width: min(34rem, 100%);
   margin: 0 auto;
-  padding-block: var(--space-6) var(--space-12);
+  padding-block: var(--space-6) calc(112px + env(safe-area-inset-bottom, 0px));
 }
 
 .socialGateArt {
