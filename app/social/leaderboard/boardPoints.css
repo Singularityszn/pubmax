@@ -7,6 +7,7 @@
   display: grid;
   gap: var(--space-3);
   max-width: 40rem;
+  position: relative;
 }
 
 .boardPoints {
@@ -68,6 +69,7 @@ html[data-theme="dark"] .boardPoints {
   height: 100%;
   border-radius: inherit;
   background: var(--amber);
+  transition: inline-size 500ms var(--ease-out-strong);
 }
 
 .boardPointsNext {
@@ -151,3 +153,7 @@ html[data-text-scale="large"] .boardEarn {
   font-weight: 600;
   vertical-align: 2px;
 }
+
+.boardEarn li[data-earned="true"] { border-color: var(--tint-ink-positive); }
+.boardEarn small { color: var(--tint-ink-positive); font-family: var(--font-data); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .boardPointsTrack span { transition: none; } }

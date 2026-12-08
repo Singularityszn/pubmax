@@ -1,0 +1,14 @@
+.pointsAwardStatus { position: absolute; inset: 0 1rem auto auto; pointer-events: none; }
+.pointsAwardBurst {
+  display: inline-block;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-raised);
+  color: var(--tint-ink-positive);
+  font-family: var(--font-data);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  animation: pointsAwardFly 950ms ease-out forwards;
+}
+@keyframes pointsAwardFly { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-2rem); } }
+@media (prefers-reduced-motion: reduce) { .pointsAwardBurst { animation: none; } }
