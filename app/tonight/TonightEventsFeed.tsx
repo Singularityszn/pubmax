@@ -17,7 +17,14 @@ export default function TonightEventsFeed({ crawls, rows, now, cachedRows }: {
   cachedRows: ReadonlySet<WhatsOnRow>;
 }) {
   const [filter, setFilter] = useState<Filter>("all");
-  const listings = rows.filter((row) => row.startsAt || row.startsDate);
+  const seenListings = new Set<string>();
+  const listings = rows.filter((row) => {
+    if (!row.startsAt && !row.startsDate) return false;
+    const key = `${row.source.label}-${row.id}`;
+    if (seenListings.has(key)) return false;
+    seenListings.add(key);
+    return true;
+  });
   const visibleListings = filter === "all" || filter === "tonight" ? listings : [];
   const visibleCrawls = filter === "tonight" ? [] : crawls.filter((crawl) => filter !== "historic" || crawl.crawlStyle === "heritage");
   return (

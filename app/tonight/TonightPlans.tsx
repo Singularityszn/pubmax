@@ -15,6 +15,9 @@ import { discardBody } from "@/lib/responseBody";
 
 type PlanSummary = SavedPlanPage["plans"][number];
 
+const OWN_PLAN_PAGES_MAX = 5;
+const INITIAL_VISIBLE_PLANS = 4;
+
 const LONDON_DAY = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", dateStyle: "short" });
 const LONDON_TIME = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "numeric", minute: "2-digit", hour12: true });
 const LONDON_WEEKDAY = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "long", day: "numeric", month: "short" });
@@ -36,7 +39,7 @@ function useOwnPlans(userId: string | null): PlanSummary[] | null {
       try {
         // Pages come newest-created first, so the plan for tonight can sit on any page.
         const all: PlanSummary[] = [];
-        while (!controller.signal.aborted) {
+        for (let page = 0; page < OWN_PLAN_PAGES_MAX && !controller.signal.aborted; page += 1) {
           const response = await authedFetch(
             `/api/plans?offset=${all.length}`,
             { signal: controller.signal, cache: "no-store" },
@@ -82,12 +85,29 @@ function YourPlanCard({ plan, nowMs }: { plan: PlanSummary; nowMs: number }) {
   );
 }
 
+function PlanSummaryRow({ plan, nowMs }: { plan: PlanSummary; nowMs: number }) {
+  return (
+    <li className="tonightGlassRow">
+      <div className="tonightGlassThumb">
+        <span className="tonightGlassArt" aria-hidden="true">🍻</span>
+        <span className="tonightGlassBadge">Your plan</span>
+      </div>
+      <div className="tonightGlassBody">
+        <span className="tonightGlassMeta">You</span>
+        <h3 className="tonightGlassTitle"><Link<string> href={`/plan/${plan.id}` as Route} prefetch={false}>{plan.title}</Link></h3>
+        <p className="tonightGlassDetail"><Clock size={14} aria-hidden="true" /> {planWhen(plan.startTime, nowMs)}</p>
+      </div>
+    </li>
+  );
+}
+
 export default function TonightPlans() {
   const userId = useAuth().user?.id ?? null;
   const plans = useOwnPlans(userId);
   const [nowMs] = useState(() => Date.now());
   const [drafting, setDrafting] = useState(false);
   const [filter, setFilter] = useState<"all" | "own">("all");
+  const [showAll, setShowAll] = useState(false);
   useEffect(() => {
     void Promise.resolve().then(() => setDrafting(planInProgress()));
   }, []);
@@ -95,6 +115,8 @@ export default function TonightPlans() {
     const start = Date.parse(plan.startTime);
     return Number.isFinite(start) && start >= nowMs - 6 * 60 * 60_000;
   }).sort((a, b) => Date.parse(a.startTime) - Date.parse(b.startTime));
+  const visible = showAll ? upcoming : upcoming.slice(0, INITIAL_VISIBLE_PLANS);
+  const hiddenCount = upcoming.length - visible.length;
   return (
     <section className="tonightSection" aria-labelledby="tonight-your-events-title">
       <h2 className="tonightSectionTitle" id="tonight-your-events-title">Your Events</h2>
@@ -103,7 +125,22 @@ export default function TonightPlans() {
           <button key={value} className="tonightChip" type="button" data-active={filter === value} aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</button>
         ))}
       </div>
-      {upcoming.length ? <ul className="tonightGlassList">{upcoming.map((plan) => <YourPlanCard key={plan.id} plan={plan} nowMs={nowMs} />)}</ul> : <p className="tonightGoingLine">{userId && plans === null ? "Your plans are loading or unavailable." : "Your plans will appear here."}</p>}
+      {visible.length ? (
+        <>
+          <ul className="tonightGlassList">
+            {visible.map((plan, index) => (
+              index === 0
+                ? <YourPlanCard key={plan.id} plan={plan} nowMs={nowMs} />
+                : <PlanSummaryRow key={plan.id} plan={plan} nowMs={nowMs} />
+            ))}
+          </ul>
+          {hiddenCount > 0 ? (
+            <button type="button" className="tonightChip" onClick={() => setShowAll(true)}>
+              Show {hiddenCount} more
+            </button>
+          ) : null}
+        </>
+      ) : <p className="tonightGoingLine">{userId && plans === null ? "Your plans are loading or unavailable." : "Your plans will appear here."}</p>}
       <div data-primary-action="">
         <Link className="tonightPlanEntry" href="/plan" prefetch={false}>
           <span className="tonightPlanEntryTitle">{drafting ? "Continue planning" : "Plan your pub crawl"}</span>
