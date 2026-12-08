@@ -1,5 +1,6 @@
 "use client";
 
+import { VesselGlyph } from "@/components/brand/VesselGlyph";
 import { ImagePlus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { PLAN_COVER_PRESETS, type PendingPlanCover } from "@/components/plan/planCoverPreset";
@@ -22,7 +23,7 @@ export default function PlanCoverSlot({ onPendingCover }: { onPendingCover?: (co
   return (
     <section className="planCoverSlot" aria-label="Plan cover">
       <div className="planCoverSlot__hero" data-cover={selected}>
-        {preview ? <div className="planCoverSlot__photo" role="img" aria-label="Selected cover" style={{ backgroundImage: `url("${preview}")` }} /> : <span aria-hidden="true">{PLAN_COVER_PRESETS[selected]?.emoji ?? "🍻"}</span>}
+        {preview ? <div className="planCoverSlot__photo" role="img" aria-label="Selected cover" style={{ backgroundImage: `url("${preview}")` }} /> : <VesselGlyph className="planCoverSlot__art" kind={PLAN_COVER_PRESETS[selected]?.kind ?? "beer"} arch />}
         <label className="planCoverSlot__upload"><ImagePlus size={19} aria-hidden="true" /><input aria-label="Upload cover photo" type="file" accept={PROFILE_IMAGE_PICKER_ACCEPT} onChange={(event) => {
           const next = event.target.files?.[0] ?? null;
           if (next) { chooseFile(next); }
@@ -33,11 +34,11 @@ export default function PlanCoverSlot({ onPendingCover }: { onPendingCover?: (co
         <span className="planCoverSlot__label">Theme</span>
         {PLAN_COVER_PRESETS.map((preset, index) => (
           <button
-            key={preset.emoji}
+            key={preset.name}
             type="button"
             className="planCoverSlot__tile"
             data-cover={index}
-            aria-label={`Choose ${preset.emoji} cover`}
+            aria-label={`Choose ${preset.name} cover`}
             aria-pressed={!file && selected === index}
             onClick={() => {
               setSelected(index);
@@ -45,7 +46,7 @@ export default function PlanCoverSlot({ onPendingCover }: { onPendingCover?: (co
               onPendingCover?.({ kind: "preset", index });
             }}
           >
-            {preset.emoji}
+            <VesselGlyph className="planCoverSlot__tileArt" kind={preset.kind} arch />
           </button>
         ))}
       </div>
