@@ -25,6 +25,15 @@ export function resolvePlanManualArrival(input: {
     ? input.handoff : null;
   const acceptedVenueId = intent?.acceptedVenueId ?? input.handoff?.heldVenueId ?? null;
   const cityId = intent?.cityId ?? handoffMapArrival?.acceptedAnchor?.cityId ?? null;
+  const crossCityDraft = Boolean(
+    input.recoveredDraft?.stops.length
+    && input.recoveredDraft.cityId
+    && cityId
+    && input.recoveredDraft.cityId !== cityId,
+  );
+  if (crossCityDraft) {
+    return { active: false, acceptedVenueId: null, cityId: null, draft: input.recoveredDraft, intent: null };
+  }
   const active = Boolean(input.requested && acceptedVenueId && cityId && (intent || handoffMapArrival));
   const draft = input.recoveredDraft && active && acceptedVenueId && cityId
     ? appendMapPubToManualDraft(input.recoveredDraft, {
