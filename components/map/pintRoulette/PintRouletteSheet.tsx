@@ -1,13 +1,19 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef } from "react";
+import { useEffect, useEffectEvent, useId, useRef } from "react";
+import { createPortal } from "react-dom";
+import { X } from "lucide-react";
 
 import { PintPriceBadge } from "@/components/PriceBadge";
 import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
 import { Sheet } from "@/components/ui/sheet";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { pintPriceCapFigure } from "@/lib/pintPriceCaps";
 import { PINT_ROULETTE_WALK_MINUTES, type PintRouletteSession } from "@/lib/pintRoulette";
 import { prefersReducedMotion } from "@/lib/reducedMotion";
+import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
+import { useFocusTrap } from "@/lib/useFocusTrap";
 
 const SPIN_MS = 1300;
 
@@ -39,6 +45,7 @@ function Reel({ names, onLand }: { names: readonly string[]; onLand: () => void 
 
 /** The roulette sheet: the reel, then the pick with its price, Show me and Spin again. */
 export default function PintRouletteSheet({
+  presentation = "sheet",
   session,
   reel,
   cap,
@@ -47,6 +54,7 @@ export default function PintRouletteSheet({
   onShow,
   onClose,
 }: {
+  presentation?: "sheet" | "dialog";
   session: PintRouletteSession;
   reel: readonly string[];
   cap: number | null;
@@ -55,16 +63,22 @@ export default function PintRouletteSheet({
   onShow: (venueId: string) => void;
   onClose: () => void;
 }) {
+  const titleId = useId();
   const showMe = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const landed = session.phase === "landed";
   const turn = session.phase === "landed" || session.phase === "spinning" ? session.turn : 0;
+  useDismissOnEscape(presentation === "dialog", onClose, dialogRef, false, true);
+  useFocusTrap(presentation === "dialog", dialogRef, "strict-modal");
+  useEffect(() => {
+    if (presentation === "dialog") dialogRef.current?.focus({ preventScroll: true });
+  }, [presentation]);
   useEffect(() => {
     if (landed) showMe.current?.focus({ preventScroll: true });
   }, [landed, turn]);
   const within = `${cap === null ? "" : ` at ${pintPriceCapFigure(cap)} or less`} within ${PINT_ROULETTE_WALK_MINUTES} min on foot of the middle of the map`;
 
-  return (
-    <Sheet kind="roulette" title="Pint Roulette" initialSnap="half" onClose={onClose}>
+  const body = (
       <div className="pintRoulette">
         {session.phase === "empty" || session.phase === "ready" ? (
           <p className="pintRouletteEmpty">No priced pint{within}. Move the map and spin again.</p>
@@ -99,6 +113,28 @@ export default function PintRouletteSheet({
           </>
         )}
       </div>
+  );
+
+  if (presentation === "dialog") {
+    const modal = (
+      <div className="pintRouletteDialogBackdrop" onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+        <div ref={dialogRef} className="pintRouletteDialog" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
+          <header className="pintRouletteDialogHead">
+            <h2 id={titleId}>Pint Roulette</h2>
+            <IconButton aria-label="Close Pint Roulette" onClick={onClose}>
+              <X size={ICON_SIZE.control} aria-hidden="true" />
+            </IconButton>
+          </header>
+          {body}
+        </div>
+      </div>
+    );
+    return typeof document === "undefined" ? null : createPortal(modal, document.body);
+  }
+
+  return (
+    <Sheet kind="roulette" title="Pint Roulette" initialSnap="half" onClose={onClose}>
+      {body}
     </Sheet>
   );
 }

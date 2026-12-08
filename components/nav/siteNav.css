@@ -295,6 +295,20 @@
   margin-left: auto;
 }
 
+.siteNavSignInFallback {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .siteNavSignInFallback {
+    display: inline-flex;
+  }
+
+  .siteNavActions:has(.authUserNav[data-auth-configured="true"]) .siteNavSignInFallback {
+    display: none;
+  }
+}
+
 /* ── More overflow menu (Wave D2.2) ─────────────────────────────────────── */
 .siteNavMore {
   position: relative;
@@ -1001,6 +1015,26 @@ button.siteNavMoreItem {
       88px,
       calc(var(--topbar-inset) + var(--site-nav-floating-height, 4rem) + 12px)
     );
+  }
+}
+
+/* The desktop map has a full-width header above its list and canvas. The
+   measured height keeps the map controls below it when browser text grows. */
+@media (min-width: 1024px) {
+  .siteNavBarFloating {
+    top: 0;
+    right: 0;
+    left: 0;
+    width: 100%;
+    height: auto;
+    min-height: 64px;
+    padding: 8px max(16px, calc((100vw - 1240px) / 2));
+    border-radius: 0;
+    transform: none;
+  }
+
+  .appShell:has(.siteNavBarFloating) {
+    --map-top-clearance: calc(var(--site-nav-floating-height, 64px) + 12px);
   }
 }
 
