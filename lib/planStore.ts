@@ -6,16 +6,16 @@ import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
 import { memoryPlans, planMemory, type MemoryMember, type MemoryPlan, type StoredCompletion } from "@/lib/planMemory.server";
 import { cleanPlanUsualDrink } from "@/lib/planUsualDrink";
 import { clearMemoryPlanLiveLocation, memoryPlanLiveLocations, memoryPlanLiveLocationStops } from "@/lib/planLiveLocationMemory";
-import { cleanCrewName, CREW_MAX_MEMBERS, isCrewPresenceStatus, type CrewMemberDTO, type CrewPresenceStatus } from "@/lib/crew";
+import { cleanCrewName, CREW_MAX_MEMBERS, isCrewPresenceStatus } from "@/lib/crew";
 import { canTransitionPlannedNight, cleanCreatePlan, cleanEndingSelection, isPlanId, type CleanPlanInput, type CrawlEnding, type CreatePlanInput, type EndingSelection, type PlanActionDTO, type PlanAnchorMetadata, type PlanCompletionDTO, type PlanDTO, type PlanMemberRole, type PlannedNightStatus, type PlanState, type PlanStopDTO } from "@/lib/plan";
 import { CLASSIC_PLAN_INVITE_TOKEN_PATTERN } from "@/lib/planCrewInviteUrl";
 import type { NightContext, PlanEditDetails } from "@/lib/nightPlanning";
 import { contextWithPlanDetails, planWithStoredDetails, storedNightContext } from "@/lib/planEditMetadata";
+import { completionFromRow, memberFromRow, planFromRow, stopFromRow } from "@/lib/planRows";
 import { isMissingDatabaseFunction, selectStore } from "@/lib/storeBackend";
 export { isMissingDatabaseFunction } from "@/lib/storeBackend";
 import { hashActor, isSupabaseConfigured, requireSupabaseAdmin } from "@/lib/supabase";
 import { isPlanStopCount } from "@/lib/planStopCount";
-import { cleanSelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
 import { PLAN_SHORTLIST_TTL_MS, transitionShortlist, type ShortlistMutation, type ShortlistOption } from "@/lib/planShortlist";
 import { proposalPreservesNight } from "@/lib/slidingDoors";
 import type { Json } from "@/types/database";
@@ -153,51 +153,6 @@ function createRequestHash(clean: CleanPlanInput, options: PlanCreateOptions): s
   });
 }
 
-function planFromRow(row: Record<string, unknown>): PlanDTO {
-  return {
-    id: String(row.id),
-    title: String(row.title ?? ""),
-    startTime: String(row.start_time),
-    createdAt: String(row.created_at),
-    routeRevision: Number(row.route_revision ?? 1),
-    status: (row.status as PlannedNightStatus) ?? "draft",
-    anchorVenueId: typeof row.anchor_venue_id === "string" ? row.anchor_venue_id : null,
-    anchorSource: typeof row.anchor_source === "string" ? row.anchor_source as PlanDTO["anchorSource"] : null,
-    outcome: typeof row.plan_outcome === "string" ? row.plan_outcome as PlanDTO["outcome"] : null,
-    routeReadyAt: typeof row.route_ready_at === "string" ? row.route_ready_at : null,
-  };
-}
-
-function completionFromRow(row: Record<string, unknown>): PlanCompletionDTO {
-  const snapshot = Array.isArray(row.route_snapshot) ? row.route_snapshot : [];
-  return {
-    id: String(row.id),
-    planId: String(row.plan_id),
-    ending: row.ending as CrawlEnding,
-    terminalVenueId: typeof row.terminal_venue_id === "string" ? row.terminal_venue_id : null,
-    endingSelection: cleanEndingSelection(row.ending_selection, row.ending as CrawlEnding),
-    finalPintDropId: typeof row.final_pint_drop_id === "string" ? row.final_pint_drop_id : null,
-    routeRevision: Number(row.route_revision ?? 1),
-    routeSnapshot: snapshot.map((stop) => stopFromRow({
-      venue_id: (stop as Record<string, unknown>).venueId,
-      venue_name: (stop as Record<string, unknown>).venueName,
-      position: (stop as Record<string, unknown>).position,
-      selected_drink_price_evidence: (stop as Record<string, unknown>).selectedDrinkPriceEvidence,
-    })).sort((a, b) => a.position - b.position),
-    qualifyingArrival:
-      typeof row.qualifying_arrival_action_id === "string"
-      && typeof row.qualifying_arrival_stop_position === "number"
-      && typeof row.qualifying_arrival_at === "string"
-        ? {
-            actionId: row.qualifying_arrival_action_id,
-            stopPosition: row.qualifying_arrival_stop_position,
-            arrivedAt: row.qualifying_arrival_at,
-          }
-        : null,
-    completedAt: String(row.completed_at),
-  };
-}
-
 function cleanReplacementStops(stops: PlanStopDTO[] | undefined): PlanStopDTO[] | null {
   if (!stops || !isPlanStopCount(stops.length)) return null;
   if (new Set(stops.map((stop) => canonicalBundledVenueId(stop.venueId))).size !== stops.length) return null;
@@ -211,16 +166,6 @@ function routeRevisionOf(plan: PlanDTO): number {
     : 1;
 }
 
-function stopFromRow(row: Record<string, unknown>): PlanStopDTO {
-  const selectedDrinkPriceEvidence = cleanSelectedDrinkPriceEvidence(row.selected_drink_price_evidence);
-  return {
-    venueId: String(row.venue_id),
-    venueName: String(row.venue_name),
-    position: Number(row.position),
-    ...(selectedDrinkPriceEvidence ? { selectedDrinkPriceEvidence } : {}),
-  };
-}
-
 async function revalidatePlanStops(stops: PlanStopDTO[]): Promise<PlanStopDTO[]> {
   if (!stops.some((stop) => stop.selectedDrinkPriceEvidence)) return stops;
   const { revalidateSavedDrinkEvidence } = await import("@/lib/planSelectedDrinkPriceEvidence.server");
@@ -229,18 +174,6 @@ async function revalidatePlanStops(stops: PlanStopDTO[]): Promise<PlanStopDTO[]>
 
 async function revalidateCompletion(completion: PlanCompletionDTO): Promise<PlanCompletionDTO> {
   return { ...completion, routeSnapshot: await revalidatePlanStops(completion.routeSnapshot) };
-}
-
-function memberFromRow(row: Record<string, unknown>): CrewMemberDTO {
-  const usualDrink = cleanPlanUsualDrink(row.usual_drink);
-  return {
-    id: String(row.id),
-    name: String(row.name),
-    status: row.status as CrewPresenceStatus,
-    joinedAt: String(row.joined_at),
-    updatedAt: String(row.updated_at),
-    ...(usualDrink ? { usualDrink } : {}),
-  };
 }
 
 /**
