@@ -82,11 +82,12 @@ function useTonightWithMates(enabled: boolean): { tonight: Tonight; retry: () =>
 }
 
 /** The head of the Feed: rank a pub, the compose door beside it, then your mates' plans for tonight. */
-export default function SocialFeedLead({ compose, onMateQueryChange, loadMates = false, canRank, rankUnavailableReason, claimHandleHref }: {
+export default function SocialFeedLead({ compose, onMateQueryChange, loadMates = false, canRank, canSignIn, rankUnavailableReason, claimHandleHref }: {
   compose?: ReactElement;
   onMateQueryChange: (query: string) => void;
   loadMates?: boolean;
   canRank: boolean;
+  canSignIn: boolean;
   rankUnavailableReason: string;
   claimHandleHref?: Route;
 }) {
@@ -142,7 +143,7 @@ export default function SocialFeedLead({ compose, onMateQueryChange, loadMates =
         <button type="submit" aria-label="Search"><ArrowRight size={18} aria-hidden="true" /></button>
       </form>
       <div className="socialFeedLeadRow">
-      <PubRankCompareModal canRank={canRank} unavailableReason={rankUnavailableReason} claimHandleHref={claimHandleHref} />
+      <PubRankCompareModal canRank={canRank} canSignIn={canSignIn} unavailableReason={rankUnavailableReason} claimHandleHref={claimHandleHref} />
       {compose}
       <button type="button" className="socialInviteButton" onClick={() => void inviteMates()}>
         <Share2 size={16} aria-hidden="true" /> Invite mates

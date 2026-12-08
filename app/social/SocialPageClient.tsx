@@ -968,7 +968,7 @@ function SocialPageAccountState({
           as="section"
           title={isPosts ? "Your mates, their pints" : "Pubs and pints"}
           titleId="social-title"
-          answer={isPosts ? <SocialFeedLead compose={compose} onMateQueryChange={setFindLotQuery} loadMates={showPostsControls} canRank={showPostsControls} rankUnavailableReason={rankUnavailableReason} claimHandleHref={rankClaimHandleHref} /> : undefined}
+          answer={isPosts ? <SocialFeedLead compose={compose} onMateQueryChange={setFindLotQuery} loadMates={showPostsControls} canRank={showPostsControls} canSignIn={friendsLaunchEnabled} rankUnavailableReason={rankUnavailableReason} claimHandleHref={rankClaimHandleHref} /> : undefined}
           primary={primary}
         >
         {doorMode ? (

@@ -10,8 +10,9 @@ import { ICON_SIZE } from "@/lib/iconScale";
 import { askToRankAPub, rememberSocialPubRankAfterSignIn } from "@/lib/socialPubRankings";
 
 /** Opens the real ranking flow, or returns a guest to it after sign-in. */
-export default function PubRankCompareModal({ canRank, unavailableReason, claimHandleHref }: {
+export default function PubRankCompareModal({ canRank, canSignIn, unavailableReason, claimHandleHref }: {
   canRank: boolean;
+  canSignIn: boolean;
   unavailableReason: string;
   claimHandleHref?: Route;
 }) {
@@ -25,7 +26,7 @@ export default function PubRankCompareModal({ canRank, unavailableReason, claimH
       </span>
     </>
   );
-  if (viewer.signedOut) {
+  if (viewer.signedOut && canSignIn) {
     return (
       <SignInNavLink
         fallbackPath="/social"
