@@ -51,6 +51,7 @@ export function registerPlanComposerMapArrivalTests(input: {
       expect(readPlanningIntent({ storage: sessionStorage })).toBeNull();
       await vi.waitFor(() => expect(document.querySelectorAll(".planStop__name")).toHaveLength(3));
       expect([...document.querySelectorAll(".planStop__name")].map((node) => node.textContent?.trim())).toEqual(["Pub A", "Pub B", "Pub C"]);
+      await vi.waitFor(() => expect(readPlanDraftEnvelope(sessionStorage)?.draft.stops.map((stop) => stop.venueName)).toEqual(["Pub A", "Pub B", "Pub C"]));
     });
 
     it("does not duplicate a pub that is already in the draft", async () => {

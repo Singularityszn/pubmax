@@ -2183,12 +2183,12 @@ function PlanComposerForm({
   const recoveredRequestCreator = recoveredDraft?.creatorName ?? draftFields.creatorName;
   const recoveredRequestStart = recoveredDraft?.startTime ?? initialStartTime;
   const [urlPrefill] = useState(() => canPersist && allowUrlPrefill ? describeAskFromLocation() : NO_URL_PREFILL);
-  const manualArrival = resolvePlanManualArrival({
+  const [manualArrival] = useState(() => resolvePlanManualArrival({
     requested: urlPrefill.manualCrawl,
     planningIntent: readPlanningIntent({ cleanupInvalid: false }),
     recoveredDraft,
     handoff,
-  });
+  }));
   const manualMapArrival = manualArrival.active;
   const [stops, setStops] = useState<DraftStop[]>(initialPlanManualArrivalStops({ routeStops: recoveredRouteDraft?.stops ?? null, recoveredDraft, arrival: manualArrival }));
   const [venues, setVenues] = useState<PlanVenueOption[]>([]);
@@ -2588,19 +2588,26 @@ function PlanComposerForm({
         setVenues(nextVenues);
         setZoneIndex(zonePintIndexFromSlimPayload(rows, new Date().toISOString()));
         setVenueIndexStatus("read");
-        const acceptedVenueId = liveHeldVenueId.current ?? (manualMapArrival ? manualArrival.acceptedVenueId : null);
-        if (!acceptedVenueId) return;
-        setStops((current) => current.map((stop) => {
-          const accepted = nextVenues.find((venue) => venue.id === stop.venueId);
-          return accepted && stop.venueId === acceptedVenueId && stop.venueName === UNRESOLVED_ACCEPTED_VENUE_NAME
-            ? { ...stop, venueName: accepted.name } : stop;
-        }));
+        const allowedVenueId = liveHeldVenueId.current;
+        setStops((current) => {
+          let changed = false;
+          const next = current.map((stop) => {
+            if (stop.venueName !== UNRESOLVED_ACCEPTED_VENUE_NAME) return stop;
+            if (!manualMapArrival && stop.venueId !== allowedVenueId) return stop;
+            const match = nextVenues.find((venue) => venue.id === stop.venueId);
+            if (!match) return stop;
+            changed = true;
+            return { ...stop, venueName: match.name };
+          });
+          if (changed && manualMapArrival) pendingDraftSave.current = true;
+          return changed ? next : current;
+        });
       })
       .catch(() => {
         if (active) setVenueIndexStatus("failed");
       });
     return () => { active = false; };
-  }, [composerVisible, acceptedCityId, hydratedHandoff, manualArrival.acceptedVenueId, manualMapArrival, venueIndexRead]);
+  }, [composerVisible, acceptedCityId, hydratedHandoff, venueIndexRead]);
 
   useEffect(() => {
     if (recoveredDraft) trackEvent("draft_recovered", { kind: "plan", surface: "plan" });
