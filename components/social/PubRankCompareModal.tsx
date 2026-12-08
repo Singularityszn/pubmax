@@ -7,8 +7,6 @@ import { Plus, X } from "lucide-react";
 import { createPortal } from "react-dom";
 
 import { useViewerSession } from "@/components/auth/useViewerSession";
-import PubRankingPanel from "@/components/social/PubRankingPanel";
-import { askToRankAPub } from "@/lib/socialPubRankings";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 
@@ -20,18 +18,13 @@ export default function PubRankCompareModal({
 }: {
   friendsLaunchEnabled?: boolean;
 }) {
-  const { signedIn, signedOut } = useViewerSession();
+  const { signedIn } = useViewerSession();
   const [dialogOpen, setDialogOpen] = useState(false);
   const dialogRef = useRef<HTMLElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
-  const canRank = friendsLaunchEnabled && signedIn && !signedOut;
   const socialUnavailable = signedIn && !friendsLaunchEnabled;
 
   function open() {
-    if (canRank) {
-      askToRankAPub();
-      return;
-    }
     openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setDialogOpen(true);
   }
@@ -49,16 +42,10 @@ export default function PubRankCompareModal({
       <button type="button" className="socialRankHero" onClick={open}>
         <span className="socialRankHero__icon" aria-hidden="true"><Plus size={22} /></span>
         <span className="socialRankHero__copy">
-          <strong>Log a pub visit</strong>
-          <small>Rank it against your list, add the pint price</small>
+          <strong>Rank a pub</strong>
+          <small>Compare it against your list</small>
         </span>
       </button>
-
-      {canRank ? (
-        <div className="socialRankPanelSource" aria-hidden="true" inert>
-          <PubRankingPanel />
-        </div>
-      ) : null}
 
       {dialogOpen ? (
         createPortal(

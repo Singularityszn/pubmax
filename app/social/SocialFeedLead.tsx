@@ -116,8 +116,8 @@ export default function SocialFeedLead({ compose, onMateQueryChange }: {
           <Plus size={ICON_SIZE.large} />
         </span>
         <span className="socialRankCardText">
-          <b>Log a pub visit</b>
-          <small>Rank it against your list, add the pint price</small>
+          <b>Rank a pub</b>
+          <small>Compare it against your list</small>
         </span>
       </button>
       {compose}

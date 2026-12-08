@@ -317,7 +317,7 @@ export default function ComparePubFlow({
 
         {view.step === "compare" && opponent ? (
           <>
-            <h2 id="compare-pub-title" ref={headingRef} tabIndex={-1}>Which pub did you like more?</h2>
+            <h2 id="compare-pub-title" ref={headingRef} tabIndex={-1}>Which did you prefer?</h2>
             <p className="comparePub__progress" aria-live="polite">
               Question {view.asked + 1}, about {remaining} to go
             </p>

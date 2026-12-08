@@ -26,9 +26,24 @@
   line-height: 1.08;
 }
 
+.socialBeliSignIn {
+  display: inline-flex;
+  width: fit-content;
+  min-height: 44px;
+  align-items: center;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--panel-raised);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
 .socialSearch {
   display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) 38px;
+  grid-template-columns: 24px minmax(0, 1fr) 44px;
   align-items: center;
   gap: 10px;
   min-height: 54px;
@@ -65,8 +80,8 @@
 
 .socialSearch button {
   display: grid;
-  width: 38px;
-  height: 38px;
+  min-width: 44px;
+  min-height: 44px;
   place-items: center;
   border: 0;
   border-radius: var(--control-radius);
@@ -103,6 +118,7 @@
 }
 
 .socialRankHero:focus-visible,
+.socialBeliSignIn:focus-visible,
 .socialSearch button:focus-visible,
 .socialMobileShortcuts a:focus-visible,
 .socialMobileShortcuts button:focus-visible,
@@ -137,10 +153,6 @@
   font-size: 13px;
   font-weight: 600;
   line-height: 1.35;
-}
-
-.socialRankPanelSource {
-  display: none;
 }
 
 .socialRankInviteScrim {
@@ -188,8 +200,8 @@
   top: 14px;
   right: 14px;
   display: grid;
-  width: 40px;
-  height: 40px;
+  min-width: 44px;
+  min-height: 44px;
   place-items: center;
   border: 0;
   border-radius: 50%;
@@ -231,7 +243,8 @@
 .socialMobileShortcuts a,
 .socialMobileShortcuts button {
   display: inline-flex;
-  min-height: 40px;
+  min-width: 44px;
+  min-height: 44px;
   flex: 0 0 auto;
   align-items: center;
   gap: 6px;
@@ -338,7 +351,7 @@
   place-items: center;
   border-radius: 50%;
   background: color-mix(in srgb, var(--pint) 16%, var(--panel-raised));
-  color: var(--color-positive);
+  color: var(--tint-ink-positive);
   font-family: var(--font-data);
   font-size: 12px;
   font-weight: 700;
@@ -392,7 +405,8 @@
 
 .socialPostActionBtn {
   display: inline-flex;
-  min-height: 38px;
+  min-width: 44px;
+  min-height: 44px;
   align-items: center;
   gap: 6px;
   padding: 0 9px;
@@ -490,7 +504,8 @@
 
 .socialRailInviteBtn {
   display: inline-flex;
-  min-height: 38px;
+  min-width: 44px;
+  min-height: 44px;
   flex: 0 0 auto;
   align-items: center;
   gap: 6px;
@@ -587,14 +602,14 @@
 
   .socialPubCard .socialPostGlassFoot {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 2px;
   }
 
   .socialPostActionBtn {
     gap: 4px;
     padding: 0 5px;
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .socialPubCard .socialPostActionBtn {

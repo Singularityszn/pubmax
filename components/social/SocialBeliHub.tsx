@@ -7,7 +7,6 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   ArrowRight,
   Bookmark,
-  Heart,
   MapPin,
   MessageCircle,
   Search,
@@ -53,19 +52,24 @@ export default function SocialBeliHub({
   const [friendQuery, setFriendQuery] = useState("");
   const [notice, setNotice] = useState("");
   const [savingVenueId, setSavingVenueId] = useState<string | null>(null);
+  const [savedVenueIds, setSavedVenueIds] = useState<Set<string>>(() => new Set());
+  const [saveErrors, setSaveErrors] = useState<Record<string, string>>({});
   const [inviteCopied, setInviteCopied] = useState(false);
   const [inviteError, setInviteError] = useState(false);
 
   async function savePubToWant(pub: TonightCheapPint) {
     if (savingVenueId) return;
     setSavingVenueId(pub.venueId);
+    setSaveErrors((current) => ({ ...current, [pub.venueId]: "" }));
     try {
       const saved = await toggleSaveDurable(handle, pub.venueId, WANT_TO_VISIT, undefined, "pub", true);
       if (handle.trim() && saved === null) {
-        setNotice(`Could not save ${pub.name} right now. Try again.`);
+        setSaveErrors((current) => ({ ...current, [pub.venueId]: `Could not save ${pub.name} right now. Try again.` }));
         return;
       }
-      router.push<string>(myListPath("want"));
+      setSavedVenueIds((current) => new Set(current).add(pub.venueId));
+    } catch {
+      setSaveErrors((current) => ({ ...current, [pub.venueId]: `Could not save ${pub.name} right now. Try again.` }));
     } finally {
       setSavingVenueId(null);
     }
@@ -99,7 +103,8 @@ export default function SocialBeliHub({
       if (navigator.share) await navigator.share({ title: pub.name, url });
       else await navigator.clipboard.writeText(url);
       setNotice(`${pub.name} share link ready.`);
-    } catch {
+    } catch (error) {
+      if ((error as { name?: unknown } | null)?.name === "AbortError") return;
       setNotice("The share link could not be copied.");
     }
   }
@@ -113,7 +118,10 @@ export default function SocialBeliHub({
       }
       setFriendQuery(search.trim().slice(1));
       document.getElementById("social-friends")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
     }
+    const query = search.trim();
+    if (query) router.push<string>(`/map?q=${encodeURIComponent(query)}`);
   }
 
   return (
@@ -123,6 +131,9 @@ export default function SocialBeliHub({
       <main id="main-content" className="socialBeliMain">
         <header className="socialBeliHeader">
           <h1 className="socialBeliHeading">Your mates, their pints</h1>
+          {!viewerSignedIn ? (
+            <Link<string> href={SIGN_IN_HREF} prefetch={false} className="socialBeliSignIn">Sign in to post &amp; add friends</Link>
+          ) : null}
           <SocialSectionTabs active="feed" />
         </header>
 
@@ -156,7 +167,7 @@ export default function SocialBeliHub({
           <section className="socialBeliFeedCol" aria-label="London pubs and crawl ideas">
             {search.trim() && !search.trim().startsWith("@") ? (
               <p className="socialSearchResult" role="status">
-                {visiblePints.length} listed {visiblePints.length === 1 ? "pint" : "pints"} match “{search.trim()}”.
+                {visiblePints.length} featured {visiblePints.length === 1 ? "pint" : "pints"} match “{search.trim()}”.
               </p>
             ) : null}
 
@@ -185,12 +196,6 @@ export default function SocialBeliHub({
                         {pub.drinkLabel ?? "Listed pint"}
                       </p>
                       <div className="socialPostGlassFoot" aria-label={`${pub.name} actions`}>
-                        <button type="button" className="socialPostActionBtn" onClick={() => setNotice("Cheers are available on mate posts.")}>
-                          <Heart size={16} aria-hidden="true" /> Cheers
-                        </button>
-                        <button type="button" className="socialPostActionBtn" onClick={() => setNotice("Comments are available on mate posts.")}>
-                          <MessageCircle size={16} aria-hidden="true" /> Comment
-                        </button>
                         <button type="button" className="socialPostActionBtn" onClick={() => void sharePub(pub)}>
                           <Share2 size={16} aria-hidden="true" /> Share
                         </button>
@@ -198,10 +203,11 @@ export default function SocialBeliHub({
                           <button
                             type="button"
                             className="socialPostActionBtn"
+                            aria-pressed={savedVenueIds.has(pub.venueId)}
                             disabled={savingVenueId === pub.venueId}
                             onClick={() => void savePubToWant(pub)}
                           >
-                            <Bookmark size={16} aria-hidden="true" /> {savingVenueId === pub.venueId ? "Saving…" : "Save"}
+                            <Bookmark size={16} aria-hidden="true" /> {savingVenueId === pub.venueId ? "Saving…" : savedVenueIds.has(pub.venueId) ? "Saved" : "Save"}
                           </button>
                         ) : (
                           <Link<string> href={SIGN_IN_HREF} prefetch={false} className="socialPostActionBtn">
@@ -209,11 +215,12 @@ export default function SocialBeliHub({
                           </Link>
                         )}
                       </div>
+                      {saveErrors[pub.venueId] ? <p className="socialActionNotice" role="status">{saveErrors[pub.venueId]}</p> : null}
                     </article>
                   ))}
                 </div>
               ) : (
-                <p className="socialEmptyNote" role="status">No listed London pints match that search.</p>
+                <p className="socialEmptyNote" role="status">No featured pint cards match. Submit to search all London pubs.</p>
               )}
             </section>
 
@@ -233,7 +240,7 @@ export default function SocialBeliHub({
                       <header className="socialCrawlCard__head">
                         <span className="socialCrawlCard__mark" aria-hidden="true"><MapPin size={18} /></span>
                         <div>
-                          <span className="socialCrawlCard__byline">PUBMAXX crawl</span>
+                          <span className="socialCrawlCard__byline">Curated crawl</span>
                           <span className="socialCrawlCard__meta">London · {crawl.venueIds.length} pubs</span>
                         </div>
                         <span className="socialCrawlCard__style">{formatCrawlStyleLabel(crawl.crawlStyle)}</span>
@@ -247,7 +254,7 @@ export default function SocialBeliHub({
                           <MessageCircle size={16} aria-hidden="true" /> Plan with mates
                         </Link>
                         <Link<string> href={href} prefetch={false} className="socialPostActionBtn">
-                          <Share2 size={16} aria-hidden="true" /> View crawl
+                          <ArrowRight size={16} aria-hidden="true" /> View crawl
                         </Link>
                       </div>
                     </article>

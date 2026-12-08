@@ -10,7 +10,7 @@
   border: 2px solid var(--pint);
   border-radius: 50%;
   background: var(--panel-raised);
-  color: var(--color-positive);
+  color: var(--tint-ink-positive);
   font-family: var(--font-display);
   font-size: 17px;
   font-weight: 600;

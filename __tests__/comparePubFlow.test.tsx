@@ -178,7 +178,7 @@ describe("a lost save answer", () => {
     expect(onSaved).not.toHaveBeenCalled();
     // The next question is asked against the list just read.
     await click("It was fine");
-    expect(heading()).toBe("Which pub did you like more?");
+    expect(heading()).toBe("Which did you prefer?");
     expect(button(/The swan/)).toBeDefined();
   });
 
@@ -263,7 +263,7 @@ describe("a list that moved in another tab", () => {
     net.get.mockResolvedValueOnce(reply({ entries: list(["swan", "loved"], ["crown", "loved"], ["lamb", "loved"]) }));
     await click("Check again");
     expect(dialog().textContent).toContain("Your list changed in another tab.");
-    expect(heading()).toBe("Which pub did you like more?");
+    expect(heading()).toBe("Which did you prefer?");
     expect(button(/The crown/)).toBeDefined();
     expect(onSaved).not.toHaveBeenCalled();
   });

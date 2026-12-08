@@ -7,7 +7,7 @@ export type SocialSection = "feed" | "board" | "list";
 
 const SECTIONS: { id: SocialSection; label: string; href: Route }[] = [
   { id: "feed", label: "Feed", href: "/social" },
-  { id: "list", label: "My List", href: "/social/list" },
+  { id: "list", label: "My list", href: "/social/list" },
   { id: "board", label: "Board", href: "/social/leaderboard" },
 ];
 
