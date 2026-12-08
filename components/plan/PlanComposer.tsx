@@ -127,7 +127,8 @@ import {
   type PlanStopCountSource,
 } from "@/lib/planStopCount";
 import { DEFAULT_PLAN_COMPOSER_TITLE, planHasRoute, type PlanState } from "@/lib/plan";
-import { appendMapPubToManualDraft, canonicalPlanDraftForWrite, parsePlanDraft, parsePlanDraftEnvelope, PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, readPlanDraftEnvelope, writePlanDraftEnvelope, type PlanDraftWriteResult, type StoredPlanDraft } from "@/lib/planDraft";
+import { canonicalPlanDraftForWrite, parsePlanDraft, parsePlanDraftEnvelope, PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, readPlanDraftEnvelope, writePlanDraftEnvelope, type PlanDraftWriteResult, type StoredPlanDraft } from "@/lib/planDraft";
+import { consumePlanManualArrivalIntent, initialPlanManualArrivalStops, resolvePlanManualArrival } from "@/lib/planManualArrival";
 import { PLAN_MANUAL_ENTRY_PARAM, requestsManualPlanEntry } from "@/lib/mapArrivalParams";
 import { parsePlanRouteDraftV2, reconcilePlanRouteDrafts, PLAN_ROUTE_DRAFT_V2_KEY, type ParsedPlanRouteDraft } from "@/lib/planRouteDraft";
 import {
@@ -1452,7 +1453,7 @@ function certifyComposerRecovery(input: {
   const { recoveredDraft, handoff, intent } = recovery;
   const fields = initialComposerDraftFields(handoff, recoveredDraft);
   const startTime = typeof fields.startTime === "function" ? fields.startTime() : fields.startTime;
-  const stops = initialComposerStops(recovery.route.route, recoveredDraft, handoff);
+  const stops = initialPlanManualArrivalStops({ routeStops: recovery.route.route?.stops ?? null, recoveredDraft, arrival: resolvePlanManualArrival({ requested: false, planningIntent: null, recoveredDraft, handoff }) });
   const recoveredRequest: StoredPlanDraft = {
     ...fields,
     startTime,
@@ -1969,32 +1970,6 @@ function initialComposerDraftFields(
   };
 }
 
-function initialComposerStops(
-  recoveredRouteDraft: StoredRouteDraft | null,
-  recoveredDraft: ReturnType<typeof parsePlanDraft>,
-  handoff: ComposerHydration | null,
-  manualMapArrival = false,
-): DraftStop[] {
-  const manualDraft = manualMapArrival && recoveredDraft && handoff?.heldVenueId && handoff.acceptedAnchor?.cityId
-    ? appendMapPubToManualDraft(recoveredDraft, {
-      venueId: handoff.heldVenueId,
-      venueName: UNRESOLVED_ACCEPTED_VENUE_NAME,
-      cityId: handoff.acceptedAnchor.cityId,
-    }) : recoveredDraft;
-  const recoveredPlanStops = manualDraft?.stops.map((stop) => ({
-      ...stop,
-      alternatives: [],
-    })) ?? [];
-  if (!manualMapArrival && recoveredRouteDraft?.stops.length) return recoveredRouteDraft.stops;
-  if (recoveredPlanStops.length) return recoveredPlanStops;
-  const provisional = seedProvisionalStop1({
-    acceptedVenueId: handoff?.heldVenueId,
-    recoveredRouteStops: recoveredRouteDraft?.stops,
-    recoveredPlanStops,
-  });
-  return provisional ? [provisional] : [];
-}
-
 type ComposerRouteDraftFields = {
   nightContext: NightContext | null;
   routeNight: RouteNight | null;
@@ -2208,8 +2183,14 @@ function PlanComposerForm({
   const recoveredRequestCreator = recoveredDraft?.creatorName ?? draftFields.creatorName;
   const recoveredRequestStart = recoveredDraft?.startTime ?? initialStartTime;
   const [urlPrefill] = useState(() => canPersist && allowUrlPrefill ? describeAskFromLocation() : NO_URL_PREFILL);
-  const manualMapArrival = urlPrefill.manualCrawl && handoff?.acceptedAnchor?.source === "map-search";
-  const [stops, setStops] = useState<DraftStop[]>(initialComposerStops(recoveredRouteDraft, recoveredDraft, handoff, manualMapArrival));
+  const manualArrival = resolvePlanManualArrival({
+    requested: urlPrefill.manualCrawl,
+    planningIntent: readPlanningIntent({ cleanupInvalid: false }),
+    recoveredDraft,
+    handoff,
+  });
+  const manualMapArrival = manualArrival.active;
+  const [stops, setStops] = useState<DraftStop[]>(initialPlanManualArrivalStops({ routeStops: recoveredRouteDraft?.stops ?? null, recoveredDraft, arrival: manualArrival }));
   const [venues, setVenues] = useState<PlanVenueOption[]>([]);
   const [zoneIndex, setZoneIndex] = useState<ZonePintIndex | null>(null);
   const [venueIndexRead, setVenueIndexRead] = useState(0);
@@ -2254,7 +2235,7 @@ function PlanComposerForm({
   const [draftSaveFailure, setDraftSaveFailure] = useState<ComposerDraftSaveFailure>(null);
   const [wizardChosen, setWizardChosen] = useState(recoveredDraft?.entryMode === "wizard");
   const [entryMode, setEntryMode] = useState<"describe" | "wizard">(initialEntryMode);
-  const [ownCrawl, setOwnCrawl] = useState(manualMapArrival || (recoveredDraft?.entryMode === "manual" && !urlAsk));
+  const [ownCrawl, setOwnCrawl] = useState((manualMapArrival && recoveredDraft?.entryMode !== "wizard") || (recoveredDraft?.entryMode === "manual" && !urlAsk));
   const [suggestionsOpened, setSuggestionsOpened] = useState(
     Boolean(handoff || recoveredDraft || recoveredRouteDraft || hasDurableIntakeDraft || urlAsk),
   );
@@ -2537,7 +2518,7 @@ function PlanComposerForm({
   // arrival-time reads of what was hydrated. They stay on the hydrated handoff
   // rather than the live one, so releasing the pub neither refetches an index
   // nor re-asks the browser for a location.
-  const acceptedCityId = hydratedHandoff?.acceptedAnchor?.cityId ?? recoveredDraft?.cityId ?? DEFAULT_CITY_ID;
+  const acceptedCityId = manualArrival.cityId ?? hydratedHandoff?.acceptedAnchor?.cityId ?? recoveredDraft?.cityId ?? DEFAULT_CITY_ID;
   const completeStopIds = completeStops.map((stop) => stop.venueId);
   const matchingAnchorOnlyPlan = isMatchingAnchorOnlyPlan({
     groundingProof,
@@ -2607,7 +2588,7 @@ function PlanComposerForm({
         setVenues(nextVenues);
         setZoneIndex(zonePintIndexFromSlimPayload(rows, new Date().toISOString()));
         setVenueIndexStatus("read");
-        const acceptedVenueId = liveHeldVenueId.current ?? (manualMapArrival ? hydratedHandoff?.heldVenueId : null);
+        const acceptedVenueId = liveHeldVenueId.current ?? (manualMapArrival ? manualArrival.acceptedVenueId : null);
         if (!acceptedVenueId) return;
         setStops((current) => current.map((stop) => {
           const accepted = nextVenues.find((venue) => venue.id === stop.venueId);
@@ -2619,7 +2600,7 @@ function PlanComposerForm({
         if (active) setVenueIndexStatus("failed");
       });
     return () => { active = false; };
-  }, [composerVisible, acceptedCityId, hydratedHandoff, manualMapArrival, venueIndexRead]);
+  }, [composerVisible, acceptedCityId, hydratedHandoff, manualArrival.acceptedVenueId, manualMapArrival, venueIndexRead]);
 
   useEffect(() => {
     if (recoveredDraft) trackEvent("draft_recovered", { kind: "plan", surface: "plan" });
@@ -2651,7 +2632,12 @@ function PlanComposerForm({
     const session = composerAcceptanceStorage(safeSessionStorage(), owner, "session");
     const previousSession = readPlanDraftEnvelope(session);
     const acceptedIntentTime = pendingComposerAcceptanceTime(handoff, persistedAcceptedAnchor, previousSession);
-    if (!actualMutation && !canSaveRecoveredComposerDraft(
+    const mapArrivalAlreadySaved = Boolean(manualArrival.intent
+      && recoveredDraft?.stops.some((stop) => stop.venueId === manualArrival.acceptedVenueId));
+    const mapArrivalNeedsSaving = Boolean(manualArrival.intent
+      && stops.some((stop) => stop.venueId === manualArrival.acceptedVenueId)
+      && !mapArrivalAlreadySaved);
+    if (!actualMutation && !mapArrivalAlreadySaved && !mapArrivalNeedsSaving && !canSaveRecoveredComposerDraft(
       stops, preserveStoredDrafts, recoveredRouteDraft, acceptedIntentTime, recoveredPreviewReference,
     )) return;
     if (!ownsAcceptance(owner)) return showSaveFailure("request");
@@ -2685,7 +2671,8 @@ function PlanComposerForm({
     });
     const { routeChanged, hasRouteDetails, routeSaved, previewSaved, routeReference } = savedRoute;
     if (!ownsAcceptance(owner)) return showSaveFailure(hasRouteDetails && !routeSaved ? "route" : "request");
-    if (!actualMutation && !canSaveRecoveredComposerRequest(requestAmbiguous, routeCopy.current.savedAt, acceptedIntentTime)) return;
+    if (!actualMutation && !mapArrivalAlreadySaved && !mapArrivalNeedsSaving
+      && !canSaveRecoveredComposerRequest(requestAmbiguous, routeCopy.current.savedAt, acceptedIntentTime)) return;
     const keepRevocation = (provisionalStop && acceptanceReleased) || preserveComposerRouteRevocation(routeSorted, recoveredDraft, previousIntake);
     const sessionDraft = composerSessionDraftForSave({
       title,
@@ -2724,6 +2711,10 @@ function PlanComposerForm({
       persistedAcceptedAnchor ? "planning-intent" : "manual", session, sessionSavedAt,
       { requireV1: retainedPreview !== null });
     if (!ownsAcceptance(owner)) return showSaveFailure("request");
+    if (manualArrival.intent && sessionDraft.stops.some((stop) => stop.venueId === manualArrival.acceptedVenueId)
+      && (writtenSession.v1 || writtenSession.v2)) {
+      consumePlanManualArrivalIntent(manualArrival.intent, session);
+    }
     const releaseReference = releasedComposerRouteReference(release, previousSession, writtenSession, {
       routeChanged, routeSaved, savedAt: routeCopy.current.savedAt,
     });
@@ -2742,7 +2733,7 @@ function PlanComposerForm({
       routeSaved,
       previewSaved, hasRouteDetails, certificate,
     }));
-  }, [acceptanceReleased, acceptedCityId, canPersist, conciergeQuery, createOperationKey, creatorName, explicitNightContext, groundingProof, handPickedSource, handPickedVenueId, handoff, hasDurableIntakeDraft, hasRequestWork, heldVenueId, manualMapArrival, nightContext, ownCrawl, planAnchor, planIntake, preserveStoredDrafts, provisionalRequest, provisionalStop, recoveredDraft, recoveredExplicitNightContext, recoveredIntake, recoveredIntent, recoveredPreviewReference, recoveredPreviewToCopy, recoveredRequestCreator, recoveredRequestStart, recoveredRequestTitle, recoveredRouteDraft, requestAmbiguous, requestedStopCount, routeNight, routeRevision, routeSorted, routeStale, startTime, stops, successfulGeneration, title, wizardChosen]);
+  }, [acceptanceReleased, acceptedCityId, canPersist, conciergeQuery, createOperationKey, creatorName, explicitNightContext, groundingProof, handPickedSource, handPickedVenueId, handoff, hasDurableIntakeDraft, hasRequestWork, heldVenueId, manualArrival.acceptedVenueId, manualArrival.intent, manualMapArrival, nightContext, ownCrawl, planAnchor, planIntake, preserveStoredDrafts, provisionalRequest, provisionalStop, recoveredDraft, recoveredExplicitNightContext, recoveredIntake, recoveredIntent, recoveredPreviewReference, recoveredPreviewToCopy, recoveredRequestCreator, recoveredRequestStart, recoveredRequestTitle, recoveredRouteDraft, requestAmbiguous, requestedStopCount, routeNight, routeRevision, routeSorted, routeStale, startTime, stops, successfulGeneration, title, wizardChosen]);
 
   useEffect(() => {
     if (ownCrawl || showPlanEntry || hasDurableIntakeDraft) return;
