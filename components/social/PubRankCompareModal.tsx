@@ -1,14 +1,20 @@
 "use client";
 
 import { Plus } from "lucide-react";
+import Link from "next/link";
+import type { Route } from "next";
 
 import SignInNavLink from "@/components/auth/SignInNavLink";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { ICON_SIZE } from "@/lib/iconScale";
-import { askToRankAPub } from "@/lib/socialPubRankings";
+import { askToRankAPub, rememberSocialPubRankAfterSignIn } from "@/lib/socialPubRankings";
 
 /** Opens the real ranking flow, or returns a guest to it after sign-in. */
-export default function PubRankCompareModal() {
+export default function PubRankCompareModal({ canRank, unavailableReason, claimHandleHref }: {
+  canRank: boolean;
+  unavailableReason: string;
+  claimHandleHref?: Route;
+}) {
   const viewer = useViewerSession();
   const content = (
     <>
@@ -24,19 +30,26 @@ export default function PubRankCompareModal() {
       <SignInNavLink
         fallbackPath="/social"
         className="socialRankCard"
-        onPress={() => {
-          try {
-            window.sessionStorage.setItem("pubmax:social-rank-after-sign-in", "1");
-          } catch {}
-        }}
+        onPress={rememberSocialPubRankAfterSignIn}
       >
         {content}
       </SignInNavLink>
     );
   }
+  if (viewer.unresolved || !canRank || !viewer.signedIn) {
+    return (
+      <div className="socialRankCard" aria-live="polite">
+        <span className="socialRankCardDisc" aria-hidden="true"><Plus size={ICON_SIZE.large} /></span>
+        <span className="socialRankCardText">
+          <b>{viewer.unresolved ? "Checking your account…" : "Rank a pub"}</b>
+          <small>{claimHandleHref ? <Link<string> href={claimHandleHref}>{unavailableReason}</Link> : unavailableReason}</small>
+        </span>
+      </div>
+    );
+  }
   return (
-    <button type="button" className="socialRankCard" onClick={askToRankAPub} disabled={!viewer.signedIn} aria-busy={viewer.unresolved}>
-      {viewer.unresolved ? <span className="socialRankCardText"><b>Checking your account…</b></span> : content}
+    <button type="button" className="socialRankCard" onClick={askToRankAPub}>
+      {content}
     </button>
   );
 }

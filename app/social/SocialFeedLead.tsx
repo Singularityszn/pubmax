@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Search, Share2 } from "lucide-react";
 import { useEffect, useState, type FormEvent, type ReactElement } from "react";
@@ -14,7 +15,6 @@ import { parseMatesBoard } from "@/lib/matesBoard";
 import { parseOpenCrawlListing, type OpenCrawlListing } from "@/lib/openCrawl";
 import { discardBody } from "@/lib/responseBody";
 import { crewPath } from "@/lib/socialCrewsUi";
-import { socialInviteMessage } from "@/lib/socialLaunch";
 
 import "./socialFeedLead.css";
 
@@ -82,10 +82,13 @@ function useTonightWithMates(enabled: boolean): { tonight: Tonight; retry: () =>
 }
 
 /** The head of the Feed: rank a pub, the compose door beside it, then your mates' plans for tonight. */
-export default function SocialFeedLead({ compose, onMateQueryChange, loadMates = false }: {
+export default function SocialFeedLead({ compose, onMateQueryChange, loadMates = false, canRank, rankUnavailableReason, claimHandleHref }: {
   compose?: ReactElement;
   onMateQueryChange: (query: string) => void;
   loadMates?: boolean;
+  canRank: boolean;
+  rankUnavailableReason: string;
+  claimHandleHref?: Route;
 }) {
   const router = useRouter();
   const { tonight, retry } = useTonightWithMates(loadMates);
@@ -109,11 +112,15 @@ export default function SocialFeedLead({ compose, onMateQueryChange, loadMates =
 
   async function inviteMates() {
     const url = new URL("/social", window.location.origin).toString();
-    const text = `Your mates' pints and pub plans are here. ${url}`;
+    const text = "See your mates' pints and pub plans on PUBMAXX.";
     try {
-      if (navigator.share) await navigator.share({ title: socialInviteMessage(), text, url });
-      else await navigator.clipboard.writeText(text);
-      setInviteStatus("Invite message ready to share.");
+      if (navigator.share) {
+        await navigator.share({ title: "Join your mates on PUBMAXX", text, url });
+        setInviteStatus("Invite shared.");
+      } else {
+        await navigator.clipboard.writeText(`${text} ${url}`);
+        setInviteStatus("Invite copied");
+      }
     } catch (error) {
       if ((error as { name?: unknown } | null)?.name !== "AbortError") {
         setInviteStatus("Could not prepare the invite. Try copying the page link.");
@@ -135,7 +142,7 @@ export default function SocialFeedLead({ compose, onMateQueryChange, loadMates =
         <button type="submit" aria-label="Search"><ArrowRight size={18} aria-hidden="true" /></button>
       </form>
       <div className="socialFeedLeadRow">
-      <PubRankCompareModal />
+      <PubRankCompareModal canRank={canRank} unavailableReason={rankUnavailableReason} claimHandleHref={claimHandleHref} />
       {compose}
       <button type="button" className="socialInviteButton" onClick={() => void inviteMates()}>
         <Share2 size={16} aria-hidden="true" /> Invite mates

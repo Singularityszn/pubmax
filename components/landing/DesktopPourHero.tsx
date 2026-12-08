@@ -169,7 +169,7 @@ export default function DesktopPourHero({
             Explore
           </Link>
           <Link href="/tonight" prefetch={false}>
-            Vibes
+            Tonight
           </Link>
           <Link href="/plan" prefetch={false} onClick={() => trackEvent("landing_cta_clicked", { target: "plan" })}>
             Plan

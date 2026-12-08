@@ -690,7 +690,7 @@ export default function TonightClient({
       <TonightEventsFeed crawls={crawls} />
       </section>
       <section className="tonightCheapSection" aria-labelledby="tonight-cheap-near-title">
-        <h2 className="tonightSectionTitle" id="tonight-cheap-near-title">Cheap pints near you</h2>
+        <h2 className="tonightSectionTitle" id="tonight-cheap-near-title">Cheap pints in London</h2>
         <TonightCheapPints rows={cheapPints} />
         <TonightGoing going={going} />
       </section>

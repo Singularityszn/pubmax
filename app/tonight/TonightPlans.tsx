@@ -16,6 +16,7 @@ import type { SavedPlanPage } from "@/lib/authorCrawlList";
 import { authedFetch } from "@/lib/authedFetch";
 import { isPlanId } from "@/lib/planId";
 import { discardBody } from "@/lib/responseBody";
+import PlanArch from "./PlanArch";
 
 type PlanSummary = SavedPlanPage["plans"][number];
 
@@ -76,13 +77,7 @@ function PlanRow({ plan, nowMs, detail, chatId, lead = false }: {
   const planHref = `/plan/${plan.id}` as Route;
   return (
     <li className="tonightGlassRow" data-testid={lead ? "tonight-your-plan" : undefined}>
-      <span className="tonightPlanArt" aria-hidden="true">
-        <svg viewBox="0 0 64 64" focusable="false">
-          <path d="M12 54V30a20 20 0 0 1 40 0v24" />
-          <path d="M20 54V31a12 12 0 0 1 24 0v23" />
-          <text x="32" y="44" textAnchor="middle">{plan.title.trim().charAt(0).toLocaleUpperCase("en-GB") || "P"}</text>
-        </svg>
-      </span>
+      <PlanArch letter={plan.title.trim().charAt(0).toLocaleUpperCase("en-GB") || "P"} />
       <div className="tonightGlassBody">
         <h3 className="tonightGlassTitle"><Link<string> href={planHref} prefetch={false}>{plan.title}</Link></h3>
         <p className="tonightGlassDetail"><Clock size={14} aria-hidden="true" /> {planWhen(plan.startTime, nowMs)}</p>

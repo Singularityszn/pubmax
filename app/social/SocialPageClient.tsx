@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import type { Route } from "next";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -38,6 +39,7 @@ import { discardBody } from "@/lib/responseBody";
 import { getCity } from "@/lib/cities";
 import { nightAreasByCity } from "@/lib/nightAreas";
 import { normalizeHandle } from "@/lib/profiles";
+import { socialHandleClaimHref } from "@/lib/accountClaimReturnTo";
 import { relativeTime } from "@/lib/relativeTime";
 import type { SocialAccessState } from "@/lib/socialAccess";
 import {
@@ -58,7 +60,7 @@ import type { SocialPostLane } from "@/lib/socialPostReason";
 import type { FeaturedOpenTableResult } from "@/lib/featuredOpenTable.server";
 import type { SocialAlternatives } from "@/lib/socialAlternatives";
 import type { TonightCheapPint } from "@/lib/tonightCheapPints";
-import { askToRankAPub } from "@/lib/socialPubRankings";
+import { askToRankAPub, clearSocialPubRankAfterSignIn, hasSocialPubRankAfterSignIn } from "@/lib/socialPubRankings";
 import { forgetSurfaceSnapshot, forgetSurfaceSnapshots, readSurfaceSnapshot, writeSurfaceSnapshot } from "@/lib/surfaceDataCache";
 import { chronological, mergeSocialPostHead, readSocialPostHead, readSocialPostWindow, SOCIAL_REFRESH_PAGE_CAP, type SocialPostPage, type SocialPostWindow } from "@/lib/socialPostWindow";
 
@@ -870,6 +872,28 @@ function SocialPageAccountState({
     showPostsControls &&
     (!feedHref || feedStatus === "ready" || feedStatus === "error");
   const checkingPosts = friendsLaunchEnabled && isPosts && viewerPhase === "resolved" && access === "checking";
+  const showPublicSocialHub = isPosts && !checkingPosts && (
+    viewerPhase === "signed-out" ||
+    (viewerPhase === "resolved" && access !== "checking" && !showPostsControls)
+  );
+  const rankUnavailableReason = !friendsLaunchEnabled
+    ? "Social is in preview right now."
+    : viewerPhase === "unresolved"
+      ? "Checking your account."
+      : viewerPhase === "signed-out"
+        ? "Sign in to rank pubs."
+        : access === "checking"
+          ? "Checking your Social access."
+          : access === "onboarding_required"
+            ? "Choose a handle to rank pubs."
+            : access === "suspended"
+              ? "This account is suspended."
+              : access === "unavailable"
+                ? "Ranking is unavailable right now."
+                : "Ranking is not available here.";
+  const rankClaimHandleHref: Route | undefined = viewerPhase === "resolved" && access === "onboarding_required"
+    ? socialHandleClaimHref("/social")
+    : undefined;
   const checkingTools = checkingPosts || (showPostsControls && !showViewerCards);
   const composeReady = showPostsControls && draftScope !== null;
   // Verified posts carry the compose door in the Feed lead, beside Rank a pub.
@@ -924,9 +948,8 @@ function SocialPageAccountState({
   // so the page is one reading column centred with the head.
   const doorMode = friendsLaunchEnabled && isPosts && (viewerPhase !== "resolved" || identityUnavailable);
   useEffect(() => {
-    const key = "pubmax:social-rank-after-sign-in";
-    if (!showPostsControls || window.sessionStorage.getItem(key) !== "1") return;
-    window.sessionStorage.removeItem(key);
+    if (!showPostsControls || !hasSocialPubRankAfterSignIn()) return;
+    clearSocialPubRankAfterSignIn();
     askToRankAPub();
   }, [showPostsControls]);
   const identityRecovery = identityUnavailable ? (
@@ -945,7 +968,7 @@ function SocialPageAccountState({
           as="section"
           title={isPosts ? "Your mates, their pints" : "Pubs and pints"}
           titleId="social-title"
-          answer={isPosts ? <SocialFeedLead compose={compose} onMateQueryChange={setFindLotQuery} loadMates={viewerSession.signedIn} /> : undefined}
+          answer={isPosts ? <SocialFeedLead compose={compose} onMateQueryChange={setFindLotQuery} loadMates={showPostsControls} canRank={showPostsControls} rankUnavailableReason={rankUnavailableReason} claimHandleHref={rankClaimHandleHref} /> : undefined}
           primary={primary}
         >
         {doorMode ? (
@@ -970,8 +993,11 @@ function SocialPageAccountState({
                   </div>
                 </>
               ) : null}
-              <SocialBeliHub crawls={publicCrawls} pints={publicPints} />
+              {showPublicSocialHub ? <SocialBeliHub crawls={publicCrawls} pints={publicPints} /> : null}
             </section>
+            ) : null}
+            {friendsLaunchEnabled && isPosts && viewerPhase === "signed-out" ? (
+              <FindYourLot compact query={findLotQuery} onQueryChange={setFindLotQuery} />
             ) : null}
             {/* The founders wall: one quiet link, no count, and no branch on the
                 reader (lib/foundingMembers.ts). */}
@@ -982,7 +1008,7 @@ function SocialPageAccountState({
         <div className={isPosts ? "socialLayout" : "socialLayout socialLayout--discover"}>
           <div className="socialFeedColumn">
             {identityRecovery}
-            {isPosts && !showPostsControls ? <SocialBeliHub crawls={publicCrawls} pints={publicPints} /> : null}
+            {showPublicSocialHub ? <SocialBeliHub crawls={publicCrawls} pints={publicPints} /> : null}
             {showPostsControls && viewerHandle ? <SocialStoriesRow key={accountRevision} viewerHandle={viewerHandle} /> : null}
             {isPosts && publicAlternatives && !showPostsControls && !checkingPosts ? <SocialLondonEmpty alternatives={publicAlternatives} openTable={featuredOpenTable} /> : null}
             {showPostsControls ? <PostsControls state={initialState} /> : null}
