@@ -32,6 +32,7 @@ import {
 } from "@/lib/planStopCount";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
+import PlanEditModal from "@/components/plan/PlanEditModal";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { tryGetNightArea } from "@/lib/nightAreas";
 import { discardBody } from "@/lib/responseBody";
@@ -686,6 +687,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
               {loadingPreview ? "Finding alternatives…" : editing ? "Editing" : isHost ? "Edit route" : "Propose swap"}
             </button>
           ) : null}
+          {isHost ? <PlanEditModal planId={planId} lockedFirstVenueId={state.plan.anchorVenueId} onSaved={adoptCanonical} /> : null}
         </div>
       </div>
       {renderEditor()}

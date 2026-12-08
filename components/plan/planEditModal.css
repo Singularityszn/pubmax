@@ -1,0 +1,14 @@
+.planEditModal { z-index: calc(var(--z-tabbar) + 2); display: block; width: min(560px, 100%); max-width: none; max-height: min(92dvh, 720px); margin: auto; padding: 0; overflow-y: auto; border: 0; color: var(--ink); background: var(--sheet-material-solid); }
+.planEditModal:not([open]) { display: none; }
+.planEditModal::backdrop { background: color-mix(in srgb, var(--ink-deep) 46%, transparent); }
+.planEditModal__form { display: grid; gap: var(--space-4); width: 100%; padding: max(var(--space-5), env(safe-area-inset-top)) var(--space-4) max(var(--space-5), env(safe-area-inset-bottom)); }
+.planEditModal__header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.planEditModal__eyebrow { margin: 0 0 var(--space-1); color: var(--muted); font-size: var(--text-sm); }
+.planEditModal__header h2 { margin: 0; font-family: var(--font-display); font-size: var(--text-xl); }
+.planEditModal__field { display: grid; gap: var(--space-2); color: var(--ink-soft); font-weight: 600; }
+.planEditModal__field input, .planEditModal__field textarea, .planEditModal__field select { width: 100%; min-height: 48px; padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius); color: var(--ink); background: var(--panel-raised); font: inherit; }
+.planEditModal__field textarea { min-height: 88px; resize: vertical; }
+.planEditModal__invite { color: var(--ink-soft); text-decoration: underline; text-underline-offset: 3px; }
+.planEditModal__currentCover { display: block; width: 100%; max-height: 280px; border: 1px solid var(--line); border-radius: var(--radius-lg); object-fit: cover; }
+.planEditModal__notice { min-height: 1.5em; margin: 0; color: var(--ink); }
+.planEditModal__actions { position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: var(--space-3); padding: var(--space-3) 0 max(var(--space-2), env(safe-area-inset-bottom)); background: var(--sheet-material-solid); }
