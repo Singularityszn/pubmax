@@ -134,6 +134,7 @@ export default async function SocialPage({
       featuredOpenTable={featuredOpenTable}
       publicPints={publicPints}
       publicCrawls={state.tab === "posts" ? [...curatedCrawls.slice(0, 4), ...heritageCrawls.slice(0, 2)] : []}
+      serverSignedOut={account === "signed_out"}
     />
   );
   return friendsLaunchEnabled && state.tab === "posts" && account !== "signed_out" && !sendsSocialPage(account)

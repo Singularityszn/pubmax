@@ -130,6 +130,7 @@ type SocialPageClientProps = {
   featuredOpenTable?: FeaturedOpenTableResult;
   publicPints?: readonly TonightCheapPint[];
   publicCrawls?: readonly CuratedCrawl[];
+  serverSignedOut?: boolean;
 };
 
 class SocialFeedDenied extends Error {}
@@ -408,6 +409,7 @@ function SocialPageAccountState({
   featuredOpenTable,
   publicPints = [],
   publicCrawls = [],
+  serverSignedOut = false,
 }: SocialPageClientProps) {
   const surfaceName = socialSurfaceName(friendsLaunchEnabled);
   const { accountRevision, user, identityResolved, identityUnavailable, retryIdentity } = useAuth();
@@ -966,7 +968,7 @@ function SocialPageAccountState({
         <SocialSectionTabs active={isPosts ? "feed" : null} />
         <Screen
           as="section"
-          title={isPosts ? (doorMode && friendsLaunchEnabled && viewerPhase === "signed-out" ? "Your mates, their pints" : surfaceName) : "Pubs and pints"}
+          title={isPosts ? (friendsLaunchEnabled && (viewerPhase === "signed-out" || (viewerPhase === "unresolved" && serverSignedOut)) ? "Your mates, their pints" : surfaceName) : "Pubs and pints"}
           titleId="social-title"
           answer={isPosts ? <SocialFeedLead compose={compose} onMateQueryChange={setFindLotQuery} loadMates={showPostsControls} canRank={showPostsControls} canSignIn={friendsLaunchEnabled} rankUnavailableReason={rankUnavailableReason} claimHandleHref={rankClaimHandleHref} /> : undefined}
           primary={primary}
