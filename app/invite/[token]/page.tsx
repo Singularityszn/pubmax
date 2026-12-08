@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 
 import RouteThumbnail from "@/app/crawls/RouteThumbnail";
-import WalkFrame from "./InvitePageView";
+import WalkFrame from "./WalkFrame";
 import InvitePageView from "@/components/plan/InvitePageView";
 import { PintPriceBadge } from "@/components/PriceBadge";
 

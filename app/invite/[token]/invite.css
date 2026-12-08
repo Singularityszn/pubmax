@@ -668,7 +668,7 @@ html[data-theme="dark"] .invite__primary {
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
   .invite__thumbFrame[data-walk-visible] [data-walk="line"] {
     stroke-dasharray: 1;
     stroke-dashoffset: 1;
@@ -686,7 +686,9 @@ html[data-theme="dark"] .invite__primary {
   .invite__thumbFrame[data-walk-visible="true"] [data-walk="stop"] {
     animation: invite-walk-stop 200ms var(--ease-out-strong) var(--walk-delay) both;
   }
+}
 
+@media (prefers-reduced-motion: no-preference) {
   .inviteRsvp__guestStatus[data-stamp="true"] {
     animation: invite-stamp 260ms var(--ease-out-strong) both;
   }

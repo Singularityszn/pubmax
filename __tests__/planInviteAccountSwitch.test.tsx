@@ -326,7 +326,6 @@ it("drops a reaction when the account changes before the response", async () => 
   expect(container!.querySelector('button[aria-label="Cheers"]')?.getAttribute("aria-pressed")).toBe("false");
 });
 
-
 it("stamps the guest and plays a haptic after a Going reply succeeds", async () => {
   haptics.haptic.mockClear();
   const pending = installFetch();

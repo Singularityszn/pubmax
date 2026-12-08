@@ -20,6 +20,22 @@ type RouteThumbnailProps = {
 const VIEW = 100;
 const PAD = 14;
 
+// Invert --ease-out-strong so each stop appears when the line reaches it.
+function walkStopDelay(progress: number): number {
+  if (progress <= 0) return 0;
+  if (progress >= 1) return 800;
+  let low = 0;
+  let high = 1;
+  for (let step = 0; step < 16; step += 1) {
+    const t = (low + high) / 2;
+    const y = 3 * (1 - t) * (1 - t) * t + 3 * (1 - t) * t * t + t * t * t;
+    if (y < progress) low = t; else high = t;
+  }
+  const t = (low + high) / 2;
+  const time = 3 * (1 - t) * (1 - t) * t * 0.23 + 3 * (1 - t) * t * t * 0.32 + t * t * t;
+  return Math.round(time * 800);
+}
+
 export default function RouteThumbnail({
   points,
   className,
@@ -117,17 +133,7 @@ export default function RouteThumbnail({
         const [x, y] = stopNumbers ? pinCoords[i]! : [trueX, trueY];
         const stopNumber = stopNumbers?.[i];
         const progress = totalDistance ? cumulativeDistances[i]! / totalDistance : i / (coords.length - 1);
-        // Invert the line's cubic-bezier y coordinate to place each pop at its route position.
-        let low = 0;
-        let high = 1;
-        for (let step = 0; step < 16; step += 1) {
-          const t = (low + high) / 2;
-          const y = 3 * (1 - t) * (1 - t) * t + 3 * (1 - t) * t * t + t * t * t;
-          if (y < progress) low = t; else high = t;
-        }
-        const t = (low + high) / 2;
-        const time = 3 * (1 - t) * (1 - t) * t * 0.23 + 3 * (1 - t) * t * t * 0.32 + t * t * t;
-        const walkProps = walk ? { "data-walk": "stop", style: { "--walk-delay": `${Math.round(time * 800)}ms`, transformBox: "fill-box", transformOrigin: "center" } as CSSProperties } : {};
+        const walkProps = walk ? { "data-walk": "stop", style: { "--walk-delay": `${walkStopDelay(progress)}ms`, transformBox: "fill-box", transformOrigin: "center" } as CSSProperties } : {};
         if (stopNumber === undefined) {
           return (
             <circle
