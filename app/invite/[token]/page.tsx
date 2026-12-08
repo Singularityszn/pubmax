@@ -17,6 +17,7 @@ import InviteMeetingChange from "@/components/plan/InviteMeetingChange";
 import type { PlanInviteRsvpSummary } from "@/lib/planInvite";
 import { reactionStore, rsvpStore } from "@/lib/planInviteRsvpStore";
 import type { PlanDTO } from "@/lib/plan";
+import { readPlanCover } from "@/lib/planCoverStore";
 import { numberPlanStops } from "@/lib/planStopNumbers";
 import { planStateResult, resolvePlanIdByInviteToken } from "@/lib/planStore";
 import type { ReactionSummary } from "@/lib/reactions";
@@ -238,9 +239,10 @@ export default async function PlanInvitePage({ params }: PageProps) {
       </>
     );
   }
-  const [stops, summaries] = await Promise.all([
+  const [stops, summaries, cover] = await Promise.all([
     loadInviteStops(state.stops),
     loadInitialSummaries(lookup.planId),
+    readPlanCover(lookup.planId, { inviteToken: token }),
   ]);
 
   const hostHandle = state.crew[0]?.name || "Your host";
@@ -274,12 +276,12 @@ export default async function PlanInvitePage({ params }: PageProps) {
           </div>
           <p className="invite__eyebrow">Hosted by {hostHandle}</p>
           <h1 className="invite__title">{state.plan.title}</h1>
-          <div
+          {cover.ok && cover.coverId ? <div
             className="invite__cover"
             role="img"
             aria-label={`${state.plan.title} crawl cover`}
             style={{ "--invite-cover-image": `url("/api/plans/${encodeURIComponent(lookup.planId)}/cover?invite=${encodeURIComponent(token)}")` } as CSSProperties}
-          />
+          /> : null}
           <p className="invite__start">{startLabel}</p>
           {state.plan.note ? <p className="invite__softNote">{state.plan.note}</p> : null}
           {meet ? (

@@ -1,7 +1,7 @@
 import type { Json } from "@/types/database";
 
-import { cleanPlanEditDetails, type NightContext, type PlanEditDetails } from "@/lib/nightPlanning";
-import type { PlanDTO, PlanState } from "@/lib/plan";
+import { cleanNightContext, cleanPlanEditDetails, type NightContext, type PlanEditDetails } from "@/lib/nightPlanning";
+import type { PlanDTO } from "@/lib/plan";
 
 function storedPlanEditDetails(value: unknown): PlanEditDetails | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
@@ -34,18 +34,14 @@ export function planWithStoredDetails(plan: PlanDTO, rawContext: unknown): PlanD
   };
 }
 
-export function planEditDetailsFromState(state: PlanState | null): PlanEditDetails | null {
-  if (!state || (state.plan.note === undefined && state.plan.drinkCategory === undefined)) return null;
-  return cleanPlanEditDetails({
-    title: state.plan.title,
-    startTime: state.plan.startTime,
-    note: state.plan.note ?? null,
-    drinkCategory: state.plan.drinkCategory ?? null,
-  });
-}
-
-export function contextWithPlanDetails(context: NightContext | null, details: PlanEditDetails): Json {
-  const storedContext = { ...(context ?? {}) } as NightContext & { __planEdit?: unknown };
+export function contextWithPlanDetails(context: unknown, details: PlanEditDetails): Json | null {
+  const fullContext = cleanNightContext(context);
+  if (!fullContext) return null;
+  const storedContext = { ...fullContext } as NightContext & { __planEdit?: unknown };
   delete storedContext.__planEdit;
-  return { ...storedContext, note: details.note, drinkCategory: details.drinkCategory } as Json;
+  return {
+    ...storedContext,
+    ...(details.note !== undefined ? { note: details.note } : {}),
+    ...(details.drinkCategory !== undefined ? { drinkCategory: details.drinkCategory } : {}),
+  } as Json;
 }

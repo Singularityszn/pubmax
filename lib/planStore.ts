@@ -10,7 +10,7 @@ import { cleanCrewName, CREW_MAX_MEMBERS, isCrewPresenceStatus, type CrewMemberD
 import { canTransitionPlannedNight, cleanCreatePlan, cleanEndingSelection, isPlanId, type CleanPlanInput, type CrawlEnding, type CreatePlanInput, type EndingSelection, type PlanActionDTO, type PlanAnchorMetadata, type PlanCompletionDTO, type PlanDTO, type PlanMemberRole, type PlannedNightStatus, type PlanState, type PlanStopDTO } from "@/lib/plan";
 import { CLASSIC_PLAN_INVITE_TOKEN_PATTERN } from "@/lib/planCrewInviteUrl";
 import type { NightContext, PlanEditDetails } from "@/lib/nightPlanning";
-import { contextWithPlanDetails, planEditDetailsFromState, planWithStoredDetails, storedNightContext } from "@/lib/planEditMetadata";
+import { contextWithPlanDetails, planWithStoredDetails, storedNightContext } from "@/lib/planEditMetadata";
 import { isMissingDatabaseFunction, selectStore } from "@/lib/storeBackend";
 export { isMissingDatabaseFunction } from "@/lib/storeBackend";
 import { hashActor, isSupabaseConfigured, requireSupabaseAdmin } from "@/lib/supabase";
@@ -512,10 +512,9 @@ export const supabasePlanStore: PlanStore = {
       if (!data) throw new Error("Plan was not found while saving crawl details.");
     };
     let persistedContext: Json | NightContext | null = update.context ?? null;
-    if (update.editDetails || update.context) {
+    if (update.editDetails) {
       const current = await this.get(id);
-      const details = update.editDetails ?? planEditDetailsFromState(current);
-      if (details) persistedContext = contextWithPlanDetails(update.context ?? current?.context ?? null, details);
+      persistedContext = contextWithPlanDetails(update.context ?? current?.context ?? null, update.editDetails);
     }
     if (update.stops) {
       const stops = cleanReplacementStops(update.stops);
@@ -883,8 +882,8 @@ export const memoryPlanStore: PlanStore = {
       if (update.editDetails) {
         plan.plan.title = update.editDetails.title;
         plan.plan.startTime = update.editDetails.startTime;
-        plan.plan.note = update.editDetails.note;
-        plan.plan.drinkCategory = update.editDetails.drinkCategory;
+        if (update.editDetails.note !== undefined) plan.plan.note = update.editDetails.note;
+        if (update.editDetails.drinkCategory !== undefined) plan.plan.drinkCategory = update.editDetails.drinkCategory;
       }
       return { ok: true, plan: await publicValidatedState(plan) };
     }
@@ -903,8 +902,8 @@ export const memoryPlanStore: PlanStore = {
     if (update.editDetails) {
       plan.plan.title = update.editDetails.title;
       plan.plan.startTime = update.editDetails.startTime;
-      plan.plan.note = update.editDetails.note;
-      plan.plan.drinkCategory = update.editDetails.drinkCategory;
+      if (update.editDetails.note !== undefined) plan.plan.note = update.editDetails.note;
+      if (update.editDetails.drinkCategory !== undefined) plan.plan.drinkCategory = update.editDetails.drinkCategory;
     }
     return { ok: true, plan: await publicValidatedState(plan) };
   },

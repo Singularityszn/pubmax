@@ -11,6 +11,7 @@ import { categoryLabel, DRINK_CATEGORIES } from "@/lib/drinks";
 import type { PendingCoverState } from "@/components/plan/planCoverPreset";
 import { savePendingPlanCover } from "@/components/plan/planCoverPreset";
 import { londonDateTimeInputFromIso, londonDateTimeInputToIso } from "@/lib/planIntake";
+import { cleanNightContext } from "@/lib/nightPlanning";
 import type { PlanState, PlanStopDTO } from "@/lib/plan";
 import type { DrinkCategory } from "@/lib/drinks";
 import { editableStopsFromStored, type EditableStop } from "@/lib/planRouteEditor";
@@ -33,16 +34,18 @@ function planEditPatchBody(input: {
   note: string;
   stops: readonly EditableStop[];
   originalStops: readonly EditableStop[];
-  inviteToken: string;
   context?: PlanState["context"];
   drinkCategory?: DrinkCategory | "" | null;
 }): Record<string, unknown> {
-  const context = input.context
-    ? { ...input.context, drinkCategory: input.drinkCategory || null }
-    : undefined;
+  const baseContext = cleanNightContext(input.context);
+  const context = baseContext ? { ...baseContext, drinkCategory: input.drinkCategory || null } : undefined;
   return {
     expectedRouteRevision: input.routeRevision,
-    planDetails: { title: input.title, startTime: input.startTime, note: input.note || null, drinkCategory: input.drinkCategory || null },
+    planDetails: {
+      title: input.title,
+      startTime: input.startTime,
+      ...(context ? { note: input.note || null, drinkCategory: input.drinkCategory || null } : {}),
+    },
     ...(sameStops(input.stops, input.originalStops) ? {} : {
       stops: input.stops.map(({ venueId, venueName, selectedDrinkPriceEvidence }) => ({
         venueId,
@@ -169,7 +172,6 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
           note: draft.note,
           stops,
           originalStops: editableStopsFromStored(state.stops),
-          inviteToken: currentInviteToken,
           context: state.context,
           drinkCategory: draft.drinkCategory,
       });
@@ -207,7 +209,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
   if (!isHost) return null;
   return (
     <>
-      <Button ref={triggerRef} type="button" variant="secondary" shape="pill" className="planEditModal__trigger" onClick={() => void openEditor()}>Edit crawl</Button>
+      <Button ref={triggerRef} type="button" variant="secondary" shape="pill" onClick={() => void openEditor()}>Edit crawl</Button>
       <dialog
         ref={dialogRef}
         aria-labelledby="plan-edit-title"
@@ -216,10 +218,10 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
         onClick={(event) => { if (event.target === event.currentTarget) closeEditor(); }}
         onClose={() => { setOpen(false); triggerRef.current?.focus(); }}
       >
-          <form className="planEditModal__form" onSubmit={save}>
+        <form className="planEditModal__form" onSubmit={save}>
             <header className="planEditModal__header">
               <div><p className="planEditModal__eyebrow">Published crawl</p><h2 id="plan-edit-title">Edit crawl</h2></div>
-              <IconButton type="button" className="planEditModal__close" aria-label="Close edit crawl" onClick={closeEditor}><X size={20} aria-hidden="true" /></IconButton>
+              <IconButton type="button" aria-label="Close edit crawl" onClick={closeEditor}><X size={20} aria-hidden="true" /></IconButton>
             </header>
             {loading ? <p>Loading the latest crawl…</p> : draft && state ? <>
               <label className="planEditModal__field">Crawl name
@@ -228,16 +230,16 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
               <label className="planEditModal__field">Start time (London)
                 <input type="datetime-local" required value={draft.startInput} onChange={(event) => setDraft({ ...draft, startInput: event.target.value })} />
               </label>
-              <label className="planEditModal__field">Note for the crew
+              {cleanNightContext(state.context) ? <label className="planEditModal__field">Note for the crew
                 <textarea maxLength={500} value={draft.note} onChange={(event) => setDraft({ ...draft, note: event.target.value })} />
-              </label>
+              </label> : null}
               <PlanSavedStopEditor stops={stops} lockedFirstVenueId={lockedFirstVenueId} allowPintPrices={planUsesPintPrices({ drinkCategory: state.context?.drinkCategory ?? state.plan.drinkCategory ?? null, zeroProof: state.context?.zeroProof ?? false })} disabled={saving} onChange={(next) => setStops(next)} />
-              <label className="planEditModal__field">Drink preference
+              {cleanNightContext(state.context) ? <label className="planEditModal__field">Drink preference
                 <select value={draft.drinkCategory} onChange={(event) => setDraft({ ...draft, drinkCategory: event.target.value as EditDraft["drinkCategory"] })}>
                   <option value="">Any drink</option>
                   {DRINK_CATEGORIES.map((category) => <option key={category} value={category}>{categoryLabel(category)}</option>)}
                 </select>
-              </label>
+              </label> : null}
               {currentCoverUrl ? <Image className="planEditModal__currentCover" src={currentCoverUrl} alt="Current crawl cover" width={640} height={280} unoptimized /> : null}
               <PlanCoverSlot onPendingCover={(cover) => { coverRef.current.cover = cover; }} />
               {currentInviteToken ? <a className="planEditModal__invite" href={`/invite/${currentInviteToken}`}>Your current invite link stays live</a> : null}

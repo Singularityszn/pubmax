@@ -17,6 +17,7 @@ vi.mock("@/lib/planStore", () => ({
     },
   }),
 }));
+vi.mock("@/lib/planCoverStore", () => ({ readPlanCover: async () => ({ ok: true, available: true, coverId: null, canEdit: false }) }));
 vi.mock("@/lib/planInviteRsvpStore", () => ({
   rsvpStore: () => ({ summarize: async () => ({ counts: { going: 0, maybe: 0 }, guests: [] }) }),
   reactionStore: () => ({ summarize: async () => ({ counts: {}, mine: [] }) }),

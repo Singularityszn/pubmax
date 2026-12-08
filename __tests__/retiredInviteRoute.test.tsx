@@ -22,6 +22,7 @@ vi.mock("@/lib/planStore", () => ({
     },
   }),
 }));
+vi.mock("@/lib/planCoverStore", () => ({ readPlanCover: async () => ({ ok: true, available: true, coverId: null, canEdit: false }) }));
 vi.mock("@/lib/planInviteRsvpStore", () => ({
   rsvpStore: () => ({ summarize: async () => ({ counts: { going: 0, maybe: 0 }, guests: [] }) }),
   reactionStore: () => ({ summarize: async () => ({ counts: {}, mine: [] }) }),
@@ -48,6 +49,7 @@ describe("an invite naming a pub that left the map", () => {
     ];
     const withRetired = await renderInvite();
     expect(withRetired).toContain("Henman &amp; Cooper");
+    expect(withRetired).not.toContain('class="invite__cover"');
     // One live point is no route: the retired stop contributes no coordinates.
     expect(withRetired).not.toContain("invite__thumbFrame");
 

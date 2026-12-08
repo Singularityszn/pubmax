@@ -12,7 +12,7 @@ vi.mock("@/lib/planStore", () => ({
 const reads = vi.hoisted(() => ({ venue: vi.fn(), rsvps: vi.fn() }));
 vi.mock("@/lib/venueDetailIndex", () => ({ lookupVenueDetail: reads.venue }));
 const covers = vi.hoisted(() => ({ read: vi.fn() }));
-vi.mock("@/lib/planCoverStore", () => ({ readPlanCoverBytes: covers.read }));
+vi.mock("@/lib/planCoverStore", () => ({ readPlanCover: async () => ({ ok: true, available: true, coverId: null, canEdit: false }), readPlanCoverBytes: covers.read }));
 vi.mock("@/lib/planInviteRsvpStore", () => ({ rsvpStore: () => ({ summarize: reads.rsvps }) }));
 vi.mock("@/lib/openCrawlInvite.server", () => ({ openCrawlCrewIdForPlan: async () => ({ ok: true, crewId: null }) }));
 vi.mock("@/components/plan/PlanInviteRsvp", () => ({ default: () => null }));

@@ -712,7 +712,7 @@
   position: sticky;
   top: env(safe-area-inset-top, 0px);
   z-index: 3;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
   align-items: center;
   margin-inline: calc(-1 * var(--space-2));
   padding: var(--space-2);

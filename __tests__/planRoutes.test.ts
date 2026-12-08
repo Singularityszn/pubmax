@@ -46,6 +46,7 @@ import { __resetPlanCollaboration } from "@/lib/planCollaborationStore";
 import { PLAN_MEMBER_SESSION_MAX_AGE_SECONDS } from "@/lib/planMemberCapability";
 import { PLAN_HTTP_ONLY_SESSION } from "@/lib/planSessionCapability";
 import { __resetMemoryPlans, memoryPlanStore } from "@/lib/planStore";
+import { memoryPlans } from "@/lib/planMemory.server";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import type { PlanState } from "@/lib/plan";
 import { __resetMemoryProfiles, memoryProfileStore } from "@/lib/profileStore";
@@ -260,6 +261,49 @@ describe("Plan public HTTP contract", () => {
     expect(planEffects.deferPlanEditNotice).toHaveBeenCalledWith(id);
     const afterRead = await GET(new Request(`${URL}/${id}`, { headers }), ctx(id));
     expect((await afterRead.json()).inviteToken).toBe(before.inviteToken);
+  });
+
+  it("edits a Plan without NightContext twice without writing partial context", async () => {
+    const { body } = await createPlan();
+    const id = body.plan.plan.id;
+    const headers = { authorization: `Bearer ${body.memberToken}` };
+    const stored = memoryPlans.get(id);
+    expect(stored?.context).toBeNull();
+
+    for (const [title, startTime] of [
+      ["Friday near Bank", "2026-12-11T19:00:00.000Z"],
+      ["Friday by the river", "2026-12-11T19:30:00.000Z"],
+    ]) {
+      const response = await PATCH(new Request(`${URL}/${id}`, {
+        method: "PATCH",
+        headers,
+        body: JSON.stringify({ expectedRouteRevision: 1, planDetails: { title, startTime } }),
+      }), ctx(id));
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({ plan: { title, startTime } });
+      expect(memoryPlans.get(id)?.context).toBeNull();
+    }
+  });
+
+  it("does not send a start notice for equivalent timestamp formats", async () => {
+    const { body } = await createPlan();
+    const id = body.plan.plan.id;
+    const stored = memoryPlans.get(id);
+    expect(stored).toBeDefined();
+    if (!stored) return;
+    stored.plan.startTime = "2026-12-11T19:00:00+00:00";
+
+    const response = await PATCH(new Request(`${URL}/${id}`, {
+      method: "PATCH",
+      headers: { authorization: `Bearer ${body.memberToken}` },
+      body: JSON.stringify({
+        expectedRouteRevision: 1,
+        planDetails: { title: "Friday by the river", startTime: "2026-12-11T19:00:00.000Z" },
+      }),
+    }), ctx(id));
+
+    expect(response.status).toBe(200);
+    expect(planEffects.deferPlanEditNotice).not.toHaveBeenCalled();
   });
 
   it("refuses crawl details from a stale route revision", async () => {

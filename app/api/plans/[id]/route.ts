@@ -195,7 +195,7 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
     }
   }
   let stops = canonicalStops;
-  const startChanged = Boolean(editDetails && current && current.plan.startTime !== editDetails.startTime);
+  const startChanged = Boolean(editDetails && current && Date.parse(current.plan.startTime) !== Date.parse(editDetails.startTime));
   let firstStopChanged = false;
   let savedAnchor: string | null = null;
   if (canonicalStops) {

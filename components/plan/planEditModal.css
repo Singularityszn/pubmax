@@ -1,13 +1,10 @@
-.planEditModal__trigger { min-height: 44px; padding: 0 var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-pill); color: var(--ink); background: var(--panel-raised); font: inherit; font-weight: 650; cursor: pointer; }
-.planEditModal__trigger:focus-visible, .planEditModal__close:focus-visible, .planEditModal__actions button:focus-visible { outline: 2px solid var(--color-focus, var(--brass)); outline-offset: 3px; }
-.planEditModal { position: fixed; inset: 0; z-index: calc(var(--z-tabbar) + 2); display: block; width: min(640px, 100%); max-width: none; height: 100dvh; max-height: none; margin: 0 auto; padding: max(var(--space-5), env(safe-area-inset-top)) var(--space-4) max(var(--space-5), env(safe-area-inset-bottom)); overflow-y: auto; border: 0; color: var(--ink); background: var(--sheet-material-solid); }
+.planEditModal { z-index: calc(var(--z-tabbar) + 2); display: block; width: min(640px, 100%); max-width: none; max-height: min(92dvh, 720px); margin: auto; padding: 0; overflow-y: auto; border: 0; color: var(--ink); background: var(--sheet-material-solid); }
 .planEditModal:not([open]) { display: none; }
-.planEditModal::backdrop { background: rgb(0 0 0 / 55%); }
-.planEditModal__form { display: grid; gap: var(--space-4); width: min(100%, 560px); margin: 0 auto; }
+.planEditModal::backdrop { background: color-mix(in srgb, var(--ink-deep) 46%, transparent); }
+.planEditModal__form { display: grid; gap: var(--space-4); width: min(100%, 560px); margin: 0 auto; padding: max(var(--space-5), env(safe-area-inset-top)) var(--space-4) max(var(--space-5), env(safe-area-inset-bottom)); }
 .planEditModal__header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .planEditModal__eyebrow { margin: 0 0 var(--space-1); color: var(--muted); font-size: var(--text-sm); }
 .planEditModal__header h2 { margin: 0; font-family: var(--font-display); font-size: var(--text-xl); }
-.planEditModal__close { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 50%; color: inherit; background: var(--panel-raised); font-size: 1.7rem; cursor: pointer; }
 .planEditModal__field { display: grid; gap: var(--space-2); color: var(--ink-soft); font-weight: 600; }
 .planEditModal__field input, .planEditModal__field textarea, .planEditModal__field select { width: 100%; min-height: 48px; padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius); color: var(--ink); background: var(--panel-raised); font: inherit; }
 .planEditModal__field textarea { min-height: 88px; resize: vertical; }
@@ -15,6 +12,3 @@
 .planEditModal__currentCover { display: block; width: 100%; max-height: 280px; border: 1px solid var(--line); border-radius: var(--radius-lg); object-fit: cover; }
 .planEditModal__notice { min-height: 1.5em; margin: 0; color: var(--ink); }
 .planEditModal__actions { position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: var(--space-3); padding: var(--space-3) 0 max(var(--space-2), env(safe-area-inset-bottom)); background: var(--sheet-material-solid); }
-.planEditModal__actions button { min-height: 48px; padding: 0 var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-pill); color: var(--ink); background: var(--panel-raised); font: inherit; font-weight: 650; cursor: pointer; }
-.planEditModal__actions button[type="submit"] { border-color: var(--color-accent); color: var(--color-on-accent); background: var(--color-accent); }
-.planEditModal__actions button:disabled { opacity: 0.55; }
