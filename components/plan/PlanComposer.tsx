@@ -3,7 +3,6 @@
 import { PlanMapRecoveryLink } from "@/components/plan/PlanMapRecoveryLink";
 import { isProoflessReleasedRoute, recoverPlanDrafts, resolveRequestedPlanIntent } from "@/lib/planDraftArbitration";
 import { deferOnboardingSwitch, hasOnboardingAlternative, readOnboardingAlternative, recoverOnboardingSwitch, switchOnboardingPlan } from "@/lib/planOnboardingRecoveryStorage";
-
 import {
   FormEvent,
   useCallback,
@@ -26,6 +25,8 @@ import { useLiveAccountGeneration } from "@/components/auth/useLiveAccountGenera
 import { useViewerHandle } from "@/components/auth/useViewerHandle";
 import { AcceptedContextPanel, acceptedPlanAreaLabel } from "@/components/plan/PlanAcceptedContext";
 import { planStopPrice } from "@/components/plan/planStopPrice";
+import { totalPlanPricePence } from "@/lib/planPerHead";
+import { planWindowContainsStart } from "@/lib/planWindowContainsStart";
 import PlanDescribeFirst, { type PlanEntryStarter } from "@/components/plan/PlanDescribeFirst";
 import PlanDraftBack from "@/components/plan/PlanDraftBack";
 import { PLAN_EARLY_SUGGEST_ID, takePlanEarlyChoice } from "@/components/plan/planEarlyChoice";
@@ -43,6 +44,7 @@ import { readProviderAccountSignal, readProviderAnsweredAccountSignal } from "@/
 import { authedActionFetch, compositeActionSignal } from "@/lib/authedFetch";
 import { haptic } from "@/lib/nativeHaptics";
 import { finishPendingCoverRetry, savePendingPlanCover, type PendingCoverState } from "@/components/plan/planCoverPreset";
+import { formatPence } from "@/lib/formatGbp";
 import { PLAN_FIELD_LABEL, PLAN_RESUBMIT_LABEL } from "@/lib/planCopy";
 import { planTimeWindowsOff, type PlanAreaTimeFits } from "@/lib/planAreaHours";
 import { moveItem } from "@/lib/planStopReorder";
@@ -2023,14 +2025,6 @@ type UrlPrefill = {
 };
 
 const NO_URL_PREFILL: UrlPrefill = { ask: null, handoffAsk: null };
-
-function planWindowContainsStart(option: (typeof PLAN_TIME_WINDOWS)[number], exactStartIso: string): boolean {
-  const clock = londonDateTimeInputFromIso(exactStartIso)?.slice(11);
-  if (!clock) return false;
-  return option.end === null
-    ? clock >= option.start || clock < "04:00"
-    : clock >= option.start && clock < option.end;
-}
 
 function reconcilePlanStart(draft: PlanIntakeDraft, value: string): PlanIntakeDraft {
   if (!draft.answers.timeWindow) return draft;
@@ -4045,8 +4039,10 @@ function PlanComposerForm({
     <PlanCreateSheet
       askDisabled={!canPersist || sorting || submitting} onAsk={(query) => { openSuggestions(); submitFromEntry(query); }}
       onPendingCover={(cover) => { pendingCoverState.current.cover = cover; }}
-      saveDisabled={!canPersist || lockBusy || stops.length === 0} saveLabel={submitting ? "Saving crawl…" : stops.length === 0 ? "Add a pub to start" : "Save crawl"}
+      meetName={stops[0]?.venueName ?? null}
+      saveDisabled={!canPersist || lockBusy || stops.length === 0} isSaving={submitting}
       notice={draftSaveNotice} details={fieldsBlock}
+      perHead={summaryStops.length && summaryStops.every((stop) => stop.displayPrice) ? { amount: formatPence(totalPlanPricePence(summaryStops)), isPint: summaryStops.every((stop) => stop.displayPrice?.pint) } : null}
       foot={<>
         <p className="planComposer__srOnly" role="status">{routeStatus}</p>
         {resultStrip}

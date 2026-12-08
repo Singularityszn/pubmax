@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import Link from "next/link";
 
 import InviteMapLink from "@/components/plan/InviteMapLink";
+import PlanEditModal from "@/components/plan/PlanEditModal";
 import { useInviteAccount, useInviteReplay, usePlanCapability } from "@/components/plan/usePlanInviteRsvpState";
 import { discardBody } from "@/lib/responseBody";
 import { trackEvent } from "@/lib/analytics";
@@ -313,12 +314,14 @@ export default function PlanInviteRsvp({
   initialRsvp,
   initialReactions,
   venueIds,
+  anchorVenueId,
 }: {
   token: string;
   planId: string;
   initialRsvp: PlanInviteRsvpSummary;
   initialReactions: ReactionSummary;
   venueIds: string[];
+  anchorVenueId?: string | null;
 }) {
   const [rsvp, setRsvp] = useState(initialRsvp);
   const [reactions, setReactions] = useState<ReactionSummary>({ ...initialReactions, mine: [] });
@@ -664,6 +667,8 @@ export default function PlanInviteRsvp({
           {submitLabel}
         </button>
       </form>
+
+      {isHost ? <PlanEditModal planId={planId} inviteToken={token} lockedFirstVenueId={anchorVenueId} /> : null}
 
       {rsvpError || missingReplayNotice ? (
         <p className="inviteRsvp__error" role="status">

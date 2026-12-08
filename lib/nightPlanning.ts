@@ -25,6 +25,30 @@ export type PartyType = (typeof PARTY_TYPES)[number];
 const BUDGETS = ["value", "standard", "treat"] as const;
 export type Budget = (typeof BUDGETS)[number];
 
+export type PlanEditDetails = { title: string; startTime: string; note?: string | null; drinkCategory?: DrinkCategory | null };
+
+export function cleanPlanEditDetails(value: unknown): PlanEditDetails | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const row = value as Record<string, unknown>;
+  const title = cleanText(row.title, 80);
+  const startTime = typeof row.startTime === "string" && Number.isFinite(Date.parse(row.startTime))
+    ? new Date(row.startTime).toISOString()
+    : null;
+  const note = row.note === null ? null : row.note === undefined
+    ? undefined
+    : typeof row.note === "string" ? cleanText(row.note, 500) : undefined;
+  const drinkCategory = row.drinkCategory === null ? null : row.drinkCategory === undefined
+    ? undefined
+    : isDrinkCategory(row.drinkCategory) ? row.drinkCategory : false;
+  if (!title || !startTime || (row.note !== null && row.note !== undefined && typeof row.note !== "string") || drinkCategory === false) return null;
+  return {
+    title,
+    startTime,
+    ...(note !== undefined ? { note } : {}),
+    ...(drinkCategory !== undefined ? { drinkCategory } : {}),
+  };
+}
+
 export type NightContext = {
   nightArea: NightAreaSlug | null;
   /** The place the reader named inside `nightArea`, such as Soho. Missing or null means the whole area. */

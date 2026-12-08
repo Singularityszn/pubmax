@@ -17,6 +17,7 @@ vi.mock("@/lib/planStore", () => ({
     },
   }),
 }));
+vi.mock("@/lib/planCoverStore", () => ({ readPlanCover: async () => ({ ok: true, available: true, coverId: null, canEdit: false }) }));
 vi.mock("@/lib/planInviteRsvpStore", () => ({
   rsvpStore: () => ({ summarize: async () => ({ counts: { going: 0, maybe: 0 }, guests: [] }) }),
   reactionStore: () => ({ summarize: async () => ({ counts: {}, mine: [] }) }),
@@ -280,8 +281,9 @@ describe("pint receipts on venue pages", () => {
     expect(JSON.stringify(metadata)).not.toContain(venueId);
     expect(JSON.stringify(metadata)).not.toContain("Pint Prices");
     if (price) {
-      expect(root.textContent).toContain(`${price} per pint`);
-      expect(metadata.openGraph?.description).toContain(`${price} per pint`);
+      expect(root.textContent).toContain(`${price} a head`);
+      expect(root.textContent).toContain("One pint per person at each stop.");
+      expect(metadata.openGraph?.description).toContain(`${price} a head`);
       expect(root.textContent).not.toContain(`Listed by Pint Prices, source read ${bundledReadDay("app_price_002417").words}.`);
     } else {
       expect(root.textContent).not.toContain("£25.00");

@@ -9,7 +9,8 @@ import { clearMemoryPlanLiveLocation, memoryPlanLiveLocations, memoryPlanLiveLoc
 import { cleanCrewName, CREW_MAX_MEMBERS, isCrewPresenceStatus, type CrewMemberDTO, type CrewPresenceStatus } from "@/lib/crew";
 import { canTransitionPlannedNight, cleanCreatePlan, cleanEndingSelection, isPlanId, type CleanPlanInput, type CrawlEnding, type CreatePlanInput, type EndingSelection, type PlanActionDTO, type PlanAnchorMetadata, type PlanCompletionDTO, type PlanDTO, type PlanMemberRole, type PlannedNightStatus, type PlanState, type PlanStopDTO } from "@/lib/plan";
 import { CLASSIC_PLAN_INVITE_TOKEN_PATTERN } from "@/lib/planCrewInviteUrl";
-import type { NightContext } from "@/lib/nightPlanning";
+import type { NightContext, PlanEditDetails } from "@/lib/nightPlanning";
+import { contextWithPlanDetails, planWithStoredDetails, storedNightContext } from "@/lib/planEditMetadata";
 import { isMissingDatabaseFunction, selectStore } from "@/lib/storeBackend";
 export { isMissingDatabaseFunction } from "@/lib/storeBackend";
 import { hashActor, isSupabaseConfigured, requireSupabaseAdmin } from "@/lib/supabase";
@@ -17,6 +18,7 @@ import { isPlanStopCount } from "@/lib/planStopCount";
 import { cleanSelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
 import { PLAN_SHORTLIST_TTL_MS, transitionShortlist, type ShortlistMutation, type ShortlistOption } from "@/lib/planShortlist";
 import { proposalPreservesNight } from "@/lib/slidingDoors";
+import type { Json } from "@/types/database";
 
 const PLANS = "plans";
 const STOPS = "plan_stops";
@@ -71,7 +73,7 @@ export type PlanStore = {
   updatePresence(id: string, memberToken: unknown, status: unknown): Promise<PlanPresenceResult>;
   /** The caller's own usual drink for the round forecast (review item B6). Their seat only. */
   updateUsualDrink(id: string, memberToken: unknown, drink: unknown): Promise<PlanPresenceResult>;
-  update(id: string, memberToken: unknown, update: { status?: PlannedNightStatus; context?: NightContext; stops?: PlanStopDTO[]; expectedRouteRevision?: number; groundedUpgrade?: boolean }): Promise<PlanUpdateResult>;
+  update(id: string, memberToken: unknown, update: { status?: PlannedNightStatus; context?: NightContext; editDetails?: PlanEditDetails; stops?: PlanStopDTO[]; expectedRouteRevision?: number; groundedUpgrade?: boolean }): Promise<PlanUpdateResult>;
   addAction(id: string, memberToken: unknown, action: { type: PlanActionDTO["type"]; stopPosition?: number; ending?: CrawlEnding; idempotencyKey?: string; expectedRouteRevision?: number; venueId?: string }): Promise<PlanUpdateResult>;
   getCompletion(id: string): Promise<PlanCompletionDTO | null>;
   complete(id: string, memberToken: unknown, input: { expectedRouteRevision: number; ending: CrawlEnding; terminalVenueId?: string; endingSelection: EndingSelection }): Promise<PlanCompletionResult>;
@@ -298,13 +300,14 @@ async function readSupabasePlanState(
   if (stopsError || membersError || actionsError) {
     throw new Error(stopsError?.message ?? membersError?.message ?? actionsError?.message);
   }
+  const rawContext = (planRow as Record<string, unknown>).night_context;
   return {
-    plan: planFromRow(planRow as Record<string, unknown>),
+    plan: planWithStoredDetails(planFromRow(planRow as Record<string, unknown>), rawContext),
     stops: await revalidatePlanStops((stopRows ?? []).map((row) => stopFromRow(row as Record<string, unknown>))),
     crew: socialOwnerAccountId === null
       ? (memberRows ?? []).map((row) => memberFromRow(row as Record<string, unknown>))
       : [],
-    context: (planRow as Record<string, unknown>).night_context as NightContext | null ?? null,
+    context: storedNightContext(rawContext),
     actions: (actionRows ?? []).map((row) => ({
       id: String(row.id),
       type: row.type as PlanActionDTO["type"],
@@ -495,6 +498,24 @@ export const supabasePlanStore: PlanStore = {
   async update(id, rawToken, update) {
     if (!isPlanId(id) || typeof rawToken !== "string") return { ok: false, error: "invalid" };
     const admin = requireSupabaseAdmin();
+    if (update.editDetails) {
+      const identity = await planMemberIdentityResult(id, rawToken);
+      if (!identity.ok) return { ok: false, error: "error" };
+      if (identity.identity?.role !== "host") return { ok: false, error: "forbidden" };
+    }
+    const saveEditColumns = async () => {
+      if (!update.editDetails) return;
+      const { data, error } = await admin.from(PLANS)
+        .update({ title: update.editDetails.title, start_time: update.editDetails.startTime })
+        .eq("id", id).select("id").maybeSingle();
+      if (error) throw new Error(error.message);
+      if (!data) throw new Error("Plan was not found while saving crawl details.");
+    };
+    let persistedContext: Json | NightContext | null = update.context ?? null;
+    if (update.editDetails) {
+      const current = await this.get(id);
+      persistedContext = contextWithPlanDetails(update.context ?? current?.context ?? null, update.editDetails);
+    }
     if (update.stops) {
       const stops = cleanReplacementStops(update.stops);
       const expectedRouteRevision = update.expectedRouteRevision;
@@ -508,12 +529,13 @@ export const supabasePlanStore: PlanStore = {
             venueId, venueName,
             ...(selectedDrinkPriceEvidence ? { selectedDrinkPriceEvidence } : {}),
           })),
-          p_context: update.context ?? null,
+          p_context: persistedContext,
           // Anchored Plans upgrade to a grounded route only after proof verification.
           p_grounded_upgrade: update.groundedUpgrade === true,
         });
         if (error) throw new Error(error.message);
         if (data !== "ok") return { ok: false, error: data === "not_found" ? "not_found" : data === "forbidden" ? "forbidden" : data === "conflict" ? "conflict" : "invalid" };
+        await saveEditColumns();
         const plan = await this.get(id);
         return plan ? { ok: true, plan } : { ok: false, error: "error" };
       } catch (error) {
@@ -526,12 +548,13 @@ export const supabasePlanStore: PlanStore = {
         p_plan_id: id,
         p_token_hash: hashPlanMemberToken(rawToken),
         p_status: update.status ?? null,
-        p_context: update.context ?? null,
+        p_context: persistedContext,
       });
       if (error) throw new Error(error.message);
       if (data !== "ok") {
         return { ok: false, error: data === "not_found" ? "not_found" : data === "forbidden" ? "forbidden" : data === "invalid" ? "invalid" : "error" };
       }
+      await saveEditColumns();
       const plan = await this.get(id);
       return plan ? { ok: true, plan } : { ok: false, error: "error" };
     } catch (error) {
@@ -856,6 +879,12 @@ export const memoryPlanStore: PlanStore = {
         plan.plan.routeReadyAt ??= stamp();
       }
       if (update.context) plan.context = structuredClone(update.context);
+      if (update.editDetails) {
+        plan.plan.title = update.editDetails.title;
+        plan.plan.startTime = update.editDetails.startTime;
+        if (update.editDetails.note !== undefined) plan.plan.note = update.editDetails.note;
+        if (update.editDetails.drinkCategory !== undefined) plan.plan.drinkCategory = update.editDetails.drinkCategory;
+      }
       return { ok: true, plan: await publicValidatedState(plan) };
     }
     if (update.status && !canTransitionPlannedNight(plan.plan.status ?? "draft", update.status)) return { ok: false, error: "invalid" };
@@ -869,6 +898,12 @@ export const memoryPlanStore: PlanStore = {
           delete stop.selectedDrinkPriceEvidence;
         }
       }
+    }
+    if (update.editDetails) {
+      plan.plan.title = update.editDetails.title;
+      plan.plan.startTime = update.editDetails.startTime;
+      if (update.editDetails.note !== undefined) plan.plan.note = update.editDetails.note;
+      if (update.editDetails.drinkCategory !== undefined) plan.plan.drinkCategory = update.editDetails.drinkCategory;
     }
     return { ok: true, plan: await publicValidatedState(plan) };
   },
