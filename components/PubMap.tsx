@@ -177,7 +177,7 @@ class MapCanvasBoundary extends Component<
   }
 }
 const MobileMapShell = dynamic(() => import("@/components/mobile/MobileMapShell"), { ssr: false });
-const MapBestPintCard = dynamic(() => import("@/components/map/goldenPint/MapBestPintCard"), { ssr: false });
+const PintRoulette = dynamic(() => import("@/components/map/pintRoulette/PintRoulette"), { ssr: false });
 import { Sheet } from "@/components/ui/sheet";
 import { useMobileTflStatus } from "@/components/mobile/useMobileTflStatus";
 import { Button } from "@/components/ui/button";
@@ -5858,8 +5858,8 @@ export default function PubMap({
         }}
         onDismissPin={() => setExplorePin(undefined)}
         mapNotice={renderMapSurfaceToast()}
-        restCard={pinsRevealed && experienceLens === "all" && !spoonsValueLane && !favoriteBeer ? <MapBestPintCard map={liveMap}
-          venues={canvasVenues} signals={venueSignals} cityId={cityId} near={userLocation} drink={activeMapDrinkLane} onOpen={selectVenue} onRestoreBasePub={setUkBaseRestore} /> : null}
+        rouletteControl={pinsRevealed && experienceLens === "all" && !spoonsValueLane && !favoriteBeer && liveMap && activeMapDrinkLane === "beer"
+          ? <PintRoulette map={liveMap} venues={canvasVenues} onOpen={selectVenue} /> : null}
         onOpenControls={(tab) => {
           setMobileLayersTab(tab);
           if (mobileShellState.overlay !== "layers") changeMapOverlay("layers");

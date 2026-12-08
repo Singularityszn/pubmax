@@ -219,7 +219,7 @@ export function tonightCheapPintCandidates(
  * The hunt's order (lib/cheapestHunt.ts `compareHuntPints`): cheapest first,
  * then the freshest read, then the name, then the id, so two pubs at one price
  * keep one order on every machine. Only recent prices at public pubs can
- * rank. The map card reads the same rows through lib/cheapestPintPack.server.ts.
+ * rank. The map's nearby list reads the same rows through lib/cheapestPintPack.server.ts.
  */
 export function tonightCheapPintRows(
   venues: readonly TonightCheapPintCandidate[],
