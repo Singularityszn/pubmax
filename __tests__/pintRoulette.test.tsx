@@ -129,6 +129,7 @@ describe("a seeded spin is repeatable", () => {
       const pick = spinPintRoulette(here.lat, here.lng, venues, [], { random: seededRouletteRandom(seed), excludeId: "c" });
       expect(pick?.id).not.toBe("c");
       expect(pick?.poolSize).toBe(5);
+      expect(pick?.drawPoolSize).toBe(4);
     }
     const only = spinPintRoulette(here.lat, here.lng, [venues[0]!], [], { random: () => 0.9, excludeId: "a" });
     expect(only?.id).toBe("a");
@@ -208,6 +209,7 @@ describe("the card", () => {
     walkMinutes: 7,
     factLine: "Grade II listed.",
     poolSize: 12,
+    drawPoolSize: 12,
   };
 
   it("prints the random price, walk and heritage line without price attribution", () => {

@@ -4,10 +4,13 @@ import { useEffect, useEffectEvent, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
+import SharePintButton from "@/components/share/SharePintButton";
 import { PintPriceBadge } from "@/components/PriceBadge";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { Sheet } from "@/components/ui/sheet";
+import { haptic } from "@/lib/nativeHaptics";
+import { pintShareFrom } from "@/lib/pintShare";
 import { ICON_SIZE } from "@/lib/iconScale";
 import { pintPriceCapFigure } from "@/lib/pintPriceCaps";
 import { PINT_ROULETTE_WALK_MINUTES, type PintRouletteSession } from "@/lib/pintRoulette";
@@ -19,7 +22,13 @@ const SPIN_MS = 1300;
 
 function Reel({ names, onLand }: { names: readonly string[]; onLand: () => void }) {
   const strip = useRef<HTMLDivElement>(null);
-  const land = useEffectEvent(onLand);
+  const finished = useRef(false);
+  const land = useEffectEvent(() => {
+    if (finished.current) return;
+    finished.current = true;
+    if (!prefersReducedMotion()) haptic("pick-landed");
+    onLand();
+  });
   useEffect(() => {
     const node = strip.current;
     const row = node?.firstElementChild;
@@ -28,7 +37,11 @@ function Reel({ names, onLand }: { names: readonly string[]; onLand: () => void 
       return;
     }
     const animation = node.animate(
-      [{ transform: "translateY(0)" }, { transform: `translateY(-${(names.length - 1) * row.offsetHeight}px)` }],
+      [
+        { transform: "translateY(0)", offset: 0 },
+        { transform: `translateY(-${(names.length - 1) * row.offsetHeight + 5}px)`, offset: 0.84 },
+        { transform: `translateY(-${(names.length - 1) * row.offsetHeight}px)`, offset: 1 },
+      ],
       { duration: SPIN_MS, easing: "cubic-bezier(.12, .8, .2, 1)", fill: "forwards" },
     );
     animation.onfinish = () => land();
@@ -76,6 +89,10 @@ export default function PintRouletteSheet({
   useEffect(() => {
     if (landed) showMe.current?.focus({ preventScroll: true });
   }, [landed, turn]);
+  const share = landed ? pintShareFrom({
+    venueId: session.pick.id, name: session.pick.name, area: session.pick.borough,
+    priceGbp: session.pick.priceGbp, publisher: session.pick.publisher, observedAt: session.pick.observedAt,
+  }) : null;
   const within = `${cap === null ? "" : ` at ${pintPriceCapFigure(cap)} or less`} within ${PINT_ROULETTE_WALK_MINUTES} min on foot of the middle of the map`;
 
   const body = (
@@ -96,7 +113,7 @@ export default function PintRouletteSheet({
                         {session.pick.walkMinutes} min walk
                       </small>
                     </span>
-                    <PintPriceBadge priceGbp={session.pick.priceGbp} venueId={session.pick.id} />
+                    <span className="pintRouletteStamp"><PintPriceBadge priceGbp={session.pick.priceGbp} venueId={session.pick.id} /></span>
                   </>
                 ) : null}
               </div>
@@ -106,10 +123,12 @@ export default function PintRouletteSheet({
                 Show me
               </Button>
               <Button type="button" variant="secondary" size="large" shape="pill" disabled={!landed || session.spinsLeft <= 0} onClick={onSpin}>
-                {session.spinsLeft > 0 ? `Spin again · ${session.spinsLeft} left` : "No spins left"}
+                Spin again
               </Button>
             </div>
-            <p className="pintRouletteNote">A priced pint{within}.</p>
+            <p className="pintRouletteNote">{landed ? `One of ${session.pick.drawPoolSize} ${session.pick.drawPoolSize === 1 ? "pub" : "pubs"}. ` : ""}A priced pint{within}.</p>
+            {session.spinsLeft === 0 ? <p className="pintRouletteNote">Three spins per visit.</p> : null}
+            {share ? <SharePintButton share={share} /> : null}
           </>
         )}
       </div>
