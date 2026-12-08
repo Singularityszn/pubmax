@@ -1,15 +1,14 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { Search, X } from "lucide-react";
 
 import { useAuth } from "@/components/auth/authContext";
+import SignInNavLink from "@/components/auth/SignInNavLink";
 import { PalPillButton } from "@/components/nav/PalNavButton";
 import YouAvatarLink from "@/components/nav/YouAvatarLink";
-import { signInPageHref, signInPageHrefFromLocation } from "@/lib/arrivalWelcome";
 
 // The phone map's top bar: search and Pal for everyone, plus sign-in for a
 // stranger or Messages, activity and profile doors for a signed-in person.
@@ -32,7 +31,6 @@ export default function MapTopBar({
 }) {
   const signedIn = Boolean(useAuth().user);
   const pathname = usePathname() ?? "/map";
-  const signInHref = signInPageHref(pathname);
   return (
     <div className="mapTopBar">
       <nav className="mapTopRow" aria-label="Search and account">
@@ -55,23 +53,9 @@ export default function MapTopBar({
             <YouAvatarLink className="mapTopAvatar" signedInOnly />
           </>
         ) : (
-          <Link<string>
-            href={signInHref}
-            prefetch={false}
-            className="mapTopSignIn"
-            onClick={(event) => {
-              event.currentTarget.href = signInPageHrefFromLocation(window.location, pathname);
-            }}
-            onContextMenu={(event) => {
-              event.currentTarget.href = signInPageHrefFromLocation(window.location, pathname);
-            }}
-            onNavigate={(event) => {
-              event.preventDefault();
-              window.location.assign(signInPageHrefFromLocation(window.location, pathname));
-            }}
-          >
+          <SignInNavLink fallbackPath={pathname} className="mapTopSignIn">
             Sign in
-          </Link>
+          </SignInNavLink>
         )}
       </nav>
       {children}

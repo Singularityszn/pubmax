@@ -38,11 +38,10 @@ import { prepareBrowserSignIn } from "@/lib/prepareBrowserSignIn";
 import { displayHandle, handleOnly } from "@/lib/handleDisplay";
 import { authAvatarInitials } from "@/lib/authAvatarInitials";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
+import SignInNavLink from "@/components/auth/SignInNavLink";
 import {
   ARRIVAL_FROM_PARAM,
   LOGIN_ADD_ACCOUNT_PARAM,
-  signInPageHref,
-  signInPageHrefFromLocation,
 } from "@/lib/arrivalWelcome";
 import {
   AUTH_MENU_FOCUSABLE_SELECTOR,
@@ -64,11 +63,6 @@ function readServerHydration(): boolean {
   return false;
 }
 
-/**
- * Hand the page they are standing on to /login, so signing in returns them to
- * it instead of parking them on the account surface. Read at click time, not at
- * render, so the link is right on whichever page the nav happens to be on.
- */
 /**
  * The same page, told that the arriving person already has a session and wants a
  * second account. Without the flag /login answers the signed-in card, so the
@@ -162,7 +156,6 @@ export default function SignInButton({
   // its list and its sign-out scope from this, so neither can drift.
   const deviceAccounts = useDeviceAccounts();
   const pathname = usePathname();
-  const signInHref = pathname ? signInPageHref(pathname) : "/login";
   const addAccountHref = addAccountLoginHref(pathname);
   const [busy, setBusy] = useState<"google" | "apple" | "microsoft" | "out" | null>(null);
   const operationRef = useRef<symbol | null>(null);
@@ -182,13 +175,6 @@ export default function SignInButton({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const wasOpenRef = useRef(false);
   const menuId = useId();
-  const preserveReturnRoute = (event: { preventDefault(): void }) => {
-    event.preventDefault();
-    window.location.assign(signInPageHrefFromLocation(window.location, pathname ?? "/"));
-  };
-  const refreshSignInHref = (event: { currentTarget: HTMLAnchorElement }) => {
-    event.currentTarget.href = signInPageHrefFromLocation(window.location, pathname ?? "/");
-  };
   // Clerk does not mint the Supabase session that owns PUBMAXX identity. Its
   // secondary controls stay behind an established product session until that
   // provider bridge exists end to end.
@@ -569,14 +555,10 @@ export default function SignInButton({
         data-auth-resolved={clientHydrated ? "true" : "false"}
       >
         <div className="authCompact">
-          <Link<string>
-            prefetch={false}
-            href={signInHref}
+          <SignInNavLink
+            fallbackPath={pathname}
             className="authCompactTrigger"
-            aria-label="Sign in"
-            onClick={refreshSignInHref}
-            onContextMenu={refreshSignInHref}
-            onNavigate={preserveReturnRoute}
+            ariaLabel="Sign in"
           >
             <span className="authCompactIcon">
               <LogIn size={16} aria-hidden="true" />
@@ -584,7 +566,7 @@ export default function SignInButton({
             <span className="authCompactLabel">
               <span>Sign in</span>
             </span>
-          </Link>
+          </SignInNavLink>
         </div>
       </div>
     );
@@ -636,22 +618,13 @@ export default function SignInButton({
                     cancelAuthAttempt={cancelAuthAttempt}
                   />
                 ) : null}
-                <Link<string>
-                  prefetch={false}
-                  href={signInHref}
+                <SignInNavLink
+                  fallbackPath={pathname}
                   className="authMagicLinkCancel"
-                  onClick={(event) => {
-                    setMenuOpen(false);
-                    refreshSignInHref(event);
-                  }}
-                  onContextMenu={refreshSignInHref}
-                  onNavigate={(event) => {
-                    setMenuOpen(false);
-                    preserveReturnRoute(event);
-                  }}
+                  onPress={() => setMenuOpen(false)}
                 >
                   Open full sign-in page
-                </Link>
+                </SignInNavLink>
               </>
             ) : null}
           </div>

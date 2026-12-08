@@ -102,16 +102,21 @@ describe("the door a person chose", () => {
   });
 });
 
-describe("where a completed sign-in lands", () => {
-  it("keeps the live query in the sign-in return URL", () => {
+describe("signInPageHrefFromLocation", () => {
+  it("keeps the live query in the sign-in return URL and falls back safely", () => {
     const href = signInPageHrefFromLocation(
       { pathname: "/map", search: "?sel=venue-16pnwmm&contribute=price" },
       "/map",
     );
     const url = new URL(href, "https://pubmax.invalid");
-
     expect(url.searchParams.get("from")).toBe("/map?sel=venue-16pnwmm&contribute=price");
+
+    const fallbackUrl = new URL(signInPageHrefFromLocation(null, "/tonight"), "https://pubmax.invalid");
+    expect(fallbackUrl.searchParams.get("from")).toBe("/tonight");
   });
+});
+
+describe("where a completed sign-in lands", () => {
 
   it("returns a signed-in drinker to the page they came from", () => {
     expect(arrivalDestination("signin", "/map?sel=the-eagle", "/u/you")).toBe(
