@@ -1,4 +1,4 @@
-/* Rank a pub: a sheet on a phone, a card on a desk. "Which did you prefer?"
+/* Rank a pub: a sheet on a phone, a card on a desk. "Which pub did you like more?"
    is two big targets side by side, the way a review app asks it. */
 .comparePub__scrim {
   position: fixed;
@@ -203,6 +203,18 @@
   font-size: var(--text-xl);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+
+.comparePub__score {
+  display: inline-grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 2px solid var(--pint);
+  border-radius: 50%;
+  color: var(--color-positive);
+  font-size: var(--text-sm);
 }
 
 .comparePub__actions {

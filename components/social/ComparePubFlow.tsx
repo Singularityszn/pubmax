@@ -317,13 +317,13 @@ export default function ComparePubFlow({
 
         {view.step === "compare" && opponent ? (
           <>
-            <h2 id="compare-pub-title" ref={headingRef} tabIndex={-1}>Which did you prefer?</h2>
+            <h2 id="compare-pub-title" ref={headingRef} tabIndex={-1}>Which pub did you like more?</h2>
             <p className="comparePub__progress" aria-live="polite">
               Question {view.asked + 1}, about {remaining} to go
             </p>
             <div className="comparePub__pair">
               <button type="button" onClick={() => answer("new")}>
-                <span className="comparePub__label">New</span>
+                <span className="comparePub__label">New pub</span>
                 <strong>{view.venue.name}</strong>
               </button>
               <span className="comparePub__or" aria-hidden="true">or</span>

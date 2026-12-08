@@ -934,7 +934,7 @@ function SocialPageAccountState({
           as="section"
           title={isPosts ? <span className="srOnly">{surfaceName}</span> : "Pubs and pints"}
           titleId="social-title"
-          answer={showPostsControls ? <SocialFeedLead compose={compose} /> : undefined}
+          answer={showPostsControls ? <SocialFeedLead compose={compose} onMateQueryChange={setFindLotQuery} /> : undefined}
           primary={primary}
         >
         {doorMode ? (
@@ -1113,7 +1113,7 @@ function SocialPageAccountState({
           )}
 
           </div>
-          <aside className="socialControlRail" aria-label={`${surfaceName} views`}>
+          <aside id="social-friends" className="socialControlRail" aria-label={`${surfaceName} views`}>
             {checkingTools ? (
               <SampleSkeleton className="socialViewerCards" label="Loading your Social tools">
                 <PubRankingPlaceholder />

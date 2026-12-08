@@ -2,44 +2,32 @@
 
 import type { Route } from "next";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   ArrowRight,
   Bookmark,
-  Camera,
   Heart,
   MapPin,
   MessageCircle,
+  Search,
   Share2,
-  Trophy,
-  UserPlus,
+  Users,
 } from "lucide-react";
 
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import SiteNav from "@/components/nav/SiteNav";
 import FindYourLot from "@/components/social/FindYourLot";
 import PeopleDirectory from "@/components/social/PeopleDirectory";
+import PubRankCompareModal from "@/components/social/PubRankCompareModal";
 import SocialSectionTabs from "@/components/social/SocialSectionTabs";
 import { PintPriceBadge } from "@/components/PriceBadge";
 import { formatCrawlStyleLabel, type CuratedCrawl } from "@/lib/curatedCrawls";
-import type { TonightCheapPint } from "@/lib/tonightCheapPints";
+import { myListPath } from "@/lib/myListTabs";
+import { tonightCheapPintHref, type TonightCheapPint } from "@/lib/tonightCheapPints";
 
 import "./socialBeliHub.css";
 
-type FeedFilter = "all" | "crawls" | "rankings";
-
 const SIGN_IN_HREF = "/login?mode=signin&from=%2Fsocial" as Route;
-
-const STORY_BADGES = [
-  { id: "soho", label: "Soho", emoji: "🍻" },
-  { id: "fleet", label: "Fleet St", emoji: "✍️" },
-  { id: "bloomsbury", label: "Bloomsbury", emoji: "📚" },
-  { id: "riverside", label: "Riverside", emoji: "🌉" },
-  { id: "historic", label: "Historic", emoji: "🏛️" },
-] as const;
-
-const POSTER_TONES = ["pink", "emerald", "cream"] as const;
-const POSTER_EMOJIS = ["🍻", "✍️", "📚", "🌉", "🏛️"] as const;
 
 export default function SocialBeliHub({
   crawls,
@@ -54,31 +42,56 @@ export default function SocialBeliHub({
 }) {
   const session = useViewerSession();
   const viewerSignedIn = session.signedIn || (!session.signedOut && serverSignedIn);
-  const [filter, setFilter] = useState<FeedFilter>("all");
-  const [draft, setDraft] = useState("");
-  const [showSignInHint, setShowSignInHint] = useState(false);
+  const [search, setSearch] = useState("");
+  const [friendQuery, setFriendQuery] = useState("");
+  const [notice, setNotice] = useState("");
   const [inviteCopied, setInviteCopied] = useState(false);
   const [inviteError, setInviteError] = useState(false);
-  const [noticeCrawlId, setNoticeCrawlId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (friendsLaunchEnabled && !serverSignedIn && session.signedIn) {
-      window.location.reload();
-    }
+    if (friendsLaunchEnabled && !serverSignedIn && session.signedIn) window.location.reload();
   }, [friendsLaunchEnabled, serverSignedIn, session.signedIn]);
 
-  const showCrawls = filter === "all" || filter === "crawls";
-  const showRankings = filter === "all" || filter === "rankings";
+  const visiblePints = useMemo(() => {
+    if (search.trim().startsWith("@")) return pints;
+    const query = search.trim().toLocaleLowerCase("en-GB");
+    if (!query) return pints;
+    return pints.filter((pub) => `${pub.name} ${pub.borough}`.toLocaleLowerCase("en-GB").includes(query));
+  }, [pints, search]);
 
-  const handleInviteMates = async () => {
+  async function inviteMates() {
     try {
       await navigator.clipboard.writeText(`${window.location.origin}/social`);
       setInviteCopied(true);
-      setTimeout(() => setInviteCopied(false), 2200);
+      setInviteError(false);
+      window.setTimeout(() => setInviteCopied(false), 2200);
     } catch {
       setInviteError(true);
     }
-  };
+  }
+
+  async function sharePub(pub: TonightCheapPint) {
+    const url = `${window.location.origin}${tonightCheapPintHref(pub)}`;
+    try {
+      if (navigator.share) await navigator.share({ title: pub.name, url });
+      else await navigator.clipboard.writeText(url);
+      setNotice(`${pub.name} share link ready.`);
+    } catch {
+      setNotice("The share link could not be copied.");
+    }
+  }
+
+  function submitSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (search.trim().startsWith("@")) {
+      if (!friendsLaunchEnabled) {
+        setNotice("Friend search is not open yet. Invite a mate to join you.");
+        return;
+      }
+      setFriendQuery(search.trim().slice(1));
+      document.getElementById("social-friends")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
 
   return (
     <div className="socialPage socialBeliShell">
@@ -86,258 +99,160 @@ export default function SocialBeliHub({
 
       <main id="main-content" className="socialBeliMain">
         <header className="socialBeliHeader">
-          <div className="socialBeliTitleRow">
-            <h1 className="socialBeliHeading">Your mates, their pints</h1>
-            <SocialSectionTabs active="feed" />
-          </div>
-          {viewerSignedIn ? <span className="socialBeliSignInPill">Signed in</span> : <Link<string> href={SIGN_IN_HREF} prefetch={false} className="socialBeliSignInPill">
-            <UserPlus size={15} aria-hidden="true" />
-            Sign in to post &amp; add friends
-          </Link>}
+          <h1 className="socialBeliHeading">Your mates, their pints</h1>
+          <SocialSectionTabs active="feed" />
         </header>
 
+        <form className="socialSearch" role="search" onSubmit={submitSearch}>
+          <Search size={19} aria-hidden="true" />
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => {
+              const value = event.currentTarget.value;
+              setSearch(value);
+              if (value.trim().startsWith("@")) setFriendQuery(value.trim().slice(1));
+            }}
+            placeholder="Search a pub or a mate"
+            aria-label="Search a pub or a mate"
+          />
+          <button type="submit" aria-label="Search"><ArrowRight size={18} aria-hidden="true" /></button>
+        </form>
+
+        <PubRankCompareModal />
+
         <nav className="socialMobileShortcuts" aria-label="Social shortcuts">
-          <a href="#social-friends">Friends</a>
+          <a href="#social-friends"><Users size={15} aria-hidden="true" /> Friends</a>
+          <button type="button" onClick={inviteMates}><Share2 size={15} aria-hidden="true" /> Invite mates</button>
           <Link href="/social/list" prefetch={false}>Been</Link>
-          <Link href="/social/list" prefetch={false}>Want to try</Link>
+          <Link<string> href={myListPath("want")} prefetch={false}>Want to try</Link>
+          <Link href="/social/leaderboard" prefetch={false}>Board</Link>
         </nav>
 
         <div className="socialBeliGrid">
-          {/* Left Feed Column: Crawl Stories + Composer + Filter Pills + Feed / Beli Rankings */}
-          <section className="socialBeliFeedCol" aria-label="Pub crawl stories, feed and lowest pints">
-            {/* Instagram-style Crawl Stories Strip */}
-            <div className="socialStoriesStrip" aria-label="Crawl stories">
-              <Link<string> href={viewerSignedIn ? "/plan" : SIGN_IN_HREF} prefetch={false} className="socialStoryItem">
-                <span className="socialStoryRing socialStoryRing--add" aria-hidden="true">
-                  +
-                </span>
-                <span className="socialStoryLabel">Your crawl</span>
-              </Link>
-              {STORY_BADGES.map((story, idx) => {
-                const crawl = crawls[idx];
-                const href = (crawl ? `/crawls/${crawl.id}` : "/crawls") as Route;
-                return (
-                  <Link<string> key={story.id} href={href} prefetch={false} className="socialStoryItem">
-                    <span className="socialStoryRing" aria-hidden="true">
-                      <span className="socialStoryInner">{story.emoji}</span>
-                    </span>
-                    <span className="socialStoryLabel">{story.label}</span>
-                  </Link>
-                );
-              })}
-            </div>
+          <section className="socialBeliFeedCol" aria-label="London pubs and crawl ideas">
+            {search.trim() && !search.trim().startsWith("@") ? (
+              <p className="socialSearchResult" role="status">
+                {visiblePints.length} listed {visiblePints.length === 1 ? "pint" : "pints"} match “{search.trim()}”.
+              </p>
+            ) : null}
 
-            {/* X / Instagram-style Post & Rank Composer (gates cleanly to sign-in on submit) */}
-            <form
-              className="socialComposerCard"
-              onSubmit={(e) => {
-                e.preventDefault();
-                setShowSignInHint(true);
-              }}
-            >
-              <div className="socialComposerTop">
-                <span className="socialComposerAvatar" aria-hidden="true">
-                  🍻
-                </span>
-                <textarea
-                  rows={2}
-                  readOnly={!viewerSignedIn}
-                  onFocus={() => { if (!viewerSignedIn) setShowSignInHint(true); }}
-                  value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
-                  className="socialComposerInput"
-                  placeholder={viewerSignedIn ? "Talk about your crawl, upload a pint photo, or rate a pub..." : "Sign in to write a post"}
-                  aria-label="Write a pub post"
-                />
+            <section className="socialFeedSection" aria-labelledby="social-london-pints">
+              <div className="socialSectionHeading">
+                <div>
+                  <h2 id="social-london-pints">London pints</h2>
+                  <p>Listed prices from London pubs</p>
+                </div>
+                <Link href="/map" prefetch={false}>Open map <ArrowRight size={15} aria-hidden="true" /></Link>
               </div>
 
-              {showSignInHint || !viewerSignedIn ? (
-                <div className="socialComposerNotice" role="status">
-                  {viewerSignedIn ? <span>Friends feed opening soon. Your draft has not been posted.</span> : <>
-                    <span>Sign in to write and share a post.</span>
-                    <Link<string> href={SIGN_IN_HREF} prefetch={false}>Sign in →</Link>
-                  </>}
+              {visiblePints.length > 0 ? (
+                <div className="socialBeliStream">
+                  {visiblePints.slice(0, 6).map((pub, index) => (
+                    <article className="socialPubCard" key={pub.venueId}>
+                      <div className="socialPubCard__topline">
+                        <span className="socialPubCard__rank">{String(index + 1).padStart(2, "0")}</span>
+                        <span className="socialPubCard__place">{pub.borough || "London"}</span>
+                        <PintPriceBadge priceGbp={pub.priceGbp} size="compact" />
+                      </div>
+                      <h3>
+                        <Link<string> href={tonightCheapPintHref(pub)} prefetch={false}>{pub.name}</Link>
+                      </h3>
+                      <p className="socialPubCard__detail">
+                        {pub.drinkLabel ?? "Listed pint"}
+                      </p>
+                      <div className="socialPostGlassFoot" aria-label={`${pub.name} actions`}>
+                        <button type="button" className="socialPostActionBtn" onClick={() => setNotice("Cheers are available on mate posts.")}>
+                          <Heart size={16} aria-hidden="true" /> Cheers
+                        </button>
+                        <button type="button" className="socialPostActionBtn" onClick={() => setNotice("Comments are available on mate posts.")}>
+                          <MessageCircle size={16} aria-hidden="true" /> Comment
+                        </button>
+                        <button type="button" className="socialPostActionBtn" onClick={() => void sharePub(pub)}>
+                          <Share2 size={16} aria-hidden="true" /> Share
+                        </button>
+                        <Link<string> href={viewerSignedIn ? myListPath("want") : SIGN_IN_HREF} prefetch={false} className="socialPostActionBtn">
+                          <Bookmark size={16} aria-hidden="true" /> Save
+                        </Link>
+                      </div>
+                    </article>
+                  ))}
                 </div>
-              ) : null}
+              ) : (
+                <p className="socialEmptyNote" role="status">No listed London pints match that search.</p>
+              )}
+            </section>
 
-              <div className="socialComposerBar">
-                <div className="socialComposerTools">
-                  <button
-                    type="button"
-                    className="socialComposerToolBtn"
-                    onClick={() => setShowSignInHint(true)}
-                  >
-                    <Camera size={14} aria-hidden="true" />
-                    Photo
-                  </button>
-                  <Link href="/map" prefetch={false} className="socialComposerToolBtn">
-                    <MapPin size={14} aria-hidden="true" />
-                    Tag pub
-                  </Link>
-                  <Link<string> href={viewerSignedIn ? "/social/list" : SIGN_IN_HREF} prefetch={false} className="socialComposerToolBtn">
-                    <Trophy size={14} aria-hidden="true" />
-                    Rank a pub
-                  </Link>
+            <section className="socialFeedSection" aria-labelledby="social-crawl-ideas">
+              <div className="socialSectionHeading">
+                <div>
+                  <h2 id="social-crawl-ideas">Crawl ideas</h2>
+                  <p>Routes built from London pubs</p>
                 </div>
-                <button type="submit" className="socialComposerPostBtn">
-                  Post
-                </button>
+                <Link href="/crawls" prefetch={false}>All crawls <ArrowRight size={15} aria-hidden="true" /></Link>
               </div>
-            </form>
-
-            {/* Activity Filter Pills */}
-            <nav className="socialFeedFilters" aria-label="Filter social activity">
-              {([
-                { id: "all", label: "✨ All activity" },
-                { id: "crawls", label: "🍻 Crawl threads" },
-                { id: "rankings", label: "🏆 Lowest pints" },
-              ] as const).map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  aria-pressed={filter === tab.id}
-                  className={filter === tab.id ? "socialFeedFilterBtn isSelected" : "socialFeedFilterBtn"}
-                  onClick={() => setFilter(tab.id)}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </nav>
-
-            {/* Crawl Thread Feed Cards */}
-            {showCrawls ? (
               <div className="socialBeliStream">
-                {crawls.slice(0, 4).map((crawl, index) => {
-                  const tone = POSTER_TONES[index % POSTER_TONES.length];
-                  const emoji = POSTER_EMOJIS[index % POSTER_EMOJIS.length];
-                  const routeHref = `/crawls/${crawl.id}` as Route;
-                  const planHref = `/plan?query=${encodeURIComponent(crawl.name)}` as Route;
+                {crawls.slice(0, 4).map((crawl) => {
+                  const href = `/crawls/${crawl.id}` as Route;
                   return (
-                    <article key={crawl.id} className="socialPostGlassCard">
-                      <header className="socialPostGlassHead">
-                        <div className="socialPostGlassWho">
-                          <span className="socialPostGlassAvatar" aria-hidden="true">
-                            {emoji}
-                          </span>
-                          <div>
-                            <div className="socialPostGlassAuthor">
-                              <strong>Curated crawl</strong>
-                              <span className="socialPostGlassVerb">
-                                · {crawl.venueIds.length}-pub route
-                              </span>
-                            </div>
-                            <div className="socialPostGlassMeta">
-                              London · {formatCrawlStyleLabel(crawl.crawlStyle)}
-                            </div>
-                          </div>
+                    <article key={crawl.id} className="socialCrawlCard">
+                      <header className="socialCrawlCard__head">
+                        <span className="socialCrawlCard__mark" aria-hidden="true"><MapPin size={18} /></span>
+                        <div>
+                          <span className="socialCrawlCard__byline">PUBMAXX crawl</span>
+                          <span className="socialCrawlCard__meta">London · {crawl.venueIds.length} pubs</span>
                         </div>
-                        <Link<string> href={routeHref} prefetch={false} className="socialPostGlassPill">
-                          View route
-                        </Link>
+                        <span className="socialCrawlCard__style">{formatCrawlStyleLabel(crawl.crawlStyle)}</span>
                       </header>
-
-                      <Link<string> href={routeHref} prefetch={false} className="socialPostGlassPoster" data-tone={tone}>
-                        <span className="socialPostGlassPosterEmoji" aria-hidden="true">
-                          {emoji}
-                        </span>
-                        <div className="socialPostGlassPosterCopy">
-                          <h3>{crawl.name}</h3>
-                          <p>{crawl.blurb}</p>
-                        </div>
+                      <Link<string> href={href} prefetch={false} className="socialCrawlCard__body">
+                        <h3>{crawl.name}</h3>
+                        <p>{crawl.blurb}</p>
                       </Link>
-
-                      <footer className="socialPostGlassFoot">
-                        {viewerSignedIn ? <button type="button" className="socialPostActionBtn" onClick={() => setNoticeCrawlId(crawl.id)}><Heart size={14} aria-hidden="true" /> Like</button> : <Link<string> href={SIGN_IN_HREF} prefetch={false} className="socialPostActionBtn"><Heart size={14} aria-hidden="true" /> Like</Link>}
-                        <Link<string> href={planHref} prefetch={false} className="socialPostActionBtn">
-                          <MessageCircle size={14} aria-hidden="true" />
-                          Plan with mates
+                      <div className="socialPostGlassFoot">
+                        <Link<string> href={`/plan?query=${encodeURIComponent(crawl.name)}` as Route} prefetch={false} className="socialPostActionBtn">
+                          <MessageCircle size={16} aria-hidden="true" /> Plan with mates
                         </Link>
-                        {viewerSignedIn ? <button type="button" className="socialPostActionBtn" onClick={() => setNoticeCrawlId(crawl.id)}><Bookmark size={14} aria-hidden="true" /> Save</button> : <Link<string> href={SIGN_IN_HREF} prefetch={false} className="socialPostActionBtn"><Bookmark size={14} aria-hidden="true" /> Save</Link>}
-                      </footer>
-                      {noticeCrawlId === crawl.id ? <p className="socialComposerNotice" role="status">Friends feed opening soon.</p> : null}
+                        <Link<string> href={href} prefetch={false} className="socialPostActionBtn">
+                          <Share2 size={16} aria-hidden="true" /> View crawl
+                        </Link>
+                      </div>
                     </article>
                   );
                 })}
               </div>
-            ) : null}
-
-
-            {showRankings && pints.length > 0 ? (
-              <div className="socialBeliStream" aria-label="Lowest London pint prices">
-                {pints.slice(0, 6).map((pub, index) => (
-                  <article key={pub.venueId} className="socialBeliRankCard">
-                    <span className="socialBeliRankNum" aria-label={`Rank ${index + 1}`}>
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                    <div className="socialBeliRankBody">
-                      <div className="socialBeliRankTop">
-                        <Link<string>
-                          href={`/map?sel=${encodeURIComponent(pub.venueId)}` as Route}
-                          prefetch={false}
-                          className="socialBeliRankName"
-                        >
-                          {pub.name}
-                        </Link>
-                        <PintPriceBadge priceGbp={pub.priceGbp} size="compact" />
-                      </div>
-                      <p className="socialBeliRankMeta">
-                        {pub.borough || "London"}
-                        {pub.drinkLabel ? ` · ${pub.drinkLabel}` : ""}
-                      </p>
-                      <div className="socialBeliRankActions">
-                        <Link<string> href={viewerSignedIn ? "/social/list" : SIGN_IN_HREF} prefetch={false} className="socialBeliChipBtn">
-                          🍺 Been
-                        </Link>
-                        <Link<string> href={viewerSignedIn ? "/social/list" : SIGN_IN_HREF} prefetch={false} className="socialBeliChipBtn">
-                          📌 Want to try
-                        </Link>
-                      </div>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            ) : null}
+            </section>
+            {notice ? <p className="socialActionNotice" role="status">{notice}</p> : null}
           </section>
-
 
           <aside id="social-friends" className="socialBeliRail" aria-label="Friends and pub lists">
             <section className="socialRailGlassCard">
               <div className="socialRailHead">
-                <h2>Add friends &amp; find people</h2>
-                <button
-                  type="button"
-                  className="socialRailInviteBtn"
-                  onClick={handleInviteMates}
-                >
-                  <Share2 size={13} aria-hidden="true" />
-                  {inviteCopied ? "Copied!" : "Invite mates"}
+                <div>
+                  <h2>Find your lot</h2>
+                  <p className="socialRailSub">Search by handle and invite your mates.</p>
+                </div>
+                <button type="button" className="socialRailInviteBtn" onClick={inviteMates}>
+                  <Share2 size={15} aria-hidden="true" /> {inviteCopied ? "Copied" : "Invite"}
                 </button>
               </div>
-              <p className="socialRailSub">
-                Search by handle to follow mates, see their crawl photos, and compare pub lists.
-              </p>
-              {inviteError ? <p role="status">Could not copy the invite link.</p> : null}
-              {friendsLaunchEnabled ? <><FindYourLot /><PeopleDirectory /></> : <p className="socialRailSub">Friends feed opening soon.</p>}
+              {inviteError ? <p className="socialActionNotice" role="status">Could not copy the invite link.</p> : null}
+              {friendsLaunchEnabled ? (
+                <>
+                  <FindYourLot compact query={friendQuery} onQueryChange={setFriendQuery} />
+                  <PeopleDirectory limit={5} />
+                </>
+              ) : (
+                <p className="socialEmptyNote">Friends and their posts will appear here when the feed opens.</p>
+              )}
             </section>
 
             <section className="socialRailGlassCard">
-              <h2>Your pub list 🏆</h2>
-              <p className="socialRailSub">
-                Track every London pub you&apos;ve been to, rank your favourites head-to-head, and save spots for Friday.
-              </p>
+              <h2>Your pub list</h2>
+              <p className="socialRailSub">Keep places you have been and pubs you want to try together.</p>
               <div className="socialRailListButtons">
-                <Link href="/social/list" prefetch={false} className="socialRailListLink">
-                  <span>🍺 Been</span>
-                  <ArrowRight size={15} aria-hidden="true" />
-                </Link>
-                <Link href="/social/list" prefetch={false} className="socialRailListLink">
-                  <span>📌 Want to try</span>
-                  <ArrowRight size={15} aria-hidden="true" />
-                </Link>
-                <Link href="/social/leaderboard" prefetch={false} className="socialRailListLink">
-                  <span>🏆 Mates board</span>
-                  <ArrowRight size={15} aria-hidden="true" />
-                </Link>
+                <Link href="/social/list" prefetch={false} className="socialRailListLink"><span>Been</span><ArrowRight size={16} aria-hidden="true" /></Link>
+                <Link<string> href={myListPath("want")} prefetch={false} className="socialRailListLink"><span>Want to try</span><ArrowRight size={16} aria-hidden="true" /></Link>
+                <Link href="/social/leaderboard" prefetch={false} className="socialRailListLink"><span>Board</span><ArrowRight size={16} aria-hidden="true" /></Link>
               </div>
             </section>
           </aside>

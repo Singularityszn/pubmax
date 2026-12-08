@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { Plus } from "lucide-react";
-import { useEffect, useState, type ReactElement } from "react";
+import { useRouter } from "next/navigation";
+import { ArrowRight, Plus, Search } from "lucide-react";
+import { useEffect, useState, type FormEvent, type ReactElement } from "react";
 
 import RobinMark from "@/components/brand/RobinMark";
 import HandleAvatar from "@/components/profile/HandleAvatar";
@@ -77,18 +78,46 @@ function useTonightWithMates(): { tonight: Tonight; retry: () => void } {
 }
 
 /** The head of the Feed: rank a pub, the compose door beside it, then your mates' plans for tonight. */
-export default function SocialFeedLead({ compose }: { compose: ReactElement }) {
+export default function SocialFeedLead({ compose, onMateQueryChange }: {
+  compose: ReactElement;
+  onMateQueryChange: (query: string) => void;
+}) {
+  const router = useRouter();
   const { tonight, retry } = useTonightWithMates();
+  const [searchQuery, setSearchQuery] = useState("");
+
+  function submitSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const query = searchQuery.trim();
+    if (query.startsWith("@")) {
+      onMateQueryChange(query.slice(1));
+      document.getElementById("social-friends")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    if (query) router.push<string>(`/map?q=${encodeURIComponent(query)}`);
+  }
+
   return (
     <div className="socialFeedLead">
+      <form className="socialFeedSearch" role="search" onSubmit={submitSearch}>
+        <Search size={19} aria-hidden="true" />
+        <input
+          type="search"
+          value={searchQuery}
+          onChange={(event) => setSearchQuery(event.currentTarget.value)}
+          placeholder="Search a pub or a mate"
+          aria-label="Search a pub or a mate"
+        />
+        <button type="submit" aria-label="Search"><ArrowRight size={18} aria-hidden="true" /></button>
+      </form>
       <div className="socialFeedLeadRow">
       <button type="button" className="socialRankCard" onClick={askToRankAPub}>
         <span className="socialRankCardDisc" aria-hidden="true">
           <Plus size={ICON_SIZE.large} />
         </span>
         <span className="socialRankCardText">
-          <b>Rank a pub</b>
-          <small>Pick which you liked more, and your list sorts itself.</small>
+          <b>Log a pub visit</b>
+          <small>Rank it against your list, add the pint price</small>
         </span>
       </button>
       {compose}

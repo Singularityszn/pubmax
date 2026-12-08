@@ -9,6 +9,53 @@
   gap: var(--space-6);
 }
 
+.socialFeedSearch {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: 10px;
+  min-height: 54px;
+  padding: 0 8px 0 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+  background: var(--color-surface-raised);
+  color: var(--color-text-soft);
+}
+
+.socialFeedSearch input {
+  width: 100%;
+  min-width: 0;
+  padding: 12px 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+}
+
+.socialFeedSearch input::placeholder {
+  color: var(--input-placeholder);
+  opacity: 1;
+}
+
+.socialFeedSearch button {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 0;
+  border-radius: var(--control-radius);
+  background: var(--surface-subtle);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.socialFeedSearch:focus-within {
+  border-color: var(--river);
+  outline: 3px solid color-mix(in srgb, var(--river) 22%, transparent);
+  outline-offset: 1px;
+}
+
 .socialFeedLeadRow {
   display: flex;
   align-items: stretch;
@@ -47,10 +94,10 @@
   gap: var(--space-4);
   min-width: 0;
   padding: var(--space-4) var(--space-5);
-  border: 1px solid var(--hairline);
+  border: 1px solid var(--pink);
   border-radius: var(--radius-lg);
-  background: var(--color-surface-raised);
-  color: var(--color-text);
+  background: var(--pink);
+  color: var(--ink-deep);
   font: inherit;
   text-align: start;
   cursor: pointer;
@@ -64,8 +111,8 @@
   width: 48px;
   height: 48px;
   border-radius: var(--radius-pill);
-  background: var(--color-text);
-  color: var(--color-surface);
+  background: color-mix(in srgb, var(--ink-deep) 9%, transparent);
+  color: var(--ink-deep);
 }
 
 .socialRankCardText {
@@ -80,9 +127,19 @@
 }
 
 .socialRankCardText small {
-  color: var(--color-text-soft);
+  color: color-mix(in srgb, var(--ink-deep) 76%, transparent);
   font-size: var(--text-sm);
   line-height: var(--leading-snug);
+}
+
+.socialRankCard:hover {
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--pink) 22%, transparent);
+}
+
+.socialRankCard:focus-visible,
+.socialFeedSearch button:focus-visible {
+  outline: 3px solid var(--river);
+  outline-offset: 3px;
 }
 
 .socialTonight h2 {
