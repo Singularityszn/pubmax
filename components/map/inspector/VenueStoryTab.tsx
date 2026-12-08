@@ -11,7 +11,7 @@ import { buildVenueClaims } from "@/lib/curation";
 import { heritageSourceLabel } from "@/lib/historicFilter";
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
 import { heritageReadLabel, sanitizeHeritageFacts, type HeritageFact } from "@/lib/heritageFacts";
-import { presentableNightOutPlaceDescription as presentableDescription } from "@/lib/nightOutPlaceContract.mjs";
+import { presentableDescription } from "@/lib/slopFilter";
 import { heritageFactNamesAYear } from "@/lib/crawlBingo";
 import { noteCrawlBingoAction } from "@/lib/crawlBingoNightLog";
 import type { DropWithPhotos } from "@/components/map/usePintDrops";

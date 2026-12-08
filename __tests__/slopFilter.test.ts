@@ -3,11 +3,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import {
-  NIGHT_OUT_PLACE_SLOP_PHRASES as SLOP_PHRASES,
-  isNightOutPlaceSlopDescription as isSlopDescription,
-  presentableNightOutPlaceDescription as presentableDescription,
-} from "@/lib/nightOutPlaceContract.mjs";
+import { isSlopDescription, presentableDescription, SLOP_PHRASES } from "@/lib/slopFilter";
 
 // Verbatim scraped descriptions from data/borough_embedded_pint_prices.json that
 // read as AI marketing slop. Each is truncated to the point that carries a tell.
