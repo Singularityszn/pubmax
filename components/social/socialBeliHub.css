@@ -308,6 +308,7 @@
 .socialSectionHeading > a {
   display: inline-flex;
   flex: 0 0 auto;
+  min-height: 44px;
   align-items: center;
   gap: 5px;
   color: var(--ink);
