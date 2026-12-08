@@ -2345,19 +2345,10 @@ span.socialPostAvatar {
 }
 
 .pubRanking__score {
-  display: grid;
-  width: 36px;
-  height: 36px;
-  flex: 0 0 auto;
-  place-items: center;
-  border: 1px solid var(--pint);
-  border-radius: 50%;
-  color: var(--color-positive);
-  font-family: var(--font-data);
-  font-size: var(--text-sm);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
+  display: grid; width: 36px; height: 36px; flex: 0 0 auto; place-items: center;
+  border: 1px solid var(--pint); border-radius: 50%; color: var(--color-positive);
+  font-family: var(--font-data); font-size: var(--text-sm); font-weight: 700;
+  font-variant-numeric: tabular-nums; text-align: right;
 }
 
 .pubRanking__rank {
