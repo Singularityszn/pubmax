@@ -1,13 +1,6 @@
 @media (max-width: 640px) {
-  .exploreRestCard {
-    position: relative;
-  }
-
-  /* Beside Near me, in the row above the bottom card. */
+  /* Beside Locate on the resting map, or above the selected pub card. */
   .pintRouletteDice {
-    position: absolute;
-    right: calc(var(--map-corner-locate-size) + 10px);
-    bottom: calc(100% + 10px);
     display: grid;
     place-items: center;
     width: var(--map-corner-locate-size);
