@@ -241,7 +241,7 @@
     "@copilotkit/aimock": "^1.48.1",
     "@elevenlabs/client": "1.38.0",
     "@maplibre/geojson-vt": "^6.3.3",
-    "@maplibre/maplibre-gl-style-spec": "^26.9.0",
+    "@maplibre/maplibre-gl-style-spec": "^27.0.0",
     "@next/env": "^16.4.6",
     "@playwright/test": "1.65.1",
     "@tailwindcss/postcss": "^4.3.5",
