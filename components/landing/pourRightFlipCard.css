@@ -102,7 +102,7 @@
 
 .prfcFlipBtn svg {
   display: block;
-  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform var(--duration-slow) var(--ease-out-strong);
 }
 
 .prfcCard.isFlipped .prfcFlipBtn svg {
@@ -126,31 +126,35 @@
   flex: 1 1 auto;
   min-height: 180px;
   margin-top: 8px;
-  perspective: 1100px;
 }
 
 .prfcInner {
   position: absolute;
   inset: 0;
-  transform: rotateY(0deg);
-  transform-style: preserve-3d;
-  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.prfcInner.isFlipped {
-  transform: rotateY(180deg);
 }
 
 .prfcFace {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
+  opacity: 1;
+  transform: translateX(0);
+  transition: opacity var(--duration-slow) var(--ease-out-strong), transform var(--duration-slow) var(--ease-out-strong);
 }
 
 .prfcFaceBack {
-  transform: rotateY(180deg);
+  opacity: 0;
+  transform: translateX(12px);
+}
+
+.prfcInner.isFlipped .prfcFaceFront {
+  opacity: 0;
+  transform: translateX(-12px);
+}
+
+.prfcInner.isFlipped .prfcFaceBack {
+  opacity: 1;
+  transform: translateX(0);
 }
 
 .prfcFrontContent {
@@ -394,30 +398,9 @@
     transition: none;
   }
 
-  .prfcInner,
-  .prfcInner.isFlipped {
-    transform: none;
-    transform-style: flat;
+  .prfcFace {
     transition: none;
-  }
-
-  .prfcFace,
-  .prfcFaceBack {
     transform: none;
-    backface-visibility: visible;
-    -webkit-backface-visibility: visible;
-  }
-
-  .prfcFaceBack {
-    display: none;
-  }
-
-  .prfcCard.isFlipped .prfcFaceFront {
-    display: none;
-  }
-
-  .prfcCard.isFlipped .prfcFaceBack {
-    display: block;
   }
 }
 

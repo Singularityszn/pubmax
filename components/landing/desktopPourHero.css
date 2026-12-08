@@ -62,10 +62,13 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    padding: 5px 6px 5px 14px;
+    padding: 5px;
     border-radius: 999px;
-    background: var(--dp-white);
-    box-shadow: 0 12px 28px -16px rgb(20 26 24 / 0.34);
+    border: 1px solid var(--glass-edge);
+    background: var(--glass-fill);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
   }
 
   .dpNavPill a {
@@ -79,18 +82,7 @@
   }
 
   .dpNavPill a:hover {
-    background: #f5efe9;
-  }
-
-  .dpNavPill a.dpNavSignIn {
-    margin-left: 4px;
-    padding: 8px 16px;
-    background: var(--dp-bottle);
-    color: var(--dp-white);
-  }
-
-  .dpNavPill a.dpNavSignIn:hover {
-    background: var(--dp-emerald);
+    background: var(--glass-selected);
   }
 
   /* Responsive 3-surface layout (Astra 6.2 blueprint) */
@@ -208,6 +200,16 @@
     letter-spacing: -0.04em;
     font-variant-numeric: tabular-nums;
     color: var(--dp-bottle);
+  }
+
+  .dpBudgetFigure input {
+    width: 4.4em;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
   }
 
   .dpBudgetAnswer {
@@ -362,44 +364,6 @@
     color: var(--dp-emerald);
   }
 
-  /* 33-Borough London Periodic Table Tile Grid (3 non-colour-only states) */
-  .dpBoroughGrid {
-    display: grid;
-    grid-template-columns: repeat(8, minmax(0, 1fr));
-    grid-template-rows: repeat(7, 26px);
-    gap: 3px;
-  }
-
-  .dpBoroughTile {
-    border-radius: 6px;
-    font-family: var(--font-data);
-    font-size: 10px;
-    font-weight: 800;
-    display: grid;
-    place-items: center;
-    padding: 0;
-    cursor: default;
-    transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
-  }
-
-  .dpBoroughTile--lit {
-    background: var(--dp-emerald);
-    color: var(--dp-white);
-    border: 1px solid var(--dp-emerald);
-    animation: dpTilePop 260ms cubic-bezier(0.22, 1.32, 0.36, 1) both;
-  }
-
-  .dpPubRow {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 8px 10px;
-    border-radius: 12px;
-    background: #f8f5f1;
-    border: 1px solid rgb(20 26 24 / 0.06);
-    animation: dpRowSlide 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-
   .dpBubbleDot {
     animation: dpBubbleRise 2.4s ease-in infinite;
   }
@@ -466,7 +430,6 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .dpBoroughTile--lit,
     .dpPubRow,
     .dpBubbleDot,
     .dpSteamLine,
@@ -474,44 +437,6 @@
       animation: none;
     }
   }
-
-  .dpBoroughTile--above {
-    background: #faf6f1;
-    color: var(--dp-ink);
-    border: 1.5px solid rgb(20 26 24 / 0.45);
-  }
-
-  .dpBoroughTile--none {
-    background: #f4f1ed;
-    color: rgb(20 26 24 / 0.42);
-    border: 1px dashed rgb(20 26 24 / 0.16);
-  }
-
-  .dpBoroughTile:focus-visible {
-    outline: 2px solid var(--dp-pink);
-    outline-offset: 1px;
-  }
-
-  .dpBoroughLegend {
-    display: flex;
-    gap: 12px;
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--dp-muted);
-  }
-
-  .dpLegDot {
-    display: inline-block;
-    width: 9px;
-    height: 9px;
-    border-radius: 3px;
-    margin-right: 4px;
-    vertical-align: middle;
-  }
-
-  .dpLegDot--lit { background: var(--dp-emerald); }
-  .dpLegDot--above { background: #faf6f1; border: 1.5px solid rgb(20 26 24 / 0.45); }
-  .dpLegDot--none { background: #f4f1ed; border: 1px dashed rgb(20 26 24 / 0.25); }
 
   /* Drink rows: Pub name FIRST, drink + borough second, tabular price third */
   .dpNextRow {
@@ -686,6 +611,5 @@
   :root[data-theme="dark"] .dpAddBtn:not(.isAdded) { background: #142622; color: #edf5f0; border-color: rgb(255 255 255 / 0.24); }
   :root[data-theme="dark"] .dpDrinkTab:not(.isSelected),
   :root[data-theme="dark"] .dpCtaSecondary,
-  :root[data-theme="dark"] .dpNavPill,
-  :root[data-theme="dark"] .dpNavPill a:not(.dpNavSignIn) { color: #141a18; }
+  :root[data-theme="dark"] .dpNavPill a { color: var(--dp-white); }
 }
