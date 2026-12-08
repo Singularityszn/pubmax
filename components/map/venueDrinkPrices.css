@@ -39,7 +39,7 @@
 }
 
 .venueDrinkPriceFigure {
-  color: var(--ink);
+  color: var(--price-band-ink, var(--color-text));
   font-family: var(--font-data);
   font-size: var(--text-sm);
   font-weight: 800;

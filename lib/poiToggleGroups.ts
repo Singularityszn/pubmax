@@ -106,11 +106,10 @@ export const POI_TOGGLE_GROUPS: readonly PoiToggleGroup[] = [
   },
 ];
 
-// Desktop default: Tube + Rail + Parks + Sights on; denser ambient categories
-// off until the viewer opts in (reduces first-paint dot soup).
+// Transit and ambient layers start off so pub prices own the first map view.
 export function defaultPoiHidden(): Record<PoiCategory, boolean> {
   return {
-    tube: false,
+    tube: true,
     rail: false,
     bus: true,
     river: true,

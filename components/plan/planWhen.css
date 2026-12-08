@@ -24,7 +24,11 @@ button.planWhen__row:focus-visible { outline: 2px solid var(--color-focus, var(-
 .planWhen__value { font-weight: 600; font-variant-numeric: tabular-nums; }
 .planWhen__pick { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
 .planWhen__pick[hidden] { display: none; }
-.planWhen__chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.planWhen__chips { display: flex; flex-wrap: nowrap; gap: var(--space-2); overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+
+.planWhen__chips::-webkit-scrollbar { display: none; }
+.planWhen__chips > * { flex: none; }
+.planWhen__custom { justify-self: start; border: 0; padding: var(--space-2) 0; background: none; color: var(--muted); font: inherit; cursor: pointer; }
 
 /* The sheet's name field: one large rounded field, named by its placeholder. The label stays for a screen reader. */
 .planOwnCrawl__details .planComposer__field--wide > label {
@@ -41,3 +45,7 @@ button.planWhen__row:focus-visible { outline: 2px solid var(--color-focus, var(-
   border-radius: var(--radius-lg);
   background: var(--control-secondary-surface);
 }
+.planCreateOverlay .planWhen__rows { position: relative; border-radius: 14px; background: var(--panel-raised); }
+.planCreateOverlay .planWhen__rows::before { content: ""; position: absolute; top: 29px; left: 19px; height: 47px; border-left: 1px dotted var(--muted); pointer-events: none; }
+.planCreateOverlay .planWhen__dot { position: relative; z-index: 1; }
+.planCreateOverlay .planWhen__dot[data-end] { background: var(--panel-raised); }

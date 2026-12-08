@@ -16,7 +16,7 @@ import { useClientReady } from "@/lib/useClientReady";
 import type { Route } from "next";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronDown } from "lucide-react";
+import { Ellipsis } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -351,7 +351,7 @@ export default function SiteNavMore({
         }}
       >
         <span>{label}</span>
-        <ChevronDown size={14} aria-hidden="true" className="siteNavMoreChevron" />
+        <Ellipsis size={18} aria-hidden="true" className="siteNavMoreChevron" />
       </button>
       {menu}
     </div>

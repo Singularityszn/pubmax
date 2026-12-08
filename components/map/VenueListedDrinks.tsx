@@ -9,6 +9,7 @@ import { venueListedDrinkRows } from "@/lib/venueListedDrinks";
 import { venueMenuForInspector } from "@/lib/venueMenu";
 import { venuePriceUpdatesOf } from "@/lib/venuePriceUpdates";
 import { isPubVenue } from "@/lib/venueKindFilters";
+import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import { formatPrice, type Venue } from "@/lib/venues";
 
 import "./venueDrinkPrices.css";
@@ -41,7 +42,7 @@ export default function VenueListedDrinks({ venue, communityRows, resting }: {
               {row.label}
               {row.unit === "Pint" ? null : <small> {row.unit}</small>}
             </span>
-            <PriceBadge className="venueDrinkPriceFigure">{formatPrice(row.priceGbp)}</PriceBadge>
+            <PriceBadge className="venueDrinkPriceFigure" band={row.unit === "Pint" ? priceBand(row.priceGbp, priceBandAreaForVenue(venue.id)) : null}>{formatPrice(row.priceGbp)}</PriceBadge>
           </li>
         ))}
       </ul>

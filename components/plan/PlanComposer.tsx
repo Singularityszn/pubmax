@@ -42,6 +42,7 @@ import { buildCrawlMapHref } from "@/lib/crawlUrl";
 import { readProviderAccountSignal, readProviderAnsweredAccountSignal } from "@/lib/authProviderRevision";
 import { authedActionFetch, compositeActionSignal } from "@/lib/authedFetch";
 import { haptic } from "@/lib/nativeHaptics";
+import { finishPendingCoverRetry, savePendingPlanCover, type PendingCoverState } from "@/components/plan/planCoverPreset";
 import { PLAN_FIELD_LABEL, PLAN_RESUBMIT_LABEL } from "@/lib/planCopy";
 import { planTimeWindowsOff, type PlanAreaTimeFits } from "@/lib/planAreaHours";
 import { moveItem } from "@/lib/planStopReorder";
@@ -2136,6 +2137,7 @@ function PlanComposerForm({
 }) {
   const router = useRouter();
   const formLifetime = useRef<AbortController | null>(null);
+  const pendingCoverState = useRef<PendingCoverState>({ cover: null, retryPlanId: null });
   useLayoutEffect(() => {
     const lifetime = new AbortController();
     formLifetime.current = lifetime;
@@ -3545,6 +3547,7 @@ function PlanComposerForm({
     beginActivity("locking");
     setError("");
     try {
+      if (await finishPendingCoverRetry(pendingCoverState, (id) => { clearConsumedComposerDrafts(requestOwner.current); router.push(`/plan/${id}#share`); })) return;
       const exactStartIso = resolveFutureLondonStartIso(
         startTime,
         planIntake.answers.exactStartIso,
@@ -3612,6 +3615,7 @@ function PlanComposerForm({
           }
         }
       }
+      await savePendingPlanCover(planId, pendingCoverState);
       trackEvent("plan_saved", { stops: completeStops.length, grounded });
       trackMeaningfulCoreAction("plan_saved");
       const owner = requestOwner.current;
@@ -3897,7 +3901,6 @@ function PlanComposerForm({
       </div>
       {creatorName ? <p>Shown on the invite as {creatorName}</p> : null}
       {building ? <PlanWhen startInput={startTime} live={canPersist} stopCount={stops.length} walkMinutes={routeWalkMinutes(stops, (stop) => venueById.get(stop.venueId), measured)} disabled={submitting} invalid={lockHint === PLAN_START_TIME_HINT} onChange={pickStart}>{timeField}</PlanWhen> : timeField}
-
     </>
   );
 
@@ -4040,11 +4043,12 @@ function PlanComposerForm({
   const moreDoor = <PlanMoreDoor live={canPersist} ask={building && stops.length === 0 ? openSuggestions : undefined}>{more}</PlanMoreDoor>;
   const sheet = (
     <PlanCreateSheet
+      askDisabled={!canPersist || sorting || submitting}
+      onAsk={(query) => { openSuggestions(); submitFromEntry(query); }}
+      onPendingCover={(cover) => { pendingCoverState.current.cover = cover; }}
       saveDisabled={!canPersist || lockBusy || stops.length === 0}
       saveLabel={submitting ? "Saving crawl…" : stops.length === 0 ? "Add a pub to start" : "Save crawl"}
       notice={draftSaveNotice}
-      coverTitle={effectiveTitle}
-      stopCount={stops.length}
       details={fieldsBlock}
       foot={<>
         <p className="planComposer__srOnly" role="status">{routeStatus}</p>
@@ -4072,7 +4076,7 @@ function PlanComposerForm({
   );
 
   return (
-    <>
+    <div className={building && !readOnly ? "planCreateOverlay" : undefined} inert={readOnly || undefined}>
     <form id={showPlanEntry ? undefined : "plan-composer"} className={building ? "planComposer planOwnCrawl" : "planComposer"} data-plan-entry={showPlanEntry ? "" : undefined} data-result={resultMode ? "true" : undefined} onSubmit={submit} noValidate>
       {saveSignIn}
       {/* The painted describe-first form stays under the sheet, hidden, so
@@ -4189,7 +4193,7 @@ function PlanComposerForm({
       ) : null}
     </form>
     {moreDoor}
-    </>
+    </div>
   );
 }
 

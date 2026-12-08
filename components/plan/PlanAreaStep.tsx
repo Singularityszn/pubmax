@@ -1,5 +1,6 @@
 "use client";
 
+import { PintPriceBadge } from "@/components/PriceBadge";
 import { Sparkles } from "lucide-react";
 import { useMemo } from "react";
 
@@ -14,6 +15,21 @@ import "./planAreaStep.css";
 
 const LIST_LIMIT = 6;
 const MAP_FRAME = { width: 340, height: 200, pad: 34 };
+function separatePins(points: Map<string, { x: number; y: number }>) {
+  const placed: Array<{ x: number; y: number }> = [];
+  return new Map(Array.from(points, ([id, point]) => {
+    const candidates = [point];
+    for (let y = 16; y <= 78; y += 31) {
+      for (let x = 10; x <= 90; x += 16) candidates.push({ x, y });
+    }
+    const clear = candidates.filter((candidate) => placed.every((other) =>
+      Math.abs(candidate.x - other.x) >= 16 || Math.abs(candidate.y - other.y) >= 31));
+    const best = clear.sort((a, b) =>
+      Math.hypot(a.x - point.x, a.y - point.y) - Math.hypot(b.x - point.x, b.y - point.y))[0] ?? point;
+    placed.push(best);
+    return [id, best];
+  }));
+}
 const AREA_EMOJI: Record<string, string> = {
   clapham: "🌳", victoria: "🚉", "piccadilly-soho": "🎭", "canary-wharf": "🏙️", barnes: "🦆", chiswick: "🌿",
   shoreditch: "🎨", camden: "🎸", brixton: "🎶", "bermondsey-london-bridge": "🌉", "kings-cross": "🚂",
@@ -44,7 +60,7 @@ export default function PlanAreaStep({
   const byArea = useMemo(() => planAreaPubs(pubs, areas), [pubs, areas]);
   const area = areas.find((candidate) => candidate.slug === selected);
   const list = area ? (byArea.get(area.slug)?.pubs ?? []).slice(0, LIST_LIMIT) : [];
-  const points = planAreaMapPoints(list, MAP_FRAME);
+  const points = separatePins(planAreaMapPoints(list, MAP_FRAME));
   const suggested = area ? planAreaSuggestedRoute(byArea.get(area.slug)?.pubs ?? []) : [];
   const price = (pub: PlanVenueOption) => allowPintPrices && pub.listedPint ? formatPence(pub.listedPint.pence) : null;
   const routeLine = chosen.flatMap((id) => {
@@ -63,7 +79,7 @@ export default function PlanAreaStep({
             <button key={candidate.slug} type="button" className="planArea__card" aria-pressed={candidate.slug === selected} onClick={() => onSelect(candidate.slug)}>
               <span className="planArea__emoji" aria-hidden="true">{AREA_EMOJI[candidate.slug] ?? "🍺"}</span>
               <strong>{candidate.name}</strong>
-              {count === null ? null : <small>{count} priced {count === 1 ? "pub" : "pubs"}</small>}
+              <small>{count === null ? "\u00a0" : `${count} priced ${count === 1 ? "pub" : "pubs"}`}</small>
             </button>
           );
         })}
@@ -88,7 +104,7 @@ export default function PlanAreaStep({
                   aria-pressed={stop > -1} disabled={stop === -1 && !canAdd}
                   aria-label={`${stop > -1 ? "Remove" : "Add"} ${pub.name}, ${price(pub) ?? "no price yet"}`} onClick={() => onToggle(pub)}>
                   <span>{stop > -1 ? stop + 1 : ""}</span>
-                  <em>{price(pub) ?? "–"}</em>
+                  <em>{price(pub) && pub.listedPint ? <PintPriceBadge priceGbp={pub.listedPint.pence / 100} venueId={pub.id} label={price(pub) ?? undefined} size="compact" /> : "–"}</em>
                 </button>
               );
             })}
@@ -102,7 +118,7 @@ export default function PlanAreaStep({
                     <strong>{pub.name}</strong>
                     <small>{pub.locality ?? pub.borough ?? area.name}</small>
                   </span>
-                  <span className="planArea__price" data-priced={price(pub) ? "true" : undefined}>{price(pub) ?? "No price yet"}</span>
+                  {price(pub) && pub.listedPint ? <PintPriceBadge priceGbp={pub.listedPint.pence / 100} venueId={pub.id} label={price(pub) ?? undefined} size="compact" /> : <span className="planArea__price">No price yet</span>}
                   <Chip aria-pressed={stop > -1} disabled={stop === -1 && !canAdd} aria-label={`${stop > -1 ? "Remove" : "Add"} ${pub.name}`} onClick={() => onToggle(pub)}>
                     {stop > -1 ? `${stop + 1} · Added` : "Add"}
                   </Chip>

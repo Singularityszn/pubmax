@@ -6,6 +6,8 @@ import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { useAuth } from "@/components/auth/authContext";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import EmptyState from "@/components/ui/empty-state";
+import { Button } from "@/components/ui/button";
+import "./planAccountGate.css";
 import { deviceAccountOwner, subscribeDeviceIdentity } from "@/lib/deviceAccountIdentity";
 import { readDeviceHandle } from "@/lib/identityClaimClient";
 import { planAccountGate, planHandleClaimHref, planSignInHref } from "@/lib/planAccountGate";
@@ -73,20 +75,19 @@ export default function PlanAccountGate({ children, quiet = false, closed = null
     <>
     <div className="planAccountGate" role="status">
       {state === "sign-in" ? (
-        <EmptyState
-          pageHeading
-          title="Sign in to plan a crawl"
-          action={
+        <>
+          <EmptyState pageHeading title="Sign in to plan a crawl">
+            Your crew gets the plan from your handle.
+          </EmptyState>
+          <Button asChild variant="primary" shape="pill">
             <Link<string>
               href={planSignInHref(plannerPath)}
               onClick={() => keepGuestPlanForSignIn(safeLocalStorage(), safeSessionStorage())}
             >
               Sign in
             </Link>
-          }
-        >
-          Your crew gets the plan from your handle.
-        </EmptyState>
+          </Button>
+        </>
       ) : state === "claim" ? (
         <EmptyState
           pageHeading
@@ -107,7 +108,7 @@ export default function PlanAccountGate({ children, quiet = false, closed = null
         />
       )}
     </div>
-    {closed}
+    {state !== "sign-in" ? closed : null}
     </>
   );
 }

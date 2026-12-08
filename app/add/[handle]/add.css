@@ -257,3 +257,13 @@
 .confirmFollowNext .confirmFollowSecondary {
   flex: 1 1 auto;
 }
+
+.confirmFollowHandleTiles { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-1); }
+.confirmFollowHandleTiles span {
+  display: grid; place-items: center; min-width: 2rem; min-height: 2.75rem;
+  border: 1px solid var(--hairline); border-radius: var(--radius);
+  background: var(--color-surface-raised); color: var(--color-text);
+  font-family: var(--font-data); font-variant-numeric: tabular-nums; font-weight: 700;
+}
+.confirmFollowCopyStatus:empty { display: none; }
+.confirmFollowCopyStatus { color: var(--color-text); font-size: var(--text-sm); }

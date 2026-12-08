@@ -297,7 +297,7 @@
 
   .exploreMapEdge {
     position: fixed;
-    inset: auto max(16px, env(safe-area-inset-right)) calc(var(--explore-dock-top) + 10px) max(16px, env(safe-area-inset-left));
+    inset: auto max(16px, env(safe-area-inset-right)) var(--explore-dock-top) max(16px, env(safe-area-inset-left));
     z-index: var(--z-map-toolbar);
     display: grid;
     justify-items: end;
@@ -306,6 +306,12 @@
   }
 
   .exploreMapEdge > * { pointer-events: auto; }
+
+  .exploreMapEdgeActions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
 
   .explorePinCard {
     grid-row: 2;

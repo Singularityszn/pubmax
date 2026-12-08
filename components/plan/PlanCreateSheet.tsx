@@ -2,7 +2,10 @@ import Link from "next/link";
 import { Check, X } from "lucide-react";
 import type { ReactNode } from "react";
 
+import PlanQuickAskBar from "@/components/plan/PlanQuickAskBar";
+import "./planCreateSheet.css";
 import PlanCoverSlot from "@/components/plan/PlanCoverSlot";
+import type { PendingPlanCover } from "@/components/plan/planCoverPreset";
 import { PLAN_EARLY_RECOVERY_PROBE, PLAN_EARLY_SUGGEST_ID } from "@/components/plan/planEarlyChoice";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/buttonVariants";
@@ -14,21 +17,13 @@ import { PLAN_HEADING } from "@/lib/planCopy";
  * the save in its bar, then the prototype's order: what the crawl is called
  * and when, then the pubs, then the one action.
  */
-export default function PlanCreateSheet({
-  saveDisabled,
-  saveLabel,
-  notice,
-  coverTitle = "",
-  stopCount = 0,
-  details,
-  children,
-  foot,
-}: {
+export default function PlanCreateSheet({ saveDisabled, saveLabel, notice, details, children, foot, askDisabled, onAsk, onPendingCover }: {
+  askDisabled: boolean;
+  onAsk: (query: string) => void;
+  onPendingCover: (cover: PendingPlanCover | null) => void;
   saveDisabled: boolean;
   saveLabel: string;
   notice: ReactNode;
-  coverTitle?: string;
-  stopCount?: number;
   /** The name and the time. */
   details: ReactNode;
   /** The pub picker and the stops. */
@@ -43,12 +38,19 @@ export default function PlanCreateSheet({
         <IconButton type="submit" variant="primary" aria-label="Save crawl now" disabled={saveDisabled}><Check size={20} aria-hidden="true" /></IconButton>
       </header>
       {notice}
-      <PlanCoverSlot title={coverTitle} stopCount={stopCount} />
-      <section className="planOwnCrawl__details" aria-label="Crawl details">{details}</section>
-      {children}
-      {foot}
-      <div className="planComposer__lock">
-        <Button type="submit" shape="pill" disabled={saveDisabled}>{saveLabel}</Button>
+      <div className="planCreateSheet__columns">
+        <div className="planCreateSheet__left">
+          <PlanCoverSlot onPendingCover={onPendingCover} />
+        </div>
+        <div className="planCreateSheet__right">
+          <section className="planOwnCrawl__details" aria-label="Crawl details">{details}</section>
+          {children}
+          <PlanQuickAskBar disabled={askDisabled} onAsk={onAsk} />
+          {foot}
+          <div className="planComposer__lock">
+            <Button type="submit" shape="pill" disabled={saveDisabled}>{saveLabel}</Button>
+          </div>
+        </div>
       </div>
     </div>
   );

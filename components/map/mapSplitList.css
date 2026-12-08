@@ -146,20 +146,6 @@
     display: none;
   }
 
-  /* The map lane is 624px at 1024, narrower than the 901px row the bar's five
-     controls were laid out for, so the bar takes the treatment it already
-     takes beside an open drawer (mapToolbar.css, [data-drawer-lane]): search
-     on a line of its own, the four buttons under it, nothing drawn over
-     anything. The rail docks under the bar's published height, the way the
-     banners do, rather than under a one-row bar it no longer is. */
-  .appShell:has(> .mapSplitList) .mapToolbarRow {
-    flex-wrap: wrap;
-  }
-
-  .appShell:has(> .mapSplitList) .mapToolbarSearch {
-    flex: 1 1 100%;
-  }
-
   .appShell:has(> .mapSplitList) .mapSearchSuggest--toolbar {
     width: 100%;
     min-width: 0;
