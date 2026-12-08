@@ -154,6 +154,21 @@ export function resumeAlreadyPersisted(
   }
 }
 
+/**
+ * The account the device's cookies were last saved for, or null after a clear.
+ * The read credential names the same account, because both cookies travel together.
+ */
+export function readResumePersistedAccount(storage: Pick<Storage, "getItem"> | null): string | null {
+  if (!storage) return null;
+  try {
+    const raw = storage.getItem(PERSISTED_KEY);
+    const userId = raw ? (JSON.parse(raw) as { userId?: unknown }).userId : null;
+    return typeof userId === "string" ? userId : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Remember that the cookie now holds this session's token. */
 export function markResumePersisted(
   storage: Pick<Storage, "setItem"> | null,
@@ -257,10 +272,18 @@ export async function requestResumeLink(
 /** Remove the durable cookie (sign-out). */
 export async function clearPersistedSession(
   fetchImpl: FetchLike = fetch,
-): Promise<void> {
+): Promise<boolean> {
   try {
-    await fetchImpl(ENDPOINT, { method: "DELETE", signal: timeoutSignal() });
+    const response = await fetchImpl(ENDPOINT, { method: "DELETE", signal: timeoutSignal() });
+    if (!response.ok) return false;
+    try {
+      window.localStorage.removeItem(PERSISTED_KEY);
+    } catch {
+      // Without storage the next save simply writes again.
+    }
+    return true;
   } catch {
     // Best-effort: an orphaned cookie dies at its Max-Age.
+    return false;
   }
 }

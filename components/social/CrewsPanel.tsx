@@ -56,6 +56,7 @@ import {
 import { Chip } from "@/components/ui/chip";
 
 import "./crews.css";
+import { fetchPlanSeat } from "@/lib/planSessionCapability";
 
 type ListState = "loading" | "ready" | "error";
 type StartState = "idle" | "naming" | "working";
@@ -67,7 +68,7 @@ type VenueMatch = { id: string; name: string; borough?: string };
 // token for it.
 async function abandonUnusedPlan(planId: string, memberToken: string): Promise<void> {
   try {
-    const response = await fetch(`/api/plans/${encodeURIComponent(planId)}`, {
+    const response = await fetchPlanSeat(`/api/plans/${encodeURIComponent(planId)}`, {
       method: "PATCH",
       credentials: "same-origin",
       headers: { "content-type": "application/json" },

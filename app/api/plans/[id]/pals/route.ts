@@ -13,8 +13,7 @@ import { CREW_PALS_MAX, crewPalFrom } from "@/lib/crewPals";
 import { isLimited } from "@/lib/pintDrops";
 import { isPlanId } from "@/lib/plan";
 import { planCrewUserIds } from "@/lib/planCrewIdentity";
-import { planMemberCapability } from "@/lib/planMemberCapability";
-import { planMemberIdentityResult } from "@/lib/planStore";
+import { planSeatToken } from "@/lib/planSeatAccount.server";
 import { listCrewVisiblePalsResult } from "@/lib/pubPalStore";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashIp } from "@/lib/supabase";
@@ -33,8 +32,8 @@ export async function GET(request: Request, context: Context): Promise<Response>
   if (await isLimited(limiterKey, limiterKey)) {
     return publicApiError("Too many requests, slow down.", "PLAN_PALS_RATE_LIMITED", 429, { retryable: true });
   }
-  const member = await planMemberIdentityResult(id, planMemberCapability(request, undefined));
-  if (!member.ok) return unavailable();
+  const member = await planSeatToken(request, id, undefined, { read: true });
+  if ("response" in member) return unavailable();
   if (!member.identity) return jsonNoStore({ visibility: "preview" }, { status: 200 });
 
   const seats = await planCrewUserIds(id);

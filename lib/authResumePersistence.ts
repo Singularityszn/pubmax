@@ -1,4 +1,5 @@
 import {
+  clearPersistedSession,
   markResumePersisted,
   persistSessionForResume,
   resumeAlreadyPersisted,
@@ -14,12 +15,14 @@ type ResumeSession = {
 export function createResumePersistence() {
   let pending: { session: ResumeSession; storage: Storage | null } | null = null;
   let inFlight: Promise<PersistResumeOutcome> | null = null;
+  let clearing: Promise<boolean> | null = null;
   let refreshing = false;
 
   function flush(): Promise<PersistResumeOutcome> {
     if (inFlight) return inFlight;
     if (!pending) return Promise.resolve("stored");
     inFlight = (async (): Promise<PersistResumeOutcome> => {
+      if (clearing) await clearing;
       for (const delay of [0, 1_000, 2_000, 4_000]) {
         if (delay && pending) await new Promise<void>((resolve) => setTimeout(resolve, delay));
         const attempt: { session: ResumeSession; storage: Storage | null } | null = pending;
@@ -56,6 +59,24 @@ export function createResumePersistence() {
 
   return {
     persist,
+    /** Wait for the save in flight. A save that already gave up is not tried again here. */
+    settled(): Promise<PersistResumeOutcome> {
+      return inFlight ?? Promise.resolve("stored");
+    },
+    /**
+     * Delete the cookie after the save in flight. Callers share one DELETE,
+     * and a save that starts meanwhile waits for it, so it cannot erase that save.
+     */
+    clearCookie(): Promise<boolean> {
+      if (!clearing) {
+        const before = inFlight;
+        clearing = (async () => {
+          await before;
+          return clearPersistedSession();
+        })().finally(() => { clearing = null; });
+      }
+      return clearing;
+    },
     async clear(): Promise<void> {
       pending = null;
       await inFlight;

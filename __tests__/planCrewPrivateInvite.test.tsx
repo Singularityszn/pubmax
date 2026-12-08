@@ -52,6 +52,7 @@ vi.mock("@/lib/planMutationKey", () => ({
 }));
 // A signed-out guest in a fresh browser holds no capability for this Plan.
 vi.mock("@/lib/planSessionCapability", () => ({
+  fetchPlanSeat: (input: string, init?: RequestInit) => fetch(input, init),
   parsePlanCapabilitySnapshot: () => ({ token: "", collaborationAuthorized: false, role: null }),
   planCapabilityEvent: (id: string) => `pubmax:plan-capability:${id}`,
   readPlanCapabilitySnapshot: () => "|0|",

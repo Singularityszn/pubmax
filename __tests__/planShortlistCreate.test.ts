@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("@/lib/planStore", async (original) => (await import("./helpers/planSeatAccount")).seatsActForTheirHolder(await original<typeof import("@/lib/planStore")>()));
 vi.mock("@/lib/authServer", async (original) => ({
   ...await original<typeof import("@/lib/authServer")>(),
   callerAuthIdentity: async () => ({ id: "fake-match-operator" }),
@@ -49,7 +50,7 @@ import { GET as readHostShortlist } from "@/app/api/plans/[id]/shortlist/route";
 import { planMemberCookieCapability } from "@/lib/planMemberCapability";
 import { shortlistCandidates, shortlistFilters } from "@/lib/planShortlistCandidates.server";
 import { readPlanShortlist } from "@/lib/planShortlistStore";
-import { __resetMemoryPlans, planMemberIdentity, readMemoryPlanShortlist } from "@/lib/planStore";
+import { __resetMemoryPlans, memoryPlanHostUserId, planMemberIdentity, readMemoryPlanShortlist } from "@/lib/planStore";
 
 const input = {
   startTime: "2026-06-29T12:00:00.000Z",
@@ -308,6 +309,15 @@ describe("shortlist creation recovers a lost response from submitted intent", ()
     expect(await replay.json()).toEqual({ planId, created: false });
     const changed = await create("named-shortlist", { ...input, title: "A different night" });
     expect(changed.status).toBe(409);
+  });
+
+  it("names the organiser from the signed-in account and gives that account the host seat", async () => {
+    const response = await create("account-named-shortlist");
+    expect(response.status).toBe(201);
+    const { planId } = await response.json() as { planId: string };
+    const state = await planStateResult(planId);
+    expect(state.ok && state.plan?.crew[0]?.name).toBe("@test_host");
+    expect(memoryPlanHostUserId(planId)).toBe("test-host");
   });
 
   it("keeps the old request key valid when the default title is submitted explicitly", async () => {

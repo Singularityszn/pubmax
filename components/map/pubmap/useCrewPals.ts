@@ -7,6 +7,7 @@ import { useAuth } from "@/components/auth/authContext";
 import { useOwnedActivePlan } from "@/components/night/useOwnedActivePlan";
 import { crewPalsFromBody, type CrewPal } from "@/lib/crewPals";
 import { discardBody } from "@/lib/responseBody";
+import { fetchPlanSeat } from "@/lib/planSessionCapability";
 
 // Pals walk together: the opted-in Pals of the crew of the plan that is on
 // tonight, read once per plan from GET /api/plans/[id]/pals. The plan's own
@@ -41,7 +42,7 @@ export function useCrewPals(): readonly CrewPal[] {
       const request = new AbortController();
       controller = request;
       if (active) setLoaded(null);
-      fetch(`/api/plans/${ref.id}/pals`, { cache: "no-store", signal: request.signal })
+      fetchPlanSeat(`/api/plans/${ref.id}/pals`, { cache: "no-store", signal: request.signal })
         .then((response) => {
           if (response.ok) return response.json();
           discardBody(response);

@@ -6,7 +6,7 @@ import { publicApiError } from "@/lib/apiError";
 import { isPlanId } from "@/lib/plan";
 import { collaborationErrorResponse, collaborationIdempotencyKey } from "@/lib/planCollaborationHttp";
 import { planCollaborationStore, type PlanVote } from "@/lib/planCollaborationStore";
-import { planMemberCapability } from "@/lib/planMemberCapability";
+import { planSeatToken } from "@/lib/planSeatAccount.server";
 
 type Context = { params: Promise<{ id: string; proposalId: string }> };
 
@@ -20,7 +20,9 @@ export async function POST(request: Request, context: Context): Promise<Response
   if (!isPlanId(id)) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   let body: Record<string, unknown>;
   try { body = requireJsonObject(await request.json()); } catch { return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400); }
-  const result = await planCollaborationStore().vote(id, planMemberCapability(request, body.memberToken), proposalId, body.value as PlanVote["value"], collaborationIdempotencyKey(request, body));
+  const seat = await planSeatToken(request, id, body.memberToken);
+  if ("response" in seat) return seat.response;
+  const result = await planCollaborationStore().vote(id, seat.token, proposalId, body.value as PlanVote["value"], collaborationIdempotencyKey(request, body));
   if (!result.ok) return collaborationErrorResponse(result.error);
   return jsonNoStore(result, { status: 201 });
 }

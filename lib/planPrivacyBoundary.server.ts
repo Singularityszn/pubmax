@@ -10,7 +10,8 @@ import {
   memberProjection,
   type PlanVisibilityProjection,
 } from "@/lib/planPrivacy";
-import { planMemberIdentityResult } from "@/lib/planStore";
+import { checkPlanSeat, planRequestAccount } from "@/lib/planSeatAccount.server";
+import { planMemberSeatResult } from "@/lib/planStore";
 import type { VibeTally } from "@/lib/vibeTally";
 
 /**
@@ -24,13 +25,14 @@ import type { VibeTally } from "@/lib/vibeTally";
  *
  * It still fails CLOSED. The member projection is returned only when the
  * request carries a capability that resolves to an active host/guest identity;
- * no capability, a store error, or a missing, expired, revoked or wrong-plan
- * identity each degrade to the preview. The privacy-safe preview therefore has
+ * no capability, a store error, a missing, expired, revoked or wrong-plan
+ * identity, or a claimed seat without its own signed-in account each degrade
+ * to the preview (lib/planSeatAccount.server.ts). The privacy-safe preview therefore has
  * no switch either: nothing can turn it off for a stranger, and nothing can
  * turn a member into one.
  */
 
-type IdentityLookup = typeof planMemberIdentityResult;
+type SeatLookup = typeof planMemberSeatResult;
 
 export type ResolvePlanProjectionInput = {
   request: Request;
@@ -38,7 +40,7 @@ export type ResolvePlanProjectionInput = {
   state: PlanState;
   vibeTally?: VibeTally | null;
   /** Test seam only; defaults to the real store lookup. */
-  identityLookup?: IdentityLookup;
+  seatLookup?: SeatLookup;
 };
 
 export async function resolvePlanProjection({
@@ -46,21 +48,15 @@ export async function resolvePlanProjection({
   planId,
   state,
   vibeTally = null,
-  identityLookup = planMemberIdentityResult,
+  seatLookup = planMemberSeatResult,
 }: ResolvePlanProjectionInput): Promise<PlanVisibilityProjection> {
   const preview = () => buildPlanPrivacyPreview(state, vibeTally);
 
-  const token = planMemberCapability(request, undefined);
-  if (!token) return preview();
-
-  let identity: Awaited<ReturnType<IdentityLookup>>;
   try {
-    identity = await identityLookup(planId, token);
+    const seat = await checkPlanSeat(planId, planMemberCapability(request, undefined), planRequestAccount(request), seatLookup);
+    return seat.status === "seat" ? memberProjection(state) : preview();
   } catch {
     // Any lookup failure is treated as unauthenticated — never leak on error.
     return preview();
   }
-  if (!identity.ok || !identity.identity) return preview();
-
-  return memberProjection(state);
 }
