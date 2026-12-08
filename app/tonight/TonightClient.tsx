@@ -415,9 +415,8 @@ export default function TonightClient({
         }
       >
       <TonightPlans />
-      <TonightEventsFeed crawls={crawls} rows={[...groupedAll.map((group) => group.row), ...outEvents.filter((row) => row.pintBefore)]} now={listingsAt} cachedRows={cachedRows} />
-      <TonightGoing going={going} />
       <TonightCheapPints rows={cheapPints} />
+      <TonightGoing going={going} />
 
       <section className="tonightSection tonightHome" id="tonight-home" aria-labelledby="tonight-home-title">
         <h2 className="tonightSectionTitle" id="tonight-home-title">Getting home</h2>
@@ -588,7 +587,7 @@ export default function TonightClient({
               return (
                 <li
                   key={row.id}
-                  className="tonightRow"
+                  className="tonightRow tonightGlassRow"
                   data-kind={row.kind}
                   data-testid="tonight-row"
                 >
@@ -737,6 +736,7 @@ export default function TonightClient({
       <MusicTonightLane rows={musicRows} cachedRows={cachedRows} />
       <TonightEventsPintBefore rows={listingRows} />
       </section>
+      <TonightEventsFeed crawls={crawls} />
       </Screen>
     </main>
   );

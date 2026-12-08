@@ -316,3 +316,11 @@
 .tonightGlassTitle a:hover { text-decoration: underline; }
 .tonightGlassDetail { display: flex; align-items: center; gap: 5px; margin: 3px 0; color: var(--ink-soft); font-size: var(--text-sm); }
 .tonightGlassDetail svg { flex: none; }
+
+.tonightRow.tonightGlassRow {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.tonightRow.tonightGlassRow .tonightRowLink {
+  padding: 0;
+}
