@@ -4,6 +4,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useRef, type MouseEventHandler, type ReactNode, type Ref } from "react";
 
+import { Button } from "@/components/ui/button";
 import PriceBadge from "@/components/PriceBadge";
 import HandleAvatar from "@/components/profile/HandleAvatar";
 import SocialPostActions, { type SocialPostReactionActions } from "@/components/social/SocialPostActions";
@@ -233,7 +234,7 @@ export default function SocialPostCard({ post, lane, editor = null, interactive 
       {post.body ? <p className="socialPostBody">{post.body}</p> : null}
       {exactVenueId ? (
         <p className="socialPostPlace">
-          <Link<string> prefetch={false} href={venueMapUrl(exactVenueId)}>Open venue</Link>
+          <Button asChild variant="secondary" shape="pill"><Link<string> prefetch={false} href={venueMapUrl(exactVenueId)}>Open venue</Link></Button>
         </p>
       ) : null}
       <PostTags hashtags={post.hashtags} />

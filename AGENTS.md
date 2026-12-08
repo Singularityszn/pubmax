@@ -91,6 +91,7 @@ of these applied:
   changed logic and one Mermaid diagram of the flow. Other PRs keep the short body.
   `.github/PULL_REQUEST_TEMPLATE.md` has both.
 - Upload evidence to the PR. Never commit screenshots, proof sheets, plans or scratch notes.
+- On GitHub, mention the captain only as `@karanmrn` in PR titles, PR bodies, comments and commit messages. Write in-app handles without `@` or in inline code.
 - Check each review finding against the source. Fix real ones. Dismiss false ones with a reason. Stop when the
   checks are green on the latest commit.
 - No `Co-Authored-By` agent trailer and no session link. Merges happen only on the captain's word.

@@ -110,7 +110,7 @@ test("a host and guest complete the dogfood night with real local persistence", 
       await expect(title).toBeFocused();
       await expect(page.locator(".planComposer__lock")).toHaveCSS("position", "static");
       await expect(page.getByRole("button", { name: "Lock it in" })).toBeEnabled();
-      const saved = await action(page, "/api/plans", "POST", () => page.getByRole("button", { name: "Lock it in" }).click());
+      const saved = await capturedAction(page, "/api/plans", ownClientIp, () => page.getByRole("button", { name: "Lock it in" }).click());
       const body = await contract(saved, 201, { plan: { plan: { id: uuid } }, role: "host", created: true });
       await expect(page).toHaveURL(new RegExp(`/plan/${body.plan.plan.id}`));
       await page.screenshot({ path: info.outputPath("saved-plan.png") });
@@ -187,7 +187,7 @@ test("a host and guest complete the dogfood night with real local persistence", 
         page.getByRole("button", { name: /Follow back/ }).first().click()), 200, { following: true });
       await guest.reload();
       await expect(guest.locator(".followBtn")).toHaveText("Mates");
-      await contract(await action(guest, "/api/messages", "POST", () =>
+      await contract(await capturedAction(guest, "/api/messages", ownClientIp, () =>
         guest.getByRole("button", { name: "Message", exact: true }).click()), 200, { conversationId: expect.any(String) });
       await expect(guest).toHaveURL(/\/messages\/[a-f0-9-]+/);
       await guest.getByRole("textbox", { name: "Message", exact: true }).fill("See you at the first pub.");
