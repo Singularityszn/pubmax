@@ -52,9 +52,7 @@ export type HapticOccasion =
    * The Pint Compass needle came round onto the pub (`/compass`). It is the
    * answer arriving in the hand, once per line-up, never a tick per degree.
    */
-  | "heading-aligned"
-  /** The roulette pick arrived. */
-  | "pick-landed";
+  | "heading-aligned";
 
 export type HapticEngine =
   | { kind: "impact"; style: "Light" | "Medium" | "Heavy" }
@@ -74,7 +72,6 @@ const OCCASION_ENGINE: Record<HapticOccasion, HapticEngine> = {
   "action-refused": { kind: "notification", style: "Warning" },
   "plan-locked": { kind: "notification", style: "Success" },
   "heading-aligned": { kind: "impact", style: "Light" },
-  "pick-landed": { kind: "impact", style: "Light" },
 };
 
 /** Every occasion, in table order. The fence reads this rather than a copy. */

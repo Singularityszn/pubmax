@@ -41,7 +41,6 @@
   position: absolute;
   inset: 14px 0;
   overflow: hidden;
-  perspective: 300px;
   -webkit-mask-image: linear-gradient(transparent, black 30%, black 70%, transparent);
   mask-image: linear-gradient(transparent, black 30%, black 70%, transparent);
 }
@@ -55,7 +54,6 @@
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
-  transform: rotateX(-12deg);
 }
 
 .pintRouletteResult {
@@ -97,15 +95,8 @@
   font-size: var(--text-sm);
 }
 
-.pintRouletteStamp {
+.pintRouletteResult .priceBadge {
   flex: none;
-  animation: pintRouletteStamp 300ms var(--ease-out);
-}
-
-@keyframes pintRouletteStamp {
-  0% { transform: scale(1.12); }
-  60% { transform: scale(0.98); }
-  100% { transform: scale(1); }
 }
 
 .pintRouletteActions {
@@ -134,8 +125,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .pintRouletteDice:active svg,
-  .pintRouletteStage[data-landed] .pintRouletteResult,
-  .pintRouletteStamp {
+  .pintRouletteStage[data-landed] .pintRouletteResult {
     transition: none;
     animation: none;
   }
