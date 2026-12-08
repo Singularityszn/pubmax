@@ -4,19 +4,25 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 
-const auth = vi.hoisted(() => ({ userId: "account-a", handle: "alder" }));
+const auth = vi.hoisted(() => ({ userId: "account-a" as string | null, handle: "alder" as string | null }));
 const fetches = vi.hoisted(() => ({ authedActionFetch: vi.fn() }));
 
 vi.mock("@/components/auth/authContext", () => ({
   useAuth: () => ({
-    user: { id: auth.userId },
+    user: auth.userId ? { id: auth.userId } : null,
     handle: auth.handle,
     identityResolved: true,
     identityUnavailable: false,
   }),
 }));
 vi.mock("@/components/auth/useViewerSession", () => ({
-  useViewerSession: () => ({ signedIn: true, signedOut: false }),
+  useViewerSession: () => ({ signedIn: Boolean(auth.userId), signedOut: !auth.userId }),
+}));
+const doors = vi.hoisted(() => ({ signIn: vi.fn(() => "#sign-in"), claim: vi.fn(() => "#claim") }));
+vi.mock("@/lib/planAccountGate", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/planAccountGate")>(),
+  planSignInHref: doors.signIn,
+  planHandleClaimHref: doors.claim,
 }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/lib/planSessionCapability", () => ({
@@ -79,6 +85,9 @@ afterEach(async () => {
   root = null;
   container = null;
   auth.userId = "account-a";
+  auth.handle = "alder";
+  doors.signIn.mockClear();
+  doors.claim.mockClear();
   fetches.authedActionFetch.mockReset();
   localStorage.clear();
   window.history.replaceState(null, "", "/");
@@ -134,6 +143,41 @@ async function render(node: ReturnType<typeof createElement>) {
   root = createRoot(container);
   await act(async () => root!.render(node));
 }
+
+it("opens sign-in without a reply and keeps selected replies for replay", async () => {
+  auth.userId = null;
+  await render(inviteElement());
+  const submit = container!.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+  expect(submit.textContent).toBe("Sign in to RSVP");
+  expect(submit.disabled).toBe(false);
+  await act(async () => submit.click());
+  expect(doors.signIn).toHaveBeenCalledWith(`/invite/${token}`);
+  expect(peekPendingPlanInviteRsvp("?rsvp=going", token, localStorage, Date.now())).toBeNull();
+  await act(async () => [...container!.querySelectorAll("button")].find((button) => button.textContent === "Going")!.click());
+  await act(async () => submit.click());
+  expect(doors.signIn).toHaveBeenLastCalledWith(`/invite/${token}?rsvp=going`);
+  expect(peekPendingPlanInviteRsvp("?rsvp=going", token, localStorage, Date.now())).toBe("going");
+});
+
+it("requires a reply only after the account is ready", async () => {
+  installFetch();
+  await render(inviteElement());
+  const submit = container!.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+  expect(submit.textContent).toBe("RSVP");
+  expect(submit.disabled).toBe(true);
+  await act(async () => [...container!.querySelectorAll("button")].find((button) => button.textContent === "Going")!.click());
+  expect(submit.disabled).toBe(false);
+});
+
+it("opens handle claim without a reply", async () => {
+  auth.handle = null;
+  await render(inviteElement());
+  const submit = container!.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+  expect(submit.textContent).toBe("Choose a handle to RSVP");
+  expect(submit.disabled).toBe(false);
+  await act(async () => submit.click());
+  expect(doors.claim).toHaveBeenCalledWith(`/invite/${token}`);
+});
 
 it("drops a shortlist vote when the account changes before the response", async () => {
   const pending = installFetch();
