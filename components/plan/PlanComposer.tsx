@@ -3,7 +3,6 @@
 import { PlanMapRecoveryLink } from "@/components/plan/PlanMapRecoveryLink";
 import { isProoflessReleasedRoute, recoverPlanDrafts, resolveRequestedPlanIntent } from "@/lib/planDraftArbitration";
 import { deferOnboardingSwitch, hasOnboardingAlternative, readOnboardingAlternative, recoverOnboardingSwitch, switchOnboardingPlan } from "@/lib/planOnboardingRecoveryStorage";
-
 import {
   FormEvent,
   useCallback,
@@ -43,6 +42,7 @@ import { readProviderAccountSignal, readProviderAnsweredAccountSignal } from "@/
 import { authedActionFetch, compositeActionSignal } from "@/lib/authedFetch";
 import { haptic } from "@/lib/nativeHaptics";
 import { finishPendingCoverRetry, savePendingPlanCover, type PendingCoverState } from "@/components/plan/planCoverPreset";
+import { formatPence } from "@/lib/formatGbp";
 import { PLAN_FIELD_LABEL, PLAN_RESUBMIT_LABEL } from "@/lib/planCopy";
 import { planTimeWindowsOff, type PlanAreaTimeFits } from "@/lib/planAreaHours";
 import { moveItem } from "@/lib/planStopReorder";
@@ -4045,8 +4045,10 @@ function PlanComposerForm({
     <PlanCreateSheet
       askDisabled={!canPersist || sorting || submitting} onAsk={(query) => { openSuggestions(); submitFromEntry(query); }}
       onPendingCover={(cover) => { pendingCoverState.current.cover = cover; }}
+      meetName={stops[0]?.venueName ?? null}
       saveDisabled={!canPersist || lockBusy || stops.length === 0} saveLabel={submitting ? "Saving crawl…" : stops.length === 0 ? "Add a pub to start" : "Save crawl"}
       notice={draftSaveNotice} details={fieldsBlock}
+      perHead={summaryStops.length && summaryStops.every((stop) => stop.displayPrice) ? { amount: formatPence(summaryStops.reduce((sum, stop) => sum + (stop.displayPrice?.pence ?? 0), 0)), isPint: summaryStops.every((stop) => stop.displayPrice?.pint) } : null}
       foot={<>
         <p className="planComposer__srOnly" role="status">{routeStatus}</p>
         {resultStrip}

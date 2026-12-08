@@ -1,11 +1,20 @@
-.planCreateSheet__columns, .planCreateSheet__left, .planCreateSheet__right { display: grid; align-content: start; gap: var(--space-6); min-width: 0; }
+.planCreateSheet__columns { display: grid; grid-template-areas: "essentials" "cover"; align-content: start; gap: var(--space-6); min-width: 0; }
+.planCreateSheet__left, .planCreateSheet__right { display: grid; align-content: start; gap: var(--space-6); min-width: 0; }
+.planCreateSheet__left { grid-area: cover; }
+.planCreateSheet__right { grid-area: essentials; }
+.planCreateSheet__cost { display: grid; gap: var(--space-1); padding: var(--space-3); border-radius: var(--radius); background: var(--panel-raised); }
+.planCreateSheet__cost p { margin: 0; }
+.planCreateSheet__cost p:first-child { color: var(--ink); font-size: var(--text-lg); font-weight: 700; }
+.planCreateSheet__cost p:last-child { color: var(--muted); font-size: var(--text-sm); }
+.planCreateSheet__meet { margin: 0; padding: var(--space-3); border-radius: var(--radius); background: var(--panel-raised); }
+.planCreateSheet__meet strong { color: var(--muted); font-weight: 600; }
 .planQuickAsk { display: grid; gap: var(--space-2); min-width: 0; }
 .planQuickAsk label { font-family: var(--font-display); font-weight: 700; }
 .planQuickAsk__row { display: flex; gap: var(--space-2); min-width: 0; }
 .planQuickAsk__row input { flex: 1; }
 @media (min-width: 1024px) {
   .planPage--composer .planComposer.planOwnCrawl { max-width: 960px; }
-  .planCreateSheet__columns { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-8); }
+  .planCreateSheet__columns { grid-template-columns: minmax(260px, 310px) minmax(0, 1fr); grid-template-areas: "cover essentials"; gap: var(--space-8); }
 }
 
 .planCreateOverlay {
@@ -55,9 +64,6 @@
 .planQuickAsk__row { align-items: center; padding: var(--space-2); border: 1px solid var(--line); border-radius: 14px; background: var(--panel-raised); }
 .planQuickAsk__row > svg { flex: none; margin-left: var(--space-2); color: var(--muted); }
 .planCreateOverlay .planQuickAsk__row input { min-width: 0; padding: var(--space-2) 0; border: 0; background: transparent; box-shadow: none; }
-@media (min-width: 1024px) {
-  .planCreateSheet__columns { grid-template-columns: minmax(260px, 310px) minmax(0, 1fr); }
-}
 @media (max-width: 640px) {
   body:has(.planCreateOverlay) .mobileTabBar { display: none; }
 }

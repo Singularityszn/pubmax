@@ -4,7 +4,7 @@ import { clientIp, hashIp } from "@/lib/supabase";
 import { isLimited } from "@/lib/pintDrops";
 import { publicApiError } from "@/lib/apiError";
 import { isPlanId, PLANNED_NIGHT_STATUSES, type PlanState, type PlanStopDTO } from "@/lib/plan";
-import { cleanNightContext } from "@/lib/nightPlanning";
+import { cleanNightContext, cleanPlanEditDetails } from "@/lib/nightPlanning";
 import {
   readPlanGroundingClaims,
   verifyAnchoredPlanGroundingProofV2,
@@ -175,22 +175,33 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
   try { body = requireJsonObject(await request.json()); } catch { return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400); }
   const status = typeof body.status === "string" && (PLANNED_NIGHT_STATUSES as readonly string[]).includes(body.status) ? body.status as typeof PLANNED_NIGHT_STATUSES[number] : undefined;
   const nightContext = body.context === undefined ? undefined : cleanNightContext(body.context);
+  const editDetails = body.planDetails === undefined ? undefined : cleanPlanEditDetails(body.planDetails);
   const hasStops = body.stops !== undefined;
   const canonicalStops = hasStops ? await canonicalPlanRoute(body.stops) : undefined;
   const expectedRouteRevision = typeof body.expectedRouteRevision === "number" && Number.isInteger(body.expectedRouteRevision) && body.expectedRouteRevision > 0 ? body.expectedRouteRevision : undefined;
   if (body.context !== undefined && !nightContext) return publicApiError("Add valid Plan details.", "NIGHT_CONTEXT_INVALID", 400);
+  if (body.planDetails !== undefined && !editDetails) return publicApiError("Add a valid crawl name, start time and note.", "PLAN_DETAILS_INVALID", 400);
+  if (editDetails && expectedRouteRevision === undefined) return publicApiError("Refresh the route before saving crawl details.", "PLAN_ROUTE_REVISION_REQUIRED", 400);
   if (hasStops && (!canonicalStops || !isPlanStopCount(canonicalStops.length) || expectedRouteRevision === undefined || status)) return publicApiError(`Choose ${PLAN_STOP_COUNT_RANGE_SENTENCE} different listed stops and use the latest route version.`, "PLAN_ROUTE_INVALID", 400);
-  if (!hasStops && !status && !nightContext) return publicApiError("Choose what to update.", "PLAN_UPDATE_INVALID", 400);
+  if (!hasStops && !status && !nightContext && !editDetails) return publicApiError("Choose what to update.", "PLAN_UPDATE_INVALID", 400);
+  let current: PlanState | null = null;
+  if (canonicalStops || editDetails) {
+    const read = await planStateResult(id);
+    if (!read.ok) return publicApiError("Plan data is temporarily unavailable.", "PLAN_STORE_UNAVAILABLE", 503, { retryable: true });
+    if (!read.plan) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+    current = read.plan;
+    if (editDetails && Number(current.plan.routeRevision ?? 1) !== expectedRouteRevision) {
+      return planUpdateError("conflict");
+    }
+  }
   let stops = canonicalStops;
   let startChanged = false;
   let savedAnchor: string | null = null;
   if (canonicalStops) {
-    const current = await planStateResult(id);
-    if (!current.ok) return publicApiError("Plan data is temporarily unavailable.", "PLAN_STORE_UNAVAILABLE", 503, { retryable: true });
-    if (!current.plan) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
-    startChanged = startStopChanged(current.plan.stops, canonicalStops);
-    savedAnchor = current.plan.plan.anchorVenueId ?? null;
-    stops = (await resolvePlanSelectedDrinkPriceEvidence(canonicalStops, body.stops as unknown[], nightContext ?? current.plan.context))
+    if (!current) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+    startChanged = startStopChanged(current.stops, canonicalStops);
+    savedAnchor = current.plan.anchorVenueId ?? null;
+    stops = (await resolvePlanSelectedDrinkPriceEvidence(canonicalStops, body.stops as unknown[], nightContext ?? current.context))
       .map((stop, position) => ({ ...stop, position }));
   }
   // Anchored upgrade (§3.3): a one-Stop draft rises to a grounded three-to-six-Stop
@@ -200,6 +211,7 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
   const result = await planStore().update(id, planMemberCapability(request, body.memberToken), {
     ...(status ? { status } : {}),
     ...(nightContext ? { context: nightContext } : {}),
+    ...(editDetails ? { editDetails } : {}),
     ...(stops ? { stops, expectedRouteRevision, groundedUpgrade: upgrade.groundedUpgrade || Boolean(savedAnchor && stops[0]?.venueId === savedAnchor) } : {}),
   });
   if (!result.ok) return planUpdateError(result.error);

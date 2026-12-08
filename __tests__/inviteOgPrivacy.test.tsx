@@ -11,6 +11,8 @@ vi.mock("@/lib/planStore", () => ({
 }));
 const reads = vi.hoisted(() => ({ venue: vi.fn(), rsvps: vi.fn() }));
 vi.mock("@/lib/venueDetailIndex", () => ({ lookupVenueDetail: reads.venue }));
+const covers = vi.hoisted(() => ({ read: vi.fn() }));
+vi.mock("@/lib/planCoverStore", () => ({ readPlanCoverBytes: covers.read }));
 vi.mock("@/lib/planInviteRsvpStore", () => ({ rsvpStore: () => ({ summarize: reads.rsvps }) }));
 vi.mock("@/lib/openCrawlInvite.server", () => ({ openCrawlCrewIdForPlan: async () => ({ ok: true, crewId: null }) }));
 vi.mock("@/components/plan/PlanInviteRsvp", () => ({ default: () => null }));
@@ -37,9 +39,15 @@ async function imageText() {
   return (await response.text()).replace(/<[^>]*>/g, "").replace(/\s+/g, " ");
 }
 
+async function imageMarkup() {
+  const response = await Image({ params: Promise.resolve({ token: "valid-token" }) });
+  return response.text();
+}
+
 beforeEach(() => {
   store.resolve.mockReset().mockResolvedValue({ ok: true, planId: plan.plan.id });
   store.state.mockReset().mockResolvedValue({ ok: true, plan });
+  covers.read.mockReset().mockResolvedValue({ ok: false, error: "not_found" });
   reads.venue.mockReset().mockImplementation(async (id: string) => {
     const price = id === "secret-id-one" ? 5 : 6.5;
     return { status: "found", venue: {
@@ -55,18 +63,23 @@ beforeEach(() => {
 });
 
 describe("invite share image privacy", () => {
-  it("shows the meeting pub, London date and time and price range, but no attendance a chat app would freeze", async () => {
+  it("shows the crawl title, London date and time and per-head cost, but no attendance a chat app would freeze", async () => {
     const output = await imageText();
-    for (const secret of ["Secret celebration", "Private Host", "Private Guest", "Secret Tap", "secret-id-one", "secret-id-two", "Private price publisher"]) expect(output).not.toContain(secret);
-    for (const visible of ["Hidden Arms", "18 Jul", "20:00", "£5.00–£6.50 per pint"]) expect(output).toContain(visible);
+    for (const secret of ["Private Host", "Private Guest", "Secret Tap", "secret-id-one", "secret-id-two", "Private price publisher"]) expect(output).not.toContain(secret);
+    for (const visible of ["Secret celebration", "18 Jul", "20:00", "£11.50 a head"]) expect(output).toContain(visible);
     expect(output).not.toContain("Going");
+  });
+
+  it("shows the cover authorized by the invite token", async () => {
+    covers.read.mockResolvedValue({ ok: true, bytes: Buffer.from([1, 2, 3]) });
+    expect(await imageMarkup()).toContain("data:image/jpeg;base64,AQID");
   });
 
   it("withholds unknown prices", async () => {
     store.state.mockResolvedValue({ ok: true, plan: { ...plan, context: null, plan: { ...plan.plan, startTime: "invalid" } } });
     reads.venue.mockResolvedValueOnce({ status: "absent" });
     const output = await imageText();
-    expect(output).toContain("Hidden Arms");
+    expect(output).toContain("Secret celebration");
     expect(output).toContain("Time to be confirmed");
     expect(output).not.toContain("£");
   });
@@ -87,7 +100,7 @@ describe("invite link metadata privacy", () => {
     const metadata = await generateMetadata({ params: Promise.resolve({ token: "valid-token" }) });
     const preview = {
       title: "Hidden Arms",
-      description: "Sat 18 Jul, 20:00 · £5.00–£6.50 per pint",
+      description: "Sat 18 Jul, 20:00 · £11.50 a head",
     };
     expect(metadata).toEqual({
       ...preview,

@@ -19,14 +19,14 @@ import type { PlanDTO } from "@/lib/plan";
 import { numberPlanStops } from "@/lib/planStopNumbers";
 import { planStateResult, resolvePlanIdByInviteToken } from "@/lib/planStore";
 import type { ReactionSummary } from "@/lib/reactions";
-import { formatPlanInviteSpendBand } from "@/lib/shareArtifacts";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
 import { planAlcoholOptionalInviteLine } from "@/lib/planAlcoholOptional";
 import { openCrawlCrewIdForPlan, unlistedCrawlCrewIdForPlan } from "@/lib/openCrawlInvite.server";
 import { crewPath, isCrewId } from "@/lib/socialCrewsUi";
 import {
   buildPlanInviteLinkPreview,
-  inviteSpendBand,
+  inviteCostPerHead,
+  inviteUsesPintPrices,
   loadInviteStops,
 } from "@/lib/planInvitePreview.server";
 import { formatPlanStartLabel } from "@/lib/planPresentation";
@@ -150,7 +150,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       openGraph: { title: "Group night invite", images: ["/og.png"] },
     };
   }
-  const { title, description } = await buildPlanInviteLinkPreview(state);
+  const preview = await buildPlanInviteLinkPreview(state);
+  const { description } = preview;
+  const title = preview.metadataTitle;
 
   // opengraph-image.tsx sits beside this route, so Next auto-attaches it.
   return {
@@ -254,7 +256,8 @@ export default async function PlanInvitePage({ params }: PageProps) {
     stop.coordinates ? [{ point: stop.coordinates, number: stop.number }] : [],
   );
   const routePoints = routeStops.map((entry) => entry.point);
-  const spendBand = inviteSpendBand(stops);
+  const usesPintPrices = inviteUsesPintPrices(state);
+  const costPerHead = inviteCostPerHead(state, stops);
   // Where to meet is the first stop in route order. The directions link names
   // the pub only, so it sends the guest's position nowhere.
   const meet = numbered[0] ?? null;
@@ -270,7 +273,14 @@ export default async function PlanInvitePage({ params }: PageProps) {
           </div>
           <p className="invite__eyebrow">Hosted by {hostHandle}</p>
           <h1 className="invite__title">{state.plan.title}</h1>
+          <div
+            className="invite__cover"
+            role="img"
+            aria-label={`${state.plan.title} crawl cover`}
+            style={{ backgroundImage: `url("/api/plans/${encodeURIComponent(lookup.planId)}/cover?invite=${encodeURIComponent(token)}"), linear-gradient(135deg, #1b4b42, #0b2e28)` }}
+          />
           <p className="invite__start">{startLabel}</p>
+          {state.plan.note ? <p className="invite__softNote">{state.plan.note}</p> : null}
           {meet ? (
             <div className="invite__meet">
               <InviteMeetingChange key={lookup.planId} planId={lookup.planId} venueId={meet.venueId} startTime={state.plan.startTime} />
@@ -288,7 +298,8 @@ export default async function PlanInvitePage({ params }: PageProps) {
               ) : null}
             </div>
           ) : null}
-          {spendBand ? <p className="invite__spend">{formatPlanInviteSpendBand(spendBand)}</p> : null}
+          {costPerHead ? <p className="invite__spend">{costPerHead}</p> : null}
+          {costPerHead ? <p className="invite__softNote">{usesPintPrices ? "One pint per person at each stop." : "One drink per person at each stop."}</p> : null}
           {alcoholOptionalLine ? (
             <p className="invite__softNote">{alcoholOptionalLine}</p>
           ) : null}

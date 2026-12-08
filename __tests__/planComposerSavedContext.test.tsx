@@ -192,7 +192,7 @@ it("keeps an edited anchored route and its stop count after reload", async () =>
   const start = `${new Date().getUTCFullYear() + 1}-01-05T19:00`;
   await typeInto(document.querySelector<HTMLInputElement>("#plan-title")!, "Clapham with mates");
   await typeInto(document.querySelector<HTMLInputElement>("#plan-time")!, start);
-  await press(buttonByText("Save crawl")!);
+  await press(buttonByText("Create & get invite link")!);
   await act(async () => { await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(`/plan/${PLAN_ID}#share`)); });
 
   const calls = vi.mocked(fetch).mock.calls;
@@ -238,7 +238,7 @@ it("saves an anchor-only draft after adding a pub and reloading", async () => {
   expect(document.body.textContent).toContain("The Crown");
   await typeInto(document.querySelector<HTMLInputElement>("#plan-title")!, "Clapham with mates");
   await typeInto(document.querySelector<HTMLInputElement>("#plan-time")!, `${new Date().getUTCFullYear() + 1}-01-05T19:00`);
-  await press(buttonByText("Save crawl")!);
+  await press(buttonByText("Create & get invite link")!);
   await act(async () => { await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(`/plan/${PLAN_ID}#share`)); });
   const post = vi.mocked(fetch).mock.calls.find(([input, init]) => requestUrl(input) === "/api/plans" && init?.method === "POST");
   expect(post).toBeDefined();

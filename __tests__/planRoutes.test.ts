@@ -224,6 +224,62 @@ describe("Plan public HTTP contract", () => {
     expect(result.plan.routeRevision).toBe(2);
   });
 
+  it("saves published crawl details through the existing update contract and keeps its invite token", async () => {
+    const { body } = await createPlan();
+    const id = body.plan.plan.id;
+    const headers = { authorization: `Bearer ${body.memberToken}` };
+    const beforeResponse = await GET(new Request(`${URL}/${id}`, { headers }), ctx(id));
+    const before = await beforeResponse.json() as PlanState & { inviteToken: string };
+
+    const response = await PATCH(new Request(`${URL}/${id}`, {
+      method: "PATCH",
+      headers,
+      body: JSON.stringify({
+        expectedRouteRevision: 1,
+        planDetails: {
+          title: "Friday by the river",
+          startTime: "2026-12-11T19:00:00.000Z",
+          note: "Meet by the front door",
+          drinkCategory: "beer",
+        },
+      }),
+    }), ctx(id));
+
+    expect(response.status).toBe(200);
+    const after = await response.json() as PlanState;
+    expect(after.plan).toMatchObject({
+      title: "Friday by the river",
+      startTime: "2026-12-11T19:00:00.000Z",
+      note: "Meet by the front door",
+      drinkCategory: "beer",
+    });
+    expect(after.plan.routeRevision).toBe(1);
+    const afterRead = await GET(new Request(`${URL}/${id}`, { headers }), ctx(id));
+    expect((await afterRead.json()).inviteToken).toBe(before.inviteToken);
+  });
+
+  it("refuses crawl details from a stale route revision", async () => {
+    const { body } = await createPlan();
+    const id = body.plan.plan.id;
+    const headers = { authorization: `Bearer ${body.memberToken}` };
+    const route = [...body.plan.stops].reverse();
+    const changed = await PATCH(new Request(`${URL}/${id}`, {
+      method: "PATCH", headers,
+      body: JSON.stringify({ expectedRouteRevision: 1, stops: route }),
+    }), ctx(id));
+    expect(changed.status).toBe(200);
+
+    const stale = await PATCH(new Request(`${URL}/${id}`, {
+      method: "PATCH", headers,
+      body: JSON.stringify({
+        expectedRouteRevision: 1,
+        planDetails: { title: "Stale edit", startTime: "2026-12-11T19:00:00.000Z", note: null, drinkCategory: null },
+      }),
+    }), ctx(id));
+    expect(stale.status).toBe(409);
+    expect(await stale.json()).toMatchObject({ code: "PLAN_ROUTE_CONFLICT" });
+  });
+
   it("creates a Plan from a recovered draft that names the merged Horniman", async () => {
     const draft = parsePlanDraft(JSON.stringify({
       title: "Recovered night", creatorName: "Host", startTime: "2026-11-19T19:00:00.000Z",

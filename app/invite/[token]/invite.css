@@ -591,6 +591,33 @@ html[data-theme="dark"] .invite__primary {
   overflow-wrap: anywhere;
 }
 
+.invite__cover {
+  position: relative;
+  width: 100%;
+  min-height: clamp(12rem, 42vw, 22rem);
+  margin: var(--space-4) 0;
+  overflow: hidden;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-lg);
+  background-color: #0b2e28;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+.invite__cover::after {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: min(36%, 12rem);
+  height: 74%;
+  border: 1px solid rgb(255 255 255 / 22%);
+  border-bottom: 0;
+  border-radius: 50% 50% 0 0;
+  content: "";
+  transform: translateX(-50%);
+}
+
 .invite__timeline {
   position: relative;
   gap: 0;
