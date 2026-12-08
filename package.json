@@ -37,6 +37,7 @@
     "e2e:seed": "tsx scripts/e2e-seed-user.ts",
     "e2e:teardown": "tsx scripts/e2e-seed-user.ts --teardown",
     "poster:mint": "tsx scripts/mint-poster-code.ts",
+    "gate:unique-migrations": "node scripts/assert-unique-migrations.mjs",
     "gate:css-hygiene": "node scripts/assert-css-hygiene.mjs",
     "gate:playwright": "node scripts/assert-playwright-gate.mjs",
     "gate:privacy": "node scripts/assert-privacy-response.mjs",
