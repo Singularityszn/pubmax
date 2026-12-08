@@ -630,8 +630,8 @@
   :root[data-theme="dark"] .dpCrawlTray { background: #263c36; }
   :root[data-theme="dark"] .dpRowPrice,
   :root[data-theme="dark"] .dpMoreMap { color: #bce8d8; }
-  :root[data-theme="dark"] .dpAddBtn:not(.isAdded) { background: #142622; color: #edf5f0; border-color: rgb(255 255 255 / 0.24); }
+  :root[data-theme="dark"] .dpAddBtn:not(.isAdded),
   :root[data-theme="dark"] .dpDrinkTab:not(.isSelected),
-  :root[data-theme="dark"] .dpCtaSecondary,
+  :root[data-theme="dark"] .dpCtaSecondary { background: #142622; color: #edf5f0; border-color: rgb(255 255 255 / 0.24); }
   :root[data-theme="dark"] .dpNavPill a { color: var(--dp-white); }
 }
