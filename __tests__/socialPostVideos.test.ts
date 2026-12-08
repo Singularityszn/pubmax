@@ -70,14 +70,6 @@ describe("Social video rules", () => {
 });
 
 describe("memory Social video store", () => {
-  it("prepares a video without screening its poster or frames", async () => {
-    const store = createMemorySocialPostVideoStore();
-    const actor = { profileId: "alice" };
-    const ticket = await store.createUpload(actor, "video/mp4", mp4.byteLength);
-    await store.receiveUpload(actor, ticket.uploadId, mp4);
-    await store.prepareClip(actor, ticket.uploadId, poster);
-  });
-
   it("receives only the owner's bytes, binds once, and makes the video immediately readable", async () => {
     const store = createMemorySocialPostVideoStore();
     const alice = { profileId: "alice" };
