@@ -1,45 +1,6 @@
 .palThinkingSteps {
-  display: grid;
-  gap: 0.32rem;
   margin: 0;
-  padding: 0;
-  list-style: none;
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
-}
-
-.palThinkingStep {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  min-height: 1.15rem;
-  opacity: 0.52;
-}
-
-.palThinkingStep[data-state="complete"] {
-  opacity: 0.7;
-}
-
-.palThinkingStep[data-state="active"] {
   color: var(--ink);
+  font-size: var(--text-sm);
   font-weight: 600;
-  opacity: 1;
-}
-
-.palThinkingStepMark {
-  width: 0.42rem;
-  height: 0.42rem;
-  flex: 0 0 auto;
-  border: 1px solid currentColor;
-  border-radius: 50%;
-}
-
-.palThinkingStep[data-state="complete"] .palThinkingStepMark {
-  border-color: var(--pint);
-  background: var(--pint);
-}
-
-.palThinkingStep[data-state="active"] .palThinkingStepMark {
-  border-color: var(--brass);
-  background: var(--brass);
 }
