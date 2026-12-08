@@ -9,6 +9,16 @@ import {
   shouldFitQueryVenuesOnArrival,
   shouldOpenPlanningInitially,
 } from "@/lib/mapArrival";
+import { PLAN_MANUAL_ENTRY_HREF, requestsManualPlanEntry } from "@/lib/mapArrivalParams";
+
+describe("manual Plan map arrival", () => {
+  it("recognizes only the explicit builder query", () => {
+    expect(PLAN_MANUAL_ENTRY_HREF).toBe("/plan?build=1");
+    expect(requestsManualPlanEntry("?build=1")).toBe(true);
+    expect(requestsManualPlanEntry("?build=0")).toBe(false);
+    expect(requestsManualPlanEntry("?describe=pubs")).toBe(false);
+  });
+});
 
 describe("isDrinkShapeArrival", () => {
   it("detects drink= and cocktails=1 deep-links", () => {
